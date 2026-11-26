@@ -18,6 +18,14 @@
           <Label for="dsp-enabled" class="cursor-pointer">
             {{ $t("settings.dsp.enable") }}
           </Label>
+          <span
+            data-testid="dsp-applying"
+            class="flex items-center gap-1.5 text-sm text-muted-foreground"
+            :class="{ invisible: !applying }"
+          >
+            <Spinner class="size-3.5" aria-hidden="true" />
+            {{ $t("settings.dsp.applying") }}
+          </span>
         </div>
         <div class="flex min-w-0 items-center gap-2">
           <Badge
@@ -329,7 +337,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, toRaw, watch, onBeforeUnmount } from "vue";
+import { ref, computed, shallowRef, toRaw, watch, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { api } from "@/plugins/api";
@@ -405,8 +413,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useDSPPresets } from "@/composables/useDSPPresets";
+import { useDSPApplying } from "@/composables/useDSPApplying";
 import { useSettingsPageBack } from "@/composables/useSettingsPageBack";
 import {
   areDSPConfigsEqual,
@@ -430,6 +440,11 @@ const props = defineProps<{
 }>();
 
 const dsp = ref<DSPConfig>();
+const {
+  applying: changeApplying,
+  markChanged,
+  markFailed,
+} = useDSPApplying(() => props.playerId);
 const { getPresetName, presets: dspPresets } = useDSPPresets();
 const selectedStage = ref<number | null>(null);
 const showAddFilterDialog = ref(false);
@@ -464,7 +479,10 @@ interface ManualSaveContext {
   requestId: number;
 }
 const pendingManualSaves: ManualSaveContext[] = [];
-let scheduledManualSave: ManualSaveContext | undefined;
+const scheduledManualSave = shallowRef<ManualSaveContext>();
+const applying = computed(
+  () => scheduledManualSave.value !== undefined || changeApplying.value,
+);
 interface PresetApplyContext {
   canceledManualSave?: ManualSaveContext;
   generation: number;
@@ -651,10 +669,10 @@ const loadPreset = async (preset: DSPConfigPreset) => {
     isLatestPlayerOperation(pendingPresetApply)
       ? pendingPresetApply.canceledManualSave
       : undefined;
-  const canceledManualSave = scheduledManualSave ?? carriedManualSave;
+  const canceledManualSave = scheduledManualSave.value ?? carriedManualSave;
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = null;
-  scheduledManualSave = undefined;
+  scheduledManualSave.value = undefined;
   localConfigGeneration += 1;
   selectedStage.value = defaultStage();
   const applyContext = {
@@ -668,6 +686,7 @@ const loadPreset = async (preset: DSPConfigPreset) => {
   };
   pendingPresetApply = applyContext;
   activePresetApplies.set(applyContext.requestId, applyContext);
+  markChanged();
   try {
     const config = await api.applyDSPPreset(
       applyContext.playerId,
@@ -677,6 +696,7 @@ const loadPreset = async (preset: DSPConfigPreset) => {
       setServerDSPConfig(config, applyContext.playerId);
     }
   } catch {
+    if (applyContext.playerId === props.playerId) markFailed();
     const isCurrentApply = isCurrentPresetApply(applyContext);
     if (
       applyContext.canceledManualSave &&
@@ -834,7 +854,7 @@ onBeforeUnmount(() => {
 const scheduleSave = (newVal: DSPConfig) => {
   const playerId = props.playerId;
   if (!playerId) return;
-  scheduledManualSave = {
+  scheduledManualSave.value = {
     config: structuredClone(toRaw(newVal)),
     generation: localConfigGeneration,
     playerId,
@@ -842,8 +862,8 @@ const scheduleSave = (newVal: DSPConfig) => {
   };
   saveTimeout ??= setTimeout(() => {
     saveTimeout = null;
-    const saveContext = scheduledManualSave;
-    scheduledManualSave = undefined;
+    const saveContext = scheduledManualSave.value;
+    scheduledManualSave.value = undefined;
     if (saveContext) void saveManualDSPConfig(saveContext);
   }, SAVE_INTERVAL_MS);
 };
@@ -855,7 +875,7 @@ watch(
       // Skip resending, since we just got the config
       if (saveTimeout) clearTimeout(saveTimeout);
       saveTimeout = null;
-      scheduledManualSave = undefined;
+      scheduledManualSave.value = undefined;
       updatedFromServer = false;
       return;
     }
@@ -960,8 +980,12 @@ async function saveManualDSPConfig(
     return;
   }
   pendingManualSaves.push(saveContext);
+  if (saveContext.playerId === props.playerId) markChanged();
   try {
     await api.saveDSPConfig(saveContext.playerId, saveContext.config);
+  } catch {
+    // The API already surfaced the command failure.
+    if (saveContext.playerId === props.playerId) markFailed();
   } finally {
     const index = pendingManualSaves.findIndex(
       (pending) => pending.requestId === saveContext.requestId,
@@ -986,8 +1010,8 @@ function takeMatchingManualSave(
 function flushScheduledManualSave(): void {
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = null;
-  const saveContext = scheduledManualSave;
-  scheduledManualSave = undefined;
+  const saveContext = scheduledManualSave.value;
+  scheduledManualSave.value = undefined;
   if (saveContext) {
     void saveManualDSPConfig(saveContext, false);
   }
