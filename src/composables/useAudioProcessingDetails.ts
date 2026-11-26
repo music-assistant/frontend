@@ -24,6 +24,7 @@ import {
   dspFilterIcon,
   dspFilterPosition,
   dspFilterText,
+  formatNumber,
   LOSSLESS_CODECS,
 } from "@/helpers/audioProcessing";
 import { expertMode } from "@/helpers/expert_mode";
@@ -1366,14 +1367,4 @@ function sourceChannelLabel(channel: string, translate: Translate): string {
     default:
       return translate("streamdetails.audio_processing.unknown");
   }
-}
-
-function formatNumber(
-  value: number,
-  maximumFractionDigits: number,
-  locale: string,
-): string {
-  return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
-    maximumFractionDigits,
-  }).format(value);
 }
