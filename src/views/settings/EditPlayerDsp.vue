@@ -455,6 +455,8 @@ let playerLoadRequestId = 0;
 let manualSaveRequestId = 0;
 let playerOperationVersion = 0;
 let saveTimeout: ReturnType<typeof setTimeout> | null = null;
+// a drag sends its newest value this often
+const SAVE_INTERVAL_MS = 500;
 interface ManualSaveContext {
   config: DSPConfig;
   generation: number;
@@ -679,7 +681,7 @@ const loadPreset = async (preset: DSPConfigPreset) => {
       isLatestPlayerOperation(applyContext)
     ) {
       if (isCurrentApply && dsp.value) {
-        debouncedSave(dsp.value);
+        scheduleSave(dsp.value);
       } else {
         void saveManualDSPConfig(applyContext.canceledManualSave, false);
       }
@@ -833,25 +835,21 @@ onBeforeUnmount(() => {
   pendingPresetApply = undefined;
 });
 
-// Debounced save, to prevent too many requests, but still be responsive
-const debouncedSave = (newVal: DSPConfig) => {
+const scheduleSave = (newVal: DSPConfig) => {
   const playerId = props.playerId;
   if (!playerId) return;
-  if (saveTimeout) clearTimeout(saveTimeout);
-  const saveContext = {
+  scheduledManualSave = {
     config: structuredClone(toRaw(newVal)),
     generation: localConfigGeneration,
     playerId,
     requestId: ++manualSaveRequestId,
   };
-  scheduledManualSave = saveContext;
-  saveTimeout = setTimeout(() => {
+  saveTimeout ??= setTimeout(() => {
     saveTimeout = null;
-    if (scheduledManualSave?.requestId === saveContext.requestId) {
-      scheduledManualSave = undefined;
-      void saveManualDSPConfig(saveContext);
-    }
-  }, 2000);
+    const saveContext = scheduledManualSave;
+    scheduledManualSave = undefined;
+    if (saveContext) void saveManualDSPConfig(saveContext);
+  }, SAVE_INTERVAL_MS);
 };
 
 watch(
@@ -875,7 +873,7 @@ watch(
       ) {
         newVal.preset_id = null;
       }
-      debouncedSave(newVal);
+      scheduleSave(newVal);
     }
   },
   { deep: true },

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   DSPConfig,
   DSPConfigPreset,
+  GainFilter,
   ToneControlFilter,
 } from "@/plugins/api/interfaces";
 import { DSPFilterType, EventType } from "@/plugins/api/interfaces";
@@ -252,6 +253,28 @@ describe("EditPlayerDsp preset identity", () => {
     );
   });
 
+  it("sends the newest value of a drag about twice a second", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [{ type: DSPFilterType.GAIN, enabled: true, gain: 0 }],
+      }),
+    );
+    const wrapper = await mountEditor();
+    const slider = wrapper.getComponent({ name: "DSPSlider" });
+
+    for (let step = 1; step <= 40; step++) {
+      slider.vm.$emit("update:modelValue", -step / 4);
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(50);
+    }
+    await vi.advanceTimersByTimeAsync(500);
+
+    const sentGains = apiMock.saveDSPConfig.mock.calls.map(
+      ([, config]) => (config.filters[0] as GainFilter).gain,
+    );
+    expect(sentGains).toEqual([-2.5, -5, -7.5, -10]);
+  });
+
   it("retains server-provided identity without echo-saving", async () => {
     const wrapper = await mountEditor();
     apiMock.saveDSPConfig.mockClear();
@@ -291,7 +314,7 @@ describe("EditPlayerDsp preset identity", () => {
     );
   });
 
-  it("flushes a debounced save to its captured player before switching", async () => {
+  it("flushes a pending save to its captured player before switching", async () => {
     const wrapper = await mountEditor();
     await wrapper.get(".dsp-switch").trigger("click");
     await nextTick();
@@ -353,7 +376,7 @@ describe("EditPlayerDsp preset identity", () => {
     const wrapper = await mountEditor();
     await wrapper.get(".dsp-switch").trigger("click");
     await nextTick();
-    await vi.advanceTimersByTimeAsync(1900);
+    await vi.advanceTimersByTimeAsync(250);
 
     await wrapper.get(".preset-item").trigger("click");
     await flushPromises();
@@ -369,7 +392,7 @@ describe("EditPlayerDsp preset identity", () => {
     const wrapper = await mountEditor();
     await wrapper.get(".dsp-switch").trigger("click");
     await nextTick();
-    await vi.advanceTimersByTimeAsync(1900);
+    await vi.advanceTimersByTimeAsync(250);
 
     await wrapper.get(".preset-item").trigger("click");
     await flushPromises();
@@ -397,7 +420,7 @@ describe("EditPlayerDsp preset identity", () => {
     const wrapper = await mountEditor();
     await wrapper.get(".dsp-switch").trigger("click");
     await nextTick();
-    await vi.advanceTimersByTimeAsync(1900);
+    await vi.advanceTimersByTimeAsync(250);
 
     const presetItems = wrapper.findAll(".preset-item");
     await presetItems[0].trigger("click");
