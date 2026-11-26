@@ -560,6 +560,9 @@ export enum EventType {
   MUSIC_SYNC_COMPLETED = "music_sync_completed",
   PLAYER_CONFIG_UPDATED = "player_config_updated",
   PLAYER_DSP_CONFIG_UPDATED = "player_dsp_config_updated",
+  // the DSP config a user saved for a player is heard: object_id is the id of that player, data
+  // the seconds (float) from the event until the listener hears it
+  PLAYER_DSP_APPLIED = "player_dsp_applied",
   PLAYER_OPTIONS_UPDATED = "player_options_updated",
   DSP_PRESETS_UPDATED = "dsp_presets_updated",
   DSP_IRS_UPDATED = "dsp_irs_updated",

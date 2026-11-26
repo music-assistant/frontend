@@ -20,14 +20,16 @@ import {
 const apiMock = vi.hoisted(() => ({
   applyDSPPreset: vi.fn<MusicAssistantApi["applyDSPPreset"]>(),
   getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
-  playerDSPCallback: undefined as
-    ((event: { data: DSPConfig }) => void) | undefined,
+  listeners: [] as {
+    event: EventType;
+    objectId: string;
+    callback: (event: { data: unknown }) => void;
+  }[],
   players: { "player-1": {} },
   removeDSPPreset: vi.fn<MusicAssistantApi["removeDSPPreset"]>(),
   saveDSPConfig: vi.fn<MusicAssistantApi["saveDSPConfig"]>(),
   saveDSPPreset: vi.fn<MusicAssistantApi["saveDSPPreset"]>(),
   subscribe: vi.fn(),
-  unsubscribe: vi.fn(),
 }));
 const routeMock = vi.hoisted(() => ({
   route: undefined as
@@ -95,7 +97,7 @@ const ToneControlStub = {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
-  apiMock.playerDSPCallback = undefined;
+  apiMock.listeners = [];
   apiMock.players = { "player-1": {} };
   routeMock.route = reactive({ params: { playerId: "player-1" }, query: {} });
   routeMock.replace.mockImplementation(
@@ -111,11 +113,18 @@ beforeEach(() => {
   apiMock.saveDSPPreset.mockResolvedValue(makePreset());
   apiMock.removeDSPPreset.mockResolvedValue(undefined);
   apiMock.subscribe.mockImplementation(
-    (event: EventType, callback: (event: { data: DSPConfig }) => void) => {
-      if (event === EventType.PLAYER_DSP_CONFIG_UPDATED) {
-        apiMock.playerDSPCallback = callback;
-      }
-      return apiMock.unsubscribe;
+    (
+      event: EventType,
+      callback: (event: { data: unknown }) => void,
+      objectId = "*",
+    ) => {
+      const listener = { event, objectId, callback };
+      apiMock.listeners.push(listener);
+      return () => {
+        apiMock.listeners = apiMock.listeners.filter(
+          (item) => item !== listener,
+        );
+      };
     },
   );
   getPresets().value = [makePreset()];
@@ -273,6 +282,102 @@ describe("EditPlayerDsp preset identity", () => {
       ([, config]) => (config.filters[0] as GainFilter).gain,
     );
     expect(sentGains).toEqual([-2.5, -5, -7.5, -10]);
+  });
+
+  it("shows a change as applying until the server tells it is heard", async () => {
+    let resolveSave!: (config: DSPConfig) => void;
+    apiMock.saveDSPConfig.mockReturnValueOnce(
+      new Promise<DSPConfig>((resolve) => {
+        resolveSave = resolve;
+      }),
+    );
+    const wrapper = await mountEditor();
+    expect(applying(wrapper)).toBe(false);
+
+    await wrapper.get(".dsp-switch").trigger("click");
+    await nextTick();
+    expect(applying(wrapper)).toBe(true);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(apiMock.saveDSPConfig).toHaveBeenCalled();
+
+    // the server tells before the save returns
+    emitEvent(EventType.PLAYER_DSP_APPLIED, 1.5);
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(applying(wrapper)).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(applying(wrapper)).toBe(false);
+
+    resolveSave(makeConfig({ enabled: false }));
+    await flushPromises();
+    expect(applying(wrapper)).toBe(false);
+  });
+
+  it("shows a change another client saved as applying", async () => {
+    const wrapper = await mountEditor();
+
+    emitPlayerDSPUpdate(makeConfig({ enabled: false }));
+    await nextTick();
+    expect(applying(wrapper)).toBe(true);
+
+    emitEvent(EventType.PLAYER_DSP_APPLIED, 0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(applying(wrapper)).toBe(false);
+  });
+
+  it("ignores the DSP events of another player", async () => {
+    const wrapper = await mountEditor();
+
+    emitEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, makeConfig(), "player-2");
+    await nextTick();
+    expect(applying(wrapper)).toBe(false);
+
+    await wrapper.get(".dsp-switch").trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+    emitEvent(EventType.PLAYER_DSP_APPLIED, 0, "player-2");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(applying(wrapper)).toBe(true);
+  });
+
+  it("shows a preset load as applying", async () => {
+    apiMock.applyDSPPreset.mockReturnValueOnce(new Promise(() => {}));
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".preset-item").trigger("click");
+    await nextTick();
+
+    expect(applying(wrapper)).toBe(true);
+  });
+
+  it("stops showing a change as applying when its save fails", async () => {
+    apiMock.saveDSPConfig.mockRejectedValueOnce(new Error("Save failed"));
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".dsp-switch").trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+    await flushPromises();
+
+    expect(applying(wrapper)).toBe(false);
+  });
+
+  it("stops showing a preset load as applying when it fails", async () => {
+    apiMock.applyDSPPreset.mockRejectedValueOnce(new Error("Apply failed"));
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".preset-item").trigger("click");
+    await flushPromises();
+
+    expect(applying(wrapper)).toBe(false);
+  });
+
+  it("stops showing a change as applying after 20 seconds without word", async () => {
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".dsp-switch").trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(applying(wrapper)).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(applying(wrapper)).toBe(false);
   });
 
   it("retains server-provided identity without echo-saving", async () => {
@@ -508,7 +613,7 @@ describe("EditPlayerDsp preset identity", () => {
 
     await wrapper.setProps({ playerId: "player-2" });
     await nextTick();
-    emitPlayerDSPUpdate(makeConfig({ preset_id: "preset-1" }));
+    emitPlayerDSPUpdate(makeConfig({ preset_id: "preset-1" }), "player-2");
     resolvePlayerConfig(makeConfig());
     await flushPromises();
 
@@ -1085,17 +1190,34 @@ async function deleteOpenFilter(
   await nextTick();
 }
 
+function applying(wrapper: Awaited<ReturnType<typeof mountEditor>>): boolean {
+  return !wrapper.get("[data-testid='dsp-applying']").classes("invisible");
+}
+
 function stageHeading(
   wrapper: Awaited<ReturnType<typeof mountEditor>>,
 ): string {
   return wrapper.get("h3").text();
 }
 
-function emitPlayerDSPUpdate(config: DSPConfig): void {
-  if (!apiMock.playerDSPCallback) {
-    throw new Error("Player DSP callback was not registered");
+function emitPlayerDSPUpdate(config: DSPConfig, objectId?: string): void {
+  emitEvent(EventType.PLAYER_DSP_CONFIG_UPDATED, config, objectId);
+}
+
+function emitEvent(
+  event: EventType,
+  data: unknown,
+  objectId = "player-1",
+): void {
+  const listeners = apiMock.listeners.filter((item) => item.event === event);
+  if (listeners.length === 0) {
+    throw new Error(`No listener for ${event}`);
   }
-  apiMock.playerDSPCallback({ data: config });
+  for (const listener of listeners) {
+    if (listener.objectId === "*" || listener.objectId === objectId) {
+      listener.callback({ data });
+    }
+  }
 }
 
 function getPresets(): Ref<DSPConfigPreset[]> {
