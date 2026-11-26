@@ -380,3 +380,13 @@ function areNumberRecordsEqual(
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   return [...keys].every((key) => left[key] === right[key]);
 }
+
+export function formatNumber(
+  value: number,
+  maximumFractionDigits: number,
+  locale: string,
+): string {
+  return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
+    maximumFractionDigits,
+  }).format(value);
+}
