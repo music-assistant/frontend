@@ -16,12 +16,36 @@ afterEach(() => {
 
 describe("serverClient.start", () => {
   it("passes on what the user picked", () => {
-    serverClient.start("player-1", { mode: "room", mono: true }, false);
+    serverClient.start(
+      "player-1",
+      { mode: "room", mono: true, keepRecordings: true },
+      false,
+    );
 
     expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
       "room_correction/session/start",
-      { player_id: "player-1", mode: "room", mono: true, replace: false },
+      {
+        player_id: "player-1",
+        mode: "room",
+        mono: true,
+        keep_recordings: true,
+        replace: false,
+      },
       { suppressGlobalError: true },
+    );
+  });
+});
+
+describe("serverClient.downloadRecordings", () => {
+  it("fetches the zip of the session a profile was saved from", async () => {
+    const fetch = vi.fn(async () => new Response("zip"));
+    vi.stubGlobal("fetch", fetch);
+
+    await serverClient.downloadRecordings("session/1");
+
+    expect(fetch).toHaveBeenCalledWith(
+      "http://ma.local:8095/room_correction/sessions/session%2F1.zip",
+      { headers: { Authorization: "Bearer token-1" } },
     );
   });
 });

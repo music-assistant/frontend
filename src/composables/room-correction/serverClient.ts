@@ -33,6 +33,7 @@ export const serverClient = {
       player_id: playerId,
       mode: options.mode,
       mono: options.mono,
+      keep_recordings: options.keepRecordings,
       replace,
     }),
   get: (sessionId: string) => sessionCommand("get", { session_id: sessionId }),
@@ -174,6 +175,10 @@ export const serverClient = {
   downloadProfileFile: (profileId: string, file: ProfileFile) =>
     authenticatedDownload(
       `room_correction/profiles/${encodeURIComponent(profileId)}/${file}`,
+    ),
+  downloadRecordings: (sessionId: string) =>
+    authenticatedDownload(
+      `room_correction/sessions/${encodeURIComponent(sessionId)}.zip`,
     ),
   getRoomCorrection: (playerId: string) =>
     api.sendCommand<RoomCorrectionSetting>(

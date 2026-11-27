@@ -1,14 +1,19 @@
+import RcProfileList from "@/components/room-correction/RcProfileList.vue";
 import RcAppHandover from "@/components/room-correction/RcAppHandover.vue";
 import RcPhoneProgress from "@/components/room-correction/RcPhoneProgress.vue";
 import RoomCorrectionProfiles from "@/components/room-correction/RoomCorrectionProfiles.vue";
-import type { RoomCorrectionSession } from "@/composables/room-correction/types";
+import type {
+  RoomCorrectionProfile,
+  RoomCorrectionSession,
+} from "@/composables/room-correction/types";
 import { confirmDiscard } from "@/composables/room-correction/useRunningSession";
+import { eventbus } from "@/plugins/eventbus";
 import { i18n } from "@/plugins/i18n";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, nextTick, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const profiles = ref<{ profile_id: string; name: string }[]>([]);
+const profiles = ref<Partial<RoomCorrectionProfile>[]>([]);
 const rename = vi.fn();
 vi.mock("@/composables/room-correction/useRoomCorrectionProfiles", () => ({
   useRoomCorrectionProfiles: () => ({
@@ -140,6 +145,31 @@ describe("RoomCorrectionProfiles", () => {
     profiles.value = [{ profile_id: "profile-1", name: "Sofa" }];
 
     expect(measureTitle()).toBe("Measure again");
+  });
+
+  it("says that kept recordings go with the last correction of their measurement", () => {
+    const confirmations = vi.fn();
+    eventbus.on("deleteConfirmationDialog", confirmations);
+    const correction = (profile_id: string) => ({
+      profile_id,
+      name: profile_id,
+      session_id: "session-1",
+      recordings_kept: true,
+    });
+    profiles.value = [correction("sofa"), correction("desk")];
+    const list = mountPage().findComponent(RcProfileList);
+
+    list.vm.$emit("delete", profiles.value[0]);
+    expect(confirmations.mock.lastCall![0].message).toBe(
+      "This can't be undone.",
+    );
+
+    profiles.value = [correction("sofa")];
+    list.vm.$emit("delete", profiles.value[0]);
+    expect(confirmations.mock.lastCall![0].message).toContain(
+      "recordings of its measurement are deleted too",
+    );
+    eventbus.off("deleteConfirmationDialog", confirmations);
   });
 
   it("offers measuring only where this client records itself", () => {

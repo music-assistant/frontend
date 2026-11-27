@@ -1135,7 +1135,7 @@ describe("RoomCorrectionWizard", () => {
     state.start.mockResolvedValueOnce("session-0").mockResolvedValueOnce(null);
     client.get.mockRejectedValue(new Error("Disconnected"));
     const wrapper = mountWizard(null);
-    const options = { mode: "room", mono: true } as const;
+    const options = { mode: "room", mono: true, keepRecordings: true } as const;
 
     wrapper.findComponent(RcSetupStep).vm.$emit("start", options);
     await flushPromises();

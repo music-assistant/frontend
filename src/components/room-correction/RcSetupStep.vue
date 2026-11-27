@@ -86,13 +86,28 @@
       <Switch :id="`${formId}-mono`" v-model="mono" />
     </Field>
 
+    <Field orientation="horizontal" class="rounded-lg border p-4">
+      <FieldContent>
+        <FieldLabel :for="`${formId}-keep`">
+          {{ $t("room_correction.setup.keep_recordings") }}
+        </FieldLabel>
+        <FieldDescription>
+          {{ $t("room_correction.setup.keep_recordings_description") }}
+        </FieldDescription>
+      </FieldContent>
+      <Switch :id="`${formId}-keep`" v-model="keepRecordings" />
+    </Field>
+
     <RcActions>
       <template #start>
         <Button variant="outline" @click="emit('cancel')">
           {{ $t("cancel") }}
         </Button>
       </template>
-      <Button :loading="busy" @click="emit('start', { mode, mono })">
+      <Button
+        :loading="busy"
+        @click="emit('start', { mode, mono, keepRecordings })"
+      >
         {{ $t("room_correction.setup.next") }}
       </Button>
     </RcActions>
@@ -142,4 +157,5 @@ const CHECKLIST = ["speaker_eq", "volume", "music"] as const;
 const formId = useId();
 const mode = ref<RoomCorrectionMode>("seat");
 const mono = ref(false);
+const keepRecordings = ref(false);
 </script>

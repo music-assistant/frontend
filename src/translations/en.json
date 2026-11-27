@@ -4068,7 +4068,9 @@
                 "speaker_eq": "Turn off the speaker's own EQ and sound effects.",
                 "volume": "Do not change the volume while it measures.",
                 "music": "Your music stops while it measures and continues afterwards."
-            }
+            },
+            "keep_recordings": "Keep the recordings",
+            "keep_recordings_description": "Stores the microphone's recordings on your server, so you can download them with the saved correction."
         },
         "mic": {
             "title": "Connect a microphone",
@@ -4113,11 +4115,15 @@
             "renamed": "Room correction renamed",
             "delete_title": "Delete {0}?",
             "delete_text": "This can't be undone.",
+            "delete_text_recordings": "This can't be undone. The kept recordings of its measurement are deleted too.",
             "deleted": "Room correction deleted",
             "adjust": "Adjust",
             "download_wav": "Download the correction (WAV)",
             "download_apo": "Download for Equalizer APO",
             "exported": "File downloaded",
+            "download_recordings": "Download recordings",
+            "download_failed": "The recordings could not be downloaded.",
+            "downloading_recordings": "Downloading the recordings…",
             "export_failed": "The file could not be downloaded.",
             "experimental": "Room correction is experimental. After an update you may need to measure again."
         },
@@ -4297,7 +4303,7 @@
             },
             "discard": "Discard",
             "discard_title": "Discard this measurement?",
-            "discard_text": "You have to measure again to get it back.",
+            "discard_text": "You have to measure again to get it back, and any kept recordings are lost.",
             "save": "Save",
             "applied_title": "Room correction is on",
             "applied_text": "Measure again when you move the speakers or the furniture.",
@@ -4390,7 +4396,7 @@
         "continue_anyway": "Continue anyway",
         "leave": {
             "title": "Stop measuring?",
-            "text": "If you leave now, the measurement stops on every device and you have to start again.",
+            "text": "If you leave now, the measurement stops on every device, any kept recordings are lost and you have to start again.",
             "stop": "Stop measuring"
         },
         "speakers": {
@@ -4470,9 +4476,9 @@
             "measuring_other": "Measuring on another device",
             "stop": "Stop measuring",
             "stop_title": "Stop the measurement?",
-            "stop_text": "The measurement on your phone ends and its spots are lost.",
-            "stop_text_mic": "The measurement in the desktop app ends and its spots are lost.",
-            "stop_text_other": "The measurement on the other device ends and its spots are lost."
+            "stop_text": "The measurement on your phone ends, and its spots and any kept recordings are lost.",
+            "stop_text_mic": "The measurement in the desktop app ends, and its spots and any kept recordings are lost.",
+            "stop_text_other": "The measurement on the other device ends, and its spots and any kept recordings are lost."
         },
         "unsaved": {
             "title": "Unsaved measurement",
@@ -4483,7 +4489,7 @@
             "continue": "Continue",
             "discard": "Discard",
             "discard_title_adjust": "Discard the changes?",
-            "discard_text": "Its result is lost. The room correction stays as it is.",
+            "discard_text": "Its result and any kept recordings are lost. The room correction stays as it is.",
             "discarded": "Measurement discarded",
             "discarded_adjust": "Adjustment discarded",
             "discard_text_adjust": "The saved correction stays as it is.",

@@ -27,6 +27,7 @@ export interface RoomCorrectionStartOptions {
   mode: RoomCorrectionMode;
   // measure the player as one speaker even when its output is stereo
   mono: boolean;
+  keepRecordings: boolean;
 }
 
 export type RoomCorrectionState =
@@ -185,11 +186,15 @@ export interface RoomCorrectionProfile {
   name: string;
   // epoch seconds
   created_at: number;
+  // the measurement it was saved from
+  session_id: string;
   variant: RoomCorrectionVariant;
   sound: RoomCorrectionSound;
   options: RoomCorrectionOptions;
   // its bands can be downloaded as an Equalizer APO file
   equalizer_apo: boolean;
+  // the recordings of its measurement can be downloaded
+  recordings_kept: boolean;
 }
 
 // A stored microphone calibration file.
