@@ -3,6 +3,7 @@ import authManager from "@/plugins/auth";
 import { EventType } from "@/plugins/api/interfaces";
 import type {
   ProfileFile,
+  RoomCorrectionCalibration,
   RoomCorrectionOptions,
   RoomCorrectionProfile,
   RoomCorrectionSession,
@@ -120,6 +121,30 @@ export const serverClient = {
         if (event.data.player_id === playerId) callback(event.data);
       },
     ),
+  listCalibrations: () =>
+    api.sendCommand<RoomCorrectionCalibration[]>(
+      "room_correction/calibration/list",
+      {},
+      OWN_ERRORS,
+    ),
+  addCalibration: (name: string, text: string) =>
+    api.sendCommand<RoomCorrectionCalibration>(
+      "room_correction/calibration/add",
+      { name, text },
+      OWN_ERRORS,
+    ),
+  removeCalibration: (calibrationId: string) =>
+    api.sendCommand<void>(
+      "room_correction/calibration/remove",
+      { calibration_id: calibrationId },
+      OWN_ERRORS,
+    ),
+  // null measures without a calibration
+  setCalibration: (sessionId: string, calibrationId: string | null) =>
+    sessionCommand("set_calibration", {
+      session_id: sessionId,
+      calibration_id: calibrationId,
+    }),
   // newest first
   listProfiles: (playerId: string) =>
     api.sendCommand<RoomCorrectionProfile[]>(

@@ -37,6 +37,7 @@ import {
 } from "../fixtures/roomCorrection";
 
 enableAutoUnmount(afterEach);
+afterEach(() => localStorage.clear());
 
 const confirmations = vi.fn();
 eventbus.on("deleteConfirmationDialog", confirmations);
@@ -64,6 +65,8 @@ const { state, client, companion } = vi.hoisted(() => ({
     finish: vi.fn(),
     stopLevel: vi.fn(),
     subscribe: vi.fn(() => () => {}),
+    listCalibrations: vi.fn(),
+    setCalibration: vi.fn(),
   },
   companion: {
     listCompanionAudioInputs: vi.fn(),
@@ -1104,6 +1107,30 @@ describe("RoomCorrectionWizard", () => {
 
     expect(state.edit).toHaveBeenCalledWith("profile-1");
     expect(wrapper.emitted("close")).toBeUndefined();
+  });
+
+  it("gives the calibration used last only to a measurement the desktop app records", async () => {
+    localStorage.setItem("room_correction_calibration", "cal-1");
+    client.listCalibrations.mockResolvedValue([
+      { calibration_id: "cal-1", name: "mic.txt" },
+    ]);
+    state.start.mockImplementation(async () => {
+      state.live.value = sessionIn("waiting_for_mic");
+      return null;
+    });
+    const wrapper = mountWizard(null);
+    wrapper
+      .findComponent(RcSetupStep)
+      .vm.$emit("start", { mode: "seat", mono: false });
+    await flushPromises();
+
+    state.live.value = sessionIn("level", { capture: PHONE });
+    await flushPromises();
+    expect(client.setCalibration).not.toHaveBeenCalled();
+
+    state.live.value = sessionIn("level", { capture: DESKTOP });
+    await flushPromises();
+    expect(client.setCalibration).toHaveBeenCalledWith("session-1", "cal-1");
   });
 
   it("asks before it replaces the player's running session", async () => {

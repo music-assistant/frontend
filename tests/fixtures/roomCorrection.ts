@@ -30,6 +30,7 @@ export function roomCorrectionSession(
     volume: 30,
     measurement_seconds_left: null,
     capture: null,
+    calibration: null,
     checks: { quiet: null, quiet_live: null, level: null, self_test: null },
     issues: [],
     spots: [{ index: 0, status: "ok", issues: [] }],

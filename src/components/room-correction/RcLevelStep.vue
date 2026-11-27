@@ -99,6 +99,13 @@
       </p>
     </section>
 
+    <!-- below the noise, whose controls stay in view on a small laptop this way -->
+    <RcCalibration
+      v-if="takesCalibration(session)"
+      :session="session"
+      :run="run"
+    />
+
     <div class="grid gap-1">
       <RcActions>
         <template #start>
@@ -150,9 +157,14 @@ import type {
   RoomCorrectionLevelHint,
   RoomCorrectionSession,
 } from "@/composables/room-correction/types";
-import { volumeAdvice } from "@/helpers/room_correction_measuring";
+import type { SessionRun } from "@/composables/room-correction/useRoomCorrectionSession";
+import {
+  takesCalibration,
+  volumeAdvice,
+} from "@/helpers/room_correction_measuring";
 import { $t } from "@/plugins/i18n";
 import RcActions from "./RcActions.vue";
+import RcCalibration from "./RcCalibration.vue";
 import RcMicStatus from "./RcMicStatus.vue";
 import RcPosture from "./RcPosture.vue";
 import RcTestVolume from "./RcTestVolume.vue";
@@ -163,6 +175,7 @@ const props = defineProps<{
   canStopCapture: boolean;
   // the user came from a refused spot to change the volume
   canGoBack: boolean;
+  run: SessionRun;
   busy: boolean;
 }>();
 const emit = defineEmits<{
