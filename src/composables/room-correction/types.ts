@@ -180,6 +180,14 @@ export interface RoomCorrectionDesign {
 // a frequency range in Hz, lowest first
 export type FrequencyRange = [number, number];
 
+// What a version corrects, in short.
+export interface RoomCorrectionSummary {
+  // lowest and highest frequency, null when the version corrects nothing
+  corrected_range_hz: FrequencyRange | null;
+  // the gaps inside the corrected range that stay as they are
+  unchanged_ranges_hz: FrequencyRange[];
+}
+
 // A saved room correction of a player.
 export interface RoomCorrectionProfile {
   profile_id: string;
@@ -305,9 +313,68 @@ export interface RoomCorrectionVariantInfo {
   not_allowed: RoomCorrectionErrorCode | null;
 }
 
+// A bass mode that keeps sounding, before and after the ringing correction cuts it.
+export interface RoomCorrectionRingingMode {
+  freq_hz: number;
+  channels: AudioChannel[];
+  before_s: number;
+  after_s: number;
+}
+
+// How late the bass of a speaker arrives at the seat compared to 2-8 kHz.
+export interface RoomCorrectionChannelTiming {
+  before_ms: number;
+  // by timing version
+  after_ms: Partial<Record<RoomCorrectionVariant, number>>;
+}
+
+// How the right speaker compares to the left one at the seat.
+export interface RoomCorrectionCentering {
+  // positive when the right speaker plays louder
+  level_db: number;
+  // positive when the right speaker arrives later
+  delay_ms: number;
+  // the versions hold the earlier speaker back, only in a seat session
+  delay_applied: boolean;
+}
+
+// An early reflection the measured spots show, strong enough to point out.
+export interface RoomCorrectionReflection {
+  // how much longer its path is than the direct sound's
+  extra_cm: number;
+  // the speakers it follows
+  channels: AudioChannel[];
+  // how many of the measured spots showed it
+  spots: number;
+  spots_total: number;
+}
+
+// The energy over the first milliseconds at the first kept spot, in dB relative to the
+// direct sound.
+export interface RoomCorrectionEarlySound {
+  ms: number[];
+  db: number[];
+}
+
+// One speaker in the room before and after a version, its curves on the view's frequencies.
+export interface RoomCorrectionRoomChannel {
+  before_db: number[];
+  // without the version's overall level change
+  after_db: number[];
+}
+
+// The room before and after the selected version, for the view that explains the room.
+export interface RoomCorrectionAboutRoom {
+  freq_hz: number[];
+  channels: Partial<Record<AudioChannel, RoomCorrectionRoomChannel>>;
+}
+
 // The result of a measurement, for its current sound and design options.
 export interface RoomCorrectionResult {
   variants: Partial<Record<RoomCorrectionVariant, RoomCorrectionVariantInfo>>;
+  // for the selected version
+  summary: RoomCorrectionSummary;
+  about_room: RoomCorrectionAboutRoom;
   // how many dB quieter each designed version plays than the player without correction
   quieter_db: Partial<Record<RoomCorrectionVariant, number>>;
   recommended: RoomCorrectionVariant;
@@ -321,6 +388,16 @@ export interface RoomCorrectionResult {
   quick: boolean;
   // Neutral, Warm and Bright follow the speaker's own balance, else Neutral equals Reference
   follows_speaker: boolean;
+  // null for a room measurement, a quick result, or timing that could not be measured
+  timing: Partial<Record<AudioChannel, RoomCorrectionChannelTiming>> | null;
+  ringing: RoomCorrectionRingingMode[];
+  // null unless the session measured just a left and a right speaker
+  centering: RoomCorrectionCentering | null;
+  reflections: RoomCorrectionReflection[];
+  // the speaker was seen to process its own bass
+  speaker_bass: boolean;
+  // per speaker, a speaker whose recording is too short is left out
+  early_sound: Partial<Record<AudioChannel, RoomCorrectionEarlySound>>;
 }
 
 // A room correction session: a measurement, or a saved correction opened to change it.

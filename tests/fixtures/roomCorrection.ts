@@ -62,6 +62,11 @@ export function roomCorrectionResult(
       bass_timing: { not_allowed: null },
       full_timing: { not_allowed: null },
     },
+    summary: { corrected_range_hz: [40, 8000], unchanged_ranges_hz: [] },
+    about_room: {
+      freq_hz: [100, 1000],
+      channels: { FL: { before_db: [6, 0], after_db: [0, 0] } },
+    },
     quieter_db: { off: 0, parametric: 3 },
     recommended: "parametric",
     selected: "parametric",
@@ -89,6 +94,12 @@ export function roomCorrectionResult(
     },
     quick: false,
     follows_speaker: false,
+    timing: null,
+    ringing: [],
+    centering: null,
+    reflections: [],
+    speaker_bass: false,
+    early_sound: {},
     ...overrides,
   };
 }

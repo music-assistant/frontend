@@ -12,6 +12,7 @@ import {
   errorMessage,
   formatFrequency,
   profileDetails,
+  signedDb,
   withKeptRecordings,
   unlessGone,
 } from "./room_correction";
@@ -88,6 +89,18 @@ describe("formatFrequency", () => {
     } finally {
       locale.value = before;
     }
+  });
+});
+
+describe("signedDb", () => {
+  it("gives a level that rounds to zero no sign", () => {
+    expect([0.04, -0.04, 0.06, -0.06, 3].map(signedDb)).toEqual([
+      "0",
+      "0",
+      "+0.1",
+      "-0.1",
+      "+3",
+    ]);
   });
 });
 

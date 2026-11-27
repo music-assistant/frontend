@@ -1,0 +1,125 @@
+import RcAboutRoom from "@/components/room-correction/RcAboutRoom.vue";
+import RcRoomResponse from "@/components/room-correction/RcRoomResponse.vue";
+import type { AboutRoomView } from "@/helpers/about_room";
+import { AudioChannel } from "@/plugins/api/interfaces";
+import { i18n } from "@/plugins/i18n";
+import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { nextTick } from "vue";
+
+const VIEW: AboutRoomView = {
+  room: {
+    freq_hz: [50, 129, 1000],
+    channels: { FL: { before_db: [0, 12, 0], after_db: [0, 2, 0] } },
+  },
+  ringing: [
+    { freq_hz: 50, channels: [AudioChannel.FL], before_s: 0.4, after_s: 0.1 },
+    { freq_hz: 129, channels: [AudioChannel.FL], before_s: 0.3, after_s: 0.09 },
+  ],
+  centering: null,
+  timing: null,
+  summary: { corrected_range_hz: [40, 8000], unchanged_ranges_hz: [] },
+  reflections: [],
+  speakerBass: false,
+  earlySound: {},
+  variant: "parametric",
+  seat: true,
+};
+
+// longer than a note takes to follow the mouse
+const SETTLED_MS = 400;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function mountView() {
+  vi.useFakeTimers();
+  const wrapper = mount(RcAboutRoom, {
+    props: { view: VIEW },
+    global: { plugins: [i18n], stubs: { RcRoomResponse: true } },
+    attachTo: document.body,
+  });
+  onTestFinished(() => wrapper.unmount());
+  const chart = wrapper.findComponent(RcRoomResponse);
+  const openNote = () => chart.props("openNote");
+  const hover = async (number: number | null, ms = SETTLED_MS) => {
+    chart.vm.$emit("hover", number);
+    vi.advanceTimersByTime(ms);
+    await nextTick();
+  };
+  return { wrapper, chart, openNote, hover };
+}
+
+describe("RcAboutRoom", () => {
+  it("opens the note of a hovered number, not of one the mouse only crosses", async () => {
+    const { openNote, hover } = mountView();
+
+    await hover(1, 30);
+    await hover(null);
+    expect(openNote()).toBeNull();
+
+    await hover(1);
+    expect(openNote()).toBe(1);
+  });
+
+  it("goes from one number to the next without closing the note in between", async () => {
+    const { openNote, hover } = mountView();
+    await hover(1);
+
+    await hover(null, 200);
+    expect(openNote()).toBe(1);
+    await hover(2);
+    expect(openNote()).toBe(2);
+
+    await hover(null);
+    expect(openNote()).toBeNull();
+  });
+
+  it("keeps a clicked note while the mouse moves on, until a click elsewhere", async () => {
+    const { wrapper, chart, openNote, hover } = mountView();
+    await hover(1);
+    chart.vm.$emit("pin", 1);
+    await hover(null);
+    expect(openNote()).toBe(1);
+
+    await hover(2);
+    await hover(null);
+    expect(openNote()).toBe(1);
+
+    await wrapper.find("h4").trigger("pointerdown");
+    expect(openNote()).toBeNull();
+  });
+
+  it("opens and closes a note with the buttons, as the keyboard does", async () => {
+    const { wrapper, openNote } = mountView();
+    const button = wrapper.find("button[data-finding]");
+
+    await button.trigger("click");
+    expect(openNote()).toBe(1);
+    expect(button.attributes("aria-pressed")).toBe("true");
+
+    await button.trigger("click");
+    expect(openNote()).toBeNull();
+  });
+
+  it("shows the room after the correction, and names the seat only for one", async () => {
+    const wrapper = mount(RcAboutRoom, {
+      props: { view: { ...VIEW, seat: false } },
+      global: { plugins: [i18n], stubs: { RcRoomResponse: true } },
+    });
+    const chart = wrapper.findComponent(RcRoomResponse);
+    expect(chart.props("after")).toBe(false);
+    expect(wrapper.text()).toContain("sound in your room");
+    expect(wrapper.text()).not.toContain("at your seat");
+
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "After correction")!
+      .trigger("click");
+
+    expect(chart.props("after")).toBe(true);
+    expect(wrapper.text()).toContain("What we expect after correction");
+    wrapper.unmount();
+  });
+});
