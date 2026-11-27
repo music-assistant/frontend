@@ -1109,6 +1109,37 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     );
   });
 
+  it("counts a room correction alone as DSP in the headroom reasons", () => {
+    const display = buildDisplay({
+      queue_processing: audioQueueProcessing({
+        pcm_format: makeFormat({
+          content_type: ContentType.PCM_F32LE,
+          codec_type: ContentType.PCM_F32LE,
+          bit_depth: 32,
+        }),
+        normalization: audioNormalizationDetails({
+          mode: VolumeNormalizationMode.SOURCE,
+        }),
+        crossfade_mode: CrossfadeMode.SOURCE,
+      }),
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          output_format: makeFormat(),
+          fidelity: audioFidelity({ bit_perfect: false }),
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            room_correction_name: "Sofa",
+          }),
+        }),
+      ],
+    });
+
+    expect(display.processingStages[0].details).toContain(
+      "Floating-point headroom is available for: DSP.",
+    );
+  });
+
   it.each([
     [4.5, "Loudness: +4.5 dB bass"],
     [0, "Loudness: no added bass"],
@@ -1166,6 +1197,45 @@ describe("buildAudioProcessingDetailsDisplay", () => {
         item.key.startsWith("dsp-loudness"),
       ),
     ).toBe(false);
+  });
+
+  it("shows room correction ahead of the DSP preset and filters", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            preset_id: "preset-1",
+            filters: [
+              { type: DSPFilterType.GAIN, enabled: true, gain: -1.5 },
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            room_correction_name: "Sofa",
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages.filter((stage) =>
+      stage.key.startsWith("dsp-"),
+    );
+    expect(stages.map((stage) => stage.key)).toEqual([
+      "dsp-state-0",
+      "dsp-room-correction-0",
+      "dsp-preset-0",
+      "dsp-filter-0-0",
+      "dsp-filter-0-1",
+    ]);
+    expect(stages[1].title).toBe("Room correction: Sofa");
+    expect(stages[1].link?.to).toEqual({
+      name: "playerroomcorrection",
+      params: { playerId: "kitchen" },
+    });
   });
 
   it("formats every numeric detail with the supplied locale", () => {

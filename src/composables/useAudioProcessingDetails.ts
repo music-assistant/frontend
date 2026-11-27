@@ -2,6 +2,7 @@ import { computed, toValue, type Component, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RouteLocationRaw } from "vue-router";
 import {
+  Armchair,
   AudioLines,
   File as FileIcon,
   FileAudio,
@@ -432,6 +433,16 @@ function buildOutputDisplay(
       link: dspLink,
     });
   }
+  if (dsp.room_correction_name) {
+    stages.push({
+      key: `dsp-room-correction-${index}`,
+      icon: Armchair,
+      title: translate("streamdetails.audio_processing.room_correction", [
+        dsp.room_correction_name,
+      ]),
+      link: roomCorrectionSettingsLink(dspPlayerId, dependencies),
+    });
+  }
   if (dsp.preset_id) {
     stages.push({
       key: `dsp-preset-${index}`,
@@ -555,6 +566,17 @@ function dspSettingsLink(
   return {
     to: dspSettingsRoute(playerId),
     label: dependencies.translate("open_dsp_settings"),
+  };
+}
+
+function roomCorrectionSettingsLink(
+  playerId: string | undefined,
+  dependencies: AudioProcessingDetailsDependencies,
+): AudioProcessingStageLink | undefined {
+  if (!playerId) return undefined;
+  return {
+    to: { name: "playerroomcorrection", params: { playerId } },
+    label: dependencies.translate("open_room_correction"),
   };
 }
 
@@ -1017,7 +1039,8 @@ function hasDSPConfiguration(dsp: AudioDSPDetails): boolean {
 function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
   return Boolean(
     dsp.state === DSPState.ENABLED &&
-    (dsp.preset_id ||
+    (dsp.room_correction_name ||
+      dsp.preset_id ||
       dsp.loudness_bass_db !== null ||
       dsp.filters.some((filter) => filter.enabled !== false)),
   );
