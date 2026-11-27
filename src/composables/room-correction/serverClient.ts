@@ -2,6 +2,10 @@ import api from "@/plugins/api";
 import authManager from "@/plugins/auth";
 import { EventType } from "@/plugins/api/interfaces";
 import type {
+  BlindAnswer,
+  BlindBlock,
+  BlindLabel,
+  BlindSound,
   ProfileFile,
   RoomCorrectionCalibration,
   RoomCorrectionOptions,
@@ -19,6 +23,13 @@ const OWN_ERRORS = { suppressGlobalError: true };
 const sessionCommand = (name: string, args: Record<string, unknown>) =>
   api.sendCommand<RoomCorrectionSession>(
     `room_correction/session/${name}`,
+    args,
+    OWN_ERRORS,
+  );
+
+const blindCommand = (name: string, args: Record<string, unknown>) =>
+  api.sendCommand<BlindBlock | null>(
+    `room_correction/blind/${name}`,
     args,
     OWN_ERRORS,
   );
@@ -101,6 +112,29 @@ export const serverClient = {
       "room_correction/profiles/edit",
       { profile_id: profileId },
       OWN_ERRORS,
+    ),
+  // each blind command resolves to null once the block is gone
+  blindGet: (sessionId: string) =>
+    blindCommand("get", { session_id: sessionId }),
+  blindStart: (sessionId: string, sounds: [BlindSound, BlindSound]) =>
+    blindCommand("start", { session_id: sessionId, sounds }),
+  // resolves once the switch to the label is heard
+  blindPlay: (sessionId: string, label: BlindLabel) =>
+    blindCommand("play", { session_id: sessionId, label }),
+  blindAnswer: (sessionId: string, answer: BlindAnswer) =>
+    blindCommand("answer", { session_id: sessionId, answer }),
+  blindStop: (sessionId: string) =>
+    blindCommand("stop", { session_id: sessionId }),
+  subscribeBlind: (
+    sessionId: string,
+    callback: (blind: BlindBlock | null) => void,
+  ) =>
+    api.subscribe(
+      EventType.PROVIDER_EVENT,
+      (event: { data: { session_id: string; blind: BlindBlock | null } }) => {
+        if (event.data.session_id === sessionId) callback(event.data.blind);
+      },
+      "room_correction/blind",
     ),
   subscribe: (
     sessionId: string,

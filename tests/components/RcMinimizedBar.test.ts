@@ -117,10 +117,11 @@ describe("RcMinimizedBar", () => {
     expect(client.preview).toHaveBeenCalledWith("session-7", "detailed");
   });
 
-  it("shows no version of a blind comparison", async () => {
+  it("says that a blind comparison runs, but not which version plays", async () => {
     minimizeSession({ ...COMPARING, preview: "unknown" });
     const { wrapper } = await mountBar();
 
+    expect(wrapper.text()).toContain("A blind comparison is running");
     expect(button(wrapper, "On")).toBeUndefined();
   });
 

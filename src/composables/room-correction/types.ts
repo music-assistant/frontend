@@ -454,3 +454,52 @@ export interface RoomCorrectionSession {
 
 // the files of a profile, the Equalizer APO text only for one with `equalizer_apo`
 export type ProfileFile = "correction.wav" | "equalizer_apo.txt";
+
+// The blind comparison has no models on the server: its commands and its
+// `provider_event` carry these plain objects.
+
+// One sound of a blind comparison: a version, with the options that differ from the result's.
+export interface BlindSound {
+  variant: RoomCorrectionVariant;
+  options: RoomCorrectionOptions | null;
+}
+
+export type BlindLabel = "1" | "2";
+export type BlindAnswer = BlindLabel | "same";
+
+// what a finished or stopped blind block found, the sounds in the order they were started
+export interface BlindResult {
+  sounds: [BlindSound, BlindSound];
+  // preference answers per sound
+  picks: [number, number];
+  // preference trials answered "same"
+  same: number;
+  // trials that played one sound under both labels, which count for neither
+  identical: { trials: number; same: number };
+  verdict: "prefers" | "no_preference" | "incomplete";
+  // the index into sounds when the verdict is prefers
+  preferred: 0 | 1 | null;
+}
+
+// A blind block compares one pair of sounds, the server keeps which label plays which.
+export interface BlindBlock {
+  // counts from 0, equals block_size once done
+  trial_index: number;
+  block_size: number;
+  playing_label: BlindLabel | null;
+  // the label's switch was accepted and is not heard yet
+  switching: boolean;
+  // how long each label plays without a switch before an answer counts
+  min_listen_s: number;
+  // blind/answer takes an answer now
+  can_answer: boolean;
+  done: boolean;
+  // set once the block ends
+  result: BlindResult | null;
+}
+
+export type BlindAction =
+  | { kind: "start"; sounds: [BlindSound, BlindSound] }
+  | { kind: "play"; label: BlindLabel }
+  | { kind: "answer"; answer: BlindAnswer }
+  | { kind: "stop" };

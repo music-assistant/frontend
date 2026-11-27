@@ -45,10 +45,12 @@ const ERROR_CODES: Record<
   unsaved_result: true,
   idle_closed: true,
 };
+// the blind comparison's codes are no values of the error enum
+const BLIND_ERROR_CODES = ["listen_longer", "restarting_player"];
 
 describe("errorMessage", () => {
   it("has a text of its own for every error code", () => {
-    for (const code of Object.keys(ERROR_CODES)) {
+    for (const code of [...Object.keys(ERROR_CODES), ...BLIND_ERROR_CODES]) {
       expect(errorMessage(code), code).not.toBe(UNKNOWN);
     }
   });
