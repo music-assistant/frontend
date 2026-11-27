@@ -10,6 +10,7 @@
         v-if="resultSession"
         :session="resultSession"
         :player-name="playerName"
+        :run="run"
         :save="saveResult"
         :busy="busy"
         @discard="discardResult"

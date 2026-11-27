@@ -12,6 +12,7 @@ export function roomCorrectionSession(
 ): RoomCorrectionSession {
   return {
     session_id: "session-1",
+    player_id: "player-1",
     mode: "seat",
     channels: [AudioChannel.FL, AudioChannel.FR],
     state: "spot_done",
@@ -35,6 +36,8 @@ export function roomCorrectionSession(
     sweep: null,
     live_level: null,
     result: null,
+    preview: null,
+    preview_switching: false,
     progress: null,
     error: null,
     ...overrides,
@@ -48,7 +51,13 @@ export function roomCorrectionResult(
   overrides: Partial<RoomCorrectionResult> = {},
 ): RoomCorrectionResult {
   return {
+    quieter_db: { off: 0, parametric: 3 },
     selected: "parametric",
+    design: {
+      sound: { preset: "neutral", bass_db: 0, treble_db: 0 },
+    },
+    quick: false,
+    follows_speaker: false,
     ...overrides,
   };
 }

@@ -1,53 +1,54 @@
 import RcResultFlow from "@/components/room-correction/RcResultFlow.vue";
-import { eventbus } from "@/plugins/eventbus";
-import { i18n } from "@/plugins/i18n";
-import { flushPromises, mount } from "@vue/test-utils";
+import RcSaveStep from "@/components/room-correction/RcSaveStep.vue";
+import type { RoomCorrectionVariant } from "@/composables/room-correction/types";
+import { flushPromises, shallowMount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { defineComponent, ref } from "vue";
 import {
   roomCorrectionResult,
   roomCorrectionSession,
 } from "../fixtures/roomCorrection";
 
-const confirmations = vi.fn();
-eventbus.on("deleteConfirmationDialog", confirmations);
-
-function mountFlow() {
-  const save = vi.fn(async () => {});
-  const wrapper = mount(RcResultFlow, {
-    props: {
-      session: {
-        ...roomCorrectionSession({ state: "result" }),
-        result: roomCorrectionResult({ selected: "detailed" }),
-      },
-      playerName: "Living room",
-      save,
-      busy: false,
-    },
-    global: { plugins: [i18n] },
-  });
-  const button = (label: string) =>
-    wrapper.findAll("button").find((item) => item.text() === label)!;
-  return { wrapper, save, button };
-}
+const shown = ref<RoomCorrectionVariant>("parametric");
+const ResultStep = defineComponent({
+  name: "RcResultStep",
+  emits: ["save"],
+  setup(_, { expose }) {
+    expose({ variant: shown });
+    return () => null;
+  },
+});
 
 describe("RcResultFlow", () => {
-  it("saves the version the server selected under the typed name", async () => {
-    const { wrapper, save } = mountFlow();
+  it("saves the version shown when the name is confirmed, also after another device switched", async () => {
+    const save = vi.fn(async () => {});
+    const wrapper = shallowMount(RcResultFlow, {
+      props: {
+        session: {
+          ...roomCorrectionSession({ state: "result" }),
+          result: roomCorrectionResult(),
+        },
+        playerName: "Living room",
+        run: vi.fn(),
+        save,
+        busy: false,
+      },
+      attachTo: document.body,
+      global: {
+        stubs: { RcResultStep: ResultStep },
+        mocks: { $t: (key: string) => key },
+        renderStubDefaultSlot: true,
+      },
+    });
 
-    await wrapper.find("input").setValue(" Sofa ");
-    await wrapper.find("form").trigger("submit");
+    wrapper.findComponent(ResultStep).vm.$emit("save");
+    await flushPromises();
+    expect(document.activeElement).toBe(wrapper.element);
+    shown.value = "detailed";
+    wrapper.findComponent(RcSaveStep).vm.$emit("save", "Evening");
     await flushPromises();
 
-    expect(save).toHaveBeenCalledWith("detailed", "Sofa");
-  });
-
-  it("discards the result only once the user confirms", async () => {
-    const { wrapper, button } = mountFlow();
-
-    await button("Discard").trigger("click");
-    expect(wrapper.emitted("discard")).toBeUndefined();
-
-    confirmations.mock.calls.at(-1)![0].onConfirm();
-    expect(wrapper.emitted("discard")).toHaveLength(1);
+    expect(save).toHaveBeenCalledWith("detailed", "Evening");
+    wrapper.unmount();
   });
 });

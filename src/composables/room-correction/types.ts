@@ -52,6 +52,7 @@ export type RoomCorrectionErrorCode =
   | "invalid_state"
   | "unknown_session"
   | "unknown_profile"
+  | "unknown_variant"
   | "too_few_spots"
   | "playback_failed"
   | "analysis_failed"
@@ -139,6 +140,11 @@ export interface RoomCorrectionSound {
   // both in steps of 1.5 dB, at most 15 dB either way
   bass_db: number;
   treble_db: number;
+}
+
+// What a correction is designed for.
+export interface RoomCorrectionDesign {
+  sound: RoomCorrectionSound;
 }
 
 // a frequency range in Hz, lowest first
@@ -252,15 +258,23 @@ export interface RoomCorrectionProgress {
   step_seconds_left: number | null;
 }
 
-// The result of a measurement.
+// The result of a measurement, for its current sound.
 export interface RoomCorrectionResult {
-  // the recommended version until the result page picks another, never off
+  // how many dB quieter each designed version plays than the player without correction
+  quieter_db: Partial<Record<RoomCorrectionVariant, number>>;
+  // the version picked on the result page, never off, designed first after the design changes
   selected: RoomCorrectionVariant;
+  design: RoomCorrectionDesign;
+  // corrects only the bass
+  quick: boolean;
+  // Neutral, Warm and Bright follow the speaker's own balance, else Neutral equals Reference
+  follows_speaker: boolean;
 }
 
 // A room correction session: a measurement and its result.
 export interface RoomCorrectionSession {
   session_id: string;
+  player_id: string;
   mode: RoomCorrectionMode;
   // the speakers it measures
   channels: AudioChannel[];
@@ -293,6 +307,10 @@ export interface RoomCorrectionSession {
   sweep: RoomCorrectionSweep | null;
   live_level: RoomCorrectionLiveLevel | null;
   result: RoomCorrectionResult | null;
+  // the version the player previews, null while it plays its own sound
+  preview: RoomCorrectionVariant | null;
+  // a preview or design switch was accepted and is not heard yet
+  preview_switching: boolean;
   progress: RoomCorrectionProgress | null;
   // why the last step failed or the session ended, cleared once a step succeeds
   error: RoomCorrectionErrorCode | null;

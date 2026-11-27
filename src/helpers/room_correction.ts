@@ -74,7 +74,7 @@ function soundSummary(sound: RoomCorrectionSound): string | null {
   return parts.length ? parts.join(", ") : null;
 }
 
-function signedDb(value: number): string {
+export function signedDb(value: number): string {
   const text = formatNumber(value, 1, i18n.global.locale.value);
   return value > 0 ? `+${text}` : text;
 }

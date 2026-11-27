@@ -4240,6 +4240,23 @@
             }
         },
         "result": {
+            "quick": "Quick result: bass only. Measure {count} spots for the full correction.",
+            "listen": {
+                "title": "Listen",
+                "volume": "Volume",
+                "switch": "Room correction",
+                "switched": "This is what you hear now.",
+                "switching": "Switching. Some speakers take a few seconds to change.",
+                "switching_short": "Switching, one moment.",
+                "updating": "Updating. Some speakers take a few seconds to change.",
+                "updating_short": "Updating, one moment.",
+                "updating_off": "Updating the correction.",
+                "quieter": "Your music plays a little quieter than before.",
+                "much_quieter": "Your music plays noticeably quieter than before. Turn the volume up if you like.",
+                "save": "Sounds good, save it",
+                "playing_on": "playing on {name}",
+                "nothing_playing": "Nothing is playing"
+            },
             "variants": {
                 "off": {
                     "title": "No correction"
@@ -4260,12 +4277,12 @@
             "discard": "Discard",
             "discard_title": "Discard this measurement?",
             "discard_text": "You have to measure again to get it back.",
+            "save": "Save",
             "applied_title": "Room correction is on",
             "applied_text": "Measure again when you move the speakers or the furniture."
         },
         "save": {
             "title": "Save this correction",
-            "recommended": "Your room is measured. This saves the recommended correction.",
             "text": "It becomes the active room correction of {0}.",
             "name": "Name (optional)",
             "name_hint": "Leave empty to name it by date.",
@@ -4308,6 +4325,7 @@
             "invalid_state": "That step is not possible right now. Wait for the current step to end.",
             "unknown_session": "This measurement is no longer available.",
             "unknown_profile": "This room correction is no longer there.",
+            "unknown_variant": "That correction is not available for this measurement.",
             "too_few_spots": "None of the spots could be used. Measure again.",
             "playback_failed": "The speaker did not play the test tones. Check that it is on, then measure this step again.",
             "analysis_failed": "Something went wrong while working out the result.",
@@ -4341,12 +4359,22 @@
         },
         "sound": {
             "presets": {
+                "neutral": "Neutral",
                 "warm": "Warm",
                 "bright": "Bright",
-                "reference": "Reference"
+                "reference": "Reference",
+                "neutral_hint": "even and balanced",
+                "warm_hint": "fuller, softer",
+                "bright_hint": "clearer, crisper",
+                "reference_hint": "favored in listening tests"
             },
+            "bass": "Bass",
+            "treble": "Treble",
             "bass_value": "bass {0} dB",
-            "treble_value": "treble {0} dB"
+            "treble_value": "treble {0} dB",
+            "db": "{value} dB",
+            "character": "Character",
+            "bass_and_treble": "Bass and treble"
         },
         "progress": {
             "measuring": "Recording",

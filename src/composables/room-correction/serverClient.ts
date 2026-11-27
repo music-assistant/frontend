@@ -6,6 +6,7 @@ import type {
   RoomCorrectionProfile,
   RoomCorrectionSession,
   RoomCorrectionSetting,
+  RoomCorrectionSound,
   RoomCorrectionStartOptions,
   RoomCorrectionVariant,
 } from "./types";
@@ -64,6 +65,12 @@ export const serverClient = {
       { session_id: sessionId },
       OWN_ERRORS,
     ),
+  // null ends the preview
+  preview: (sessionId: string, variant: RoomCorrectionVariant | null) =>
+    sessionCommand("preview", { session_id: sessionId, variant }),
+  // resolves once the selected version is designed, the sound replaces the result's
+  design: (sessionId: string, sound: RoomCorrectionSound) =>
+    sessionCommand("design", { session_id: sessionId, sound }),
   // ends the session, null lets the server name the new profile
   saveProfile: (
     sessionId: string,

@@ -9,13 +9,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
-import { onBeforeRouteLeave, useRouter } from "vue-router";
+import { computed, onMounted, useTemplateRef } from "vue";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import RoomCorrectionWizard from "@/components/room-correction/RoomCorrectionWizard.vue";
+import { routeScreen } from "@/composables/room-correction/useResultScreen";
 import { api } from "@/plugins/api";
 
 const props = defineProps<{ playerId: string }>();
 
+const route = useRoute();
 const router = useRouter();
 const wizard = useTemplateRef("wizard");
 
@@ -32,8 +34,29 @@ function leaveTo(path: string) {
   else void router.push(path);
 }
 
+// a session loaded again opens on Listen, so the screens' history entries match
+onMounted(() => {
+  if (route.query.screen) {
+    const query = { ...route.query };
+    delete query.screen;
+    void router.replace({ query });
+  }
+});
+
+function leaveScreens(): Promise<void> {
+  if (routeScreen(route) === "listen") return Promise.resolve();
+  return new Promise((resolve) => {
+    const stop = router.afterEach(() => {
+      stop();
+      resolve();
+    });
+    router.back();
+  });
+}
+
 // the wizard leaves no history entry of its own, so back from the room correction page never opens it again
-function close() {
+async function close() {
+  await leaveScreens();
   const back = router.options.history.state.back;
   const previous = typeof back === "string" ? router.resolve(back) : null;
   if (

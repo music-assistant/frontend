@@ -1,0 +1,117 @@
+<template>
+  <section class="grid gap-3">
+    <div class="grid gap-4 rounded-lg border p-4">
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground"
+        >
+          <img
+            v-if="cover"
+            :src="cover"
+            alt=""
+            class="size-full object-cover"
+          />
+          <Music v-else class="size-5" />
+        </span>
+        <div class="grid min-w-0 flex-1">
+          <span class="truncate font-medium">
+            {{
+              media?.title ??
+              $t("room_correction.result.listen.nothing_playing")
+            }}
+          </span>
+          <span
+            class="truncate text-sm text-muted-foreground first-letter:uppercase"
+          >
+            {{ media ? playingOn : playerName }}
+          </span>
+        </div>
+      </div>
+
+      <div v-if="player" class="grid gap-1.5">
+        <span class="text-xs text-muted-foreground">
+          {{ $t("room_correction.result.listen.volume") }}
+        </span>
+        <PlayerVolume :player="player" :enable-popout="false" />
+      </div>
+
+      <RcCorrectionSwitch
+        :correction-on="correctionOn"
+        :switching="switching"
+        :designing="designing"
+        @set="(on) => emit('setCorrection', on)"
+      />
+
+      <p
+        v-if="correctionOn !== null && quieterDb !== null && quieterDb > 0"
+        class="rounded-md bg-primary/10 px-3 py-2.5 text-sm text-muted-foreground"
+      >
+        {{
+          $t(
+            quieterDb > MUCH_QUIETER_DB
+              ? "room_correction.result.listen.much_quieter"
+              : "room_correction.result.listen.quieter",
+          )
+        }}
+      </p>
+    </div>
+
+    <div class="grid gap-2">
+      <Button size="lg" :disabled="designing" @click="emit('save')">
+        <Check />
+        {{ $t("room_correction.result.listen.save") }}
+      </Button>
+      <Button size="lg" variant="outline" @click="emit('adjust')">
+        <SlidersHorizontal />
+        {{ $t("room_correction.adjust_sound") }}
+      </Button>
+    </div>
+    <Button
+      variant="link"
+      size="sm"
+      class="justify-self-center font-normal text-muted-foreground hover:text-foreground"
+      @click="emit('discard')"
+    >
+      {{ $t("room_correction.result.discard") }}
+    </Button>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+import { Check, Music, SlidersHorizontal } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
+import { getMediaImageUrl } from "@/helpers/utils";
+import { api } from "@/plugins/api";
+import { $t } from "@/plugins/i18n";
+import RcCorrectionSwitch from "./RcCorrectionSwitch.vue";
+
+const MUCH_QUIETER_DB = 6;
+
+const props = defineProps<{
+  playerId: string;
+  playerName: string;
+  // null while nothing is compared
+  correctionOn: boolean | null;
+  switching: boolean;
+  designing: boolean;
+  quieterDb: number | null;
+}>();
+const emit = defineEmits<{
+  setCorrection: [on: boolean];
+  save: [];
+  adjust: [];
+  discard: [];
+}>();
+
+const player = computed(() => api.players[props.playerId]);
+const media = computed(() => player.value?.current_media);
+const cover = computed(() => getMediaImageUrl(media.value?.image_url));
+const playingOn = computed(() => {
+  const where = $t("room_correction.result.listen.playing_on", {
+    name: props.playerName,
+  });
+  return media.value?.artist ? `${media.value.artist} · ${where}` : where;
+});
+</script>
