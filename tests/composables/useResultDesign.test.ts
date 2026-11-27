@@ -26,6 +26,7 @@ const designed = (sound: object) =>
     result: roomCorrectionResult({
       design: {
         sound: { preset: "neutral", bass_db: 0, treble_db: 0, ...sound },
+        options: {},
       },
     }),
   });
@@ -42,18 +43,34 @@ describe("useResultDesign", () => {
     );
     client.design.mockResolvedValue(designed({ preset: "warm", bass_db: 3 }));
 
-    const first = design({ preset: "warm" });
-    void design({ bass_db: 1.5 });
-    void design({ bass_db: 3 });
+    const first = design({ preset: "warm" }, null);
+    void design({ bass_db: 1.5 }, null);
+    void design({ bass_db: 3 }, { dip_lift: true });
     await flushPromises();
     expect(designing.value).toBe(true);
     answer();
     await first;
 
     expect(client.design.mock.calls).toEqual([
-      ["session-1", { preset: "warm", bass_db: 0, treble_db: 0 }],
-      ["session-1", { preset: "warm", bass_db: 3, treble_db: 0 }],
+      ["session-1", { preset: "warm", bass_db: 0, treble_db: 0 }, null],
+      [
+        "session-1",
+        { preset: "warm", bass_db: 3, treble_db: 0 },
+        { dip_lift: true },
+      ],
     ]);
     expect(designing.value).toBe(false);
+  });
+
+  it("leaves the sound out of a change of the options alone", async () => {
+    client.design.mockReset();
+    client.design.mockResolvedValue(designed({}));
+    const { design } = useResultDesign(() => designed({ bass_db: 3 }), run);
+
+    await design(null, { ringing_correction: false });
+
+    expect(client.design).toHaveBeenCalledWith("session-1", null, {
+      ringing_correction: false,
+    });
   });
 });

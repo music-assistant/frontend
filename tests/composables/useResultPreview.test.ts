@@ -77,8 +77,17 @@ describe("useResultPreview", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("previews a version picked while nothing plays, so music that starts plays it", async () => {
+    const { send, pickVariant } = preview();
+
+    pickVariant("detailed");
+
+    expect(send).toHaveBeenCalledWith("detailed");
+  });
+
   it("takes the session's selection while the correction is off", async () => {
-    const { session, variant } = preview("off");
+    const { session, variant, pickVariant } = preview("off");
+    pickVariant("detailed");
 
     session.result.selected = "full_timing";
     await nextTick();

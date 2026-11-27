@@ -46,16 +46,43 @@ export function roomCorrectionSession(
 }
 
 /**
- * A complete result with the recommended version selected.
+ * A complete result that offers every version, with the recommended one selected.
  */
 export function roomCorrectionResult(
   overrides: Partial<RoomCorrectionResult> = {},
 ): RoomCorrectionResult {
   return {
+    variants: {
+      off: { not_allowed: null },
+      parametric: { not_allowed: null },
+      detailed: { not_allowed: null },
+      bass_timing: { not_allowed: null },
+      full_timing: { not_allowed: null },
+    },
     quieter_db: { off: 0, parametric: 3 },
+    recommended: "parametric",
     selected: "parametric",
     design: {
       sound: { preset: "neutral", bass_db: 0, treble_db: 0 },
+      options: {
+        full_range: false,
+        strong_correction: false,
+        ignore_mic_limits: false,
+        ringing_correction: true,
+        dip_lift: false,
+        pair_cancel: false,
+        respect_speaker_bass: true,
+      },
+    },
+    available_options: ["strong_correction", "ignore_mic_limits"],
+    default_options: {
+      full_range: false,
+      strong_correction: false,
+      ignore_mic_limits: false,
+      ringing_correction: true,
+      dip_lift: false,
+      pair_cancel: false,
+      respect_speaker_bass: true,
     },
     quick: false,
     follows_speaker: false,

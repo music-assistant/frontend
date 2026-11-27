@@ -11,8 +11,10 @@ export function useResultPreview(
     result: Pick<RoomCorrectionResult, "selected">;
   },
   send: (preview: RoomCorrectionVariant | null) => Promise<boolean>,
+  // a version picked before while Off played, which the session does not know yet
+  picked?: RoomCorrectionVariant | null,
 ) {
-  const variant = ref(session().result.selected);
+  const variant = ref(picked ?? session().result.selected);
   // null while not comparing, otherwise whether the correction plays
   const correctionOn = ref<boolean | null>(null);
   // previews this device sent that no session event has shown yet, oldest first
@@ -32,6 +34,12 @@ export function useResultPreview(
   function setCorrection(on: boolean) {
     correctionOn.value = on;
     void sendPreview(on ? variant.value : "off");
+  }
+
+  function pickVariant(value: RoomCorrectionVariant) {
+    variant.value = value;
+    // while Off plays, the pick waits for On, as a preview of it would end Off
+    if (correctionOn.value !== false) void sendPreview(value);
   }
 
   // only a preview this device did not send changes what is shown, as its own picks show already
@@ -66,5 +74,6 @@ export function useResultPreview(
     correctionOn,
     pending,
     setCorrection,
+    pickVariant,
   };
 }

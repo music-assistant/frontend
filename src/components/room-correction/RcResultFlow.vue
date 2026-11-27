@@ -30,10 +30,11 @@
       :player-name="playerName"
       :designing="designing"
       :run-preview="preview"
+      :picked-variant="pickedVariant"
       @design="design"
       @save="open('name')"
       @discard="emit('discard')"
-      @choose-music="emit('chooseMusic')"
+      @choose-music="(variant) => emit('chooseMusic', variant)"
     >
       <slot />
     </RcResultStep>
@@ -59,11 +60,16 @@ import RcScreenHeader from "./RcScreenHeader.vue";
 const props = defineProps<{
   session: RoomCorrectionSession & { result: RoomCorrectionResult };
   playerName: string;
+  // the version picked before the comparison was collapsed into the bar
+  pickedVariant?: RoomCorrectionVariant | null;
   run: SessionRun;
   save: (variant: RoomCorrectionVariant, name: string | null) => Promise<void>;
   busy: boolean;
 }>();
-const emit = defineEmits<{ discard: []; chooseMusic: [] }>();
+const emit = defineEmits<{
+  discard: [];
+  chooseMusic: [variant: RoomCorrectionVariant];
+}>();
 
 const { designing, preview, design } = useResultDesign(
   () => props.session,

@@ -47,6 +47,9 @@ export type RoomCorrectionState =
 export type RoomCorrectionErrorCode =
   | "no_volume_control"
   | "grouped_player"
+  | "room_mode"
+  | "quick"
+  | "phase_unusable"
   | "no_capture"
   | "capture_lost"
   | "invalid_state"
@@ -58,6 +61,7 @@ export type RoomCorrectionErrorCode =
   | "analysis_failed"
   | "replaced"
   | "session_exists"
+  | "no_pair_cancel"
   | "idle_closed"
   | "unknown";
 
@@ -92,6 +96,27 @@ export type RoomCorrectionIssueCode =
 
 export type RoomCorrectionNoiseCause =
   "sudden_sounds" | "steady_noise" | "weak_speaker" | "unknown";
+
+export type RoomCorrectionOption =
+  // correct above the bass even from fewer than 3 spots
+  | "full_range"
+  // correct every measured frequency whatever its confidence, with wider limits
+  | "strong_correction"
+  // trust the microphone fully from 20 Hz to 20 kHz
+  | "ignore_mic_limits"
+  // cut the bass modes that ring alike at every spot
+  | "ringing_correction"
+  // lift broad dips every spot agrees on by up to 6 dB
+  | "dip_lift"
+  // let the stereo pair cancel the modes it can
+  | "pair_cancel"
+  // boost no bass where the speaker was seen to process its own bass
+  | "respect_speaker_bass"
+  | "unknown";
+
+export type RoomCorrectionOptions = Partial<
+  Record<RoomCorrectionOption, boolean>
+>;
 
 export type RoomCorrectionSpotStatus =
   // recorded, its analysis runs in the background
@@ -142,9 +167,10 @@ export interface RoomCorrectionSound {
   treble_db: number;
 }
 
-// What a correction is designed for.
+// A sound with the design options a correction is designed with.
 export interface RoomCorrectionDesign {
   sound: RoomCorrectionSound;
+  options: RoomCorrectionOptions;
 }
 
 // a frequency range in Hz, lowest first
@@ -258,14 +284,25 @@ export interface RoomCorrectionProgress {
   step_seconds_left: number | null;
 }
 
-// The result of a measurement, for its current sound.
+// What a result offers of one version.
+export interface RoomCorrectionVariantInfo {
+  // why it is not offered, null when it is
+  not_allowed: RoomCorrectionErrorCode | null;
+}
+
+// The result of a measurement, for its current sound and design options.
 export interface RoomCorrectionResult {
+  variants: Partial<Record<RoomCorrectionVariant, RoomCorrectionVariantInfo>>;
   // how many dB quieter each designed version plays than the player without correction
   quieter_db: Partial<Record<RoomCorrectionVariant, number>>;
+  recommended: RoomCorrectionVariant;
   // the version picked on the result page, never off, designed first after the design changes
   selected: RoomCorrectionVariant;
   design: RoomCorrectionDesign;
-  // corrects only the bass
+  // the options that can change the design of this result now, in the order to show them
+  available_options: RoomCorrectionOption[];
+  default_options: RoomCorrectionOptions;
+  // corrects only the bass, for the current options
   quick: boolean;
   // Neutral, Warm and Bright follow the speaker's own balance, else Neutral equals Reference
   follows_speaker: boolean;

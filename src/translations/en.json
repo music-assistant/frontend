@@ -4332,6 +4332,9 @@
         "errors": {
             "no_volume_control": "This speaker has no volume control, so the test tones cannot play at a safe level.",
             "grouped_player": "This speaker plays in a group. Ungroup it first.",
+            "room_mode": "Timing correction is only available for a single seat.",
+            "quick": "Timing correction needs at least 3 spots.",
+            "phase_unusable": "Timing correction needs at least one spot where the microphone stays still. Rest it on something and measure again.",
             "no_capture": "The microphone is not connected yet. Wait a moment, then try again.",
             "capture_lost": "The microphone stopped sending sound. Check its connection, then measure this step again.",
             "invalid_state": "That step is not possible right now. Wait for the current step to end.",
@@ -4342,6 +4345,7 @@
             "playback_failed": "The speaker did not play the test tones. Check that it is on, then measure this step again.",
             "analysis_failed": "Something went wrong while working out the result.",
             "replaced": "Another device started or reopened a measurement for this speaker.",
+            "no_pair_cancel": "These speakers cannot cancel any ringing together.",
             "idle_closed": "The measurement closed after 30 minutes without activity.",
             "unknown": "Something went wrong. Try again."
         },
@@ -4372,6 +4376,29 @@
         "adjust": {
             "loading": "Loading the measurement"
         },
+        "advanced": {
+            "title": "Advanced settings",
+            "changed": "{count} changed",
+            "reset": "Reset advanced settings",
+            "reset_title": "Reset advanced settings?",
+            "reset_text": "They go back to the recommended defaults. Character, bass and treble stay as they are.",
+            "high_cpu": "Needs a fast server",
+            "intro": "You do not need any of this for a good result.",
+            "corrected": "What gets corrected",
+            "precision": "Precision",
+            "precision_hint": "Each step builds on the one before it.",
+            "steps": {
+                "detailed": {
+                    "description": "A finer correction that follows the room more closely."
+                },
+                "bass_timing": {
+                    "description": "The bass arrives together with the rest."
+                },
+                "full_timing": {
+                    "description": "Low and high notes arrive together."
+                }
+            }
+        },
         "sound": {
             "presets": {
                 "neutral": "Neutral",
@@ -4390,6 +4417,22 @@
             "db": "{value} dB",
             "character": "Character",
             "bass_and_treble": "Bass and treble"
+        },
+        "options": {
+            "full_range": "Correct more than the bass",
+            "full_range_description": "Corrects the higher notes too, even after only one or two spots.",
+            "strong_correction": "Stronger correction",
+            "strong_correction_description": "Corrects every measured note and cuts deeper, also where the measurement is less sure.",
+            "ignore_mic_limits": "Trust my microphone fully",
+            "ignore_mic_limits_description": "Corrects the highest notes too. Only for a measurement microphone you know is accurate.",
+            "ringing_correction": "Tame ringing bass notes",
+            "ringing_correction_description": "Shortens notes that the room keeps going.",
+            "respect_speaker_bass": "Leave the speaker's own bass alone",
+            "respect_speaker_bass_description": "Does not fight what the speaker does on purpose.",
+            "dip_lift": "Fill wide dips",
+            "dip_lift_description": "Lifts wide dips every spot shows, by up to 6 dB.",
+            "pair_cancel": "Cancel ringing with both speakers",
+            "pair_cancel_description": "One speaker helps stop a note the other started."
         },
         "unsaved": {
             "title": "Unsaved measurement",

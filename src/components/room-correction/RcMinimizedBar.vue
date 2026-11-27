@@ -24,7 +24,7 @@
           {{ line }}
         </AlertDescription>
         <ButtonGroup
-          v-if="session?.selected && preview !== 'unknown'"
+          v-if="session?.variant && preview !== 'unknown'"
           class="mt-2"
           :aria-label="$t('room_correction.result.listen.switch')"
         >

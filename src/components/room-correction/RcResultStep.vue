@@ -35,7 +35,7 @@
           @save="emit('save')"
           @adjust="open('adjust')"
           @discard="confirmDiscard"
-          @choose-music="emit('chooseMusic')"
+          @choose-music="emit('chooseMusic', variant)"
         />
       </template>
 
@@ -54,13 +54,47 @@
           <RcSoundSetting
             :sound="sound"
             :offer-reference="result.follows_speaker"
-            @change="changeSound"
+            @change="(changes) => changeDesign(changes, null)"
           />
         </div>
         <Button size="lg" :disabled="designing" @click="emit('save')">
           <Check />
           {{ $t("room_correction.result.save") }}
         </Button>
+        <Accordion type="single" collapsible>
+          <AccordionItem
+            value="advanced"
+            class="rounded-lg border bg-card px-4 shadow-sm last:border-b"
+          >
+            <AccordionTrigger>
+              <span class="flex flex-1 justify-between gap-2">
+                {{ $t("room_correction.advanced.title") }}
+                <span
+                  v-if="changedAdvanced > 0"
+                  class="shrink-0 font-normal text-muted-foreground"
+                >
+                  {{
+                    $t("room_correction.advanced.changed", {
+                      count: changedAdvanced,
+                    })
+                  }}
+                </span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent>
+              <RcAdvancedSettings
+                :options="options"
+                :variant="variant"
+                :variants="result.variants"
+                :option-keys="optionKeys"
+                :at-defaults="atDefaults"
+                @change-options="(changes) => changeDesign(null, changes)"
+                @pick-variant="pickVariant"
+                @reset="confirmReset"
+              />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </template>
     </CardContent>
   </div>
@@ -69,24 +103,34 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { Check, Info } from "@lucide/vue";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader } from "@/components/ui/card";
 import type {
+  RoomCorrectionOptions,
   RoomCorrectionResult,
   RoomCorrectionSession,
   RoomCorrectionSound,
   RoomCorrectionVariant,
 } from "@/composables/room-correction/types";
+import { useAdvancedSettings } from "@/composables/room-correction/useAdvancedSettings";
 import { useResultPreview } from "@/composables/room-correction/useResultPreview";
 import {
   useResultScreen,
   type ResultScreen,
 } from "@/composables/room-correction/useResultScreen";
+import { designOptionKeys } from "@/helpers/room_correction";
 import { api } from "@/plugins/api";
 import { PlaybackState } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
+import RcAdvancedSettings from "./RcAdvancedSettings.vue";
 import RcCorrectionSwitch from "./RcCorrectionSwitch.vue";
 import RcListen from "./RcListen.vue";
 import RcScreenHeader from "./RcScreenHeader.vue";
@@ -95,16 +139,18 @@ import RcSoundSetting from "./RcSoundSetting.vue";
 const props = defineProps<{
   session: RoomCorrectionSession & { result: RoomCorrectionResult };
   playerName: string;
-  // the server designs the result again for a changed sound
+  // the server designs the result again for a changed sound or option
   designing: boolean;
+  // the version On plays, when the user picked another one than the session has selected
+  pickedVariant?: RoomCorrectionVariant | null;
   // resolves to false when the server refused the preview
   runPreview: (preview: RoomCorrectionVariant | null) => Promise<boolean>;
 }>();
 const emit = defineEmits<{
-  design: [sound: Partial<RoomCorrectionSound>];
+  design: [Partial<RoomCorrectionSound> | null, RoomCorrectionOptions | null];
   save: [];
   discard: [];
-  chooseMusic: [];
+  chooseMusic: [variant: RoomCorrectionVariant];
 }>();
 
 type Screen = Exclude<ResultScreen, "name">;
@@ -123,10 +169,8 @@ watch(
   },
   { immediate: true },
 );
-const { variant, correctionOn, pending, setCorrection } = useResultPreview(
-  () => props.session,
-  props.runPreview,
-);
+const { variant, correctionOn, pending, setCorrection, pickVariant } =
+  useResultPreview(() => props.session, props.runPreview, props.pickedVariant);
 defineExpose({ variant });
 const playing = computed(
   () =>
@@ -136,6 +180,8 @@ const playing = computed(
 const root = useTemplateRef("root");
 // changes sent to the server, shown until it has designed them
 const pendingSound = ref<Partial<RoomCorrectionSound>>({});
+const pendingOptions = ref<RoomCorrectionOptions>({});
+let previewAfterDesign = false;
 
 const result = computed(() => props.session.result);
 // a pick is heard once the session shows it and tells that its switch is over
@@ -146,12 +192,50 @@ const sound = computed(() => ({
   ...result.value.design.sound,
   ...pendingSound.value,
 }));
+const options = computed(() => ({
+  ...result.value.design.options,
+  ...pendingOptions.value,
+}));
+const {
+  changed: changedAdvanced,
+  atDefaults,
+  reset: resetAdvanced,
+} = useAdvancedSettings(
+  () => result.value,
+  () => options.value,
+  variant,
+  (changes, next) => {
+    const redesigns = Object.keys(changes).length > 0;
+    if (redesigns) changeDesign(null, changes);
+    if (next === variant.value) return;
+    if (!redesigns) return pickVariant(next);
+    // the server checks a preview against the design options in force until the redesign ends
+    variant.value = next;
+    previewAfterDesign = true;
+  },
+);
+const optionKeys = computed(() => designOptionKeys(result.value));
 
 watch(
   () => props.designing,
   (designing) => {
-    if (!designing) pendingSound.value = {};
+    if (designing) return;
+    pendingSound.value = {};
+    pendingOptions.value = {};
+    if (previewAfterDesign) {
+      previewAfterDesign = false;
+      pickVariant(variant.value);
+    }
   },
+);
+
+// the server moves its own selection when a design rules a version out, but knows no pick made while Off plays
+watch(
+  () => !props.designing && !!result.value.variants[variant.value]?.not_allowed,
+  (ruledOut) => {
+    if (ruledOut) variant.value = result.value.selected;
+  },
+  { immediate: true },
 );
 
 watch(screen, async () => {
@@ -167,9 +251,27 @@ watch(screen, async () => {
   }
 });
 
-function changeSound(changes: Partial<RoomCorrectionSound>) {
-  pendingSound.value = { ...pendingSound.value, ...changes };
-  emit("design", changes);
+function changeDesign(
+  soundChanges: Partial<RoomCorrectionSound> | null,
+  optionChanges: RoomCorrectionOptions | null,
+) {
+  if (soundChanges) {
+    pendingSound.value = { ...pendingSound.value, ...soundChanges };
+  }
+  if (optionChanges) {
+    pendingOptions.value = { ...pendingOptions.value, ...optionChanges };
+  }
+  emit("design", soundChanges, optionChanges);
+}
+
+function confirmReset() {
+  eventbus.emit("deleteConfirmationDialog", {
+    title: $t("room_correction.advanced.reset_title"),
+    message: $t("room_correction.advanced.reset_text"),
+    confirmLabel: $t("settings.reset_to_defaults"),
+    destructive: false,
+    onConfirm: resetAdvanced,
+  });
 }
 
 function confirmDiscard() {

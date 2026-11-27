@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import type {
   RoomCorrectionErrorCode,
   RoomCorrectionProfile,
+  RoomCorrectionResult,
 } from "@/composables/room-correction/types";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { i18n } from "@/plugins/i18n";
 import {
   commandErrorMessage,
+  designOptionKeys,
   errorMessage,
   formatFrequency,
   profileDetails,
@@ -22,6 +24,9 @@ const ERROR_CODES: Record<
 > = {
   no_volume_control: true,
   grouped_player: true,
+  room_mode: true,
+  quick: true,
+  phase_unusable: true,
   no_capture: true,
   capture_lost: true,
   invalid_state: true,
@@ -32,6 +37,7 @@ const ERROR_CODES: Record<
   playback_failed: true,
   analysis_failed: true,
   replaced: true,
+  no_pair_cancel: true,
   idle_closed: true,
 };
 
@@ -95,6 +101,20 @@ describe("unlessGone", () => {
     await expect(unlessGone(refusal("invalid_state"))).rejects.toThrow(
       "refused",
     );
+  });
+});
+
+describe("designOptionKeys", () => {
+  it("shows the options the server offers in its order, leaving out one this client does not know", () => {
+    const fromNewerServer: Pick<RoomCorrectionResult, "available_options"> =
+      JSON.parse(
+        '{"available_options": ["dip_lift", "new_option", "full_range"]}',
+      );
+
+    expect(designOptionKeys(fromNewerServer)).toEqual([
+      "dip_lift",
+      "full_range",
+    ]);
   });
 });
 

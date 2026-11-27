@@ -67,6 +67,30 @@ describe("setMinimizedCorrection", () => {
     ]);
   });
 
+  it("plays the version picked while Off played, until the session selects another", async () => {
+    let send!: (session: RoomCorrectionSession) => void;
+    client.subscribe.mockImplementation(((
+      _: string,
+      callback: (session: RoomCorrectionSession) => void,
+    ) => {
+      send = callback;
+      return () => {};
+    }) as never);
+    minimizeSession({ ...COMPARING, preview: "off" }, "bass_timing");
+
+    send({ ...COMPARING, preview: "off" });
+    await setMinimizedCorrection(true);
+    expect(client.preview).toHaveBeenCalledWith("session-1", "bass_timing");
+
+    send({
+      ...COMPARING,
+      preview: "off",
+      result: roomCorrectionResult({ selected: "parametric" }),
+    });
+    await setMinimizedCorrection(true);
+    expect(client.preview).toHaveBeenLastCalledWith("session-1", "parametric");
+  });
+
   it("sends nothing for a tap on the choice that plays", async () => {
     minimizeSession(COMPARING);
 
