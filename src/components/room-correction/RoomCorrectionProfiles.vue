@@ -61,7 +61,25 @@
         <CardHeader class="px-5 pt-5 pb-4 max-sm:px-4 max-sm:pt-4">
           <CardTitle>{{ measureTitle }}</CardTitle>
         </CardHeader>
-        <RcAppHandover />
+        <template v-if="canMeasure">
+          <CardContent
+            class="grid justify-items-start gap-4 px-5 pb-5 max-sm:px-4 max-sm:pb-4"
+          >
+            <Button
+              :variant="profiles.length === 0 ? 'default' : 'outline'"
+              class="max-sm:justify-self-stretch"
+              @click="emit('measure')"
+            >
+              <AudioLines v-if="profiles.length === 0" />
+              <RefreshCw v-else />
+              {{ measureTitle }}
+            </Button>
+            <p class="text-sm text-muted-foreground">
+              {{ $t("room_correction.profiles.time_note") }}
+            </p>
+          </CardContent>
+        </template>
+        <RcAppHandover v-else />
       </Card>
     </div>
 
@@ -100,9 +118,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Armchair } from "@lucide/vue";
+import { Armchair, AudioLines, RefreshCw } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -113,6 +131,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { RoomCorrectionProfile } from "@/composables/room-correction/types";
+import { useCanMeasure } from "@/composables/room-correction/useCanMeasure";
 import { useRoomCorrectionProfiles } from "@/composables/room-correction/useRoomCorrectionProfiles";
 import { useDSPApplying } from "@/composables/useDSPApplying";
 import { eventbus } from "@/plugins/eventbus";
@@ -124,6 +143,9 @@ import RcProfileList from "./RcProfileList.vue";
 const props = defineProps<{
   playerId: string;
   playerName: string;
+}>();
+const emit = defineEmits<{
+  measure: [];
 }>();
 
 const {
@@ -140,6 +162,8 @@ const {
 } = useRoomCorrectionProfiles(() => props.playerId);
 // a change of what plays is heard as late as a DSP change of the owning player
 const { applying } = useDSPApplying(() => setting.value?.player_id);
+
+const canMeasure = useCanMeasure();
 
 const measureTitle = computed(() =>
   profiles.value.length === 0

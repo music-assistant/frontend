@@ -4,16 +4,33 @@ import type {
   RoomCorrectionProfile,
 } from "@/composables/room-correction/types";
 import { ApiCommandError } from "@/plugins/api/errors";
+import { i18n } from "@/plugins/i18n";
 import {
   commandErrorMessage,
   errorMessage,
+  formatFrequency,
   profileDetails,
 } from "./room_correction";
 
 const UNKNOWN = "Something went wrong. Try again.";
 
-const ERROR_CODES: Record<Exclude<RoomCorrectionErrorCode, "unknown">, true> = {
+// session_exists starts the replace question and never shows as a text
+const ERROR_CODES: Record<
+  Exclude<RoomCorrectionErrorCode, "unknown" | "session_exists">,
+  true
+> = {
+  no_volume_control: true,
+  grouped_player: true,
+  no_capture: true,
+  capture_lost: true,
+  invalid_state: true,
+  unknown_session: true,
   unknown_profile: true,
+  too_few_spots: true,
+  playback_failed: true,
+  analysis_failed: true,
+  replaced: true,
+  idle_closed: true,
 };
 
 describe("errorMessage", () => {
@@ -26,6 +43,21 @@ describe("errorMessage", () => {
   it("falls back to a general text for a code it does not know", () => {
     expect(errorMessage("new_server_code")).toBe(UNKNOWN);
     expect(errorMessage(null)).toBe(UNKNOWN);
+  });
+});
+
+describe("formatFrequency", () => {
+  it("writes kHz with the decimal sign of the language", () => {
+    const { locale } = i18n.global;
+    const before = locale.value;
+    try {
+      expect(formatFrequency(1500)).toBe("1.5 kHz");
+      expect(formatFrequency(2000)).toBe("2 kHz");
+      locale.value = "de";
+      expect(formatFrequency(1500)).toBe("1,5 kHz");
+    } finally {
+      locale.value = before;
+    }
   });
 });
 

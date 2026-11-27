@@ -1,0 +1,34 @@
+<template>
+  <div class="grid gap-3 rounded-lg border p-4">
+    <div class="flex items-center gap-3">
+      <span
+        class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"
+      >
+        <Mic class="size-5" />
+      </span>
+      <div class="grid min-w-0 flex-1">
+        <span class="truncate font-medium">{{ session.capture?.model }}</span>
+      </div>
+      <Badge variant="secondary">
+        {{ $t("room_correction.mic.connected") }}
+      </Badge>
+    </div>
+    <RcLevelMeter v-if="!hideLevel && level !== null" :dbfs="level" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from "vue";
+import { Mic } from "@lucide/vue";
+import { Badge } from "@/components/ui/badge";
+import type { RoomCorrectionSession } from "@/composables/room-correction/types";
+import { captureLevel } from "@/helpers/room_correction_measuring";
+import RcLevelMeter from "./RcLevelMeter.vue";
+
+const props = defineProps<{
+  session: Pick<RoomCorrectionSession, "capture">;
+  hideLevel?: boolean;
+}>();
+
+const level = computed(() => captureLevel(props.session));
+</script>

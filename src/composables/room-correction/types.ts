@@ -1,4 +1,5 @@
 // The room correction models of the server (`music_assistant_models.room_correction`).
+import type { AudioChannel } from "@/plugins/api/interfaces";
 
 export type RoomCorrectionVariant =
   // no correction, played as loud as the selected version while comparing
@@ -14,7 +15,106 @@ export type RoomCorrectionVariant =
   // a version this client does not know
   | "unknown";
 
-export type RoomCorrectionErrorCode = "unknown_profile" | "unknown";
+export type RoomCorrectionMode =
+  // one seat, measured at spots around the listener's head
+  | "seat"
+  // the whole room, measured at the places people listen
+  | "room"
+  | "unknown";
+
+// How a measurement is started.
+export interface RoomCorrectionStartOptions {
+  mode: RoomCorrectionMode;
+  // measure the player as one speaker even when its output is stereo
+  mono: boolean;
+}
+
+export type RoomCorrectionState =
+  | "waiting_for_mic"
+  // test noise plays while the user sets the test volume
+  | "level"
+  | "phone_check"
+  | "ready"
+  | "measuring"
+  | "spot_done"
+  | "computing"
+  | "result"
+  | "applied"
+  | "failed"
+  | "cancelled"
+  | "unknown";
+
+export type RoomCorrectionErrorCode =
+  | "no_volume_control"
+  | "grouped_player"
+  | "no_capture"
+  | "capture_lost"
+  | "invalid_state"
+  | "unknown_session"
+  | "unknown_profile"
+  | "too_few_spots"
+  | "playback_failed"
+  | "analysis_failed"
+  | "replaced"
+  | "session_exists"
+  | "idle_closed"
+  | "unknown";
+
+export type RoomCorrectionIssueSeverity =
+  // a note, the step counts
+  | "info"
+  // measure the step again, another try usually helps, or continue anyway
+  | "repeat"
+  // measure the step again after changing something such as the volume, or continue anyway
+  | "refuse"
+  | "unknown";
+
+export type RoomCorrectionIssueCode =
+  | "clipping"
+  | "gain_control_compensated"
+  | "gain_control_unchecked"
+  | "gain_control_uncorrectable"
+  | "impulse_noise"
+  | "level_dependent"
+  | "phone_moved"
+  | "phone_unsteady"
+  | "recording_hiccup"
+  | "recording_repaired"
+  | "same_spot"
+  | "speaker_changed"
+  | "speaker_limiter"
+  | "speaker_not_heard"
+  | "speaker_rate_unsteady"
+  | "sudden_sound"
+  | "too_noisy"
+  | "unknown";
+
+export type RoomCorrectionNoiseCause =
+  "sudden_sounds" | "steady_noise" | "weak_speaker" | "unknown";
+
+export type RoomCorrectionSpotStatus =
+  // recorded, its analysis runs in the background
+  | "analyzing"
+  | "ok"
+  // left out, by the user or by the result
+  | "dropped"
+  // to be measured again
+  | "repeat"
+  // refused, then left out of the result with continue anyway
+  | "failed"
+  | "unknown";
+
+export type RoomCorrectionSpotHint =
+  "seat" | "left" | "right" | "forward" | "back" | "room_other" | "unknown";
+
+export type RoomCorrectionProgressStage =
+  "measuring" | "analyzing" | "combining" | "designing" | "unknown";
+
+export type RoomCorrectionCapturePlatform =
+  "android" | "ios" | "desktop" | "unknown";
+
+export type RoomCorrectionLevelHint =
+  "not_heard" | "too_quiet" | "good" | "too_loud" | "unknown";
 
 export type RoomCorrectionSoundPreset =
   | "neutral"
@@ -41,6 +141,9 @@ export interface RoomCorrectionSound {
   treble_db: number;
 }
 
+// a frequency range in Hz, lowest first
+export type FrequencyRange = [number, number];
+
 // A saved room correction of a player.
 export interface RoomCorrectionProfile {
   profile_id: string;
@@ -51,6 +154,147 @@ export interface RoomCorrectionProfile {
   sound: RoomCorrectionSound;
   // its bands can be downloaded as an Equalizer APO file
   equalizer_apo: boolean;
+}
+
+// The client that records a session.
+export interface RoomCorrectionCapture {
+  connected: boolean;
+  platform: RoomCorrectionCapturePlatform;
+  model: string;
+  // the microphone level, updated about once a second
+  level_dbfs: number | null;
+}
+
+// How quiet the room was during the phone check.
+export interface RoomCorrectionQuietCheck {
+  ok: boolean;
+}
+
+// The quiet check while it records.
+export interface RoomCorrectionQuietLive {
+  // quiet enough below this, null without an earlier check to take it from
+  limit_dbfs: number | null;
+}
+
+// How well the microphone heard the test signals of the phone check.
+export interface RoomCorrectionLevelCheck {
+  ok: boolean;
+  // too_loud or too_quiet, null when the test volume is fine
+  hint: RoomCorrectionLevelHint | null;
+}
+
+// Whether the microphone changes its own gain, which the measurement has to correct.
+export interface RoomCorrectionSelfTest {
+  ok: boolean;
+  // the analysis corrected the microphone's gain changes
+  compensated: boolean;
+}
+
+// The results of the phone check at the current test volume, all null before it ran.
+export interface RoomCorrectionChecks {
+  quiet: RoomCorrectionQuietCheck | null;
+  // only while the quiet check records
+  quiet_live: RoomCorrectionQuietLive | null;
+  level: RoomCorrectionLevelCheck | null;
+  self_test: RoomCorrectionSelfTest | null;
+}
+
+// A problem found in the recording of a measurement step.
+export interface RoomCorrectionIssue {
+  code: RoomCorrectionIssueCode;
+  severity: RoomCorrectionIssueSeverity;
+  channel: AudioChannel | null;
+  // the earlier spot a same_spot issue matches, counts from 0
+  spot: number | null;
+  cause: RoomCorrectionNoiseCause | null;
+  // each band the issue concerns: where the noise wins or the tone changes with the volume
+  ranges_hz: FrequencyRange[] | null;
+}
+
+// A measured spot.
+export interface RoomCorrectionSpot {
+  // counts from 0
+  index: number;
+  status: RoomCorrectionSpotStatus;
+  issues: RoomCorrectionIssue[];
+}
+
+// The test sweep the player plays now.
+export interface RoomCorrectionSweep {
+  channel: AudioChannel;
+  // counts from 0
+  repeat: number;
+  repeats: number;
+  // the seat's quieter sweep after the repeats of the first spot
+  level_check: boolean;
+}
+
+// How well the microphone hears the test noise of the volume step, kept after it stops.
+export interface RoomCorrectionLiveLevel {
+  // the worst octave over the room's own noise
+  snr_db: number;
+  hint: RoomCorrectionLevelHint;
+  seconds_left: number;
+  // the noise stopped on its own after the time limit
+  timed_out: boolean;
+}
+
+// How far the running work is.
+export interface RoomCorrectionProgress {
+  stage: RoomCorrectionProgressStage;
+  // 0 to 1, of the stage or, while computing, of the whole computation
+  fraction: number;
+  // until the running work is done: a spot until its analysis, else the whole computation,
+  // null without an estimate
+  seconds_left: number | null;
+  // until the running step is done: the recording while measuring, else the stage
+  step_seconds_left: number | null;
+}
+
+// The result of a measurement.
+export interface RoomCorrectionResult {
+  // the recommended version until the result page picks another, never off
+  selected: RoomCorrectionVariant;
+}
+
+// A room correction session: a measurement and its result.
+export interface RoomCorrectionSession {
+  session_id: string;
+  mode: RoomCorrectionMode;
+  // the speakers it measures
+  channels: AudioChannel[];
+  state: RoomCorrectionState;
+  // from 0, a spot to measure again comes first
+  next_spot: number;
+  spots_recommended: number;
+  // the result is computed once this many spots are measured
+  spots_max: number;
+  spot_hint: RoomCorrectionSpotHint;
+  // the phone check passed, or the user continued past it
+  phone_checked: boolean;
+  // the commands of the measuring steps the session accepts now
+  can_measure: boolean;
+  can_set_volume: boolean;
+  can_start_level: boolean;
+  can_skip: boolean;
+  can_continue_anyway: boolean;
+  can_finish: boolean;
+  // the volume the test signals play at
+  volume: number;
+  // seconds until the recommended spots are measured and analyzed, null before the phone
+  // check passed and once measuring ended
+  measurement_seconds_left: number | null;
+  capture: RoomCorrectionCapture | null;
+  checks: RoomCorrectionChecks;
+  // the issues of the latest step
+  issues: RoomCorrectionIssue[];
+  spots: RoomCorrectionSpot[];
+  sweep: RoomCorrectionSweep | null;
+  live_level: RoomCorrectionLiveLevel | null;
+  result: RoomCorrectionResult | null;
+  progress: RoomCorrectionProgress | null;
+  // why the last step failed or the session ended, cleared once a step succeeds
+  error: RoomCorrectionErrorCode | null;
 }
 
 // the files of a profile, the Equalizer APO text only for one with `equalizer_apo`

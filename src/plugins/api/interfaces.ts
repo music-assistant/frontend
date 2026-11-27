@@ -576,6 +576,8 @@ export enum EventType {
   PLAYER_OPTIONS_UPDATED = "player_options_updated",
   DSP_PRESETS_UPDATED = "dsp_presets_updated",
   DSP_IRS_UPDATED = "dsp_irs_updated",
+  // object_id is the room correction session id, data the session
+  ROOM_CORRECTION_SESSION_UPDATED = "room_correction_session_updated",
   // object_id is the player that owns the profiles, data its room correction profiles
   ROOM_CORRECTION_PROFILES_UPDATED = "room_correction_profiles_updated",
   // object_id is the player that owns the profiles, data its room correction setting

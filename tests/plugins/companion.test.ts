@@ -2,7 +2,10 @@ import {
   cleanupCompanionIntegration,
   executeCompanionVolume,
   initializeCompanionIntegration,
+  listCompanionAudioInputs,
   NowPlaying,
+  startCompanionCapture,
+  stopCompanionCapture,
 } from "@/plugins/companion";
 import {
   PlaybackState,
@@ -51,6 +54,7 @@ const { apiMock, storeMock } = await vi.hoisted(async () => {
   const { reactive } = await import("vue");
   return {
     apiMock: reactive({
+      isRemoteConnection: { value: false },
       players: {} as Record<string, MockPlayer>,
       getPlayer: vi
         .fn()
@@ -172,6 +176,77 @@ afterEach(() => {
   cleanupCompanionIntegration();
   delete window.__COMPANION__;
   vi.useRealTimers();
+});
+
+describe("companion room correction inputs", () => {
+  const inputs = [
+    {
+      id: "umc202hd",
+      name: "UMC202HD 192k",
+      isDefault: true,
+      channels: 2,
+    },
+  ];
+
+  afterEach(() => {
+    apiMock.isRemoteConnection.value = false;
+  });
+
+  it("lists the computer's inputs when the app answers", async () => {
+    invoke.mockResolvedValueOnce(inputs);
+
+    expect(await listCompanionAudioInputs()).toEqual(inputs);
+    expect(invoke).toHaveBeenCalledWith("list_audio_inputs");
+  });
+
+  it("offers no inputs when an older app rejects the command", async () => {
+    invoke.mockRejectedValueOnce("Command list_audio_inputs not found");
+
+    expect(await listCompanionAudioInputs()).toBeNull();
+  });
+
+  it("offers no inputs over a remote connection", async () => {
+    apiMock.isRemoteConnection.value = true;
+
+    expect(await listCompanionAudioInputs()).toBeNull();
+    expect(invoke).not.toHaveBeenCalledWith("list_audio_inputs");
+  });
+
+  it("names the session, the input and its channel as the app expects them", async () => {
+    await startCompanionCapture("session-1", "usb-mic", 1);
+
+    expect(invoke).toHaveBeenCalledWith("start_room_correction_capture", {
+      sessionId: "session-1",
+      deviceId: "usb-mic",
+      channel: 1,
+    });
+  });
+
+  it("passes on why the app could not record", async () => {
+    invoke.mockRejectedValueOnce("Sample rate not supported");
+
+    await expect(startCompanionCapture("session-1", "usb-mic", 0)).rejects.toBe(
+      "Sample rate not supported",
+    );
+  });
+
+  it("stops the app's recording of a session", async () => {
+    await stopCompanionCapture("session-1");
+
+    expect(invoke).toHaveBeenCalledWith("stop_room_correction_capture", {
+      sessionId: "session-1",
+    });
+  });
+
+  it("records and stops nothing outside the desktop app", async () => {
+    delete window.__COMPANION__;
+
+    await expect(stopCompanionCapture("session-1")).resolves.toBeUndefined();
+    await expect(
+      startCompanionCapture("session-1", "usb-mic", 0),
+    ).rejects.toThrow();
+    expect(invoke).not.toHaveBeenCalled();
+  });
 });
 
 describe("companion selected-player volume", () => {

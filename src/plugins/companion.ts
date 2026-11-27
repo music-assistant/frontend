@@ -166,6 +166,52 @@ export const getCompanionPlayerId = async (): Promise<string | null> => {
   }
 };
 
+// An input of the computer, as the desktop app lists it.
+export interface AudioInput {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  channels: number;
+}
+
+/** List the computer's audio inputs for room correction, null where this client cannot record. */
+export const listCompanionAudioInputs = async (): Promise<
+  AudioInput[] | null
+> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke || api.isRemoteConnection.value) return null;
+
+  try {
+    return await invoke<AudioInput[]>("list_audio_inputs");
+  } catch {
+    // older companion app versions do not have this command
+    return null;
+  }
+};
+
+/** Record a room correction session through an input of the computer, once the server accepted it. */
+export const startCompanionCapture = async (
+  sessionId: string,
+  deviceId: string,
+  channel: number,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) throw new Error("Not running in the desktop app");
+  await invoke("start_room_correction_capture", {
+    sessionId,
+    deviceId,
+    channel,
+  });
+};
+
+export const stopCompanionCapture = async (
+  sessionId: string,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return;
+  await invoke("stop_room_correction_capture", { sessionId });
+};
+
 /**
  * Configure the companion app's Sendspin client with the MA server URL
  * This allows the native player to connect to Sendspin

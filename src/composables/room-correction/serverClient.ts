@@ -4,13 +4,86 @@ import { EventType } from "@/plugins/api/interfaces";
 import type {
   ProfileFile,
   RoomCorrectionProfile,
+  RoomCorrectionSession,
   RoomCorrectionSetting,
+  RoomCorrectionStartOptions,
+  RoomCorrectionVariant,
 } from "./types";
 
 // Callers show their own text for the failures of these commands.
 const OWN_ERRORS = { suppressGlobalError: true };
 
+const sessionCommand = (name: string, args: Record<string, unknown>) =>
+  api.sendCommand<RoomCorrectionSession>(
+    `room_correction/session/${name}`,
+    args,
+    OWN_ERRORS,
+  );
+
 export const serverClient = {
+  start: (
+    playerId: string,
+    options: RoomCorrectionStartOptions,
+    replace: boolean,
+  ) =>
+    sessionCommand("start", {
+      player_id: playerId,
+      mode: options.mode,
+      mono: options.mono,
+      replace,
+    }),
+  get: (sessionId: string) => sessionCommand("get", { session_id: sessionId }),
+  measure: (sessionId: string) =>
+    sessionCommand("measure", { session_id: sessionId }),
+  startLevel: (sessionId: string) =>
+    sessionCommand("level/start", { session_id: sessionId }),
+  stopLevel: (sessionId: string) =>
+    sessionCommand("level/stop", { session_id: sessionId }),
+  continueAnyway: (sessionId: string) =>
+    sessionCommand("continue_anyway", { session_id: sessionId }),
+  setVolume: (sessionId: string, volume: number) =>
+    sessionCommand("set_volume", { session_id: sessionId, volume }),
+  skipSpot: (sessionId: string) =>
+    sessionCommand("skip_spot", { session_id: sessionId }),
+  // the next measure replaces the recording of this kept spot
+  measureAgain: (sessionId: string, index: number) =>
+    sessionCommand("measure_again", { session_id: sessionId, index }),
+  finish: (sessionId: string) =>
+    sessionCommand("finish", { session_id: sessionId }),
+  // refused once the session holds a result
+  cancel: (sessionId: string) =>
+    api.sendCommand<void>(
+      "room_correction/session/cancel",
+      { session_id: sessionId },
+      OWN_ERRORS,
+    ),
+  // ends a session of any state and drops its result
+  discard: (sessionId: string) =>
+    api.sendCommand<void>(
+      "room_correction/session/discard",
+      { session_id: sessionId },
+      OWN_ERRORS,
+    ),
+  // ends the session, null lets the server name the new profile
+  saveProfile: (
+    sessionId: string,
+    variant: RoomCorrectionVariant,
+    name: string | null,
+  ) =>
+    api.sendCommand<RoomCorrectionProfile>(
+      "room_correction/profiles/save",
+      { session_id: sessionId, variant, name },
+      OWN_ERRORS,
+    ),
+  subscribe: (
+    sessionId: string,
+    callback: (session: RoomCorrectionSession) => void,
+  ) =>
+    api.subscribe(
+      EventType.ROOM_CORRECTION_SESSION_UPDATED,
+      (event: { data: RoomCorrectionSession }) => callback(event.data),
+      sessionId,
+    ),
   // newest first
   listProfiles: (playerId: string) =>
     api.sendCommand<RoomCorrectionProfile[]>(

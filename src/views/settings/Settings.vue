@@ -66,6 +66,7 @@ import { Separator } from "@/components/ui/separator";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
 import { provideSettingsPageBack } from "@/composables/useSettingsPageBack";
 import { provideSettingsPageMenu } from "@/composables/useSettingsPageMenu";
+import { provideSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { useOnboarding } from "@/composables/useOnboarding";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { hasOnboardingTrack, isAdminTrack } from "@/helpers/onboarding_access";
@@ -105,6 +106,9 @@ provideSettingsPageMenu();
 
 // the page on screen may handle back itself, such as closing a panel first
 const pageBack = provideSettingsPageBack();
+
+// a page whose title follows what it shows publishes it for its crumb
+const pageTitle = provideSettingsPageTitle();
 
 const settingsViewMode = ref<"list" | "card">("card");
 const savedSettingsViewMode = getPreference<"list" | "card">(
@@ -323,6 +327,7 @@ const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
       "editplayer",
       "editplayerdsp",
       "playerroomcorrection",
+      "adjustplayersound",
       "editplayeroptions",
       "editplayeroutputs",
       "editplayercontrols",
@@ -354,7 +359,21 @@ const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
           .with("editqueue", () => t("settings.playback.title"))
           .with("playerroomcorrection", () => t("room_correction.title"))
           .otherwise(() => undefined);
-        if (section) items.push({ title: section, disabled: true });
+        if (name === "adjustplayersound") {
+          items.push(
+            {
+              title: t("room_correction.title"),
+              disabled: false,
+              to: { name: "playerroomcorrection", params: { playerId } },
+            },
+            {
+              title: pageTitle.value || t("room_correction.adjust_sound"),
+              disabled: true,
+            },
+          );
+        } else if (section) {
+          items.push({ title: section, disabled: true });
+        }
         return items;
       },
     )
