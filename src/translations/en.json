@@ -4038,5 +4038,65 @@
     "web_player_name": "{owner}'s {device} ({client})",
     "play_on_this_device": "Play on this device",
     "play_announcement_explanation_this_device": "Speak a message out loud on this device.",
-    "play_announcement_sent_this_device": "Announcement sent to this device"
+    "play_announcement_sent_this_device": "Announcement sent to this device",
+    "room_correction": {
+        "title": "Room correction",
+        "description": "Corrects how this speaker sounds in your room",
+        "handover": {
+            "app_needed": "Measuring needs the Music Assistant app on your phone. The app version that can measure is not released yet."
+        },
+        "profiles": {
+            "off_text": "Play without room correction",
+            "saved": "Saved corrections",
+            "measure": "Measure your room",
+            "measure_again": "Measure again",
+            "not_measured": "Not measured",
+            "about": "Your room changes how your speakers sound. Room correction measures this where you listen and corrects it.",
+            "empty": "No correction yet.",
+            "load_failed": "Room correction could not be loaded.",
+            "menu": "More options for {0}",
+            "rename": "Rename",
+            "name": "Name",
+            "renamed": "Room correction renamed",
+            "delete_title": "Delete {0}?",
+            "delete_text": "This can't be undone.",
+            "deleted": "Room correction deleted",
+            "download_wav": "Download the correction (WAV)",
+            "download_apo": "Download for Equalizer APO",
+            "export_failed": "The file could not be downloaded.",
+            "experimental": "Room correction is experimental. After an update you may need to measure again."
+        },
+        "result": {
+            "variants": {
+                "off": {
+                    "title": "No correction"
+                },
+                "parametric": {
+                    "title": "Recommended"
+                },
+                "detailed": {
+                    "title": "More detail"
+                },
+                "bass_timing": {
+                    "title": "Bass timing"
+                },
+                "full_timing": {
+                    "title": "Full timing"
+                }
+            }
+        },
+        "errors": {
+            "unknown_profile": "This room correction is no longer there.",
+            "unknown": "Something went wrong. Try again."
+        },
+        "sound": {
+            "presets": {
+                "warm": "Warm",
+                "bright": "Bright",
+                "reference": "Reference"
+            },
+            "bass_value": "bass {0} dB",
+            "treble_value": "treble {0} dB"
+        }
+    }
 }

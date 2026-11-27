@@ -5,13 +5,16 @@ import PlayerSettingsLinks from "@/views/settings/PlayerSettingsLinks.vue";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiMock, getPlayerSettingsSections } = vi.hoisted(() => ({
-  apiMock: {
-    getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
-    subscribe: vi.fn(),
-  },
-  getPlayerSettingsSections: vi.fn<typeof readPlayerSettingsSections>(),
-}));
+const { apiMock, correctionPlayer, getPlayerSettingsSections } = vi.hoisted(
+  () => ({
+    correctionPlayer: { read: (): string | null => null },
+    apiMock: {
+      getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
+      subscribe: vi.fn(),
+    },
+    getPlayerSettingsSections: vi.fn<typeof readPlayerSettingsSections>(),
+  }),
+);
 
 vi.mock("@/plugins/api", () => ({
   api: apiMock,
@@ -20,6 +23,13 @@ vi.mock("@/plugins/api", () => ({
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
+}));
+
+vi.mock("@/composables/room-correction/useRoomCorrectionProfiles", () => ({
+  useRoomCorrectionProfiles: (playerId: () => string | null) => {
+    correctionPlayer.read = playerId;
+    return { status: { value: "Sofa" } };
+  },
 }));
 
 // the rules deciding what applies to a player are covered where they live
@@ -49,6 +59,7 @@ describe("PlayerSettingsLinks", () => {
 
     expect(rowLabels(wrapper)).toEqual([
       "settings.playback.title",
+      "room_correction.title",
       "settings.category.dsp",
       "settings.category.options",
       "settings.category.protocol_settings",
@@ -64,6 +75,7 @@ describe("PlayerSettingsLinks", () => {
     const wrapper = await mountLinks({ hasControls: false });
 
     expect(rowLabels(wrapper)).toEqual([
+      "room_correction.title",
       "settings.category.dsp",
       "settings.category.protocol_settings",
     ]);
@@ -81,6 +93,7 @@ describe("PlayerSettingsLinks", () => {
 
   it.each([
     ["queue", "/settings/editqueue/kitchen"],
+    ["room-correction", "/settings/editplayer/kitchen/room-correction"],
     ["dsp", "/settings/editplayer/kitchen/dsp"],
     ["options", "/settings/editplayer/kitchen/options"],
     ["outputs", "/settings/editplayer/kitchen/outputs"],
@@ -92,6 +105,25 @@ describe("PlayerSettingsLinks", () => {
       wrapper.get(`[data-testid="player-settings-link-${key}"]`).attributes()
         .href,
     ).toBe(path);
+  });
+
+  it("names the room correction that plays", async () => {
+    const wrapper = await mountLinks();
+
+    expect(
+      wrapper
+        .get('[data-testid="player-settings-link-room-correction"] span')
+        .text(),
+    ).toBe("Sofa");
+  });
+
+  it("loads room correction only for a player with its row", async () => {
+    await mountLinks();
+    expect(correctionPlayer.read()).toBe("kitchen");
+
+    getPlayerSettingsSections.mockReturnValue(sections({ dsp: false }));
+    await mountLinks();
+    expect(correctionPlayer.read()).toBeNull();
   });
 
   it("reports the DSP the server has on record", async () => {
@@ -147,7 +179,7 @@ function rowLabels(wrapper: LinksWrapper): string[] {
 }
 
 /**
- * The trailing state, which only the DSP row carries.
+ * The trailing state of the DSP row.
  */
 function dspState(wrapper: LinksWrapper): string {
   return wrapper.get('[data-testid="player-settings-link-dsp"] span').text();

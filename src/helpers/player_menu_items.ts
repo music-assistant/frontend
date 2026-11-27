@@ -445,6 +445,13 @@ export const getPlayerMenuItems = (
       });
       if (isSpeakerPlayer(player)) {
         subItems.push({
+          label: "room_correction.title",
+          labelArgs: [],
+          action: openSettings(
+            `/settings/editplayer/${player.player_id}/room-correction`,
+          ),
+        });
+        subItems.push({
           label: "settings.category.dsp",
           labelArgs: [],
           action: openSettings(`/settings/editplayer/${player.player_id}/dsp`),
