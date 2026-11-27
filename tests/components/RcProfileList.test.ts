@@ -20,6 +20,7 @@ const profile = (
   created_at: 0,
   variant: "parametric",
   sound: { preset: "neutral", bass_db: 0, treble_db: 0 },
+  options: {},
   equalizer_apo: equalizerApo,
 });
 
@@ -53,6 +54,7 @@ describe("RcProfileList", () => {
 
   it("offers the Equalizer APO file of a profile that has one", () => {
     expect(menuOf(true)).toEqual([
+      "Adjust",
       "Rename",
       "Download the correction (WAV)",
       "Download for Equalizer APO",
@@ -62,6 +64,7 @@ describe("RcProfileList", () => {
 
   it("offers only the impulse response of a profile without one", () => {
     expect(menuOf(false)).toEqual([
+      "Adjust",
       "Rename",
       "Download the correction (WAV)",
       "Delete",
@@ -71,6 +74,6 @@ describe("RcProfileList", () => {
   it("offers no downloads over a remote connection", () => {
     apiMock.isRemoteConnection.value = true;
 
-    expect(menuOf(true)).toEqual(["Rename", "Delete"]);
+    expect(menuOf(true)).toEqual(["Adjust", "Rename", "Delete"]);
   });
 });

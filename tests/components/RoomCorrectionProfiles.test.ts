@@ -2,6 +2,7 @@ import RcAppHandover from "@/components/room-correction/RcAppHandover.vue";
 import RcPhoneProgress from "@/components/room-correction/RcPhoneProgress.vue";
 import RoomCorrectionProfiles from "@/components/room-correction/RoomCorrectionProfiles.vue";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
+import { confirmDiscard } from "@/composables/room-correction/useRunningSession";
 import { i18n } from "@/plugins/i18n";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, nextTick, ref } from "vue";
@@ -82,6 +83,7 @@ const measureTitle = () =>
   mountPage().findAll('[data-slot="card-title"]').at(-1)?.text();
 
 beforeEach(() => {
+  vi.clearAllMocks();
   running.value = null;
   canMeasure.value = true;
 });
@@ -153,27 +155,53 @@ describe("RoomCorrectionProfiles", () => {
     expect(wrapper.findComponent(RcAppHandover).exists()).toBe(true);
   });
 
-  it.each([true, false])(
-    "offers to continue or discard an unsaved result (can measure here: %s)",
-    async (measuresHere) => {
+  it.each([
+    { measuresHere: true, profileId: null, text: "is not saved yet" },
+    {
+      measuresHere: false,
+      profileId: "profile-1",
+      text: "A saved correction was being adjusted. Continue, or discard the adjustment.",
+    },
+  ])(
+    "offers to continue or discard what is not saved (adjusting: $profileId, can measure here: $measuresHere)",
+    async ({ measuresHere, profileId, text }) => {
       canMeasure.value = measuresHere;
       running.value = {
         session_id: "session-1",
         state: "result",
+        profile_id: profileId,
         started_at: 0,
       };
       const wrapper = mountPage();
 
-      expect(wrapper.text()).toContain("is not saved yet");
+      expect(wrapper.text()).toContain(text);
       expect(wrapper.findComponent(RcPhoneProgress).exists()).toBe(false);
       const resume = wrapper
         .findAll("button")
         .find((button) => button.text() === "Continue")!;
       await resume.trigger("click");
 
-      expect(wrapper.emitted("continue")).toEqual([["session-1"]]);
+      expect(wrapper.emitted("continue")).toEqual([["session-1", profileId]]);
     },
   );
+
+  it("asks before adjusting another correction drops the changes left open", () => {
+    profiles.value = [{ profile_id: "profile-1", name: "Sofa" }];
+    running.value = {
+      session_id: "session-1",
+      state: "result",
+      profile_id: "profile-2",
+      started_at: 0,
+    };
+    const wrapper = mountPage();
+
+    wrapper
+      .findComponent({ name: "RcProfileList" })
+      .vm.$emit("adjust", profiles.value[0]);
+
+    expect(confirmDiscard).toHaveBeenCalledOnce();
+    expect(wrapper.emitted("adjust")).toBeUndefined();
+  });
 
   it.each([true, false])(
     "shows a measurement that runs on another device (can measure here: %s)",
@@ -182,6 +210,7 @@ describe("RoomCorrectionProfiles", () => {
       running.value = {
         session_id: "session-1",
         state: "measuring",
+        profile_id: null,
       };
       const wrapper = mountPage();
       const card = wrapper.getComponent(RcPhoneProgress);

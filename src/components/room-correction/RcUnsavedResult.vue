@@ -7,23 +7,18 @@
         <FileClock class="size-5" />
       </span>
       <div class="grid min-w-0 gap-1">
-        <h3 class="font-medium">
-          {{ $t("room_correction.unsaved.title") }}
-        </h3>
-        <p class="text-sm text-muted-foreground">
-          {{
-            $t("room_correction.unsaved.text", [
-              formatMeasuredAt(session.started_at),
-            ])
-          }}
-        </p>
+        <h3 class="font-medium">{{ title }}</h3>
+        <p class="text-sm text-muted-foreground">{{ text }}</p>
       </div>
     </div>
     <div class="flex flex-wrap gap-2 max-sm:grid">
-      <Button @click="emit('continue', session.session_id)">
+      <Button @click="emit('continue', session.session_id, session.profile_id)">
         {{ $t("room_correction.unsaved.continue") }}
       </Button>
-      <Button variant="outline" @click="confirmDiscard(session)">
+      <Button
+        variant="outline"
+        @click="confirmDiscard(session, () => emit('discarded'))"
+      >
         {{ $t("room_correction.unsaved.discard") }}
       </Button>
     </div>
@@ -31,15 +26,36 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { FileClock } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
 import { confirmDiscard } from "@/composables/room-correction/useRunningSession";
 import { formatMeasuredAt } from "@/helpers/room_correction";
+import { $t } from "@/plugins/i18n";
 
-defineProps<{
-  // a measured result that is not saved
-  session: Pick<RoomCorrectionSession, "session_id" | "started_at">;
+const props = defineProps<{
+  // a measured result that is not saved, or a saved correction left while adjusting it
+  session: Pick<
+    RoomCorrectionSession,
+    "session_id" | "started_at" | "profile_id"
+  >;
 }>();
-const emit = defineEmits<{ continue: [sessionId: string] }>();
+const emit = defineEmits<{
+  continue: [sessionId: string, profileId: string | null];
+  discarded: [];
+}>();
+
+const title = computed(() =>
+  props.session.profile_id
+    ? $t("room_correction.unsaved.title_adjust")
+    : $t("room_correction.unsaved.title"),
+);
+const text = computed(() =>
+  props.session.profile_id
+    ? $t("room_correction.unsaved.text_adjust")
+    : $t("room_correction.unsaved.text", [
+        formatMeasuredAt(props.session.started_at),
+      ]),
+);
 </script>

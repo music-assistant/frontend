@@ -16,8 +16,9 @@ import {
   roomCorrectionSession,
 } from "../fixtures/roomCorrection";
 
-const { client, toastError } = vi.hoisted(() => ({
+const { client, toastError, toastInfo } = vi.hoisted(() => ({
   toastError: vi.fn(),
+  toastInfo: vi.fn(),
   client: {
     subscribe: vi.fn(() => () => {}),
     preview: vi.fn(),
@@ -25,11 +26,13 @@ const { client, toastError } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("vue-sonner", () => ({
+  toast: { error: toastError, info: toastInfo },
+}));
+
 vi.mock("@/composables/room-correction/serverClient", () => ({
   serverClient: client,
 }));
-
-vi.mock("vue-sonner", () => ({ toast: { error: toastError } }));
 
 vi.mock("@/plugins/api", async () => {
   const { ref } = await import("vue");
@@ -51,6 +54,7 @@ afterEach(() => {
   restoreSession();
   client.preview.mockReset();
   toastError.mockReset();
+  toastInfo.mockReset();
   client.subscribe.mockImplementation(() => () => {});
 });
 
@@ -289,6 +293,41 @@ describe("minimizeSession", () => {
 });
 
 describe("minimizedSession", () => {
+  function follow(): (session: RoomCorrectionSession) => void {
+    let send!: (session: RoomCorrectionSession) => void;
+    client.subscribe.mockImplementation(((
+      _: string,
+      callback: (session: RoomCorrectionSession) => void,
+    ) => {
+      send = callback;
+      return () => {};
+    }) as never);
+    return (session) => send(session);
+  }
+
+  it("says why the bar is gone when the server closed an unused adjust session", () => {
+    const send = follow();
+    const adjusting = { ...COMPARING, profile_id: "profile-1" };
+    minimizeSession(adjusting);
+
+    send({ ...adjusting, state: "cancelled", error: "idle_closed" });
+
+    expect(minimizedSession.value).toBeNull();
+    expect(toastInfo).toHaveBeenCalledWith(
+      "Adjusting closed after 30 minutes without activity.",
+    );
+  });
+
+  it("drops the bar quietly when the session ends for another reason", () => {
+    const send = follow();
+    minimizeSession(COMPARING);
+
+    send({ ...COMPARING, state: "cancelled", error: "replaced" });
+
+    expect(minimizedSession.value).toBeNull();
+    expect(toastInfo).not.toHaveBeenCalled();
+  });
+
   it("drops the bar when the session ended while the connection was down", async () => {
     minimizeSession(COMPARING);
     client.get.mockRejectedValue(

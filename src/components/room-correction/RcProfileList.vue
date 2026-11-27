@@ -48,6 +48,10 @@
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem @click="emit('adjust', profile)">
+            <SlidersHorizontal />
+            {{ $t("room_correction.profiles.adjust") }}
+          </DropdownMenuItem>
           <DropdownMenuItem @click="emit('rename', profile)">
             <Pencil />
             {{ $t("room_correction.profiles.rename") }}
@@ -82,7 +86,14 @@
 
 <script setup lang="ts">
 import { computed, useId } from "vue";
-import { FileAudio, FileText, MoreVertical, Pencil, Trash2 } from "@lucide/vue";
+import {
+  FileAudio,
+  FileText,
+  MoreVertical,
+  Pencil,
+  SlidersHorizontal,
+  Trash2,
+} from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -107,6 +118,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   choose: [profileId: string | null];
+  adjust: [profile: RoomCorrectionProfile];
   rename: [profile: RoomCorrectionProfile];
   download: [profile: RoomCorrectionProfile, file: ProfileFile];
   delete: [profile: RoomCorrectionProfile];

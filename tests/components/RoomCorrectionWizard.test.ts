@@ -46,9 +46,11 @@ const { state, client, companion } = vi.hoisted(() => ({
     live: null as unknown as Ref<RoomCorrectionSession | null>,
     refusal: null as string | null,
     cancelFails: false,
-    resumes: true,
+    resumeFails: false,
     start: vi.fn(),
+    resume: vi.fn(),
     join: vi.fn(),
+    edit: vi.fn(),
     discard: vi.fn<() => void>(),
     detach: vi.fn(),
     isDetached: (): boolean => false,
@@ -102,12 +104,16 @@ vi.mock(
             return true;
           },
           start: state.start,
-          resume: vi.fn(async () => state.resumes),
+          resume: vi.fn(async (sessionId: string) => {
+            state.resume(sessionId);
+            return !state.resumeFails;
+          }),
           join: vi.fn(async (sessionId: string) => {
             state.join(sessionId);
             detached.value = true;
             return true;
           }),
+          edit: state.edit,
           detach: state.detach,
           cancel: end(state.cancel),
           discard: end(state.discard),
@@ -145,10 +151,10 @@ beforeEach(() => {
   sessionStorage.clear();
   state.refusal = null;
   state.cancelFails = false;
-  state.resumes = true;
   state.saves = false;
   // the desktop app; a browser answers null
   companion.listCompanionAudioInputs.mockResolvedValue([]);
+  state.resumeFails = false;
   companion.stopCompanionCapture.mockResolvedValue(undefined);
   client.finish.mockResolvedValue(undefined);
 });
@@ -161,7 +167,11 @@ const memoryRouter = () =>
 
 function mountWizard(
   current: RoomCorrectionSession | null,
-  props: { resumeSessionId?: string; joinSessionId?: string } = {},
+  props: {
+    editProfileId?: string;
+    resumeSessionId?: string;
+    joinSessionId?: string;
+  } = {},
   router = memoryRouter(),
 ) {
   state.session = current;
@@ -206,6 +216,16 @@ describe("RoomCorrectionWizard", () => {
 
     expect(wrapper.getComponent(RcScreenHeader).props("title")).toBe(
       $t("room_correction.profiles.measure"),
+    );
+  });
+
+  it("keeps its title when adjusting a saved correction fails", () => {
+    const wrapper = mountWizard(
+      sessionIn("failed", { profile_id: "profile-1" }),
+    );
+
+    expect(wrapper.getComponent(RcScreenHeader).props("title")).toBe(
+      $t("room_correction.adjust_sound"),
     );
   });
 
@@ -678,6 +698,16 @@ describe("RoomCorrectionWizard", () => {
     );
   });
 
+  it("does not call an adjusted correction saved elsewhere on, as it can be off", () => {
+    const wrapper = mountWizard(
+      sessionIn("applied", { capture: null, profile_id: "profile-1" }),
+    );
+
+    expect(wrapper.findComponent(RcStatusPanel).props("title")).toBe(
+      $t("room_correction.result.updated_title"),
+    );
+  });
+
   it("does not call a microphone it switched away from lost", async () => {
     recordHere();
     companion.listCompanionAudioInputs.mockResolvedValue([]);
@@ -840,7 +870,7 @@ describe("RoomCorrectionWizard", () => {
   });
 
   it("keeps the bar when the result cannot open, until the server says it is gone", async () => {
-    state.resumes = false;
+    state.resumeFails = true;
     client.get.mockRejectedValue(new Error("Disconnected"));
     minimizeSession(sessionIn("result", { result: roomCorrectionResult() }));
 
@@ -889,6 +919,74 @@ describe("RoomCorrectionWizard", () => {
     await flushPromises();
 
     expect(wrapper.findComponent(RcSetupStep).exists()).toBe(true);
+  });
+
+  it("says in place why a saved correction did not open, instead of measuring anew", async () => {
+    companion.listCompanionAudioInputs.mockResolvedValue(null);
+    state.refusal = "This speaker is being measured right now.";
+    state.edit.mockResolvedValue(false);
+    const wrapper = mountWizard(null, { editProfileId: "profile-1" });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(state.refusal);
+    expect(wrapper.findComponent(RcSetupStep).exists()).toBe(false);
+    expect(wrapper.emitted("close")).toBeUndefined();
+  });
+
+  it("adjusts a saved correction in a browser, and names the edit session it opened", async () => {
+    companion.listCompanionAudioInputs.mockResolvedValue(null);
+    state.edit.mockImplementation(async () => {
+      state.live.value = sessionIn("result", {
+        session_id: "session-7",
+        result: roomCorrectionResult(),
+      });
+      return true;
+    });
+    const wrapper = mountWizard(null, { editProfileId: "profile-1" });
+    await flushPromises();
+
+    expect(wrapper.findComponent(RcResultFlow).exists()).toBe(true);
+    expect(wrapper.emitted("close")).toBeUndefined();
+    expect(wrapper.emitted("result")).toEqual([["session-7"]]);
+  });
+
+  it("opens the edit session again after a reload, keeping its changes", async () => {
+    mountWizard(sessionIn("result", { result: roomCorrectionResult() }), {
+      editProfileId: "profile-1",
+      resumeSessionId: "session-1",
+    });
+    await flushPromises();
+
+    expect(state.resume).toHaveBeenCalledWith("session-1");
+    expect(state.edit).not.toHaveBeenCalled();
+  });
+
+  it("opens the profile again on Try again after its edit session closed", async () => {
+    companion.listCompanionAudioInputs.mockResolvedValue(null);
+    const wrapper = mountWizard(
+      sessionIn("cancelled", { error: "idle_closed", profile_id: "profile-1" }),
+      { editProfileId: "profile-1", resumeSessionId: "session-1" },
+    );
+    await flushPromises();
+
+    wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
+    await flushPromises();
+
+    expect(state.edit).toHaveBeenCalledWith("profile-1");
+    expect(wrapper.emitted("close")).toBeUndefined();
+  });
+
+  it("opens the profile again when the edit session of a reload is gone", async () => {
+    state.resumeFails = true;
+    state.edit.mockResolvedValue(false);
+    const wrapper = mountWizard(null, {
+      editProfileId: "profile-1",
+      resumeSessionId: "session-1",
+    });
+    await flushPromises();
+
+    expect(state.edit).toHaveBeenCalledWith("profile-1");
+    expect(wrapper.emitted("close")).toBeUndefined();
   });
 
   it("asks before it replaces the player's running session", async () => {

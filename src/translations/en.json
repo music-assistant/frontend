@@ -4114,6 +4114,7 @@
             "delete_title": "Delete {0}?",
             "delete_text": "This can't be undone.",
             "deleted": "Room correction deleted",
+            "adjust": "Adjust",
             "download_wav": "Download the correction (WAV)",
             "download_apo": "Download for Equalizer APO",
             "exported": "File downloaded",
@@ -4283,7 +4284,9 @@
             "discard_text": "You have to measure again to get it back.",
             "save": "Save",
             "applied_title": "Room correction is on",
-            "applied_text": "Measure again when you move the speakers or the furniture."
+            "applied_text": "Measure again when you move the speakers or the furniture.",
+            "updated_title": "Changes saved",
+            "updated_text": "The saved correction has the new sound."
         },
         "save": {
             "title": "Save this correction",
@@ -4291,7 +4294,8 @@
             "name": "Name (optional)",
             "name_hint": "Leave empty to name it by date.",
             "submit": "Save and use",
-            "saved": "Saved as {0}"
+            "saved": "Saved as {0}",
+            "updated": "{0} updated"
         },
         "minimized": {
             "title": "Comparing room correction on {0}",
@@ -4339,6 +4343,7 @@
             "no_capture": "The microphone is not connected yet. Wait a moment, then try again.",
             "capture_lost": "The microphone stopped sending sound. Check its connection, then measure this step again.",
             "invalid_state": "That step is not possible right now. Wait for the current step to end.",
+            "invalid_state_adjust": "This speaker is being measured right now. Finish or stop that first.",
             "unknown_session": "This measurement is no longer available.",
             "unknown_profile": "This room correction is no longer there.",
             "unknown_variant": "That correction is not available for this measurement.",
@@ -4347,10 +4352,14 @@
             "analysis_failed": "Something went wrong while working out the result.",
             "replaced": "Another device started or reopened a measurement for this speaker.",
             "no_pair_cancel": "These speakers cannot cancel any ringing together.",
+            "not_adjustable": "This room correction can no longer be adjusted. Measure again to change it.",
+            "unsaved_result": "This speaker has an unsaved measurement. Continue or discard it first.",
             "idle_closed": "The measurement closed after 30 minutes without activity.",
+            "idle_closed_adjust": "Adjusting closed after 30 minutes without activity.",
             "unknown": "Something went wrong. Try again."
         },
         "stopped_title": "Measurement stopped",
+        "stopped_title_adjust": "Adjusting stopped",
         "stopped_elsewhere": "Stopped on another device.",
         "running": {
             "open": "Open",
@@ -4376,7 +4385,7 @@
             "treble": "the treble"
         },
         "adjust": {
-            "loading": "Loading the measurement"
+            "loading": "Loading the room correction"
         },
         "advanced": {
             "title": "Advanced settings",
@@ -4448,12 +4457,18 @@
         },
         "unsaved": {
             "title": "Unsaved measurement",
+            "title_adjust": "Adjustment still open",
             "text": "The measurement from {0} is not saved yet. Continue to compare and save it, or discard it.",
+            "text_adjust": "A saved correction was being adjusted. Continue, or discard the adjustment.",
             "continue": "Continue",
             "discard": "Discard",
+            "discard_title_adjust": "Discard the changes?",
             "discard_text": "Its result is lost. The room correction stays as it is.",
             "discarded": "Measurement discarded",
-            "replace_text": "Starting a new measurement discards the unsaved one."
+            "discarded_adjust": "Adjustment discarded",
+            "discard_text_adjust": "The saved correction stays as it is.",
+            "replace_text": "Starting a new measurement discards the unsaved one.",
+            "replace_text_adjust": "A saved correction is being adjusted. Starting a new measurement discards the unsaved changes."
         },
         "progress": {
             "measuring": "Recording",

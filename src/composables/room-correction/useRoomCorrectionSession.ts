@@ -5,6 +5,7 @@ import {
   commandErrorCode,
   commandErrorMessage,
   ENDED_STATES,
+  isUnsavedResult,
   unlessGone,
 } from "@/helpers/room_correction";
 import api, { ConnectionLostError, ConnectionState } from "@/plugins/api";
@@ -170,6 +171,31 @@ export function useRoomCorrectionSession(playerId: () => string) {
     return open(sessionId, false);
   }
 
+  /** Opens a saved profile to adjust it, resolving to "unsaved" when the player's unsaved result comes first. */
+  async function edit(profileId: string): Promise<boolean | "unsaved"> {
+    running.value++;
+    refusal.value = null;
+    detached.value = false;
+    try {
+      const opened = await serverClient.editProfile(profileId);
+      if (unmounted) release(opened);
+      else {
+        watchSession(opened.session_id);
+        session.value = opened;
+      }
+      return true;
+    } catch (err) {
+      const code = commandErrorCode(err);
+      refusal.value =
+        code === "invalid_state"
+          ? $t("room_correction.errors.invalid_state_adjust")
+          : commandErrorMessage(err);
+      return code === "unsaved_result" ? "unsaved" : false;
+    } finally {
+      running.value--;
+    }
+  }
+
   function detach() {
     detached.value = true;
   }
@@ -191,12 +217,14 @@ export function useRoomCorrectionSession(playerId: () => string) {
     session.value = null;
   }
 
-  // leaving cancels a measurement and ends the preview of a result
+  // leaving cancels a measurement, drops the changes of an adjusted profile and ends the preview of a result
   function release(current: RoomCorrectionSession) {
     if (ENDED_STATES.has(current.state)) return;
     const id = current.session_id;
     if (current.state !== "result") {
       void run(() => unlessGone(serverClient.cancel(id)), { markBusy: false });
+    } else if (current.profile_id !== null) {
+      void run(() => unlessGone(serverClient.discard(id)), { markBusy: false });
     } else {
       // the server previews a result on its own once music starts, so the preview ends also while none plays
       void run(() => unlessGone(serverClient.preview(id, null)), {
@@ -205,7 +233,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
     }
   }
 
-  /** Saves a version as a profile. Null lets the server name it. */
+  /** Saves a version as a profile, or into the profile an adjust session changes. Null lets the server name it. */
   async function save(variant: RoomCorrectionVariant, name: string | null) {
     const current = session.value;
     if (!current) return false;
@@ -215,7 +243,14 @@ export function useRoomCorrectionSession(playerId: () => string) {
         variant,
         name,
       );
-      toast.success($t("room_correction.save.saved", [profile.name]));
+      toast.success(
+        $t(
+          current.profile_id
+            ? "room_correction.save.updated"
+            : "room_correction.save.saved",
+          [profile.name],
+        ),
+      );
     });
     // the server stores the profile also when playback failed to follow the save
     const saved = answered || session.value?.state === "applied";
@@ -269,6 +304,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
     start,
     resume,
     join,
+    edit,
     detach,
     cancel,
     discard,
@@ -279,17 +315,13 @@ export function useRoomCorrectionSession(playerId: () => string) {
 /** Asks before a new session replaces the one the player has. */
 export async function confirmReplace(existingId: string, replace: () => void) {
   // without the running session's details the dialog asks with the general text
-  const unsaved = await serverClient
-    .get(existingId)
-    .then((running) => running.state === "result")
-    .catch(() => false);
+  const existing = await serverClient.get(existingId).catch(() => null);
+  let text = "running.replace_text";
+  if (existing?.profile_id) text = "unsaved.replace_text_adjust";
+  else if (existing && isUnsavedResult(existing)) text = "unsaved.replace_text";
   eventbus.emit("deleteConfirmationDialog", {
     title: $t("room_correction.running.replace_title"),
-    message: $t(
-      unsaved
-        ? "room_correction.unsaved.replace_text"
-        : "room_correction.running.replace_text",
-    ),
+    message: $t(`room_correction.${text}`),
     confirmLabel: $t("room_correction.running.replace"),
     onConfirm: replace,
   });

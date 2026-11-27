@@ -36,6 +36,7 @@ export function roomCorrectionSession(
     sweep: null,
     live_level: null,
     result: null,
+    profile_id: null,
     preview: null,
     preview_switching: false,
     started_at: 0,

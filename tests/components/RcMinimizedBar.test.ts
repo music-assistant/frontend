@@ -137,18 +137,18 @@ describe("RcMinimizedBar", () => {
     );
   });
 
-  it("hides only the bar when another device runs the comparison", async () => {
-    minimizeSession(COMPARING, undefined, true);
-    const { wrapper } = await mountBar();
+  it("opens an adjust session again with its saved correction, so a session gone meanwhile opens the correction", async () => {
+    minimizeSession({ ...COMPARING, profile_id: "profile-1" });
+    const { router, wrapper } = await mountBar();
 
-    expect(wrapper.find('[aria-label="Stop comparing"]').exists()).toBe(false);
-    await wrapper.get('[aria-label="Hide comparison bar"]').trigger("click");
+    await button(wrapper, "Back to room correction").trigger("click");
     await flushPromises();
 
-    expect(client.preview).not.toHaveBeenCalled();
-    expect(wrapper.find("[data-testid=room-correction-banner]").exists()).toBe(
-      false,
-    );
+    expect(router.currentRoute.value.params).toEqual({ playerId: "player-1" });
+    expect(router.currentRoute.value.query).toEqual({
+      resume: "session-7",
+      edit: "profile-1",
+    });
   });
 
   it("keeps the comparison when unsaved changes hold the way back", async () => {

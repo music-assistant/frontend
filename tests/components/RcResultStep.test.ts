@@ -23,6 +23,16 @@ import {
 
 enableAutoUnmount(afterEach);
 
+const { listProfiles } = vi.hoisted(() => ({ listProfiles: vi.fn() }));
+vi.mock("@/composables/room-correction/serverClient", () => ({
+  serverClient: {
+    listProfiles,
+    getRoomCorrection: vi.fn(() => new Promise(() => {})),
+    subscribeProfiles: vi.fn(() => () => {}),
+    subscribeRoomCorrection: vi.fn(() => () => {}),
+  },
+}));
+
 const confirmations = vi.fn();
 eventbus.on("deleteConfirmationDialog", confirmations);
 afterEach(() => confirmations.mockReset());
@@ -76,6 +86,14 @@ async function mountStep(
     routes: [{ path: "/", component: { render: () => null } }],
   });
   await router.push("/");
+  listProfiles.mockResolvedValue([
+    {
+      profile_id: "profile-1",
+      variant: "parametric",
+      sound: RESULT.design.sound,
+      options: RESULT.design.options,
+    },
+  ]);
   const wrapper = mount(RcResultStep, {
     props: {
       session,
@@ -268,6 +286,54 @@ describe("RcResultStep", () => {
 
     await confirm();
     expect(wrapper.emitted("discard")).toHaveLength(1);
+  });
+
+  it("leaves a saved correction right away, and asks first once it changed", async () => {
+    const { wrapper, goBack, openAdjust } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+    );
+    expect(wrapper.text()).not.toContain("Discard");
+
+    await goBack();
+    expect(wrapper.emitted("discard")).toHaveLength(1);
+
+    await openAdjust();
+    wrapper.findComponent(RcSoundSetting).vm.$emit("change", {
+      preset: "warm",
+    });
+    await goBack();
+    await goBack();
+    expect(confirmations).toHaveBeenCalledOnce();
+    expect(wrapper.emitted("discard")).toHaveLength(1);
+  });
+
+  it("asks before leaving a saved correction it could not compare against", async () => {
+    listProfiles.mockRejectedValueOnce(new Error("Disconnected"));
+    const { goBack } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+    );
+
+    await goBack();
+
+    expect(confirmations).toHaveBeenCalledOnce();
+  });
+
+  it("asks before leaving changes made before the result step opened again", async () => {
+    const { goBack } = await mountStep(
+      sessionWith(
+        { profile_id: "profile-1" },
+        {
+          design: {
+            ...RESULT.design,
+            sound: { preset: "warm", bass_db: 0, treble_db: 0 },
+          },
+        },
+      ),
+    );
+
+    await goBack();
+
+    expect(confirmations).toHaveBeenCalledOnce();
   });
 
   it("shows a sound change until the server designed it, then the server's sound", async () => {

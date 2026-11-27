@@ -6,6 +6,7 @@
     :player-name="player?.name ?? playerId"
     :join-session-id="joinSessionId"
     :resume-session-id="resumeSessionId"
+    :edit-profile-id="editProfileId"
     @close="close"
     @minimize="minimize"
     @result="rememberResult"
@@ -21,6 +22,7 @@ import {
   type LocationQueryRaw,
 } from "vue-router";
 import RoomCorrectionWizard from "@/components/room-correction/RoomCorrectionWizard.vue";
+import { minimizedSession } from "@/composables/room-correction/useMinimizedSession";
 import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import { api } from "@/plugins/api";
 
@@ -43,6 +45,9 @@ const joinSessionId = computed(() =>
 const resumeSessionId = computed(() =>
   typeof route.query.resume === "string" ? route.query.resume : undefined,
 );
+const editProfileId = computed(() =>
+  typeof route.query.edit === "string" ? route.query.edit : undefined,
+);
 
 // leaves for the route the wizard held back, once the user confirmed
 async function leaveTo(path: string) {
@@ -56,14 +61,17 @@ onMounted(backToListen);
 
 // back to this entry opens the minimized session again, not the one the address asked for
 async function minimize(sessionId: string, joined: boolean) {
+  const edit = minimizedSession.value?.profileId;
   await backToListen();
   await router.replace({
-    query: joined ? { session: sessionId } : { resume: sessionId },
+    query: joined
+      ? { session: sessionId }
+      : { resume: sessionId, ...(edit ? { edit } : {}) },
   });
   await router.push("/");
 }
 
-// a reload opens the result again instead of the setup
+// a reload opens the result again, neither the setup nor the stored profile without its changes
 async function rememberResult(sessionId: string) {
   if (sessionId === resumeSessionId.value) return;
   // Try again can measure anew on a screen the result before was left on
