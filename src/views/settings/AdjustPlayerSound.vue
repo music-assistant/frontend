@@ -4,6 +4,7 @@
     :key="playerId"
     :player-id="playerId"
     :player-name="player?.name ?? playerId"
+    :join-session-id="joinSessionId"
     :resume-session-id="resumeSessionId"
     @close="close"
     @minimize="minimize"
@@ -31,6 +32,9 @@ onBeforeRouteLeave(
 );
 
 const player = computed(() => api.players[props.playerId]);
+const joinSessionId = computed(() =>
+  typeof route.query.session === "string" ? route.query.session : undefined,
+);
 const resumeSessionId = computed(() =>
   typeof route.query.resume === "string" ? route.query.resume : undefined,
 );
@@ -46,9 +50,11 @@ async function leaveTo(path: string) {
 onMounted(backToListen);
 
 // back to this entry opens the minimized session again, not the one the address asked for
-async function minimize(sessionId: string) {
+async function minimize(sessionId: string, joined: boolean) {
   await backToListen();
-  await router.replace({ query: { resume: sessionId } });
+  await router.replace({
+    query: joined ? { session: sessionId } : { resume: sessionId },
+  });
   await router.push("/");
 }
 

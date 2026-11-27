@@ -234,6 +234,16 @@ describe("closeMinimizedSession", () => {
 
     expect(minimizedSession.value?.sessionId).toBe("session-1");
   });
+
+  it("takes only the bar away for a session another device runs", async () => {
+    minimizeSession(COMPARING, "parametric", true);
+
+    window.dispatchEvent(new Event("pagehide"));
+    await closeMinimizedSession();
+
+    expect(client.preview).not.toHaveBeenCalled();
+    expect(minimizedSession.value).toBeNull();
+  });
 });
 
 describe("closing the tab", () => {
@@ -268,6 +278,13 @@ describe("minimizeSession", () => {
 
     expect(client.preview.mock.calls).toEqual([["session-1", null]]);
     expect(minimizedSession.value?.sessionId).toBe("session-2");
+  });
+
+  it("leaves the comparison of another device's session playing", () => {
+    minimizeSession(COMPARING, "detailed", true);
+    minimizeSession({ ...COMPARING, session_id: "session-2" });
+
+    expect(client.preview).not.toHaveBeenCalled();
   });
 });
 

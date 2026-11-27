@@ -1,4 +1,5 @@
 import RcAppHandover from "@/components/room-correction/RcAppHandover.vue";
+import RcPhoneProgress from "@/components/room-correction/RcPhoneProgress.vue";
 import RoomCorrectionProfiles from "@/components/room-correction/RoomCorrectionProfiles.vue";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
 import { i18n } from "@/plugins/i18n";
@@ -52,6 +53,7 @@ function mountPage() {
         DialogFooter: passthroughStub,
         DialogHeader: passthroughStub,
         DialogTitle: passthroughStub,
+        RcPhoneProgress: true,
       },
     },
   });
@@ -163,12 +165,31 @@ describe("RoomCorrectionProfiles", () => {
       const wrapper = mountPage();
 
       expect(wrapper.text()).toContain("is not saved yet");
+      expect(wrapper.findComponent(RcPhoneProgress).exists()).toBe(false);
       const resume = wrapper
         .findAll("button")
         .find((button) => button.text() === "Continue")!;
       await resume.trigger("click");
 
       expect(wrapper.emitted("continue")).toEqual([["session-1"]]);
+    },
+  );
+
+  it.each([true, false])(
+    "shows a measurement that runs on another device (can measure here: %s)",
+    (measuresHere) => {
+      canMeasure.value = measuresHere;
+      running.value = {
+        session_id: "session-1",
+        state: "measuring",
+      };
+      const wrapper = mountPage();
+      const card = wrapper.getComponent(RcPhoneProgress);
+
+      expect(card.props("canOpen")).toBe(measuresHere);
+      card.vm.$emit("open", "session-1");
+
+      expect(wrapper.emitted("join")).toEqual([["session-1"]]);
     },
   );
 });
