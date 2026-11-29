@@ -3002,6 +3002,7 @@
     "top_picks_for_you": "Top Picks for You",
     "with_artists": "with {artists}",
     "disc": "Disc {number}",
+    "disc_with_subtitle": "Disc {number} - {subtitle}",
     "album_type_label": "Album type",
     "now_playing": "Now playing",
     "artist_topalbums": "Top albums",
