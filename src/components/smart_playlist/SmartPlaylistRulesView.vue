@@ -131,14 +131,25 @@ const allSeedUris = computed<string[]>(() => [
 ]);
 
 const isSeed = computed(() => allSeedUris.value.length > 0);
-const isSources = computed(() => !!props.rules.source_uris?.length);
+const isSources = computed(
+  () =>
+    !!props.rules.source_uris?.length ||
+    !!props.rules.source_folder_paths?.length,
+);
 
 const itemLabels = computed<string[]>(() => {
-  const uris = isSources.value ? props.rules.source_uris! : allSeedUris.value;
+  const uris = isSources.value
+    ? (props.rules.source_uris ?? [])
+    : allSeedUris.value;
   const names = isSources.value
     ? props.rules.source_names
     : props.rules.seed_names;
-  return uris.map((uri) => names?.[uri] ?? uri);
+  return [
+    ...uris.map((uri) => names?.[uri] ?? uri),
+    ...(isSources.value
+      ? (props.rules.source_folder_paths ?? []).map(folderName)
+      : []),
+  ];
 });
 
 function namesFor(

@@ -129,6 +129,7 @@ export function useSmartPlaylistRulesForm(
   const genresComposable = useSmartPlaylistGenres();
   const seedItems = useSmartPlaylistSeedItems();
   const sourceItems = useSmartPlaylistSeedItems(false, preserveSourceOrder);
+  const sourceFolders = ref<RuleValue[]>([]);
 
   function setMode(next: SmartPlaylistMode) {
     if (next === mode.value) return;
@@ -220,7 +221,15 @@ export function useSmartPlaylistRulesForm(
   }, 600);
 
   watch(
-    [libraryRules, seedRules, mode, logic, seedItems.seeds, sourceItems.seeds],
+    [
+      libraryRules,
+      seedRules,
+      mode,
+      logic,
+      seedItems.seeds,
+      sourceItems.seeds,
+      sourceFolders,
+    ],
     () => {
       _updateTrackCount();
     },
@@ -447,7 +456,7 @@ export function useSmartPlaylistRulesForm(
       });
       mode.value = isSeed
         ? "seed"
-        : sourceEntries.length
+        : sourceEntries.length || initial.source_folder_paths?.length
           ? "sources"
           : "library";
       logic.value = initial.logic ?? "AND";
@@ -457,6 +466,9 @@ export function useSmartPlaylistRulesForm(
 
       seedItems.clearSeeds();
       sourceItems.clearSeeds();
+      sourceFolders.value = (initial.source_folder_paths ?? []).map(
+        folderValue,
+      );
       if (isSeed) {
         await hydrateSeedItems(seedEntries, initial.seed_names);
       } else if (sourceEntries.length) {
@@ -596,6 +608,9 @@ export function useSmartPlaylistRulesForm(
     } else if (mode.value === "sources") {
       final.preserve_source_order = preserveSourceOrder.value;
       final.source_uris = sourceItems.seeds.value.map((item) => item.uri);
+      final.source_folder_paths = sourceFolders.value.map((item) =>
+        folderPath(item.id),
+      );
       final.source_names = Object.fromEntries(
         sourceItems.seeds.value.map((item) => [item.uri, item.name]),
       );
@@ -673,7 +688,8 @@ export function useSmartPlaylistRulesForm(
     const invalid = new Set<string>();
 
     if (mode.value === "sources") {
-      seedInvalid.value = !sourceItems.hasSeed.value;
+      seedInvalid.value =
+        !sourceItems.hasSeed.value && sourceFolders.value.length === 0;
       if (seedInvalid.value) errors.push($t("smart_playlist.sources_required"));
       if (
         preserveSourceOrder.value &&
@@ -738,6 +754,9 @@ export function useSmartPlaylistRulesForm(
   watch(sourceItems.seeds, (sources) => {
     if (sources.length > 0) clearSeedValidation();
   });
+  watch(sourceFolders, (folders) => {
+    if (folders.length > 0) clearSeedValidation();
+  });
   watch(preserveSourceOrder, clearSeedValidation);
 
   return {
@@ -753,6 +772,7 @@ export function useSmartPlaylistRulesForm(
     albumTypeOptions,
     seedItems,
     sourceItems,
+    sourceFolders,
     preserveSourceOrder,
     setMode,
     addRule,

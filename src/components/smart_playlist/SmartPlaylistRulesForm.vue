@@ -24,8 +24,16 @@
       <SmartPlaylistItemsSection
         v-if="form.mode.value === 'sources'"
         :seed-items="form.sourceItems"
+        :source-folders="form.sourceFolders.value"
         :invalid="form.seedInvalid.value"
         source-mode
+        @add-folder="(folder) => form.sourceFolders.value.push(folder)"
+        @remove-folder="
+          (id) =>
+            (form.sourceFolders.value = form.sourceFolders.value.filter(
+              (folder) => folder.id !== id,
+            ))
+        "
       />
       <div v-if="form.mode.value === 'sources'" class="flex flex-col gap-2">
         <div class="flex items-center gap-2">

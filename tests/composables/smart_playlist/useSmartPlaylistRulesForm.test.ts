@@ -117,6 +117,24 @@ describe("smart playlist favorite rules", () => {
 });
 
 describe("selected smart playlist sources", () => {
+  it("round-trips a folder-only source and validates it", async () => {
+    const form = createForm({
+      ...baseRules,
+      source_folder_paths: ["filesystem_local--one://Books"],
+      preserve_source_order: true,
+    });
+    await flushPromises();
+    expect(form.mode.value).toBe("sources");
+    expect(form.validate()).toEqual([]);
+    expect(form.getFinalRules()).toMatchObject({
+      source_folder_paths: ["filesystem_local--one://Books"],
+      preserve_source_order: true,
+    });
+    expect(form.hasChanges.value).toBe(false);
+    form.sourceFolders.value = [];
+    expect(form.validate()).not.toEqual([]);
+  });
+
   it("round-trips ordered sources and keeps the flag out of other modes", async () => {
     const form = createForm({
       ...baseRules,
