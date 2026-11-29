@@ -1,5 +1,6 @@
 import SmartPlaylistItemsPicker from "@/components/smart_playlist/SmartPlaylistItemsPicker.vue";
 import SmartPlaylistItemsSection from "@/components/smart_playlist/SmartPlaylistItemsSection.vue";
+import SmartPlaylistRuleValuePicker from "@/components/smart_playlist/SmartPlaylistRuleValuePicker.vue";
 import {
   useSmartPlaylistSeedItems,
   type SeedKind,
@@ -170,6 +171,33 @@ describe("SmartPlaylistItemsSection", () => {
     } finally {
       api.providers.spotify_instance.supported_features = features;
     }
+  });
+
+  it("adds and removes a folder source", async () => {
+    scope = effectScope();
+    const sourceItems = scope.run(() => useSmartPlaylistSeedItems(false))!;
+    const folder = { id: 7, name: "Music/Books" };
+    const wrapper = mount(SmartPlaylistItemsSection, {
+      props: {
+        seedItems: sourceItems,
+        sourceMode: true,
+        sourceFolders: [folder],
+      },
+      global: {
+        stubs: {
+          SmartPlaylistItemsPicker: true,
+          SmartPlaylistRuleValuePicker: true,
+        },
+      },
+    });
+    const picker = wrapper.findComponent(SmartPlaylistRuleValuePicker);
+    expect(picker.props("selectedIds")).toEqual([7]);
+    picker.vm.$emit("add", { id: 8, name: "Music/Other" });
+    expect(wrapper.emitted("addFolder")).toEqual([
+      [{ id: 8, name: "Music/Other" }],
+    ]);
+    await wrapper.find('button[aria-label*="Music/Books"]').trigger("click");
+    expect(wrapper.emitted("removeFolder")).toEqual([[7]]);
   });
 
   it("searches only saved playlists in source mode", async () => {
