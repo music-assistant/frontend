@@ -97,7 +97,6 @@ let episodeCountRequest = 0;
 const storedEpisodeCount = computed(
   () => itemDetails.value?.total_episodes || undefined,
 );
-// how many episodes the podcast holds
 const episodeCount = computed(
   () => storedEpisodeCount.value ?? countedEpisodes.value,
 );
@@ -157,7 +156,8 @@ useDetailItemUpdates(itemDetails, {
 });
 
 const loadPodcastEpisodes = async function (params: LoadDataParams) {
-  // a refresh can bring new episodes; a stored count follows with the podcast
+  // a refresh can bring new episodes; a stored count arrives with the updated
+  // podcast
   if (params.refresh && !storedEpisodeCount.value) countEpisodes();
   return await api.getPodcastEpisodes(
     props.itemId,

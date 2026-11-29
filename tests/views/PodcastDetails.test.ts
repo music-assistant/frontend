@@ -2,6 +2,7 @@ import type { MusicAssistantApi } from "@/plugins/api";
 import type { LoadDataParams } from "@/composables/useItemsListing";
 import type {
   ListingType,
+  Podcast,
   PodcastEpisode,
   SortDirection,
   SortField,
@@ -338,6 +339,24 @@ describe("PodcastDetails", () => {
     current.resolve(EPISODES.slice(0, 2));
     await flushPromises();
     expect(hero(wrapper).props("episodeCount")).toBe(2);
+  });
+
+  it("ignores a late count of the previous podcast while the next one loads", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
+    const previousCount = deferred<PodcastEpisode[]>();
+    mockGetPodcastEpisodes.mockReturnValueOnce(previousCount.promise);
+    const wrapper = await mountDetails();
+    const next = deferred<Podcast>();
+    mockGetPodcast.mockReturnValue(next.promise);
+
+    await wrapper.setProps({ itemId: "def" });
+    previousCount.resolve(EPISODES);
+    await flushPromises();
+    next.resolve({ ...UNCOUNTED_SHOW, item_id: "def" });
+    mockGetPodcastEpisodes.mockReturnValue(new Promise(() => {}));
+    await flushPromises();
+
+    expect(hero(wrapper).props("episodeCount")).toBeUndefined();
   });
 
   it("keeps the newest count when an older count finishes last", async () => {
