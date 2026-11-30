@@ -182,7 +182,7 @@ describe("SendspinSyncPlayerPicker", () => {
     expect(wrapper.text()).toContain(`${KEYS}.silent_hint`);
     const box = wrapper.findAll('[data-slot="checkbox"]')[1];
     expect(box.attributes("disabled")).toBeDefined();
-    await wrapper.findAll("label span")[1].trigger("click");
+    await wrapper.findAll("label")[1].find("span").trigger("click");
     expect(wrapper.emitted("update:selected")).toBeUndefined();
   });
 

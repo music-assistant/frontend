@@ -45,8 +45,15 @@
           <Mic v-else class="size-5 shrink-0" aria-hidden="true" />
 
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="text-base leading-tight font-medium">
-              {{ target.name }}
+            <span class="flex flex-wrap items-center gap-1.5">
+              <span class="text-base leading-tight font-medium">
+                {{ target.name }}
+              </span>
+              <PlayerDeviceBadge
+                v-if="target.thisDevice"
+                label
+                class="border-current/30 text-current"
+              />
             </span>
             <span class="text-sm font-normal opacity-80">
               {{
@@ -127,6 +134,7 @@
 </template>
 
 <script setup lang="ts">
+import PlayerDeviceBadge from "@/components/PlayerDeviceBadge.vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge, type BadgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -144,6 +152,8 @@ import {
   measurementConfidence,
   type Confidence,
 } from "@/helpers/sendspin-sync/confidence";
+import { isBuiltinPlayer } from "@/helpers/players";
+import { api } from "@/plugins/api";
 import type { CalibrationPlayer } from "@/plugins/api/interfaces";
 import { Check, Mic, RotateCcw, Square, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, useTemplateRef } from "vue";
@@ -205,6 +215,11 @@ onMounted(() => header.value?.$el?.focus?.());
 const names = computed(
   () => new Map(players.map((player) => [player.player_id, player.name])),
 );
+
+function isThisDevice(playerId: string): boolean {
+  const player = api.players[playerId];
+  return player ? isBuiltinPlayer(player) : false;
+}
 
 function nameOf(playerId: string): string {
   return names.value.get(playerId) ?? playerId;
@@ -303,6 +318,7 @@ const targets = computed(() =>
       name: nameOf(playerId),
       reading,
       confidence: reading ? measurementConfidence(reading) : null,
+      thisDevice: isThisDevice(playerId),
       asked:
         asked.value === null
           ? step.value !== "done" && !reading

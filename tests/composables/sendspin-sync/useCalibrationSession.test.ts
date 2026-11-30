@@ -83,6 +83,23 @@ describe("useCalibrationSession", () => {
     expect(callsTo("sendspin/calibration/eligible_players")).toHaveLength(1);
   });
 
+  it("refreshes the speakers in the background without going busy or reporting", async () => {
+    let answer: (players: typeof PLAYERS) => void = () => undefined;
+    sendCommand.mockReturnValueOnce(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    const session = withScope(() => useCalibrationSession());
+
+    const loading = session.loadPlayers({ background: true });
+    expect(session.busy.value).toBe(false);
+    answer(PLAYERS);
+    expect(await loading).toBe(true);
+
+    sendCommand.mockRejectedValueOnce(new Error("socket closed"));
+    expect(await session.loadPlayers({ background: true })).toBe(false);
+    expect(session.problem.value).toBeNull();
+  });
+
   it("starts a session over the speakers in the order they were picked", async () => {
     sendCommand.mockResolvedValue(sessionState());
     const session = withScope(() => useCalibrationSession());

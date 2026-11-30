@@ -209,8 +209,8 @@ export function useCalibrationRun() {
    * silent has a checkbox that is switched off, so a tick left on either would
    * count towards the minimum and then be refused by the server.
    */
-  async function loadPlayers(): Promise<boolean> {
-    if (!(await session.loadPlayers())) return false;
+  async function loadPlayers({ background = false } = {}): Promise<boolean> {
+    if (!(await session.loadPlayers({ background }))) return false;
     const startable = new Set(
       session.players.value
         .filter((player) => !player.silent)

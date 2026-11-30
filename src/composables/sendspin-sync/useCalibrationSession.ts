@@ -75,12 +75,17 @@ export function useCalibrationSession() {
     void stop();
   });
 
-  /** The Sendspin speakers a session can be run against. */
-  async function loadPlayers(): Promise<boolean> {
+  /**
+   * The Sendspin speakers a session can be run against.
+   *
+   * `background` is for a refresh nobody asked for: it does not make the page
+   * busy and does not report a failure.
+   */
+  async function loadPlayers({ background = false } = {}): Promise<boolean> {
     const eligible = await send<CalibrationPlayer[]>(
       "sendspin/calibration/eligible_players",
       undefined,
-      { retry: true },
+      { retry: !background, quiet: background, background },
     );
     if (!eligible) return false;
     players.value = eligible;
@@ -216,14 +221,15 @@ export function useCalibrationSession() {
    * the failure is that the session this page was driving no longer exists.
    *
    * `retry` sends a command that never reached the server once more. Only for
-   * commands that are safe to land twice.
+   * commands that are safe to land twice. `background` leaves `busy` alone.
    */
   async function send<Result>(
     command: string,
     args?: Record<string, unknown>,
-    options: { retry?: boolean; quiet?: boolean } = {},
+    options: { retry?: boolean; quiet?: boolean; background?: boolean } = {},
   ): Promise<Result | undefined> {
-    inFlight.value++;
+    const counted = !options.background;
+    if (counted) inFlight.value++;
     try {
       for (let attempt = 0; ; attempt++) {
         try {
@@ -247,7 +253,7 @@ export function useCalibrationSession() {
         }
       }
     } finally {
-      inFlight.value--;
+      if (counted) inFlight.value--;
     }
   }
 

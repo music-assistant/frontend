@@ -163,6 +163,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useCalibrationRun } from "@/composables/sendspin-sync/useCalibrationRun";
+import { useLiveEligiblePlayers } from "@/composables/sendspin-sync/useLiveEligiblePlayers";
 import { settingsHeading } from "@/helpers/settings_sections";
 import { $t } from "@/plugins/i18n";
 import { AudioLines, RotateCcw, TriangleAlert } from "@lucide/vue";
@@ -246,6 +247,11 @@ onMounted(async () => {
   await refresh();
   await loadPlayers();
 });
+
+useLiveEligiblePlayers(
+  () => loadPlayers({ background: true }),
+  computed(() => phase.value === "picking"),
+);
 
 // Leaving the page hands the speakers back. The session's own inactivity timeout
 // is a backstop against a phone that vanished, not this flow's cleanup path.

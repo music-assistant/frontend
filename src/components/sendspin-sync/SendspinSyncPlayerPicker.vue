@@ -2,7 +2,7 @@
   <Card class="gap-4">
     <CardHeader>
       <CardTitle>{{ $t(`${KEYS}.pick.title`) }}</CardTitle>
-      <CardDescription class="space-y-2">
+      <CardDescription v-if="players.length" class="space-y-2">
         <p>{{ $t(`${KEYS}.pick.description`) }}</p>
         <!-- Said before anything is touched: the house goes quiet, and whoever
              else is listening deserves to hear that from the person doing it. -->
@@ -10,14 +10,26 @@
       </CardDescription>
     </CardHeader>
 
-    <CardContent class="space-y-4">
-      <Empty v-if="!players.length">
-        <EmptyHeader>
-          <EmptyTitle>{{ $t(`${KEYS}.pick.none.title`) }}</EmptyTitle>
-          <EmptyDescription>
-            {{ $t(`${KEYS}.pick.none.description`) }}
-          </EmptyDescription>
-        </EmptyHeader>
+    <CardContent class="flex flex-col gap-4">
+      <Empty
+        v-if="!players.length"
+        class="rounded-(--radius-xl) border"
+        data-testid="sendspin-sync-empty"
+      >
+        <EmptyMedia variant="icon">
+          <Speaker />
+        </EmptyMedia>
+        <EmptyTitle>{{ $t(`${KEYS}.pick.none.title`) }}</EmptyTitle>
+        <EmptyDescription>
+          {{ $t(`${KEYS}.pick.none.description`) }}
+        </EmptyDescription>
+        <EmptyContent>
+          <Button variant="outline" as-child>
+            <RouterLink :to="{ name: 'playersettings' }">
+              {{ $t(`${KEYS}.pick.none.action`) }}
+            </RouterLink>
+          </Button>
+        </EmptyContent>
       </Empty>
 
       <FieldSet v-else>
@@ -39,8 +51,14 @@
               'cursor-not-allowed': disabled || player.silent,
             }"
           >
-            <span class="min-w-0 flex-1 truncate text-sm">
-              {{ player.name }}
+            <PlayerIcon
+              :icon="apiPlayer(player.player_id)?.icon"
+              :size="18"
+              class="shrink-0 text-muted-foreground"
+            />
+            <span class="flex min-w-0 flex-1 items-center gap-1.5">
+              <span class="min-w-0 truncate text-sm">{{ player.name }}</span>
+              <PlayerDeviceBadge v-if="isThisDevice(player.player_id)" label />
             </span>
             <!-- What the speaker is before what it happens to be doing, so the
                  row does not reorder as playback starts and stops. -->
@@ -111,7 +129,7 @@
       </div>
     </CardContent>
 
-    <CardFooter>
+    <CardFooter v-if="players.length">
       <Button
         class="w-full sm:w-auto"
         :disabled="disabled || blocked || starting || selected.length < 2"
@@ -134,6 +152,8 @@
 </template>
 
 <script setup lang="ts">
+import PlayerDeviceBadge from "@/components/PlayerDeviceBadge.vue";
+import PlayerIcon from "@/components/PlayerIcon.vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -148,17 +168,30 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
-  EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import type { CalibrationPlayer } from "@/plugins/api/interfaces";
-import { Play, TriangleAlert } from "@lucide/vue";
+import { isBuiltinPlayer } from "@/helpers/players";
+import { api } from "@/plugins/api";
+import type { CalibrationPlayer, Player } from "@/plugins/api/interfaces";
+import { Play, Speaker, TriangleAlert } from "@lucide/vue";
 import { computed } from "vue";
 
 const KEYS = "providers.sendspin.calibration";
+
+function apiPlayer(playerId: string): Player | undefined {
+  return api.players[playerId];
+}
+
+// the speaker of this browser, marked like on the players page
+function isThisDevice(playerId: string): boolean {
+  const player = apiPlayer(playerId);
+  return player ? isBuiltinPlayer(player) : false;
+}
 
 const {
   players,
