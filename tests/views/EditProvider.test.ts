@@ -2,7 +2,7 @@ import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, type Ref } from "vue";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
 import {
@@ -31,6 +31,7 @@ const {
   authMock,
   eventbusMock,
   i18nMock,
+  openLinkInNewTabMock,
   routerMock,
   toastMock,
   unsubscribeMock,
@@ -75,6 +76,7 @@ const {
   i18nMock: {
     t: vi.fn((key: string) => key),
   },
+  openLinkInNewTabMock: vi.fn<(url: string) => void>(),
   routerMock: {
     back: vi.fn(),
     push: vi.fn(),
@@ -152,6 +154,7 @@ vi.mock("@/helpers/utils", async (importOriginal) => {
     markdownToHtml: actual.markdownToHtml,
     providerMarkdownToHtml: actual.providerMarkdownToHtml,
     openActionUrlEntries: <T>(entries: T) => entries,
+    openLinkInNewTab: openLinkInNewTabMock,
   };
 });
 
@@ -1823,6 +1826,100 @@ describe("EditProvider actions and sections", () => {
   });
 });
 
+describe("EditProvider header menu on a phone", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("starts with the actions of the footer, which a phone hides", async () => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect(await visibleMenuLabels(wrapper)).toEqual([
+      "settings.reconfigure",
+      "settings.documentation",
+      "settings.known_issues",
+      "settings.provider_get_help",
+      "settings.disable",
+      "settings.reload",
+      "settings.remove_provider",
+      "settings.reset_to_defaults",
+    ]);
+  });
+
+  it("reconfigures the provider like the footer does", async () => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    await wrapper.get('[data-testid="provider-reconfigure"]').trigger("click");
+    (await menuEntry(wrapper, "settings.reconfigure")).action?.();
+
+    const [fromFooter, fromMenu] = eventbusMock.emit.mock.calls
+      .filter(([event]) => event === "setupFlowDialog")
+      .map(([, payload]) => payload);
+    expect(fromFooter).toMatchObject({
+      kind: "reconfigure",
+      instanceId: "spotify--test",
+      name: "Spotify",
+    });
+    expect(fromMenu).toEqual({
+      ...fromFooter,
+      onFlowEnded: expect.any(Function),
+    });
+  });
+
+  it.each([
+    ["settings.documentation", "provider-documentation"],
+    ["settings.known_issues", "provider-known-issues"],
+    ["settings.provider_get_help", "provider-get-help"],
+  ])("opens %s where the footer links to", async (label, testId) => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    (await menuEntry(wrapper, label)).action?.();
+
+    expect(openLinkInNewTabMock).toHaveBeenCalledWith(
+      wrapper.get(`[data-testid="${testId}"]`).attributes("href"),
+    );
+  });
+
+  it("leaves reconfiguring out for a provider that cannot be reconfigured", async () => {
+    apiMock.providerManifests.spotify.has_setup_flow = false;
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.documentation",
+      "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("leaves the documentation out for a provider without it", async () => {
+    apiMock.providerManifests.spotify.documentation = "";
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.reconfigure",
+      "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("keeps the actions of the footer out of the menu on a desktop", async () => {
+    onScreen(false);
+    const wrapper = await mountProvider();
+
+    expect(await visibleMenuLabels(wrapper)).toEqual([
+      "settings.disable",
+      "settings.reload",
+      "settings.remove_provider",
+      "settings.reset_to_defaults",
+    ]);
+  });
+});
+
 /**
  * The spotify provider config these tests load, with a single `account` entry.
  */
@@ -1958,6 +2055,20 @@ async function mountProvider(
   });
   await flushPromises();
   return wrapper;
+}
+
+/**
+ * Shows the page on a phone, below Tailwind's sm breakpoint, or on a desktop.
+ */
+function onScreen(phone: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: phone && query === "(width < 40rem)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })),
+  );
 }
 
 /**
