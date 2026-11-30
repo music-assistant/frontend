@@ -65,6 +65,23 @@
                   : $t(`${KEYS}.walk.not_measured`)
               }}
             </span>
+            <!-- a figure, so it stands apart from the status lines -->
+            <span
+              v-if="target.estimate"
+              class="mt-1 flex items-baseline gap-1.5"
+              data-testid="sendspin-sync-estimate"
+            >
+              <span
+                class="shrink-0 rounded border border-current/30 px-1.5 py-0.5 font-mono text-sm font-semibold whitespace-nowrap tabular-nums"
+              >
+                {{
+                  $t(target.estimate.value.key, target.estimate.value.values)
+                }}
+              </span>
+              <span class="text-xs font-normal opacity-70">
+                {{ $t(target.estimate.note.key, target.estimate.note.values) }}
+              </span>
+            </span>
             <!-- A tick alone reads as finished; a measured speaker can still be
                  measured again, and the closing steps ask for exactly that. -->
             <span
@@ -117,7 +134,12 @@
          and leaving the page must not be the only way to end that. -->
     <CardFooter class="flex-col items-stretch gap-2 sm:flex-row">
       <Button variant="outline" :disabled="disabled" @click="emit('stop')">
-        <Square class="size-4" aria-hidden="true" />
+        <Square
+          class="size-3.5"
+          fill="currentColor"
+          stroke-width="0"
+          aria-hidden="true"
+        />
         {{ $t(`${KEYS}.walk.stop`) }}
       </Button>
       <Button
@@ -148,6 +170,10 @@ import {
 } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import type { Measurement } from "@/composables/sendspin-sync/useCalibrationRun";
+import {
+  MAX_PLAUSIBLE_RATE_PPM,
+  type LatencyFit,
+} from "@/helpers/sendspin-sync/latencyFit";
 import {
   measurementConfidence,
   type Confidence,
@@ -180,6 +206,7 @@ const {
   measuring,
   secondsLeft = 0,
   closed = false,
+  fit = null,
 } = defineProps<{
   players: CalibrationPlayer[];
   selected: string[];
@@ -198,6 +225,8 @@ const {
    * speakers, and would not belong with the ones the correction came from.
    */
   closed?: boolean;
+  /** The fit of the readings so far, for a rough delay per speaker. */
+  fit?: LatencyFit | null;
 }>();
 
 const emit = defineEmits<{
@@ -302,6 +331,52 @@ const promptValues = computed(() =>
     : [asked.value ? nameOf(asked.value) : ""],
 );
 
+// below this a speaker counts as in time with the first one
+const IN_TIME_MS = 1;
+
+/**
+ * How far a speaker is from the first one measured, while the walk goes on.
+ *
+ * Only once a second speaker is measured, and not when the fit is off the
+ * scale, because then the numbers mean nothing.
+ */
+const plausibleFit = computed(() =>
+  fit && Math.abs(fit.rateErrorPpm) <= MAX_PLAUSIBLE_RATE_PPM ? fit : null,
+);
+
+interface Estimate {
+  value: { key: string; values: unknown[] };
+  note: { key: string; values: unknown[] };
+}
+
+function estimateOf(playerId: string): Estimate | null {
+  const offsets = plausibleFit.value?.offsetsMs;
+  if (!offsets || !anchor || Object.keys(offsets).length < 2) return null;
+  if (!(playerId in offsets) || !(anchor in offsets)) return null;
+  if (playerId === anchor)
+    return {
+      value: { key: `${KEYS}.walk.estimate.zero`, values: [] },
+      note: { key: `${KEYS}.walk.estimate.reference`, values: [] },
+    };
+  const difference = offsets[playerId] - offsets[anchor];
+  const anchorName = nameOf(anchor);
+  if (Math.abs(difference) < IN_TIME_MS)
+    return {
+      value: { key: `${KEYS}.walk.estimate.zero`, values: [] },
+      note: { key: `${KEYS}.walk.estimate.in_time`, values: [anchorName] },
+    };
+  return {
+    value: {
+      key: `${KEYS}.walk.estimate.ms`,
+      values: [Math.round(Math.abs(difference))],
+    },
+    note: {
+      key: `${KEYS}.walk.estimate.${difference > 0 ? "behind" : "ahead"}`,
+      values: [anchorName],
+    },
+  };
+}
+
 /**
  * One button per speaker, in the order they were picked.
  *
@@ -318,6 +393,7 @@ const targets = computed(() =>
       name: nameOf(playerId),
       reading,
       confidence: reading ? measurementConfidence(reading) : null,
+      estimate: estimateOf(playerId),
       thisDevice: isThisDevice(playerId),
       asked:
         asked.value === null

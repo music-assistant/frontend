@@ -2450,6 +2450,14 @@
                     "clear": "Start the walk over",
                     "how": "Stand where you would listen to the speaker and face it, then tap it and keep the phone still for about ten seconds. Where you stand is part of the reading — every 34 cm is about a millisecond — so use the same spot if you measure that speaker again.",
                     "listening": "Listening — keep the phone still and the screen on.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "behind {0}",
+                        "ahead": "ahead of {0}",
+                        "in_time": "in time with {0}",
+                        "reference": "reference speaker"
+                    },
                     "retry": {
                         "weak": "{0} was hard to hear",
                         "poor": "{0} could barely be heard",
