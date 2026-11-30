@@ -91,11 +91,18 @@
 
       <!-- Header card -->
       <Card class="mb-4 gap-0 py-0">
-        <CardHeader class="relative flex flex-col gap-4 p-6 pr-16 sm:flex-row">
-          <ProviderIcon :domain="config.domain" :size="48" class="shrink-0" />
+        <!-- not pr-14: Vuetify has a class of that name, which ignores the breakpoint -->
+        <CardHeader
+          class="relative flex items-center gap-3 p-4 pr-[3.5rem] sm:items-start sm:gap-4 sm:p-6 sm:pr-16"
+        >
+          <ProviderIcon
+            :domain="config.domain"
+            :size="48"
+            class="shrink-0 max-sm:[--provider-icon-size:40px]"
+          />
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-xl leading-tight font-semibold">
+              <h2 class="text-lg leading-tight font-semibold sm:text-xl">
                 {{ providerName }}
               </h2>
               <Button
@@ -126,21 +133,23 @@
                 variant="icon"
               />
             </div>
-            <CardDescription class="mt-2 max-w-3xl leading-relaxed">
+            <CardDescription
+              class="mt-0.5 max-w-3xl leading-snug max-sm:line-clamp-2 sm:mt-2 sm:leading-relaxed"
+            >
               {{ providerManifest.description }}
             </CardDescription>
             <!-- eslint-disable vue/no-v-html -- providerMarkdownToHtml sanitizes with DOMPurify -->
             <div
               v-if="showCodeowners"
               data-testid="provider-codeowners"
-              class="mt-3 text-xs text-muted-foreground [&_a]:text-primary [&_a]:hover:underline"
+              class="mt-3 text-xs text-muted-foreground max-sm:hidden [&_a]:text-primary [&_a]:hover:underline"
               v-html="
                 providerMarkdownToHtml(getAuthorsMarkdown(providerMaintainers))
               "
             ></div>
             <div
               v-if="providerManifest.credits.length"
-              class="text-xs text-muted-foreground [&_a]:text-primary [&_a]:hover:underline"
+              class="text-xs text-muted-foreground max-sm:hidden [&_a]:text-primary [&_a]:hover:underline"
               :class="showCodeowners ? 'mt-1' : 'mt-3'"
               v-html="
                 providerMarkdownToHtml(
@@ -162,8 +171,9 @@
             <MoreVertical class="size-4" />
           </Button>
         </CardHeader>
+        <!-- a phone has no room for these actions, the page menu offers them there -->
         <CardContent
-          class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4"
+          class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4 max-sm:hidden"
         >
           <Button
             v-if="canReconfigure"
@@ -319,6 +329,7 @@ import { useConfigAction } from "@/composables/useConfigAction";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
 import { mergeConfigEntries } from "@/helpers/config_entry_ui";
+import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   getProviderHelpUrl,
   getProviderMaintainers,
@@ -343,7 +354,11 @@ import {
   providerListingRoute,
   providerListRoute,
 } from "@/helpers/settings_sections";
-import { getExternalLinkUrl, providerMarkdownToHtml } from "@/helpers/utils";
+import {
+  getExternalLinkUrl,
+  openLinkInNewTab,
+  providerMarkdownToHtml,
+} from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
   ConfigValueType,
@@ -365,6 +380,7 @@ import {
   TriangleAlert,
   Wrench,
 } from "@lucide/vue";
+import { useMediaQuery } from "@vueuse/core";
 import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -372,9 +388,13 @@ import { toast } from "vue-sonner";
 import AmbientSoundsCustomSounds from "./AmbientSoundsCustomSounds.vue";
 import EditConfig from "./EditConfig.vue";
 
+// Tailwind's max-sm, below which the header card hides its footer
+const FOOTER_HIDDEN_QUERY = "(width < 40rem)";
+
 // global refs
 const router = useRouter();
 const { t } = useI18n();
+const footerHidden = useMediaQuery(FOOTER_HIDDEN_QUERY);
 const config = ref<ProviderConfig>();
 const editConfig = ref<InstanceType<typeof EditConfig>>();
 const loading = ref(false);
@@ -552,6 +572,7 @@ const openProviderMenu = function (evt: MouseEvent) {
     icon: markRaw(RotateCcw),
     disabled: !config.value.enabled,
   });
+  if (footerHidden.value) menuItems.unshift(...getFooterMenuItems());
   // a click from the keyboard carries no coordinates, so fall back to the
   // button itself and the menu opens against it rather than in the corner
   const { x, y } = getEventPosition(evt);
@@ -801,6 +822,34 @@ async function refreshProviderConfig(instanceId: string) {
       toast.error(String(err));
     }
   }
+}
+
+// the actions of the header card's footer, for the page menu while it is hidden
+function getFooterMenuItems(): ContextMenuItem[] {
+  return [
+    {
+      label: "settings.reconfigure",
+      action: onReconfigure,
+      icon: markRaw(Wrench),
+      hide: !canReconfigure.value,
+    },
+    {
+      label: "settings.documentation",
+      action: () => openLinkInNewTab(documentationUrl.value ?? ""),
+      icon: markRaw(BookOpen),
+      hide: !documentationUrl.value,
+    },
+    {
+      label: "settings.known_issues",
+      action: () => openLinkInNewTab(knownIssuesUrl.value),
+      icon: markRaw(CircleAlert),
+    },
+    {
+      label: "settings.provider_get_help",
+      action: () => openLinkInNewTab(helpUrl.value),
+      icon: markRaw(LifeBuoy),
+    },
+  ];
 }
 
 function getProviderStatusBadgeClass(status?: ProviderStatus | null) {
