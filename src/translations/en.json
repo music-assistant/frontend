@@ -2500,8 +2500,6 @@
                         "title": "After the correction",
                         "description": "How far apart the speakers are now. Readings within a millisecond or two of each other mean the correction landed."
                     },
-                    "ready": "Ready to apply",
-                    "not_ready": "Not ready to apply",
                     "planned_delay": "will be set to {0} ms",
                     "undo": "To undo this, set each speaker's Sendspin static delay back to the value shown as \"was\" in its player settings.",
                     "technical": "Technical details",
@@ -2509,7 +2507,9 @@
                     "verify_action": "Check the result",
                     "milliseconds": "{0} ms",
                     "unheard": "not heard",
-                    "applied_delay": "set to {0} ms (was {1} ms)",
+                    "applied_delay": "set to {0} ms",
+                    "was": "was {0} ms",
+                    "offsets": "Measured offsets",
                     "clock": "This phone's clock",
                     "ppm": "{0} ppm off the server",
                     "scatter": "Reading scatter",
@@ -2519,7 +2519,6 @@
                     "gaps": "Recording gaps",
                     "lost": "{0} dropouts, {1}% of a reading",
                     "apply": "Apply these delays",
-                    "finish": "Stop and give the speakers back",
                     "check": {
                         "lossy": {
                             "title": "This phone's recording had gaps in it",

@@ -106,7 +106,9 @@
       />
 
       <template v-else>
+        <!-- after an apply the results card holds the next steps -->
         <SendspinSyncWalk
+          v-if="!applyResult"
           :players="players"
           :selected="selected"
           :visits="visits"

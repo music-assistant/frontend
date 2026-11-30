@@ -565,14 +565,14 @@ describe("SendspinSyncView", () => {
     expect(run.restart).not.toHaveBeenCalled();
   });
 
-  it("closes the walk once the delays are applied, until the result is checked", async () => {
+  it("hides the walk once the delays are applied, until the result is checked", async () => {
     const wrapper = await applyFrom({
       applied: { living: 0 },
       previous: { living: 0 },
       manual: { kitchen: 12 },
     });
 
-    expect(wrapper.findComponent(SendspinSyncWalk).props("closed")).toBe(true);
+    expect(wrapper.findComponent(SendspinSyncWalk).exists()).toBe(false);
 
     wrapper.findComponent(SendspinSyncResults).vm.$emit("verify");
     expect(run.verify).toHaveBeenCalledOnce();

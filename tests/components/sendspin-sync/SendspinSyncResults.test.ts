@@ -87,15 +87,6 @@ function applyButton(wrapper: ReturnType<typeof mountResults>) {
   return buttonSaying(wrapper, `${BASE}.apply`);
 }
 
-/**
- * The button that gives the speakers back, which is offered whatever the run
- * came to. It reads as the next step once the delays are in.
- */
-function finishButton(wrapper: ReturnType<typeof mountResults>) {
-  return (buttonSaying(wrapper, `${BASE}.finish`) ??
-    buttonSaying(wrapper, `${BASE}.done`))!;
-}
-
 describe("SendspinSyncResults", () => {
   it("shows one offset per speaker, by name", () => {
     const rows = mountResults().findAll("li");
@@ -244,7 +235,6 @@ describe("SendspinSyncResults", () => {
     expect(wrapper.text()).toContain(`${BASE}.check.irreconcilable.title`);
     expect(wrapper.findAll("li")).toHaveLength(0);
     expect(applyButton(wrapper)).toBeUndefined();
-    expect(finishButton(wrapper).exists()).toBe(true);
   });
 
   it("refuses speakers too far apart to place, and shows nothing to apply", () => {
@@ -260,7 +250,6 @@ describe("SendspinSyncResults", () => {
     expect(wrapper.text()).toContain("600 500");
     expect(wrapper.findAll("li")).toHaveLength(0);
     expect(applyButton(wrapper)).toBeUndefined();
-    expect(finishButton(wrapper).exists()).toBe(true);
   });
 
   it("gives the scatter one speaker at a time, worst first", () => {
@@ -270,7 +259,7 @@ describe("SendspinSyncResults", () => {
 
     // A single bad speaker and detection that was poor everywhere read the same
     // in one run-wide figure, and want entirely different things done about them.
-    const scatter = wrapper.findAll("dd")[1].findAll("span");
+    const scatter = wrapper.findAll("dd")[2].findAll("span");
     expect(scatter).toHaveLength(2);
     expect(scatter[0].text()).toContain("Kitchen");
     expect(scatter[0].text()).toContain("17.03");
@@ -289,11 +278,12 @@ describe("SendspinSyncResults", () => {
     expect(wrapper.emitted("apply")).toHaveLength(1);
   });
 
-  it("says whether the run can be applied in a word, ahead of the reasons", () => {
-    expect(mountResults().text()).toContain(`${BASE}.ready`);
-    expect(mountResults({ trustworthy: false }).text()).toContain(
-      `${BASE}.not_ready`,
-    );
+  it("marks only the icon of a run that cannot be applied", () => {
+    const alert = (trustworthy: boolean) =>
+      mountResults({ trustworthy }).find('[data-slot="alert"]');
+
+    expect(alert(true).classes()).not.toContain("[&>svg]:text-destructive");
+    expect(alert(false).classes()).toContain("[&>svg]:text-destructive");
   });
 
   it("shows the delay each speaker is about to be given, before it is given", () => {
@@ -303,8 +293,8 @@ describe("SendspinSyncResults", () => {
     // is and the later one is brought forward to meet it.
     expect(living.text()).toContain(`${BASE}.planned_delay 0`);
     expect(kitchen.text()).toContain(`${BASE}.planned_delay 12`);
-    // The reading that says why sits under it.
-    expect(kitchen.text()).toContain(`${BASE}.milliseconds 12.35`);
+    // The raw reading is in the technical details, not on the row.
+    expect(kitchen.text()).not.toContain(`${BASE}.milliseconds`);
   });
 
   it("puts the earliest speaker at zero wherever the walk started", () => {
@@ -349,8 +339,9 @@ describe("SendspinSyncResults", () => {
 
     // With what it replaced, which is the number to set by hand to undo it.
     expect(wrapper.findAll("li")[0].text()).toContain(
-      `${BASE}.applied_delay 12 250`,
+      `${BASE}.applied_delay 12`,
     );
+    expect(wrapper.findAll("li")[0].text()).toContain(`${BASE}.was 250`);
     expect(wrapper.text()).toContain(`${BASE}.undo`);
     expect(wrapper.text()).toContain(`${BASE}.applied_heading.title`);
     expect(wrapper.text()).not.toContain(`${MANUAL}.title`);
@@ -437,17 +428,13 @@ describe("SendspinSyncResults", () => {
 
     const [living, kitchen] = wrapper.findAll("li");
     // An amount to add, worded so it cannot be read as the applied row's
-    // "set to" — the two numbers look alike and mean opposite things. Each
-    // leads its row, with the reading it came from dimmed underneath.
+    // "set to" — the two numbers look alike and mean opposite things.
     expect(kitchen.find(".items-end .font-medium").text()).toBe(
       `${MANUAL}.row 12`,
     );
     expect(kitchen.text()).not.toContain(`${BASE}.applied_delay`);
     expect(living.find(".items-end .font-medium").text()).toBe(
-      `${BASE}.applied_delay 0 0`,
-    );
-    expect(kitchen.find(".items-end .text-muted-foreground").text()).toBe(
-      `${BASE}.milliseconds 12.35`,
+      `${BASE}.applied_delay 0`,
     );
     expect(wrapper.text()).toContain(`${MANUAL}.title`);
   });
@@ -486,11 +473,9 @@ describe("SendspinSyncResults", () => {
     expect(wrapper.text()).toContain(`${MANUAL}.title`);
   });
 
-  it("can be finished without applying anything", async () => {
+  it("leaves stopping before an apply to the walk card", () => {
     const wrapper = mountResults({ trustworthy: false });
 
-    await finishButton(wrapper).trigger("click");
-
-    expect(wrapper.emitted("finish")).toHaveLength(1);
+    expect(buttonSaying(wrapper, `${BASE}.done`)).toBeUndefined();
   });
 });

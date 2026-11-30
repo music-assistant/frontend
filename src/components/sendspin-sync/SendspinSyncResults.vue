@@ -12,7 +12,7 @@
            offsets, and they mean nothing. Showing them next to the reason they
            cannot be believed would only invite someone to copy them onto a
            speaker by hand. -->
-      <ul v-if="usable" class="divide-y border-t">
+      <ul v-if="usable" class="divide-y divide-border border-t">
         <li
           v-for="row in rows"
           :key="row.playerId"
@@ -37,10 +37,7 @@
             <span class="font-medium">
               {{ $t(row.action.key, row.action.values) }}
             </span>
-            <span
-              v-if="row.detail"
-              class="font-mono text-xs text-muted-foreground"
-            >
+            <span v-if="row.detail" class="text-xs text-muted-foreground">
               {{ $t(row.detail.key, row.detail.values) }}
             </span>
           </span>
@@ -58,31 +55,28 @@
         </AlertDescription>
       </Alert>
 
-      <!-- What this run does and does not establish about itself, said in those
-           terms: a number here that read as a pass either way would be worse than
-           no number at all. -->
-      <div
-        class="rounded-md border p-3"
-        :class="trustworthy ? '' : 'border-destructive'"
+      <!-- whether the run can be applied, and why; only the icon is coloured -->
+      <Alert
+        v-if="!applyResult"
+        :class="
+          trustworthy
+            ? '[&>svg]:text-green-600 dark:[&>svg]:text-green-400'
+            : '[&>svg]:text-destructive'
+        "
         role="status"
         aria-live="polite"
       >
-        <!-- The answer to "can I apply this" in a word, ahead of the reasons. -->
-        <p
-          class="text-sm font-medium"
-          :class="trustworthy ? '' : 'text-destructive'"
-        >
-          {{ $t(`${KEYS}.results.${trustworthy ? "ready" : "not_ready"}`) }}
-        </p>
-        <p class="font-medium">
-          {{ $t(`${KEYS}.results.check.${verdict}.title`) }}
-        </p>
-        <p class="text-sm text-muted-foreground">
+        <CircleCheck v-if="trustworthy" aria-hidden="true" />
+        <TriangleAlert v-else aria-hidden="true" />
+        <AlertTitle>{{
+          $t(`${KEYS}.results.check.${verdict}.title`)
+        }}</AlertTitle>
+        <AlertDescription>
           {{
             $t(`${KEYS}.results.check.${verdict}.description`, verdictValues)
           }}
-        </p>
-      </div>
+        </AlertDescription>
+      </Alert>
 
       <!-- What changes, and how to change it back, said once the change is made
            and while the numbers it replaced are still on the screen. -->
@@ -99,6 +93,14 @@
         <dl
           class="mt-2 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1"
         >
+          <dt class="text-muted-foreground">
+            {{ $t(`${KEYS}.results.offsets`) }}
+          </dt>
+          <dd class="flex flex-col font-mono">
+            <span v-for="row in measuredRows" :key="row.playerId">
+              {{ $t(`${KEYS}.results.scatter_row`, [row.name, row.offset]) }}
+            </span>
+          </dd>
           <dt class="text-muted-foreground">
             {{ $t(`${KEYS}.results.clock`) }}
           </dt>
@@ -149,13 +151,9 @@
         {{ $t(`${KEYS}.results.apply`) }}
       </Button>
       <!-- Once the delays are in, giving the speakers back is the next step and
-           the one most easily forgotten. -->
-      <Button
-        :variant="applyResult ? 'default' : 'outline'"
-        :disabled="disabled"
-        @click="emit('finish')"
-      >
-        {{ $t(`${KEYS}.results.${applyResult ? "done" : "finish"}`) }}
+           the one most easily forgotten. Before that the walk card has Stop. -->
+      <Button v-if="applyResult" :disabled="disabled" @click="emit('finish')">
+        {{ $t(`${KEYS}.results.done`) }}
       </Button>
       <Button
         v-if="wrote"
@@ -200,7 +198,7 @@ import type {
   CalibrationApplyResult,
   CalibrationPlayer,
 } from "@/plugins/api/interfaces";
-import { Check, Wrench } from "@lucide/vue";
+import { Check, CircleCheck, TriangleAlert, Wrench } from "@lucide/vue";
 import { computed } from "vue";
 
 const KEYS = "providers.sendspin.calibration";
@@ -357,18 +355,17 @@ const rows = computed(() =>
     const plan = planned.value?.[playerId] ?? null;
     const adjustable = byId.value.get(playerId)?.adjustable ?? false;
 
-    // What to do with this speaker, and under it the reading that says why.
+    // what to do with this speaker; the raw reading is in the technical details
     let action = reading;
     let detail: Phrase | null = null;
     if (manual !== null) {
       action = { key: `${KEYS}.manual.row`, values: [manual] };
-      detail = reading;
     } else if (applied !== null) {
-      action = {
-        key: `${KEYS}.results.applied_delay`,
-        values: [applied, applyResult?.previous?.[playerId] ?? 0],
+      action = { key: `${KEYS}.results.applied_delay`, values: [applied] };
+      detail = {
+        key: `${KEYS}.results.was`,
+        values: [applyResult?.previous?.[playerId] ?? 0],
       };
-      detail = reading;
     } else if (!applyResult && trustworthy && plan !== null) {
       action = {
         key: adjustable
@@ -376,7 +373,6 @@ const rows = computed(() =>
           : `${KEYS}.manual.row`,
         values: [plan],
       };
-      detail = reading;
     }
 
     return {
@@ -394,6 +390,11 @@ const rows = computed(() =>
       manual,
     };
   }),
+);
+
+/** Every measured speaker's raw offset, for the technical details. */
+const measuredRows = computed(() =>
+  rows.value.filter((row) => row.offset !== null),
 );
 
 /** The speakers the server left a delay to be added by hand on, by name. */
