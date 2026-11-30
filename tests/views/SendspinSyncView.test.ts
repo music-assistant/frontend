@@ -25,7 +25,8 @@ const { routeLeaveGuards, run, toastSuccess, toastError } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("vue-router", () => ({
+vi.mock("vue-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue-router")>()),
   onBeforeRouteLeave: (guard: () => unknown) => routeLeaveGuards.push(guard),
 }));
 

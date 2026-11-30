@@ -2353,7 +2353,6 @@
         "sendspin": {
             "calibration": {
                 "title": "Sendspin Sync",
-                "admin_only": "Speaker calibration is an administrator tool. Ask an administrator to run it.",
                 "open": "Even out speaker timing",
                 "subtitle": "Carry this phone from speaker to speaker. Its microphone listens for a short test sound from each one, works out how far apart their timing is, and evens them out.",
                 "toast": {

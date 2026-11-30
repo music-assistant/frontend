@@ -1,14 +1,19 @@
 <template>
-  <section class="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
-    <header>
-      <h1
-        class="inline-flex items-center text-2xl font-semibold tracking-tight"
-      >
-        <Mic class="mr-2 h-5 w-5" aria-hidden="true" />
-        {{ $t(`${KEYS}.title`) }}
-      </h1>
-      <p class="text-sm text-muted-foreground">{{ $t(`${KEYS}.subtitle`) }}</p>
-    </header>
+  <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
+    <SettingsPageHeader
+      page="players"
+      :title="$t(`${KEYS}.title`)"
+      :description="$t(`${KEYS}.subtitle`)"
+    >
+      <template #icon>
+        <SettingsIcon
+          :icon="AudioLines"
+          :color="headingColor"
+          soft
+          class="size-12 [&>svg]:size-6"
+        />
+      </template>
+    </SettingsPageHeader>
 
     <!-- A void is the whole run gone, so it is announced and it replaces the
          flow rather than sitting above it. -->
@@ -139,13 +144,15 @@
         />
       </template>
     </template>
-  </section>
+  </div>
 </template>
 
 <script setup lang="ts">
 import SendspinSyncPlayerPicker from "@/components/sendspin-sync/SendspinSyncPlayerPicker.vue";
 import SendspinSyncResults from "@/components/sendspin-sync/SendspinSyncResults.vue";
 import SendspinSyncWalk from "@/components/sendspin-sync/SendspinSyncWalk.vue";
+import SettingsIcon from "@/components/settings/SettingsIcon.vue";
+import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -156,13 +163,17 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useCalibrationRun } from "@/composables/sendspin-sync/useCalibrationRun";
+import { settingsHeading } from "@/helpers/settings_sections";
 import { $t } from "@/plugins/i18n";
-import { Mic, RotateCcw, TriangleAlert } from "@lucide/vue";
+import { AudioLines, RotateCcw, TriangleAlert } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
 import { toast } from "vue-sonner";
 
 const KEYS = "providers.sendspin.calibration";
+
+// the colour of the players section, which this page sits under
+const headingColor = settingsHeading("players")?.color ?? "blue";
 
 const {
   players,

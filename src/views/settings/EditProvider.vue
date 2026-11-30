@@ -307,6 +307,7 @@
 </template>
 
 <script setup lang="ts">
+import { SENDSPIN_DOMAIN } from "@/constants";
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
@@ -381,8 +382,6 @@ import { toast } from "vue-sonner";
 import { authManager } from "@/plugins/auth";
 import AmbientSoundsCustomSounds from "./AmbientSoundsCustomSounds.vue";
 import EditConfig from "./EditConfig.vue";
-
-const SENDSPIN_DOMAIN = "sendspin";
 
 // global refs
 const router = useRouter();
