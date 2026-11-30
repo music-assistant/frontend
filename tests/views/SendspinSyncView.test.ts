@@ -264,7 +264,7 @@ describe("SendspinSyncView", () => {
     const wrapper = mountView();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.text()).toContain("This run has to be thrown away");
+    expect(wrapper.text()).toContain("Recording stopped");
     expect(wrapper.text()).not.toContain(
       "providers.sendspin.calibration.pick.title",
     );
@@ -277,7 +277,7 @@ describe("SendspinSyncView", () => {
     const wrapper = mountView();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.text()).toContain("This calibration has ended");
+    expect(wrapper.text()).toContain("The sync ended");
     // Whatever was applied before it ended is still on the speakers, so the card
     // does not claim nothing was changed.
     expect(wrapper.text()).toContain("already applied are kept");
@@ -288,7 +288,7 @@ describe("SendspinSyncView", () => {
     const wrapper = mountView();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.text()).toContain("Your speakers have been given back");
+    expect(wrapper.text()).toContain("Your speakers are back to normal");
   });
 
   it("says a page served without a secure connection cannot hear anything", () => {
@@ -296,9 +296,7 @@ describe("SendspinSyncView", () => {
     const wrapper = mountView();
 
     // Known before anything is tapped, so it is said before anything is tapped.
-    expect(wrapper.text()).toContain(
-      "Open Music Assistant over a secure connection",
-    );
+    expect(wrapper.text()).toContain("Needs a secure connection");
     const start = wrapper
       .findAll("button")
       .find((button) =>
@@ -310,20 +308,22 @@ describe("SendspinSyncView", () => {
   it("says so when the browser has no microphone API at all", () => {
     browserWith({ secure: true, microphone: false });
 
-    expect(mountView().text()).toContain("This browser has no microphone API");
+    expect(mountView().text()).toContain(
+      "This browser can't use the microphone",
+    );
   });
 
   it("says nothing about the microphone on a browser that can open one", () => {
     const text = mountView().text();
 
     expect(text).not.toContain("secure connection");
-    expect(text).not.toContain("could not be opened");
+    expect(text).not.toContain("didn't start");
   });
 
   it.each([
-    ["NotAllowedError", "This page is not allowed to use the microphone"],
-    ["NotFoundError", "No microphone could be opened"],
-    ["SampleRateError", "The microphone could not be opened"],
+    ["NotAllowedError", "Microphone access is blocked"],
+    ["NotFoundError", "No microphone found"],
+    ["SampleRateError", "The microphone didn't start"],
   ])("names why the microphone would not open: %s", async (name, title) => {
     state.openError.value = name;
     const wrapper = mountView();
@@ -343,7 +343,7 @@ describe("SendspinSyncView", () => {
 
     // The picker is still there: a muted speaker is put right in a moment, and
     // is no reason to throw anything away.
-    expect(wrapper.text()).toContain("Music Assistant could not do that");
+    expect(wrapper.text()).toContain("Music Assistant couldn't do that");
     expect(wrapper.text()).toContain(
       "Kitchen is muted or turned all the way down.",
     );
@@ -359,8 +359,8 @@ describe("SendspinSyncView", () => {
     const wrapper = mountView();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.text()).toContain("Music Assistant could not be reached");
-    expect(wrapper.text()).toContain("your readings are kept");
+    expect(wrapper.text()).toContain("Couldn't reach Music Assistant");
+    expect(wrapper.text()).toContain("Your readings are kept");
     expect(wrapper.findComponent(SendspinSyncWalk).exists()).toBe(true);
   });
 
@@ -369,9 +369,9 @@ describe("SendspinSyncView", () => {
     const wrapper = mountView();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.text()).toContain("A calibration is already running");
+    expect(wrapper.text()).toContain("A sync is already running");
     // The server holds one session at a time, so starting would be refused.
-    expect(wrapper.text()).toContain("End the running calibration");
+    expect(wrapper.text()).toContain("End it");
   });
 
   it("takes two taps to end a run somebody else may be walking", async () => {
@@ -385,7 +385,7 @@ describe("SendspinSyncView", () => {
 
     await wrapper
       .findAll("button")
-      .find((button) => button.text() === "End the running calibration")!
+      .find((button) => button.text() === "End it")!
       .trigger("click");
     expect(run.endAdopted).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain("Tap again to end it");
@@ -397,7 +397,7 @@ describe("SendspinSyncView", () => {
     // And looks again at what the server holds, so the picker opens up.
     expect(run.refresh).toHaveBeenCalledTimes(2);
     expect(toastSuccess).toHaveBeenCalledWith(
-      "Your speakers have been given back.",
+      "Your speakers are back to normal.",
     );
   });
 
@@ -409,13 +409,13 @@ describe("SendspinSyncView", () => {
     const button = (text: string) =>
       wrapper.findAll("button").find((found) => found.text().includes(text))!;
 
-    await button("End the running calibration").trigger("click");
+    await button("End it").trigger("click");
     await button("Tap again to end it").trigger("click");
     await settled();
 
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(toastError).toHaveBeenCalledWith(
-      expect.stringContaining("your speakers are still held"),
+      expect.stringContaining("your speakers are still in sync mode"),
     );
   });
 
@@ -469,9 +469,7 @@ describe("SendspinSyncView", () => {
       .vm.$emit("measure", "kitchen", false);
     await settled();
 
-    expect(toastError).toHaveBeenCalledWith(
-      "Music Assistant could not be reached",
-    );
+    expect(toastError).toHaveBeenCalledWith("Couldn't reach Music Assistant");
   });
 
   it("holds the results back until the walk has nothing left to ask for", async () => {
@@ -519,7 +517,7 @@ describe("SendspinSyncView", () => {
 
     expect(run.restart).toHaveBeenCalledOnce();
     expect(toastSuccess).toHaveBeenCalledWith(
-      "Your speakers have been given back.",
+      "Your speakers are back to normal.",
     );
   });
 
@@ -537,7 +535,7 @@ describe("SendspinSyncView", () => {
     // user told otherwise would walk away from a silent house.
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(toastError).toHaveBeenCalledWith(
-      expect.stringContaining("your speakers are still held"),
+      expect.stringContaining("your speakers are still in sync mode"),
     );
   });
 
@@ -598,7 +596,7 @@ describe("SendspinSyncView", () => {
     });
 
     expect(toastSuccess).toHaveBeenCalledWith(
-      "Delays worked out. Add each one to the speaker's current delay.",
+      "Done. Add the delays shown on the speakers yourself.",
     );
   });
 });
