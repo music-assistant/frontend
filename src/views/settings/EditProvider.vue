@@ -91,11 +91,18 @@
 
       <!-- Header card -->
       <Card class="mb-4 gap-0 py-0">
-        <CardHeader class="relative flex flex-col gap-4 p-6 pr-16 sm:flex-row">
-          <ProviderIcon :domain="config.domain" :size="48" class="shrink-0" />
+        <!-- not pr-14: Vuetify has a class of that name, which ignores the breakpoint -->
+        <CardHeader
+          class="relative flex items-center gap-3 p-4 pr-[3.5rem] sm:items-start sm:gap-4 sm:p-6 sm:pr-16"
+        >
+          <ProviderIcon
+            :domain="config.domain"
+            :size="48"
+            class="shrink-0 max-sm:[--provider-icon-size:40px]"
+          />
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-xl leading-tight font-semibold">
+              <h2 class="text-lg leading-tight font-semibold sm:text-xl">
                 {{ providerName }}
               </h2>
               <Button
@@ -126,22 +133,28 @@
                 variant="icon"
               />
             </div>
-            <CardDescription class="mt-2 max-w-3xl leading-relaxed">
+            <CardDescription
+              class="mt-0.5 max-w-3xl leading-snug max-sm:line-clamp-2 sm:mt-2 sm:leading-relaxed"
+            >
               {{ providerManifest.description }}
             </CardDescription>
-            <!-- eslint-disable vue/no-v-html -- markdownToHtml sanitizes with DOMPurify -->
+            <!-- eslint-disable vue/no-v-html -- providerMarkdownToHtml sanitizes with DOMPurify -->
             <div
               v-if="showCodeowners"
               data-testid="provider-codeowners"
-              class="mt-3 text-xs text-muted-foreground [&_a]:text-primary [&_a]:hover:underline"
-              v-html="markdownToHtml(getAuthorsMarkdown(providerMaintainers))"
+              class="mt-3 text-xs text-muted-foreground max-sm:hidden [&_a]:text-primary [&_a]:hover:underline"
+              v-html="
+                providerMarkdownToHtml(getAuthorsMarkdown(providerMaintainers))
+              "
             ></div>
             <div
               v-if="providerManifest.credits.length"
-              class="text-xs text-muted-foreground [&_a]:text-primary [&_a]:hover:underline"
+              class="text-xs text-muted-foreground max-sm:hidden [&_a]:text-primary [&_a]:hover:underline"
               :class="showCodeowners ? 'mt-1' : 'mt-3'"
               v-html="
-                markdownToHtml(getCreditsMarkdown(providerManifest.credits))
+                providerMarkdownToHtml(
+                  getCreditsMarkdown(providerManifest.credits),
+                )
               "
             ></div>
             <!-- eslint-enable vue/no-v-html -->
@@ -158,8 +171,9 @@
             <MoreVertical class="size-4" />
           </Button>
         </CardHeader>
+        <!-- a phone has no room for these actions, the page menu offers them there -->
         <CardContent
-          class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4"
+          class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4 max-sm:hidden"
         >
           <Button
             v-if="canReconfigure"
@@ -219,8 +233,10 @@
       />
     </div>
 
+    <!-- the form compares against the values it first got, so another provider gets a form of its own -->
     <edit-config
       v-if="config"
+      :key="config.instance_id"
       ref="editConfig"
       :config-entries="allConfigEntries"
       :disabled="!config.enabled"
@@ -313,6 +329,7 @@ import { useConfigAction } from "@/composables/useConfigAction";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
 import { mergeConfigEntries } from "@/helpers/config_entry_ui";
+import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   getProviderHelpUrl,
   getProviderMaintainers,
@@ -329,15 +346,26 @@ import {
   canToggleSource,
   managesAllSources,
 } from "@/helpers/provider_permissions";
+import { goBack } from "@/helpers/navigation";
 import { confirmProviderRemoval } from "@/helpers/provider_removal";
 import { getProviderSettingsMenuItems } from "@/helpers/provider_settings_actions";
-import { getExternalLinkUrl, markdownToHtml } from "@/helpers/utils";
+import { providerPageEntries } from "@/helpers/settings_pages";
+import {
+  providerListingRoute,
+  providerListRoute,
+} from "@/helpers/settings_sections";
+import {
+  getExternalLinkUrl,
+  openLinkInNewTab,
+  providerMarkdownToHtml,
+} from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
   ConfigValueType,
   EventType,
   ProviderConfig,
   ProviderStatus,
+  ProviderType,
 } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import {
@@ -352,6 +380,7 @@ import {
   TriangleAlert,
   Wrench,
 } from "@lucide/vue";
+import { useMediaQuery } from "@vueuse/core";
 import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -359,9 +388,13 @@ import { toast } from "vue-sonner";
 import AmbientSoundsCustomSounds from "./AmbientSoundsCustomSounds.vue";
 import EditConfig from "./EditConfig.vue";
 
+// Tailwind's max-sm, below which the header card hides its footer
+const FOOTER_HIDDEN_QUERY = "(width < 40rem)";
+
 // global refs
 const router = useRouter();
 const { t } = useI18n();
+const footerHidden = useMediaQuery(FOOTER_HIDDEN_QUERY);
 const config = ref<ProviderConfig>();
 const editConfig = ref<InstanceType<typeof EditConfig>>();
 const loading = ref(false);
@@ -401,6 +434,13 @@ const allConfigEntries = computed(() => {
   if (!config.value) return [];
   return Object.values(config.value.values);
 });
+
+// the settings the provider's own settings page shows in place of this one
+const pageConfigEntries = computed(() =>
+  config.value
+    ? providerPageEntries(config.value.domain, allConfigEntries.value)
+    : [],
+);
 
 const providerManifest = computed(() => {
   if (!config.value) return undefined;
@@ -454,6 +494,16 @@ const documentationUrl = computed(() => {
 });
 
 // watchers
+// hidden from the form, while it still saves and guards their values; hidden
+// rather than left out, so the entries depending on them still resolve
+watch(
+  pageConfigEntries,
+  (entries) => {
+    for (const entry of entries) entry.hidden = true;
+  },
+  { immediate: true },
+);
+
 watch(
   () => props.instanceId,
   (val) => {
@@ -493,11 +543,14 @@ onBeforeUnmount(() => {
 });
 
 // methods
+const providersRoute = function () {
+  return config.value
+    ? providerListingRoute(config.value, providerManifest.value?.provides)
+    : providerListRoute(ProviderType.MUSIC);
+};
+
 const backToProviders = function () {
-  router.push({
-    name: "providersettings",
-    query: { types: config.value?.type },
-  });
+  goBack(router, providersRoute());
 };
 
 const resetToDefaults = function () {
@@ -519,6 +572,7 @@ const openProviderMenu = function (evt: MouseEvent) {
     icon: markRaw(RotateCcw),
     disabled: !config.value.enabled,
   });
+  if (footerHidden.value) menuItems.unshift(...getFooterMenuItems());
   // a click from the keyboard carries no coordinates, so fall back to the
   // button itself and the menu opens against it rather than in the corner
   const { x, y } = getEventPosition(evt);
@@ -603,7 +657,8 @@ const onRemove = function () {
       // the source is gone, and with it the page showing its settings; unsaved
       // edits have nothing left to save to, so they must not hold the way out
       editConfig.value?.discardChanges();
-      backToProviders();
+      // replaced, so going back never returns to the page of the removed source
+      router.replace(providersRoute());
     } catch (err) {
       toast.error(String(err));
     }
@@ -636,10 +691,7 @@ const onSubmit = async function (values: Record<string, ConfigValueType>) {
     )
     .then(() => {
       toast.success(t("settings.provider_saved"));
-      router.push({
-        name: "providersettings",
-        query: { types: config.value!.type },
-      });
+      backToProviders();
     })
     .catch((err) => {
       saveErrorMessage.value = String(err);
@@ -677,6 +729,7 @@ const { onAction } = useConfigAction({
       values,
       config.value!.instance_id,
     ),
+  answeredBy: () => config.value!.domain,
 });
 
 const getAuthorsMarkdown = function (authors: string[]) {
@@ -734,10 +787,7 @@ async function loadConfig(instanceId: string) {
     if (requestId === configLoadRequestId && props.instanceId === instanceId) {
       // a member only manages the music sources it owns, the rest is admin-only
       if (!canManageSource(updatedConfig)) {
-        router.replace({
-          name: "providersettings",
-          query: { types: updatedConfig.type },
-        });
+        router.replace(providerListRoute(ProviderType.MUSIC));
         return;
       }
       config.value = updatedConfig;
@@ -772,6 +822,34 @@ async function refreshProviderConfig(instanceId: string) {
       toast.error(String(err));
     }
   }
+}
+
+// the actions of the header card's footer, for the page menu while it is hidden
+function getFooterMenuItems(): ContextMenuItem[] {
+  return [
+    {
+      label: "settings.reconfigure",
+      action: onReconfigure,
+      icon: markRaw(Wrench),
+      hide: !canReconfigure.value,
+    },
+    {
+      label: "settings.documentation",
+      action: () => openLinkInNewTab(documentationUrl.value ?? ""),
+      icon: markRaw(BookOpen),
+      hide: !documentationUrl.value,
+    },
+    {
+      label: "settings.known_issues",
+      action: () => openLinkInNewTab(knownIssuesUrl.value),
+      icon: markRaw(CircleAlert),
+    },
+    {
+      label: "settings.provider_get_help",
+      action: () => openLinkInNewTab(helpUrl.value),
+      icon: markRaw(LifeBuoy),
+    },
+  ];
 }
 
 function getProviderStatusBadgeClass(status?: ProviderStatus | null) {

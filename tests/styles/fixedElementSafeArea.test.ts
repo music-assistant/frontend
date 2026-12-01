@@ -9,7 +9,6 @@ import playbackSpeedDialogSource from "@/layouts/default/PlayerOSD/PlaybackSpeed
 import { cn } from "@/lib/utils";
 import utilities from "@/styles/style.css?inline";
 import homeViewSource from "@/views/HomeView.vue?raw";
-import editConfigSource from "@/views/settings/EditConfig.vue?raw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // Every inset carries a distinct value, so an element reaching for the wrong
@@ -143,22 +142,15 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-describe.each([
-  // The desktop rule is what a landscape phone gets, so it carries the inset
-  // even though the mobile variant has its own.
-  ["settings save button", editConfigSource, "floating-save", "24px"],
-  ["home screen edit button", homeViewSource, EDIT_DONE, "24px"],
-])("%s", (_name, source, className, gap) => {
+describe("home screen edit button", () => {
   it("keeps its gap clear of a side cutout", () => {
-    const element = render(source, className);
+    const element = render(homeViewSource, EDIT_DONE);
 
     expect(normalize(getComputedStyle(element).right)).toBe(
-      `calc(${gap}+${INSET_RIGHT})`,
+      `calc(24px+${INSET_RIGHT})`,
     );
   });
-});
 
-describe("home screen edit button", () => {
   it("clears the notch it sits under in portrait", () => {
     const element = render(homeViewSource, EDIT_DONE);
 

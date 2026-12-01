@@ -35,7 +35,7 @@
         :icon-action="backButtonClick"
       >
         <template v-if="$slots['toolbar-append']" #append>
-          <slot name="toolbar-append"></slot>
+          <slot name="toolbar-append" />
         </template>
       </Toolbar>
       <v-layout
@@ -281,8 +281,7 @@
               <MarqueeText :sync="marqueeSync">
                 <a style="color: secondary" @click="albumClick(item.album)">{{
                   item.album.name
-                }}</a
-                ><span v-if="'year' in item.album && item.album.year">
+                }}</a><span v-if="'year' in item.album && item.album.year">
                   • {{ item.album.year }}</span
                 ></MarqueeText
               >
@@ -384,7 +383,7 @@
                 :audio-metadata="(item as Track).audio_metadata"
               />
               <!-- slot for extra action buttons (e.g. smart playlist edit) -->
-              <slot name="append-actions"></slot>
+              <slot name="append-actions" />
             </div>
           </div>
           <div
@@ -392,7 +391,7 @@
             class="info-header-after-play"
             style="margin-left: 14px; padding-bottom: 10px"
           >
-            <slot name="after-play"></slot>
+            <slot name="after-play" />
           </div>
           <!-- Description/metadata -->
           <v-card-subtitle
@@ -401,7 +400,7 @@
             style="padding-bottom: 10px; cursor: pointer"
             @click="onDescriptionClick"
           >
-            <MarkdownText :text="shortDescription" />
+            <MarkdownText :text="shortDescription" allow-images />
           </v-card-subtitle>
 
           <!-- genres/tags -->
@@ -442,6 +441,7 @@
         </DialogHeader>
         <MarkdownText
           :text="rawDescription"
+          allow-images
           class="max-w-none text-sm leading-relaxed"
           style="max-height: 60vh; overflow-y: auto"
         />
@@ -455,7 +455,7 @@
       :open="showFullInfo"
       :on-open-change="(v: boolean) => (showFullInfo = v)"
       :close="() => (showFullInfo = false)"
-    ></slot>
+    />
   </div>
 </template>
 
@@ -748,18 +748,22 @@ const collectionMediaType = computed(() => {
 const collectionArtists = computed(() => {
   if (collectionMediaType.value != MediaType.AUDIOBOOK) return [];
 
-  return getAudiobookCollectionArtists(
-    compProps.item as MediaCollection<Audiobook>,
-    (book) => book.authors,
+  return getAuthorsNarratorsArray(
+    getAudiobookCollectionArtists(
+      compProps.item as MediaCollection<Audiobook>,
+      (book) => book.authors,
+    ),
   );
 });
 
 const collectionNarrators = computed(() => {
   if (collectionMediaType.value != MediaType.AUDIOBOOK) return [];
 
-  return getAudiobookCollectionArtists(
-    compProps.item as MediaCollection<Audiobook>,
-    (book) => book.narrators,
+  return getAuthorsNarratorsArray(
+    getAudiobookCollectionArtists(
+      compProps.item as MediaCollection<Audiobook>,
+      (book) => book.narrators,
+    ),
   );
 });
 </script>

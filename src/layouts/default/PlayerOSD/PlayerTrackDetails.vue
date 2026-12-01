@@ -36,7 +36,7 @@
           <PlayerIcon
             :icon="store.activePlayer?.icon"
             :grouped="
-              store.activePlayer?.type == PlayerType.PLAYER &&
+              isSpeakerPlayer(store.activePlayer) &&
               !!store.activePlayer?.group_members.length
             "
             :size="props.compact ? 22 : 32"
@@ -74,7 +74,10 @@
           @click.stop="onTitleClick"
         >
           <MarqueeText :sync="marqueeSync">
-            {{ store.activePlayer.current_media.title }}
+            {{
+              currentChapter?.chapter.name ??
+              store.activePlayer.current_media.title
+            }}
           </MarqueeText>
         </div>
         <!-- queue ended message: the queue is still there, it just finished -->
@@ -137,7 +140,7 @@
           >
             <div class="ma-line-clamp-1">
               <MarqueeText :sync="marqueeSync">
-                {{ currentChapter.chapter.name }}
+                {{ chapterSubtitle }}
               </MarqueeText>
             </div>
           </button>
@@ -195,7 +198,7 @@ import PlayerIcon from "@/components/PlayerIcon.vue";
 import QualityDetailsBtn from "@/components/QualityDetailsBtn.vue";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
 import { openCurrentTrackDetails } from "@/helpers/now_playing";
-import { getPlayerDisplayName } from "@/helpers/players";
+import { getPlayerDisplayName, isSpeakerPlayer } from "@/helpers/players";
 import { isQueueEnded } from "@/helpers/queue_position";
 import { resolveActiveElapsedTime } from "@/helpers/activeElapsedTime";
 import {
@@ -203,7 +206,7 @@ import {
   resolveCurrentChapter,
 } from "@/helpers/chapters";
 import { ImageColorPalette, getMediaImageUrl } from "@/helpers/utils";
-import { MediaType, PlaybackState, PlayerType } from "@/plugins/api/interfaces";
+import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
 import { getBreakpointValue } from "@/plugins/breakpoint";
 import { store } from "@/plugins/store";
 import { computed, onUnmounted, ref, watch } from "vue";
@@ -232,6 +235,12 @@ const currentChapter = computed(() => {
     resolveActiveElapsedTime(),
     media.duration,
   );
+});
+
+// under the chapter: author (or podcast) and the book or episode
+const chapterSubtitle = computed(() => {
+  const media = store.activePlayer?.current_media;
+  return [media?.artist, media?.title].filter(Boolean).join(" • ");
 });
 
 const chapterTimerNeeded = computed(

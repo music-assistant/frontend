@@ -1,6 +1,7 @@
 // Global, simple eventbus
 
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
+import type { MultiChannelLayouts } from "@/helpers/multi_channel";
 import mitt, { Emitter } from "mitt";
 import {
   ConfigValueType,
@@ -8,6 +9,7 @@ import {
   MediaItemType,
   MediaItemTypeOrItemMapping,
   MediaType,
+  PlayerProtocolInfo,
   Playlist,
   Radio,
   Track,
@@ -16,6 +18,8 @@ import {
 export type PlaylistDialogEvent = {
   items: MediaItemType[];
   parentItem?: MediaItemType;
+  // add the items of this queue instead of items
+  queueId?: string;
 };
 
 export type ContextMenuDialogEvent = {
@@ -26,7 +30,6 @@ export type ContextMenuDialogEvent = {
 };
 
 export type CreatePlaylistEvent = {
-  queueId?: string;
   providerId?: string;
 };
 
@@ -98,6 +101,10 @@ export type PlaylistAccessDialogEvent = {
   playlist: Playlist;
 };
 
+export type ShareLinkPreviewEvent = {
+  uri: string;
+};
+
 export type CreateSmartPlaylistEvent = {
   providerId?: string;
 };
@@ -116,6 +123,43 @@ export type PlayerRenameDialogEvent = {
   name?: string | null;
   // shown as the placeholder and restored when the custom name is cleared
   defaultName?: string | null;
+};
+
+export type PlayerMergeDialogEvent = {
+  // the player that goes into the one the user picks
+  playerId: string;
+  playerName: string;
+  // called with the id of the player that stays
+  onMerged?: (targetPlayerId: string) => void;
+};
+
+export type MultiChannelPlayerDialogEvent = {
+  // the speaker the multi-channel player starts from
+  playerId: string;
+  playerName: string;
+  // the protocol of that speaker that moves into the multi-channel player
+  protocol: PlayerProtocolInfo;
+  // the layouts the provider of that protocol offers
+  layouts: MultiChannelLayouts;
+  // called with the id of the new player
+  onCreated?: (playerId: string) => void;
+};
+
+export type AddGroupDialogEvent = {
+  // the instance id of the provider that creates the group, else the user picks one
+  provider?: string;
+  // called with the id of the new group
+  onCreated?: (playerId: string) => void;
+};
+
+export type MultiChannelSubwooferDialogEvent = {
+  // the multi-channel player the subwoofer joins
+  playerId: string;
+  playerName: string;
+  // the instance id of the provider that combines its speakers
+  provider: string;
+  // called once the subwoofer joined
+  onAdded?: () => void;
 };
 
 // finished: the flow ended on a FINISH step rather than an ABORT
@@ -155,10 +199,15 @@ export type Events = {
   importPlaylistDialog: ImportPlaylistEvent;
   migratePlaylistDialog: MigratePlaylistDialogEvent;
   playlistAccessDialog: PlaylistAccessDialogEvent;
+  shareLinkPreview: ShareLinkPreviewEvent;
   createSmartPlaylist: CreateSmartPlaylistEvent;
   audioOverlayDialog: AudioOverlayDialogEvent;
   playAnnouncementDialog: PlayAnnouncementDialogEvent;
   playerRenameDialog: PlayerRenameDialogEvent;
+  playerMergeDialog: PlayerMergeDialogEvent;
+  multiChannelPlayerDialog: MultiChannelPlayerDialogEvent;
+  multiChannelSubwooferDialog: MultiChannelSubwooferDialogEvent;
+  addGroupDialog: AddGroupDialogEvent;
   setupFlowDialog: SetupFlowDialogEvent;
   editItemDialog: Radio | Track | Playlist;
   clearSelection: void;

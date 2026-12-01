@@ -4,16 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import { audiobook } from "../../fixtures/audiobook";
 import { artist } from "../../fixtures/artist";
 
+const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
+vi.mock("vue-router", () => ({ useRouter: () => ({ push: routerPush }) }));
 vi.mock("@/plugins/breakpoint", () => ({ isPhoneSizedScreen: () => false }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
-vi.mock("@/components/details/DetailHero.vue", () => ({
-  default: {
-    name: "DetailHero",
-    props: ["item", "backdrop", "blurBackdrop"],
-    emits: ["edit-rows"],
-    template:
-      '<div><slot name="toolbar-append" /><slot name="main" /><slot name="aside" /></div>',
-  },
+vi.mock("@/components/details/DetailHero.vue", async () => ({
+  default: (await import("../details/detailHeroStub")).detailHeroStub,
 }));
 vi.mock("@/components/details/DetailHeroFavorite.vue", () => ({
   default: { name: "DetailHeroFavorite", props: ["item"], template: "<div />" },
@@ -62,6 +58,34 @@ describe("AudiobookHero", () => {
     expect(wrapper.text()).toContain("Writer");
     expect(wrapper.text()).toContain("Narrator");
     expect(wrapper.text()).toContain("1:00:00");
+  });
+
+  it("links artist authors and keeps plain narrator names as text", async () => {
+    const wrapper = mountHero(
+      audiobook({
+        authors: [
+          artist({ item_id: "author_1", provider: "deezer", name: "Writer" }),
+          artist({
+            item_id: "author_2",
+            provider: "deezer",
+            name: "Co Writer",
+          }),
+        ],
+        narrators: ["Plain Reader"],
+      }),
+    );
+    expect(wrapper.findAll("button").map((button) => button.text())).toEqual([
+      "Writer",
+      "Co Writer",
+    ]);
+    expect(wrapper.text()).toContain("Writer / Co Writer");
+    expect(wrapper.text()).toContain("Plain Reader");
+
+    await wrapper.get("button").trigger("click");
+    expect(routerPush).toHaveBeenCalledWith({
+      name: "audiobookartist",
+      params: { role: "authors", itemId: "author_1", provider: "deezer" },
+    });
   });
 
   it("delegates playback, favorites, genres and providers to shared components", () => {

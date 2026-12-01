@@ -6,7 +6,7 @@
           v-if="imageUrl"
           :src="imageUrl"
           :alt="round.answer_label"
-          class="bg-muted mx-auto aspect-square w-full max-w-[min(15rem,26dvh)] rounded-lg object-cover"
+          class="bg-muted mx-auto aspect-square w-full max-w-[min(15rem,26vh)] supports-[height:100dvh]:max-w-[min(15rem,26dvh)] rounded-lg object-cover"
         />
         <div class="flex items-center justify-center gap-2">
           <h2 class="min-w-0 text-lg font-bold break-words">
@@ -34,13 +34,16 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { MusicQuizGuessTheSongRound } from "@/composables/music-quiz/useMusicQuiz";
+import type {
+  MusicQuizGuessTheSongRound,
+  MusicQuizTitleRevealRound,
+} from "@/composables/music-quiz/useMusicQuiz";
 import { $t } from "@/plugins/i18n";
 import { Copy } from "@lucide/vue";
 
 withDefaults(
   defineProps<{
-    round: MusicQuizGuessTheSongRound;
+    round: MusicQuizGuessTheSongRound | MusicQuizTitleRevealRound;
     imageUrl: string;
     showCopyButton?: boolean;
   }>(),

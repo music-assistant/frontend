@@ -35,9 +35,9 @@
         color="transparent"
       >
         <template #prepend>
-          <!-- on mobile the drag handle is the close affordance -->
+          <!-- kept next to the drag handle: kiosk WebViews can turn a swipe
+               down into a native pull-to-refresh -->
           <Button
-            v-if="!store.mobileLayout"
             variant="ghost"
             size="icon-sm"
             :aria-label="$t('tooltip.close_fullscreen')"
@@ -95,7 +95,7 @@
               <PlayerIcon
                 :icon="store.activePlayer?.icon"
                 :grouped="
-                  store.activePlayer?.type == PlayerType.PLAYER &&
+                  isSpeakerPlayer(store.activePlayer) &&
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
@@ -256,9 +256,7 @@
                 :ref="measureRow"
                 :data-index="row.index"
                 class="queue-virt-row"
-                :style="{
-                  transform: `translateY(${row.vItem.start + rowOffset(row.index)}px)`,
-                }"
+                :style="{ transform: `translateY(${row.vItem.start}px)` }"
               >
                 <!-- section divider (Now playing / Up next) -->
                 <div v-if="row.divider" class="queue-divider">
@@ -275,31 +273,42 @@
                 </div>
                 <!-- queue mode banner (radio mix / autoplay state) under Up next -->
                 <QueueModeBanner v-if="row.divider === 'up_next'" />
-                <!-- loaded item -->
-                <QueueListItem
-                  v-if="row.item"
-                  :item="row.item"
-                  :state="row.state"
-                  :is-playing="playerActive"
-                  :dragging="draggingIndex === row.index"
-                  :marquee-sync="
-                    row.state === 'playing'
-                      ? playerMarqueeSync
-                      : hoveredMarqueeSync
-                  "
-                  :request-badge-color="requestBadgeColor"
-                  :boost-badge-color="boostBadgeColor"
-                  @menu="(e: Event) => openQueueItemMenu(e, row.index)"
-                  @dragstart="(e: PointerEvent) => startItemDrag(e, row.index)"
-                />
-                <!-- placeholder while the page loads -->
-                <div v-else class="queue-skeleton">
-                  <div class="queue-skeleton__thumb"></div>
-                  <div class="queue-skeleton__lines">
-                    <div class="queue-skeleton__line"></div>
-                    <div
-                      class="queue-skeleton__line queue-skeleton__line--sub"
-                    ></div>
+                <!-- only the item slides aside during a drag, so the divider
+                     and banner above it stay where they are -->
+                <div
+                  class="queue-virt-item"
+                  :style="{
+                    transform: `translateY(${rowOffset(row.index)}px)`,
+                  }"
+                >
+                  <!-- loaded item -->
+                  <QueueListItem
+                    v-if="row.item"
+                    :item="row.item"
+                    :state="row.state"
+                    :is-playing="playerActive"
+                    :dragging="draggingIndex === row.index"
+                    :marquee-sync="
+                      row.state === 'playing'
+                        ? playerMarqueeSync
+                        : hoveredMarqueeSync
+                    "
+                    :request-badge-color="requestBadgeColor"
+                    :boost-badge-color="boostBadgeColor"
+                    @menu="(e: Event) => openQueueItemMenu(e, row.index)"
+                    @dragstart="
+                      (e: PointerEvent) => startItemDrag(e, row.index)
+                    "
+                  />
+                  <!-- placeholder while the page loads -->
+                  <div v-else class="queue-skeleton">
+                    <div class="queue-skeleton__thumb"></div>
+                    <div class="queue-skeleton__lines">
+                      <div class="queue-skeleton__line"></div>
+                      <div
+                        class="queue-skeleton__line queue-skeleton__line--sub"
+                      ></div>
+                    </div>
                   </div>
                 </div>
                 <QueueChapterList
@@ -353,7 +362,7 @@
               <PlayerIcon
                 :icon="store.activePlayer?.icon"
                 :grouped="
-                  store.activePlayer?.type == PlayerType.PLAYER &&
+                  isSpeakerPlayer(store.activePlayer) &&
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
@@ -379,11 +388,7 @@
         <div class="media-controls">
           <div class="media-controls-item favorite-btn-wrapper">
             <!-- no hover box, like the transport buttons beside them -->
-            <FavoriteMenuBtn
-              variant="ghost-icon"
-              style="max-height: 30px; min-height: 0; min-width: 0"
-              icon-class="size-5.5"
-            />
+            <FavoriteMenuBtn variant="ghost-icon" icon-class="size-5.5" />
           </div>
           <!-- side slots keep their width when empty so the row never shifts -->
           <div class="media-controls-item side-slot">
@@ -392,7 +397,6 @@
               v-if="showSkip"
               :player-queue="store.activePlayerQueue"
               direction="back"
-              max-height="45px"
               :size="30"
               :stroke-width="(2 * 28) / 30"
             />
@@ -400,40 +404,40 @@
               v-else-if="$vuetify.display.mdAndUp"
               :player="store.activePlayer"
               :player-queue="store.activePlayerQueue"
-              max-height="30px"
               :size="24"
             />
           </div>
-          <PreviousBtn
-            :player="store.activePlayer"
-            :player-queue="store.activePlayerQueue"
-            class="media-controls-item"
-            max-height="45px"
-            :size="28"
-          />
+          <div
+            class="media-controls-item flex items-center justify-center max-[540px]:min-w-11"
+          >
+            <PreviousBtn
+              :player="store.activePlayer"
+              :player-queue="store.activePlayerQueue"
+              :size="28"
+            />
+          </div>
           <div class="play-btn-wrapper" :style="playBtnStyle">
             <PlayBtn
               :player="store.activePlayer"
               :player-queue="store.activePlayerQueue"
-              class="media-controls-item"
-              :icon="{ staticWidth: '60px', staticHeight: '60px' }"
-              :spinner-size="73"
+              class="media-controls-item size-15 bg-(color:--text-color) dark:bg-(color:--text-color)"
               :size="30"
             />
           </div>
-          <NextBtn
-            :player="store.activePlayer"
-            :player-queue="store.activePlayerQueue"
-            class="media-controls-item"
-            max-height="45px"
-            :size="28"
-          />
+          <div
+            class="media-controls-item flex items-center justify-center max-[540px]:min-w-11"
+          >
+            <NextBtn
+              :player="store.activePlayer"
+              :player-queue="store.activePlayerQueue"
+              :size="28"
+            />
+          </div>
           <div class="media-controls-item side-slot">
             <SkipBtn
               v-if="showSkip"
               :player-queue="store.activePlayerQueue"
               direction="forward"
-              max-height="45px"
               :size="30"
               :stroke-width="(2 * 28) / 30"
             />
@@ -441,16 +445,11 @@
               v-else-if="$vuetify.display.mdAndUp"
               :player="store.activePlayer"
               :player-queue="store.activePlayerQueue"
-              max-height="35px"
               :size="26"
             />
           </div>
           <div class="media-controls-item queue-btn-wrapper">
-            <QueueBtn
-              variant="ghost-icon"
-              style="max-height: 30px; min-height: 0; min-width: 0"
-              :size="22"
-            />
+            <QueueBtn variant="ghost-icon" :size="22" />
           </div>
         </div>
 
@@ -516,6 +515,7 @@ import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime"
 import { useLyricsOffset } from "@/composables/lyrics/useLyricsOffset";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
 import { useCommandCenter } from "@/composables/useCommandCenter";
+import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { setStatusBarColorOverride } from "@/composables/useStatusBarColor";
 import { isDark } from "@/composables/useThemePreference";
 import { useUserPreferences } from "@/composables/userPreferences";
@@ -526,7 +526,11 @@ import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
 import { openCurrentTrackDetails } from "@/helpers/now_playing";
 import { openExternalItem } from "@/helpers/open_external_item";
 import { getPlayerMenuItems } from "@/helpers/player_menu_items";
-import { getPlayerDisplayName, getPlayerName } from "@/helpers/players";
+import {
+  getPlayerDisplayName,
+  getPlayerName,
+  isSpeakerPlayer,
+} from "@/helpers/players";
 import {
   ImageColorPalette,
   formatDuration,
@@ -571,7 +575,6 @@ import {
   MediaItemChapter,
   MediaType,
   PlaybackState,
-  PlayerType,
   Track,
   TranscriptCue,
 } from "@/plugins/api/interfaces";
@@ -1200,7 +1203,19 @@ const onArtistClick = async function () {
   // Try to get the artist from the full media item (for library items)
   const mediaItem = store.curQueueItem?.media_item;
 
-  if (
+  if (mediaItem && "podcast" in mediaItem) {
+    store.showFullscreenPlayer = false;
+    if (isExternalItem(mediaItem.podcast)) {
+      return openExternalItem(mediaItem.podcast);
+    }
+    router.push({
+      name: "podcast",
+      params: {
+        itemId: mediaItem.podcast.item_id,
+        provider: mediaItem.podcast.provider,
+      },
+    });
+  } else if (
     mediaItem &&
     "artists" in mediaItem &&
     mediaItem.artists &&
@@ -1332,6 +1347,11 @@ const openQueueMenu = function (evt: Event) {
       hideShuffleRepeat: mdAndUp.value && !showSkip.value,
     },
   );
+  const currentMediaItem = store.curQueueItem?.media_item;
+  if (currentMediaItem) {
+    const sharePreviewItem = useShareLinkPreviewMenuItem(currentMediaItem);
+    if (sharePreviewItem) menuItems.push(sharePreviewItem);
+  }
   // playback speed only means something for spoken-word content, which is also
   // the only content anyone plays at anything but 1x
   if (speedSupported.value) {
@@ -1571,8 +1591,14 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
-/* While dragging, the rows slide smoothly as the landing gap opens/moves. */
-.queue-virt--dragging .queue-virt-row {
+/* Outside a drag nothing may animate, so a slide still running on drop stops
+   at once and the items land in place. */
+.queue-virt-item {
+  transition-property: none;
+}
+
+/* While dragging, the items slide smoothly as the landing gap opens/moves. */
+.queue-virt--dragging .queue-virt-item {
   transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -1879,10 +1905,6 @@ onBeforeUnmount(() => {
 div,
 button {
   color: var(--text-color);
-}
-
-.play-btn-wrapper :deep(.play-btn-icon) {
-  background-color: var(--text-color) !important;
 }
 
 .player-bottom :deep([data-slot="slider-range"]) {

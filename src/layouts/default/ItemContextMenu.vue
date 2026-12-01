@@ -153,8 +153,8 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import api from "@/plugins/api";
 import { ContextMenuDialogEvent, eventbus } from "@/plugins/eventbus";
+import api from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { Check } from "@lucide/vue";
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
@@ -218,6 +218,9 @@ let dialogActiveBeforeOpen = false;
 // unrelated input that would scroll the page or bring up the on-screen keyboard
 let focusBeforeOpen: HTMLElement | null = null;
 let usingKeyboard = false;
+// the menu can open under the pointer while the right button or a long-press
+// finger is still down; releasing it there must not pick the item beneath
+let pressOpenedMenu = false;
 
 onMounted(() => {
   eventbus.on("contextmenu", async (evt: ContextMenuDialogEvent) => {
@@ -235,11 +238,14 @@ onMounted(() => {
       }
       show.value = true;
       store.dialogActive = true;
+      pressOpenedMenu = true;
     });
   });
   document.addEventListener("keydown", markKeyboardInteraction, true);
   document.addEventListener("pointerdown", markPointerInteraction, true);
   document.addEventListener("pointerdown", closeOnOutsidePointer, true);
+  document.addEventListener("pointerdown", endOpeningPress, true);
+  document.addEventListener("pointerup", ignoreOpeningRelease, true);
 });
 
 onBeforeUnmount(() => {
@@ -247,7 +253,20 @@ onBeforeUnmount(() => {
   document.removeEventListener("keydown", markKeyboardInteraction, true);
   document.removeEventListener("pointerdown", markPointerInteraction, true);
   document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
+  document.removeEventListener("pointerdown", endOpeningPress, true);
+  document.removeEventListener("pointerup", ignoreOpeningRelease, true);
 });
+
+function endOpeningPress() {
+  pressOpenedMenu = false;
+}
+
+// a menu item skips its selection when its pointerup is default-prevented
+function ignoreOpeningRelease(event: PointerEvent) {
+  if (!pressOpenedMenu) return;
+  pressOpenedMenu = false;
+  if (show.value) event.preventDefault();
+}
 
 const onOpenChange = function (value: boolean) {
   show.value = value;
@@ -337,6 +356,7 @@ import {
   unpinShortcutStandaloneItem,
 } from "@/composables/useShortcuts";
 import { runWithConcurrency } from "@/helpers/concurrency";
+import { expertMode } from "@/helpers/expert_mode";
 import {
   FAVORITABLE_MEDIA_TYPES,
   favoriteState,
@@ -344,6 +364,7 @@ import {
 } from "@/helpers/favorites";
 import { genresShareTaxonomy } from "@/helpers/genreTaxonomy";
 import { backFromMediaDetails } from "@/helpers/navigation";
+import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { openExternalItem } from "@/helpers/open_external_item";
 import {
   getPlayerDisplayName,
@@ -364,6 +385,8 @@ import {
   canReorderPlaylistItems,
   canSharePlaylist,
 } from "@/helpers/playlist_access";
+import { canSavePlaylistMoves } from "@/composables/usePlaylistTrackReorder";
+import { playlistPosition } from "@/helpers/playlist_reorder";
 import {
   gotoRadio,
   radioActionLabelKey,
@@ -403,12 +426,6 @@ import { $t } from "@/plugins/i18n";
 import { toast } from "vue-sonner";
 
 import GenreIcon from "@/components/icons/GenreIcon.vue";
-import {
-  canSavePlaylistMoves,
-  isPlaylistEditPending,
-  sendPlaylistEdit,
-  untilTaskEnds,
-} from "@/composables/usePlaylistTrackReorder";
 import {
   ArrowDown,
   ArrowDownToLine,
@@ -665,6 +682,11 @@ export const getContextMenuItems = async function (
       },
       icon: Info,
     });
+  }
+
+  if (items.length === 1) {
+    const sharePreviewItem = useShareLinkPreviewMenuItem(firstItem);
+    if (sharePreviewItem) contextMenuItems.push(sharePreviewItem);
   }
 
   // creates an AI Radio show from the playlist, which takes config.providers.write
@@ -1089,10 +1111,9 @@ export const getContextMenuItems = async function (
     parentItem.media_type === MediaType.PLAYLIST
   ) {
     const playlist = parentItem as Playlist;
-    // while another edit is pending the listed positions are out of date, and
-    // while reconnecting an edit cannot be sent
-    const canEditOrder = () =>
-      canSavePlaylistMoves() && !isPlaylistEditPending(playlist.item_id);
+    // the server refuses an edit whose positions no longer hold these items
+    const positions = items.map((x) => playlistPosition(x) ?? 0);
+    const uris = items.map((x) => x.uri);
     if (
       (firstItem.media_type === MediaType.TRACK ||
         firstItem.media_type === MediaType.RADIO ||
@@ -1103,19 +1124,14 @@ export const getContextMenuItems = async function (
       contextMenuItems.push({
         label: "remove_playlist",
         labelArgs: [],
-        disabled: !canEditOrder(),
+        disabled: !canSavePlaylistMoves(),
         action: () => {
-          if (!canEditOrder()) return;
-          // the removal runs as a background task; the positions hold until
-          // it is done and read back
-          void sendPlaylistEdit(playlist.item_id, () =>
-            untilTaskEnds(() =>
-              api.removePlaylistTracks(
-                playlist.item_id,
-                items.map((x) => ("position" in x ? x.position : 0) as number),
-              ),
-            ),
-          );
+          if (!canSavePlaylistMoves()) return;
+          api
+            .removePlaylistTracks(playlist.item_id, positions, uris)
+            .catch(() => {
+              // the api already reports the failure to the user
+            });
           // the rows read back after it would select the tracks taking the
           // removed ones' places
           eventbus.emit("clearSelection");
@@ -1125,9 +1141,16 @@ export const getContextMenuItems = async function (
     }
     // move to the playlist's top or bottom; the listing reloads once the
     // playlist reports the change
-    const positions = items.map((x) =>
-      "position" in x && typeof x.position === "number" ? x.position : 0,
-    );
+    const moveTo = (to: number | undefined, done: string) => {
+      if (!canSavePlaylistMoves()) return;
+      api
+        .movePlaylistTracks(playlist.item_id, positions, to, uris)
+        .then(() => toast.success($t(done)))
+        .catch(() => {
+          // the api already reports the failure to the user
+        });
+      eventbus.emit("clearSelection");
+    };
     const atTop = [...new Set(positions)]
       .sort((a, b) => a - b)
       .every((position, index) => position === index + 1);
@@ -1144,32 +1167,16 @@ export const getContextMenuItems = async function (
         contextMenuItems.push({
           label: "playlist_move_to_top",
           labelArgs: [],
-          disabled: !canEditOrder(),
-          action: () => {
-            if (!canEditOrder()) return;
-            void sendPlaylistEdit(playlist.item_id, () =>
-              api.movePlaylistTracks(playlist.item_id, positions, 1),
-            ).then((moved) => {
-              if (moved) toast.success($t("playlist_moved_to_top"));
-            });
-            eventbus.emit("clearSelection");
-          },
+          disabled: !canSavePlaylistMoves(),
+          action: () => moveTo(1, "playlist_moved_to_top"),
           icon: ArrowUpToLine,
         });
       }
       contextMenuItems.push({
         label: "playlist_move_to_bottom",
         labelArgs: [],
-        disabled: !canEditOrder(),
-        action: () => {
-          if (!canEditOrder()) return;
-          void sendPlaylistEdit(playlist.item_id, () =>
-            api.movePlaylistTracks(playlist.item_id, positions),
-          ).then((moved) => {
-            if (moved) toast.success($t("playlist_moved_to_bottom"));
-          });
-          eventbus.emit("clearSelection");
-        },
+        disabled: !canSavePlaylistMoves(),
+        action: () => moveTo(undefined, "playlist_moved_to_bottom"),
         icon: ArrowDownToLine,
       });
     }
@@ -1818,6 +1825,7 @@ const runProviderMenuAction = async function (
         uri,
         choice.requiresPlayer ? store.activePlayer?.player_id : undefined,
       ),
+      choice.instanceId,
     );
   } catch {
     // the api reports the failure itself
@@ -1852,10 +1860,20 @@ const getDefaultEnqueueOption = async function (
   )) as QueueOption;
 };
 
+// what the standard experience calls its three ways to start or queue items
+const STANDARD_QUEUE_OPTION_LABELS: Partial<Record<QueueOption, string>> = {
+  [QueueOption.PLAY]: "play_now",
+  [QueueOption.REPLACE]: "play_now",
+  [QueueOption.NEXT]: "play_next",
+  [QueueOption.ADD]: "queue_option.add",
+};
+
 /**
- * Menu entries for every way the given items can be started or queued, with the
- * configured default, when known, marked as selected. tracksSortBy orders the
- * tracks of an album or playlist the way its page shows them.
+ * Menu entries for the ways the given items can be started or queued, with the
+ * configured default, when known, marked as selected. The expert gets every way;
+ * the standard experience gets three: playing now the way the default does,
+ * playing next and adding to the queue. tracksSortBy orders the tracks of an album
+ * or playlist the way its page shows them.
  */
 const buildEnqueueMenuItems = function (
   items: MediaItemTypeOrItemMapping[],
@@ -1864,32 +1882,48 @@ const buildEnqueueMenuItems = function (
   tracksSortField?: SortField,
   tracksSortDirection?: SortDirection,
 ): ContextMenuItem[] {
-  return [
-    QueueOption.PLAY,
-    QueueOption.NEXT,
-    QueueOption.ADD,
-    QueueOption.REPLACE,
-    QueueOption.REPLACE_NEXT,
-  ].map((option) => ({
-    label: $t(`queue_option.${option}`),
-    action: () => {
-      const uris = items.map((x) => x.uri);
-      if (tracksSortField) {
-        api.playMedia(uris, option, {
-          sort_field: tracksSortField,
-          sort_direction: tracksSortDirection,
-        });
-      } else if (tracksSortBy) {
-        api.playMedia(uris, option, { sort_by: tracksSortBy });
-      } else {
-        api.playMedia(uris, option);
-      }
-    },
-    icon: queueOptionIconMap[option],
-    labelArgs: [],
-    disabled: !store.activePlayer,
-    selected: option === defaultEnqueueOption,
-  }));
+  const expert = expertMode();
+  // left unset, playing now follows the server's own default
+  const playNow =
+    defaultEnqueueOption === QueueOption.PLAY ||
+    defaultEnqueueOption === QueueOption.REPLACE
+      ? defaultEnqueueOption
+      : undefined;
+  const options: (QueueOption | undefined)[] = expert
+    ? [
+        QueueOption.PLAY,
+        QueueOption.NEXT,
+        QueueOption.ADD,
+        QueueOption.REPLACE,
+        QueueOption.REPLACE_NEXT,
+      ]
+    : [playNow, QueueOption.NEXT, QueueOption.ADD];
+  return options.map((option) => {
+    const shownAs = option ?? QueueOption.PLAY;
+    return {
+      label: $t(
+        (!expert && STANDARD_QUEUE_OPTION_LABELS[shownAs]) ||
+          `queue_option.${shownAs}`,
+      ),
+      action: () => {
+        const uris = items.map((x) => x.uri);
+        if (tracksSortField) {
+          api.playMedia(uris, option, {
+            sort_field: tracksSortField,
+            sort_direction: tracksSortDirection,
+          });
+        } else if (tracksSortBy) {
+          api.playMedia(uris, option, { sort_by: tracksSortBy });
+        } else {
+          api.playMedia(uris, option);
+        }
+      },
+      icon: queueOptionIconMap[shownAs],
+      labelArgs: [],
+      disabled: !store.activePlayer,
+      selected: option !== undefined && option === defaultEnqueueOption,
+    };
+  });
 };
 
 /**

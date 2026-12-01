@@ -2,10 +2,11 @@ import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, type Ref } from "vue";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
 import {
+  type ConfigEntry,
   ConfigEntryType,
   EventType,
   ProviderFeature,
@@ -15,6 +16,7 @@ import {
   ProviderType,
   type ProviderConfig,
   type Scope,
+  SharedPlayback,
 } from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
@@ -29,6 +31,7 @@ const {
   authMock,
   eventbusMock,
   i18nMock,
+  openLinkInNewTabMock,
   routerMock,
   toastMock,
   unsubscribeMock,
@@ -73,9 +76,13 @@ const {
   i18nMock: {
     t: vi.fn((key: string) => key),
   },
+  openLinkInNewTabMock: vi.fn<(url: string) => void>(),
   routerMock: {
+    back: vi.fn(),
     push: vi.fn(),
     replace: vi.fn(),
+    // the entry before the page, null on a page opened directly
+    options: { history: { state: { back: null as string | null } } },
   },
   toastMock: {
     error: vi.fn(),
@@ -145,7 +152,9 @@ vi.mock("@/helpers/utils", async (importOriginal) => {
         : undefined,
     // the real renderer, so the error banner's markdown is assertable
     markdownToHtml: actual.markdownToHtml,
+    providerMarkdownToHtml: actual.providerMarkdownToHtml,
     openActionUrlEntries: <T>(entries: T) => entries,
+    openLinkInNewTab: openLinkInNewTabMock,
   };
 });
 
@@ -179,6 +188,7 @@ vi.mock("vue-router", async (importOriginal) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  routerMock.options.history.state.back = null;
   providersUpdated = undefined;
   authMock.hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
   store.currentUser = undefined;
@@ -784,6 +794,44 @@ describe("EditProvider", () => {
     expect(unsubscribeMock).toHaveBeenCalledOnce();
   });
 
+  it("leaves out the settings the provider's own settings page shows", async () => {
+    const config = spotifyConfig(ProviderStatus.LOADED);
+    apiMock.getProviderConfig.mockResolvedValue({
+      ...config,
+      domain: "hass",
+      values: {
+        ...config.values,
+        power_controls: {
+          ...config.values.account,
+          key: "power_controls",
+          category: "player_controls",
+        },
+      },
+    });
+
+    const wrapper = shallowMount(EditProvider, {
+      props: {
+        instanceId: "hass--test",
+      },
+      global: {
+        mocks: {
+          $t: (key: string) => key,
+        },
+      },
+    });
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findComponent({ name: "EditConfig" })
+        .props("configEntries")
+        .map(({ key, hidden }: ConfigEntry) => [key, hidden === true]),
+    ).toEqual([
+      ["account", false],
+      ["power_controls", true],
+    ]);
+  });
+
   it("merges fresh entry definitions while keeping a pending local edit", async () => {
     apiMock.getProviderConfig
       .mockResolvedValueOnce(
@@ -864,6 +912,59 @@ describe("EditProvider", () => {
         value: "current value",
       }),
     ]);
+  });
+
+  it("starts with nothing unsaved on the page of another provider", async () => {
+    apiMock.getProviderConfig
+      .mockResolvedValueOnce(spotifyConfig(ProviderStatus.LOADED, "first"))
+      .mockResolvedValueOnce(
+        spotifyConfig(
+          ProviderStatus.LOADED,
+          "second",
+          undefined,
+          true,
+          "spotify--other",
+        ),
+      );
+    const wrapper = await mountProvider(undefined, { EditConfig: false });
+
+    await wrapper.setProps({ instanceId: "spotify--other" });
+    await flushPromises();
+
+    const editConfig = wrapper.findComponent({ name: "EditConfig" });
+    expect(editConfig.props("configEntries")).toEqual([
+      expect.objectContaining({ key: "account", value: "second" }),
+    ]);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
+  });
+
+  it("keeps a value an action filled in unsaved", async () => {
+    apiMock.getProviderConfig.mockResolvedValue(
+      spotifyConfig(ProviderStatus.LOADED),
+    );
+    // an action such as signing in hands back the entries with the value it set
+    apiMock.invokeProviderConfigAction.mockResolvedValue([
+      {
+        ...spotifyConfig(ProviderStatus.LOADED).values.account,
+        value: "signed in",
+      },
+    ]);
+    const wrapper = await mountProvider(undefined, { EditConfig: false });
+
+    wrapper
+      .findComponent({ name: "EditConfig" })
+      .vm.$emit("action", "authenticate", {}, false);
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(true);
   });
 
   it("refreshes provider status when reconfiguration ends", async () => {
@@ -1305,12 +1406,20 @@ describe("EditProvider", () => {
     expect(toastMock.success).not.toHaveBeenCalled();
   });
 
+  it("returns to where the user came from after saving", async () => {
+    routerMock.options.history.state.back = "/settings/players";
+
+    await mountSavedProvider();
+
+    expect(routerMock.back).toHaveBeenCalledOnce();
+    expect(routerMock.push).not.toHaveBeenCalled();
+  });
+
   it("sends an admin back to the music sources page after saving", async () => {
     const wrapper = await mountSavedProvider();
 
     expect(routerMock.push).toHaveBeenCalledWith({
-      name: "providersettings",
-      query: { types: ProviderType.MUSIC },
+      name: "musicsettings",
     });
     expect(wrapper.findComponent({ name: "EditConfig" }).exists()).toBe(true);
   });
@@ -1374,12 +1483,12 @@ describe("EditProvider", () => {
         owner: "member-id",
         sharing: ProviderSharing.PRIVATE,
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
     });
 
     expect(routerMock.push).toHaveBeenCalledWith({
-      name: "providersettings",
-      query: { types: ProviderType.MUSIC },
+      name: "musicsettings",
     });
   });
 
@@ -1394,6 +1503,7 @@ describe("EditProvider", () => {
         owner: "someone-else",
         sharing: ProviderSharing.MEMBERS,
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
     });
 
@@ -1408,8 +1518,7 @@ describe("EditProvider", () => {
 
     // the options are never shown; the member lands back on the list
     expect(routerMock.replace).toHaveBeenCalledWith({
-      name: "providersettings",
-      query: { types: ProviderType.MUSIC },
+      name: "musicsettings",
     });
     expect(wrapper.findComponent({ name: "EditConfig" }).exists()).toBe(false);
   });
@@ -1425,6 +1534,7 @@ describe("EditProvider", () => {
         owner: "member-id",
         sharing: ProviderSharing.PRIVATE,
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
     });
 
@@ -1458,6 +1568,7 @@ describe("EditProvider", () => {
           owner: "member-id",
           sharing: ProviderSharing.PRIVATE,
           shared_users: [],
+          shared_playback: SharedPlayback.WITHOUT_OWN,
         },
       });
 
@@ -1497,15 +1608,16 @@ describe("EditProvider actions and sections", () => {
       is_streaming_provider: null,
       name: "Spotify",
       supported_features: [ProviderFeature.CREATE_GROUP_PLAYER],
+      supported_artist_types: [],
       type: ProviderType.PLAYER,
     });
     const wrapper = await mountProvider();
 
     (await menuEntry(wrapper, "settings.add_group_player")).action?.();
 
-    expect(routerMock.push).toHaveBeenCalledWith(
-      "/settings/addgroup/spotify--test",
-    );
+    expect(eventbusMock.emit).toHaveBeenCalledWith("addGroupDialog", {
+      provider: "spotify--test",
+    });
   });
 
   it("lets a member enable its own disabled source", async () => {
@@ -1525,6 +1637,7 @@ describe("EditProvider actions and sections", () => {
           owner: "member-id",
           sharing: ProviderSharing.PRIVATE,
           shared_users: [],
+          shared_playback: SharedPlayback.WITHOUT_OWN,
         },
       },
       { VAlert: SlotStub },
@@ -1583,10 +1696,11 @@ describe("EditProvider actions and sections", () => {
     expect(apiMock.removeProviderConfig).toHaveBeenCalledWith("spotify--test");
     // unsaved edits have nothing left to save to, so they must not hold the way out
     expect(discardChanges).toHaveBeenCalled();
-    expect(routerMock.push).toHaveBeenCalledWith({
-      name: "providersettings",
-      query: { types: ProviderType.MUSIC },
+    // the page of the removed source is replaced, so back cannot return to it
+    expect(routerMock.replace).toHaveBeenCalledWith({
+      name: "musicsettings",
     });
+    expect(routerMock.push).not.toHaveBeenCalled();
   });
 
   it("leaves another source opened during a removal untouched", async () => {
@@ -1633,6 +1747,7 @@ describe("EditProvider actions and sections", () => {
     ]);
     expect(discardChanges).not.toHaveBeenCalled();
     expect(routerMock.push).not.toHaveBeenCalled();
+    expect(routerMock.replace).not.toHaveBeenCalled();
   });
 
   it("shows the sections of the source with its access summary", async () => {
@@ -1696,6 +1811,7 @@ describe("EditProvider actions and sections", () => {
         owner: "member-id",
         sharing: ProviderSharing.PRIVATE,
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
     });
 
@@ -1707,6 +1823,100 @@ describe("EditProvider actions and sections", () => {
     expect(dialog.props("users")).toBeNull();
     expect(dialog.props("shareCandidates")).toEqual([]);
     expect(dialog.props("canChangeOwner")).toBe(false);
+  });
+});
+
+describe("EditProvider header menu on a phone", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("starts with the actions of the footer, which a phone hides", async () => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect(await visibleMenuLabels(wrapper)).toEqual([
+      "settings.reconfigure",
+      "settings.documentation",
+      "settings.known_issues",
+      "settings.provider_get_help",
+      "settings.disable",
+      "settings.reload",
+      "settings.remove_provider",
+      "settings.reset_to_defaults",
+    ]);
+  });
+
+  it("reconfigures the provider like the footer does", async () => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    await wrapper.get('[data-testid="provider-reconfigure"]').trigger("click");
+    (await menuEntry(wrapper, "settings.reconfigure")).action?.();
+
+    const [fromFooter, fromMenu] = eventbusMock.emit.mock.calls
+      .filter(([event]) => event === "setupFlowDialog")
+      .map(([, payload]) => payload);
+    expect(fromFooter).toMatchObject({
+      kind: "reconfigure",
+      instanceId: "spotify--test",
+      name: "Spotify",
+    });
+    expect(fromMenu).toEqual({
+      ...fromFooter,
+      onFlowEnded: expect.any(Function),
+    });
+  });
+
+  it.each([
+    ["settings.documentation", "provider-documentation"],
+    ["settings.known_issues", "provider-known-issues"],
+    ["settings.provider_get_help", "provider-get-help"],
+  ])("opens %s where the footer links to", async (label, testId) => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    (await menuEntry(wrapper, label)).action?.();
+
+    expect(openLinkInNewTabMock).toHaveBeenCalledWith(
+      wrapper.get(`[data-testid="${testId}"]`).attributes("href"),
+    );
+  });
+
+  it("leaves reconfiguring out for a provider that cannot be reconfigured", async () => {
+    apiMock.providerManifests.spotify.has_setup_flow = false;
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.documentation",
+      "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("leaves the documentation out for a provider without it", async () => {
+    apiMock.providerManifests.spotify.documentation = "";
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.reconfigure",
+      "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("keeps the actions of the footer out of the menu on a desktop", async () => {
+    onScreen(false);
+    const wrapper = await mountProvider();
+
+    expect(await visibleMenuLabels(wrapper)).toEqual([
+      "settings.disable",
+      "settings.reload",
+      "settings.remove_provider",
+      "settings.reset_to_defaults",
+    ]);
   });
 });
 
@@ -1845,6 +2055,20 @@ async function mountProvider(
   });
   await flushPromises();
   return wrapper;
+}
+
+/**
+ * Shows the page on a phone, below Tailwind's sm breakpoint, or on a desktop.
+ */
+function onScreen(phone: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: phone && query === "(width < 40rem)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })),
+  );
 }
 
 /**

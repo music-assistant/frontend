@@ -9,6 +9,7 @@ import { truncateString } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import { getDeviceInfo, getDeviceName } from "@/plugins/api/helpers";
 import {
+  ChannelLayout,
   PlaybackState,
   Player,
   PlayerFeature,
@@ -33,6 +34,13 @@ const SETUP_REASON_LABELS: Record<string, string> = {
   password_required: "settings.setup_reason.password_required",
   // a player whose provider is not there is described like any other unavailable one
   provider_not_installed: "settings.player_not_available",
+};
+
+// the layouts of a multi-channel player that go by a name rather than by their numbers
+const CHANNEL_LAYOUT_LABELS: Partial<Record<ChannelLayout, string>> = {
+  [ChannelLayout.STEREO]: "channel_layout.stereo",
+  [ChannelLayout.LAYOUT_1_1]: "channel_layout.speaker_with_subwoofer",
+  [ChannelLayout.LAYOUT_2_1]: "channel_layout.stereo_with_subwoofer",
 };
 
 /**
@@ -309,10 +317,41 @@ export const canBeGroupMember = function (player: Player): boolean {
  * Visualizers and metadata-only displays are both screens to the user, so the
  * group pickers offer them as one category.
  */
-export const isScreenPlayer = function (player: Player): boolean {
+export const isScreenPlayer = function (player: Pick<Player, "type">): boolean {
   return (
     player.type === PlayerType.VISUALIZER || player.type === PlayerType.DISPLAY
   );
+};
+
+/**
+ * Whether the player is a speaker, or a set of speakers that plays as one.
+ *
+ * Both lead a sync group of other players the same way.
+ */
+export const isSpeakerPlayer = function (player?: Player): boolean {
+  return (
+    player?.type === PlayerType.PLAYER ||
+    player?.type === PlayerType.MULTI_CHANNEL
+  );
+};
+
+/**
+ * The type of a player as text, with the layout of its speakers when it has one.
+ */
+export const getPlayerTypeLabel = function (player: Player): string {
+  const typeLabel = $t(`player_type.${player.type}`);
+  const layout = player.channel_layout;
+  if (!layout || layout === ChannelLayout.UNKNOWN) return typeLabel;
+  return `${typeLabel} · ${getChannelLayoutLabel(layout)}`;
+};
+
+/**
+ * The layout of the speakers of a multi-channel player as text, such as "Stereo pair" or
+ * "5.1".
+ */
+export const getChannelLayoutLabel = function (layout: ChannelLayout): string {
+  const label = CHANNEL_LAYOUT_LABELS[layout];
+  return label ? $t(label) : layout;
 };
 
 export const canEditPlayerGroup = function (player: Player): boolean {

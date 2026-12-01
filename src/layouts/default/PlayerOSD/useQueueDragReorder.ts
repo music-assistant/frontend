@@ -16,12 +16,27 @@ interface QueueDragReorderOptions {
   getVirtualItems: () => VirtualItem[];
   // Resolves the (sparsely loaded) queue item at an absolute index.
   itemAt: (index: number) => QueueItem | undefined;
+  // Box of the item within its row, which may also hold a divider and banner
+  // above it. Undefined while the row is not rendered.
+  itemBoxInRow: (index: number) => { top: number; height: number } | undefined;
   // Called when a drag begins (e.g. to stop the list following playback).
   onDragStart?: () => void;
+  // Called when a drop moves the item, with its old and new absolute index.
+  onMove?: (from: number, to: number) => void;
+  // Called when the server refuses a move that onMove already reported.
+  onMoveFailed?: () => void;
 }
 
 export function useQueueDragReorder(options: QueueDragReorderOptions) {
-  const { scrollEl, getVirtualItems, itemAt, onDragStart } = options;
+  const {
+    scrollEl,
+    getVirtualItems,
+    itemAt,
+    itemBoxInRow,
+    onDragStart,
+    onMove,
+    onMoveFailed,
+  } = options;
 
   // Absolute index of the row being dragged (null when idle) and the index the
   // item would be inserted *before* on drop. While dragging, the source row
@@ -53,15 +68,24 @@ export function useQueueDragReorder(options: QueueDragReorderOptions) {
   const totalItems = () => store.activePlayerQueue?.items ?? 0;
 
   // First absolute index an up-next item may occupy. Everything up to and
-  // including the buffered items is locked (already cued in the stream).
+  // including the last item the player holds is locked (already cued in the
+  // stream).
   const firstReorderableIndex = () => {
     const queue = store.activePlayerQueue;
     if (!queue) return 0;
     // a queue that never started or already ended has nothing cued, so every row is free
     if (queue.ended || queue.current_index === null) return 0;
     const current = queue.current_index;
-    const buffer = Math.max(queue.index_in_buffer ?? current, current);
+    const buffer = Math.max(queue.last_locked_index ?? current, current);
     return buffer + 1;
+  };
+
+  // Middle of a row's item in content space. Whatever else the row holds does
+  // not count, so the item gives way once the pointer is over its upper half.
+  const itemMiddle = (row: VirtualItem): number => {
+    const box = itemBoxInRow(row.index);
+    if (!box) return row.start + row.size / 2;
+    return row.start + box.top + box.height / 2;
   };
 
   // Resolve the insertion index (drop *before* this absolute index) for a given
@@ -75,7 +99,7 @@ export function useQueueDragReorder(options: QueueDragReorderOptions) {
     let dropIndex = totalItems();
     let matched = false;
     for (const row of rows) {
-      if (y < row.start + row.size / 2) {
+      if (y < itemMiddle(row)) {
         dropIndex = row.index;
         matched = true;
         break;
@@ -153,18 +177,34 @@ export function useQueueDragReorder(options: QueueDragReorderOptions) {
 
   const finishDrag = (commit: boolean) => {
     const source = dragSourceIndex.value;
-    const drop = dragDropIndex.value;
+    // the lock can move while the pointer rests, so check the drag against it again
+    const firstFree = firstReorderableIndex();
+    const drop =
+      dragDropIndex.value == null
+        ? null
+        : Math.max(dragDropIndex.value, firstFree);
     const itemId = dragItemId;
     const queue = store.activePlayerQueue;
     cleanupDrag();
-    if (!commit || source == null || drop == null || itemId == null || !queue)
+    if (
+      !commit ||
+      source == null ||
+      source < firstFree ||
+      drop == null ||
+      itemId == null ||
+      !queue
+    )
       return;
     // Removing the source first shifts everything after it down by one, so the
     // final resting index is one lower when dropping below the original spot.
     const finalIndex = drop > source ? drop - 1 : drop;
     const shift = finalIndex - source;
     if (shift === 0) return;
-    api.queueCommandMoveItem(queue.queue_id, itemId, shift);
+    onMove?.(source, finalIndex);
+    // the failure itself is reported by the api's global error toast
+    api
+      .queueCommandMoveItem(queue.queue_id, itemId, shift)
+      .catch(() => onMoveFailed?.());
   };
 
   // Begin dragging an up-next row from its drag handle.
