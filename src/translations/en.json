@@ -2065,7 +2065,8 @@
         "next": "Play next (keep queue)",
         "replace": "Play now (replace queue)",
         "replace_next": "Play next (replace queue)",
-        "add": "Add to the queue"
+        "add": "Add to the queue",
+        "add_to_mix": "Add to the mix"
     },
     "playlist_create_media_types": "The {0} music source supports these media types:",
     "playlist_mix_allowed": "These media types can be mixed.",
