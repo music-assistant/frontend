@@ -946,6 +946,11 @@ export enum FlowStepType {
 // device approval); the setup dialog closes instead of showing a success screen
 export const SILENT_FINISH_STEP_ID = "finish_silent";
 
+// step_id of the FINISH step the player troubleshooter ends on when no setting helps:
+// nothing is saved, and its result holds the player_id, the problem, an English
+// summary of it (empty when not listed) and the English details of the player
+export const REPORT_ISSUE_STEP_ID = "report_issue";
+
 export interface SetupFlowStep {
   // A single step of a running setup flow (add/reconfigure a provider or set up a player).
   // Human-readable fields (title/description/progress_text/reason and error values) are

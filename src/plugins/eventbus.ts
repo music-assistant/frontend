@@ -161,7 +161,8 @@ export type MultiChannelSubwooferDialogEvent = {
 export type SetupFlowEndedCallback = (finished: boolean) => void;
 
 // Launches the setup flow dialog for one of: adding a provider (by domain),
-// reconfiguring a provider instance, or setting up a player.
+// reconfiguring a provider instance, setting up a player, or troubleshooting the
+// playback of a player.
 export type SetupFlowDialogEvent =
   | {
       kind: "provider";
@@ -178,7 +179,12 @@ export type SetupFlowDialogEvent =
       name?: string;
       onFlowEnded?: SetupFlowEndedCallback;
     }
-  | { kind: "player"; playerId: string; onFlowEnded?: SetupFlowEndedCallback };
+  | { kind: "player"; playerId: string; onFlowEnded?: SetupFlowEndedCallback }
+  | {
+      kind: "player_troubleshoot";
+      playerId: string;
+      onFlowEnded?: SetupFlowEndedCallback;
+    };
 
 export type Events = {
   contextmenu: ContextMenuDialogEvent;
