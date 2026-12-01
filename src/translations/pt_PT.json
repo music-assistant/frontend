@@ -155,12 +155,7 @@
                 "bg_BG": "Búlgaro"
             }
         },
-        "dynamic_members": {
-            "label": "Membros dinâmicos do grupo",
-            "description": "Permitir que os membros entrem\/saiam do grupo (temporariamente) de forma dinâmica, para que o grupo se comporte mais ou menos da mesma forma que a sincronização manual de leitores, sendo a principal diferença que o leitor do grupo irá deter a fila."
-        },
         "dsp": {
-            "configure_on": "Configuração de DSP em: {name}",
             "disabled_message": "O DSP está atualmente desativado. Ative-o utilizando o interrutor acima",
             "input": "Entrada",
             "output": "Saída",
@@ -233,8 +228,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Este tipo de grupo não suporta DSP quando reproduzido em vários dispositivos."
         },
-        "add_group_player_desc_universal": "Ao criar um Grupo de Leitores Universal, pode agrupar leitores de diferentes fornecedores\/ecossistemas. \nIsto irá distribuir o mesmo áudio a todos os leitores membros (mas não em sincronia).",
-        "playerprovider": "Fornecedor de leitores",
         "providers_total": "{0} fornecedor total{1}",
         "stage": {
             "label": "Estágio",
@@ -333,7 +326,6 @@
         "view_players": "Ver leitores",
         "players_total": "{0} total de leitores{1}",
         "api_docs": "Documentação da API",
-        "no_group_providers": "De momento não tem nenhum fornecedor que suporte a criação de grupos",
         "provider_codeowners": "Este provedor é contribuído\/mantido por",
         "provider_credits": "Tornado possível por",
         "category": {
@@ -376,7 +368,6 @@
                 "right": "Direito"
             }
         },
-        "add_group_player_desc_sync": "Crie um SyncGroup permanente com leitores que sejam compatíveis com a sincronização. Quando reproduzir para este Grupo de Leitores, os Leitores membros serão automaticamente sincronizados.",
         "genre_management": "Gestão de géneros",
         "genre_management_description": "Gerir os géneros predefinidos e restaurar os géneros predefinidos",
         "restore_missing_defaults": "Restaurar predefinições em falta",

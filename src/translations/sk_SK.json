@@ -168,13 +168,8 @@
                 "sk_SK": "Slovenčina"
             }
         },
-        "dynamic_members": {
-            "label": "Členovia dynamickej skupiny",
-            "description": "Povoliť členom (dočasne) dynamicky sa pripojiť\/opustiť skupinu, takže skupina sa správa viac-menej rovnako ako manuálna synchronizácia prehrávačov, s hlavným rozdielom, že prehrávač skupiny bude držať frontu."
-        },
         "dsp": {
-            "configure_on": "Konfigurácia DSP na: {name}",
-            "disabled_message": "DSP je momentálne vypnuté. Povoľte ho pomocou prepínača vyššie.",
+            "disabled_message": "DSP je vypnuté, takže sa tieto filtre neuplatňujú. Ak ich chcete upraviť a používať, zapnite vyššie uvedenú možnosť „Zapnúť DSP“.",
             "input": "Vstup",
             "output": "Výstup",
             "filter": {
@@ -307,7 +302,8 @@
                 "remove_confirm": "Vymazať „{0}“? Každý konvolučný filter, ktorý ju používa, na ktoromkoľvek prehrávači alebo v predvoľbe, sa nastaví na stav bez impulznej odozvy.",
                 "mono": "Mono",
                 "stereo": "Stereo",
-                "channel_count": "Počet kanálov: {0}"
+                "channel_count": "Počet kanálov: {0}",
+                "too_large_remote": "Tento súbor je príliš veľký na to, aby sa dal nahrať prostredníctvom vzdialeného prístupu."
             },
             "safety_limiter": {
                 "help": "Zachytáva špičky, ktoré by inak spôsobili orezanie a mohli by poškodiť reproduktory. Umiestnite ho na koniec reťazca.",
@@ -349,7 +345,9 @@
                     "24": "Stredná",
                     "48": "Strmá"
                 }
-            }
+            },
+            "enable": "Zapnúť DSP",
+            "reset_confirm": "Týmto sa odstránia všetky filtre a vypne sa DSP pre tento prehrávač."
         },
         "dsp_note_multi_device_group": {
             "label": "DSP môžete nakonfigurovať pre každý prehrávač samostatne."
@@ -357,8 +355,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Tento typ skupiny nepodporuje DSP pri prehrávaní na viacerých zariadeniach."
         },
-        "add_group_player_desc_universal": "Vytvorením skupiny univerzálnych prehrávačov môžete zoskupiť prehrávače z rôznych ekosystémov.\nTýmto spôsobom sa rovnaký zvuk distribuuje do všetkých prehrávačov v skupine (nie však synchronizovane).",
-        "playerprovider": "Podpora prehrávača",
         "providers_total": "{count} celkom | {count} celkom",
         "stage": {
             "label": "Verzia",
@@ -428,7 +424,7 @@
         "remote_access_feature_no_port_forwarding": "Nie je potrebné presmerovanie portov ani VPN",
         "remote_access_mode_optimized": "Optimalizovaný režim (HA Link)",
         "remote_access_mode_basic": "Beží v základnom režime",
-        "remote_access_mode_basic_description": "Používajú sa verejné servery STUN. V zložitých sieťových konfiguráciách to nemusí fungovať. Pre čo najlepší zážitok prejdite na Home Assistant Cloud.",
+        "remote_access_mode_basic_description": "Používajú sa verejné servery STUN. V zložitých sieťových konfiguráciách to nemusí fungovať. Pre čo najlepší zážitok prejdite na Home Assistant Link.",
         "remote_access_upgrade_to_optimized": "Aktualizovať na Home Assistant Link",
         "remote_access_status": "Stav vzdialeného prístupu",
         "remote_access_enabled": "Vzdialený prístup je zapnutý",
@@ -460,7 +456,6 @@
         "view_players": "Zobraziť prehrávače",
         "players_total": "Celkom {count} prehrávač | Celkom {count} prehrávače | Celkom {count} prehrávačov",
         "api_docs": "Dokumentácia k API",
-        "no_group_providers": "Podpora prehrávača, ktorú ste pridali, nemôže vytvárať skupiny",
         "provider_codeowners": "Prispel\/spravuje",
         "provider_credits": "Umožnili",
         "category": {
@@ -471,7 +466,8 @@
             "display_settings": "Zobrazenie",
             "dsp": "DSP",
             "volume_control": "Ovládanie hlasitosti",
-            "audiobooks": "Audioknihy"
+            "audiobooks": "Audioknihy",
+            "player_controls": "Ovládanie prehrávača"
         },
         "remote_access_qr_code": "QR kód",
         "remote_access_qr_code_description": "Naskenujte fotoaparátom telefónu a okamžite sa pripojte.",
@@ -515,7 +511,6 @@
                 "right": "Vpravo"
             }
         },
-        "add_group_player_desc_sync": "Vytvorte trvalú SyncGroup z prehrávačov, ktoré sú kompatibilné so synchronizáciou. Keď budete prehrávať do tejto skupiny prehrávačov, jej členovia sa automaticky zosynchronizujú.",
         "genre_management": "Spravovanie žánrov",
         "genre_management_description": "Spravujte predvolené žánre a obnovte predvolené nastavenia žánrov",
         "restore_missing_defaults": "Obnoviť chýbajúce predvolené",
@@ -581,7 +576,7 @@
             "load_error": "Zlyhania sa nepodarilo načítať zo servera."
         },
         "queue_global_settings_hint": "Tieto nastavenia platia len pre tento prehrávač. Môžete tiež nastaviť predvolené hodnoty pre všetky prehrávače.",
-        "queue_global_settings_link": "Otvoriť globálne nastavenia poradia",
+        "queue_global_settings_link": "Otvoriť predvolené",
         "protocol_provider_unavailable": "Podpora prehrávača pre tento výstupný protokol je momentálne nedostupná.",
         "protocol_multi_info": "Tento prehrávač podporuje viacero výstupných protokolov. Music Assistant ich spája do jedného prehrávača. Nižšie vyberte protokol a nastavte, ako sa má používať.",
         "protocol_configure_title": "Nastaviť {name}",
@@ -860,7 +855,7 @@
         "storage_location_description": "Odkiaľ tento prehrávač načítava svoje súbory",
         "server_url": {
             "title": "URL adresa aplikácie Music Assistant",
-            "description": "Tam, kde sa zariadenia a hostia dostanú do aplikácie Music Assistant, napríklad prostredníctvom odkazov v pozvánkach na párty a kvízy.",
+            "description": "Kde zariadenia a hostia majú prístup k službe Music Assistant, napríklad prostredníctvom odkazov v pozvánkach na párty a kvízy.",
             "internet": "Internet",
             "local_network": "Lokálna sieť",
             "use_remote_access": "Použiť vzdialený prístup",
@@ -909,7 +904,6 @@
             "manage": "Spravovať",
             "manage_named": "Spravovať {name}",
             "by_maintainers": "od {maintainers}",
-            "by_team": "od tímu Music Assistant",
             "created_by": "Vytvoril a spravuje {maintainers}",
             "created_by_team": "Vytvorené a spravované tímom Music Assistant",
             "request_change": "Požiadať o zmenu",
@@ -1033,11 +1027,12 @@
         "merge_player_confirmation_outputs": "{0} zmizne a jeho výstupy ({2}) sa presunú do {1}. Zachovajú sa iba nastavenia, ktoré má {0}. Jeho fronta sa vymaže.",
         "merge_player_confirm": "Zlúčiť",
         "player_merged": "Prehrávače zlúčené",
-        "split_off_output": "Oddeliť výstup",
+        "split_off_output": "Odčleniť ako samostatný prehrávač",
         "split_off_output_title": "Oddeliť {0} od {1}?",
         "split_off_output_confirmation": "{0} už nie je súčasťou {1} a zobrazí sa ako nový samostatný prehrávač s predvolenými nastaveniami. {1} si zachová názov, nastavenia a front.",
         "split_off": "Oddeliť",
         "output_split_off": "{0} je teraz samostatným prehrávačom",
+        "action_link_refused": "Odkaz sa neotvoril, pretože smeruje do samotnej aplikácie Music Assistant.",
         "settings_load_failed": "Tieto nastavenia sa nepodarilo načítať",
         "network": {
             "title": "Sieť",
@@ -1056,8 +1051,10 @@
             "source_selection": "Výber zdroja",
             "maintenance": "Údržba knižnice"
         },
+        "log_levels": "Úrovne zaznamenávania",
         "home_assistant": {
             "title": "Home Assistant",
+            "not_connected": "Nie je pripojené k Home Assistant",
             "connect_description": "Pripojte sa k Home Assistant, aby ste mohli prehrávať obsah na jej prehrávačoch, prihláste sa prostredníctvom jej účtov a premente jej zariadenia na ovládače prehrávačov.",
             "connect": "Pripojiť",
             "connection": "Pripojenie",
@@ -1105,6 +1102,7 @@
                 "image": "{count} obrázok | {count} obrázky | {count} obrázkov"
             },
             "follows_default": "Predvolený · {engine}",
+            "not_available": "Nedostupné",
             "choose_models": "Vyberte modely, ktoré chcete použiť",
             "assistant_access": "Prístup pre asistentov umelej inteligencie",
             "assistant_access_enabled": "Vstavaný server MCP je zapnutý",
@@ -1128,6 +1126,7 @@
         },
         "multi_channel": {
             "channel": "Kanál",
+            "output_delay": "Oneskorenie výstupu (ms)",
             "pick_speaker": "Vyberte reproduktor",
             "swap": "Vymeniť kanály",
             "no_speakers": "Nie je žiadny ďalší reproduktor, ktorý by sa dal pridať. Reproduktor sa tu zobrazí, ak je zapnutý a pripojený.",
@@ -1137,14 +1136,60 @@
             "take_apart_confirmation": "{0} zmizne spolu so svojimi nastaveniami. Jeho reproduktory sa opäť objavia ako samostatné prehrávače s predvolenými nastaveniami.",
             "take_apart_confirm": "Rozdeliť",
             "taken_apart": "{0} bol rozdelený",
-            "layout": "Rozloženie"
+            "layout": "Rozloženie",
+            "channels": {
+                "lfe": "Subwoofer"
+            },
+            "add_subwoofer": "Pridať subwoofer…",
+            "add_subwoofer_title": "Pridať subwoofer",
+            "subwoofer_added": "Subwoofer bol pridaný do {0}",
+            "remove_subwoofer": "Odobrať subwoofer",
+            "remove_subwoofer_title": "Odobrať subwoofer z {0}?",
+            "subwoofer_removed": "Subwoofer bol odobratý z {0}"
         },
         "metadata_description": "Zdroje metadát, jazyk, online vyhľadávanie, žánre a vyrovnávacia pamäť obrázkov",
         "audio_analysis_description": "Priebeh analýzy, neúspešné skladby, analytické moduly a nastavenia",
+        "metadata_settings_description": "Jazyk, vyhľadávanie na internete, žánre a vyrovnávacia pamäť obrázkov",
+        "audio_analysis_settings_description": "Koľko skladieb sa analyzuje súčasne",
         "audio_analysis_coverage": {
             "up_to_date": "Aktuálne",
             "waiting": "{count} čaká"
-        }
+        },
+        "provider_columns": {
+            "name": "Názov",
+            "access": "Kto to môže používať"
+        },
+        "clear_value": "Vyčistiť {0}",
+        "remove_value": "Odstrániť {0}",
+        "show_password": "Zobraziť heslo",
+        "hide_password": "Skryť heslo",
+        "expert_mode": {
+            "label": "Režim pre expertov",
+            "description": "Zobraziť všetky možnosti a technické detaily, ako napríklad kompletné prehrávacie menu, informácie o zvuku jednotlivých zdrojov a pokročilé nastavenia. Túto funkciu môžete vypnúť, ak chcete mať prehľadné rozhranie obsahujúce len to najpodstatnejšie."
+        },
+        "player_controls_description": "Vypnutie, zapnutie, hlasitosť a stlmenie zvuku pre tento prehrávač",
+        "add_group": {
+            "title": "Pridať skupinu",
+            "kind": "Typ skupiny",
+            "name": "Názov",
+            "name_required": "Pomenujte skupinu",
+            "members": "Reproduktory tejto skupine",
+            "created": "{0} bola vytvorená",
+            "failed": "Skupinu sa nepodarilo vytvoriť"
+        },
+        "tap_and_play": {
+            "title": "Ťuknúť a prehrať",
+            "description": "Čo sa stane po kliknutí na položku a aké prehrávanie sa zaradí do poradia"
+        },
+        "player_details": {
+            "id": "ID prehrávača",
+            "ip_address": "IP adresa",
+            "mac_address": "MAC adresa",
+            "copy": "Kopírovať {0}",
+            "copied": "{0} skopírované",
+            "copy_failed": "Nepodarilo sa skopírovať {0}"
+        },
+        "settings_save_failed_for": "Nepodarilo sa uložiť nastavenia pre {0}"
     },
     "show_info": "Zobraziť info",
     "show_select_boxes": "Zobraziť políčka výberu",
@@ -1466,7 +1511,13 @@
             "samples_changed_detail": "Spracovanie zvuku alebo bezstratová konverzia formátu zmenili zvukové vzorky. Nie je to bit-perfect, ale nemalo by to spôsobiť počuteľnú stratu kvality.",
             "lossy_output_detail": "Výstup je kódovaný stratovým kodekom. Nie je bit-perfect a môže znížiť kvalitu zvuku.",
             "bit_perfect_unknown_detail": "Stav bit-perfect nie je dostupný.",
-            "mixed_to_mono": "Zmiešané do mono"
+            "mixed_to_mono": "Zmiešané do mono",
+            "playback_quality": {
+                "lossless_uncompressed": "Bezstratová, nekomprimovaná",
+                "lossless_compressed": "Bezstratová, komprimovaná",
+                "compressed": "Vysoká kvalita, komprimovaná",
+                "compressed_source": "Komprimovaná"
+            }
         },
         "processing_header": "Spracovanie",
         "more_info_for": "Viac informácií o {item}",
@@ -2110,6 +2161,7 @@
             "round_result_answer": "Odpoveď",
             "game_type_title_reveal": "Odhalenie názvu",
             "game_type_title_reveal_description": "Prehrajte skladbu a napíšte jej názov, zatiaľ čo sa jej písmená postupne zobrazujú jedno po druhom.",
+            "title_reveal_artist_placeholder": "Zadajte interpreta…",
             "title_reveal_artist_skip": "Preskočiť"
         },
         "ai_radio": {
@@ -2312,7 +2364,7 @@
         "clear_finished": "Vymazať dokončené",
         "empty_title": "Žiadne úlohy na pozadí",
         "empty_description": "Tu sa zobrazia naplánované úlohy a dlhotrvajúce akcie.",
-        "scheduled": "Naplánované",
+        "scheduled": "Naplánovaná",
         "disabled": "Vypnuté",
         "progress": "Priebeh",
         "edit_schedule": "Upraviť plán",
@@ -2353,18 +2405,18 @@
             "idle": "Nečinná",
             "pending": "Čaká",
             "running": "Beží",
-            "success": "Úspech",
-            "partial_success": "Čiastočný úspech",
+            "success": "Úspešná",
+            "partial_success": "Čiastočne úspešná",
             "failed": "Zlyhalo",
-            "cancelled": "Zrušené",
+            "cancelled": "Zrušená",
             "unknown": "Neznámy"
         },
         "schedule": {
             "never": "nikdy",
-            "every_hours": "Každých {0} h",
-            "every_days": "Každých {0} d",
+            "every_hours": "Každú {0} h | Každé {0} h | Každých {0} h",
+            "every_days": "Každé {0} dni | Každých {0} dní",
             "daily_at": "Denne o {0}",
-            "every_days_at": "Každých {0} d o {1}",
+            "every_days_at": "Každé {0} dni o {1} | Každých {0} dní o {1}",
             "weekly_at": "Týždenne {0} o {1}",
             "disabled_suffix": " (vypnuté)",
             "last_run": "Posledné spustenie {0}",
@@ -2421,7 +2473,8 @@
         },
         "report_title": "Správa o úlohe",
         "settings": {
-            "title": "Nastavenia úlohy"
+            "title": "Nastavenia úlohy",
+            "description": "Koľko úloh beží súčasne"
         }
     },
     "not_found_headline": "Ups, táto stránka nie je na setliste.",
@@ -2897,7 +2950,12 @@
         "steps": {
             "music_sources": {
                 "title": "Pridajte svoje zdroje hudby",
-                "description": "Pripojte streamovaciu službu alebo svoje lokálne hudobné súbory, aby mal Music Assistant čo prehrávať."
+                "description": "Pripojte streamovaciu službu alebo svoje lokálne hudobné súbory, aby mal Music Assistant čo prehrávať.",
+                "features": {
+                    "streaming": "Streamovacie služby, ako napríklad Spotify alebo Tidal",
+                    "files": "Vaše vlastné hudobné súbory, uložené na tomto serveri alebo v sieťovom priečinku",
+                    "radio": "Rádiá a podcasty"
+                }
             },
             "players": {
                 "title": "Pridajte svoje prehrávače",
@@ -2908,7 +2966,10 @@
                 "discovering_hint": "Vyhľadanie prehrávačov môže chvíľu trvať. Uistite sa, že sú vaše reproduktory zapnuté a v rovnakej sieti ako Music Assistant.",
                 "add_more": "Pridať ďalšie prehrávače",
                 "rename": "Premenovať {name}",
-                "discovered_by": "Objavené pomocou"
+                "discovered_by": "Objavené pomocou",
+                "features": {
+                    "found_automatically": "Automaticky nájdené vo vašej sieti"
+                }
             },
             "plugins": {
                 "title": "Pridajte doplnky",
@@ -2929,6 +2990,12 @@
             "invite_members": {
                 "title": "Pridajte používateľov",
                 "load_failed": "Používateľov sa nepodarilo načítať. Môžete ich pridať neskôr v nastaveniach.",
+                "intro": "Vytvorte každému členovi vašej domácnosti vlastný účet.",
+                "features": {
+                    "sign_in": "Ich vlastné prihlásenie",
+                    "players": "Prehrávače, ku ktorým im poskytnete prístup",
+                    "music": "Ich vlastné hudobné služby popri tých vašich"
+                },
                 "optional": "Voliteľné: používateľov môžete pridať aj neskôr v časti Nastavenia › {users}."
             },
             "welcome": {
@@ -2952,7 +3019,9 @@
             "own_sources": {
                 "title": "Pripojte svoje vlastné účty",
                 "add": "Pridať zdroj hudby",
+                "intro": "Pridajte hudobné služby, ktoré sami používate.",
                 "features": {
+                    "accounts": "Vaše vlastné účty na streamovacích službách, ako napríklad Spotify",
                     "library": "Vaše zoznamy skladieb a knižnica spolu so zoznamami a knižnicami všetkých ostatných"
                 },
                 "optional": "Voliteľné: môžete ich pridať aj neskôr v časti Nastavenia › {music}."
@@ -2962,12 +3031,13 @@
                     "builtin": {
                         "id": "Vaše ID vzdialeného prístupu",
                         "copy": "Kopírovať ID vzdialeného prístupu",
-                        "hint": "Použite ho v aplikácii Music Assistant alebo na app.music-assistant.io. QR kód nájdete v časti Nastavenia › {system} › {network} › {remote_access}."
+                        "hint": "Použite ho v aplikácii Music Assistant alebo na app.music-assistant.io. Nájdete ho znova v časti Nastavenia › {system} › {network} › {remote_access}."
                     },
                     "features": {
                         "secure": "Bezpečné a šifrované",
                         "no_setup": "Žiadne presmerovanie portov ani VPN",
-                        "anywhere": "Pripojte sa odkiaľkoľvek pomocou svojho ID pre vzdialený prístup"
+                        "anywhere": "Pripojte sa odkiaľkoľvek pomocou svojho ID pre vzdialený prístup",
+                        "home_assistant_link": "Používa Home Assistant Link, ak ho má váš Home Assistant nainštalovaný"
                     },
                     "turn_on": "Zapnúť vzdialený prístup",
                     "turn_off": "Vypnúť",
@@ -3004,13 +3074,16 @@
             },
             "intent": {
                 "summary_title": "Váš výber nastavenia",
-                "intro": "Vyberte si svoju štartovaciu pozíciu.",
                 "phone_apps": {
+                    "title": "Pripojiť moje hudobné aplikácie k reproduktorom",
                     "description": "Pokračujte vo výbere hudby v aplikáciách ako Spotify alebo použite AirPlay. Funkcia Music Assistant ich prepojí s vašimi reproduktormi – knižnica nie je potrebná."
                 },
                 "music_hub": {
+                    "title": "Kompletný zážitok z aplikácie Music Assistant",
                     "description": "Vaše hudobné služby, lokálna hudba a reproduktory na jednom mieste. Prehliadajte, vyhľadávajte a vytvárajte zoznamy skladieb v aplikácii Music Assistant."
                 },
+                "title": "Ako by ste chceli používať aplikáciu Music Assistant?",
+                "intro": "Vyberte si svoju východiskovú pozíciu.",
                 "reassurance": "Žiadny problém: vaša voľba ovplyvňuje iba toto nastavenie. Akúkoľvek funkciu môžete neskôr pridať v nastaveniach."
             },
             "home_assistant": {
@@ -3039,7 +3112,8 @@
                 "intro": "Využívajte potenciál umelej inteligencie v aplikácii Music Assistant.",
                 "features": {
                     "ai_radio": "Moderovať AI Rádio",
-                    "smart_playlists": "Vytvárajte inteligentné zoznamy skladieb"
+                    "smart_playlists": "Vytvárajte inteligentné zoznamy skladieb",
+                    "playlist_covers": "Vytvoriť obrázky pre zoznamy skladieb"
                 },
                 "optional": "Voliteľné: služby umelej inteligencie môžete pridať aj neskôr v časti Nastavenia › {ai}.",
                 "intro_examples": "Využívajte potenciál umelej inteligencie v aplikácii Music Assistant. Tu je niekoľko príkladov, ďalšie budú nasledovať:"
@@ -3060,7 +3134,8 @@
         "music_sources_count": "{count} hudobný zdroj | {count} hudobné zdroje | {count} hudobných zdrojov",
         "plugins_count": "{count} doplnok | {count} doplnky | {count} doplnkov",
         "spotify_connect_hint": "V nastaveniach služby Spotify Connect vyberte reproduktory, ktoré chcete použiť. Potom otvorte výber zariadení v aplikácii Spotify a vyberte jeden z týchto reproduktorov.",
-        "airplay_receiver_hint": "V nastaveniach prijímača AirPlay vyberte reproduktory, ktoré chcete použiť. Potom otvorte výber zvuku AirPlay na vašom zariadení Apple a vyberte prijímač pre daný reproduktor."
+        "airplay_receiver_hint": "V nastaveniach prijímača AirPlay vyberte reproduktory, ktoré chcete použiť. Potom otvorte výber zvuku AirPlay na vašom zariadení Apple a vyberte prijímač pre daný reproduktor.",
+        "show_all": "Zobraziť všetky {count} |  Zobraziť všetkých {count}"
     },
     "share_playlist": "Zdieľať zoznam skladieb",
     "playlist_access": {
@@ -3391,6 +3466,7 @@
         "home_network": "Stránka sa otvorila na adrese domácej siete aplikácie Music Assistant, takže sa načíta len vtedy, keď ste doma.",
         "unavailable": "Túto stránku je možné otvoriť iba vo vašej domácej sieti, adresa domácej siete aplikácie Music Assistant však nie je známa."
     },
+    "audio_inputs": "Zvukové vstupy",
     "metadata": "Metadáta",
     "controllers": "Ovládače",
     "share": {
@@ -3399,12 +3475,16 @@
         "copy_share_link": "Skopírovať odkaz na zdieľanie",
         "copy_provider_link": "Kopírovať {0} odkaz",
         "copy_all": "Kopírovať všetko",
+        "link_copy_failed": "Nepodarilo sa vytvoriť ani skopírovať odkaz na zdieľanie.",
         "preview_failed": "Nepodarilo sa vytvoriť náhľad zdieľania.",
         "preview_loading": "Pripravuje sa náhľad zdieľania…",
-        "loading": "Hľadanie tejto položky vo vašej knižnici…"
+        "loading": "Hľadanie tejto položky vo vašej knižnici…",
+        "resolve_failed": "Túto položku sa nepodarilo nájsť vo vašej knižnici."
     },
     "live_sources_page": {
-        "plays_on": "Prehrať na {0}",
-        "select_player": "Vyberte prehrávač"
-    }
+        "select_player": "Vyberte prehrávač",
+        "empty_description": "{0} nemá žiadne živé zdroje ani vstupy."
+    },
+    "all_genres": "Všetky {count} žánre | Všetkých {count} žánrov",
+    "genres_of_item": "Všetky žánre {name}"
 }

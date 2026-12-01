@@ -158,12 +158,7 @@
                 "zh_TW": "中文（繁体）"
             }
         },
-        "dynamic_members": {
-            "label": "动态组成员",
-            "description": "允许成员（临时）动态加入\/离开群组，因此群组的行为或多或少与手动同步播放器的行为相同，主要区别在于群组播放器将持有队列。"
-        },
         "dsp": {
-            "configure_on": "配置 {name}的DSP",
             "disabled_message": "目前 DSP 已禁用。请使用上面的开关启用它",
             "input": "输入",
             "output": "输出",
@@ -256,8 +251,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "在向多个设备播放时，该群组类型不支持 DSP。"
         },
-        "add_group_player_desc_universal": "通过创建通用播放器组，您可以将来自不同提供程序\/生态系统的播放器分组在一起。这将向所有成员播放器分发相同的音频（但不会同步）。",
-        "playerprovider": "播放器提供程序",
         "providers_total": "总共{0}个提供程序",
         "stage": {
             "label": "阶段",
@@ -356,7 +349,6 @@
         "view_players": "查看播放器",
         "players_total": "{0} 个播放器{1}",
         "api_docs": "API 文档",
-        "no_group_providers": "您目前没有任何支持创建群组的提供程序",
         "provider_codeowners": "该提供程序由以下人员创建\/维护",
         "provider_credits": "基于",
         "category": {
@@ -403,7 +395,6 @@
                 "right": "右"
             }
         },
-        "add_group_player_desc_sync": "创建一个永久性的同步播放器组（SyncGroup），该播放器组中的播放器都是同步兼容的。在该播放器组中播放时，成员播放器将自动同步。",
         "genre_management": "流派管理",
         "genre_management_description": "管理默认流派和恢复流派默认值",
         "restore_missing_defaults": "恢复缺失的默认设置",

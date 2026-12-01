@@ -150,12 +150,7 @@
                 "el_GR": "Græsk"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamiske gruppemedlemmer",
-            "description": "Tillad medlemmer (midlertidigt) at tilslutte sig\/forlade gruppen dynamisk, så gruppen mere eller mindre opfører sig på samme måde som manuel synkronisering af afspillere, med den største forskel, at gruppeafspilleren holder køen."
-        },
         "dsp": {
-            "configure_on": "Konfiguration af DSP på: {name}",
             "disabled_message": "DSP er i øjeblikket deaktiveret. Aktivér den ved hjælp af knappen ovenfor",
             "input": "Indgang",
             "output": "Udgang",
@@ -246,7 +241,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Denne type gruppe understøtter ikke DSP ved afspilning til flere enheder."
         },
-        "add_group_player_desc_universal": "Ved at oprette en Universal Afspiller-gruppe kan du gruppere afspillere fra forskellige udbydere\/økosystemer. \nDette vil distribuere den samme lyd til alle afspillere i gruppen (dog ikke synkroniseret).",
         "about_description": "Versionsoplysninger, bidragsydere og mere",
         "core_module": {
             "metadata": {

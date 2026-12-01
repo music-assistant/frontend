@@ -158,10 +158,6 @@
                 "bg_BG": "Bulgarsk"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamiske gruppemedlemmer",
-            "description": "Tillat spillere å bli med i eller forlate gruppen dynamisk. Gruppespilleren beholder alltid køen."
-        },
         "dsp": {
             "disabled_message": "DSP er for øyeblikket avslått. Aktiver den ved hjelp av bryteren ovenfor",
             "input": "Inngang",
@@ -270,8 +266,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Denne gruppetypen støtter ikke DSP ved avspilling til flere enheter."
         },
-        "add_group_player_desc_universal": "Ved å opprette en universell spillergruppe kan du gruppere spillere fra forskjellige leverandører\/økosystemer sammen. \n Dette vil sende den samme lyden til alle spillere i gruppen (men lyden er ikke synkronisert).",
-        "playerprovider": "Spillerleverandør",
         "stage": {
             "options": {
                 "stable": "Stabil",

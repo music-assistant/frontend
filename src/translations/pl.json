@@ -155,12 +155,7 @@
                 "bg_BG": "Bułgarski"
             }
         },
-        "dynamic_members": {
-            "label": "Członkowie grupy dynamicznej",
-            "description": "Pozwól członkom dynamicznie (tymczasowo) dołączać do grupy\/opuszczać ją, dzięki czemu grupa zachowuje się mniej więcej tak samo jak ręczne synchronizowanie odtwarzaczy, z tą główną różnicą, że odtwarzacz grupowy będzie przechowywał kolejkę."
-        },
         "dsp": {
-            "configure_on": "Konfigurowanie DSP na: {name}",
             "disabled_message": "DSP jest obecnie wyłączony. Włącz go za pomocą przełącznika powyżej",
             "input": "Wejście",
             "output": "Wyjście",
@@ -234,8 +229,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Ten typ grupy nie obsługuje DSP podczas odtwarzania na wielu urządzeniach."
         },
-        "add_group_player_desc_universal": "Tworząc uniwersalną grupę odtwarzaczy, możesz zgrupować odtwarzacze z różnych dostawców\/ekosystemów. \nSpowoduje to dystrybucję tego samego dźwięku do wszystkich odtwarzaczy w grupie (ale nie w synchronizacji).",
-        "playerprovider": "Dostawca odtwarzacza",
         "providers_total": "{0} łącznie dostawców{1}",
         "stage": {
             "label": "Etap",
@@ -334,7 +327,6 @@
         "view_players": "Pokaż odtwarzacze",
         "players_total": "{0} łącznie odtwarzaczy{1}",
         "api_docs": "Dokumentacja API",
-        "no_group_providers": "Obecnie nie masz żadnych dostawców obsługujących tworzenie grup",
         "provider_codeowners": "Ten dostawca jest współtworzony\/obsługiwany przez",
         "provider_credits": "Możliwe dzięki",
         "category": {
@@ -377,7 +369,6 @@
                 "right": "Prawa"
             }
         },
-        "add_group_player_desc_sync": "Utwórz stałą grupę synchronizacyjną z odtwarzaczami kompatybilnymi z synchronizacją. Gdy odtwarzasz w tej grupie, odtwarzacze w niej uczestniczące zostaną automatycznie zsynchronizowane.",
         "genre_management": "Zarządzanie Gatunkiem",
         "genre_management_description": "Zarządzaj domyślnymi gatunkami i przywracaj domyślne ustawienia gatunków",
         "restore_missing_defaults": "Przywróć brakujące ustawienia domyślne",
