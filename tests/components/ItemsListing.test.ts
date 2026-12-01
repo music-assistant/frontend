@@ -3109,6 +3109,10 @@ describe("ItemsListing server sort options", () => {
       );
       expect(listing.findAll(".disc-header")[1].text()).toBe("disc");
       expect(listing.find(".disc-header b").exists()).toBe(false);
+      // a long subtitle stays on one line, with the full text in the tooltip
+      const label = listing.find(".disc-header span");
+      expect(label.classes()).toContain("truncate");
+      expect(label.attributes("title")).toBe(label.text());
     },
   );
 

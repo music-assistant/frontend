@@ -352,14 +352,9 @@
           >
             <template #default="{ item, index }">
               <div v-if="'isDiscHeader' in item" class="disc-header">
-                {{
-                  item.subtitle
-                    ? $t("disc_with_subtitle", {
-                        number: item.disc,
-                        subtitle: item.subtitle,
-                      })
-                    : $t("disc", { number: item.disc })
-                }}
+                <span class="min-w-0 truncate" :title="item.label">
+                  {{ item.label }}
+                </span>
               </div>
               <TrackTableRow
                 v-else-if="showTrackTable"
@@ -961,7 +956,7 @@ const MEDIA_TYPE_LABEL_KEYS: Partial<Record<MediaType, string>> = {
 interface DiscHeader {
   isDiscHeader: true;
   disc: number;
-  subtitle?: string;
+  label: string;
 }
 
 const discNumber = (i: MediaItemType) =>
@@ -984,11 +979,14 @@ const listDisplayItems = computed<(MediaItemType | DiscHeader)[]>(() => {
   for (const item of pagedItems.value) {
     const disc = discNumber(item);
     if (disc && disc !== lastDisc) {
+      const subtitle =
+        "disc_subtitle" in item ? item.disc_subtitle?.trim() : undefined;
       result.push({
         isDiscHeader: true,
         disc,
-        subtitle:
-          "disc_subtitle" in item ? item.disc_subtitle?.trim() : undefined,
+        label: subtitle
+          ? t("disc_with_subtitle", { number: disc, subtitle })
+          : t("disc", { number: disc }),
       });
       lastDisc = disc;
     }
