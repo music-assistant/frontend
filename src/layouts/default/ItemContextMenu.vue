@@ -1852,8 +1852,9 @@ const STANDARD_QUEUE_OPTION_LABELS: Partial<Record<QueueOption, string>> = {
  * Menu entries for the ways the given items can be started or queued, with the
  * configured default, when known, marked as selected. The expert gets every way;
  * the standard experience gets three: playing now the way the default does,
- * playing next and adding to the queue. tracksSortBy orders the tracks of an album
- * or playlist the way its page shows them.
+ * playing next and adding to the queue. On a queue that plays a mix, adding reads
+ * as adding to the mix. tracksSortBy orders the tracks of an album or playlist the
+ * way its page shows them.
  */
 const buildEnqueueMenuItems = function (
   items: MediaItemTypeOrItemMapping[],
@@ -1881,10 +1882,19 @@ const buildEnqueueMenuItems = function (
   return options.map((option) => {
     const shownAs = option ?? QueueOption.PLAY;
     return {
-      label: $t(
-        (!expert && STANDARD_QUEUE_OPTION_LABELS[shownAs]) ||
-          `queue_option.${shownAs}`,
-      ),
+      // a getter, so the label follows the player picked under "Play on"
+      get label() {
+        if (
+          shownAs === QueueOption.ADD &&
+          store.activePlayerQueue?.is_dynamic === true
+        ) {
+          return $t("queue_option.add_to_mix");
+        }
+        return $t(
+          (!expert && STANDARD_QUEUE_OPTION_LABELS[shownAs]) ||
+            `queue_option.${shownAs}`,
+        );
+      },
       action: () => {
         const uris = items.map((x) => x.uri);
         if (tracksSortField) {
