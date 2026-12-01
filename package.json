@@ -41,7 +41,7 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "color": "5.0.3",
-        "dompurify": "^3.4.17",
+        "dompurify": "^3.5.0",
         "happy-dom": "^21.0.4",
         "marked": "^18.2.1",
         "mitt": "3.0.1",
