@@ -28,7 +28,7 @@
         "@scure/base": "^2.4.0",
         "@sendspin/sendspin-js": "6.1.0",
         "@tailwindcss/vite": "^4.3.5",
-        "@tanstack/vue-form": "^1.33.5",
+        "@tanstack/vue-form": "^1.33.6",
         "@tanstack/vue-table": "^8.21.3",
         "@tanstack/vue-virtual": "3.13.52",
         "@types/qrcode": "^1.5.6",
