@@ -1094,6 +1094,7 @@
         "provider_status_unknown": "Unknown",
         "player_saved": "Player settings saved",
         "provider_settings": "{name} settings",
+        "provider_documentation": "{name} documentation",
         "protocol_native_badge": "Native",
         "visualizer_description": "Quality, presets and favorites for the MilkDrop music visualizer",
         "visualizer_enabled": {

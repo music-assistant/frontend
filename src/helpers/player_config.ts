@@ -6,6 +6,10 @@ import {
   type PlayerConfig,
 } from "@/plugins/api/interfaces";
 
+/** Where the documentation explains the settings of a player. */
+export const PLAYER_DOCS_URL =
+  "https://music-assistant.io/settings/individual-player/";
+
 type PlayerSetupInfo = Pick<Player, "needs_setup" | "has_setup_flow">;
 
 /** The settings pages of a player that show entries of its config. */

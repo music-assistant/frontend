@@ -102,6 +102,7 @@
 <script setup lang="ts">
 import { computed, markRaw, ref } from "vue";
 import { useRouter } from "vue-router";
+import { useMediaQuery } from "@vueuse/core";
 import { api } from "@/plugins/api";
 import {
   ConfigEntryType,
@@ -114,21 +115,27 @@ import { goBack } from "@/helpers/navigation";
 import {
   getPlayerConfigPage,
   getPlayerSetupLabel,
+  PLAYER_DOCS_URL,
   type PlayerConfigPage,
 } from "@/helpers/player_config";
 import { getPlayerSettingsMenuItems } from "@/helpers/player_settings_actions";
 import { getPlayerSetupReason } from "@/helpers/players";
+import { openLinkInNewTab } from "@/helpers/utils";
 import { useMultiChannelCandidates } from "@/composables/settings/players/useMultiChannelCandidates";
 import { usePlayerConfig } from "@/composables/settings/players/usePlayerConfig";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
-import { RotateCcw } from "@lucide/vue";
+import { BookOpen, RotateCcw } from "@lucide/vue";
 import EditConfig from "./EditConfig.vue";
 import PlayerSettingsHeader from "./PlayerSettingsHeader.vue";
 import PlayerSettingsLinks from "./PlayerSettingsLinks.vue";
 
+// Tailwind's max-sm, below which the header card hides its footer
+const FOOTER_HIDDEN_QUERY = "(width < 40rem)";
+
 // global refs
 const router = useRouter();
+const footerHidden = useMediaQuery(FOOTER_HIDDEN_QUERY);
 const editConfig = ref<InstanceType<typeof EditConfig>>();
 
 // props
@@ -247,6 +254,15 @@ const openPlayerMenu = function (evt: MouseEvent) {
     icon: markRaw(RotateCcw),
     disabled: !config.value.enabled,
   });
+  // the documentation of the header card's hidden footer; its setup action is in the
+  // shared menu already
+  if (footerHidden.value) {
+    menuItems.unshift({
+      label: "settings.documentation",
+      action: () => openLinkInNewTab(PLAYER_DOCS_URL),
+      icon: markRaw(BookOpen),
+    });
+  }
   // a click from the keyboard carries no coordinates, so fall back to the
   // button itself and the menu opens against it rather than in the corner
   const trigger =

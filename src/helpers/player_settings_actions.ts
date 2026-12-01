@@ -117,6 +117,7 @@ export const getPlayerSettingsMenuItems = (
   const player = api.players[playerId];
   const provider = api.getProvider(config.provider);
   const manifest = api.getProviderManifest(config.provider);
+  const providerName = provider?.name ?? manifest?.name ?? config.provider;
   // a multi-channel player its provider composed is taken apart rather than deleted,
   // and is no device that shows up as two players; a disabled one has no live state
   const composedSet =
@@ -168,7 +169,7 @@ export const getPlayerSettingsMenuItems = (
   menuItems.push(
     {
       label: "settings.provider_settings",
-      labelArgs: { name: provider?.name ?? manifest?.name ?? config.provider },
+      labelArgs: { name: providerName },
       action: () =>
         router.push(
           `/settings/editprovider/${provider?.instance_id ?? config.provider}`,
@@ -178,7 +179,8 @@ export const getPlayerSettingsMenuItems = (
       hide: !provider || !authManager.hasScope(Scope.CONFIG_PROVIDERS_WRITE),
     },
     {
-      label: "settings.documentation",
+      label: "settings.provider_documentation",
+      labelArgs: { name: providerName },
       action: () => openLinkInNewTab(manifest?.documentation || ""),
       icon: markRaw(BookOpen),
       disabled: !manifest?.documentation,
