@@ -40,6 +40,7 @@ const {
   emitEvent,
   getPlayerSettingsMenuItems,
   isPlayerBeingRemoved,
+  openLinkInNewTabMock,
   routerMock,
   toastMock,
 } = vi.hoisted(() => ({
@@ -63,6 +64,7 @@ const {
   emitEvent: vi.fn(),
   getPlayerSettingsMenuItems: vi.fn<typeof buildPlayerSettingsMenuItems>(),
   isPlayerBeingRemoved: vi.fn<(playerId: string) => boolean>(),
+  openLinkInNewTabMock: vi.fn<(url: string) => void>(),
   routerMock: {
     back: vi.fn(),
     push: vi.fn(),
@@ -116,6 +118,11 @@ vi.mock("@/plugins/i18n", () => ({
 vi.mock("@/helpers/player_config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/helpers/player_config")>()),
   getPlayerName: (config: PlayerConfig) => config.name ?? config.default_name,
+}));
+
+vi.mock("@/helpers/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/helpers/utils")>()),
+  openLinkInNewTab: openLinkInNewTabMock,
 }));
 
 // the shared menus are covered where they are built
@@ -682,6 +689,51 @@ describe("EditPlayer", () => {
 
     expect(editConfig.props("disabled")).toBe(false);
   });
+
+  describe("header menu on a phone", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("starts with the documentation of the footer, which a phone hides", async () => {
+      onScreen(true);
+      const wrapper = await mountPlayerPage();
+
+      openMenu(wrapper);
+
+      expect(menuLabels()).toEqual([
+        "settings.documentation",
+        "settings.delete",
+        "settings.reset_to_defaults",
+      ]);
+    });
+
+    it("opens the documentation of the player settings", async () => {
+      onScreen(true);
+      const wrapper = await mountPlayerPage();
+
+      openMenu(wrapper);
+      menuItems()
+        .find((item) => item.label === "settings.documentation")
+        ?.action?.();
+
+      expect(openLinkInNewTabMock).toHaveBeenCalledWith(
+        "https://music-assistant.io/settings/individual-player/",
+      );
+    });
+
+    it("keeps the documentation out of the menu on a desktop", async () => {
+      onScreen(false);
+      const wrapper = await mountPlayerPage();
+
+      openMenu(wrapper);
+
+      expect(menuLabels()).toEqual([
+        "settings.delete",
+        "settings.reset_to_defaults",
+      ]);
+    });
+  });
 });
 
 function providerInstance(): ProviderInstance {
@@ -771,9 +823,35 @@ function playerState({
  * The entry the page adds to the menu it shares with the other player surfaces.
  */
 function resetMenuItem(): ContextMenuItem | undefined {
+  return menuItems().find(
+    (item) => item.label === "settings.reset_to_defaults",
+  );
+}
+
+/**
+ * The entries of the menu the page opened.
+ */
+function menuItems(): ContextMenuItem[] {
   const call = emitEvent.mock.calls.find(([event]) => event === "contextmenu");
-  const items = (call?.[1] as { items: ContextMenuItem[] } | undefined)?.items;
-  return items?.find((item) => item.label === "settings.reset_to_defaults");
+  return (call?.[1] as { items: ContextMenuItem[] } | undefined)?.items ?? [];
+}
+
+function menuLabels(): string[] {
+  return menuItems().map((item) => item.label);
+}
+
+/**
+ * Shows the page on a phone, below Tailwind's sm breakpoint, or on a desktop.
+ */
+function onScreen(phone: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: phone && query === "(width < 40rem)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })),
+  );
 }
 
 /**

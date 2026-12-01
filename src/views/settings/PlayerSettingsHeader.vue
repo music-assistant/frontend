@@ -1,14 +1,18 @@
 <template>
   <Card class="mb-4 gap-0 py-0">
-    <CardHeader class="relative flex flex-col gap-5 p-6 pr-16 sm:flex-row">
+    <!-- Vuetify has classes such as pr-14, mt-2 and rounded-xl that ignore a breakpoint, so those
+      values take an arbitrary value or the max-sm: variant here -->
+    <CardHeader
+      class="relative flex items-start gap-3 p-4 pr-[3.5rem] sm:gap-5 sm:p-6 sm:pr-16"
+    >
       <div
-        class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-current/10 text-primary"
+        class="flex size-10 shrink-0 items-center justify-center rounded-[0.75rem] bg-current/10 text-primary sm:size-14 sm:rounded-3xl"
       >
-        <PlayerIcon :icon="player?.icon" :size="32" />
+        <PlayerIcon :icon="player?.icon" :size="32" class="max-sm:size-6" />
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2">
-          <h2 class="m-0 text-xl leading-tight font-semibold">
+          <h2 class="m-0 text-lg leading-tight font-semibold sm:text-xl">
             {{ getPlayerName(config) }}
           </h2>
           <Button
@@ -25,13 +29,13 @@
         <p
           v-if="summary"
           data-testid="player-summary"
-          class="mt-1 text-sm text-muted-foreground"
+          class="mt-0.5 text-sm text-muted-foreground sm:mt-1"
         >
           {{ summary }}
         </p>
         <div
           v-if="player?.output_protocols.length"
-          class="mt-3 flex flex-wrap gap-1"
+          class="flex flex-wrap gap-1 max-sm:mt-2 sm:mt-3"
         >
           <ProtocolChip
             v-for="protocol in player.output_protocols"
@@ -40,7 +44,7 @@
             link-to-docs
           />
         </div>
-        <Collapsible v-slot="{ open }" class="mt-3">
+        <Collapsible v-slot="{ open }" class="max-sm:mt-1 sm:mt-3">
           <CollapsibleTrigger as-child>
             <Button
               data-testid="player-details-toggle"
@@ -100,8 +104,9 @@
         <MoreVertical class="size-4" />
       </Button>
     </CardHeader>
+    <!-- a phone has no room for these actions, the page menu offers them there -->
     <CardContent
-      class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4"
+      class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4 max-sm:hidden"
     >
       <Button
         v-if="setupLabel"
@@ -139,7 +144,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { getPlayerName } from "@/helpers/player_config";
+import { getPlayerName, PLAYER_DOCS_URL } from "@/helpers/player_config";
 import { getPlayerTypeLabel } from "@/helpers/players";
 import { copyToClipboard, getExternalLinkUrl } from "@/helpers/utils";
 import {
@@ -161,9 +166,6 @@ interface PlayerDetail {
   label: string;
   value: string;
 }
-
-const PLAYER_DOCS_URL =
-  "https://music-assistant.io/settings/individual-player/";
 
 /**
  * Header card of the settings page of a player: it names the player and carries the

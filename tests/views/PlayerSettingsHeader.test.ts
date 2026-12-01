@@ -186,6 +186,17 @@ describe("PlayerSettingsHeader", () => {
     ).toBe("https://beta.music-assistant.io/settings/individual-player/");
   });
 
+  it("hides the setup and documentation actions on a phone, whose page menu offers them", () => {
+    const wrapper = mountHeader();
+
+    const footer = wrapper.get('[data-testid="player-documentation"]').element
+      .parentElement!;
+    expect(
+      footer.contains(wrapper.get('[data-testid="player-setup"]').element),
+    ).toBe(true);
+    expect(footer.classList).toContain("max-sm:hidden");
+  });
+
   it("asks to rename the player", async () => {
     const wrapper = mountHeader();
 
