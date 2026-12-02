@@ -166,6 +166,7 @@ import {
 } from "@/components/ui/card";
 import { useCalibrationRun } from "@/composables/sendspin-sync/useCalibrationRun";
 import { useLiveEligiblePlayers } from "@/composables/sendspin-sync/useLiveEligiblePlayers";
+import { getMicrophoneBlock } from "@/helpers/sendspin-sync/microphone";
 import { settingsHeading } from "@/helpers/settings_sections";
 import { $t } from "@/plugins/i18n";
 import { AudioLines, RotateCcw, TriangleAlert } from "@lucide/vue";
@@ -214,17 +215,7 @@ const {
 
 const voidReason = computed(() => sessionLost.value ?? "suspended");
 
-/**
- * Why this browser cannot open a microphone at all, or `null` when it can try.
- *
- * Both are true or false for the life of the page, and both can be read without
- * asking for anything.
- */
-const microphoneBlock: "insecure" | "no_api" | null = !window.isSecureContext
-  ? "insecure"
-  : typeof navigator.mediaDevices?.getUserMedia !== "function"
-    ? "no_api"
-    : null;
+const microphoneBlock = getMicrophoneBlock();
 
 /** Which of the reasons a microphone would not open the browser gave. */
 const microphoneFailure = computed(() => {

@@ -21,6 +21,7 @@ import {
   REPORT_ISSUE_STEP_ID,
   Scope,
   SILENT_FINISH_STEP_ID,
+  TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
   type ConfigEntry,
   type SetupFlowStep,
 } from "@/plugins/api/interfaces";
@@ -961,6 +962,7 @@ describe("SetupFlowDialog troubleshooting", () => {
 
   afterEach(() => {
     apiMock.getProviderManifest.mockReset();
+    vi.unstubAllGlobals();
   });
 
   it.each([
@@ -1055,6 +1057,76 @@ describe("SetupFlowDialog troubleshooting", () => {
     );
     // the reconfigure flow reports to the launch once it ends
     expect(onFlowEnded).not.toHaveBeenCalled();
+  });
+
+  it("hands a player that is out of sync over to the Sendspin Sync page", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.submitSetupFlow.mockResolvedValue(sendspinSyncStep());
+    const wrapper = await mountTroubleshooter(
+      { ...formStep([choiceEntry()]), step_id: "choose_fix" },
+      { playerId: "player-1", onFlowEnded },
+    );
+
+    await pickOption(wrapper, "a");
+    await flushPromises();
+
+    expect(routerMock.push).toHaveBeenCalledExactlyOnceWith({
+      name: "sendspin-sync",
+    });
+    expect(storeMock.dialogActive).toBe(false);
+    expect(wrapper.find("h3").exists()).toBe(false);
+    expect(apiMock.abortSetupFlow).not.toHaveBeenCalled();
+    // it ended like the endings that explain how things stand, with nothing saved
+    expect(onFlowEnded).toHaveBeenCalledExactlyOnceWith(true);
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it("goes straight on to the other option where Sendspin Sync can not run", async () => {
+    allowMicrophone(false);
+    const delayStep = { ...formStep(), step_id: "change_settings" };
+    apiMock.submitSetupFlow
+      .mockResolvedValueOnce(syncChoiceStep())
+      .mockResolvedValueOnce(delayStep);
+    const wrapper = await mountTroubleshooter(formStep([choiceEntry()]));
+    const pushStep = apiMock.subscribeSetupFlow.mock.calls[0][1] as (
+      step: SetupFlowStep,
+    ) => void;
+
+    await pickOption(wrapper, "a");
+    // the server pushes the step as well, which is answered already
+    pushStep(syncChoiceStep());
+    await flushPromises();
+
+    expect(apiMock.submitSetupFlow).toHaveBeenCalledTimes(2);
+    expect(apiMock.submitSetupFlow).toHaveBeenLastCalledWith("flow-1", {
+      troubleshoot_out_of_sync_fix: "change_settings",
+    });
+    expect(entryValues(wrapper)).toEqual({});
+    expect(routerMock.push).not.toHaveBeenCalled();
+  });
+
+  it("offers Sendspin Sync where the browser can open a microphone", async () => {
+    allowMicrophone(true);
+    apiMock.submitSetupFlow.mockResolvedValueOnce(syncChoiceStep());
+    const wrapper = await mountTroubleshooter(formStep([choiceEntry()]));
+
+    await pickOption(wrapper, "a");
+
+    expect(apiMock.submitSetupFlow).toHaveBeenCalledTimes(1);
+    expect(entryValues(wrapper)).toEqual({
+      troubleshoot_out_of_sync_fix: null,
+    });
+  });
+
+  it("shows the Sendspin Sync step of a flow that is not the troubleshooter", async () => {
+    const wrapper = await mountHeader(
+      { kind: "player", playerId: "player-1" },
+      sendspinSyncStep(),
+    );
+
+    expect(routerMock.push).not.toHaveBeenCalled();
+    expect(storeMock.dialogActive).toBe(true);
+    expect(wrapper.text()).toContain("Open it from the settings.");
   });
 
   it.each([
@@ -1222,6 +1294,45 @@ describe("SetupFlowDialog troubleshooting", () => {
     await flushPromises();
 
     return wrapper;
+  }
+
+  /** The step that asks to pick between Sendspin Sync and the settings. */
+  function syncChoiceStep(): SetupFlowStep {
+    return {
+      ...formStep([
+        entry({
+          key: "troubleshoot_out_of_sync_fix",
+          type: ConfigEntryType.STRING,
+          required: true,
+          expanded_options: true,
+          options: [
+            { title: "Measure it", value: TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID },
+            { title: "Set the delay by hand", value: "change_settings" },
+          ],
+        }),
+      ]),
+      step_id: "choose_fix",
+    };
+  }
+
+  function allowMicrophone(allowed: boolean) {
+    vi.stubGlobal("isSecureContext", allowed);
+    vi.stubGlobal(
+      "navigator",
+      Object.create(navigator, {
+        mediaDevices: { value: { getUserMedia: vi.fn() } },
+      }),
+    );
+  }
+
+  function sendspinSyncStep(): SetupFlowStep {
+    return {
+      ...terminalStep(FlowStepType.FINISH),
+      step_id: TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
+      title: "Measure it with Sendspin Sync",
+      description: "Open it from the settings.",
+      result: { player_id: "player-1" },
+    };
   }
 
   function reportStep(result: Record<string, string>): SetupFlowStep {

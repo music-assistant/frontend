@@ -958,6 +958,10 @@ export const REPORT_ISSUE_STEP_ID = "report_issue";
 // over with: its result holds the instance_id to reconfigure
 export const TROUBLESHOOT_RECONFIGURE_STEP_ID = "reconfigure";
 
+// step_id of the FINISH step the troubleshooter hands a player that is out of sync over
+// to Sendspin Sync with: nothing is saved, and its result holds the player_id
+export const TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID = "sendspin_sync";
+
 // step_ids of the FINISH steps the troubleshooter ends on once something is fixed: the
 // settings of the player or provider are saved, or the provider works again. Its other
 // endings explain how things stand, with nothing changed

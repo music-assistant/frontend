@@ -404,6 +404,7 @@ import { serverNow } from "@/composables/useServerTime";
 import { copyToClipboard, isEmbeddedImage } from "@/helpers/utils";
 import { getAddableDependents } from "@/helpers/provider_add";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
+import { getMicrophoneBlock } from "@/helpers/sendspin-sync/microphone";
 import { isInVuetifyOverlay } from "@/helpers/vuetify_overlay";
 import {
   allRequiredValuesPresent,
@@ -424,6 +425,7 @@ import {
   type SetupFlowStep,
   TROUBLESHOOT_FIXED_STEP_IDS,
   TROUBLESHOOT_RECONFIGURE_STEP_ID,
+  TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
 } from "@/plugins/api/interfaces";
 import { eventbus, type SetupFlowDialogEvent } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
@@ -763,13 +765,14 @@ function applyStep(newStep: SetupFlowStep) {
     newStep.type !== FlowStepType.ABORT &&
     !unsubscribeFlow
   ) {
-    unsubscribeFlow = api.subscribeSetupFlow(newStep.flow_id, applyStep);
+    unsubscribeFlow = api.subscribeSetupFlow(newStep.flow_id, applyPushedStep);
   }
   if (isTerminal.value && unsubscribeFlow) {
     unsubscribeFlow();
     unsubscribeFlow = null;
   }
   if (handOverToReconfigure(newStep)) return;
+  if (handOverToSendspinSync(newStep)) return;
   if (isTerminal.value && !completionNotified && launch.value) {
     completionNotified = true;
     launch.value.onFlowEnded?.(newStep.type === FlowStepType.FINISH);
@@ -834,6 +837,62 @@ function handOverToReconfigure(newStep: SetupFlowStep): boolean {
     onFlowEnded,
   });
   return true;
+}
+
+/**
+ * Leave the troubleshooter for the Sendspin Sync page, which picks its own speakers;
+ * whoever launched it hears that it finished, as on its other endings that save nothing.
+ *
+ * @returns Whether the step handed over.
+ */
+function handOverToSendspinSync(newStep: SetupFlowStep): boolean {
+  if (
+    launch.value?.kind !== "troubleshoot" ||
+    newStep.type !== FlowStepType.FINISH ||
+    newStep.step_id !== TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID
+  ) {
+    return false;
+  }
+  if (!completionNotified) {
+    completionNotified = true;
+    launch.value.onFlowEnded?.(true);
+  }
+  close(false);
+  void router.push({ name: "sendspin-sync" });
+  return true;
+}
+
+/**
+ * The answer to a step that offers Sendspin Sync next to one other option, where this
+ * browser can not open a microphone: that other option, as nothing can be measured here.
+ *
+ * @returns The values to submit, undefined for a step that is shown to the user.
+ */
+function getSendspinSyncChoiceAnswer(
+  candidate: SetupFlowStep,
+): Record<string, ConfigValueType> | undefined {
+  if (
+    launch.value?.kind !== "troubleshoot" ||
+    candidate.type !== FlowStepType.FORM ||
+    getMicrophoneBlock() === null
+  ) {
+    return undefined;
+  }
+  for (const entry of candidate.entries) {
+    const others = entry.options.filter(
+      (option) => option.value !== TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
+    );
+    if (entry.options.length === 2 && others.length === 1) {
+      return { [entry.key]: others[0].value };
+    }
+  }
+  return undefined;
+}
+
+function applyPushedStep(pushedStep: SetupFlowStep) {
+  // the request that receives such a step answers it and applies what follows
+  if (getSendspinSyncChoiceAnswer(pushedStep)) return;
+  applyStep(pushedStep);
 }
 
 /**
@@ -916,7 +975,10 @@ async function submit() {
   const flowId = step.value.flow_id;
   const seq = stepSeq;
   try {
-    const nextStep = await api.submitSetupFlow(flowId, values);
+    let nextStep = await api.submitSetupFlow(flowId, values);
+    // where Sendspin Sync can not run, go straight on with the other option
+    const answer = getSendspinSyncChoiceAnswer(nextStep);
+    if (answer) nextStep = await api.submitSetupFlow(flowId, answer);
     // the dialog may have been closed, a new flow started, or a pushed update
     // already advanced us past this step while the request ran
     if (!open.value || seq !== stepSeq) return;
