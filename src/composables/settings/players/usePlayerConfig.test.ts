@@ -82,6 +82,27 @@ describe("usePlayerConfig", () => {
     expect(form.mergeStoredEntries).toHaveBeenCalledWith(stored.values);
   });
 
+  it("ignores a refresh that answers after an immediate apply landed", async () => {
+    const { config, onImmediateApply } = await usePlayerConfigOf();
+    let answerRefresh!: (config: PlayerConfig) => void;
+    apiMock.getPlayerConfig.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answerRefresh = resolve;
+        }),
+    );
+    apiMock.savePlayerConfig.mockResolvedValueOnce(withValue("max_volume", 75));
+    deliver(EventType.PLAYER_CONFIG_UPDATED, "kitchen");
+
+    void onImmediateApply({ max_volume: 75 });
+    await flushPromises();
+    // read before the save landed
+    answerRefresh(playerSettingsConfig());
+    await flushPromises();
+
+    expect(config.value?.values.max_volume.value).toBe(75);
+  });
+
   it("saves the values as given and says the save landed", async () => {
     apiMock.savePlayerConfig.mockResolvedValueOnce(playerSettingsConfig());
     const { save } = await usePlayerConfigOf();

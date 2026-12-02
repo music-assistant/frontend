@@ -1013,6 +1013,42 @@ describe("EditProvider", () => {
     ).toBe(false);
   });
 
+  it("ignores a refresh that answers after a setting applied at once", async () => {
+    const config = spotifyConfig(ProviderStatus.LOADED);
+    config.values.quality = {
+      ...config.values.account,
+      key: "quality",
+      immediate_apply: true,
+      value: "high",
+    };
+    const stored = structuredClone(config);
+    stored.values.quality.value = "low";
+    const wrapper = await mountProvider(structuredClone(config), {
+      EditConfig: false,
+    });
+    let answerRefresh!: (config: ProviderConfig) => void;
+    apiMock.getProviderConfig.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answerRefresh = resolve;
+        }),
+    );
+    apiMock.saveProviderConfig.mockResolvedValueOnce(stored);
+    providersUpdated?.();
+    const editConfig = wrapper.findComponent({ name: "EditConfig" });
+
+    editConfig.vm.$emit("immediateApply", { quality: "low" });
+    await flushPromises();
+    // read before the save landed
+    answerRefresh(config);
+    await flushPromises();
+
+    expect(editConfig.props("configEntries")).toEqual([
+      expect.objectContaining({ key: "account" }),
+      expect.objectContaining({ key: "quality", value: "low" }),
+    ]);
+  });
+
   it("keeps the other edits when a setting applies at once", async () => {
     const config = spotifyConfig(ProviderStatus.LOADED);
     config.values.quality = {

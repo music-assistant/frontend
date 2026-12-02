@@ -750,6 +750,8 @@ const onImmediateApply = async function (
     values,
     config.value!.instance_id,
   );
+  // a refresh asked before this save landed may answer with the value it replaced
+  configRefreshRequestId++;
   config.value!.values = mergeStoredEntries(updatedConfig.values);
 };
 

@@ -137,6 +137,8 @@ export function usePlayerConfig(
     api
       .savePlayerConfig(playerId()!, values)
       .then((updatedConfig) => {
+        // a refresh asked before this save landed may answer with the value it replaced
+        configRefreshRequestId++;
         // the other values the user changed are still waiting for a save
         applyPlayerConfig(updatedConfig);
       })
