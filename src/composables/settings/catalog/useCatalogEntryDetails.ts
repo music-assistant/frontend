@@ -1,4 +1,5 @@
 import { getRepositoryUrl } from "@/helpers/community_catalog";
+import { getDependencyHint } from "@/helpers/provider_add";
 import {
   type CatalogEntry,
   getEntryMaintainers,
@@ -30,6 +31,9 @@ export function useCatalogEntryDetails(entry: MaybeRefOrGetter<CatalogEntry>) {
   // what it offers, as its manifest says
   const labels = computed(() => getProviderLabels(manifest.value));
 
+  // the provider it needs, such as "Needs Plex"
+  const dependencyHint = computed(() => getDependencyHint(manifest.value));
+
   // the people maintaining it; none when only the team does
   const maintainers = computed(() => getEntryMaintainers(toValue(entry)));
 
@@ -47,6 +51,7 @@ export function useCatalogEntryDetails(entry: MaybeRefOrGetter<CatalogEntry>) {
     typeLabel,
     community,
     labels,
+    dependencyHint,
     maintainers,
     isSetUp,
     manageRoute,

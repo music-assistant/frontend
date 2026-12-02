@@ -16,6 +16,8 @@ import {
 import {
   ConfigEntryType,
   FlowStepType,
+  type ProviderManifest,
+  ProviderType,
   REPORT_ISSUE_STEP_ID,
   Scope,
   SILENT_FINISH_STEP_ID,
@@ -33,6 +35,7 @@ const {
   authMock,
   copyToClipboardMock,
   eventbusMock,
+  providerAddMock,
   routerMock,
   saveFileMock,
   storeMock,
@@ -70,6 +73,9 @@ const {
   eventbusMock: {
     off: vi.fn(),
     on: vi.fn(),
+  },
+  providerAddMock: {
+    getAddableDependents: vi.fn(),
   },
   routerMock: {
     push: vi.fn(),
@@ -124,6 +130,8 @@ vi.mock("@/helpers/save_file", () => ({
   saveFile: saveFileMock,
 }));
 
+vi.mock("@/helpers/provider_add", () => providerAddMock);
+
 vi.mock("@/views/settings/ConfigEntryRow.vue", () => ({
   default: {
     name: "ConfigEntryRow",
@@ -171,6 +179,7 @@ beforeEach(() => {
   );
   apiMock.subscribeSetupFlow.mockReturnValue(vi.fn());
   authMock.hasScope.mockReturnValue(true);
+  providerAddMock.getAddableDependents.mockResolvedValue([]);
   eventbusMock.on.mockImplementation(
     (event: string, callback: typeof launchSetupFlow) => {
       if (event === "setupFlowDialog") {
@@ -650,6 +659,145 @@ describe("SetupFlowDialog", () => {
     await pickOption(wrapper, "b");
 
     expect(apiMock.submitSetupFlow).not.toHaveBeenCalled();
+  });
+});
+
+describe("SetupFlowDialog with dependent providers", () => {
+  const MANIFESTS: Record<string, ProviderManifest> = {
+    plex: providerManifest({ domain: "plex", name: "Plex" }),
+    plex_connect: providerManifest({
+      domain: "plex_connect",
+      name: "Plex Connect",
+      type: ProviderType.PLUGIN,
+      description: "Play from the Plex apps.",
+      depends_on: "plex",
+    }),
+  };
+  const DEPENDENCY_NOTICE = "[data-testid='setup-flow-dependency-notice']";
+
+  beforeEach(() => {
+    apiMock.getProviderManifest.mockImplementation(
+      (domain) => MANIFESTS[domain],
+    );
+  });
+
+  afterEach(() => {
+    apiMock.getProviderManifest.mockReset();
+    apiMock.setupProvider.mockReset();
+    apiMock.submitSetupFlow.mockReset();
+  });
+
+  async function launchProvider(event: SetupFlowDialogEvent) {
+    const wrapper = shallowMount(SetupFlowDialog, {
+      global: { renderStubDefaultSlot: true },
+    });
+    await launchSetupFlow?.(event);
+    await flushPromises();
+    return wrapper;
+  }
+
+  const launchPlexFor = (onFlowEnded?: () => void) =>
+    launchProvider({
+      kind: "provider",
+      domain: "plex",
+      continueWith: { domain: "plex_connect", onFlowEnded },
+    });
+
+  it("continues with the provider that needs it once it is set up", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.setupProvider.mockImplementation(async (domain) =>
+      domain === "plex" ? formStep() : { ...formStep(), flow_id: "flow-2" },
+    );
+    apiMock.submitSetupFlow.mockResolvedValue(finishStep("plex--1"));
+    const wrapper = await launchPlexFor(onFlowEnded);
+
+    expect(wrapper.find(DEPENDENCY_NOTICE).text()).toBe(
+      "settings.setup_flow.dependency_first:Plex Connect,Plex",
+    );
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(apiMock.setupProvider.mock.calls).toEqual([
+      ["plex"],
+      ["plex_connect"],
+    ]);
+    // the flow of the provider that needs it stands in for the success screen
+    expect(headerText(wrapper, "dialog-title-stub")).toBe(
+      "settings.setup_flow.setup_title:Plex Connect",
+    );
+    expect(wrapper.find("h3").exists()).toBe(false);
+    expect(wrapper.find(DEPENDENCY_NOTICE).exists()).toBe(false);
+    expect(storeMock.dialogActive).toBe(true);
+    expect(apiMock.abortSetupFlow).not.toHaveBeenCalled();
+    expect(onFlowEnded).not.toHaveBeenCalled();
+  });
+
+  it("continues past a provider that is set up in one step, and tells the launch when that flow ends", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.setupProvider.mockImplementation(async (domain) =>
+      finishStep(`${domain}--1`),
+    );
+
+    const wrapper = await launchPlexFor(onFlowEnded);
+
+    expect(apiMock.setupProvider.mock.calls).toEqual([
+      ["plex"],
+      ["plex_connect"],
+    ]);
+    expect(wrapper.find("h3").text()).toBe("settings.setup_flow.success_title");
+    expect(onFlowEnded).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("ends when the setup of the provider it needs is cancelled", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.setupProvider.mockResolvedValue(terminalStep(FlowStepType.ABORT));
+
+    const wrapper = await launchPlexFor(onFlowEnded);
+
+    expect(apiMock.setupProvider).toHaveBeenCalledExactlyOnceWith("plex");
+    expect(wrapper.find("h3").text()).toBe("settings.setup_flow.aborted_title");
+    expect(wrapper.find(DEPENDENCY_NOTICE).exists()).toBe(false);
+    expect(onFlowEnded).not.toHaveBeenCalled();
+  });
+
+  it("offers the providers that need it once it is set up", async () => {
+    providerAddMock.getAddableDependents.mockResolvedValue([
+      MANIFESTS.plex_connect,
+    ]);
+    apiMock.setupProvider.mockImplementation(async (domain) =>
+      domain === "plex" ? finishStep("plex--1") : formStep(),
+    );
+    const wrapper = await launchProvider({ kind: "provider", domain: "plex" });
+
+    expect(
+      providerAddMock.getAddableDependents,
+    ).toHaveBeenCalledExactlyOnceWith("plex");
+    const offer = wrapper.find("[data-testid='setup-flow-dependents']");
+    expect(offer.text()).toContain("settings.setup_flow.dependents_title:Plex");
+    expect(offer.text()).toContain("Plex Connect");
+    expect(offer.text()).toContain("Play from the Plex apps.");
+
+    await offer
+      .find("[data-testid='setup-flow-add-dependent']")
+      .trigger("click");
+    await flushPromises();
+
+    expect(apiMock.setupProvider).toHaveBeenLastCalledWith("plex_connect");
+    expect(headerText(wrapper, "dialog-title-stub")).toBe(
+      "settings.setup_flow.setup_title:Plex Connect",
+    );
+    expect(wrapper.find("[data-testid='setup-flow-dependents']").exists()).toBe(
+      false,
+    );
+  });
+
+  it("offers nothing after a flow that does not add a provider", async () => {
+    apiMock.reconfigureProvider.mockResolvedValue(finishStep("plex--1"));
+
+    await launchProvider({ kind: "reconfigure", instanceId: "plex--1" });
+
+    expect(providerAddMock.getAddableDependents).not.toHaveBeenCalled();
   });
 });
 
@@ -1168,6 +1316,14 @@ function terminalStep(type: FlowStepType): SetupFlowStep {
     flow_id: "flow-1",
     step_id: type,
     type,
+  };
+}
+
+function finishStep(instanceId: string): SetupFlowStep {
+  return {
+    ...terminalStep(FlowStepType.FINISH),
+    step_id: "finish",
+    result: { instance_id: instanceId },
   };
 }
 
