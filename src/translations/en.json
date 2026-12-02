@@ -259,7 +259,7 @@
         },
         "group_members": "Group members",
         "default": "default",
-        "provider_depends_on_confirm": "Before you can set up {0}, you need to have {1} configured, do you want to do that now?",
+        "provider_needs": "Needs {0}",
         "theme": {
             "label": "Theme",
             "automatic": "Automatic",
@@ -1050,6 +1050,8 @@
             "aborted_title": "Setup cancelled",
             "aborted_text": "The setup did not complete.",
             "open_settings": "Open settings",
+            "dependency_first": "{0} needs {1}, which is set up first. After that the setup continues with {0}.",
+            "dependents_title": "Also available for {0}",
             "setup_player_title": "Set up player",
             "setup_title": "Set up {0}",
             "reconfigure_title": "Reconfigure {0}",

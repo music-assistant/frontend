@@ -348,6 +348,56 @@ describe("Catalog", () => {
     });
   });
 
+  describe("with a plugin that needs another provider", () => {
+    beforeEach(() => {
+      apiMock.providerManifests.sonos_party = providerManifest({
+        domain: "sonos_party",
+        name: "Sonos Party",
+        type: ProviderType.PLUGIN,
+        depends_on: "sonos",
+      });
+      apiMock.getProviderName.mockImplementation(
+        (domain: string) => apiMock.providerManifests[domain]?.name ?? domain,
+      );
+    });
+
+    it("says on its card and in its details which provider it needs", async () => {
+      await mountList(ProviderType.PLUGIN);
+
+      expect(
+        cardFor("sonos_party", "[data-testid='catalog-list']").querySelector(
+          "[data-testid='catalog-card-subtitle']",
+        )?.textContent,
+      ).toBe("settings.provider_needs Sonos");
+
+      await openDetail("sonos_party");
+
+      expect(
+        document.querySelector("[data-testid='catalog-detail']")?.textContent,
+      ).toContain(
+        "settings.catalog.type.plugin · settings.provider_needs Sonos",
+      );
+    });
+
+    it("sets up the provider it needs first from Add, while that one is not set up", async () => {
+      const emit = vi.spyOn(eventbus, "emit");
+      await mountList(ProviderType.PLUGIN);
+
+      cardFor("sonos_party", "[data-testid='catalog-list']")
+        .querySelector<HTMLElement>("[data-testid='catalog-card-add']")!
+        .click();
+      await flushPromises();
+
+      expect(emit).toHaveBeenCalledWith("setupFlowDialog", {
+        kind: "provider",
+        domain: "sonos",
+        continueWith: { domain: "sonos_party" },
+      });
+      expect(confirmations).toEqual([]);
+      emit.mockRestore();
+    });
+  });
+
   describe("with music sources saying in their manifest what they offer", () => {
     beforeEach(() => {
       const withOfferings = (domain: string, provides: ProviderOffering[]) => {

@@ -18,6 +18,7 @@ vi.mock("@/plugins/api", () => {
     providerIcons: {},
     getProviderIcon: vi.fn(),
     getProvider: vi.fn(),
+    getProviderName: (domain: string) => ({ plex: "Plex" })[domain] ?? domain,
   };
   return { api, default: api };
 });
@@ -220,6 +221,24 @@ describe("CatalogCard", () => {
         .get("[data-testid='catalog-card-subtitle']")
         .text(),
     ).toBe("settings.catalog.type.music");
+  });
+
+  it("says which provider it needs, after its type and before what it offers", () => {
+    const manifest = providerManifest({
+      domain: "plex_connect",
+      name: "Plex Connect",
+      type: ProviderType.PLUGIN,
+      depends_on: "plex",
+      provides: [ProviderOffering.AI],
+    });
+
+    expect(
+      mountCard(entry({ manifest }), { showType: true })
+        .get("[data-testid='catalog-card-subtitle']")
+        .text(),
+    ).toBe(
+      "settings.catalog.type.plugin · settings.provider_needs Plex · settings.plugin_labels.ai",
+    );
   });
 
   it("says what it goes well with in place of who maintains it", () => {

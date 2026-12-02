@@ -16,7 +16,7 @@
               {{ entry.manifest.name }}
             </DialogTitle>
             <p class="m-0 mt-1 text-sm text-muted-foreground">
-              {{ typeLabel }}
+              {{ subtitle }}
             </p>
           </div>
         </div>
@@ -265,6 +265,7 @@ const emit = defineEmits<{
 const {
   typeLabel,
   community,
+  dependencyHint,
   maintainers,
   isSetUp,
   manageRoute,
@@ -272,6 +273,11 @@ const {
 } = useCatalogEntryDetails(() => props.entry);
 
 const locale = useCanonicalLocale();
+
+// its type, and the provider it needs
+const subtitle = computed(() =>
+  [typeLabel.value, dependencyHint.value].filter(Boolean).join(" · "),
+);
 
 const showStageBadge = computed(() =>
   shouldShowStageBadge(props.entry.manifest.stage),

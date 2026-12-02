@@ -28,6 +28,18 @@
 
       <!-- Body -->
       <div class="min-h-[120px] flex-1 overflow-y-auto px-5 py-5">
+        <Alert
+          v-if="dependencyNotice"
+          variant="info"
+          class="mb-4"
+          data-testid="setup-flow-dependency-notice"
+        >
+          <Info />
+          <AlertDescription class="text-current">
+            {{ dependencyNotice }}
+          </AlertDescription>
+        </Alert>
+
         <!-- Starting / loading state (no step yet) -->
         <div v-if="!step" class="flex items-center justify-center py-8">
           <Spinner class="text-primary size-11" />
@@ -222,6 +234,45 @@
               class="mt-2"
             />
           </div>
+          <section
+            v-if="dependents.length"
+            class="mt-4 flex flex-col gap-2"
+            data-testid="setup-flow-dependents"
+          >
+            <h4 class="text-sm font-medium">
+              {{ $t("settings.setup_flow.dependents_title", [providerName]) }}
+            </h4>
+            <ItemGroup class="gap-2">
+              <Item
+                v-for="dependent in dependents"
+                :key="dependent.domain"
+                variant="outline"
+                size="sm"
+              >
+                <ItemMedia>
+                  <ProviderIcon :domain="dependent.domain" :size="32" />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{{ dependent.name }}</ItemTitle>
+                  <ItemDescription>{{ dependent.description }}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    :aria-label="
+                      $t('settings.catalog.add_named', { name: dependent.name })
+                    "
+                    data-testid="setup-flow-add-dependent"
+                    @click="addDependent(dependent.domain)"
+                  >
+                    <Plus class="size-4" aria-hidden="true" />
+                    {{ $t("add") }}
+                  </Button>
+                </ItemActions>
+              </Item>
+            </ItemGroup>
+          </section>
         </template>
 
         <!-- ABORT step -->
@@ -336,10 +387,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { serverNow } from "@/composables/useServerTime";
 import { copyToClipboard, isEmbeddedImage } from "@/helpers/utils";
+import { getAddableDependents } from "@/helpers/provider_add";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
 import { isInVuetifyOverlay } from "@/helpers/vuetify_overlay";
 import {
@@ -354,6 +415,7 @@ import {
   ConfigEntryType,
   type ConfigValueType,
   FlowStepType,
+  type ProviderManifest,
   REPORT_ISSUE_STEP_ID,
   SECURE_STRING_SUBSTITUTE,
   SILENT_FINISH_STEP_ID,
@@ -371,6 +433,7 @@ import {
   ExternalLink,
   Info,
   LifeBuoy,
+  Plus,
   Settings2,
   ShieldCheck,
   Toolbox,
@@ -396,6 +459,8 @@ const step = ref<SetupFlowStep | null>(null);
 const launch = ref<SetupFlowDialogEvent | null>(null);
 const formEntries = ref<ConfigEntry[]>([]);
 const showPasswordValues = ref(false);
+// the providers that depend on the one just set up and can be added next
+const dependents = ref<ProviderManifest[]>([]);
 // on the server's clock, since the step's `expires_at` is a server timestamp
 const now = ref(serverNow());
 
@@ -457,13 +522,16 @@ const iconDomain = computed(() => {
     : undefined;
 });
 
+// the name of the provider a provider flow sets up
+const providerName = computed(() =>
+  launch.value?.kind === "provider" ? manifestName(launch.value.domain) : "",
+);
+
 // names what the flow is setting up; heads the dialog for every step
 const flowTitle = computed(() => {
   if (!launch.value) return "";
   if (launch.value.kind === "provider") {
-    const name =
-      api.getProviderManifest(launch.value.domain)?.name || launch.value.domain;
-    return $t("settings.setup_flow.setup_title", [name]);
+    return $t("settings.setup_flow.setup_title", [providerName.value]);
   }
   // neither instance nor player is guaranteed to be in the store; both fall
   // back to an unnamed title
@@ -544,6 +612,18 @@ const finishedWithSuccess = computed(
     launch.value?.kind !== "troubleshoot" ||
     TROUBLESHOOT_FIXED_STEP_IDS.includes(step.value?.step_id ?? ""),
 );
+
+// why a flow sets up another provider than the one the user picked
+const dependencyNotice = computed(() => {
+  if (launch.value?.kind !== "provider" || isTerminal.value) return "";
+  const { continueWith } = launch.value;
+  return continueWith
+    ? $t("settings.setup_flow.dependency_first", [
+        manifestName(continueWith.domain),
+        providerName.value,
+      ])
+    : "";
+});
 
 const canOpenInstanceSettings = computed(
   () => launch.value?.kind === "provider" && !!step.value?.result?.instance_id,
@@ -692,6 +772,13 @@ function applyStep(newStep: SetupFlowStep) {
     completionNotified = true;
     launch.value.onFlowEnded?.(newStep.type === FlowStepType.FINISH);
   }
+  if (
+    newStep.type === FlowStepType.FINISH &&
+    launch.value?.kind === "provider"
+  ) {
+    if (continueWithDependent(launch.value)) return;
+    void loadDependents(launch.value.domain);
+  }
 
   // a silent finish (e.g. a one-click device approval) needs no success screen
   if (
@@ -745,6 +832,36 @@ function handOverToReconfigure(newStep: SetupFlowStep): boolean {
     onFlowEnded,
   });
   return true;
+}
+
+/**
+ * Replace a finished provider flow with the setup flow of the provider the launch
+ * continues with.
+ *
+ * @returns Whether the flow continued.
+ */
+function continueWithDependent(
+  providerLaunch: Extract<SetupFlowDialogEvent, { kind: "provider" }>,
+): boolean {
+  const { continueWith } = providerLaunch;
+  if (!continueWith) return false;
+  void onLaunch({ kind: "provider", ...continueWith });
+  return true;
+}
+
+// a late answer must not offer the dependents on a step the dialog moved past
+async function loadDependents(domain: string) {
+  const seq = stepSeq;
+  try {
+    const manifests = await getAddableDependents(domain);
+    if (open.value && seq === stepSeq) dependents.value = manifests;
+  } catch {
+    // the api reports the failure itself; the finish screen stands without them
+  }
+}
+
+function addDependent(domain: string) {
+  void onLaunch({ kind: "provider", domain });
 }
 
 function buildForm(formStep: SetupFlowStep, preserveValues: boolean) {
@@ -904,6 +1021,7 @@ function close(sendAbort = true) {
   launch.value = null;
   initialValues = null;
   formEntries.value = [];
+  dependents.value = [];
   busy.value = false;
   showPasswordValues.value = false;
 }
@@ -917,5 +1035,9 @@ function cleanupFlow() {
 
 function isDisabled(entry: ConfigEntry): boolean {
   return isEntryDisabled(entry, formEntries.value);
+}
+
+function manifestName(domain: string): string {
+  return api.getProviderManifest(domain)?.name || domain;
 }
 </script>

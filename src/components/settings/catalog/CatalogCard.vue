@@ -159,14 +159,22 @@ const emit = defineEmits<{
   (e: "dismiss"): void;
 }>();
 
-const { typeLabel, community, labels, isSetUp, manageRoute, maintainers } =
-  useCatalogEntryDetails(() => props.entry);
+const {
+  typeLabel,
+  community,
+  labels,
+  dependencyHint,
+  isSetUp,
+  manageRoute,
+  maintainers,
+} = useCatalogEntryDetails(() => props.entry);
 
-// what it offers, after its type in a list of every type; other only gathers
-// the plugins without a label for the filter, so it tells nothing about one
+// what it needs and offers, after its type in a list of every type; other only
+// gathers the plugins without a label for the filter, so it tells nothing about one
 const subtitle = computed(() =>
   [
     props.showType ? typeLabel.value : "",
+    dependencyHint.value,
     ...labels.value
       .filter((label) => label !== OTHER_PLUGIN_LABEL)
       .map((label) => $t(PROVIDER_LABEL_KEYS[label])),
