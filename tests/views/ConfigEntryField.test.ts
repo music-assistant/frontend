@@ -63,6 +63,14 @@ const INTERACTIVE_ENTRIES: [string, ConfigEntryUI, string?][] = [
     entry({ key: "port", type: ConfigEntryType.INTEGER, value: 8095 }),
   ],
   [
+    "a text area",
+    entry({
+      key: "description",
+      type: ConfigEntryType.STRING,
+      format: "multiline",
+    }),
+  ],
+  [
     "a multi-value combobox",
     entry({
       key: "manual_discovery_ips",
@@ -372,6 +380,24 @@ describe("ConfigEntryField", () => {
     await wrapper.get("input").setValue("");
 
     expect(wrapper.emitted("update:value")).toEqual([[""]]);
+  });
+
+  it("takes text of more than one line in a text area", async () => {
+    const wrapper = mountField(
+      entry({
+        key: "troubleshoot_description",
+        type: ConfigEntryType.STRING,
+        format: "multiline",
+        required: true,
+      }),
+    );
+
+    await wrapper.get("textarea").setValue("It stops.\nEvery track.");
+
+    expect(wrapper.find("input").exists()).toBe(false);
+    expect(wrapper.emitted("update:value")).toEqual([
+      ["It stops.\nEvery track."],
+    ]);
   });
 
   it("stores a typed number as a number", async () => {

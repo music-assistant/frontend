@@ -29,7 +29,11 @@ export type ConfigFieldKind =
   | "number"
   | "icon"
   | "string_list"
+  | "text_area"
   | "text";
+
+// the format of a string entry that is shown as a text area
+const MULTILINE_FORMAT = "multiline";
 
 const isNumberType = (type: ConfigEntryUI["type"]) =>
   type === ConfigEntryType.INTEGER || type === ConfigEntryType.FLOAT;
@@ -73,6 +77,9 @@ export const configFieldKind = (
   if (type === ConfigEntryType.STRING && entry.multi_value) {
     return "string_list";
   }
+  if (type === ConfigEntryType.STRING && entry.format === MULTILINE_FORMAT) {
+    return "text_area";
+  }
   return "text";
 };
 
@@ -81,6 +88,7 @@ const VALIDATED_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
   "secret",
   "number",
   "string_list",
+  "text_area",
   "text",
 ]);
 

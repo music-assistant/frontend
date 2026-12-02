@@ -142,6 +142,7 @@ const asideOffset = computed(() => {
     case "secret":
     case "number":
     case "string_list":
+    case "text_area":
       return props.confEntry.label === "" ? "mt-1" : "mt-8";
     case "boolean":
       return "mt-0.5";
