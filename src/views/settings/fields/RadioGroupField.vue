@@ -43,8 +43,12 @@ const onPick = (option: ConfigValueOption) => {
 
 <template>
   <div class="@container flex w-full flex-col gap-2 py-1">
-    <span v-if="label" :id="labelId" class="text-muted-foreground text-sm">
-      {{ label }}
+    <span
+      v-if="label"
+      :id="labelId"
+      class="text-muted-foreground flex items-center gap-1.5 text-sm"
+    >
+      <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />
     </span>
     <!-- toggle buttons, not radios: a radio is picked by moving onto it with an arrow

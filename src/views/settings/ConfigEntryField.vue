@@ -62,8 +62,8 @@
         :disabled="isFieldDisabled"
         @update:model-value="$emit('update:value', $event === true)"
       />
-      <span>
-        {{ displayLabel }}
+      <span class="flex min-w-0 items-center gap-1.5">
+        <span class="min-w-0">{{ displayLabel }}</span>
         <AdvancedTag />
       </span>
     </label>

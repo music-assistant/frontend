@@ -173,8 +173,12 @@ onMounted(refresh);
 <template>
   <div class="flex w-full flex-col gap-2 py-1">
     <div class="flex items-center gap-2">
-      <span v-if="label" :id="labelId" class="text-muted-foreground text-sm">
-        {{ label }}
+      <span
+        v-if="label"
+        :id="labelId"
+        class="text-muted-foreground flex items-center gap-1.5 text-sm"
+      >
+        <span class="min-w-0">{{ label }}</span>
         <AdvancedTag />
       </span>
       <Button

@@ -94,6 +94,7 @@ const LABELLED_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
   "select",
   "number",
   "string_list",
+  "text_area",
   "text",
 ]);
 

@@ -1,7 +1,11 @@
 <template>
   <div class="flex w-full flex-col gap-2 py-1">
-    <label v-if="label" :for="inputId" class="text-muted-foreground text-sm">
-      {{ label }}
+    <label
+      v-if="label"
+      :for="inputId"
+      class="text-muted-foreground flex items-center gap-1.5 text-sm"
+    >
+      <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />
     </label>
     <slot />

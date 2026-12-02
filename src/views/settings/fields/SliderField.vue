@@ -3,8 +3,11 @@
     class="flex flex-col gap-2 min-[601px]:flex-row min-[601px]:items-center min-[601px]:gap-3"
     data-testid="config-slider"
   >
-    <span v-if="label" class="text-muted-foreground shrink-0 text-sm">
-      {{ label }}
+    <span
+      v-if="label"
+      class="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm"
+    >
+      <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />
     </span>
     <div class="flex flex-1 items-center gap-2">

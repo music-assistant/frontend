@@ -45,8 +45,11 @@ const remove = (entityId: string) => {
 
 <template>
   <div class="flex flex-col gap-2 py-2">
-    <span v-if="label" class="text-muted-foreground text-sm">
-      {{ label }}
+    <span
+      v-if="label"
+      class="text-muted-foreground flex items-center gap-1.5 text-sm"
+    >
+      <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />
     </span>
     <div class="flex flex-wrap gap-1.5">

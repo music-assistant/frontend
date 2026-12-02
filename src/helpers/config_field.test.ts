@@ -117,6 +117,7 @@ describe("showsLabelText", () => {
     "select",
     "number",
     "string_list",
+    "text_area",
     "text",
   ])("has the label of a %s written out", (kind) => {
     expect(showsLabelText(entry({}), kind)).toBe(true);

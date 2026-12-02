@@ -3,7 +3,7 @@ import { inject, provide, ref, type InjectionKey, type Ref } from "vue";
 const advancedLabelKey: InjectionKey<Ref<boolean>> = Symbol("advanced-label");
 
 /**
- * Tells the field of a config entry whether to show the Advanced tag after
+ * Tells the field of a config entry whether to show the Advanced tag beside
  * its label.
  */
 export function provideAdvancedLabel(advanced: Ref<boolean>): void {

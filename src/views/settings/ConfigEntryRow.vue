@@ -1,6 +1,6 @@
 <template>
   <div
-    class="config-entry mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
+    class="config-entry group/entry mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
     :class="{
       'opacity-90': confEntry.advanced,
       'config-entry-hass-picker': isHassControlPickerEntry(confEntry),
@@ -25,7 +25,7 @@
       class="flex shrink-0 items-center gap-2"
       :class="asideOffset"
     >
-      <AdvancedTag v-if="advancedInAside" always class="ms-0" />
+      <AdvancedTag v-if="advancedInAside" always />
       <!-- a description shows in a popover beside the field; a lone docs link has
            nothing to show inline, so it just opens -->
       <Popover v-if="hasDescription">
@@ -132,7 +132,7 @@ const kind = computed(() =>
   configFieldKind(props.confEntry, props.providerDomain),
 );
 
-// a field that writes its label out has the Advanced tag after it, which leaves
+// a field that writes its label out has the Advanced tag beside it, which leaves
 // the width of the row to the control; any other field has it beside it
 const advancedInLabel = computed(
   () =>
@@ -143,8 +143,8 @@ const advancedInAside = computed(
 );
 provideAdvancedLabel(advancedInLabel);
 
-// lines the badge and help button up with the control: a labelled field has its
-// label above the control
+// lines the tag and help button up with the control, whatever number of lines
+// the label above it takes
 const asideOffset = computed(() => {
   switch (kind.value) {
     case "select":
@@ -152,15 +152,20 @@ const asideOffset = computed(() => {
     case "secret":
     case "number":
     case "string_list":
+      // the control ends the field, but for the padding of the field and, once
+      // its value is invalid, the line that says why
+      return "self-end mb-[4px] group-has-[[aria-invalid=true]]/entry:mb-[32px]";
     case "text_area":
+      // a text area can be tall, so the button stays at its first line
       return props.confEntry.label === "" ? "mt-1" : "mt-8";
     case "boolean":
-      return "mt-0.5";
+      return "self-center";
     case "action":
       // the button's own margin plus half of what it is taller than the help button
       return "mt-2";
     case "slider":
-      return "min-[601px]:self-center";
+      // the slider is under its label on a phone and beside it on a wider screen
+      return "self-end min-[601px]:self-center";
     default:
       return "mt-0";
   }
