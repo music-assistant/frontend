@@ -1,4 +1,4 @@
-import AutoplayRepeatLockButton from "@/layouts/default/PlayerOSD/AutoplayRepeatLockButton.vue";
+import UnavailableControlButton from "@/layouts/default/PlayerOSD/UnavailableControlButton.vue";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
@@ -11,7 +11,7 @@ const DESCRIPTION =
 // The component carries its own TooltipProvider, so it mounts standalone. The
 // tooltip content portals to document.body, so assertions query the document.
 function mountButton() {
-  return mount(AutoplayRepeatLockButton, {
+  return mount(UnavailableControlButton, {
     props: { description: DESCRIPTION },
     slots: { default: "<span>icon</span>" },
     attrs: { "aria-label": "Autoplay", role: "switch" },
@@ -23,7 +23,7 @@ function tooltipContent(): Element | null {
   return document.querySelector('[data-slot="tooltip-content"]');
 }
 
-describe("AutoplayRepeatLockButton", () => {
+describe("UnavailableControlButton", () => {
   it("associates the explanation with the trigger for screen readers", () => {
     const button = mountButton().get("button");
 
