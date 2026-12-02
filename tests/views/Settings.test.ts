@@ -553,6 +553,7 @@ describe("Settings breadcrumbs on the pages below the players", () => {
     routeState.params = { playerId: "kitchen" };
     routeState.query = {};
     delete apiMock.providerManifests.sonos;
+    delete apiMock.providerManifests.sendspin;
   });
 
   it("hang the playback defaults under the players", () => {
@@ -592,6 +593,33 @@ describe("Settings breadcrumbs on the pages below the players", () => {
         to: { name: "playerproviders" },
       },
       { title: "Sonos", disabled: true },
+    ]);
+  });
+
+  it("hang speaker sync under the settings of the Sendspin provider", () => {
+    apiMock.getProvider.mockReturnValue(undefined);
+    apiMock.providerManifests.sendspin = {
+      name: "Sendspin",
+      type: ProviderType.PLAYER,
+      provides: [],
+    };
+    Object.assign(apiMock, {
+      providers: { sendspin: { domain: "sendspin", instance_id: "sendspin" } },
+    });
+
+    expect(pageTrail("sendspin-sync")).toEqual([
+      players,
+      {
+        title: "settings.playerproviders",
+        disabled: false,
+        to: { name: "playerproviders" },
+      },
+      {
+        title: "Sendspin",
+        disabled: false,
+        to: { name: "editprovider", params: { instanceId: "sendspin" } },
+      },
+      { title: "providers.sendspin.calibration.title", disabled: true },
     ]);
   });
 });
