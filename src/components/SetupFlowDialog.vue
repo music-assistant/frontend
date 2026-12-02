@@ -362,6 +362,7 @@ import {
   type SetupFlowStep,
   TROUBLESHOOT_FIXED_STEP_IDS,
   TROUBLESHOOT_RECONFIGURE_STEP_ID,
+  TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
 } from "@/plugins/api/interfaces";
 import { eventbus, type SetupFlowDialogEvent } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
@@ -690,6 +691,7 @@ function applyStep(newStep: SetupFlowStep) {
     unsubscribeFlow = null;
   }
   if (handOverToReconfigure(newStep)) return;
+  if (handOverToSendspinSync(newStep)) return;
   if (isTerminal.value && !completionNotified && launch.value) {
     completionNotified = true;
     launch.value.onFlowEnded?.(newStep.type === FlowStepType.FINISH);
@@ -746,6 +748,29 @@ function handOverToReconfigure(newStep: SetupFlowStep): boolean {
     name: launch.value.instanceId === instanceId ? name : undefined,
     onFlowEnded,
   });
+  return true;
+}
+
+/**
+ * Leave the troubleshooter for the Sendspin Sync page, which picks its own speakers;
+ * whoever launched it hears that it finished, as on its other endings that save nothing.
+ *
+ * @returns Whether the step handed over.
+ */
+function handOverToSendspinSync(newStep: SetupFlowStep): boolean {
+  if (
+    launch.value?.kind !== "troubleshoot" ||
+    newStep.type !== FlowStepType.FINISH ||
+    newStep.step_id !== TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID
+  ) {
+    return false;
+  }
+  if (!completionNotified) {
+    completionNotified = true;
+    launch.value.onFlowEnded?.(true);
+  }
+  close(false);
+  void router.push({ name: "sendspin-sync" });
   return true;
 }
 

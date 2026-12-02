@@ -19,6 +19,7 @@ import {
   REPORT_ISSUE_STEP_ID,
   Scope,
   SILENT_FINISH_STEP_ID,
+  TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
   type ConfigEntry,
   type SetupFlowStep,
 } from "@/plugins/api/interfaces";
@@ -909,6 +910,39 @@ describe("SetupFlowDialog troubleshooting", () => {
     expect(onFlowEnded).not.toHaveBeenCalled();
   });
 
+  it("hands a player that is out of sync over to the Sendspin Sync page", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.submitSetupFlow.mockResolvedValue(sendspinSyncStep());
+    const wrapper = await mountTroubleshooter(
+      { ...formStep([choiceEntry()]), step_id: "choose_fix" },
+      { playerId: "player-1", onFlowEnded },
+    );
+
+    await pickOption(wrapper, "a");
+    await flushPromises();
+
+    expect(routerMock.push).toHaveBeenCalledExactlyOnceWith({
+      name: "sendspin-sync",
+    });
+    expect(storeMock.dialogActive).toBe(false);
+    expect(wrapper.find("h3").exists()).toBe(false);
+    expect(apiMock.abortSetupFlow).not.toHaveBeenCalled();
+    // it ended like the endings that explain how things stand, with nothing saved
+    expect(onFlowEnded).toHaveBeenCalledExactlyOnceWith(true);
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it("shows the Sendspin Sync step of a flow that is not the troubleshooter", async () => {
+    const wrapper = await mountHeader(
+      { kind: "player", playerId: "player-1" },
+      sendspinSyncStep(),
+    );
+
+    expect(routerMock.push).not.toHaveBeenCalled();
+    expect(storeMock.dialogActive).toBe(true);
+    expect(wrapper.text()).toContain("Open it from the settings.");
+  });
+
   it.each([
     ["saved", "success", CircleCheck],
     ["provider_saved", "success", CircleCheck],
@@ -1074,6 +1108,16 @@ describe("SetupFlowDialog troubleshooting", () => {
     await flushPromises();
 
     return wrapper;
+  }
+
+  function sendspinSyncStep(): SetupFlowStep {
+    return {
+      ...terminalStep(FlowStepType.FINISH),
+      step_id: TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
+      title: "Measure it with Sendspin Sync",
+      description: "Open it from the settings.",
+      result: { player_id: "player-1" },
+    };
   }
 
   function reportStep(result: Record<string, string>): SetupFlowStep {

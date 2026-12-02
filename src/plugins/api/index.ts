@@ -3355,8 +3355,8 @@ export class MusicAssistantApi {
   ): Promise<SetupFlowStep> {
     // Start the troubleshooter at a player, a provider instance or an area (at most one);
     // without any it first asks what the problem is about. It saves what helps, explains
-    // how things stand, hands over with TROUBLESHOOT_RECONFIGURE_STEP_ID, or ends on
-    // REPORT_ISSUE_STEP_ID when nothing helps.
+    // how things stand, hands over with TROUBLESHOOT_RECONFIGURE_STEP_ID or
+    // TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID, or ends on REPORT_ISSUE_STEP_ID when nothing helps.
     return this.sendCommand("config/troubleshoot", start);
   }
 
