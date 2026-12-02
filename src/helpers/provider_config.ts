@@ -34,6 +34,11 @@ const PROJECT_CODEOWNER = "@music-assistant";
 const SUPPORT_ISSUES_URL = "https://github.com/music-assistant/support/issues";
 // the support repository's issue form for problem reports
 const SUPPORT_BUG_REPORT_TEMPLATE = "1_bug_report.yml";
+// GitHub refuses a link to a new issue that is much longer than this
+const MAX_ISSUE_URL_LENGTH = 8000;
+// the fields of the issue form that are shortened, in this order, while the link
+// to a new issue is too long
+const SHORTENED_ISSUE_FIELDS = ["ai_analysis", "what_happened", "additional"];
 
 // Support labels predate some provider domains and do not always use the same name.
 const PROVIDER_SUPPORT_LABELS: Record<string, string> = {
@@ -137,7 +142,40 @@ export interface ProblemReportPrefill {
   version: string;
   // details of the setup, in English
   details: string;
+  // the problem in the reporter's own words, empty when they wrote none
+  description?: string;
+  // what an AI engine made of the problem, empty without one
+  aiAnalysis?: string;
 }
+
+/**
+ * The link to a new problem report with the given fields, shortened to a length
+ * GitHub takes: the fields of SHORTENED_ISSUE_FIELDS are cut off in that order,
+ * ending in "…", and left out when nothing of them fits.
+ */
+const fitIssueUrl = (params: URLSearchParams): string => {
+  const url = () => `${SUPPORT_ISSUES_URL}/new?${params}`;
+  for (const field of SHORTENED_ISSUE_FIELDS) {
+    if (url().length <= MAX_ISSUE_URL_LENGTH) break;
+    // by character, so a cut never splits one in two
+    const characters = Array.from(params.get(field) ?? "");
+    let fitting = 0;
+    let tooLong = characters.length;
+    // halve the range until the longest start of the field that fits is found
+    while (fitting < tooLong) {
+      const length = Math.ceil((fitting + tooLong) / 2);
+      params.set(field, `${characters.slice(0, length).join("")}…`);
+      if (url().length <= MAX_ISSUE_URL_LENGTH) fitting = length;
+      else tooLong = length - 1;
+    }
+    if (fitting > 0) {
+      params.set(field, `${characters.slice(0, fitting).join("")}…`);
+    } else {
+      params.delete(field);
+    }
+  }
+  return url();
+};
 
 /**
  * Where to ask for help with a provider: the maintainer's own https support link
@@ -168,13 +206,15 @@ export const getProviderHelpUrl = (
     labels: manifest ? `triage,${getSupportLabel(manifest.domain)}` : "triage",
     title: manifest ? `${manifest.name}: ${summary}` : summary,
   });
-  // the fields of the issue form; what happened and how to reproduce it are left
-  // to the reporter's own words
+  // the fields of the issue form; how to reproduce it is left to the reporter's own
+  // words, and so is what happened unless they described it already
   if (prefill) {
     params.set("version", prefill.version);
+    if (prefill.description) params.set("what_happened", prefill.description);
     params.set("additional", prefill.details);
+    if (prefill.aiAnalysis) params.set("ai_analysis", prefill.aiAnalysis);
   }
-  return `${SUPPORT_ISSUES_URL}/new?${params}`;
+  return fitIssueUrl(params);
 };
 
 /**

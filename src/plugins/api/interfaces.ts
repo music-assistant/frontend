@@ -867,7 +867,7 @@ export interface ConfigEntry {
   range?: number[] | null;
   // format [optional]: for PAIRING_CODE entries — '#' digit box, 'X' alphanumeric
   // (uppercase) box, any other character a rendered separator; the value is the code
-  // without separators
+  // without separators. For STRING entries, 'multiline' shows a text area.
   format?: string | null;
   // description [optional]: extended description of the setting.
   description?: string | null;

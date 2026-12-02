@@ -430,6 +430,67 @@ describe("who maintains a provider", () => {
       });
     });
 
+    it("prefills what happened and the AI analysis when there are any", () => {
+      const url = new URL(
+        getProviderHelpUrl(
+          providerManifest({ domain: "chromecast", name: "Chromecast" }),
+          undefined,
+          {
+            ...prefill,
+            description: "It stops after every track",
+            aiAnalysis: "Flow mode is off.",
+          },
+        ),
+      );
+
+      expect(url.searchParams.get("what_happened")).toBe(
+        "It stops after every track",
+      );
+      expect(url.searchParams.get("ai_analysis")).toBe("Flow mode is off.");
+    });
+
+    it("leaves out what happened and the AI analysis when they are empty", () => {
+      const url = new URL(
+        getProviderHelpUrl(undefined, undefined, {
+          ...prefill,
+          description: "",
+          aiAnalysis: "",
+        }),
+      );
+
+      expect(url.searchParams.has("what_happened")).toBe(false);
+      expect(url.searchParams.has("ai_analysis")).toBe(false);
+    });
+
+    it("shortens the AI analysis first to keep the link short enough for GitHub", () => {
+      // text in another script takes several characters per letter in a link
+      const description = "Воспроизведение останавливается. ".repeat(20);
+      const link = getProviderHelpUrl(undefined, undefined, {
+        ...prefill,
+        description,
+        aiAnalysis: "Анализ. ".repeat(1000),
+      });
+      const url = new URL(link);
+
+      expect(link.length).toBeLessThanOrEqual(8000);
+      expect(url.searchParams.get("ai_analysis")).toMatch(/^Анализ\. .*…$/);
+      expect(url.searchParams.get("what_happened")).toBe(description);
+      expect(url.searchParams.get("additional")).toBe(prefill.details);
+    });
+
+    it("shortens what happened once the AI analysis is left out", () => {
+      const link = getProviderHelpUrl(undefined, undefined, {
+        ...prefill,
+        description: "停止".repeat(2000),
+        aiAnalysis: "分析".repeat(2000),
+      });
+      const url = new URL(link);
+
+      expect(link.length).toBeLessThanOrEqual(8000);
+      expect(url.searchParams.has("ai_analysis")).toBe(false);
+      expect(url.searchParams.get("what_happened")).toMatch(/^(停止)+停?…$/);
+    });
+
     it("leaves the title to the reporter without a summary", () => {
       const url = new URL(
         getProviderHelpUrl(

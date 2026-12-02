@@ -799,6 +799,8 @@ describe("SetupFlowDialog troubleshooting", () => {
     problem: "pause_between_tracks",
     summary: "A pause or stop between tracks",
     details: "Device: Google Nest Mini\nPlays through: Chromecast",
+    description: "",
+    ai_analysis: "",
   };
 
   beforeEach(() => {
@@ -960,6 +962,27 @@ describe("SetupFlowDialog troubleshooting", () => {
       additional: REPORT_RESULT.details,
     });
     expect(stepFooterLabels(wrapper)).toEqual(["settings.setup_flow.done"]);
+  });
+
+  it("reports the problem in the user's own words with the AI analysis", async () => {
+    const wrapper = await mountTroubleshooter(
+      reportStep({
+        ...REPORT_RESULT,
+        problem: "",
+        summary: "",
+        description: "Het stopt na elk nummer",
+        ai_analysis: "Flow mode is off.",
+      }),
+    );
+
+    const url = new URL(
+      wrapper.get('[data-testid="problem-report-github"]').attributes("href") ??
+        "",
+    );
+    expect(url.searchParams.get("what_happened")).toBe(
+      "Het stopt na elk nummer",
+    );
+    expect(url.searchParams.get("ai_analysis")).toBe("Flow mode is off.");
   });
 
   it("reports a problem about no provider to the support repository", async () => {

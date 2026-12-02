@@ -49,12 +49,25 @@ const KINDS: [string, Partial<ConfigEntry>, ConfigFieldKind][] = [
     "select",
   ],
   ["a list of strings", { multi_value: true }, "string_list"],
+  ["a multiline string", { format: "multiline" }, "text_area"],
+  // a format only shapes a free string
+  [
+    "options with a multiline format",
+    { options: OPTIONS, format: "multiline" },
+    "select",
+  ],
+  [
+    "a secret with a multiline format",
+    { type: ConfigEntryType.SECURE_STRING, format: "multiline" },
+    "secret",
+  ],
   ["a string waiting on its action", { action: "authenticate" }, "action"],
 ];
 
 const REQUIRED_VALUES: [ConfigFieldKind, ConfigValueType, boolean][] = [
   ["text", "", true],
   ["text", null, true],
+  ["text_area", "", true],
   ["number", 0, false],
   ["select", null, true],
   ["string_list", [], false],
