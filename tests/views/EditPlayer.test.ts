@@ -95,6 +95,8 @@ const playerDetailsStubs = {
     ],
     methods: {
       discardChanges: editConfigDiscardMock,
+      // a form without edits shows what the server stores
+      mergeStoredEntries: (stored: Record<string, ConfigEntry>) => stored,
       resetToDefaults: editConfigResetMock,
     },
     template: "<div />",
@@ -656,7 +658,7 @@ describe("EditPlayer", () => {
   });
 
   it("keeps pending edits while the provider list refreshes the config", async () => {
-    const wrapper = await mountPlayerPage();
+    const wrapper = await mountPlayerPage({ realForm: true });
     const editConfig = wrapper.findComponent({ name: "EditConfig" });
     const editedEntry = editConfig
       .props("configEntries")
@@ -675,6 +677,29 @@ describe("EditPlayer", () => {
         .props("configEntries")
         .find((entry: ConfigEntry) => entry.key === "volume_normalization")
         .value,
+    ).toBe(false);
+  });
+
+  it("shows a setting the server stored while the page is open", async () => {
+    const wrapper = await mountPlayerPage({ realForm: true });
+    const stored = playerConfig();
+    stored.values.volume_normalization.value = false;
+    apiMock.getPlayerConfig.mockResolvedValueOnce(stored);
+
+    playerConfigUpdated("player-1");
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findComponent({ name: "EditConfig" })
+        .props("configEntries")
+        .find((entry: ConfigEntry) => entry.key === "volume_normalization")
+        .value,
+    ).toBe(false);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
     ).toBe(false);
   });
 

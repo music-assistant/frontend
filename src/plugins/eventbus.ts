@@ -170,6 +170,9 @@ export type SetupFlowDialogEvent =
       // values for entries of the first form step, by entry key; the user still
       // sees the step and confirms it
       initialValues?: Record<string, ConfigValueType>;
+      // a provider that depends on this one, whose setup flow follows once this
+      // one finishes; its callback is told when that flow ends
+      continueWith?: { domain: string; onFlowEnded?: SetupFlowEndedCallback };
       onFlowEnded?: SetupFlowEndedCallback;
     }
   | {

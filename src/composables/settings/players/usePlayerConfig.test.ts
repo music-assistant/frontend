@@ -1,4 +1,7 @@
-import { usePlayerConfig } from "@/composables/settings/players/usePlayerConfig";
+import {
+  type PlayerConfigForm,
+  usePlayerConfig,
+} from "@/composables/settings/players/usePlayerConfig";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { EventType, type PlayerConfig } from "@/plugins/api/interfaces";
@@ -22,7 +25,11 @@ vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 vi.mock("@/helpers/player_settings_actions", () => ({ isPlayerBeingRemoved }));
 vi.mock("vue-sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-const form = { discardChanges: vi.fn(), saveFailed: vi.fn() };
+const form = {
+  discardChanges: vi.fn(),
+  mergeStoredEntries: vi.fn<PlayerConfigForm["mergeStoredEntries"]>(),
+  saveFailed: vi.fn(),
+};
 
 describe("usePlayerConfig", () => {
   // the api mock is a module singleton, so a host left mounted keeps answering
@@ -44,25 +51,27 @@ describe("usePlayerConfig", () => {
     expect(config.value?.player_id).toBe("kitchen");
   });
 
-  it("keeps the edits that wait for a save when the server reports a change", async () => {
+  it("has the form merge its edits into the config the server reports", async () => {
     const { config } = await usePlayerConfigOf();
-    config.value!.values.auto_play.value = true;
-    apiMock.getPlayerConfig.mockResolvedValueOnce(
-      playerSettingsConfig({ name: "Kitchen speaker" }),
-    );
+    const reported = playerSettingsConfig({ name: "Kitchen speaker" });
+    const merged = {
+      auto_play: { ...reported.values.auto_play, value: true },
+    };
+    form.mergeStoredEntries.mockReturnValueOnce(merged);
+    apiMock.getPlayerConfig.mockResolvedValueOnce(reported);
 
     deliver(EventType.PLAYER_CONFIG_UPDATED, "kitchen");
     await flushPromises();
 
+    expect(form.mergeStoredEntries).toHaveBeenCalledWith(reported.values);
     expect(config.value?.name).toBe("Kitchen speaker");
-    expect(config.value?.values.auto_play.value).toBe(true);
+    expect(config.value?.values).toEqual(merged);
   });
 
-  it("takes what an immediate apply stored, and keeps the other edits", async () => {
-    const { config, onImmediateApply } = await usePlayerConfigOf();
-    config.value!.values.auto_play.value = true;
-    config.value!.values.max_volume.value = 80;
-    apiMock.savePlayerConfig.mockResolvedValueOnce(withValue("max_volume", 75));
+  it("has the form merge its edits into what an immediate apply stored", async () => {
+    const { onImmediateApply } = await usePlayerConfigOf();
+    const stored = withValue("max_volume", 75);
+    apiMock.savePlayerConfig.mockResolvedValueOnce(stored);
 
     void onImmediateApply({ max_volume: 80 });
     await flushPromises();
@@ -70,8 +79,28 @@ describe("usePlayerConfig", () => {
     expect(apiMock.savePlayerConfig).toHaveBeenCalledWith("kitchen", {
       max_volume: 80,
     });
+    expect(form.mergeStoredEntries).toHaveBeenCalledWith(stored.values);
+  });
+
+  it("ignores a refresh that answers after an immediate apply landed", async () => {
+    const { config, onImmediateApply } = await usePlayerConfigOf();
+    let answerRefresh!: (config: PlayerConfig) => void;
+    apiMock.getPlayerConfig.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answerRefresh = resolve;
+        }),
+    );
+    apiMock.savePlayerConfig.mockResolvedValueOnce(withValue("max_volume", 75));
+    deliver(EventType.PLAYER_CONFIG_UPDATED, "kitchen");
+
+    void onImmediateApply({ max_volume: 75 });
+    await flushPromises();
+    // read before the save landed
+    answerRefresh(playerSettingsConfig());
+    await flushPromises();
+
     expect(config.value?.values.max_volume.value).toBe(75);
-    expect(config.value?.values.auto_play.value).toBe(true);
   });
 
   it("saves the values as given and says the save landed", async () => {
