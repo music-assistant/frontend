@@ -4,6 +4,11 @@
       <CardTitle>{{ $t(`${KEYS}.pick.title`) }}</CardTitle>
       <CardDescription v-if="players.length" class="space-y-2">
         <p>{{ $t(`${KEYS}.pick.description`) }}</p>
+        <!-- Delays are set against the earliest speaker of a run, so a later
+             run over only some of these moves them away from the rest. -->
+        <p data-testid="sendspin-sync-one-run">
+          {{ $t(`${KEYS}.pick.one_run`) }}
+        </p>
         <!-- Said before anything is touched: the house goes quiet, and whoever
              else is listening deserves to hear that from the person doing it. -->
         <p>{{ $t(`${KEYS}.pick.what_happens`) }}</p>

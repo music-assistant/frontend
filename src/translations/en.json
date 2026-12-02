@@ -2415,6 +2415,7 @@
                 "pick": {
                     "title": "Pick your speakers",
                     "description": "Pick all the speakers that should play in time. Then you visit each one for about ten seconds, and finish at the first one again.",
+                    "one_run": "Sync all speakers that play together in one go. Syncing only some of them later puts the rest out of time.",
                     "what_happens": "While this runs, your music stops and only the speaker you're measuring plays a short test sound. Everything goes back to normal when you finish or leave.",
                     "legend": "Speakers to sync",
                     "minimum": "Pick at least two speakers.",

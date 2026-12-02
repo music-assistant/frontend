@@ -69,6 +69,20 @@ describe("SendspinSyncPlayerPicker", () => {
     expect(wrapper.find("legend").classes()).toContain("sr-only");
   });
 
+  it("says that speakers playing together belong in one run", () => {
+    const hint = mountPicker().find('[data-testid="sendspin-sync-one-run"]');
+
+    expect(hint.text()).toBe(`${KEYS}.one_run`);
+  });
+
+  it("leaves the one-run hint out when there is nothing to pick", () => {
+    const wrapper = mountPicker({ players: [] });
+
+    expect(wrapper.find('[data-testid="sendspin-sync-one-run"]').exists()).toBe(
+      false,
+    );
+  });
+
   it("marks a speaker that is playing the user's own content", () => {
     expect(mountPicker().text()).toContain(`${KEYS}.busy`);
   });
