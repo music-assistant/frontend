@@ -9,7 +9,9 @@
     @toggle-view-mode="emit('toggle-view-mode')"
   >
     <template v-if="list.showSearch || list.labels.length" #filters>
-      <div class="flex flex-wrap items-center gap-3">
+      <div
+        class="flex flex-wrap items-center gap-3 max-md:min-w-0 max-md:flex-1"
+      >
         <ProviderFilters
           v-if="list.showSearch"
           class="flex-[0_1_18rem] max-md:basis-full"

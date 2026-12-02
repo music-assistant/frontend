@@ -9,6 +9,7 @@ import {
   configFieldOptions,
   findOptionByPrefix,
   isRequiredValueMissing,
+  showsLabelText,
   type ConfigFieldKind,
 } from "./config_field";
 
@@ -101,6 +102,42 @@ describe("isRequiredValueMissing", () => {
     expect(isRequiredValueMissing({ required: false, value: "" }, "text")).toBe(
       false,
     );
+  });
+});
+
+describe("showsLabelText", () => {
+  it.each<ConfigFieldKind>([
+    "hass_controls",
+    "boolean",
+    "slider",
+    "secret",
+    "pairing_code",
+    "folder",
+    "expanded_options",
+    "select",
+    "number",
+    "string_list",
+    "text_area",
+    "text",
+  ])("has the label of a %s written out", (kind) => {
+    expect(showsLabelText(entry({}), kind)).toBe(true);
+  });
+
+  // an action has its label on the button, an icon picker inside the field
+  it.each<ConfigFieldKind>([
+    "divider",
+    "label",
+    "alert",
+    "image",
+    "action",
+    "hass_control_picker",
+    "icon",
+  ])("has no label text on a %s", (kind) => {
+    expect(showsLabelText(entry({}), kind)).toBe(false);
+  });
+
+  it("has none on a field without a label", () => {
+    expect(showsLabelText(entry({ label: "" }), "text")).toBe(false);
   });
 });
 

@@ -83,6 +83,32 @@ export const configFieldKind = (
   return "text";
 };
 
+const LABELLED_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
+  "hass_controls",
+  "boolean",
+  "slider",
+  "secret",
+  "pairing_code",
+  "folder",
+  "expanded_options",
+  "select",
+  "number",
+  "string_list",
+  "text_area",
+  "text",
+]);
+
+/**
+ * Whether the control of an entry shown as `kind` writes the label of the entry
+ * out as text of its own, which a tag can follow. An action has it on its
+ * button and an icon picker inside its field; a field without a label has
+ * nothing to follow.
+ */
+export const showsLabelText = (
+  entry: Pick<ConfigEntryUI, "label" | "key">,
+  kind: ConfigFieldKind,
+): boolean => LABELLED_KINDS.has(kind) && !!(entry.label ?? entry.key);
+
 const VALIDATED_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
   "select",
   "secret",

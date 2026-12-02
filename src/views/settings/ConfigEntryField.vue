@@ -62,7 +62,10 @@
         :disabled="isFieldDisabled"
         @update:model-value="$emit('update:value', $event === true)"
       />
-      {{ displayLabel }}
+      <span class="flex min-w-0 items-center gap-1.5">
+        <span class="min-w-0">{{ displayLabel }}</span>
+        <AdvancedTag />
+      </span>
     </label>
 
     <SliderField
@@ -229,6 +232,7 @@ import {
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import { computed } from "vue";
+import AdvancedTag from "./fields/AdvancedTag.vue";
 import AlertField from "./fields/AlertField.vue";
 import FolderPickerField from "./fields/FolderPickerField.vue";
 import HassControlPickerField from "./fields/HassControlPickerField.vue";
