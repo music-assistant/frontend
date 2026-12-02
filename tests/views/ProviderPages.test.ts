@@ -1696,6 +1696,7 @@ describe("Providers for a member", () => {
       "settings.disable",
       "settings.documentation",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.remove_provider",
     ]);
     expect(

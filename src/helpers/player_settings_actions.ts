@@ -49,9 +49,9 @@ import {
   SlidersHorizontal,
   Speaker,
   Split,
+  Toolbox,
   Trash2,
   Ungroup,
-  Wrench,
 } from "@lucide/vue";
 import { markRaw } from "vue";
 import { toast } from "vue-sonner";
@@ -95,6 +95,10 @@ export interface OutputMenuOptions {
 export const isPlayerBeingRemoved = (playerId: string): boolean =>
   playersBeingRemoved.has(playerId);
 
+/** Whether a player can be troubleshot: one that can not play has nothing to troubleshoot. */
+export const canTroubleshootPlayer = (config: PlayerConfig): boolean =>
+  config.enabled && config.player_id in api.players;
+
 /** Which settings sections a player has something to show for. */
 export const getPlayerSettingsSections = (playerId: string) => {
   const player = api.players[playerId];
@@ -108,8 +112,7 @@ export const getPlayerSettingsSections = (playerId: string) => {
 
 /**
  * Menu entries acting on a player: its settings sections, renaming, (re)configuring,
- * troubleshooting its playback, merging it into another player, enabling and
- * removing it.
+ * troubleshooting it, merging it into another player, enabling and removing it.
  */
 export const getPlayerSettingsMenuItems = (
   config: PlayerConfig,
@@ -170,15 +173,11 @@ export const getPlayerSettingsMenuItems = (
 
   menuItems.push(
     {
-      label: "settings.troubleshoot_playback",
+      label: "settings.troubleshoot",
       action: () =>
-        eventbus.emit("setupFlowDialog", {
-          kind: "player_troubleshoot",
-          playerId,
-        }),
-      icon: markRaw(Wrench),
-      // there is nothing to troubleshoot on a player that can not play
-      hide: !player || !config.enabled,
+        eventbus.emit("setupFlowDialog", { kind: "troubleshoot", playerId }),
+      icon: markRaw(Toolbox),
+      hide: !canTroubleshootPlayer(config),
     },
     {
       label: "settings.provider_settings",

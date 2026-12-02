@@ -804,17 +804,17 @@ describe("getPlayerSettingsMenuItems troubleshooting", () => {
 
   const offersTroubleshooter = (config = playerConfig()) =>
     visibleLabels(getPlayerSettingsMenuItems(config)).includes(
-      "settings.troubleshoot_playback",
+      "settings.troubleshoot",
     );
 
   it("opens the troubleshooter of the player", () => {
     menuItem(
       getPlayerSettingsMenuItems(playerConfig()),
-      "settings.troubleshoot_playback",
+      "settings.troubleshoot",
     ).action?.();
 
     expect(emitEvent).toHaveBeenCalledExactlyOnceWith("setupFlowDialog", {
-      kind: "player_troubleshoot",
+      kind: "troubleshoot",
       playerId: "kitchen",
     });
   });
@@ -824,7 +824,7 @@ describe("getPlayerSettingsMenuItems troubleshooting", () => {
       visibleLabels(
         getPlayerSettingsMenuItems(playerConfig(), { includeSections: true }),
       ),
-    ).toContain("settings.troubleshoot_playback");
+    ).toContain("settings.troubleshoot");
   });
 
   it("does not offer it for a disabled player", () => {
