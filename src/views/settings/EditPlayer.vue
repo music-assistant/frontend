@@ -5,9 +5,11 @@
       :config="config"
       :player="player"
       :setup-label="playerSetupLabel"
+      :can-troubleshoot="canTroubleshoot"
       @rename="renamePlayer"
       @open-menu="openPlayerMenu"
       @setup="startPlayerSetup"
+      @troubleshoot="startTroubleshooter"
     />
 
     <!-- Disabled banner -->
@@ -118,7 +120,10 @@ import {
   PLAYER_DOCS_URL,
   type PlayerConfigPage,
 } from "@/helpers/player_config";
-import { getPlayerSettingsMenuItems } from "@/helpers/player_settings_actions";
+import {
+  canTroubleshootPlayer,
+  getPlayerSettingsMenuItems,
+} from "@/helpers/player_settings_actions";
 import { getPlayerSetupReason } from "@/helpers/players";
 import { openLinkInNewTab } from "@/helpers/utils";
 import { useMultiChannelCandidates } from "@/composables/settings/players/useMultiChannelCandidates";
@@ -163,6 +168,10 @@ const playerSetupLabel = computed(() =>
 );
 
 const setupReason = computed(() => getPlayerSetupReason(player.value));
+
+const canTroubleshoot = computed(
+  () => !!config.value && canTroubleshootPlayer(config.value),
+);
 
 // the outputs (but for those of a group) and the player controls have pages of their own
 const config_entries = computed(() => {
@@ -254,8 +263,8 @@ const openPlayerMenu = function (evt: MouseEvent) {
     icon: markRaw(RotateCcw),
     disabled: !config.value.enabled,
   });
-  // the documentation of the header card's hidden footer; its setup action is in the
-  // shared menu already
+  // the documentation of the header card's hidden footer; its setup and troubleshoot
+  // actions are in the shared menu already
   if (footerHidden.value) {
     menuItems.unshift({
       label: "settings.documentation",
@@ -289,6 +298,14 @@ const startPlayerSetup = function () {
   if (!config.value?.enabled || !playerSetupLabel.value) return;
   eventbus.emit("setupFlowDialog", {
     kind: "player",
+    playerId: config.value.player_id,
+  });
+};
+
+const startTroubleshooter = function () {
+  if (!config.value || !canTroubleshoot.value) return;
+  eventbus.emit("setupFlowDialog", {
+    kind: "troubleshoot",
     playerId: config.value.player_id,
   });
 };

@@ -464,5 +464,28 @@ describe("who maintains a provider", () => {
         ),
       ).toBe("https://github.com/jane/radio/issues");
     });
+
+    it("reports a problem about no provider with the summary as its title and only the triage label", () => {
+      const url = new URL(getProviderHelpUrl(undefined, undefined, prefill));
+
+      expect(`${url.origin}${url.pathname}`).toBe(
+        "https://github.com/music-assistant/support/issues/new",
+      );
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        template: "1_bug_report.yml",
+        labels: "triage",
+        title: "A pause or stop between tracks",
+        version: "2.10.0b5",
+        additional: "Device: Google Nest Mini\nFlow mode: on",
+      });
+    });
+
+    it("leaves the title of a report about no provider to the reporter without a summary", () => {
+      const url = new URL(
+        getProviderHelpUrl(undefined, undefined, { ...prefill, summary: "" }),
+      );
+
+      expect(url.searchParams.get("title")).toBe("");
+    });
   });
 });

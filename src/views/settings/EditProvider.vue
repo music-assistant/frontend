@@ -45,14 +45,7 @@
               $t('settings.provider_status_auth_required')
             "
           />
-          <div
-            v-if="
-              config.status === ProviderStatus.INCOMPATIBLE ||
-              canReconfigure ||
-              config.status === ProviderStatus.ERROR
-            "
-            class="mt-3 flex gap-2"
-          >
+          <div class="mt-3 flex flex-wrap gap-2">
             <!-- incompatible: nothing to fix, offer to remove the provider -->
             <Button
               v-if="config.status === ProviderStatus.INCOMPATIBLE"
@@ -85,6 +78,15 @@
                 {{ $t("settings.reload") }}
               </Button>
             </template>
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="provider-error-troubleshoot"
+              @click="onTroubleshoot"
+            >
+              <Toolbox class="size-4" />
+              {{ $t("settings.troubleshoot") }}
+            </Button>
           </div>
         </div>
       </div>
@@ -376,6 +378,7 @@ import {
   Pencil,
   RotateCw,
   RotateCcw,
+  Toolbox,
   Trash2,
   TriangleAlert,
   Wrench,
@@ -641,6 +644,15 @@ const onReconfigure = function () {
     onFlowEnded: () => {
       void refreshProviderConfig(instanceId);
     },
+  });
+};
+
+const onTroubleshoot = function () {
+  if (!config.value) return;
+  eventbus.emit("setupFlowDialog", {
+    kind: "troubleshoot",
+    instanceId: config.value.instance_id,
+    name: providerName.value,
   });
 };
 
