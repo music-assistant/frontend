@@ -340,7 +340,6 @@ import { useProviderAccess } from "@/composables/settings/providers/useProviderA
 import { useConfigAction } from "@/composables/useConfigAction";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
-import { mergeConfigEntries } from "@/helpers/config_entry_ui";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   getProviderHelpUrl,
@@ -373,6 +372,7 @@ import {
 } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
+  ConfigEntry,
   ConfigValueType,
   EventType,
   ProviderConfig,
@@ -750,9 +750,9 @@ const onImmediateApply = async function (
     values,
     config.value!.instance_id,
   );
-  for (const [key, entry] of Object.entries(updatedConfig.values)) {
-    config.value!.values[key] = entry;
-  }
+  // a refresh asked before this save landed may answer with the value it replaced
+  configRefreshRequestId++;
+  config.value!.values = mergeStoredEntries(updatedConfig.values);
 };
 
 const { onAction } = useConfigAction({
@@ -849,16 +849,18 @@ async function refreshProviderConfig(instanceId: string) {
       config.value.enabled = updatedConfig.enabled;
       config.value.status = updatedConfig.status;
       config.value.last_error = updatedConfig.last_error;
-      config.value.values = mergeConfigEntries(
-        config.value.values,
-        updatedConfig.values,
-      );
+      config.value.values = mergeStoredEntries(updatedConfig.values);
     }
   } catch (err) {
     if (requestId === configRefreshRequestId) {
       toast.error(String(err));
     }
   }
+}
+
+// the edits that wait for a save stay; without a form there are none
+function mergeStoredEntries(stored: Record<string, ConfigEntry>) {
+  return editConfig.value?.mergeStoredEntries(stored) ?? stored;
 }
 
 // the actions of the header card's footer, for the page menu while it is hidden
