@@ -1050,6 +1050,7 @@
             "setup_player_title": "Set up player",
             "setup_title": "Set up {0}",
             "reconfigure_title": "Reconfigure {0}",
+            "troubleshoot_title": "Troubleshoot {0}",
             "expires_in": "Expires in {0}",
             "external_default_title": "Continue in your browser",
             "external_default_text": "A new browser window will open so you can sign in and authorize Music Assistant. Come back here once you're done — this dialog continues automatically.",
@@ -1058,7 +1059,8 @@
             "session_ended_text": "The setup session ended — it may have completed. Check your providers or players to confirm.",
             "copy": "Copy",
             "copy_success": "Copied to clipboard",
-            "copy_failed": "Failed to copy to clipboard"
+            "copy_failed": "Failed to copy to clipboard",
+            "report_on_github": "Report on GitHub"
         },
         "options": "Options",
         "server_clock_offset": "Clock offset (server vs this device)",
@@ -1111,6 +1113,7 @@
         },
         "delete_player_title": "Delete {0}?",
         "delete_player_confirmation": "This player will be removed from Music Assistant. Its settings are lost and it can only come back by setting it up again.",
+        "troubleshoot_playback": "Troubleshoot playback",
         "merge_player": "Merge into another player…",
         "merge_player_title": "Merge {0} into another player",
         "merge_player_description": "For a device that shows up as two players. Pick the player that stays.",

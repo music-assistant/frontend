@@ -191,7 +191,15 @@
           <div
             class="flex flex-col items-center justify-center gap-3 py-3 text-center"
           >
+            <!-- a problem report saved nothing, so it gets a neutral icon -->
             <span
+              v-if="problemReport"
+              class="bg-muted text-muted-foreground flex size-[72px] items-center justify-center rounded-full"
+            >
+              <LifeBuoy :size="40" />
+            </span>
+            <span
+              v-else
               class="flex size-[72px] items-center justify-center rounded-full bg-green-500/15 text-green-600 dark:text-green-500"
             >
               <CircleCheck :size="40" />
@@ -203,6 +211,13 @@
               v-if="step.description"
               :text="step.description"
               class="text-muted-foreground w-full text-sm leading-relaxed select-text [&_*]:select-text"
+            />
+            <SetupFlowProblemReport
+              v-if="problemReport"
+              :player-id="problemReport.player_id"
+              :summary="problemReport.summary"
+              :details="problemReport.details"
+              class="mt-2"
             />
           </div>
         </template>
@@ -308,6 +323,7 @@
 <script setup lang="ts">
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import SetupFlowProblemReport from "@/components/SetupFlowProblemReport.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -335,6 +351,7 @@ import {
   ConfigEntryType,
   type ConfigValueType,
   FlowStepType,
+  REPORT_ISSUE_STEP_ID,
   SECURE_STRING_SUBSTITUTE,
   SILENT_FINISH_STEP_ID,
   type SetupFlowStep,
@@ -348,6 +365,7 @@ import {
   Copy,
   ExternalLink,
   Info,
+  LifeBuoy,
   Settings2,
   ShieldCheck,
   TriangleAlert,
@@ -419,7 +437,10 @@ const iconDomain = computed(() => {
   if (launch.value.kind === "provider") return launch.value.domain;
   if (launch.value.kind === "reconfigure")
     return api.providers[launch.value.instanceId]?.domain;
-  if (launch.value.kind === "player")
+  if (
+    launch.value.kind === "player" ||
+    launch.value.kind === "player_troubleshoot"
+  )
     return api.players[launch.value.playerId]?.provider
       ? api.getProviderManifest(api.players[launch.value.playerId].provider)
           ?.domain
@@ -445,6 +466,11 @@ const flowTitle = computed(() => {
       : $t("settings.reconfigure");
   }
   const player = api.players[launch.value.playerId];
+  if (launch.value.kind === "player_troubleshoot") {
+    return player
+      ? $t("settings.setup_flow.troubleshoot_title", [player.name])
+      : $t("settings.troubleshoot_playback");
+  }
   return player
     ? $t("settings.setup_flow.setup_title", [player.name])
     : $t("settings.setup_flow.setup_player_title");
@@ -485,6 +511,15 @@ const autoAdvanceEntry = computed(() => {
     entry.options.length > 0 && entry.expanded_options && !entry.multi_value;
   return entry.required && isExpandedChoice ? entry : undefined;
 });
+
+// the troubleshooter ends with the problem to report when no setting helps
+const problemReport = computed(() =>
+  launch.value?.kind === "player_troubleshoot" &&
+  step.value?.type === FlowStepType.FINISH &&
+  step.value.step_id === REPORT_ISSUE_STEP_ID
+    ? step.value.result
+    : undefined,
+);
 
 const canOpenInstanceSettings = computed(
   () => launch.value?.kind === "provider" && !!step.value?.result?.instance_id,
@@ -596,6 +631,8 @@ function startFlow(evt: SetupFlowDialogEvent): Promise<SetupFlowStep> {
   if (evt.kind === "provider") return api.setupProvider(evt.domain);
   if (evt.kind === "reconfigure")
     return api.reconfigureProvider(evt.instanceId);
+  if (evt.kind === "player_troubleshoot")
+    return api.troubleshootPlayer(evt.playerId);
   return api.setupPlayer(evt.playerId);
 }
 

@@ -51,6 +51,7 @@ import {
   Split,
   Trash2,
   Ungroup,
+  Wrench,
 } from "@lucide/vue";
 import { markRaw } from "vue";
 import { toast } from "vue-sonner";
@@ -107,7 +108,8 @@ export const getPlayerSettingsSections = (playerId: string) => {
 
 /**
  * Menu entries acting on a player: its settings sections, renaming, (re)configuring,
- * merging it into another player, enabling and removing it.
+ * troubleshooting its playback, merging it into another player, enabling and
+ * removing it.
  */
 export const getPlayerSettingsMenuItems = (
   config: PlayerConfig,
@@ -167,6 +169,17 @@ export const getPlayerSettingsMenuItems = (
   if (setupMenuItem) menuItems.push(setupMenuItem);
 
   menuItems.push(
+    {
+      label: "settings.troubleshoot_playback",
+      action: () =>
+        eventbus.emit("setupFlowDialog", {
+          kind: "player_troubleshoot",
+          playerId,
+        }),
+      icon: markRaw(Wrench),
+      // there is nothing to troubleshoot on a player that can not play
+      hide: !player || !config.enabled,
+    },
     {
       label: "settings.provider_settings",
       labelArgs: { name: providerName },

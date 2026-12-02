@@ -128,6 +128,17 @@ export const getProviderMaintainers = (manifest: ProviderManifest): string[] =>
     (owner) => owner.toLowerCase() !== PROJECT_CODEOWNER,
   );
 
+/** What a problem report in the support repository starts out with. */
+export interface ProblemReportPrefill {
+  // the problem in one line of English, after the provider name in the title;
+  // empty leaves that to the reporter
+  summary: string;
+  // the version of the server
+  version: string;
+  // details of the setup, in English
+  details: string;
+}
+
 /**
  * Where to ask for help with a provider: the maintainer's own https support link
  * when the manifest has one, else the issues of the repository of one from the
@@ -135,10 +146,13 @@ export const getProviderMaintainers = (manifest: ProviderManifest): string[] =>
  *
  * @param manifest - The manifest of the provider.
  * @param repositoryUrl - The repository of a provider from the community catalog.
+ * @param prefill - What a new problem report in the support repository starts out
+ * with; the other links take none.
  */
 export const getProviderHelpUrl = (
   manifest: ProviderManifest,
   repositoryUrl?: string,
+  prefill?: ProblemReportPrefill,
 ): string => {
   if (manifest.support_url?.startsWith("https://")) return manifest.support_url;
   if (repositoryUrl) return `${repositoryUrl}/issues`;
@@ -148,8 +162,14 @@ export const getProviderHelpUrl = (
   const params = new URLSearchParams({
     template: SUPPORT_BUG_REPORT_TEMPLATE,
     labels: `triage,${getSupportLabel(manifest.domain)}`,
-    title: `${manifest.name}: `,
+    title: `${manifest.name}: ${prefill?.summary ?? ""}`,
   });
+  // the fields of the issue form; what happened and how to reproduce it are left
+  // to the reporter's own words
+  if (prefill) {
+    params.set("version", prefill.version);
+    params.set("additional", prefill.details);
+  }
   return `${SUPPORT_ISSUES_URL}/new?${params}`;
 };
 

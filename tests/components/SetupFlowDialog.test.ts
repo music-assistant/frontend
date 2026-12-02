@@ -4,10 +4,19 @@ import {
   shallowMount,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   ConfigEntryType,
   FlowStepType,
+  REPORT_ISSUE_STEP_ID,
   SILENT_FINISH_STEP_ID,
   type ConfigEntry,
   type SetupFlowStep,
@@ -15,19 +24,21 @@ import {
 import type { MusicAssistantApi } from "@/plugins/api";
 import type { SetupFlowDialogEvent } from "@/plugins/eventbus";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
+import { providerManifest } from "../fixtures/providerManifest";
 
 const {
   apiMock,
   copyToClipboardMock,
   eventbusMock,
   routerMock,
+  saveFileMock,
   storeMock,
   toastMock,
 } = vi.hoisted(() => ({
   apiMock: {
     abortSetupFlow: vi.fn<MusicAssistantApi["abortSetupFlow"]>(),
     players: {
-      "player-1": { name: "Living Room" },
+      "player-1": { name: "Living Room", provider: "chromecast--1" },
     },
     providerManifests: {},
     providers: {
@@ -37,6 +48,8 @@ const {
       },
     },
     reconfigureProvider: vi.fn<MusicAssistantApi["reconfigureProvider"]>(),
+    sendCommand: vi.fn<MusicAssistantApi["sendCommand"]>(),
+    serverInfo: { value: { server_version: "2.10.0b5" } },
     setupProvider: vi.fn<MusicAssistantApi["setupProvider"]>(),
     getProviderManifest: vi.fn<MusicAssistantApi["getProviderManifest"]>(),
     setupPlayer: vi.fn<MusicAssistantApi["setupPlayer"]>(),
@@ -45,6 +58,7 @@ const {
     },
     submitSetupFlow: vi.fn<MusicAssistantApi["submitSetupFlow"]>(),
     subscribeSetupFlow: vi.fn<MusicAssistantApi["subscribeSetupFlow"]>(),
+    troubleshootPlayer: vi.fn<MusicAssistantApi["troubleshootPlayer"]>(),
   },
   copyToClipboardMock: vi.fn(),
   eventbusMock: {
@@ -57,6 +71,7 @@ const {
     hooks: [] as ((to: { path: string }, from: { path: string }) => void)[],
     afterEach: vi.fn(),
   },
+  saveFileMock: vi.fn(),
   storeMock: {
     dialogActive: false,
   },
@@ -93,6 +108,10 @@ vi.mock("@/helpers/utils", async (importOriginal) => ({
   copyToClipboard: copyToClipboardMock,
   isEmbeddedImage: (await importOriginal<typeof import("@/helpers/utils")>())
     .isEmbeddedImage,
+}));
+
+vi.mock("@/helpers/save_file", () => ({
+  saveFile: saveFileMock,
 }));
 
 vi.mock("@/views/settings/ConfigEntryRow.vue", () => ({
@@ -759,6 +778,122 @@ describe("SetupFlowDialog launched with initial values", () => {
 
     expect(onFlowEnded).toHaveBeenCalledExactlyOnceWith(true);
   });
+});
+
+describe("SetupFlowDialog troubleshooting a player", () => {
+  const REPORT_RESULT = {
+    player_id: "player-1",
+    problem: "pause_between_tracks",
+    summary: "A pause or stop between tracks",
+    details: "Device: Google Nest Mini\nPlays through: Chromecast",
+  };
+
+  beforeEach(() => {
+    apiMock.getProviderManifest.mockReturnValue(
+      providerManifest({ domain: "chromecast", name: "Chromecast" }),
+    );
+  });
+
+  afterEach(() => {
+    apiMock.getProviderManifest.mockReset();
+  });
+
+  it("starts the troubleshooter of the player and heads it with the player", async () => {
+    const wrapper = await mountTroubleshooter(formStep());
+
+    expect(apiMock.troubleshootPlayer).toHaveBeenCalledExactlyOnceWith(
+      "player-1",
+    );
+    expect(apiMock.setupPlayer).not.toHaveBeenCalled();
+    expect(headerText(wrapper, "dialog-title-stub")).toBe(
+      "settings.setup_flow.troubleshoot_title:Living Room",
+    );
+  });
+
+  it("offers to download the diagnostics and to report the problem on GitHub", async () => {
+    const wrapper = await mountTroubleshooter(reportStep(REPORT_RESULT));
+
+    const diagnostics = wrapper.get(
+      '[data-testid="problem-report-diagnostics"]',
+    );
+    expect(diagnostics.text()).toBe("settings.download_diagnostics");
+    const github = wrapper.get('[data-testid="problem-report-github"]');
+    expect(github.text()).toBe("settings.setup_flow.report_on_github");
+    expect(github.attributes()).toMatchObject({
+      target: "_blank",
+      rel: "noopener noreferrer",
+    });
+    const url = new URL(github.attributes("href") ?? "");
+    expect(`${url.origin}${url.pathname}`).toBe(
+      "https://github.com/music-assistant/support/issues/new",
+    );
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      template: "1_bug_report.yml",
+      labels: "triage,chromecast",
+      title: "Chromecast: A pause or stop between tracks",
+      version: "2.10.0b5",
+      additional: REPORT_RESULT.details,
+    });
+    expect(stepFooterLabels(wrapper)).toEqual(["settings.setup_flow.done"]);
+  });
+
+  it("downloads the diagnostics from the report", async () => {
+    apiMock.sendCommand.mockResolvedValue({} as never);
+    const wrapper = await mountTroubleshooter(reportStep(REPORT_RESULT));
+
+    await wrapper
+      .get('[data-testid="problem-report-diagnostics"]')
+      .trigger("click");
+    await flushPromises();
+
+    expect(apiMock.sendCommand).toHaveBeenCalledExactlyOnceWith(
+      "diagnostics/get",
+      { include_log_tail: true },
+    );
+    expect(saveFileMock).toHaveBeenCalledOnce();
+  });
+
+  it("shows the saved step without the report", async () => {
+    const wrapper = await mountTroubleshooter({
+      ...terminalStep(FlowStepType.FINISH),
+      step_id: "saved",
+      result: { player_id: "player-1" },
+    });
+
+    expect(
+      wrapper.find('[data-testid="problem-report-diagnostics"]').exists(),
+    ).toBe(false);
+    expect(wrapper.find('[data-testid="problem-report-github"]').exists()).toBe(
+      false,
+    );
+  });
+
+  async function mountTroubleshooter(step: SetupFlowStep) {
+    apiMock.troubleshootPlayer.mockResolvedValue(step);
+    const wrapper = shallowMount(SetupFlowDialog, {
+      global: {
+        renderStubDefaultSlot: true,
+        stubs: { SetupFlowProblemReport: false },
+      },
+    });
+
+    await launchSetupFlow?.({
+      kind: "player_troubleshoot",
+      playerId: "player-1",
+    });
+    await flushPromises();
+
+    return wrapper;
+  }
+
+  function reportStep(result: Record<string, string>): SetupFlowStep {
+    return {
+      ...terminalStep(FlowStepType.FINISH),
+      step_id: REPORT_ISSUE_STEP_ID,
+      title: "Report the problem",
+      result,
+    };
+  }
 });
 
 /** The values of the form's entries by key, as the dialog hands them to the rows. */

@@ -3345,6 +3345,12 @@ export class MusicAssistantApi {
     return this.sendCommand("config/players/setup", { player_id });
   }
 
+  public troubleshootPlayer(player_id: string): Promise<SetupFlowStep> {
+    // Start the troubleshooter for the playback problems of a player.
+    // Saves the setting that helps, or ends on REPORT_ISSUE_STEP_ID when none does.
+    return this.sendCommand("config/players/troubleshoot", { player_id });
+  }
+
   public submitSetupFlow(
     flow_id: string,
     values: Record<string, ConfigValueType>,
