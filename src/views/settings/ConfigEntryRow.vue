@@ -147,7 +147,7 @@ const asideOffset = computed(() => {
       return "mt-0.5";
     case "action":
       // the button's own margin plus half of what it is taller than the help button
-      return "mt-[15px]";
+      return "mt-2";
     case "slider":
       return "min-[601px]:self-center";
     default:
