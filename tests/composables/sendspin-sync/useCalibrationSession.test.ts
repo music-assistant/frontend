@@ -35,7 +35,6 @@ function sessionState(
 ): CalibrationSessionState {
   return {
     anchor_player_id: "living",
-    queue_id: "queue-1",
     player_ids: ["living", "kitchen"],
     soloed_player_id: null,
     streaming: true,

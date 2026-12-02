@@ -2651,7 +2651,6 @@ export interface CalibrationApplyResult {
 
 export interface CalibrationSessionState {
   anchor_player_id: string;
-  queue_id: string;
   player_ids: string[];
   soloed_player_id: string | null;
   streaming: boolean;
