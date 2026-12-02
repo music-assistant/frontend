@@ -874,6 +874,12 @@ function getFooterMenuItems(): ContextMenuItem[] {
       hide: !canReconfigure.value,
     },
     {
+      label: "providers.sendspin.calibration.open",
+      action: openSendspinSyncCalibration,
+      icon: markRaw(AudioLines),
+      hide: !canCalibrateSendspinSync.value,
+    },
+    {
       label: "settings.documentation",
       action: () => openLinkInNewTab(documentationUrl.value ?? ""),
       icon: markRaw(BookOpen),

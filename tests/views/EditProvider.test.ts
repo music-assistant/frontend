@@ -2037,6 +2037,17 @@ describe("EditProvider header menu on a phone", () => {
     ]);
   });
 
+  it("opens the calibration page of the Sendspin provider like the footer does", async () => {
+    onScreen(true);
+    const wrapper = await mountProvider(sendspinConfig());
+
+    (
+      await menuEntry(wrapper, "providers.sendspin.calibration.open")
+    ).action?.();
+
+    expect(routerMock.push).toHaveBeenCalledWith({ name: "sendspin-sync" });
+  });
+
   it("keeps the actions of the footer out of the menu on a desktop", async () => {
     onScreen(false);
     const wrapper = await mountProvider();
