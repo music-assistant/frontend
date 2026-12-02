@@ -7,6 +7,7 @@ import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import { sanitizeCode } from "@/helpers/segmented_code";
 import type { ConfigValueType } from "@/plugins/api/interfaces";
 import { computed, ref, useId, watch } from "vue";
+import AdvancedTag from "./AdvancedTag.vue";
 
 const props = defineProps<{
   entry: ConfigEntryUI;
@@ -105,9 +106,10 @@ function normalizeCode(value: unknown): string {
 
 <template>
   <div class="flex w-full flex-col gap-2 py-1">
-    <span v-if="label" :id="labelId" class="text-muted-foreground text-sm">{{
-      label
-    }}</span>
+    <span v-if="label" :id="labelId" class="text-muted-foreground text-sm">
+      {{ label }}
+      <AdvancedTag />
+    </span>
     <SegmentedCodeInput
       v-if="layout"
       ref="codeInput"

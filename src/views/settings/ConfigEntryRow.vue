@@ -21,17 +21,11 @@
       "
     />
     <div
-      v-if="confEntry.advanced || hasDescription || hasHelpLink"
+      v-if="advancedInAside || hasDescription || hasHelpLink"
       class="flex shrink-0 items-center gap-2"
       :class="asideOffset"
     >
-      <Badge
-        v-if="confEntry.advanced"
-        variant="outline"
-        class="text-muted-foreground font-normal"
-      >
-        {{ $t("settings.advanced") }}
-      </Badge>
+      <AdvancedTag v-if="advancedInAside" always class="ms-0" />
       <!-- a description shows in a popover beside the field; a lone docs link has
            nothing to show inline, so it just opens -->
       <Popover v-if="hasDescription">
@@ -83,23 +77,24 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import MarkdownText from "@/components/MarkdownText.vue";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
 import { HelpCircle } from "@lucide/vue";
 import {
   ConfigEntryUI,
   isHassControlPickerEntry,
 } from "@/helpers/config_entry_ui";
-import { configFieldKind } from "@/helpers/config_field";
+import { configFieldKind, showsLabelText } from "@/helpers/config_field";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import ConfigEntryField from "./ConfigEntryField.vue";
+import AdvancedTag from "./fields/AdvancedTag.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -133,10 +128,25 @@ const hasDescription = computed(() => !!props.confEntry.description?.trim());
 const helpLink = computed(() => getExternalLinkUrl(props.confEntry.help_link));
 const hasHelpLink = computed(() => !!helpLink.value);
 
+const kind = computed(() =>
+  configFieldKind(props.confEntry, props.providerDomain),
+);
+
+// a field that writes its label out has the Advanced tag after it, which leaves
+// the width of the row to the control; any other field has it beside it
+const advancedInLabel = computed(
+  () =>
+    !!props.confEntry.advanced && showsLabelText(props.confEntry, kind.value),
+);
+const advancedInAside = computed(
+  () => !!props.confEntry.advanced && !advancedInLabel.value,
+);
+provideAdvancedLabel(advancedInLabel);
+
 // lines the badge and help button up with the control: a labelled field has its
 // label above the control
 const asideOffset = computed(() => {
-  switch (configFieldKind(props.confEntry, props.providerDomain)) {
+  switch (kind.value) {
     case "select":
     case "text":
     case "secret":

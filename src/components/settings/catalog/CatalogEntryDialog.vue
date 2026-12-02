@@ -91,9 +91,25 @@
         <p v-if="updateText" class="m-0" data-testid="catalog-detail-update">
           {{ updateText }}
         </p>
+        <p
+          class="m-0 flex flex-wrap gap-x-1.5 pt-1"
+          data-testid="catalog-detail-links"
+        >
+          <template v-for="(link, index) in links" :key="link.testId">
+            <span v-if="index > 0" aria-hidden="true">·</span>
+            <a
+              :href="link.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              :data-testid="link.testId"
+              >{{ link.label }}</a
+            >
+          </template>
+        </p>
       </div>
 
       <div
+        v-if="entry.canAdd || updateText || isSetUp"
         class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4"
       >
         <Button
@@ -136,66 +152,6 @@
             {{ $t("settings.catalog.manage") }}
           </RouterLink>
         </Button>
-        <!-- the links wrap as one group below the actions when they do not fit,
-             shifted by their padding so their icons line up with the actions -->
-        <div class="-ml-2.5 flex flex-wrap items-center gap-1">
-          <Button
-            v-if="documentationUrl"
-            as="a"
-            variant="ghost"
-            size="sm"
-            class="text-muted-foreground no-underline"
-            :href="documentationUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="catalog-detail-documentation"
-          >
-            <BookOpen class="size-4" />
-            {{ $t("settings.documentation") }}
-          </Button>
-          <Button
-            as="a"
-            variant="ghost"
-            size="sm"
-            class="text-muted-foreground no-underline"
-            :href="helpUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="catalog-detail-help"
-          >
-            <LifeBuoy class="size-4" />
-            {{ $t("settings.provider_get_help") }}
-          </Button>
-          <Button
-            v-if="repositoryUrl"
-            as="a"
-            variant="ghost"
-            size="sm"
-            class="text-muted-foreground no-underline"
-            :href="repositoryUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="catalog-detail-repository"
-          >
-            <FolderGit2 class="size-4" />
-            {{ $t("settings.catalog.community.source_code") }}
-          </Button>
-          <!-- a change to one from the community is for its maintainer -->
-          <Button
-            v-if="!entry.community"
-            as="a"
-            variant="ghost"
-            size="sm"
-            class="text-muted-foreground no-underline"
-            :href="FEATURE_REQUESTS_URL"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="catalog-detail-request"
-          >
-            <MessageSquarePlus class="size-4" />
-            {{ $t("settings.catalog.request_change") }}
-          </Button>
-        </div>
       </div>
     </DialogContent>
   </Dialog>
@@ -232,16 +188,7 @@ import {
 } from "@/helpers/provider_config";
 import { getExternalLinkUrl, providerMarkdownToHtml } from "@/helpers/utils";
 import { $t } from "@/plugins/i18n";
-import {
-  BookOpen,
-  Check,
-  Download,
-  FolderGit2,
-  LifeBuoy,
-  MessageSquarePlus,
-  Plus,
-  Settings2,
-} from "@lucide/vue";
+import { Check, Download, Plus, Settings2 } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
@@ -289,9 +236,44 @@ const documentationUrl = computed(() =>
     : getExternalLinkUrl(props.entry.manifest.documentation),
 );
 
-const helpUrl = computed(() =>
-  getProviderHelpUrl(props.entry.manifest, repositoryUrl.value),
-);
+interface DialogLink {
+  url: string;
+  label: string;
+  // also the key of the link
+  testId: string;
+}
+
+const links = computed<DialogLink[]>(() => {
+  const result: DialogLink[] = [];
+  if (documentationUrl.value) {
+    result.push({
+      url: documentationUrl.value,
+      label: $t("settings.documentation"),
+      testId: "catalog-detail-documentation",
+    });
+  }
+  result.push({
+    url: getProviderHelpUrl(props.entry.manifest, repositoryUrl.value),
+    label: $t("settings.provider_get_help"),
+    testId: "catalog-detail-help",
+  });
+  if (repositoryUrl.value) {
+    result.push({
+      url: repositoryUrl.value,
+      label: $t("settings.catalog.community.source_code"),
+      testId: "catalog-detail-repository",
+    });
+  }
+  // a change to one from the community is for its maintainer
+  if (!props.entry.community) {
+    result.push({
+      url: FEATURE_REQUESTS_URL,
+      label: $t("settings.catalog.request_change"),
+      testId: "catalog-detail-request",
+    });
+  }
+  return result;
+});
 
 // the version installed, else the one the community catalog offers and when it
 // was released

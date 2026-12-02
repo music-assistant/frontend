@@ -5,6 +5,7 @@ import MarkdownText from "@/components/MarkdownText.vue";
 import { ConfigEntryType } from "@/plugins/api/interfaces";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
+import AdvancedTag from "@/views/settings/fields/AdvancedTag.vue";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
@@ -148,6 +149,42 @@ describe("ConfigEntryRow field", () => {
 
     expect(field().props("clearable")).toBe(true);
     expect(field(false).props("clearable")).toBe(false);
+  });
+});
+
+describe("ConfigEntryRow advanced tag", () => {
+  const TAG = "[data-testid='config-entry-advanced']";
+  // stands in for the field, which shows the tag after its label
+  const FIELD = {
+    components: { AdvancedTag },
+    template: "<div data-testid='field'><AdvancedTag /></div>",
+  };
+  const mountAdvanced = (confEntry: ConfigEntryUI) =>
+    mount(ConfigEntryRow, {
+      props: { confEntry, showPasswordValues: false, disabled: false },
+      global: { stubs: { ...STUBS, ConfigEntryField: FIELD } },
+    });
+
+  it("has the field show the tag after its label", () => {
+    const wrapper = mountAdvanced(entry({ advanced: true }));
+
+    expect(wrapper.findAll(TAG)).toHaveLength(1);
+    expect(wrapper.get("[data-testid='field']").find(TAG).exists()).toBe(true);
+  });
+
+  it("shows the tag beside a field that has no label to follow", () => {
+    const wrapper = mountAdvanced(
+      entry({ advanced: true, type: ConfigEntryType.ACTION }),
+    );
+
+    expect(wrapper.findAll(TAG)).toHaveLength(1);
+    expect(wrapper.get("[data-testid='field']").find(TAG).exists()).toBe(false);
+  });
+
+  it("shows no tag on a setting that is not advanced", () => {
+    const wrapper = mountAdvanced(entry({}));
+
+    expect(wrapper.find(TAG).exists()).toBe(false);
   });
 });
 
