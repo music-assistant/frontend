@@ -154,6 +154,31 @@ describe("ConfigEntryRow field", () => {
   });
 });
 
+describe("ConfigEntryRow help button", () => {
+  const position = (confEntry: ConfigEntryUI) =>
+    helpControl(mountRow(confEntry)).element.parentElement!.classList;
+
+  // under a label of any height the control ends the field, so the button
+  // ends there too
+  it.each([
+    ["a text field", {}],
+    ["a number", { type: ConfigEntryType.INTEGER }],
+    ["a dropdown", { options: [{ title: "FLAC", value: "flac" }] }],
+    ["a list of values", { multi_value: true }],
+    ["a text area", { format: "multiline" }],
+  ])("is level with the end of %s", (_name, overrides) => {
+    expect(position(entry({ help_link: DOCS, ...overrides }))).toContain(
+      "self-end",
+    );
+  });
+
+  it("is centred on the lines of a checkbox", () => {
+    expect(
+      position(entry({ help_link: DOCS, type: ConfigEntryType.BOOLEAN })),
+    ).toContain("self-center");
+  });
+});
+
 describe("ConfigEntryRow advanced tag", () => {
   const TAG = "[data-testid='config-entry-advanced']";
   // stands in for the field, which shows the tag after its label
@@ -187,6 +212,13 @@ describe("ConfigEntryRow advanced tag", () => {
     const wrapper = mountAdvanced(entry({}));
 
     expect(wrapper.find(TAG).exists()).toBe(false);
+    expect(wrapper.classes()).not.toContain("opacity-90");
+  });
+
+  it("sets an advanced setting back a little", () => {
+    expect(mountAdvanced(entry({ advanced: true })).classes()).toContain(
+      "opacity-90",
+    );
   });
 
   // the label of the text, number and dropdown fields

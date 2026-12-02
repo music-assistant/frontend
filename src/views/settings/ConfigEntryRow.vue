@@ -132,8 +132,9 @@ const kind = computed(() =>
   configFieldKind(props.confEntry, props.providerDomain),
 );
 
-// a field that writes its label out has the Advanced tag beside it, which leaves
-// the width of the row to the control; any other field has it beside it
+// a field that writes its label out has the Advanced tag beside that label,
+// which leaves the width of the row to the control; any other field has it
+// beside the control
 const advancedInLabel = computed(
   () =>
     !!props.confEntry.advanced && showsLabelText(props.confEntry, kind.value),
@@ -143,8 +144,7 @@ const advancedInAside = computed(
 );
 provideAdvancedLabel(advancedInLabel);
 
-// lines the tag and help button up with the control, whatever number of lines
-// the label above it takes
+// lines the tag and help button up with the control
 const asideOffset = computed(() => {
   switch (kind.value) {
     case "select":
@@ -152,12 +152,11 @@ const asideOffset = computed(() => {
     case "secret":
     case "number":
     case "string_list":
-      // the control ends the field, but for the padding of the field and, once
-      // its value is invalid, the line that says why
-      return "self-end mb-[4px] group-has-[[aria-invalid=true]]/entry:mb-[32px]";
     case "text_area":
-      // a text area can be tall, so the button stays at its first line
-      return props.confEntry.label === "" ? "mt-1" : "mt-8";
+      // level with where the control ends, whatever number of lines the label
+      // above it takes: the control ends the field, but for the padding of the
+      // field and, once its value is invalid, the line that says why
+      return "self-end mb-[0.25rem] group-has-[[aria-invalid=true]]/entry:mb-[2rem]";
     case "boolean":
       return "self-center";
     case "action":
