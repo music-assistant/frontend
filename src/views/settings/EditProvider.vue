@@ -186,6 +186,15 @@
             {{ $t("settings.reconfigure") }}
           </Button>
           <Button
+            v-if="canCalibrateSendspinSync"
+            data-testid="provider-sendspin-sync-calibrate"
+            variant="outline"
+            @click="openSendspinSyncCalibration"
+          >
+            <AudioLines class="size-4" />
+            {{ $t("providers.sendspin.calibration.open") }}
+          </Button>
+          <Button
             v-if="documentationUrl"
             as="a"
             data-testid="provider-documentation"
@@ -312,6 +321,7 @@
 </template>
 
 <script setup lang="ts">
+import { SENDSPIN_DOMAIN } from "@/constants";
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
@@ -330,7 +340,6 @@ import { useProviderAccess } from "@/composables/settings/providers/useProviderA
 import { useConfigAction } from "@/composables/useConfigAction";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
-import { mergeConfigEntries } from "@/helpers/config_entry_ui";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   getProviderHelpUrl,
@@ -363,14 +372,17 @@ import {
 } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
+  ConfigEntry,
   ConfigValueType,
   EventType,
   ProviderConfig,
   ProviderStatus,
   ProviderType,
+  Scope,
 } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import {
+  AudioLines,
   BookOpen,
   CircleAlert,
   LifeBuoy,
@@ -388,6 +400,7 @@ import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
+import { authManager } from "@/plugins/auth";
 import AmbientSoundsCustomSounds from "./AmbientSoundsCustomSounds.vue";
 import EditConfig from "./EditConfig.vue";
 
@@ -496,6 +509,14 @@ const documentationUrl = computed(() => {
   return getExternalLinkUrl(providerManifest.value?.documentation);
 });
 
+// mirrors the sendspin-sync route guard, so the link is only offered when
+// following it reaches the calibration page
+const canCalibrateSendspinSync = computed(
+  () =>
+    config.value?.domain === SENDSPIN_DOMAIN &&
+    authManager.hasScope(Scope.CONFIG_PLAYERS_WRITE),
+);
+
 // watchers
 // hidden from the form, while it still saves and guards their values; hidden
 // rather than left out, so the entries depending on them still resolve
@@ -554,6 +575,10 @@ const providersRoute = function () {
 
 const backToProviders = function () {
   goBack(router, providersRoute());
+};
+
+const openSendspinSyncCalibration = function () {
+  router.push({ name: "sendspin-sync" });
 };
 
 const resetToDefaults = function () {
@@ -725,9 +750,9 @@ const onImmediateApply = async function (
     values,
     config.value!.instance_id,
   );
-  for (const [key, entry] of Object.entries(updatedConfig.values)) {
-    config.value!.values[key] = entry;
-  }
+  // a refresh asked before this save landed may answer with the value it replaced
+  configRefreshRequestId++;
+  config.value!.values = mergeStoredEntries(updatedConfig.values);
 };
 
 const { onAction } = useConfigAction({
@@ -824,16 +849,18 @@ async function refreshProviderConfig(instanceId: string) {
       config.value.enabled = updatedConfig.enabled;
       config.value.status = updatedConfig.status;
       config.value.last_error = updatedConfig.last_error;
-      config.value.values = mergeConfigEntries(
-        config.value.values,
-        updatedConfig.values,
-      );
+      config.value.values = mergeStoredEntries(updatedConfig.values);
     }
   } catch (err) {
     if (requestId === configRefreshRequestId) {
       toast.error(String(err));
     }
   }
+}
+
+// the edits that wait for a save stay; without a form there are none
+function mergeStoredEntries(stored: Record<string, ConfigEntry>) {
+  return editConfig.value?.mergeStoredEntries(stored) ?? stored;
 }
 
 // the actions of the header card's footer, for the page menu while it is hidden
@@ -844,6 +871,12 @@ function getFooterMenuItems(): ContextMenuItem[] {
       action: onReconfigure,
       icon: markRaw(Wrench),
       hide: !canReconfigure.value,
+    },
+    {
+      label: "providers.sendspin.calibration.open",
+      action: openSendspinSyncCalibration,
+      icon: markRaw(AudioLines),
+      hide: !canCalibrateSendspinSync.value,
     },
     {
       label: "settings.documentation",

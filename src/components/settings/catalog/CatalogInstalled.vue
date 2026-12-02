@@ -28,7 +28,10 @@
           :data-domain="item.config.domain"
         >
           <template v-if="!item.config.enabled" #badges>
-            <Badge variant="outline" class="h-5 rounded-md px-1.5 text-[11px]">
+            <Badge
+              variant="outline"
+              class="h-5 rounded-md px-1.5 text-[11px] leading-none"
+            >
               {{ $t("settings.provider_status_disabled") }}
             </Badge>
           </template>

@@ -1,7 +1,12 @@
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
-import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  shallowMount,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, type Ref } from "vue";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
@@ -44,6 +49,20 @@ const {
     invokeProviderConfigAction:
       vi.fn<MusicAssistantApi["invokeProviderConfigAction"]>(),
     providerManifests: {
+      sendspin: {
+        allow_disable: false,
+        builtin: true,
+        codeowners: [] as string[],
+        credits: [],
+        description: "Sendspin player provider",
+        documentation: "",
+        domain: "sendspin",
+        has_setup_flow: false,
+        name: "Sendspin",
+        self_service: true,
+        support_url: null as string | null,
+        tier: "core" as ProviderTier,
+      },
       spotify: {
         allow_disable: true,
         builtin: false,
@@ -213,6 +232,10 @@ beforeEach(() => {
   );
 });
 
+// the api mock is a module singleton and the real form guards the window, so a
+// page left mounted reaches into the next test
+enableAutoUnmount(afterEach);
+
 describe("EditProvider", () => {
   it("shows provider status and direct support actions", async () => {
     apiMock.getProviderConfig.mockResolvedValue(
@@ -379,6 +402,90 @@ describe("EditProvider", () => {
     expect(publishedName.value).toBe("");
   });
 
+  it("routes to the calibration page from the Sendspin provider", async () => {
+    apiMock.getProviderConfig.mockResolvedValue(sendspinConfig());
+
+    const wrapper = shallowMount(EditProvider, {
+      props: {
+        instanceId: "sendspin",
+      },
+      global: {
+        mocks: {
+          $t: (key: string) => key,
+        },
+        stubs: providerDetailsStubs,
+      },
+    });
+    await flushPromises();
+
+    const calibrate = wrapper.get(
+      '[data-testid="provider-sendspin-sync-calibrate"]',
+    );
+    // In-app navigation: a router push, never an anchor opening a new tab.
+    expect(calibrate.attributes("href")).toBeUndefined();
+    expect(calibrate.attributes("target")).toBeUndefined();
+
+    await calibrate.trigger("click");
+
+    expect(routerMock.push).toHaveBeenCalledWith({ name: "sendspin-sync" });
+  });
+
+  it("hides the calibration link from a non-admin", async () => {
+    // Calibration takes the speakers over and writes their delays, which the
+    // server refuses below admin scope — so the route guard turns a non-admin
+    // away and this link must not lead them there.
+    authMock.hasScope.mockImplementation(
+      scopeChecker(BUILTIN_ROLE_SCOPES.user),
+    );
+    apiMock.getProviderConfig.mockResolvedValue(sendspinConfig());
+
+    const wrapper = shallowMount(EditProvider, {
+      props: {
+        instanceId: "sendspin",
+      },
+      global: {
+        mocks: {
+          $t: (key: string) => key,
+        },
+        stubs: providerDetailsStubs,
+      },
+    });
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-testid="provider-sendspin-sync-calibrate"]').exists(),
+    ).toBe(false);
+  });
+
+  it("leaves other providers without a calibration link", async () => {
+    apiMock.getProviderConfig.mockResolvedValue(
+      spotifyConfig(ProviderStatus.LOADED),
+    );
+
+    const wrapper = shallowMount(EditProvider, {
+      props: {
+        instanceId: "spotify--test",
+      },
+      global: {
+        mocks: {
+          $t: (key: string) => key,
+        },
+        stubs: providerDetailsStubs,
+      },
+    });
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-testid="provider-sendspin-sync-calibrate"]').exists(),
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-testid="provider-documentation"]').exists(),
+    ).toBe(true);
+    expect(wrapper.find('[data-testid="provider-known-issues"]').exists()).toBe(
+      true,
+    );
+  });
+
   it("hides reconfiguration when the provider has no setup flow", async () => {
     apiMock.providerManifests.spotify.has_setup_flow = false;
     apiMock.getProviderConfig.mockResolvedValue(
@@ -479,7 +586,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
-        stubs: providerDetailsStubs,
+        stubs: { ...providerDetailsStubs, EditConfig: false },
       },
     });
     await flushPromises();
@@ -516,7 +623,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
-        stubs: providerDetailsStubs,
+        stubs: { ...providerDetailsStubs, EditConfig: false },
       },
     });
     await flushPromises();
@@ -769,6 +876,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
+        stubs: { EditConfig: false },
       },
     });
     await flushPromises();
@@ -786,9 +894,15 @@ describe("EditProvider", () => {
     ).toEqual([
       expect.objectContaining({
         key: "account",
-        value: "current value",
+        value: "server refresh",
       }),
     ]);
+    // what the server stores now is no change of the user's
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
 
     wrapper.unmount();
     expect(unsubscribeMock).toHaveBeenCalledOnce();
@@ -851,6 +965,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
+        stubs: { EditConfig: false },
       },
     });
     await flushPromises();
@@ -870,6 +985,100 @@ describe("EditProvider", () => {
         value: "typed but not saved",
         options: [{ title: "Home Assistant", value: "ha" }],
       }),
+    ]);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(true);
+  });
+
+  it("shows nothing unsaved once a source that failed to load comes back with all its settings", async () => {
+    // a source that is not loaded has only the settings every source has
+    const loaded = spotifyConfig(ProviderStatus.LOADED);
+    loaded.values.quality = {
+      ...loaded.values.account,
+      key: "quality",
+      value: "high",
+    };
+    apiMock.getProviderConfig
+      .mockResolvedValueOnce(spotifyConfig(ProviderStatus.ERROR))
+      .mockResolvedValueOnce(loaded);
+    const wrapper = await mountProvider(undefined, { EditConfig: false });
+
+    providersUpdated?.();
+    await flushPromises();
+
+    expect(
+      wrapper.findComponent({ name: "EditConfig" }).props("configEntries"),
+    ).toEqual([
+      expect.objectContaining({ key: "account" }),
+      expect.objectContaining({ key: "quality", value: "high" }),
+    ]);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
+  });
+
+  it("ignores a refresh that answers after a setting applied at once", async () => {
+    const config = spotifyConfig(ProviderStatus.LOADED);
+    config.values.quality = {
+      ...config.values.account,
+      key: "quality",
+      immediate_apply: true,
+      value: "high",
+    };
+    const stored = structuredClone(config);
+    stored.values.quality.value = "low";
+    const wrapper = await mountProvider(structuredClone(config), {
+      EditConfig: false,
+    });
+    let answerRefresh!: (config: ProviderConfig) => void;
+    apiMock.getProviderConfig.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answerRefresh = resolve;
+        }),
+    );
+    apiMock.saveProviderConfig.mockResolvedValueOnce(stored);
+    providersUpdated?.();
+    const editConfig = wrapper.findComponent({ name: "EditConfig" });
+
+    editConfig.vm.$emit("immediateApply", { quality: "low" });
+    await flushPromises();
+    // read before the save landed
+    answerRefresh(config);
+    await flushPromises();
+
+    expect(editConfig.props("configEntries")).toEqual([
+      expect.objectContaining({ key: "account" }),
+      expect.objectContaining({ key: "quality", value: "low" }),
+    ]);
+  });
+
+  it("keeps the other edits when a setting applies at once", async () => {
+    const config = spotifyConfig(ProviderStatus.LOADED);
+    config.values.quality = {
+      ...config.values.account,
+      key: "quality",
+      immediate_apply: true,
+      value: "high",
+    };
+    const stored = structuredClone(config);
+    stored.values.quality.value = "low";
+    apiMock.saveProviderConfig.mockResolvedValueOnce(stored);
+    const wrapper = await mountProvider(config, { EditConfig: false });
+    const editConfig = wrapper.findComponent({ name: "EditConfig" });
+    editConfig.props("configEntries")[0].value = "typed but not saved";
+
+    editConfig.vm.$emit("immediateApply", { quality: "low" });
+    await flushPromises();
+
+    expect(editConfig.props("configEntries")).toEqual([
+      expect.objectContaining({ key: "account", value: "typed but not saved" }),
+      expect.objectContaining({ key: "quality", value: "low" }),
     ]);
   });
 
@@ -980,6 +1189,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
+        stubs: { EditConfig: false },
       },
     });
     await flushPromises();
@@ -1939,6 +2149,17 @@ describe("EditProvider header menu on a phone", () => {
     ]);
   });
 
+  it("opens the calibration page of the Sendspin provider like the footer does", async () => {
+    onScreen(true);
+    const wrapper = await mountProvider(sendspinConfig());
+
+    (
+      await menuEntry(wrapper, "providers.sendspin.calibration.open")
+    ).action?.();
+
+    expect(routerMock.push).toHaveBeenCalledWith({ name: "sendspin-sync" });
+  });
+
   it("keeps the actions of the footer out of the menu on a desktop", async () => {
     onScreen(false);
     const wrapper = await mountProvider();
@@ -1952,6 +2173,18 @@ describe("EditProvider header menu on a phone", () => {
     ]);
   });
 });
+
+/**
+ * The config of the Sendspin provider, which ships with the server.
+ */
+function sendspinConfig(): ProviderConfig {
+  return providerConfig({
+    domain: "sendspin",
+    instance_id: "sendspin",
+    status: ProviderStatus.LOADED,
+    type: ProviderType.PLAYER,
+  });
+}
 
 /**
  * The spotify provider config these tests load, with a single `account` entry.

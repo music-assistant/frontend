@@ -833,6 +833,16 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_PROVIDERS_OWN },
           },
           {
+            path: "sendspin/sync",
+            name: "sendspin-sync",
+            component: () =>
+              import(
+                /* webpackChunkName: "sendspin-sync" */ "@/views/SendspinSyncView.vue"
+              ),
+            // the server refuses the calibration commands below this scope
+            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
+          },
+          {
             path: "editplayer/:playerId",
             name: "editplayer",
             component: () =>

@@ -62,7 +62,10 @@
         :disabled="isFieldDisabled"
         @update:model-value="$emit('update:value', $event === true)"
       />
-      {{ displayLabel }}
+      <span class="flex min-w-0 items-center gap-1.5">
+        <span class="min-w-0">{{ displayLabel }}</span>
+        <AdvancedTag />
+      </span>
     </label>
 
     <SliderField
@@ -175,6 +178,18 @@
       @blur="validation.touch"
     />
 
+    <TextAreaField
+      v-else-if="kind === 'text_area'"
+      :label="displayLabel"
+      :value="confEntry.value"
+      :placeholder="confEntry.default_value?.toString()"
+      :disabled="isFieldDisabled"
+      :required="confEntry.required"
+      :error="validation.error.value"
+      @update:value="onUpdateValue($event)"
+      @blur="validation.touch"
+    />
+
     <TextField
       v-else
       type="text"
@@ -217,6 +232,7 @@ import {
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import { computed } from "vue";
+import AdvancedTag from "./fields/AdvancedTag.vue";
 import AlertField from "./fields/AlertField.vue";
 import FolderPickerField from "./fields/FolderPickerField.vue";
 import HassControlPickerField from "./fields/HassControlPickerField.vue";
@@ -227,6 +243,7 @@ import RadioGroupField from "./fields/RadioGroupField.vue";
 import SelectField from "./fields/SelectField.vue";
 import SliderField from "./fields/SliderField.vue";
 import StringListField from "./fields/StringListField.vue";
+import TextAreaField from "./fields/TextAreaField.vue";
 import TextField from "./fields/TextField.vue";
 
 const props = withDefaults(

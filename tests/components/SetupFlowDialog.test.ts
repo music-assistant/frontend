@@ -16,9 +16,12 @@ import {
 import {
   ConfigEntryType,
   FlowStepType,
+  type ProviderManifest,
+  ProviderType,
   REPORT_ISSUE_STEP_ID,
   Scope,
   SILENT_FINISH_STEP_ID,
+  TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
   type ConfigEntry,
   type SetupFlowStep,
 } from "@/plugins/api/interfaces";
@@ -33,6 +36,7 @@ const {
   authMock,
   copyToClipboardMock,
   eventbusMock,
+  providerAddMock,
   routerMock,
   saveFileMock,
   storeMock,
@@ -70,6 +74,9 @@ const {
   eventbusMock: {
     off: vi.fn(),
     on: vi.fn(),
+  },
+  providerAddMock: {
+    getAddableDependents: vi.fn(),
   },
   routerMock: {
     push: vi.fn(),
@@ -124,6 +131,8 @@ vi.mock("@/helpers/save_file", () => ({
   saveFile: saveFileMock,
 }));
 
+vi.mock("@/helpers/provider_add", () => providerAddMock);
+
 vi.mock("@/views/settings/ConfigEntryRow.vue", () => ({
   default: {
     name: "ConfigEntryRow",
@@ -171,6 +180,7 @@ beforeEach(() => {
   );
   apiMock.subscribeSetupFlow.mockReturnValue(vi.fn());
   authMock.hasScope.mockReturnValue(true);
+  providerAddMock.getAddableDependents.mockResolvedValue([]);
   eventbusMock.on.mockImplementation(
     (event: string, callback: typeof launchSetupFlow) => {
       if (event === "setupFlowDialog") {
@@ -653,6 +663,145 @@ describe("SetupFlowDialog", () => {
   });
 });
 
+describe("SetupFlowDialog with dependent providers", () => {
+  const MANIFESTS: Record<string, ProviderManifest> = {
+    plex: providerManifest({ domain: "plex", name: "Plex" }),
+    plex_connect: providerManifest({
+      domain: "plex_connect",
+      name: "Plex Connect",
+      type: ProviderType.PLUGIN,
+      description: "Play from the Plex apps.",
+      depends_on: "plex",
+    }),
+  };
+  const DEPENDENCY_NOTICE = "[data-testid='setup-flow-dependency-notice']";
+
+  beforeEach(() => {
+    apiMock.getProviderManifest.mockImplementation(
+      (domain) => MANIFESTS[domain],
+    );
+  });
+
+  afterEach(() => {
+    apiMock.getProviderManifest.mockReset();
+    apiMock.setupProvider.mockReset();
+    apiMock.submitSetupFlow.mockReset();
+  });
+
+  async function launchProvider(event: SetupFlowDialogEvent) {
+    const wrapper = shallowMount(SetupFlowDialog, {
+      global: { renderStubDefaultSlot: true },
+    });
+    await launchSetupFlow?.(event);
+    await flushPromises();
+    return wrapper;
+  }
+
+  const launchPlexFor = (onFlowEnded?: () => void) =>
+    launchProvider({
+      kind: "provider",
+      domain: "plex",
+      continueWith: { domain: "plex_connect", onFlowEnded },
+    });
+
+  it("continues with the provider that needs it once it is set up", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.setupProvider.mockImplementation(async (domain) =>
+      domain === "plex" ? formStep() : { ...formStep(), flow_id: "flow-2" },
+    );
+    apiMock.submitSetupFlow.mockResolvedValue(finishStep("plex--1"));
+    const wrapper = await launchPlexFor(onFlowEnded);
+
+    expect(wrapper.find(DEPENDENCY_NOTICE).text()).toBe(
+      "settings.setup_flow.dependency_first:Plex Connect,Plex",
+    );
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(apiMock.setupProvider.mock.calls).toEqual([
+      ["plex"],
+      ["plex_connect"],
+    ]);
+    // the flow of the provider that needs it stands in for the success screen
+    expect(headerText(wrapper, "dialog-title-stub")).toBe(
+      "settings.setup_flow.setup_title:Plex Connect",
+    );
+    expect(wrapper.find("h3").exists()).toBe(false);
+    expect(wrapper.find(DEPENDENCY_NOTICE).exists()).toBe(false);
+    expect(storeMock.dialogActive).toBe(true);
+    expect(apiMock.abortSetupFlow).not.toHaveBeenCalled();
+    expect(onFlowEnded).not.toHaveBeenCalled();
+  });
+
+  it("continues past a provider that is set up in one step, and tells the launch when that flow ends", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.setupProvider.mockImplementation(async (domain) =>
+      finishStep(`${domain}--1`),
+    );
+
+    const wrapper = await launchPlexFor(onFlowEnded);
+
+    expect(apiMock.setupProvider.mock.calls).toEqual([
+      ["plex"],
+      ["plex_connect"],
+    ]);
+    expect(wrapper.find("h3").text()).toBe("settings.setup_flow.success_title");
+    expect(onFlowEnded).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("ends when the setup of the provider it needs is cancelled", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.setupProvider.mockResolvedValue(terminalStep(FlowStepType.ABORT));
+
+    const wrapper = await launchPlexFor(onFlowEnded);
+
+    expect(apiMock.setupProvider).toHaveBeenCalledExactlyOnceWith("plex");
+    expect(wrapper.find("h3").text()).toBe("settings.setup_flow.aborted_title");
+    expect(wrapper.find(DEPENDENCY_NOTICE).exists()).toBe(false);
+    expect(onFlowEnded).not.toHaveBeenCalled();
+  });
+
+  it("offers the providers that need it once it is set up", async () => {
+    providerAddMock.getAddableDependents.mockResolvedValue([
+      MANIFESTS.plex_connect,
+    ]);
+    apiMock.setupProvider.mockImplementation(async (domain) =>
+      domain === "plex" ? finishStep("plex--1") : formStep(),
+    );
+    const wrapper = await launchProvider({ kind: "provider", domain: "plex" });
+
+    expect(
+      providerAddMock.getAddableDependents,
+    ).toHaveBeenCalledExactlyOnceWith("plex");
+    const offer = wrapper.find("[data-testid='setup-flow-dependents']");
+    expect(offer.text()).toContain("settings.setup_flow.dependents_title:Plex");
+    expect(offer.text()).toContain("Plex Connect");
+    expect(offer.text()).toContain("Play from the Plex apps.");
+
+    await offer
+      .find("[data-testid='setup-flow-add-dependent']")
+      .trigger("click");
+    await flushPromises();
+
+    expect(apiMock.setupProvider).toHaveBeenLastCalledWith("plex_connect");
+    expect(headerText(wrapper, "dialog-title-stub")).toBe(
+      "settings.setup_flow.setup_title:Plex Connect",
+    );
+    expect(wrapper.find("[data-testid='setup-flow-dependents']").exists()).toBe(
+      false,
+    );
+  });
+
+  it("offers nothing after a flow that does not add a provider", async () => {
+    apiMock.reconfigureProvider.mockResolvedValue(finishStep("plex--1"));
+
+    await launchProvider({ kind: "reconfigure", instanceId: "plex--1" });
+
+    expect(providerAddMock.getAddableDependents).not.toHaveBeenCalled();
+  });
+});
+
 describe("SetupFlowDialog launched with initial values", () => {
   const localFilesEntries = () => [
     entry({
@@ -799,6 +948,8 @@ describe("SetupFlowDialog troubleshooting", () => {
     problem: "pause_between_tracks",
     summary: "A pause or stop between tracks",
     details: "Device: Google Nest Mini\nPlays through: Chromecast",
+    description: "",
+    ai_analysis: "",
   };
 
   beforeEach(() => {
@@ -811,6 +962,7 @@ describe("SetupFlowDialog troubleshooting", () => {
 
   afterEach(() => {
     apiMock.getProviderManifest.mockReset();
+    vi.unstubAllGlobals();
   });
 
   it.each([
@@ -907,6 +1059,76 @@ describe("SetupFlowDialog troubleshooting", () => {
     expect(onFlowEnded).not.toHaveBeenCalled();
   });
 
+  it("hands a player that is out of sync over to the Sendspin Sync page", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.submitSetupFlow.mockResolvedValue(sendspinSyncStep());
+    const wrapper = await mountTroubleshooter(
+      { ...formStep([choiceEntry()]), step_id: "choose_fix" },
+      { playerId: "player-1", onFlowEnded },
+    );
+
+    await pickOption(wrapper, "a");
+    await flushPromises();
+
+    expect(routerMock.push).toHaveBeenCalledExactlyOnceWith({
+      name: "sendspin-sync",
+    });
+    expect(storeMock.dialogActive).toBe(false);
+    expect(wrapper.find("h3").exists()).toBe(false);
+    expect(apiMock.abortSetupFlow).not.toHaveBeenCalled();
+    // it ended like the endings that explain how things stand, with nothing saved
+    expect(onFlowEnded).toHaveBeenCalledExactlyOnceWith(true);
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it("goes straight on to the other option where Sendspin Sync can not run", async () => {
+    allowMicrophone(false);
+    const delayStep = { ...formStep(), step_id: "change_settings" };
+    apiMock.submitSetupFlow
+      .mockResolvedValueOnce(syncChoiceStep())
+      .mockResolvedValueOnce(delayStep);
+    const wrapper = await mountTroubleshooter(formStep([choiceEntry()]));
+    const pushStep = apiMock.subscribeSetupFlow.mock.calls[0][1] as (
+      step: SetupFlowStep,
+    ) => void;
+
+    await pickOption(wrapper, "a");
+    // the server pushes the step as well, which is answered already
+    pushStep(syncChoiceStep());
+    await flushPromises();
+
+    expect(apiMock.submitSetupFlow).toHaveBeenCalledTimes(2);
+    expect(apiMock.submitSetupFlow).toHaveBeenLastCalledWith("flow-1", {
+      troubleshoot_out_of_sync_fix: "change_settings",
+    });
+    expect(entryValues(wrapper)).toEqual({});
+    expect(routerMock.push).not.toHaveBeenCalled();
+  });
+
+  it("offers Sendspin Sync where the browser can open a microphone", async () => {
+    allowMicrophone(true);
+    apiMock.submitSetupFlow.mockResolvedValueOnce(syncChoiceStep());
+    const wrapper = await mountTroubleshooter(formStep([choiceEntry()]));
+
+    await pickOption(wrapper, "a");
+
+    expect(apiMock.submitSetupFlow).toHaveBeenCalledTimes(1);
+    expect(entryValues(wrapper)).toEqual({
+      troubleshoot_out_of_sync_fix: null,
+    });
+  });
+
+  it("shows the Sendspin Sync step of a flow that is not the troubleshooter", async () => {
+    const wrapper = await mountHeader(
+      { kind: "player", playerId: "player-1" },
+      sendspinSyncStep(),
+    );
+
+    expect(routerMock.push).not.toHaveBeenCalled();
+    expect(storeMock.dialogActive).toBe(true);
+    expect(wrapper.text()).toContain("Open it from the settings.");
+  });
+
   it.each([
     ["saved", "success", CircleCheck],
     ["provider_saved", "success", CircleCheck],
@@ -960,6 +1182,27 @@ describe("SetupFlowDialog troubleshooting", () => {
       additional: REPORT_RESULT.details,
     });
     expect(stepFooterLabels(wrapper)).toEqual(["settings.setup_flow.done"]);
+  });
+
+  it("reports the problem in the user's own words with the AI analysis", async () => {
+    const wrapper = await mountTroubleshooter(
+      reportStep({
+        ...REPORT_RESULT,
+        problem: "",
+        summary: "",
+        description: "Het stopt na elk nummer",
+        ai_analysis: "Flow mode is off.",
+      }),
+    );
+
+    const url = new URL(
+      wrapper.get('[data-testid="problem-report-github"]').attributes("href") ??
+        "",
+    );
+    expect(url.searchParams.get("what_happened")).toBe(
+      "Het stopt na elk nummer",
+    );
+    expect(url.searchParams.get("ai_analysis")).toBe("Flow mode is off.");
   });
 
   it("reports a problem about no provider to the support repository", async () => {
@@ -1051,6 +1294,45 @@ describe("SetupFlowDialog troubleshooting", () => {
     await flushPromises();
 
     return wrapper;
+  }
+
+  /** The step that asks to pick between Sendspin Sync and the settings. */
+  function syncChoiceStep(): SetupFlowStep {
+    return {
+      ...formStep([
+        entry({
+          key: "troubleshoot_out_of_sync_fix",
+          type: ConfigEntryType.STRING,
+          required: true,
+          expanded_options: true,
+          options: [
+            { title: "Measure it", value: TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID },
+            { title: "Set the delay by hand", value: "change_settings" },
+          ],
+        }),
+      ]),
+      step_id: "choose_fix",
+    };
+  }
+
+  function allowMicrophone(allowed: boolean) {
+    vi.stubGlobal("isSecureContext", allowed);
+    vi.stubGlobal(
+      "navigator",
+      Object.create(navigator, {
+        mediaDevices: { value: { getUserMedia: vi.fn() } },
+      }),
+    );
+  }
+
+  function sendspinSyncStep(): SetupFlowStep {
+    return {
+      ...terminalStep(FlowStepType.FINISH),
+      step_id: TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
+      title: "Measure it with Sendspin Sync",
+      description: "Open it from the settings.",
+      result: { player_id: "player-1" },
+    };
   }
 
   function reportStep(result: Record<string, string>): SetupFlowStep {
@@ -1145,6 +1427,14 @@ function terminalStep(type: FlowStepType): SetupFlowStep {
     flow_id: "flow-1",
     step_id: type,
     type,
+  };
+}
+
+function finishStep(instanceId: string): SetupFlowStep {
+  return {
+    ...terminalStep(FlowStepType.FINISH),
+    step_id: "finish",
+    result: { instance_id: instanceId },
   };
 }
 
