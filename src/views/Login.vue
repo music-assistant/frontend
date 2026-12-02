@@ -415,11 +415,7 @@
                 <p
                   class="text-caption text-medium-emphasis d-flex align-center justify-center"
                 >
-                  <img
-                    src="@/assets/open-home-foundation-icon.svg"
-                    alt="Open Home Foundation"
-                    class="ohf-icon"
-                  />
+                  <span class="ohf-icon" aria-hidden="true"></span>
                   <span class="ohf-text"
                     >Music Assistant is a product from the Open Home
                     Foundation</span
@@ -2472,8 +2468,10 @@ onMounted(() => {
 
 .ohf-icon {
   height: 16px;
-  width: auto;
+  aspect-ratio: 240 / 356;
   flex-shrink: 0;
+  background-color: currentColor;
+  mask: url("@/assets/open-home-foundation-icon.svg") center / contain no-repeat;
 }
 
 @media (max-width: 500px) {

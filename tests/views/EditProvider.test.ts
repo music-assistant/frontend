@@ -2,7 +2,7 @@ import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, type Ref } from "vue";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
 import {
@@ -16,6 +16,7 @@ import {
   ProviderType,
   type ProviderConfig,
   type Scope,
+  SharedPlayback,
 } from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
@@ -30,6 +31,7 @@ const {
   authMock,
   eventbusMock,
   i18nMock,
+  openLinkInNewTabMock,
   routerMock,
   toastMock,
   unsubscribeMock,
@@ -88,6 +90,7 @@ const {
   i18nMock: {
     t: vi.fn((key: string) => key),
   },
+  openLinkInNewTabMock: vi.fn<(url: string) => void>(),
   routerMock: {
     back: vi.fn(),
     push: vi.fn(),
@@ -165,6 +168,7 @@ vi.mock("@/helpers/utils", async (importOriginal) => {
     markdownToHtml: actual.markdownToHtml,
     providerMarkdownToHtml: actual.providerMarkdownToHtml,
     openActionUrlEntries: <T>(entries: T) => entries,
+    openLinkInNewTab: openLinkInNewTabMock,
   };
 });
 
@@ -1008,6 +1012,59 @@ describe("EditProvider", () => {
     ]);
   });
 
+  it("starts with nothing unsaved on the page of another provider", async () => {
+    apiMock.getProviderConfig
+      .mockResolvedValueOnce(spotifyConfig(ProviderStatus.LOADED, "first"))
+      .mockResolvedValueOnce(
+        spotifyConfig(
+          ProviderStatus.LOADED,
+          "second",
+          undefined,
+          true,
+          "spotify--other",
+        ),
+      );
+    const wrapper = await mountProvider(undefined, { EditConfig: false });
+
+    await wrapper.setProps({ instanceId: "spotify--other" });
+    await flushPromises();
+
+    const editConfig = wrapper.findComponent({ name: "EditConfig" });
+    expect(editConfig.props("configEntries")).toEqual([
+      expect.objectContaining({ key: "account", value: "second" }),
+    ]);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
+  });
+
+  it("keeps a value an action filled in unsaved", async () => {
+    apiMock.getProviderConfig.mockResolvedValue(
+      spotifyConfig(ProviderStatus.LOADED),
+    );
+    // an action such as signing in hands back the entries with the value it set
+    apiMock.invokeProviderConfigAction.mockResolvedValue([
+      {
+        ...spotifyConfig(ProviderStatus.LOADED).values.account,
+        value: "signed in",
+      },
+    ]);
+    const wrapper = await mountProvider(undefined, { EditConfig: false });
+
+    wrapper
+      .findComponent({ name: "EditConfig" })
+      .vm.$emit("action", "authenticate", {}, false);
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(true);
+  });
+
   it("refreshes provider status when reconfiguration ends", async () => {
     apiMock.getProviderConfig
       .mockResolvedValueOnce(spotifyConfig(ProviderStatus.AUTH_REQUIRED))
@@ -1067,6 +1124,36 @@ describe("EditProvider", () => {
         name: "My Spotify",
       }),
     );
+  });
+
+  it("starts the troubleshooter at the source from the error banner", async () => {
+    apiMock.getProviderConfig.mockResolvedValue({
+      ...spotifyConfig(ProviderStatus.ERROR),
+      name: "My Spotify",
+      last_error: { error_code: 1, message: "Connection refused" },
+    });
+
+    const wrapper = shallowMount(EditProvider, {
+      props: {
+        instanceId: "spotify--test",
+      },
+      global: {
+        mocks: {
+          $t: (key: string) => key,
+        },
+      },
+    });
+    await flushPromises();
+
+    await wrapper
+      .get('[data-testid="provider-error-troubleshoot"]')
+      .trigger("click");
+
+    expect(eventbusMock.emit).toHaveBeenCalledWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      instanceId: "spotify--test",
+      name: "My Spotify",
+    });
   });
 
   it("renders a markdown link in the provider error banner", async () => {
@@ -1524,6 +1611,7 @@ describe("EditProvider", () => {
         owner: "member-id",
         sharing: ProviderSharing.PRIVATE,
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
     });
 
@@ -1543,6 +1631,7 @@ describe("EditProvider", () => {
         owner: "someone-else",
         sharing: ProviderSharing.MEMBERS,
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
     });
 
@@ -1573,6 +1662,7 @@ describe("EditProvider", () => {
         owner: "member-id",
         sharing: ProviderSharing.PRIVATE,
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
     });
 
@@ -1606,6 +1696,7 @@ describe("EditProvider", () => {
           owner: "member-id",
           sharing: ProviderSharing.PRIVATE,
           shared_users: [],
+          shared_playback: SharedPlayback.WITHOUT_OWN,
         },
       });
 
@@ -1632,6 +1723,7 @@ describe("EditProvider actions and sections", () => {
     expect(await visibleMenuLabels(wrapper)).toEqual([
       "settings.disable",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.remove_provider",
       "settings.reset_to_defaults",
     ]);
@@ -1652,9 +1744,9 @@ describe("EditProvider actions and sections", () => {
 
     (await menuEntry(wrapper, "settings.add_group_player")).action?.();
 
-    expect(routerMock.push).toHaveBeenCalledWith(
-      "/settings/addgroup/spotify--test",
-    );
+    expect(eventbusMock.emit).toHaveBeenCalledWith("addGroupDialog", {
+      provider: "spotify--test",
+    });
   });
 
   it("lets a member enable its own disabled source", async () => {
@@ -1674,6 +1766,7 @@ describe("EditProvider actions and sections", () => {
           owner: "member-id",
           sharing: ProviderSharing.PRIVATE,
           shared_users: [],
+          shared_playback: SharedPlayback.WITHOUT_OWN,
         },
       },
       { VAlert: SlotStub },
@@ -1847,6 +1940,7 @@ describe("EditProvider actions and sections", () => {
         owner: "member-id",
         sharing: ProviderSharing.PRIVATE,
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
     });
 
@@ -1858,6 +1952,102 @@ describe("EditProvider actions and sections", () => {
     expect(dialog.props("users")).toBeNull();
     expect(dialog.props("shareCandidates")).toEqual([]);
     expect(dialog.props("canChangeOwner")).toBe(false);
+  });
+});
+
+describe("EditProvider header menu on a phone", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("starts with the actions of the footer, which a phone hides", async () => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect(await visibleMenuLabels(wrapper)).toEqual([
+      "settings.reconfigure",
+      "settings.documentation",
+      "settings.known_issues",
+      "settings.provider_get_help",
+      "settings.disable",
+      "settings.reload",
+      "settings.troubleshoot",
+      "settings.remove_provider",
+      "settings.reset_to_defaults",
+    ]);
+  });
+
+  it("reconfigures the provider like the footer does", async () => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    await wrapper.get('[data-testid="provider-reconfigure"]').trigger("click");
+    (await menuEntry(wrapper, "settings.reconfigure")).action?.();
+
+    const [fromFooter, fromMenu] = eventbusMock.emit.mock.calls
+      .filter(([event]) => event === "setupFlowDialog")
+      .map(([, payload]) => payload);
+    expect(fromFooter).toMatchObject({
+      kind: "reconfigure",
+      instanceId: "spotify--test",
+      name: "Spotify",
+    });
+    expect(fromMenu).toEqual({
+      ...fromFooter,
+      onFlowEnded: expect.any(Function),
+    });
+  });
+
+  it.each([
+    ["settings.documentation", "provider-documentation"],
+    ["settings.known_issues", "provider-known-issues"],
+    ["settings.provider_get_help", "provider-get-help"],
+  ])("opens %s where the footer links to", async (label, testId) => {
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    (await menuEntry(wrapper, label)).action?.();
+
+    expect(openLinkInNewTabMock).toHaveBeenCalledWith(
+      wrapper.get(`[data-testid="${testId}"]`).attributes("href"),
+    );
+  });
+
+  it("leaves reconfiguring out for a provider that cannot be reconfigured", async () => {
+    apiMock.providerManifests.spotify.has_setup_flow = false;
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.documentation",
+      "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("leaves the documentation out for a provider without it", async () => {
+    apiMock.providerManifests.spotify.documentation = "";
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.reconfigure",
+      "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("keeps the actions of the footer out of the menu on a desktop", async () => {
+    onScreen(false);
+    const wrapper = await mountProvider();
+
+    expect(await visibleMenuLabels(wrapper)).toEqual([
+      "settings.disable",
+      "settings.reload",
+      "settings.troubleshoot",
+      "settings.remove_provider",
+      "settings.reset_to_defaults",
+    ]);
   });
 });
 
@@ -2008,6 +2198,20 @@ async function mountProvider(
   });
   await flushPromises();
   return wrapper;
+}
+
+/**
+ * Shows the page on a phone, below Tailwind's sm breakpoint, or on a desktop.
+ */
+function onScreen(phone: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: phone && query === "(width < 40rem)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })),
+  );
 }
 
 /**

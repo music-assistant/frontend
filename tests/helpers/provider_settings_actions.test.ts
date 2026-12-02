@@ -13,6 +13,7 @@ import {
   ProviderType,
   Scope,
 } from "@/plugins/api/interfaces";
+import { eventbus } from "@/plugins/eventbus";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { providerConfig } from "../fixtures/providerConfig";
 
@@ -26,6 +27,7 @@ const { apiMock, hasScope, openLinkInNewTab, permissionsMock, routerMock } =
     openLinkInNewTab: vi.fn(),
     permissionsMock: {
       canConfigureSourceAccess: vi.fn<(config: ProviderConfig) => boolean>(),
+      canManageSource: vi.fn<(config: ProviderConfig) => boolean>(),
       canReconfigureSource: vi.fn<(config: ProviderConfig) => boolean>(),
       canToggleSource: vi.fn<(config: ProviderConfig) => boolean>(),
       managesAllSources: vi.fn<() => boolean>(),
@@ -56,6 +58,7 @@ beforeEach(() => {
   apiMock.providerManifests = { sonos: manifest(), spotify: manifest() };
   apiMock.startSync.mockResolvedValue([]);
   permissionsMock.canConfigureSourceAccess.mockReturnValue(true);
+  permissionsMock.canManageSource.mockReturnValue(true);
   permissionsMock.canReconfigureSource.mockReturnValue(false);
   permissionsMock.canToggleSource.mockReturnValue(true);
   permissionsMock.managesAllSources.mockReturnValue(true);
@@ -75,6 +78,7 @@ describe("menu item order", () => {
       "settings.documentation",
       "settings.sync",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.remove_provider",
     ]);
   });
@@ -105,6 +109,7 @@ describe("menu item order", () => {
     expect(labelsOf(items)).toEqual([
       "settings.disable",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.add_group_player",
       "settings.remove_provider",
     ]);
@@ -257,7 +262,7 @@ describe("player extras", () => {
     });
   });
 
-  it("offers to add a group player when the instance supports it", () => {
+  it("opens the dialog that adds a group of the instance when it supports that", () => {
     apiMock.getProvider.mockReturnValue(
       providerInstance({
         instance_id: "sonos--1",
@@ -273,9 +278,16 @@ describe("player extras", () => {
         type: ProviderType.PLAYER,
       }),
     );
-    findItem(items, "settings.add_group_player").action?.();
+    const opened = vi.fn();
+    eventbus.on("addGroupDialog", opened);
+    try {
+      findItem(items, "settings.add_group_player").action?.();
+    } finally {
+      eventbus.off("addGroupDialog", opened);
+    }
 
-    expect(routerMock.push).toHaveBeenCalledWith("/settings/addgroup/sonos--1");
+    expect(opened).toHaveBeenCalledExactlyOnceWith({ provider: "sonos--1" });
+    expect(routerMock.push).not.toHaveBeenCalled();
   });
 
   it("leaves adding a group player to a role that may change player settings", () => {
@@ -304,6 +316,50 @@ describe("player extras", () => {
 
     expect(labels).not.toContain("settings.view_players");
     expect(labels).not.toContain("settings.add_group_player");
+  });
+});
+
+describe("troubleshoot item", () => {
+  it("opens the troubleshooter at the source, headed by its name", () => {
+    const opened = vi.fn();
+    eventbus.on("setupFlowDialog", opened);
+    try {
+      findItem(
+        getProviderSettingsMenuItems(
+          providerConfig({
+            domain: "spotify",
+            instance_id: "spotify--1",
+            name: "My Spotify",
+          }),
+          callbacks,
+        ),
+        "settings.troubleshoot",
+      ).action?.();
+    } finally {
+      eventbus.off("setupFlowDialog", opened);
+    }
+
+    expect(opened).toHaveBeenCalledExactlyOnceWith({
+      kind: "troubleshoot",
+      instanceId: "spotify--1",
+      name: "My Spotify",
+    });
+  });
+
+  it("is left out for a disabled source, which does not run", () => {
+    const items = listMenu(
+      providerConfig({ domain: "spotify", enabled: false }),
+    );
+
+    expect(labelsOf(items)).not.toContain("settings.troubleshoot");
+  });
+
+  it("is left out for a source the viewer does not manage", () => {
+    permissionsMock.canManageSource.mockReturnValue(false);
+
+    expect(
+      labelsOf(listMenu(providerConfig({ domain: "spotify" }))),
+    ).not.toContain("settings.troubleshoot");
   });
 });
 

@@ -908,6 +908,8 @@ export interface ConfigEntry {
   category_label?: string | null;
   // advanced: indicates this is an advanced setting (hidden by default)
   advanced?: boolean;
+  // destructive: an action that removes data the user cannot get back; ask to confirm it first
+  destructive?: boolean;
 
   value?: ConfigValueType;
 }
@@ -945,6 +947,29 @@ export enum FlowStepType {
 // step_id a FINISH step carries when there is nothing to report (e.g. a one-click
 // device approval); the setup dialog closes instead of showing a success screen
 export const SILENT_FINISH_STEP_ID = "finish_silent";
+
+// step_id of the FINISH step the troubleshooter ends on when nothing helps: nothing is
+// saved, and its result holds the player_id, the domain and instance_id of the provider
+// the problem is about (each empty when it does not apply), the problem, an English
+// summary of it (empty when not listed) and the English details
+export const REPORT_ISSUE_STEP_ID = "report_issue";
+
+// step_id of the FINISH step the troubleshooter hands a provider that needs a new sign-in
+// over with: its result holds the instance_id to reconfigure
+export const TROUBLESHOOT_RECONFIGURE_STEP_ID = "reconfigure";
+
+// step_ids of the FINISH steps the troubleshooter ends on once something is fixed: the
+// settings of the player or provider are saved, or the provider works again. Its other
+// endings explain how things stand, with nothing changed
+export const TROUBLESHOOT_FIXED_STEP_IDS: readonly string[] = [
+  "saved",
+  "provider_saved",
+  "fixed",
+];
+
+// where the troubleshooter starts besides a player or provider: at picking a player, or
+// at picking a provider the user may manage
+export type TroubleshootArea = "player" | "provider";
 
 export interface SetupFlowStep {
   // A single step of a running setup flow (add/reconfigure a provider or set up a player).
@@ -995,17 +1020,36 @@ export enum ProviderSharing {
   EVERYONE = "everyone",
 }
 
-export interface ProviderAccess {
-  // Who a music source serves: its owner and the users it is shared with.
-  // owner: user_id of the member the source belongs to; null = a household
-  // source managed by admins, and then sharing alone decides who may use it
+export enum SharedPlayback {
+  // When a shared account of a streaming service plays for others than its owner.
+  // only its owner plays from it
+  NEVER = "never",
+  // a user it is shared with who has no account of the service closer to them:
+  // one of their own comes before one shared with them by name, and that before
+  // one shared with all
+  WITHOUT_OWN = "without_own",
+  // as above, and also a user whose closer accounts are all busy
+  WHEN_BUSY = "when_busy",
+}
+
+export interface AccessRecord {
+  // Who a shareable object serves: its owner and the users it is shared with.
+  // owner: user_id of the member the object belongs to; null = managed by
+  // admins, and then sharing alone decides who may use it
   owner: string | null;
   sharing: ProviderSharing;
   // shared_users: only consulted with ProviderSharing.SELECTED
   shared_users: string[];
 }
 
-export interface PlaylistAccess extends ProviderAccess {
+export interface ProviderAccess extends AccessRecord {
+  // Who a music source serves: its owner and the users it is shared with.
+  // shared_playback: when the users it is shared with may play from it, only
+  // consulted for an account of a streaming service
+  shared_playback: SharedPlayback;
+}
+
+export interface PlaylistAccess extends AccessRecord {
   // Who a Music Assistant playlist serves: its owner, who may see it and who may edit it.
   // collaborative: everyone the playlist is shared with may also add and remove its
   // items; otherwise only the owner may
@@ -1267,6 +1311,7 @@ export interface Track extends MediaItem {
   // tracks that are not album tracks
   album?: ItemMapping | Album | null;
   disc_number: number;
+  disc_subtitle?: string | null;
   track_number: number;
   // only populated when the full track is requested (get_track), never on listings
   audio_metadata?: AudioMetadata | null;
@@ -1594,6 +1639,9 @@ export interface PlayerQueue {
   overlay_volume: number;
   current_index: number | null;
   index_in_buffer: number | null;
+  // last_locked_index: the items up to and including this index are held by the player and
+  // can't be moved or removed (server-derived, read-only). Null while nothing is locked.
+  last_locked_index: number | null;
   // ended: whether the queue played all the way to its end and is waiting to be restarted
   // (server-derived, read-only). The position stays on the last item, so this flag is what
   // tells a finished queue apart from one that is merely stopped on that item. Pressing play
@@ -2004,6 +2052,8 @@ export interface CommunityProvider {
   state: CommunityProviderState;
   installed_version: string | null;
   latest_version: string | null;
+  // the version an update installs, whatever the state
+  update_version: string | null;
   // the version that becomes active at the next start of the server
   pending_version: string | null;
   // a version that failed to load here; installed again only when asked for by domain

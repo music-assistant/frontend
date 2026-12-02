@@ -12,6 +12,7 @@
       >
         <span class="flex shrink-0 items-center justify-center">
           <ProviderIcon v-if="iconDomain" :domain="iconDomain" :size="32" />
+          <Toolbox v-else-if="launch?.kind === 'troubleshoot'" :size="28" />
           <Settings2 v-else :size="28" />
         </span>
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -192,9 +193,18 @@
             class="flex flex-col items-center justify-center gap-3 py-3 text-center"
           >
             <span
+              v-if="finishedWithSuccess"
               class="flex size-[72px] items-center justify-center rounded-full bg-green-500/15 text-green-600 dark:text-green-500"
             >
               <CircleCheck :size="40" />
+            </span>
+            <!-- an ending that changed nothing gets a neutral icon -->
+            <span
+              v-else
+              class="bg-muted text-muted-foreground flex size-[72px] items-center justify-center rounded-full"
+            >
+              <LifeBuoy v-if="problemReport" :size="40" />
+              <Info v-else :size="40" />
             </span>
             <h3 class="text-base font-semibold">
               {{ step.title ?? $t("settings.setup_flow.success_title") }}
@@ -203,6 +213,13 @@
               v-if="step.description"
               :text="step.description"
               class="text-muted-foreground w-full text-sm leading-relaxed select-text [&_*]:select-text"
+            />
+            <SetupFlowProblemReport
+              v-if="problemReport"
+              :domain="problemReport.domain ?? ''"
+              :summary="problemReport.summary ?? ''"
+              :details="problemReport.details ?? ''"
+              class="mt-2"
             />
           </div>
         </template>
@@ -308,6 +325,7 @@
 <script setup lang="ts">
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import SetupFlowProblemReport from "@/components/SetupFlowProblemReport.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -322,6 +340,7 @@ import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { serverNow } from "@/composables/useServerTime";
 import { copyToClipboard, isEmbeddedImage } from "@/helpers/utils";
+import { embeddedProviderDomain } from "@/helpers/provider_domain";
 import { isInVuetifyOverlay } from "@/helpers/vuetify_overlay";
 import {
   allRequiredValuesPresent,
@@ -335,9 +354,12 @@ import {
   ConfigEntryType,
   type ConfigValueType,
   FlowStepType,
+  REPORT_ISSUE_STEP_ID,
   SECURE_STRING_SUBSTITUTE,
   SILENT_FINISH_STEP_ID,
   type SetupFlowStep,
+  TROUBLESHOOT_FIXED_STEP_IDS,
+  TROUBLESHOOT_RECONFIGURE_STEP_ID,
 } from "@/plugins/api/interfaces";
 import { eventbus, type SetupFlowDialogEvent } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
@@ -348,8 +370,10 @@ import {
   Copy,
   ExternalLink,
   Info,
+  LifeBuoy,
   Settings2,
   ShieldCheck,
+  Toolbox,
   TriangleAlert,
 } from "@lucide/vue";
 import {
@@ -419,12 +443,18 @@ const iconDomain = computed(() => {
   if (launch.value.kind === "provider") return launch.value.domain;
   if (launch.value.kind === "reconfigure")
     return api.providers[launch.value.instanceId]?.domain;
-  if (launch.value.kind === "player")
-    return api.players[launch.value.playerId]?.provider
-      ? api.getProviderManifest(api.players[launch.value.playerId].provider)
-          ?.domain
-      : undefined;
-  return undefined;
+  if (launch.value.kind === "troubleshoot" && launch.value.instanceId) {
+    // a provider that failed to load is not in the store, its id still names it
+    return (
+      api.providers[launch.value.instanceId]?.domain ??
+      embeddedProviderDomain(launch.value.instanceId)
+    );
+  }
+  const playerId = launch.value.playerId;
+  const playerProvider = playerId ? api.players[playerId]?.provider : undefined;
+  return playerProvider
+    ? api.getProviderManifest(playerProvider)?.domain
+    : undefined;
 });
 
 // names what the flow is setting up; heads the dialog for every step
@@ -444,20 +474,32 @@ const flowTitle = computed(() => {
       ? $t("settings.setup_flow.reconfigure_title", [name])
       : $t("settings.reconfigure");
   }
+  if (launch.value.kind === "troubleshoot") {
+    const { playerId, instanceId } = launch.value;
+    const name = playerId
+      ? api.players[playerId]?.name
+      : instanceId && (launch.value.name || api.providers[instanceId]?.name);
+    return name
+      ? $t("settings.setup_flow.troubleshoot_title", [name])
+      : $t("settings.troubleshoot");
+  }
   const player = api.players[launch.value.playerId];
   return player
     ? $t("settings.setup_flow.setup_title", [player.name])
     : $t("settings.setup_flow.setup_player_title");
 });
 
-// the step's own title, shown under the flow title. Only the steps the user acts on
-// hoist it; the finish and abort screens keep theirs next to their status icon
+// the step's own title, shown under the flow title unless it repeats it. Only the
+// steps the user acts on hoist it; the finish and abort screens keep theirs next to
+// their status icon
 const stepTitle = computed(() => {
-  if (step.value?.type === FlowStepType.FORM) return step.value.title || "";
+  let title = "";
+  if (step.value?.type === FlowStepType.FORM) title = step.value.title || "";
   if (step.value?.type === FlowStepType.EXTERNAL) {
-    return step.value.title ?? $t("settings.setup_flow.external_default_title");
+    title =
+      step.value.title ?? $t("settings.setup_flow.external_default_title");
   }
-  return "";
+  return title === flowTitle.value ? "" : title;
 });
 
 const visibleFormEntries = computed(() =>
@@ -485,6 +527,23 @@ const autoAdvanceEntry = computed(() => {
     entry.options.length > 0 && entry.expanded_options && !entry.multi_value;
   return entry.required && isExpandedChoice ? entry : undefined;
 });
+
+// the troubleshooter ends with the problem to report when nothing helps
+const problemReport = computed(() =>
+  launch.value?.kind === "troubleshoot" &&
+  step.value?.type === FlowStepType.FINISH &&
+  step.value.step_id === REPORT_ISSUE_STEP_ID
+    ? step.value.result
+    : undefined,
+);
+
+// a setup always succeeds once it finishes; the troubleshooter only where it fixed
+// something, its other endings explain how things stand
+const finishedWithSuccess = computed(
+  () =>
+    launch.value?.kind !== "troubleshoot" ||
+    TROUBLESHOOT_FIXED_STEP_IDS.includes(step.value?.step_id ?? ""),
+);
 
 const canOpenInstanceSettings = computed(
   () => launch.value?.kind === "provider" && !!step.value?.result?.instance_id,
@@ -596,6 +655,13 @@ function startFlow(evt: SetupFlowDialogEvent): Promise<SetupFlowStep> {
   if (evt.kind === "provider") return api.setupProvider(evt.domain);
   if (evt.kind === "reconfigure")
     return api.reconfigureProvider(evt.instanceId);
+  if (evt.kind === "troubleshoot") {
+    return api.troubleshoot({
+      player_id: evt.playerId,
+      instance_id: evt.instanceId,
+      area: evt.area,
+    });
+  }
   return api.setupPlayer(evt.playerId);
 }
 
@@ -621,6 +687,7 @@ function applyStep(newStep: SetupFlowStep) {
     unsubscribeFlow();
     unsubscribeFlow = null;
   }
+  if (handOverToReconfigure(newStep)) return;
   if (isTerminal.value && !completionNotified && launch.value) {
     completionNotified = true;
     launch.value.onFlowEnded?.(newStep.type === FlowStepType.FINISH);
@@ -651,6 +718,33 @@ function applyStep(newStep: SetupFlowStep) {
   } else {
     formEntries.value = [];
   }
+}
+
+/**
+ * Replace the troubleshooter with the reconfigure flow of the provider it hands over;
+ * that flow reports to whoever launched the troubleshooter once it ends.
+ *
+ * @returns Whether the step handed over.
+ */
+function handOverToReconfigure(newStep: SetupFlowStep): boolean {
+  const instanceId = newStep.result?.instance_id;
+  if (
+    launch.value?.kind !== "troubleshoot" ||
+    newStep.type !== FlowStepType.FINISH ||
+    newStep.step_id !== TROUBLESHOOT_RECONFIGURE_STEP_ID ||
+    !instanceId
+  ) {
+    return false;
+  }
+  const { name, onFlowEnded } = launch.value;
+  void onLaunch({
+    kind: "reconfigure",
+    instanceId,
+    // the name the launch gave is that of the provider it started at
+    name: launch.value.instanceId === instanceId ? name : undefined,
+    onFlowEnded,
+  });
+  return true;
 }
 
 function buildForm(formStep: SetupFlowStep, preserveValues: boolean) {

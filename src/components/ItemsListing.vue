@@ -164,7 +164,7 @@
 
     <v-divider v-if="!detailRow" />
 
-    <slot name="header"></slot>
+    <slot name="header" />
 
     <div v-if="props.toolBarTabs !== undefined" class="content-tabs">
       <Tabs
@@ -352,7 +352,9 @@
           >
             <template #default="{ item, index }">
               <div v-if="'isDiscHeader' in item" class="disc-header">
-                {{ $t("disc", { number: item.disc }) }}
+                <span class="min-w-0 truncate" :title="item.label">
+                  {{ item.label }}
+                </span>
               </div>
               <TrackTableRow
                 v-else-if="showTrackTable"
@@ -954,6 +956,7 @@ const MEDIA_TYPE_LABEL_KEYS: Partial<Record<MediaType, string>> = {
 interface DiscHeader {
   isDiscHeader: true;
   disc: number;
+  label: string;
 }
 
 const discNumber = (i: MediaItemType) =>
@@ -976,7 +979,15 @@ const listDisplayItems = computed<(MediaItemType | DiscHeader)[]>(() => {
   for (const item of pagedItems.value) {
     const disc = discNumber(item);
     if (disc && disc !== lastDisc) {
-      result.push({ isDiscHeader: true, disc });
+      const subtitle =
+        "disc_subtitle" in item ? item.disc_subtitle?.trim() : undefined;
+      result.push({
+        isDiscHeader: true,
+        disc,
+        label: subtitle
+          ? t("disc_with_subtitle", { number: disc, subtitle })
+          : t("disc", { number: disc }),
+      });
       lastDisc = disc;
     }
     result.push(item);

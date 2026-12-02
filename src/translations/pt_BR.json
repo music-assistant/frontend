@@ -153,12 +153,7 @@
                 "bg_BG": "Búlgaro"
             }
         },
-        "dynamic_members": {
-            "label": "Membros dinâmicos do grupo",
-            "description": "Permitir que os membros entrem\/saiam do grupo (temporariamente) de forma dinâmica, de modo que o grupo se comporte mais ou menos da mesma forma que a sincronização manual de reprodutores, com a principal diferença de que o reprodutor do grupo manterá a fila."
-        },
         "dsp": {
-            "configure_on": "Configuração do DSP em: {name}",
             "disabled_message": "O DSP está desativado no momento. Ative-o usando a chave acima",
             "input": "Entrada",
             "output": "Saída",
@@ -231,8 +226,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Esse tipo de grupo não é compatível com DSP ao reproduzir em vários dispositivos."
         },
-        "add_group_player_desc_universal": "Ao criar um Grupo Universal de Reprodutores, você pode agrupar reprodutores de diferentes provedores\/ecossistemas. \n Isso distribuirá o mesmo áudio para todos os reprodutores membros (mas não em sincronia).",
-        "playerprovider": "Provedor do reprodutor",
         "providers_total": "{0} provedor total{1}",
         "stage": {
             "label": "Estágio",
@@ -272,7 +265,6 @@
         "remote_access_connecting": "Conectando...",
         "remote_access_step_1": "Ir para",
         "remote_access_encryption": "Criptografia",
-        "frontend": "Interface de usuário",
         "api_docs": "Documentação da API",
         "provider_credits": "Possibilitado por",
         "advanced": "Avançado",
@@ -457,7 +449,6 @@
         "create_token": "Criar novo token",
         "change_role": "Alterar função",
         "avatar_url": "URL do avatar",
-        "change_avatar": "Alterar avatar",
         "guest_role": "Convidado"
     },
     "login": {
