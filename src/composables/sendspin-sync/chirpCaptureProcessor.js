@@ -45,8 +45,7 @@ const BATCH_FRAMES = 4096;
  * including the ones `process` is never called for — which is the only way those
  * can be seen from in here at all. A scope that does not expose it leaves the
  * accumulated count standing in: that is exact for a quantum that ran and was
- * handed nothing, and blind to one that never ran, which is the same blindness
- * this file had before and no worse.
+ * handed nothing, and blind to one that never ran.
  */
 function renderFrame(counted) {
   return typeof currentFrame === "number" ? currentFrame : counted;

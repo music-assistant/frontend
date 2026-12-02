@@ -366,6 +366,34 @@ describe("useCalibrationSession", () => {
     expect(session.state.value).toBeNull();
   });
 
+  it("keeps a session it could not release through a reset", async () => {
+    const session = withScope(() => useCalibrationSession());
+    sendCommand.mockResolvedValueOnce(sessionState());
+    await session.start(["living", "kitchen"]);
+    sendCommand.mockRejectedValueOnce(new Error("no answer"));
+    const released = await session.stop();
+
+    session.reset(released);
+
+    // still held, so the next stop reaches the server
+    expect(session.owned.value).toBe(true);
+    expect(await session.stop()).toBe(true);
+    expect(callsTo("sendspin/calibration/stop_session")).toHaveLength(2);
+  });
+
+  it("does not make the page busy while it says it is still there", async () => {
+    vi.useFakeTimers();
+    const session = withScope(() => useCalibrationSession());
+    sendCommand.mockResolvedValueOnce(sessionState());
+    await session.start(["living", "kitchen"]);
+    sendCommand.mockReturnValue(new Promise(() => undefined));
+
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(callsTo("sendspin/calibration/keep_alive")).toHaveLength(1);
+    expect(session.busy.value).toBe(false);
+  });
+
   it("says the speakers are back once the server has been told", async () => {
     const session = withScope(() => useCalibrationSession());
     sendCommand.mockResolvedValueOnce(sessionState());

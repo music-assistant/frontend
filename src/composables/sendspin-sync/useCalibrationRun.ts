@@ -66,6 +66,9 @@ const SETTLE_SECONDS = 1;
 /** Long enough for {@link CHIRPS_PER_VISIT} chirps wherever the first one lands. */
 const RECORD_SECONDS = (CHIRPS_PER_VISIT + 1) * CHIRP_PERIOD_SECONDS;
 
+/** How long the phone buzzes when a reading is done. */
+const DONE_BUZZ_MS = 200;
+
 /** A speaker measured once. */
 export interface Measurement {
   visit: number;
@@ -275,7 +278,8 @@ export function useCalibrationRun() {
       if (capture.voided.value) return false;
 
       const recording = await capture.record(RECORD_SECONDS);
-      if (!recording) return false;
+      // a reading that outlived its run belongs to no run
+      if (!recording || phase.value !== "measuring") return false;
       if (replace) forgetLatest(playerId);
 
       const scan = scanArrivals(recording.samples, {
@@ -307,7 +311,7 @@ export function useCalibrationRun() {
         },
       ];
       // The user is looking at the room, not the screen.
-      navigator.vibrate?.(200);
+      navigator.vibrate?.(DONE_BUZZ_MS);
       return scan.arrivals.length > 0;
     } finally {
       stopCountdown();
@@ -397,7 +401,7 @@ export function useCalibrationRun() {
   async function restart(): Promise<boolean> {
     const released = await finish();
     capture.reset();
-    session.reset();
+    session.reset(released);
     visits.value = [];
     samples.value = [];
     nextVisit = 0;

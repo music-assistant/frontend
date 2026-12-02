@@ -205,11 +205,16 @@ export function useCalibrationSession() {
     return true;
   }
 
-  /** Clear the fault from a run that has been thrown away. */
-  function reset(): void {
+  /**
+   * Clear the fault from a run that has been thrown away.
+   *
+   * A session the server could not be told to end is kept, so leaving the page
+   * or starting over asks again.
+   */
+  function reset(released = true): void {
     lost.value = null;
     problem.value = null;
-    if (!owned.value) return;
+    if (!owned.value || !released) return;
     state.value = null;
     owned.value = false;
   }
@@ -314,9 +319,8 @@ export function useCalibrationSession() {
     await send<CalibrationSessionState>(
       "sendspin/calibration/keep_alive",
       undefined,
-      {
-        quiet: true,
-      },
+      // in the background, so it does not switch the page's buttons off
+      { quiet: true, background: true },
     );
   }
 

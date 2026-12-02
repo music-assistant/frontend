@@ -189,6 +189,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const scope of scopes) scope.stop();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("useCalibrationRun", () => {
@@ -787,7 +788,6 @@ describe("useCalibrationRun", () => {
     // The user is looking at the room, not the screen.
     expect(vibrate).toHaveBeenCalledOnce();
     expect(run.secondsLeft.value).toBe(0);
-    vi.unstubAllGlobals();
   });
 
   it("ends a run found on another device only when asked to", async () => {
@@ -816,6 +816,34 @@ describe("useCalibrationRun", () => {
     expect(run.phase.value).toBe("picking");
     expect(fakes.session.stop).toHaveBeenCalled();
     expect(fakes.capture.close).toHaveBeenCalled();
+  });
+
+  it("drops a reading that comes back after the run was started over", async () => {
+    const run = await started();
+    let finish: (recording: Recording) => void = () => undefined;
+    fakes.capture.record.mockReturnValue(
+      new Promise<Recording>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const pending = run.measure("living");
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await run.restart();
+    finish(recordingAt({ startSeconds: 0, offsetSeconds: 0, drift: 0 }));
+
+    expect(await pending).toBe(false);
+    expect(run.visits.value).toEqual([]);
+    expect(run.phase.value).toBe("picking");
+  });
+
+  it("keeps a session it could not release when starting over", async () => {
+    const run = await started();
+    fakes.session.stop.mockResolvedValue(false);
+
+    expect(await run.restart()).toBe(false);
+
+    expect(fakes.session.reset).toHaveBeenCalledWith(false);
   });
 
   it("keeps a reading that found nothing, so its confidence can be seen", async () => {
