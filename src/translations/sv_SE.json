@@ -168,13 +168,8 @@
                 "sk_SK": "Slovakiska"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamiska gruppmedlemmar",
-            "description": "Tillåt medlemmar att tillfälligt gå med i och lämna gruppen dynamiskt. Gruppen fungerar då ungefär som när spelare synkroniseras manuellt, med den stora skillnaden att gruppspelaren hanterar kön."
-        },
         "dsp": {
-            "configure_on": "Konfigurerar DSP för: {name}",
-            "disabled_message": "DSP är för närvarande inaktiverat. Aktivera det med reglaget ovan",
+            "disabled_message": "DSP är avstängt, så dessa filter tillämpas inte. Aktivera ”Aktivera DSP” ovan för att redigera och använda dem.",
             "input": "Ingång",
             "output": "Utgång",
             "filter": {
@@ -245,9 +240,9 @@
                 "FR": "H"
             },
             "presets": {
-                "load": "Läs in DSP-förinställning",
+                "load": "Läs in DSP förinställning",
                 "empty_warning": "Inga DSP-förinställningar tillgängliga",
-                "save": "Spara DSP-förinställningen",
+                "save": "Spara DSP förinställningen",
                 "name": "Namn på förinställning",
                 "name_placeholder": "Min nya förinställning",
                 "remove_confirm": "Är du säker på att du vill ta bort den här DSP-förinställningen?",
@@ -350,7 +345,9 @@
                     "24": "Medel",
                     "48": "Brant"
                 }
-            }
+            },
+            "enable": "Aktivera DSP",
+            "reset_confirm": "Detta tar bort alla filter och stänger av DSP för den här spelaren."
         },
         "dsp_note_multi_device_group": {
             "label": "Du kan konfigurera DSP individuellt för varje spelare."
@@ -358,8 +355,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Den här grupptypen stöder inte DSP vid uppspelning till flera enheter."
         },
-        "add_group_player_desc_universal": "Genom att skapa en universell spelargrupp kan du gruppera spelare från olika ekosystem. \nDetta gör att samma ljud spelas upp på alla spelare i gruppen, men inte synkroniserat.",
-        "playerprovider": "Spelarleverantör",
         "providers_total": "{count} totalt | {count} totalt",
         "stage": {
             "label": "Etapp",
@@ -461,7 +456,6 @@
         "view_players": "Visa spelare",
         "players_total": "{count} spelare totalt | {count} spelare totalt",
         "api_docs": "API-dokumentation",
-        "no_group_providers": "Spelarstödet du lade till kan inte skapa grupper",
         "provider_codeowners": "Bidrag från\/underhålls av",
         "provider_credits": "Möjliggjort av",
         "category": {
@@ -472,7 +466,8 @@
             "display_settings": "Visning",
             "dsp": "DSP",
             "volume_control": "Volymkontroll",
-            "audiobooks": "Ljudböcker"
+            "audiobooks": "Ljudböcker",
+            "player_controls": "Spelarkontroller"
         },
         "remote_access_qr_code": "QR-kod",
         "remote_access_qr_code_description": "Skanna med din telefonkamera för att ansluta direkt.",
@@ -516,7 +511,6 @@
                 "right": "Höger"
             }
         },
-        "add_group_player_desc_sync": "Skapa en permanent synkroniseringsgrupp med spelare som är synkroniseringskompatibla. När du spelar i den här spelargruppen synkroniseras spelarna automatiskt.",
         "genre_management": "Genre hantering",
         "genre_management_description": "Hantera standardgenrer och återställ deras standardinställningar",
         "restore_missing_defaults": "Återställ saknade standardvärden",
@@ -745,7 +739,18 @@
             "updated": "Åtkomsten har uppdaterats",
             "share_title": "Dela {name}",
             "nobody": "Ingen kan använda den här källan",
-            "section_description": "Vem äger den här musikkällan och vem mer får använda den"
+            "section_description": "Vem äger den här musikkällan och vem mer får använda den",
+            "shared_playback": "Uppspelning av andra",
+            "shared_playback_options": {
+                "never": "Endast ägaren",
+                "without_own": "Användare utan ett eget konto",
+                "when_busy": "Även när deras eget konto är upptaget"
+            },
+            "shared_playback_hints": {
+                "never": "Andra kan bläddra i det här kontot men aldrig spela från det.",
+                "without_own": "Spelas upp för användare som inte har något konto hos denna tjänst, och inte heller har fått ett konto delat med sig personligen.",
+                "when_busy": "Spelar även upp för användare vars eget konto är upptaget eller otillgängligt."
+            }
         },
         "set_custom_name": "Ange ett eget namn",
         "genre_table_page_of": "Sida {0} av {1}",
@@ -914,7 +919,6 @@
             "manage": "Hantera",
             "manage_named": "Hantera {name}",
             "by_maintainers": "av {maintainers}",
-            "by_team": "av Music Assistant-teamet",
             "created_by": "Skapad och underhållen av {maintainers}",
             "created_by_team": "Skapad och underhållen av Music Assistant-teamet",
             "request_change": "Begär en ändring",
@@ -1027,7 +1031,8 @@
             "suggested_again_toast": "{name} föreslås igen",
             "suggest_again_failed": "Det gick inte att föreslå {name} igen",
             "undo": "Ångra",
-            "fits_your_setup": "Passar din uppsättning"
+            "fits_your_setup": "Passar din uppsättning",
+            "choose_section": "Välj vad du vill bläddra bland"
         },
         "provider_status_unavailable": "Inte tillgänglig",
         "merge_player": "Slå samman med en annan spelare…",
@@ -1187,7 +1192,48 @@
         "audio_analysis_coverage": {
             "up_to_date": "Uppdaterad",
             "waiting": "{count} väntar"
-        }
+        },
+        "provider_columns": {
+            "name": "Namn",
+            "offers": "Erbjudanden",
+            "access": "Vem kan använda det"
+        },
+        "clear_value": "Rensa {0}",
+        "remove_value": "Ta bort {0}",
+        "show_password": "Visa lösenord",
+        "hide_password": "Dölj lösenord",
+        "expert_mode": {
+            "label": "Expertläge",
+            "description": "Visa alla alternativ och tekniska detaljer, till exempel hela uppspelningsmenyn, ljudinformationen för varje källa och de avancerade inställningarna. Stäng av funktionen för att få ett överskådligt gränssnitt med endast det väsentliga."
+        },
+        "output_protocols_description": "De protokoll som den här spelaren kör och deras inställningar",
+        "player_controls_description": "Ström-, volym- och ljudavstängningskontroll för den här spelaren",
+        "add_group": {
+            "title": "Lägg till en grupp",
+            "kind": "Typ av grupp",
+            "name": "Namn",
+            "name_required": "Ge gruppen ett namn",
+            "members": "Högtalare i den här gruppen",
+            "members_required": "Välj minst en högtalare, eller låt högtalare ansluta sig till och lämna gruppen",
+            "no_speakers": "Ingen högtalare kan gå med i den här typen av grupp. En högtalare visas här medan den är påslagen och ansluten.",
+            "dynamic": "Låt högtalare ansluta och lämna",
+            "dynamic_description": "Högtalarna kan ansluta sig till eller lämna gruppen medan musiken spelas, precis som när man grupperar dem manuellt. Gruppen har sin egen kö.",
+            "created": "{0} skapad",
+            "failed": "Gruppen kunde inte skapas"
+        },
+        "tap_and_play": {
+            "title": "Tryck och spela",
+            "description": "Vad som händer när man klickar på ett objekt, och vad som läggs till i kön när man spelar det"
+        },
+        "player_details": {
+            "id": "Spelar-ID",
+            "ip_address": "IP-adress",
+            "mac_address": "MAC-adress",
+            "copy": "Kopiera {0}",
+            "copied": "{0} kopierad",
+            "copy_failed": "Det gick inte att kopiera {0}"
+        },
+        "settings_save_failed_for": "Det gick inte att spara inställningarna för {0}"
     },
     "show_info": "Visa information",
     "show_select_boxes": "Visa markeringsrutor",
@@ -1509,7 +1555,13 @@
             "samples_changed_detail": "Ljudbehandling eller förlustfri formatkonvertering ändrade ljudproverna. Detta är inte bitperfekt, men borde inte orsaka en hörbar kvalitetsförlust.",
             "lossy_output_detail": "Utmatningen är kodad med en förstörande kodek. Detta är inte bitperfekt och kan försämra ljudkvaliteten.",
             "bit_perfect_unknown_detail": "Status för bitperfekt utmatning är inte tillgänglig.",
-            "mixed_to_mono": "Blandat till mono"
+            "mixed_to_mono": "Blandat till mono",
+            "playback_quality": {
+                "lossless_uncompressed": "Förlustfri, okomprimerad",
+                "lossless_compressed": "Förlustfri, komprimerad",
+                "compressed": "Hög kvalitet, komprimerad",
+                "compressed_source": "Komprimerad"
+            }
         },
         "processing_header": "Bearbetning",
         "more_info_for": "Mer information om {item}",
@@ -3165,7 +3217,8 @@
         "music_sources_count": "{count} musikkälla | {count} musikkällor",
         "plugins_count": "{count} tillägg | {count} tillägg",
         "spotify_connect_hint": "Välj de högtalare du vill använda i inställningarna för Spotify Connect. Öppna sedan Spotifys enhetsväljare och välj en av dem.",
-        "airplay_receiver_hint": "Välj de högtalare du vill använda i inställningarna för AirPlay-mottagaren. Öppna sedan AirPlays ljudenhetsväljare på din Apple-enhet och välj mottagaren för din högtalare."
+        "airplay_receiver_hint": "Välj de högtalare du vill använda i inställningarna för AirPlay-mottagaren. Öppna sedan AirPlays ljudenhetsväljare på din Apple-enhet och välj mottagaren för din högtalare.",
+        "show_all": "Visa alla {count}"
     },
     "share_playlist": "Dela spellista",
     "playlist_access": {
@@ -3526,10 +3579,12 @@
     },
     "live_sources": "Live källor",
     "live_sources_page": {
-        "plays_on": "Spelas på {0}",
         "no_player": "Välj en spelare för att se vad du kan spela upp i den live.",
         "select_player": "Välj en spelare",
         "empty": "Inget att spela live",
         "empty_description": "{0} har inga aktiva källor eller ingångar."
-    }
+    },
+    "all_genres": "Alla {count} genrer",
+    "genres_of_item": "Alla genrer av {name}",
+    "link_alias_search_hint": "Skriv för att söka efter ett alias"
 }

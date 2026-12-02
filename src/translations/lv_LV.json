@@ -154,12 +154,7 @@
                 "lv_LV": "Latviešu"
             }
         },
-        "dynamic_members": {
-            "label": "Dinamiskās grupas dalībnieki",
-            "description": "Ļaujiet grupas dalībniekiem (īslaicīgi) dinamiski pievienoties\/izstāties no grupas, lai grupa darbotos līdzīgi manuālai atskaņotāju sinhronizēšanai, ar galvenā atšķirību, ka grupas atskaņotājs pārvalda un uztur rindu."
-        },
         "dsp": {
-            "configure_on": "Konfigurē DSP priekš: {name}",
             "disabled_message": "DSP ir pašlaik atspējots. Iespējo to ar augstākesošo slēdzi",
             "input": "Ieeja",
             "output": "Izeja",
@@ -232,8 +227,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Šis grupas veids neatbalsta DSP, atskaņojot vairākās ierīcēs."
         },
-        "add_group_player_desc_universal": "Izveidojot Universālu Atskaņotāju Grupu, vari grupēt atskaņotājus no dažādiem sniedzējiem\/ekosistēmām. Tas izplatīs vienu un to pašu audio visiem atskaņotājiem (bet nenodrošina sinhronizāciju).",
-        "playerprovider": "Atskaņotāju sniedzējs",
         "providers_total": "{0} kopējais sniedzējs{1}",
         "stage": {
             "label": "Laidiens",
@@ -332,7 +325,6 @@
         "view_players": "Skatīt atskaņotājus",
         "players_total": "{0} kopējie atskaņotāji {1}",
         "api_docs": "API dokumentācija",
-        "no_group_providers": "Tev pašlaik nav neviena sniedzēja, kas atbalsta grupu izveidi.",
         "provider_codeowners": "Šo sniedzēju nodrošina\/uztur",
         "provider_credits": "Iespējams ar",
         "category": {
@@ -372,7 +364,6 @@
                 "right": "Labi"
             }
         },
-        "add_group_player_desc_sync": "Izveidojiet pastāvīgu sinhronizācijas grupu ar atskaņotājiem, kas atbalsta sinhronizāciju. Atskaņojot šajā atskaņotāju grupā, tās dalībnieki tiks automātiski sinhronizēti.",
         "genre_management": "Žanru pārvaldība",
         "genre_management_description": "Pārvaldi noklusētos žanrus un atiestati žanru noklusējumus",
         "restore_missing_defaults": "Atiestatīt trūkstošos noklusējumus",

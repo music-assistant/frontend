@@ -149,10 +149,6 @@
                 "it": "Italijanski"
             }
         },
-        "dynamic_members": {
-            "label": "Dinamični člani skupine",
-            "description": "Omogočite članom, da se (začasno) dinamično pridružijo\/zapustijo skupino, tako da se skupina bolj ali manj obnaša enako kot ročna sinhronizacija predvajalnikov skupaj, z glavno razliko, da bo skupinski predvajalnik držal čakalno vrsto."
-        },
         "dsp": {
             "output": "Izhod",
             "channels": {

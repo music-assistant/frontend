@@ -155,12 +155,7 @@
                 "bg_BG": "Bulgarų"
             }
         },
-        "dynamic_members": {
-            "label": "Dinaminės grupės nariai",
-            "description": "Leisti nariams (laikinai) dinamiškai prisijungti prie grupės \/ iš jos išeiti, kad grupė veiktų daugmaž taip pat, kaip rankiniu būdu sinchronizuojant grotuvus, o pagrindinis skirtumas yra tas, kad grupės grotuvai laikys eilę."
-        },
         "dsp": {
-            "configure_on": "DSP konfigūravimas: {name}",
             "disabled_message": "DSP šiuo metu išjungtas. Įjunkite jį naudodami aukščiau esantį jungiklį.",
             "input": "Įvestis",
             "output": "Išvestis",
@@ -233,8 +228,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Šio tipo grupės nepalaiko DSP, kai grojama keliuose įrenginiuose."
         },
-        "add_group_player_desc_universal": "Sukūrę universalią grotuvų grupę, galite sugrupuoti grotuvus iš skirtingų tiekėjų \/ ekosistemų. \n Tai platins tą patį garso įrašą visiems nariams (bet ne sinchronizuotai).",
-        "playerprovider": "Grotuvų tiekėjas",
         "providers_total": "{0} bendras tiekėjas{1}",
         "stage": {
             "label": "Scenoje",
@@ -333,7 +326,6 @@
         "view_players": "Peržiūrėti grotuvus",
         "players_total": "{0} bendras grotuvas{1}",
         "api_docs": "API dokumentacija",
-        "no_group_providers": "Šiuo metu neturite jokių tiekėjų, kurie palaikytų grupių kūrimą",
         "provider_codeowners": "Šį teikėją teikia \/ prižiūri",
         "provider_credits": "Įgalino",
         "category": {
@@ -373,7 +365,6 @@
                 "right": "Dešinė"
             }
         },
-        "add_group_player_desc_sync": "Sukurkite nuolatinę grotuvų, kuriuos galima sinchronizuoti tarpusavyje, grupę. Leidžiant muziką per šią grupę, jos grotuvai bus automatiškai sinchronizuojami.",
         "genre_management": "Žanrų valdymas",
         "genre_management_description": "Tvarkyti numatytuosius žanrus ir atkurti numatytuosius žanrų nustatymus",
         "restore_missing_defaults": "Atkurti trūkstamus numatytuosius nustatymus",

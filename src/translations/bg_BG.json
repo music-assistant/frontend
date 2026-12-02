@@ -222,7 +222,6 @@
         "dsp_note_multi_device_group": {
             "label": "Можете да конфигурирате DSP за всеки плейър поотделно."
         },
-        "playerprovider": "Доставчик на плейъри",
         "providers_total": "Общо {0} доставчик{1}",
         "stage": {
             "label": "Етап",
@@ -313,7 +312,6 @@
         "view_players": "Вижте плейърите",
         "players_total": "Общо {0} плейър{1}",
         "api_docs": "Документация за API",
-        "no_group_providers": "В момента нямате доставчици, които поддържат създаването на групи",
         "provider_codeowners": "Този доставчик е предоставен\/поддържан от",
         "provider_credits": "Осъществено благодарение на",
         "category": {
@@ -586,11 +584,13 @@
                 "installing": "Инсталиране…",
                 "source_code": "Изходен код",
                 "version": "Версия {version}",
+                "version_released": "Версия {version}, издадена на {date}",
                 "refresh": "Проверка за промени",
                 "installed_empty": "Нищо от каталога на общността не е инсталирано.",
                 "remove": "Премахване",
                 "remove_named": "Премахване на {name}",
                 "remove_title": "Премахване на {name}?",
+                "removed_toast": "{name} е премахнат",
                 "reason_link": "Прочетете повече",
                 "update": "Актуализация",
                 "update_named": "Актуализиране на {name}",
@@ -603,18 +603,29 @@
                 "no_updates": "Няма чакащи актуализации",
                 "restart_hint": "Версия {version} е готова. Рестартирайте Music Assistant, за да завършите актуализацията.",
                 "auto_update": "Автоматично актуализиране",
+                "auto_update_on_toast": "Актуализациите вече се инсталират автоматично. Нищо не се актуализира, докато нещо се възпроизвежда.",
+                "auto_update_off_toast": "Актуализациите вече не се инсталират автоматично",
                 "dismiss": "Отхвърляне",
                 "new_title": "Ново в каталога на общността",
+                "updated_title": "Наскоро актуализирано",
                 "state": {
                     "restart_required": "Необходимо е рестартиране"
                 }
             },
             "discover": "Откриване",
+            "top_pick": "Най-добрият избор за вас",
             "shown_of": "{shown} от {total}"
         },
         "provider_status_unavailable": "Не е налично",
+        "settings_load_failed": "Тези настройки не можаха да бъдат заредени",
         "network": {
-            "title": "Мрежа"
+            "title": "Мрежа",
+            "description": "Отдалечен достъп, адреси, портове и откриване",
+            "web": "Уеб интерфейс и API",
+            "discovery": "Откриване"
+        },
+        "library": {
+            "title": "Настройки на библиотеката"
         },
         "home_assistant": {
             "title": "Home Assistant",
@@ -1470,6 +1481,9 @@
             "log_copied": "Дневникът на задачите е копиран в клипборда.",
             "log_copy_failed": "Копирането на дневника на задачите не е успешно.",
             "log_download_started": "Изтеглянето на дневника на задачите започна."
+        },
+        "settings": {
+            "description": "Колко задачи се изпълняват едновременно"
         }
     },
     "not_found_headline": "Опа, тази страница е извън сетлиста.",
@@ -1635,6 +1649,7 @@
         "rename_player": "Преименуване на плейъра",
         "rename_player_description": "Въведете ново име за този плейър.",
         "show_active_players_first": "Показване на активните плейъри първо",
+        "show_grouped_players": "Показване на членовете на групата",
         "show_selected_player_first": "Показване на избрания плейър първо"
     },
     "visualizer": {
@@ -1686,6 +1701,7 @@
         "collapse": "Свиване на страничната лента"
     },
     "loading_short": "Зареждане",
+    "players_in_group": "Плейъри в групата",
     "audio_overlay_custom_sounds": "Персонализирани звуци",
     "audio_overlay_add_custom": "Добавяне на персонализиран звук",
     "audio_overlay_no_custom_sounds": "Все още не са добавени персонализирани звуци.",
@@ -1776,6 +1792,12 @@
                 "reload": "Презареждане на страницата",
                 "ready": "Влезли сте като {name}."
             },
+            "home_assistant": {
+                "connect": "Свързване с Home Assistant",
+                "features": {
+                    "sign_in": "Влезте с вашия Home Assistant акаунт"
+                }
+            },
             "get_started": {
                 "title": "Добре дошли в Music Assistant",
                 "features": {
@@ -1783,12 +1805,13 @@
                     "music": "Добавете своята музика и своите високоговорители"
                 }
             },
-            "home_assistant": {
-                "features": {
-                    "sign_in": "Влезте с вашия Home Assistant акаунт"
-                }
-            },
             "intent": {
+                "phone_apps": {
+                    "title": "Свързване на музикалните ми приложения с високоговорителите ми"
+                },
+                "music_hub": {
+                    "title": "Пълноценното изживяване с Music Assistant"
+                },
                 "title": "Как бихте искали да използвате Music Assistant?"
             }
         },
@@ -1942,8 +1965,11 @@
     "favorites_station_remove": "Премахване на станцията от любими",
     "add_song_playlist": "Добавяне на песен към плейлиста...",
     "add_station_playlist": "Добавяне на станция към плейлиста...",
+    "add_queue_to_playlist": "Добавяне на опашка към плейлиста...",
     "provider_pages": {
-        "heading": "Екстри"
+        "heading": "Екстри",
+        "home_network": "Страницата се отваря на локалния мрежов адрес на Music Assistant, така че се зарежда само докато сте у дома.",
+        "unavailable": "Страницата може да се отвори само във вашата домашна мрежа, но мрежовият адрес на Music Assistant в нея е неизвестен."
     },
     "audio_inputs": "Аудио входове",
     "metadata": "Метаданни",

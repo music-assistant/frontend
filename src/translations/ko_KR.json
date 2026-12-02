@@ -160,12 +160,7 @@
                 "bg_BG": "불가리아어"
             }
         },
-        "dynamic_members": {
-            "label": "유동적 그룹 맴버",
-            "description": "그룹에 멤버들이 동적으로 (임시) 참여하거나 떠날 수 있도록 허용하여, 그룹이 수동으로 플레이어들을 함께 동기화하는 것과 거의 동일하게 작동하도록 합니다. 주요 차이점은 그룹 플레이어가 재생 대기열을 유지한다는 것입니다"
-        },
         "dsp": {
-            "configure_on": "Configuring DSP on: {name}",
             "disabled_message": "현재 DSP가 비활성화되어 있습니다. 상단의 스위치를 사용하여 활성화하십시오.",
             "input": "입력",
             "output": "출력",
@@ -349,8 +344,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "이 그룹 유형은 여러 기기로 재생할 때 DSP를 지원하지 않습니다."
         },
-        "add_group_player_desc_universal": "유니버설 플레이어 그룹을 만들면 서로 다른 생태계의 플레이어를 하나로 묶을 수 있습니다. \n모든 멤버 플레이어에 같은 오디오를 보내지만 동기화되지는 않습니다.",
-        "playerprovider": "플레이어 공급자",
         "providers_total": "총 {count}개 | 총 {count}개",
         "stage": {
             "label": "단계",
@@ -449,7 +442,6 @@
         "view_players": "플레이어 보기",
         "players_total": "총 {count}개 플레이어 | 총 {count}개 플레이어",
         "api_docs": "API 문서",
-        "no_group_providers": "현재 그룹 생성을 지원하는 플레이어 공급자가 없습니다",
         "provider_codeowners": "기여\/관리:",
         "provider_credits": "도움을 준 곳:",
         "category": {
@@ -504,7 +496,6 @@
                 "right": "오른쪽"
             }
         },
-        "add_group_player_desc_sync": "동기화 호환 플레이어로 영구 SyncGroup을 만듭니다. 이 플레이어 그룹으로 재생하면 멤버 플레이어가 자동으로 동기화됩니다.",
         "genre_management": "장르 관리",
         "genre_management_description": "기본 장르 관리 및 장르 기본값 복원",
         "restore_missing_defaults": "누락된 기본값 복원",

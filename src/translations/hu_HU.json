@@ -168,13 +168,8 @@
                 "sk_SK": "Szlovák"
             }
         },
-        "dynamic_members": {
-            "label": "Dinamikus csoporttagok",
-            "description": "Lehetővé teszi a tagok számára, hogy (ideiglenesen) dinamikusan csatlakozzanak a csoporthoz vagy kilépjenek belőle, így a csoport nagyjából ugyanúgy viselkedik, mint a lejátszók kézi szinkronizálása. A fő különbség az, hogy a csoportos lejátszó megtartja a lejátszási sort."
-        },
         "dsp": {
-            "configure_on": "DSP konfigurálása ezen: {name}",
-            "disabled_message": "A DSP jelenleg le van tiltva. Engedélyezze a fenti kapcsolóval",
+            "disabled_message": "A DSP ki van kapcsolva, ezért ezek a szűrők nincsenek alkalmazva. Kapcsolja be a fenti „DSP engedélyezése” lehetőséget a szerkesztésükhöz és használatukhoz.",
             "input": "Bemenet",
             "output": "Kimenet",
             "filter": {
@@ -350,7 +345,9 @@
                     "24": "Közepes",
                     "48": "Meredek"
                 }
-            }
+            },
+            "enable": "DSP engedélyezése",
+            "reset_confirm": "Ez eltávolítja az összes szűrőt, és kikapcsolja a DSP-t ennél a lejátszónál."
         },
         "dsp_note_multi_device_group": {
             "label": "A DSP-t minden egyes lejátszóra külön-külön konfigurálhatja."
@@ -358,8 +355,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Ez a csoporttípus nem támogatja a DSP-t több eszközre való lejátszás során."
         },
-        "add_group_player_desc_universal": "Univerzális lejátszócsoport létrehozásával különböző ökoszisztémák lejátszóit csoportosíthatja együtt. \nEz ugyanazt a hanganyagot juttatja el az összes tag lejátszóhoz (de nem szinkronban).",
-        "playerprovider": "Lejátszótámogatás",
         "providers_total": "Összesen {count} | Összesen {count}",
         "stage": {
             "label": "Állapot",
@@ -461,18 +456,18 @@
         "view_players": "Lejátszók megtekintése",
         "players_total": "Összesen {count} lejátszó | Összesen {count} lejátszó",
         "api_docs": "API-dokumentáció",
-        "no_group_providers": "A hozzáadott lejátszótámogatások nem tudnak csoportokat létrehozni",
         "provider_codeowners": "Közreműködők\/karbantartók",
         "provider_credits": "Lehetővé tette:",
         "category": {
             "web_player": "Webes lejátszó",
-            "protocol_settings": "Kimeneti protokoll(ok)",
+            "protocol_settings": "Kimeneti protokollok",
             "options": "Lejátszóbeállítások",
             "preferences": "Beállítások",
             "display_settings": "Megjelenítés",
             "dsp": "DSP",
             "volume_control": "Hangerőszabályzás",
-            "audiobooks": "Hangoskönyvek"
+            "audiobooks": "Hangoskönyvek",
+            "player_controls": "Lejátszóvezérlők"
         },
         "remote_access_qr_code": "QR-kód",
         "remote_access_qr_code_description": "Olvassa be telefonja kamerájával az azonnali csatlakozáshoz.",
@@ -516,7 +511,6 @@
                 "right": "Jobb"
             }
         },
-        "add_group_player_desc_sync": "Állandó szinkronizálási csoport létrehozása szinkronizálásra alkalmas lejátszókkal. Ha erre a lejátszócsoportra játszik, a tagok automatikusan szinkronizálva lesznek.",
         "genre_management": "Műfajkezelés",
         "genre_management_description": "Alapértelmezett műfajok kezelése és a műfajok alapértelmezéseinek visszaállítása",
         "restore_missing_defaults": "Hiányzó alapértelmezések visszaállítása",
@@ -560,7 +554,7 @@
         "provider_saved": "Beállítások mentve",
         "provider_reloading": "Újratöltés…",
         "provider_removed": "\"{0}\" eltávolítva",
-        "queue_settings": "Lejátszási sor beállításai",
+        "queue_settings": "Lejátszási beállítások",
         "audio_analysis_failures": {
             "description": "Azok a számok, amelyeknek az elemzése sikertelen volt, a jövőbeli vizsgálatok során kimaradnak. Töröljön egy bejegyzést a hiba törléséhez, hogy a szám újra elemzésre kerülhessen.",
             "col_item": "Elem",
@@ -579,10 +573,13 @@
             "cleared_one": "A hiba törölve — a szám újra elemzésre kerül.",
             "cleared_many": "{0} hiba törölve.",
             "clear_error": "Nem sikerült törölni a hibákat. Kérjük, próbálja újra.",
-            "load_error": "Nem sikerült betölteni a hibákat a szerverről."
+            "load_error": "Nem sikerült betölteni a hibákat a szerverről.",
+            "failed_tracks": "Sikertelen számok",
+            "failed_tracks_description": "Azok a számok, amelyeket az elemzés kihagy, amíg nem törli őket",
+            "state_none": "Nincs"
         },
-        "queue_global_settings_hint": "Ezek a beállítások csak erre a lejátszási sorra vonatkoznak. Beállíthatja az összes lejátszó lejátszási sorára érvényes alapértelmezéseket is.",
-        "queue_global_settings_link": "Lejátszási beállítások megnyitása",
+        "queue_global_settings_hint": "Ezek a beállítások csak erre a lejátszóra vonatkoznak. Az összes lejátszó alapértelmezéseit is megadhatja.",
+        "queue_global_settings_link": "Alapértelmezések megnyitása",
         "protocol_provider_unavailable": "Az ehhez a kimeneti protokollhoz tartozó lejátszótámogatás jelenleg nem elérhető.",
         "protocol_multi_info": "Ez a lejátszó több kimeneti protokollt is támogat. A Music Assistant ezeket egyetlen lejátszóvá egyesíti. Válasszon ki lent egy protokollt a használatának beállításához.",
         "protocol_configure_title": "{name} beállítása",
@@ -677,7 +674,7 @@
         },
         "delete_player_title": "Törli a következőt: {0}?",
         "delete_player_confirmation": "Ez a lejátszó el lesz távolítva a Music Assistantból. A beállításai elvesznek, és csak újbóli beállítással kerülhet vissza.",
-        "queue_settings_description": "Lejátszási beállítások ahhoz a lejátszási sorhoz, amelyből ez a lejátszó játszik",
+        "queue_settings_description": "Átúsztatás, hangerő-normalizálás és automatikus lejátszás ehhez a lejátszóhoz",
         "dsp_description": "Szűrők és erősítés, amelyek mindenre vonatkoznak, amit ez a lejátszó lejátszik",
         "player_options_description": "A lejátszó által kínált beállítások és értékek",
         "volume_slider_mode": {
@@ -742,7 +739,18 @@
             "updated": "Hozzáférés frissítve",
             "share_title": "{name} megosztása",
             "nobody": "Senki sem használhatja ezt a forrást",
-            "section_description": "Ki a zenei forrás tulajdonosa, és kik használhatják még"
+            "section_description": "Ki a zenei forrás tulajdonosa, és kik használhatják még",
+            "shared_playback": "Lejátszás másoknak",
+            "shared_playback_options": {
+                "never": "Csak a tulajdonos",
+                "without_own": "Saját fiókkal nem rendelkező felhasználók",
+                "when_busy": "Akkor is, ha a saját fiókjuk foglalt"
+            },
+            "shared_playback_hints": {
+                "never": "Mások böngészhetik ezt a fiókot, de soha nem játszhatnak le belőle.",
+                "without_own": "Azoknak a felhasználóknak játssza le, akiknek nincs fiókjuk ehhez a szolgáltatáshoz, és név szerint megosztott fiókjuk sincs hozzá.",
+                "when_busy": "Azoknak a felhasználóknak is lejátssza, akiknek a saját fiókja foglalt vagy nem elérhető."
+            }
         },
         "set_custom_name": "Egyéni név megadása",
         "genre_table_page_of": "{0}. oldal, összesen: {1}",
@@ -911,7 +919,6 @@
             "manage": "Kezelés",
             "manage_named": "{name} kezelése",
             "by_maintainers": "Készítette: {maintainers}",
-            "by_team": "A Music Assistant csapatától",
             "created_by": "Készítette és karbantartja: {maintainers}",
             "created_by_team": "Készítette és karbantartja a Music Assistant csapata",
             "request_change": "Módosítás kérése",
@@ -1024,7 +1031,8 @@
             "suggested_again_toast": "A(z) {name} újra javasolva lesz",
             "suggest_again_failed": "Nem sikerült újra javasolni a(z) {name} elemet",
             "undo": "Visszavonás",
-            "fits_your_setup": "Illik az Ön rendszeréhez"
+            "fits_your_setup": "Illik az Ön rendszeréhez",
+            "choose_section": "Válassza ki, mit szeretne böngészni"
         },
         "provider_status_unavailable": "Nem elérhető",
         "merge_player": "Összevonás másik lejátszóval…",
@@ -1052,7 +1060,7 @@
         "providers_active": "{count} aktív | {count} aktív",
         "playback": {
             "title": "Lejátszás",
-            "description": "Átúsztatás, hangerő-normalizálás, automatikus lejátszás és a lejátszás indításakor történő működés"
+            "description": "Átúsztatás, hangerő-normalizálás, intelligens keverés és automatikus lejátszás"
         },
         "library": {
             "title": "Médiatár beállításai",
@@ -1122,7 +1130,8 @@
             "assistant_access_enabled": "A beépített MCP-szerver be van kapcsolva",
             "assistant_access_disabled": "A beépített MCP-szerver ki van kapcsolva",
             "mcp_server": "A beépített MCP szerver engedélyezése",
-            "mcp_server_description": "Lehetővé teszi, hogy az olyan AI asszisztensek, mint a Home Assistant Assist, a Claude és a ChatGPT keressenek a zenéi között, és vezéreljék a lejátszást."
+            "mcp_server_description": "Lehetővé teszi, hogy az olyan AI asszisztensek, mint a Home Assistant Assist, a Claude és a ChatGPT keressenek a zenéi között, és vezéreljék a lejátszást.",
+            "engine_unavailable": "A kiválasztott motor nem elérhető"
         },
         "provider_labels": {
             "filter": "Szűrés a kínált funkciók szerint",
@@ -1141,10 +1150,12 @@
         "multi_channel": {
             "make": "Többcsatornás lejátszó létrehozása…",
             "make_title": "Többcsatornás lejátszó létrehozása",
-            "make_description": "A(z) {0} és egy másik hangszóró egyetlen lejátszóként működik, mindkettő a saját csatornáján szólaltatja meg a hangot.",
+            "make_description": "A(z) {0} és a kiválasztott hangszórók egyetlen lejátszóként működnek, mindegyik a saját csatornáján szólaltatja meg a hangot.",
             "channels": {
                 "front_left": "Bal",
-                "front_right": "Jobb"
+                "front_right": "Jobb",
+                "front_center": "Közép",
+                "lfe": "Mélynyomó"
             },
             "this_speaker": "{0} (ez a hangszóró)",
             "channel": "Csatorna",
@@ -1161,11 +1172,68 @@
             "take_apart_title": "Szétválasztja a(z) {0} lejátszót?",
             "take_apart_confirmation": "A(z) {0} a beállításaival együtt megszűnik. A hangszórók újra önálló lejátszóként jelennek meg, alapértelmezett beállításokkal.",
             "take_apart_confirm": "Szétválasztás",
-            "taken_apart": "{0} szétválasztva"
+            "taken_apart": "{0} szétválasztva",
+            "layout": "Elrendezés",
+            "add_subwoofer": "Mélynyomó hozzáadása…",
+            "add_subwoofer_title": "Mélynyomó hozzáadása",
+            "add_subwoofer_description": "Válassza ki azt a hangszórót, amely a(z) {0} basszusát játssza.",
+            "add_subwoofer_note": "A mélynyomó {0} kimenete a következőre kerül át: {1}. Az a lejátszó, amelynek nincs másik kimenete, a beállításaival együtt eltűnik.",
+            "subwoofer_added": "Mélynyomó hozzáadva ehhez: {0}",
+            "remove_subwoofer": "Mélynyomó eltávolítása",
+            "remove_subwoofer_title": "Eltávolítja a mélynyomót innen: {0}?",
+            "remove_subwoofer_confirmation": "A(z) {0} újra önálló lejátszóként jelenik meg, alapértelmezett beállításokkal.",
+            "subwoofer_removed": "Mélynyomó eltávolítva innen: {0}"
         },
         "metadata_description": "Metaadat-források, nyelv, online keresések, műfajok és a borítókép-gyorsítótár",
         "audio_analysis_description": "Az elemzés állapota, sikertelen számok, elemzőmodulok és beállítások",
-        "audio_analysis_modules": "Elemzőmodulok"
+        "audio_analysis_modules": "Elemzőmodulok",
+        "metadata_settings_description": "Nyelv, online keresések, műfajok és a borítókép-gyorsítótár",
+        "audio_analysis_settings_description": "Hány szám elemzése történjen egyszerre",
+        "audio_analysis_coverage": {
+            "up_to_date": "Naprakész",
+            "waiting": "{count} várakozik"
+        },
+        "provider_columns": {
+            "name": "Név",
+            "offers": "Kínálat",
+            "access": "Ki használhatja"
+        },
+        "clear_value": "{0} törlése",
+        "remove_value": "{0} eltávolítása",
+        "show_password": "Jelszó megjelenítése",
+        "hide_password": "Jelszó elrejtése",
+        "expert_mode": {
+            "label": "Szakértői mód",
+            "description": "Minden lehetőség és technikai részlet megjelenítése, például a teljes lejátszási menü, az egyes források hangadatai és a speciális beállítások. Kapcsolja ki az áttekinthető felületért, amely csak a legfontosabbakat tartalmazza."
+        },
+        "output_protocols_description": "A lejátszó által használt protokollok és azok beállításai",
+        "player_controls_description": "A lejátszó bekapcsolásának, hangerejének és némításának vezérlése",
+        "add_group": {
+            "title": "Csoport hozzáadása",
+            "kind": "Csoport típusa",
+            "name": "Név",
+            "name_required": "Adjon nevet a csoportnak",
+            "members": "Hangszórók ebben a csoportban",
+            "members_required": "Válasszon ki legalább egy hangszórót, vagy engedje, hogy a hangszórók csatlakozzanak a csoporthoz és kilépjenek belőle",
+            "no_speakers": "Ehhez a csoporttípushoz nem csatlakozhat hangszóró. A hangszóró akkor jelenik meg itt, amikor be van kapcsolva és csatlakoztatva van.",
+            "dynamic": "Csatlakozás és kilépés engedélyezése",
+            "dynamic_description": "A hangszórók lejátszás közben is csatlakozhatnak a csoporthoz, vagy kiléphetnek belőle, ahogyan a kézi csoportosításkor. A csoport saját várólistát használ.",
+            "created": "{0} létrehozva",
+            "failed": "A csoport létrehozása nem sikerült"
+        },
+        "tap_and_play": {
+            "title": "Koppintás és lejátszás",
+            "description": "Mi történik egy elemre kattintáskor, és mi kerül a várólistára lejátszáskor"
+        },
+        "player_details": {
+            "id": "Lejátszóazonosító",
+            "ip_address": "IP-cím",
+            "mac_address": "MAC-cím",
+            "copy": "{0} másolása",
+            "copied": "{0} átmásolva",
+            "copy_failed": "A(z) {0} másolása nem sikerült"
+        },
+        "settings_save_failed_for": "A(z) {0} beállításainak mentése nem sikerült"
     },
     "show_info": "Információ megjelenítése",
     "show_select_boxes": "Kijelölőmezők megjelenítése",
@@ -1487,7 +1555,13 @@
             "samples_changed_detail": "A hangfeldolgozás vagy a veszteségmentes formátumkonverzió módosította a hangmintákat. Ez nem bitpontos, de várhatóan nem okoz hallható minőségromlást.",
             "lossy_output_detail": "A kimenet veszteséges kodekkel van kódolva. Ez nem bitpontos, és ronthatja a hangminőséget.",
             "bit_perfect_unknown_detail": "A bitpontos állapot nem elérhető.",
-            "mixed_to_mono": "Monóra keverve"
+            "mixed_to_mono": "Monóra keverve",
+            "playback_quality": {
+                "lossless_uncompressed": "Veszteségmentes, tömörítetlen",
+                "lossless_compressed": "Veszteségmentes, tömörített",
+                "compressed": "Kiváló minőségű, tömörített",
+                "compressed_source": "Tömörített"
+            }
         },
         "processing_header": "Feldolgozás",
         "more_info_for": "További információk: {item}",
@@ -2609,7 +2683,7 @@
     "artist_all_albums": "Összes album",
     "artist_all_tracks": "Összes szám",
     "on_provider": "{0} szolgáltatónál",
-    "open_queue_settings": "Lejátszási sor beállításainak megnyitása",
+    "open_queue_settings": "Lejátszási beállítások megnyitása",
     "crossfade_enable": "Átúsztatás bekapcsolása",
     "crossfade_disable": "Átúsztatás kikapcsolása",
     "crossfade": "Átúsztatás",
@@ -3036,19 +3110,22 @@
                     "builtin": {
                         "id": "Az Ön távoli hozzáférési azonosítója",
                         "copy": "Távoli hozzáférési azonosító másolása",
-                        "hint": "Használja a Music Assistant alkalmazásban vagy az app.music-assistant.io oldalon. A QR-kód a Beállítások › {system} › {network} › {remote_access} alatt található."
+                        "hint": "Használja a Music Assistant alkalmazásban vagy az app.music-assistant.io oldalon. Később is megtalálja a Beállítások › {system} › {network} › {remote_access} alatt."
                     },
                     "features": {
                         "secure": "Biztonságos és titkosított",
                         "no_setup": "Nincs szükség porttovábbításra vagy VPN-re",
-                        "anywhere": "Csatlakozzon bárhonnan a távoli elérési azonosítójával"
+                        "anywhere": "Csatlakozzon bárhonnan a távoli elérési azonosítójával",
+                        "home_assistant_link": "Home Assistant Linket használ, ha a Home Assistant támogatja"
                     },
                     "turn_on": "Távoli elérés bekapcsolása",
                     "turn_off": "Kikapcsolás",
                     "on": "A távoli elérés be van kapcsolva"
                 },
                 "away_title": "Zenehallgatás otthonon kívül",
-                "optional": "Opcionális: később is bekapcsolhatja a Beállítások › {system} › {network} menüpontban, ahol saját fordított proxyt (reverse proxy) is beállíthat."
+                "optional": "Opcionális: később is bekapcsolhatja a Beállítások › {system} › {network} menüpontban, ahol saját fordított proxyt (reverse proxy) is beállíthat.",
+                "intro": "A Music Assistant az otthoni hálózaton mindig biztonságosan működik. A távoli hozzáféréssel akkor is hallgathat zenét az alkalmazással, ha nincs otthon.",
+                "intro_addon": "Bárhol, ahol megnyithatja a Home Assistantet, a Music Assistantet is megnyithatja. A távoli hozzáféréssel az alkalmazással is hallgathat zenét, ha nincs otthon."
             },
             "your_players": {
                 "title": "Az Ön lejátszói",
@@ -3077,11 +3154,16 @@
             "intent": {
                 "summary_title": "Az Ön által választott beállítás",
                 "phone_apps": {
-                    "title": "Zenei alkalmazásaim összekötése a hangszórókkal"
+                    "title": "Zenei alkalmazásaim összekötése a hangszórókkal",
+                    "description": "Válogasson továbbra is a zenék közül olyan alkalmazásokban, mint a Spotify, vagy használja az AirPlayt. A Music Assistant összeköti őket a hangszóróival, zenei könyvtár nélkül."
                 },
                 "music_hub": {
-                    "title": "A teljes Music Assistant élmény"
-                }
+                    "title": "A teljes Music Assistant élmény",
+                    "description": "Zenei szolgáltatásai, helyi zenéi és hangszórói egy helyen. Böngésszen, keressen és állítson össze lejátszási listákat a Music Assistantben."
+                },
+                "title": "Hogyan szeretné használni a Music Assistantet?",
+                "intro": "Válassza ki a kiindulási pontot.",
+                "reassurance": "Ne aggódjon: a választása csak ezt a beállítást érinti. Bármelyik funkciót később is hozzáadhatja a beállításokban."
             },
             "home_assistant": {
                 "title": "Home Assistant csatlakoztatása",
@@ -3116,7 +3198,8 @@
                     "music_quiz": "Zenei kvíz indítása",
                     "playlist_covers": "Lejátszási lista borítók létrehozása"
                 },
-                "optional": "Opcionális: később is hozzáadhat AI szolgáltatásokat a Beállítások › {ai} menüpontban."
+                "optional": "Opcionális: később is hozzáadhat AI szolgáltatásokat a Beállítások › {ai} menüpontban.",
+                "intro_examples": "Hozza el az AI erejét a Music Assistantbe. Néhány példa, és még több várható:"
             }
         },
         "add_member": "Felhasználó hozzáadása",
@@ -3134,7 +3217,8 @@
         "music_sources_count": "{count} zenei forrás",
         "plugins_count": "{count} bővítmény",
         "spotify_connect_hint": "A Spotify Connect beállításaiban válassza ki a használni kívánt hangszórókat. Ezután nyissa meg a Spotify eszközválasztóját, és válassza ki valamelyik hangszórót.",
-        "airplay_receiver_hint": "Az AirPlay Receiver beállításaiban válassza ki a használni kívánt hangszórókat. Ezután nyissa meg az AirPlay hangkimenet-választót az Apple-eszközén, és válassza ki a hangszóróhoz tartozó vevőt."
+        "airplay_receiver_hint": "Az AirPlay Receiver beállításaiban válassza ki a használni kívánt hangszórókat. Ezután nyissa meg az AirPlay hangkimenet-választót az Apple-eszközén, és válassza ki a hangszóróhoz tartozó vevőt.",
+        "show_all": "Mind a(z) {count} megjelenítése"
     },
     "share_playlist": "Lejátszási lista megosztása",
     "playlist_access": {
@@ -3459,7 +3543,9 @@
     "radio_song_not_found": "A(z) {name} nem található a zenei forrásaiban",
     "add_queue_to_playlist": "Lejátszási sor hozzáadása lejátszási listához...",
     "channel_layout": {
-        "stereo": "Sztereó pár"
+        "stereo": "Sztereó pár",
+        "speaker_with_subwoofer": "Hangszóró mélynyomóval",
+        "stereo_with_subwoofer": "Sztereó pár mélynyomóval"
     },
     "provider_pages": {
         "heading": "Extrák",
@@ -3473,5 +3559,32 @@
     "statistics_library_based_genres": "Tartalmazza a médiatár műfaji információval rendelkező számaihoz kapcsolt lejátszásokat. Előfordulhat, hogy más lejátszások hiányoznak.",
     "statistics_library_based_decades": "Tartalmazza a médiatár olyan számaihoz kapcsolt lejátszásokat, amelyeknél ismert az album megjelenési éve. Előfordulhat, hogy más lejátszások hiányoznak.",
     "statistics_library_based_listening_time": "A médiatár ismert hosszúságú számaihoz kapcsolt, befejezett lejátszásokból számítva. Előfordulhat, hogy más lejátszások hiányoznak.",
-    "edit_rows_subtitle_podcast_episode": "Minden podcastepizód oldalra vonatkozik"
+    "edit_rows_subtitle_podcast_episode": "Minden podcastepizód oldalra vonatkozik",
+    "share": {
+        "title": "Megosztott zene",
+        "open_preview": "Hivatkozás megosztása…",
+        "preview_title": "{title} megosztása",
+        "preview_description": "Tekintse meg az elem előnézetét, mielőtt kimásolja a megosztási hivatkozását.",
+        "copy_share_link": "Megosztási hivatkozás másolása",
+        "copy_provider_link": "{0}-hivatkozás másolása",
+        "copy_all": "Összes másolása",
+        "link_copied": "Megosztási hivatkozás másolva",
+        "link_copy_failed": "A megosztási hivatkozást nem sikerült létrehozni vagy kimásolni.",
+        "preview_failed": "Nem sikerült létrehozni a megosztási előnézetet.",
+        "preview_loading": "Megosztási előnézet előkészítése…",
+        "loading": "Az elem keresése a könyvtárban…",
+        "plugin_unavailable": "Ehhez a hivatkozáshoz a Share Links bővítményre van szükség. Kérje meg a szerver adminisztrátorát, hogy engedélyezze.",
+        "resolve_failed": "Ez az elem nem található a könyvtárban.",
+        "invalid_link": "Ez a megosztási hivatkozás érvénytelen vagy hiányos."
+    },
+    "live_sources": "Élő források",
+    "live_sources_page": {
+        "no_player": "Válasszon ki egy lejátszót, hogy lássa, mit játszhat rajta élőben.",
+        "select_player": "Válasszon lejátszót",
+        "empty": "Nincs élőben lejátszható tartalom",
+        "empty_description": "A(z) {0} nem rendelkezik élő forrásokkal vagy bemenetekkel."
+    },
+    "all_genres": "Mind a(z) {count} műfaj",
+    "genres_of_item": "A(z) {name} összes műfaja",
+    "link_alias_search_hint": "Gépeljen az alias kereséséhez"
 }
