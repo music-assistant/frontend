@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref, type EffectScope } from "vue";
 import type { MusicAssistantApi } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import { track } from "../fixtures/track";
 import { genre } from "../fixtures/genre";
 import { providerMapping } from "../fixtures/providerMapping";
@@ -311,6 +312,7 @@ describe("useProgressiveSearch", () => {
       [MediaType.TRACK],
       50,
       expect.anything(),
+      { suppressGlobalError: true },
     );
   });
 
@@ -331,6 +333,7 @@ describe("useProgressiveSearch", () => {
       [MediaType.TRACK, MediaType.PLAYLIST],
       8,
       expect.anything(),
+      { suppressGlobalError: true },
     );
   });
 
@@ -357,57 +360,6 @@ describe("useProgressiveSearch", () => {
       "Second",
       "Second",
     ]);
-  });
-
-  it("retries a provider that hit the server's soft timeout", async () => {
-    vi.useFakeTimers();
-    let spotifyCalls = 0;
-    mockSearch.mockImplementation(
-      (_query, _mediaTypes, _limit, providers: string[] = []) => {
-        if (providers[0] !== "spotify") return Promise.resolve(emptyResults());
-        spotifyCalls += 1;
-        if (spotifyCalls === 1) {
-          // empty response only after the soft timeout elapsed
-          return new Promise<SearchResults>((resolve) =>
-            setTimeout(() => resolve(emptyResults()), 8000),
-          );
-        }
-        return Promise.resolve(
-          results({ tracks: [trackFixture("s1", "Late", "spotify")] }),
-        );
-      },
-    );
-    const { search, searchResult, loading } = setup();
-
-    await search("late");
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(spotifyCalls).toBe(1);
-    expect(loading.value).toBe(true);
-
-    await vi.advanceTimersByTimeAsync(2500);
-    expect(spotifyCalls).toBe(2);
-    expect(searchResult.value?.tracks.map((item) => item.name)).toEqual([
-      "Late",
-    ]);
-    expect(loading.value).toBe(false);
-  });
-
-  it("does not retry a slow provider once its scope is disposed", async () => {
-    vi.useFakeTimers();
-    mockSearch.mockImplementation(
-      () =>
-        new Promise<SearchResults>((resolve) =>
-          setTimeout(() => resolve(emptyResults()), 8000),
-        ),
-    );
-    const { search, scope } = setup({ providers: ref(["spotify"]) });
-
-    await search("late");
-    expect(mockSearch).toHaveBeenCalledTimes(1);
-
-    scope.stop();
-    await vi.advanceTimersByTimeAsync(8000 + 2500);
-    expect(mockSearch).toHaveBeenCalledTimes(1);
   });
 
   it("searches only the library for a genre-only search", async () => {
@@ -460,9 +412,13 @@ describe("useProgressiveSearch", () => {
     await flush();
 
     expect(mockSearch).toHaveBeenCalledTimes(1);
-    expect(mockSearch).toHaveBeenCalledWith("query", undefined, 8, [
-      LIBRARY_SEARCH_TARGET,
-    ]);
+    expect(mockSearch).toHaveBeenCalledWith(
+      "query",
+      undefined,
+      8,
+      [LIBRARY_SEARCH_TARGET],
+      { suppressGlobalError: true },
+    );
   });
 
   it("searches a newly selected provider for the active query", async () => {
@@ -478,9 +434,13 @@ describe("useProgressiveSearch", () => {
     await flush();
 
     expect(mockSearch).toHaveBeenCalledTimes(2);
-    expect(mockSearch).toHaveBeenLastCalledWith("query", undefined, 8, [
-      "spotify",
-    ]);
+    expect(mockSearch).toHaveBeenLastCalledWith(
+      "query",
+      undefined,
+      8,
+      ["spotify"],
+      { suppressGlobalError: true },
+    );
   });
 
   it("searches nothing on a selection change once the search is reset", async () => {
@@ -571,5 +531,31 @@ describe("useProgressiveSearch", () => {
     await nextTick();
 
     expect(loading.value).toBe(false);
+  });
+
+  it("lists a failed provider with the server's reason until the next search", async () => {
+    const reason = "Rate limit reached. Please try again later.";
+    mockSearch.mockImplementation(
+      (_query, _mediaTypes, _limit, providers: string[] = []) =>
+        providers[0] === "spotify"
+          ? Promise.reject(new ApiCommandError(reason, 25, reason))
+          : Promise.resolve(emptyResults()),
+    );
+    const { search, providerErrors, loading } = setup();
+
+    await search("query");
+    await flush();
+    expect(providerErrors.value).toEqual([
+      {
+        target: { id: "spotify", name: "Spotify", iconDomain: "spotify" },
+        message: reason,
+      },
+    ]);
+    expect(loading.value).toBe(false);
+
+    mockSearch.mockResolvedValue(emptyResults());
+    await search("other");
+    await flush();
+    expect(providerErrors.value).toEqual([]);
   });
 });

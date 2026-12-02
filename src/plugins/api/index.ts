@@ -2138,16 +2138,16 @@ export class MusicAssistantApi {
     media_types?: MediaType[],
     limit?: number,
     providers?: string[],
+    options?: CommandOptions,
   ): Promise<SearchResults> {
     // Perform global search for media items on the given providers.
     // providers: provider instance ids/domains and/or "library";
     // omit to search the library and all available providers combined.
-    return this.sendCommand("music/search", {
-      search_query,
-      media_types,
-      limit,
-      providers,
-    });
+    return this.sendCommand(
+      "music/search",
+      { search_query, media_types, limit, providers },
+      options,
+    );
   }
 
   public async getRecentlyPlayedItems(

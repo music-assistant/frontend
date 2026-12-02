@@ -185,6 +185,7 @@ describe("MediaSearch", () => {
       [MediaType.PLAYLIST, MediaType.GENRE],
       8,
       ["library"],
+      { suppressGlobalError: true },
     );
     vi.useRealTimers();
   });
@@ -486,9 +487,13 @@ describe("MediaSearch", () => {
     await searchButton(wrapper)!.trigger("click");
     await flushPromises();
 
-    expect(mockSearch).toHaveBeenCalledWith("test", [MediaType.PLAYLIST], 8, [
-      "library",
-    ]);
+    expect(mockSearch).toHaveBeenCalledWith(
+      "test",
+      [MediaType.PLAYLIST],
+      8,
+      ["library"],
+      { suppressGlobalError: true },
+    );
     expect(resultRows()).toHaveLength(1);
     vi.useRealTimers();
   });
@@ -580,6 +585,7 @@ describe("MediaSearch", () => {
       [MediaType.PLAYLIST],
       8,
       ["library"],
+      { suppressGlobalError: true },
     );
     vi.useRealTimers();
   });

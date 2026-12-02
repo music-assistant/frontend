@@ -106,6 +106,7 @@ vi.mock("@/composables/useProgressiveSearch", async (importOriginal) => {
           activeSearchTerm.value = term?.trim() ?? "";
           return state.searchSpy(term);
         },
+        providerErrors: ref([]),
         providerTargets,
         // the real composable drops the ids of providers that are no target
         selectedProviders: computed(() =>

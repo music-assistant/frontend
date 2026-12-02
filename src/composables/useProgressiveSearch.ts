@@ -1,5 +1,6 @@
 import { api } from "@/plugins/api";
 import { providerServiceName } from "@/plugins/api/helpers";
+import { $t } from "@/plugins/i18n";
 import {
   Genre,
   MediaItem,
@@ -25,20 +26,17 @@ export const SEARCHABLE_MEDIA_TYPES = [
   MediaType.GENRE,
 ];
 
-// The server answers each per-provider search request within a soft timeout;
-// a provider that is slower returns an empty result while its search continues
-// in the background server-side (and gets cached once done). An empty result
-// that took at least this long is treated as such a soft timeout and retried
-// shortly after, picking up the cached result.
-const SOFT_TIMEOUT_MS = 7000;
-const SOFT_TIMEOUT_RETRY_DELAY_MS = 2500;
-const MAX_SOFT_TIMEOUT_RETRIES = 3;
-
 export interface SearchTarget {
   // instance_id for local providers, domain for streaming providers
   id: string;
   name: string;
   iconDomain: string;
+}
+
+export interface SearchTargetError {
+  target: SearchTarget;
+  // the server's localized reason, e.g. a rate limit
+  message: string;
 }
 
 export interface ProgressiveSearchOptions {
@@ -59,8 +57,8 @@ export interface ProgressiveSearchOptions {
  * Fires one search request per target (the library plus every selectable
  * provider) and merges the results into the reactive `searchResult` as each
  * target responds, library results first. Targets mirror the server's
- * provider de-duplication and slow providers are retried automatically to
- * pick up their server-side cached result. Call `search(term)` to start a
+ * provider de-duplication. A target whose request fails is listed in
+ * `providerErrors` with the server's reason. Call `search(term)` to start a
  * new search (an empty term resets); selection changes on the given
  * `mediaTypes`/`providers` refs re-search automatically.
  */
@@ -72,8 +70,8 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
   const activeSearchTerm = ref("");
   const providerResults = ref<{ [targetId: string]: SearchResults }>({});
   const pendingTargets = ref(new Set<string>());
+  const failedTargets = ref<{ [targetId: string]: string }>({});
   const libraryGenresFallback = ref<Genre[]>([]);
-  const retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
   // guards stale responses: bumped on every new search, responses for an
   // older search id are discarded
   let currentSearchId = 0;
@@ -163,6 +161,21 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
     enabledTargetIds.value.some((id) => pendingTargets.value.has(id)),
   );
 
+  // failed targets in display order; a deselected target's error is left out
+  const providerErrors = computed<SearchTargetError[]>(() => {
+    const targets: SearchTarget[] = [
+      { id: LIBRARY_SEARCH_TARGET, name: $t("library"), iconDomain: "library" },
+      ...providerTargets.value,
+    ];
+    return targets
+      .filter(
+        (target) =>
+          target.id in failedTargets.value &&
+          enabledTargetIds.value.includes(target.id),
+      )
+      .map((target) => ({ target, message: failedTargets.value[target.id] }));
+  });
+
   // Merge like the server's combined search: library first, then the providers
   // round-robin without the items already in the library results, with exact
   // name matches floated to the top.
@@ -198,9 +211,8 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
     const trimmedTerm = searchTerm?.trim() || "";
     currentSearchId += 1;
     const searchId = currentSearchId;
-    for (const timer of retryTimers.values()) clearTimeout(timer);
-    retryTimers.clear();
     providerResults.value = {};
+    failedTargets.value = {};
     pendingTargets.value = new Set();
     libraryGenresFallback.value = [];
     activeSearchTerm.value = trimmedTerm;
@@ -279,42 +291,28 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
 
   // One search request for a single target (library or one provider); the
   // response is merged into the view as soon as it arrives.
-  const searchTarget = async function (
-    searchId: number,
-    targetId: string,
-    attempt = 0,
-  ) {
+  const searchTarget = async function (searchId: number, targetId: string) {
     if (searchId !== currentSearchId) return;
     const limit = singleType.value ? limits.single : limits.multi;
     const mediaTypes = effectiveMediaTypes.value;
     pendingTargets.value.add(targetId);
-    const started = Date.now();
     let result: SearchResults | undefined;
+    let error: string | undefined;
     try {
-      result = await api.search(activeSearchTerm.value, mediaTypes, limit, [
-        targetId,
-      ]);
+      // failures show inline per target instead of as a global toast
+      result = await api.search(
+        activeSearchTerm.value,
+        mediaTypes,
+        limit,
+        [targetId],
+        { suppressGlobalError: true },
+      );
     } catch (err) {
       console.error(`Search on ${targetId} failed`, err);
+      error = err instanceof Error ? err.message : String(err);
     }
     if (searchId !== currentSearchId) return;
-    if (
-      result &&
-      isEmptyResult(result) &&
-      Date.now() - started >= SOFT_TIMEOUT_MS &&
-      attempt < MAX_SOFT_TIMEOUT_RETRIES
-    ) {
-      // soft timeout: the provider search continues in the background
-      // server-side, retry shortly to pick up the cached result
-      retryTimers.set(
-        targetId,
-        setTimeout(() => {
-          retryTimers.delete(targetId);
-          searchTarget(searchId, targetId, attempt + 1);
-        }, SOFT_TIMEOUT_RETRY_DELAY_MS),
-      );
-      return;
-    }
+    if (error !== undefined) failedTargets.value[targetId] = error;
     providerResults.value[targetId] = result || emptyResults();
     pendingTargets.value.delete(targetId);
   };
@@ -332,13 +330,14 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
     () => ensureTargetResults(),
   );
 
-  // a request still out could otherwise schedule retries when it answers
+  // responses arriving after the consumer is gone are discarded
   onScopeDispose(() => search(""));
 
   return {
     activeSearchTerm,
     loading,
     pendingTargets,
+    providerErrors,
     searchResult,
     providerTargets,
     selectedProviders,
@@ -359,16 +358,6 @@ const emptyResults = (): SearchResults => ({
   audiobooks: [],
   genres: [],
 });
-
-const isEmptyResult = (result: SearchResults): boolean =>
-  !result.artists.length &&
-  !result.albums.length &&
-  !result.tracks.length &&
-  !result.playlists.length &&
-  !result.radio.length &&
-  !result.podcasts.length &&
-  !result.audiobooks.length &&
-  !result.genres.length;
 
 // Keeps the relative order but floats items whose name matches the query
 // exactly, so a late provider with the exact hit still lands on top.

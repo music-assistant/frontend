@@ -88,8 +88,19 @@
         <p v-else-if="loading" class="media-search-note">
           {{ $t("searching") }}
         </p>
-        <p v-else-if="flatResults.length === 0" class="media-search-note">
+        <p
+          v-else-if="flatResults.length === 0 && !providerErrors.length"
+          class="media-search-note"
+        >
           {{ $t("no_content") }}
+        </p>
+        <p
+          v-for="error in providerErrors"
+          :key="error.target.id"
+          class="media-search-note"
+        >
+          <span class="font-medium">{{ error.target.name }}:</span>
+          {{ error.message }}
         </p>
       </PopoverContent>
     </Popover>
@@ -186,13 +197,19 @@ const anchorRef = ref<ComponentPublicInstance | null>(null);
 // brings it back, as does editing the query (see the watcher below).
 const dismissed = ref(false);
 
-const { activeSearchTerm, loading, providerTargets, search, filteredItems } =
-  useProgressiveSearch({
-    mediaTypes: selectedMediaTypes,
-    providers: selectedProviders,
-    allowedMediaTypes: props.allowedMediaTypes,
-    limits: { single: props.limit, multi: props.limit },
-  });
+const {
+  activeSearchTerm,
+  loading,
+  providerErrors,
+  providerTargets,
+  search,
+  filteredItems,
+} = useProgressiveSearch({
+  mediaTypes: selectedMediaTypes,
+  providers: selectedProviders,
+  allowedMediaTypes: props.allowedMediaTypes,
+  limits: { single: props.limit, multi: props.limit },
+});
 
 const showMediaTypeFilter = computed(
   () => props.showMediaTypeFilter ?? props.allowedMediaTypes.length > 1,

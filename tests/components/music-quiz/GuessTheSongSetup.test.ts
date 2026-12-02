@@ -131,6 +131,7 @@ describe("GuessTheSongSetup", () => {
       [MediaType.PLAYLIST, MediaType.GENRE],
       8,
       ["library"],
+      { suppressGlobalError: true },
     );
 
     await submitSearch(wrapper, "new");
@@ -139,6 +140,7 @@ describe("GuessTheSongSetup", () => {
       [MediaType.PLAYLIST, MediaType.GENRE],
       8,
       ["library"],
+      { suppressGlobalError: true },
     );
 
     newSearch.resolve(

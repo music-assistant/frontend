@@ -269,6 +269,15 @@
         <Spinner class="text-muted-foreground size-5" />
       </div>
 
+      <p
+        v-for="error in searchErrors"
+        :key="error.target.id"
+        class="text-muted-foreground px-4 py-2 text-sm"
+      >
+        <span class="font-medium">{{ error.target.name }}:</span>
+        {{ error.message }}
+      </p>
+
       <CommandCenterLiveSources
         v-if="liveSourceResults.length"
         :sources="liveSourceResults"
@@ -467,6 +476,7 @@ const {
   search,
   filteredItems,
   activeSearchTerm,
+  providerErrors,
   providerTargets,
   selectedProviders,
 } = useProgressiveSearch({
@@ -755,6 +765,11 @@ const hasMediaResults = computed(() =>
   mediaSections.value.some((section) => section.items.length),
 );
 
+// like the media results, the errors belong to the submitted term
+const searchErrors = computed(() =>
+  pagesOnly.value || !resultsMatchQuery.value ? [] : providerErrors.value,
+);
+
 // one spinner at a time: the results area shows its own until the first results
 // land, and a single type keeps loading behind the spinner below its results
 const showInputSpinner = computed(
@@ -927,7 +942,12 @@ const statusNote = computed(() => {
     if (!resultsMatchQuery.value) {
       return hasLocalResults.value ? "" : $t("command_center_press_enter");
     }
-    if (hasMediaResults.value || hasLocalResults.value) return "";
+    if (
+      hasMediaResults.value ||
+      hasLocalResults.value ||
+      searchErrors.value.length
+    )
+      return "";
     return $t("no_content");
   }
 
