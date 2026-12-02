@@ -24,7 +24,7 @@
           :key="target.playerId"
           :variant="target.asked ? 'default' : 'outline'"
           class="h-auto min-h-16 w-full justify-start gap-3 px-4 py-3 text-left whitespace-normal has-[>svg]:px-4"
-          :disabled="disabled || closed"
+          :disabled="disabled"
           @click="emit('measure', target.playerId, false)"
         >
           <!-- Ahead of the name so the button announces as an action rather than
@@ -84,10 +84,7 @@
             </span>
             <!-- A tick alone reads as finished; a measured speaker can still be
                  measured again, and the closing steps ask for exactly that. -->
-            <span
-              v-if="target.reading && !closed"
-              class="text-xs font-normal opacity-70"
-            >
+            <span v-if="target.reading" class="text-xs font-normal opacity-70">
               {{ $t(`${KEYS}.walk.again_hint`) }}
             </span>
           </span>
@@ -105,7 +102,7 @@
       <!-- What to do about a reading that came out badly, while the user is
            still standing where they took it. Taking it again replaces it: a poor
            reading left in would go on pulling at the result. -->
-      <Alert v-if="retry && !measuring && !closed" variant="warning">
+      <Alert v-if="retry && !measuring" variant="warning">
         <TriangleAlert class="h-4 w-4" aria-hidden="true" />
         <AlertTitle>
           {{ $t(`${KEYS}.walk.retry.${retry.confidence}`, [retry.name]) }}
@@ -143,7 +140,7 @@
         {{ $t(`${KEYS}.walk.stop`) }}
       </Button>
       <Button
-        v-if="visits.length && !closed"
+        v-if="visits.length"
         variant="ghost"
         :disabled="disabled"
         @click="emit('clear')"
@@ -205,7 +202,6 @@ const {
   disabled,
   measuring,
   secondsLeft = 0,
-  closed = false,
   fit = null,
 } = defineProps<{
   players: CalibrationPlayer[];
@@ -220,11 +216,6 @@ const {
   measuring: string | null;
   /** Seconds left of the reading in progress. */
   secondsLeft?: number;
-  /**
-   * True once the delays were applied: a reading taken now is of corrected
-   * speakers, and would not belong with the ones the correction came from.
-   */
-  closed?: boolean;
   /** The fit of the readings so far, for a rough delay per speaker. */
   fit?: LatencyFit | null;
 }>();
@@ -305,7 +296,6 @@ const retry = computed(() => {
 
 /** The line under the speakers: what to do now, or how long is left of doing it. */
 const guidance = computed<{ key: string; values: unknown[] }>(() => {
-  if (closed) return { key: `${KEYS}.walk.closed`, values: [] };
   if (!measuring) return { key: `${KEYS}.walk.how`, values: [] };
   return secondsLeft > 0
     ? { key: `${KEYS}.walk.listening_left`, values: [secondsLeft] }

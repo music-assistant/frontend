@@ -140,11 +140,7 @@
         :disabled="disabled || blocked || starting || selected.length < 2"
         @click="emit('start', busySelected.length > 0)"
       >
-        <Spinner
-          v-if="disabled || starting"
-          class="size-4"
-          aria-hidden="true"
-        />
+        <Spinner v-if="starting" class="size-4" aria-hidden="true" />
         <Play v-else class="size-4" aria-hidden="true" />
         {{
           busySelected.length

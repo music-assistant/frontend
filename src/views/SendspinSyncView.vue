@@ -118,7 +118,6 @@
           :disabled="phase === 'measuring'"
           :measuring="measuringPlayerId"
           :seconds-left="secondsLeft"
-          :closed="applyResult !== null"
           :fit="fit"
           @measure="measureSpeaker"
           @clear="clearReadings"

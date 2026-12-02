@@ -335,29 +335,6 @@ describe("SendspinSyncWalk", () => {
     );
   });
 
-  it("takes no more readings once the delays are applied", () => {
-    const wrapper = mountWalk({
-      visits: [
-        reading(),
-        reading({ visit: 1, playerId: "kitchen", found: 3, expected: 7 }),
-      ],
-      anchor: "living",
-      closed: true,
-    });
-
-    // A reading taken now is of corrected speakers, and would not belong with
-    // the ones the correction came from.
-    for (const button of speakerButtons(wrapper))
-      expect(button.attributes("disabled")).toBeDefined();
-    expect(wrapper.text()).toContain(`${KEYS}.walk.closed`);
-    expect(wrapper.text()).not.toContain(`${KEYS}.walk.retry.advice`);
-    expect(buttonSaying(wrapper, `${KEYS}.walk.clear`)).toBeUndefined();
-    // Giving the speakers back is still within reach.
-    expect(
-      buttonSaying(wrapper, `${KEYS}.walk.stop`)!.attributes("disabled"),
-    ).toBeUndefined();
-  });
-
   it("takes the focus the picker left behind", () => {
     const wrapper = mount(SendspinSyncWalk, {
       props: {

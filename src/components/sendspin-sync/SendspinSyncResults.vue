@@ -362,10 +362,9 @@ const rows = computed(() =>
       action = { key: `${KEYS}.manual.row`, values: [manual] };
     } else if (applied !== null) {
       action = { key: `${KEYS}.results.applied_delay`, values: [applied] };
-      detail = {
-        key: `${KEYS}.results.was`,
-        values: [applyResult?.previous?.[playerId] ?? 0],
-      };
+      const previous = applyResult?.previous?.[playerId];
+      if (previous !== undefined)
+        detail = { key: `${KEYS}.results.was`, values: [previous] };
     } else if (!applyResult && trustworthy && plan !== null) {
       action = {
         key: adjustable

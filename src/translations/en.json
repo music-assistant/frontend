@@ -2505,7 +2505,6 @@
                     "found": "Heard {0} of {1} sounds",
                     "again_hint": "Tap to measure again",
                     "listening_left": "Listening… keep still. {0} s left.",
-                    "closed": "New delays saved. Check the result or finish below.",
                     "stop": "Stop",
                     "clear": "Start over",
                     "how": "Stand where you usually listen, tap the speaker and hold still for about ten seconds. Use the same spot if you measure it again.",
@@ -2592,14 +2591,14 @@
                             "title": "The readings don't add up",
                             "description": "The readings point to a clock drift of {0} ppm, far beyond the {1} ppm a real device has. Try again without your slowest speaker, or with another device."
                         },
-                    "unmeasured": {
+                        "unmeasured": {
                             "title": "A speaker wasn't heard",
                             "description": "Nothing was heard from {0}. Turn it up or stand closer, then measure it again."
-                    },
-                    "short_bracket": {
+                        },
+                        "short_bracket": {
                             "title": "Measured again too soon",
                             "description": "{0} was measured twice too quickly. Measure it again now, at the end."
-                    },
+                        },
                         "unbracketed": {
                             "title": "Measure the first speaker again",
                             "description": "Measure {0} once more to finish."

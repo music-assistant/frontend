@@ -416,6 +416,20 @@ describe("SendspinSyncResults", () => {
     expect(wrapper.text()).not.toContain(`${MANUAL}.title`);
   });
 
+  it("says nothing of an earlier delay the server did not report", () => {
+    const wrapper = mountResults({
+      applyResult: {
+        applied: { living: 0, kitchen: 12 },
+        previous: { living: 250 },
+        manual: {},
+      },
+    });
+
+    const [living, kitchen] = wrapper.findAll("li");
+    expect(living.text()).toContain(`${BASE}.was 250`);
+    expect(kitchen.text()).not.toContain(`${BASE}.was`);
+  });
+
   it("hands over the delays nothing could be written to, prominently", () => {
     const wrapper = mountResults({
       players: [PLAYERS[0], { ...PLAYERS[1], adjustable: false }],
