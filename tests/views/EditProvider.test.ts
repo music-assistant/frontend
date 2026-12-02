@@ -577,7 +577,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
-        stubs: providerDetailsStubs,
+        stubs: { ...providerDetailsStubs, EditConfig: false },
       },
     });
     await flushPromises();
@@ -614,7 +614,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
-        stubs: providerDetailsStubs,
+        stubs: { ...providerDetailsStubs, EditConfig: false },
       },
     });
     await flushPromises();
@@ -867,6 +867,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
+        stubs: { EditConfig: false },
       },
     });
     await flushPromises();
@@ -884,9 +885,15 @@ describe("EditProvider", () => {
     ).toEqual([
       expect.objectContaining({
         key: "account",
-        value: "current value",
+        value: "server refresh",
       }),
     ]);
+    // what the server stores now is no change of the user's
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
 
     wrapper.unmount();
     expect(unsubscribeMock).toHaveBeenCalledOnce();
@@ -949,6 +956,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
+        stubs: { EditConfig: false },
       },
     });
     await flushPromises();
@@ -968,6 +976,64 @@ describe("EditProvider", () => {
         value: "typed but not saved",
         options: [{ title: "Home Assistant", value: "ha" }],
       }),
+    ]);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(true);
+  });
+
+  it("shows nothing unsaved once a source that failed to load comes back with all its settings", async () => {
+    // a source that is not loaded has only the settings every source has
+    const loaded = spotifyConfig(ProviderStatus.LOADED);
+    loaded.values.quality = {
+      ...loaded.values.account,
+      key: "quality",
+      value: "high",
+    };
+    apiMock.getProviderConfig
+      .mockResolvedValueOnce(spotifyConfig(ProviderStatus.ERROR))
+      .mockResolvedValueOnce(loaded);
+    const wrapper = await mountProvider(undefined, { EditConfig: false });
+
+    providersUpdated?.();
+    await flushPromises();
+
+    expect(
+      wrapper.findComponent({ name: "EditConfig" }).props("configEntries"),
+    ).toEqual([
+      expect.objectContaining({ key: "account" }),
+      expect.objectContaining({ key: "quality", value: "high" }),
+    ]);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
+  });
+
+  it("keeps the other edits when a setting applies at once", async () => {
+    const config = spotifyConfig(ProviderStatus.LOADED);
+    config.values.quality = {
+      ...config.values.account,
+      key: "quality",
+      immediate_apply: true,
+      value: "high",
+    };
+    const stored = structuredClone(config);
+    stored.values.quality.value = "low";
+    apiMock.saveProviderConfig.mockResolvedValueOnce(stored);
+    const wrapper = await mountProvider(config, { EditConfig: false });
+    const editConfig = wrapper.findComponent({ name: "EditConfig" });
+    editConfig.props("configEntries")[0].value = "typed but not saved";
+
+    editConfig.vm.$emit("immediateApply", { quality: "low" });
+    await flushPromises();
+
+    expect(editConfig.props("configEntries")).toEqual([
+      expect.objectContaining({ key: "account", value: "typed but not saved" }),
+      expect.objectContaining({ key: "quality", value: "low" }),
     ]);
   });
 
@@ -1078,6 +1144,7 @@ describe("EditProvider", () => {
         mocks: {
           $t: (key: string) => key,
         },
+        stubs: { EditConfig: false },
       },
     });
     await flushPromises();
