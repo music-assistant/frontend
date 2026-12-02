@@ -1,7 +1,12 @@
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
-import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  shallowMount,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, type Ref } from "vue";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
@@ -226,6 +231,10 @@ beforeEach(() => {
     },
   );
 });
+
+// the api mock is a module singleton and the real form guards the window, so a
+// page left mounted reaches into the next test
+enableAutoUnmount(afterEach);
 
 describe("EditProvider", () => {
   it("shows provider status and direct support actions", async () => {
