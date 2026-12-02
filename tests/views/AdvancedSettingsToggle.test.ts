@@ -29,6 +29,18 @@ describe("AdvancedSettingsToggle", () => {
     expect(toggle.attributes("data-state")).toBe("checked");
   });
 
+  it("shows what marks an advanced setting only while they show", async () => {
+    const wrapper = mountToggle();
+    const legend = '[data-testid="advanced-legend"]';
+    expect(wrapper.find(legend).exists()).toBe(false);
+
+    await wrapper.setProps({ showAdvancedSettings: true });
+
+    expect(wrapper.get(legend).text()).toBe("settings.advanced");
+    // a screen reader hears the word with each advanced setting instead
+    expect(wrapper.get(legend).attributes("aria-hidden")).toBe("true");
+  });
+
   it("labels every toggle on a screen with an id of its own", () => {
     const wrapper = mount(TwoToggles, {
       global: { mocks: { $t: (key: string) => key } },

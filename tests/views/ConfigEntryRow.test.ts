@@ -1,13 +1,10 @@
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, nextTick, ref } from "vue";
+import { nextTick } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MarkdownText from "@/components/MarkdownText.vue";
-import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
 import { ConfigEntryType } from "@/plugins/api/interfaces";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
-import AdvancedTag from "@/views/settings/fields/AdvancedTag.vue";
-import LabeledField from "@/views/settings/fields/LabeledField.vue";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
@@ -179,62 +176,23 @@ describe("ConfigEntryRow help button", () => {
   });
 });
 
-describe("ConfigEntryRow advanced tag", () => {
-  const TAG = "[data-testid='config-entry-advanced']";
-  // stands in for the field, which shows the tag after its label
-  const FIELD = {
-    components: { AdvancedTag },
-    template: "<div data-testid='field'><AdvancedTag /></div>",
-  };
-  const mountAdvanced = (confEntry: ConfigEntryUI) =>
-    mount(ConfigEntryRow, {
-      props: { confEntry, showPasswordValues: false, disabled: false },
-      global: { stubs: { ...STUBS, ConfigEntryField: FIELD } },
-    });
+describe("ConfigEntryRow advanced entry", () => {
+  it("marks an advanced entry with a line, and says so to a screen reader", () => {
+    const wrapper = mountRow(entry({ advanced: true }));
 
-  it("has the field show the tag after its label", () => {
-    const wrapper = mountAdvanced(entry({ advanced: true }));
-
-    expect(wrapper.findAll(TAG)).toHaveLength(1);
-    expect(wrapper.get("[data-testid='field']").find(TAG).exists()).toBe(true);
+    expect(wrapper.attributes("data-advanced")).toBe("true");
+    expect(wrapper.classes()).toContain("before:bg-primary/50");
+    expect(wrapper.classes()).toContain("opacity-90");
+    expect(wrapper.get(".sr-only").text()).toBe("settings.advanced");
   });
 
-  it("shows the tag beside a field that has no label to follow", () => {
-    const wrapper = mountAdvanced(
-      entry({ advanced: true, type: ConfigEntryType.ACTION }),
-    );
+  it("leaves any other entry unmarked", () => {
+    const wrapper = mountRow(entry({}));
 
-    expect(wrapper.findAll(TAG)).toHaveLength(1);
-    expect(wrapper.get("[data-testid='field']").find(TAG).exists()).toBe(false);
-  });
-
-  it("shows no tag on a setting that is not advanced", () => {
-    const wrapper = mountAdvanced(entry({}));
-
-    expect(wrapper.find(TAG).exists()).toBe(false);
+    expect(wrapper.attributes("data-advanced")).toBeUndefined();
+    expect(wrapper.classes()).not.toContain("before:bg-primary/50");
     expect(wrapper.classes()).not.toContain("opacity-90");
-  });
-
-  it("sets an advanced setting back a little", () => {
-    expect(mountAdvanced(entry({ advanced: true })).classes()).toContain(
-      "opacity-90",
-    );
-  });
-
-  // the label of the text, number and dropdown fields
-  it("is part of the label a field writes out", () => {
-    const wrapper = mount(
-      defineComponent({
-        components: { LabeledField },
-        setup() {
-          provideAdvancedLabel(ref(true));
-        },
-        template:
-          '<LabeledField label="Server name" input-id="name" error-id="name-error" />',
-      }),
-    );
-
-    expect(wrapper.get("label").find(TAG).exists()).toBe(true);
+    expect(wrapper.find(".sr-only").exists()).toBe(false);
   });
 });
 

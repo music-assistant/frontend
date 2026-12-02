@@ -3,12 +3,8 @@
     class="flex flex-col gap-2 min-[601px]:flex-row min-[601px]:items-center min-[601px]:gap-3"
     data-testid="config-slider"
   >
-    <span
-      v-if="label"
-      class="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm"
-    >
-      <span class="min-w-0">{{ label }}</span>
-      <AdvancedTag />
+    <span v-if="label" class="text-muted-foreground shrink-0 text-sm">
+      {{ label }}
     </span>
     <div class="flex flex-1 items-center gap-2">
       <Slider
@@ -52,7 +48,6 @@ import {
 import { Slider } from "@/components/ui/slider";
 import type { ConfigValueType } from "@/plugins/api/interfaces";
 import { computed } from "vue";
-import AdvancedTag from "./AdvancedTag.vue";
 
 /** A number within a range: a slider, with a number field to type the exact value. */
 const props = defineProps<{

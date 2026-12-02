@@ -8,6 +8,17 @@
     <Label :for="switchId" class="cursor-pointer">
       {{ $t("settings.show_advanced_settings") }}
     </Label>
+    <!-- the key to the line that marks an advanced setting in the form; a
+         screen reader hears the word with each of them instead -->
+    <span
+      v-if="showAdvancedSettings"
+      class="flex items-center gap-1.5 text-xs text-muted-foreground max-sm:ms-auto sm:ps-2"
+      data-testid="advanced-legend"
+      aria-hidden="true"
+    >
+      <span class="h-3.5 w-0.5 rounded-full bg-primary/50"></span>
+      {{ $t("settings.advanced") }}
+    </span>
   </div>
 </template>
 

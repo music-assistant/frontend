@@ -24,7 +24,6 @@ import { $t } from "@/plugins/i18n";
 import { FolderCheck, RefreshCw } from "@lucide/vue";
 import { computed, onMounted, ref, useId } from "vue";
 import { toast } from "vue-sonner";
-import AdvancedTag from "./AdvancedTag.vue";
 
 /**
  * Picks a folder on one of the server's media locations: the folder that is open is
@@ -173,14 +172,9 @@ onMounted(refresh);
 <template>
   <div class="flex w-full flex-col gap-2 py-1">
     <div class="flex items-center gap-2">
-      <span
-        v-if="label"
-        :id="labelId"
-        class="text-muted-foreground flex items-center gap-1.5 text-sm"
-      >
-        <span class="min-w-0">{{ label }}</span>
-        <AdvancedTag />
-      </span>
+      <span v-if="label" :id="labelId" class="text-muted-foreground text-sm">{{
+        label
+      }}</span>
       <Button
         type="button"
         variant="ghost"

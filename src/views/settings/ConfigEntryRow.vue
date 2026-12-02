@@ -1,11 +1,19 @@
 <template>
   <div
-    class="config-entry group/entry mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
+    class="config-entry group/entry relative mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
     :class="{
-      'opacity-90': confEntry.advanced,
+      'ps-3 opacity-90 before:absolute before:inset-y-0 before:start-0 before:w-0.5 before:bg-primary/50 has-[+[data-advanced]]:before:-bottom-4':
+        confEntry.advanced,
       'config-entry-hass-picker': isHassControlPickerEntry(confEntry),
     }"
+    :data-advanced="confEntry.advanced || undefined"
   >
+    <!-- a thin line marks an advanced entry, which is set in beside it, and
+         runs on through the gap to the next one that is advanced too. It is
+         inside the row, as an accordion cuts off what is outside -->
+    <span v-if="confEntry.advanced" class="sr-only">
+      {{ $t("settings.advanced") }}
+    </span>
     <ConfigEntryField
       :conf-entry="confEntry"
       :show-password-values="showPasswordValues"
@@ -21,11 +29,10 @@
       "
     />
     <div
-      v-if="advancedInAside || hasDescription || hasHelpLink"
+      v-if="hasDescription || hasHelpLink"
       class="flex shrink-0 items-center gap-2"
       :class="asideOffset"
     >
-      <AdvancedTag v-if="advancedInAside" always />
       <!-- a description shows in a popover beside the field; a lone docs link has
            nothing to show inline, so it just opens -->
       <Popover v-if="hasDescription">
@@ -83,18 +90,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
 import { HelpCircle } from "@lucide/vue";
 import {
   ConfigEntryUI,
   isHassControlPickerEntry,
 } from "@/helpers/config_entry_ui";
-import { configFieldKind, showsLabelText } from "@/helpers/config_field";
+import { configFieldKind } from "@/helpers/config_field";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import ConfigEntryField from "./ConfigEntryField.vue";
-import AdvancedTag from "./fields/AdvancedTag.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -132,19 +137,7 @@ const kind = computed(() =>
   configFieldKind(props.confEntry, props.providerDomain),
 );
 
-// a field that writes its label out has the Advanced tag beside that label,
-// which leaves the width of the row to the control; any other field has it
-// beside the control
-const advancedInLabel = computed(
-  () =>
-    !!props.confEntry.advanced && showsLabelText(props.confEntry, kind.value),
-);
-const advancedInAside = computed(
-  () => !!props.confEntry.advanced && !advancedInLabel.value,
-);
-provideAdvancedLabel(advancedInLabel);
-
-// lines the tag and help button up with the control
+// lines the help button up with the control
 const asideOffset = computed(() => {
   switch (kind.value) {
     case "select":

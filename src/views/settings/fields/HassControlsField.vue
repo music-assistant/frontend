@@ -7,7 +7,6 @@ import type { HassControlEntity } from "@/helpers/hass_controls";
 import { $t } from "@/plugins/i18n";
 import { Plus, X } from "@lucide/vue";
 import { computed, ref } from "vue";
-import AdvancedTag from "./AdvancedTag.vue";
 
 const props = defineProps<{
   entry: ConfigEntryUI;
@@ -45,13 +44,7 @@ const remove = (entityId: string) => {
 
 <template>
   <div class="flex flex-col gap-2 py-2">
-    <span
-      v-if="label"
-      class="text-muted-foreground flex items-center gap-1.5 text-sm"
-    >
-      <span class="min-w-0">{{ label }}</span>
-      <AdvancedTag />
-    </span>
+    <span v-if="label" class="text-muted-foreground text-sm">{{ label }}</span>
     <div class="flex flex-wrap gap-1.5">
       <Badge v-for="entityId of selected" :key="entityId" variant="secondary">
         {{ entityTitle(entityId) }}
