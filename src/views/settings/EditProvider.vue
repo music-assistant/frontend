@@ -186,6 +186,15 @@
             {{ $t("settings.reconfigure") }}
           </Button>
           <Button
+            v-if="canCalibrateSendspinSync"
+            data-testid="provider-sendspin-sync-calibrate"
+            variant="outline"
+            @click="openSendspinSyncCalibration"
+          >
+            <AudioLines class="size-4" />
+            {{ $t("providers.sendspin.calibration.open") }}
+          </Button>
+          <Button
             v-if="documentationUrl"
             as="a"
             data-testid="provider-documentation"
@@ -312,6 +321,7 @@
 </template>
 
 <script setup lang="ts">
+import { SENDSPIN_DOMAIN } from "@/constants";
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
@@ -368,9 +378,11 @@ import {
   ProviderConfig,
   ProviderStatus,
   ProviderType,
+  Scope,
 } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import {
+  AudioLines,
   BookOpen,
   CircleAlert,
   LifeBuoy,
@@ -388,6 +400,7 @@ import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
+import { authManager } from "@/plugins/auth";
 import AmbientSoundsCustomSounds from "./AmbientSoundsCustomSounds.vue";
 import EditConfig from "./EditConfig.vue";
 
@@ -496,6 +509,14 @@ const documentationUrl = computed(() => {
   return getExternalLinkUrl(providerManifest.value?.documentation);
 });
 
+// mirrors the sendspin-sync route guard, so the link is only offered when
+// following it reaches the calibration page
+const canCalibrateSendspinSync = computed(
+  () =>
+    config.value?.domain === SENDSPIN_DOMAIN &&
+    authManager.hasScope(Scope.CONFIG_PLAYERS_WRITE),
+);
+
 // watchers
 // hidden from the form, while it still saves and guards their values; hidden
 // rather than left out, so the entries depending on them still resolve
@@ -554,6 +575,10 @@ const providersRoute = function () {
 
 const backToProviders = function () {
   goBack(router, providersRoute());
+};
+
+const openSendspinSyncCalibration = function () {
+  router.push({ name: "sendspin-sync" });
 };
 
 const resetToDefaults = function () {
@@ -844,6 +869,12 @@ function getFooterMenuItems(): ContextMenuItem[] {
       action: onReconfigure,
       icon: markRaw(Wrench),
       hide: !canReconfigure.value,
+    },
+    {
+      label: "providers.sendspin.calibration.open",
+      action: openSendspinSyncCalibration,
+      icon: markRaw(AudioLines),
+      hide: !canCalibrateSendspinSync.value,
     },
     {
       label: "settings.documentation",

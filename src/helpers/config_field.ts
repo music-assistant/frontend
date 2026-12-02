@@ -29,7 +29,11 @@ export type ConfigFieldKind =
   | "number"
   | "icon"
   | "string_list"
+  | "text_area"
   | "text";
+
+// the format of a string entry that is shown as a text area
+const MULTILINE_FORMAT = "multiline";
 
 const isNumberType = (type: ConfigEntryUI["type"]) =>
   type === ConfigEntryType.INTEGER || type === ConfigEntryType.FLOAT;
@@ -73,6 +77,9 @@ export const configFieldKind = (
   if (type === ConfigEntryType.STRING && entry.multi_value) {
     return "string_list";
   }
+  if (type === ConfigEntryType.STRING && entry.format === MULTILINE_FORMAT) {
+    return "text_area";
+  }
   return "text";
 };
 
@@ -81,6 +88,7 @@ const VALIDATED_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
   "secret",
   "number",
   "string_list",
+  "text_area",
   "text",
 ]);
 
@@ -102,15 +110,18 @@ export const isRequiredValueMissing = (
 };
 
 /**
- * The options of a dropdown or option list: the option holding the default is
- * marked as such, and a value the options do not list yet, such as a player
- * control registered moments ago, is offered as an option of its own so the
- * control does not show up blank.
+ * The options of a dropdown or option list. On an entry that can be changed,
+ * the option holding the default is marked as such. A value the options do not
+ * list yet, such as a player control registered moments ago, is offered as an
+ * option of its own so the control does not show up blank.
  *
  * @param defaultSuffix The text put after the title of the default option.
  */
 export const configFieldOptions = (
-  entry: Pick<ConfigEntryUI, "options" | "value" | "default_value">,
+  entry: Pick<
+    ConfigEntryUI,
+    "options" | "value" | "default_value" | "read_only"
+  >,
   defaultSuffix: string,
 ): ConfigValueOption[] => {
   const options: ConfigValueOption[] = entry.options.map((option) => ({
@@ -122,7 +133,7 @@ export const configFieldOptions = (
     description: option.description,
   }));
   for (const option of options) {
-    if (option.value == entry.default_value) {
+    if (!entry.read_only && option.value == entry.default_value) {
       option.title += ` [${defaultSuffix}]`;
     }
   }

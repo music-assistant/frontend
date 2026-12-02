@@ -331,6 +331,15 @@ describe("AI Radio guard", () => {
   });
 });
 
+describe("Sendspin Sync page", () => {
+  it("opens under settings for who may change player settings", () => {
+    const route = resolveRoute("/settings/sendspin/sync");
+
+    expect(route.name).toBe("sendspin-sync");
+    expect(route.meta.requiresScope).toBe(Scope.CONFIG_PLAYERS_WRITE);
+  });
+});
+
 describe("audiobook artist routes", () => {
   it.each([
     ["/audiobooks/authors/deezer/author_1", "audiobookartist"],

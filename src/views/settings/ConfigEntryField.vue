@@ -175,6 +175,18 @@
       @blur="validation.touch"
     />
 
+    <TextAreaField
+      v-else-if="kind === 'text_area'"
+      :label="displayLabel"
+      :value="confEntry.value"
+      :placeholder="confEntry.default_value?.toString()"
+      :disabled="isFieldDisabled"
+      :required="confEntry.required"
+      :error="validation.error.value"
+      @update:value="onUpdateValue($event)"
+      @blur="validation.touch"
+    />
+
     <TextField
       v-else
       type="text"
@@ -227,6 +239,7 @@ import RadioGroupField from "./fields/RadioGroupField.vue";
 import SelectField from "./fields/SelectField.vue";
 import SliderField from "./fields/SliderField.vue";
 import StringListField from "./fields/StringListField.vue";
+import TextAreaField from "./fields/TextAreaField.vue";
 import TextField from "./fields/TextField.vue";
 
 const props = withDefaults(

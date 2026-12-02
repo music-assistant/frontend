@@ -231,6 +231,8 @@
               :domain="problemReport.domain ?? ''"
               :summary="problemReport.summary ?? ''"
               :details="problemReport.details ?? ''"
+              :description="problemReport.description ?? ''"
+              :ai-analysis="problemReport.ai_analysis ?? ''"
               class="mt-2"
             />
           </div>
