@@ -6,19 +6,20 @@
        flex-wrap and order classes that ignore a breakpoint, so those are on a
        variant alone -->
   <div
-    class="flex flex-1 items-stretch gap-3 max-md:contents md:max-[960px]:flex-col min-[961px]:flex-wrap"
+    class="flex flex-1 items-stretch gap-3 max-md:contents md:max-[961px]:flex-col min-[961px]:flex-wrap"
   >
     <SearchInput
       v-model="searchQuery"
       :placeholder="$t('search')"
-      class="max-w-[400px] min-w-[250px] flex-[1_1_auto] max-md:max-w-none max-md:min-w-0 max-md:flex-1 md:max-[960px]:w-full md:max-[960px]:min-w-full"
+      class="max-w-[400px] min-w-[250px] flex-[1_1_auto] max-md:max-w-none max-md:min-w-0 max-md:flex-1"
     />
     <!-- the padding leaves room for the focus ring of a filter inside the
          scrolling row, whose filters are a little tighter so they sooner fit -->
     <div
       ref="scroller"
-      class="flex shrink-0 gap-2 max-md:order-last max-md:-m-1 max-md:basis-[calc(100%+0.5rem)] max-md:gap-1.5 max-md:overflow-x-auto max-md:p-1 max-md:[scrollbar-width:none] md:flex-wrap md:max-[960px]:w-full max-md:[&>button]:px-2.5"
+      class="flex shrink-0 gap-2 max-md:order-last max-md:-m-1 max-md:basis-[calc(100%+0.5rem)] max-md:gap-1.5 max-md:overflow-x-auto max-md:p-1 max-md:[scrollbar-width:none] md:flex-wrap md:max-[961px]:w-full max-md:[&>button]:px-2.5"
       :class="fadeClass"
+      @focusin="revealFilter"
     >
       <FacetedFilter
         v-model="selectedProviders"
@@ -53,6 +54,15 @@ const router = useRouter();
 const route = useRoute();
 
 const fadeClass = useScrollFade(useTemplateRef<HTMLElement>("scroller"));
+
+// a filter grows by its count once filled in, so the one that takes focus,
+// as it does when its options close, is brought into view in the scrolling row
+const revealFilter = function (event: FocusEvent) {
+  (event.target as HTMLElement).scrollIntoView({
+    block: "nearest",
+    inline: "nearest",
+  });
+};
 
 const searchQuery = ref<string>("");
 const selectedProviders = ref<string[]>([]);

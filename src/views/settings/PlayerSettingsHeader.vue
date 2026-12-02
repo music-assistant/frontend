@@ -34,7 +34,8 @@
           {{ summary }}
         </p>
         <!-- on a phone the protocols and the details take the width of the
-             card, under the icon and the menu -->
+             card, under the icon and the menu; the summary is what puts them
+             below the icon -->
         <div
           v-if="player?.output_protocols.length"
           class="flex flex-wrap gap-1 max-sm:mt-2 max-sm:-mr-10 max-sm:-ml-[3.25rem] sm:mt-3"
@@ -48,7 +49,8 @@
         </div>
         <Collapsible
           v-slot="{ open }"
-          class="max-sm:mt-1 max-sm:-mr-10 max-sm:-ml-[3.25rem] sm:mt-3"
+          class="max-sm:mt-1 sm:mt-3"
+          :class="{ 'max-sm:-mr-10 max-sm:-ml-[3.25rem]': summary }"
         >
           <CollapsibleTrigger as-child>
             <Button

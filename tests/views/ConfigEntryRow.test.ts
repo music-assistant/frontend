@@ -1,11 +1,13 @@
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { nextTick } from "vue";
+import { defineComponent, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MarkdownText from "@/components/MarkdownText.vue";
+import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
 import { ConfigEntryType } from "@/plugins/api/interfaces";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
 import AdvancedTag from "@/views/settings/fields/AdvancedTag.vue";
+import LabeledField from "@/views/settings/fields/LabeledField.vue";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
@@ -185,6 +187,22 @@ describe("ConfigEntryRow advanced tag", () => {
     const wrapper = mountAdvanced(entry({}));
 
     expect(wrapper.find(TAG).exists()).toBe(false);
+  });
+
+  // the label of the text, number and dropdown fields
+  it("is part of the label a field writes out", () => {
+    const wrapper = mount(
+      defineComponent({
+        components: { LabeledField },
+        setup() {
+          provideAdvancedLabel(ref(true));
+        },
+        template:
+          '<LabeledField label="Server name" input-id="name" error-id="name-error" />',
+      }),
+    );
+
+    expect(wrapper.get("label").find(TAG).exists()).toBe(true);
   });
 });
 

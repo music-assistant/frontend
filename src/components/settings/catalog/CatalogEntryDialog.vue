@@ -91,25 +91,31 @@
         <p v-if="updateText" class="m-0" data-testid="catalog-detail-update">
           {{ updateText }}
         </p>
+        <!-- a link takes its separator along when the line wraps; the padding
+             makes it easier to tap -->
         <p
-          class="m-0 flex flex-wrap gap-x-1.5 pt-1"
+          class="m-0 flex flex-wrap gap-x-1.5"
           data-testid="catalog-detail-links"
         >
-          <template v-for="(link, index) in links" :key="link.testId">
-            <span v-if="index > 0" aria-hidden="true">·</span>
+          <span
+            v-for="(link, index) in links"
+            :key="link.testId"
+            class="inline-flex items-baseline gap-x-1.5"
+          >
             <a
               :href="link.url"
               target="_blank"
               rel="noopener noreferrer"
+              class="py-1"
               :data-testid="link.testId"
               >{{ link.label }}</a
             >
-          </template>
+            <span v-if="index < links.length - 1" aria-hidden="true">·</span>
+          </span>
         </p>
       </div>
 
       <div
-        v-if="entry.canAdd || updateText || isSetUp"
         class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4"
       >
         <Button

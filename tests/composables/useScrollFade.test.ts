@@ -1,6 +1,6 @@
 import { useScrollFade } from "@/composables/useScrollFade";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick, useTemplateRef } from "vue";
 
 enableAutoUnmount(afterEach);
@@ -32,6 +32,21 @@ async function scrollTo(contentWidth: number, scrollLeft: number) {
 }
 
 describe("useScrollFade", () => {
+  it("measures again when what is in the row changes", async () => {
+    const wrapper = mount(Row, { attachTo: document.body });
+    await nextTick();
+    const row = wrapper.element as HTMLElement;
+    Object.defineProperties(row, {
+      clientWidth: { value: ROW_WIDTH },
+      scrollWidth: { value: 500 },
+    });
+
+    row.append(document.createElement("button"));
+    await vi.waitFor(() =>
+      expect(wrapper.classes().join(" ")).toContain("to_right,black_calc"),
+    );
+  });
+
   it("leaves a row that fits alone", async () => {
     expect(await scrollTo(ROW_WIDTH, 0)).toBe("");
   });
