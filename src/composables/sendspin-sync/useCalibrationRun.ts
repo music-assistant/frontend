@@ -214,6 +214,8 @@ export function useCalibrationRun() {
    */
   async function loadPlayers({ background = false } = {}): Promise<boolean> {
     if (!(await session.loadPlayers({ background }))) return false;
+    // starting mutes the chosen speakers, which must not untick them
+    if (phase.value !== "picking" || starting.value) return true;
     const startable = new Set(
       session.players.value
         .filter((player) => !player.silent)

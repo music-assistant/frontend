@@ -818,6 +818,32 @@ describe("useCalibrationRun", () => {
     expect(fakes.capture.close).toHaveBeenCalled();
   });
 
+  it("keeps the chosen speakers ticked when they reload muted during a start", async () => {
+    const run = withScope(() => useCalibrationRun());
+    run.selected.value = ["living", "kitchen"];
+    let answer: (started: boolean) => void = () => undefined;
+    fakes.session.start.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const beginning = run.begin();
+    await vi.advanceTimersByTimeAsync(0);
+
+    // the server mutes each speaker before it answers the start
+    players.value = players.value.map((player) => ({
+      ...player,
+      silent: true,
+    }));
+    await run.loadPlayers({ background: true });
+    answer(true);
+    await beginning;
+    await run.loadPlayers({ background: true });
+
+    expect(run.selected.value).toEqual(["living", "kitchen"]);
+    expect(run.phase.value).toBe("walking");
+  });
+
   it("drops a reading that comes back after the run was started over", async () => {
     const run = await started();
     let finish: (recording: Recording) => void = () => undefined;

@@ -252,7 +252,7 @@ onMounted(async () => {
 
 useLiveEligiblePlayers(
   () => loadPlayers({ background: true }),
-  computed(() => phase.value === "picking"),
+  computed(() => phase.value === "picking" && !starting.value),
 );
 
 // Leaving the page hands the speakers back. The session's own inactivity timeout
