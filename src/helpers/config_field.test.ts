@@ -104,6 +104,20 @@ describe("configFieldOptions", () => {
       "opus",
     ]);
   });
+
+  it("does not mark the default of a read-only entry", () => {
+    const options = configFieldOptions(
+      entry({
+        options: OPTIONS,
+        default_value: "flac",
+        value: "flac",
+        read_only: true,
+      }),
+      "default",
+    );
+
+    expect(options.map((option) => option.title)).toEqual(["FLAC", "MP3"]);
+  });
 });
 
 describe("findOptionByPrefix", () => {

@@ -273,6 +273,25 @@ describe("ConfigEntryField", () => {
     expect(controlStates(mountField(confEntry))).toEqual([true]);
   });
 
+  it("shows the value of a read_only dropdown without a default marker", () => {
+    const wrapper = mountField(
+      entry({
+        key: "content_type",
+        type: ConfigEntryType.STRING,
+        read_only: true,
+        options: [
+          { title: "Music", value: "music" },
+          { title: "Podcasts", value: "podcasts" },
+        ],
+        default_value: "music",
+        value: "music",
+      }),
+    );
+
+    expect(wrapper.get(DROPDOWN).text()).toContain("Music");
+    expect(wrapper.text()).not.toContain("settings.default");
+  });
+
   it("renders a pairing code entry as one box per code character", () => {
     const wrapper = mountField(pairingCodeEntry());
 

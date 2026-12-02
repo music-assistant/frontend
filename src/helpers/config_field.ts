@@ -102,15 +102,18 @@ export const isRequiredValueMissing = (
 };
 
 /**
- * The options of a dropdown or option list: the option holding the default is
- * marked as such, and a value the options do not list yet, such as a player
- * control registered moments ago, is offered as an option of its own so the
- * control does not show up blank.
+ * The options of a dropdown or option list. On an entry that can be changed,
+ * the option holding the default is marked as such. A value the options do not
+ * list yet, such as a player control registered moments ago, is offered as an
+ * option of its own so the control does not show up blank.
  *
  * @param defaultSuffix The text put after the title of the default option.
  */
 export const configFieldOptions = (
-  entry: Pick<ConfigEntryUI, "options" | "value" | "default_value">,
+  entry: Pick<
+    ConfigEntryUI,
+    "options" | "value" | "default_value" | "read_only"
+  >,
   defaultSuffix: string,
 ): ConfigValueOption[] => {
   const options: ConfigValueOption[] = entry.options.map((option) => ({
@@ -122,7 +125,7 @@ export const configFieldOptions = (
     description: option.description,
   }));
   for (const option of options) {
-    if (option.value == entry.default_value) {
+    if (!entry.read_only && option.value == entry.default_value) {
       option.title += ` [${defaultSuffix}]`;
     }
   }
