@@ -1,5 +1,5 @@
 import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
@@ -10,6 +10,10 @@ import {
   type ConfigEntryUIType,
   type InjectedConfigEntry,
 } from "@/helpers/config_entry_ui";
+import {
+  eventbus,
+  type DeleteConfirmationDialogEvent,
+} from "@/plugins/eventbus";
 import ConfigEntryField from "@/views/settings/ConfigEntryField.vue";
 
 vi.mock("@/plugins/i18n", () => ({
@@ -432,6 +436,73 @@ describe("ConfigEntryField", () => {
     await wrapper.get(CLEAR_BUTTON).trigger("click");
 
     expect(wrapper.emitted("update:value")).toEqual([[null]]);
+  });
+
+  it("runs an action on click", async () => {
+    const wrapper = mountField(
+      entry({ key: "clear_cache", type: ConfigEntryType.ACTION }),
+    );
+
+    await wrapper.get("button").trigger("click");
+
+    expect(wrapper.emitted("action")).toHaveLength(1);
+  });
+
+  describe("a destructive action", () => {
+    const confirmations: DeleteConfirmationDialogEvent[] = [];
+    const onConfirmation = (evt: DeleteConfirmationDialogEvent) =>
+      confirmations.push(evt);
+
+    beforeEach(() => {
+      confirmations.length = 0;
+      eventbus.on("deleteConfirmationDialog", onConfirmation);
+    });
+
+    afterEach(() => {
+      eventbus.off("deleteConfirmationDialog", onConfirmation);
+    });
+
+    const destructiveEntry = (description?: string) =>
+      entry({
+        key: "reset_db",
+        type: ConfigEntryType.ACTION,
+        label: "Reset library database",
+        action_label: "Reset",
+        description,
+        destructive: true,
+      });
+
+    it("asks for confirmation instead of running at once", async () => {
+      const wrapper = mountField(destructiveEntry("Removes all items."));
+
+      await wrapper.get("button").trigger("click");
+
+      expect(wrapper.emitted("action")).toBeUndefined();
+      expect(confirmations).toEqual([
+        expect.objectContaining({
+          title: "Reset library database",
+          message: "Removes all items.",
+          confirmLabel: "Reset",
+        }),
+      ]);
+    });
+
+    it("runs once confirmed", async () => {
+      const wrapper = mountField(destructiveEntry());
+
+      await wrapper.get("button").trigger("click");
+      await confirmations[0].onConfirm();
+
+      expect(wrapper.emitted("action")).toHaveLength(1);
+    });
+
+    it("falls back to a generic message without a description", async () => {
+      const wrapper = mountField(destructiveEntry());
+
+      await wrapper.get("button").trigger("click");
+
+      expect(confirmations[0].message).toBe("settings.action_cannot_be_undone");
+    });
   });
 
   it("shows the default again after an emptied required field is left", async () => {

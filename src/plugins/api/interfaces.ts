@@ -908,6 +908,8 @@ export interface ConfigEntry {
   category_label?: string | null;
   // advanced: indicates this is an advanced setting (hidden by default)
   advanced?: boolean;
+  // destructive: an action that removes data the user cannot get back; ask to confirm it first
+  destructive?: boolean;
 
   value?: ConfigValueType;
 }
