@@ -175,6 +175,7 @@ function createPlayer(overrides: Partial<Player> = {}): Player {
     },
     supported_features: [PlayerFeature.SET_MEMBERS],
     can_group_with: ["child"],
+    groupable_with: [],
     enabled: true,
     playback_state: PlaybackState.IDLE,
     powered: true,

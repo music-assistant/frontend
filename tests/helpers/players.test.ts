@@ -77,6 +77,7 @@ function createPlayer(overrides: Partial<Player> = {}): Player {
     },
     supported_features: [],
     can_group_with: [],
+    groupable_with: [],
     enabled: true,
     group_members: [],
     static_group_members: [],

@@ -1820,6 +1820,8 @@ export interface Player {
   device_info: DeviceInfo;
   supported_features: PlayerFeature[];
   can_group_with: string[];
+  // the players it can be put in a group with, whatever any player plays now
+  groupable_with: string[];
   enabled: boolean;
 
   elapsed_time: number | null;

@@ -197,16 +197,19 @@ describe("AddGroupDialog", () => {
           player_id: "kitchen",
           name: "Kitchen",
           can_group_with: ["living_room", "bedroom"],
+          groupable_with: ["living_room", "bedroom"],
         }),
         player({
           player_id: "living_room",
           name: "Living room",
           can_group_with: ["kitchen", "bedroom"],
+          groupable_with: ["kitchen", "bedroom"],
         }),
         player({
           player_id: "bedroom",
           name: "Bedroom",
           can_group_with: ["kitchen", "living_room"],
+          groupable_with: ["kitchen", "living_room"],
         }),
         player({
           player_id: "office",

@@ -68,7 +68,8 @@ export function getGroupKinds(
  * Return the players a new group can take as members, by their names.
  *
  * A universal group takes any player that plays. Any other group only takes players
- * that sync, and once members are picked only those that sync with one of them.
+ * that sync, and once members are picked only those that sync with one of them,
+ * whatever any of them plays now.
  *
  * @param players - All players, by player id.
  * @param domain - The domain of the provider that creates the group.
@@ -94,17 +95,14 @@ export function getGroupMemberCandidates(
       if (!player.supported_features.includes(PlayerFeature.SET_MEMBERS)) {
         return false;
       }
-      // a player synced to another one lists no players to group with, the
-      // players its sync leader lists stand in for them
-      let canGroupWith = player.can_group_with;
-      if (canGroupWith.length === 0 && player.synced_to) {
-        canGroupWith = players[player.synced_to]?.can_group_with ?? [];
-      }
-      if (canGroupWith.length === 0) return false;
+      // groupable_with, not can_group_with: what any player plays now must not
+      // decide who can be in a new group (e.g. the leaders of two zones that both
+      // play, which can_group_with leaves out of each other's lists)
+      if (player.groupable_with.length === 0) return false;
       return (
         picked.length === 0 ||
         picked.includes(player.player_id) ||
-        picked.some((playerId) => canGroupWith.includes(playerId))
+        picked.some((playerId) => player.groupable_with.includes(playerId))
       );
     })
     .sort((left, right) =>
