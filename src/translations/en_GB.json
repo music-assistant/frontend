@@ -153,12 +153,7 @@
                 "lt_LT": "Lithuanian"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamic group members",
-            "description": "Allow members to (temporarily) join\/leave the group dynamically, so the group more or less behaves the same as manually syncing players together, with the main difference being that the group player will hold the queue."
-        },
         "dsp": {
-            "configure_on": "Configuring DSP on: {name}",
             "disabled_message": "DSP is currently disabled. Enable it using the switch above",
             "input": "Input",
             "output": "Output",
@@ -231,8 +226,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "This group type does not support DSP when playing to multiple devices."
         },
-        "add_group_player_desc_universal": "By creating a Universal Player Group, you can group players from different providers\/ecosystems together. \nThis will distribute the same audio to all member players (but not in sync).",
-        "playerprovider": "Player provider",
         "providers_total": "{count} total provider | {count} total providers",
         "stage": {
             "label": "Stage",
@@ -331,7 +324,6 @@
         "view_players": "View players",
         "players_total": "{count} total player | {count} total players",
         "api_docs": "API Documentation",
-        "no_group_providers": "You currently do not have any providers that support creating groups",
         "provider_codeowners": "This provider is contributed\/maintained by",
         "provider_credits": "Made possible by",
         "category": {
@@ -347,8 +339,7 @@
         "provider_requires_attention": "This provider requires attention",
         "provider_requires_attention_detail": "One or more providers require attention. Please check the provider settings.",
         "reconfigure": "Reconfigure",
-        "fix_now": "Fix now",
-        "add_group_player_desc_sync": "Create a permanent SyncGroup with players that are sync-compatible. When you play to this Player Group, the member players will be automatically synchronised."
+        "fix_now": "Fix now"
     },
     "show_info": "Show info",
     "show_select_boxes": "Show selection boxes",

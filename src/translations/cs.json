@@ -154,12 +154,7 @@
                 "lv_LV": "Lotyšsky"
             }
         },
-        "dynamic_members": {
-            "label": "Členové dynamické skupiny",
-            "description": "Povolit členům (dočasně) se dynamicky připojovat\/opouštět skupinu, takže se skupina chová víceméně stejně jako ruční synchronizace přehrávačů, s hlavním rozdílem v tom, že přehrávač skupiny bude frontu uchovávat."
-        },
         "dsp": {
-            "configure_on": "Konfigurace DSP na: {name}",
             "disabled_message": "DSP je momentálně vypnuto. Povolte ho pomocí přepínače výše.",
             "input": "Vstup",
             "output": "Výstup",
@@ -239,8 +234,6 @@
         "dsp_note_multi_device_group_unsupported": {
             "label": "Tento typ skupiny nepodporuje DSP při přehrávání na více zařízeních."
         },
-        "add_group_player_desc_universal": "Vytvořením univerzální skupiny přehrávačů můžete seskupit přehrávače od různých poskytovatelů\/ekosystémů. \nTím se bude distribuovat stejný zvuk do všech členských přehrávačů (ale ne synchronizovaně).",
-        "playerprovider": "Poskytovatel přehrávačů",
         "providers_total": "{0} poskytovatel{1} celkem",
         "stage": {
             "label": "Fáze",
@@ -339,7 +332,6 @@
         "view_players": "Zobrazit přehrávače",
         "players_total": "{0} celkový přehrávač{1}",
         "api_docs": "Dokumentace API",
-        "no_group_providers": "Momentálně nemáte žádné poskytovatele, kteří by podporovali vytváření skupin.",
         "provider_codeowners": "Na tomto poskytovateli se podílí\/spravuje jej",
         "provider_credits": "Umožněno díky",
         "category": {
@@ -383,7 +375,6 @@
                 "right": "Pravá"
             }
         },
-        "add_group_player_desc_sync": "Vytvoření trvalé skupiny SyncGroup s přehrávači, které jsou kompatibilní se synchronizací. Při přehrávání v této skupině hráčů se budou automaticky synchronizovat členové skupiny.",
         "genre_management": "Správa žánrů",
         "genre_management_description": "Správa výchozích žánrů a obnovení výchozích žánrů",
         "restore_missing_defaults": "Obnovit chybějící výchozí nastavení",

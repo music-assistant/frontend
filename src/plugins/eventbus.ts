@@ -13,6 +13,7 @@ import {
   Playlist,
   Radio,
   Track,
+  TroubleshootArea,
 } from "./api/interfaces";
 
 export type PlaylistDialogEvent = {
@@ -166,7 +167,7 @@ export type MultiChannelSubwooferDialogEvent = {
 export type SetupFlowEndedCallback = (finished: boolean) => void;
 
 // Launches the setup flow dialog for one of: adding a provider (by domain),
-// reconfiguring a provider instance, or setting up a player.
+// reconfiguring a provider instance, setting up a player, or troubleshooting.
 export type SetupFlowDialogEvent =
   | {
       kind: "provider";
@@ -183,7 +184,18 @@ export type SetupFlowDialogEvent =
       name?: string;
       onFlowEnded?: SetupFlowEndedCallback;
     }
-  | { kind: "player"; playerId: string; onFlowEnded?: SetupFlowEndedCallback };
+  | { kind: "player"; playerId: string; onFlowEnded?: SetupFlowEndedCallback }
+  | {
+      kind: "troubleshoot";
+      // where it starts, at most one of these: a player, a provider instance or an
+      // area; without any it first asks what the problem is about
+      playerId?: string;
+      instanceId?: string;
+      area?: TroubleshootArea;
+      // heads the dialog when the provider instance is not loaded
+      name?: string;
+      onFlowEnded?: SetupFlowEndedCallback;
+    };
 
 export type Events = {
   contextmenu: ContextMenuDialogEvent;

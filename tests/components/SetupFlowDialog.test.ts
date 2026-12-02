@@ -4,10 +4,20 @@ import {
   shallowMount,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   ConfigEntryType,
   FlowStepType,
+  REPORT_ISSUE_STEP_ID,
+  Scope,
   SILENT_FINISH_STEP_ID,
   type ConfigEntry,
   type SetupFlowStep,
@@ -15,19 +25,23 @@ import {
 import type { MusicAssistantApi } from "@/plugins/api";
 import type { SetupFlowDialogEvent } from "@/plugins/eventbus";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
+import { CircleCheck, Info, LifeBuoy } from "@lucide/vue";
+import { providerManifest } from "../fixtures/providerManifest";
 
 const {
   apiMock,
+  authMock,
   copyToClipboardMock,
   eventbusMock,
   routerMock,
+  saveFileMock,
   storeMock,
   toastMock,
 } = vi.hoisted(() => ({
   apiMock: {
     abortSetupFlow: vi.fn<MusicAssistantApi["abortSetupFlow"]>(),
     players: {
-      "player-1": { name: "Living Room" },
+      "player-1": { name: "Living Room", provider: "chromecast--1" },
     },
     providerManifests: {},
     providers: {
@@ -37,6 +51,8 @@ const {
       },
     },
     reconfigureProvider: vi.fn<MusicAssistantApi["reconfigureProvider"]>(),
+    sendCommand: vi.fn<MusicAssistantApi["sendCommand"]>(),
+    serverInfo: { value: { server_version: "2.10.0b5" } },
     setupProvider: vi.fn<MusicAssistantApi["setupProvider"]>(),
     getProviderManifest: vi.fn<MusicAssistantApi["getProviderManifest"]>(),
     setupPlayer: vi.fn<MusicAssistantApi["setupPlayer"]>(),
@@ -45,6 +61,10 @@ const {
     },
     submitSetupFlow: vi.fn<MusicAssistantApi["submitSetupFlow"]>(),
     subscribeSetupFlow: vi.fn<MusicAssistantApi["subscribeSetupFlow"]>(),
+    troubleshoot: vi.fn<MusicAssistantApi["troubleshoot"]>(),
+  },
+  authMock: {
+    hasScope: vi.fn<(scope: string) => boolean>(),
   },
   copyToClipboardMock: vi.fn(),
   eventbusMock: {
@@ -57,6 +77,7 @@ const {
     hooks: [] as ((to: { path: string }, from: { path: string }) => void)[],
     afterEach: vi.fn(),
   },
+  saveFileMock: vi.fn(),
   storeMock: {
     dialogActive: false,
   },
@@ -80,6 +101,10 @@ vi.mock("@/plugins/eventbus", () => ({
   eventbus: eventbusMock,
 }));
 
+vi.mock("@/plugins/auth", () => ({
+  authManager: authMock,
+}));
+
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string, args?: unknown[]) =>
     args?.length ? `${key}:${args.join(",")}` : key,
@@ -93,6 +118,10 @@ vi.mock("@/helpers/utils", async (importOriginal) => ({
   copyToClipboard: copyToClipboardMock,
   isEmbeddedImage: (await importOriginal<typeof import("@/helpers/utils")>())
     .isEmbeddedImage,
+}));
+
+vi.mock("@/helpers/save_file", () => ({
+  saveFile: saveFileMock,
 }));
 
 vi.mock("@/views/settings/ConfigEntryRow.vue", () => ({
@@ -141,6 +170,7 @@ beforeEach(() => {
     },
   );
   apiMock.subscribeSetupFlow.mockReturnValue(vi.fn());
+  authMock.hasScope.mockReturnValue(true);
   eventbusMock.on.mockImplementation(
     (event: string, callback: typeof launchSetupFlow) => {
       if (event === "setupFlowDialog") {
@@ -759,6 +789,278 @@ describe("SetupFlowDialog launched with initial values", () => {
 
     expect(onFlowEnded).toHaveBeenCalledExactlyOnceWith(true);
   });
+});
+
+describe("SetupFlowDialog troubleshooting", () => {
+  const REPORT_RESULT = {
+    player_id: "player-1",
+    domain: "chromecast",
+    instance_id: "",
+    problem: "pause_between_tracks",
+    summary: "A pause or stop between tracks",
+    details: "Device: Google Nest Mini\nPlays through: Chromecast",
+  };
+
+  beforeEach(() => {
+    apiMock.getProviderManifest.mockImplementation((domain) =>
+      domain === "chromecast" || domain === "chromecast--1"
+        ? providerManifest({ domain: "chromecast", name: "Chromecast" })
+        : undefined,
+    );
+  });
+
+  afterEach(() => {
+    apiMock.getProviderManifest.mockReset();
+  });
+
+  it.each([
+    [
+      "a player",
+      { playerId: "player-1" },
+      { player_id: "player-1" },
+      "settings.setup_flow.troubleshoot_title:Living Room",
+    ],
+    [
+      "a provider",
+      { instanceId: "spotify--test" },
+      { instance_id: "spotify--test" },
+      "settings.setup_flow.troubleshoot_title:Spotify",
+    ],
+    [
+      "a provider that is not loaded",
+      { instanceId: "spotify--gone", name: "My Spotify" },
+      { instance_id: "spotify--gone" },
+      "settings.setup_flow.troubleshoot_title:My Spotify",
+    ],
+    [
+      "picking a player",
+      { area: "player" },
+      { area: "player" },
+      "settings.troubleshoot",
+    ],
+    ["what the problem is about", {}, {}, "settings.troubleshoot"],
+  ] as [string, Partial<SetupFlowDialogEvent>, object, string][])(
+    "starts the troubleshooter at %s",
+    async (_start, start, args, title) => {
+      const wrapper = await mountTroubleshooter(formStep(), start);
+
+      expect(apiMock.troubleshoot).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining(args),
+      );
+      expect(
+        Object.values(apiMock.troubleshoot.mock.calls[0][0] ?? {}).filter(
+          Boolean,
+        ),
+      ).toHaveLength(Object.keys(args).length);
+      expect(headerText(wrapper, "dialog-title-stub")).toBe(title);
+    },
+  );
+
+  it("shows the icon of a provider that is not loaded by its id", async () => {
+    const wrapper = await mountTroubleshooter(formStep(), {
+      instanceId: "spotify--gone",
+    });
+
+    expect(
+      wrapper.findComponent({ name: "ProviderIcon" }).props("domain"),
+    ).toBe("spotify");
+  });
+
+  it("leaves out a step title that repeats the dialog title", async () => {
+    const wrapper = await mountTroubleshooter(
+      { ...formStep(), step_id: "area", title: "settings.troubleshoot" },
+      {},
+    );
+
+    expect(
+      wrapper
+        .find("dialog-header-stub")
+        .find("dialog-description-stub")
+        .exists(),
+    ).toBe(false);
+  });
+
+  it("hands a provider that needs a new sign-in over to its reconfigure flow", async () => {
+    const onFlowEnded = vi.fn();
+    apiMock.reconfigureProvider.mockResolvedValue(formStep());
+    apiMock.submitSetupFlow.mockResolvedValue({
+      ...terminalStep(FlowStepType.FINISH),
+      step_id: "reconfigure",
+      result: { instance_id: "spotify--test" },
+    });
+    const wrapper = await mountTroubleshooter(formStep([choiceEntry()]), {
+      instanceId: "spotify--test",
+      name: "My Spotify",
+      onFlowEnded,
+    });
+
+    await pickOption(wrapper, "a");
+    await flushPromises();
+
+    expect(apiMock.reconfigureProvider).toHaveBeenCalledExactlyOnceWith(
+      "spotify--test",
+    );
+    expect(headerText(wrapper, "dialog-title-stub")).toBe(
+      "settings.setup_flow.reconfigure_title:My Spotify",
+    );
+    // the reconfigure flow reports to the launch once it ends
+    expect(onFlowEnded).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["saved", "success", CircleCheck],
+    ["provider_saved", "success", CircleCheck],
+    ["fixed", "success", CircleCheck],
+    ["rate_limited", "neutral", Info],
+    ["sync_retried", "neutral", Info],
+    ["sync_running", "neutral", Info],
+    [REPORT_ISSUE_STEP_ID, "neutral", LifeBuoy],
+  ])(
+    "ends on %s with the server's text and a %s icon",
+    async (stepId, _kind, icon) => {
+      const wrapper = await mountTroubleshooter({
+        ...terminalStep(FlowStepType.FINISH),
+        step_id: stepId,
+        title: "Too many requests for now",
+        description: "This clears by itself.",
+        result: stepId === REPORT_ISSUE_STEP_ID ? REPORT_RESULT : {},
+      });
+
+      expect(wrapper.find("h3").text()).toBe("Too many requests for now");
+      expect(wrapper.text()).toContain("This clears by itself.");
+      const icons = [CircleCheck, Info, LifeBuoy];
+      expect(
+        icons.filter((candidate) => wrapper.findComponent(candidate).exists()),
+      ).toEqual([icon]);
+    },
+  );
+
+  it("offers to download the diagnostics and to report the problem on GitHub", async () => {
+    const wrapper = await mountTroubleshooter(reportStep(REPORT_RESULT));
+
+    const diagnostics = wrapper.get(
+      '[data-testid="problem-report-diagnostics"]',
+    );
+    expect(diagnostics.text()).toBe("settings.download_diagnostics");
+    const github = wrapper.get('[data-testid="problem-report-github"]');
+    expect(github.text()).toBe("settings.setup_flow.report_on_github");
+    expect(github.attributes()).toMatchObject({
+      target: "_blank",
+      rel: "noopener noreferrer",
+    });
+    const url = new URL(github.attributes("href") ?? "");
+    expect(`${url.origin}${url.pathname}`).toBe(
+      "https://github.com/music-assistant/support/issues/new",
+    );
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      template: "1_bug_report.yml",
+      labels: "triage,chromecast",
+      title: "Chromecast: A pause or stop between tracks",
+      version: "2.10.0b5",
+      additional: REPORT_RESULT.details,
+    });
+    expect(stepFooterLabels(wrapper)).toEqual(["settings.setup_flow.done"]);
+  });
+
+  it("reports a problem about no provider to the support repository", async () => {
+    const wrapper = await mountTroubleshooter(
+      reportStep({
+        ...REPORT_RESULT,
+        player_id: "",
+        domain: "",
+        problem: "",
+        summary: "",
+        details: "",
+      }),
+    );
+
+    const url = new URL(
+      wrapper.get('[data-testid="problem-report-github"]').attributes("href") ??
+        "",
+    );
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      template: "1_bug_report.yml",
+      labels: "triage",
+      title: "",
+      version: "2.10.0b5",
+      additional: "",
+    });
+  });
+
+  it("leaves the diagnostics out for a user who may not manage the server", async () => {
+    authMock.hasScope.mockImplementation(
+      (scope) => scope !== Scope.SYSTEM_MANAGE,
+    );
+    const wrapper = await mountTroubleshooter(reportStep(REPORT_RESULT));
+
+    expect(
+      wrapper.find('[data-testid="problem-report-diagnostics"]').exists(),
+    ).toBe(false);
+    expect(wrapper.find('[data-testid="problem-report-github"]').exists()).toBe(
+      true,
+    );
+  });
+
+  it("downloads the diagnostics from the report", async () => {
+    apiMock.sendCommand.mockResolvedValue({} as never);
+    const wrapper = await mountTroubleshooter(reportStep(REPORT_RESULT));
+
+    await wrapper
+      .get('[data-testid="problem-report-diagnostics"]')
+      .trigger("click");
+    await flushPromises();
+
+    expect(apiMock.sendCommand).toHaveBeenCalledExactlyOnceWith(
+      "diagnostics/get",
+      { include_log_tail: true },
+    );
+    expect(saveFileMock).toHaveBeenCalledOnce();
+  });
+
+  it("shows the saved step without the report", async () => {
+    const wrapper = await mountTroubleshooter({
+      ...terminalStep(FlowStepType.FINISH),
+      step_id: "saved",
+      result: { player_id: "player-1" },
+    });
+
+    expect(
+      wrapper.find('[data-testid="problem-report-diagnostics"]').exists(),
+    ).toBe(false);
+    expect(wrapper.find('[data-testid="problem-report-github"]').exists()).toBe(
+      false,
+    );
+  });
+
+  async function mountTroubleshooter(
+    step: SetupFlowStep,
+    start: Partial<SetupFlowDialogEvent> = { playerId: "player-1" },
+  ) {
+    apiMock.troubleshoot.mockResolvedValue(step);
+    const wrapper = shallowMount(SetupFlowDialog, {
+      global: {
+        renderStubDefaultSlot: true,
+        stubs: { SetupFlowProblemReport: false },
+      },
+    });
+
+    await launchSetupFlow?.({
+      kind: "troubleshoot",
+      ...start,
+    } as SetupFlowDialogEvent);
+    await flushPromises();
+
+    return wrapper;
+  }
+
+  function reportStep(result: Record<string, string>): SetupFlowStep {
+    return {
+      ...terminalStep(FlowStepType.FINISH),
+      step_id: REPORT_ISSUE_STEP_ID,
+      title: "Report the problem",
+      result,
+    };
+  }
 });
 
 /** The values of the form's entries by key, as the dialog hands them to the rows. */

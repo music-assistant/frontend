@@ -2,11 +2,15 @@ import SettingsOverview from "@/components/settings/SettingsOverview.vue";
 import SettingsSectionLink from "@/components/settings/SettingsSectionLink.vue";
 import {
   availableSettingsSections,
-  type SettingsMenuPage,
+  type SettingsSection,
 } from "@/helpers/settings_sections";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../../fixtures/scopes";
+
+const { emit } = vi.hoisted(() => ({ emit: vi.fn() }));
+
+vi.mock("@/plugins/eventbus", () => ({ eventbus: { emit } }));
 
 vi.mock("vue-i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
@@ -57,8 +61,23 @@ describe("SettingsOverview as cards", () => {
       "profile",
       "users",
       "system",
+      "troubleshoot",
       "about",
     ]);
+  });
+
+  it("opens the troubleshooter from its card instead of leading to a page", async () => {
+    const wrapper = mountOverview(ADMIN_SECTIONS, "card");
+
+    const card = wrapper
+      .findAll('[data-testid="settings-section-card"]')
+      .find((candidate) => candidate.text().includes("settings.troubleshoot"));
+    expect(card?.element.tagName).toBe("BUTTON");
+    await card?.trigger("click");
+
+    expect(emit).toHaveBeenCalledExactlyOnceWith("setupFlowDialog", {
+      kind: "troubleshoot",
+    });
   });
 
   it("leaves the banner out for a role that may not add anything", () => {
@@ -87,10 +106,24 @@ describe("SettingsOverview as a list", () => {
       wrapper.find('[data-testid="settings-marketplace-banner"]').exists(),
     ).toBe(false);
   });
+
+  it("opens the troubleshooter from its row", async () => {
+    emit.mockClear();
+    const wrapper = mountOverview(ADMIN_SECTIONS, "list");
+
+    const row = wrapper
+      .findAll("nav button")
+      .find((candidate) => candidate.text().includes("settings.troubleshoot"));
+    await row?.trigger("click");
+
+    expect(emit).toHaveBeenCalledExactlyOnceWith("setupFlowDialog", {
+      kind: "troubleshoot",
+    });
+  });
 });
 
 function mountOverview(
-  sections: readonly SettingsMenuPage[],
+  sections: readonly SettingsSection[],
   viewMode: "list" | "card",
 ) {
   return mount(SettingsOverview, {

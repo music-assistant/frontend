@@ -261,6 +261,20 @@ describe("Players", () => {
     );
   });
 
+  it("starts the troubleshooter at picking a player from the header", async () => {
+    const wrapper = await mountPlayers("list");
+
+    await wrapper
+      .get('[data-testid="settings-page-header"]')
+      .get('[data-testid="players-troubleshoot"]')
+      .trigger("click");
+
+    expect(emitEvent).toHaveBeenCalledExactlyOnceWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      area: "player",
+    });
+  });
+
   it.each(["list", "card"] as const)(
     "lists the players first and every other kind of device under a heading of its own in %s view",
     async (viewMode) => {

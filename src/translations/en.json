@@ -162,6 +162,7 @@
         "enable": "Enable",
         "enable_player": "Enable this player",
         "invalid_input": "The input is invalid",
+        "action_cannot_be_undone": "This cannot be undone.",
         "clear_value": "Clear {0}",
         "remove_value": "Remove {0}",
         "show_password": "Show password",
@@ -518,6 +519,8 @@
         "users_description": "Manage user accounts, roles, and permissions",
         "system_description": "The network, storage, Home Assistant, background tasks and diagnostics of the server",
         "system": "System",
+        "troubleshoot": "Troubleshoot",
+        "troubleshoot_description": "Get help with a player, music source or plugin that does not work as it should",
         "network": {
             "title": "Network",
             "description": "Remote access, addresses, ports and discovery",
@@ -1050,6 +1053,7 @@
             "setup_player_title": "Set up player",
             "setup_title": "Set up {0}",
             "reconfigure_title": "Reconfigure {0}",
+            "troubleshoot_title": "Troubleshoot {0}",
             "expires_in": "Expires in {0}",
             "external_default_title": "Continue in your browser",
             "external_default_text": "A new browser window will open so you can sign in and authorize Music Assistant. Come back here once you're done — this dialog continues automatically.",
@@ -1058,7 +1062,8 @@
             "session_ended_text": "The setup session ended — it may have completed. Check your providers or players to confirm.",
             "copy": "Copy",
             "copy_success": "Copied to clipboard",
-            "copy_failed": "Failed to copy to clipboard"
+            "copy_failed": "Failed to copy to clipboard",
+            "report_on_github": "Report on GitHub"
         },
         "options": "Options",
         "server_clock_offset": "Clock offset (server vs this device)",
@@ -2074,7 +2079,8 @@
         "next": "Play next (keep queue)",
         "replace": "Play now (replace queue)",
         "replace_next": "Play next (replace queue)",
-        "add": "Add to the queue"
+        "add": "Add to the queue",
+        "add_to_mix": "Add to the mix"
     },
     "playlist_create_media_types": "The {0} music source supports these media types:",
     "playlist_mix_allowed": "These media types can be mixed.",

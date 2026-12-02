@@ -13,6 +13,7 @@ import {
 } from "../../tests/fixtures/scopes";
 import {
   availableSettingsSections,
+  isSettingsDialog,
   providerListingRoute,
   providerListName,
   providerListPage,
@@ -26,6 +27,7 @@ import {
   settingsMenuPage,
   settingsPageRoute,
   settingsTrail,
+  type SettingsMenuPage,
 } from "./settings_sections";
 
 // the menu, in display order
@@ -38,10 +40,16 @@ const ALL_SECTIONS = [
   "profile",
   "users",
   "system",
+  "troubleshoot",
   "about",
 ];
 
-const MENU_PAGES = [...SETTINGS_SECTIONS, ...SECTION_PAGES];
+const MENU_PAGES = [
+  ...SETTINGS_SECTIONS.filter(
+    (section): section is SettingsMenuPage => !isSettingsDialog(section),
+  ),
+  ...SECTION_PAGES,
+];
 
 function sectionNames(scopes: readonly Scope[]): string[] {
   return availableSettingsSections(scopeChecker(scopes)).map(
@@ -54,8 +62,10 @@ function pageKeys(parent: string, scopes: readonly Scope[]): string[] {
 }
 
 describe("the settings menu", () => {
-  it("names each page by a key of its own", () => {
-    const keys = MENU_PAGES.map((page) => page.key);
+  it("names each page and section by a key of its own", () => {
+    const keys = [...SETTINGS_SECTIONS, ...SECTION_PAGES].map(
+      (page) => page.key,
+    );
     expect(new Set(keys).size).toBe(keys.length);
   });
 
@@ -85,11 +95,12 @@ describe("availableSettingsSections", () => {
     expect(sectionNames(BUILTIN_ROLE_SCOPES.admin)).toEqual(ALL_SECTIONS);
   });
 
-  it("lists a member the catalog, its own music sources and its personal settings", () => {
+  it("lists a member the catalog, its own music sources, its personal settings and the troubleshooter", () => {
     expect(sectionNames(BUILTIN_ROLE_SCOPES.user)).toEqual([
       "catalog",
       "music",
       "profile",
+      "troubleshoot",
       "about",
     ]);
   });
@@ -106,8 +117,31 @@ describe("availableSettingsSections", () => {
       "catalog",
       "music",
       "profile",
+      "troubleshoot",
       "about",
     ]);
+  });
+
+  it("lists the troubleshooter to a role that may only change the players", () => {
+    expect(
+      sectionNames([...BUILTIN_ROLE_SCOPES.guest, Scope.CONFIG_PLAYERS_WRITE]),
+    ).toContain("troubleshoot");
+  });
+
+  it("leaves the troubleshooter out for a role that may change neither players nor music sources", () => {
+    expect(sectionNames(MEMBER_WITHOUT_OWN_SCOPES)).not.toContain(
+      "troubleshoot",
+    );
+  });
+
+  it("opens the troubleshooter from its start", () => {
+    const section = SETTINGS_SECTIONS.find(
+      (candidate) => candidate.key === "troubleshoot",
+    );
+
+    expect(section && isSettingsDialog(section) && section.dialog).toEqual({
+      kind: "troubleshoot",
+    });
   });
 
   it("leaves the catalog out for a role that may not add music sources", () => {

@@ -49,6 +49,7 @@ import {
   SlidersHorizontal,
   Speaker,
   Split,
+  Toolbox,
   Trash2,
   Ungroup,
 } from "@lucide/vue";
@@ -94,6 +95,10 @@ export interface OutputMenuOptions {
 export const isPlayerBeingRemoved = (playerId: string): boolean =>
   playersBeingRemoved.has(playerId);
 
+/** Whether a player can be troubleshot: one that can not play has nothing to troubleshoot. */
+export const canTroubleshootPlayer = (config: PlayerConfig): boolean =>
+  config.enabled && config.player_id in api.players;
+
 /** Which settings sections a player has something to show for. */
 export const getPlayerSettingsSections = (playerId: string) => {
   const player = api.players[playerId];
@@ -107,7 +112,7 @@ export const getPlayerSettingsSections = (playerId: string) => {
 
 /**
  * Menu entries acting on a player: its settings sections, renaming, (re)configuring,
- * merging it into another player, enabling and removing it.
+ * troubleshooting it, merging it into another player, enabling and removing it.
  */
 export const getPlayerSettingsMenuItems = (
   config: PlayerConfig,
@@ -167,6 +172,13 @@ export const getPlayerSettingsMenuItems = (
   if (setupMenuItem) menuItems.push(setupMenuItem);
 
   menuItems.push(
+    {
+      label: "settings.troubleshoot",
+      action: () =>
+        eventbus.emit("setupFlowDialog", { kind: "troubleshoot", playerId }),
+      icon: markRaw(Toolbox),
+      hide: !canTroubleshootPlayer(config),
+    },
     {
       label: "settings.provider_settings",
       labelArgs: { name: providerName },

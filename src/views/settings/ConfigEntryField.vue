@@ -25,9 +25,10 @@
     <Button
       v-else-if="kind === 'action'"
       type="button"
-      class="my-2 mb-5 h-auto min-h-[50px] w-full whitespace-normal"
+      :variant="confEntry.destructive ? 'destructive' : 'outline'"
+      class="my-2 h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
       :disabled="isFieldDisabled"
-      @click="$emit('action')"
+      @click="onAction"
     >
       {{ displayActionLabel }}
     </Button>
@@ -213,6 +214,7 @@ import {
   ConfigValueType,
   SECURE_STRING_SUBSTITUTE,
 } from "@/plugins/api/interfaces";
+import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import { computed } from "vue";
 import AlertField from "./fields/AlertField.vue";
@@ -323,6 +325,21 @@ const onUpdateValue = (value: ConfigValueType) => {
   } else {
     emit("update:value", value);
   }
+};
+
+// a destructive action only runs once the user confirms it
+const onAction = () => {
+  if (!props.confEntry.destructive) {
+    emit("action");
+    return;
+  }
+  eventbus.emit("deleteConfirmationDialog", {
+    title: displayLabel.value,
+    message:
+      props.confEntry.description || $t("settings.action_cannot_be_undone"),
+    confirmLabel: displayActionLabel.value,
+    onConfirm: () => emit("action"),
+  });
 };
 
 const onClear = () => {

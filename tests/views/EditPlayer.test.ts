@@ -35,6 +35,7 @@ import { providerManifest } from "../fixtures/providerManifest";
 
 const {
   apiMock,
+  canTroubleshootPlayer,
   editConfigDiscardMock,
   editConfigResetMock,
   emitEvent,
@@ -64,6 +65,7 @@ const {
   emitEvent: vi.fn(),
   getPlayerSettingsMenuItems: vi.fn<typeof buildPlayerSettingsMenuItems>(),
   isPlayerBeingRemoved: vi.fn<(playerId: string) => boolean>(),
+  canTroubleshootPlayer: vi.fn<(config: PlayerConfig) => boolean>(),
   openLinkInNewTabMock: vi.fn<(url: string) => void>(),
   routerMock: {
     back: vi.fn(),
@@ -127,6 +129,7 @@ vi.mock("@/helpers/utils", async (importOriginal) => ({
 
 // the shared menus are covered where they are built
 vi.mock("@/helpers/player_settings_actions", () => ({
+  canTroubleshootPlayer,
   getPlayerSettingsMenuItems,
   isPlayerBeingRemoved,
 }));
@@ -198,6 +201,7 @@ describe("EditPlayer", () => {
       { label: "settings.delete" },
     ]);
     isPlayerBeingRemoved.mockReturnValue(false);
+    canTroubleshootPlayer.mockReturnValue(true);
   });
 
   it("hands the player to the header", async () => {
@@ -340,6 +344,31 @@ describe("EditPlayer", () => {
       kind: "player",
       playerId: "player-1",
     });
+  });
+
+  it("starts the troubleshooter of the player from the header", async () => {
+    const wrapper = await mountPlayerPage();
+
+    expect(header(wrapper).props("canTroubleshoot")).toBe(true);
+    header(wrapper).vm.$emit("troubleshoot");
+
+    expect(emitEvent).toHaveBeenCalledWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      playerId: "player-1",
+    });
+  });
+
+  it("offers no troubleshooter for a player that can not play", async () => {
+    canTroubleshootPlayer.mockReturnValue(false);
+
+    const wrapper = await mountPlayerPage();
+
+    expect(header(wrapper).props("canTroubleshoot")).toBe(false);
+    header(wrapper).vm.$emit("troubleshoot");
+    expect(emitEvent).not.toHaveBeenCalledWith(
+      "setupFlowDialog",
+      expect.anything(),
+    );
   });
 
   it("hides setup actions while the player is disabled", async () => {
