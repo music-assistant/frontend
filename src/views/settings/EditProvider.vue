@@ -509,11 +509,8 @@ const documentationUrl = computed(() => {
   return getExternalLinkUrl(providerManifest.value?.documentation);
 });
 
-// Offered on the page of the Sendspin provider, whose speakers a calibration
-// evens out. Mirrors the sendspin-sync route guard, so the link is only offered
-// when following it actually reaches the calibration page: calibration takes
-// every selected speaker over and then writes each one's delay, which the
-// server refuses below admin scope.
+// mirrors the sendspin-sync route guard, so the link is only offered when
+// following it reaches the calibration page
 const canCalibrateSendspinSync = computed(
   () =>
     config.value?.domain === SENDSPIN_DOMAIN &&

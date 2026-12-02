@@ -8,12 +8,12 @@ import {
 } from "@/helpers/sendspin-sync/chirp";
 import { describe, expect, it } from "vitest";
 
-/** The server's sample rate, and the frame count its own chirp.py works in. */
+/** The server's sample rate, and the frame count its own calibration_chirp.py works in. */
 const SERVER_RATE = 48000;
 const SERVER_CHIRP_FRAMES = 2880;
 
 /**
- * Phases taken from the server's `chirp.py` at 48 kHz.
+ * Phases taken from the server's `calibration_chirp.py` at 48 kHz.
  *
  * The reference has to be the same waveform the server transmits, so these are
  * pinned against the other implementation rather than against this one.
