@@ -1028,6 +1028,36 @@ describe("EditProvider", () => {
     );
   });
 
+  it("starts the troubleshooter at the source from the error banner", async () => {
+    apiMock.getProviderConfig.mockResolvedValue({
+      ...spotifyConfig(ProviderStatus.ERROR),
+      name: "My Spotify",
+      last_error: { error_code: 1, message: "Connection refused" },
+    });
+
+    const wrapper = shallowMount(EditProvider, {
+      props: {
+        instanceId: "spotify--test",
+      },
+      global: {
+        mocks: {
+          $t: (key: string) => key,
+        },
+      },
+    });
+    await flushPromises();
+
+    await wrapper
+      .get('[data-testid="provider-error-troubleshoot"]')
+      .trigger("click");
+
+    expect(eventbusMock.emit).toHaveBeenCalledWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      instanceId: "spotify--test",
+      name: "My Spotify",
+    });
+  });
+
   it("renders a markdown link in the provider error banner", async () => {
     // a retired provider's message points at its replacement, so the link has
     // to survive into the banner
@@ -1595,6 +1625,7 @@ describe("EditProvider actions and sections", () => {
     expect(await visibleMenuLabels(wrapper)).toEqual([
       "settings.disable",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.remove_provider",
       "settings.reset_to_defaults",
     ]);
@@ -1842,6 +1873,7 @@ describe("EditProvider header menu on a phone", () => {
       "settings.provider_get_help",
       "settings.disable",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.remove_provider",
       "settings.reset_to_defaults",
     ]);
@@ -1914,6 +1946,7 @@ describe("EditProvider header menu on a phone", () => {
     expect(await visibleMenuLabels(wrapper)).toEqual([
       "settings.disable",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.remove_provider",
       "settings.reset_to_defaults",
     ]);

@@ -1,6 +1,18 @@
 <template>
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
-    <SettingsPageHeader page="players" />
+    <SettingsPageHeader page="players">
+      <template #actions>
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="players-troubleshoot"
+          @click="startTroubleshooter"
+        >
+          <Toolbox class="size-4" aria-hidden="true" />
+          {{ $t("settings.troubleshoot") }}
+        </Button>
+      </template>
+    </SettingsPageHeader>
     <SettingsPageLinks section="players" />
 
     <SettingsListPanel
@@ -96,6 +108,7 @@ import SettingsListPanel, {
 } from "@/components/settings/SettingsListPanel.vue";
 import SettingsPageLinks from "@/components/settings/SettingsPageLinks.vue";
 import SettingsPlayerCard from "@/components/SettingsPlayerCard.vue";
+import { Button } from "@/components/ui/button";
 import { ItemGroup } from "@/components/ui/item";
 
 import type { ToolBarMenuItem } from "@/components/Toolbar.vue";
@@ -114,7 +127,7 @@ import { PlayerConfig, ProviderType, Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
-import { EyeOff, Info, Plus, Trash2, VolumeOff } from "@lucide/vue";
+import { EyeOff, Info, Plus, Toolbox, Trash2, VolumeOff } from "@lucide/vue";
 import { computed, inject, markRaw, onBeforeUnmount, watch } from "vue";
 import { useRouter } from "vue-router";
 
@@ -210,6 +223,11 @@ const editPlayer = function (playerId: string) {
 
 const startPlayerSetup = function (playerId: string) {
   eventbus.emit("setupFlowDialog", { kind: "player", playerId });
+};
+
+// starts at picking the player, where a player that is not found has a way in too
+const startTroubleshooter = function () {
+  eventbus.emit("setupFlowDialog", { kind: "troubleshoot", area: "player" });
 };
 
 const handlePlayerClick = function (playerConfig: PlayerConfig) {

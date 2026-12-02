@@ -519,6 +519,8 @@
         "users_description": "Manage user accounts, roles, and permissions",
         "system_description": "The network, storage, Home Assistant, background tasks and diagnostics of the server",
         "system": "System",
+        "troubleshoot": "Troubleshoot",
+        "troubleshoot_description": "Get help with a player, music source or plugin that does not work as it should",
         "network": {
             "title": "Network",
             "description": "Remote access, addresses, ports and discovery",
@@ -1114,7 +1116,6 @@
         },
         "delete_player_title": "Delete {0}?",
         "delete_player_confirmation": "This player will be removed from Music Assistant. Its settings are lost and it can only come back by setting it up again.",
-        "troubleshoot_playback": "Troubleshoot playback",
         "merge_player": "Merge into another player…",
         "merge_player_title": "Merge {0} into another player",
         "merge_player_description": "For a device that shows up as two players. Pick the player that stays.",
