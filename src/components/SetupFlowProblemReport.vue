@@ -42,6 +42,10 @@ const props = defineProps<{
   summary: string;
   // the details of what the problem is about, in English
   details: string;
+  // the problem in the user's own words, empty when they wrote none
+  description: string;
+  // what an AI engine made of the problem, empty without one
+  aiAnalysis: string;
 }>();
 
 const { downloading, downloadDiagnostics } = useDiagnosticsDownload();
@@ -58,6 +62,8 @@ const reportUrl = computed(() =>
       summary: props.summary,
       version: api.serverInfo.value?.server_version ?? "",
       details: props.details,
+      description: props.description,
+      aiAnalysis: props.aiAnalysis,
     },
   ),
 );
