@@ -35,7 +35,7 @@
         <template v-if="stateLabel" #badges>
           <Badge
             :variant="problem ? 'destructive' : 'outline'"
-            class="h-5 rounded-md px-1.5 text-[11px]"
+            class="h-5 rounded-md px-1.5 text-[11px] leading-none"
             data-testid="community-installed-state"
           >
             {{ $t(stateLabel) }}

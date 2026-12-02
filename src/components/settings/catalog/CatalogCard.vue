@@ -29,7 +29,7 @@
       <Badge
         v-if="community"
         variant="community"
-        class="h-5 rounded-md px-1.5 text-[11px]"
+        class="h-5 rounded-md px-1.5 text-[11px] leading-none"
         data-testid="catalog-card-community"
       >
         {{ $t("settings.provider_community") }}
