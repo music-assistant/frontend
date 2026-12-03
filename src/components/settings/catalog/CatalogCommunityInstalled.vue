@@ -36,9 +36,7 @@
           <Badge
             :variant="problem ? 'destructive' : 'outline'"
             class="h-5 rounded-md px-1.5 text-[11px] leading-none shadow-sm"
-            :class="
-              problem ? 'dark:bg-destructive' : 'border-transparent bg-card'
-            "
+            :class="problem ? PROBLEM_TAG_CLASS : 'border-transparent bg-card'"
             data-testid="community-installed-state"
           >
             {{ $t(stateLabel) }}
@@ -200,6 +198,10 @@ const emit = defineEmits<{
   (e: "update", provider: CommunityProvider): void;
   (e: "update-all"): void;
 }>();
+
+// the dark red of a destructive badge on a card, filled to read on any banner
+const PROBLEM_TAG_CLASS =
+  "dark:bg-[color-mix(in_srgb,var(--destructive)_60%,var(--card))]";
 
 const rows = computed(() =>
   props.providers.map((provider) => ({
