@@ -110,7 +110,7 @@
             variant="elevated"
             size="large"
             class="upgrade-button"
-            href="https://www.nabucasa.com"
+            href="https://www.nabucasa.com/link/"
             target="_blank"
           >
             {{ $t("settings.remote_access_upgrade_to_optimized") }}
