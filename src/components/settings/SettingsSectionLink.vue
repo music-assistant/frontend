@@ -7,7 +7,7 @@
     data-testid="settings-section-featured"
   >
     <Card
-      class="h-full flex-row items-center gap-4 rounded-(--radius-xl) card-hover px-5 py-5 max-md:gap-3 max-md:px-4 max-md:py-4"
+      class="h-full flex-row items-center gap-4 rounded-(--radius-xl) card-hover p-5 max-md:gap-3 max-md:p-4"
     >
       <SettingsIcon
         :icon="section.icon"
@@ -62,7 +62,7 @@
   <Item
     v-else
     as-child
-    class="group w-full gap-5 rounded-(--radius-xl) border-0 px-4 py-3.5 text-left hover:bg-accent/50 max-md:gap-4 max-md:px-3"
+    class="group w-full gap-5 rounded-(--radius-xl) border-0 py-3.5 text-left hover:bg-accent/50 max-md:gap-4 md:px-4 max-md:px-3"
   >
     <component
       :is="link.is"

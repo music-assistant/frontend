@@ -2,7 +2,7 @@
   <section
     :class="
       cn(
-        'px-7 pt-7 pb-16 text-foreground max-md:px-4 max-md:pt-4',
+        'pb-16 text-foreground md:px-7 md:pt-7 max-md:px-4 max-md:pt-4',
         store.mobileLayout && 'pb-0',
       )
     "

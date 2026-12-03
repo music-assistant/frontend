@@ -91,7 +91,7 @@ const { dragging, onPointerDown, onPointerMove, onPointerUp, onClickCapture } =
 
 const scrollerClass = computed(() =>
   cn(
-    "-mx-6 -mt-1 -mb-3 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pt-1 pb-5 max-md:-mx-3 max-md:scroll-px-3 max-md:px-3",
+    "-mx-6 -mt-1 -mb-3 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto pt-1 pb-5 max-md:-mx-3 max-md:scroll-px-3 md:px-6 max-md:px-3",
     // snapping fights the drag while the pointer drives the scroll
     dragging.value && "cursor-grabbing snap-none select-none",
   ),
