@@ -312,9 +312,10 @@
 
       <!-- Actions -->
       <DialogFooter v-if="step" class="border-t px-4 py-3 sm:items-center">
+        <!-- the footer stacks in reverse on a phone; order-last keeps this above the buttons -->
         <div
           v-if="countdownText"
-          class="text-muted-foreground mr-auto flex items-center gap-1.5 text-xs"
+          class="text-muted-foreground mr-auto flex items-center gap-1.5 text-xs max-sm:order-last"
         >
           <Clock :size="14" />
           <span>{{ countdownText }}</span>
