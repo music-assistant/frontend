@@ -311,13 +311,14 @@
                     </div>
                   </div>
                 </div>
+                <!-- fills the queue box below it, up to 18rem: 6.75rem is the divider and playing row above -->
                 <QueueChapterList
                   v-if="
                     row.state === 'playing' &&
                     row.item?.media_item &&
                     (queueChapterGroups.length || canAddBookmark)
                   "
-                  class="max-h-72"
+                  class="max-h-[clamp(8rem,calc(100cqh-6.75rem),18rem)]"
                   :item="row.item"
                   :groups="queueChapterGroups"
                   :active-position="playingChapterPosition"
@@ -1575,6 +1576,8 @@ onBeforeUnmount(() => {
   margin-bottom: 24px;
   scroll-behavior: auto;
   overscroll-behavior-y: contain;
+  /* lets the chapter list fill the room under its "Now playing" row (cqh) */
+  container-type: size;
 }
 
 /* Virtual list: a spacer sized to the whole queue, with only the visible rows
