@@ -17,7 +17,9 @@
         >
           <ArrowLeft class="size-[22px]" aria-hidden="true" />
         </Button>
-        <div class="flex flex-[1_1_280px] flex-col gap-0.5">
+        <div
+          class="flex flex-col gap-0.5 max-md:min-w-0 max-md:flex-[1_1_200px] md:flex-[1_1_280px]"
+        >
           <h1 class="m-0 text-[28px] font-bold">{{ $t("statistics") }}</h1>
           <p class="m-0 text-sm text-muted-foreground">
             {{
