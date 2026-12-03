@@ -278,7 +278,6 @@
         :onLoad="loadNextPage"
         :mode="infiniteScroll ? 'intersect' : 'manual'"
         :margin="INFINITE_SCROLL_MARGIN"
-        :load-more-text="$t('load_more_items')"
         :empty-text="''"
         :class="{ 'select-none': shiftSelecting }"
         style="overflow: hidden"
@@ -298,6 +297,11 @@
               {{ $t("settings.retry") }}
             </Button>
           </div>
+        </template>
+        <template #load-more="{ props: loadMoreProps }">
+          <Button variant="outline" size="sm" @click="loadMoreProps.onClick">
+            {{ $t("load_more_items") }}
+          </Button>
         </template>
         <!-- panel view -->
         <v-row v-if="viewMode == 'panel'" ref="panelRow">
