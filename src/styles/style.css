@@ -229,16 +229,16 @@
 }
 
 /* toasts float above the mobile player bar and navigation instead of covering
-   them. Below 600px vue-sonner uses its mobile offset and adds the safe-area
-   inset itself, which the bars already include, so it comes off once there;
-   !important outranks the offsets vue-sonner sets inline */
+   them. Below 600px vue-sonner adds its own safe-area inset to the mobile
+   offset, so that same inset comes off there; !important outranks the offsets
+   vue-sonner sets inline */
 :root[data-player-bar-overlay] .toaster--above-bars {
   --offset-bottom: calc(
     var(--bottom-bars-height) + var(--mobile-dock-rim) + 8px
   ) !important;
   --mobile-offset-bottom: calc(
     var(--bottom-bars-height) + var(--mobile-dock-rim) + 8px -
-      var(--device-inset-bottom)
+      max(env(safe-area-inset-bottom), 0px)
   ) !important;
 }
 
