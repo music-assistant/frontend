@@ -1060,7 +1060,8 @@
             "copy": "Copy",
             "copy_success": "Copied to clipboard",
             "copy_failed": "Failed to copy to clipboard",
-            "report_on_github": "Report on GitHub"
+            "report_on_github": "Report on GitHub",
+            "report_to_maintainer": "{0} is made by a member of the community, so your report goes to them and not to the Music Assistant team."
         },
         "options": "Options",
         "server_clock_offset": "Clock offset (server vs this device)",

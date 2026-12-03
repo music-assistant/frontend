@@ -17,6 +17,7 @@ import {
   ConfigEntryType,
   FlowStepType,
   type ProviderManifest,
+  ProviderTier,
   ProviderType,
   REPORT_ISSUE_STEP_ID,
   Scope,
@@ -1182,6 +1183,28 @@ describe("SetupFlowDialog troubleshooting", () => {
       additional: REPORT_RESULT.details,
     });
     expect(stepFooterLabels(wrapper)).toEqual(["settings.setup_flow.done"]);
+    expect(
+      wrapper.find('[data-testid="problem-report-maintainer"]').exists(),
+    ).toBe(false);
+  });
+
+  it("reports a problem with a community provider to its maintainer", async () => {
+    apiMock.getProviderManifest.mockReturnValue(
+      providerManifest({
+        domain: "chromecast",
+        name: "Chromecast",
+        tier: ProviderTier.COMMUNITY,
+        support_url: "https://github.com/someone/chromecast/issues",
+      }),
+    );
+    const wrapper = await mountTroubleshooter(reportStep(REPORT_RESULT));
+
+    expect(
+      wrapper.get('[data-testid="problem-report-github"]').attributes("href"),
+    ).toBe("https://github.com/someone/chromecast/issues");
+    expect(
+      wrapper.get('[data-testid="problem-report-maintainer"]').text(),
+    ).toBe("settings.setup_flow.report_to_maintainer:Chromecast");
   });
 
   it("reports the problem in the user's own words with the AI analysis", async () => {
