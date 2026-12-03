@@ -98,6 +98,14 @@ const LABELLED_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
   "text",
 ]);
 
+// kinds that only show something and have no control of their own
+export const CONTROLLESS_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
+  "divider",
+  "label",
+  "alert",
+  "image",
+]);
+
 /**
  * Whether the control of an entry shown as `kind` writes the label of the entry
  * out as text of its own, which a tag can follow. An action has it on its

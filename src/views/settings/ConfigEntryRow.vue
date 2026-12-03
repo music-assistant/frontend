@@ -20,8 +20,12 @@
           emit('set-entry-value', key, value, label)
       "
     />
-    <!-- every row keeps the help column, so the controls of a form end on one line -->
-    <div class="flex shrink-0 items-center gap-2" :class="asideOffset">
+    <!-- every control row keeps the help column, so the controls of a form end on one line -->
+    <div
+      v-if="hasControl || advancedInAside || hasDescription || hasHelpLink"
+      class="flex shrink-0 items-center gap-2"
+      :class="asideOffset"
+    >
       <AdvancedTag v-if="advancedInAside" always />
       <!-- a description shows in a popover beside the field; a lone docs link has
            nothing to show inline, so it just opens -->
@@ -67,7 +71,11 @@
       >
         <HelpCircle class="size-5" />
       </Button>
-      <span v-else class="size-9 shrink-0" aria-hidden="true"></span>
+      <span
+        v-else-if="hasControl"
+        class="size-9 shrink-0"
+        aria-hidden="true"
+      ></span>
     </div>
   </div>
 </template>
@@ -87,7 +95,11 @@ import {
   ConfigEntryUI,
   isHassControlPickerEntry,
 } from "@/helpers/config_entry_ui";
-import { configFieldKind, showsLabelText } from "@/helpers/config_field";
+import {
+  configFieldKind,
+  CONTROLLESS_KINDS,
+  showsLabelText,
+} from "@/helpers/config_field";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -129,6 +141,7 @@ const hasHelpLink = computed(() => !!helpLink.value);
 const kind = computed(() =>
   configFieldKind(props.confEntry, props.providerDomain),
 );
+const hasControl = computed(() => !CONTROLLESS_KINDS.has(kind.value));
 
 // a field that writes its label out has the Advanced tag beside that label,
 // which leaves the width of the row to the control; any other field has it
