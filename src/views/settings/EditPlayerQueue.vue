@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4">
+  <section class="p-4 max-md:px-3">
     <SettingsHeaderCard
       :icon="CirclePlay"
       :title="$t('settings.playback.title')"
