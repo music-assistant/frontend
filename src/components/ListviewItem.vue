@@ -178,27 +178,28 @@
         "
         class="ma-line-clamp-1"
       >
-        <v-item-group>
-          <v-item v-if="'artists' in item">
-            {{ getArtistsString(item.artists, 2) }}
-          </v-item>
-          <v-item v-if="showAlbum && 'album' in item && item.album">
-            • {{ item.album.name
-            }}<span v-if="'year' in item.album && item.album.year">
-              • {{ item.album.year }}</span
-            >
-          </v-item>
-          <v-item
-            v-if="showDiscNumber && 'disc_number' in item && item.disc_number"
+        <span v-if="'artists' in item">
+          {{ getArtistsString(item.artists, 2) }}
+        </span>
+        <span v-if="showAlbum && 'album' in item && item.album">
+          • {{ item.album.name
+          }}<span v-if="'year' in item.album && item.album.year">
+            • {{ item.album.year }}</span
           >
-            <v-icon style="margin-left: 5px" icon="md:album" />
-            {{ item.disc_number }}
-          </v-item>
-        </v-item-group>
+        </span>
+        <span
+          v-if="showDiscNumber && 'disc_number' in item && item.disc_number"
+        >
+          <v-icon style="margin-left: 5px" icon="md:album" />
+          {{ item.disc_number }}
+        </span>
       </div>
 
       <!-- album: albumtype + artists + year, or that it is not in the library -->
-      <div v-else-if="item.media_type == MediaType.ALBUM">
+      <div
+        v-else-if="item.media_type == MediaType.ALBUM"
+        class="ma-line-clamp-1"
+      >
         {{ albumSubtitle }}
       </div>
       <!-- track fallback: artist present -->
