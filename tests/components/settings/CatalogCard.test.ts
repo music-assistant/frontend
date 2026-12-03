@@ -115,9 +115,13 @@ describe("CatalogCard", () => {
   it("marks one from the community catalog and credits its maintainers", () => {
     const wrapper = mountCard(communityEntry());
 
-    expect(wrapper.get("[data-testid='catalog-card-community']").text()).toBe(
-      "settings.provider_community",
-    );
+    const community = wrapper.get("[data-testid='catalog-card-community']");
+    expect(community.text()).toBe("settings.provider_community");
+    expect(
+      wrapper
+        .get("[data-testid='catalog-card-tags']")
+        .element.contains(community.element),
+    ).toBe(true);
     expect(wrapper.get("[data-testid='catalog-card-credit']").text()).toBe(
       "settings.catalog.by_maintainers @jane",
     );
@@ -139,7 +143,7 @@ describe("CatalogCard", () => {
     );
   });
 
-  it("warns of a stage that is not stable, next to its name", () => {
+  it("warns of a stage that is not stable, on its banner", () => {
     const wrapper = mountCard(
       entry({
         manifest: providerManifest({
@@ -152,12 +156,19 @@ describe("CatalogCard", () => {
 
     const tag = wrapper.get("[data-testid='catalog-stage-tag']");
     expect(tag.text()).toBe("settings.stage.options.beta");
-    expect(wrapper.get("h3").element.parentElement!.contains(tag.element)).toBe(
-      true,
-    );
     expect(
-      mountCard(entry()).find("[data-testid='catalog-stage-tag']").exists(),
-    ).toBe(false);
+      wrapper
+        .get("[data-testid='catalog-card-tags']")
+        .element.contains(tag.element),
+    ).toBe(true);
+
+    const stable = mountCard(entry());
+    expect(stable.find("[data-testid='catalog-stage-tag']").exists()).toBe(
+      false,
+    );
+    expect(stable.find("[data-testid='catalog-card-tags']").exists()).toBe(
+      false,
+    );
   });
 
   it("says what it offers below its name, as its manifest says", () => {

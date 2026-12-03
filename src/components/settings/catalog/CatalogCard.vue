@@ -25,16 +25,24 @@
         <X class="size-4" aria-hidden="true" />
       </Button>
     </template>
-    <template #badges>
+    <!-- filled, so they read on a banner of any colour; the stage is the one
+         kept whole when the two do not fit -->
+    <template v-if="community || stageShown" #tags>
       <Badge
         v-if="community"
         variant="community"
-        class="h-5 rounded-md px-1.5 text-[11px] leading-none"
+        class="h-5 min-w-0 shrink rounded-md bg-card px-1.5 text-[11px] leading-none shadow-sm"
         data-testid="catalog-card-community"
       >
-        {{ $t("settings.provider_community") }}
+        <!-- the padding keeps the tails of the letters the cut would clip -->
+        <span class="truncate py-px">
+          {{ $t("settings.provider_community") }}
+        </span>
       </Badge>
-      <CatalogStageTag :stage="entry.manifest.stage" />
+      <CatalogStageTag
+        :stage="entry.manifest.stage"
+        class="border-transparent bg-card shadow-sm"
+      />
     </template>
     <template v-if="subtitle" #subtitle>{{ subtitle }}</template>
     <p
@@ -131,6 +139,7 @@ import { Button } from "@/components/ui/button";
 import { useCatalogEntryDetails } from "@/composables/settings/catalog/useCatalogEntryDetails";
 import { OTHER_PLUGIN_LABEL } from "@/helpers/plugin_labels";
 import type { CatalogEntry } from "@/helpers/provider_catalog";
+import { shouldShowStageBadge } from "@/helpers/provider_config";
 import { PROVIDER_LABEL_KEYS } from "@/helpers/provider_labels";
 import { $t } from "@/plugins/i18n";
 import { CircleCheck, Plus, Sparkles, X } from "@lucide/vue";
@@ -168,6 +177,10 @@ const {
   manageRoute,
   maintainers,
 } = useCatalogEntryDetails(() => props.entry);
+
+const stageShown = computed(() =>
+  shouldShowStageBadge(props.entry.manifest.stage),
+);
 
 // what it needs and offers, after its type in a list of every type; other only
 // gathers the plugins without a label for the filter, so it tells nothing about one

@@ -32,10 +32,13 @@
         data-testid="community-installed-card"
         :data-domain="provider.domain"
       >
-        <template v-if="stateLabel" #badges>
+        <template v-if="stateLabel" #tags>
           <Badge
             :variant="problem ? 'destructive' : 'outline'"
-            class="h-5 rounded-md px-1.5 text-[11px] leading-none"
+            class="h-5 rounded-md px-1.5 text-[11px] leading-none shadow-sm"
+            :class="
+              problem ? 'dark:bg-destructive' : 'border-transparent bg-card'
+            "
             data-testid="community-installed-state"
           >
             {{ $t(stateLabel) }}
