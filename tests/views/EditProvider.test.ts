@@ -124,24 +124,23 @@ const providerDetailsStubs = {
   CardHeader: SlotStub,
 };
 
-// the rename dialog's Vuetify shell, rendered where it is declared so the
-// dialog can be driven through the template; kept out of the shared stubs
-// because a real <button> would shadow the `button-stub` the other tests click
+// the rename dialog's shell, rendered where it is declared so the dialog can
+// be driven through the template; kept out of the shared stubs because a real
+// <button> would shadow the `button-stub` the other tests click
 const renameDialogStubs = {
-  VBtn: {
-    emits: ["click"],
-    template:
-      '<button type="button" @click="$emit(\'click\')"><slot /></button>',
+  Button: {
+    props: ["disabled", "loading"],
+    template: '<button :disabled="disabled || loading"><slot /></button>',
   },
-  VCard: SlotStub,
-  VCardActions: SlotStub,
-  VCardText: SlotStub,
-  VCardTitle: SlotStub,
-  VDialog: {
-    props: ["modelValue"],
-    template: '<div v-if="modelValue"><slot /></div>',
+  Dialog: {
+    props: ["open"],
+    template: '<div v-if="open"><slot /></div>',
   },
-  VTextField: {
+  DialogContent: SlotStub,
+  DialogFooter: SlotStub,
+  DialogHeader: SlotStub,
+  DialogTitle: SlotStub,
+  Input: {
     props: ["modelValue"],
     emits: ["update:modelValue"],
     template:
@@ -1485,7 +1484,7 @@ describe("EditProvider", () => {
     // the button first and the enter key second: the pending save disables the
     // button, so the key press is the entry point a second save could get in by
     await wrapper.get('[data-testid="provider-rename-save"]').trigger("click");
-    await wrapper.get("input").trigger("keyup.enter");
+    await wrapper.get("form").trigger("submit");
 
     expect(apiMock.saveProviderConfig).toHaveBeenCalledTimes(1);
 
@@ -1524,8 +1523,9 @@ describe("EditProvider", () => {
       .get('[aria-label="settings.set_custom_name"]')
       .trigger("click");
     await wrapper.get("input").setValue("Kitchen Spotify");
-    // no save in flight, so the key press is the only thing that can submit
-    await wrapper.get("input").trigger("keyup.enter");
+    // no save in flight, so the key press is the only thing that can submit;
+    // enter in the field submits its form
+    await wrapper.get("form").trigger("submit");
     await flushPromises();
 
     expect(apiMock.saveProviderConfig).toHaveBeenCalledTimes(1);
