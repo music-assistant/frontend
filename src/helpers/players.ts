@@ -342,6 +342,9 @@ export const isSpeakerPlayer = function (player?: Player): boolean {
   );
 };
 
+// the space after the dot does not break, so a wrapped line never ends on the dot
+export const LABEL_SEPARATOR = " \u00b7\u00a0";
+
 /**
  * The type of a player as text, with the layout of its speakers when it has one.
  */
@@ -349,7 +352,7 @@ export const getPlayerTypeLabel = function (player: Player): string {
   const typeLabel = $t(`player_type.${player.type}`);
   const layout = player.channel_layout;
   if (!layout || layout === ChannelLayout.UNKNOWN) return typeLabel;
-  return `${typeLabel} · ${getChannelLayoutLabel(layout)}`;
+  return `${typeLabel}${LABEL_SEPARATOR}${getChannelLayoutLabel(layout)}`;
 };
 
 /**

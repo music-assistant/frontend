@@ -154,7 +154,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { getPlayerName, PLAYER_DOCS_URL } from "@/helpers/player_config";
-import { getPlayerTypeLabel } from "@/helpers/players";
+import { getPlayerTypeLabel, LABEL_SEPARATOR } from "@/helpers/players";
 import { copyToClipboard, getExternalLinkUrl } from "@/helpers/utils";
 import {
   IdentifierType,
@@ -205,7 +205,9 @@ const summary = computed(() => {
   if (!props.player) return "";
   const { manufacturer, model } = props.player.device_info;
   const device = [manufacturer, model].filter(Boolean).join(" / ");
-  return [device, getPlayerTypeLabel(props.player)].filter(Boolean).join(" · ");
+  return [device, getPlayerTypeLabel(props.player)]
+    .filter(Boolean)
+    .join(LABEL_SEPARATOR);
 });
 
 const details = computed<PlayerDetail[]>(() => {
