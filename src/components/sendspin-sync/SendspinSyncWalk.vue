@@ -111,7 +111,7 @@
           <p>{{ $t(`${KEYS}.walk.retry.advice`) }}</p>
           <Button
             size="sm"
-            variant="outline"
+            variant="warning"
             :disabled="disabled"
             @click="emit('measure', retry.playerId, true)"
           >
