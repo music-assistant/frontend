@@ -20,11 +20,8 @@
           emit('set-entry-value', key, value, label)
       "
     />
-    <div
-      v-if="advancedInAside || hasDescription || hasHelpLink"
-      class="flex shrink-0 items-center gap-2"
-      :class="asideOffset"
-    >
+    <!-- every row keeps the help column, so the controls of a form end on one line -->
+    <div class="flex shrink-0 items-center gap-2" :class="asideOffset">
       <AdvancedTag v-if="advancedInAside" always />
       <!-- a description shows in a popover beside the field; a lone docs link has
            nothing to show inline, so it just opens -->
@@ -70,6 +67,7 @@
       >
         <HelpCircle class="size-5" />
       </Button>
+      <span v-else class="size-9 shrink-0" aria-hidden="true"></span>
     </div>
   </div>
 </template>
