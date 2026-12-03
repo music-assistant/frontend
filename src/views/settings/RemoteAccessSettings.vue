@@ -793,17 +793,6 @@ watch(
     grid-template-columns: 1fr;
   }
 
-  .status-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .status-switch {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
   .step-item {
     gap: 12px;
   }
