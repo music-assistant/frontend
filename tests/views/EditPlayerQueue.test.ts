@@ -1,5 +1,9 @@
-import { flushPromises, shallowMount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  shallowMount,
+} from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiCommandError } from "@/plugins/api/errors";
 import EditPlayerQueue from "@/views/settings/EditPlayerQueue.vue";
 
@@ -22,6 +26,8 @@ vi.mock("vue-router", async (importOriginal) => ({
   useRouter: () => routerMock,
 }));
 vi.mock("vue-sonner", () => ({ toast: toastMock }));
+
+enableAutoUnmount(afterEach);
 
 beforeEach(() => {
   vi.clearAllMocks();
