@@ -47,7 +47,7 @@
               :is="hasMultipleProtocols ? AccordionTrigger : 'div'"
               :class="
                 hasMultipleProtocols
-                  ? 'hover:no-underline'
+                  ? 'items-center hover:no-underline [&>svg]:translate-y-0'
                   : 'flex items-start py-4 text-left text-sm font-medium'
               "
             >
