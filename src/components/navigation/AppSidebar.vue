@@ -288,16 +288,7 @@ onUnmounted(() => {
 }
 
 :deep([data-sidebar="menu-button"] > svg) {
-  width: 1.6rem !important;
-  height: 1.6rem !important;
   margin-right: 0.5rem !important;
-}
-
-/* the custom icons take the lucide icons' box, so every label starts in line */
-:deep([data-sidebar="menu-button"] > svg.artist-icon),
-:deep([data-sidebar="menu-button"] > svg.genre-icon) {
-  width: 1.2rem !important;
-  height: 1.2rem !important;
 }
 
 @media (min-height: 700px) {
@@ -305,11 +296,6 @@ onUnmounted(() => {
     min-height: 2.25rem !important;
     padding-top: 0.375rem !important;
     padding-bottom: 0.375rem !important;
-  }
-
-  :deep([data-sidebar="menu-button"] > svg) {
-    width: 2rem !important;
-    height: 2rem !important;
   }
 }
 </style>

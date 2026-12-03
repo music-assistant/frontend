@@ -343,6 +343,12 @@ async function buildMenu(item?: MediaItemType) {
   position: relative;
 }
 
+/* the back button keeps the menu button's distance from the screen edge;
+   the extra class outweighs Toolbar's own prepend margin */
+.detail-hero__toolbar.header.v-toolbar :deep(.v-toolbar__prepend) {
+  margin-inline-start: 6px !important;
+}
+
 /* the toolbar controls sit on the artwork, so they get their own backdrop
    instead of the toolbar's transparent one */
 .detail-hero__toolbar :deep(.v-toolbar__prepend > button),

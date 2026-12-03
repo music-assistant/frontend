@@ -56,6 +56,7 @@ export default createVuetify(
             panel: "#ffffff",
             default: "#ffffff",
             primary: "#03a9f4",
+            "on-warning": "#000000",
           },
         },
         dark: {
@@ -67,6 +68,7 @@ export default createVuetify(
             panel: "#232323",
             default: "#000000",
             primary: "#03a9f4",
+            "on-warning": "#000000",
           },
         },
       },

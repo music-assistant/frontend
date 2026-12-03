@@ -77,7 +77,7 @@
         }}
       </AlertDescription>
       <Button
-        variant="secondary"
+        variant="warning"
         size="sm"
         class="shrink-0 max-md:col-start-2 max-md:row-start-2 max-md:justify-self-start"
         @click="reviewSetupPlayers"

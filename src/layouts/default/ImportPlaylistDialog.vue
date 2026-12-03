@@ -28,8 +28,8 @@
           >
             <Checkbox
               :id="`provider-${provider.instance_id}`"
-              :checked="selectedProviders.includes(provider.instance_id)"
-              @update:checked="toggleProvider(provider.instance_id)"
+              :model-value="selectedProviders.includes(provider.instance_id)"
+              @update:model-value="toggleProvider(provider.instance_id)"
             />
             <Label :for="`provider-${provider.instance_id}`">
               {{ provider.name }}
