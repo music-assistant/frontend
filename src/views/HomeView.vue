@@ -10,7 +10,7 @@
         <Button
           variant="ghost"
           size="icon"
-          :class="editMode ? 'text-primary' : 'opacity-80'"
+          :class="editMode ? 'text-primary max-md:hidden' : 'opacity-80'"
           :title="
             $t(editMode ? 'homescreen_edit_disable' : 'homescreen_edit_enable')
           "
@@ -97,7 +97,8 @@
 
     <HomeWidgetRows :edit-mode="editMode" />
 
-    <!-- Floating exit button while editing the home screen -->
+    <!-- Floating exit button while editing the home screen; on a phone it
+         stands in for the toolbar pencil it would otherwise cover -->
     <Button
       v-if="editMode"
       class="ed-edit-done"
