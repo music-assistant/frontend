@@ -19,6 +19,7 @@ import {
   isCommunityInstalled,
   isCommunityProblem,
   isCommunityRunning,
+  splitCommunityCredits,
 } from "./community_catalog";
 
 const ERROR = { error_code: 61, message: "It does not run." };
@@ -264,6 +265,44 @@ describe("getCommunityLinkUrl", () => {
     expect(getCommunityLinkUrl("javascript:alert(1)")).toBeUndefined();
     expect(getCommunityLinkUrl("not a url")).toBeUndefined();
     expect(getCommunityLinkUrl(null)).toBeUndefined();
+  });
+});
+
+describe("splitCommunityCredits", () => {
+  it("keeps a text without links as one piece of text", () => {
+    expect(splitCommunityCredits("Made by me / you")).toEqual([
+      { text: "Made by me / you" },
+    ]);
+    expect(splitCommunityCredits("")).toEqual([]);
+  });
+
+  it("turns a markdown link with an https address into a link", () => {
+    expect(
+      splitCommunityCredits(
+        "Made possible by: [QQMusicApi](https://github.com/L-1124/QQMusicApi) / thanks",
+      ),
+    ).toEqual([
+      { text: "Made possible by: " },
+      { text: "QQMusicApi", url: "https://github.com/L-1124/QQMusicApi" },
+      { text: " / thanks" },
+    ]);
+  });
+
+  it("keeps only the text of a link that is not https", () => {
+    expect(
+      splitCommunityCredits("[a](http://x.y) and [b](javascript:alert(1))"),
+    ).toEqual([
+      { text: "a", url: undefined },
+      { text: " and " },
+      { text: "b", url: undefined },
+      { text: ")" },
+    ]);
+  });
+
+  it("leaves images and other markup as text", () => {
+    expect(
+      splitCommunityCredits("![x](https://t.example/p.png) **b**"),
+    ).toEqual([{ text: "![x](https://t.example/p.png) **b**" }]);
   });
 });
 

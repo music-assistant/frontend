@@ -2579,13 +2579,41 @@ describe("Catalog with the community catalog", () => {
     });
   });
 
-  it.each([
-    ["on offer", true],
-    ["installed, with only its manifest saying so", false],
-  ])(
-    "shows the credits of one from the community as text (%s)",
-    async (_case, offered) => {
-      const credits = ["![x](https://tracker.example/p.png) [me](https://x.y)"];
+  describe("credits of one from the community", () => {
+    const showCredits = async (credits: string[]) => {
+      communityEnabled = true;
+      community = [{ ...RADIO, manifest: { ...RADIO.manifest, credits } }];
+      routeMock.query = { types: "music" };
+      await mountCatalog();
+      await openDetail("radio");
+      return document.querySelector("[data-testid='catalog-detail-credits']")!;
+    };
+
+    it("shows a link with an https address as a link", async () => {
+      const shown = await showCredits([
+        "Made possible by: [QQMusicApi](https://example.org/api)",
+      ]);
+
+      const link = shown.querySelector("a")!;
+      expect(link.getAttribute("href")).toBe("https://example.org/api");
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(link.textContent).toBe("QQMusicApi");
+      expect(shown.textContent).toContain("Made possible by: QQMusicApi");
+    });
+
+    it("shows a link that is not https as its text", async () => {
+      const shown = await showCredits(["[me](javascript:alert(1))"]);
+
+      expect(shown.querySelector("a")).toBeNull();
+      expect(shown.textContent).toContain("me");
+    });
+
+    it.each([
+      ["on offer", true],
+      ["installed, with only its manifest saying so", false],
+    ])("shows the rest as plain text (%s)", async (_case, offered) => {
+      const credits = ["![x](https://tracker.example/p.png) **bold** <b>x</b>"];
       const manifest = { ...RADIO.manifest, credits };
       routeMock.query = { types: "music" };
       if (offered) {
@@ -2601,10 +2629,10 @@ describe("Catalog with the community catalog", () => {
       const shown = document.querySelector(
         "[data-testid='catalog-detail-credits']",
       )!;
-      expect(shown.querySelector("img, a")).toBeNull();
+      expect(shown.querySelector("img, a, b, strong + b")).toBeNull();
       expect(shown.textContent).toContain(credits[0]);
-    },
-  );
+    });
+  });
 
   describe("in the Installed view", () => {
     beforeEach(() => {
