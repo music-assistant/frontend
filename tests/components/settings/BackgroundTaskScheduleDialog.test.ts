@@ -42,12 +42,21 @@ describe("BackgroundTaskScheduleDialog", () => {
       days_of_week: [3, 5],
     });
   });
+
+  it("keeps the weekdays unchanged while saving", async () => {
+    const wrapper = mountDialog(true);
+
+    await weekdayCheckbox(wrapper, 5).trigger("click");
+
+    expect(ticked(wrapper)).toEqual([1, 3]);
+  });
 });
 
-function mountDialog(): VueWrapper {
+function mountDialog(saving = false): VueWrapper {
   return mount(BackgroundTaskScheduleDialog, {
     props: {
       open: true,
+      saving,
       task: {
         id: "task-1",
         name: "Import playlists",

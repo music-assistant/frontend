@@ -155,6 +155,7 @@
               >
                 <Checkbox
                   :model-value="selectedDays.includes(day.value)"
+                  :disabled="saving || !task"
                   @update:model-value="toggleDay(day.value)"
                 />
                 <span>{{ day.label }}</span>
