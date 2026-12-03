@@ -147,7 +147,7 @@ vi.mock("@/composables/useLiveSources", async () => {
 
 vi.mock("@/helpers/players", () => ({
   getPlayerDisplayName: (player: Player) => player.name,
-  getPlayerName: (player: Player) => player.name,
+  getSyncedPlayerCount: () => 0,
 }));
 
 vi.mock("@/composables/useOrderedPlayers", async () => {

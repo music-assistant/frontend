@@ -493,6 +493,7 @@
             id="fullscreen-player-select-button"
             variant="overlay"
             size="xs"
+            class="max-w-[calc(100%-32px)]"
             :aria-label="playerSelectLabel"
             :aria-expanded="store.showPlayersMenu"
             aria-haspopup="dialog"
@@ -503,7 +504,10 @@
               :size="20"
               class="mr-1 size-5"
             />
-            {{ store.activePlayer ? getPlayerName(store.activePlayer) : "" }}
+            <PlayerName
+              v-if="store.activePlayer"
+              :player="store.activePlayer"
+            />
           </Button>
         </div>
       </div>
@@ -518,6 +522,7 @@ import LyricsViewer from "@/components/LyricsViewer.vue";
 import MarqueeText from "@/components/MarqueeText.vue";
 import PanelDragHandle from "@/components/PanelDragHandle.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
+import PlayerName from "@/components/PlayerName.vue";
 import VisualizerCanvas from "@/components/VisualizerCanvas.vue";
 import { Button } from "@/components/ui/button";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
@@ -1055,7 +1060,7 @@ const subTitleFontSize = computed(() => {
 const playerSelectLabel = computed(() => {
   const selectPlayer = $t("tooltip.select_player");
   if (!store.activePlayer) return selectPlayer;
-  return `${selectPlayer}: ${getPlayerName(store.activePlayer)}`;
+  return `${selectPlayer}: ${getPlayerName(store.activePlayer, Infinity)}`;
 });
 
 const showExpandedPlayerSelectButton = computed(() => {
