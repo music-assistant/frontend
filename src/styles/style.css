@@ -228,6 +228,20 @@
   ) !important;
 }
 
+/* toasts float above the mobile player bar and navigation instead of covering
+   them. Below 600px vue-sonner adds its own safe-area inset to the mobile
+   offset, so that same inset comes off there; !important outranks the offsets
+   vue-sonner sets inline */
+:root[data-player-bar-overlay] .toaster--above-bars {
+  --offset-bottom: calc(
+    var(--bottom-bars-height) + var(--mobile-dock-rim) + 8px
+  ) !important;
+  --mobile-offset-bottom: calc(
+    var(--bottom-bars-height) + var(--mobile-dock-rim) + 8px -
+      max(env(safe-area-inset-bottom), 0px)
+  ) !important;
+}
+
 .player-bar-popout[data-state="open"] {
   animation: player-bar-popout-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
 }
