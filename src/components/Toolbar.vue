@@ -24,7 +24,9 @@
             {{ title || (isDiscoverPage ? $t("discover") : "") }}
           </button>
         </slot>
-        <span v-if="subtitle" class="toolbar-subtitle">{{ subtitle }}</span>
+        <span v-if="subtitle" class="toolbar-subtitle max-w-full truncate">{{
+          subtitle
+        }}</span>
       </div>
     </template>
 
