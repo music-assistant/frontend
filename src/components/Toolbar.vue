@@ -1,8 +1,10 @@
 <template>
   <!-- one inset for every view, lined up with the list rows' artwork and menus -->
   <v-toolbar :color="color" class="header ps-[5px] pe-[7px]">
-    <template v-if="icon" #prepend>
+    <template v-if="icon || $slots.prepend" #prepend>
+      <slot name="prepend" />
       <v-btn
+        v-if="icon"
         :icon="typeof icon === 'string' ? icon : undefined"
         size="small"
         :disabled="iconAction == null"
