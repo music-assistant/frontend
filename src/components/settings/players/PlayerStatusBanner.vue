@@ -7,6 +7,7 @@
       <span class="grow basis-48">{{ message }}</span>
       <Button
         v-if="actionLabel"
+        variant="warning"
         size="sm"
         :loading="loading"
         @click="emit('action')"
