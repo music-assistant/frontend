@@ -1,64 +1,52 @@
 <template>
-  <v-app>
-    <v-main>
-      <div class="not-found">
-        <div class="content">
-          <!-- Vinyl + needle -->
-          <div class="vinyl-scene">
-            <div class="vinyl">
-              <div
-                v-for="i in 6"
-                :key="i"
-                class="groove"
-                :style="`--i: ${i}`"
-              ></div>
-              <div class="label">
-                <div class="label-text">MA</div>
-                <div class="label-hole"></div>
-              </div>
-            </div>
-            <div class="needle-arm">
-              <div class="needle-rod"></div>
-              <div class="needle-head"></div>
-            </div>
-          </div>
-
-          <!-- 404 -->
-          <h1 class="error-code">
-            <span>4</span><span class="zero">0</span><span>4</span>
-          </h1>
-
-          <p class="headline">{{ $t("not_found_headline") }}</p>
-          <p class="subtext">{{ $t("not_found_subtext") }}</p>
-
-          <!-- Equalizer -->
-          <div class="equalizer" aria-hidden="true">
-            <div
-              v-for="i in 12"
-              :key="i"
-              class="eq-bar"
-              :style="`--i: ${i}`"
-            ></div>
-          </div>
-
-          <!-- Buttons -->
-          <div class="actions">
-            <Button
-              variant="default"
-              @click="goBack(router, { name: 'discover' })"
-            >
-              <ArrowLeft class="size-4" />
-              {{ $t("back") }}
-            </Button>
-            <Button variant="outline" @click="router.push('/discover')">
-              <Compass class="size-4" />
-              {{ $t("discover") }}
-            </Button>
+  <div class="not-found">
+    <div class="content">
+      <!-- Vinyl + needle -->
+      <div class="vinyl-scene">
+        <div class="vinyl">
+          <div
+            v-for="i in 6"
+            :key="i"
+            class="groove"
+            :style="`--i: ${i}`"
+          ></div>
+          <div class="label">
+            <div class="label-text">MA</div>
+            <div class="label-hole"></div>
           </div>
         </div>
+        <div class="needle-arm">
+          <div class="needle-rod"></div>
+          <div class="needle-head"></div>
+        </div>
       </div>
-    </v-main>
-  </v-app>
+
+      <!-- 404 -->
+      <h1 class="error-code">
+        <span>4</span><span class="zero">0</span><span>4</span>
+      </h1>
+
+      <p class="headline">{{ $t("not_found_headline") }}</p>
+      <p class="subtext">{{ $t("not_found_subtext") }}</p>
+
+      <!-- Equalizer -->
+      <div class="equalizer" aria-hidden="true">
+        <div v-for="i in 12" :key="i" class="eq-bar" :style="`--i: ${i}`"></div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="actions">
+        <Button variant="default" @click="goBack(router, { name: 'discover' })">
+          <ArrowLeft class="size-4" />
+          {{ $t("back") }}
+        </Button>
+        <Button variant="outline" @click="router.push('/discover')">
+          <Compass class="size-4" />
+          {{ $t("discover") }}
+        </Button>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -79,7 +67,7 @@ const router = useRouter();
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  min-height: 100%;
   overflow: hidden;
   padding: 32px 24px;
 }
