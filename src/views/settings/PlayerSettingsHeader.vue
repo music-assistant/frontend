@@ -27,11 +27,14 @@
           </Button>
         </div>
         <p
-          v-if="summary"
+          v-if="summary.device || summary.type"
           data-testid="player-summary"
           class="mt-0.5 text-sm text-muted-foreground sm:mt-1"
         >
-          {{ summary }}
+          {{ summary.device
+          }}<span v-if="summary.type" class="whitespace-nowrap">{{
+            summary.type
+          }}</span>
         </p>
         <div
           v-if="player?.output_protocols.length"
@@ -201,11 +204,14 @@ const emit = defineEmits<{
 // the docs of a beta server live on the beta site
 const documentationUrl = computed(() => getExternalLinkUrl(PLAYER_DOCS_URL));
 
+// the kind of player keeps its dot, so a wrapped line never ends on the dot alone
 const summary = computed(() => {
-  if (!props.player) return "";
+  if (!props.player) return { device: "", type: "" };
   const { manufacturer, model } = props.player.device_info;
   const device = [manufacturer, model].filter(Boolean).join(" / ");
-  return [device, getPlayerTypeLabel(props.player)].filter(Boolean).join(" · ");
+  const type = getPlayerTypeLabel(props.player);
+  if (!device || !type) return { device, type };
+  return { device: `${device} `, type: `· ${type}` };
 });
 
 const details = computed<PlayerDetail[]>(() => {
