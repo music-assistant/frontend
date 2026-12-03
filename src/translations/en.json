@@ -3327,6 +3327,8 @@
     "crossfade_disable": "Disable crossfade",
     "crossfade": "Crossfade",
     "crossfade_explanation": "Smoothly blends the end of the current track into the start of the next, removing silent gaps between songs.",
+    "crossfade_unavailable": "Crossfade needs the \"Continuous stream\" playback method on this player. Change it in the settings of the player.",
+    "crossfade_unavailable_group": "Crossfade needs the \"Continuous stream\" playback method on the player that leads this group. Change it in the settings of that player.",
     "crossfade_active": "Crossfade is active.",
     "crossfade_active_with_smart": "Crossfade is active with smart fades.",
     "crossfade_smart_active": "The fade timing is chosen automatically to suit each track.",
