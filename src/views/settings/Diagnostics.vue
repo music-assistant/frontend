@@ -11,7 +11,7 @@
               {{ $t("settings.auto_refresh_log") }}
             </Label>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
