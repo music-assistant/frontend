@@ -203,7 +203,11 @@
       </template>
 
       <!-- Normal Mode -->
-      <div v-else class="party-stage">
+      <!-- on a phone it fills the space between the top bar and "Powered by" and scrolls -->
+      <div
+        v-else
+        class="contents [@media(max-width:768px)]:absolute [@media(max-width:768px)]:top-12 [@media(max-width:768px)]:right-2 [@media(max-width:768px)]:bottom-[calc(var(--party-player-bottom,0px)+2rem)] [@media(max-width:768px)]:left-2 [@media(max-width:768px)]:flex [@media(max-width:768px)]:flex-col [@media(max-width:768px)]:gap-1 [@media(max-width:768px)]:overflow-y-auto"
+      >
         <!-- QR Code and Lyrics -->
         <div
           v-show="qrAvailable || displayLyrics"
@@ -1024,12 +1028,6 @@ watch(
   box-sizing: border-box;
 }
 
-/* lays the QR and track stack out in .party-content itself, except on a
-   phone (see the media query) */
-.party-stage {
-  display: contents;
-}
-
 .qr-section {
   flex: 0 0 42vw;
   display: flex;
@@ -1377,20 +1375,6 @@ watch(
     justify-content: stretch;
     padding: 0.5rem;
     gap: 0.25rem;
-  }
-
-  /* sits between the top bar and the "Powered by" line above the bars, and
-     scrolls when a short phone cannot fit the QR and the track stack */
-  .party-stage {
-    position: absolute;
-    top: 3rem;
-    right: 0.5rem;
-    bottom: calc(var(--party-player-bottom, 0px) + 2rem);
-    left: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    overflow-y: auto;
   }
 
   .qr-section {
