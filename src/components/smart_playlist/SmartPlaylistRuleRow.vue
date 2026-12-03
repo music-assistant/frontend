@@ -192,7 +192,7 @@
           :model-value="rule.lastPlayedBeforeUnit || 'days'"
           @update:model-value="(v) => handleLastPlayedUnitChange(v)"
         >
-          <SelectTrigger class="h-7 w-[90px] text-xs">
+          <SelectTrigger class="w-[90px] text-xs data-[size=default]:h-7">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
