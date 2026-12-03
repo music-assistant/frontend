@@ -338,7 +338,7 @@ const draggedItem = computed(() =>
 
 /* Make room for the drag handle on the left while editing */
 :deep([data-sidebar="menu-button"].shortcut-button-editing) {
-  margin-left: 1.5rem !important;
+  margin-left: 1.875rem !important;
   cursor: default;
 }
 
@@ -436,9 +436,10 @@ const draggedItem = computed(() =>
   opacity: 0.35;
 }
 
+/* same column as the menu items' handles in NavMain */
 .shortcut-drag-handle {
   position: absolute;
-  left: 0.25rem;
+  left: 0.75rem;
   top: 50%;
   transform: translateY(-50%);
   z-index: 1;
