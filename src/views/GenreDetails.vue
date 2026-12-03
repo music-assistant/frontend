@@ -37,7 +37,7 @@
         class="rows-loading h-1 w-full"
       />
 
-      <div class="overview-container">
+      <div class="py-4">
         <EditorialShelf
           v-for="row in displayRows"
           :key="row.title"
@@ -488,14 +488,6 @@ useDetailItemUpdates(itemDetails);
 }
 .overview-row__nav:hover {
   opacity: 1;
-}
-
-.overview-container {
-  padding: 16px 10px 16px 10px;
-}
-
-.overview-container :deep(.ed-shelf) {
-  --ed-gutter: 16px;
 }
 
 .navigate-icon {
