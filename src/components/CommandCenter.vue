@@ -44,62 +44,75 @@
     </div>
 
     <div
-      class="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b px-4 py-2.5"
+      :class="[
+        'flex shrink-0 items-center gap-1.5 border-b py-2.5',
+        sourcesPickable && 'pr-4',
+      ]"
     >
-      <button
-        type="button"
-        tabindex="-1"
-        class="command-center-chip"
-        :data-active="!selectedMediaTypes.length && !pagesOnly"
-        @mousedown.prevent
-        @click="selectAllScope"
+      <!-- only the chips scroll, so the sources picker stays in view on a phone -->
+      <div
+        :class="[
+          'flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-4',
+          sourcesPickable
+            ? 'pr-6 [mask-image:linear-gradient(to_left,transparent,black_24px)]'
+            : 'pr-4',
+        ]"
       >
-        {{ $t("searchtype_all") }}
-      </button>
-      <template v-for="mediaType in SEARCHABLE_MEDIA_TYPES" :key="mediaType">
         <button
           type="button"
           tabindex="-1"
           class="command-center-chip"
-          :data-active="
-            selectedMediaTypes[0] === mediaType && !selectedArtistType
-          "
+          :data-active="!selectedMediaTypes.length && !pagesOnly"
           @mousedown.prevent
-          @click="toggleMediaType(mediaType)"
+          @click="selectAllScope"
         >
-          {{ $t(mediaType + "s") }}
+          {{ $t("searchtype_all") }}
         </button>
-        <template v-if="mediaType === MediaType.ARTIST">
+        <template v-for="mediaType in SEARCHABLE_MEDIA_TYPES" :key="mediaType">
           <button
-            v-for="artistType in supportedAudiobookArtistTypes"
-            :key="artistType"
             type="button"
             tabindex="-1"
             class="command-center-chip"
-            :data-active="selectedArtistType === artistType"
+            :data-active="
+              selectedMediaTypes[0] === mediaType && !selectedArtistType
+            "
             @mousedown.prevent
-            @click="toggleArtistType(artistType)"
+            @click="toggleMediaType(mediaType)"
           >
-            {{ $t(artistType + "s") }}
+            {{ $t(mediaType + "s") }}
           </button>
+          <template v-if="mediaType === MediaType.ARTIST">
+            <button
+              v-for="artistType in supportedAudiobookArtistTypes"
+              :key="artistType"
+              type="button"
+              tabindex="-1"
+              class="command-center-chip"
+              :data-active="selectedArtistType === artistType"
+              @mousedown.prevent
+              @click="toggleArtistType(artistType)"
+            >
+              {{ $t(artistType + "s") }}
+            </button>
+          </template>
         </template>
-      </template>
-      <button
-        type="button"
-        tabindex="-1"
-        class="command-center-chip"
-        :data-active="pagesOnly"
-        @mousedown.prevent
-        @click="togglePagesOnly"
-      >
-        {{ $t("pages") }}
-      </button>
+        <button
+          type="button"
+          tabindex="-1"
+          class="command-center-chip"
+          :data-active="pagesOnly"
+          @mousedown.prevent
+          @click="togglePagesOnly"
+        >
+          {{ $t("pages") }}
+        </button>
+      </div>
       <DropdownMenu v-if="sourcesPickable">
         <DropdownMenuTrigger as-child>
           <Button
             variant="ghost"
             size="sm"
-            class="ml-auto shrink-0"
+            class="shrink-0"
             :aria-label="sourcesLabel"
             :title="sourcesLabel"
           >

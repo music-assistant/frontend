@@ -19,6 +19,7 @@ import { ApiCommandError } from "@/plugins/api/errors";
 import EditConfig from "@/views/settings/EditConfig.vue";
 import EditPlayer from "@/views/settings/EditPlayer.vue";
 import PlayerSettingsHeader from "@/views/settings/PlayerSettingsHeader.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import {
   enableAutoUnmount,
   flushPromises,
@@ -347,7 +348,7 @@ describe("EditPlayer", () => {
     };
 
     const wrapper = await mountPlayerPage();
-    expect(wrapper.text()).toContain("settings.player_needs_setup");
+    expect(bannerMessages(wrapper)).toContain("settings.player_needs_setup");
     expect(header(wrapper).props("setupLabel")).toBe("configure_player");
 
     header(wrapper).vm.$emit("setup");
@@ -402,7 +403,7 @@ describe("EditPlayer", () => {
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.text()).toContain("settings.player_not_available");
+    expect(bannerMessages(wrapper)).toContain("settings.player_not_available");
   });
 
   it("says why the player needs setup", async () => {
@@ -416,8 +417,12 @@ describe("EditPlayer", () => {
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.text()).toContain("settings.setup_reason.pairing_required");
-    expect(wrapper.text()).not.toContain("settings.player_needs_setup");
+    expect(bannerMessages(wrapper)).toContain(
+      "settings.setup_reason.pairing_required",
+    );
+    expect(bannerMessages(wrapper)).not.toContain(
+      "settings.player_needs_setup",
+    );
   });
 
   it("calls a player whose provider is not installed not available", async () => {
@@ -430,17 +435,21 @@ describe("EditPlayer", () => {
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.text()).toContain("settings.player_not_available");
-    expect(wrapper.text()).not.toContain("provider_not_installed");
+    expect(bannerMessages(wrapper)).toContain("settings.player_not_available");
+    expect(bannerMessages(wrapper).join(" ")).not.toContain(
+      "provider_not_installed",
+    );
   });
 
   it("offers to enable a disabled player", async () => {
     apiMock.getPlayerConfig.mockResolvedValue(playerConfig({ enabled: false }));
     apiMock.savePlayerConfig.mockResolvedValueOnce(playerConfig());
     const wrapper = await mountPlayerPage();
-    expect(wrapper.text()).toContain("settings.player_disabled");
+    const banner = disabledBanner(wrapper);
+    expect(banner.props("message")).toBe("settings.player_disabled");
+    expect(banner.props("actionLabel")).toBe("settings.enable_player");
 
-    await wrapper.get(".v-btn").trigger("click");
+    banner.vm.$emit("action");
     await flushPromises();
 
     expect(apiMock.savePlayerConfig).toHaveBeenCalledWith("player-1", {
@@ -459,7 +468,7 @@ describe("EditPlayer", () => {
     );
     const wrapper = await mountPlayerPage();
 
-    await wrapper.get(".v-btn").trigger("click");
+    disabledBanner(wrapper).vm.$emit("action");
     await flushPromises();
 
     expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
@@ -963,6 +972,18 @@ async function mountPlayerPage({ realForm = false } = {}) {
 
 function header(wrapper: VueWrapper) {
   return wrapper.findComponent(PlayerSettingsHeader);
+}
+
+function bannerMessages(wrapper: VueWrapper): string[] {
+  return wrapper
+    .findAllComponents(PlayerStatusBanner)
+    .map((banner) => banner.props("message") as string);
+}
+
+function disabledBanner(wrapper: VueWrapper) {
+  return wrapper
+    .findAllComponents(PlayerStatusBanner)
+    .find((banner) => banner.props("message") === "settings.player_disabled")!;
 }
 
 /**
