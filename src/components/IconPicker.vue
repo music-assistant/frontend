@@ -10,7 +10,8 @@
     item-value="value"
     item-title="title"
     variant="outlined"
-    density="comfortable"
+    density="compact"
+    hide-details
     clearable
     auto-select-first
     @update:model-value="onSelect"
