@@ -311,7 +311,7 @@
           @select="selectPlayer(player)"
         >
           <PlayerIcon :icon="player.icon" :size="16" />
-          <span class="truncate">{{ getPlayerName(player) }}</span>
+          <PlayerName :player="player" />
           <Check
             v-if="player.player_id === store.activePlayerId"
             class="ml-auto size-4"
@@ -356,6 +356,7 @@ import CommandCenterLiveSources from "@/components/CommandCenterLiveSources.vue"
 import CommandCenterShell from "@/components/CommandCenterShell.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
+import PlayerName from "@/components/PlayerName.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -405,7 +406,7 @@ import {
   handleMenuBtnClick,
   handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
-import { getPlayerDisplayName, getPlayerName } from "@/helpers/players";
+import { getPlayerDisplayName } from "@/helpers/players";
 import { getArtistsString } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import { getListItemProviderIconDomain } from "@/plugins/api/helpers";
