@@ -367,12 +367,10 @@ const draggedItem = computed(() =>
   margin-right: 0;
 }
 
-/* The fallback icon renders as a direct-child <svg>, which AppSidebar's global
-   `[data-sidebar="menu-button"] > svg { width: 1.6rem !important }` rule (meant
-   for nav icons) shrinks — making icon-only shortcuts indent their label
-   differently from image ones. Match the image thumb size. `!important` plus
-   the extra .shortcut-thumb class (higher specificity) is required to beat that
-   global rule across its height breakpoints. */
+/* The fallback icon renders as a direct-child <svg>, which the menu button
+   sizes and AppSidebar spaces as a nav icon. Match the image thumb instead, so
+   icon-only shortcuts indent their label like image ones; `!important` plus the
+   extra .shortcut-thumb class is needed to beat those rules. */
 :deep([data-sidebar="menu-button"] > svg.shortcut-thumb) {
   width: 2rem !important;
   height: 2rem !important;
