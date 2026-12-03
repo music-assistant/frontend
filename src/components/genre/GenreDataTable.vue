@@ -307,6 +307,11 @@ const columns: ColumnDef<GenreRow>[] = [
   },
 ];
 
+// a phone only shows the first columns, so the row actions stay pinned to the
+// right edge, with a left border showing the counts scroll beneath them
+const STICKY_ACTIONS =
+  "max-md:sticky max-md:right-0 max-md:border-l max-md:border-border";
+
 const table = useVueTable({
   get data() {
     return props.data;
@@ -431,7 +436,11 @@ const table = useVueTable({
                 v-for="header in headerGroup.headers"
                 :key="header.id"
                 :col-span="header.colSpan"
-                :class="header.id === 'genre' ? 'pl-6' : ''"
+                :class="{
+                  'pl-6': header.id === 'genre',
+                  [`${STICKY_ACTIONS} max-md:bg-muted`]:
+                    header.id === 'actions',
+                }"
               >
                 <FlexRender
                   v-if="!header.isPlaceholder"
@@ -446,12 +455,17 @@ const table = useVueTable({
               <TableRow
                 v-for="row in table.getRowModel().rows"
                 :key="row.id"
+                class="group/row"
                 :data-state="row.getIsSelected() && 'selected'"
               >
                 <TableCell
                   v-for="cell in row.getVisibleCells()"
                   :key="cell.id"
-                  :class="cell.column.id === 'genre' ? 'pl-4' : ''"
+                  :class="{
+                    'pl-4': cell.column.id === 'genre',
+                    [`${STICKY_ACTIONS} max-md:bg-card max-md:group-data-[state=selected]/row:bg-muted`]:
+                      cell.column.id === 'actions',
+                  }"
                 >
                   <FlexRender
                     :render="cell.column.columnDef.cell"
@@ -493,7 +507,7 @@ const table = useVueTable({
                 >
                   —
                 </TableCell>
-                <TableCell>
+                <TableCell :class="`${STICKY_ACTIONS} max-md:bg-card`">
                   <Tooltip>
                     <TooltipTrigger as-child>
                       <Button
