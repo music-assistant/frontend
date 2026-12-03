@@ -80,10 +80,10 @@
           :hide-actions-by-default="wasCompact"
         >
           <template #title>
-            <span>{{ $t(rowId) }}</span>
+            <span class="min-w-0 truncate">{{ $t(rowId) }}</span>
             <SquareArrowRightEnter
               :size="18"
-              class="navigate-icon"
+              class="navigate-icon shrink-0"
               :aria-label="$t('tooltip.view_all', { name: $t(rowId) })"
               @click.stop="navigateTo(rowId)"
             />
