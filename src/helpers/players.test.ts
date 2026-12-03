@@ -1,10 +1,6 @@
 import { ChannelLayout, Player, PlayerType } from "@/plugins/api/interfaces";
 import { describe, expect, it } from "vitest";
-import {
-  getPlayerTypeLabel,
-  isSpeakerPlayer,
-  splitSyncedCount,
-} from "./players";
+import { getPlayerTypeLabel, isSpeakerPlayer } from "./players";
 
 const player = (type: PlayerType, channel_layout?: ChannelLayout | null) =>
   ({ type, channel_layout }) as Player;
@@ -54,21 +50,5 @@ describe("getPlayerTypeLabel", () => {
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_5_1),
       ),
     ).toBe("Multi-channel · 5.1");
-  });
-});
-
-describe("splitSyncedCount", () => {
-  it("splits the synced count off the name", () => {
-    expect(splitSyncedCount("Living room +2")).toEqual({
-      name: "Living room",
-      count: "+2",
-    });
-  });
-
-  it("keeps a name without a synced count whole", () => {
-    expect(splitSyncedCount("Living room")).toEqual({
-      name: "Living room",
-      count: "",
-    });
   });
 });

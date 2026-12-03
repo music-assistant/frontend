@@ -8,6 +8,7 @@ import {
   getPlayerName,
   getPlayerSetupReason,
   getSourceLabel,
+  getSyncedPlayerCount,
   getWebPlayerName,
   groupMemberPickerVisible,
   isBuiltinPlayer,
@@ -259,6 +260,42 @@ describe("getPlayerName", () => {
     expect(getPlayerName(createPlayer({ name: "Living room" }), 6)).toBe(
       "Living...",
     );
+  });
+});
+
+describe("getSyncedPlayerCount", () => {
+  it("counts the available players synced to a speaker", () => {
+    api.players = {
+      office: createPlayer({ player_id: "office" }),
+      patio: createPlayer({ player_id: "patio" }),
+    };
+    const player = createPlayer({
+      group_members: ["player", "office", "patio"],
+    });
+
+    expect(getSyncedPlayerCount(player)).toBe(2);
+  });
+
+  it("leaves out synced players that are unavailable", () => {
+    api.players = {
+      office: createPlayer({ player_id: "office" }),
+      patio: createPlayer({ player_id: "patio", available: false }),
+    };
+    const player = createPlayer({
+      group_members: ["player", "office", "patio"],
+    });
+
+    expect(getSyncedPlayerCount(player)).toBe(1);
+  });
+
+  it("is 0 for a group player", () => {
+    api.players = { office: createPlayer({ player_id: "office" }) };
+    const group = createPlayer({
+      type: PlayerType.GROUP,
+      group_members: ["office"],
+    });
+
+    expect(getSyncedPlayerCount(group)).toBe(0);
   });
 });
 
