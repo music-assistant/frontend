@@ -2,6 +2,7 @@ name: Download Lokalise translations
 on: 
   schedule:
     - cron: "0 2 * * 2"
+  workflow_dispatch:
 
 # Pushing the translations branch needs contents, opening and labelling the PR needs pull-requests.
 permissions:
