@@ -1,19 +1,11 @@
 <template>
-  <span
-    v-if="item.media_type == MediaType.FOLDER"
-    class="v-list-item-title"
-    :class="{ 'checkbox-label': showCheckboxes }"
-  >
+  <span v-if="item.media_type == MediaType.FOLDER" class="v-list-item-title">
     <span>{{ getBrowseFolderName(item as BrowseFolder) }}</span>
   </span>
   <span
     v-else
-    :class="{
-      'is-playing': isPlaying,
-      'checkbox-label': showCheckboxes,
-      'album-track-title': !showCheckboxes,
-    }"
-    class="v-list-item-title"
+    :class="{ 'is-playing': isPlaying }"
+    class="v-list-item-title album-track-title"
   >
     {{ displayName }}
     <span v-if="'version' in item && item.version"> ({{ item.version }}) </span>
@@ -32,11 +24,10 @@
         <span
           :aria-label="t('tooltip.explicit')"
           tabindex="0"
-          :class="{ 'explicit-icon-align': !showCheckboxes }"
+          class="explicit-icon-align"
         >
           <ExplicitIcon
             class="inline-block size-6 shrink-0 scale-90 align-middle [&_text]:fill-background"
-            :class="{ 'explicit-icon-margin-left': showCheckboxes }"
           />
         </span>
       </TooltipTrigger>
@@ -70,7 +61,6 @@ export interface Props {
   displayName?: string;
   item: MediaItemType;
   parentItem?: MediaItemType;
-  showCheckboxes?: boolean;
   isPlaying?: boolean;
 }
 
@@ -80,7 +70,6 @@ const { t } = useI18n();
 const props = withDefaults(defineProps<Props>(), {
   displayName: "",
   parentItem: undefined,
-  showCheckboxes: false,
   isPlaying: false,
 });
 
@@ -90,10 +79,6 @@ const releaseYear = computed(() =>
 </script>
 
 <style scoped>
-.checkbox-label {
-  margin-left: 23px;
-}
-
 .album-track-title {
   font-size: 0.9375rem;
   font-weight: 500;
@@ -110,11 +95,5 @@ const releaseYear = computed(() =>
   display: inline-flex;
   vertical-align: middle;
   margin-left: 12px;
-}
-
-/* When checkbox is displayed, explicit icon will be shown to the right of the title.
-   This adds a bit of spacing between the title and the explicit icon. */
-.explicit-icon-margin-left {
-  margin-left: 0.1em;
 }
 </style>
