@@ -405,6 +405,33 @@ describe("MediaSearch", () => {
     vi.useRealTimers();
   });
 
+  it("hides the results while the media type filter is open", async () => {
+    mockSearch.mockResolvedValue(
+      searchResults({
+        playlists: [playlistFixture({ uri: "playlist:1", name: "Some list" })],
+      }),
+    );
+    const wrapper = mountSearch({
+      allowedMediaTypes: [MediaType.TRACK, MediaType.PLAYLIST],
+    });
+    const input = wrapper.find("input");
+    const filterTrigger = wrapper.find('button[aria-label="media_type"]');
+
+    await submitQuery(wrapper, "test");
+    expect(resultsPanel()).not.toBeNull();
+
+    await filterTrigger.trigger("click");
+    await flushPromises();
+    expect(resultsPanel()).toBeNull();
+    expect((input.element as HTMLInputElement).value).toBe("test");
+
+    await filterTrigger.trigger("click");
+    await flushPromises();
+    expect(resultsPanel()).not.toBeNull();
+    expect((input.element as HTMLInputElement).value).toBe("test");
+    vi.useRealTimers();
+  });
+
   it.each([
     { room: "too little", boxBottom: 560, viewport: 600, side: "top" },
     { room: "enough", boxBottom: 120, viewport: 900, side: "bottom" },
