@@ -13,7 +13,7 @@
       class="border-primary/20 bg-primary/5 mb-4 flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3"
     >
       <Info class="text-primary size-5 shrink-0" />
-      <p class="text-muted-foreground m-0 flex-1 text-sm">
+      <p class="text-muted-foreground m-0 grow basis-48 text-sm">
         {{ $t("settings.queue_global_settings_hint") }}
       </p>
       <Button as-child variant="outline" size="sm">
