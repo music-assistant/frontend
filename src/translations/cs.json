@@ -113,7 +113,6 @@
         "add_group_player": "Přidat skupinový přehrávač",
         "group_members": "Členové skupiny",
         "default": "výchozí",
-        "provider_depends_on_confirm": "Než budete moci nastavit {0}, musíte mít nakonfigurovaného poskytovatele {1}, chcete to udělat nyní?",
         "theme": {
             "label": "Téma",
             "options": {
@@ -228,12 +227,6 @@
                 }
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "DSP můžete nakonfigurovat pro každý přehrávač zvlášť."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Tento typ skupiny nepodporuje DSP při přehrávání na více zařízeních."
-        },
         "providers_total": "{0} poskytovatel{1} celkem",
         "stage": {
             "label": "Fáze",
@@ -294,14 +287,14 @@
         "remote_access": "Vzdálený přístup",
         "remote_access_description": "Bezpečně se připojte k Music Assistant odkudkoli",
         "remote_access_explanation_intro": "Vzdálený přístup umožňuje bezpečné připojení k serveru Music Assistant odkudkoli na světě.",
-        "remote_access_explanation_ha_cloud": "Pro dosažení co nejlepšího zážitku a spolehlivosti je nutné předplatné služby Home Assistant Cloud.",
+        "remote_access_explanation_ha_cloud": "Pro dosažení co nejlepšího zážitku a spolehlivosti je nutné předplatné služby Home Assistant Link.",
         "remote_access_feature_webrtc": "Založeno na technologii WebRTC pro peer-to-peer připojení",
         "remote_access_feature_encrypted": "Koncové šifrování - vaše data zůstanou soukromá",
         "remote_access_feature_no_port_forwarding": "Není vyžadováno přesměrování portů ani VPN",
-        "remote_access_mode_optimized": "Optimalizovaný režim (HA Cloud)",
+        "remote_access_mode_optimized": "Optimalizovaný režim (HA Link)",
         "remote_access_mode_basic": "Spuštěno v základním režimu",
-        "remote_access_mode_basic_description": "Použití veřejných serverů STUN. Ve složitých síťových konfiguracích to nemusí fungovat. Chcete-li získat nejlepší zkušenosti, upgradujte na službu Home Assistant Cloud.",
-        "remote_access_upgrade_to_optimized": "Upgrade na službu Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Použití veřejných serverů STUN. Ve složitých síťových konfiguracích to nemusí fungovat. Chcete-li získat nejlepší zkušenosti, upgradujte na službu Home Assistant Link.",
+        "remote_access_upgrade_to_optimized": "Upgrade na službu Home Assistant Link",
         "remote_access_status": "Stav vzdáleného přístupu",
         "remote_access_enabled": "Vzdálený přístup je povolen",
         "remote_access_disabled": "Vzdálený přístup je zakázán",
@@ -327,7 +320,7 @@
         "remote_access_disabled_success": "Vzdálený přístup byl zakázán",
         "remote_access_signaling_server_description": "Signalizační server v cloudu, hostovaný Nadací Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC s veřejnými STUN servery (nemusí fungovat ve složitých síťových nastaveních).",
-        "remote_access_protocol_optimized": "WebRTC s optimalizovanými STUN\/TURN servery od Home Assistant Cloud (funguje ve všech síťových nastaveních).",
+        "remote_access_protocol_optimized": "WebRTC s optimalizovanými STUN\/TURN servery od Home Assistant Link (funguje ve všech síťových nastaveních).",
         "remote_access_encryption_description": "Koncové šifrování pomocí DTLS-SRTP zajišťuje, že vaše data zůstanou soukromá a bezpečná.",
         "view_players": "Zobrazit přehrávače",
         "players_total": "{0} celkový přehrávač{1}",

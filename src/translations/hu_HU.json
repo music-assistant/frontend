@@ -120,7 +120,6 @@
         "add_group_player": "Lejátszó-csoport hozzáadása",
         "group_members": "Csoporttagok",
         "default": "alapértelmezett",
-        "provider_depends_on_confirm": "A(z) {0} beállítása előtt be kell állítania a(z) {1} szolgáltatót. Szeretné ezt most megtenni?",
         "theme": {
             "label": "Téma",
             "options": {
@@ -348,12 +347,6 @@
             },
             "enable": "DSP engedélyezése",
             "reset_confirm": "Ez eltávolítja az összes szűrőt, és kikapcsolja a DSP-t ennél a lejátszónál."
-        },
-        "dsp_note_multi_device_group": {
-            "label": "A DSP-t minden egyes lejátszóra külön-külön konfigurálhatja."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Ez a csoporttípus nem támogatja a DSP-t több eszközre való lejátszás során."
         },
         "providers_total": "Összesen {count} | Összesen {count}",
         "stage": {
@@ -3586,5 +3579,7 @@
     },
     "all_genres": "Mind a(z) {count} műfaj",
     "genres_of_item": "A(z) {name} összes műfaja",
-    "link_alias_search_hint": "Gépeljen az alias kereséséhez"
+    "link_alias_search_hint": "Gépeljen az alias kereséséhez",
+    "crossfade_unavailable": "Az átúsztatáshoz „Folyamatos stream” lejátszási módszer szükséges ezen a lejátszón. Módosítsa ezt a lejátszó beállításaiban.",
+    "crossfade_unavailable_group": "Az átúsztatáshoz „Folyamatos stream” lejátszási módszer szükséges a csoportot vezető lejátszón. Módosítsa ezt annak a lejátszónak a beállításaiban."
 }

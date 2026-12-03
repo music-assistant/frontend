@@ -113,7 +113,6 @@
         "add_group_player": "Pridėti grupės grotuvą",
         "group_members": "Grupės nariai",
         "default": "numatytasis",
-        "provider_depends_on_confirm": "Prieš nustatymą {0}, jums reikia turėti {1} Paslaugų teikėjas sukonfigūruotas, ar norite tai padaryti dabar?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -222,12 +221,6 @@
                 "remove_confirm": "Ar tikrai norite pašalinti šį DSP išankstinį nustatymą?"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "DSP galite konfigūruoti kiekvienam grotuvui atskirai."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Šio tipo grupės nepalaiko DSP, kai grojama keliuose įrenginiuose."
-        },
         "providers_total": "{0} bendras tiekėjas{1}",
         "stage": {
             "label": "Scenoje",
@@ -288,14 +281,14 @@
         "remote_access": "Nuotolinė prieiga",
         "remote_access_description": "Saugi prieiga prie Music Assistant iš bet kurios vietos",
         "remote_access_explanation_intro": "Nuotolinė prieiga leidžia saugiai prisijungti prie Music Assistant serverio iš bet kurios pasaulio vietos.",
-        "remote_access_explanation_ha_cloud": "Norint gauti geriausią patirtį ir patikimumą, reikalinga Home Assistant Cloud prenumerata.",
+        "remote_access_explanation_ha_cloud": "Norint gauti geriausią patirtį ir patikimumą, reikalinga Home Assistant Link prenumerata.",
         "remote_access_feature_webrtc": "Paremta WebRTC technologija, skirta „peer-to-peer“ ryšiams",
         "remote_access_feature_encrypted": "Nuo galo iki galo užšifruota – jūsų duomenys lieka privatūs",
         "remote_access_feature_no_port_forwarding": "Nereikia prievadų peradresavimo ar VPN",
-        "remote_access_mode_optimized": "Optimizuotas režimas (HA debesis)",
+        "remote_access_mode_optimized": "Optimizuotas režimas (HA Link)",
         "remote_access_mode_basic": "Veikia pagrindiniu režimu",
-        "remote_access_mode_basic_description": "Naudojami viešieji STUN serveriai. Tai gali neveikti sudėtingose tinklo konfigūracijose. Norėdami gauti geriausią patirtį, atnaujinkite į Home Assistant Cloud.",
-        "remote_access_upgrade_to_optimized": "Atnaujinkite į Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Naudojami viešieji STUN serveriai. Tai gali neveikti sudėtingose tinklo konfigūracijose. Norėdami gauti geriausią patirtį, atnaujinkite į Home Assistant Link.",
+        "remote_access_upgrade_to_optimized": "Atnaujinkite į Home Assistant Link",
         "remote_access_status": "Nuotolinės prieigos būsena",
         "remote_access_enabled": "Nuotolinė prieiga įjungta",
         "remote_access_disabled": "Nuotolinė prieiga išjungta",
@@ -321,7 +314,7 @@
         "remote_access_disabled_success": "Nuotolinė prieiga buvo išjungta",
         "remote_access_signaling_server_description": "Signalizacijos serveris debesyje, kurį talpina Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC su viešaisiais STUN serveriais (gali neveikti sudėtingose tinklo konfigūracijose).",
-        "remote_access_protocol_optimized": "WebRTC su optimizuotais STUN\/TURN serveriais iš Home Assistant Cloud (veikia visose tinklo konfigūracijose).",
+        "remote_access_protocol_optimized": "WebRTC su optimizuotais STUN\/TURN serveriais iš Home Assistant Link (veikia visose tinklo konfigūracijose).",
         "remote_access_encryption_description": "Išsamus šifravimas naudojant DTLS-SRTP užtikrina, kad jūsų duomenys išliktų privatūs ir saugūs.",
         "view_players": "Peržiūrėti grotuvus",
         "players_total": "{0} bendras grotuvas{1}",

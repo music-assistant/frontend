@@ -113,7 +113,6 @@
         "add_group_player": "Adicionar reprodutor de grupo",
         "group_members": "Membros do grupo",
         "default": "padrão",
-        "provider_depends_on_confirm": "Antes de poder configurar o {0}, você precisa ter o provedor {1} configurado. Deseja fazer isso agora?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -219,12 +218,6 @@
                 "name_placeholder": "Minha nova predefinição",
                 "remove_confirm": "Tem certeza de que deseja remover essa predefinição de DSP?"
             }
-        },
-        "dsp_note_multi_device_group": {
-            "label": "Você pode configurar o DSP para cada reprodutor individualmente."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Esse tipo de grupo não é compatível com DSP ao reproduzir em vários dispositivos."
         },
         "providers_total": "{0} provedor total{1}",
         "stage": {

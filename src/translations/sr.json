@@ -113,7 +113,6 @@
         "add_group_player": "Додај групни плејер",
         "group_members": "Чланови групе",
         "default": "Подразумевано",
-        "provider_depends_on_confirm": "Пре него што можете да подесите {0}, морате да конфигуришете провајдера {1}, да ли желите да то урадите сада?",
         "theme": {
             "label": "Тема",
             "options": {
@@ -232,12 +231,6 @@
                 "concert_pitch_432": "А = 432 Hz"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Можете конфигурисати „DSP“ за сваки плејер појединачно."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Овај тип групе не подржава „DSP“ при репродукцији на више уређаја."
-        },
         "providers_total": "Укупно провајдера: {0}",
         "stage": {
             "label": "Фаза",
@@ -298,14 +291,14 @@
         "remote_access": "Удаљени приступ",
         "remote_access_description": "Безбедан приступ „Music Assistant“‑у са било ког места",
         "remote_access_explanation_intro": "Удаљени приступ омогућава сигурно повезивање са вашим „Music Assistant“ сервером, где год да се налазите.",
-        "remote_access_explanation_ha_cloud": "За најбоље искуство и поузданост, потребна је „Home Assistant Cloud“ претплата.",
+        "remote_access_explanation_ha_cloud": "За најбоље искуство и поузданост, потребна је „Home Assistant Link“ претплата.",
         "remote_access_feature_webrtc": "Базирано на „WebRTC“ технологији за директне везе између уређаја",
         "remote_access_feature_encrypted": "Шифровано од краја до краја – ваши подаци остају приватни",
         "remote_access_feature_no_port_forwarding": "Није потребно прослеђивање портова или „VPN“",
-        "remote_access_mode_optimized": "Оптимизовани режим („HA Cloud“)",
+        "remote_access_mode_optimized": "Оптимизовани режим („HA Link“)",
         "remote_access_mode_basic": "Покренуто у основном режиму",
-        "remote_access_mode_basic_description": "Коришћење јавних „STUN“ сервера. Ово можда неће функционисати у сложеним мрежним подешавањима. Надоградите се на „Home Assistant Cloud“ за најбоље искуство.",
-        "remote_access_upgrade_to_optimized": "Надогради на „Home Assistant Cloud“",
+        "remote_access_mode_basic_description": "Коришћење јавних „STUN“ сервера. Ово можда неће функционисати у сложеним мрежним подешавањима. Надоградите се на „Home Assistant Link“ за најбоље искуство.",
+        "remote_access_upgrade_to_optimized": "Надогради на „Home Assistant Link“",
         "remote_access_status": "Статус удаљеног приступа",
         "remote_access_enabled": "Удаљени приступ је омогућен",
         "remote_access_disabled": "Удаљени приступ је онемогућен",
@@ -331,7 +324,7 @@
         "remote_access_disabled_success": "Удаљени приступ је онемогућен",
         "remote_access_signaling_server_description": "Сигнализациони сервер у облаку, који хостује „Open Home“ фондација.",
         "remote_access_protocol_basic": "„WebRTC“ са јавним „STUN“ серверима (можда неће радити у сложеним мрежним подешавањима).",
-        "remote_access_protocol_optimized": "„WebRTC“ са оптимизованим „STUN\/TURN“ серверима из „Home Assistant Cloud“-а (ради у свим мрежним подешавањима).",
+        "remote_access_protocol_optimized": "„WebRTC“ са оптимизованим „STUN\/TURN“ серверима из „Home Assistant Link“-а (ради у свим мрежним подешавањима).",
         "remote_access_encryption_description": "Шифровање од краја до краја помоћу „DTLS-SRTP“ протокола обезбеђује да твоји подаци остану приватни и сигурни.",
         "view_players": "Прикажи плејере",
         "players_total": "Укупно плејера: {0}",
@@ -1633,5 +1626,7 @@
         "disconnect": "Прекини везу са {0}",
         "loading": "Учитавање уређаја..."
     },
-    "plugins": "Додаци"
+    "plugins": "Додаци",
+    "crossfade_unavailable": "Прелаз захтева начин репродукције „Непрекидан стрим“ на овом плејеру. Промените то у подешавањима плејера.",
+    "crossfade_unavailable_group": "Прелаз захтева начин репродукције „Непрекидан стрим“ на плејеру који предводи ову групу. Промените то у подешавањима тог плејера."
 }

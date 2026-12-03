@@ -104,7 +104,6 @@
         "radio_in_library": "Радиа в библиотеката",
         "download_log": "Изтегляне на журнал",
         "default": "по подразбиране",
-        "provider_depends_on_confirm": "Преди да можете да настроите {0}, трябва да конфигурирате доставчика {1}. Искате ли да го направите сега?",
         "theme": {
             "label": "Тема",
             "options": {
@@ -219,9 +218,6 @@
                 "mode_label": "Режим"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Можете да конфигурирате DSP за всеки плейър поотделно."
-        },
         "providers_total": "Общо {0} доставчик{1}",
         "stage": {
             "label": "Етап",
@@ -279,14 +275,14 @@
         "remote_access": "Отдалечен достъп",
         "remote_access_description": "Сигурен достъп до Music Assistant отвсякъде",
         "remote_access_explanation_intro": "Отдалеченият достъп ви позволява сигурно свързване с вашия сървър Music Assistant от всяка точка на света.",
-        "remote_access_explanation_ha_cloud": "За най-добро изживяване и надеждност е необходим абонамент за Home Assistant Cloud.",
+        "remote_access_explanation_ha_cloud": "За най-добро изживяване и надеждност е необходим абонамент за Home Assistant Link.",
         "remote_access_feature_webrtc": "Базирано на технологията WebRTC за peer-to-peer връзки",
         "remote_access_feature_encrypted": "Криптирано от край до край - вашите данни остават поверителни",
         "remote_access_feature_no_port_forwarding": "Не се изисква пренасочване на портове или VPN",
-        "remote_access_mode_optimized": "Оптимизиран режим (HA Cloud)",
+        "remote_access_mode_optimized": "Оптимизиран режим (HA Link)",
         "remote_access_mode_basic": "Работи в основен режим",
-        "remote_access_mode_basic_description": "Използване на публични STUN сървъри. Това може да не работи в сложни мрежови конфигурации. Надстройте до Home Assistant Cloud за най-добро изживяване.",
-        "remote_access_upgrade_to_optimized": "Надграждане до Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Използване на публични STUN сървъри. Това може да не работи в сложни мрежови конфигурации. Надстройте до Home Assistant Link за най-добро изживяване.",
+        "remote_access_upgrade_to_optimized": "Надграждане до Home Assistant Link",
         "remote_access_status": "Състояние на отдалеченият достъп",
         "remote_access_enabled": "Отдалеченият достъп е активиран",
         "remote_access_disabled": "Отдалеченият достъп е дзеактивиран",
@@ -307,7 +303,7 @@
         "remote_access_disabled_success": "Отдалеченият достъп е дезактивиран",
         "remote_access_signaling_server_description": "Сигнален сървър в облака, хостван от фондация Open Home.",
         "remote_access_protocol_basic": "WebRTC с публични STUN сървъри (може да не работи в сложни мрежови конфигурации).",
-        "remote_access_protocol_optimized": "WebRTC с оптимизирани STUN\/TURN сървъри от Home Assistant Cloud (работи във всички мрежови конфигурации).",
+        "remote_access_protocol_optimized": "WebRTC с оптимизирани STUN\/TURN сървъри от Home Assistant Link (работи във всички мрежови конфигурации).",
         "remote_access_encryption_description": "Шифроването от край до край, използващо DTLS-SRTP, гарантира, че вашите данни остават поверителни и защитени.",
         "view_players": "Вижте плейърите",
         "players_total": "Общо {0} плейър{1}",

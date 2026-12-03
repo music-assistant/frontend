@@ -116,7 +116,6 @@
         "add_group_player": "Legg til gruppespiller",
         "group_members": "Gruppemedlemmer",
         "default": "standard",
-        "provider_depends_on_confirm": "Før du kan sette opp {0}, må du ha konfigurert {1} -leverandøren. Vil du gjøre det nå?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -260,12 +259,6 @@
                 }
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Du kan konfigurere DSP for hver enkelt spiller."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Denne gruppetypen støtter ikke DSP ved avspilling til flere enheter."
-        },
         "stage": {
             "options": {
                 "stable": "Stabil",
@@ -316,7 +309,7 @@
         "remote_access_description": "Sikker tilgang til Music Assistant fra hvor som helst",
         "remote_access_feature_encrypted": "Ende-til-ende-kryptering – dataene dine forblir private",
         "remote_access_mode_basic": "Kjører i grunnleggende modus",
-        "remote_access_upgrade_to_optimized": "Oppgrader til Home Assistant Cloud",
+        "remote_access_upgrade_to_optimized": "Oppgrader til Home Assistant Link",
         "remote_access_status": "Status for fjerntilgang",
         "remote_access_enabled": "Fjerntilgang er aktivert",
         "remote_access_disabled": "Fjerntilgang er deaktivert",
