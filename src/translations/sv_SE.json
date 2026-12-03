@@ -120,7 +120,6 @@
         "add_group_player": "Lägg till gruppspelare",
         "group_members": "Gruppmedlemmar",
         "default": "standard",
-        "provider_depends_on_confirm": "Innan du kan ställa in {0} måste {1} vara konfigurerad. Vill du göra det nu?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -349,12 +348,6 @@
             "enable": "Aktivera DSP",
             "reset_confirm": "Detta tar bort alla filter och stänger av DSP för den här spelaren."
         },
-        "dsp_note_multi_device_group": {
-            "label": "Du kan konfigurera DSP individuellt för varje spelare."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Den här grupptypen stöder inte DSP vid uppspelning till flera enheter."
-        },
         "providers_total": "{count} totalt | {count} totalt",
         "stage": {
             "label": "Etapp",
@@ -418,14 +411,14 @@
         "remote_access": "Fjärråtkomst",
         "remote_access_description": "Säker åtkomst till Music Assistant var du än är",
         "remote_access_explanation_intro": "Med fjärråtkomst kan du säkert ansluta till din Music Assistant-server var som helst i världen.",
-        "remote_access_explanation_ha_cloud": "För bästa möjliga upplevelse och tillförlitlighet krävs en prenumeration på Home Assistant Länk.",
+        "remote_access_explanation_ha_cloud": "För bästa möjliga upplevelse och tillförlitlighet krävs en prenumeration på Home Assistant Link.",
         "remote_access_feature_webrtc": "Bygger på WebRTC-teknik för direktanslutningar mellan enheter",
         "remote_access_feature_encrypted": "End-to-end-kryptering håller dina data privata",
         "remote_access_feature_no_port_forwarding": "Ingen portvidarebefordran eller VPN krävs",
-        "remote_access_mode_optimized": "Optimerat läge (HA Länk)",
+        "remote_access_mode_optimized": "Optimerat läge (HA Link)",
         "remote_access_mode_basic": "Körs i grundläge",
-        "remote_access_mode_basic_description": "Använder publika STUN servrar. Detta kanske inte fungerar i komplexa nätverkskonfigurationer. Uppgradera till Home Assistant Länk för bästa möjliga upplevelse.",
-        "remote_access_upgrade_to_optimized": "Uppgradera till Home Assistant Länk",
+        "remote_access_mode_basic_description": "Använder publika STUN servrar. Detta kanske inte fungerar i komplexa nätverkskonfigurationer. Uppgradera till Home Assistant Link för bästa möjliga upplevelse.",
+        "remote_access_upgrade_to_optimized": "Uppgradera till Home Assistant Link",
         "remote_access_status": "Status för fjärråtkomst",
         "remote_access_enabled": "Fjärråtkomst är aktiverad",
         "remote_access_disabled": "Fjärråtkomst är inaktiverad",
@@ -451,7 +444,7 @@
         "remote_access_disabled_success": "Fjärråtkomst har inaktiverats",
         "remote_access_signaling_server_description": "Signaleringsserver i molnet, hos Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC med publika STUN-servrar (kanske inte fungerar i komplexa nätverkskonfigurationer).",
-        "remote_access_protocol_optimized": "WebRTC med optimerade STUN\/TURN servrar från Home Assistant Länk (fungerar i alla nätverkskonfigurationer).",
+        "remote_access_protocol_optimized": "WebRTC med optimerade STUN\/TURN servrar från Home Assistant Link (fungerar i alla nätverkskonfigurationer).",
         "remote_access_encryption_description": "End-to-end-kryptering med DTLS-SRTP säkerställer att dina data förblir privata och säkra.",
         "view_players": "Visa spelare",
         "players_total": "{count} spelare totalt | {count} spelare totalt",
@@ -467,7 +460,8 @@
             "dsp": "DSP",
             "volume_control": "Volymkontroll",
             "audiobooks": "Ljudböcker",
-            "player_controls": "Spelarkontroller"
+            "player_controls": "Spelarkontroller",
+            "group_members": "Gruppmedlemmar"
         },
         "remote_access_qr_code": "QR-kod",
         "remote_access_qr_code_description": "Skanna med din telefonkamera för att ansluta direkt.",
@@ -619,7 +613,11 @@
             "reconfigure_title": "Konfigurera om {0}",
             "copy": "Kopiera",
             "copy_success": "Kopierat till urklipp",
-            "copy_failed": "Det gick inte att kopiera till urklipp"
+            "copy_failed": "Det gick inte att kopiera till urklipp",
+            "troubleshoot_title": "Felsök {0}",
+            "report_on_github": "Rapportera på GitHub",
+            "dependency_first": "{0} kräver {1}, som behöver konfigureras först. Därefter fortsätter konfigurationen av {0}.",
+            "dependents_title": "Finns även för {0}"
         },
         "options": "Alternativ",
         "server_clock_offset": "Klockförskjutning (server vs den här enheten)",
@@ -1086,9 +1084,9 @@
             "players_description": "Spela upp på Home Assistants mediaspelare",
             "players_add": "Lägg till",
             "sign_in": "Logga in med Home Assistant",
-            "remote_access_description": "Home Assistant Länk gör att fjärråtkomst fungerar i alla nätverk",
-            "remote_access_ha_cloud": "Home Assistant Länk",
-            "remote_access_without_ha_cloud": "Utan Home Assistant Länk",
+            "remote_access_description": "Home Assistant Link gör att fjärråtkomst fungerar i alla nätverk",
+            "remote_access_ha_cloud": "Home Assistant Link",
+            "remote_access_without_ha_cloud": "Utan Home Assistant Link",
             "ai": "AI från Home Assistant",
             "ai_description": "AI uppgifter och röster från Home Assistant",
             "ai_none": "Ingen",
@@ -1233,7 +1231,12 @@
             "copied": "{0} kopierad",
             "copy_failed": "Det gick inte att kopiera {0}"
         },
-        "settings_save_failed_for": "Det gick inte att spara inställningarna för {0}"
+        "settings_save_failed_for": "Det gick inte att spara inställningarna för {0}",
+        "provider_documentation": "{name} dokumentation",
+        "action_cannot_be_undone": "Det här går inte att ångra.",
+        "troubleshoot": "Felsök",
+        "troubleshoot_description": "Få hjälp med en spelare, musikkälla eller insticksmodul som inte fungerar som den ska.",
+        "provider_needs": "Kräver {0}"
     },
     "show_info": "Visa information",
     "show_select_boxes": "Visa markeringsrutor",
@@ -1903,7 +1906,8 @@
         "next": "Spela härnäst (behåll kön)",
         "replace": "Spela nu (ersätt kö)",
         "replace_next": "Spela härnäst (ersätt kön)",
-        "add": "Lägg till i kön"
+        "add": "Lägg till i kön",
+        "add_to_mix": "Lägg till i mixen"
     },
     "playlist_create_media_types": "Musikkällan {0} stöder dessa medietyper:",
     "playlist_mix_allowed": "Dessa medietyper kan blandas.",
@@ -2430,6 +2434,231 @@
                     "default_language": "Använd serverns språk"
                 },
                 "blank_host": "Namnlös programledare"
+            }
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "Synkronisering av högtalare",
+                "open": "Synkronisera högtalarna",
+                "subtitle": "Spela upp ett testljud på varje högtalare och låt den här enheten lyssna, så att alla högtalare spelar i takt.",
+                "toast": {
+                    "started": "Startad. Gå till den första högtalaren.",
+                    "applied": "Högtalarnas fördröjningar har uppdaterats.",
+                    "manual": "Klar. Lägg själv till de fördröjningar som visas på högtalarna.",
+                    "released": "Högtalarna är återställda.",
+                    "release_failed": "Det gick inte att nå Music Assistant, så högtalarna är fortfarande i synkroniseringsläge. Försök igen eller vänta några minuter, så återgår de automatiskt."
+                },
+                "manual": {
+                    "badge": "Ställ in manuellt",
+                    "row": "lägg till {0} ms manuellt",
+                    "title": "Vissa högtalare behöver få fördröjningen inställd manuellt.",
+                    "description": "Music Assistant kan inte ändra fördröjningen för {0}. Lägg till den visade tiden till högtalarens befintliga fördröjning: om den är 20 ms och behöver ytterligare 43 ms ställer du in den på 63 ms. På en ESPHome-högtalare aktiverar du static_delay_adjustable, så kan Music Assistant göra detta åt dig nästa gång."
+                },
+                "confidence": {
+                    "good": "Bra",
+                    "weak": "Svag",
+                    "poor": "Dålig"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "Mikrofonåtkomst är blockerad",
+                        "description": "Tillåt mikrofonåtkomst för den här webbplatsen i webbläsarens inställningar och starta sedan igen. Inga ändringar har gjorts på högtalarna."
+                    },
+                    "no_device": {
+                        "title": "Ingen mikrofon hittades",
+                        "description": "Kontrollera att ingen annan app, till exempel ett samtals- eller röstinspelningsprogram, använder mikrofonen och starta sedan igen. Inga ändringar har gjorts på högtalarna."
+                    },
+                    "other": {
+                        "title": "Mikrofonen startade inte",
+                        "description": "Stäng andra appar som kan använda mikrofonen, läs in sidan igen och starta på nytt. Inga ändringar har gjorts på högtalarna."
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "Säker anslutning krävs",
+                        "description": "Webbläsare tillåter bara mikrofonåtkomst via HTTPS. Öppna Music Assistant via Home Assistant eller HTTPS för att använda mikrofonen."
+                    },
+                    "no_api": {
+                        "title": "Den här webbläsaren kan inte använda mikrofonen",
+                        "description": "Prova en nyare version av Chrome, Safari eller Firefox."
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "Music Assistant kunde inte utföra åtgärden"
+                    },
+                    "unreachable": {
+                        "title": "Det gick inte att nå Music Assistant",
+                        "description": "Dina mätvärden sparas. Flytta dig närmare Wi-Fi-routern och försök igen."
+                    }
+                },
+                "in_progress": {
+                    "title": "En synkronisering pågår redan",
+                    "description": "Bara en synkronisering kan köras åt gången. Om det är din synkronisering på en annan enhet, eller en som du lämnat, kan du avsluta den här.",
+                    "stop": "Avsluta",
+                    "confirm": "Tryck igen för att avsluta"
+                },
+                "pick": {
+                    "title": "Välj högtalarna",
+                    "description": "Välj alla högtalare som ska spela i takt. Gå sedan till var och en i ungefär tio sekunder och avsluta vid den första igen.",
+                    "one_run": "Synkronisera alla högtalare som spelar tillsammans på en gång. Om du senare synkroniserar bara några av dem kommer de andra ur takt.",
+                    "what_happens": "Medan synkroniseringen pågår pausas musiken och bara högtalaren som mäts spelar upp ett kort testljud. Allt återgår till det normala när du är klar eller lämnar.",
+                    "legend": "Högtalare att synkronisera",
+                    "minimum": "Välj minst två högtalare.",
+                    "manual": "Du ställer själv in fördröjningen för högtalare märkta ”Ställ in manuellt”. Ta med dem ändå så att de andra synkroniseras med dem.",
+                    "some_manual": "Fördröjningen ställs in automatiskt för {0} av {1} högtalare. Du ställer in resten manuellt.",
+                    "all_manual": "Du ställer själv in fördröjningen för alla högtalare du valt.",
+                    "silent": "Ljud av",
+                    "silent_hint": "Höj volymen på ljudavstängda högtalare till normal nivå för att kunna välja dem.",
+                    "checklist": "Håll rummet tyst, låt högtalarna stå på normal volym och håll den här sidan öppen med skärmen på.",
+                    "microphone": "Webbläsaren kommer att fråga om mikrofonen får användas.",
+                    "busy": "Spelar",
+                    "start": "Starta",
+                    "start_takeover": "Stoppa uppspelningen och starta",
+                    "takeover": {
+                        "title": "Vissa högtalare spelar upp",
+                        "description": "{0} slutar spela och återupptar uppspelningen när du är klar."
+                    },
+                    "none": {
+                        "title": "Inga högtalare att synkronisera",
+                        "description": "Högtalarsynkronisering kräver minst två påslagna högtalare som använder Sendspin, till exempel ESPHome-högtalare eller Music Assistant-appar.",
+                        "action": "Öppna spelarinställningar"
+                    }
+                },
+                "walk": {
+                    "measure": "Mät",
+                    "again": "Mät igen",
+                    "not_measured": "Inte mätt",
+                    "found": "{0} av {1} ljud uppfattades",
+                    "again_hint": "Tryck för att mäta igen",
+                    "listening_left": "Lyssnar … stå stilla. {0} s kvar.",
+                    "stop": "Stoppa",
+                    "clear": "Börja om",
+                    "how": "Ställ dig där du brukar lyssna, tryck på högtalaren och stå stilla i ungefär tio sekunder. Stå på samma plats om du mäter igen.",
+                    "listening": "Lyssnar … stå stilla och låt skärmen vara tänd.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "{0} efter",
+                        "ahead": "{0} före",
+                        "in_time": "i takt med {0}",
+                        "reference": "referenshögtalare"
+                    },
+                    "retry": {
+                        "weak": "{0} var svår att höra",
+                        "poor": "{0} hördes knappt",
+                        "advice": "Höj volymen, gå närmare eller gör rummet tystare och mät igen.",
+                        "action": "Mät {0} igen"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "Gå till den första högtalaren",
+                            "description": "De andra jämförs med den här. Du återvänder hit i slutet."
+                        },
+                        "next": {
+                            "title": "Gå till nästa högtalare",
+                            "description": "{0} av {1} mätta. Du kan ta dem i valfri ordning."
+                        },
+                        "repeat": {
+                            "title": "Gå tillbaka till {0}",
+                            "description": "Mät {0} igen från samma plats. Det korrigerar för små tidsförskjutningar i den här enheten."
+                        },
+                        "check": {
+                            "title": "Mät {0} igen (valfritt)",
+                            "description": "Du kan tillämpa resultatet nu. Mät {0} en gång till för att dubbelkolla det."
+                        },
+                        "done": {
+                            "title": "Alla högtalare är mätta",
+                            "description": "Visa resultaten nedan."
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Resultat",
+                        "description": "Fördröjningen som varje högtalare behöver. Den tidigaste högtalaren förblir oförändrad och de andra väntar in den."
+                    },
+                    "applied_heading": {
+                        "title": "Nya fördröjningar har sparats",
+                        "description": "Slutför för att återställa högtalarna, eller mät igen för att kontrollera resultatet."
+                    },
+                    "verify_heading": {
+                        "title": "Kontrollera",
+                        "description": "Så mycket skiljer det mellan högtalarna nu. En eller två millisekunder betyder att de är synkroniserade."
+                    },
+                    "planned_delay": "ställs in på {0} ms",
+                    "undo": "Ångra genom att återställa varje högtalares Sendspin-fördröjning till värdet ”var” i spelarinställningarna.",
+                    "technical": "Tekniska uppgifter",
+                    "done": "Slutför",
+                    "verify_action": "Mät igen för att kontrollera",
+                    "milliseconds": "{0} ms",
+                    "unheard": "hördes inte",
+                    "applied_delay": "inställd på {0} ms",
+                    "was": "var {0} ms",
+                    "offsets": "Uppmätta tidsförskjutningar",
+                    "clock": "Klockdrift",
+                    "ppm": "{0} ppm",
+                    "scatter": "Mätvärdenas spridning",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Testljud",
+                    "used": "{0} användes, {1} ignorerades",
+                    "gaps": "Avbrott i inspelningen",
+                    "lost": "{0} avbrott, {1} % av mätningen",
+                    "apply": "Tillämpa fördröjningar",
+                    "check": {
+                        "lossy": {
+                            "title": "Inspelningen innehöll avbrott",
+                            "description": "{0} % av mätningen gick förlorad (gränsen är {1} %). Stäng andra appar, håll skärmen tänd och den här sidan öppen och börja sedan om."
+                        },
+                        "unindexable": {
+                            "title": "Det är för långt mellan högtalarna",
+                            "description": "Skillnaden är {0} ms, mer än de {1} ms som kan mätas. Ta bort den långsammaste högtalaren, ofta en Bluetooth-högtalare, och försök igen."
+                        },
+                        "irreconcilable": {
+                            "title": "Mätvärdena går inte ihop",
+                            "description": "Mätvärdena visar en klockdrift på {0} ppm, långt över de {1} ppm som en verklig enhet har. Försök igen utan den långsammaste högtalaren eller använd en annan enhet."
+                        },
+                        "unmeasured": {
+                            "title": "En högtalare hördes inte",
+                            "description": "Inget ljud hördes från {0}. Höj volymen eller ställ dig närmare och mät igen."
+                        },
+                        "short_bracket": {
+                            "title": "Mätningen upprepades för tidigt",
+                            "description": "{0} mättes två gånger med för kort mellanrum. Mät den igen nu, i slutet."
+                        },
+                        "unbracketed": {
+                            "title": "Mät den första högtalaren igen",
+                            "description": "Mät {0} en gång till för att slutföra."
+                        },
+                        "scattered": {
+                            "title": "Mätvärdena varierar för mycket",
+                            "description": "De varierar med {0} ms, mer än tillåtna {1} ms. Enheten har troligen flyttats eller så har det varit störande ljud. Börja om och stå stilla medan den lyssnar."
+                        },
+                        "pinned": {
+                            "title": "Mätvärdena stämmer överens",
+                            "description": "Du kan dubbelkolla genom att mäta en annan högtalare två gånger, men det behövs inte."
+                        },
+                        "checked": {
+                            "title": "Kontrollerat och klart",
+                            "description": "Upprepade mätningar stämmer överens inom {0} ms."
+                        },
+                        "disagrees": {
+                            "title": "De upprepade mätningarna stämmer inte överens",
+                            "description": "De skiljer sig med {0} ms, mer än tillåtna {1} ms. Börja om i stället för att tillämpa resultatet."
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "Börja om",
+                    "suspended": {
+                        "title": "Inspelningen stoppades",
+                        "description": "Enheten slutade spela in, oftast för att skärmen låstes eller en annan app tog över mikrofonen. Högtalarna är återställda och ingenting ändrades. Håll skärmen tänd och börja igen."
+                    },
+                    "expired": {
+                        "title": "Synkroniseringen avslutades",
+                        "description": "Music Assistant har inte fått kontakt med den här enheten på några minuter, eller så avslutades synkroniseringen någon annanstans. Redan tillämpade fördröjningar är sparade. Börja igen när du är redo."
+                    }
+                }
             }
         }
     },
@@ -3116,7 +3345,7 @@
                         "secure": "Säker och krypterad",
                         "no_setup": "Ingen vidarebefordran eller VPN",
                         "anywhere": "Anslut varifrån som helst med ditt ID för fjärråtkomst",
-                        "home_assistant_link": "Använder Home Assistant Länk när din Home Assistant har det"
+                        "home_assistant_link": "Använder Home Assistant Link när din Home Assistant har det"
                     },
                     "turn_on": "Slå på fjärråtkomst",
                     "turn_off": "Stäng av",
@@ -3586,5 +3815,8 @@
     },
     "all_genres": "Alla {count} genrer",
     "genres_of_item": "Alla genrer av {name}",
-    "link_alias_search_hint": "Skriv för att söka efter ett alias"
+    "link_alias_search_hint": "Skriv för att söka efter ett alias",
+    "disc_with_subtitle": "Disk {number} - {subtitle}",
+    "crossfade_unavailable": "Övertoning kräver uppspelningsmetoden ”Sammanhängande ström” på den här spelaren. Ändra det i spelarens inställningar.",
+    "crossfade_unavailable_group": "Övertoning kräver uppspelningsmetoden ”Sammanhängande ström” på spelaren som leder den här gruppen. Ändra det i inställningarna för den spelaren."
 }

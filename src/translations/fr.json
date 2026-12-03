@@ -120,7 +120,6 @@
         "add_group_player": "Ajouter un groupe de lecteurs",
         "group_members": "Membres du groupe",
         "default": "par défaut",
-        "provider_depends_on_confirm": "Avant de pouvoir configurer {0}, vous devez avoir configuré le fournisseur {1}. Voulez-vous le faire maintenant ?",
         "theme": {
             "label": "Thème",
             "options": {
@@ -349,12 +348,6 @@
             "enable": "Activer DSP",
             "reset_confirm": "Cette opération supprime tous les filtres et désactive le DSP pour ce lecteur."
         },
-        "dsp_note_multi_device_group": {
-            "label": "Vous pouvez configurer le DSP pour chaque lecteur individuellement."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Ce type de groupe ne prend pas en charge le DSP lors de la lecture sur plusieurs appareils."
-        },
         "providers_total": "{count} fournisseur au total | {count} fournisseurs au total",
         "stage": {
             "label": "Status",
@@ -418,14 +411,14 @@
         "remote_access": "Accès à distance",
         "remote_access_description": "Accéder à Music Assistant en toute sécurité, où que vous soyez.",
         "remote_access_explanation_intro": "L'accès à distance vous permet de vous connecter en toute sécurité à votre serveur Music Assistant depuis n'importe où dans le monde.",
-        "remote_access_explanation_ha_cloud": "Pour une expérience optimale et une fiabilité maximale, un abonnement à Home Assistant Cloud est requis.",
+        "remote_access_explanation_ha_cloud": "Pour une expérience optimale et une fiabilité maximale, un abonnement à Home Assistant Link est requis.",
         "remote_access_feature_webrtc": "Basé sur la technologie WebRTC pour les connexions pair à pair",
         "remote_access_feature_encrypted": "Chiffrement de bout en bout – vos données restent confidentielles",
         "remote_access_feature_no_port_forwarding": "Aucune redirection de port ni VPN requis",
-        "remote_access_mode_optimized": "Mode optimisé (HA Cloud)",
+        "remote_access_mode_optimized": "Mode optimisé (HA Link)",
         "remote_access_mode_basic": "Fonctionnement en mode basique",
-        "remote_access_mode_basic_description": "Utilisation de serveurs STUN publics. Cette solution peut ne pas fonctionner correctement dans les configurations réseau complexes. Pour une expérience optimale, passez à Home Assistant Cloud.",
-        "remote_access_upgrade_to_optimized": "Passer à Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Utilisation de serveurs STUN publics. Cette solution peut ne pas fonctionner correctement dans les configurations réseau complexes. Pour une expérience optimale, passez à Home Assistant Link.",
+        "remote_access_upgrade_to_optimized": "Passer à Home Assistant Link",
         "remote_access_status": "État de l'accès à distance",
         "remote_access_enabled": "L'accès à distance est activé",
         "remote_access_disabled": "L'accès à distance est désactivé.",
@@ -451,7 +444,7 @@
         "remote_access_disabled_success": "L'accès à distance a été désactivé",
         "remote_access_signaling_server_description": "Serveur de signalisation dans le cloud, hébergé par la Fondation Open Home.",
         "remote_access_protocol_basic": "WebRTC avec serveurs STUN publics (peut ne pas fonctionner avec des configurations réseau complexes).",
-        "remote_access_protocol_optimized": "WebRTC avec serveurs STUN\/TURN optimisés de Home Assistant Cloud (fonctionne avec toutes les configurations réseau).",
+        "remote_access_protocol_optimized": "WebRTC avec serveurs STUN\/TURN optimisés de Home Assistant Link (fonctionne avec toutes les configurations réseau).",
         "remote_access_encryption_description": "Le chiffrement de bout en bout utilisant DTLS-SRTP garantit la confidentialité et la sécurité de vos données.",
         "view_players": "Voir les lecteurs",
         "players_total": "{count} lecteur au total | {count} lecteurs au total",
@@ -1233,7 +1226,8 @@
             "copied": "{0} Copié",
             "copy_failed": "Impossible de copier {0}"
         },
-        "settings_save_failed_for": "Impossible d'enregistrer les paramètres de {0}"
+        "settings_save_failed_for": "Impossible d'enregistrer les paramètres de {0}",
+        "provider_documentation": "documentation"
     },
     "show_info": "Afficher les informations",
     "show_select_boxes": "Afficher les cases de sélection",
@@ -1903,7 +1897,8 @@
         "next": "Lire ensuite (garder la file d'attente)",
         "replace": "Lire maintenant (remplacer la file d'attente)",
         "replace_next": "Lire ensuite (remplacer la file d'attente)",
-        "add": "Ajouter à la file d'attente"
+        "add": "Ajouter à la file d'attente",
+        "add_to_mix": "Ajouter au mix"
     },
     "playlist_create_media_types": "La source musicale {0} prend en charge ces types de médias :",
     "playlist_mix_allowed": "Ces types de médias peuvent être mélangés.",
@@ -3586,5 +3581,8 @@
     },
     "all_genres": "Les {count} genres",
     "genres_of_item": "Tous les genres de {name}",
-    "link_alias_search_hint": "Rechercher un alias"
+    "link_alias_search_hint": "Rechercher un alias",
+    "disc_with_subtitle": "Disque {number} - {subtitle}",
+    "crossfade_unavailable": "Le fondu enchaîné nécessite la méthode de lecture « Flux continu » sur ce lecteur. Modifiez-la dans les paramètres du lecteur.",
+    "crossfade_unavailable_group": "Le fondu enchaîné nécessite la méthode de lecture « Flux continu » sur le lecteur qui dirige ce groupe. Modifiez-la dans les paramètres de ce lecteur."
 }

@@ -120,7 +120,6 @@
         "add_group_player": "Añadir grupo de reproductores",
         "group_members": "Miembros del grupo",
         "default": "predeterminado",
-        "provider_depends_on_confirm": "Antes de poder configurar {0}, necesita tener configurado {1}, ¿quiere hacerlo ahora?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -348,12 +347,6 @@
             },
             "enable": "Activar DSP",
             "reset_confirm": "Esto eliminará todos los filtros y desactivará el DSP para este reproductor."
-        },
-        "dsp_note_multi_device_group": {
-            "label": "Puedes configurar el DSP para cada reproductor de forma individual."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Este tipo de grupo no admite DSP al reproducir en varios dispositivos."
         },
         "providers_total": "{count} en total | {count} en total",
         "stage": {
@@ -619,7 +612,9 @@
             "reconfigure_title": "Reconfigurar {0}",
             "copy": "Copiar",
             "copy_success": "Copiado al portapapeles",
-            "copy_failed": "Error al copiar al portapapeles"
+            "copy_failed": "Error al copiar al portapapeles",
+            "troubleshoot_title": "Solucionar problemas {0}",
+            "report_on_github": "Informar en GitHub"
         },
         "options": "Opciones",
         "server_clock_offset": "Desfase del reloj (servidor frente a este dispositivo)",
@@ -1233,7 +1228,11 @@
             "copied": "Se ha copiado {0}",
             "copy_failed": "No se ha podido copiar {0}"
         },
-        "settings_save_failed_for": "No se han podido guardar los ajustes de {0}"
+        "settings_save_failed_for": "No se han podido guardar los ajustes de {0}",
+        "provider_documentation": "Documentación de {name}",
+        "action_cannot_be_undone": "Esta acción no se puede deshacer.",
+        "troubleshoot": "Solucionar problemas",
+        "troubleshoot_description": "Obtener ayuda con un reproductor, una fuente de música o un complemento que no funciona correctamente"
     },
     "show_info": "Mostrar información",
     "show_select_boxes": "Mostar cajas de selección",
@@ -1903,7 +1902,8 @@
         "next": "Reproducir siguiente (mantener cola)",
         "replace": "Reproducir ahora (reemplazar cola)",
         "replace_next": "Reproducir siguiente (reemplazar cola)",
-        "add": "Añadir a la cola"
+        "add": "Añadir a la cola",
+        "add_to_mix": "Añadir a la mezcla"
     },
     "playlist_create_media_types": "El origen de música {0} admite los siguientes tipos de medios:",
     "playlist_mix_allowed": "Estos tipos de contenido se pueden mezclar.",
@@ -3586,5 +3586,8 @@
     },
     "all_genres": "Los {count} géneros",
     "genres_of_item": "Todos los géneros de {name}",
-    "link_alias_search_hint": "Escribe para buscar un alias"
+    "link_alias_search_hint": "Escribe para buscar un alias",
+    "disc_with_subtitle": "Disco {number} - {subtitle}",
+    "crossfade_unavailable": "La transición entre canciones necesita el método de reproducción «Flujo continuo» en este reproductor. Cámbialo en los ajustes del reproductor.",
+    "crossfade_unavailable_group": "La transición entre canciones necesita el método de reproducción «Flujo continuo» en el reproductor que dirige este grupo. Cámbialo en los ajustes de ese reproductor."
 }

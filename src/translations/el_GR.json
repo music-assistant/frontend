@@ -113,7 +113,6 @@
         "add_group_player": "Προσθήκη ομάδας παικτών",
         "group_members": "Μέλη της ομάδας",
         "default": "προεπιλογή",
-        "provider_depends_on_confirm": "Πριν μπορέσετε να ρυθμίσετε το {0}, πρέπει να έχετε διαμορφώσει τον πάροχο {1}. Θέλετε να το κάνετε αυτό τώρα",
         "theme": {
             "label": "Θέμα",
             "options": {
@@ -220,12 +219,6 @@
                 "remove_confirm": "Θέλετε σίγουρα να καταργήσετε αυτή τη προκαθορισμένη ρύθμιση DSP"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Μπορείτε να ρυθμίσετε το DSP για κάθε παίκτη ξεχωριστά."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Αυτός ο τύπος ομάδας δεν υποστηρίζει DSP κατά την αναπαραγωγή σε πολλαπλές συσκευές."
-        },
         "providers_total": "{0} συνολικός αριθμός παρόχων{1}",
         "stage": {
             "label": "Στάδιο",
@@ -286,14 +279,14 @@
         "remote_access": "Απομακρυσμένη πρόσβαση",
         "remote_access_description": "Ασφαλής πρόσβαση στο Music Assistant από οπουδήποτε",
         "remote_access_explanation_intro": "Η Απομακρυσμένη πρόσβαση σας επιτρέπει να συνδεθείτε με ασφάλεια στον Music Assistant server από οπουδήποτε στον κόσμο.",
-        "remote_access_explanation_ha_cloud": "Για την καλύτερη δυνατή εμπειρία και αξιοπιστία, απαιτείται συνδρομή Home Assistant Cloud.",
+        "remote_access_explanation_ha_cloud": "Για την καλύτερη δυνατή εμπειρία και αξιοπιστία, απαιτείται συνδρομή Home Assistant Link.",
         "remote_access_feature_webrtc": "Βασισμένο στην τεχνολογία WebRTC για συνδέσεις peer-to-peer",
         "remote_access_feature_encrypted": "Κρυπτογράφηση από άκρο σε άκρο - τα δεδομένα σας παραμένουν ιδιωτικά",
         "remote_access_feature_no_port_forwarding": "Δεν απαιτείται port forwarding ή VPN",
-        "remote_access_mode_optimized": "Βελτιστοποιημένη λειτουργία (HA Cloud)",
+        "remote_access_mode_optimized": "Βελτιστοποιημένη λειτουργία (HA Link)",
         "remote_access_mode_basic": "Εκτέλεση σε βασική λειτουργία",
-        "remote_access_mode_basic_description": "Χρήση δημόσιων STUN servers. Αυτό μπορεί να μην λειτουργεί σε πολύπλοκες ρυθμίσεις δικτύου. Αναβαθμίστε σε Home Assistant Cloud για την καλύτερη εμπειρία.",
-        "remote_access_upgrade_to_optimized": "Αναβάθμιση σε Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Χρήση δημόσιων STUN servers. Αυτό μπορεί να μην λειτουργεί σε πολύπλοκες ρυθμίσεις δικτύου. Αναβαθμίστε σε Home Assistant Link για την καλύτερη εμπειρία.",
+        "remote_access_upgrade_to_optimized": "Αναβάθμιση σε Home Assistant Link",
         "remote_access_status": "Κατάσταση απομακρυσμένης πρόσβασης",
         "remote_access_enabled": "Η απομακρυσμένη πρόσβαση είναι ενεργοποιημένη",
         "remote_access_disabled": "Η απομακρυσμένη πρόσβαση είναι απενεργοποιημένη",
@@ -319,7 +312,7 @@
         "remote_access_disabled_success": "Η απομακρυσμένη πρόσβαση έχει απενεργοποιηθεί",
         "remote_access_signaling_server_description": "Server σηματοδοσίας στο σύννεφο, που φιλοξενείται από το Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC με δημόσιους STUN servers (ενδέχεται να μην λειτουργεί σε πολύπλοκες ρυθμίσεις δικτύου).",
-        "remote_access_protocol_optimized": "WebRTC με βελτιστοποιημένους STUN\/TURN servers από το Home Assistant Cloud (λειτουργεί σε όλες τις ρυθμίσεις δικτύου).",
+        "remote_access_protocol_optimized": "WebRTC με βελτιστοποιημένους STUN\/TURN servers από το Home Assistant Link (λειτουργεί σε όλες τις ρυθμίσεις δικτύου).",
         "remote_access_encryption_description": "Η κρυπτογράφηση από άκρο σε άκρο με χρήση DTLS-SRTP διασφαλίζει ότι τα δεδομένα σας παραμένουν ιδιωτικά και ασφαλή.",
         "view_players": "Προβολή παικτών",
         "players_total": "{0} σύνολο παικτών{1}",

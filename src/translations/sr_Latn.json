@@ -120,7 +120,6 @@
         "add_group_player": "Dodaj grupni plejer",
         "group_members": "Članovi grupe",
         "default": "podrazumevano",
-        "provider_depends_on_confirm": "Pre nego što možeš da podesiš {0}, potrebno je da imaš konfigurisan {1}. Želiš li to da uradiš sada?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -349,12 +348,6 @@
             "enable": "Omogući DSP",
             "reset_confirm": "Ovo uklanja sve filtere i isključuje DSP za ovaj plejer."
         },
-        "dsp_note_multi_device_group": {
-            "label": "Možete konfigurisati DSP za svaki plejer pojedinačno."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Ovaj tip grupe ne podržava DSP prilikom reprodukcije na više uređaja."
-        },
         "providers_total": "Ukupno: {count} | Ukupno: {count}",
         "stage": {
             "label": "Status",
@@ -467,7 +460,8 @@
             "dsp": "DSP",
             "volume_control": "Kontrola jačine zvuka",
             "audiobooks": "Audio-knjige",
-            "player_controls": "Kontrole plejera"
+            "player_controls": "Kontrole plejera",
+            "group_members": "Članovi grupe"
         },
         "remote_access_qr_code": "QR kod",
         "remote_access_qr_code_description": "Skenirajte kamerom telefona da biste se odmah povezali.",
@@ -619,7 +613,11 @@
             "reconfigure_title": "Ponovno podešavanje: {0}",
             "copy": "Kopiraj",
             "copy_success": "Kopirano u privremenu memoriju",
-            "copy_failed": "Kopiranje u privremenu memoriju nije uspelo"
+            "copy_failed": "Kopiranje u privremenu memoriju nije uspelo",
+            "troubleshoot_title": "Rešavanje problema: {0}",
+            "report_on_github": "Prijavi na GitHub-u",
+            "dependency_first": "{0} zahteva {1}, što se prvo podešava. Nakon toga podešavanje se nastavlja sa {0}.",
+            "dependents_title": "Dostupno i za {0}"
         },
         "options": "Opcije",
         "server_clock_offset": "Odstupanje sata (server u odnosu na ovaj uređaj)",
@@ -1233,7 +1231,12 @@
             "copied": "Kopirano: {0}",
             "copy_failed": "Kopiranje nije uspelo: {0}"
         },
-        "settings_save_failed_for": "Čuvanje podešavanja nije uspelo za: {0}"
+        "settings_save_failed_for": "Čuvanje podešavanja nije uspelo za: {0}",
+        "provider_documentation": "Dokumentacija za {name}",
+        "action_cannot_be_undone": "Ova radnja se ne može opozvati.",
+        "troubleshoot": "Rešavanje problema",
+        "troubleshoot_description": "Potražite pomoć za plejer, izvor muzike ili dodatak koji ne radi kako treba",
+        "provider_needs": "Zahteva {0}"
     },
     "show_info": "Prikaži informacije",
     "show_select_boxes": "Prikaži polja za potvrdu",
@@ -1903,7 +1906,8 @@
         "next": "Reprodukuj sledeće (zadrži red čekanja)",
         "replace": "Reprodukuj odmah (zameni red čekanja)",
         "replace_next": "Reprodukuj sledeće (zameni red čekanja)",
-        "add": "Dodaj u red čekanja"
+        "add": "Dodaj u red čekanja",
+        "add_to_mix": "Dodaj u miks"
     },
     "playlist_create_media_types": "Izvor muzike {0} podržava sledeće vrste medija:",
     "playlist_mix_allowed": "Ovi tipovi sadržaja se mogu mešati.",
@@ -2430,6 +2434,231 @@
                     "default_language": "Prati jezik servera"
                 },
                 "blank_host": "Prazan host"
+            }
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "Sinhronizacija zvučnika",
+                "open": "Sinhronizuj tajming zvučnika",
+                "subtitle": "Pustite probni zvuk na svakom zvučniku i dozvolite ovom uređaju da sluša, kako bi svi vaši zvučnici svirali usklađeno.",
+                "toast": {
+                    "started": "Pokrenuto. Idite do svog prvog zvučnika.",
+                    "applied": "Kašnjenja zvučnika su ažurirana.",
+                    "manual": "Gotovo. Sami dodajte prikazana kašnjenja na zvučnike.",
+                    "released": "Vaši zvučnici su ponovo u normalnom režimu.",
+                    "release_failed": "Nije moguće povezivanje sa Music Assistant-om, pa su vaši zvučnici i dalje u režimu sinhronizacije. Pokušajte ponovo ili sačekajte nekoliko minuta i sami će se vratiti u normalu."
+                },
+                "manual": {
+                    "badge": "Podesi ručno",
+                    "row": "ručno dodajte {0} ms",
+                    "title": "Nekim zvučnicima je potrebno ručno podesiti kašnjenje",
+                    "description": "Music Assistant ne može da promeni kašnjenje za {0}. Dodajte prikazani iznos na kašnjenje koje zvučnik već ima: ako je na 20 ms i treba mu još 43 ms, podesite ga na 63 ms. Na ESPHome zvučniku uključite static_delay_adjustable i Music Assistant će to moći da uradi umesto vas sledeći put."
+                },
+                "confidence": {
+                    "good": "Dobro",
+                    "weak": "Slabo",
+                    "poor": "Loše"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "Pristup mikrofonu je blokiran",
+                        "description": "Dozvolite mikrofon za ovaj sajt u podešavanjima vašeg pregledača, pa počnite ispočetka. Ništa nije promenjeno na vašim zvučnicima."
+                    },
+                    "no_device": {
+                        "title": "Mikrofon nije pronađen",
+                        "description": "Proverite da nijedna druga aplikacija, poput poziva ili snimača glasa, ne koristi mikrofon, pa počnite ispočetka. Ništa nije promenjeno na vašim zvučnicima."
+                    },
+                    "other": {
+                        "title": "Mikrofon se nije pokrenuo",
+                        "description": "Zatvorite druge aplikacije koje možda koriste mikrofon, ponovo učitajte ovu stranicu i počnite ispočetka. Ništa nije promenjeno na vašim zvučnicima."
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "Potrebna je bezbedna veza",
+                        "description": "Pregledači dozvoljavaju mikrofon samo putem HTTPS-a. Otvorite Music Assistant kroz Home Assistant, ili putem HTTPS-a, da biste ovo koristili."
+                    },
+                    "no_api": {
+                        "title": "Ovaj pregledač ne može da koristi mikrofon",
+                        "description": "Isprobajte noviju verziju pregledača Chrome, Safari ili Firefox."
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "Music Assistant nije mogao to da uradi"
+                    },
+                    "unreachable": {
+                        "title": "Nije moguće povezivanje sa Music Assistant-om",
+                        "description": "Vaša očitavanja su sačuvana. Priđite bliže Wi-Fi ruteru i pokušajte ponovo."
+                    }
+                },
+                "in_progress": {
+                    "title": "Sinhronizacija je već u toku",
+                    "description": "Samo jedna može biti pokrenuta u isto vreme. Ako je to vaša na drugom uređaju ili ona koju ste napustili, možete je završiti ovde.",
+                    "stop": "Završi",
+                    "confirm": "Dodirnite ponovo da biste završili"
+                },
+                "pick": {
+                    "title": "Izaberite svoje zvučnike",
+                    "description": "Izaberite sve zvučnike koji treba da sviraju usklađeno. Zatim obiđite svaki od njih na po desetak sekundi i ponovo završite kod prvog.",
+                    "one_run": "Sinhronizujte sve zvučnike koji sviraju zajedno u jednom prolazu. Naknadno sinhronizovanje samo nekih od njih dovodi do toga da ostali ispadnu iz ritma.",
+                    "what_happens": "Dok ovo traje, vaša muzika staje i samo zvučnik koji merite pušta kratak probni zvuk. Sve se vraća u normalu kada završite ili napustite stranicu.",
+                    "legend": "Zvučnici za sinhronizaciju",
+                    "minimum": "Izaberite najmanje dva zvučnika.",
+                    "manual": "Sami ćete podesiti kašnjenje zvučnika označenih sa „Podesi ručno“. Svejedno ih uključite kako bi se ostali uskladili sa njima.",
+                    "some_manual": "{0} od vaših {1} zvučnika biće podešeno umesto vas. Ostale ćete podesiti ručno.",
+                    "all_manual": "Ručno ćete podesiti kašnjenje svakog zvučnika koji ste izabrali.",
+                    "silent": "Utišano",
+                    "silent_hint": "Pojačajte utišane zvučnike na njihovu uobičajenu jačinu zvuka da biste ih izabrali.",
+                    "checklist": "Neka u prostoriji bude tiho, ostavite zvučnike na uobičajenoj jačini zvuka i držite ovu stranicu otvorenom sa uključenim ekranom.",
+                    "microphone": "Vaš pregledač će zatražiti dozvolu za korišćenje mikrofona.",
+                    "busy": "Reprodukcija",
+                    "start": "Počni",
+                    "start_takeover": "Zaustavi reprodukciju i počni",
+                    "takeover": {
+                        "title": "Neki zvučnici reprodukuju",
+                        "description": "{0} će prestati sa reprodukcijom i nastaviti kada završite."
+                    },
+                    "none": {
+                        "title": "Nema zvučnika za sinhronizaciju",
+                        "description": "Sinhronizaciji zvučnika su potrebna najmanje dva zvučnika koji reprodukuju preko Sendspin-a i koji su uključeni, poput ESPHome zvučnika ili aplikacija Music Assistant.",
+                        "action": "Otvori podešavanja plejera"
+                    }
+                },
+                "walk": {
+                    "measure": "Izmeri",
+                    "again": "Ponovo izmeri",
+                    "not_measured": "Nije izmereno",
+                    "found": "Čulo se {0} od {1} zvukova",
+                    "again_hint": "Dodirnite za ponovno merenje",
+                    "listening_left": "Slušanje… mirujte. Preostalo {0} s.",
+                    "stop": "Zaustavi",
+                    "clear": "Počni ispočetka",
+                    "how": "Stanite tamo gde obično slušate, dodirnite zvučnik i mirujte oko deset sekundi. Koristite isto mesto ako ga ponovo merite.",
+                    "listening": "Slušanje… mirujte i držite ekran uključenim.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "iza {0}",
+                        "ahead": "ispred {0}",
+                        "in_time": "usklađeno sa {0}",
+                        "reference": "referentni zvučnik"
+                    },
+                    "retry": {
+                        "weak": "{0} se teško čuo",
+                        "poor": "{0} se jedva čuo",
+                        "advice": "Pojačajte ga, priđite bliže ili utišajte prostoriju, pa ga ponovo izmerite.",
+                        "action": "Ponovo izmerite {0}"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "Idite do svog prvog zvučnika",
+                            "description": "Ostali se porede sa ovim, a na kraju ćete mu se ponovo vratiti."
+                        },
+                        "next": {
+                            "title": "Idite do sledećeg zvučnika",
+                            "description": "Izmereno {0} od {1}. Bilo koji redosled odgovara."
+                        },
+                        "repeat": {
+                            "title": "Vratite se na {0}",
+                            "description": "Ponovo izmerite {0} sa istog mesta. Ovo ispravlja malo vremensko odstupanje kod ovog uređaja."
+                        },
+                        "check": {
+                            "title": "Ponovo izmerite {0} (opciono)",
+                            "description": "Možete odmah da primenite. Još jedno merenje {0} dodatno proverava rezultat."
+                        },
+                        "done": {
+                            "title": "Svi zvučnici su izmereni",
+                            "description": "Pogledajte rezultate ispod."
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Rezultati",
+                        "description": "Kašnjenje koje je potrebno svakom zvučniku. Najraniji zvučnik ostaje kakav jeste, a ostali ga čekaju."
+                    },
+                    "applied_heading": {
+                        "title": "Nova kašnjenja su sačuvana",
+                        "description": "Završite da biste vratili svoje zvučnike ili ponovo izmerite da biste proverili rezultat."
+                    },
+                    "verify_heading": {
+                        "title": "Provera",
+                        "description": "Koliko su zvučnici sada razmaknuti. Milisekunda ili dve znači da su sinhronizovani."
+                    },
+                    "planned_delay": "biće postavljeno na {0} ms",
+                    "undo": "Da biste opozvali, vratite Sendspin kašnjenje svakog zvučnika na vrednost „bilo“ u podešavanjima njegovog plejera.",
+                    "technical": "Tehnički detalji",
+                    "done": "Završi",
+                    "verify_action": "Ponovo izmeri radi provere",
+                    "milliseconds": "{0} ms",
+                    "unheard": "nije se čulo",
+                    "applied_delay": "postavljeno na {0} ms",
+                    "was": "bilo {0} ms",
+                    "offsets": "Izmerena odstupanja",
+                    "clock": "Odstupanje takta",
+                    "ppm": "{0} ppm",
+                    "scatter": "Rasipanje očitavanja",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Probni zvukovi",
+                    "used": "{0} iskorišćeno, {1} zanemareno",
+                    "gaps": "Prekidi u snimanju",
+                    "lost": "{0} prekida, {1}% očitavanja",
+                    "apply": "Primeni kašnjenja",
+                    "check": {
+                        "lossy": {
+                            "title": "Snimak je imao prekide",
+                            "description": "Izgubljeno je {0}% očitavanja (ograničenje je {1}%). Zatvorite druge aplikacije, držite ekran uključenim i ovu stranicu otvorenom, pa počnite ispočetka."
+                        },
+                        "unindexable": {
+                            "title": "Zvučnici su previše udaljeni",
+                            "description": "Razmaknuti su {0} ms, što je više od {1} ms koliko ovo može da izmeri. Izostavite najsporiji zvučnik, često je to Bluetooth zvučnik, i pokušajte ponovo."
+                        },
+                        "irreconcilable": {
+                            "title": "Očitavanja se ne slažu",
+                            "description": "Očitavanja ukazuju na odstupanje takta od {0} ppm, što je daleko iznad {1} ppm koliko ima stvarni uređaj. Pokušajte ponovo bez najsporijeg zvučnika ili sa drugim uređajem."
+                        },
+                        "unmeasured": {
+                            "title": "Zvučnik se nije čuo",
+                            "description": "Ništa se nije čulo od {0}. Pojačajte ga ili stanite bliže, pa ga ponovo izmerite."
+                        },
+                        "short_bracket": {
+                            "title": "Prerano ponovo izmereno",
+                            "description": "{0} je prebrzo izmeren dva puta. Izmerite ga ponovo sada, na kraju."
+                        },
+                        "unbracketed": {
+                            "title": "Ponovo izmerite prvi zvučnik",
+                            "description": "Izmerite {0} još jednom da biste završili."
+                        },
+                        "scattered": {
+                            "title": "Očitavanja su neujednačena",
+                            "description": "Variraju za {0} ms, što je više od dozvoljenih {1} ms. Uređaj se verovatno pomerio ili je nešto pravilo buku. Počnite ispočetka i mirujte dok sluša."
+                        },
+                        "pinned": {
+                            "title": "Očitavanja se poklapaju",
+                            "description": "Dvostruko merenje drugog zvučnika bi ih dodatno proverilo, ali nije potrebno."
+                        },
+                        "checked": {
+                            "title": "Provereno i spremno",
+                            "description": "Ponovljena očitavanja se slažu unutar {0} ms."
+                        },
+                        "disagrees": {
+                            "title": "Ponovljena očitavanja se ne poklapaju",
+                            "description": "Razlikuju se za {0} ms, što je više od dozvoljenih {1} ms. Počnite ispočetka umesto da primenite."
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "Počni ponovo",
+                    "suspended": {
+                        "title": "Snimanje je zaustavljeno",
+                        "description": "Uređaj je prestao sa snimanjem, obično zato što se ekran zaključao ili je druga aplikacija preuzela mikrofon. Vaši zvučnici su vraćeni u normalu i ništa nije promenjeno. Držite ekran uključenim i počnite ponovo."
+                    },
+                    "expired": {
+                        "title": "Sinhronizacija je završena",
+                        "description": "Music Assistant je prestao da čuje ovaj uređaj na nekoliko minuta ili je sinhronizacija završena na drugom mestu. Kašnjenja koja ste već primenili su sačuvana. Počnite ponovo kada budete spremni."
+                    }
+                }
             }
         }
     },
@@ -3586,5 +3815,8 @@
     },
     "all_genres": "Svi žanrovi ({count})",
     "genres_of_item": "Svi žanrovi za {name}",
-    "link_alias_search_hint": "Kucajte da biste pretražili alijas"
+    "link_alias_search_hint": "Kucajte da biste pretražili alijas",
+    "disc_with_subtitle": "Disk {number} - {subtitle}",
+    "crossfade_unavailable": "Postepeni prelaz zahteva metod reprodukcije „Neprekidni strim“ na ovom plejeru. Promenite to u podešavanjima plejera.",
+    "crossfade_unavailable_group": "Postepeni prelaz zahteva metod reprodukcije „Neprekidni strim“ na plejeru koji vodi ovu grupu. Promenite to u podešavanjima tog plejera."
 }

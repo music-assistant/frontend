@@ -120,7 +120,6 @@
         "add_group_player": "Pridať skupinový prehrávač",
         "group_members": "Členovia skupiny",
         "default": "predvolené",
-        "provider_depends_on_confirm": "Pred nastavením {0} musíte mať nakonfigurované {1}. Chcete to urobiť teraz?",
         "theme": {
             "label": "Téma",
             "options": {
@@ -213,7 +212,7 @@
             },
             "parameter": {
                 "frequency": "Frekvencia",
-                "gain": "Zisk",
+                "gain": "Zosilnenie",
                 "q_factor": "Q faktor",
                 "balance": "Vyváženie"
             },
@@ -349,12 +348,6 @@
             "enable": "Zapnúť DSP",
             "reset_confirm": "Týmto sa odstránia všetky filtre a vypne sa DSP pre tento prehrávač."
         },
-        "dsp_note_multi_device_group": {
-            "label": "DSP môžete nakonfigurovať pre každý prehrávač samostatne."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Tento typ skupiny nepodporuje DSP pri prehrávaní na viacerých zariadeniach."
-        },
         "providers_total": "{count} celkom | {count} celkom",
         "stage": {
             "label": "Verzia",
@@ -467,7 +460,8 @@
             "dsp": "DSP",
             "volume_control": "Ovládanie hlasitosti",
             "audiobooks": "Audioknihy",
-            "player_controls": "Ovládanie prehrávača"
+            "player_controls": "Ovládanie prehrávača",
+            "group_members": "Členovia skupiny"
         },
         "remote_access_qr_code": "QR kód",
         "remote_access_qr_code_description": "Naskenujte fotoaparátom telefónu a okamžite sa pripojte.",
@@ -573,7 +567,9 @@
             "cleared_one": "Zlyhanie bolo vymazané – skladba sa bude analyzovať znova.",
             "cleared_many": "Vymazané zlyhania: {0}.",
             "clear_error": "Zlyhania sa nepodarilo vymazať. Skúste to, prosím, znova.",
-            "load_error": "Zlyhania sa nepodarilo načítať zo servera."
+            "load_error": "Zlyhania sa nepodarilo načítať zo servera.",
+            "failed_tracks": "Neúspešné skladby",
+            "state_none": "Žiadne"
         },
         "queue_global_settings_hint": "Tieto nastavenia platia len pre tento prehrávač. Môžete tiež nastaviť predvolené hodnoty pre všetky prehrávače.",
         "queue_global_settings_link": "Otvoriť predvolené",
@@ -616,7 +612,9 @@
             "reconfigure_title": "Zmeniť nastavenie {0}",
             "copy": "Kopírovať",
             "copy_success": "Skopírované do schránky",
-            "copy_failed": "Kopírovanie do schránky sa nepodarilo"
+            "copy_failed": "Kopírovanie do schránky sa nepodarilo",
+            "report_on_github": "Nahlásiť na GitHub",
+            "dependents_title": "Dostupné aj pre {0}"
         },
         "options": "Možnosti",
         "server_clock_offset": "Časový posun (medzi serverom a týmto zariadením)",
@@ -736,7 +734,10 @@
             "updated": "Prístup bol aktualizovaný",
             "share_title": "Zdieľať {name}",
             "nobody": "Tento zdroj nemôže nikto používať",
-            "section_description": "Kto vlastní tento zdroj hudby a kto ďalší ho môže používať"
+            "section_description": "Kto vlastní tento zdroj hudby a kto ďalší ho môže používať",
+            "shared_playback_hints": {
+                "never": "Ostatní môžu tento účet prehliadať, ale nikdy z neho nemôžu prehrávať."
+            }
         },
         "set_custom_name": "Nastaviť vlastný názov",
         "genre_table_page_of": "Strana {0} z {1}",
@@ -1023,8 +1024,8 @@
         "merge_player_title": "Zlúčiť {0} s iným prehrávačom",
         "merge_player_description": "Pre zariadenie, ktoré sa zobrazuje ako dva prehrávače, vyberte prehrávač, ktorý zostane.",
         "merge_player_pick": "Vyberte prehrávač",
-        "merge_player_confirmation": "{0} zmizne a jeho výstupy sa presunú do {1}. Nastavenia, ktoré má iba {0}, sa zachovajú. Jeho fronta sa vymaže.",
-        "merge_player_confirmation_outputs": "{0} zmizne a jeho výstupy ({2}) sa presunú do {1}. Zachovajú sa iba nastavenia, ktoré má {0}. Jeho fronta sa vymaže.",
+        "merge_player_confirmation": "{0} zmizne a jeho výstupy sa presunú do {1}. Nastavenia, ktoré má iba {0}, sa zachovajú. Jeho poradie skladieb sa vymaže.",
+        "merge_player_confirmation_outputs": "{0} zmizne a jeho výstupy ({2}) sa presunú do {1}. Zachovajú sa iba nastavenia, ktoré má {0}. Jeho poradie skladieb sa vymaže.",
         "merge_player_confirm": "Zlúčiť",
         "player_merged": "Prehrávače zlúčené",
         "split_off_output": "Odčleniť ako samostatný prehrávač",
@@ -1142,6 +1143,7 @@
             },
             "add_subwoofer": "Pridať subwoofer…",
             "add_subwoofer_title": "Pridať subwoofer",
+            "add_subwoofer_description": "Vyber reproduktor, ktorý prehráva basy z {0}.",
             "subwoofer_added": "Subwoofer bol pridaný do {0}",
             "remove_subwoofer": "Odobrať subwoofer",
             "remove_subwoofer_title": "Odobrať subwoofer z {0}?",
@@ -1149,6 +1151,7 @@
         },
         "metadata_description": "Zdroje metadát, jazyk, online vyhľadávanie, žánre a vyrovnávacia pamäť obrázkov",
         "audio_analysis_description": "Priebeh analýzy, neúspešné skladby, analytické moduly a nastavenia",
+        "audio_analysis_modules": "Moduly analýzy",
         "metadata_settings_description": "Jazyk, vyhľadávanie na internete, žánre a vyrovnávacia pamäť obrázkov",
         "audio_analysis_settings_description": "Koľko skladieb sa analyzuje súčasne",
         "audio_analysis_coverage": {
@@ -1174,6 +1177,9 @@
             "name": "Názov",
             "name_required": "Pomenujte skupinu",
             "members": "Reproduktory tejto skupine",
+            "members_required": "Vyberte aspoň jeden reproduktor alebo umožnite reproduktorom pripojiť sa k skupine a opustiť ju",
+            "dynamic": "Umožniť reproduktorom pripojiť sa a odpojiť sa",
+            "dynamic_description": "Reproduktory sa môžu k skupine pripojiť alebo z nej odpojiť aj počas prehrávania, rovnako ako pri ručnom zoskupovaní. Skupina si udržiava vlastne poradie.",
             "created": "{0} bola vytvorená",
             "failed": "Skupinu sa nepodarilo vytvoriť"
         },
@@ -1189,7 +1195,9 @@
             "copied": "{0} skopírované",
             "copy_failed": "Nepodarilo sa skopírovať {0}"
         },
-        "settings_save_failed_for": "Nepodarilo sa uložiť nastavenia pre {0}"
+        "settings_save_failed_for": "Nepodarilo sa uložiť nastavenia pre {0}",
+        "troubleshoot": "Riešenie problémov",
+        "troubleshoot_description": "Získajte pomoc s prehrávačom, zdrojom hudby alebo doplnkom, ktorý nefunguje tak, ako by mal"
     },
     "show_info": "Zobraziť info",
     "show_select_boxes": "Zobraziť políčka výberu",
@@ -1410,8 +1418,8 @@
         "output_header": "Výstup",
         "eq_band_count": "{0} pásiem",
         "eq_band_count_singular": "1 pásmo",
-        "input_gain": "Vstupný zisk ( {0} dB)",
-        "output_gain": "Výstupný zisk ( {0} dB)",
+        "input_gain": "Vstupné zosilnenie ( {0} dB)",
+        "output_gain": "Výstupné zosilnenie ( {0} dB)",
         "file_info": {
             "container": "Kontajner: {0}",
             "codec": "Kodek: {0}",
@@ -1670,11 +1678,11 @@
             "also": "Taktiež povolené",
             "needed_for": "Potrebné pre: {permission}",
             "browse_library": "Prehliadať knižnicu",
-            "play_music": "Prehrávajte hudbu a ovládajte prehrávače",
+            "play_music": "Prehrávať hudbu a ovládať prehrávače",
             "change_queue": "Zobraziť a meniť poradie",
             "see_sources_and_players": "Zobraziť zdroje hudby a nastavenia prehrávačov",
             "library": "Knižnica",
-            "library_write": "Pridávajte a odstraňujte položky v knižnici a medzi obľúbenými",
+            "library_write": "Pridávať a odstraňovať položky v knižnici a v obľúbených",
             "players": "Prehrávače",
             "config_players_write": "Meniť nastavenia prehrávačov a vytvárať skupiny prehrávačov",
             "music_sources": "Zdroje hudby",
@@ -1682,7 +1690,7 @@
             "config_providers_own": "Pridávať a spravovať vlastné zdroje hudby",
             "users": "Používatelia",
             "users_read": "Zobraziť ostatných používateľov",
-            "users_invite": "Zobrazovať nástenky a usporiadať hudobný kvíz",
+            "users_invite": "Zobrazovať prehľadové panely a usporiadať hudobný kvíz",
             "users_impersonate": "Konať v mene iných používateľov",
             "server": "Server",
             "config_core_read": "Zobraziť nastavenia servera",
@@ -1762,7 +1770,7 @@
         "guest_ended_party_message": "Požiadajte hostiteľa, aby znova zdieľal odkaz na párty alebo QR kód, a pripojte sa znova.",
         "guest_ended_quiz_title": "Vaša kvízová relácia sa skončila",
         "guest_ended_quiz_message": "Požiadajte hostiteľa, aby znova zdieľal odkaz na kvíz alebo QR kód, a pripojte sa znova.",
-        "guest_ended_dashboard_title": "Táto relácia nástenky sa skončila",
+        "guest_ended_dashboard_title": "Táto relácia prehľadového panela sa skončila",
         "guest_ended_dashboard_message": "Ak chcete pokračovať, znova odošlite nástenku z Music Assistant.",
         "continue_to_app": "Pokračovať do Music Assistant",
         "scan_qr_hint_guest": "Namierte fotoaparát na QR kód, ktorý ukazuje hostiteľ.",
@@ -2354,6 +2362,36 @@
                 },
                 "blank_host": "Prázdny moderátor"
             }
+        },
+        "sendspin": {
+            "calibration": {
+                "pick": {
+                    "microphone": "Váš prehliadač bude žiadať o povolenie používať mikrofón.",
+                    "takeover": {
+                        "title": "Niektoré reproduktory hrajú"
+                    },
+                    "none": {
+                        "description": "Na synchronizáciu reproduktorov sú potrebné aspoň dva reproduktory, ktoré prehrávajú cez Sendspin a sú zapnuté, napríklad reproduktory ESPHome alebo aplikácie Music Assistant.",
+                        "action": "Otvoriť nastavenia prehrávača"
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Výsledky"
+                    }
+                },
+                "void": {
+                    "restart": "Začať znova",
+                    "suspended": {
+                        "title": "Nahrávanie bolo zastavené",
+                        "description": "Zariadenie prestalo nahrávať, zvyčajne preto, že sa obrazovka uzamkla alebo mikrofón prevzala iná aplikácia. Reproduktory fungujú opäť normálne a nič sa nezmenilo. Nechajte obrazovku zapnutú a začnite znova."
+                    },
+                    "expired": {
+                        "title": "Synchronizácia sa ukončila",
+                        "description": "Aplikácia Music Assistant na niekoľko minút prestala prijímať signál z tohto zariadenia alebo bola synchronizácia ukončená inde. Nastavené oneskorenia zostávajú zachované. Keď budete pripravení, začnite znova."
+                    }
+                }
+            }
         }
     },
     "no_lyrics_available": "Text piesne nie je k dispozícii",
@@ -2708,9 +2746,9 @@
         "loading": "Načítavajú sa zariadenia...",
         "no_devices": "Nenašli sa žiadne zariadenia na odosielanie",
         "started": "Odosiela sa do „{0}“",
-        "get_url": "Získať URL adresu nástenky",
-        "uri_copied": "URL adresa nástenky bola skopírovaná do schránky",
-        "uri_copy_failed": "URL adresu nástenky sa nepodarilo skopírovať do schránky"
+        "get_url": "Získať URL adresu prehľadového panela",
+        "uri_copied": "URL adresa prehľadového panela bola skopírovaná do schránky",
+        "uri_copy_failed": "URL adresu prehľadového panela sa nepodarilo skopírovať do schránky"
     },
     "reconfigure_player": "Zmeniť nastavenie prehrávača",
     "configure_player": "Nastaviť prehrávač",
@@ -3460,7 +3498,9 @@
     "radio_song_not_found": "{name} sa nenašiel vo vašich hudobných zdrojoch",
     "add_queue_to_playlist": "Pridať do zoznamu skladieb",
     "channel_layout": {
-        "stereo": "Stereo pár"
+        "stereo": "Stereo pár",
+        "speaker_with_subwoofer": "Reproduktor so subwooferom",
+        "stereo_with_subwoofer": "Stereo súprava so subwooferom"
     },
     "provider_pages": {
         "home_network": "Stránka sa otvorila na adrese domácej siete aplikácie Music Assistant, takže sa načíta len vtedy, keď ste doma.",
@@ -3471,20 +3511,28 @@
     "controllers": "Ovládače",
     "share": {
         "title": "Zdieľaná hudba",
+        "open_preview": "Zdieľať odkaz…",
         "preview_title": "Zdieľať {title}",
+        "preview_description": "Zobraziť predbežný náhľad položky pred skopírovaním odkazu na zdieľanie.",
         "copy_share_link": "Skopírovať odkaz na zdieľanie",
         "copy_provider_link": "Kopírovať {0} odkaz",
         "copy_all": "Kopírovať všetko",
+        "link_copied": "Odkaz na zdieľanie bol skopírovaný",
         "link_copy_failed": "Nepodarilo sa vytvoriť ani skopírovať odkaz na zdieľanie.",
         "preview_failed": "Nepodarilo sa vytvoriť náhľad zdieľania.",
         "preview_loading": "Pripravuje sa náhľad zdieľania…",
         "loading": "Hľadanie tejto položky vo vašej knižnici…",
-        "resolve_failed": "Túto položku sa nepodarilo nájsť vo vašej knižnici."
+        "plugin_unavailable": "Na zobrazenie tohto odkazu je potrebný doplnok „Zdieľanie odkazov“. Požiadajte správcu servera, aby ho aktivoval.",
+        "resolve_failed": "Túto položku sa nepodarilo nájsť vo vašej knižnici.",
+        "invalid_link": "Tento odkaz na zdieľanie je neplatný alebo neúplný."
     },
     "live_sources_page": {
         "select_player": "Vyberte prehrávač",
         "empty_description": "{0} nemá žiadne živé zdroje ani vstupy."
     },
     "all_genres": "Všetky {count} žánre | Všetkých {count} žánrov",
-    "genres_of_item": "Všetky žánre {name}"
+    "genres_of_item": "Všetky žánre {name}",
+    "disc_with_subtitle": "Disk {number} - {subtitle}",
+    "crossfade_unavailable": "Prelínanie vyžaduje na tomto prehrávači spôsob prehrávania „Súvislý stream“. Zmeňte ho v nastaveniach prehrávača.",
+    "crossfade_unavailable_group": "Prelínanie vyžaduje spôsob prehrávania „Súvislý stream“ na prehrávači, ktorý vedie túto skupinu. Zmeňte ho v nastaveniach tohto prehrávača."
 }

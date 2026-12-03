@@ -113,7 +113,6 @@
         "add_group_player": "Додати груповий програвач",
         "group_members": "Члени групи",
         "default": "за замовчуванням",
-        "provider_depends_on_confirm": "Перш ніж налаштувати {0}, потрібно налаштувати провайдер {1}. Ви хочете зробити це зараз?",
         "theme": {
             "label": "Тема",
             "options": {
@@ -220,12 +219,6 @@
                 "remove_confirm": "Ви впевнені, що хочете видалити цей пресет DSP?"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Ви можете налаштувати DSP для кожного плеєра окремо."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Цей тип групи не підтримує DSP під час відтворення на декількох пристроях."
-        },
         "providers_total": "{0} загальний провайдер{1}",
         "stage": {
             "label": "Етап",
@@ -286,14 +279,14 @@
         "remote_access": "Віддалений доступ",
         "remote_access_description": "Безпечний доступ до Music Assistant з будь-якого місця",
         "remote_access_explanation_intro": "Віддалений доступ дозволяє безпечно підключатися до сервера Music Assistant з будь-якої точки світу.",
-        "remote_access_explanation_ha_cloud": "Для найкращого досвіду та надійності потрібна підписка на Home Assistant Cloud.",
+        "remote_access_explanation_ha_cloud": "Для найкращого досвіду та надійності потрібна підписка на Home Assistant Link.",
         "remote_access_feature_webrtc": "На основі технології WebRTC для однорангових з'єднань",
         "remote_access_feature_encrypted": "Наскрізне шифрування - ваші дані залишаються приватними",
         "remote_access_feature_no_port_forwarding": "Не потрібна переадресація портів або VPN",
-        "remote_access_mode_optimized": "Оптимізований режим (HA Cloud)",
+        "remote_access_mode_optimized": "Оптимізований режим (HA Link)",
         "remote_access_mode_basic": "Запуск у базовому режимі",
-        "remote_access_mode_basic_description": "Використання публічних STUN-серверів. Це може не працювати в складних мережевих налаштуваннях. Оновіться до Home Assistant Cloud для найкращого досвіду.",
-        "remote_access_upgrade_to_optimized": "Оновлення до Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Використання публічних STUN-серверів. Це може не працювати в складних мережевих налаштуваннях. Оновіться до Home Assistant Link для найкращого досвіду.",
+        "remote_access_upgrade_to_optimized": "Оновлення до Home Assistant Link",
         "remote_access_status": "Статус віддаленого доступу",
         "remote_access_enabled": "Віддалений доступ увімкнено",
         "remote_access_disabled": "Віддалений доступ вимкнено",
@@ -319,7 +312,7 @@
         "remote_access_disabled_success": "Віддалений доступ вимкнено",
         "remote_access_signaling_server_description": "Сервер сигналізації в хмарі, розміщений у Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC із публічними STUN-серверами (може не працювати у складних мережевих конфігураціях).",
-        "remote_access_protocol_optimized": "WebRTC з оптимізованими серверами STUN\/TURN від Home Assistant Cloud (працює у всіх налаштуваннях мережі).",
+        "remote_access_protocol_optimized": "WebRTC з оптимізованими серверами STUN\/TURN від Home Assistant Link (працює у всіх налаштуваннях мережі).",
         "remote_access_encryption_description": "Наскрізне шифрування за допомогою DTLS-SRTP гарантує конфіденційність та безпеку ваших даних.",
         "view_players": "Переглянути плеєри",
         "players_total": "{0} загальний плеєр{1}",

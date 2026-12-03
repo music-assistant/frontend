@@ -111,7 +111,6 @@
         "add_group_player": "Tilføj gruppe-afspiller",
         "group_members": "Enheder i gruppen",
         "default": "standard",
-        "provider_depends_on_confirm": "Før du kan opsætte {0}, skal du have konfigureret {1} udbyderen, vil du gøre det nu?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -234,12 +233,6 @@
                     "48": "Stejl"
                 }
             }
-        },
-        "dsp_note_multi_device_group": {
-            "label": "Du kan konfigurere DSP'en for hver enkelt afspiller."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Denne type gruppe understøtter ikke DSP ved afspilning til flere enheder."
         },
         "about_description": "Versionsoplysninger, bidragsydere og mere",
         "core_module": {
