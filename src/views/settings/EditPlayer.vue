@@ -12,63 +12,31 @@
       @troubleshoot="startTroubleshooter"
     />
 
-    <!-- Disabled banner -->
-    <v-alert
+    <PlayerStatusBanner
       v-if="config && !config.enabled"
-      type="warning"
-      variant="tonal"
       class="mb-4"
-      closable
-    >
-      <div class="disabled-banner">
-        <span>{{ $t("settings.player_disabled") }}</span>
-        <v-btn
-          size="small"
-          color="warning"
-          variant="flat"
-          :loading="enabling"
-          @click="enablePlayer"
-        >
-          {{ $t("settings.enable_player") }}
-        </v-btn>
-      </div>
-    </v-alert>
-
-    <!-- Needs setup banner -->
-    <v-alert
+      :message="$t('settings.player_disabled')"
+      :action-label="$t('settings.enable_player')"
+      :loading="enabling"
+      dismissible
+      @action="enablePlayer"
+    />
+    <PlayerStatusBanner
       v-if="
         config && config.enabled && api.players[config.player_id]?.needs_setup
       "
-      type="warning"
-      variant="tonal"
       class="mb-4"
-    >
-      <div class="disabled-banner">
-        <span>{{ setupReason ?? $t("settings.player_needs_setup") }}</span>
-        <v-btn
-          size="small"
-          color="warning"
-          variant="flat"
-          @click="startPlayerSetup"
-        >
-          {{ $t("settings.start_setup") }}
-        </v-btn>
-      </div>
-    </v-alert>
-
-    <!-- Not available banner -->
-    <v-alert
+      :message="setupReason ?? $t('settings.player_needs_setup')"
+      :action-label="$t('settings.start_setup')"
+      @action="startPlayerSetup"
+    />
+    <PlayerStatusBanner
       v-else-if="
         config && config.enabled && !api.players[config.player_id]?.available
       "
-      type="warning"
-      variant="tonal"
       class="mb-4"
-    >
-      <div class="disabled-banner">
-        <span>{{ setupReason ?? $t("settings.player_not_available") }}</span>
-      </div>
-    </v-alert>
+      :message="setupReason ?? $t('settings.player_not_available')"
+    />
 
     <PlayerSettingsLinks
       v-if="config"
@@ -130,6 +98,7 @@ import { $t } from "@/plugins/i18n";
 import { BookOpen, RotateCcw } from "@lucide/vue";
 import EditConfig from "./EditConfig.vue";
 import PlayerSettingsHeader from "./PlayerSettingsHeader.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import PlayerSettingsLinks from "./PlayerSettingsLinks.vue";
 
 // Tailwind's max-sm, below which the header card hides its footer
@@ -285,12 +254,3 @@ const onSubmit = async function (values: Record<string, ConfigValueType>) {
   if (await save(values)) goBack(router, { name: "playersettings" });
 };
 </script>
-
-<style scoped>
-.disabled-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-</style>
