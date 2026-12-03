@@ -308,7 +308,10 @@ const menuButtonLabel = computed(
 );
 
 const onClick = function (evt: MouseEvent) {
-  if (props.showCheckboxes) return;
+  if (props.showCheckboxes) {
+    emit("select", props.item, !props.isSelected);
+    return;
+  }
   handleMediaItemClick(props.item, evt.clientX, evt.clientY, props.parentItem);
 };
 
