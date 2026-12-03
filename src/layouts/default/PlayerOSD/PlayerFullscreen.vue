@@ -99,6 +99,7 @@
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
+                class="size-[min(8rem,60%)]"
               />
             </div>
           </div>
@@ -366,6 +367,7 @@
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
+                class="size-[min(8rem,60%)]"
               />
             </div>
           </div>
@@ -1959,9 +1961,15 @@ button {
 }
 
 .icon-thumb-large {
+  /* Fallback for engines without container query units, like the artwork above. */
   width: 100%;
   aspect-ratio: 1;
+  /* capped to the slot like the artwork, so a short screen can't push it over the header */
+  width: min(100cqi, 100cqh);
+  height: min(100cqi, 100cqh);
+  flex: 0 0 auto;
   max-width: 400px;
+  max-height: 400px;
   margin: 0 auto;
   border-radius: 10px;
   background-color: rgba(var(--v-theme-on-surface), 0.08);
