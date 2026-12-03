@@ -1,5 +1,6 @@
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
+import SettingsStatusBanner from "@/components/settings/SettingsStatusBanner.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   enableAutoUnmount,
@@ -1866,23 +1867,20 @@ describe("EditProvider actions and sections", () => {
       scopeChecker(BUILTIN_ROLE_SCOPES.user),
     );
     store.currentUser = user({ user_id: "member-id" });
-    const wrapper = await mountProvider(
-      {
-        ...spotifyConfig(
-          ProviderStatus.DISABLED,
-          "current value",
-          undefined,
-          false,
-        ),
-        access: {
-          owner: "member-id",
-          sharing: ProviderSharing.PRIVATE,
-          shared_users: [],
-          shared_playback: SharedPlayback.WITHOUT_OWN,
-        },
+    const wrapper = await mountProvider({
+      ...spotifyConfig(
+        ProviderStatus.DISABLED,
+        "current value",
+        undefined,
+        false,
+      ),
+      access: {
+        owner: "member-id",
+        sharing: ProviderSharing.PRIVATE,
+        shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
-      { VAlert: SlotStub },
-    );
+    });
 
     expect(await visibleMenuLabels(wrapper)).toEqual([
       "settings.enable",
@@ -1891,16 +1889,19 @@ describe("EditProvider actions and sections", () => {
       "settings.reset_to_defaults",
     ]);
     // the disabled banner offers it too
-    expect(wrapper.find("v-btn-stub").exists()).toBe(true);
+    expect(
+      wrapper.findComponent(SettingsStatusBanner).props("actionLabel"),
+    ).toBe("settings.enable");
   });
 
   it("offers an admin to enable a disabled provider from its banner", async () => {
     const wrapper = await mountProvider(
       spotifyConfig(ProviderStatus.DISABLED, "current value", undefined, false),
-      { VAlert: SlotStub },
     );
 
-    expect(wrapper.find("v-btn-stub").exists()).toBe(true);
+    expect(
+      wrapper.findComponent(SettingsStatusBanner).props("actionLabel"),
+    ).toBe("settings.enable");
   });
 
   it("reloads the provider from the header menu", async () => {

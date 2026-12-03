@@ -19,7 +19,7 @@ import { ApiCommandError } from "@/plugins/api/errors";
 import EditConfig from "@/views/settings/EditConfig.vue";
 import EditPlayer from "@/views/settings/EditPlayer.vue";
 import PlayerSettingsHeader from "@/views/settings/PlayerSettingsHeader.vue";
-import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
+import SettingsStatusBanner from "@/components/settings/SettingsStatusBanner.vue";
 import {
   enableAutoUnmount,
   flushPromises,
@@ -976,13 +976,13 @@ function header(wrapper: VueWrapper) {
 
 function bannerMessages(wrapper: VueWrapper): string[] {
   return wrapper
-    .findAllComponents(PlayerStatusBanner)
+    .findAllComponents(SettingsStatusBanner)
     .map((banner) => banner.props("message") as string);
 }
 
 function disabledBanner(wrapper: VueWrapper) {
   return wrapper
-    .findAllComponents(PlayerStatusBanner)
+    .findAllComponents(SettingsStatusBanner)
     .find((banner) => banner.props("message") === "settings.player_disabled")!;
 }
 

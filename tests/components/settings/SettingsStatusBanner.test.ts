@@ -5,13 +5,13 @@ vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
 }));
 
-import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
+import SettingsStatusBanner from "@/components/settings/SettingsStatusBanner.vue";
 
 enableAutoUnmount(afterEach);
 
-describe("PlayerStatusBanner", () => {
+describe("SettingsStatusBanner", () => {
   it("runs its action from its button", async () => {
-    const wrapper = mount(PlayerStatusBanner, {
+    const wrapper = mount(SettingsStatusBanner, {
       props: { message: "Disabled", actionLabel: "Enable" },
     });
 
@@ -22,7 +22,7 @@ describe("PlayerStatusBanner", () => {
   });
 
   it("has no button without an action", () => {
-    const wrapper = mount(PlayerStatusBanner, {
+    const wrapper = mount(SettingsStatusBanner, {
       props: { message: "Not available" },
     });
 
@@ -31,7 +31,7 @@ describe("PlayerStatusBanner", () => {
   });
 
   it("goes away when a dismissible banner is closed", async () => {
-    const wrapper = mount(PlayerStatusBanner, {
+    const wrapper = mount(SettingsStatusBanner, {
       props: { message: "Disabled", dismissible: true },
     });
 
@@ -41,7 +41,7 @@ describe("PlayerStatusBanner", () => {
   });
 
   it("offers both its action and closing when it is dismissible", async () => {
-    const wrapper = mount(PlayerStatusBanner, {
+    const wrapper = mount(SettingsStatusBanner, {
       props: { message: "Disabled", actionLabel: "Enable", dismissible: true },
     });
 
@@ -55,7 +55,7 @@ describe("PlayerStatusBanner", () => {
   });
 
   it("can not be closed when it is not dismissible", () => {
-    const wrapper = mount(PlayerStatusBanner, {
+    const wrapper = mount(SettingsStatusBanner, {
       props: { message: "Needs setup", actionLabel: "Start setup" },
     });
 

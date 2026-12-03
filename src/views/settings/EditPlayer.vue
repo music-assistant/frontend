@@ -12,7 +12,7 @@
       @troubleshoot="startTroubleshooter"
     />
 
-    <PlayerStatusBanner
+    <SettingsStatusBanner
       v-if="config && !config.enabled"
       class="mb-4"
       :message="$t('settings.player_disabled')"
@@ -21,7 +21,7 @@
       dismissible
       @action="enablePlayer"
     />
-    <PlayerStatusBanner
+    <SettingsStatusBanner
       v-if="
         config && config.enabled && api.players[config.player_id]?.needs_setup
       "
@@ -30,7 +30,7 @@
       :action-label="$t('settings.start_setup')"
       @action="startPlayerSetup"
     />
-    <PlayerStatusBanner
+    <SettingsStatusBanner
       v-else-if="
         config && config.enabled && !api.players[config.player_id]?.available
       "
@@ -98,7 +98,7 @@ import { $t } from "@/plugins/i18n";
 import { BookOpen, RotateCcw } from "@lucide/vue";
 import EditConfig from "./EditConfig.vue";
 import PlayerSettingsHeader from "./PlayerSettingsHeader.vue";
-import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
+import SettingsStatusBanner from "@/components/settings/SettingsStatusBanner.vue";
 import PlayerSettingsLinks from "./PlayerSettingsLinks.vue";
 
 // Tailwind's max-sm, below which the header card hides its footer

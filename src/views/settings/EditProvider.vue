@@ -1,28 +1,15 @@
 <template>
   <section class="p-4 max-md:px-3">
     <div v-if="config && providerManifest">
-      <!-- Disabled banner -->
-      <v-alert
+      <SettingsStatusBanner
         v-if="!config.enabled"
-        type="warning"
-        variant="tonal"
         class="mb-4"
-        closable
-      >
-        <div class="disabled-banner">
-          <span>{{ $t("settings.provider_disabled") }}</span>
-          <v-btn
-            v-if="canToggleSource(config)"
-            size="small"
-            color="warning"
-            variant="flat"
-            :loading="toggleLoading"
-            @click="toggleEnabled"
-          >
-            {{ $t("settings.enable") }}
-          </v-btn>
-        </div>
-      </v-alert>
+        :message="$t('settings.provider_disabled')"
+        :action-label="enableActionLabel"
+        :loading="toggleLoading"
+        dismissible
+        @action="toggleEnabled"
+      />
 
       <!-- Error banner: shows why the provider failed to load -->
       <div
@@ -322,6 +309,7 @@ import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
 import ProviderAccessDialog from "@/components/settings/providers/ProviderAccessDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import ProviderSettingsLinks from "@/components/settings/providers/ProviderSettingsLinks.vue";
+import SettingsStatusBanner from "@/components/settings/SettingsStatusBanner.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -477,6 +465,12 @@ const providerName = computed(() =>
 
 const canReconfigure = computed(
   () => !!config.value && canReconfigureSource(config.value),
+);
+
+const enableActionLabel = computed(() =>
+  config.value && canToggleSource(config.value)
+    ? t("settings.enable")
+    : undefined,
 );
 
 const providerStatusLabel = computed(() =>
@@ -921,12 +915,3 @@ function isCurrentProvider(instanceId: string) {
   );
 }
 </script>
-
-<style scoped>
-.disabled-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-</style>
