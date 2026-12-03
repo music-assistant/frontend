@@ -54,7 +54,9 @@ describe("the overflow menu of the toolbar", () => {
       true,
     );
     // the menu and the submenu are capped, so a long entry is cut off on a phone
-    expect(wrapper.find(".max-w-\\[350px\\]").exists()).toBe(true);
+    expect(lines[0].element.parentElement!.parentElement!.classList).toContain(
+      "max-w-[min(350px,var(--reka-dropdown-menu-content-available-width))]",
+    );
     expect(lines[2].element.parentElement!.parentElement!.classList).toContain(
       "max-w-[min(92vw,350px)]",
     );
