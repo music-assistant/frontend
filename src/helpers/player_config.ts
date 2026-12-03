@@ -69,9 +69,17 @@ export const getPlayerConfigPage = (
   return "player";
 };
 
+// the groups Music Assistant forms itself; a group of a device ecosystem (such
+// as a Cast audio group) is a player with audio settings of its own
+const MEMBER_GROUP_DOMAINS: ReadonlySet<string> = new Set([
+  "sync_group",
+  "universal_group",
+]);
+
 /**
- * Whether an entry is one of the settings of a group itself, its members among
- * them, which the server sends as the settings of the group's native output.
+ * Whether an entry is one of the settings of a sync or universal group itself,
+ * its members among them, which the server sends as the settings of the group's
+ * native output.
  */
 export const isGroupSettingsEntry = (
   entry: Pick<ConfigEntry, "category">,
@@ -81,5 +89,6 @@ export const isGroupSettingsEntry = (
   player.output_protocols.some(
     (output) =>
       output.is_native &&
+      MEMBER_GROUP_DOMAINS.has(output.protocol_domain) &&
       entry.category === `protocol_${output.protocol_domain}`,
   );

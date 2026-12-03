@@ -206,6 +206,24 @@ describe("isGroupSettingsEntry", () => {
     },
   );
 
+  it("leaves the native output of a group of a device ecosystem alone", () => {
+    expect(
+      isGroupSettingsEntry(
+        { category: "protocol_chromecast" },
+        {
+          type: PlayerType.GROUP,
+          output_protocols: [
+            outputProtocol({
+              is_native: true,
+              output_protocol_id: "native",
+              protocol_domain: "chromecast",
+            }),
+          ],
+        },
+      ),
+    ).toBe(false);
+  });
+
   it("leaves the native output of a player that is no group alone", () => {
     expect(
       isGroupSettingsEntry(
