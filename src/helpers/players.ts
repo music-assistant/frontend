@@ -110,16 +110,23 @@ export const getPlayerIcon = function (
  */
 export const getPlayerName = function (player: Player, truncate = 26) {
   if (!player) return "";
-  const availableChildPlayers = player.group_members.filter(
-    (x) => api.players[x]?.available && x != player.player_id,
-  );
+  const syncedCount = getSyncedPlayerCount(player);
   const name = getPlayerDisplayName(player);
-  if (player.type != PlayerType.GROUP && availableChildPlayers.length) {
-    return `${truncateString(name, truncate - 3)} +${
-      availableChildPlayers.length
-    }`;
+  if (syncedCount) {
+    return `${truncateString(name, truncate - 3)} +${syncedCount}`;
   }
   return truncateString(name, truncate);
+};
+
+/**
+ * Return the number of other available players synced to the player, or 0
+ * for a group player.
+ */
+export const getSyncedPlayerCount = function (player: Player) {
+  if (player.type == PlayerType.GROUP) return 0;
+  return player.group_members.filter(
+    (x) => api.players[x]?.available && x != player.player_id,
+  ).length;
 };
 
 /**
