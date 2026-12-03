@@ -71,7 +71,7 @@
     "queue": "Wachtrij",
     "queue_clear": "Wachtrij wissen",
     "queue_delete": "Item verwijderen",
-    "queue_empty": "Geen items in de wachtrij",
+    "queue_empty": "Wachtrij is leeg",
     "queue_move_down": "Verplaats omlaag",
     "queue_move_up": "Verplaats omhoog",
     "queue_next_items": "Aankomende items",
