@@ -290,7 +290,7 @@
             </span>
             <span
               v-else
-              class="flex size-[72px] items-center justify-center rounded-full bg-yellow-500/15 text-yellow-600 dark:text-yellow-400"
+              class="flex size-[72px] items-center justify-center rounded-full bg-warning/15 text-[color-mix(in_oklab,var(--warning),var(--foreground)_45%)]"
             >
               <TriangleAlert :size="40" />
             </span>
