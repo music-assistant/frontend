@@ -2424,11 +2424,11 @@ onMounted(() => {
   color: var(--text-secondary) !important;
 }
 
-:deep(.v-field__field) {
+:deep(.v-field) {
   background: var(--input-bg) !important;
 }
 
-:deep(.v-field--focused .v-field__field) {
+:deep(.v-field--focused) {
   background: var(--input-focus-bg) !important;
 }
 
