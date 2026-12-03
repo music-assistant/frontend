@@ -91,7 +91,10 @@
               :alt="$t('tooltip.artwork')"
             />
             <!-- fallback: display player icon in box -->
-            <div v-else class="icon-thumb-large">
+            <div
+              v-else
+              class="icon-thumb-large size-[min(100cqi,100cqh)] flex-none max-h-[400px]"
+            >
               <PlayerIcon
                 :icon="store.activePlayer?.icon"
                 :grouped="
@@ -99,6 +102,7 @@
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
+                class="size-[min(8rem,60%)]"
               />
             </div>
           </div>
@@ -358,7 +362,10 @@
               :alt="$t('tooltip.artwork')"
             />
             <!-- fallback: display player icon in box -->
-            <div v-else class="icon-thumb-large">
+            <div
+              v-else
+              class="icon-thumb-large size-[min(100cqi,100cqh)] flex-none max-h-[400px]"
+            >
               <PlayerIcon
                 :icon="store.activePlayer?.icon"
                 :grouped="
@@ -366,6 +373,7 @@
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
+                class="size-[min(8rem,60%)]"
               />
             </div>
           </div>
