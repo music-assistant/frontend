@@ -241,7 +241,7 @@ describe("EditPlayer", () => {
     });
   });
 
-  it("keeps the settings of a group, its members among them, on its own page", async () => {
+  it("shows the settings of a group, its members among them, on its own page", async () => {
     apiMock.getPlayerConfig.mockResolvedValue(
       groupSettingsConfig({ player_id: "player-1" }),
     );
@@ -256,15 +256,25 @@ describe("EditPlayer", () => {
     const wrapper = await mountPlayerPage();
 
     expect(formKeys(wrapper)).toEqual([
-      "hide_in_ui",
-      "expose_player_to_ha",
-      "preferred_output_protocol",
       "sgp_note",
       "group_members",
       "dynamic_members",
       "allowed_members",
-      "dsp_note_multi_device_group_unsupported",
+      "hide_in_ui",
+      "expose_player_to_ha",
+      "preferred_output_protocol",
     ]);
+    // a section of their own rather than the settings of the native output
+    expect(
+      formEntries(wrapper)
+        .slice(0, 4)
+        .map(({ category, category_label }) => ({ category, category_label })),
+    ).toEqual(
+      Array(4).fill({
+        category: "group_members",
+        category_label: "settings.category.group_members",
+      }),
+    );
     expect(
       wrapper.findComponent({ name: "EditConfig" }).props("outputProtocols"),
     ).toEqual(groupSettingsOutputs());
@@ -972,10 +982,12 @@ function linkProps(wrapper: VueWrapper) {
 /**
  * The keys of the entries the page hands its form, in order.
  */
+function formEntries(wrapper: VueWrapper): ConfigEntryUI[] {
+  return wrapper
+    .findComponent({ name: "EditConfig" })
+    .props("configEntries") as ConfigEntryUI[];
+}
+
 function formKeys(wrapper: VueWrapper): string[] {
-  return (
-    wrapper
-      .findComponent({ name: "EditConfig" })
-      .props("configEntries") as ConfigEntryUI[]
-  ).map((entry) => entry.key);
+  return formEntries(wrapper).map((entry) => entry.key);
 }

@@ -15,6 +15,9 @@ type PlayerSetupInfo = Pick<Player, "needs_setup" | "has_setup_flow">;
 /** The settings pages of a player that show entries of its config. */
 export type PlayerConfigPage = "player" | "outputs" | "controls";
 
+/** The settings section of a group that holds its members and the other settings of the group itself. */
+export const GROUP_MEMBERS_CATEGORY = "group_members";
+
 /** The name shown for a player, which may only be configured and not registered yet. */
 export const getPlayerName = (config: PlayerConfig): string =>
   config.name ||
@@ -65,3 +68,18 @@ export const getPlayerConfigPage = (
   if (entry.category === "player_controls") return "controls";
   return "player";
 };
+
+/**
+ * Whether an entry is one of the settings of a group itself, its members among
+ * them, which the server sends as the settings of the group's native output.
+ */
+export const isGroupSettingsEntry = (
+  entry: Pick<ConfigEntry, "category">,
+  player: Pick<Player, "type" | "output_protocols">,
+): boolean =>
+  player.type === PlayerType.GROUP &&
+  player.output_protocols.some(
+    (output) =>
+      output.is_native &&
+      entry.category === `protocol_${output.protocol_domain}`,
+  );

@@ -106,17 +106,14 @@ import { computed, markRaw, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useMediaQuery } from "@vueuse/core";
 import { api } from "@/plugins/api";
-import {
-  ConfigEntryType,
-  ConfigValueType,
-  PlayerFeature,
-  PlayerType,
-} from "@/plugins/api/interfaces";
-import { ConfigEntryUI, isInjected } from "@/helpers/config_entry_ui";
+import { ConfigValueType } from "@/plugins/api/interfaces";
+import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import { goBack } from "@/helpers/navigation";
 import {
   getPlayerConfigPage,
   getPlayerSetupLabel,
+  GROUP_MEMBERS_CATEGORY,
+  isGroupSettingsEntry,
   PLAYER_DOCS_URL,
   type PlayerConfigPage,
 } from "@/helpers/player_config";
@@ -179,47 +176,20 @@ const config_entries = computed(() => {
   const player = api.players[config.value.player_id];
   if (!player) return [];
 
-  const entries: ConfigEntryUI[] = Object.values(config.value.values).filter(
-    (entry) => getPlayerConfigPage(entry, player) === "player",
-  );
-
-  if (
-    player.type === PlayerType.GROUP &&
-    player.supported_features.includes(PlayerFeature.MULTI_DEVICE_DSP)
-  ) {
-    entries.push({
-      key: "dsp_note_multi_device_group",
-      type: ConfigEntryType.LABEL,
-      label: $t("settings.dsp_note_multi_device_group.label"),
-      default_value: null,
-      required: false,
-      options: [],
-      category: "dsp",
-      injected: true,
-    });
-  } else if (player.type === PlayerType.GROUP) {
-    entries.push({
-      key: "dsp_note_multi_device_group_unsupported",
-      type: ConfigEntryType.LABEL,
-      label: $t("settings.dsp_note_multi_device_group_unsupported.label"),
-      default_value: null,
-      required: false,
-      options: [],
-      category: "dsp",
-      injected: true,
-    });
-  }
-  // Frontend-injected entries need their category heading translated here
-  // (server-provided entries get category_label resolved server-side).
-  for (const entry of entries) {
-    if (isInjected(entry) && entry.category) {
-      entry.category_label = $t(
-        `settings.category.${entry.category}`,
-        entry.category,
-      );
+  const groupEntries: ConfigEntryUI[] = [];
+  const otherEntries: ConfigEntryUI[] = [];
+  for (const entry of Object.values(config.value.values)) {
+    if (getPlayerConfigPage(entry, player) !== "player") continue;
+    // the entry itself is recategorised, so an edit to it survives a recompute
+    if (isGroupSettingsEntry(entry, player)) {
+      entry.category = GROUP_MEMBERS_CATEGORY;
+      entry.category_label = $t(`settings.category.${GROUP_MEMBERS_CATEGORY}`);
     }
+    if (entry.category === GROUP_MEMBERS_CATEGORY) groupEntries.push(entry);
+    else otherEntries.push(entry);
   }
-  return entries;
+  // leading the list puts the members right after the general settings
+  return [...groupEntries, ...otherEntries];
 });
 
 // the pages that show an entry of the config, so no row leads to an empty page

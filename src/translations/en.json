@@ -488,12 +488,6 @@
                 }
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "You can configure the DSP for each player individually."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "This group type does not support DSP when playing to multiple devices."
-        },
         "providers_total": "{count} total | {count} total",
         "providers_active": "{count} active | {count} active",
         "stage": {
@@ -686,6 +680,7 @@
             "web_player": "Web Player",
             "volume_control": "Volume control",
             "protocol_settings": "Output protocols",
+            "group_members": "Group members",
             "options": "Player options",
             "player_controls": "Player controls",
             "preferences": "Preferences",

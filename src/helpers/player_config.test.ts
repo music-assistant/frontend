@@ -3,6 +3,7 @@ import {
   getPlayerConfigPage,
   getPlayerName,
   getPlayerSetupLabel,
+  isGroupSettingsEntry,
   playerBelongsToProviders,
 } from "@/helpers/player_config";
 import type { MusicAssistantApi } from "@/plugins/api";
@@ -172,4 +173,50 @@ describe("getPlayerConfigPage", () => {
       ).toBe(page);
     },
   );
+});
+
+describe("isGroupSettingsEntry", () => {
+  const nativeOutput = outputProtocol({
+    output_protocol_id: "native",
+    is_native: true,
+    protocol_domain: "sync_group",
+  });
+
+  it("takes the entries of the native output of a group as its own settings", () => {
+    expect(
+      isGroupSettingsEntry(
+        { category: "protocol_sync_group" },
+        { type: PlayerType.GROUP, output_protocols: [nativeOutput] },
+      ),
+    ).toBe(true);
+  });
+
+  it.each(["protocol_general", "protocol_airplay", "generic"])(
+    "leaves an entry of category %s of a group alone",
+    (category) => {
+      expect(
+        isGroupSettingsEntry(
+          { category },
+          {
+            type: PlayerType.GROUP,
+            output_protocols: [nativeOutput, outputProtocol()],
+          },
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it("leaves the native output of a player that is no group alone", () => {
+    expect(
+      isGroupSettingsEntry(
+        { category: "protocol_airplay" },
+        {
+          type: PlayerType.PLAYER,
+          output_protocols: [
+            outputProtocol({ is_native: true, output_protocol_id: "native" }),
+          ],
+        },
+      ),
+    ).toBe(false);
+  });
 });
