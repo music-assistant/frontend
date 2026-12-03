@@ -258,7 +258,6 @@ function createPlayer(
     },
     supported_features: [],
     can_group_with: [],
-    groupable_with: [],
     enabled: true,
     playback_state: playbackState,
     powered: true,

@@ -68,8 +68,7 @@ export function getGroupKinds(
  * Return the players a new group can take as members, by their names.
  *
  * A universal group takes any player that plays. Any other group only takes players
- * that sync, and once members are picked only those that sync with one of them,
- * whatever any of them plays now.
+ * that sync, and once members are picked only those that sync with one of them.
  *
  * @param players - All players, by player id.
  * @param domain - The domain of the provider that creates the group.
@@ -81,6 +80,12 @@ export function getGroupMemberCandidates(
   picked: readonly string[],
 ): Player[] {
   const syncs = domain !== UNIVERSAL_GROUP_DOMAIN;
+  // a player synced to another one lists no players to group with, the
+  // players its sync leader lists stand in for them
+  const groupOptions = (player: Player): string[] =>
+    player.can_group_with.length === 0 && player.synced_to
+      ? (players[player.synced_to]?.can_group_with ?? [])
+      : player.can_group_with;
   return Object.values(players)
     .filter((player) => {
       if (
@@ -95,14 +100,20 @@ export function getGroupMemberCandidates(
       if (!player.supported_features.includes(PlayerFeature.SET_MEMBERS)) {
         return false;
       }
-      // groupable_with, not can_group_with: what any player plays now must not
-      // decide who can be in a new group (e.g. the leaders of two zones that both
-      // play, which can_group_with leaves out of each other's lists)
-      if (player.groupable_with.length === 0) return false;
+      const canGroupWith = groupOptions(player);
+      if (canGroupWith.length === 0) return false;
+      // can_group_with lists the players a player can take as a member right now,
+      // which leaves out a player that leads a playing group, so two players
+      // sync when either one lists the other
       return (
         picked.length === 0 ||
         picked.includes(player.player_id) ||
-        picked.some((playerId) => player.groupable_with.includes(playerId))
+        picked.some(
+          (playerId) =>
+            canGroupWith.includes(playerId) ||
+            (players[playerId] &&
+              groupOptions(players[playerId]).includes(player.player_id)),
+        )
       );
     })
     .sort((left, right) =>

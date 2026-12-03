@@ -113,7 +113,6 @@ function createPlayer(overrides: Partial<Player> = {}): Player {
     },
     supported_features: [PlayerFeature.VOLUME_SET],
     can_group_with: [],
-    groupable_with: [],
     enabled: true,
     playback_state: PlaybackState.PLAYING,
     powered: true,
