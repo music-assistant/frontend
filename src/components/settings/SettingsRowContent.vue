@@ -1,6 +1,10 @@
 <template>
   <component :is="row.icon" class="text-primary size-5 shrink-0" />
-  <div class="min-w-0 flex-1">
+  <!-- beside a text button the text keeps a starting width, so on a phone the
+       button wraps under it; a switch stays beside it -->
+  <div
+    class="min-w-0 grow basis-0 group-has-[>button:not([role=switch])]/row:basis-48"
+  >
     <div class="text-foreground text-sm font-medium">{{ row.label }}</div>
     <!-- a problem wraps instead of being cut off, so its reason stays readable -->
     <div
