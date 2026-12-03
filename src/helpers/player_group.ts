@@ -65,6 +65,15 @@ export function getGroupKinds(
 }
 
 /**
+ * Return whether the members of a group play in sync, which limits who can join it.
+ *
+ * @param domain - The domain of the provider that creates the group.
+ */
+export function groupSyncsMembers(domain: string): boolean {
+  return domain !== UNIVERSAL_GROUP_DOMAIN;
+}
+
+/**
  * Return the players a new group can take as members, by their names.
  *
  * A universal group takes any player that plays. Any other group only takes players
@@ -79,7 +88,7 @@ export function getGroupMemberCandidates(
   domain: string,
   picked: readonly string[],
 ): Player[] {
-  const syncs = domain !== UNIVERSAL_GROUP_DOMAIN;
+  const syncs = groupSyncsMembers(domain);
   // a player synced to another one lists no players to group with, the
   // players its sync leader lists stand in for them
   const groupOptions = (player: Player): string[] =>
