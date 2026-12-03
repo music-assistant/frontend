@@ -123,6 +123,16 @@ export const getPlayerName = function (player: Player, truncate = 26) {
 };
 
 /**
+ * Split a name from getPlayerName into the player's own name and its "+N"
+ * synced count, so the count can stay visible when the name is cut.
+ */
+export const splitSyncedCount = function (playerName: string) {
+  const match = / (\+\d+)$/.exec(playerName);
+  if (!match) return { name: playerName, count: "" };
+  return { name: playerName.slice(0, match.index), count: match[1] };
+};
+
+/**
  * Return the name the built-in web player registers with, such as
  * "Marcel's Mac (Chrome)", or "Marcel's iPhone (App)" for an installed app.
  * Falls back to getDeviceName() when the owner is unknown.

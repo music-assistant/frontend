@@ -74,7 +74,8 @@
 
           <div class="min-w-0 flex-1 py-0.5">
             <PlayerCardTitle
-              :player-name="cardPlayerName"
+              :player-name="cardPlayerName.name"
+              :synced-count="cardPlayerName.count"
               :selected="isSelectedPlayer"
             >
               <PlayerDeviceBadge v-if="isBuiltinPlayer(player)" />
@@ -236,6 +237,7 @@ import {
   getPlayerSetupReason,
   isBuiltinPlayer,
   isSpeakerPlayer,
+  splitSyncedCount,
 } from "@/helpers/players";
 import { isQueueEnded } from "@/helpers/queue_position";
 import { getMediaImageUrl } from "@/helpers/utils";
@@ -394,7 +396,9 @@ const groupMemberNames = computed(() => {
 
 const memberSummary = computed(() => groupMemberNames.value.join(" • "));
 
-const cardPlayerName = computed(() => getPlayerName(props.player, 27));
+const cardPlayerName = computed(() =>
+  splitSyncedCount(getPlayerName(props.player, Infinity)),
+);
 
 const accessiblePlayerLabel = computed(() =>
   [
