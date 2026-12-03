@@ -81,10 +81,6 @@ const {
   },
 }));
 
-const SlotStub = {
-  template: "<div><slot /></div>",
-};
-
 const playerDetailsStubs = {
   EditConfig: {
     name: "EditConfig",
@@ -103,8 +99,6 @@ const playerDetailsStubs = {
     template: "<div />",
   },
   PlayerSettingsLinks: true,
-  VAlert: SlotStub,
-  VBtn: { template: '<button class="v-btn"><slot /></button>' },
 };
 
 vi.mock("@/plugins/api", () => ({
