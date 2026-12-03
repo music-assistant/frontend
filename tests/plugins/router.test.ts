@@ -757,7 +757,8 @@ describe("global navigation guard", () => {
 
 describe("scope-gated routes", () => {
   // the builtin roles, a custom role that manages its own music sources on top
-  // of the guest scopes, and a member role that only reads the source settings
+  // of what every custom role holds, and a member role that only reads the
+  // source settings
   const ROLE_SCOPES = {
     ...BUILTIN_ROLE_SCOPES,
     own_sources: OWN_SOURCES_ROLE_SCOPES,
@@ -781,7 +782,7 @@ describe("scope-gated routes", () => {
     ["/settings/editqueue/player-1", ["admin"]],
     [
       "/settings/editplayer/player-1/options",
-      ["admin", "user", "guest", "own_sources", "reads_sources"],
+      ["admin", "user", "own_sources", "reads_sources"],
     ],
     ["/settings/players/playback", ["admin"]],
     ["/settings/players/tap-and-play", ["admin"]],
