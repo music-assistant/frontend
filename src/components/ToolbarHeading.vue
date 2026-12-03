@@ -1,5 +1,7 @@
 <template>
-  <div ref="headingEl" class="toolbar-heading">
+  <!-- sized to the room it is given rather than to the trail, so the trail can
+       be fitted against it -->
+  <div ref="headingEl" class="toolbar-heading w-screen max-w-full">
     <component
       :is="to ? RouterLink : 'span'"
       :to="to"
@@ -20,19 +22,36 @@
           class="toolbar-heading-more"
           :aria-label="t('tooltip.show_full_path')"
           :title="t('tooltip.show_full_path')"
-          @click="expanded = true"
+          @click="expand"
         >
           {{ ELLIPSIS }}
         </button>
         <v-breadcrumbs-item v-else v-bind="item" />
       </template>
     </v-breadcrumbs>
+    <!-- the full trail at the current font size, measured to decide whether it fits -->
+    <div
+      v-if="fitMeasured"
+      aria-hidden="true"
+      inert
+      class="h-0 self-stretch overflow-hidden"
+    >
+      <v-breadcrumbs
+        ref="fullTrailEl"
+        :items="items"
+        class="pa-0 toolbar-heading-trail w-max max-w-none"
+      />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
-import { useEventListener, useResizeObserver } from "@vueuse/core";
+import {
+  useElementSize,
+  useEventListener,
+  useResizeObserver,
+} from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
@@ -58,20 +77,23 @@ const { t } = useI18n();
 const expanded = ref(false);
 const headingEl = ref<HTMLElement | null>(null);
 const trailEl = ref<{ $el: HTMLElement } | null>(null);
-// the uncollapsed trail against the heading, whose width does not depend on the
-// trail, so collapsing can follow the room both ways without flipping back
-const fullWidth = ref(0);
-const availableWidth = ref(0);
-const overflowing = computed(() => fullWidth.value > availableWidth.value);
-// cleared when the user scrolls back, so a resize does not jump the trail
+const fullTrailEl = ref<{ $el: HTMLElement } | null>(null);
+const { width: availableWidth } = useElementSize(headingEl);
+const { width: fullWidth } = useElementSize(() => fullTrailEl.value?.$el);
+// cleared when the user scrolls back, so a refit does not jump the trail
 let pinnedToEnd = true;
+
+// at this length only the room decides whether the trail collapses
+const fitMeasured = computed(
+  () => isPhoneSizedScreen() && props.items.length === PHONE_MAX_CRUMBS,
+);
 
 // moving to another page gives a trail that was never collapsed by hand
 watch(
   () => props.items,
   () => {
     expanded.value = false;
-    fullWidth.value = 0;
+    pinnedToEnd = true;
   },
 );
 
@@ -83,7 +105,8 @@ const trail = computed(() => {
     expanded.value ||
     !isPhoneSizedScreen() ||
     crumbs.length < PHONE_MAX_CRUMBS ||
-    (crumbs.length === PHONE_MAX_CRUMBS && !overflowing.value)
+    (crumbs.length === PHONE_MAX_CRUMBS &&
+      fullWidth.value <= availableWidth.value)
   ) {
     return { crumbs, collapsedIndex: -1 };
   }
@@ -93,23 +116,17 @@ const trail = computed(() => {
   };
 });
 
+function expand() {
+  expanded.value = true;
+  pinnedToEnd = true;
+}
+
 // on a phone a trail that still overflows shows its end, the page you are on
 const fitTrail = () => {
-  const heading = headingEl.value;
   const el = trailEl.value?.$el;
-  if (!heading || !el || !isPhoneSizedScreen()) return;
-  availableWidth.value = heading.clientWidth;
-  if (trail.value.collapsedIndex === -1) fullWidth.value = el.scrollWidth;
-  if (pinnedToEnd) el.scrollLeft = el.scrollWidth;
+  if (el && pinnedToEnd && isPhoneSizedScreen()) el.scrollLeft = el.scrollWidth;
 };
-watch(
-  trail,
-  () => {
-    pinnedToEnd = true;
-    fitTrail();
-  },
-  { flush: "post" },
-);
+watch(trail, fitTrail, { flush: "post" });
 // rotating, or toolbar actions arriving after the trail, change the room
 useResizeObserver(headingEl, fitTrail);
 useEventListener(
