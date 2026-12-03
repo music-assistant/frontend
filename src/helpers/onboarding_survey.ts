@@ -12,7 +12,7 @@ import type { User } from "@/plugins/api/interfaces";
 export const ONBOARDING_SURVEY_PREFERENCE = "surveys.onboarding";
 
 /** Where the survey lives. */
-export const ONBOARDING_SURVEY_URL = "https://usabi.li/do/REPLACE/ME";
+export const ONBOARDING_SURVEY_URL = "https://usabi.li/do/bx0oirgcfglo/06pegf";
 
 /** Whether the survey was opened, or its invitation closed without it. */
 export type SurveyAction = "opened" | "dismissed";
