@@ -1,5 +1,5 @@
 <template>
-  <section class="edit-provider">
+  <section class="p-4 max-md:px-3">
     <div v-if="config && providerManifest">
       <!-- Disabled banner -->
       <v-alert
@@ -921,10 +921,6 @@ function isCurrentProvider(instanceId: string) {
 </script>
 
 <style scoped>
-.edit-provider {
-  padding: 16px;
-}
-
 .disabled-banner {
   display: flex;
   align-items: center;

@@ -1,5 +1,5 @@
 <template>
-  <section class="edit-player">
+  <section class="p-4 max-md:px-3">
     <PlayerSettingsHeader
       v-if="config"
       :config="config"
@@ -287,10 +287,6 @@ const onSubmit = async function (values: Record<string, ConfigValueType>) {
 </script>
 
 <style scoped>
-.edit-player {
-  padding: 16px;
-}
-
 .disabled-banner {
   display: flex;
   align-items: center;
