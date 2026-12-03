@@ -1,10 +1,12 @@
 <template>
   <div
-    v-hold="onMenu"
+    v-hold="onHold"
     :class="[TRACK_TABLE_GRID_CLASS, { 'opacity-30': !isAvailable }]"
     class="group h-14 cursor-pointer rounded-md hover:bg-accent"
     :style="{ gridTemplateColumns: gridTemplate }"
+    @touchstart.passive="onTouchStart"
     @click="onClick"
+    @click.capture="swallowClickAfterHold"
     @click.right.prevent="onMenu"
   >
     <template v-for="column in columns" :key="column">
@@ -188,7 +190,10 @@ import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import RowPlayButton from "@/components/RowPlayButton.vue";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { getEventPosition } from "@/composables/useHoldToOpenMenu";
+import {
+  getEventPosition,
+  useHoldToOpenMenu,
+} from "@/composables/useHoldToOpenMenu";
 import { canHoldFavorite, favoriteState } from "@/helpers/favorites";
 import {
   handleMediaItemClick,
@@ -325,6 +330,9 @@ const onMenu = function (evt: Event) {
     props.sortDirection,
   );
 };
+
+const { onHold, onTouchStart, swallowClickAfterHold } =
+  useHoldToOpenMenu(onMenu);
 
 const onPlayClick = function (evt: MouseEvent) {
   if (props.showCheckboxes) return;
