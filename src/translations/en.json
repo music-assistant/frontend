@@ -3598,6 +3598,9 @@
         "welcome_title": "Welcome to Music Assistant",
         "welcome_description": "A quick look around Music Assistant.",
         "welcome_again": "Show the welcome again",
+        "survey_title": "We'd love to hear what you think",
+        "survey_description": "You've been using Music Assistant for a little while now. Help us improve it with our anonymous 2-minute survey.",
+        "survey_action": "Take survey",
         "more_count": "+{count} more",
         "steps": {
             "get_started": {
