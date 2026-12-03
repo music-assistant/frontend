@@ -1,33 +1,47 @@
 <template>
-  <div class="flex flex-wrap items-center justify-center gap-2">
-    <Button
-      v-if="canDownloadDiagnostics"
-      variant="outline"
-      :loading="downloading"
-      data-testid="problem-report-diagnostics"
-      @click="downloadDiagnostics"
+  <div class="flex flex-col items-center gap-2">
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <Button
+        v-if="canDownloadDiagnostics"
+        variant="outline"
+        :loading="downloading"
+        data-testid="problem-report-diagnostics"
+        @click="downloadDiagnostics"
+      >
+        <Stethoscope v-if="!downloading" class="size-4" />
+        {{ $t("settings.download_diagnostics") }}
+      </Button>
+      <Button
+        as="a"
+        class="no-underline"
+        :href="reportUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="problem-report-github"
+      >
+        <ExternalLink class="size-4" />
+        {{ $t("settings.setup_flow.report_on_github") }}
+      </Button>
+    </div>
+    <p
+      v-if="communityProviderName"
+      class="text-muted-foreground text-xs"
+      data-testid="problem-report-maintainer"
     >
-      <Stethoscope v-if="!downloading" class="size-4" />
-      {{ $t("settings.download_diagnostics") }}
-    </Button>
-    <Button
-      as="a"
-      class="no-underline"
-      :href="reportUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      data-testid="problem-report-github"
-    >
-      <ExternalLink class="size-4" />
-      {{ $t("settings.setup_flow.report_on_github") }}
-    </Button>
+      {{
+        $t("settings.setup_flow.report_to_maintainer", [communityProviderName])
+      }}
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 import { useDiagnosticsDownload } from "@/composables/useDiagnosticsDownload";
-import { getProviderHelpUrl } from "@/helpers/provider_config";
+import {
+  getProviderHelpUrl,
+  isCommunityProvider,
+} from "@/helpers/provider_config";
 import { api } from "@/plugins/api";
 import { Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -53,18 +67,23 @@ const { downloading, downloadDiagnostics } = useDiagnosticsDownload();
 // the diagnostics hold the logs of the whole server
 const canDownloadDiagnostics = authManager.hasScope(Scope.SYSTEM_MANAGE);
 
+const manifest = computed(() =>
+  props.domain ? api.getProviderManifest(props.domain) : undefined,
+);
+
 // a report goes where the provider takes them, or to the support repository
 const reportUrl = computed(() =>
-  getProviderHelpUrl(
-    props.domain ? api.getProviderManifest(props.domain) : undefined,
-    undefined,
-    {
-      summary: props.summary,
-      version: api.serverInfo.value?.server_version ?? "",
-      details: props.details,
-      description: props.description,
-      aiAnalysis: props.aiAnalysis,
-    },
-  ),
+  getProviderHelpUrl(manifest.value, undefined, {
+    summary: props.summary,
+    version: api.serverInfo.value?.server_version ?? "",
+    details: props.details,
+    description: props.description,
+    aiAnalysis: props.aiAnalysis,
+  }),
+);
+
+// the maintainer of a community provider takes its reports, not the project
+const communityProviderName = computed(() =>
+  isCommunityProvider(manifest.value) ? manifest.value?.name : undefined,
 );
 </script>

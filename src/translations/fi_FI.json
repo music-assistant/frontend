@@ -60,7 +60,6 @@
     "playlist": "Soittolista",
     "playlist_tracks": "Soittolista kappaleet",
     "playlists": "Soittolistat",
-    "provider_details": "Tarjoajan tiedot",
     "queue": "Jono",
     "queue_clear": "Tyhjennä jono",
     "queue_delete": "Poista kohde",
@@ -78,29 +77,15 @@
     "search": "Haku",
     "settings": {
         "add_new": "Lisää uusi",
-        "add_provider": "Lisää uusi tarjoaja",
-        "advanced_settings": "Lisäasetukset",
-        "check_docs": "Lue dokumentaatio",
-        "config_player": "Määritä soitin: {0}",
         "configure": "Määritä",
         "delete": "Poista",
         "disable": "Poista käytöstä",
         "documentation": "Dokumentaatio",
         "enable": "Ota käyttöön",
         "enable_player": "Ota tämä soitin käyttöön",
-        "enable_provider": "Ota tämä toimittaja käyttöön",
-        "enabled": "Käytössä",
         "invalid_input": "Syöte on virheellinen",
         "metadataproviders": "Metatietojen toimittaja",
-        "musicproviders": "Musiikin toimittajat",
-        "need_help_setup_provider": "Tarvitsetko apua toimittajan määrittämisessä?",
-        "no_providers": "Ei musiikintomittajia määrittynä",
-        "no_providers_detail": "Aloita Music Assistant -kokemuksesi lisäämällä musiikkipalveluntarjoajasi alla.",
-        "not_loaded": "Palveluntarjoajaa ei ole (vielä) ladattu",
-        "player_address": "Osoite",
         "player_disabled": "Tämä toistin on poistettu käytöstä",
-        "player_id": "Toistimen tunniste",
-        "player_model": "Malli",
         "player_name": "Mukautettu soittimen nimi",
         "player_not_available": "Tämä soitin ei ole (vielä) saatavilla",
         "player_provider": "Palveluntarjoaja",
@@ -108,31 +93,22 @@
         "player_type_label": "Soittimen tyyppi",
         "playerproviders": "Soittimien palveluntarjoajat",
         "players": "Soittimet",
-        "pluginproviders": "Laajennusten tarjoajat",
         "provider_disabled": "Tämä palveluntarjoajan merkintä on poistettu käytöstä",
         "provider_name": "Mukautettu nimi tälle tarjoajamerkinnälle",
-        "providers": "Palveluntarjoajat",
         "reload": "Lataa uudelleen",
         "save": "Tallenna",
         "settings": "Asetukset",
-        "setup_provider": "Määritä tarjoaja: {0}",
         "sync": "Synkronoi nyt",
         "sync_running": "Tätä palveluntarjoajaa synkronoidaan nyt",
-        "core_modules": "Ydinmoduulit",
         "server_info": "Palvelimen tiedot",
-        "server_id": "Palvelimen tunnus",
         "server_version": "Palvelimen versio",
-        "server_base_url": "Base URL",
         "server_as_addon": "Home Assistant add-on",
         "artists_in_library": "Artistit kirjastossa",
         "albums_in_library": "Albumit kirjastossa",
         "tracks_in_library": "Kappaleet kirjastossa",
         "playlists_in_library": "Soittolistat Kirjastossa",
         "radio_in_library": "Radio kirjastossa",
-        "server_logging": "Palvelimelle kirjautuminen",
         "download_log": "Lataa lokitiedosto",
-        "edit_group_members": "Muokkaa ryhmän jäseniä",
-        "add_new_provider_button": "Lisää {0} palveluntarjoaja",
         "add_group_player": "Lisää ryhmäsoitin",
         "group_members": "Ryhmän jäsenet",
         "theme": {
@@ -172,19 +148,13 @@
                 "lt_LT": "Liettua"
             }
         },
-        "no_music_providers": "Ei määritettyjä musiikkipalveluntarjoajia",
-        "no_music_providers_detail": "Aloita Music Assistant -kokemuksesi lisäämällä musiikkipalveluntarjoajasi.",
-        "dynamic_members": {
-            "label": "Dynaamiset ryhmän jäsenet"
-        },
         "dsp": {
             "disabled_message": "DSP on tällä hetkellä pois käytöstä. Ota se käyttöön yllä olevalla kytkimellä.",
             "input": "Sisääntulo",
             "output": "Lähtö",
             "filter": {
                 "add": "Lisää suodatin",
-                "type": "Suodattimen tyyppi",
-                "new": "Uusi {type}"
+                "type": "Suodattimen tyyppi"
             },
             "delete_filter": "Poista suodatin",
             "parametric_eq": {
@@ -222,17 +192,6 @@
                 "remove_confirm": "Haluatko varmasti poistaa tämän DSP-esiasetuksen?"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Voit määrittää DSP:n erikseen jokaiselle soittimelle."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Tämä ryhmätyyppi ei tue DSP:tä toistettaessa useilla laitteilla."
-        },
-        "metadata": "Metatiedot",
-        "metadataprovider": "Metatietojen toimittaja",
-        "music": "Musiikki",
-        "musicprovider": "Musiikkipalveluntarjoaja",
-        "player": "Soitin",
         "stage": {
             "options": {
                 "stable": "Vakaa",
@@ -246,19 +205,12 @@
             "label": "Pakota mobiiliasettelu"
         },
         "players_description": "Äänilähtölaitteiden määrittäminen ja hallinta",
-        "frontend_description": "Mukauta käyttöliittymän teemaa ja ulkoasua",
-        "provider_type": "Tyyppi",
-        "onboarding_title": "Tervetuloa Music Assistantiin!",
         "system_description": "Määritä Music Assistant:in palvelimen asetukset ja ydinmoduulit",
         "system": "Järjestelmä",
-        "view_documentation": "Katso dokumentaatio",
         "about": "Tietoja",
         "about_description": "Versiotiedot, tekijätiedot ja muuta",
-        "system_logging": "Palvelimelle kirjautuminen",
-        "system_logging_description": "Tarkastele ja lataa palvelimen lokitietoja vianmääritystä varten",
         "auto_refresh_log": "Automaattinen virkistys",
         "log_truncated": "Näytetään viimeiset {0} riviä. Lataa koko lokitiedosto saadaksesi täydellisen historian.",
-        "version_info": "Versiotiedot",
         "library_stats": "Kirjaston tilastot",
         "links": "Linkit",
         "changelog": "Muutosloki",
@@ -266,7 +218,6 @@
         "bug_reports": "Virheraportit",
         "discussion_forums": "Keskustelufoorumit",
         "license": "Lisenssi",
-        "open_home_foundation": "Open Home Foundation",
         "proud_part_of": "Ylpeästi osana",
         "core_module": {
             "cache": {
@@ -284,28 +235,21 @@
             "player_queues": {
                 "name": "Soittimien jonot"
             },
-            "remote_access": {
-                "name": "Etäkäyttö",
-                "description": "Salli etäkäyttö Music Assistant -palvelimellesi"
-            },
             "streams": {
-                "name": "Striimit",
-                "description": "Äänen suoratoisto- ja käsittelymoottorin konfigurointi"
+                "name": "Striimit"
             },
             "webserver": {
-                "name": "Verkkopalvelin",
-                "description": "Verkkopalvelimen ja API:n konfigurointi"
+                "name": "Verkkopalvelin"
             }
         },
         "remote_access": "Etäkäyttö",
         "remote_access_description": "Käytä Music Assistantia turvallisesti mistä tahansa",
-        "remote_access_title": "Suojattu etäkäyttö",
         "remote_access_explanation_intro": "Etäkäytön avulla yhdistät Music Assistant -palvelimeesi mistä tahansa.",
-        "remote_access_explanation_ha_cloud": "Home Assistant Cloud -tilaus vaaditaan parhaan käyttökokemuksen ja luotettavuuden saavuttamiseksi.",
+        "remote_access_explanation_ha_cloud": "Home Assistant Link -tilaus vaaditaan parhaan käyttökokemuksen ja luotettavuuden saavuttamiseksi.",
         "remote_access_feature_encrypted": "Päästä päähän salattu - datasi pysyy yksityisenä",
-        "remote_access_mode_optimized": "Optimoitu tila (HA Cloud)",
+        "remote_access_mode_optimized": "Optimoitu tila (HA Link)",
         "remote_access_mode_basic": "Toimii perustilassa",
-        "remote_access_upgrade_to_optimized": "Päivitä Home Assistant Cloud -tilaukseen",
+        "remote_access_upgrade_to_optimized": "Päivitä Home Assistant Link -tilaukseen",
         "remote_access_status": "Etäkäytön tila",
         "remote_access_enabled": "Etäkäyttö on käytössä",
         "remote_access_disabled": "Etäkäyttö ei ole käytössä",
@@ -318,8 +262,6 @@
         "remote_access_encryption": "Salaus",
         "remote_access_enabled_success": "Etäkäyttö otettu käyttöön",
         "remote_access_disabled_success": "Etäkäyttö poistettu käytöstä",
-        "frontend": "Käyttöliittymä",
-        "one_player": "1 soitin",
         "view_players": "Tarkastele soittimia",
         "api_docs": "API-dokumentaatio",
         "provider_credits": "Mahdollistanut",
@@ -327,14 +269,6 @@
             "web_player": "Selainsoitin",
             "protocol_settings": "Protokolla-asetukset"
         },
-        "onboarding_subtitle": "Aloitetaan yhdistämällä musiikkilähteesi ja toistolaitteesi.",
-        "onboarding_music_title": "Musiikki",
-        "onboarding_music_desc": "Yhdistä suoratoistopalvelusi kuten Spotify, Tidal, tai paikallinen musiikkikirjastosi.",
-        "onboarding_add_music": "Lisää musiikkia",
-        "onboarding_player_title": "Soittimet",
-        "onboarding_player_desc": "Yhdistä kaiuttimesi ja laitteesi kuten Sonos, Chromecast, tai AirPlay.",
-        "onboarding_add_player": "Lisää soittimia",
-        "onboarding_footer": "Voit aina lisätä myöhemmin lisää palveluntarjoajia tältä asetus-sivulta.",
         "remote_access_qr_code": "QR-koodi",
         "remote_access_qr_code_description": "Skannaa puhelimesi kameralla yhdistääksesi välittömästi.",
         "reset_to_defaults": "Palauta oletusasetukset",
@@ -353,7 +287,6 @@
             "label": "Ota käyttöön selaimen mediasäätimet"
         },
         "settings_saved": "Asetukset tallennettu onnistuneesti",
-        "protocol_disabled_message": "Ota tämä protokolla käyttöön määrittääksesi sen asetukset",
         "protocol_no_settings": "Tällä lähtöprotokollalla ei ole lisäkonfiguraatiota",
         "protocol_no_settings_with_advanced": "Ei näkyvissä asetuksia. Ota lisäasetukset käyttöön nähdäksesi lisää määritysvaihtoehtoja.",
         "show_advanced_settings": "Näytä lisäasetukset",
@@ -364,7 +297,8 @@
                 "left": "Vasen",
                 "right": "Oikea"
             }
-        }
+        },
+        "music": "Musiikki"
     },
     "show_info": "Näytä tiedot",
     "show_select_boxes": "Näytä valintaruudut",
@@ -388,9 +322,7 @@
         "last_played": "Viimeksi toistettu",
         "last_played_desc": "Viimeksi toistettu (laskevasti)",
         "play_count": "Toistokertojen määrä",
-        "play_count_desc": "Toistokertojen määrä (laskeva)",
-        "artist_name": "Albumin artisti",
-        "artist_name_desc": "Albumin artisti (laskevassa järjestyksessä)"
+        "play_count_desc": "Toistokertojen määrä (laskeva)"
     },
     "state": {
         "idle": "toimeton",
@@ -436,7 +368,6 @@
     "check_item_on_provider": "Tarkista {0} paikassa {1}",
     "check_item_in_library": "Tarkista {0} kirjastossa",
     "media_details": "Mediatiedot",
-    "mapped_providers": "Palveluntarjoajan tiedot",
     "item_in_library": "Tämä teos on saatavilla kirjastossa",
     "back": "Takaisin",
     "recently_played": "Äskettäin toistettu",
@@ -466,8 +397,6 @@
     },
     "shuffle_disable": "Poista satunnaistoisto käytöstä",
     "shuffle_enable": "Ota satunnaistoisto käyttöön",
-    "dont_stop_the_music_enable": "Ota käyttöön 'Älä pysäytä musiikkia!'",
-    "dont_stop_the_music_disable": "Poista käytöstä 'Älä pysäytä musiikkia!'",
     "audiobook": "Äänikirja",
     "audiobooks": "Äänikirjat",
     "chapter": "Luku",
@@ -482,7 +411,6 @@
     "global_search": "Globaali haku",
     "podcast_episode": "Jakso",
     "podcast_episodes": "Jaksot",
-    "play_from_here": "Toista tästä",
     "dsp_active": "Aktiivinen",
     "currently_playing_players": "Toistetaan tällä hetkellä",
     "all_players": "Kaikki soittimet",
@@ -494,7 +422,6 @@
         "output_header": "Lähtö",
         "input_gain": "Tulosignaalin vahvistus ({0} dB)",
         "output_gain": "Lähtövahvistus ({0} dB)",
-        "output_limiter": "Lähtörajoitin",
         "file_info": {
             "container": "Säiliö: {0}",
             "codec": "Koodekki: {0}",
@@ -535,8 +462,6 @@
         "setup_failed": "Asennus epäonnistui. Yritä uudelleen.",
         "setup_error": "Asennuksen aikana tapahtui virhe",
         "profile": "Profiili",
-        "account_settings": "Tilin asetukset",
-        "manage_your_profile_info": "Hallinnoi profiilitietojasi ja -asetuksiasi",
         "change_password": "Vaihda salasana",
         "update_your_password": "Päivitä käyttäjätilisi salasana",
         "old_password": "Nykyinen salasana",
@@ -576,7 +501,6 @@
         "change_role": "Vaihda roolia",
         "avatar_url": "Avatarin URL-osoite",
         "avatar_url_hint": "Anna avatar-kuvan URL-osoite",
-        "change_avatar": "Vaihda avataria",
         "profile_updated": "Profiili päivitetty onnistuneesti",
         "ingress_password_note": "Kun käytät Music Assistantia Home Assistantin ulkopuolella, tarvitset tämän salasanan kirjautumiseen.",
         "copy_new_token_hint": "Kopioi käyttöoikeustunnuksesi (access token). Sitä ei näytetä enää uudelleen.",
@@ -584,12 +508,8 @@
         "token_copy_failed": "Tunnisteen (token) kopioiminen leikepöydälle epäonnistui",
         "player_filter": "Soitinsuodatin",
         "player_filter_hint": "Rajoita tämän käyttäjän pääsy vain valittuihin soittimiin. Jätä tyhjäksi, jos haluat pääsyn kaikkiin soittimiin.",
-        "provider_filter": "Musiikkipalveluntarjoajan suodatin",
-        "provider_filter_hint": "Rajoita tämän käyttäjän pääsy vain valittuihin musiikkipalveluntarjoajiin. Jätä tyhjäksi, jos haluat täyden käyttöoikeuden kaikkiin musiikkipalveluntarjoajiin.",
         "no_players_selected": "Kaikki soittimet (ei rajoituksia)",
-        "no_providers_selected": "Kaikki palveluntarjoajat (ei rajoituksia)",
         "select_players": "Kaikki soittimet",
-        "select_providers": "Valitse palveluntarjoajat",
         "save_changes": "Tallenna muutokset",
         "update_password": "Päivitä salasana"
     },
@@ -636,7 +556,6 @@
     "search_all_providers": "Hae kaikilta palveluntarjoajilta vastaavuuksia",
     "search_all_providers_confirm": "Oletko varma, että haluat hakea osumia kaikilta palveluntarjoajilta? Tämä voi kestää jonkin aikaa ja suoritetaan taustalla.",
     "player_tip": {
-        "selected_player": "Valitse soitin",
         "currently_playing": "Tällä hetkellä toistetaan",
         "click_to_change": "Napsauta alla vaihtaaksesi lähtö laitetta"
     },

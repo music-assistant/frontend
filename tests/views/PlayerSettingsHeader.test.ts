@@ -54,14 +54,16 @@ describe("PlayerSettingsHeader", () => {
   it("sums up the device and the kind of player on one line", () => {
     const wrapper = mountHeader();
 
-    expect(summary(wrapper)).toBe("Acme / Cast Speaker · player_type.player");
+    expect(summary(wrapper)).toBe(
+      "Acme / Cast Speaker ·\u00a0player_type.player",
+    );
   });
 
   it("leaves out the parts of the device that are unknown", () => {
     const wrapper = mountHeader({
       player: player({ manufacturer: "", model: "Cast Speaker" }),
     });
-    expect(summary(wrapper)).toBe("Cast Speaker · player_type.player");
+    expect(summary(wrapper)).toBe("Cast Speaker ·\u00a0player_type.player");
 
     const bare = mountHeader({
       player: player({ manufacturer: "", model: "" }),

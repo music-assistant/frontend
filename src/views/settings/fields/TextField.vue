@@ -5,7 +5,7 @@
     :error="error"
     :error-id="errorId"
   >
-    <InputGroup :data-disabled="disabled || undefined">
+    <InputGroup>
       <InputGroupInput
         :id="inputId"
         :key="renderKey"

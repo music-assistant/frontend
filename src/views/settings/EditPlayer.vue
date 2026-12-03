@@ -1,5 +1,5 @@
 <template>
-  <section class="edit-player">
+  <section class="p-4 max-md:px-3">
     <PlayerSettingsHeader
       v-if="config"
       :config="config"
@@ -12,63 +12,31 @@
       @troubleshoot="startTroubleshooter"
     />
 
-    <!-- Disabled banner -->
-    <v-alert
+    <PlayerStatusBanner
       v-if="config && !config.enabled"
-      type="warning"
-      variant="tonal"
       class="mb-4"
-      closable
-    >
-      <div class="disabled-banner">
-        <span>{{ $t("settings.player_disabled") }}</span>
-        <v-btn
-          size="small"
-          color="warning"
-          variant="flat"
-          :loading="enabling"
-          @click="enablePlayer"
-        >
-          {{ $t("settings.enable_player") }}
-        </v-btn>
-      </div>
-    </v-alert>
-
-    <!-- Needs setup banner -->
-    <v-alert
+      :message="$t('settings.player_disabled')"
+      :action-label="$t('settings.enable_player')"
+      :loading="enabling"
+      dismissible
+      @action="enablePlayer"
+    />
+    <PlayerStatusBanner
       v-if="
         config && config.enabled && api.players[config.player_id]?.needs_setup
       "
-      type="warning"
-      variant="tonal"
       class="mb-4"
-    >
-      <div class="disabled-banner">
-        <span>{{ setupReason ?? $t("settings.player_needs_setup") }}</span>
-        <v-btn
-          size="small"
-          color="warning"
-          variant="flat"
-          @click="startPlayerSetup"
-        >
-          {{ $t("settings.start_setup") }}
-        </v-btn>
-      </div>
-    </v-alert>
-
-    <!-- Not available banner -->
-    <v-alert
+      :message="setupReason ?? $t('settings.player_needs_setup')"
+      :action-label="$t('settings.start_setup')"
+      @action="startPlayerSetup"
+    />
+    <PlayerStatusBanner
       v-else-if="
         config && config.enabled && !api.players[config.player_id]?.available
       "
-      type="warning"
-      variant="tonal"
       class="mb-4"
-    >
-      <div class="disabled-banner">
-        <span>{{ setupReason ?? $t("settings.player_not_available") }}</span>
-      </div>
-    </v-alert>
+      :message="setupReason ?? $t('settings.player_not_available')"
+    />
 
     <PlayerSettingsLinks
       v-if="config"
@@ -106,17 +74,14 @@ import { computed, markRaw, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useMediaQuery } from "@vueuse/core";
 import { api } from "@/plugins/api";
-import {
-  ConfigEntryType,
-  ConfigValueType,
-  PlayerFeature,
-  PlayerType,
-} from "@/plugins/api/interfaces";
-import { ConfigEntryUI, isInjected } from "@/helpers/config_entry_ui";
+import { ConfigValueType } from "@/plugins/api/interfaces";
+import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import { goBack } from "@/helpers/navigation";
 import {
   getPlayerConfigPage,
   getPlayerSetupLabel,
+  GROUP_MEMBERS_CATEGORY,
+  isGroupSettingsEntry,
   PLAYER_DOCS_URL,
   type PlayerConfigPage,
 } from "@/helpers/player_config";
@@ -133,6 +98,7 @@ import { $t } from "@/plugins/i18n";
 import { BookOpen, RotateCcw } from "@lucide/vue";
 import EditConfig from "./EditConfig.vue";
 import PlayerSettingsHeader from "./PlayerSettingsHeader.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import PlayerSettingsLinks from "./PlayerSettingsLinks.vue";
 
 // Tailwind's max-sm, below which the header card hides its footer
@@ -179,47 +145,20 @@ const config_entries = computed(() => {
   const player = api.players[config.value.player_id];
   if (!player) return [];
 
-  const entries: ConfigEntryUI[] = Object.values(config.value.values).filter(
-    (entry) => getPlayerConfigPage(entry, player) === "player",
-  );
-
-  if (
-    player.type === PlayerType.GROUP &&
-    player.supported_features.includes(PlayerFeature.MULTI_DEVICE_DSP)
-  ) {
-    entries.push({
-      key: "dsp_note_multi_device_group",
-      type: ConfigEntryType.LABEL,
-      label: $t("settings.dsp_note_multi_device_group.label"),
-      default_value: null,
-      required: false,
-      options: [],
-      category: "dsp",
-      injected: true,
-    });
-  } else if (player.type === PlayerType.GROUP) {
-    entries.push({
-      key: "dsp_note_multi_device_group_unsupported",
-      type: ConfigEntryType.LABEL,
-      label: $t("settings.dsp_note_multi_device_group_unsupported.label"),
-      default_value: null,
-      required: false,
-      options: [],
-      category: "dsp",
-      injected: true,
-    });
-  }
-  // Frontend-injected entries need their category heading translated here
-  // (server-provided entries get category_label resolved server-side).
-  for (const entry of entries) {
-    if (isInjected(entry) && entry.category) {
-      entry.category_label = $t(
-        `settings.category.${entry.category}`,
-        entry.category,
-      );
+  const groupEntries: ConfigEntryUI[] = [];
+  const otherEntries: ConfigEntryUI[] = [];
+  for (const entry of Object.values(config.value.values)) {
+    if (getPlayerConfigPage(entry, player) !== "player") continue;
+    // the entry itself is recategorised, so an edit to it survives a recompute
+    if (isGroupSettingsEntry(entry, player)) {
+      entry.category = GROUP_MEMBERS_CATEGORY;
+      entry.category_label = $t(`settings.category.${GROUP_MEMBERS_CATEGORY}`);
     }
+    if (entry.category === GROUP_MEMBERS_CATEGORY) groupEntries.push(entry);
+    else otherEntries.push(entry);
   }
-  return entries;
+  // leading the list puts the members right after the general settings
+  return [...groupEntries, ...otherEntries];
 });
 
 // the pages that show an entry of the config, so no row leads to an empty page
@@ -315,16 +254,3 @@ const onSubmit = async function (values: Record<string, ConfigValueType>) {
   if (await save(values)) goBack(router, { name: "playersettings" });
 };
 </script>
-
-<style scoped>
-.edit-player {
-  padding: 16px;
-}
-
-.disabled-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-</style>

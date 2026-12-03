@@ -88,6 +88,33 @@ describe("useActiveAudioPath", () => {
   });
 
   it.each([
+    [true, CrossfadeMode.STANDARD_CROSSFADE],
+    [undefined, CrossfadeMode.STANDARD_CROSSFADE],
+    [false, CrossfadeMode.DISABLED],
+  ])(
+    "reports the crossfade the queue plays with when crossfade_available is %s",
+    (crossfadeAvailable, expected) => {
+      storeMock.curQueueItem = queueItem({
+        streamdetails: streamDetails({
+          audio_processing: {
+            input_fidelity: audioFidelity(),
+            queue_processing: null,
+            outputs: [],
+          },
+        }),
+      });
+      storeMock.activePlayerQueue = playerQueue({
+        crossfade_enabled: true,
+        crossfade_available: crossfadeAvailable,
+      });
+
+      const { activeAudioPath } = useActiveAudioPath();
+
+      expect(activeAudioPath.value?.crossfadeIntent).toBe(expected);
+    },
+  );
+
+  it.each([
     ["an item it was played from", itemMapping({ name: "Midnight Avenue" })],
     // an audiobook or episode played on its own is pinned to its copy only
     ["no item it was played from", null],

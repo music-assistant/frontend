@@ -19,6 +19,8 @@
               v-model="selectedMediaTypes"
               :title="$t('media_type')"
               :options="mediaTypeOptions"
+              align="end"
+              @update:open="onMediaTypeFilterOpenChange"
             >
               <template #trigger>
                 <InputGroupButton
@@ -300,6 +302,12 @@ const submit = function () {
   if (store.isTouchscreen)
     unrefElement(anchorRef)?.querySelector("input")?.blur();
   search(query.value.trim());
+};
+
+// the results panel would cover the filter's options, so it steps aside while
+// the filter is open and comes back, filtered, when it closes
+const onMediaTypeFilterOpenChange = function (open: boolean) {
+  dismissed.value = open;
 };
 
 const onEnterKey = function (event: KeyboardEvent) {

@@ -9,9 +9,7 @@
     }"
   >
     <!-- eslint-disable vue/no-template-shadow -->
-    <!-- inset so the title lines up with the row artwork and the menu with the rows' menu -->
     <Toolbar
-      class="ps-[5px] pe-[7px]"
       :icon="icon"
       :icon-action="iconAction"
       :title="title"
@@ -24,18 +22,26 @@
       @title-clicked="toggleExpand"
     >
       <template #title>
-        <!-- the detail pages' section title -->
-        <span
-          v-if="detailRow"
-          class="ms-0.5 text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
-          >{{ title }}</span
-        >
-        <slot v-else name="title">{{ title }}</slot>
-        <span
-          v-if="libraryToolbar && showCount && listingCount !== undefined"
-          class="ms-2 text-base font-normal text-muted-foreground"
-        >
-          {{ listingCount }}
+        <!-- the name gives way first, so the count stays readable -->
+        <span class="flex min-w-0 items-baseline">
+          <!-- the detail pages' section title -->
+          <span
+            v-if="detailRow"
+            class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
+            >{{ title }}</span
+          >
+          <!-- a custom title truncates its own text, so trailing icons stay -->
+          <span v-else class="flex min-w-0 items-center">
+            <slot name="title">
+              <span class="min-w-0 truncate">{{ title }}</span>
+            </slot>
+          </span>
+          <span
+            v-if="libraryToolbar && showCount && listingCount !== undefined"
+            class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
+          >
+            {{ listingCount }}
+          </span>
         </span>
       </template>
 
@@ -172,11 +178,12 @@
         class="items-start"
         @update:model-value="(v) => onTabChange(v as string)"
       >
-        <TabsList variant="line">
+        <TabsList>
           <TabsTrigger
             v-for="tab in props.toolBarTabs"
             :key="tab.id"
             :value="tab.id"
+            class="data-[state=inactive]:border-transparent data-[state=inactive]:bg-transparent data-[state=inactive]:shadow-none"
           >
             {{ tab.label }}
           </TabsTrigger>
@@ -278,7 +285,6 @@
         :onLoad="loadNextPage"
         :mode="infiniteScroll ? 'intersect' : 'manual'"
         :margin="INFINITE_SCROLL_MARGIN"
-        :load-more-text="$t('load_more_items')"
         :empty-text="''"
         :class="{ 'select-none': shiftSelecting }"
         style="overflow: hidden"
@@ -298,6 +304,11 @@
               {{ $t("settings.retry") }}
             </Button>
           </div>
+        </template>
+        <template #load-more="{ props: loadMoreProps }">
+          <Button variant="outline" size="sm" @click="loadMoreProps.onClick">
+            {{ $t("load_more_items") }}
+          </Button>
         </template>
         <!-- panel view -->
         <v-row v-if="viewMode == 'panel'" ref="panelRow">

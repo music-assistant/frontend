@@ -1,5 +1,7 @@
 <template>
-  <div class="flex flex-col gap-6 p-6 pb-40">
+  <div
+    class="flex flex-col gap-6 p-6 pb-40 max-md:gap-5 max-md:px-3 max-md:pt-4"
+  >
     <SettingsPageHeader page="diagnostics" />
     <UnsupportedInstallBanner />
     <Card class="gap-0 overflow-hidden py-0">
@@ -11,7 +13,7 @@
               {{ $t("settings.auto_refresh_log") }}
             </Label>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"

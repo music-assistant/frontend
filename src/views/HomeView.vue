@@ -10,7 +10,7 @@
         <Button
           variant="ghost"
           size="icon"
-          :class="editMode ? 'text-primary' : 'opacity-80'"
+          :class="editMode ? 'text-primary max-md:hidden' : 'opacity-80'"
           :title="
             $t(editMode ? 'homescreen_edit_disable' : 'homescreen_edit_enable')
           "
@@ -25,11 +25,12 @@
     </Toolbar>
 
     <!-- Provider error warning banner: message on the left, actions pinned
-         right so the bar never reads as empty on wide screens. -->
+         right so the bar never reads as empty on wide screens. A phone puts
+         the action under the message so the text keeps the width. -->
     <Alert
       v-if="hasProviderErrors && showProviderWarning"
       variant="destructive"
-      class="provider-alert mx-7 mb-6 mt-4 flex w-auto items-center gap-3 bg-destructive/8 py-3 pl-4 pr-3 [&>svg]:translate-y-0"
+      class="provider-alert mb-6 mt-4 flex w-auto items-center max-md:mx-4 max-md:grid max-md:has-[>svg]:grid-cols-[auto_1fr_auto] max-md:gap-y-3 md:mx-7 gap-3 bg-destructive/8 py-3 pl-4 pr-3 [&>svg]:translate-y-0"
     >
       <CircleAlert class="size-5 shrink-0" />
       <AlertDescription class="min-w-0 flex-1 text-destructive">
@@ -38,7 +39,7 @@
       <Button
         variant="destructive"
         size="sm"
-        class="shrink-0"
+        class="shrink-0 max-md:col-start-2 max-md:row-start-2 max-md:justify-self-start"
         @click="navigateToProviders"
       >
         {{ $t("settings.fix_now") }}
@@ -47,7 +48,7 @@
       <Button
         variant="ghost"
         size="icon-sm"
-        class="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        class="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive max-md:col-start-3 max-md:row-start-1"
         :aria-label="$t('close')"
         @click="showProviderWarning = false"
       >
@@ -65,7 +66,7 @@
         playersNeedingSetup.length > 0
       "
       variant="warning"
-      class="mx-7 mb-6 mt-4 flex w-auto items-center gap-3 py-3 pl-4 pr-3 [&>svg]:translate-y-0"
+      class="mb-6 mt-4 flex w-auto items-center max-md:mx-4 max-md:grid max-md:has-[>svg]:grid-cols-[auto_1fr_auto] max-md:gap-y-3 md:mx-7 gap-3 py-3 pl-4 pr-3 [&>svg]:translate-y-0"
     >
       <TriangleAlert class="size-5 shrink-0" />
       <AlertDescription class="min-w-0 flex-1">
@@ -78,7 +79,7 @@
       <Button
         variant="secondary"
         size="sm"
-        class="shrink-0"
+        class="shrink-0 max-md:col-start-2 max-md:row-start-2 max-md:justify-self-start"
         @click="reviewSetupPlayers"
       >
         {{ $t("review_setup") }}
@@ -87,7 +88,7 @@
       <Button
         variant="ghost"
         size="icon-sm"
-        class="shrink-0"
+        class="shrink-0 max-md:col-start-3 max-md:row-start-1"
         :aria-label="$t('close')"
         @click="showSetupPrompt = false"
       >
@@ -97,7 +98,8 @@
 
     <HomeWidgetRows :edit-mode="editMode" />
 
-    <!-- Floating exit button while editing the home screen -->
+    <!-- Floating exit button while editing the home screen; on a phone it
+         stands in for the toolbar pencil it would otherwise cover -->
     <Button
       v-if="editMode"
       class="ed-edit-done"

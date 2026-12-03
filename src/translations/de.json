@@ -120,7 +120,6 @@
         "add_group_player": "Wiedergabegeräte-Gruppen hinzufügen",
         "group_members": "Gruppenmitglieder",
         "default": "Standard",
-        "provider_depends_on_confirm": "Bevor du {0} einrichten kannst, musst du {1} konfigurieren. Möchtest du das jetzt tun?",
         "theme": {
             "label": "Theme",
             "options": {
@@ -348,12 +347,6 @@
             },
             "enable": "DSP aktivieren",
             "reset_confirm": "Dadurch werden alle Filter entfernt und DSP für dieses Wiedergabegerät deaktiviert."
-        },
-        "dsp_note_multi_device_group": {
-            "label": "Der DSP kann für jedes Wiedergabegerät einzeln konfiguriert werden."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Dieser Gruppentyp unterstützt keinen DSP, wenn die Wiedergabe auf mehrere Geräte erfolgt."
         },
         "providers_total": "{count} Gesamt | {count} Gesamt",
         "stage": {
@@ -619,7 +612,9 @@
             "reconfigure_title": "{0} neu konfigurieren",
             "copy": "Kopieren",
             "copy_success": "In die Zwischenablage kopiert",
-            "copy_failed": "Fehler beim Kopieren in die Zwischenablage"
+            "copy_failed": "Fehler beim Kopieren in die Zwischenablage",
+            "troubleshoot_title": "Fehlerbehebung {0}",
+            "report_on_github": "Auf GitHub melden"
         },
         "options": "Optionen",
         "server_clock_offset": "Zeitversatz (Server gegenüber diesem Gerät)",
@@ -1233,7 +1228,9 @@
             "copied": "{0} kopiert",
             "copy_failed": "{0} konnte nicht kopiert werden"
         },
-        "settings_save_failed_for": "Die Einstellungen von {0} konnten nicht gespeichert werden"
+        "settings_save_failed_for": "Die Einstellungen von {0} konnten nicht gespeichert werden",
+        "provider_documentation": "{name} Dokumentation",
+        "action_cannot_be_undone": "Dies kann nicht rückgängig gemacht werden."
     },
     "show_info": "Zeige Informationen",
     "show_select_boxes": "Auswahlboxen einblenden",
@@ -1903,7 +1900,8 @@
         "next": "Als Nächstes abspielen (Warteschlange beibehalten)",
         "replace": "Jetzt spielen (Warteschlange ersetzen)",
         "replace_next": "Als Nächstes abspielen (Warteschlange ersetzen)",
-        "add": "Zur Warteschlange hinzufügen"
+        "add": "Zur Warteschlange hinzufügen",
+        "add_to_mix": "Zum Mix hinzufügen"
     },
     "playlist_create_media_types": "Die Musikquelle „ {0} “ unterstützt folgende Medientypen:",
     "playlist_mix_allowed": "Diese Medientypen können gemischt werden.",
@@ -3586,5 +3584,8 @@
     },
     "all_genres": "Alle {count} Genres",
     "genres_of_item": "Jedes Genre von {name}",
-    "link_alias_search_hint": "Gib einen Suchbegriff für einen Alias ein"
+    "link_alias_search_hint": "Gib einen Suchbegriff für einen Alias ein",
+    "disc_with_subtitle": "Disc {number} – {subtitle}",
+    "crossfade_unavailable": "Crossfade erfordert die Wiedergabemethode „Kontinuierlicher Stream“ auf diesem Wiedergabegerät. Ändere dies in den Einstellungen des Wiedergabegeräts.",
+    "crossfade_unavailable_group": "Crossfade erfordert die Wiedergabemethode „Kontinuierlicher Stream“ auf dem Wiedergabegerät, das diese Gruppe leitet. Ändere dies in den Einstellungen dieses Wiedergabegeräts."
 }

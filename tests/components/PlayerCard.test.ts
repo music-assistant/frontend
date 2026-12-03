@@ -38,6 +38,7 @@ const { apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
 
 vi.mock("@/plugins/api", () => ({
   default: apiMock,
+  api: apiMock,
 }));
 
 vi.mock("@/plugins/auth", () => ({

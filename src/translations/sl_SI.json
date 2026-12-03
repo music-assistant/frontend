@@ -111,7 +111,6 @@
         "add_group_player": "Dodajanje skupinskega predvajalnika",
         "group_members": "Člani skupine",
         "default": "Privzeto",
-        "provider_depends_on_confirm": "Preden lahko nastavite {0}, morate konfigurirati ponudnika {1}. Ali želite to storiti zdaj?",
         "theme": {
             "label": "Tema",
             "options": {

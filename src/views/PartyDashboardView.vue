@@ -68,7 +68,9 @@
               @click="openGuestAccessDialog"
             >
               <WifiIcon :size="11" />
-              {{ $t("providers.party.guest_access_enabled") }}
+              <span class="max-md:sr-only">
+                {{ $t("providers.party.guest_access_enabled") }}
+              </span>
             </Badge>
             <Badge
               v-else
@@ -77,7 +79,9 @@
               @click="openGuestAccessDialog"
             >
               <WifiOff :size="11" />
-              {{ $t("providers.party.guest_access_disabled") }}
+              <span class="max-md:sr-only">
+                {{ $t("providers.party.guest_access_disabled") }}
+              </span>
             </Badge>
           </template>
 
@@ -199,7 +203,7 @@
       </template>
 
       <!-- Normal Mode -->
-      <template v-else>
+      <div v-else class="party-stage">
         <!-- QR Code and Lyrics -->
         <div
           v-show="qrAvailable || displayLyrics"
@@ -275,7 +279,7 @@
             />
           </TransitionGroup>
         </div>
-      </template>
+      </div>
     </div>
     <div
       class="absolute flex items-center gap-2 opacity-50 font-medium"
@@ -308,7 +312,7 @@
             }}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter class="flex-row justify-end">
+        <AlertDialogFooter>
           <AlertDialogCancel>{{ $t("cancel") }}</AlertDialogCancel>
           <Button :disabled="guestAccessSaving" @click="toggleGuestAccess">
             {{
@@ -1020,6 +1024,12 @@ watch(
   box-sizing: border-box;
 }
 
+/* lays the QR and track stack out in .party-content itself, except on a
+   phone (see the media query) */
+.party-stage {
+  display: contents;
+}
+
 .qr-section {
   flex: 0 0 42vw;
   display: flex;
@@ -1369,8 +1379,22 @@ watch(
     gap: 0.25rem;
   }
 
+  /* sits between the top bar and the "Powered by" line above the bars, and
+     scrolls when a short phone cannot fit the QR and the track stack */
+  .party-stage {
+    position: absolute;
+    top: 3rem;
+    right: 0.5rem;
+    bottom: calc(var(--party-player-bottom, 0px) + 2rem);
+    left: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    overflow-y: auto;
+  }
+
   .qr-section {
-    flex: 1 1 0;
+    flex: 1 0 auto;
     max-height: none;
   }
 
@@ -1390,11 +1414,17 @@ watch(
   }
 
   .track-stack {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
+  }
+
+  .empty-state {
+    padding: 1rem;
   }
 
   .empty-icon {
     font-size: 60px !important;
+    width: 60px;
+    height: 60px;
   }
 
   .empty-title {

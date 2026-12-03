@@ -5,7 +5,7 @@
     data-testid="settings-marketplace-banner"
   >
     <Card
-      class="flex-row items-center gap-4 rounded-(--radius-xl) card-hover px-5 py-5 max-md:gap-3 max-md:px-4 max-md:py-4"
+      class="flex-row items-center gap-4 rounded-(--radius-xl) card-hover p-5 max-md:gap-3 max-md:p-4"
     >
       <SettingsIcon
         :icon="section.icon"

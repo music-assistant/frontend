@@ -19,6 +19,7 @@ import { ApiCommandError } from "@/plugins/api/errors";
 import EditConfig from "@/views/settings/EditConfig.vue";
 import EditPlayer from "@/views/settings/EditPlayer.vue";
 import PlayerSettingsHeader from "@/views/settings/PlayerSettingsHeader.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import {
   enableAutoUnmount,
   flushPromises,
@@ -241,7 +242,7 @@ describe("EditPlayer", () => {
     });
   });
 
-  it("keeps the settings of a group, its members among them, on its own page", async () => {
+  it("shows the settings of a group, its members among them, on its own page", async () => {
     apiMock.getPlayerConfig.mockResolvedValue(
       groupSettingsConfig({ player_id: "player-1" }),
     );
@@ -256,15 +257,25 @@ describe("EditPlayer", () => {
     const wrapper = await mountPlayerPage();
 
     expect(formKeys(wrapper)).toEqual([
-      "hide_in_ui",
-      "expose_player_to_ha",
-      "preferred_output_protocol",
       "sgp_note",
       "group_members",
       "dynamic_members",
       "allowed_members",
-      "dsp_note_multi_device_group_unsupported",
+      "hide_in_ui",
+      "expose_player_to_ha",
+      "preferred_output_protocol",
     ]);
+    // a section of their own rather than the settings of the native output
+    expect(
+      formEntries(wrapper)
+        .slice(0, 4)
+        .map(({ category, category_label }) => ({ category, category_label })),
+    ).toEqual(
+      Array(4).fill({
+        category: "group_members",
+        category_label: "settings.category.group_members",
+      }),
+    );
     expect(
       wrapper.findComponent({ name: "EditConfig" }).props("outputProtocols"),
     ).toEqual(groupSettingsOutputs());
@@ -337,7 +348,7 @@ describe("EditPlayer", () => {
     };
 
     const wrapper = await mountPlayerPage();
-    expect(wrapper.text()).toContain("settings.player_needs_setup");
+    expect(bannerMessages(wrapper)).toContain("settings.player_needs_setup");
     expect(header(wrapper).props("setupLabel")).toBe("configure_player");
 
     header(wrapper).vm.$emit("setup");
@@ -392,7 +403,7 @@ describe("EditPlayer", () => {
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.text()).toContain("settings.player_not_available");
+    expect(bannerMessages(wrapper)).toContain("settings.player_not_available");
   });
 
   it("says why the player needs setup", async () => {
@@ -406,8 +417,12 @@ describe("EditPlayer", () => {
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.text()).toContain("settings.setup_reason.pairing_required");
-    expect(wrapper.text()).not.toContain("settings.player_needs_setup");
+    expect(bannerMessages(wrapper)).toContain(
+      "settings.setup_reason.pairing_required",
+    );
+    expect(bannerMessages(wrapper)).not.toContain(
+      "settings.player_needs_setup",
+    );
   });
 
   it("calls a player whose provider is not installed not available", async () => {
@@ -420,17 +435,21 @@ describe("EditPlayer", () => {
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.text()).toContain("settings.player_not_available");
-    expect(wrapper.text()).not.toContain("provider_not_installed");
+    expect(bannerMessages(wrapper)).toContain("settings.player_not_available");
+    expect(bannerMessages(wrapper).join(" ")).not.toContain(
+      "provider_not_installed",
+    );
   });
 
   it("offers to enable a disabled player", async () => {
     apiMock.getPlayerConfig.mockResolvedValue(playerConfig({ enabled: false }));
     apiMock.savePlayerConfig.mockResolvedValueOnce(playerConfig());
     const wrapper = await mountPlayerPage();
-    expect(wrapper.text()).toContain("settings.player_disabled");
+    const banner = disabledBanner(wrapper);
+    expect(banner.props("message")).toBe("settings.player_disabled");
+    expect(banner.props("actionLabel")).toBe("settings.enable_player");
 
-    await wrapper.get(".v-btn").trigger("click");
+    banner.vm.$emit("action");
     await flushPromises();
 
     expect(apiMock.savePlayerConfig).toHaveBeenCalledWith("player-1", {
@@ -449,7 +468,7 @@ describe("EditPlayer", () => {
     );
     const wrapper = await mountPlayerPage();
 
-    await wrapper.get(".v-btn").trigger("click");
+    disabledBanner(wrapper).vm.$emit("action");
     await flushPromises();
 
     expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
@@ -955,6 +974,18 @@ function header(wrapper: VueWrapper) {
   return wrapper.findComponent(PlayerSettingsHeader);
 }
 
+function bannerMessages(wrapper: VueWrapper): string[] {
+  return wrapper
+    .findAllComponents(PlayerStatusBanner)
+    .map((banner) => banner.props("message") as string);
+}
+
+function disabledBanner(wrapper: VueWrapper) {
+  return wrapper
+    .findAllComponents(PlayerStatusBanner)
+    .find((banner) => banner.props("message") === "settings.player_disabled")!;
+}
+
 /**
  * Click the kebab of the header, at the given spot of the screen.
  */
@@ -972,10 +1003,12 @@ function linkProps(wrapper: VueWrapper) {
 /**
  * The keys of the entries the page hands its form, in order.
  */
+function formEntries(wrapper: VueWrapper): ConfigEntryUI[] {
+  return wrapper
+    .findComponent({ name: "EditConfig" })
+    .props("configEntries") as ConfigEntryUI[];
+}
+
 function formKeys(wrapper: VueWrapper): string[] {
-  return (
-    wrapper
-      .findComponent({ name: "EditConfig" })
-      .props("configEntries") as ConfigEntryUI[]
-  ).map((entry) => entry.key);
+  return formEntries(wrapper).map((entry) => entry.key);
 }

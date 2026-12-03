@@ -2424,11 +2424,11 @@ onMounted(() => {
   color: var(--text-secondary) !important;
 }
 
-:deep(.v-field__field) {
+:deep(.v-field) {
   background: var(--input-bg) !important;
 }
 
-:deep(.v-field--focused .v-field__field) {
+:deep(.v-field--focused) {
   background: var(--input-focus-bg) !important;
 }
 
@@ -2450,9 +2450,17 @@ onMounted(() => {
     margin-top: 1rem;
   }
 
+  /* inline flow instead of the d-flex row, so a wrapped line keeps the icon
+     at its start rather than on a line of its own */
   .login-footer .text-caption {
+    display: block !important;
     font-size: 0.6875rem;
-    flex-wrap: wrap;
+    text-wrap: balance;
+  }
+
+  .ohf-icon {
+    display: inline-block;
+    vertical-align: middle;
   }
 }
 

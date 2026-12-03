@@ -488,12 +488,6 @@
                 }
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "You can configure the DSP for each player individually."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "This group type does not support DSP when playing to multiple devices."
-        },
         "providers_total": "{count} total | {count} total",
         "providers_active": "{count} active | {count} active",
         "stage": {
@@ -686,6 +680,7 @@
             "web_player": "Web Player",
             "volume_control": "Volume control",
             "protocol_settings": "Output protocols",
+            "group_members": "Group members",
             "options": "Player options",
             "player_controls": "Player controls",
             "preferences": "Preferences",
@@ -1065,7 +1060,8 @@
             "copy": "Copy",
             "copy_success": "Copied to clipboard",
             "copy_failed": "Failed to copy to clipboard",
-            "report_on_github": "Report on GitHub"
+            "report_on_github": "Report on GitHub",
+            "report_to_maintainer": "{0} is made by a member of the community, so your report goes to them and not to the Music Assistant team."
         },
         "options": "Options",
         "server_clock_offset": "Clock offset (server vs this device)",
@@ -3327,6 +3323,8 @@
     "crossfade_disable": "Disable crossfade",
     "crossfade": "Crossfade",
     "crossfade_explanation": "Smoothly blends the end of the current track into the start of the next, removing silent gaps between songs.",
+    "crossfade_unavailable": "Crossfade needs the \"Continuous stream\" playback method on this player. Change it in the settings of the player.",
+    "crossfade_unavailable_group": "Crossfade needs the \"Continuous stream\" playback method on the player that leads this group. Change it in the settings of that player.",
     "crossfade_active": "Crossfade is active.",
     "crossfade_active_with_smart": "Crossfade is active with smart fades.",
     "crossfade_smart_active": "The fade timing is chosen automatically to suit each track.",
@@ -3601,6 +3599,9 @@
         "welcome_title": "Welcome to Music Assistant",
         "welcome_description": "A quick look around Music Assistant.",
         "welcome_again": "Show the welcome again",
+        "survey_title": "We'd love to hear what you think",
+        "survey_description": "You've been using Music Assistant for a little while now. Help us improve it with our anonymous 2-minute survey.",
+        "survey_action": "Take survey",
         "more_count": "+{count} more",
         "steps": {
             "get_started": {

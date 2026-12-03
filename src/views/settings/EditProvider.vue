@@ -1,5 +1,5 @@
 <template>
-  <section class="edit-provider">
+  <section class="p-4 max-md:px-3">
     <div v-if="config && providerManifest">
       <!-- Disabled banner -->
       <v-alert
@@ -258,41 +258,35 @@
     />
 
     <!-- Rename dialog -->
-    <v-dialog v-model="showRenameDialog" max-width="400">
-      <v-card>
-        <v-card-title>{{ $t("settings.provider_name") }}</v-card-title>
-        <v-card-text>
-          <v-text-field
+    <Dialog v-model:open="showRenameDialog">
+      <DialogContent class="sm:max-w-[400px]" :aria-describedby="undefined">
+        <DialogHeader>
+          <DialogTitle>{{ $t("settings.provider_name") }}</DialogTitle>
+        </DialogHeader>
+        <form @submit.prevent="saveRename">
+          <Input
             v-model="editName"
+            :aria-label="$t('settings.provider_name')"
             :placeholder="
               api.getProvider(config?.instance_id ?? '')?.name ||
               api.providerManifests[config?.domain ?? '']?.name
             "
-            variant="outlined"
-            density="comfortable"
-            autofocus
-            clearable
-            @keyup.enter="saveRename"
           />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="showRenameDialog = false">
+        </form>
+        <DialogFooter>
+          <Button variant="outline" @click="showRenameDialog = false">
             {{ $t("close") }}
-          </v-btn>
-          <v-btn
+          </Button>
+          <Button
             data-testid="provider-rename-save"
-            color="primary"
-            variant="flat"
             :loading="renameLoading"
-            :disabled="renameLoading"
             @click="saveRename"
           >
             {{ $t("settings.save") }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     <v-overlay
       :model-value="loading || toggleLoading"
       scrim="true"
@@ -336,6 +330,14 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { useProviderAccess } from "@/composables/settings/providers/useProviderAccess";
 import { useConfigAction } from "@/composables/useConfigAction";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
@@ -417,7 +419,7 @@ const loading = ref(false);
 const toggleLoading = ref(false);
 const showRenameDialog = ref(false);
 const renameLoading = ref(false);
-const editName = ref<string | null>(null);
+const editName = ref("");
 const saveErrorOpen = ref(false);
 const saveErrorMessage = ref("");
 const lastSubmitValues = ref<Record<string, ConfigValueType>>();
@@ -549,7 +551,7 @@ watch(
 
 watch(showRenameDialog, (val) => {
   if (val && config.value) {
-    editName.value = config.value.name || null;
+    editName.value = config.value.name || "";
   }
 });
 
@@ -921,10 +923,6 @@ function isCurrentProvider(instanceId: string) {
 </script>
 
 <style scoped>
-.edit-provider {
-  padding: 16px;
-}
-
 .disabled-banner {
   display: flex;
   align-items: center;

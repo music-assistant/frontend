@@ -149,10 +149,10 @@ describe("UserManagement", () => {
       "auth.users",
       "auth.roles",
     ]);
-    // the underlined page tabs the rest of the app uses, not the pill list
+    // the pill tabs the rest of the app uses, not the underlined list
     expect(
       wrapper.get('[data-slot="tabs-list"]').attributes("data-variant"),
-    ).toBe("line");
+    ).toBe("default");
   });
 });
 

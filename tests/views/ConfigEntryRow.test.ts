@@ -70,6 +70,15 @@ describe("ConfigEntryRow help", () => {
     expect(wrapper.find("[data-testid='help-popover']").exists()).toBe(false);
   });
 
+  it("keeps the help column on a control row but not on a divider", () => {
+    const control = mountRow(entry({}));
+    const divider = mountRow(entry({ type: ConfigEntryType.DIVIDER }));
+
+    expect(control.element.children).toHaveLength(2);
+    expect(control.find("span[aria-hidden='true']").exists()).toBe(true);
+    expect(divider.element.children).toHaveLength(1);
+  });
+
   it("drops an unsafe docs link but keeps the description popover", () => {
     const wrapper = mountRow(
       entry({

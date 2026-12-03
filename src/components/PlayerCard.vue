@@ -74,7 +74,8 @@
 
           <div class="min-w-0 flex-1 py-0.5">
             <PlayerCardTitle
-              :player-name="cardPlayerName"
+              :player-name="getPlayerDisplayName(player)"
+              :synced-count="cardSyncedCount"
               :selected="isSelectedPlayer"
             >
               <PlayerDeviceBadge v-if="isBuiltinPlayer(player)" />
@@ -232,8 +233,8 @@ import {
   canEditPlayerGroup,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
-  getPlayerName,
   getPlayerSetupReason,
+  getSyncedPlayerCount,
   isBuiltinPlayer,
   isSpeakerPlayer,
 } from "@/helpers/players";
@@ -394,7 +395,10 @@ const groupMemberNames = computed(() => {
 
 const memberSummary = computed(() => groupMemberNames.value.join(" • "));
 
-const cardPlayerName = computed(() => getPlayerName(props.player, 27));
+const cardSyncedCount = computed(() => {
+  const count = getSyncedPlayerCount(props.player);
+  return count ? `+${count}` : "";
+});
 
 const accessiblePlayerLabel = computed(() =>
   [

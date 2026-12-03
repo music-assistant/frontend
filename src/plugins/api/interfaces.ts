@@ -1634,6 +1634,10 @@ export interface PlayerQueue {
   // smart_fades_active: whether the effective crossfade is currently smart crossfade (server-derived,
   // read-only). Lets clients show a smart-fades indicator when crossfade is on and smart is active.
   smart_fades_active: boolean;
+  // crossfade_available: whether crossfade can be switched on with the playback method of the
+  // queue's player (server-derived, read-only); for a sync group that of its leader. An older
+  // server leaves it out, which counts as available.
+  crossfade_available?: boolean;
   // audio overlay: a looping sound effect mixed into this queue's playback.
   // overlay_source holds the selected sound effect (kept when the overlay is
   // disabled so it can be re-enabled with the same sound), overlay_volume is
