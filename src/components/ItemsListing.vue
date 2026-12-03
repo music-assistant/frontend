@@ -24,18 +24,26 @@
       @title-clicked="toggleExpand"
     >
       <template #title>
-        <!-- the detail pages' section title -->
-        <span
-          v-if="detailRow"
-          class="ms-0.5 text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
-          >{{ title }}</span
-        >
-        <slot v-else name="title">{{ title }}</slot>
-        <span
-          v-if="libraryToolbar && showCount && listingCount !== undefined"
-          class="ms-2 text-base font-normal text-muted-foreground"
-        >
-          {{ listingCount }}
+        <!-- the name gives way first, so the count stays readable -->
+        <span class="flex min-w-0 items-baseline">
+          <!-- the detail pages' section title -->
+          <span
+            v-if="detailRow"
+            class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
+            >{{ title }}</span
+          >
+          <!-- a custom title truncates its own text, so trailing icons stay -->
+          <span v-else class="flex min-w-0 items-center">
+            <slot name="title">
+              <span class="min-w-0 truncate">{{ title }}</span>
+            </slot>
+          </span>
+          <span
+            v-if="libraryToolbar && showCount && listingCount !== undefined"
+            class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
+          >
+            {{ listingCount }}
+          </span>
         </span>
       </template>
 
