@@ -39,7 +39,7 @@
           v-for="panel of protocolPanels"
           :key="panel"
           :value="hasMultipleProtocols ? panel : undefined"
-          class="rounded-[6px] border bg-card px-4 shadow-sm"
+          class="bg-card md:rounded-[6px] md:border md:border-[color:rgba(var(--v-border-color),var(--v-border-opacity))] md:px-4 md:shadow-sm"
         >
           <!-- The menu button sits beside the trigger, as a button can not hold another one -->
           <div class="flex items-center gap-2 [&>*:first-child]:flex-1">
