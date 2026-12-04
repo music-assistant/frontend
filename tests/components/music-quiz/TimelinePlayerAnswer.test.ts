@@ -152,7 +152,9 @@ describe("Timeline player placement", () => {
     window.dispatchEvent(
       new PointerEvent("pointermove", { ...pointer, clientX: 0, clientY: -30 }),
     );
-    window.dispatchEvent(new PointerEvent("pointerup", pointer));
+    window.dispatchEvent(
+      new PointerEvent("pointerup", { ...pointer, clientX: 0, clientY: -30 }),
+    );
     // Lock in while the song is still landing.
     await wrapper.get(LOCK_IN).trigger("click");
     expect(wrapper.emitted("submit")).toBeUndefined();

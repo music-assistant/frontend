@@ -315,22 +315,29 @@ export function startTimelineDrag(
     clearFloatingStyles();
   }
 
-  const move = (moveEvent: PointerEvent) => {
-    if (moveEvent.pointerId !== pointerId) return;
-    if (moveEvent.pointerType === "mouse" && moveEvent.buttons === 0) {
-      release();
-      return;
-    }
-    lastY = moveEvent.clientY;
-    lastX = moveEvent.clientX;
+  const follow = (pointerEvent: PointerEvent) => {
+    lastY = pointerEvent.clientY;
+    lastX = pointerEvent.clientX;
     travel = Math.max(
       travel,
       Math.hypot(lastX - startX, lastY - startTop - grab),
     );
     update();
   };
+  const move = (moveEvent: PointerEvent) => {
+    if (moveEvent.pointerId !== pointerId) return;
+    if (moveEvent.pointerType === "mouse" && moveEvent.buttons === 0) {
+      release();
+      return;
+    }
+    follow(moveEvent);
+  };
   const up = (upEvent: PointerEvent) => {
-    if (upEvent.pointerId === pointerId) release();
+    if (upEvent.pointerId !== pointerId) return;
+    // Land where the pointer is over the list now: it may have scrolled since
+    // the last move (a mouse wheel while the song is held still).
+    follow(upEvent);
+    release();
   };
   // A gesture the browser or the player called off puts the card back.
   const cancel = () => {

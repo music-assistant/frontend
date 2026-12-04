@@ -261,6 +261,26 @@ describe("TimelineDragPlace", () => {
     await flushPromises();
   });
 
+  it("drops the song where it is over the list on release, after a scroll", async () => {
+    const wrapper = mountPlace();
+    await dragSongTo(wrapper, 30);
+    expect(
+      wrapper.findAll('[data-testid="timeline-gap"]')[2]!.classes(),
+    ).toContain("h-(--timeline-song-height)");
+
+    // the list scrolls down under the still pointer: it's above the songs now
+    const list = wrapper.get('[data-testid="timeline-drag"]').element;
+    list.getBoundingClientRect = () => new DOMRect(0, 60, 0, 0);
+    window.dispatchEvent(
+      new PointerEvent("pointerup", { ...POINTER, clientX: 0, clientY: 30 }),
+    );
+
+    await vi.waitFor(
+      () => expect(wrapper.emitted("update:position")).toEqual([[0]]),
+      { timeout: 2000 },
+    );
+  });
+
   it("stops a drag when the list goes away mid-drag", async () => {
     const area = scrollArea();
     const wrapper = mountPlace({}, area);
