@@ -1,3 +1,4 @@
+import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizDashboardView from "@/views/MusicQuizDashboardView.vue";
 import type {
@@ -452,6 +453,19 @@ describe("MusicQuizDashboardView host actions", () => {
     await nextTick();
     expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(false);
     wrapper.unmount();
+  it("doesn't open the game settings by itself for the next game", async () => {
+    const wrapper = mountDashboard();
+    await nextTick();
+    await wrapper.get('[data-testid="music-quiz-settings"]').trigger("click");
+
+    state.value = null;
+    await nextTick();
+    state.value = { ...HOST_STATE, created_at: 2 };
+    await nextTick();
+
+    expect(wrapper.getComponent(MusicQuizGameSettingsSheet).props("open")).toBe(
+      false,
+    );
   });
 
   it("returns to the compact empty state when the host state is cleared", async () => {

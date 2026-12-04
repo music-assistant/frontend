@@ -392,6 +392,10 @@ const { showInviteDialog } = useMusicQuizInviteDialog(activeState);
 // settings one tap further); without one, it goes to the plugin settings.
 const showGameSettingsSheet = ref(false);
 const showGameSettings = computed(() => !!activeState.value);
+// The sheet unmounts with its game; it shouldn't open by itself for the next.
+watch(showGameSettings, (shown) => {
+  if (!shown) showGameSettingsSheet.value = false;
+});
 const settingsLabel = computed(() =>
   showGameSettings.value
     ? $t("providers.music_quiz.game_settings_title")
