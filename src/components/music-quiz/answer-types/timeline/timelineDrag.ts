@@ -72,13 +72,19 @@ export interface TimelineDragOptions {
   onTap?: () => void;
 }
 
+/**
+ * Starts dragging the card. Returns a function that stops the drag at once,
+ * without dropping it, or undefined when no drag started.
+ */
 export function startTimelineDrag(
   event: PointerEvent,
   options: TimelineDragOptions,
-): void {
+): (() => void) | undefined {
   const { list, card, entries, gaps } = options;
   // One finger at a time, and not while the last drop is still settling.
-  if (event.button !== 0 || !event.isPrimary || card.dataset.dragging) return;
+  if (event.button !== 0 || !event.isPrimary || card.dataset.dragging) {
+    return undefined;
+  }
   event.preventDefault();
   const pointerId = event.pointerId;
   const motion = !prefersReducedMotion();
@@ -129,6 +135,7 @@ export function startTimelineDrag(
   let settling = false;
   let landed = false;
   let raf = 0;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
   let finalTop = originOffset;
   // What onTarget last heard, so it's told only of changes.
   let reportedTo: number | null = null;
@@ -295,6 +302,16 @@ export function startTimelineDrag(
     clearFloatingStyles();
   }
 
+  function stop() {
+    if (landed) return;
+    landed = true;
+    removeListeners();
+    cancelAnimationFrame(raf);
+    clearInterval(scrollTimer);
+    clearTimeout(settleTimer);
+    clearFloatingStyles();
+  }
+
   const move = (moveEvent: PointerEvent) => {
     if (moveEvent.pointerId !== pointerId) return;
     if (moveEvent.pointerType === "mouse" && moveEvent.buttons === 0) {
@@ -318,14 +335,18 @@ export function startTimelineDrag(
     release();
   };
 
-  function release() {
-    if (settling) return;
+  function removeListeners() {
     window.removeEventListener("pointermove", move, true);
     window.removeEventListener("pointerup", up, true);
     window.removeEventListener("pointercancel", up, true);
     window.removeEventListener("keydown", cancelOnEscape, true);
     window.removeEventListener("blur", release);
     card.removeEventListener("lostpointercapture", release);
+  }
+
+  function release() {
+    if (settling) return;
+    removeListeners();
     clearInterval(scrollTimer);
     if (options.onTap && !cancelling && travel <= TAP_DISTANCE) {
       // A tap: drop the lift straight away rather than settling.
@@ -345,7 +366,7 @@ export function startTimelineDrag(
     settling = true;
     buzz(6);
     // Land even if the spring never quite comes to rest.
-    setTimeout(() => void land(), 800);
+    settleTimer = setTimeout(() => void land(), 800);
   }
 
   window.addEventListener("pointermove", move, true);
@@ -356,4 +377,5 @@ export function startTimelineDrag(
   card.addEventListener("lostpointercapture", release);
   raf = requestAnimationFrame(frame);
   paint();
+  return stop;
 }

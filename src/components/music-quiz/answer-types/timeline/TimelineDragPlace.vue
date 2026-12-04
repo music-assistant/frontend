@@ -130,6 +130,7 @@ const dragTarget = ref<number | null>(null);
 // Spaces are open between the songs, waiting for a tap.
 const choosing = ref(false);
 const announcement = ref("");
+let stopDrag: (() => void) | undefined;
 
 // Not placed yet: the song waits at the top, above the dashed gaps.
 const waiting = computed(() => props.position === null && !props.locked);
@@ -244,7 +245,7 @@ function startDrag(event: PointerEvent) {
   if (!list || !card) return;
   // A gap grows to exactly the song's height while it's dragged over.
   list.style.setProperty("--timeline-song-height", `${card.offsetHeight}px`);
-  startTimelineDrag(event, {
+  stopDrag = startTimelineDrag(event, {
     list,
     card,
     entries: rowElements().filter((row) => row.dataset.row === "entry"),
@@ -335,12 +336,16 @@ watch(choosing, (open) => {
     document.removeEventListener("keydown", onEscape);
   }
 });
-// A locked answer or a new round closes them too. (Separate sources: the
-// timeline array is replaced on every game update, which isn't a change.)
+// A locked answer or a new round closes them too, and stops a drag. (Separate
+// sources: the timeline array is replaced on every game update, which isn't a
+// change.)
 watch([() => props.locked, () => props.entries.length], () => {
   choosing.value = false;
+  stopDrag?.();
+  dragTarget.value = null;
 });
 onBeforeUnmount(() => {
+  stopDrag?.();
   document.removeEventListener("click", onOutsideClick, true);
   document.removeEventListener("keydown", onEscape);
 });

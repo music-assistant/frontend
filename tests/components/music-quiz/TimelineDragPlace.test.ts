@@ -31,6 +31,7 @@ const ENTRIES = [entry("a", 1996), entry("b", 2015)];
 const SONG = '[data-testid="timeline-drag-song"]';
 const SPACE = '[data-testid="timeline-space"]';
 const AFTER_SONG = '[data-testid="after-song"]';
+const POINTER = { button: 0, isPrimary: true, pointerId: 1, buttons: 1 };
 
 enableAutoUnmount(afterEach);
 
@@ -240,6 +241,36 @@ describe("TimelineDragPlace", () => {
     expect(wrapper.get(SONG).attributes("aria-expanded")).toBe("true");
   });
 
+  it("stops a drag when the list goes away mid-drag", async () => {
+    const area = scrollArea();
+    const wrapper = mountPlace({}, area);
+    await dragSongTo(wrapper, 30);
+
+    wrapper.unmount();
+    const scrolled = area.scrollTop;
+    // the finger is still down, near the top edge
+    await wait(100);
+    expect(area.scrollTop).toBe(scrolled);
+
+    window.dispatchEvent(new PointerEvent("pointerup", POINTER));
+    await wait(100);
+    expect(wrapper.emitted()).not.toHaveProperty("update:position");
+  });
+
+  it("drops nothing when a new round starts while the song is landing", async () => {
+    const wrapper = mountPlace();
+    await dragSongTo(wrapper, 30);
+    window.dispatchEvent(new PointerEvent("pointerup", POINTER));
+
+    await wrapper.setProps({ entries: [...ENTRIES, entry("c", 2020)] });
+    await wait(100);
+
+    expect(wrapper.emitted()).not.toHaveProperty("update:position");
+    expect(
+      wrapper.get(SONG).element.parentElement!.dataset.dragging,
+    ).toBeUndefined();
+  });
+
   it("names the place a placed song sits in", () => {
     const wrapper = mountPlace({ position: 1 });
 
@@ -259,6 +290,7 @@ function mountPlace(
     locked: boolean;
     disabled: boolean;
   }> = {},
+  attachTo: HTMLElement = document.body,
 ) {
   return mount(TimelineDragPlace, {
     props: {
@@ -269,8 +301,34 @@ function mountPlace(
       ...props,
     },
     slots: { "after-song": '<div data-testid="after-song" />' },
-    attachTo: document.body,
+    attachTo,
   });
+}
+
+/** A scrollable box around the list, like the stage's scroll area. */
+function scrollArea() {
+  const element = document.createElement("div");
+  element.style.overflowY = "auto";
+  Object.defineProperty(element, "scrollHeight", { value: 2000 });
+  Object.defineProperty(element, "clientHeight", { value: 500 });
+  element.scrollTop = 500;
+  document.body.appendChild(element);
+  return element;
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Presses the song and drags it to `clientY` (no layout: every song's middle is 0). */
+async function dragSongTo(wrapper: PlaceWrapper, clientY: number) {
+  await wrapper
+    .get(SONG)
+    .trigger("pointerdown", { ...POINTER, clientX: 0, clientY: 0 });
+  window.dispatchEvent(
+    new PointerEvent("pointermove", { ...POINTER, clientX: 0, clientY }),
+  );
+  await nextTick();
 }
 
 type PlaceWrapper = ReturnType<typeof mountPlace>;
