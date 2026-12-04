@@ -176,6 +176,10 @@ describe("MusicQuizSteppedSetup", () => {
 
     const stepHeading = wrapper.get("h2");
     expect(stepHeading.attributes("tabindex")).toBe("-1");
+    // focus on the heading also announces "Step 2 of 5"
+    expect(
+      document.getElementById(stepHeading.attributes("aria-describedby")!),
+    ).toBe(wrapper.get('[data-testid="setup-progress"]').element);
     expect(document.activeElement).toBe(stepHeading.element);
 
     await back(wrapper);

@@ -32,6 +32,7 @@
         />
         <div class="flex min-w-0 flex-col">
           <p
+            :id="progressId"
             class="text-muted-foreground text-xs font-medium"
             data-testid="setup-progress"
           >
@@ -41,6 +42,7 @@
             ref="stepHeading"
             class="truncate text-lg font-semibold"
             tabindex="-1"
+            :aria-describedby="progressId"
           >
             {{ headingText }}
           </h2>
@@ -206,7 +208,7 @@ import { getPlayerDisplayName } from "@/helpers/players";
 import api from "@/plugins/api";
 import { $t } from "@/plugins/i18n";
 import { ArrowLeft, ArrowRight, Plus } from "@lucide/vue";
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 
 const STEP_COUNT = 5;
 const STEP_HEADINGS = [
@@ -253,6 +255,7 @@ const playbackControls = useTemplateRef<{ connecting: boolean }>(
 );
 const headingRef = useTemplateRef<HTMLHeadingElement>("stepHeading");
 
+const progressId = useId();
 const step = ref(1);
 const selectedType = ref<MusicQuizGameDefinition | null>(null);
 const sourceUris = ref<string[]>([]);
