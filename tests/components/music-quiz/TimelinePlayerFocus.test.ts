@@ -9,7 +9,7 @@ import {
 } from "./timelinePlayerFixtures";
 import { mount, shallowMount } from "@vue/test-utils";
 import { nextTick } from "vue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
@@ -23,6 +23,8 @@ const scrollIntoView = vi.fn();
 
 beforeEach(() => {
   scrollIntoView.mockReset();
+  // scrollIntoView would scroll the page itself too (sliding the top bar
+  // away on phones), so it must never be used.
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
     configurable: true,
     value: scrollIntoView,
@@ -30,9 +32,16 @@ beforeEach(() => {
   setReducedMotion(false);
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = "";
+});
+
 describe("Timeline player focus", () => {
-  it("does not steal focus when restoring a locked answer", () => {
+  it("does not steal focus or scroll when restoring a locked answer", () => {
+    const area = scrollArea(document.body);
     const wrapper = shallowMount(TimelinePlayerAnswer, {
+      attachTo: area.element,
       props: {
         state: stateWithAnswer([], true),
         currentRound: baseRound,
@@ -40,7 +49,9 @@ describe("Timeline player focus", () => {
       },
     });
 
+    expect(area.scrollTo).not.toHaveBeenCalled();
     expect(scrollIntoView).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 
   it("moves and focuses bonus controls at the chosen boundary", async () => {
@@ -58,8 +69,17 @@ describe("Timeline player focus", () => {
     const answeredState = stateWithAnswer();
     if (!answeredState.you.answer) throw new Error("Expected fixture answer");
     answeredState.you.answer.previous_entry_id = "entry-99";
+    const page = scrollArea(document.body);
+    const area = scrollArea(page.element);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        return rect(
+          this.dataset.testid === "timeline-post-placement" ? 900 : 0,
+        );
+      },
+    );
     const wrapper = mount(TimelinePlayerAnswer, {
-      attachTo: document.body,
+      attachTo: area.element,
       props: {
         state: baseState,
         currentRound: longRound,
@@ -78,7 +98,7 @@ describe("Timeline player focus", () => {
       busy: true,
     });
     await nextTick();
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(area.scrollTo).not.toHaveBeenCalled();
 
     await wrapper.setProps({ busy: false });
     await nextTick();
@@ -92,10 +112,13 @@ describe("Timeline player focus", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(document.activeElement).toBe(wrapper.get("input").element);
-    expect(scrollIntoView).toHaveBeenCalledWith({
+    // Only the nearest scroll area moves, not the page around it.
+    expect(area.scrollTo).toHaveBeenCalledWith({
+      top: 850,
       behavior: "smooth",
-      block: "start",
     });
+    expect(page.scrollTo).not.toHaveBeenCalled();
+    expect(scrollIntoView).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 
@@ -106,8 +129,9 @@ describe("Timeline player focus", () => {
       bonus_type: "artist",
       value: "Massive Attack",
     } as const;
+    const area = scrollArea(document.body);
     const wrapper = mount(TimelinePlayerAnswer, {
-      attachTo: document.body,
+      attachTo: area.element,
       props: {
         state: stateWithAnswer(),
         currentRound: bonusRound,
@@ -126,7 +150,7 @@ describe("Timeline player focus", () => {
       busy: true,
     });
     await nextTick();
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(area.scrollTo).not.toHaveBeenCalled();
 
     await wrapper.setProps({ busy: false });
     await nextTick();
@@ -134,18 +158,14 @@ describe("Timeline player focus", () => {
     expect((document.activeElement as HTMLElement).textContent).toContain(
       "Title A",
     );
-    expect(scrollIntoView).toHaveBeenCalledWith({
-      behavior: "auto",
-      block: "start",
-    });
+    expect(area.scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: "auto" }),
+    );
+    expect(scrollIntoView).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 
-  it("focuses bonus controls when scrolling is unavailable", async () => {
-    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-      configurable: true,
-      value: undefined,
-    });
+  it("focuses bonus controls when nothing can scroll", async () => {
     const wrapper = mount(TimelinePlayerAnswer, {
       attachTo: document.body,
       props: {
@@ -165,9 +185,38 @@ describe("Timeline player focus", () => {
     await nextTick();
 
     expect(document.activeElement).toBe(wrapper.get("input").element);
+    expect(scrollIntoView).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 });
+
+/** A scrollable box, like the stage's scroll area or the page around it. */
+function scrollArea(parent: HTMLElement) {
+  const element = document.createElement("div");
+  element.style.overflowY = "auto";
+  Object.defineProperty(element, "scrollHeight", { value: 2000 });
+  Object.defineProperty(element, "clientHeight", { value: 500 });
+  element.scrollTop = 50;
+  element.getBoundingClientRect = () => rect(100);
+  const scrollTo = vi.fn();
+  element.scrollTo = scrollTo;
+  parent.appendChild(element);
+  return { element, scrollTo };
+}
+
+function rect(top: number): DOMRect {
+  return {
+    top,
+    bottom: top,
+    left: 0,
+    right: 0,
+    width: 0,
+    height: 0,
+    x: 0,
+    y: top,
+    toJSON: () => ({}),
+  };
+}
 
 function setReducedMotion(matches: boolean) {
   Object.defineProperty(window, "matchMedia", {
