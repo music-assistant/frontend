@@ -931,7 +931,11 @@ describe("ItemsListing select all", () => {
     await flushPromises();
     const bar = listing.getComponent(ListingSelectionBar);
 
-    expect(bar.props()).toEqual({ open: true, count: 2, allSelected: true });
+    expect(bar.props()).toMatchObject({
+      open: true,
+      count: 2,
+      allSelected: true,
+    });
 
     bar.vm.$emit("clear");
     await flushPromises();

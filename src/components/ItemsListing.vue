@@ -474,6 +474,7 @@
 
       <ListingSelectionBar
         :open="selectedItems.length > 1"
+        :area="sectionEl"
         :count="selectedItems.length"
         :all-selected="allSelected"
         @clear="clearSelection"
