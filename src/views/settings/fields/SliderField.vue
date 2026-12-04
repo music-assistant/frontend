@@ -20,6 +20,7 @@
         :thumb-label="label"
         class="flex-1"
         @update:model-value="onSlide"
+        @value-commit="onSlideCommit"
       />
       <NumberField
         :model-value="number"
@@ -29,7 +30,7 @@
         :step="step"
         :format-options="formatOptions"
         class="w-[100px] shrink-0"
-        @update:model-value="emit('update:value', $event ?? null)"
+        @update:model-value="onType"
       >
         <NumberFieldContent>
           <NumberFieldInput :aria-label="label || undefined" />
@@ -62,21 +63,39 @@ const props = defineProps<{
   max: number;
   // a float moves in halves, an integer in whole steps
   float?: boolean;
+  // overrides the step the float flag picks
+  step?: number;
   disabled?: boolean;
 }>();
 
-const emit = defineEmits<{ "update:value": [value: ConfigValueType] }>();
+const emit = defineEmits<{
+  "update:value": [value: ConfigValueType];
+  /** The value is settled: the slider was let go or a number was entered. */
+  commit: [value: ConfigValueType];
+}>();
 
-const step = computed(() => (props.float ? 0.5 : 1));
+const step = computed(() => props.step ?? (props.float ? 0.5 : 1));
 const number = computed(() =>
   typeof props.value === "number" ? props.value : undefined,
 );
 const sliderValue = computed(() => [number.value ?? props.min]);
 const formatOptions = computed(() => ({
-  maximumFractionDigits: props.float ? 1 : 0,
+  maximumFractionDigits: fractionDigits(step.value),
 }));
 
 const onSlide = (values: number[] | undefined) => {
   if (values?.length) emit("update:value", values[0]);
 };
+
+const onSlideCommit = (values: number[]) => {
+  if (values.length) emit("commit", values[0]);
+};
+
+const onType = (value: number | undefined) => {
+  emit("update:value", value ?? null);
+  emit("commit", value ?? null);
+};
+
+const fractionDigits = (value: number) =>
+  String(value).split(".")[1]?.length ?? 0;
 </script>

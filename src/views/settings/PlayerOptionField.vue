@@ -1,134 +1,95 @@
 <template>
-  <!-- drop down for multiple options -->
-  <div v-if="playerOption.options && playerOption.options.length > 0">
-    <v-select
-      :model-value="playerOption.value"
-      :items="selectOptions"
-      :label="playerOption.name"
-      variant="outlined"
-      :readonly="playerOption.read_only"
-      @update:model-value="uiSetPlayerOption(playerOption.key, $event)"
-    />
-  </div>
+  <SelectField
+    v-if="kind === 'select'"
+    class="py-2"
+    :label="playerOption.name"
+    :options="selectOptions"
+    :value="playerOption.value"
+    @update:value="setOption"
+  />
 
-  <!-- toggle for boolean values -->
-  <div v-else-if="playerOption.type === PlayerOptionType.BOOLEAN">
-    <v-switch
-      :label="playerOption.name"
-      :model-value="playerOption.value"
-      :readonly="playerOption.read_only"
-      hide-details
-      @update:model-value="uiSetPlayerOption(playerOption.key, $event)"
-    />
-  </div>
-
-  <!-- slider for int/ float with min/max -->
-  <div
-    v-else-if="
-      (playerOption.type === PlayerOptionType.INTEGER ||
-        playerOption.type === PlayerOptionType.FLOAT) &&
-      playerOption.min_value &&
-      playerOption.max_value &&
-      playerOption.step
-    "
+  <label
+    v-else-if="kind === 'boolean'"
+    class="flex min-h-10 cursor-pointer items-center gap-3 py-2 text-sm"
   >
-    <div style="padding-bottom: 25px">
-      {{ playerOption.name }}
-    </div>
-    <v-slider
-      :model-value="playerOption.value as number"
-      :min="playerOption.min_value"
-      :max="playerOption.max_value"
-      :step="playerOption.step"
-      thumb-label="always"
-      :thumb-size="20"
-      show-ticks="always"
-      :tick-size="4"
-      :readonly="playerOption.read_only"
-      @end="uiSetPlayerOption(playerOption.key, $event)"
-    >
-      <template #prepend>
-        <v-label :text="playerOption.min_value as unknown as string" />
-      </template>
-      <template #append>
-        <v-label :text="playerOption.max_value as unknown as string" />
-      </template>
-    </v-slider>
-  </div>
-
-  <!-- text field for int/ float where some of the above are missing -->
-  <div
-    v-else-if="
-      playerOption.type === PlayerOptionType.INTEGER ||
-      playerOption.type === PlayerOptionType.FLOAT
-    "
-  >
-    <v-text-field
-      :model-value="playerOption.value"
-      :label="playerOption.name"
-      :clearable="false"
-      :min="playerOption.min_value"
-      :max="playerOption.max_value"
-      :step="playerOption.step"
-      type="number"
-      variant="outlined"
-      density="comfortable"
-      :readonly="playerOption.read_only"
-      @update:model-value="uiSetPlayerOption(playerOption.key, $event)"
+    <Switch
+      :model-value="playerOption.value === true"
+      @update:model-value="setOption"
     />
-  </div>
+    <span class="min-w-0">{{ playerOption.name }}</span>
+  </label>
 
-  <!-- text field for string -->
-  <div v-else-if="playerOption.type === PlayerOptionType.STRING">
-    <v-text-field
-      :model-value="playerOption.value"
-      :label="playerOption.name"
-      :clearable="false"
-      type="string"
-      variant="outlined"
-      density="comfortable"
-      :readonly="playerOption.read_only"
-      @update:model-value="uiSetPlayerOption(playerOption.key, $event)"
-    />
-  </div>
+  <SliderField
+    v-else-if="kind === 'slider'"
+    class="py-2"
+    :label="playerOption.name"
+    :value="draft"
+    :min="playerOption.min_value!"
+    :max="playerOption.max_value!"
+    :step="playerOption.step!"
+    @update:value="draft = $event"
+    @commit="setOption"
+  />
+
+  <TextField
+    v-else
+    class="py-2"
+    :label="playerOption.name"
+    :value="draft"
+    :type="kind === 'number' ? 'number' : 'text'"
+    :step="playerOption.step ?? 'any'"
+    @update:value="draft = $event"
+    @blur="setOption(draft)"
+  />
 </template>
 
 <script setup lang="ts">
+import { Switch } from "@/components/ui/switch";
+import { playerOptionKind } from "@/helpers/player_option";
 import api from "@/plugins/api";
-import {
+import type {
+  ConfigValueOption,
+  ConfigValueType,
   PlayerOption,
-  PlayerOptionType,
-  PlayerOptionValueType,
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
+import SelectField from "./fields/SelectField.vue";
+import SliderField from "./fields/SliderField.vue";
+import TextField from "./fields/TextField.vue";
 
+/** A control that sets a settable player option on the player right away. */
 const props = defineProps<{
   playerOption: PlayerOption;
   playerId: string;
 }>();
 
-const uiSetPlayerOption = async (
-  key: string,
-  value: PlayerOptionValueType | PlayerOptionValueType[] | null | undefined,
-) => {
-  if (!props.playerId || value === null || value === undefined) return;
-  // we only have single numbers
-  if (Array.isArray(value)) value = value[0];
+const kind = computed(() => playerOptionKind(props.playerOption));
+
+// what the slider or text field shows while it is being edited, before it is sent
+const draft = ref<ConfigValueType>(props.playerOption.value);
+watch(
+  () => props.playerOption.value,
+  (value) => (draft.value = value),
+);
+
+// labels and option titles are localized server-side, so the resolved name is rendered directly
+const selectOptions = computed<ConfigValueOption[]>(() =>
+  (props.playerOption.options ?? []).map((option) => ({
+    title: option.name,
+    value: option.value,
+  })),
+);
+
+const setOption = async (value: ConfigValueType) => {
+  if (value === null || Array.isArray(value)) return;
+  if (value === props.playerOption.value) return;
+  const key = props.playerOption.key;
   try {
     await api.playerCommandSetOption(props.playerId, key, value);
-  } catch (error) {
+  } catch {
     toast.error($t("settings.player_option_error", { key, value }));
   }
 };
-
-// labels and option titles are localized server-side, so the resolved name is rendered directly
-const selectOptions = computed(() => {
-  if (!props.playerOption.options) return [];
-  return props.playerOption.options.map((option) => ({
-    title: option.name,
-    value: option.value,
-  }));
-});
 </script>
