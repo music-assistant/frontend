@@ -417,18 +417,14 @@ describe("PlayerTrackDetails source badge", () => {
     ).toBe(true);
   });
 
-  // the compact bar keeps its two shallow lines, so the badge shrinks to its
-  // icon beside the metadata and hands the name to the tooltip
-  it("shrinks the badge to its icon on the compact bar", () => {
+  // the compact bar keeps its two shallow lines for the track; the full screen
+  // player still names the source
+  it("leaves the source off the compact bar", () => {
     playExternalSource();
 
     const details = mountDetails(true);
 
-    const badge = details.get(
-      ".player-track-subtitle-line .player-track-source",
-    );
-    expect(badge.text()).toBe("");
-    expect(badge.attributes("title")).toContain("Line In");
+    expect(details.find(".player-track-source").exists()).toBe(false);
   });
 
   it("leaves an ordinary album on the metadata line", () => {
