@@ -8,7 +8,7 @@
         </DialogTitle>
       </DialogHeader>
 
-      <div class="space-y-6">
+      <div class="min-w-0 space-y-6">
         <!-- Active Sessions Section -->
         <div>
           <h3 class="text-base font-semibold mb-2 mt-4">
@@ -79,7 +79,9 @@
         </div>
 
         <div>
-          <div class="flex items-start justify-between gap-4 mb-4">
+          <div
+            class="flex flex-col gap-4 mb-4 sm:flex-row sm:items-start sm:justify-between"
+          >
             <div class="flex-1">
               <h3 class="text-base font-semibold mb-2">
                 {{ $t("auth.long_lived_tokens") }}
