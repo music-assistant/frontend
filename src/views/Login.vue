@@ -3,7 +3,7 @@
     <v-main v-show="showLoginUI" class="login-background">
       <v-container class="fill-height login-container" fluid>
         <v-row align="center" justify="center">
-          <v-col cols="12" sm="10" md="6" lg="5" xl="4">
+          <v-col cols="12" sm="10" class="md:max-w-lg">
             <v-card class="login-card" elevation="12" rounded="xl">
               <!-- Logo -->
               <div class="text-center login-header">
