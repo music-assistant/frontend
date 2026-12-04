@@ -286,6 +286,9 @@ const venueUnavailableReason = computed(() =>
     : $t("providers.music_quiz.playback_venue_unavailable"),
 );
 
+// The step-by-step setup waits for this device before it moves on.
+defineExpose({ connecting: connectingThisDevice });
+
 function updateMode(value: AcceptableValue) {
   if (value !== "venue" && value !== "remote") return;
   cancelPlayOnThisDevice();

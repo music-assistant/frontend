@@ -99,6 +99,8 @@ describe("MusicQuizSteppedSetup", () => {
   afterEach(() => {
     webPlayer.player_id = null;
     delete api.players[LAPTOP.player_id];
+    // "Play on this device" turns the web player on in localStorage
+    localStorage.clear();
   });
 
   it("lists the available games and opens Music once one is picked", async () => {
@@ -404,6 +406,41 @@ describe("MusicQuizSteppedSetup", () => {
     expect(
       wrapper.find('[data-testid="music-quiz-play-on-this-device"]').exists(),
     ).toBe(true);
+  });
+
+  it("waits for this device to connect before moving on", async () => {
+    const wrapper = mountSetup({ playbackOptions: PLAYBACK_OPTIONS });
+    await reachStep(wrapper, 4);
+    await wrapper.get("#music-quiz-playback-remote").trigger("click");
+    expect(wrapper.get(NEXT).attributes("disabled")).toBeUndefined();
+
+    await wrapper
+      .get('[data-testid="music-quiz-play-on-this-device"]')
+      .trigger("click");
+
+    expect(wrapper.get(NEXT).attributes("disabled")).toBeDefined();
+
+    // this browser's player has registered and the server lists it
+    webPlayer.player_id = LAPTOP.player_id;
+    api.players[LAPTOP.player_id] = {
+      player_id: LAPTOP.player_id,
+      output_protocols: [],
+    } as unknown as Player;
+    await wrapper.setProps({
+      playbackOptions: {
+        ...PLAYBACK_OPTIONS,
+        venue_players: [...PLAYBACK_OPTIONS.venue_players, LAPTOP],
+      },
+    });
+    await nextTick();
+
+    expect(wrapper.get(NEXT).attributes("disabled")).toBeUndefined();
+    await next(wrapper);
+    await wrapper.get(CREATE).trigger("click");
+    expect(wrapper.emitted("create")?.[0]?.[0]).toMatchObject({
+      playback_mode: "venue",
+      venue_player_id: LAPTOP.player_id,
+    });
   });
 
   it("calls this device's player This device in the summary", async () => {

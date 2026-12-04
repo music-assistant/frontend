@@ -120,6 +120,7 @@
     >
       <MusicQuizPlaybackControls
         v-if="playbackOptionsLoading || playbackOptions || playbackOptionsError"
+        ref="playbackControls"
         v-model="playbackSelection"
         :options="playbackOptions"
         :loading="playbackOptionsLoading"
@@ -246,6 +247,9 @@ const sourceSelector = useTemplateRef<{
 const gameSetupRef = useTemplateRef<{
   buildRequest: (uris: string[]) => MusicQuizCreateRequest;
 }>("gameSetup");
+const playbackControls = useTemplateRef<{ connecting: boolean }>(
+  "playbackControls",
+);
 const headingRef = useTemplateRef<HTMLHeadingElement>("stepHeading");
 
 const step = ref(1);
@@ -263,6 +267,7 @@ const headingText = computed(() => $t(STEP_HEADINGS[step.value - 1]));
 const sharedConfigValid = computed(
   () =>
     !props.playbackOptionsLoading &&
+    !playbackControls.value?.connecting &&
     !!props.playbackOptions &&
     isMusicQuizPlaybackSelectionValid(
       playbackSelection.value,
