@@ -36,10 +36,11 @@ import type {
   MusicQuizTitleRevealPersonalizedState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { useMusicQuizOptimisticReady } from "@/composables/music-quiz/useMusicQuizOptimisticReady";
 import { copyToClipboard, getMediaImageUrl } from "@/helpers/utils";
 import { $t } from "@/plugins/i18n";
 import { Check } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { toast } from "vue-sonner";
 
 const props =
@@ -52,29 +53,12 @@ const props =
   >();
 const emit = defineEmits<MusicQuizPlayerGameAdapterEmits>();
 
-// The server can take a moment to confirm; show the tap straight away.
-const readyRequested = ref(false);
-const isReady = computed(() => props.state.you.ready || readyRequested.value);
-watch(
-  () => props.currentRound.round_index,
-  () => {
-    readyRequested.value = false;
-  },
-);
-watch(
-  () => props.busy,
-  (busy, wasBusy) => {
-    if (wasBusy && !busy && !props.state.you.ready) {
-      readyRequested.value = false;
-    }
-  },
-);
-
-function markReady() {
-  if (props.busy || isReady.value) return;
-  readyRequested.value = true;
-  emit("ready");
-}
+const { isReady, markReady } = useMusicQuizOptimisticReady({
+  ready: () => props.state.you.ready,
+  busy: () => props.busy,
+  roundIndex: () => props.currentRound.round_index,
+  onReady: () => emit("ready"),
+});
 
 const readyLabel = computed(() =>
   isReady.value
