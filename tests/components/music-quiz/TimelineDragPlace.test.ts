@@ -271,6 +271,33 @@ describe("TimelineDragPlace", () => {
     ).toBeUndefined();
   });
 
+  it.each([
+    {
+      name: "pointercancel",
+      dispatch: () =>
+        window.dispatchEvent(new PointerEvent("pointercancel", POINTER)),
+    },
+    { name: "blur", dispatch: () => window.dispatchEvent(new Event("blur")) },
+    {
+      name: "lostpointercapture",
+      dispatch: (card: HTMLElement) =>
+        card.dispatchEvent(new PointerEvent("lostpointercapture", POINTER)),
+    },
+  ])(
+    "puts the song back when the drag ends with $name",
+    async ({ dispatch }) => {
+      const wrapper = mountPlace();
+      const card = wrapper.get(SONG).element.parentElement!;
+      await dragSongTo(wrapper, 30);
+
+      dispatch(card);
+      await vi.waitFor(() => expect(card.dataset.dragging).toBeUndefined());
+
+      expect(wrapper.emitted()).not.toHaveProperty("update:position");
+      expect(rowKinds(wrapper)).toEqual(["song", "entry", "entry", "end"]);
+    },
+  );
+
   it("names the place a placed song sits in", () => {
     const wrapper = mountPlace({ position: 1 });
 

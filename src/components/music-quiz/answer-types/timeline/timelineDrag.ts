@@ -332,19 +332,25 @@ export function startTimelineDrag(
   const up = (upEvent: PointerEvent) => {
     if (upEvent.pointerId === pointerId) release();
   };
-  const cancelOnEscape = (keyEvent: KeyboardEvent) => {
-    if (keyEvent.key !== "Escape") return;
+  // A gesture the browser or the player called off puts the card back.
+  const cancel = () => {
     cancelling = true;
     release();
+  };
+  const cancelPointer = (cancelEvent: PointerEvent) => {
+    if (cancelEvent.pointerId === pointerId) cancel();
+  };
+  const cancelOnEscape = (keyEvent: KeyboardEvent) => {
+    if (keyEvent.key === "Escape") cancel();
   };
 
   function removeListeners() {
     window.removeEventListener("pointermove", move, true);
     window.removeEventListener("pointerup", up, true);
-    window.removeEventListener("pointercancel", up, true);
+    window.removeEventListener("pointercancel", cancelPointer, true);
     window.removeEventListener("keydown", cancelOnEscape, true);
-    window.removeEventListener("blur", release);
-    card.removeEventListener("lostpointercapture", release);
+    window.removeEventListener("blur", cancel);
+    card.removeEventListener("lostpointercapture", cancel);
   }
 
   function release() {
@@ -374,10 +380,10 @@ export function startTimelineDrag(
 
   window.addEventListener("pointermove", move, true);
   window.addEventListener("pointerup", up, true);
-  window.addEventListener("pointercancel", up, true);
+  window.addEventListener("pointercancel", cancelPointer, true);
   window.addEventListener("keydown", cancelOnEscape, true);
-  window.addEventListener("blur", release);
-  card.addEventListener("lostpointercapture", release);
+  window.addEventListener("blur", cancel);
+  card.addEventListener("lostpointercapture", cancel);
   raf = requestAnimationFrame(frame);
   paint();
   return stop;
