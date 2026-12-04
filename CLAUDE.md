@@ -18,7 +18,7 @@ Run the type check, lint and tests before you consider a change done.
 
 ## Codebase map
 
-Path aliases (`tsconfig.json`): `@/*` (`src/*`), `@plugins/*`, `@components/*`, `@views/*`, `@layout/*`.
+Path alias: `@/*` (`src/*`).
 
 - `src/plugins/api/index.ts`: `api` singleton (`MusicAssistantApi`, default and named export) and `MIN_SERVER_SCHEMA_VERSION`.
 - `src/plugins/store.ts`: reactive global `store` (`activePlayer`, `activePlayerQueue`, `mobileLayout`, `currentUser`, `roles`, `roleScopes`, `serverInfo`, `isIngressSession`, etc.).
@@ -35,7 +35,7 @@ Path aliases (`tsconfig.json`): `@/*` (`src/*`), `@plugins/*`, `@components/*`, 
 - Vitest runs in `happy-dom` by default (`vitest.config.ts`). Tests that assert on DOMPurify-sanitized markdown must pin `// @vitest-environment jsdom` because `happy-dom` drops elements DOMPurify keeps.
 - Setup files in `tests/setup/` block real `fetch`/`WebSocket` requests (`blockNetworkAccess.ts`) and turn unhandled rejections/exceptions into test failures (`failOnUnhandledErrors.ts`).
 - Reuse the typed factories in `tests/fixtures/` (e.g., `player.ts`, `track.ts`, `album.ts`, `artist.ts`, `playlist.ts`, `playerQueue.ts`, `queueItem.ts`, `providerInstance.ts`, `user.ts`) instead of hand-rolling mock objects.
-- Colocate new helper tests next to the helper (`src/helpers/foo.test.ts`); component, composable, layout, plugin and view tests live under `tests/`.
+- Component, composable, layout, plugin and view tests live under `tests/`.
 - Restore any stubbed globals (`localStorage`, `matchMedia`, property descriptors) after each test to avoid cross-test pollution.
 
 ## UI
@@ -46,7 +46,7 @@ Path aliases (`tsconfig.json`): `@/*` (`src/*`), `@plugins/*`, `@components/*`, 
 - Use lucide icons (`@lucide/vue`) for new UI, not mdi.
 - Match the spacing, icons and interaction patterns of equivalent existing views.
 - Media detail pages share `src/components/details/` (`DetailHero`, `rowRegistry.ts`, `RowsEditor`). Compose from those instead of building page-specific copies.
-- **Mobile verification (required)**: For any new feature or significant UI change, always test the UI on mobile viewport sizes (e.g. ~390px phone width, where `store.mobileLayout` is active) before pushing, checking for overflow, clipped controls, broken layouts, and touch usability.
+- Check new or significantly changed UI at phone width (~390px, where `store.mobileLayout` is on) before pushing, for overflow, clipped controls, broken layouts and touch usability.
 
 ## Code
 
