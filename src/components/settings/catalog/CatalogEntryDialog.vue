@@ -163,7 +163,7 @@
           :variant="entry.canAdd ? 'outline' : 'default'"
           data-testid="catalog-detail-manage"
         >
-          <RouterLink :to="manageRoute" class="no-underline">
+          <RouterLink :to="manageRoute">
             <Settings2 class="size-4" />
             {{ $t("settings.catalog.manage") }}
           </RouterLink>
