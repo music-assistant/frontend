@@ -212,7 +212,10 @@
     </Dialog>
 
     <Dialog v-model:open="showInviteDialog">
-      <DialogContent data-testid="invite-dialog" class="sm:max-w-sm">
+      <DialogContent
+        data-testid="invite-dialog"
+        class="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-sm"
+      >
         <DialogHeader>
           <DialogTitle>{{
             $t("providers.music_quiz.invite_players")
@@ -221,7 +224,9 @@
             {{ $t("providers.music_quiz.invite_players") }}
           </DialogDescription>
         </DialogHeader>
-        <MusicQuizQrCard :join-link="joinLink" />
+        <div class="min-h-0 overflow-y-auto">
+          <MusicQuizQrCard :join-link="joinLink" />
+        </div>
         <DialogFooter>
           <Button class="w-full" @click="showInviteDialog = false">
             {{ $t("close") }}
