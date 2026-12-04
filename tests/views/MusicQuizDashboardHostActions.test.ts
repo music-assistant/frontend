@@ -521,6 +521,7 @@ function mountDashboard() {
           props: ["joinLink"],
           template: '<div data-testid="qr-card" :data-join-link="joinLink" />',
         },
+        MusicQuizGameSettingsSheet: true,
         MusicQuizPresentStage: {
           template: '<div data-testid="present-stage" />',
         },

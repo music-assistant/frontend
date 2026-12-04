@@ -4,6 +4,8 @@ import TriviaHostPanel from "@/components/music-quiz/game-types/trivia/TriviaHos
 import TriviaHostRound from "@/components/music-quiz/game-types/trivia/TriviaHostRound.vue";
 import TriviaPlayerRound from "@/components/music-quiz/game-types/trivia/TriviaPlayerRound.vue";
 import TriviaPresentRound from "@/components/music-quiz/game-types/trivia/TriviaPresentRound.vue";
+import { getMusicQuizGameType } from "@/components/music-quiz/game_types";
+import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
 import type {
   MusicQuizTriviaHostRound,
   MusicQuizTriviaHostState,
@@ -157,6 +159,74 @@ describe("Trivia adapters", () => {
       expect(
         wrapper.get('[data-testid="trivia-reveal-audio"]').text(),
       ).toContain(expectedLabel);
+    },
+  );
+
+  // Mid-game, the host checks the question language and reveal audio in the
+  // game settings panel.
+  const passThrough = { template: "<div><slot /></div>" };
+  function mountGameSettings(state: MusicQuizTriviaHostState) {
+    return mount(MusicQuizGameSettingsSheet, {
+      props: {
+        open: true,
+        state,
+        game: getMusicQuizGameType("trivia")!,
+        showPluginSettings: false,
+      },
+      global: {
+        stubs: {
+          Sheet: passThrough,
+          SheetContent: passThrough,
+          SheetHeader: passThrough,
+          SheetTitle: passThrough,
+          SheetDescription: passThrough,
+        },
+      },
+    });
+  }
+  function settingValue(
+    wrapper: ReturnType<typeof mountGameSettings>,
+    label: string,
+  ) {
+    return wrapper
+      .findAll("dl > div")
+      .find((row) => row.get("dt").text() === label)
+      ?.get("dd")
+      .text();
+  }
+
+  it("shows the canonical server language in the game settings after a host state refresh", async () => {
+    const displayNames = new Intl.DisplayNames(["en"], {
+      type: "language",
+      fallback: "code",
+      languageDisplay: "dialect",
+    });
+    const wrapper = mountGameSettings({ ...hostState, language: "pt-BR" });
+
+    expect(
+      settingValue(wrapper, "providers.music_quiz.question_language"),
+    ).toBe(displayNames.of("pt-BR"));
+
+    await wrapper.setProps({ state: { ...hostState, language: "sr-Latn" } });
+    expect(
+      settingValue(wrapper, "providers.music_quiz.question_language"),
+    ).toBe(displayNames.of("sr-Latn"));
+  });
+
+  it.each([
+    [true, "yes"],
+    [false, "no"],
+  ] as const)(
+    "shows the reveal-audio setting in the game settings when set to %s",
+    (playRevealAudio, expectedLabel) => {
+      const wrapper = mountGameSettings({
+        ...hostState,
+        play_reveal_audio: playRevealAudio,
+      });
+
+      expect(
+        settingValue(wrapper, "providers.music_quiz.play_revealed_songs"),
+      ).toBe(expectedLabel);
     },
   );
 
