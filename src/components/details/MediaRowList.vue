@@ -299,6 +299,7 @@ function itemDuration(item: RowItem): number | undefined {
   margin: 0 -8px;
 }
 .media-rows__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -308,8 +309,14 @@ function itemDuration(item: RowItem): number | undefined {
   cursor: pointer;
   min-width: 0;
 }
-.media-rows__row + .media-rows__row {
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+/* the divider spans the text, not the hover area that reaches past it */
+.media-rows__row + .media-rows__row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 8px;
+  height: 1px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
 }
 .media-rows__row:hover {
   background: rgba(var(--v-theme-on-surface), 0.05);
@@ -406,6 +413,9 @@ function itemDuration(item: RowItem): number | undefined {
   .media-rows__row {
     padding: 0;
     border-radius: 0;
+  }
+  .media-rows__row + .media-rows__row::before {
+    inset-inline: 0;
   }
   .media-rows__row:hover {
     background: none;
