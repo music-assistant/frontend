@@ -69,14 +69,24 @@
         <p v-else class="m-0" data-testid="catalog-detail-maintainers">
           {{ $t("settings.catalog.created_by_team") }}
         </p>
-        <!-- what a community manifest says is shown as text, never as markup -->
+        <!-- what a community manifest says is shown as text, never as markup;
+             only its https links become links -->
         <p
           v-if="credits && community"
           class="m-0"
           data-testid="catalog-detail-credits"
         >
-          <strong>{{ $t("settings.provider_credits") }}:</strong>
-          {{ credits }}
+          <strong>{{ $t("settings.provider_credits") }}: </strong>
+          <template v-for="(segment, index) in communityCredits" :key="index">
+            <a
+              v-if="segment.url"
+              :href="segment.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ segment.text }}</a
+            >
+            <template v-else>{{ segment.text }}</template>
+          </template>
         </p>
         <!-- eslint-disable vue/no-v-html -- providerMarkdownToHtml sanitizes with DOMPurify -->
         <div
@@ -182,6 +192,7 @@ import {
   getCommunityLinkUrl,
   hasCommunityUpdate,
   isCommunityInstalled,
+  splitCommunityCredits,
 } from "@/helpers/community_catalog";
 import {
   type CatalogEntry,
@@ -317,6 +328,8 @@ const updateText = computed(() => {
 });
 
 const credits = computed(() => props.entry.manifest.credits.join(" / "));
+
+const communityCredits = computed(() => splitCommunityCredits(credits.value));
 
 const creditsHtml = computed(() =>
   providerMarkdownToHtml(
