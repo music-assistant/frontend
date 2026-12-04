@@ -19,6 +19,7 @@ import {
   isBuiltinPlayer,
   isSelectablePlayer,
 } from "@/helpers/players";
+import { getSourceOwnerName } from "@/helpers/live_sources";
 import { getSleepTimerMenuItem, sleepTimerActive } from "@/helpers/sleep_timer";
 import { resolveExternalSource } from "@/composables/externalSource";
 import { resolveActiveSourceId } from "@/composables/activeSource";
@@ -313,11 +314,14 @@ export const getPlayerMenuItems = (
       label: "select_source",
       labelArgs: [],
       icon: "mdi-import",
+      // sources of different players may share a name: the id keeps each entry
+      // unique and the line with the owning player tells them apart
       subItems: selectableSources
         .map((s) => {
           return {
-            label: getSourceLabel(player, s),
-            labelArgs: [],
+            label: s.id,
+            text: getSourceLabel(player, s),
+            subtitle: getSourceOwnerName(s, api.players),
             disabled: s.id == player.active_source,
             selected: s.id == player.active_source,
             action: () => {
@@ -325,8 +329,10 @@ export const getPlayerMenuItems = (
             },
           };
         })
-        .sort((a, b) =>
-          a.label.toUpperCase() > b.label?.toUpperCase() ? 1 : -1,
+        .sort(
+          (a, b) =>
+            a.text.localeCompare(b.text) ||
+            (a.subtitle ?? "").localeCompare(b.subtitle ?? ""),
         ),
     });
   }
