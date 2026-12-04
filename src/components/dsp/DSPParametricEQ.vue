@@ -81,7 +81,7 @@
     </div>
 
     <!-- Frequency Response Graph -->
-    <div ref="graphContainer" class="graph-container">
+    <div ref="graphContainer" class="graph-container md:min-h-48">
       <canvas ref="canvas" class="frequency-graph"></canvas>
     </div>
 
