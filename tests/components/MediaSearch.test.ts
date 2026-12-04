@@ -431,6 +431,58 @@ describe("MediaSearch", () => {
     vi.useRealTimers();
   });
 
+  it("reaches and picks a result with the arrow keys", async () => {
+    mockSearch.mockResolvedValue(
+      searchResults({
+        playlists: [
+          playlistFixture({ uri: "playlist:1", name: "First list" }),
+          playlistFixture({ uri: "playlist:2", name: "Second list" }),
+        ],
+      }),
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
+    const input = wrapper.get("input");
+
+    await submitQuery(wrapper, "test");
+    input.element.focus();
+    await input.trigger("keydown", { key: "ArrowDown" });
+    expect(document.activeElement).toBe(resultRows()[0]);
+
+    resultRows()[0]!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    );
+    expect(document.activeElement).toBe(resultRows()[1]);
+    // focus inside the results keeps them open
+    for (let tick = 0; tick < 3; tick++) await flushPromises();
+    expect(resultsPanel()).not.toBeNull();
+
+    resultRows()[1]!.click();
+    await flushPromises();
+    expect(wrapper.emitted("select")?.[0]?.[0]).toMatchObject({
+      uri: "playlist:2",
+    });
+    vi.useRealTimers();
+  });
+
+  it("goes back to the field with the up arrow on the first result", async () => {
+    mockSearch.mockResolvedValue(
+      searchResults({
+        playlists: [playlistFixture({ uri: "playlist:1", name: "Some list" })],
+      }),
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
+    const input = wrapper.get("input");
+
+    await submitQuery(wrapper, "test");
+    resultRows()[0]!.focus();
+    resultRows()[0]!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
+    );
+
+    expect(document.activeElement).toBe(input.element);
+    vi.useRealTimers();
+  });
+
   it("hides the results while the media type filter is open", async () => {
     mockSearch.mockResolvedValue(
       searchResults({
