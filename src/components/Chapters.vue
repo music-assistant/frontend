@@ -22,8 +22,11 @@
         </TabsList>
       </Tabs>
     </div>
-    <!-- the hover area reaches past the text, so the rows line up with the title -->
-    <div class="-mx-2 divide-y divide-[rgba(var(--v-theme-on-surface),0.08)]">
+    <!-- the hover area reaches past the text, so the rows line up with the title;
+         the dividers span the text only -->
+    <div
+      class="-mx-2 [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-x-2 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-[rgba(var(--v-theme-on-surface),0.08)]"
+    >
       <template v-for="row in rows" :key="row.key">
         <button
           v-if="row.chapter"
