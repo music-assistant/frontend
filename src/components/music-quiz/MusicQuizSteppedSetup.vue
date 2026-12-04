@@ -149,9 +149,11 @@
       @change="goTo"
     />
 
+    <!-- Sticky stops at the scrolling dialog's p-4/sm:p-6 padding, so the bar
+         reaches past it to cover the dialog's bottom edge. -->
     <div
       v-if="!busy && step > 1"
-      class="bg-background sticky bottom-0 flex justify-end pt-2"
+      class="bg-background sticky -bottom-4 -mb-4 flex justify-end pt-2 pb-4 sm:-bottom-6 sm:-mb-6 sm:pb-6"
     >
       <Button
         v-if="step < STEP_COUNT"
