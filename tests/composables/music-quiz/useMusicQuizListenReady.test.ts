@@ -94,8 +94,10 @@ describe("useMusicQuizListenReady", () => {
       player_id: "web-player",
     });
 
-    const { wrapper, result } = mountReady(ref(true));
+    const { wrapper, result } = mountReady(ref(false));
 
+    expect(result.waiting.value).toBe(false);
+    expect(result.gaveUp.value).toBe(false);
     wrapper.unmount();
   });
 

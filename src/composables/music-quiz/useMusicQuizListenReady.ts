@@ -5,13 +5,10 @@ import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 const CONNECT_TIMEOUT_MS = 20000;
 
 /**
- * Whether this device can play the quiz's music yet. Its web player has to
- * connect, and then the server has to accept it as a listener, which takes
- * a few seconds after a page loads. Meanwhile listen buttons show
- * Connecting… instead of failing with "not available yet". When the player
- * is ready, `recheck` asks the server again. A tab that can't play (another
- * tab holds the player, or it's switched off) doesn't wait. If the
- * go-ahead never comes, the wait stops and `gaveUp` turns true.
+ * Whether this device can play the quiz's music yet. `waiting` holds while
+ * its web player connects and the server accepts it as a listener (`recheck`
+ * asks again once the player is ready); `gaveUp` turns true when that takes
+ * too long. A tab that can't play doesn't wait.
  */
 export function useMusicQuizListenReady(
   recheck: () => Promise<void>,
