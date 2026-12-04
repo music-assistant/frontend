@@ -31,6 +31,7 @@ const ENTRIES = [entry("a", 1996), entry("b", 2015)];
 const SONG = '[data-testid="timeline-drag-song"]';
 const SPACE = '[data-testid="timeline-space"]';
 const AFTER_SONG = '[data-testid="after-song"]';
+const ANNOUNCEMENT = '[aria-live="polite"]';
 const POINTER = { button: 0, isPrimary: true, pointerId: 1, buttons: 1 };
 
 enableAutoUnmount(afterEach);
@@ -129,6 +130,26 @@ describe("TimelineDragPlace", () => {
       expect(wrapper.emitted("update:position")).toEqual([[to]]);
     },
   );
+
+  it("announces where the song moved, with the songs around it", async () => {
+    const wrapper = mountPlace({ position: 1 });
+
+    await wrapper.get(SONG).trigger("keydown", { key: "ArrowDown" });
+
+    expect(wrapper.get(ANNOUNCEMENT).text()).toBe(
+      "providers.music_quiz.timeline_position_after:2015,Song b",
+    );
+  });
+
+  it("announces that the song is locked in", async () => {
+    const wrapper = mountPlace({ position: 1 });
+
+    await wrapper.setProps({ locked: true });
+
+    expect(wrapper.get(ANNOUNCEMENT).text()).toBe(
+      "providers.music_quiz.timeline_locked_in",
+    );
+  });
 
   it("opens a space in every gap on Enter and focuses the first", async () => {
     const wrapper = mountPlace();

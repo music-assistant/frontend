@@ -98,6 +98,7 @@ import {
   getTimelinePlaceAriaLabel,
   getTimelinePlaceLabel,
   getTimelinePlaceRows,
+  getTimelinePositionAriaLabel,
   type MusicQuizTimelinePlaceRow,
 } from "@/helpers/music_quiz_timeline_place";
 import { $t } from "@/plugins/i18n";
@@ -199,7 +200,7 @@ function settling(): boolean {
 
 async function moveTo(slot: number) {
   emit("update:position", slot);
-  announcement.value = slotLabel(slot);
+  announcement.value = getTimelinePositionAriaLabel(props.entries, slot);
   await nextTick();
 }
 
@@ -366,6 +367,15 @@ watch([() => props.locked, () => props.entries.length], () => {
   stopDrag?.();
   dragTarget.value = null;
 });
+// Cleared when a failed lock unlocks it, so locking in again is heard too.
+watch(
+  () => props.locked,
+  (locked) => {
+    announcement.value = locked
+      ? $t("providers.music_quiz.timeline_locked_in")
+      : "";
+  },
+);
 onBeforeUnmount(() => {
   stopDrag?.();
   document.removeEventListener("click", onOutsideClick, true);

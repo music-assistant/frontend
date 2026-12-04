@@ -4,6 +4,7 @@ import {
   getTimelinePlaceAriaLabel,
   getTimelinePlaceLabel,
   getTimelinePlaceRows,
+  getTimelinePositionAriaLabel,
 } from "./music_quiz_timeline_place";
 
 vi.mock("@/plugins/i18n", () => ({
@@ -85,6 +86,18 @@ describe("timeline place labels", () => {
     );
     expect(getTimelinePlaceAriaLabel([], 0)).toBe(
       "providers.music_quiz.timeline_place_here",
+    );
+  });
+
+  it("says where the song sits by the songs around it", () => {
+    expect(getTimelinePositionAriaLabel(ENTRIES, 0)).toBe(
+      "providers.music_quiz.timeline_position_before:1996,Song a",
+    );
+    expect(getTimelinePositionAriaLabel(ENTRIES, 1)).toBe(
+      "providers.music_quiz.timeline_position_between:1996,Song a,2015,Song b",
+    );
+    expect(getTimelinePositionAriaLabel(ENTRIES, 2)).toBe(
+      "providers.music_quiz.timeline_position_after:2015,Song b",
     );
   });
 });

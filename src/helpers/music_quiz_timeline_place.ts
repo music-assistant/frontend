@@ -83,27 +83,56 @@ export function getTimelinePlaceLabel(
   return $t("providers.music_quiz.timeline_place_here");
 }
 
+interface SlotKeys {
+  before: string;
+  after: string;
+  between: string;
+}
+
+const PLACE_KEYS: SlotKeys = {
+  before: "providers.music_quiz.timeline_place_before",
+  after: "providers.music_quiz.timeline_place_after",
+  between: "providers.music_quiz.timeline_place_between",
+};
+
+const POSITION_KEYS: SlotKeys = {
+  before: "providers.music_quiz.timeline_position_before",
+  after: "providers.music_quiz.timeline_position_after",
+  between: "providers.music_quiz.timeline_position_between",
+};
+
 /** A place in the timeline for screen readers: "Place before 2008: Paparazzi". */
 export function getTimelinePlaceAriaLabel(
   entries: MusicQuizTimelineEntry[],
   slot: number,
 ): string {
+  return describeSlot(entries, slot, PLACE_KEYS);
+}
+
+/** Where the song sits, for screen readers: "Before 2008: Paparazzi". */
+export function getTimelinePositionAriaLabel(
+  entries: MusicQuizTimelineEntry[],
+  slot: number,
+): string {
+  return describeSlot(entries, slot, POSITION_KEYS);
+}
+
+/** A slot by the years and titles of the songs around it. */
+function describeSlot(
+  entries: MusicQuizTimelineEntry[],
+  slot: number,
+  keys: SlotKeys,
+): string {
   const previous = entries[slot - 1];
   const next = entries[slot];
   if (!previous && next) {
-    return $t("providers.music_quiz.timeline_place_before", [
-      next.release_year,
-      next.title,
-    ]);
+    return $t(keys.before, [next.release_year, next.title]);
   }
   if (previous && !next) {
-    return $t("providers.music_quiz.timeline_place_after", [
-      previous.release_year,
-      previous.title,
-    ]);
+    return $t(keys.after, [previous.release_year, previous.title]);
   }
   if (previous && next) {
-    return $t("providers.music_quiz.timeline_place_between", [
+    return $t(keys.between, [
       previous.release_year,
       previous.title,
       next.release_year,
