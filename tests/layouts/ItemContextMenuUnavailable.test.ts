@@ -10,26 +10,29 @@ import { album } from "../fixtures/album";
 import { providerMapping } from "../fixtures/providerMapping";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
 
-const { apiMock, emittedMenus, hasScope, storeMock } = vi.hoisted(() => ({
-  emittedMenus: [] as ContextMenuDialogEvent[],
-  apiMock: {
-    getItem: vi.fn(),
-    getLibraryItem: vi.fn(),
-    getProvider: vi.fn(),
-    getCoreConfigValue: vi.fn(),
-    refreshItem: vi.fn(),
-    signalEvent: vi.fn(),
-    playMedia: vi.fn(),
-    providers: {},
-    players: {},
-  },
-  hasScope: vi.fn(),
-  storeMock: {
-    activePlayer: undefined,
-    activePlayerId: undefined,
-    enabledPlugins: new Set<string>(),
-  },
-}));
+const { apiMock, emittedMenus, hasScope, storeMock, toastMock } = vi.hoisted(
+  () => ({
+    emittedMenus: [] as ContextMenuDialogEvent[],
+    apiMock: {
+      getItem: vi.fn(),
+      getLibraryItem: vi.fn(),
+      getProvider: vi.fn(),
+      getCoreConfigValue: vi.fn(),
+      refreshItem: vi.fn(),
+      signalEvent: vi.fn(),
+      playMedia: vi.fn(),
+      providers: {},
+      players: {},
+    },
+    hasScope: vi.fn(),
+    toastMock: { loading: vi.fn(() => "searching"), dismiss: vi.fn() },
+    storeMock: {
+      activePlayer: undefined,
+      activePlayerId: undefined,
+      enabledPlugins: new Set<string>(),
+    },
+  }),
+);
 
 vi.mock("@/plugins/api", () => ({ default: apiMock, api: apiMock }));
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
@@ -44,6 +47,7 @@ vi.mock("@/plugins/eventbus", () => ({
   },
 }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
+vi.mock("vue-sonner", () => ({ toast: toastMock }));
 
 // a library album whose only source is gone: the mapping's provider is not loaded
 const gone = album({
@@ -83,6 +87,33 @@ describe("the context menu of an unavailable library item", () => {
       ?.action?.();
 
     expect(apiMock.refreshItem).toHaveBeenCalledWith(gone);
+  });
+
+  it("shows a spinner while the music services are searched", async () => {
+    await showContextMenuForMediaItem(gone, undefined, 0, 0, true, true);
+
+    await emittedMenus[0].items
+      .find((entry) => entry.label === "find_on_music_services")
+      ?.action?.();
+
+    expect(toastMock.loading).toHaveBeenCalledWith(
+      "finding_on_music_services",
+      { duration: Infinity },
+    );
+    expect(toastMock.dismiss).toHaveBeenCalledWith("searching");
+  });
+
+  it("removes the spinner when the search fails", async () => {
+    apiMock.refreshItem.mockRejectedValue(new Error("not found"));
+    await showContextMenuForMediaItem(gone, undefined, 0, 0, true, true);
+
+    await expect(
+      emittedMenus[0].items
+        .find((entry) => entry.label === "find_on_music_services")
+        ?.action?.(),
+    ).rejects.toThrow("not found");
+
+    expect(toastMock.dismiss).toHaveBeenCalledWith("searching");
   });
 
   it("lets an admin look it up as well", async () => {
