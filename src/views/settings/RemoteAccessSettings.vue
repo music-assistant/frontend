@@ -75,7 +75,7 @@
             }}
           </v-chip>
           <v-chip
-            :color="remoteAccessInfo.using_ha_cloud ? 'success' : 'default'"
+            :color="remoteAccessInfo.using_ha_cloud ? 'success' : undefined"
             size="default"
             variant="outlined"
             class="status-chip"
