@@ -290,6 +290,21 @@ describe("PlayerTrackDetails artwork", () => {
     expect(details.findComponent({ name: "VImg" }).exists()).toBe(false);
     expect(details.find(".icon-thumb").exists()).toBe(true);
   });
+
+  it("shows cover art again when the next track has other artwork", async () => {
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/missing.jpg";
+    const details = mountDetails(false);
+    details.findComponent({ name: "VImg" }).vm.$emit("error");
+    await nextTick();
+
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/next.jpg";
+    await nextTick();
+
+    expect(details.findComponent({ name: "VImg" }).exists()).toBe(true);
+    expect(details.find(".icon-thumb").exists()).toBe(false);
+  });
 });
 
 describe("PlayerTrackDetails title", () => {
