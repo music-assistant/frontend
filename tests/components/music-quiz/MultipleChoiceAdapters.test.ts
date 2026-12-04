@@ -106,6 +106,35 @@ describe("multiple-choice adapters", () => {
     wrapper.unmount();
   });
 
+  it.each(["answering", "reveal"] as const)(
+    "gives a player who joined mid-round nothing to answer in the %s phase",
+    (phase) => {
+      const state = {
+        ...playerState,
+        phase,
+        you: { ...playerState.you, active_from_round: 2 },
+      } satisfies MusicQuizGuessTheSongPersonalizedState;
+
+      const wrapper = shallowMount(MultipleChoicePlayerAnswer, {
+        props: {
+          state,
+          currentRound,
+          busy: false,
+        },
+      });
+
+      expect(wrapper.findComponent(MultipleChoiceGrid).exists()).toBe(false);
+      expect(wrapper.text()).toContain("providers.music_quiz.waiting_for_next");
+      expect(wrapper.text()).not.toContain(
+        "providers.music_quiz.no_answer_submitted",
+      );
+      expect(wrapper.findComponent(MultipleChoiceProgress).exists()).toBe(
+        phase === "answering",
+      );
+      wrapper.unmount();
+    },
+  );
+
   it("renders no result banner on reveal since results live in the player header", () => {
     const state = {
       ...playerState,
