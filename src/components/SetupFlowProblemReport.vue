@@ -13,7 +13,6 @@
       </Button>
       <Button
         as="a"
-        class="no-underline"
         :href="reportUrl"
         target="_blank"
         rel="noopener noreferrer"

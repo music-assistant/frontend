@@ -17,7 +17,7 @@
         {{ $t("settings.queue_global_settings_hint") }}
       </p>
       <Button as-child variant="outline" size="sm">
-        <RouterLink :to="settingsPageRoute('playback')" class="no-underline">
+        <RouterLink :to="settingsPageRoute('playback')">
           {{ $t("settings.queue_global_settings_link") }}
         </RouterLink>
       </Button>
