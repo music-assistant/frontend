@@ -45,6 +45,7 @@
           :aria-current="row.name === currentPlayerName ? 'true' : undefined"
         >
           <span
+            v-if="!hideScores"
             class="text-muted-foreground shrink-0 text-center font-bold tabular-nums"
             :class="compact ? 'w-5' : 'w-6'"
           >
@@ -62,7 +63,10 @@
           >
             {{ row.name }}
           </span>
-          <span class="flex shrink-0 items-center gap-1 tabular-nums">
+          <span
+            v-if="!hideScores"
+            class="flex shrink-0 items-center gap-1 tabular-nums"
+          >
             <strong class="leading-none">{{ row.score }}</strong>
             <span
               v-if="row.roundScoreLabel"
@@ -93,6 +97,8 @@ defineProps<{
   title?: string;
   compact?: boolean;
   scrollable?: boolean;
+  /** Leave out ranks and scores, e.g. in the lobby where they're all 0. */
+  hideScores?: boolean;
 }>();
 </script>
 
