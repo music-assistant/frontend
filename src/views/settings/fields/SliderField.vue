@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="flex flex-col gap-2 min-[601px]:flex-row min-[601px]:items-center min-[601px]:gap-3"
-    data-testid="config-slider"
-  >
+  <div class="flex flex-col gap-2 md:py-1" data-testid="config-slider">
     <span
       v-if="label"
       class="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm"

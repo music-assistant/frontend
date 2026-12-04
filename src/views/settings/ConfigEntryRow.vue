@@ -174,8 +174,9 @@ const asideOffset = computed(() => {
       // the button's own margin plus half of what it is taller than the help button
       return "mt-2";
     case "slider":
-      // the slider is under its label on a phone and beside it on a wider screen
-      return "self-end min-[601px]:self-center";
+      // level with the slider row under the label, which has the padding of a
+      // labelled field on a wider screen
+      return "self-end md:mb-[0.25rem]";
     default:
       return "mt-0";
   }
