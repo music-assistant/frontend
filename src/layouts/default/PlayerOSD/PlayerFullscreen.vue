@@ -69,7 +69,7 @@
       </v-toolbar>
 
       <!-- content -->
-      <div class="main">
+      <div class="main mx-auto w-full max-w-[1440px]">
         <!-- left column: media thumb + details-->
         <div
           v-if="getBreakpointValue('bp7') || !showRightColumn"
@@ -382,7 +382,7 @@
       </div>
 
       <!-- player controls (always at bottom)-->
-      <div class="player-bottom">
+      <div class="player-bottom mx-auto max-w-[1440px]">
         <!-- timeline / progressbar-->
         <div class="row" style="margin-left: 5%; margin-right: 5%">
           <PlayerTimeline
