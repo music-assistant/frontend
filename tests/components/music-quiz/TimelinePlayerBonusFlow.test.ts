@@ -49,7 +49,6 @@ describe("Timeline player bonus flow", () => {
       global: {
         stubs: {
           MusicQuizCountdown: true,
-          TimelineProgress: true,
         },
       },
     });
@@ -71,7 +70,6 @@ describe("Timeline player bonus flow", () => {
       global: {
         stubs: {
           MusicQuizCountdown: true,
-          TimelineProgress: true,
         },
       },
     });
@@ -133,6 +131,35 @@ describe("Timeline player bonus flow", () => {
     expect(wrapper.emitted("submit")).toHaveLength(2);
   });
 
+  it("shows a multiple-choice bonus as lettered answers", () => {
+    const wrapper = mount(TimelinePlayerAnswer, {
+      props: {
+        state: stateWithAnswer([
+          {
+            action: "bonus_text",
+            bonus_type: "artist",
+            value: "Massive Attack",
+          },
+        ]),
+        currentRound: bonusRound,
+        busy: false,
+      },
+      global: {
+        stubs: {
+          MusicQuizCountdown: true,
+        },
+      },
+    });
+
+    const choices = wrapper
+      .get('[data-testid="timeline-post-placement"]')
+      .findAll("button[aria-pressed]");
+    expect(choices.map((choice) => choice.text())).toEqual([
+      "ATitle A",
+      "BTitle B",
+    ]);
+  });
+
   it("suppresses bonuses after a wrong placement is server-finished", () => {
     const wrapper = mount(TimelinePlayerAnswer, {
       props: {
@@ -143,7 +170,6 @@ describe("Timeline player bonus flow", () => {
       global: {
         stubs: {
           MusicQuizCountdown: true,
-          TimelineProgress: true,
         },
       },
     });
@@ -168,7 +194,6 @@ describe("Timeline player bonus flow", () => {
       global: {
         stubs: {
           MusicQuizCountdown: true,
-          TimelineProgress: true,
         },
       },
     });
@@ -203,7 +228,6 @@ describe("Timeline player bonus flow", () => {
       global: {
         stubs: {
           MusicQuizCountdown: true,
-          TimelineProgress: true,
         },
       },
     });
