@@ -16,14 +16,16 @@
       :subtitle="subtitle"
       :count="params.search ? pagedItems.length : (total ?? pagedItems.length)"
       color="transparent"
+      class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
       :menu-items="menuItems"
       :enforce-overflow-menu="true"
       :menu-active="hasActiveFilters && !libraryToolbar"
       @title-clicked="toggleExpand"
     >
       <template #title>
-        <!-- the name gives way first, so the count stays readable -->
-        <span class="flex min-w-0 items-baseline">
+        <!-- the name gives way first, so the count stays readable; a title
+             squeezed too narrow to read hides instead of showing a clipped letter -->
+        <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
           <!-- the detail pages' section title -->
           <span
             v-if="detailRow"
@@ -2896,20 +2898,24 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 
 <style scoped>
 .listing-search-slot {
-  --listing-search-width: clamp(0px, calc(100vw - 560px), 280px);
+  /* the title gives way first (it only takes the space left), then the field down to its minimum */
   display: flex;
-  width: var(--listing-search-width);
+  width: 280px;
+  min-width: 160px;
 }
 
 .listing-search-enter-active,
 .listing-search-leave-active {
   overflow: hidden;
-  transition: width 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition-property: width, min-width;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .listing-search-enter-from,
 .listing-search-leave-to {
   width: 0;
+  min-width: 0;
 }
 
 .listing-search--inline {

@@ -3,9 +3,10 @@
     <!-- on a wide screen the field names the current sort with its order right
          beside it, and a little further the view; a phone has the icon only -->
     <DropdownMenuTrigger v-if="!compact" as-child>
+      <!-- shrink: in a crowded toolbar the label truncates before a button drops out -->
       <Button
         variant="outline"
-        class="max-w-48 min-w-0 gap-3 px-3 xl:max-w-64"
+        class="max-w-48 min-w-0 shrink gap-3 px-3 xl:max-w-64"
         :aria-label="triggerAriaLabel"
         :disabled="!hasMenu"
       >
