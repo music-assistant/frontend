@@ -3,7 +3,10 @@ import MusicQuizSourceSelector from "@/components/music-quiz/MusicQuizSourceSele
 import MusicQuizSteppedSetup from "@/components/music-quiz/MusicQuizSteppedSetup.vue";
 import GuessTheSongSetup from "@/components/music-quiz/game-types/guess-the-song/GuessTheSongSetup.vue";
 import TitleRevealSetup from "@/components/music-quiz/game-types/title-reveal/TitleRevealSetup.vue";
-import type { MusicQuizPlaybackOptions } from "@/composables/music-quiz/useMusicQuiz";
+import type {
+  MusicQuizCreateRequest,
+  MusicQuizPlaybackOptions,
+} from "@/composables/music-quiz/useMusicQuiz";
 import api from "@/plugins/api";
 import type { Player, Playlist } from "@/plugins/api/interfaces";
 import { webPlayer } from "@/plugins/web_player";
@@ -571,6 +574,117 @@ describe("MusicQuizSteppedSetup", () => {
       ],
     ]);
   });
+  it.each([
+    {
+      game: "guess_the_song",
+      playsOn: "Kitchen",
+      playback: { playback_mode: "venue", venue_player_id: "kitchen" },
+      request: {
+        quiz_type: "guess_the_song",
+        answer_type: "multiple_choice",
+        config: {
+          round_count: 5,
+          suggestion_count: 4,
+          answer_duration: 30,
+          difficulty: "normal",
+          source_uris: [PICKED.uri],
+          include_similar_music: false,
+        },
+      },
+    },
+    {
+      game: "music_timeline",
+      playsOn: "remote",
+      playback: { playback_mode: "remote", venue_player_id: null },
+      request: {
+        quiz_type: "music_timeline",
+        answer_type: "timeline",
+        config: {
+          round_count: 5,
+          answer_duration: 30,
+          source_uris: [PICKED.uri],
+          include_similar_music: false,
+          artist_bonus_mode: "off",
+          title_bonus_mode: "off",
+        },
+      },
+    },
+    {
+      game: "trivia",
+      playsOn: LAPTOP.name,
+      playback: { playback_mode: "venue", venue_player_id: LAPTOP.player_id },
+      request: {
+        quiz_type: "trivia",
+        answer_type: "multiple_choice",
+        config: {
+          language: "en",
+          play_reveal_audio: true,
+          round_count: 5,
+          suggestion_count: 4,
+          answer_duration: 30,
+          difficulty: "normal",
+          source_uris: [PICKED.uri],
+          include_similar_music: false,
+        },
+      },
+    },
+    {
+      game: "title_reveal",
+      playsOn: "Living Room",
+      playback: { playback_mode: "venue", venue_player_id: "living-room" },
+      request: {
+        quiz_type: "title_reveal",
+        answer_type: "hint_text",
+        config: {
+          round_count: 5,
+          answer_duration: 45,
+          hint_speed: "normal",
+          typo_tolerance: "normal",
+          artist_bonus_mode: "free_text",
+          source_uris: [PICKED.uri],
+          include_similar_music: false,
+        },
+      },
+    },
+  ] satisfies {
+    game: string;
+    playsOn: string;
+    playback: Pick<MusicQuizCreateRequest, "playback_mode" | "venue_player_id">;
+    request: MusicQuizCreateRequest;
+  }[])(
+    "creates $game playing on $playsOn with its full request",
+    async ({ game, playsOn, playback, request }) => {
+      webPlayer.player_id = LAPTOP.player_id;
+      api.players[LAPTOP.player_id] = {
+        player_id: LAPTOP.player_id,
+        output_protocols: [],
+      } as unknown as Player;
+      const wrapper = mountSetup({
+        availableQuizTypes: ["trivia"],
+        playbackOptions: {
+          ...PLAYBACK_OPTIONS,
+          venue_players: [...PLAYBACK_OPTIONS.venue_players, LAPTOP],
+        },
+      });
+      await pickGame(wrapper, `providers.music_quiz.game_type_${game}`);
+      await pickMusic(wrapper, PICKED);
+      await next(wrapper);
+      await next(wrapper);
+      if (playsOn === "remote") {
+        await wrapper.get("#music-quiz-playback-remote").trigger("click");
+      } else {
+        await pickSelectOption(wrapper, "#music-quiz-venue-player", playsOn);
+      }
+      await next(wrapper);
+
+      await wrapper.get(CREATE).trigger("click");
+
+      expect(wrapper.emitted("create")).toEqual([
+        [{ ...request, ...playback }],
+      ]);
+    },
+  );
+
   it("creates a Remote game without a speaker", async () => {
     const wrapper = mountSetup({ playbackOptions: PLAYBACK_OPTIONS });
     await reachStep(wrapper, 4);
