@@ -89,11 +89,17 @@ export interface Props {
 const props = defineProps<Props>();
 const updateAvailable = ref(false);
 const itemDetails = ref<Podcast>();
-// how many episodes the podcast holds, counted from its episodes since the
-// stored total_episodes of a library podcast is never updated
-const episodeCount = ref<number>();
+// the episodes counted for a podcast the server holds no count of, as some
+// services give none
+const countedEpisodes = ref<number>();
 // counts the requests for that count, so only the latest one sets it
 let episodeCountRequest = 0;
+const storedEpisodeCount = computed(
+  () => itemDetails.value?.total_episodes || undefined,
+);
+const episodeCount = computed(
+  () => storedEpisodeCount.value ?? countedEpisodes.value,
+);
 const rowsEditorOpen = ref(false);
 
 // every row applies to every user; the editor lists the same set
@@ -125,14 +131,16 @@ const loadItemDetails = async function () {
   const { itemId, provider } = props;
   // the previous podcast must not stay actionable under the new route
   itemDetails.value = undefined;
-  episodeCount.value = undefined;
+  countedEpisodes.value = undefined;
+  // a count still on its way for the previous podcast must not land on this one
+  episodeCountRequest++;
   updateAvailable.value = false;
   rowsEditorOpen.value = false;
-  countEpisodes();
   const podcast = await api.getPodcast(itemId, provider);
   // a slower response for a previous podcast must not replace the current one
   if (itemId !== props.itemId || provider !== props.provider) return;
   itemDetails.value = podcast;
+  if (!storedEpisodeCount.value) countEpisodes();
 };
 
 watch(
@@ -148,8 +156,9 @@ useDetailItemUpdates(itemDetails, {
 });
 
 const loadPodcastEpisodes = async function (params: LoadDataParams) {
-  // a refresh can bring new episodes, which the hero counts as well
-  if (params.refresh) countEpisodes();
+  // a refresh can bring new episodes; a stored count arrives with the updated
+  // podcast
+  if (params.refresh && !storedEpisodeCount.value) countEpisodes();
   return await api.getPodcastEpisodes(
     props.itemId,
     props.provider,
@@ -162,8 +171,7 @@ const loadPodcastEpisodes = async function (params: LoadDataParams) {
   );
 };
 
-// a declaration, since the immediate route watcher calls it during setup
-function countEpisodes() {
+const countEpisodes = function () {
   const request = ++episodeCountRequest;
   // all episodes: the listing only holds the pages it loaded so far
   api
@@ -172,11 +180,11 @@ function countEpisodes() {
       (episodes) => {
         // a slower response, of an older count or a previous podcast, must not count
         if (request === episodeCountRequest) {
-          episodeCount.value = episodes.length;
+          countedEpisodes.value = episodes.length;
         }
       },
       // the api reports the failure, the hero just goes without a count
       () => undefined,
     );
-}
+};
 </script>
