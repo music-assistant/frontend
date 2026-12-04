@@ -211,10 +211,10 @@
 
     <!-- Links -->
     <Card>
-      <CardHeader class="pb-2">
+      <CardHeader>
         <CardTitle>{{ $t("settings.links") }}</CardTitle>
       </CardHeader>
-      <CardContent class="space-y-2 p-4">
+      <CardContent class="space-y-2">
         <a
           :href="changelogUrl"
           target="_blank"
