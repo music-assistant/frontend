@@ -295,7 +295,18 @@ describe("splitCommunityCredits", () => {
       { text: "a", url: undefined },
       { text: " and " },
       { text: "b", url: undefined },
-      { text: ")" },
+    ]);
+  });
+
+  it("keeps parentheses in the address of a link", () => {
+    expect(
+      splitCommunityCredits(
+        "See [API](https://example.org/wiki/API_(music)) (thanks)",
+      ),
+    ).toEqual([
+      { text: "See " },
+      { text: "API", url: "https://example.org/wiki/API_(music)" },
+      { text: " (thanks)" },
     ]);
   });
 

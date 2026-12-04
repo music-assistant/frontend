@@ -140,7 +140,8 @@ export interface CommunityCreditsSegment {
   url?: string;
 }
 
-const MARKDOWN_LINK = /(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g;
+// an address may hold one pair of parentheses, as in .../API_(music)
+const MARKDOWN_LINK = /(?<!!)\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
 
 /**
  * A credits text of a community manifest, split into plain text and links.
