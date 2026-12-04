@@ -28,22 +28,14 @@
     />
   </template>
 
-  <template v-else-if="state.phase === 'reveal'">
-    <p
-      v-if="!canAnswerRound"
-      class="text-muted-foreground text-center"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.waiting_for_next") }}
-    </p>
-    <p
-      v-else-if="!state.you.answer"
-      class="text-destructive text-center font-semibold"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.no_answer_submitted") }}
-    </p>
-  </template>
+  <!-- Otherwise the round result banner above says how the answer went. -->
+  <p
+    v-else-if="state.phase === 'reveal' && !canAnswerRound"
+    class="text-muted-foreground text-center"
+    role="status"
+  >
+    {{ $t("providers.music_quiz.waiting_for_next") }}
+  </p>
 </template>
 
 <script setup lang="ts">

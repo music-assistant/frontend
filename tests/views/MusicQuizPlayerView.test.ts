@@ -1,6 +1,7 @@
 import MusicQuizPlayerView from "@/views/MusicQuizPlayerView.vue";
 import MusicQuizJoinForm from "@/components/music-quiz/MusicQuizJoinForm.vue";
-import MusicQuizPlayerHeader from "@/components/music-quiz/MusicQuizPlayerHeader.vue";
+import MusicQuizRoundResultBanner from "@/components/music-quiz/MusicQuizRoundResultBanner.vue";
+import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { webPlayer, WebPlayerMode } from "@/plugins/web_player";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -333,7 +334,6 @@ describe("MusicQuizPlayerView routing", () => {
       expect(wrapper.find('[data-testid="listen-control"]').exists()).toBe(
         false,
       );
-      expect(wrapper.text()).not.toContain("providers.music_quiz.mode_venue");
       expect(mockGetTrackLyrics).not.toHaveBeenCalled();
       wrapper.unmount();
     },
@@ -367,7 +367,6 @@ describe("MusicQuizPlayerView routing", () => {
       expect.objectContaining({ mode: "venue" }),
     );
     expect(wrapper.find('[data-testid="listen-control"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain("providers.music_quiz.mode_venue");
     expect(mockGetTrackLyrics).not.toHaveBeenCalled();
     wrapper.unmount();
   });
@@ -400,7 +399,9 @@ describe("MusicQuizPlayerView routing", () => {
 
     expect(mockListenControlSetup).toHaveBeenCalledOnce();
     expect(wrapper.find('[data-testid="listen-control"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain("providers.music_quiz.mode_venue");
+    expect(
+      wrapper.find('[data-testid="music-quiz-landing-continue"]').exists(),
+    ).toBe(true);
     wrapper.unmount();
   });
 
@@ -499,7 +500,7 @@ describe("MusicQuizPlayerView routing", () => {
     wrapper.unmount();
   });
 
-  it("hides round progress for a joined player in the lobby", () => {
+  it("tells a joined player in the lobby they're in, without a session header", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({
       info: ref(null),
@@ -522,24 +523,21 @@ describe("MusicQuizPlayerView routing", () => {
 
     const wrapper = mountView();
 
-    expect(
-      wrapper
-        .get('[data-testid="music-quiz-session-header"]')
-        .attributes("data-round-label"),
-    ).toBe("");
+    expect(wrapper.find('[data-testid="music-quiz-youre-in"]').exists()).toBe(
+      true,
+    );
+    expect(wrapper.findComponent(MusicQuizSessionHeader).exists()).toBe(false);
     wrapper.unmount();
   });
 
-  it("keeps round progress for an active joined player", () => {
+  it("shows an active round without a session header", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
 
     const wrapper = mountView();
 
-    expect(
-      wrapper
-        .get('[data-testid="music-quiz-session-header"]')
-        .attributes("data-round-label"),
-    ).toBe("providers.music_quiz.round_label 1/1");
+    expect(wrapper.find('[data-testid="game-adapter"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="answer-adapter"]').exists()).toBe(true);
+    expect(wrapper.findComponent(MusicQuizSessionHeader).exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -568,7 +566,7 @@ describe("MusicQuizPlayerView routing", () => {
     wrapper.unmount();
   });
 
-  it("passes a single answer result to the player header during a multiple-choice reveal", () => {
+  it("passes a single answer result to the round result banner during a multiple-choice reveal", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({
       info: ref(null),
@@ -598,10 +596,9 @@ describe("MusicQuizPlayerView routing", () => {
     });
 
     const wrapper = mountView();
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
 
-    expect(
-      wrapper.findComponent(MusicQuizPlayerHeader).props("roundResults"),
-    ).toEqual([
+    expect(banner.props("results")).toEqual([
       {
         key: "answer",
         label: "providers.music_quiz.round_result_answer",
@@ -609,10 +606,25 @@ describe("MusicQuizPlayerView routing", () => {
         points: 0,
       },
     ]);
+    expect(banner.props("answered")).toBe(true);
     wrapper.unmount();
   });
 
-  it("passes the placement and bonus results to the player header during timeline reveal", () => {
+  it("tells the round result banner when the player didn't answer", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+
+    const wrapper = mountView();
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
+
+    expect(banner.props("results")).toEqual([]);
+    expect(banner.props("answered")).toBe(false);
+    expect(wrapper.text()).not.toContain(
+      "providers.music_quiz.no_answer_submitted",
+    );
+    wrapper.unmount();
+  });
+
+  it("passes the placement and bonus results to the round result banner during timeline reveal", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({
       info: ref(null),
@@ -648,10 +660,9 @@ describe("MusicQuizPlayerView routing", () => {
     });
 
     const wrapper = mountView();
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
 
-    expect(
-      wrapper.findComponent(MusicQuizPlayerHeader).props("roundResults"),
-    ).toEqual([
+    expect(banner.props("results")).toEqual([
       {
         key: "placement",
         label: "providers.music_quiz.timeline_result_placement",
@@ -665,10 +676,11 @@ describe("MusicQuizPlayerView routing", () => {
         points: 0,
       },
     ]);
+    expect(banner.props("answered")).toBe(true);
     wrapper.unmount();
   });
 
-  it("passes the title, first-guess and artist bonus results to the player header during title reveal", () => {
+  it("passes the title, first-guess and artist bonus results to the round result banner during title reveal", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({
       info: ref(null),
@@ -709,9 +721,8 @@ describe("MusicQuizPlayerView routing", () => {
 
     const wrapper = mountView();
 
-    expect(
-      wrapper.findComponent(MusicQuizPlayerHeader).props("roundResults"),
-    ).toEqual([
+    const banner = wrapper.findComponent(MusicQuizRoundResultBanner);
+    expect(banner.props("results")).toEqual([
       {
         key: "answer",
         label: "providers.music_quiz.round_result_answer",
@@ -731,6 +742,7 @@ describe("MusicQuizPlayerView routing", () => {
         points: 250,
       },
     ]);
+    expect(banner.props("answered")).toBe(true);
     wrapper.unmount();
   });
 
@@ -765,13 +777,34 @@ describe("MusicQuizPlayerView routing", () => {
 
     const wrapper = mountView();
 
-    expect(
-      wrapper.findComponent(MusicQuizPlayerHeader).props("roundResults"),
-    ).toEqual([]);
+    expect(wrapper.findComponent(MusicQuizRoundResultBanner).exists()).toBe(
+      false,
+    );
     wrapper.unmount();
   });
 
-  it("hides the mode label before joining Trivia", () => {
+  it("tells the round result banner when a Title Reveal player made no guess", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      ...mockUseMusicQuizPlayer(),
+      state: ref({
+        ...playerState,
+        quiz_type: "title_reveal",
+        answer_type: "hint_text",
+        phase: "reveal",
+        you: { ...playerState.you, guesses: [], solved: false },
+      }),
+    });
+
+    const wrapper = mountView();
+
+    expect(
+      wrapper.findComponent(MusicQuizRoundResultBanner).props("answered"),
+    ).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("offers no listen control before joining Trivia without reveal audio", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(
       createDefinition(triviaListenInCapability),
     );
@@ -800,11 +833,13 @@ describe("MusicQuizPlayerView routing", () => {
 
     const wrapper = mountView();
 
-    expect(wrapper.text()).not.toContain("providers.music_quiz.mode_venue");
+    expect(wrapper.findComponent(MusicQuizJoinForm).exists()).toBe(true);
+    expect(mockListenControlSetup).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="listen-control"]').exists()).toBe(false);
     wrapper.unmount();
   });
 
-  it("shows the mode label and the listen control on the landing before joining reveal-audio Trivia", () => {
+  it("offers the listen control on the landing before joining reveal-audio Trivia", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(
       createDefinition(triviaListenInCapability),
     );
@@ -833,7 +868,6 @@ describe("MusicQuizPlayerView routing", () => {
 
     const wrapper = mountView();
 
-    expect(wrapper.text()).toContain("providers.music_quiz.mode_venue");
     expect(mockListenControlSetup).toHaveBeenCalledOnce();
     expect(mockListenControlSetup).toHaveBeenCalledWith(
       expect.objectContaining({ mode: "venue" }),
@@ -1056,7 +1090,7 @@ describe("MusicQuizPlayerView routing", () => {
     wrapper.unmount();
   });
 
-  it("keeps the mode label before joining audio games", () => {
+  it("offers the listen control before joining audio games", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({
       info: ref({
@@ -1081,7 +1115,12 @@ describe("MusicQuizPlayerView routing", () => {
 
     const wrapper = mountView();
 
-    expect(wrapper.text()).toContain("providers.music_quiz.mode_venue");
+    expect(wrapper.findComponent(MusicQuizJoinForm).exists()).toBe(true);
+    expect(mockListenControlSetup).toHaveBeenCalledOnce();
+    expect(mockListenControlSetup).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: "venue" }),
+    );
+    expect(wrapper.find('[data-testid="listen-control"]').exists()).toBe(true);
     wrapper.unmount();
   });
 
@@ -1241,8 +1280,20 @@ describe("MusicQuizPlayerView routing", () => {
 
       const wrapper = mountView();
 
+      // The game is named once, inside the landing card: the game's name as
+      // the title, with the game type small above it.
+      expect(
+        wrapper.get('[data-testid="music-quiz-landing-title"]').text(),
+      ).toBe("Quiz");
+      expect(
+        wrapper.text().split("providers.music_quiz.game_type_guess_the_song")
+          .length - 1,
+      ).toBe(1);
       expect(wrapper.text()).toContain(
-        "providers.music_quiz.game_type_guess_the_song",
+        "providers.music_quiz.how_to_play_guess_the_song_description",
+      );
+      expect(wrapper.findComponent(MusicQuizSessionHeader).exists()).toBe(
+        false,
       );
       expect(wrapper.findComponent(MusicQuizJoinForm).exists()).toBe(true);
       expect(
@@ -1298,6 +1349,9 @@ describe("MusicQuizPlayerView routing", () => {
 
       expect(mockGameAdapterSetup).toHaveBeenCalledOnce();
       expect(wrapper.findComponent(MusicQuizJoinForm).exists()).toBe(false);
+      expect(
+        wrapper.find('[data-testid="music-quiz-landing-title"]').exists(),
+      ).toBe(false);
       // The same listen control stays in the top bar from the landing into
       // the game, so its toggle keeps track of whether this phone listens.
       expect(mockListenControlSetup).toHaveBeenCalledOnce();
@@ -1464,20 +1518,13 @@ function createDefinition(
 function mountView() {
   return mount(MusicQuizPlayerView, {
     global: {
+      // MusicQuizYoureIn uses the globally injected $t.
+      mocks: { $t: (key: string) => key },
       stubs: {
         MusicQuizConnectionBanners: true,
         MusicQuizLeaderboard: true,
-        MusicQuizPlayerHeader: {
-          props: ["playerName", "rank", "score", "scoreDelta", "roundResults"],
-          template: "<div />",
-        },
         MusicQuizVolumeControl: {
           template: '<div data-testid="music-quiz-volume" />',
-        },
-        MusicQuizSessionHeader: {
-          props: ["listenInEnabled", "mode", "roundLabel"],
-          template:
-            '<div data-testid="music-quiz-session-header" :data-round-label="roundLabel"><span v-if="listenInEnabled">providers.music_quiz.mode_{{ mode }}</span></div>',
         },
         MusicQuizPodium: true,
         MusicQuizUnsupportedGame: {

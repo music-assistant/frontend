@@ -114,19 +114,13 @@
       :highlighted-entry-id="currentRound.revealed_entry?.entry_id"
     />
 
+    <!-- A missed answer is covered by the round result banner above. -->
     <p
       v-if="!state.you.answer && !canAnswerRound"
       class="text-muted-foreground text-center"
       role="status"
     >
       {{ $t("providers.music_quiz.waiting_for_next") }}
-    </p>
-    <p
-      v-else-if="!state.you.answer"
-      class="text-destructive text-center font-semibold"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.no_answer_submitted") }}
     </p>
   </template>
 </template>

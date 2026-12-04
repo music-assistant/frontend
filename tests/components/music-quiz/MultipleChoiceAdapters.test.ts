@@ -227,18 +227,25 @@ describe("multiple-choice adapters", () => {
     wrapper.unmount();
   });
 
-  it("renders no result banner on reveal since results live in the player header", () => {
+  it.each([
+    {
+      name: "a submitted answer",
+      answer: {
+        suggestion_id: "two",
+        answered_at: 10,
+        correct: true,
+        points: 7,
+      },
+    },
+    { name: "no answer", answer: undefined },
+  ])("renders nothing on reveal with $name", ({ answer }) => {
+    // The round result banner above the stage says how the answer went.
     const state = {
       ...playerState,
       phase: "reveal",
       you: {
         ...playerState.you,
-        answer: {
-          suggestion_id: "two",
-          answered_at: 10,
-          correct: true,
-          points: 7,
-        },
+        answer,
       },
     } satisfies MusicQuizGuessTheSongPersonalizedState;
 
@@ -250,10 +257,8 @@ describe("multiple-choice adapters", () => {
       },
     });
 
-    expect(wrapper.text()).not.toContain("providers.music_quiz.correct");
-    expect(wrapper.text()).not.toContain(
-      "providers.music_quiz.no_answer_submitted",
-    );
+    expect(wrapper.text()).toBe("");
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
     wrapper.unmount();
   });
 
