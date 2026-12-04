@@ -164,6 +164,7 @@ const asideOffset = computed(() => {
     case "number":
     case "string_list":
     case "text_area":
+    case "icon":
       // level with where the control ends, whatever number of lines the label
       // above it takes: the control ends the field, but for the padding of the
       // field and, once its value is invalid, the line that says why
