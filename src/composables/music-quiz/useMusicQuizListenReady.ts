@@ -1,4 +1,4 @@
-import { webPlayer } from "@/plugins/web_player";
+import { isPlaybackMode, webPlayer, WebPlayerMode } from "@/plugins/web_player";
 import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
 
 /** After this long without a go-ahead, the buttons stop waiting. */
@@ -9,15 +9,21 @@ const CONNECT_TIMEOUT_MS = 20000;
  * connect, and then the server has to accept it as a listener, which takes
  * a few seconds after a page loads. Meanwhile listen buttons show
  * Connecting… instead of failing with "not available yet". When the player
- * is ready, `recheck` asks the server again. If the go-ahead never comes
- * (another tab holds the player, or it's switched off), the wait stops so
- * the buttons behave as before.
+ * is ready, `recheck` asks the server again. A tab that can't play (another
+ * tab holds the player, or it's switched off) doesn't wait, and if the
+ * go-ahead never comes the wait stops so the buttons behave as before.
  */
 export function useMusicQuizListenReady(
   recheck: () => Promise<void>,
   canListenIn: Ref<boolean>,
 ) {
   const ready = computed(() => !!webPlayer.player_id && webPlayer.audio_ready);
+  // Only the tab that owns, or is still claiming, the web player gets audio.
+  const canPlayHere = computed(
+    () =>
+      isPlaybackMode(webPlayer.mode) &&
+      webPlayer.tabMode !== WebPlayerMode.CONTROLS_ONLY,
+  );
   const timedOut = ref(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -37,7 +43,10 @@ export function useMusicQuizListenReady(
   onBeforeUnmount(() => clearTimeout(timer));
 
   const waiting = computed(
-    () => !timedOut.value && (!ready.value || !canListenIn.value),
+    () =>
+      !timedOut.value &&
+      canPlayHere.value &&
+      (!ready.value || !canListenIn.value),
   );
   return { ready, waiting, timedOut, restartWait };
 }
