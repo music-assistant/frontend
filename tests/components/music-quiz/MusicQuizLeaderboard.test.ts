@@ -114,6 +114,20 @@ describe("MusicQuizLeaderboard", () => {
     expect(wrapper.get('[data-slot="card-title"]').text()).toContain("(2)");
   });
 
+  it("leaves out ranks and scores when asked to", () => {
+    const wrapper = mount(MusicQuizLeaderboard, {
+      props: { rows, hideScores: true },
+    });
+
+    const renderedRows = wrapper.findAll("li");
+    expect(renderedRows).toHaveLength(2);
+    expect(renderedRows[0].get("span.min-w-0.flex-1").text()).toBe("Leader");
+    expect(renderedRows[0].text()).not.toContain("20");
+    expect(renderedRows[0].text()).not.toContain("+10");
+    expect(renderedRows[0].find("strong").exists()).toBe(false);
+    expect(renderedRows[0].find("span.tabular-nums").exists()).toBe(false);
+  });
+
   it("drops the list entirely when nobody has joined", () => {
     const wrapper = mount(MusicQuizLeaderboard, { props: { rows: [] } });
 

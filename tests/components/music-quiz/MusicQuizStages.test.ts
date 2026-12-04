@@ -2,6 +2,7 @@ import MusicQuizLeaderboard from "@/components/music-quiz/MusicQuizLeaderboard.v
 import MusicQuizPlayerStage from "@/components/music-quiz/MusicQuizPlayerStage.vue";
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage.vue";
+import MusicQuizSessionPanels from "@/components/music-quiz/MusicQuizSessionPanels.vue";
 import type { MusicQuizGameDefinition } from "@/components/music-quiz/game_types";
 import type {
   MusicQuizGuessTheSongHostState,
@@ -215,6 +216,23 @@ describe("Music Quiz shared stages", () => {
       ],
     ]);
   });
+
+  it.each([
+    { phase: "lobby", hideScores: true },
+    { phase: "answering", hideScores: false },
+  ] as const)(
+    "lists the host's players without scores only in the lobby ($phase)",
+    ({ phase, hideScores }) => {
+      const wrapper = mount(MusicQuizSessionPanels, {
+        props: { state: { ...hostState, phase } },
+        global: { mocks: { $t: (key: string) => key } },
+      });
+
+      expect(
+        wrapper.getComponent(MusicQuizLeaderboard).props("hideScores"),
+      ).toBe(hideScores);
+    },
+  );
 
   it("keeps the compact leaderboard last while answering", () => {
     const wrapper = mount(MusicQuizPlayerStage, {
