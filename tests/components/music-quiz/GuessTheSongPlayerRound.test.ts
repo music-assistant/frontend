@@ -148,6 +148,33 @@ describe("GuessTheSongPlayerRound", () => {
     );
     wrapper.unmount();
   });
+
+  it("shows the tap as waiting straight away, before the server confirms", async () => {
+    const wrapper = mount(GuessTheSongPlayerRound, {
+      props: {
+        state: createState("reveal"),
+        currentRound,
+        busy: false,
+      },
+    });
+    const readyButton = wrapper.get('[data-testid="guess-the-song-ready"]');
+
+    await readyButton.trigger("click");
+    await readyButton.trigger("click");
+
+    expect(wrapper.emitted("ready")).toEqual([[]]);
+    expect(readyButton.text()).toBe("providers.music_quiz.waiting_for_next");
+    expect(readyButton.attributes("disabled")).toBeDefined();
+
+    // A request that ends without the server marking us ready gives the
+    // button back.
+    await wrapper.setProps({ busy: true });
+    await wrapper.setProps({ busy: false });
+
+    expect(readyButton.text()).toBe("providers.music_quiz.ready");
+    expect(readyButton.attributes("disabled")).toBeUndefined();
+    wrapper.unmount();
+  });
 });
 
 function createState(
