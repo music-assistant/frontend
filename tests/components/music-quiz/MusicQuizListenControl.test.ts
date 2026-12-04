@@ -107,6 +107,112 @@ describe("MusicQuizListenControl", () => {
     ).toEqual(["volume", "listen-toggle"]);
   });
 
+  describe("after joining", () => {
+    it("asks once per player, and Not now is remembered", async () => {
+      const { control } = mountControl();
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+      expect(find("listen-prompt")).not.toBeNull();
+
+      find("listen-prompt-later")?.click();
+      await flushPromises();
+      expect(find("listen-prompt")).toBeNull();
+      expect(sessionStorage.getItem("music-quiz-listen-answer:player-1")).toBe(
+        "no",
+      );
+
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+      expect(find("listen-prompt")).toBeNull();
+      expect(listenIn.enableListenIn).not.toHaveBeenCalled();
+    });
+
+    it("counts Escape as not now", async () => {
+      const { control } = mountControl();
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+
+      pressEscape();
+      await flushPromises();
+
+      expect(find("listen-prompt")).toBeNull();
+      expect(sessionStorage.getItem("music-quiz-listen-answer:player-1")).toBe(
+        "no",
+      );
+    });
+
+    it("starts listening and remembers the yes", async () => {
+      const { control } = mountControl();
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+
+      find("listen-prompt-confirm")?.click();
+      await flushPromises();
+
+      expect(listenIn.enableListenIn).toHaveBeenCalledOnce();
+      expect(find("listen-prompt")).toBeNull();
+      expect(sessionStorage.getItem("music-quiz-listen-answer:player-1")).toBe(
+        "yes",
+      );
+    });
+
+    it("doesn't ask in a Venue game, where the room speaker plays", async () => {
+      const { control } = mountControl("venue");
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+
+      expect(find("listen-prompt")).toBeNull();
+      expect(listenIn.enableListenIn).not.toHaveBeenCalled();
+    });
+
+    it("turns listening back on after an earlier yes, without asking", async () => {
+      sessionStorage.setItem("music-quiz-listen-answer:player-1", "yes");
+      const { control } = mountControl();
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+
+      expect(find("listen-prompt")).toBeNull();
+      expect(listenIn.enableListenIn).toHaveBeenCalledOnce();
+    });
+
+    it("picks up an earlier yes once the phone has connected", async () => {
+      sessionStorage.setItem("music-quiz-listen-answer:player-1", "yes");
+      canListenIn.value = false;
+      const { control } = mountControl();
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+      expect(listenReady.restartWait).toHaveBeenCalledOnce();
+      expect(listenIn.enableListenIn).not.toHaveBeenCalled();
+
+      canListenIn.value = true;
+      await flushPromises();
+
+      expect(find("listen-prompt")).toBeNull();
+      expect(listenIn.enableListenIn).toHaveBeenCalledOnce();
+    });
+
+    it("asks while the phone connects, with the buttons waiting for it", async () => {
+      canListenIn.value = false;
+      waiting.value = true;
+      const { control } = mountControl();
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+
+      expect(find("listen-prompt-confirm")?.disabled).toBe(true);
+      expect(find("listen-prompt-confirm")?.textContent).toContain(
+        "providers.music_quiz.listen_connecting",
+      );
+      expect(find("listen-toggle")?.disabled).toBe(true);
+      expect(find("listen-prompt-later")?.disabled).toBe(false);
+
+      waiting.value = false;
+      canListenIn.value = true;
+      await flushPromises();
+      expect(find("listen-prompt-confirm")?.disabled).toBe(false);
+      expect(find("listen-toggle")?.disabled).toBe(false);
+    });
+  });
+
   describe("while this phone is starting to listen", () => {
     it("keeps Not now and Escape from overriding the yes", async () => {
       let finishEnable!: (started: boolean) => void;
