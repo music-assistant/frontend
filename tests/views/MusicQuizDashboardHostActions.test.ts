@@ -453,6 +453,19 @@ describe("MusicQuizDashboardView host actions", () => {
     await nextTick();
     expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(false);
     wrapper.unmount();
+  });
+
+  it("shows this game's settings to a host who can't change the plugin settings", async () => {
+    const wrapper = mountDashboard();
+    await nextTick();
+
+    await wrapper.get('[data-testid="music-quiz-settings"]').trigger("click");
+
+    const sheet = wrapper.getComponent(MusicQuizGameSettingsSheet);
+    expect(sheet.props("open")).toBe(true);
+    expect(sheet.props("showPluginSettings")).toBe(false);
+  });
+
   it("doesn't open the game settings by itself for the next game", async () => {
     const wrapper = mountDashboard();
     await nextTick();
