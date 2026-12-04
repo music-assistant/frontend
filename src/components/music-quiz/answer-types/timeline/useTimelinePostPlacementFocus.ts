@@ -34,11 +34,9 @@ export function useTimelinePostPlacementFocus(
     // scrollIntoView also scrolls the page itself, which slides the top bar
     // away on phones; scroll only the area the timeline sits in.
     scrollWithinArea(container, behavior);
-    const target =
-      container.querySelector<HTMLElement>(
-        'input:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      ) ?? container;
-    target.focus({ preventScroll: true });
+    // Focus the bonus area itself: a text field would pop a phone's keyboard
+    // up, and the first button could be "Skip", which Enter would press.
+    container.focus({ preventScroll: true });
   }
 }
 

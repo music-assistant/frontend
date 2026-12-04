@@ -2,13 +2,11 @@ import TimelinePlayerAnswer from "@/components/music-quiz/answer-types/timeline/
 import type { MusicQuizTimelineRound } from "@/composables/music-quiz/useMusicQuiz";
 import {
   anchor,
-  baseRound,
   baseState,
   bonusRound,
   stateWithAnswer,
 } from "./timelinePlayerFixtures";
-import { mount, shallowMount } from "@vue/test-utils";
-import { nextTick } from "vue";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
@@ -19,7 +17,9 @@ vi.mock("@/helpers/utils", () => ({
   getMediaImageUrl: (url: string) => url,
 }));
 
+const POST_PLACEMENT = '[data-testid="timeline-post-placement"]';
 const scrollIntoView = vi.fn();
+let wrapper: VueWrapper | undefined;
 
 beforeEach(() => {
   scrollIntoView.mockReset();
@@ -33,28 +33,32 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  wrapper?.unmount();
+  wrapper = undefined;
   vi.restoreAllMocks();
   document.body.innerHTML = "";
 });
 
 describe("Timeline player focus", () => {
-  it("does not steal focus or scroll when restoring a locked answer", () => {
+  it("does not steal focus or scroll when restoring a locked answer", async () => {
     const area = scrollArea(document.body);
-    const wrapper = shallowMount(TimelinePlayerAnswer, {
+    wrapper = mount(TimelinePlayerAnswer, {
       attachTo: area.element,
       props: {
-        state: stateWithAnswer([], true),
-        currentRound: baseRound,
+        state: stateWithAnswer(),
+        currentRound: bonusRound,
         busy: false,
       },
     });
+    await flushPromises();
 
+    expect(wrapper.find(POST_PLACEMENT).exists()).toBe(true);
+    expect(document.activeElement).toBe(document.body);
     expect(area.scrollTo).not.toHaveBeenCalled();
     expect(scrollIntoView).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 
-  it("moves and focuses bonus controls at the chosen boundary", async () => {
+  it("scrolls only the nearest scroll area to the bonus after the song and focuses it", async () => {
     const longRound = {
       ...bonusRound,
       timeline: Array.from({ length: 100 }, (_, index) => ({
@@ -78,18 +82,12 @@ describe("Timeline player focus", () => {
         );
       },
     );
-    const wrapper = mount(TimelinePlayerAnswer, {
+    wrapper = mount(TimelinePlayerAnswer, {
       attachTo: area.element,
       props: {
         state: baseState,
         currentRound: longRound,
         busy: false,
-      },
-      global: {
-        stubs: {
-          MusicQuizCountdown: true,
-          TimelineProgress: true,
-        },
       },
     });
 
@@ -97,32 +95,37 @@ describe("Timeline player focus", () => {
       state: answeredState,
       busy: true,
     });
-    await nextTick();
+    await flushPromises();
     expect(area.scrollTo).not.toHaveBeenCalled();
 
     await wrapper.setProps({ busy: false });
-    await nextTick();
+    await flushPromises();
 
-    const controls = wrapper.get('[data-testid="timeline-post-placement"]');
-    const selectedButton = wrapper.get('button[data-selected="true"]');
-    const selectedBoundary = selectedButton.element.closest("li");
-    expect(selectedBoundary?.contains(controls.element)).toBe(true);
+    // The bonus sits right after the song, which went after the last song.
+    const controls = wrapper.get(POST_PLACEMENT);
+    const song = wrapper.get('[data-testid="timeline-drag-song"]');
+    const songRow = song.element.closest("li");
+    expect(songRow?.contains(controls.element)).toBe(true);
     expect(
-      selectedButton.element.compareDocumentPosition(controls.element) &
+      song.element.compareDocumentPosition(controls.element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(document.activeElement).toBe(wrapper.get("input").element);
-    // Only the nearest scroll area moves, not the page around it.
+    expect(
+      wrapper.get('[data-testid="timeline-drag"]').element.lastElementChild,
+    ).toBe(songRow);
+
+    // The bonus area itself takes focus: no keyboard popping up for the
+    // text field, and Enter can't press Skip by accident.
+    expect(document.activeElement).toBe(controls.element);
     expect(area.scrollTo).toHaveBeenCalledWith({
       top: 850,
       behavior: "smooth",
     });
     expect(page.scrollTo).not.toHaveBeenCalled();
     expect(scrollIntoView).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 
-  it("focuses the next action without smooth scrolling when motion is reduced", async () => {
+  it("focuses the next bonus without smooth scrolling when motion is reduced", async () => {
     setReducedMotion(true);
     const artistAnswer = {
       action: "bonus_text",
@@ -130,18 +133,12 @@ describe("Timeline player focus", () => {
       value: "Massive Attack",
     } as const;
     const area = scrollArea(document.body);
-    const wrapper = mount(TimelinePlayerAnswer, {
+    wrapper = mount(TimelinePlayerAnswer, {
       attachTo: area.element,
       props: {
         state: stateWithAnswer(),
         currentRound: bonusRound,
         busy: false,
-      },
-      global: {
-        stubs: {
-          MusicQuizCountdown: true,
-          TimelineProgress: true,
-        },
       },
     });
 
@@ -149,44 +146,37 @@ describe("Timeline player focus", () => {
       state: stateWithAnswer([artistAnswer]),
       busy: true,
     });
-    await nextTick();
+    await flushPromises();
     expect(area.scrollTo).not.toHaveBeenCalled();
 
     await wrapper.setProps({ busy: false });
-    await nextTick();
+    await flushPromises();
 
-    expect((document.activeElement as HTMLElement).textContent).toContain(
-      "Title A",
-    );
+    const controls = wrapper.get(POST_PLACEMENT);
+    expect(document.activeElement).toBe(controls.element);
+    expect(controls.text()).toContain("Title A");
     expect(area.scrollTo).toHaveBeenCalledWith(
       expect.objectContaining({ behavior: "auto" }),
     );
     expect(scrollIntoView).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 
-  it("focuses bonus controls when nothing can scroll", async () => {
-    const wrapper = mount(TimelinePlayerAnswer, {
+  it("focuses the bonus area, not its text field, when nothing can scroll", async () => {
+    wrapper = mount(TimelinePlayerAnswer, {
       attachTo: document.body,
       props: {
         state: baseState,
         currentRound: bonusRound,
         busy: false,
       },
-      global: {
-        stubs: {
-          MusicQuizCountdown: true,
-          TimelineProgress: true,
-        },
-      },
     });
 
     await wrapper.setProps({ state: stateWithAnswer() });
-    await nextTick();
+    await flushPromises();
 
-    expect(document.activeElement).toBe(wrapper.get("input").element);
+    expect(document.activeElement).toBe(wrapper.get(POST_PLACEMENT).element);
+    expect(document.activeElement).not.toBe(wrapper.get("input").element);
     expect(scrollIntoView).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 });
 
