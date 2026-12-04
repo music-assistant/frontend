@@ -163,7 +163,9 @@ describe("multiple-choice adapters", () => {
         },
       });
 
-      expect(wrapper.findComponent(MultipleChoiceGrid).exists()).toBe(false);
+      expect(wrapper.findComponent(MultipleChoicePlayerGrid).exists()).toBe(
+        false,
+      );
       expect(wrapper.text()).toContain("providers.music_quiz.waiting_for_next");
       expect(wrapper.text()).not.toContain(
         "providers.music_quiz.no_answer_submitted",
@@ -174,6 +176,56 @@ describe("multiple-choice adapters", () => {
       wrapper.unmount();
     },
   );
+
+  it("letters the player's answers and emits the clicked answer's id", async () => {
+    const wrapper = mount(MultipleChoicePlayerGrid, {
+      props: {
+        suggestions: [
+          ...currentRound.suggestions,
+          { suggestion_id: "three", label: "Three" },
+        ],
+        disabled: false,
+        selectedSuggestionId: null,
+      },
+    });
+    const buttons = wrapper.findAll("button");
+
+    expect(buttons.map((button) => button.text())).toEqual([
+      "AOne",
+      "BTwo",
+      "CThree",
+    ]);
+    expect(buttons.map((button) => button.attributes("aria-pressed"))).toEqual([
+      "false",
+      "false",
+      "false",
+    ]);
+
+    await buttons[1].trigger("click");
+
+    expect(wrapper.emitted("select")).toEqual([["two"]]);
+    wrapper.unmount();
+  });
+
+  it("marks the player's pick and disables the answers", () => {
+    const wrapper = mount(MultipleChoicePlayerGrid, {
+      props: {
+        suggestions: currentRound.suggestions,
+        disabled: true,
+        selectedSuggestionId: "two",
+      },
+    });
+    const buttons = wrapper.findAll("button");
+
+    expect(buttons.map((button) => button.attributes("aria-pressed"))).toEqual([
+      "false",
+      "true",
+    ]);
+    expect(buttons.every((button) => button.element.disabled)).toBe(true);
+    expect(buttons[0].find("svg").exists()).toBe(false);
+    expect(buttons[1].find("svg").exists()).toBe(true);
+    wrapper.unmount();
+  });
 
   it("renders no result banner on reveal since results live in the player header", () => {
     const state = {
