@@ -230,7 +230,6 @@ describe("MusicQuizSteppedSetup", () => {
 
     expect(heading(wrapper)).toBe("providers.music_quiz.setup_step_rules");
     const rules = wrapper.getComponent(GuessTheSongSetup);
-    expect(rules.props("stage")).toBe("rules");
     expect(rules.find("#quiz-rounds").exists()).toBe(true);
     // the music has its own step and Create comes at the end
     expect(rules.findComponent(MusicQuizSourceSelector).exists()).toBe(false);
@@ -706,7 +705,6 @@ describe("MusicQuizSteppedSetup", () => {
     await next(wrapper);
 
     const rules = wrapper.getComponent(TitleRevealSetup);
-    expect(rules.props("stage")).toBe("rules");
     expect(rules.find("#quiz-hint-speed").exists()).toBe(true);
     expect(rules.findComponent(MusicQuizSourceSelector).exists()).toBe(false);
     expect(

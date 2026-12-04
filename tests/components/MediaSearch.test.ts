@@ -585,6 +585,40 @@ describe("MediaSearch", () => {
     vi.useRealTimers();
   });
 
+  it("keeps the latest result when an older search finishes later", async () => {
+    const oldResponse = Promise.withResolvers<SearchResults>();
+    const newResponse = Promise.withResolvers<SearchResults>();
+    mockSearch.mockImplementation((query: string) =>
+      query === "old" ? oldResponse.promise : newResponse.promise,
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
+
+    await submitQuery(wrapper, "old");
+    await submitQuery(wrapper, "new");
+    newResponse.resolve(
+      searchResults({
+        playlists: [
+          playlistFixture({ uri: "playlist:new", name: "Newest result" }),
+        ],
+      }),
+    );
+    await flushPromises();
+    expect(document.body.textContent).toContain("Newest result");
+
+    oldResponse.resolve(
+      searchResults({
+        playlists: [
+          playlistFixture({ uri: "playlist:old", name: "Older result" }),
+        ],
+      }),
+    );
+    await flushPromises();
+
+    expect(document.body.textContent).toContain("Newest result");
+    expect(document.body.textContent).not.toContain("Older result");
+    vi.useRealTimers();
+  });
+
   it("ignores the Enter that commits an IME composition", async () => {
     const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
     const input = wrapper.find("input");

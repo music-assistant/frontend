@@ -77,36 +77,11 @@
         </Select>
       </Field>
     </div>
-
-    <!-- The step-by-step setup asks for the music on its own step. -->
-    <template v-if="stage !== 'rules'">
-      <slot name="before-sources" />
-
-      <MusicQuizSourceSelector
-        v-model="sourceUris"
-        input-id="music-timeline-source-search"
-      />
-
-      <Button
-        size="lg"
-        :disabled="busy || !canCreate || !sharedConfigValid"
-        @click="create"
-      >
-        <Plus class="size-4" />
-        {{ $t("create") }}
-      </Button>
-    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import MusicQuizSourceSelector from "@/components/music-quiz/MusicQuizSourceSelector.vue";
-import type {
-  MusicQuizSetupAdapterEmits,
-  MusicQuizSetupAdapterProps,
-  MusicQuizSetupAdapterSlots,
-} from "@/components/music-quiz/adapter_contracts";
-import { Button } from "@/components/ui/button";
+import type { MusicQuizSetupAdapterProps } from "@/components/music-quiz/adapter_contracts";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -128,7 +103,6 @@ import type {
   MusicQuizTimelineConfig,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { $t } from "@/plugins/i18n";
-import { Plus } from "@lucide/vue";
 import { computed, ref } from "vue";
 
 const MIN_ROUNDS = 1;
@@ -136,23 +110,15 @@ const MAX_ROUNDS = 100;
 const MIN_SECONDS = 1;
 const MAX_SECONDS = 300;
 
-const props = withDefaults(defineProps<MusicQuizSetupAdapterProps>(), {
-  sharedConfigValid: true,
-});
-defineSlots<MusicQuizSetupAdapterSlots>();
-const emit = defineEmits<MusicQuizSetupAdapterEmits>();
+const props = defineProps<MusicQuizSetupAdapterProps>();
 
 const roundCount = ref(5);
 const answerDuration = ref(30);
 const artistBonusMode = ref<MusicQuizTimelineBonusMode>("off");
 const titleBonusMode = ref<MusicQuizTimelineBonusMode>("off");
-const sourceUris = ref<string[]>([]);
 // A cleared number field leaves its value undefined.
 const rulesValid = computed(() =>
   [roundCount.value, answerDuration.value].every(Number.isFinite),
-);
-const canCreate = computed(
-  () => rulesValid.value && sourceUris.value.length > 0,
 );
 const bonusModeOptions = computed(() => [
   {
@@ -175,10 +141,8 @@ function bonusModeLabel(mode: MusicQuizTimelineBonusMode) {
   );
 }
 
-/** These settings as a request; the step-by-step setup brings its own music. */
-function buildRequest(
-  uris: string[] = sourceUris.value,
-): MusicQuizCreateRequest {
+/** These settings as a create request for the given music. */
+function buildRequest(uris: string[]): MusicQuizCreateRequest {
   const config: MusicQuizTimelineConfig = {
     round_count: roundCount.value,
     answer_duration: answerDuration.value,
@@ -192,11 +156,6 @@ function buildRequest(
     answer_type: "timeline",
     config,
   };
-}
-
-function create() {
-  if (!canCreate.value || !props.sharedConfigValid) return;
-  emit("create", buildRequest());
 }
 
 defineExpose({ buildRequest, rulesValid });

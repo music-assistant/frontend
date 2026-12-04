@@ -98,7 +98,7 @@
       </Field>
     </section>
 
-    <!-- 3 · Rules: the game's own settings, without its music or Create.
+    <!-- 3 · Rules: the game's own settings.
          KeepAlive keeps each game's settings while the host switches games. -->
     <section :class="{ hidden: busy || step !== 3 }">
       <KeepAlive>
@@ -107,10 +107,7 @@
           v-if="selectedType"
           :key="selectedType.id"
           ref="gameSetup"
-          stage="rules"
-          :busy="busy"
           :include-similar-music="includeSimilarMusic"
-          :shared-config-valid="sharedConfigValid"
         />
       </KeepAlive>
     </section>
