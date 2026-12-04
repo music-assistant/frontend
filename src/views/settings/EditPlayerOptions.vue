@@ -1,49 +1,57 @@
 <template>
-  <!-- Header -->
-  <v-container>
-    <div v-if="props.playerId">
-      <!-- Settable options -->
-      <div v-if="playerOptionsSettable.length > 0">
-        <v-card
-          class="mx-auto my-8"
-          elevation="2"
-          min-width="100%"
-          :title="$t('player_options.settable', [playerName])"
-        >
-          <div style="padding: 0px 20px 20px 20px">
-            <div v-for="option in playerOptionsSettable" :key="option.key">
-              <PlayerOptionField
-                :player-option="option"
-                :player-id="props.playerId"
-              />
-            </div>
-          </div>
-        </v-card>
-      </div>
+  <section class="p-4 max-md:px-3">
+    <SettingsHeaderCard
+      :icon="SlidersHorizontal"
+      :title="$t('settings.category.options')"
+      :description="playerName"
+      hide-menu
+    />
 
-      <!-- Read-only options -->
-      <div v-if="playerOptionsReadOnly.length > 0">
-        <v-card
-          class="mx-auto my-8"
-          elevation="2"
-          min-width="100%"
-          :title="$t('player_options.read_only', [playerName])"
+    <Card v-if="playerOptions.length > 0" class="gap-0 py-0">
+      <CardContent class="px-6 pb-5">
+        <section
+          v-if="playerOptionsSettable.length > 0"
+          class="pt-7 first:pt-5"
         >
-          <div style="padding: 0px 20px 20px 20px">
-            <div v-for="option in playerOptionsReadOnly" :key="option.key">
-              <PlayerOptionField
-                :player-option="option"
-                :player-id="props.playerId"
-              />
-            </div>
+          <h4 :class="SECTION_HEADING_CLASS">
+            <span>{{ $t("player_options.settable_section") }}</span>
+            <span class="h-px flex-1 bg-border"></span>
+          </h4>
+          <PlayerOptionField
+            v-for="option in playerOptionsSettable"
+            :key="option.key"
+            :player-option="option"
+            :player-id="props.playerId"
+          />
+        </section>
+
+        <section
+          v-if="playerOptionsReadOnly.length > 0"
+          class="pt-7 first:pt-5"
+        >
+          <h4 :class="SECTION_HEADING_CLASS">
+            <span>{{ $t("player_options.read_only_section") }}</span>
+            <span class="h-px flex-1 bg-border"></span>
+          </h4>
+          <div
+            v-for="option in playerOptionsReadOnly"
+            :key="option.key"
+            class="flex min-h-10 items-center justify-between gap-3 py-2 text-sm"
+          >
+            <span class="min-w-0">{{ option.name }}</span>
+            <span class="text-muted-foreground min-w-0 text-right break-words">
+              {{ formatPlayerOptionValue(option) }}
+            </span>
           </div>
-        </v-card>
-      </div>
-    </div>
-  </v-container>
+        </section>
+      </CardContent>
+    </Card>
+  </section>
 </template>
 
 <script setup lang="ts">
+import { Card, CardContent } from "@/components/ui/card";
+import { formatPlayerOptionValue } from "@/helpers/player_option";
 import api from "@/plugins/api";
 import {
   EventType,
@@ -51,12 +59,16 @@ import {
   PlayerOptionType,
 } from "@/plugins/api/interfaces";
 import { onBeforeUnmount, computed, ref, watch } from "vue";
+import { SlidersHorizontal } from "@lucide/vue";
 import PlayerOptionField from "./PlayerOptionField.vue";
-import { $t } from "@/plugins/i18n";
+import SettingsHeaderCard from "./SettingsHeaderCard.vue";
+
+const SECTION_HEADING_CLASS =
+  "mb-5 flex items-center gap-3 text-xs font-medium tracking-wider text-primary uppercase";
 
 // props
 const props = defineProps<{
-  playerId?: string;
+  playerId: string;
 }>();
 
 // global refs

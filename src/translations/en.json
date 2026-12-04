@@ -2058,8 +2058,8 @@
     "link_to_genre_failed": "Failed to link to genre",
     "player_options": {
         "open": "Open player options",
-        "settable": "Settable player options for player {0}",
-        "read_only": "Read-only player options for player {0}"
+        "settable_section": "Settable",
+        "read_only_section": "Read-only"
     },
     "select_sound_mode": "Select sound mode",
     "refresh": "Refresh",
