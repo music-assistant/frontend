@@ -180,12 +180,15 @@ const heading = computed(
     $t(getCatalogType(props.list.type)?.label ?? props.list.type),
 );
 
-// the names take what the other columns leave
+// the names take what the other columns leave; once there is room for them and
+// the row buttons, those grow to fit their values on one line, but leave the
+// names at least 18rem
 const listColumnsClass = computed(() => {
   const { offers, access } = props.columns;
   if (offers && access)
-    return "@4xl:grid-cols-[minmax(0,1fr)_12rem_14rem_auto_auto]";
-  if (offers || access) return "@4xl:grid-cols-[minmax(0,1fr)_14rem_auto_auto]";
+    return "@4xl:grid-cols-[minmax(0,1fr)_12rem_14rem_auto_auto] @5xl:grid-cols-[minmax(18rem,1fr)_minmax(12rem,max-content)_minmax(14rem,max-content)_auto_auto]";
+  if (offers || access)
+    return "@4xl:grid-cols-[minmax(0,1fr)_14rem_auto_auto] @5xl:grid-cols-[minmax(18rem,1fr)_minmax(14rem,max-content)_auto_auto]";
   return "@4xl:grid-cols-[minmax(0,1fr)_auto_auto]";
 });
 
