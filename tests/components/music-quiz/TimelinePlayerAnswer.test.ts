@@ -203,6 +203,20 @@ describe("Timeline player placement", () => {
     ]);
   });
 
+  it("gives Lock in its focus back when the submit fails", async () => {
+    const wrapper = mountAnswer();
+    await pressKey(wrapper, "ArrowDown");
+    (wrapper.get(LOCK_IN).element as HTMLElement).focus();
+    await wrapper.get(LOCK_IN).trigger("click");
+    expect(wrapper.find(LOCK_IN).exists()).toBe(false);
+
+    await wrapper.setProps({ busy: true });
+    await wrapper.setProps({ busy: false });
+    await flushPromises();
+
+    expect(document.activeElement).toBe(wrapper.get(LOCK_IN).element);
+  });
+
   it("keeps late joiners waiting until their active round", () => {
     const state = {
       ...baseState,

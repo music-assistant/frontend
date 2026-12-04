@@ -106,6 +106,7 @@
         class="bg-background sticky bottom-[var(--device-inset-bottom,0px)] z-10 flex justify-center pt-2 pb-1"
       >
         <Button
+          ref="lockInRef"
           class="w-full max-w-sm"
           size="lg"
           :disabled="busy"
@@ -169,7 +170,13 @@ import type {
 import { getMusicQuizRoundPlayers } from "@/helpers/music_quiz";
 import { $t } from "@/plugins/i18n";
 import { Lock, Send, SkipForward } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  ref,
+  watch,
+  type ComponentPublicInstance,
+} from "vue";
 
 const MAX_BONUS_TEXT_LENGTH = 200;
 
@@ -235,6 +242,7 @@ const draggedPosition = ref<number | null>(null);
 // A dropped song takes its new place only once it lands; Lock in waits for it.
 const songMoving = ref(false);
 let lockWhenLanded = false;
+const lockInRef = ref<ComponentPublicInstance | null>(null);
 const dragPosition = computed<number | null>({
   get: () => {
     const placed = selectedPlacement.value;
@@ -290,6 +298,7 @@ watch(
   () => props.busy,
   (busy, wasBusy) => {
     if (wasBusy && !busy && !props.state.you.answer) {
+      if (pendingPlacement.value) void refocusLockIn();
       pendingPlacement.value = undefined;
     }
   },
@@ -355,5 +364,13 @@ function bonusTypeLabel(type: MusicQuizTimelineBonusType) {
   return type === "artist"
     ? $t("providers.music_quiz.timeline_artist_bonus")
     : $t("providers.music_quiz.timeline_title_bonus");
+}
+
+/** Gives Lock in back the focus a failed lock took away with it. */
+async function refocusLockIn() {
+  await nextTick();
+  const focused = document.activeElement;
+  if (focused && focused !== document.body) return;
+  (lockInRef.value?.$el as HTMLElement | undefined)?.focus();
 }
 </script>
