@@ -381,6 +381,7 @@ function mountDashboard() {
           template: "<div><slot /></div>",
         },
         MusicQuizConnectionBanners: true,
+        MusicQuizQrCard: true,
         MusicQuizHostPanel: {
           template: '<div><slot name="game" /></div>',
         },

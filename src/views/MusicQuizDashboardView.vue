@@ -121,6 +121,16 @@
             <Button
               variant="outline"
               size="sm"
+              class="me-2"
+              data-testid="music-quiz-invite"
+              @click="showInviteDialog = true"
+            >
+              <QrCode class="size-4" aria-hidden="true" />
+              {{ $t("providers.music_quiz.invite_players") }}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               data-testid="music-quiz-play-along"
               @click="playAlong"
             >
@@ -133,7 +143,6 @@
         <MusicQuizHostPanel
           :state="activeState"
           :busy="busy"
-          :join-link="joinLink"
           :is-last-round="!!isLastRound"
           :reveal-countdown="resolvedDefinition.game.usesRevealCountdown"
           @end-game="showEndGameDialog = true"
@@ -202,6 +211,25 @@
       </DialogContent>
     </Dialog>
 
+    <Dialog v-model:open="showInviteDialog">
+      <DialogContent data-testid="invite-dialog" class="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{{
+            $t("providers.music_quiz.invite_players")
+          }}</DialogTitle>
+          <DialogDescription class="sr-only">
+            {{ $t("providers.music_quiz.invite_players") }}
+          </DialogDescription>
+        </DialogHeader>
+        <MusicQuizQrCard :join-link="joinLink" />
+        <DialogFooter>
+          <Button class="w-full" @click="showInviteDialog = false">
+            {{ $t("close") }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
     <MusicQuizEndGameDialog
       v-model="showEndGameDialog"
       :busy="busy"
@@ -224,6 +252,7 @@ import MusicQuizLeaderboard, {
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage.vue";
+import MusicQuizQrCard from "@/components/music-quiz/MusicQuizQrCard.vue";
 import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
 import MusicQuizSessionPanels from "@/components/music-quiz/MusicQuizSessionPanels.vue";
 import MusicQuizSetupWizard from "@/components/music-quiz/MusicQuizSetupWizard.vue";
@@ -234,6 +263,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -262,7 +292,7 @@ import { ProviderType, Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
 import { webPlayer } from "@/plugins/web_player";
-import { Gamepad2, MicVocal, Plus, Settings } from "@lucide/vue";
+import { Gamepad2, MicVocal, Plus, QrCode, Settings } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -335,6 +365,43 @@ const phaseLabel = computed(() => {
     ? $t(getMusicQuizPhaseLabelKey(definition.game, currentState.phase))
     : "";
 });
+
+// The invite popup opens by itself once per game, when it reaches the lobby.
+// Remembered across navigation and reloads, so coming back doesn't reopen it.
+const INVITE_SHOWN_KEY = "music-quiz-invite-shown";
+const showInviteDialog = ref(false);
+function inviteShownFor(createdAt: number): boolean {
+  try {
+    return localStorage.getItem(INVITE_SHOWN_KEY) === String(createdAt);
+  } catch {
+    return false;
+  }
+}
+function rememberInviteShown(createdAt: number): void {
+  try {
+    localStorage.setItem(INVITE_SHOWN_KEY, String(createdAt));
+  } catch {
+    // Without storage it may open once more after a reload.
+  }
+}
+watch(
+  () => [activeState.value?.created_at, activeState.value?.phase] as const,
+  ([createdAt, phase]) => {
+    if (phase !== "lobby" || createdAt == null) return;
+    if (inviteShownFor(createdAt)) return;
+    rememberInviteShown(createdAt);
+    showInviteDialog.value = true;
+  },
+  { immediate: true },
+);
+// The auto-opened popup shouldn't sit over a round that has started.
+watch(
+  () => activeState.value?.phase,
+  (phase, previous) => {
+    if (previous === "lobby" && phase !== "lobby")
+      showInviteDialog.value = false;
+  },
+);
 
 const roundLabel = computed(() => {
   if (!activeState.value || !currentRound.value) return "";
