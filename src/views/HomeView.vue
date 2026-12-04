@@ -8,15 +8,13 @@
     >
       <template #append>
         <Button
+          v-if="!editMode"
+          ref="editPencilButton"
           variant="ghost"
           size="icon"
-          :class="editMode ? 'text-primary max-md:hidden' : 'opacity-80'"
-          :title="
-            $t(editMode ? 'homescreen_edit_disable' : 'homescreen_edit_enable')
-          "
-          :aria-label="
-            $t(editMode ? 'homescreen_edit_disable' : 'homescreen_edit_enable')
-          "
+          class="opacity-80"
+          :title="$t('homescreen_edit_enable')"
+          :aria-label="$t('homescreen_edit_enable')"
           @click="handleHomescreenEditToggle"
         >
           <SquarePen class="size-5" />
@@ -98,10 +96,11 @@
 
     <HomeWidgetRows :edit-mode="editMode" />
 
-    <!-- Floating exit button while editing the home screen; on a phone it
-         stands in for the toolbar pencil it would otherwise cover -->
+    <!-- Floating exit button while editing the home screen; it stands in for
+         the toolbar pencil it would otherwise cover -->
     <Button
       v-if="editMode"
+      ref="editDoneButton"
       class="ed-edit-done"
       @click="handleHomescreenEditToggle"
     >
@@ -130,7 +129,7 @@ import {
   TriangleAlert,
   X,
 } from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef } from "vue";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 
 const router = useRouter();
@@ -155,8 +154,17 @@ const reviewSetupPlayers = () => {
   router.push({ name: "playersettings", query: { status: "needs_setup" } });
 };
 
-const handleHomescreenEditToggle = () => {
+const editPencilButton =
+  useTemplateRef<InstanceType<typeof Button>>("editPencilButton");
+const editDoneButton =
+  useTemplateRef<InstanceType<typeof Button>>("editDoneButton");
+
+// the button that was used disappears, so focus moves to the one replacing it
+const handleHomescreenEditToggle = async () => {
   editMode.value = !editMode.value;
+  await nextTick();
+  const next = editMode.value ? editDoneButton.value : editPencilButton.value;
+  (next?.$el as HTMLElement | undefined)?.focus();
 };
 
 const navigateToProviders = () => {
