@@ -98,8 +98,12 @@
 
       <div
         data-testid="dsp-editor"
-        class="flex flex-nowrap gap-6 md:max-xl:flex-col"
-        :class="{ 'justify-center': mobileLayout, 'opacity-50': !dsp.enabled }"
+        class="flex flex-nowrap gap-6"
+        :class="{
+          'md:max-xl:flex-col': !mobileLayout,
+          'justify-center': mobileLayout,
+          'opacity-50': !dsp.enabled,
+        }"
         :inert="!dsp.enabled"
       >
         <!-- Timeline Column -->
