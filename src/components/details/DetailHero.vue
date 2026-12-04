@@ -73,10 +73,10 @@
           >
             <slot name="cover" />
           </div>
-          <!-- the title spans the whole width; the facts on the right sit
-               beside the lines and buttons under it, and give up width to
-               keep the buttons on one row in a medium-width hero. A phone
-               stacks them, even a landscape one wider than a narrow hero -->
+          <!-- the facts on the right sit beside the title, lines and
+               buttons, bottom-aligned with them, and give up width to keep
+               the buttons on one row in a medium-width hero. A phone stacks
+               them, even a landscape one wider than a narrow hero -->
           <div
             class="grid min-w-0 flex-1 gap-x-6 gap-y-2.5 pb-1 has-[>.detail-hero\_\_aside:empty]:grid-cols-1 @max-5xl/detail-hero:gap-x-4 @max-3xl/detail-hero:grid-cols-1"
             :class="
@@ -85,12 +85,10 @@
                 : 'grid-cols-1'
             "
           >
-            <div class="col-span-full min-w-0">
+            <div class="flex min-w-0 flex-col gap-2.5 self-end">
               <slot name="title">
                 <DetailHeroTitle :item="item" />
               </slot>
-            </div>
-            <div class="flex min-w-0 flex-col gap-2.5">
               <div
                 v-if="$slots.meta"
                 class="flex flex-col gap-1 text-[15px] text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)] @max-3xl/detail-hero:text-sm"

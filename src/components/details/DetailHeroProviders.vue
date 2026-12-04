@@ -1,17 +1,24 @@
 <template>
   <!-- a phone header keeps to the item and how to play it -->
-  <div v-if="providers.length && !isPhone" class="detail-hero-providers">
-    <span class="detail-hero-providers__pill">
-      <!-- each service keeps its icon and name together, so a list wider
-           than the column wraps between services instead of overflowing -->
+  <div
+    v-if="providers.length && !isPhone"
+    class="detail-hero-providers"
+    :class="{ '[--provider-icon-size:20px]': iconsOnly }"
+  >
+    <!-- bare icons, as below a wide hero; each icon's tooltip names its service -->
+    <span
+      class="detail-hero-providers__pill"
+      :class="{ 'min-h-0 gap-2.5 bg-transparent p-0': iconsOnly }"
+    >
       <span
-        v-for="(provider, index) in providers"
+        v-for="provider in providers"
         :key="provider.domain"
         class="detail-hero-providers__provider"
       >
-        <span v-if="index > 0" class="detail-hero-providers__sep">·</span>
         <ProviderIcon :domain="provider.domain" :size="14" />
-        <span class="detail-hero-providers__name">{{ provider.name }}</span>
+        <span v-if="!iconsOnly" class="detail-hero-providers__name">{{
+          provider.name
+        }}</span>
       </span>
     </span>
   </div>
@@ -31,6 +38,9 @@ const props = defineProps<Props>();
 
 // one entry per music service, however many accounts of it hold the item
 const providers = computed(() => mappedServices(props.item));
+
+// several names would wrap the narrow facts column, so only one service is named
+const iconsOnly = computed(() => providers.value.length > 1);
 
 const isPhone = computed(() => isPhoneSizedScreen());
 </script>
@@ -63,10 +73,6 @@ const isPhone = computed(() => isPhoneSizedScreen());
   gap: 5px;
   white-space: nowrap;
 }
-.detail-hero-providers__sep {
-  opacity: 0.4;
-}
-
 .detail-hero--phone .detail-hero-providers,
 .detail-hero--phone .detail-hero-providers__pill {
   justify-content: flex-start;
@@ -76,8 +82,7 @@ const isPhone = computed(() => isPhoneSizedScreen());
    flush under the genres above them.
    Keep the 1156px width in sync with DetailHeroButton's collapse breakpoint. */
 @container detail-hero (max-width: 1156px) {
-  .detail-hero-providers__name,
-  .detail-hero-providers__sep {
+  .detail-hero-providers__name {
     display: none;
   }
   .detail-hero-providers__pill {
