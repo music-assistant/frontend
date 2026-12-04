@@ -29,7 +29,7 @@
       class="mx-auto max-w-(--settings-column-width)"
       data-testid="settings-column"
     >
-      <div v-if="isOverview" class="p-5 max-md:px-3 max-md:py-4">
+      <div v-if="isOverview" class="p-6 max-md:px-3 max-md:py-4">
         <SettingsOverview
           :sections="settingsSections"
           :view-mode="settingsViewMode"

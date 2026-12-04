@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4 max-md:px-3">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <SettingsHeaderCard
       :icon="AudioLines"
       :title="$t('settings.category.dsp')"
@@ -11,7 +11,7 @@
 
     <template v-if="dsp">
       <Card
-        class="mb-4 flex-row flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+        class="flex-row flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 max-md:mb-4 md:mb-6"
       >
         <div class="flex min-w-0 flex-1 items-center gap-3">
           <Switch id="dsp-enabled" v-model="dsp.enabled" />
@@ -87,7 +87,7 @@
       <Alert
         v-if="!dsp.enabled"
         variant="warning"
-        class="mb-4"
+        class="max-md:mb-4 md:mb-6"
         data-testid="dsp-disabled-note"
       >
         <TriangleAlert />

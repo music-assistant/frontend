@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4 max-md:px-3">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <SettingsHeaderCard
       :icon="CirclePlay"
       :title="$t('settings.playback.title')"
@@ -10,7 +10,7 @@
 
     <!-- Global queue settings hint -->
     <div
-      class="border-primary/20 bg-primary/5 mb-4 flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3"
+      class="border-primary/20 bg-primary/5 flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3 max-md:mb-4 md:mb-6"
     >
       <Info class="text-primary size-5 shrink-0" />
       <p class="text-muted-foreground m-0 grow basis-48 text-sm">

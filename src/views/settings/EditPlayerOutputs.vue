@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4 max-md:px-3">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <SettingsHeaderCard
       :icon="Cast"
       :title="$t('settings.category.protocol_settings')"

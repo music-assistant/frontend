@@ -1,5 +1,5 @@
 <template>
-  <Card class="mb-4 gap-0 py-0">
+  <Card class="gap-0 py-0 max-md:mb-4 md:mb-6">
     <!-- Vuetify has classes such as pr-14, mt-2 and rounded-xl that ignore a breakpoint, so those
       values take an arbitrary value or the max-sm: variant here -->
     <CardHeader
