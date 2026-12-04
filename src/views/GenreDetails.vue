@@ -102,18 +102,21 @@
       :subtitle="$t('edit_rows_subtitle_genre')"
     />
 
-    <GenreAliasManager
-      v-if="itemDetails && canManageLibrary"
-      :genre="itemDetails"
-      :existing-genre-names="existingGenreNames"
-      @reload="loadItemDetails"
-    />
+    <DetailAdminCard v-if="itemDetails && canManageLibrary">
+      <GenreAliasManager
+        :genre="itemDetails"
+        :existing-genre-names="existingGenreNames"
+        @reload="loadItemDetails"
+      />
+    </DetailAdminCard>
+    <br />
   </section>
 </template>
 
 <script setup lang="ts">
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import EditorialShelf from "@/components/discover/EditorialShelf.vue";
+import DetailAdminCard from "@/components/details/DetailAdminCard.vue";
 import DetailTextRow from "@/components/details/DetailTextRow.vue";
 import RowsEditor from "@/components/details/RowsEditor.vue";
 import GenreAliasManager from "@/components/genre/GenreAliasManager.vue";
