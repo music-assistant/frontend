@@ -454,8 +454,12 @@ watch(
     height: 72px !important;
   }
 
+  /* a long name grows into the room left of the volume button, up to the
+     width the button has from 1100px */
   .mediacontrols :deep(.player-bar-player-button) {
-    width: 68px !important;
+    width: auto !important;
+    min-width: 68px !important;
+    max-width: 96px;
     height: 72px !important;
   }
 }
