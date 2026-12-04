@@ -96,18 +96,21 @@
       </Field>
     </section>
 
-    <!-- 3 · Rules: the game's own settings, without its music or Create -->
+    <!-- 3 · Rules: the game's own settings, without its music or Create.
+         KeepAlive keeps each game's settings while the host switches games. -->
     <section :class="{ hidden: busy || step !== 3 }">
-      <component
-        :is="selectedType.adapters.setup"
-        v-if="selectedType"
-        :key="selectedType.id"
-        ref="gameSetup"
-        stage="rules"
-        :busy="busy"
-        :include-similar-music="includeSimilarMusic"
-        :shared-config-valid="sharedConfigValid"
-      />
+      <KeepAlive>
+        <component
+          :is="selectedType.adapters.setup"
+          v-if="selectedType"
+          :key="selectedType.id"
+          ref="gameSetup"
+          stage="rules"
+          :busy="busy"
+          :include-similar-music="includeSimilarMusic"
+          :shared-config-valid="sharedConfigValid"
+        />
+      </KeepAlive>
     </section>
 
     <!-- 4 · Plays on -->

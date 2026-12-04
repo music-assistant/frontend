@@ -226,6 +226,48 @@ describe("MusicQuizSteppedSetup", () => {
     ).toBe(false);
   });
 
+  it("keeps each game's rules while switching game types", async () => {
+    const wrapper = mountSetup({ playbackOptions: PLAYBACK_OPTIONS });
+    await pickGame(wrapper, "providers.music_quiz.game_type_guess_the_song");
+    await pickMusic(wrapper, PICKED);
+    await wrapper.get("#setup-include-similar-music").trigger("click");
+    await next(wrapper);
+    await setNumber(wrapper, "#quiz-rounds", 8);
+
+    await back(wrapper);
+    await back(wrapper);
+    await pickGame(wrapper, "providers.music_quiz.game_type_music_timeline");
+    await next(wrapper);
+    expect(rulesInput(wrapper, "#music-timeline-rounds")).toBe("5");
+    await setNumber(wrapper, "#music-timeline-rounds", 12);
+
+    await back(wrapper);
+    await back(wrapper);
+    await pickGame(wrapper, "providers.music_quiz.game_type_guess_the_song");
+    await next(wrapper);
+
+    expect(rulesInput(wrapper, "#quiz-rounds")).toBe("8");
+    expect(
+      wrapper.get("#setup-include-similar-music").attributes("aria-checked"),
+    ).toBe("true");
+    await next(wrapper);
+    await pickSelectOption(wrapper, "#music-quiz-venue-player", "Kitchen");
+    await next(wrapper);
+    await wrapper.get(CREATE).trigger("click");
+    expect(wrapper.emitted("create")?.[0]?.[0]).toMatchObject({
+      quiz_type: "guess_the_song",
+      config: { round_count: 8, include_similar_music: true },
+    });
+
+    await back(wrapper);
+    await back(wrapper);
+    await back(wrapper);
+    await back(wrapper);
+    await pickGame(wrapper, "providers.music_quiz.game_type_music_timeline");
+    await next(wrapper);
+    expect(rulesInput(wrapper, "#music-timeline-rounds")).toBe("12");
+  });
+
   it("waits on Plays on until the playback choice is valid", async () => {
     const wrapper = mountSetup({ playbackOptionsLoading: true });
     await reachStep(wrapper, 4);
@@ -590,6 +632,21 @@ async function next(wrapper: SetupWrapper) {
 async function back(wrapper: SetupWrapper) {
   await wrapper.get('button[aria-label="back"]').trigger("click");
   await nextTick();
+}
+
+/** Types a value into a number field and leaves it, which commits it. */
+async function setNumber(
+  wrapper: SetupWrapper,
+  selector: string,
+  value: number | "",
+) {
+  const input = wrapper.get(selector);
+  await input.setValue(String(value));
+  await input.trigger("blur");
+}
+
+function rulesInput(wrapper: SetupWrapper, selector: string) {
+  return wrapper.get<HTMLInputElement>(selector).element.value;
 }
 
 /** Guess the Song with one playlist, up to `step`. */
