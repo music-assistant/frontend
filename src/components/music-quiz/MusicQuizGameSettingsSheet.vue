@@ -211,16 +211,16 @@ const rows = computed<SettingRow[]>(() => {
       },
     );
   }
-  if (state.include_similar_music !== undefined) {
-    rows.push({
+  rows.push(
+    {
       label: $t("providers.music_quiz.include_similar_music"),
       value: yesNo(state.include_similar_music),
-    });
-  }
-  rows.push({
-    label: $t("providers.music_quiz.playback_mode"),
-    value: playbackText.value,
-  });
+    },
+    {
+      label: $t("providers.music_quiz.playback_mode"),
+      value: playbackText.value,
+    },
+  );
   return rows;
 });
 </script>
