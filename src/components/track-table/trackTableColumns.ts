@@ -58,7 +58,7 @@ const COLUMN_ORDER: TrackColumn[] = [
 // always are
 const MIN_TABLE_WIDTH: Partial<Record<TrackColumn, number>> = {
   album: 600,
-  duration: 600,
+  duration: 480,
   favorite: 600,
   number: 600,
   // only shown once switched on, so they outrank year
