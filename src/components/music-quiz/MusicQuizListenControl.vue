@@ -4,7 +4,7 @@
     <!-- The page's controls for this device's audio, such as its volume. -->
     <slot />
     <Button
-      v-if="canListenIn || isListeningIn || connecting"
+      v-if="mode === 'remote' || canListenIn || isListeningIn"
       variant="ghost"
       size="icon"
       class="rounded-full"
@@ -128,13 +128,14 @@ const {
 
 const promptOpen = ref(false);
 let currentPlayerId: string | null = null;
-// A "yes" from earlier, waiting for this phone to be allowed to listen.
-let resumeWhenAllowed = false;
+// What to do once this phone may listen: start, after a "yes" given before
+// it was ready, or ask, after the question closed because the wait ran out.
+let whenAllowed: "listen" | "ask" | null = null;
 // Set when the question closes for us rather than by the player's choice;
 // the close watcher below clears it.
 let closingQuietly = false;
 
-const { waiting, timedOut, restartWait } = useMusicQuizListenReady(
+const { waiting, gaveUp, restartWait } = useMusicQuizListenReady(
   checkCanListenIn,
   canListenIn,
 );
@@ -146,21 +147,25 @@ const connectingLabel = computed(() =>
   $t("providers.music_quiz.listen_connecting"),
 );
 
-// The server said yes: pick up a "yes" given before this phone was ready.
 watch(canListenIn, (allowed) => {
-  if (allowed && resumeWhenAllowed && !isListeningIn.value) {
-    resumeWhenAllowed = false;
-    void enableListenIn();
-  }
+  if (!allowed || !whenAllowed || isListeningIn.value) return;
+  const next = whenAllowed;
+  whenAllowed = null;
+  if (next === "listen") void enableListenIn();
+  else promptOpen.value = true;
 });
-// No go-ahead in time: nothing to offer, so close without counting a no.
-watch(timedOut, (out) => {
-  if (!out || canListenIn.value) return;
-  resumeWhenAllowed = false;
+// No go-ahead in time: say why, without counting a no. The question comes
+// back if the phone connects later, and the top-bar toggle tries again.
+watch(gaveUp, (out) => {
+  if (!out || props.mode !== "remote") return;
   if (promptOpen.value) {
     closingQuietly = true;
     promptOpen.value = false;
+    whenAllowed = "ask";
+  } else if (!whenAllowed) {
+    return;
   }
+  toast.error(props.labels.errorNoWebPlayer);
 });
 
 type ListenAnswer = "yes" | "no";
@@ -202,7 +207,7 @@ async function askAfterJoin(playerId: string) {
   }
   // Most likely still connecting: ask now, and the buttons wait for it.
   restartWait();
-  if (answer === "yes") resumeWhenAllowed = true;
+  if (answer === "yes") whenAllowed = "listen";
   else promptOpen.value = true;
 }
 
@@ -234,10 +239,19 @@ watch(promptOpen, (open) => {
 function toggle() {
   if (isListeningIn.value) {
     void disableListenIn();
-  } else {
-    webPlayer.primeAudio();
-    void enableListenIn();
+    return;
   }
+  webPlayer.primeAudio();
+  if (!canListenIn.value) {
+    restartWait();
+    // Still connecting: start once this phone may listen.
+    if (waiting.value) {
+      whenAllowed = "listen";
+      void checkCanListenIn();
+      return;
+    }
+  }
+  void enableListenIn();
 }
 
 defineExpose({ askAfterJoin, busy });

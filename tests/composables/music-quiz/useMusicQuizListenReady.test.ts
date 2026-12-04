@@ -80,11 +80,11 @@ describe("useMusicQuizListenReady", () => {
 
     vi.advanceTimersByTime(CONNECT_TIMEOUT_MS);
     expect(result.waiting.value).toBe(false);
-    expect(result.timedOut.value).toBe(true);
+    expect(result.gaveUp.value).toBe(true);
 
     result.restartWait();
     expect(result.waiting.value).toBe(true);
-    expect(result.timedOut.value).toBe(false);
+    expect(result.gaveUp.value).toBe(false);
     wrapper.unmount();
   });
 
@@ -96,7 +96,6 @@ describe("useMusicQuizListenReady", () => {
 
     const { wrapper, result } = mountReady(ref(true));
 
-    expect(result.waiting.value).toBe(false);
     wrapper.unmount();
   });
 

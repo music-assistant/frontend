@@ -10,8 +10,8 @@ const CONNECT_TIMEOUT_MS = 20000;
  * a few seconds after a page loads. Meanwhile listen buttons show
  * Connecting… instead of failing with "not available yet". When the player
  * is ready, `recheck` asks the server again. A tab that can't play (another
- * tab holds the player, or it's switched off) doesn't wait, and if the
- * go-ahead never comes the wait stops so the buttons behave as before.
+ * tab holds the player, or it's switched off) doesn't wait. If the
+ * go-ahead never comes, the wait stops and `gaveUp` turns true.
  */
 export function useMusicQuizListenReady(
   recheck: () => Promise<void>,
@@ -48,5 +48,8 @@ export function useMusicQuizListenReady(
       canPlayHere.value &&
       (!ready.value || !canListenIn.value),
   );
-  return { ready, waiting, timedOut, restartWait };
+  const gaveUp = computed(
+    () => timedOut.value && canPlayHere.value && !canListenIn.value,
+  );
+  return { ready, waiting, gaveUp, restartWait };
 }
