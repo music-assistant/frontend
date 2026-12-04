@@ -124,6 +124,8 @@ let starting: Ref<boolean>;
 
 describe("MusicQuizDashboardView host actions", () => {
   beforeEach(() => {
+    // the invite popup remembers which game it already opened for
+    localStorage.clear();
     state = ref({ ...HOST_STATE });
     busy = ref(false);
     starting = ref(false);
@@ -408,6 +410,50 @@ describe("MusicQuizDashboardView host actions", () => {
     ).toBe("true");
   });
 
+  it("opens the invite popup by itself once per game, in the lobby", async () => {
+    state.value = { ...HOST_STATE, phase: "lobby", created_at: 1 };
+    const wrapper = mountDashboard();
+    await nextTick();
+
+    // no QR card on the page: the join link lives in the popup
+    const invite = wrapper.get('[data-testid="invite-dialog"]');
+    expect(
+      invite.get('[data-testid="qr-card"]').attributes("data-join-link"),
+    ).toBe(HOST_STATE.join_url);
+    expect(wrapper.findAll('[data-testid="qr-card"]')).toHaveLength(1);
+
+    // the popup shouldn't sit over a round that has started
+    state.value = { ...HOST_STATE, phase: "answering", created_at: 1 };
+    await nextTick();
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(false);
+
+    await wrapper.get('[data-testid="music-quiz-invite"]').trigger("click");
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(true);
+    wrapper.unmount();
+
+    // coming back to the same game doesn't reopen it, a new game does
+    state.value = { ...HOST_STATE, phase: "lobby", created_at: 1 };
+    const sameGame = mountDashboard();
+    await nextTick();
+    expect(sameGame.find('[data-testid="invite-dialog"]').exists()).toBe(false);
+
+    state.value = { ...HOST_STATE, phase: "lobby", created_at: 2 };
+    await nextTick();
+    expect(sameGame.find('[data-testid="invite-dialog"]').exists()).toBe(true);
+  });
+
+  it("closes the invite popup when the game is removed", async () => {
+    state.value = { ...HOST_STATE, phase: "answering", created_at: 1 };
+    const wrapper = mountDashboard();
+    await wrapper.get('[data-testid="music-quiz-invite"]').trigger("click");
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(true);
+
+    state.value = null;
+    await nextTick();
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it("returns to the compact empty state when the host state is cleared", async () => {
     const wrapper = mountDashboard();
 
@@ -463,13 +509,17 @@ function mountDashboard() {
         MusicQuizSessionHeader: {
           props: ["listenInEnabled"],
           template:
-            '<div data-testid="session-header" :data-listen-in-enabled="String(listenInEnabled)" />',
+            '<div data-testid="session-header" :data-listen-in-enabled="String(listenInEnabled)"><slot name="actions" /></div>',
         },
         MusicQuizHostPanel: {
           props: ["busy"],
           emits: ["endGame", "present", "reset", "setUpNewGame", "start"],
           template:
             '<div><button data-testid="open-end-dialog" @click="$emit(\'endGame\')" /><button data-testid="enter-present" :disabled="busy" @click="$emit(\'present\')" /><button data-testid="start-now" :disabled="busy" @click="$emit(\'start\')" /><button data-testid="play-again" :disabled="busy" @click="$emit(\'reset\')" /><button data-testid="set-up-new-game" :disabled="busy" @click="$emit(\'setUpNewGame\')" /></div>',
+        },
+        MusicQuizQrCard: {
+          props: ["joinLink"],
+          template: '<div data-testid="qr-card" :data-join-link="joinLink" />',
         },
         MusicQuizPresentStage: {
           template: '<div data-testid="present-stage" />',

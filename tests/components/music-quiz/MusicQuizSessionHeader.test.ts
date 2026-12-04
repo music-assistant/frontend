@@ -119,4 +119,15 @@ describe("MusicQuizSessionHeader", () => {
     expect(regular.find("h1").exists()).toBe(false);
     expect(present.find("h2").exists()).toBe(false);
   });
+
+  it("lets its actions wrap, so long labels don't overflow a narrow phone", () => {
+    const wrapper = mount(MusicQuizSessionHeader, {
+      props: { game: game("guess_the_song", true), phaseLabel: "Lobby" },
+      slots: { actions: "<button>One</button><button>Two</button>" },
+    });
+
+    expect(wrapper.get("button").element.parentElement?.classList).toContain(
+      "flex-wrap",
+    );
+  });
 });

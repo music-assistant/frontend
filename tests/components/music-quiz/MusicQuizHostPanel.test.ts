@@ -348,17 +348,11 @@ function mountPanel(
         ...(options.playback ? { playback: options.playback } : {}),
       },
       busy,
-      joinLink: HOST_STATE.join_url,
       isLastRound: options.isLastRound ?? false,
       revealCountdown: options.revealCountdown ?? false,
     },
     slots: {
       game: "<div />",
-    },
-    global: {
-      stubs: {
-        MusicQuizQrCard: true,
-      },
     },
   });
 }
