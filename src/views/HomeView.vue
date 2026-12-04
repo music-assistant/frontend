@@ -164,7 +164,7 @@ const handleHomescreenEditToggle = async () => {
   editMode.value = !editMode.value;
   await nextTick();
   const next = editMode.value ? editDoneButton.value : editPencilButton.value;
-  (next?.$el as HTMLElement | undefined)?.focus();
+  (next?.$el as HTMLElement | undefined)?.focus({ preventScroll: true });
 };
 
 const navigateToProviders = () => {
