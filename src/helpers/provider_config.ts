@@ -130,8 +130,8 @@ export const getProviderMaintainers = (manifest: ProviderManifest): string[] =>
 
 /** What a problem report in the support repository starts out with. */
 export interface ProblemReportPrefill {
-  // the problem in one line of English, after the provider name in the title;
-  // empty leaves that to the reporter
+  // the problem in one line of English, the title after the provider name if there
+  // is one; empty leaves that to the reporter
   summary: string;
   // the version of the server
   version: string;
@@ -142,27 +142,31 @@ export interface ProblemReportPrefill {
 /**
  * Where to ask for help with a provider: the maintainer's own https support link
  * when the manifest has one, else the issues of the repository of one from the
- * community catalog, else a new problem report in the support repository.
+ * community catalog, else a new problem report in the support repository. Without
+ * a provider, a new problem report in the support repository about no provider in
+ * particular.
  *
- * @param manifest - The manifest of the provider.
+ * @param manifest - The manifest of the provider, undefined for none.
  * @param repositoryUrl - The repository of a provider from the community catalog.
  * @param prefill - What a new problem report in the support repository starts out
  * with; the other links take none.
  */
 export const getProviderHelpUrl = (
-  manifest: ProviderManifest,
+  manifest: ProviderManifest | undefined,
   repositoryUrl?: string,
   prefill?: ProblemReportPrefill,
 ): string => {
-  if (manifest.support_url?.startsWith("https://")) return manifest.support_url;
+  if (manifest?.support_url?.startsWith("https://"))
+    return manifest.support_url;
   if (repositoryUrl) return `${repositoryUrl}/issues`;
+  const summary = prefill?.summary ?? "";
   // GitHub applies labels only for reporters with triage rights; for everyone
   // else the support repository's triage workflow labels by the provider named
   // in the title
   const params = new URLSearchParams({
     template: SUPPORT_BUG_REPORT_TEMPLATE,
-    labels: `triage,${getSupportLabel(manifest.domain)}`,
-    title: `${manifest.name}: ${prefill?.summary ?? ""}`,
+    labels: manifest ? `triage,${getSupportLabel(manifest.domain)}` : "triage",
+    title: manifest ? `${manifest.name}: ${summary}` : summary,
   });
   // the fields of the issue form; what happened and how to reproduce it are left
   // to the reporter's own words

@@ -118,6 +118,15 @@
         {{ $t(setupLabel) }}
       </Button>
       <Button
+        v-if="canTroubleshoot"
+        data-testid="player-troubleshoot"
+        variant="outline"
+        @click="emit('troubleshoot')"
+      >
+        <Toolbox class="size-4" />
+        {{ $t("settings.troubleshoot") }}
+      </Button>
+      <Button
         as="a"
         data-testid="player-documentation"
         variant="outline"
@@ -160,6 +169,7 @@ import {
   MoreVertical,
   Pencil,
   RefreshCw,
+  Toolbox,
 } from "@lucide/vue";
 
 interface PlayerDetail {
@@ -177,12 +187,15 @@ const props = defineProps<{
   player?: Player;
   /** The setup the player offers; without one no setup action shows. */
   setupLabel?: "configure_player" | "reconfigure_player";
+  /** Whether the player can be troubleshot, which a player that can not play can not. */
+  canTroubleshoot?: boolean;
 }>();
 
 const emit = defineEmits<{
   rename: [];
   openMenu: [evt: MouseEvent];
   setup: [];
+  troubleshoot: [];
 }>();
 
 // the docs of a beta server live on the beta site

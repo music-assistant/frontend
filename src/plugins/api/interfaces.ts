@@ -948,10 +948,28 @@ export enum FlowStepType {
 // device approval); the setup dialog closes instead of showing a success screen
 export const SILENT_FINISH_STEP_ID = "finish_silent";
 
-// step_id of the FINISH step the player troubleshooter ends on when no setting helps:
-// nothing is saved, and its result holds the player_id, the problem, an English
-// summary of it (empty when not listed) and the English details of the player
+// step_id of the FINISH step the troubleshooter ends on when nothing helps: nothing is
+// saved, and its result holds the player_id, the domain and instance_id of the provider
+// the problem is about (each empty when it does not apply), the problem, an English
+// summary of it (empty when not listed) and the English details
 export const REPORT_ISSUE_STEP_ID = "report_issue";
+
+// step_id of the FINISH step the troubleshooter hands a provider that needs a new sign-in
+// over with: its result holds the instance_id to reconfigure
+export const TROUBLESHOOT_RECONFIGURE_STEP_ID = "reconfigure";
+
+// step_ids of the FINISH steps the troubleshooter ends on once something is fixed: the
+// settings of the player or provider are saved, or the provider works again. Its other
+// endings explain how things stand, with nothing changed
+export const TROUBLESHOOT_FIXED_STEP_IDS: readonly string[] = [
+  "saved",
+  "provider_saved",
+  "fixed",
+];
+
+// where the troubleshooter starts besides a player or provider: at picking a player, or
+// at picking a provider the user may manage
+export type TroubleshootArea = "player" | "provider";
 
 export interface SetupFlowStep {
   // A single step of a running setup flow (add/reconfigure a provider or set up a player).
