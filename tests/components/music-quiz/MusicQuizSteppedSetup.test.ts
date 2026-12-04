@@ -536,6 +536,11 @@ describe("MusicQuizSteppedSetup", () => {
     await pickSelectOption(wrapper, "#music-quiz-venue-player", "Kitchen");
     await next(wrapper);
 
+    expect(summaryRows(wrapper)[1]).toEqual([
+      "providers.music_quiz.setup_step_music",
+      `providers.music_quiz.setup_music_more:${PICKED.name},1 · providers.music_quiz.include_similar_music`,
+    ]);
+
     await wrapper.get(CREATE).trigger("click");
 
     expect(wrapper.emitted("create")).toEqual([

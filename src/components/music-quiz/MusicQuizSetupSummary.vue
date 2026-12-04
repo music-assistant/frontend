@@ -58,7 +58,7 @@ const rows = computed(() =>
     {
       step: 2,
       label: $t("providers.music_quiz.setup_step_music"),
-      value: musicSummary(props.musicNames),
+      value: musicSummary(props.musicNames, props.request),
     },
     {
       step: 3,
@@ -73,13 +73,19 @@ const rows = computed(() =>
   ].filter((row) => row.value),
 );
 
-/** "Blind Test" or "Blind Test + 2 more". */
-function musicSummary(names: string[]): string {
+/** "Blind Test", "Blind Test + 2 more", then "· Include similar music". */
+function musicSummary(
+  names: string[],
+  request: MusicQuizCreateRequest | null,
+): string {
   const [first, ...rest] = names;
   if (!first) return "";
-  return rest.length
+  const picks = rest.length
     ? $t("providers.music_quiz.setup_music_more", [first, rest.length])
     : first;
+  return request?.config.include_similar_music
+    ? [picks, $t("providers.music_quiz.include_similar_music")].join(" · ")
+    : picks;
 }
 
 /** "5 rounds · 30 seconds to answer · 4 choices · Normal", per game. */
