@@ -1,3 +1,4 @@
+import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizDashboardView from "@/views/MusicQuizDashboardView.vue";
 import type {
@@ -454,6 +455,32 @@ describe("MusicQuizDashboardView host actions", () => {
     wrapper.unmount();
   });
 
+  it("shows this game's settings to a host who can't change the plugin settings", async () => {
+    const wrapper = mountDashboard();
+    await nextTick();
+
+    await wrapper.get('[data-testid="music-quiz-settings"]').trigger("click");
+
+    const sheet = wrapper.getComponent(MusicQuizGameSettingsSheet);
+    expect(sheet.props("open")).toBe(true);
+    expect(sheet.props("showPluginSettings")).toBe(false);
+  });
+
+  it("doesn't open the game settings by itself for the next game", async () => {
+    const wrapper = mountDashboard();
+    await nextTick();
+    await wrapper.get('[data-testid="music-quiz-settings"]').trigger("click");
+
+    state.value = null;
+    await nextTick();
+    state.value = { ...HOST_STATE, created_at: 2 };
+    await nextTick();
+
+    expect(wrapper.getComponent(MusicQuizGameSettingsSheet).props("open")).toBe(
+      false,
+    );
+  });
+
   it("returns to the compact empty state when the host state is cleared", async () => {
     const wrapper = mountDashboard();
 
@@ -521,6 +548,7 @@ function mountDashboard() {
           props: ["joinLink"],
           template: '<div data-testid="qr-card" :data-join-link="joinLink" />',
         },
+        MusicQuizGameSettingsSheet: true,
         MusicQuizPresentStage: {
           template: '<div data-testid="present-stage" />',
         },

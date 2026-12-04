@@ -37,13 +37,16 @@
         </div>
         <div class="flex shrink-0 items-center gap-1">
           <Button
-            v-if="canConfigureMusicQuiz && musicQuizProviderInstanceId"
+            v-if="
+              showGameSettings ||
+              (canConfigureMusicQuiz && musicQuizProviderInstanceId)
+            "
             variant="ghost"
             size="icon"
             data-testid="music-quiz-settings"
-            :aria-label="$t('providers.music_quiz.settings')"
-            :title="$t('providers.music_quiz.settings')"
-            @click="goToMusicQuizSettings"
+            :aria-label="settingsLabel"
+            :title="settingsLabel"
+            @click="openSettings"
           >
             <Settings class="size-5" />
           </Button>
@@ -234,6 +237,17 @@
       </DialogContent>
     </Dialog>
 
+    <MusicQuizGameSettingsSheet
+      v-if="activeState && resolvedDefinition"
+      v-model:open="showGameSettingsSheet"
+      :state="activeState"
+      :game="resolvedDefinition.game"
+      :show-plugin-settings="
+        canConfigureMusicQuiz && !!musicQuizProviderInstanceId
+      "
+      @plugin-settings="goToMusicQuizSettings"
+    />
+
     <MusicQuizEndGameDialog
       v-model="showEndGameDialog"
       :busy="busy"
@@ -250,6 +264,7 @@ import {
 } from "@/components/music-quiz/game_types";
 import MusicQuizConnectionBanners from "@/components/music-quiz/MusicQuizConnectionBanners.vue";
 import MusicQuizEndGameDialog from "@/components/music-quiz/MusicQuizEndGameDialog.vue";
+import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
 import MusicQuizHostPanel from "@/components/music-quiz/MusicQuizHostPanel.vue";
 import MusicQuizLeaderboard, {
   type MusicQuizLeaderboardRow,
@@ -284,6 +299,7 @@ import {
   type MusicQuizCreateRequest,
   type MusicQuizMode,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { useMusicQuizGameSettings } from "@/composables/music-quiz/useMusicQuizGameSettings";
 import { useMusicQuizHost } from "@/composables/music-quiz/useMusicQuizHost";
 import { useMusicQuizInviteDialog } from "@/composables/music-quiz/useMusicQuizInviteDialog";
 import {
@@ -372,6 +388,9 @@ const phaseLabel = computed(() => {
 });
 
 const { showInviteDialog } = useMusicQuizInviteDialog(activeState);
+
+const { showGameSettings, showGameSettingsSheet, settingsLabel, openSettings } =
+  useMusicQuizGameSettings(() => !!activeState.value, goToMusicQuizSettings);
 
 const roundLabel = computed(() => {
   if (!activeState.value || !currentRound.value) return "";
