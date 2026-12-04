@@ -121,7 +121,6 @@
             <Button
               variant="outline"
               size="sm"
-              class="me-2"
               data-testid="music-quiz-invite"
               @click="showInviteDialog = true"
             >
