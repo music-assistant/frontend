@@ -1,5 +1,5 @@
-import MultipleChoiceGrid from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceGrid.vue";
 import MultipleChoicePlayerAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoicePlayerAnswer.vue";
+import MultipleChoicePlayerGrid from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoicePlayerGrid.vue";
 import TriviaHostPanel from "@/components/music-quiz/game-types/trivia/TriviaHostPanel.vue";
 import TriviaHostRound from "@/components/music-quiz/game-types/trivia/TriviaHostRound.vue";
 import TriviaPlayerRound from "@/components/music-quiz/game-types/trivia/TriviaPlayerRound.vue";
@@ -245,7 +245,7 @@ describe("Trivia adapters", () => {
     });
 
     answerWrapper
-      .getComponent(MultipleChoiceGrid)
+      .getComponent(MultipleChoicePlayerGrid)
       .vm.$emit("select", "daft-punk");
     expect(answerWrapper.emitted("submit")).toEqual([
       [

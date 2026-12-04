@@ -2186,6 +2186,8 @@
             "correct": "Correct!",
             "incorrect": "Incorrect",
             "no_answer_submitted": "No answer submitted",
+            "locked_in_waiting": "Locked in · waiting for {0} more",
+            "locked_in_everyone": "Locked in · everyone has answered",
             "ready": "Ready for next round",
             "waiting_for_next": "Waiting for next round…",
             "game_over": "Game Over!",
