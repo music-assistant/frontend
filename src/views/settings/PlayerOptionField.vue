@@ -37,7 +37,7 @@
     :label="playerOption.name"
     :value="draft"
     :type="kind === 'number' ? 'number' : 'text'"
-    :step="playerOption.step ?? 'any'"
+    :step="numberStep"
     @update:value="draft = $event"
     @blur="setOption(draft)"
   />
@@ -47,10 +47,11 @@
 import { Switch } from "@/components/ui/switch";
 import { playerOptionKind } from "@/helpers/player_option";
 import api from "@/plugins/api";
-import type {
-  ConfigValueOption,
-  ConfigValueType,
-  PlayerOption,
+import {
+  type ConfigValueOption,
+  type ConfigValueType,
+  type PlayerOption,
+  PlayerOptionType,
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { computed, ref, watch } from "vue";
@@ -82,13 +83,25 @@ const selectOptions = computed<ConfigValueOption[]>(() =>
   })),
 );
 
+// an integer without a step of its own still only takes whole numbers
+const numberStep = computed(
+  () =>
+    props.playerOption.step ??
+    (props.playerOption.type === PlayerOptionType.INTEGER ? 1 : "any"),
+);
+
 const setOption = async (value: ConfigValueType) => {
-  if (value === null || Array.isArray(value)) return;
   if (value === props.playerOption.value) return;
+  // an emptied field has no value to send, so it shows the player's value again
+  if (value === null || value === "" || Array.isArray(value)) {
+    draft.value = props.playerOption.value;
+    return;
+  }
   const key = props.playerOption.key;
   try {
     await api.playerCommandSetOption(props.playerId, key, value);
   } catch {
+    draft.value = props.playerOption.value;
     toast.error($t("settings.player_option_error", { key, value }));
   }
 };

@@ -18,9 +18,10 @@ export function playerOptionKind(option: PlayerOption): PlayerOptionKind {
 
 /** The value of a player option as text, for showing a read-only option. */
 export function formatPlayerOptionValue(option: PlayerOption): string {
+  const entry = option.options?.find((item) => item.value === option.value);
+  if (entry) return entry.name;
   if (typeof option.value === "boolean") {
     return option.value ? $t("on") : $t("off");
   }
-  const entry = option.options?.find((item) => item.value === option.value);
-  return entry ? entry.name : String(option.value);
+  return String(option.value);
 }
