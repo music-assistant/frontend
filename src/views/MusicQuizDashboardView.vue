@@ -299,6 +299,7 @@ import {
   type MusicQuizCreateRequest,
   type MusicQuizMode,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { useMusicQuizGameSettings } from "@/composables/music-quiz/useMusicQuizGameSettings";
 import { useMusicQuizHost } from "@/composables/music-quiz/useMusicQuizHost";
 import { useMusicQuizInviteDialog } from "@/composables/music-quiz/useMusicQuizInviteDialog";
 import {
@@ -388,26 +389,8 @@ const phaseLabel = computed(() => {
 
 const { showInviteDialog } = useMusicQuizInviteDialog(activeState);
 
-// With a game running, Settings shows that game's settings (with the plugin
-// settings one tap further); without one, it goes to the plugin settings.
-const showGameSettingsSheet = ref(false);
-const showGameSettings = computed(() => !!activeState.value);
-// The sheet unmounts with its game; it shouldn't open by itself for the next.
-watch(showGameSettings, (shown) => {
-  if (!shown) showGameSettingsSheet.value = false;
-});
-const settingsLabel = computed(() =>
-  showGameSettings.value
-    ? $t("providers.music_quiz.game_settings_title")
-    : $t("providers.music_quiz.settings"),
-);
-function openSettings() {
-  if (showGameSettings.value) {
-    showGameSettingsSheet.value = true;
-  } else {
-    goToMusicQuizSettings();
-  }
-}
+const { showGameSettings, showGameSettingsSheet, settingsLabel, openSettings } =
+  useMusicQuizGameSettings(() => !!activeState.value, goToMusicQuizSettings);
 
 const roundLabel = computed(() => {
   if (!activeState.value || !currentRound.value) return "";
