@@ -15,6 +15,8 @@ export interface MusicQuizSetupAdapterProps {
   busy: boolean;
   includeSimilarMusic: boolean;
   sharedConfigValid?: boolean;
+  /** "rules": only the game's own settings (the step-by-step setup). */
+  stage?: "all" | "rules";
 }
 
 export interface MusicQuizSetupAdapterEmits {

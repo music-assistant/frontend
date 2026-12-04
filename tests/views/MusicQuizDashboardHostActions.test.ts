@@ -197,7 +197,7 @@ describe("MusicQuizDashboardView host actions", () => {
 
     expect(mockReplay).toHaveBeenCalledOnce();
     expect(mockDeleteGame).not.toHaveBeenCalled();
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
   });
 
   it("keeps the finished game when replay reset fails", async () => {
@@ -209,7 +209,7 @@ describe("MusicQuizDashboardView host actions", () => {
 
     expect(state.value?.phase).toBe("finished");
     expect(wrapper.find('[data-testid="play-again"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
   });
 
   it("starts a scheduled replay early exactly once", async () => {
@@ -317,11 +317,11 @@ describe("MusicQuizDashboardView host actions", () => {
 
     await wrapper.get('[data-testid="set-up-new-game"]').trigger("click");
     expect(mockDeleteGame).toHaveBeenCalledOnce();
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
 
     finishDelete();
     await flushPromises();
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(true);
     expect(mockFetchPlaybackOptions).toHaveBeenCalledOnce();
   });
 
@@ -334,7 +334,7 @@ describe("MusicQuizDashboardView host actions", () => {
 
     expect(mockDeleteGame).toHaveBeenCalledOnce();
     expect(state.value).toEqual(HOST_STATE);
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="play-again"]').exists()).toBe(true);
   });
 
@@ -484,20 +484,20 @@ describe("MusicQuizDashboardView host actions", () => {
   it("returns to the compact empty state when the host state is cleared", async () => {
     const wrapper = mountDashboard();
 
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
     state.value = null;
     await nextTick();
 
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="new-game-empty"]').exists()).toBe(true);
 
     await wrapper.get('[data-testid="new-game-empty"]').trigger("click");
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(true);
     expect(mockFetchPlaybackOptions).toHaveBeenCalledOnce();
 
     state.value = { ...HOST_STATE };
     await nextTick();
-    expect(wrapper.find('[data-testid="setup-wizard"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="stepped-setup"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain("Game Ended");
   });
 });
@@ -553,8 +553,8 @@ function mountDashboard() {
           template: '<div data-testid="present-stage" />',
         },
         MusicQuizSessionPanels: true,
-        MusicQuizSetupWizard: {
-          template: '<div data-testid="setup-wizard" />',
+        MusicQuizSteppedSetup: {
+          template: '<div data-testid="stepped-setup" />',
         },
         ShowDashboardButton: {
           template: '<button data-testid="music-quiz-cast" />',

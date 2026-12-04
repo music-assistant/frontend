@@ -199,7 +199,7 @@
             {{ $t("providers.music_quiz.create_intro") }}
           </DialogDescription>
         </DialogHeader>
-        <MusicQuizSetupWizard
+        <MusicQuizSteppedSetup
           v-if="showSetupDialog"
           v-model:playback-selection="playbackSelection"
           :busy="busy"
@@ -274,7 +274,7 @@ import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage
 import MusicQuizQrCard from "@/components/music-quiz/MusicQuizQrCard.vue";
 import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
 import MusicQuizSessionPanels from "@/components/music-quiz/MusicQuizSessionPanels.vue";
-import MusicQuizSetupWizard from "@/components/music-quiz/MusicQuizSetupWizard.vue";
+import MusicQuizSteppedSetup from "@/components/music-quiz/MusicQuizSteppedSetup.vue";
 import MusicQuizUnsupportedGame from "@/components/music-quiz/MusicQuizUnsupportedGame.vue";
 import ShowDashboardButton from "@/components/ShowDashboardButton.vue";
 import { Button } from "@/components/ui/button";

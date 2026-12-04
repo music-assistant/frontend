@@ -99,21 +99,24 @@
       </Field>
     </div>
 
-    <slot name="before-sources" />
+    <!-- The step-by-step setup asks for the music on its own step. -->
+    <template v-if="stage !== 'rules'">
+      <slot name="before-sources" />
 
-    <MusicQuizSourceSelector
-      v-model="sourceUris"
-      input-id="quiz-source-search"
-    />
+      <MusicQuizSourceSelector
+        v-model="sourceUris"
+        input-id="quiz-source-search"
+      />
 
-    <Button
-      size="lg"
-      :disabled="busy || !canCreate || !sharedConfigValid"
-      @click="create"
-    >
-      <Plus class="size-4" />
-      {{ $t("create") }}
-    </Button>
+      <Button
+        size="lg"
+        :disabled="busy || !canCreate || !sharedConfigValid"
+        @click="create"
+      >
+        <Plus class="size-4" />
+        {{ $t("create") }}
+      </Button>
+    </template>
   </div>
 </template>
 
@@ -142,6 +145,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import type {
+  MusicQuizCreateRequest,
   MusicQuizHintSpeed,
   MusicQuizTitleRevealConfig,
   MusicQuizTypoTolerance,
@@ -188,21 +192,30 @@ const typoToleranceLabel = computed(
     )?.label ?? "",
 );
 
-function create() {
-  if (!canCreate.value || !props.sharedConfigValid) return;
+/** These settings as a request; the step-by-step setup brings its own music. */
+function buildRequest(
+  uris: string[] = sourceUris.value,
+): MusicQuizCreateRequest {
   const config: MusicQuizTitleRevealConfig = {
     round_count: roundCount.value,
     answer_duration: answerDuration.value,
     hint_speed: hintSpeed.value,
     typo_tolerance: typoTolerance.value,
     artist_bonus_mode: artistBonus.value ? "free_text" : "off",
-    source_uris: sourceUris.value,
+    source_uris: uris,
     include_similar_music: props.includeSimilarMusic,
   };
-  emit("create", {
+  return {
     quiz_type: "title_reveal",
     answer_type: "hint_text",
     config,
-  });
+  };
 }
+
+function create() {
+  if (!canCreate.value || !props.sharedConfigValid) return;
+  emit("create", buildRequest());
+}
+
+defineExpose({ buildRequest });
 </script>
