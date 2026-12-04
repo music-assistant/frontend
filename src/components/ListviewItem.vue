@@ -304,7 +304,7 @@
           item.media_type != MediaType.COLLECTION &&
           !$vuetify.display.mobile
         "
-        class="favorite-button-wrapper"
+        class="favorite-button-wrapper flex items-center"
       >
         <FavouriteButton :item="item" />
       </div>
