@@ -23,7 +23,7 @@
     </Button>
   </Teleport>
 
-  <Dialog v-model:open="promptOpen">
+  <Dialog :open="promptOpen" @update:open="onOpenChange">
     <DialogContent
       class="max-w-[calc(100%-2rem)] sm:max-w-sm"
       :show-close-button="false"
@@ -65,6 +65,7 @@
           size="lg"
           variant="ghost"
           class="w-full"
+          :disabled="busy"
           data-testid="listen-prompt-later"
           @click="later"
         >
@@ -131,9 +132,6 @@ let currentPlayerId: string | null = null;
 // What to do once this phone may listen: start, after a "yes" given before
 // it was ready, or ask, after the question closed because the wait ran out.
 let whenAllowed: "listen" | "ask" | null = null;
-// Set when the question closes for us rather than by the player's choice;
-// the close watcher below clears it.
-let closingQuietly = false;
 
 const { waiting, gaveUp, restartWait } = useMusicQuizListenReady(
   checkCanListenIn,
@@ -159,7 +157,6 @@ watch(canListenIn, (allowed) => {
 watch(gaveUp, (out) => {
   if (!out || props.mode !== "remote") return;
   if (promptOpen.value) {
-    closingQuietly = true;
     promptOpen.value = false;
     whenAllowed = "ask";
   } else if (!whenAllowed) {
@@ -225,16 +222,11 @@ function later() {
   promptOpen.value = false;
 }
 
-// Closing the question any other way (Escape, tapping outside) means not now.
-watch(promptOpen, (open) => {
-  if (closingQuietly) {
-    closingQuietly = false;
-    return;
-  }
-  if (!open && currentPlayerId && !storedAnswer(currentPlayerId)) {
-    rememberAnswer("no");
-  }
-});
+// Closing the question any other way (Escape, tapping outside) means not
+// now, unless this phone is already starting to listen.
+function onOpenChange(open: boolean) {
+  if (!open && !busy.value) later();
+}
 
 function toggle() {
   if (isListeningIn.value) {

@@ -1,5 +1,5 @@
 import MusicQuizListenControl from "@/components/music-quiz/MusicQuizListenControl.vue";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -69,6 +69,12 @@ function find(testId: string) {
   return document.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
 }
 
+function pressEscape() {
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+}
+
 describe("MusicQuizListenControl", () => {
   beforeEach(() => {
     canListenIn.value = true;
@@ -87,6 +93,8 @@ describe("MusicQuizListenControl", () => {
     document.body.innerHTML = "";
     sessionStorage.clear();
   });
+  // Registered last so it runs before the cleanup above.
+  enableAutoUnmount(afterEach);
 
   it("puts the page's audio controls beside the headphones toggle in the top bar", async () => {
     const { wrapper, topBar } = mountControl();
@@ -97,14 +105,45 @@ describe("MusicQuizListenControl", () => {
         element.getAttribute("data-testid"),
       ),
     ).toEqual(["volume", "listen-toggle"]);
-    wrapper.unmount();
+  });
+
+  describe("while this phone is starting to listen", () => {
+    it("keeps Not now and Escape from overriding the yes", async () => {
+      let finishEnable!: (started: boolean) => void;
+      listenIn.enableListenIn.mockImplementation(() => {
+        busy.value = true;
+        return new Promise<boolean>((resolve) => {
+          finishEnable = (started) => {
+            busy.value = false;
+            resolve(started);
+          };
+        });
+      });
+      const { control } = mountControl();
+      await control.askAfterJoin("player-1");
+      await flushPromises();
+
+      find("listen-prompt-confirm")?.click();
+      await flushPromises();
+      expect(find("listen-prompt-later")?.disabled).toBe(true);
+      pressEscape();
+      await flushPromises();
+      expect(find("listen-prompt")).not.toBeNull();
+
+      finishEnable(true);
+      await flushPromises();
+      expect(find("listen-prompt")).toBeNull();
+      expect(sessionStorage.getItem("music-quiz-listen-answer:player-1")).toBe(
+        "yes",
+      );
+    });
   });
 
   describe("when the wait for this phone runs out", () => {
     it("closes the question, says why, and asks again once the phone connects", async () => {
       canListenIn.value = false;
       waiting.value = true;
-      const { wrapper, control } = mountControl();
+      const { control } = mountControl();
       await control.askAfterJoin("player-1");
       await flushPromises();
       expect(find("listen-prompt-confirm")?.disabled).toBe(true);
@@ -125,13 +164,12 @@ describe("MusicQuizListenControl", () => {
       canListenIn.value = true;
       await flushPromises();
       expect(find("listen-prompt")).not.toBeNull();
-      wrapper.unmount();
     });
 
     it("says why when an earlier yes can't be picked up", async () => {
       sessionStorage.setItem("music-quiz-listen-answer:player-1", "yes");
       canListenIn.value = false;
-      const { wrapper, control } = mountControl();
+      const { control } = mountControl();
       await control.askAfterJoin("player-1");
 
       gaveUp.value = true;
@@ -139,23 +177,21 @@ describe("MusicQuizListenControl", () => {
 
       expect(toastError).toHaveBeenCalledWith("no web player");
       expect(listenIn.enableListenIn).not.toHaveBeenCalled();
-      wrapper.unmount();
     });
 
     it("keeps quiet when nobody was waiting for the music", async () => {
       canListenIn.value = false;
-      const { wrapper } = mountControl();
+      mountControl();
 
       gaveUp.value = true;
       await flushPromises();
 
       expect(toastError).not.toHaveBeenCalled();
-      wrapper.unmount();
     });
 
     it("lets the toggle wait again and start once the phone connects", async () => {
       canListenIn.value = false;
-      const { wrapper } = mountControl();
+      mountControl();
       await flushPromises();
       // The wait now restarts, so the toggle shows Connecting… again.
       listenReady.restartWait.mockImplementation(() => {
@@ -171,7 +207,6 @@ describe("MusicQuizListenControl", () => {
       canListenIn.value = true;
       await flushPromises();
       expect(listenIn.enableListenIn).toHaveBeenCalledOnce();
-      wrapper.unmount();
     });
   });
 });
