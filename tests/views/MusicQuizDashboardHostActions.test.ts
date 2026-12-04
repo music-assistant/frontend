@@ -442,6 +442,18 @@ describe("MusicQuizDashboardView host actions", () => {
     expect(sameGame.find('[data-testid="invite-dialog"]').exists()).toBe(true);
   });
 
+  it("closes the invite popup when the game is removed", async () => {
+    state.value = { ...HOST_STATE, phase: "answering", created_at: 1 };
+    const wrapper = mountDashboard();
+    await wrapper.get('[data-testid="music-quiz-invite"]').trigger("click");
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(true);
+
+    state.value = null;
+    await nextTick();
+    expect(wrapper.find('[data-testid="invite-dialog"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it("returns to the compact empty state when the host state is cleared", async () => {
     const wrapper = mountDashboard();
 

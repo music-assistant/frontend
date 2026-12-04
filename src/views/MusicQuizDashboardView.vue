@@ -394,11 +394,11 @@ watch(
   },
   { immediate: true },
 );
-// The auto-opened popup shouldn't sit over a round that has started.
+// The popup shouldn't sit over a round that has started, or over no game.
 watch(
   () => activeState.value?.phase,
   (phase, previous) => {
-    if (previous === "lobby" && phase !== "lobby")
+    if (!phase || (previous === "lobby" && phase !== "lobby"))
       showInviteDialog.value = false;
   },
 );
