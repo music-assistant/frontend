@@ -122,7 +122,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   "update:position": [position: number];
-  lock: [];
   /** The song is being dragged or is still landing from a drop. */
   moving: [moving: boolean];
 }>();
@@ -307,6 +306,11 @@ function onClick() {
     pressed = false;
     return;
   }
+  toggleSpaces();
+}
+
+/** Open the spaces, or close them when they're open. */
+function toggleSpaces() {
   if (props.locked || props.disabled) return;
   if (choosing.value) closeSpaces();
   else void openSpaces(true);
@@ -326,10 +330,9 @@ function onKey(event: KeyboardEvent) {
   } else if (event.key === "ArrowDown") {
     next = slot === null ? Math.min(1, last) : Math.min(last, slot + 1);
   } else if (event.key === "Enter" || event.key === " ") {
+    // The song isn't a native button, so its keys do what a click does.
     event.preventDefault();
-    // Not placed yet: open the spaces and move to the first one.
-    if (slot === null) void openSpaces(true);
-    else emit("lock");
+    toggleSpaces();
     return;
   }
   if (next === undefined) return;

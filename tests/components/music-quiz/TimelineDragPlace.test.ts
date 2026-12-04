@@ -223,15 +223,25 @@ describe("TimelineDragPlace", () => {
     expect(document.activeElement).toBe(wrapper.get(SONG).element);
   });
 
-  it("locks a placed song in on Enter", async () => {
-    const wrapper = mountPlace({ position: 1 });
+  it.each(["Enter", " "])(
+    "opens the spaces on %j for a placed song, without locking it in",
+    async (key) => {
+      const wrapper = mountPlace({ position: 1 });
 
-    await wrapper.get(SONG).trigger("keydown", { key: "Enter" });
+      await wrapper.get(SONG).trigger("keydown", { key });
+      await flushPromises();
 
-    expect(wrapper.emitted("lock")).toEqual([[]]);
-    expect(wrapper.emitted()).not.toHaveProperty("update:position");
-    expect(wrapper.findAll(SPACE)).toHaveLength(0);
-  });
+      const spaces = wrapper.findAll(SPACE);
+      expect(spaces).toHaveLength(ENTRIES.length);
+      expect(document.activeElement).toBe(spaces[0].element);
+      expect(wrapper.emitted()).not.toHaveProperty("lock");
+      expect(wrapper.emitted()).not.toHaveProperty("update:position");
+
+      await wrapper.get(SONG).trigger("keydown", { key });
+      await flushPromises();
+      expect(wrapper.findAll(SPACE)).toHaveLength(0);
+    },
+  );
 
   it("takes a locked song out of the tab order and shows what follows it", async () => {
     const wrapper = mountPlace({ position: 1 });

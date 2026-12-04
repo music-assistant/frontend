@@ -14,7 +14,6 @@
         :entries="currentRound.timeline"
         :locked="placementLocked"
         :disabled="busy"
-        @lock="lockIn"
         @moving="songMoving = $event"
       >
         <template #after-song>

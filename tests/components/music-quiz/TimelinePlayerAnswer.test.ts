@@ -131,13 +131,14 @@ describe("Timeline player placement", () => {
     ]);
   });
 
-  it("locks in with Enter once the song is placed", async () => {
+  it("leaves locking in to the Lock in button, not Enter on the song", async () => {
     const wrapper = mountAnswer();
 
     await pressKey(wrapper, "ArrowDown");
     await pressKey(wrapper, "Enter");
 
-    expect(wrapper.emitted("submit")).toEqual([[placePayload("anchor", null)]]);
+    expect(wrapper.emitted("submit")).toBeUndefined();
+    expect(wrapper.findAll(SPACE).length).toBeGreaterThan(0);
   });
 
   it("locks in where a dropped song lands, not where it was before", async () => {
