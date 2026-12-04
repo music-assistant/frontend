@@ -107,11 +107,16 @@ export function startTimelineDrag(
   const heights = entries.map((row) => row.offsetHeight);
   const listTop = () => list.getBoundingClientRect().top;
   const width = list.getBoundingClientRect().width;
+  // A glide still running from the last move would override the drag's
+  // transform: stop it and carry on from where the card is shown.
+  const shownTop = card.getBoundingClientRect().top;
+  for (const animation of card.getAnimations?.() ?? []) animation.cancel();
   const startTop = card.getBoundingClientRect().top;
   // The card's resting top, measured from the list (negative above it).
   const originOffset = startTop - listTop();
-  const grab = event.clientY - startTop;
+  const grab = event.clientY - shownTop;
   const startX = event.clientX;
+  const startY = event.clientY;
   const from = options.slot;
   // Growing gaps: where each gap starts and each song's middle, with every
   // gap still small, and how much a gap grows to fit the card.
@@ -125,7 +130,7 @@ export function startTimelineDrag(
 
   let lastY = event.clientY;
   let lastX = event.clientX;
-  let y = startTop;
+  let y = shownTop;
   let vy = 0;
   let x = 0;
   let vx = 0;
@@ -318,10 +323,7 @@ export function startTimelineDrag(
   const follow = (pointerEvent: PointerEvent) => {
     lastY = pointerEvent.clientY;
     lastX = pointerEvent.clientX;
-    travel = Math.max(
-      travel,
-      Math.hypot(lastX - startX, lastY - startTop - grab),
-    );
+    travel = Math.max(travel, Math.hypot(lastX - startX, lastY - startY));
     update();
   };
   const move = (moveEvent: PointerEvent) => {

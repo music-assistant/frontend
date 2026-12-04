@@ -281,6 +281,30 @@ describe("TimelineDragPlace", () => {
     );
   });
 
+  it("takes over a glide still running when a new drag starts", async () => {
+    const wrapper = mountPlace({ position: 1 });
+    const card = wrapper.get(SONG).element.parentElement!;
+    // the card is shown 40px below its resting place until the glide stops
+    let shownTop = 40;
+    card.getBoundingClientRect = () => new DOMRect(0, shownTop, 0, 0);
+    const glide = {
+      cancel: vi.fn(() => {
+        shownTop = 0;
+      }),
+    };
+    card.getAnimations = () => [glide as unknown as Animation];
+
+    await wrapper
+      .get(SONG)
+      .trigger("pointerdown", { ...POINTER, clientX: 0, clientY: 50 });
+
+    expect(glide.cancel).toHaveBeenCalled();
+    expect(card.style.transform).toContain("translate(0.00px,40.00px)");
+
+    window.dispatchEvent(new PointerEvent("pointercancel", POINTER));
+    await vi.waitFor(() => expect(card.dataset.dragging).toBeUndefined());
+  });
+
   it("stops a drag when the list goes away mid-drag", async () => {
     const area = scrollArea();
     const wrapper = mountPlace({}, area);
