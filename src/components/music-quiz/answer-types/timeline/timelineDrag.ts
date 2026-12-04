@@ -70,6 +70,8 @@ export interface TimelineDragOptions {
   ) => Promise<void> | void;
   /** A press that didn't move. Without it a tap lands like a tiny drag. */
   onTap?: () => void;
+  /** The drag is over (dropped, tapped or stopped) and the card is at rest. */
+  onEnd?: () => void;
 }
 
 /**
@@ -291,6 +293,7 @@ export function startTimelineDrag(
     card.style.zIndex = "";
     delete card.dataset.dragging;
     list.style.position = previousPosition;
+    options.onEnd?.();
   }
 
   async function land() {

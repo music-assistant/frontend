@@ -140,6 +140,30 @@ describe("Timeline player placement", () => {
     expect(wrapper.emitted("submit")).toEqual([[placePayload("anchor", null)]]);
   });
 
+  it("locks in where a dropped song lands, not where it was before", async () => {
+    const wrapper = mountAnswer();
+    await pressKey(wrapper, "ArrowDown");
+    const pointer = { button: 0, isPrimary: true, pointerId: 1, buttons: 1 };
+
+    // Without layout, dragging up passes the anchor: the song goes before it.
+    await wrapper
+      .get(SONG)
+      .trigger("pointerdown", { ...pointer, clientX: 0, clientY: 0 });
+    window.dispatchEvent(
+      new PointerEvent("pointermove", { ...pointer, clientX: 0, clientY: -30 }),
+    );
+    window.dispatchEvent(new PointerEvent("pointerup", pointer));
+    // Lock in while the song is still landing.
+    await wrapper.get(LOCK_IN).trigger("click");
+    expect(wrapper.emitted("submit")).toBeUndefined();
+
+    await vi.waitFor(() =>
+      expect(wrapper.emitted("submit")).toEqual([
+        [placePayload(null, "anchor")],
+      ]),
+    );
+  });
+
   it("keeps a pending placement locked and frees it if the submit fails", async () => {
     const wrapper = mountAnswer();
     await pressKey(wrapper, "ArrowDown");

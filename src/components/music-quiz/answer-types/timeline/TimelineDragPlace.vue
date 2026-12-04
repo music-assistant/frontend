@@ -118,7 +118,12 @@ const props = defineProps<{
   locked: boolean;
   disabled: boolean;
 }>();
-const emit = defineEmits<{ "update:position": [position: number]; lock: [] }>();
+const emit = defineEmits<{
+  "update:position": [position: number];
+  lock: [];
+  /** The song is being dragged or is still landing from a drop. */
+  moving: [moving: boolean];
+}>();
 
 const listRef = ref<HTMLOListElement | null>(null);
 const songCardRef = ref<
@@ -286,7 +291,9 @@ function startDrag(event: PointerEvent) {
       dragTarget.value = null;
       void openSpaces();
     },
+    onEnd: () => emit("moving", false),
   });
+  if (stopDrag) emit("moving", true);
 }
 
 function onKey(event: KeyboardEvent) {

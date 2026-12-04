@@ -15,6 +15,7 @@
         :locked="placementLocked"
         :disabled="busy"
         @lock="lockIn"
+        @moving="songMoving = $event"
       >
         <template #after-song>
           <div
@@ -231,6 +232,9 @@ const { postPlacementRef } = useTimelinePostPlacementFocus(
 
 // Dragging: where the song sits before it's locked in (null = not moved yet).
 const draggedPosition = ref<number | null>(null);
+// A dropped song takes its new place only once it lands; Lock in waits for it.
+const songMoving = ref(false);
+let lockWhenLanded = false;
 const dragPosition = computed<number | null>({
   get: () => {
     const placed = selectedPlacement.value;
@@ -257,6 +261,10 @@ function positionOf(
 }
 
 function lockIn() {
+  if (songMoving.value) {
+    lockWhenLanded = true;
+    return;
+  }
   const position = dragPosition.value;
   if (position === null) return;
   const timeline = props.currentRound.timeline;
@@ -286,11 +294,19 @@ watch(
     }
   },
 );
+watch(songMoving, (moving) => {
+  if (moving || !lockWhenLanded) return;
+  lockWhenLanded = false;
+  // A drag stopped by the answering phase ending places nothing.
+  if (props.state.phase === "answering") lockIn();
+});
 watch(
   () => props.currentRound.round_index,
   () => {
     pendingPlacement.value = undefined;
     draggedPosition.value = null;
+    songMoving.value = false;
+    lockWhenLanded = false;
   },
 );
 
