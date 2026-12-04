@@ -60,11 +60,20 @@ const { isReady, markReady } = useMusicQuizOptimisticReady({
   onReady: () => emit("ready"),
 });
 
-const readyLabel = computed(() =>
-  isReady.value
-    ? $t("providers.music_quiz.waiting_for_next")
-    : $t("providers.music_quiz.ready"),
+const isFinalRound = computed(
+  () => props.currentRound.round_index + 1 >= props.state.round_count,
 );
+
+const readyLabel = computed(() => {
+  if (isReady.value) {
+    return isFinalRound.value
+      ? $t("providers.music_quiz.waiting_for_final_results")
+      : $t("providers.music_quiz.waiting_for_next");
+  }
+  return isFinalRound.value
+    ? $t("providers.music_quiz.ready_for_final_results")
+    : $t("providers.music_quiz.ready");
+});
 const currentRoundImageUrl = computed(() =>
   getMediaImageUrl(props.currentRound.image_url ?? ""),
 );

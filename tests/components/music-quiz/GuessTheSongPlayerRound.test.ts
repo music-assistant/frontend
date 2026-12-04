@@ -124,35 +124,48 @@ describe("GuessTheSongPlayerRound", () => {
     wrapper.unmount();
   });
 
-  it("flips the Ready label once the player is marked ready", async () => {
-    const wrapper = mount(GuessTheSongPlayerRound, {
-      props: {
-        state: createState("reveal"),
-        currentRound,
-        busy: false,
-      },
-    });
-    const readyButton = wrapper.get('[data-testid="guess-the-song-ready"]');
+  it.each([
+    {
+      name: "an intermediate round",
+      roundCount: 3,
+      readyLabel: "providers.music_quiz.ready",
+      waitingLabel: "providers.music_quiz.waiting_for_next",
+    },
+    {
+      name: "the final round",
+      roundCount: 1,
+      readyLabel: "providers.music_quiz.ready_for_final_results",
+      waitingLabel: "providers.music_quiz.waiting_for_final_results",
+    },
+  ])(
+    "flips the Ready label once the player is marked ready in $name",
+    async ({ roundCount, readyLabel, waitingLabel }) => {
+      const state = { ...createState("reveal"), round_count: roundCount };
+      const wrapper = mount(GuessTheSongPlayerRound, {
+        props: {
+          state,
+          currentRound,
+          busy: false,
+        },
+      });
+      const readyButton = wrapper.get('[data-testid="guess-the-song-ready"]');
 
-    expect(readyButton.text()).toContain("providers.music_quiz.ready");
+      expect(readyButton.text()).toBe(readyLabel);
 
-    await wrapper.setProps({
-      state: {
-        ...createState("reveal"),
-        you: { ...createState("reveal").you, ready: true },
-      },
-    });
+      await wrapper.setProps({
+        state: { ...state, you: { ...state.you, ready: true } },
+      });
 
-    expect(readyButton.text()).toContain(
-      "providers.music_quiz.waiting_for_next",
-    );
-    wrapper.unmount();
-  });
+      expect(readyButton.text()).toBe(waitingLabel);
+      expect(readyButton.attributes("disabled")).toBeDefined();
+      wrapper.unmount();
+    },
+  );
 
   it("shows the tap as waiting straight away, before the server confirms", async () => {
     const wrapper = mount(GuessTheSongPlayerRound, {
       props: {
-        state: createState("reveal"),
+        state: { ...createState("reveal"), round_count: 3 },
         currentRound,
         busy: false,
       },
