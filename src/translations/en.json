@@ -1672,11 +1672,11 @@
             },
             "normalization_mode": {
                 "disabled": "Disabled",
-                "dynamic": "Dynamic",
+                "dynamic": "Automatic (estimated level)",
                 "measurement_only": "Measured loudness",
                 "fallback_fixed_gain": "Fallback fixed gain",
                 "fixed_gain": "Fixed gain",
-                "fallback_dynamic": "Fallback dynamic",
+                "fallback_dynamic": "Automatic",
                 "source": "Applied by {0}"
             },
             "measurement": {
