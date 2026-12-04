@@ -163,6 +163,31 @@ describe("TimelineDragPlace", () => {
     ]);
   });
 
+  it("opens the spaces on a click with no press, as assistive technology sends", async () => {
+    const wrapper = mountPlace({ position: 1 });
+
+    await wrapper.get(SONG).trigger("click");
+    await flushPromises();
+
+    const spaces = wrapper.findAll(SPACE);
+    expect(spaces).toHaveLength(ENTRIES.length);
+    expect(document.activeElement).toBe(spaces[0].element);
+
+    await wrapper.get(SONG).trigger("click");
+    await flushPromises();
+    expect(wrapper.findAll(SPACE)).toHaveLength(0);
+  });
+
+  it("does not take the click after a tap as a second tap", async () => {
+    const wrapper = mountPlace({ position: 1 });
+
+    await tapSong(wrapper);
+    await wrapper.get(SONG).trigger("click");
+    await flushPromises();
+
+    expect(wrapper.findAll(SPACE)).toHaveLength(ENTRIES.length);
+  });
+
   it("places the song in the tapped space and closes the spaces", async () => {
     const wrapper = mountPlace();
     await openSpaces(wrapper);

@@ -35,6 +35,7 @@
           :choosing="choosing"
           :described-by="keysHintId"
           @pointerdown="startDrag"
+          @click="onClick"
           @keydown="onKey"
         />
         <slot v-if="locked" name="after-song" />
@@ -136,6 +137,8 @@ const dragTarget = ref<number | null>(null);
 const choosing = ref(false);
 const announcement = ref("");
 let stopDrag: (() => void) | undefined;
+// The drag handles a pointer press, so the click that follows it is skipped.
+let pressed = false;
 
 // Not placed yet: the song waits at the top, above the dashed gaps.
 const waiting = computed(() => props.position === null && !props.locked);
@@ -239,6 +242,7 @@ function pick(slot: number) {
 }
 
 function startDrag(event: PointerEvent) {
+  pressed = true;
   if (props.locked || props.disabled) return;
   // With the spaces open, a tap on the song just closes them again.
   if (choosing.value) {
@@ -294,6 +298,17 @@ function startDrag(event: PointerEvent) {
     onEnd: () => emit("moving", false),
   });
   if (stopDrag) emit("moving", true);
+}
+
+/** A click without a press (assistive technology) works like a tap. */
+function onClick() {
+  if (pressed) {
+    pressed = false;
+    return;
+  }
+  if (props.locked || props.disabled) return;
+  if (choosing.value) closeSpaces();
+  else void openSpaces(true);
 }
 
 function onKey(event: KeyboardEvent) {
