@@ -11,8 +11,8 @@
         <Speaker />
         {{ $t("settings.dsp.parametric_eq.show_multichannel_controls") }}
       </Button>
-      <!-- Channel selector + collapse button behave as one action-sized unit so
-           they wrap together and stay within the original button's width. -->
+      <!-- Channel selector + collapse button wrap together as one unit, 18rem
+           wide where the row has room and narrower where it has not. -->
       <div
         v-else
         class="eq-channel flex min-w-0 max-w-full shrink basis-72 items-center gap-1"
@@ -274,11 +274,10 @@ const bandTypeToApo: Record<ParametricEQBandType, string> = {
   [ParametricEQBandType.NOTCH]: "NO",
 };
 
-// Actions share one width so they stay aligned however many wrap per row, and
-// override Button's shrink-0 and whitespace-nowrap so they can fit a narrow
-// column instead of spilling out of it.
+// Override Button's shrink-0 and whitespace-nowrap so the actions can fit a
+// narrow column instead of spilling out of it.
 const eqActionClass =
-  "h-auto min-h-9 min-w-0 max-w-full shrink basis-72 whitespace-normal text-[0.8125rem] tracking-[0.02em]";
+  "h-auto min-h-9 min-w-0 max-w-full shrink whitespace-normal text-[0.8125rem] tracking-[0.02em]";
 
 const channelTypes = Object.entries(AudioChannel).map(([key, value]) => ({
   title: $t(`settings.dsp.channels.${key}`),
