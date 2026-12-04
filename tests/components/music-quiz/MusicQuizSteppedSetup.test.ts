@@ -228,6 +228,27 @@ describe("MusicQuizSteppedSetup", () => {
     ).toBe(false);
   });
 
+  it.each([
+    ["guess_the_song", "#quiz-rounds"],
+    ["music_timeline", "#music-timeline-seconds"],
+    ["title_reveal", "#quiz-seconds"],
+    ["trivia", "#trivia-choices"],
+  ])("keeps Next off on %s's Rules while %s is empty", async (game, field) => {
+    const wrapper = mountSetup({ availableQuizTypes: ["trivia"] });
+    await pickGame(wrapper, `providers.music_quiz.game_type_${game}`);
+    await pickMusic(wrapper, PICKED);
+    await next(wrapper);
+    expect(wrapper.get(NEXT).attributes("disabled")).toBeUndefined();
+
+    await setNumber(wrapper, field, "");
+
+    expect(wrapper.get(NEXT).attributes("disabled")).toBeDefined();
+
+    await setNumber(wrapper, field, 20);
+
+    expect(wrapper.get(NEXT).attributes("disabled")).toBeUndefined();
+  });
+
   it("keeps each game's rules while switching game types", async () => {
     const wrapper = mountSetup({ playbackOptions: PLAYBACK_OPTIONS });
     await pickGame(wrapper, "providers.music_quiz.game_type_guess_the_song");

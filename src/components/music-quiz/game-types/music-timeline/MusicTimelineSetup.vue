@@ -147,7 +147,13 @@ const answerDuration = ref(30);
 const artistBonusMode = ref<MusicQuizTimelineBonusMode>("off");
 const titleBonusMode = ref<MusicQuizTimelineBonusMode>("off");
 const sourceUris = ref<string[]>([]);
-const canCreate = computed(() => sourceUris.value.length > 0);
+// A cleared number field leaves its value undefined.
+const rulesValid = computed(() =>
+  [roundCount.value, answerDuration.value].every(Number.isFinite),
+);
+const canCreate = computed(
+  () => rulesValid.value && sourceUris.value.length > 0,
+);
 const bonusModeOptions = computed(() => [
   {
     value: "off" as const,
@@ -193,5 +199,5 @@ function create() {
   emit("create", buildRequest());
 }
 
-defineExpose({ buildRequest });
+defineExpose({ buildRequest, rulesValid });
 </script>

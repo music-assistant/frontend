@@ -190,7 +190,15 @@ const difficulty = ref<MusicQuizDifficulty>("normal");
 const language = ref(i18n.global.locale.value);
 const playRevealAudio = ref(true);
 const sourceUris = ref<string[]>([]);
-const canCreate = computed(() => sourceUris.value.length > 0);
+// A cleared number field leaves its value undefined.
+const rulesValid = computed(() =>
+  [roundCount.value, suggestionCount.value, answerDuration.value].every(
+    Number.isFinite,
+  ),
+);
+const canCreate = computed(
+  () => rulesValid.value && sourceUris.value.length > 0,
+);
 const languageOptions = computed(() =>
   getLocaleOptions(i18n.global.availableLocales, i18n.global.locale.value),
 );
@@ -232,5 +240,5 @@ function create() {
   emit("create", buildRequest());
 }
 
-defineExpose({ buildRequest });
+defineExpose({ buildRequest, rulesValid });
 </script>

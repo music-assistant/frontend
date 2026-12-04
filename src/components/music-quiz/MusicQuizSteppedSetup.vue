@@ -246,6 +246,7 @@ const sourceSelector = useTemplateRef<{
 }>("selector");
 const gameSetupRef = useTemplateRef<{
   buildRequest: (uris: string[]) => MusicQuizCreateRequest;
+  rulesValid: boolean;
 }>("gameSetup");
 const playbackControls = useTemplateRef<{ connecting: boolean }>(
   "playbackControls",
@@ -277,12 +278,13 @@ const sharedConfigValid = computed(
 // Next waits until the step is complete.
 const canContinue = computed(() => {
   if (step.value === 2) return sourceUris.value.length > 0;
+  if (step.value === 3) return !!gameSetupRef.value?.rulesValid;
   if (step.value === 4) return sharedConfigValid.value;
   return true;
 });
 const canCreate = computed(
   () =>
-    !!gameSetupRef.value &&
+    !!gameSetupRef.value?.rulesValid &&
     sourceUris.value.length > 0 &&
     sharedConfigValid.value,
 );

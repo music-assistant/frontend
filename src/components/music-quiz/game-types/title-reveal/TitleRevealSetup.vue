@@ -177,7 +177,13 @@ const hintSpeed = ref<MusicQuizHintSpeed>("normal");
 const typoTolerance = ref<MusicQuizTypoTolerance>("normal");
 const artistBonus = ref(true);
 const sourceUris = ref<string[]>([]);
-const canCreate = computed(() => sourceUris.value.length > 0);
+// A cleared number field leaves its value undefined.
+const rulesValid = computed(() =>
+  [roundCount.value, answerDuration.value].every(Number.isFinite),
+);
+const canCreate = computed(
+  () => rulesValid.value && sourceUris.value.length > 0,
+);
 const hintSpeedOptions = computed(() => getMusicQuizHintSpeedOptions());
 const typoToleranceOptions = computed(() => getMusicQuizTypoToleranceOptions());
 const hintSpeedLabel = computed(
@@ -217,5 +223,5 @@ function create() {
   emit("create", buildRequest());
 }
 
-defineExpose({ buildRequest });
+defineExpose({ buildRequest, rulesValid });
 </script>
