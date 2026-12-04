@@ -3,9 +3,13 @@
   <div
     v-if="providers.length && !isPhone"
     class="detail-hero-providers"
-    :class="{ 'detail-hero-providers--icons': iconsOnly }"
+    :class="{ '[--provider-icon-size:20px]': iconsOnly }"
   >
-    <span class="detail-hero-providers__pill">
+    <!-- bare icons, as below a wide hero; each icon's tooltip names its service -->
+    <span
+      class="detail-hero-providers__pill"
+      :class="{ 'min-h-0 gap-2.5 bg-transparent p-0': iconsOnly }"
+    >
       <span
         v-for="provider in providers"
         :key="provider.domain"
@@ -72,17 +76,6 @@ const isPhone = computed(() => isPhoneSizedScreen());
 .detail-hero--phone .detail-hero-providers,
 .detail-hero--phone .detail-hero-providers__pill {
   justify-content: flex-start;
-}
-
-/* bare icons, as below a wide hero; each icon's tooltip names its service */
-.detail-hero-providers--icons {
-  --provider-icon-size: 20px;
-}
-.detail-hero-providers--icons .detail-hero-providers__pill {
-  min-height: 0;
-  padding: 0;
-  background: none;
-  gap: 10px;
 }
 
 /* below a wide hero the names go, leaving a row of larger bare icons that line up
