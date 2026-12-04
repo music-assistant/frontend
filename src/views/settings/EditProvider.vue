@@ -1,12 +1,12 @@
 <template>
-  <section class="p-4 max-md:px-3">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <div v-if="config && providerManifest">
       <!-- Disabled banner -->
       <v-alert
         v-if="!config.enabled"
         type="warning"
         variant="tonal"
-        class="mb-4"
+        class="max-md:mb-4 md:mb-6"
         closable
       >
         <div class="disabled-banner">
@@ -30,7 +30,7 @@
           config.enabled &&
           (config.last_error || config.status === ProviderStatus.AUTH_REQUIRED)
         "
-        class="mb-4 flex gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-destructive"
+        class="flex gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-destructive max-md:mb-4 md:mb-6"
       >
         <TriangleAlert class="size-5 shrink-0" />
         <div class="min-w-0 flex-1">
@@ -92,7 +92,7 @@
       </div>
 
       <!-- Header card -->
-      <Card class="mb-4 gap-0 py-0">
+      <Card class="gap-0 py-0 max-md:mb-4 md:mb-6">
         <!-- not pr-14: Vuetify has a class of that name, which ignores the breakpoint -->
         <CardHeader
           class="relative flex items-center gap-3 p-4 pr-[3.5rem] sm:items-start sm:gap-4 sm:p-6 sm:pr-16"
@@ -234,7 +234,7 @@
       <ProviderSettingsLinks
         :config="config"
         :access-summary="accessSummary(config)"
-        class="mb-4"
+        class="max-md:mb-4 md:mb-6"
         @access="openAccessDialog(config)"
       />
 

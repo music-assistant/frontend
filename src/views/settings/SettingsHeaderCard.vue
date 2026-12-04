@@ -1,5 +1,5 @@
 <template>
-  <Card class="mb-4 gap-0 py-0">
+  <Card class="gap-0 py-0 max-md:mb-4 md:mb-6">
     <CardHeader
       :class="
         cn(

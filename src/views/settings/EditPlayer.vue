@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4 max-md:px-3">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <PlayerSettingsHeader
       v-if="config"
       :config="config"
@@ -14,7 +14,7 @@
 
     <PlayerStatusBanner
       v-if="config && !config.enabled"
-      class="mb-4"
+      class="max-md:mb-4 md:mb-6"
       :message="$t('settings.player_disabled')"
       :action-label="$t('settings.enable_player')"
       :loading="enabling"
@@ -25,7 +25,7 @@
       v-if="
         config && config.enabled && api.players[config.player_id]?.needs_setup
       "
-      class="mb-4"
+      class="max-md:mb-4 md:mb-6"
       :message="setupReason ?? $t('settings.player_needs_setup')"
       :action-label="$t('settings.start_setup')"
       @action="startPlayerSetup"
@@ -34,7 +34,7 @@
       v-else-if="
         config && config.enabled && !api.players[config.player_id]?.available
       "
-      class="mb-4"
+      class="max-md:mb-4 md:mb-6"
       :message="setupReason ?? $t('settings.player_not_available')"
     />
 
@@ -43,7 +43,7 @@
       :player-id="config.player_id"
       :has-outputs="configPages.has('outputs')"
       :has-controls="configPages.has('controls')"
-      class="mb-4"
+      class="max-md:mb-4 md:mb-6"
     />
 
     <!-- the outputs of a group show on this page -->
