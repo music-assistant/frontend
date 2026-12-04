@@ -286,6 +286,7 @@ import {
   type MusicQuizMode,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { useMusicQuizHost } from "@/composables/music-quiz/useMusicQuizHost";
+import { useMusicQuizInviteDialog } from "@/composables/music-quiz/useMusicQuizInviteDialog";
 import {
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
@@ -371,42 +372,7 @@ const phaseLabel = computed(() => {
     : "";
 });
 
-// The invite popup opens by itself once per game, when it reaches the lobby.
-// Remembered across navigation and reloads, so coming back doesn't reopen it.
-const INVITE_SHOWN_KEY = "music-quiz-invite-shown";
-const showInviteDialog = ref(false);
-function inviteShownFor(createdAt: number): boolean {
-  try {
-    return localStorage.getItem(INVITE_SHOWN_KEY) === String(createdAt);
-  } catch {
-    return false;
-  }
-}
-function rememberInviteShown(createdAt: number): void {
-  try {
-    localStorage.setItem(INVITE_SHOWN_KEY, String(createdAt));
-  } catch {
-    // Without storage it may open once more after a reload.
-  }
-}
-watch(
-  () => [activeState.value?.created_at, activeState.value?.phase] as const,
-  ([createdAt, phase]) => {
-    if (phase !== "lobby" || createdAt == null) return;
-    if (inviteShownFor(createdAt)) return;
-    rememberInviteShown(createdAt);
-    showInviteDialog.value = true;
-  },
-  { immediate: true },
-);
-// The popup shouldn't sit over a round that has started, or over no game.
-watch(
-  () => activeState.value?.phase,
-  (phase, previous) => {
-    if (!phase || (previous === "lobby" && phase !== "lobby"))
-      showInviteDialog.value = false;
-  },
-);
+const { showInviteDialog } = useMusicQuizInviteDialog(activeState);
 
 const roundLabel = computed(() => {
   if (!activeState.value || !currentRound.value) return "";
