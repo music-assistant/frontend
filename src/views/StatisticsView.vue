@@ -50,7 +50,7 @@
 
       <!-- two by two until all four fit in a row, so none sits alone -->
       <div
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1600px]:grid-cols-4"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[100rem]:grid-cols-4"
       >
         <StatisticsTopArtistCard
           :top-artists="data.topArtists"
