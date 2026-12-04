@@ -20,8 +20,13 @@ vi.mock("@/plugins/api", () => {
 });
 
 vi.mock("@/plugins/i18n", () => ({
-  $t: (key: string, values: unknown[] = []) =>
-    values.length ? `${key}:${values.join(",")}` : key,
+  // a number is a plural count
+  $t: (key: string, values: unknown[] | number = []) =>
+    typeof values === "number"
+      ? `${key}:${values}`
+      : values.length
+        ? `${key}:${values.join(",")}`
+        : key,
   canonicalizeLocale: (locale: string) => locale,
   getLocaleDisplayName: (locale: string) => locale,
   getLocaleOptions: () => [],

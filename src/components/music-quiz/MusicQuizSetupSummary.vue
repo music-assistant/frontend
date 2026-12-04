@@ -92,8 +92,8 @@ function musicSummary(
 function rulesSummary(request: MusicQuizCreateRequest): string {
   const { config } = request;
   const parts = [
-    $t("providers.music_quiz.setup_rules_rounds", [config.round_count]),
-    $t("providers.music_quiz.setup_rules_seconds", [config.answer_duration]),
+    countText("setup_rules_rounds", config.round_count),
+    countText("setup_rules_seconds", config.answer_duration),
   ];
   if (request.quiz_type === "music_timeline") {
     parts.push(
@@ -124,11 +124,7 @@ function rulesSummary(request: MusicQuizCreateRequest): string {
     }
     return parts.join(" · ");
   }
-  parts.push(
-    $t("providers.music_quiz.setup_rules_choices", [
-      request.config.suggestion_count,
-    ]),
-  );
+  parts.push(countText("setup_rules_choices", request.config.suggestion_count));
   const difficulty = getMusicQuizDifficultyOptions().find(
     (option) => option.value === request.config.difficulty,
   );
@@ -142,6 +138,10 @@ function rulesSummary(request: MusicQuizCreateRequest): string {
     }
   }
   return parts.join(" · ");
+}
+
+function countText(key: string, count: number): string {
+  return $t(`providers.music_quiz.${key}`, count, { named: { count } });
 }
 
 function bonusLabel(mode: MusicQuizTimelineBonusMode): string {
