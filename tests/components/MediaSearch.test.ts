@@ -405,6 +405,32 @@ describe("MediaSearch", () => {
     vi.useRealTimers();
   });
 
+  it("hides the results when focus moves on past the search", async () => {
+    mockSearch.mockResolvedValue(
+      searchResults({
+        playlists: [playlistFixture({ uri: "playlist:1", name: "Some list" })],
+      }),
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
+    const next = document.createElement("button");
+    document.body.append(next);
+
+    await submitQuery(wrapper, "test");
+    expect(resultsPanel()).not.toBeNull();
+
+    // focus within the search field keeps the results open
+    wrapper.get("input").element.focus();
+    for (let tick = 0; tick < 3; tick++) await flushPromises();
+    expect(resultsPanel()).not.toBeNull();
+
+    next.focus();
+    // the popover only reports focus outside a couple of ticks later
+    for (let tick = 0; tick < 3; tick++) await flushPromises();
+
+    expect(resultsPanel()).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("hides the results while the media type filter is open", async () => {
     mockSearch.mockResolvedValue(
       searchResults({

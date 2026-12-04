@@ -61,9 +61,9 @@
         :avoid-collisions="false"
         @open-auto-focus.prevent
         @close-auto-focus.prevent
-        @focus-outside.prevent
         @escape-key-down="dismissed = true"
-        @pointer-down-outside="onPointerDownOutside"
+        @focus-outside="onInteractOutside"
+        @pointer-down-outside="onInteractOutside"
       >
         <button
           v-for="item in flatResults"
@@ -228,7 +228,8 @@ const panelSide = computed<"top" | "bottom">(() => {
   return below < PANEL_MAX_HEIGHT && above > below ? "top" : "bottom";
 });
 
-function onPointerDownOutside(event: CustomEvent<{ originalEvent: Event }>) {
+// Focus or a click elsewhere hides the panel, but not one on the search field.
+function onInteractOutside(event: CustomEvent<{ originalEvent: Event }>) {
   const target = event.detail.originalEvent.target;
   const anchor = unrefElement(anchorRef);
   if (target instanceof Node && anchor?.contains(target)) {
