@@ -31,12 +31,17 @@
             }}
           </p>
         </div>
-        <StatisticsUserSelect
-          v-if="canSelectUsers"
-          v-model="users"
-          :users="allUsers"
-        />
-        <StatisticsPeriodSelect v-model="period" />
+        <!-- the filters wrap as one group on desktop; on a phone each wraps on its own -->
+        <div
+          class="flex flex-wrap items-center justify-end gap-3 max-md:contents md:ml-auto"
+        >
+          <StatisticsUserSelect
+            v-if="canSelectUsers"
+            v-model="users"
+            :users="allUsers"
+          />
+          <StatisticsPeriodSelect v-model="period" />
+        </div>
       </header>
 
       <StatisticsHeroCard
