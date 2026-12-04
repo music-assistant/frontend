@@ -98,7 +98,7 @@
 
       <div
         data-testid="dsp-editor"
-        class="flex flex-nowrap gap-6"
+        class="flex flex-nowrap gap-6 md:max-xl:flex-col"
         :class="{ 'justify-center': mobileLayout, 'opacity-50': !dsp.enabled }"
         :inert="!dsp.enabled"
       >
@@ -106,7 +106,10 @@
         <div
           v-if="!mobileLayout || selectedStage === null"
           class="shrink-0 grow-0 self-start"
-          :class="{ 'border-r border-border pr-4': !mobileLayout }"
+          :class="{
+            'border-border md:max-xl:self-stretch md:max-xl:border-b md:max-xl:pb-4 xl:border-r xl:pr-4':
+              !mobileLayout,
+          }"
         >
           <DSPPipeline
             :dsp="dsp"
