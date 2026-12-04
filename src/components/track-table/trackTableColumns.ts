@@ -54,10 +54,11 @@ const COLUMN_ORDER: TrackColumn[] = [
   "menu",
 ];
 
-// the table width (px) a column needs before it is shown; title, duration and
-// the menu always are
+// the table width (px) a column needs before it is shown; title and the menu
+// always are
 const MIN_TABLE_WIDTH: Partial<Record<TrackColumn, number>> = {
   album: 600,
+  duration: 600,
   favorite: 600,
   number: 600,
   // only shown once switched on, so they outrank year

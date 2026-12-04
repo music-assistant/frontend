@@ -1679,8 +1679,13 @@ const canDragTracks = computed(
     !hasActiveFilters.value &&
     listsPlaylistFromStart(pagedItems.value),
 );
+// the handle sits just before the menu, as in the queue
 const trackRowColumns = computed<TrackColumn[]>(() =>
-  canDragTracks.value ? ["handle", ...trackColumns.value] : trackColumns.value,
+  canDragTracks.value
+    ? trackColumns.value.flatMap((column) =>
+        column === "menu" ? ["handle", column] : [column],
+      )
+    : trackColumns.value,
 );
 const listRowsEl = ref<HTMLElement | null>(null);
 const infiniteScrollEl = ref<{ reset: () => void } | null>(null);

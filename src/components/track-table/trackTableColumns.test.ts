@@ -8,7 +8,7 @@ import {
 } from "./trackTableColumns";
 
 describe("visibleTrackColumns", () => {
-  it("always shows title, duration and the menu", () => {
+  it("always shows title and the menu", () => {
     expect(visibleTrackColumns([], 2000)).toEqual([
       "title",
       "favorite",
@@ -17,7 +17,6 @@ describe("visibleTrackColumns", () => {
     ]);
     expect(visibleTrackColumns(OPTIONAL_TRACK_COLUMNS, 320)).toEqual([
       "title",
-      "duration",
       "menu",
     ]);
   });
@@ -53,15 +52,20 @@ describe("visibleTrackColumns", () => {
     expect(at(1099)).toEqual(expect.arrayContaining(["bpm", "key"]));
     expect(at(999)).not.toContain("bpm");
     expect(at(600)).toEqual(
-      expect.arrayContaining(["number", "album", "favorite", "title"]),
+      expect.arrayContaining([
+        "number",
+        "album",
+        "favorite",
+        "duration",
+        "title",
+      ]),
     );
-    expect(at(599)).toEqual(["title", "duration", "menu"]);
+    expect(at(599)).toEqual(["title", "menu"]);
   });
 
   it("adds a play column before the menu on touch devices", () => {
     expect(visibleTrackColumns([], 320, true)).toEqual([
       "title",
-      "duration",
       "play",
       "menu",
     ]);
@@ -78,7 +82,7 @@ describe("visibleTrackColumns", () => {
 describe("isHiddenAtWidth", () => {
   it("never hides the columns that are always shown", () => {
     expect(isHiddenAtWidth("title", 0)).toBe(false);
-    expect(isHiddenAtWidth("duration", 0)).toBe(false);
+    expect(isHiddenAtWidth("menu", 0)).toBe(false);
   });
 
   it("hides a column below its width", () => {
