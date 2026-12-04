@@ -43,8 +43,13 @@
       :busy="busy"
       @ready="emit('ready')"
     />
+    <!-- Someone who joined mid-round can't answer this one. -->
+    <MusicQuizYoureIn v-if="joinedMidRound" class="rounded-xl border">
+      {{ $t("providers.music_quiz.late_join_body") }}
+    </MusicQuizYoureIn>
     <component
       :is="answerComponent"
+      v-else
       :state="state"
       :current-round="currentRound"
       :busy="busy"
@@ -81,6 +86,7 @@ import MusicQuizLeaderboard, {
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
+import MusicQuizYoureIn from "@/components/music-quiz/MusicQuizYoureIn.vue";
 import type {
   MusicQuizAnswerSubmission,
   MusicQuizCurrentRound,
@@ -90,7 +96,7 @@ import { useMusicQuizAnswerDeadline } from "@/composables/music-quiz/useMusicQui
 import { useMusicQuizPhaseScroll } from "@/composables/music-quiz/useMusicQuizPhaseScroll";
 import { $t } from "@/plugins/i18n";
 import { Trophy } from "@lucide/vue";
-import { ref, type Component } from "vue";
+import { computed, ref, type Component } from "vue";
 
 const props = defineProps<{
   state: MusicQuizSupportedPersonalizedState;
@@ -106,6 +112,11 @@ const emit = defineEmits<{
   ready: [];
 }>();
 
+const joinedMidRound = computed(
+  () =>
+    !!props.currentRound &&
+    props.state.you.active_from_round > props.currentRound.round_index,
+);
 const answeringSectionRef = ref<HTMLElement | null>(null);
 const { remainingLabel, remainingFraction } = useMusicQuizAnswerDeadline({
   active: () => props.state.phase === "answering",

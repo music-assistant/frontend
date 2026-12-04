@@ -2180,6 +2180,8 @@
             "enter_name": "Enter your name",
             "join": "Join Quiz",
             "waiting_for_start": "Waiting for the host to start the quiz...",
+            "youre_in": "You're in!",
+            "late_join_body": "You'll play from the next round.",
             "choose_answer": "Choose your answer!",
             "answered": "Answer submitted! Waiting for others...",
             "answer_was": "The answer was",
