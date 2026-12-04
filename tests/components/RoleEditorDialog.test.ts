@@ -1,8 +1,8 @@
 import RoleEditorDialog from "@/components/users/RoleEditorDialog.vue";
 import {
+  CUSTOM_ROLE_BASE_SCOPES,
   customRoleScopes,
   GRANTABLE_SCOPES,
-  GUEST_SCOPES,
 } from "@/helpers/roles";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
@@ -48,7 +48,7 @@ const userRole = role({
   name: "User",
   builtin: true,
   scopes: [
-    ...GUEST_SCOPES,
+    ...CUSTOM_ROLE_BASE_SCOPES,
     Scope.LIBRARY_WRITE,
     Scope.CONFIG_PROVIDERS_READ,
     Scope.CONFIG_PROVIDERS_OWN,
@@ -58,7 +58,13 @@ const guestRole = role({
   role_id: UserRole.GUEST,
   name: "Guest",
   builtin: true,
-  scopes: [...GUEST_SCOPES],
+  scopes: [
+    Scope.LIBRARY_READ,
+    Scope.PLAYERS_READ,
+    Scope.QUEUES_READ,
+    Scope.PROVIDERS_READ,
+    Scope.CONFIG_PLAYERS_READ,
+  ],
 });
 const kids = role({
   role_id: "kids-id",
@@ -83,6 +89,19 @@ describe("RoleEditorDialog", () => {
     await openEditor();
 
     expect(GRANTABLE_SCOPES.filter(isOn)).toEqual([]);
+  });
+
+  it("lists all a custom role may always do, also when started from a guest", async () => {
+    await openEditor();
+
+    for (const key of [
+      "auth.permissions.browse_library",
+      "auth.permissions.play_music",
+      "auth.permissions.change_queue",
+      "auth.permissions.see_sources_and_players",
+    ]) {
+      expect(document.body.textContent).toContain(key);
+    }
   });
 
   it("starts over from the permissions of the template picked", async () => {

@@ -70,7 +70,9 @@
       </div>
     </ItemContent>
 
-    <ItemActions class="flex-wrap justify-end self-start">
+    <ItemActions
+      class="flex-wrap self-start max-sm:basis-full max-sm:justify-start sm:justify-end"
+    >
       <Badge variant="outline" :class="statusBadgeClass">
         {{ formattedStatus }}
       </Badge>

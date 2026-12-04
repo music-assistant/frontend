@@ -1,7 +1,26 @@
 <template>
-  <div class="filters-container">
-    <SearchInput v-model="searchQuery" :placeholder="$t('search')" />
-    <div class="filter-buttons">
+  <!-- on a phone the search and the filters lay out in the row of the panel
+       (see SettingsListPanel): the search stays beside what ends that row and
+       the filters get a full row under them, which scrolls sideways when they
+       do not fit. On a tablet the filters go under the search. Vuetify has
+       flex-wrap and order classes that ignore a breakpoint, so those are on a
+       variant alone -->
+  <div
+    class="flex flex-1 items-stretch gap-3 max-md:contents md:max-[961px]:flex-col min-[961px]:flex-wrap"
+  >
+    <SearchInput
+      v-model="searchQuery"
+      :placeholder="$t('search')"
+      class="max-w-[400px] min-w-[250px] flex-[1_1_auto] max-md:max-w-none max-md:min-w-0 max-md:flex-1"
+    />
+    <!-- the padding leaves room for the focus ring of a filter inside the
+         scrolling row, whose filters are a little tighter so they sooner fit -->
+    <div
+      ref="scroller"
+      class="flex shrink-0 gap-2 max-md:order-last max-md:-m-1 max-md:basis-[calc(100%+0.5rem)] max-md:gap-1.5 max-md:overflow-x-auto max-md:p-1 max-md:[scrollbar-width:none] md:flex-wrap md:max-[961px]:w-full max-md:[&>button]:px-2.5"
+      :class="fadeClass"
+      @focusin="revealFilter"
+    >
       <FacetedFilter
         v-model="selectedProviders"
         :title="$t('settings.player_provider')"
@@ -24,14 +43,26 @@
 <script setup lang="ts">
 import FacetedFilter from "@/components/FacetedFilter.vue";
 import { SearchInput } from "@/components/ui/search-input";
+import { useScrollFade } from "@/composables/useScrollFade";
 import { api } from "@/plugins/api";
 import { PlayerType, ProviderType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const router = useRouter();
 const route = useRoute();
+
+const fadeClass = useScrollFade(useTemplateRef<HTMLElement>("scroller"));
+
+// a filter grows by its count once filled in, so the one that takes focus,
+// as it does when its options close, is brought into view in the scrolling row
+const revealFilter = function (event: FocusEvent) {
+  (event.target as HTMLElement).scrollIntoView({
+    block: "nearest",
+    inline: "nearest",
+  });
+};
 
 const searchQuery = ref<string>("");
 const selectedProviders = ref<string[]>([]);
@@ -178,42 +209,3 @@ watch(
 
 initializeFromUrl();
 </script>
-
-<style scoped>
-.filters-container {
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-:deep(.search-field) {
-  flex: 1 1 auto;
-  min-width: 250px;
-  max-width: 400px;
-}
-
-.filter-buttons {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 960px) {
-  .filters-container {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  :deep(.search-field) {
-    width: 100%;
-    min-width: 100%;
-  }
-
-  .filter-buttons {
-    width: 100%;
-  }
-}
-</style>

@@ -162,6 +162,7 @@
         "enable": "Enable",
         "enable_player": "Enable this player",
         "invalid_input": "The input is invalid",
+        "action_cannot_be_undone": "This cannot be undone.",
         "clear_value": "Clear {0}",
         "remove_value": "Remove {0}",
         "show_password": "Show password",
@@ -258,7 +259,7 @@
         },
         "group_members": "Group members",
         "default": "default",
-        "provider_depends_on_confirm": "Before you can set up {0}, you need to have {1} configured, do you want to do that now?",
+        "provider_needs": "Needs {0}",
         "theme": {
             "label": "Theme",
             "automatic": "Automatic",
@@ -487,12 +488,6 @@
                 }
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "You can configure the DSP for each player individually."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "This group type does not support DSP when playing to multiple devices."
-        },
         "providers_total": "{count} total | {count} total",
         "providers_active": "{count} active | {count} active",
         "stage": {
@@ -518,6 +513,8 @@
         "users_description": "Manage user accounts, roles, and permissions",
         "system_description": "The network, storage, Home Assistant, background tasks and diagnostics of the server",
         "system": "System",
+        "troubleshoot": "Troubleshoot",
+        "troubleshoot_description": "Get help with a player, music source or plugin that does not work as it should",
         "network": {
             "title": "Network",
             "description": "Remote access, addresses, ports and discovery",
@@ -683,6 +680,7 @@
             "web_player": "Web Player",
             "volume_control": "Volume control",
             "protocol_settings": "Output protocols",
+            "group_members": "Group members",
             "options": "Player options",
             "player_controls": "Player controls",
             "preferences": "Preferences",
@@ -1047,9 +1045,12 @@
             "aborted_title": "Setup cancelled",
             "aborted_text": "The setup did not complete.",
             "open_settings": "Open settings",
+            "dependency_first": "{0} needs {1}, which is set up first. After that the setup continues with {0}.",
+            "dependents_title": "Also available for {0}",
             "setup_player_title": "Set up player",
             "setup_title": "Set up {0}",
             "reconfigure_title": "Reconfigure {0}",
+            "troubleshoot_title": "Troubleshoot {0}",
             "expires_in": "Expires in {0}",
             "external_default_title": "Continue in your browser",
             "external_default_text": "A new browser window will open so you can sign in and authorize Music Assistant. Come back here once you're done — this dialog continues automatically.",
@@ -1058,7 +1059,9 @@
             "session_ended_text": "The setup session ended — it may have completed. Check your providers or players to confirm.",
             "copy": "Copy",
             "copy_success": "Copied to clipboard",
-            "copy_failed": "Failed to copy to clipboard"
+            "copy_failed": "Failed to copy to clipboard",
+            "report_on_github": "Report on GitHub",
+            "report_to_maintainer": "{0} is made by a member of the community, so your report goes to them and not to the Music Assistant team."
         },
         "options": "Options",
         "server_clock_offset": "Clock offset (server vs this device)",
@@ -1094,6 +1097,7 @@
         "provider_status_unknown": "Unknown",
         "player_saved": "Player settings saved",
         "provider_settings": "{name} settings",
+        "provider_documentation": "{name} documentation",
         "protocol_native_badge": "Native",
         "visualizer_description": "Quality, presets and favorites for the MilkDrop music visualizer",
         "visualizer_enabled": {
@@ -2064,7 +2068,8 @@
         "next": "Play next (keep queue)",
         "replace": "Play now (replace queue)",
         "replace_next": "Play next (replace queue)",
-        "add": "Add to the queue"
+        "add": "Add to the queue",
+        "add_to_mix": "Add to the mix"
     },
     "playlist_create_media_types": "The {0} music source supports these media types:",
     "playlist_mix_allowed": "These media types can be mixed.",
@@ -2401,6 +2406,231 @@
             "title_reveal_artist_wrong": "Not quite, it was {0}",
             "title_reveal_artist_skipped": "Skipped, it was {0}",
             "landing_continue": "Continue"
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "Speaker sync",
+                "open": "Sync speaker timing",
+                "subtitle": "Play a test sound on each speaker and let this device listen, so all your speakers play in time.",
+                "toast": {
+                    "started": "Started. Go to your first speaker.",
+                    "applied": "Speaker delays updated.",
+                    "manual": "Done. Add the delays shown on the speakers yourself.",
+                    "released": "Your speakers are back to normal.",
+                    "release_failed": "Couldn't reach Music Assistant, so your speakers are still in sync mode. Try again, or wait a few minutes and they go back on their own."
+                },
+                "manual": {
+                    "badge": "Set by hand",
+                    "row": "add {0} ms by hand",
+                    "title": "Some speakers need their delay set by hand",
+                    "description": "Music Assistant can't change the delay of {0}. Add the amount shown to the delay the speaker already has: if it's at 20 ms and needs 43 ms more, set it to 63 ms. On an ESPHome speaker, turn on static_delay_adjustable and Music Assistant can do this for you next time."
+                },
+                "confidence": {
+                    "good": "Good",
+                    "weak": "Weak",
+                    "poor": "Poor"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "Microphone access is blocked",
+                        "description": "Allow the microphone for this site in your browser settings, then start again. Nothing changed on your speakers."
+                    },
+                    "no_device": {
+                        "title": "No microphone found",
+                        "description": "Check that no other app, like a call or a voice recorder, is using the microphone, then start again. Nothing changed on your speakers."
+                    },
+                    "other": {
+                        "title": "The microphone didn't start",
+                        "description": "Close other apps that might use the microphone, reload this page and start again. Nothing changed on your speakers."
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "Needs a secure connection",
+                        "description": "Browsers only allow the microphone over HTTPS. Open Music Assistant through Home Assistant, or over HTTPS, to use this."
+                    },
+                    "no_api": {
+                        "title": "This browser can't use the microphone",
+                        "description": "Try a recent version of Chrome, Safari or Firefox."
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "Music Assistant couldn't do that"
+                    },
+                    "unreachable": {
+                        "title": "Couldn't reach Music Assistant",
+                        "description": "Your readings are kept. Move closer to your Wi-Fi router and try again."
+                    }
+                },
+                "in_progress": {
+                    "title": "A sync is already running",
+                    "description": "Only one can run at a time. If it's yours on another device or one you left, you can end it here.",
+                    "stop": "End it",
+                    "confirm": "Tap again to end it"
+                },
+                "pick": {
+                    "title": "Pick your speakers",
+                    "description": "Pick all the speakers that should play in time. Then you visit each one for about ten seconds, and finish at the first one again.",
+                    "one_run": "Sync all speakers that play together in one go. Syncing only some of them later puts the rest out of time.",
+                    "what_happens": "While this runs, your music stops and only the speaker you're measuring plays a short test sound. Everything goes back to normal when you finish or leave.",
+                    "legend": "Speakers to sync",
+                    "minimum": "Pick at least two speakers.",
+                    "manual": "You'll set the delay of speakers marked \"Set by hand\" yourself. Include them anyway so the others line up with them.",
+                    "some_manual": "{0} of your {1} speakers will be set for you. You'll set the rest by hand.",
+                    "all_manual": "You'll set the delay of every speaker you picked by hand.",
+                    "silent": "Muted",
+                    "silent_hint": "Turn up muted speakers to their normal volume to pick them.",
+                    "checklist": "Keep the room quiet, leave speakers at their normal volume, and keep this page open with the screen on.",
+                    "microphone": "Your browser will ask to use the microphone.",
+                    "busy": "Playing",
+                    "start": "Start",
+                    "start_takeover": "Stop playback and start",
+                    "takeover": {
+                        "title": "Some speakers are playing",
+                        "description": "{0} will stop playing and resume when you're done."
+                    },
+                    "none": {
+                        "title": "No speakers to sync",
+                        "description": "Speaker sync needs at least two speakers that play over Sendspin and are switched on, like ESPHome speakers or the Music Assistant apps.",
+                        "action": "Open player settings"
+                    }
+                },
+                "walk": {
+                    "measure": "Measure",
+                    "again": "Measure again",
+                    "not_measured": "Not measured",
+                    "found": "Heard {0} of {1} sounds",
+                    "again_hint": "Tap to measure again",
+                    "listening_left": "Listening… keep still. {0} s left.",
+                    "stop": "Stop",
+                    "clear": "Start over",
+                    "how": "Stand where you usually listen, tap the speaker and hold still for about ten seconds. Use the same spot if you measure it again.",
+                    "listening": "Listening… keep still and the screen on.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "behind {0}",
+                        "ahead": "ahead of {0}",
+                        "in_time": "in time with {0}",
+                        "reference": "reference speaker"
+                    },
+                    "retry": {
+                        "weak": "{0} was hard to hear",
+                        "poor": "{0} was barely heard",
+                        "advice": "Turn it up, move closer or make the room quieter, then measure it again.",
+                        "action": "Measure {0} again"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "Go to your first speaker",
+                            "description": "The others are compared to this one, and you'll come back to it at the end."
+                        },
+                        "next": {
+                            "title": "Go to the next speaker",
+                            "description": "{0} of {1} measured. Any order works."
+                        },
+                        "repeat": {
+                            "title": "Go back to {0}",
+                            "description": "Measure {0} again from the same spot. This corrects for small timing drift in this device."
+                        },
+                        "check": {
+                            "title": "Measure {0} again (optional)",
+                            "description": "You can apply now. Measuring {0} once more double-checks the result."
+                        },
+                        "done": {
+                            "title": "All speakers measured",
+                            "description": "See the results below."
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Results",
+                        "description": "The delay each speaker needs. The earliest speaker stays as it is and the others wait for it."
+                    },
+                    "applied_heading": {
+                        "title": "New delays saved",
+                        "description": "Finish to get your speakers back, or measure again to check the result."
+                    },
+                    "verify_heading": {
+                        "title": "Check",
+                        "description": "How far apart the speakers are now. A millisecond or two means they're in sync."
+                    },
+                    "planned_delay": "will be set to {0} ms",
+                    "undo": "To undo, set each speaker's Sendspin delay back to the \"was\" value in its player settings.",
+                    "technical": "Technical details",
+                    "done": "Finish",
+                    "verify_action": "Measure again to check",
+                    "milliseconds": "{0} ms",
+                    "unheard": "not heard",
+                    "applied_delay": "set to {0} ms",
+                    "was": "was {0} ms",
+                    "offsets": "Measured offsets",
+                    "clock": "Clock drift",
+                    "ppm": "{0} ppm",
+                    "scatter": "Reading spread",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Test sounds",
+                    "used": "{0} used, {1} ignored",
+                    "gaps": "Recording gaps",
+                    "lost": "{0} gaps, {1}% of a reading",
+                    "apply": "Apply delays",
+                    "check": {
+                        "lossy": {
+                            "title": "The recording had gaps",
+                            "description": "{0}% of a reading was lost (the limit is {1}%). Close other apps, keep the screen on and this page open, then start over."
+                        },
+                        "unindexable": {
+                            "title": "The speakers are too far apart",
+                            "description": "They are {0} ms apart, more than the {1} ms this can measure. Leave out the slowest speaker, often a Bluetooth one, and try again."
+                        },
+                        "irreconcilable": {
+                            "title": "The readings don't add up",
+                            "description": "The readings point to a clock drift of {0} ppm, far beyond the {1} ppm a real device has. Try again without your slowest speaker, or with another device."
+                        },
+                        "unmeasured": {
+                            "title": "A speaker wasn't heard",
+                            "description": "Nothing was heard from {0}. Turn it up or stand closer, then measure it again."
+                        },
+                        "short_bracket": {
+                            "title": "Measured again too soon",
+                            "description": "{0} was measured twice too quickly. Measure it again now, at the end."
+                        },
+                        "unbracketed": {
+                            "title": "Measure the first speaker again",
+                            "description": "Measure {0} once more to finish."
+                        },
+                        "scattered": {
+                            "title": "The readings are uneven",
+                            "description": "They vary by {0} ms, more than the {1} ms allowed. The device probably moved, or something was noisy. Start over and hold still while it listens."
+                        },
+                        "pinned": {
+                            "title": "The readings line up",
+                            "description": "Measuring another speaker twice would double-check them, but isn't needed."
+                        },
+                        "checked": {
+                            "title": "Checked and ready",
+                            "description": "The repeat readings agree within {0} ms."
+                        },
+                        "disagrees": {
+                            "title": "The repeat readings don't match",
+                            "description": "They differ by {0} ms, more than the {1} ms allowed. Start over instead of applying."
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "Start again",
+                    "suspended": {
+                        "title": "Recording stopped",
+                        "description": "The device stopped recording, usually because the screen locked or another app took the microphone. Your speakers are back to normal and nothing changed. Keep the screen on and start again."
+                    },
+                    "expired": {
+                        "title": "The sync ended",
+                        "description": "Music Assistant stopped hearing from this device for a few minutes, or the sync was ended elsewhere. Delays you already applied are kept. Start again when you're ready."
+                    }
+                }
+            }
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -3001,6 +3231,7 @@
     "top_picks_for_you": "Top Picks for You",
     "with_artists": "with {artists}",
     "disc": "Disc {number}",
+    "disc_with_subtitle": "Disc {number} - {subtitle}",
     "album_type_label": "Album type",
     "now_playing": "Now playing",
     "artist_topalbums": "Top albums",
@@ -3092,6 +3323,8 @@
     "crossfade_disable": "Disable crossfade",
     "crossfade": "Crossfade",
     "crossfade_explanation": "Smoothly blends the end of the current track into the start of the next, removing silent gaps between songs.",
+    "crossfade_unavailable": "Crossfade needs the \"Continuous stream\" playback method on this player. Change it in the settings of the player.",
+    "crossfade_unavailable_group": "Crossfade needs the \"Continuous stream\" playback method on the player that leads this group. Change it in the settings of that player.",
     "crossfade_active": "Crossfade is active.",
     "crossfade_active_with_smart": "Crossfade is active with smart fades.",
     "crossfade_smart_active": "The fade timing is chosen automatically to suit each track.",
@@ -3366,6 +3599,9 @@
         "welcome_title": "Welcome to Music Assistant",
         "welcome_description": "A quick look around Music Assistant.",
         "welcome_again": "Show the welcome again",
+        "survey_title": "We'd love to hear what you think",
+        "survey_description": "You've been using Music Assistant for a little while now. Help us improve it with our anonymous 2-minute survey.",
+        "survey_action": "Take survey",
         "more_count": "+{count} more",
         "steps": {
             "get_started": {

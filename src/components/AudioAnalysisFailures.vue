@@ -73,10 +73,10 @@
             <TableHead>
               {{ $t("settings.audio_analysis_failures.col_item") }}
             </TableHead>
-            <TableHead>
+            <TableHead class="max-sm:hidden">
               {{ $t("settings.audio_analysis_failures.col_reason") }}
             </TableHead>
-            <TableHead>
+            <TableHead class="max-sm:hidden">
               {{ $t("settings.audio_analysis_failures.col_retry") }}
             </TableHead>
             <TableHead class="w-0 text-right">
@@ -92,17 +92,25 @@
             :key="rowId(row)"
             data-test="aa-failure-row"
           >
-            <TableCell>
+            <!-- a phone has no room for the reason and retry columns, so both
+                 go under the item -->
+            <TableCell class="max-sm:whitespace-normal max-sm:wrap-anywhere">
               <div class="font-medium">{{ row.name }}</div>
               <div class="text-muted-foreground font-mono text-xs">
                 <span v-if="row.artist">{{ row.artist }} · </span>
                 {{ row.provider }} · {{ row.itemId }}
               </div>
+              <div class="mt-1 flex flex-wrap items-center gap-2 sm:hidden">
+                <span class="text-muted-foreground">{{ row.reason }}</span>
+                <Badge :variant="retryVariant(row)" class="tabular-nums">
+                  {{ retryLabel(row) }}
+                </Badge>
+              </div>
             </TableCell>
-            <TableCell class="text-muted-foreground">{{
+            <TableCell class="text-muted-foreground max-sm:hidden">{{
               row.reason
             }}</TableCell>
-            <TableCell>
+            <TableCell class="max-sm:hidden">
               <Badge :variant="retryVariant(row)" class="tabular-nums">
                 {{ retryLabel(row) }}
               </Badge>

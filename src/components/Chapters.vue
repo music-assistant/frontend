@@ -1,6 +1,6 @@
 <template>
   <!-- laid out as the rows of the other detail pages -->
-  <section v-if="titleKey" class="px-7 pt-[26px]">
+  <section v-if="titleKey" class="px-[28px] pt-[26px] max-[769px]:px-[16px]">
     <div class="mb-2 flex flex-wrap items-center justify-between gap-2.5">
       <DetailSectionTitle :title="$t(titleKey)" />
       <!-- a single tab says no more than the title -->

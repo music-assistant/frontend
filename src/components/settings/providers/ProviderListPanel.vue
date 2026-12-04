@@ -9,7 +9,9 @@
     @toggle-view-mode="emit('toggle-view-mode')"
   >
     <template v-if="list.showSearch || list.labels.length" #filters>
-      <div class="flex flex-wrap items-center gap-3">
+      <div
+        class="flex flex-wrap items-center gap-3 max-md:min-w-0 max-md:flex-1"
+      >
         <ProviderFilters
           v-if="list.showSearch"
           class="flex-[0_1_18rem] max-md:basis-full"
@@ -27,7 +29,7 @@
       <section
         v-for="section in list.sections"
         :key="section.key"
-        class="space-y-3"
+        class="space-y-3 @container"
         data-testid="provider-section"
         :data-section="section.key"
       >
@@ -67,9 +69,11 @@
             </ItemGroup>
           </div>
         </div>
+        <!-- cards side by side share a row height; a single column has none
+             to match, so each card keeps its own -->
         <div
           v-else
-          class="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,18.75rem),1fr))] gap-4"
+          class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18.75rem),1fr))] gap-4 @min-[38.5rem]:auto-rows-fr"
         >
           <template v-for="item in section.items" :key="item.instance_id">
             <slot name="row" :item="item" />

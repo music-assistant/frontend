@@ -120,7 +120,6 @@
         "add_group_player": "Wiedergabegeräte-Gruppen hinzufügen",
         "group_members": "Gruppenmitglieder",
         "default": "Standard",
-        "provider_depends_on_confirm": "Bevor du {0} einrichten kannst, musst du {1} konfigurieren. Möchtest du das jetzt tun?",
         "theme": {
             "label": "Theme",
             "options": {
@@ -168,13 +167,8 @@
                 "sk_SK": "Slowakisch"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamische Gruppenmitglieder",
-            "description": "Erlaube Mitgliedern (vorübergehend) der Gruppe beizutreten\/die Gruppe zu verlassen, sodass die Gruppe sich mehr oder weniger verhält wie beim manuellen Synchronisieren der Wiedergabegeräte mit dem Hauptunterschied, dass das Gruppenwiedergabegerät die Warteschlange hält."
-        },
         "dsp": {
-            "configure_on": "DSP konfigurieren auf: {name}",
-            "disabled_message": "DSP ist momentan deaktiviert. Aktivieren mit dem Schalter oben.",
+            "disabled_message": "DSP ist deaktiviert, daher werden diese Filter nicht angewendet. Aktiviere oben die Option DSP aktivieren, um sie zu bearbeiten und zu verwenden.",
             "input": "Eingang",
             "output": "Ausgabe",
             "filter": {
@@ -350,16 +344,10 @@
                     "24": "Mittel",
                     "48": "Steil"
                 }
-            }
+            },
+            "enable": "DSP aktivieren",
+            "reset_confirm": "Dadurch werden alle Filter entfernt und DSP für dieses Wiedergabegerät deaktiviert."
         },
-        "dsp_note_multi_device_group": {
-            "label": "Der DSP kann für jedes Wiedergabegerät einzeln konfiguriert werden."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Dieser Gruppentyp unterstützt keinen DSP, wenn die Wiedergabe auf mehrere Geräte erfolgt."
-        },
-        "add_group_player_desc_universal": "Durch die Erstellung einer universellen Wiedergabegeräte-Gruppe kannst du Wiedergabegeräte aus verschiedenen Ökosystemen zusammenfassen. \nDadurch wird derselbe Ton an alle Wiedergabegeräte in der Gruppe übertragen (jedoch nicht synchron).",
-        "playerprovider": "Wiedergabegeräte-Support",
         "providers_total": "{count} Gesamt | {count} Gesamt",
         "stage": {
             "label": "Phase",
@@ -461,18 +449,18 @@
         "view_players": "Wiedergabegeräte ansehen",
         "players_total": "{count} Wiedergabegerät insgesamt | {count} Wiedergabegeräte insgesamt",
         "api_docs": "API-Dokumentation",
-        "no_group_providers": "Der von dir hinzugefügte Wiedergabegeräte-Support kann keine Gruppen erstellen",
         "provider_codeowners": "Beitrag\/Pflege durch",
         "provider_credits": "Ermöglicht durch",
         "category": {
             "web_player": "Web-Player",
-            "protocol_settings": "Ausgabeprotokoll(e)",
+            "protocol_settings": "Ausgabeprotokolle",
             "options": "Optionen für Wiedergabegerät",
             "preferences": "Präferenzen",
             "display_settings": "Anzeige",
             "dsp": "DSP",
             "volume_control": "Lautstärkeregler",
-            "audiobooks": "Hörbücher"
+            "audiobooks": "Hörbücher",
+            "player_controls": "Wiedergabegeräte-Steuerung"
         },
         "remote_access_qr_code": "QR-Code",
         "remote_access_qr_code_description": "Scanne mit deiner Handykamera, um sofort eine Verbindung herzustellen.",
@@ -516,7 +504,6 @@
                 "right": "Rechts"
             }
         },
-        "add_group_player_desc_sync": "Erstelle eine permanente Synchronisierungsgruppe mit Wiedergabegeräten, die synchronisierungskompatibel sind. Wenn du mit dieser Wiedergabegeräte-Gruppe abspielst, werden die Mitglieder automatisch synchronisiert.",
         "genre_management": "Genre-Management",
         "genre_management_description": "Standardgenres verwalten und Genre-Standardeinstellungen wiederherstellen",
         "restore_missing_defaults": "Fehlende Standardeinstellungen wiederherstellen",
@@ -625,7 +612,9 @@
             "reconfigure_title": "{0} neu konfigurieren",
             "copy": "Kopieren",
             "copy_success": "In die Zwischenablage kopiert",
-            "copy_failed": "Fehler beim Kopieren in die Zwischenablage"
+            "copy_failed": "Fehler beim Kopieren in die Zwischenablage",
+            "troubleshoot_title": "Fehlerbehebung {0}",
+            "report_on_github": "Auf GitHub melden"
         },
         "options": "Optionen",
         "server_clock_offset": "Zeitversatz (Server gegenüber diesem Gerät)",
@@ -745,7 +734,18 @@
             "updated": "Zugriff aktualisiert",
             "share_title": "{name} teilen",
             "nobody": "Niemand kann diese Quelle nutzen",
-            "section_description": "Wem gehört diese Musikquelle und wer darf sie sonst noch nutzen?"
+            "section_description": "Wem gehört diese Musikquelle und wer darf sie sonst noch nutzen?",
+            "shared_playback": "Wiedergabe durch andere",
+            "shared_playback_options": {
+                "never": "Nur der Eigentümer",
+                "without_own": "Benutzer ohne eigenes Konto",
+                "when_busy": "Auch wenn ihr eigenes Konto gerade belegt ist"
+            },
+            "shared_playback_hints": {
+                "never": "Andere können dieses Konto einsehen, aber niemals davon wiedergeben.",
+                "without_own": "Wird für Nutzer abgespielt, die weder über ein Konto bei diesem Dienst verfügen noch ein Konto haben, das namentlich mit ihnen verknüpft ist.",
+                "when_busy": "Wird auch für Nutzer abgespielt, deren eigenes Konto gerade belegt oder nicht verfügbar ist."
+            }
         },
         "set_custom_name": "Einen benutzerdefinierten Namen festlegen",
         "genre_table_page_of": "Seite {0} von {1}",
@@ -914,7 +914,6 @@
             "manage": "Verwalten",
             "manage_named": "{name} verwalten",
             "by_maintainers": "von {maintainers}",
-            "by_team": "vom Music Assistant-Team",
             "created_by": "Erstellt und gepflegt von {maintainers}",
             "created_by_team": "Erstellt und gepflegt vom Music Assistant-Team",
             "request_change": "Änderung anfordern",
@@ -1027,7 +1026,8 @@
             "suggested_again_toast": "{name} wird erneut vorgeschlagen",
             "suggest_again_failed": "Konnte {name} nicht erneut empfehlen.",
             "undo": "Rückgängig",
-            "fits_your_setup": "Passt zu deiner Konfiguration"
+            "fits_your_setup": "Passt zu deiner Konfiguration",
+            "choose_section": "Wähle aus, was du dir ansehen möchtest"
         },
         "provider_status_unavailable": "Nicht verfügbar",
         "merge_player": "Mit einem anderen Wiedergabegerät verschmelzen…",
@@ -1055,7 +1055,7 @@
         "providers_active": "{count} aktiv | {count} aktiv",
         "playback": {
             "title": "Wiedergabe",
-            "description": "Crossfade, Lautstärkenormalisierung, automatische Wiedergabe und was passiert, wenn man auf „Play“ drückt"
+            "description": "Crossfade, Lautstärkenormalisierung, intelligentes Zufallswiedergabe und automatische Wiedergabe"
         },
         "library": {
             "title": "Bibliotheks-Einstellungen",
@@ -1187,7 +1187,50 @@
         "audio_analysis_coverage": {
             "up_to_date": "Aktuell",
             "waiting": "{count} warten"
-        }
+        },
+        "provider_columns": {
+            "name": "Name",
+            "offers": "Angebote",
+            "access": "Wer kann es nutzen?"
+        },
+        "clear_value": "{0} löschen",
+        "remove_value": "Entferne {0}",
+        "show_password": "Passwort zeigen",
+        "hide_password": "Passwort ausblenden",
+        "expert_mode": {
+            "label": "Expertenmodus",
+            "description": "Zeige alle Optionen und technischen Details an, wie beispielsweise das vollständige Wiedergabemenü, die Audioangaben zu jeder Quelle und die erweiterten Einstellungen. Deaktiviere diese Option, um eine übersichtliche Benutzeroberfläche mit nur den wichtigsten Elementen zu erhalten."
+        },
+        "output_protocols_description": "Die Protokolle, die dieses Wiedergabegerät abspielt, und deren Einstellungen",
+        "player_controls_description": "Ein-\/Ausschalter, Lautstärkeregler und Stummschaltung für dieses Wiedergabegerät",
+        "add_group": {
+            "title": "Gruppe hinzufügen",
+            "kind": "Art von Gruppe",
+            "name": "Name",
+            "name_required": "Gib der Gruppe einen Namen",
+            "members": "Lautsprecher dieser Gruppe",
+            "members_required": "Wähle mindestens einen Lautsprecher aus oder lass Lautsprecher der Gruppe beitreten und sie wieder verlassen.",
+            "no_speakers": "Kein Lautsprecher kann sich einer solchen Gruppe anschließen. Ein Lautsprecher erscheint hier, solange er eingeschaltet und angeschlossen ist.",
+            "dynamic": "Teilnehmer können sich zuschalten und die Verbindung trennen",
+            "dynamic_description": "Lautsprecher können der Gruppe während der Wiedergabe beitreten oder sie verlassen, genau wie beim manuellen Gruppieren. Die Gruppe verfügt über eine eigene Wiedergabeliste.",
+            "created": "{0} erstellt",
+            "failed": "Die Gruppe konnte nicht erstellt werden"
+        },
+        "tap_and_play": {
+            "title": "Tippen & abspielen",
+            "description": "Was beim Anklicken eines Elements passiert und was beim Abspielen in die Warteschlange gestellt wird"
+        },
+        "player_details": {
+            "id": "Wiedergabegeräte-ID",
+            "ip_address": "IP-Adresse",
+            "mac_address": "MAC-Adresse",
+            "copy": "Kopiere {0}",
+            "copied": "{0} kopiert",
+            "copy_failed": "{0} konnte nicht kopiert werden"
+        },
+        "settings_save_failed_for": "Die Einstellungen von {0} konnten nicht gespeichert werden",
+        "provider_documentation": "{name} Dokumentation",
+        "action_cannot_be_undone": "Dies kann nicht rückgängig gemacht werden."
     },
     "show_info": "Zeige Informationen",
     "show_select_boxes": "Auswahlboxen einblenden",
@@ -1509,7 +1552,13 @@
             "samples_changed_detail": "Die Audioverarbeitung oder die verlustfreie Formatkonvertierung hat die Audiodaten verändert. Dies ist nicht bitgenau, sollte aber keinen hörbaren Qualitätsverlust verursachen.",
             "lossy_output_detail": "Die Ausgabe erfolgt mit einem verlustbehafteten Codec. Dies ist nicht bitgenau und kann die Klangqualität beeinträchtigen.",
             "bit_perfect_unknown_detail": "Der bitgenaue Status ist nicht verfügbar.",
-            "mixed_to_mono": "Gemischt zu Mono"
+            "mixed_to_mono": "Gemischt zu Mono",
+            "playback_quality": {
+                "lossless_uncompressed": "Verlustfrei, unkomprimiert",
+                "lossless_compressed": "Verlustfrei, komprimiert",
+                "compressed": "Hohe Qualität, komprimiert",
+                "compressed_source": "Komprimiert"
+            }
         },
         "processing_header": "Verarbeitung",
         "more_info_for": "Weitere Informationen über {item}",
@@ -1851,7 +1900,8 @@
         "next": "Als Nächstes abspielen (Warteschlange beibehalten)",
         "replace": "Jetzt spielen (Warteschlange ersetzen)",
         "replace_next": "Als Nächstes abspielen (Warteschlange ersetzen)",
-        "add": "Zur Warteschlange hinzufügen"
+        "add": "Zur Warteschlange hinzufügen",
+        "add_to_mix": "Zum Mix hinzufügen"
     },
     "playlist_create_media_types": "Die Musikquelle „ {0} “ unterstützt folgende Medientypen:",
     "playlist_mix_allowed": "Diese Medientypen können gemischt werden.",
@@ -3058,7 +3108,7 @@
                     "builtin": {
                         "id": "Deine Fernzugriffs-ID",
                         "copy": "Kopiere die Fernzugriffs-ID",
-                        "hint": "Verwende ihn in der Music Assistant-App oder unter app.music-assistant.io. Den QR-Code findest du unter Einstellungen → {system} → {network} → {remote_access}."
+                        "hint": "Verwende es in der Music Assistant-App oder unter app.music-assistant.io. Du findest es unter Einstellungen → {system} → {network} → {remote_access}."
                     },
                     "features": {
                         "secure": "Sicher und verschlüsselt",
@@ -3165,7 +3215,8 @@
         "music_sources_count": "{count} Musikquelle | {count} Musikquellen",
         "plugins_count": "{count} Plugin | {count} Plugins",
         "spotify_connect_hint": "Wähle in den Einstellungen von Spotify Connect die gewünschten Lautsprecher aus. Öffne anschließend die Geräteauswahl von Spotify und wähle einen dieser Lautsprecher aus.",
-        "airplay_receiver_hint": "Wähle in den Einstellungen des AirPlay-Empfängers die gewünschten Lautsprecher aus. Öffne anschließend die AirPlay-Audioauswahl auf deinem Apple-Gerät und wähle den Empfänger für deinen Lautsprecher aus."
+        "airplay_receiver_hint": "Wähle in den Einstellungen des AirPlay-Empfängers die gewünschten Lautsprecher aus. Öffne anschließend die AirPlay-Audioauswahl auf deinem Apple-Gerät und wähle den Empfänger für deinen Lautsprecher aus.",
+        "show_all": "Alle {count} anzeigen"
     },
     "share_playlist": "Wiedergabeliste teilen",
     "playlist_access": {
@@ -3526,10 +3577,15 @@
     },
     "live_sources": "Live Quellen",
     "live_sources_page": {
-        "plays_on": "Spielt auf {0}",
         "no_player": "Wähle ein Wiedergabegerät aus, um zu sehen, was du live darauf abspielen kannst.",
         "select_player": "Wiedergabegerät auswählen",
         "empty": "Nichts zum Live-Spielen",
         "empty_description": "{0} hat keine Live Quellen oder Eingänge"
-    }
+    },
+    "all_genres": "Alle {count} Genres",
+    "genres_of_item": "Jedes Genre von {name}",
+    "link_alias_search_hint": "Gib einen Suchbegriff für einen Alias ein",
+    "disc_with_subtitle": "Disc {number} – {subtitle}",
+    "crossfade_unavailable": "Crossfade erfordert die Wiedergabemethode „Kontinuierlicher Stream“ auf diesem Wiedergabegerät. Ändere dies in den Einstellungen des Wiedergabegeräts.",
+    "crossfade_unavailable_group": "Crossfade erfordert die Wiedergabemethode „Kontinuierlicher Stream“ auf dem Wiedergabegerät, das diese Gruppe leitet. Ändere dies in den Einstellungen dieses Wiedergabegeräts."
 }

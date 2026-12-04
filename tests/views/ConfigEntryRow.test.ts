@@ -1,10 +1,13 @@
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { nextTick } from "vue";
+import { defineComponent, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MarkdownText from "@/components/MarkdownText.vue";
+import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
 import { ConfigEntryType } from "@/plugins/api/interfaces";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
+import AdvancedTag from "@/views/settings/fields/AdvancedTag.vue";
+import LabeledField from "@/views/settings/fields/LabeledField.vue";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
@@ -65,6 +68,15 @@ describe("ConfigEntryRow help", () => {
 
     expect(wrapper.find("[aria-label='tooltip.help']").exists()).toBe(false);
     expect(wrapper.find("[data-testid='help-popover']").exists()).toBe(false);
+  });
+
+  it("keeps the help column on a control row but not on a divider", () => {
+    const control = mountRow(entry({}));
+    const divider = mountRow(entry({ type: ConfigEntryType.DIVIDER }));
+
+    expect(control.element.children).toHaveLength(2);
+    expect(control.find("span[aria-hidden='true']").exists()).toBe(true);
+    expect(divider.element.children).toHaveLength(1);
   });
 
   it("drops an unsafe docs link but keeps the description popover", () => {
@@ -148,6 +160,90 @@ describe("ConfigEntryRow field", () => {
 
     expect(field().props("clearable")).toBe(true);
     expect(field(false).props("clearable")).toBe(false);
+  });
+});
+
+describe("ConfigEntryRow help button", () => {
+  const position = (confEntry: ConfigEntryUI) =>
+    helpControl(mountRow(confEntry)).element.parentElement!.classList;
+
+  // under a label of any height the control ends the field, so the button
+  // ends there too
+  it.each([
+    ["a text field", {}],
+    ["a number", { type: ConfigEntryType.INTEGER }],
+    ["a dropdown", { options: [{ title: "FLAC", value: "flac" }] }],
+    ["a list of values", { multi_value: true }],
+    ["a text area", { format: "multiline" }],
+  ])("is level with the end of %s", (_name, overrides) => {
+    expect(position(entry({ help_link: DOCS, ...overrides }))).toContain(
+      "self-end",
+    );
+  });
+
+  it("is centred on the lines of a checkbox", () => {
+    expect(
+      position(entry({ help_link: DOCS, type: ConfigEntryType.BOOLEAN })),
+    ).toContain("self-center");
+  });
+});
+
+describe("ConfigEntryRow advanced tag", () => {
+  const TAG = "[data-testid='config-entry-advanced']";
+  // stands in for the field, which shows the tag after its label
+  const FIELD = {
+    components: { AdvancedTag },
+    template: "<div data-testid='field'><AdvancedTag /></div>",
+  };
+  const mountAdvanced = (confEntry: ConfigEntryUI) =>
+    mount(ConfigEntryRow, {
+      props: { confEntry, showPasswordValues: false, disabled: false },
+      global: { stubs: { ...STUBS, ConfigEntryField: FIELD } },
+    });
+
+  it("has the field show the tag after its label", () => {
+    const wrapper = mountAdvanced(entry({ advanced: true }));
+
+    expect(wrapper.findAll(TAG)).toHaveLength(1);
+    expect(wrapper.get("[data-testid='field']").find(TAG).exists()).toBe(true);
+  });
+
+  it("shows the tag beside a field that has no label to follow", () => {
+    const wrapper = mountAdvanced(
+      entry({ advanced: true, type: ConfigEntryType.ACTION }),
+    );
+
+    expect(wrapper.findAll(TAG)).toHaveLength(1);
+    expect(wrapper.get("[data-testid='field']").find(TAG).exists()).toBe(false);
+  });
+
+  it("shows no tag on a setting that is not advanced", () => {
+    const wrapper = mountAdvanced(entry({}));
+
+    expect(wrapper.find(TAG).exists()).toBe(false);
+    expect(wrapper.classes()).not.toContain("opacity-90");
+  });
+
+  it("sets an advanced setting back a little", () => {
+    expect(mountAdvanced(entry({ advanced: true })).classes()).toContain(
+      "opacity-90",
+    );
+  });
+
+  // the label of the text, number and dropdown fields
+  it("is part of the label a field writes out", () => {
+    const wrapper = mount(
+      defineComponent({
+        components: { LabeledField },
+        setup() {
+          provideAdvancedLabel(ref(true));
+        },
+        template:
+          '<LabeledField label="Server name" input-id="name" error-id="name-error" />',
+      }),
+    );
+
+    expect(wrapper.get("label").find(TAG).exists()).toBe(true);
   });
 });
 

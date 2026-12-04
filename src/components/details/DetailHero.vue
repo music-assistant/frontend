@@ -30,11 +30,20 @@
     ></div>
     <Toolbar
       class="detail-hero__toolbar"
-      :icon="ArrowLeft"
-      :icon-action="backButtonClick"
       :enforce-overflow-menu="true"
       :menu-items="menuItems"
     >
+      <template #prepend>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          :aria-label="$t('back')"
+          :title="$t('back')"
+          @click="backButtonClick"
+        >
+          <ArrowLeft class="size-6" />
+        </Button>
+      </template>
       <template #append>
         <slot name="toolbar-append" />
       </template>
@@ -136,6 +145,7 @@
 import DetailHeroTitle from "@/components/details/DetailHeroTitle.vue";
 import DetailHeroStickyBar from "@/components/details/DetailHeroStickyBar.vue";
 import Toolbar from "@/components/Toolbar.vue";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { useEscapeBack } from "@/composables/useEscapeBack";
@@ -333,9 +343,15 @@ async function buildMenu(item?: MediaItemType) {
   position: relative;
 }
 
+/* the back button keeps the menu button's distance from the screen edge;
+   the extra class outweighs Toolbar's own prepend margin */
+.detail-hero__toolbar.header.v-toolbar :deep(.v-toolbar__prepend) {
+  margin-inline-start: 6px !important;
+}
+
 /* the toolbar controls sit on the artwork, so they get their own backdrop
    instead of the toolbar's transparent one */
-.detail-hero__toolbar :deep(.v-toolbar__prepend .v-btn),
+.detail-hero__toolbar :deep(.v-toolbar__prepend > button),
 .detail-hero__toolbar :deep(.v-toolbar__append > button) {
   background-color: rgba(0, 0, 0, 0.35);
   border-radius: 8px;

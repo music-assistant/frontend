@@ -71,7 +71,7 @@
     "queue": "Wachtrij",
     "queue_clear": "Wachtrij wissen",
     "queue_delete": "Item verwijderen",
-    "queue_empty": "Geen items in de wachtrij",
+    "queue_empty": "Wachtrij is leeg",
     "queue_move_down": "Verplaats omlaag",
     "queue_move_up": "Verplaats omhoog",
     "queue_next_items": "Aankomende items",
@@ -120,7 +120,6 @@
         "add_group_player": "Groepspeler toevoegen",
         "group_members": "Groepsleden",
         "default": "standaard",
-        "provider_depends_on_confirm": "Voordat je {0} kunt instellen, moet je {1} hebben geconfigureerd, wil je dat nu doen?",
         "theme": {
             "label": "Thema",
             "options": {
@@ -168,12 +167,7 @@
                 "sk_SK": "Slowaaks"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamische groepsleden",
-            "description": "Sta leden toe om (tijdelijk) dynamisch lid te worden van de groep, zodat de groep zich min of meer hetzelfde gedraagt als het handmatig synchroniseren van spelers samen, met als belangrijkste verschil dat de groepspeler de wachtrij vasthoudt."
-        },
         "dsp": {
-            "configure_on": "DSP configureren op: {name}",
             "disabled_message": "DSP is momenteel uitgeschakeld. Schakel het in met de bovenstaande schakelaar.",
             "input": "Invoer",
             "output": "Uitvoer",
@@ -350,26 +344,20 @@
                     "24": "Gemiddeld",
                     "48": "Steil"
                 }
-            }
+            },
+            "enable": "DSP inschakelen",
+            "reset_confirm": "Hiermee worden alle filters verwijderd en wordt DSP voor deze speler uitgeschakeld."
         },
-        "dsp_note_multi_device_group": {
-            "label": "Je kunt de DSP voor iedere speler apart instellen."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Dit type groep ondersteunt geen DSP wanneer er naar meerdere apparaten afgespeeld wordt."
-        },
-        "add_group_player_desc_universal": "Door een Universele Spelergroep te maken, kun je spelers van verschillende ecosystemen groeperen. Zo wordt dezelfde audio naar alle leden van de groep verzonden (maar niet synchroon).",
-        "playerprovider": "Spelerondersteuning",
         "providers_total": "{count} totaal | {count} totaal",
         "stage": {
             "label": "Fase",
             "options": {
-                "stable": "Stable",
+                "stable": "Stabiel",
                 "beta": "Beta",
                 "alpha": "Alpha",
-                "experimental": "Experimental",
-                "unmaintained": "Unmaintained",
-                "deprecated": "Deprecated"
+                "experimental": "Experimenteel",
+                "unmaintained": "Niet onderhouden",
+                "deprecated": "Verouderd"
             }
         },
         "force_mobile_layout": {
@@ -377,7 +365,7 @@
             "description": "Forceer de mobiele lay-out (met de menu-navigatie onderaan), zelfs op grotere schermen."
         },
         "players_description": "Je spelers, verlichting, schermen en audio-ingangen, en hoe ze spelen",
-        "profile_description": "Beheer je persoonlijke accountinstellingen en voorkeuren",
+        "profile_description": "Je account, wachtwoord, sessies en instellingen voor de gebruikersinterface",
         "users": "Gebruikers",
         "users_description": "Beheer gebruikersaccounts, rollen en machtigingen",
         "system_description": "Configureer de serverinstellingen en systeemmodules van Music Assistant",
@@ -427,7 +415,7 @@
         "remote_access_feature_webrtc": "Gebaseerd op WebRTC-technologie voor peer-to-peer verbindingen",
         "remote_access_feature_encrypted": "End-to-end versleuteld - je gegevens blijven privé",
         "remote_access_feature_no_port_forwarding": "Geen port forwarding of VPN nodig",
-        "remote_access_mode_optimized": "Geoptimaliseerde Modus (HA cloud)",
+        "remote_access_mode_optimized": "Geoptimaliseerde Modus (HA Link)",
         "remote_access_mode_basic": "Draait in Basismodus",
         "remote_access_mode_basic_description": "Gebruik van openbare STUN-servers. Dit werkt mogelijk niet in complexe netwerkconfiguraties. Upgrade naar Home Assistant Link voor de beste ervaring.",
         "remote_access_upgrade_to_optimized": "Upgrade naar Home Assistant Link",
@@ -461,7 +449,6 @@
         "view_players": "Bekijk spelers",
         "players_total": "In totaal {count} speler | In totaal {count} spelers",
         "api_docs": "API-documentatie",
-        "no_group_providers": "De spelerondersteuning die je hebt toegevoegd kan geen groepen maken",
         "provider_codeowners": "Bijgedragen\/onderhouden door",
         "provider_credits": "Mogelijk gemaakt door",
         "category": {
@@ -472,7 +459,9 @@
             "display_settings": "Weergave",
             "dsp": "DSP",
             "volume_control": "Volumeregeling",
-            "audiobooks": "Luisterboeken"
+            "audiobooks": "Luisterboeken",
+            "player_controls": "Spelerbediening",
+            "group_members": "Groepsleden"
         },
         "remote_access_qr_code": "QR-code",
         "remote_access_qr_code_description": "Scan deze QR-code met je telefoon om snel verbinding te maken met je Music Assistant server.",
@@ -516,7 +505,6 @@
                 "right": "Rechts"
             }
         },
-        "add_group_player_desc_sync": "Maak een permanente SyncGroep met spelers die compatibel zijn met synchronisatie. Als je op deze Spelersgroep speelt, worden de aangesloten spelers automatisch gesynchroniseerd.",
         "genre_management": "Genrebeheer",
         "genre_management_description": "Standaardgenres beheren en standaardgenres herstellen",
         "restore_missing_defaults": "Ontbrekende standaardwaarden herstellen",
@@ -625,7 +613,11 @@
             "reconfigure_title": "Configureer {0} opnieuw",
             "copy": "Kopiëren",
             "copy_success": "Naar het klembord gekopieerd",
-            "copy_failed": "Naar het klembord kopiëren mislukt"
+            "copy_failed": "Naar het klembord kopiëren mislukt",
+            "troubleshoot_title": "Problemen oplossen voor {0}",
+            "report_on_github": "Rapporteren op GitHub",
+            "dependency_first": "{0} vereist {1}, dat eerst moet worden ingesteld. Daarna gaat de installatie verder met {0}.",
+            "dependents_title": "Ook beschikbaar voor {0}"
         },
         "options": "Opties",
         "server_clock_offset": "Klokverschil (server ten opzichte van dit apparaat)",
@@ -745,7 +737,17 @@
             "updated": "Toegang bijgewerkt",
             "share_title": "Deel {name}",
             "nobody": "Niemand kan deze bron gebruiken",
-            "section_description": "Wie is de eigenaar van deze muziekbron en wie mag deze nog meer gebruiken?"
+            "section_description": "Wie is de eigenaar van deze muziekbron en wie mag deze nog meer gebruiken?",
+            "shared_playback": "Weergave door anderen",
+            "shared_playback_options": {
+                "never": "Alleen de eigenaar",
+                "without_own": "Gebruikers zonder eigen account",
+                "when_busy": "Ook wanneer hun eigen account bezet is"
+            },
+            "shared_playback_hints": {
+                "never": "Anderen kunnen dit account bekijken, maar er nooit mee afspelen.",
+                "when_busy": "Wordt ook gebruikt voor gebruikers van wie het eigen account bezet of niet beschikbaar is."
+            }
         },
         "set_custom_name": "Een eigen naam instellen",
         "genre_table_page_of": "Pagina {0} van de {1}",
@@ -886,7 +888,7 @@
         "provider_community": "Community",
         "provider_community_maintained": "Onderhouden door de community",
         "provider_maintained_by": "beheerd door {maintainers}",
-        "provider_get_help": "Vraag hulp",
+        "provider_get_help": "Hulp vragen",
         "show_letter_index": {
             "label": "A-Z-index weergeven",
             "description": "Voegt een letterbalk toe aan de lijsten met artiesten, albums en nummers, zodat je direct naar een bepaalde letter kunt springen. Deze balk wordt alleen weergegeven wanneer de lijst op naam is gesorteerd en je niet aan het zoeken bent."
@@ -902,7 +904,7 @@
         "no_unavailable_players": "Er zijn geen niet-beschikbare spelers om te verwijderen",
         "unavailable_players_removed": "Er zijn geen niet-beschikbare spelers gevonden | Eén niet-beschikbare speler verwijderd | {count} niet-beschikbare spelers verwijderd",
         "catalog": {
-            "title": "Marktplaats",
+            "title": "Marketplace",
             "description": "Breid Music Assistant uit met meer muziekbronnen, ondersteuning voor meer spelers en krachtige plug-ins",
             "installed": "Geïnstalleerd",
             "popular": "Populair",
@@ -914,15 +916,14 @@
             "manage": "Beheren",
             "manage_named": "Beheer {name}",
             "by_maintainers": "door {maintainers}",
-            "by_team": "door het Music Assistant-team",
             "created_by": "Gemaakt en beheerd door {maintainers}",
             "created_by_team": "Gemaakt en onderhouden door het Music Assistant-team.",
             "request_change": "Een wijziging aanvragen",
             "missing": "Mis je iets? {link}",
             "request_it": "Vraag het aan",
             "installed_empty_title": "Nog niets toegevoegd",
-            "installed_empty": "Wat je vanuit de Marktplaats toevoegt, verschijnt hier.",
-            "load_failed": "De Marktplaats kon niet worden geladen",
+            "installed_empty": "Wat je vanuit de Marketplace toevoegt, verschijnt hier.",
+            "load_failed": "De Marketplace kon niet worden geladen",
             "try_again": "Probeer opnieuw",
             "no_match": "Geen resultaten die aan je zoekopdracht of filter voldoen",
             "type": {
@@ -1008,7 +1009,7 @@
                 "updated_title": "Onlangs bijgewerkt",
                 "new_badge": "Nieuw"
             },
-            "search": "Doorzoek de Marktplaats",
+            "search": "Doorzoek de Marketplace",
             "search_results": "Zoekresultaten",
             "discover": "Ontdekken",
             "top_pick": "Topkeuzes voor jou",
@@ -1027,7 +1028,8 @@
             "suggested_again_toast": "{name} wordt opnieuw voorgesteld",
             "suggest_again_failed": "Kon {name} niet opnieuw voorstellen",
             "undo": "Ongedaan maken",
-            "fits_your_setup": "Past bij jouw installatie"
+            "fits_your_setup": "Past bij jouw installatie",
+            "choose_section": "Kies wat je wilt bekijken"
         },
         "provider_status_unavailable": "Niet beschikbaar",
         "merge_player": "Samenvoegen met een andere speler…",
@@ -1187,7 +1189,52 @@
         "audio_analysis_coverage": {
             "up_to_date": "Actueel",
             "waiting": "{count} in afwachting"
-        }
+        },
+        "provider_columns": {
+            "name": "Naam",
+            "offers": "Biedt",
+            "access": "Wie het kan gebruiken"
+        },
+        "clear_value": "Maak {0} leeg",
+        "remove_value": "Verwijder {0}",
+        "show_password": "Wachtwoord weergeven",
+        "hide_password": "Wachtwoord verbergen",
+        "expert_mode": {
+            "label": "Expertmodus",
+            "description": "Toon alle opties en technische details, zoals het volledige afspeelmenu, de audiogegevens van elke bron en de geavanceerde instellingen. Schakel deze functie uit voor een overzichtelijke interface met alleen de noodzakelijke elementen."
+        },
+        "output_protocols_description": "De protocollen die deze speler gebruikt voor het afspelen en de bijbehorende instellingen",
+        "player_controls_description": "Aan\/uit-, volume- en dempingsregeling voor deze speler",
+        "add_group": {
+            "title": "Een groep toevoegen",
+            "kind": "Soort groep",
+            "name": "Naam",
+            "name_required": "Geef de groep een naam",
+            "members": "Luidsprekers in deze groep",
+            "members_required": "Kies minimaal één luidspreker, of laat luidsprekers zich bij de groep aansluiten en verlaten",
+            "no_speakers": "Er is geen enkele luidspreker die bij deze soort groep kan worden aangesloten. Een luidspreker verschijnt hier als hij is ingeschakeld en aangesloten.",
+            "dynamic": "Luidsprekers kunnen deelnemen en verlaten",
+            "dynamic_description": "Luidsprekers kunnen zich tijdens het afspelen bij de groep aansluiten of deze verlaten, net zoals wanneer je ze handmatig in een groep indeelt. De groep houdt zijn eigen wachtrij bij.",
+            "created": "{0} aangemaakt",
+            "failed": "De groep kon niet worden aangemaakt"
+        },
+        "tap_and_play": {
+            "title": "Klikken & afspelen",
+            "description": "Wat er gebeurt als je op een item klikt, en wat er in de wachtrij wordt geplaatst als je het afspeelt"
+        },
+        "player_details": {
+            "id": "Speler-ID",
+            "ip_address": "IP-adres",
+            "mac_address": "MAC-adres",
+            "copy": "Kopieer {0}",
+            "copied": "{0} gekopieerd",
+            "copy_failed": "Kon {0} niet kopiëren"
+        },
+        "settings_save_failed_for": "Instellingen van {0} opslaan mislukt",
+        "provider_documentation": "{name} documentatie",
+        "action_cannot_be_undone": "Dit kan niet ongedaan worden gemaakt.",
+        "troubleshoot": "Problemen oplossen",
+        "provider_needs": "Vereist {0}"
     },
     "show_info": "Bekijk informatie",
     "show_select_boxes": "Selectieboxen weergeven",
@@ -1509,7 +1556,13 @@
             "samples_changed_detail": "Door audioverwerking of conversie naar een ander lossless formaat, zijn de audiosamples gewijzigd. Dit is niet bit-perfect, maar zou geen hoorbaar kwaliteitsverlies moeten veroorzaken.",
             "lossy_output_detail": "De uitvoer wordt gecodeerd met een lossy codec. Dit betekent dat de codering niet bit-perfect is en de geluidskwaliteit kan afnemen.",
             "bit_perfect_unknown_detail": "De bit-perfect status is niet beschikbaar.",
-            "mixed_to_mono": "Naar mono gemixt"
+            "mixed_to_mono": "Naar mono gemixt",
+            "playback_quality": {
+                "lossless_uncompressed": "Lossless, ongecomprimeerd",
+                "lossless_compressed": "Lossless, gecomprimeerd",
+                "compressed": "Hoge kwaliteit, gecomprimeerd",
+                "compressed_source": "Gecomprimeerd"
+            }
         },
         "processing_header": "Verwerking",
         "more_info_for": "Meer informatie over {item}",
@@ -1975,7 +2028,7 @@
             "rounds": "Rondes",
             "answer_seconds": "Antwoordtijd (seconden)",
             "selected_music": "Geselecteerde muziek",
-            "pick_at_least_one_source": "Kies ten minste één bron",
+            "pick_at_least_one_source": "Kies minimaal één bron",
             "playlist": "Afspeellijst",
             "track_with_artist": "Nummer • {0}",
             "track": "Nummer",
@@ -2239,8 +2292,8 @@
                 "invalid_import_file": "Het bestand is geen geldige AI Radio-export.",
                 "station_name_required": "De stationsnaam is verplicht",
                 "station_source_playlist_required": "Een Station bronafspeellijst is vereist",
-                "select_section": "Selecteer ten minste één sectie",
-                "section_order_required": "Een sectievolgorde vereist ten minste één regel",
+                "select_section": "Selecteer minimaal één sectie",
+                "section_order_required": "Een sectievolgorde vereist minimaal één regel",
                 "rule_requires_flow": "Regel {0} vereist minstens één flow-item",
                 "must_needs_section": "Regel {0}, flow {1}: er MOET een sectie zijn",
                 "alternative_needs_choice": "Regel {0}, flow {1}: ALTERNATIEF vereist minstens één geldige keuze",
@@ -2372,12 +2425,102 @@
                         "name_required": "De presentatornaam is verplicht.",
                         "duplicate_name": "Er bestaat al een presentator met de naam „{0}“",
                         "name_check_failed": "Kon niet verifiëren of de naam uniek is. Er is niets opgeslagen.",
-                        "segments_required": "Voeg ten minste één segment toe",
+                        "segments_required": "Voeg minimaal één segment toe",
                         "segment_prompt_required": "Elk segment heeft een prompt nodig"
                     },
                     "default_language": "Servertaal hanteren"
                 },
                 "blank_host": "Geen presentator"
+            }
+        },
+        "sendspin": {
+            "calibration": {
+                "toast": {
+                    "released": "Je luidsprekers werken weer zoals gewoonlijk."
+                },
+                "manual": {
+                    "badge": "Handmatig instellen"
+                },
+                "confidence": {
+                    "good": "Goed",
+                    "weak": "Matig",
+                    "poor": "Slecht"
+                },
+                "pick": {
+                    "legend": "Luidsprekers om te synchroniseren",
+                    "minimum": "Kies minstens twee luidsprekers.",
+                    "silent": "Gedempt",
+                    "busy": "Speelt",
+                    "start": "Start"
+                },
+                "walk": {
+                    "stop": "Stop",
+                    "clear": "Opnieuw beginnen",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "reference": "referentieluidspreker"
+                    },
+                    "retry": {
+                        "action": "Meet {0} opnieuw"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "Ga naar je eerste luidspreker"
+                        },
+                        "next": {
+                            "title": "Ga naar de volgende luidspreker"
+                        },
+                        "repeat": {
+                            "title": "Ga terug naar {0}"
+                        },
+                        "done": {
+                            "title": "Alle luidsprekers zijn gemeten",
+                            "description": "Bekijk hieronder de resultaten."
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Resultaten"
+                    },
+                    "applied_heading": {
+                        "title": "Nieuwe vertragingen opgeslagen"
+                    },
+                    "verify_heading": {
+                        "title": "Controleer"
+                    },
+                    "planned_delay": "wordt ingesteld op {0} ms",
+                    "technical": "Technische details",
+                    "done": "Afronden",
+                    "verify_action": "Meet nogmaals om te controleren",
+                    "milliseconds": "{0} ms",
+                    "unheard": "niet gehoord",
+                    "applied_delay": "ingesteld op {0} ms",
+                    "was": "was {0} ms",
+                    "offsets": "Gemeten offsets",
+                    "clock": "Klokafwijking",
+                    "ppm": "{0} ppm",
+                    "scatter": "Leesspreiding",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Testgeluiden",
+                    "used": "{0} gebruikt, {1} genegeerd",
+                    "apply": "Vertragingen toepassen",
+                    "check": {
+                        "unindexable": {
+                            "title": "De luidsprekers staan te ver uit elkaar"
+                        },
+                        "checked": {
+                            "title": "Gecontroleerd en gereed"
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "Opnieuw beginnen",
+                    "suspended": {
+                        "title": "Opname gestopt"
+                    }
+                }
             }
         }
     },
@@ -3165,7 +3308,8 @@
         "music_sources_count": "{count} muziekbron | {count} muziekbronnen",
         "plugins_count": "{count} plug-in | {count} plug-ins",
         "spotify_connect_hint": "Kies in de instellingen van Spotify Connect de luidsprekers die je wilt gebruiken. Open vervolgens de apparaatkiezer van Spotify en selecteer een van die luidsprekers.",
-        "airplay_receiver_hint": "Kies in de instellingen van de AirPlay-ontvanger de luidsprekers die je wilt gebruiken. Open vervolgens de AirPlay-audiokiezer op je Apple-apparaat en selecteer de ontvanger voor je luidspreker."
+        "airplay_receiver_hint": "Kies in de instellingen van de AirPlay-ontvanger de luidsprekers die je wilt gebruiken. Open vervolgens de AirPlay-audiokiezer op je Apple-apparaat en selecteer de ontvanger voor je luidspreker.",
+        "show_all": "Alle {count} weergeven"
     },
     "share_playlist": "Deel afspeellijst",
     "playlist_access": {
@@ -3526,10 +3670,15 @@
     },
     "live_sources": "Livebronnen",
     "live_sources_page": {
-        "plays_on": "Speelt op {0}",
         "no_player": "Selecteer een speler om te zien wat je er live op kunt afspelen.",
         "select_player": "Selecteer een speler",
         "empty": "Niets om live af te spelen",
         "empty_description": "{0} heeft geen livebronnen of invoer."
-    }
+    },
+    "all_genres": "Alle {count} genres",
+    "genres_of_item": "Elk genre van {name}",
+    "link_alias_search_hint": "Typ om naar een alias te zoeken",
+    "disc_with_subtitle": "Schijf {number} - {subtitle}",
+    "crossfade_unavailable": "Crossfade heeft de afspeelmethode \"Doorlopende stream\" nodig op deze speler. Wijzig dit in de instellingen van de speler.",
+    "crossfade_unavailable_group": "Crossfade heeft de afspeelmethode \"Doorlopende stream\" nodig op de speler die deze groep leidt. Wijzig dit in de instellingen van die speler."
 }

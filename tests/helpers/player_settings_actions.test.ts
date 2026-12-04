@@ -11,6 +11,7 @@ import {
   renamePlayer,
   setPlayerEnabled,
 } from "@/helpers/player_settings_actions";
+import { openLinkInNewTab } from "@/helpers/utils";
 import {
   ChannelLayout,
   ConfigEntryType,
@@ -545,6 +546,23 @@ describe("getPlayerSettingsMenuItems provider settings", () => {
     expect(offersProviderSettings()).toBe(true);
   });
 
+  it("names the player provider on the link to its documentation", () => {
+    const docs = "https://music-assistant.io/player-support/chromecast/";
+    apiMock.getProviderManifest.mockReturnValue(
+      providerManifest({ documentation: docs }),
+    );
+
+    const entry = menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.provider_documentation",
+    );
+    entry.action?.();
+
+    expect(entry.labelArgs).toEqual({ name: "Chromecast" });
+    expect(entry.disabled).toBe(false);
+    expect(openLinkInNewTab).toHaveBeenCalledWith(docs);
+  });
+
   it.each([
     { role: "a member", scopes: BUILTIN_ROLE_SCOPES.user },
     { role: "a guest", scopes: BUILTIN_ROLE_SCOPES.guest },
@@ -773,6 +791,52 @@ describe("getPlayerSettingsMenuItems merging", () => {
     expect(
       visibleLabels(getPlayerSettingsMenuItems(playerConfig())),
     ).not.toContain("settings.split_off_output");
+  });
+});
+
+describe("getPlayerSettingsMenuItems troubleshooting", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    registerPlayer();
+    apiMock.getProvider.mockReturnValue(providerInstance());
+    apiMock.getProviderManifest.mockReturnValue(providerManifest());
+  });
+
+  const offersTroubleshooter = (config = playerConfig()) =>
+    visibleLabels(getPlayerSettingsMenuItems(config)).includes(
+      "settings.troubleshoot",
+    );
+
+  it("opens the troubleshooter of the player", () => {
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.troubleshoot",
+    ).action?.();
+
+    expect(emitEvent).toHaveBeenCalledExactlyOnceWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      playerId: "kitchen",
+    });
+  });
+
+  it("offers it on the menu of the players list too", () => {
+    expect(
+      visibleLabels(
+        getPlayerSettingsMenuItems(playerConfig(), { includeSections: true }),
+      ),
+    ).toContain("settings.troubleshoot");
+  });
+
+  it("does not offer it for a disabled player", () => {
+    registerPlayer({ enabled: false });
+
+    expect(offersTroubleshooter(playerConfig({ enabled: false }))).toBe(false);
+  });
+
+  it("does not offer it while the player is not there", () => {
+    apiMock.players = {};
+
+    expect(offersTroubleshooter()).toBe(false);
   });
 });
 

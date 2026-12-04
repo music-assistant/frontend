@@ -1,8 +1,14 @@
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
-import AutoplayRepeatLockButton from "@/layouts/default/PlayerOSD/AutoplayRepeatLockButton.vue";
+import UnavailableControlButton from "@/layouts/default/PlayerOSD/UnavailableControlButton.vue";
 import CrossfadeIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/CrossfadeIcon.vue";
 import QualityDetailsBtn from "@/components/QualityDetailsBtn.vue";
-import { CrossfadeMode, type PlayerQueue } from "@/plugins/api/interfaces";
+import api from "@/plugins/api";
+import {
+  CrossfadeMode,
+  PlayerType,
+  type Player,
+  type PlayerQueue,
+} from "@/plugins/api/interfaces";
 import { shallowMount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
@@ -22,6 +28,7 @@ vi.mock("@/plugins/api", () => ({
     getProviderName: (providerId: string) =>
       providerId === "spotify--1" ? "Spotify" : providerId,
     queueCommandCrossfade: vi.fn(),
+    players: {},
   },
 }));
 vi.mock("@/plugins/store", () => ({ store: { mobileLayout: false } }));
@@ -78,12 +85,20 @@ function seedQueue(crossfadeMode: CrossfadeMode): void {
   } as unknown as Partial<PlayerQueue>;
 }
 
-// The autoplay toggle and the crossfade toggle share the Button stub, so the
-// autoplay one is picked out by its accessible name.
-function findAutoplayToggle(wrapper: ReturnType<typeof mountControls>) {
+// The autoplay toggle and the crossfade toggle share the Button stub, so each
+// is picked out by its accessible name.
+function findToggle(wrapper: ReturnType<typeof mountControls>, label: string) {
   return wrapper
     .findAll("button")
-    .find((button) => button.attributes("aria-label") === "Autoplay");
+    .find((button) => button.attributes("aria-label") === label);
+}
+
+function findAutoplayToggle(wrapper: ReturnType<typeof mountControls>) {
+  return findToggle(wrapper, "Autoplay");
+}
+
+function findCrossfadeToggle(wrapper: ReturnType<typeof mountControls>) {
+  return findToggle(wrapper, "Crossfade");
 }
 
 describe("PlayerFullscreenHeaderControls", () => {
@@ -94,6 +109,8 @@ describe("PlayerFullscreenHeaderControls", () => {
     autoplayEnabled.value = false;
     repeatLocked.value = false;
     setAutoplay.mockClear();
+    vi.mocked(api.queueCommandCrossfade).mockClear();
+    api.players = {};
   });
 
   it("does not animate a fade the source applied", () => {
@@ -153,7 +170,7 @@ describe("PlayerFullscreenHeaderControls", () => {
     repeatLocked.value = true;
 
     const wrapper = mountControls();
-    const lock = wrapper.findComponent(AutoplayRepeatLockButton);
+    const lock = wrapper.findComponent(UnavailableControlButton);
 
     expect(lock.exists()).toBe(true);
     expect(lock.props("description")).toBe(
@@ -170,7 +187,7 @@ describe("PlayerFullscreenHeaderControls", () => {
     const wrapper = mountControls();
     const toggle = findAutoplayToggle(wrapper);
 
-    expect(wrapper.findComponent(AutoplayRepeatLockButton).exists()).toBe(
+    expect(wrapper.findComponent(UnavailableControlButton).exists()).toBe(
       false,
     );
     expect(toggle).toBeDefined();
@@ -194,5 +211,72 @@ describe("PlayerFullscreenHeaderControls", () => {
     await wrapper.vm.$nextTick();
 
     expect(findAutoplayToggle(wrapper)!.attributes("data-active")).toBe("true");
+  });
+
+  describe("crossfade availability", () => {
+    const CROSSFADE_UNAVAILABLE =
+      'Crossfade needs the "Continuous stream" playback method on this player. Change it in the settings of the player.';
+
+    it("keeps the direct crossfade toggle while crossfade is available", async () => {
+      seedQueue(CrossfadeMode.STANDARD_CROSSFADE);
+      queue.value!.crossfade_available = true;
+
+      const wrapper = mountControls();
+      const toggle = findCrossfadeToggle(wrapper);
+
+      expect(wrapper.findComponent(UnavailableControlButton).exists()).toBe(
+        false,
+      );
+      expect(toggle!.attributes("data-active")).toBe("true");
+
+      await toggle!.trigger("click");
+
+      expect(api.queueCommandCrossfade).toHaveBeenCalledExactlyOnceWith(
+        "queue-1",
+        false,
+      );
+    });
+
+    it("keeps the direct crossfade toggle when the server does not send availability", () => {
+      seedQueue(CrossfadeMode.STANDARD_CROSSFADE);
+      delete queue.value!.crossfade_available;
+
+      const wrapper = mountControls();
+
+      expect(findCrossfadeToggle(wrapper)).toBeDefined();
+      expect(wrapper.findComponent(UnavailableControlButton).exists()).toBe(
+        false,
+      );
+    });
+
+    it("shows crossfade as unavailable with the reason, and not switched on", () => {
+      seedQueue(CrossfadeMode.SMART_CROSSFADE);
+      queue.value!.crossfade_available = false;
+
+      const wrapper = mountControls();
+      const lock = wrapper.findComponent(UnavailableControlButton);
+
+      expect(lock.exists()).toBe(true);
+      expect(lock.props("description")).toBe(CROSSFADE_UNAVAILABLE);
+      expect(lock.attributes("aria-checked")).toBe("false");
+      expect(lock.attributes("aria-disabled")).toBe("true");
+      expect(lock.attributes("data-active")).toBeUndefined();
+      expect(findCrossfadeToggle(wrapper)).toBeUndefined();
+      expect(api.queueCommandCrossfade).not.toHaveBeenCalled();
+    });
+
+    it("points at the player that leads a group", () => {
+      seedQueue(CrossfadeMode.STANDARD_CROSSFADE);
+      queue.value!.crossfade_available = false;
+      api.players = {
+        "queue-1": { player_id: "queue-1", type: PlayerType.GROUP },
+      } as unknown as Record<string, Player>;
+
+      const lock = mountControls().findComponent(UnavailableControlButton);
+
+      expect(lock.props("description")).toBe(
+        'Crossfade needs the "Continuous stream" playback method on the player that leads this group. Change it in the settings of that player.',
+      );
+    });
   });
 });

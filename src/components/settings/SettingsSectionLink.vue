@@ -1,12 +1,13 @@
 <template>
-  <RouterLink
+  <component
+    :is="link.is"
     v-if="variant === 'featured'"
-    :to="section.route"
-    class="group rounded-(--radius-xl) text-inherit no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    v-bind="link.attrs"
+    class="group w-full rounded-(--radius-xl) text-left text-inherit no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     data-testid="settings-section-featured"
   >
     <Card
-      class="h-full flex-row items-center gap-4 rounded-(--radius-xl) card-hover px-5 py-5 max-md:gap-3 max-md:px-4 max-md:py-4"
+      class="h-full flex-row items-center gap-4 rounded-(--radius-xl) card-hover p-5 max-md:gap-3 max-md:p-4"
     >
       <SettingsIcon
         :icon="section.icon"
@@ -27,12 +28,13 @@
         <ChevronRight class="size-5" aria-hidden="true" />
       </span>
     </Card>
-  </RouterLink>
+  </component>
 
-  <RouterLink
+  <component
+    :is="link.is"
     v-else-if="variant === 'card'"
-    :to="section.route"
-    class="group rounded-(--radius-xl) text-inherit no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    v-bind="link.attrs"
+    class="group w-full rounded-(--radius-xl) text-left text-inherit no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     data-testid="settings-section-card"
   >
     <Card class="h-full gap-2 rounded-(--radius-xl) card-hover px-4 pt-4 pb-5">
@@ -55,14 +57,18 @@
         {{ t(section.description) }}
       </p>
     </Card>
-  </RouterLink>
+  </component>
 
   <Item
     v-else
     as-child
-    class="group gap-5 rounded-(--radius-xl) border-0 px-4 py-3.5 hover:bg-accent/50 max-md:gap-4 max-md:px-3"
+    class="group w-full gap-5 rounded-(--radius-xl) border-0 py-3.5 text-left hover:bg-accent/50 max-md:gap-4 md:px-4 max-md:px-3"
   >
-    <RouterLink :to="section.route" class="text-inherit no-underline">
+    <component
+      :is="link.is"
+      v-bind="link.attrs"
+      class="text-inherit no-underline"
+    >
       <ItemMedia>
         <SettingsIcon :icon="section.icon" :color="section.color" />
       </ItemMedia>
@@ -78,7 +84,7 @@
         class="size-5 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"
         aria-hidden="true"
       />
-    </RouterLink>
+    </component>
   </Item>
 </template>
 
@@ -92,19 +98,39 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import type { SettingsMenuPage } from "@/helpers/settings_sections";
+import {
+  isSettingsDialog,
+  type SettingsSection,
+} from "@/helpers/settings_sections";
+import { eventbus } from "@/plugins/eventbus";
 import { ChevronRight } from "@lucide/vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 interface Props {
-  section: SettingsMenuPage;
+  section: SettingsSection;
   // a featured card puts the icon beside the description too, a card only
   // beside the title
   variant: "featured" | "card" | "list";
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const { t } = useI18n();
+
+// a section that opens a dialog is a button, the others link to their page
+const link = computed(() => {
+  const section = props.section;
+  if (isSettingsDialog(section)) {
+    return {
+      is: "button",
+      attrs: {
+        type: "button",
+        onClick: () => eventbus.emit("setupFlowDialog", { ...section.dialog }),
+      },
+    };
+  }
+  return { is: RouterLink, attrs: { to: section.route } };
+});
 </script>

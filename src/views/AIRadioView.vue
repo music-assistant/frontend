@@ -92,7 +92,7 @@
           <p>{{ $t("providers.ai_radio.prereq.description") }}</p>
           <Button
             v-if="canEdit"
-            variant="outline"
+            variant="warning"
             size="sm"
             class="mt-2"
             @click="goToProviderSettings"

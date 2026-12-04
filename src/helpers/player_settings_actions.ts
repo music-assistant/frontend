@@ -49,6 +49,7 @@ import {
   SlidersHorizontal,
   Speaker,
   Split,
+  Toolbox,
   Trash2,
   Ungroup,
 } from "@lucide/vue";
@@ -94,6 +95,10 @@ export interface OutputMenuOptions {
 export const isPlayerBeingRemoved = (playerId: string): boolean =>
   playersBeingRemoved.has(playerId);
 
+/** Whether a player can be troubleshot: one that can not play has nothing to troubleshoot. */
+export const canTroubleshootPlayer = (config: PlayerConfig): boolean =>
+  config.enabled && config.player_id in api.players;
+
 /** Which settings sections a player has something to show for. */
 export const getPlayerSettingsSections = (playerId: string) => {
   const player = api.players[playerId];
@@ -107,7 +112,7 @@ export const getPlayerSettingsSections = (playerId: string) => {
 
 /**
  * Menu entries acting on a player: its settings sections, renaming, (re)configuring,
- * merging it into another player, enabling and removing it.
+ * troubleshooting it, merging it into another player, enabling and removing it.
  */
 export const getPlayerSettingsMenuItems = (
   config: PlayerConfig,
@@ -117,6 +122,7 @@ export const getPlayerSettingsMenuItems = (
   const player = api.players[playerId];
   const provider = api.getProvider(config.provider);
   const manifest = api.getProviderManifest(config.provider);
+  const providerName = provider?.name ?? manifest?.name ?? config.provider;
   // a multi-channel player its provider composed is taken apart rather than deleted,
   // and is no device that shows up as two players; a disabled one has no live state
   const composedSet =
@@ -167,8 +173,15 @@ export const getPlayerSettingsMenuItems = (
 
   menuItems.push(
     {
+      label: "settings.troubleshoot",
+      action: () =>
+        eventbus.emit("setupFlowDialog", { kind: "troubleshoot", playerId }),
+      icon: markRaw(Toolbox),
+      hide: !canTroubleshootPlayer(config),
+    },
+    {
       label: "settings.provider_settings",
-      labelArgs: { name: provider?.name ?? manifest?.name ?? config.provider },
+      labelArgs: { name: providerName },
       action: () =>
         router.push(
           `/settings/editprovider/${provider?.instance_id ?? config.provider}`,
@@ -178,7 +191,8 @@ export const getPlayerSettingsMenuItems = (
       hide: !provider || !authManager.hasScope(Scope.CONFIG_PROVIDERS_WRITE),
     },
     {
-      label: "settings.documentation",
+      label: "settings.provider_documentation",
+      labelArgs: { name: providerName },
       action: () => openLinkInNewTab(manifest?.documentation || ""),
       icon: markRaw(BookOpen),
       disabled: !manifest?.documentation,

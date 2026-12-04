@@ -9,6 +9,7 @@ import {
   configFieldOptions,
   findOptionByPrefix,
   isRequiredValueMissing,
+  showsLabelText,
   type ConfigFieldKind,
 } from "./config_field";
 
@@ -49,12 +50,25 @@ const KINDS: [string, Partial<ConfigEntry>, ConfigFieldKind][] = [
     "select",
   ],
   ["a list of strings", { multi_value: true }, "string_list"],
+  ["a multiline string", { format: "multiline" }, "text_area"],
+  // a format only shapes a free string
+  [
+    "options with a multiline format",
+    { options: OPTIONS, format: "multiline" },
+    "select",
+  ],
+  [
+    "a secret with a multiline format",
+    { type: ConfigEntryType.SECURE_STRING, format: "multiline" },
+    "secret",
+  ],
   ["a string waiting on its action", { action: "authenticate" }, "action"],
 ];
 
 const REQUIRED_VALUES: [ConfigFieldKind, ConfigValueType, boolean][] = [
   ["text", "", true],
   ["text", null, true],
+  ["text_area", "", true],
   ["number", 0, false],
   ["select", null, true],
   ["string_list", [], false],
@@ -91,6 +105,42 @@ describe("isRequiredValueMissing", () => {
   });
 });
 
+describe("showsLabelText", () => {
+  it.each<ConfigFieldKind>([
+    "hass_controls",
+    "boolean",
+    "slider",
+    "secret",
+    "pairing_code",
+    "folder",
+    "expanded_options",
+    "select",
+    "number",
+    "string_list",
+    "text_area",
+    "text",
+  ])("has the label of a %s written out", (kind) => {
+    expect(showsLabelText(entry({}), kind)).toBe(true);
+  });
+
+  // an action has its label on the button, an icon picker inside the field
+  it.each<ConfigFieldKind>([
+    "divider",
+    "label",
+    "alert",
+    "image",
+    "action",
+    "hass_control_picker",
+    "icon",
+  ])("has no label text on a %s", (kind) => {
+    expect(showsLabelText(entry({}), kind)).toBe(false);
+  });
+
+  it("has none on a field without a label", () => {
+    expect(showsLabelText(entry({ label: "" }), "text")).toBe(false);
+  });
+});
+
 describe("configFieldOptions", () => {
   it("marks the default and lists a value the options do not hold", () => {
     const options = configFieldOptions(
@@ -103,6 +153,20 @@ describe("configFieldOptions", () => {
       "MP3",
       "opus",
     ]);
+  });
+
+  it("does not mark the default of a read-only entry", () => {
+    const options = configFieldOptions(
+      entry({
+        options: OPTIONS,
+        default_value: "flac",
+        value: "flac",
+        read_only: true,
+      }),
+      "default",
+    );
+
+    expect(options.map((option) => option.title)).toEqual(["FLAC", "MP3"]);
   });
 });
 

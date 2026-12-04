@@ -44,13 +44,15 @@
           </Button>
         </div>
       </div>
+      <!-- on a phone the filters lay out in this row themselves, so that a
+           second row of them can run on under the switch -->
       <div
         v-if="$slots.filters || viewMode"
-        class="flex items-start justify-end gap-3"
+        class="flex items-start justify-end gap-3 max-md:flex-wrap"
         :class="{ 'md:hidden': !$slots.filters }"
         data-testid="panel-filter-row"
       >
-        <div v-if="$slots.filters" class="min-w-0 flex-1">
+        <div v-if="$slots.filters" class="min-w-0 flex-1 max-md:contents">
           <slot name="filters" />
         </div>
         <SettingsViewModeTabs

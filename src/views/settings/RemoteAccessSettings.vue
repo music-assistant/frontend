@@ -105,17 +105,21 @@
           <p class="upgrade-description">
             {{ $t("settings.remote_access_mode_basic_description") }}
           </p>
-          <v-btn
-            color="primary"
-            variant="elevated"
-            size="large"
-            class="upgrade-button"
-            href="https://www.nabucasa.com"
-            target="_blank"
+          <Button
+            as-child
+            size="lg"
+            class="mt-2 h-auto max-w-full py-2 whitespace-normal"
           >
-            {{ $t("settings.remote_access_upgrade_to_optimized") }}
-            <v-icon end>mdi-open-in-new</v-icon>
-          </v-btn>
+            <a
+              href="https://www.nabucasa.com/link/"
+              target="_blank"
+              rel="noopener"
+              class="no-underline"
+            >
+              {{ $t("settings.remote_access_upgrade_to_optimized") }}
+              <ExternalLink class="size-4" aria-hidden="true" />
+            </a>
+          </Button>
         </v-card-item>
       </v-card>
 
@@ -339,10 +343,12 @@
 import remoteAccessDiagram from "@/assets/remote-access-diagram.svg";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
+import { Button } from "@/components/ui/button";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { copyToClipboard } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type { RemoteAccessInfo } from "@/plugins/api/interfaces";
+import { ExternalLink } from "@lucide/vue";
 import QRCode from "qrcode";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -585,10 +591,6 @@ watch(
   margin-right: auto;
 }
 
-.upgrade-button {
-  margin-top: 8px;
-}
-
 .remote-id-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -791,17 +793,6 @@ watch(
 
   .feature-grid {
     grid-template-columns: 1fr;
-  }
-
-  .status-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .status-switch {
-    width: 100%;
-    justify-content: flex-start;
   }
 
   .step-item {

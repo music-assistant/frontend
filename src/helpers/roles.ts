@@ -27,8 +27,8 @@ export const ROLE_TEMPLATE_IDS: readonly string[] = [
   UserRole.USER,
 ];
 
-/** What a guest may do, which every custom role may do as well. */
-export const GUEST_SCOPES: readonly string[] = [
+/** The scopes every custom role holds, whatever it is granted. */
+export const CUSTOM_ROLE_BASE_SCOPES: readonly string[] = [
   Scope.LIBRARY_READ,
   Scope.PLAYERS_READ,
   Scope.PLAYERS_CONTROL,
@@ -38,12 +38,15 @@ export const GUEST_SCOPES: readonly string[] = [
   Scope.CONFIG_PLAYERS_READ,
 ];
 
-/** The guest scopes in plain words, for the list of what a role may always do. */
-export const ALWAYS_ALLOWED_PERMISSION_KEYS: readonly string[] = [
-  "auth.permissions.browse_library",
-  "auth.permissions.play_music",
-  "auth.permissions.change_queue",
-  "auth.permissions.see_sources_and_players",
+/** The base scopes of a custom role in plain words, for the list of what a role may always do. */
+export const ALWAYS_ALLOWED_PERMISSIONS: readonly RolePermission[] = [
+  { scope: Scope.LIBRARY_READ, labelKey: "auth.permissions.browse_library" },
+  { scope: Scope.PLAYERS_CONTROL, labelKey: "auth.permissions.play_music" },
+  { scope: Scope.QUEUES_CONTROL, labelKey: "auth.permissions.change_queue" },
+  {
+    scope: Scope.PROVIDERS_READ,
+    labelKey: "auth.permissions.see_sources_and_players",
+  },
 ];
 
 /**
@@ -167,14 +170,14 @@ export const roleScopesById = (
 
 /**
  * The scopes a custom role holds when it is granted the given scopes, completed
- * the way the server does: with the guest scopes and the scopes the granted ones
+ * the way the server does: with the base scopes and the scopes the granted ones
  * need.
  *
  * @param scopes - The scopes to grant.
  */
 export const customRoleScopes = (scopes: Iterable<string>): string[] => {
   const granted = [...scopes];
-  const held = new Set([...GUEST_SCOPES, ...granted]);
+  const held = new Set([...CUSTOM_ROLE_BASE_SCOPES, ...granted]);
   for (const scope of granted) {
     for (const implied of IMPLIED_SCOPES.get(scope) ?? []) held.add(implied);
   }
@@ -261,7 +264,7 @@ const EXTRA_PERMISSION_KEYS = new Map<string, string>([
 ]);
 
 /**
- * The permissions a role holds beyond the guest scopes and those a custom role
+ * The permissions a role holds beyond the base scopes and those a custom role
  * can get, which only a builtin role has.
  *
  * @param scopes - The scopes the role holds.
@@ -272,6 +275,7 @@ export const extraPermissions = (
   scopes
     .filter(
       (scope) =>
-        !GUEST_SCOPES.includes(scope) && !GRANTABLE_SCOPES.includes(scope),
+        !CUSTOM_ROLE_BASE_SCOPES.includes(scope) &&
+        !GRANTABLE_SCOPES.includes(scope),
     )
     .map((scope) => ({ scope, labelKey: EXTRA_PERMISSION_KEYS.get(scope) }));

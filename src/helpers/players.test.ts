@@ -34,21 +34,21 @@ describe("getPlayerTypeLabel", () => {
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.STEREO),
       ),
-    ).toBe("Multi-channel · Stereo pair");
+    ).toBe("Multi-channel ·\u00a0Stereo pair");
     expect(
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_2_1),
       ),
-    ).toBe("Multi-channel · Stereo pair with subwoofer");
+    ).toBe("Multi-channel ·\u00a0Stereo pair with subwoofer");
     expect(
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_1_1),
       ),
-    ).toBe("Multi-channel · Speaker with subwoofer");
+    ).toBe("Multi-channel ·\u00a0Speaker with subwoofer");
     expect(
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_5_1),
       ),
-    ).toBe("Multi-channel · 5.1");
+    ).toBe("Multi-channel ·\u00a05.1");
   });
 });

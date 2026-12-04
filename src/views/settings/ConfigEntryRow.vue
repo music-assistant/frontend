@@ -1,6 +1,6 @@
 <template>
   <div
-    class="config-entry mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
+    class="config-entry group/entry mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
     :class="{
       'opacity-90': confEntry.advanced,
       'config-entry-hass-picker': isHassControlPickerEntry(confEntry),
@@ -20,18 +20,13 @@
           emit('set-entry-value', key, value, label)
       "
     />
+    <!-- every control row keeps the help column, so the controls of a form end on one line -->
     <div
-      v-if="confEntry.advanced || hasDescription || hasHelpLink"
+      v-if="hasControl || advancedInAside || hasDescription || hasHelpLink"
       class="flex shrink-0 items-center gap-2"
       :class="asideOffset"
     >
-      <Badge
-        v-if="confEntry.advanced"
-        variant="outline"
-        class="text-muted-foreground font-normal"
-      >
-        {{ $t("settings.advanced") }}
-      </Badge>
+      <AdvancedTag v-if="advancedInAside" always />
       <!-- a description shows in a popover beside the field; a lone docs link has
            nothing to show inline, so it just opens -->
       <Popover v-if="hasDescription">
@@ -76,6 +71,11 @@
       >
         <HelpCircle class="size-5" />
       </Button>
+      <span
+        v-else-if="hasControl"
+        class="size-9 shrink-0"
+        aria-hidden="true"
+      ></span>
     </div>
   </div>
 </template>
@@ -83,23 +83,28 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import MarkdownText from "@/components/MarkdownText.vue";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
 import { HelpCircle } from "@lucide/vue";
 import {
   ConfigEntryUI,
   isHassControlPickerEntry,
 } from "@/helpers/config_entry_ui";
-import { configFieldKind } from "@/helpers/config_field";
+import {
+  configFieldKind,
+  CONTROLLESS_KINDS,
+  showsLabelText,
+} from "@/helpers/config_field";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import ConfigEntryField from "./ConfigEntryField.vue";
+import AdvancedTag from "./fields/AdvancedTag.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -133,23 +138,44 @@ const hasDescription = computed(() => !!props.confEntry.description?.trim());
 const helpLink = computed(() => getExternalLinkUrl(props.confEntry.help_link));
 const hasHelpLink = computed(() => !!helpLink.value);
 
-// lines the badge and help button up with the control: a labelled field has its
-// label above the control
+const kind = computed(() =>
+  configFieldKind(props.confEntry, props.providerDomain),
+);
+const hasControl = computed(() => !CONTROLLESS_KINDS.has(kind.value));
+
+// a field that writes its label out has the Advanced tag beside that label,
+// which leaves the width of the row to the control; any other field has it
+// beside the control
+const advancedInLabel = computed(
+  () =>
+    !!props.confEntry.advanced && showsLabelText(props.confEntry, kind.value),
+);
+const advancedInAside = computed(
+  () => !!props.confEntry.advanced && !advancedInLabel.value,
+);
+provideAdvancedLabel(advancedInLabel);
+
+// lines the tag and help button up with the control
 const asideOffset = computed(() => {
-  switch (configFieldKind(props.confEntry, props.providerDomain)) {
+  switch (kind.value) {
     case "select":
     case "text":
     case "secret":
     case "number":
     case "string_list":
-      return props.confEntry.label === "" ? "mt-1" : "mt-8";
+    case "text_area":
+      // level with where the control ends, whatever number of lines the label
+      // above it takes: the control ends the field, but for the padding of the
+      // field and, once its value is invalid, the line that says why
+      return "self-end mb-[0.25rem] group-has-[[aria-invalid=true]]/entry:mb-[2rem]";
     case "boolean":
-      return "mt-0.5";
+      return "self-center";
     case "action":
       // the button's own margin plus half of what it is taller than the help button
-      return "mt-[15px]";
+      return "mt-2";
     case "slider":
-      return "min-[601px]:self-center";
+      // the slider is under its label on a phone and beside it on a wider screen
+      return "self-end min-[601px]:self-center";
     default:
       return "mt-0";
   }

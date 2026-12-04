@@ -1,5 +1,9 @@
-import { flushPromises, shallowMount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  shallowMount,
+} from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiCommandError } from "@/plugins/api/errors";
 import EditPlayerQueue from "@/views/settings/EditPlayerQueue.vue";
 
@@ -22,6 +26,8 @@ vi.mock("vue-router", async (importOriginal) => ({
   useRouter: () => routerMock,
 }));
 vi.mock("vue-sonner", () => ({ toast: toastMock }));
+
+enableAutoUnmount(afterEach);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -79,8 +85,8 @@ describe("EditPlayerQueue", () => {
     expect(toastMock.error).not.toHaveBeenCalled();
   });
 
-  it("keeps the other changes when one applies at once", async () => {
-    const entry = (key: string, value: string) => ({
+  it("keeps the other changes when one applies at once, and shows what the server stores for the rest", async () => {
+    const entry = (key: string, value: string, immediateApply = false) => ({
       key,
       type: "string",
       label: key,
@@ -88,35 +94,59 @@ describe("EditPlayerQueue", () => {
       options: [],
       required: false,
       default_value: null,
+      immediate_apply: immediateApply,
       value,
     });
     apiMock.getPlayerQueueConfig.mockResolvedValueOnce({
       values: {
         crossfade: entry("crossfade", "off"),
-        flow: entry("flow", "a"),
+        repeat: entry("repeat", "off"),
+        flow: entry("flow", "a", true),
       },
     });
     apiMock.savePlayerQueueConfig.mockResolvedValueOnce({
       values: {
         crossfade: entry("crossfade", "off"),
-        flow: entry("flow", "b"),
+        repeat: entry("repeat", "all"),
+        flow: entry("flow", "b", true),
       },
     });
-    const wrapper = mountWithForm();
+    const wrapper = shallowMount(EditPlayerQueue, {
+      props: { queueId: "kitchen" },
+      global: {
+        mocks: { $t: (key: string) => key },
+        renderStubDefaultSlot: true,
+        stubs: { EditConfig: false },
+      },
+    });
     await flushPromises();
     const editConfig = wrapper.findComponent({ name: "EditConfig" });
-    const formEntry = (key: string) =>
+    const rows = wrapper.findAllComponents({ name: "ConfigEntryRow" });
+    const editRow = (key: string, value: string) =>
+      rows
+        .find((row) => row.props("confEntry").key === key)!
+        .vm.$emit("update:value", value);
+    const formValue = (key: string) =>
       (
         editConfig.props("configEntries") as { key: string; value: unknown }[]
-      ).find((configEntry) => configEntry.key === key)!;
-    formEntry("crossfade").value = "smart_crossfade";
-    formEntry("flow").value = "b";
+      ).find((configEntry) => configEntry.key === key)?.value;
 
-    editConfig.vm.$emit("immediateApply", { flow: "b" });
+    editRow("crossfade", "smart_crossfade");
+    editRow("flow", "b");
     await flushPromises();
 
-    expect(formEntry("crossfade").value).toBe("smart_crossfade");
-    expect(formEntry("flow").value).toBe("b");
+    expect(apiMock.savePlayerQueueConfig).toHaveBeenCalledExactlyOnceWith(
+      "kitchen",
+      { flow: "b" },
+    );
+    expect(formValue("crossfade")).toBe("smart_crossfade");
+    expect(formValue("repeat")).toBe("all");
+    expect(formValue("flow")).toBe("b");
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(true);
   });
 
   it("starts with nothing unsaved on the page of another queue", async () => {

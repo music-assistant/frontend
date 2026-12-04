@@ -120,7 +120,6 @@
         "add_group_player": "Añadir grupo de reproductores",
         "group_members": "Miembros del grupo",
         "default": "predeterminado",
-        "provider_depends_on_confirm": "Antes de poder configurar {0}, necesita tener configurado {1}, ¿quiere hacerlo ahora?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -168,13 +167,8 @@
                 "sk_SK": "Eslovaco"
             }
         },
-        "dynamic_members": {
-            "label": "Miembros dinámicos del grupo",
-            "description": "Permite que los miembros se unan o abandonen el grupo dinámicamente (temporalmente), de modo que el grupo se comporte más o menos igual que al sincronizar reproductores manualmente. La principal diferencia es que el reproductor de grupo conservará la cola."
-        },
         "dsp": {
-            "configure_on": "Configurando DSP en: {name}",
-            "disabled_message": "El DSP está desactivado actualmente. Actívalo usando el interruptor de arriba.",
+            "disabled_message": "El DSP está desactivado, por lo que estos filtros no se aplican. Activa «Activar DSP» arriba para editarlos y utilizarlos.",
             "input": "Entrada",
             "output": "Salida",
             "filter": {
@@ -350,16 +344,10 @@
                     "24": "Medio",
                     "48": "Pronunciado"
                 }
-            }
+            },
+            "enable": "Activar DSP",
+            "reset_confirm": "Esto eliminará todos los filtros y desactivará el DSP para este reproductor."
         },
-        "dsp_note_multi_device_group": {
-            "label": "Puedes configurar el DSP para cada reproductor de forma individual."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Este tipo de grupo no admite DSP al reproducir en varios dispositivos."
-        },
-        "add_group_player_desc_universal": "Al crear un grupo universal de reproductores, puedes agrupar reproductores de diferentes ecosistemas. \nEsto distribuirá el mismo audio a todos los reproductores miembros (pero no de forma sincronizada).",
-        "playerprovider": "Compatibilidad con reproductores",
         "providers_total": "{count} en total | {count} en total",
         "stage": {
             "label": "Stage",
@@ -461,7 +449,6 @@
         "view_players": "Ver reproductores",
         "players_total": "{count} reproductor en total | {count} reproductores en total",
         "api_docs": "Documentación de la API",
-        "no_group_providers": "Los sistemas de compatibilidad con reproductores que has añadido no permiten crear grupos.",
         "provider_codeowners": "Aportado\/mantenido por",
         "provider_credits": "Hecho posible gracias a",
         "category": {
@@ -472,7 +459,8 @@
             "display_settings": "Pantalla",
             "dsp": "DSP",
             "volume_control": "Control de volumen",
-            "audiobooks": "Audiolibros"
+            "audiobooks": "Audiolibros",
+            "player_controls": "Controles del reproductor"
         },
         "remote_access_qr_code": "Código QR",
         "remote_access_qr_code_description": "Escanea con la cámara de tu teléfono para conectarte al instante.",
@@ -516,7 +504,6 @@
                 "right": "Derecha"
             }
         },
-        "add_group_player_desc_sync": "Crea un grupo de sincronización permanente con reproductores compatibles con la sincronización. Cuando reproduzcas contenido en este grupo de reproductores, los reproductores miembros se sincronizarán automáticamente.",
         "genre_management": "Gestión de géneros",
         "genre_management_description": "Gestiona los géneros predeterminados y restaura los valores predeterminados de los géneros.",
         "restore_missing_defaults": "Restaurar los valores predeterminados que faltan",
@@ -625,7 +612,9 @@
             "reconfigure_title": "Reconfigurar {0}",
             "copy": "Copiar",
             "copy_success": "Copiado al portapapeles",
-            "copy_failed": "Error al copiar al portapapeles"
+            "copy_failed": "Error al copiar al portapapeles",
+            "troubleshoot_title": "Solucionar problemas {0}",
+            "report_on_github": "Informar en GitHub"
         },
         "options": "Opciones",
         "server_clock_offset": "Desfase del reloj (servidor frente a este dispositivo)",
@@ -745,7 +734,18 @@
             "updated": "Acceso actualizado",
             "share_title": "Compartir {name}",
             "nobody": "Nadie puede usar este origen.",
-            "section_description": "Quién es el propietario de este origen de música y quién más puede usarlo"
+            "section_description": "Quién es el propietario de este origen de música y quién más puede usarlo",
+            "shared_playback": "Reproducción por parte de otros usuarios",
+            "shared_playback_options": {
+                "never": "Solo el propietario",
+                "without_own": "Usuarios sin una cuenta propia",
+                "when_busy": "También cuando su propia cuenta esté ocupada"
+            },
+            "shared_playback_hints": {
+                "never": "Otros usuarios pueden explorar esta cuenta, pero nunca reproducir contenido desde ella.",
+                "without_own": "Reproduce contenido para los usuarios que no tienen una cuenta de este servicio ni una cuenta compartida con ellos por nombre.",
+                "when_busy": "También reproduce contenido para los usuarios cuya propia cuenta esté ocupada o no disponible."
+            }
         },
         "set_custom_name": "Establecer un nombre personalizado",
         "genre_table_page_of": "Página {0} de {1}",
@@ -914,7 +914,6 @@
             "manage": "Gestionar",
             "manage_named": "Gestionar {name}",
             "by_maintainers": "por {maintainers}",
-            "by_team": "por el equipo de Music Assistant",
             "created_by": "Creado y mantenido por {maintainers}",
             "created_by_team": "Creado y mantenido por el equipo de Music Assistant",
             "request_change": "Solicitar un cambio",
@@ -1027,7 +1026,8 @@
             "suggested_again_toast": "{name} vuelve a estar recomendado.",
             "suggest_again_failed": "No se ha podido volver a recomendar {name}.",
             "undo": "Deshacer",
-            "fits_your_setup": "Se adapta a tu configuración"
+            "fits_your_setup": "Se adapta a tu configuración",
+            "choose_section": "Elige qué contenido explorar"
         },
         "provider_status_unavailable": "No disponible",
         "merge_player": "Combinar con otro reproductor…",
@@ -1055,7 +1055,7 @@
         "providers_active": "{count} activo | {count} activos",
         "playback": {
             "title": "Reproducción",
-            "description": "Fundido entre canciones, normalización del volumen, reproducción automática y qué ocurre al pulsar reproducir"
+            "description": "Transición entre canciones, normalización del volumen, mezcla aleatoria inteligente y reproducción automática"
         },
         "library": {
             "title": "Ajustes de la biblioteca",
@@ -1187,7 +1187,52 @@
         "audio_analysis_coverage": {
             "up_to_date": "Actualizado",
             "waiting": "{count} en espera"
-        }
+        },
+        "provider_columns": {
+            "name": "Nombre",
+            "offers": "Ofertas",
+            "access": "Quién puede utilizarlo"
+        },
+        "clear_value": "Borrar {0}",
+        "remove_value": "Eliminar {0}",
+        "show_password": "Mostrar contraseña",
+        "hide_password": "Ocultar contraseña",
+        "expert_mode": {
+            "label": "Modo experto",
+            "description": "Muestra todas las opciones y los detalles técnicos, como el menú de reproducción completo, los detalles de audio de cada origen y los ajustes avanzados. Desactívalo para disponer de una interfaz más sencilla con solo las opciones esenciales."
+        },
+        "output_protocols_description": "Protocolos mediante los que reproduce este reproductor y sus ajustes",
+        "player_controls_description": "Control de encendido, volumen y silencio de este reproductor",
+        "add_group": {
+            "title": "Añadir un grupo",
+            "kind": "Tipo de grupo",
+            "name": "Nombre",
+            "name_required": "Asigna un nombre al grupo",
+            "members": "Altavoces de este grupo",
+            "members_required": "Selecciona al menos un altavoz o permite que los altavoces se unan al grupo y lo abandonen",
+            "no_speakers": "Ningún altavoz puede unirse a este tipo de grupo. Un altavoz aparecerá aquí mientras esté encendido y conectado.",
+            "dynamic": "Permitir que los altavoces se unan al grupo y lo abandonen",
+            "dynamic_description": "Los altavoces pueden unirse al grupo o abandonarlo mientras está reproduciendo, igual que cuando los agrupas manualmente. El grupo mantiene su propia cola de reproducción.",
+            "created": "Se ha creado {0}",
+            "failed": "No se ha podido crear el grupo"
+        },
+        "tap_and_play": {
+            "title": "Tocar y reproducir",
+            "description": "Qué ocurre al hacer clic en un elemento y qué sucede al reproducirlo y añadirlo a la cola"
+        },
+        "player_details": {
+            "id": "ID del reproductor",
+            "ip_address": "Dirección IP",
+            "mac_address": "Dirección MAC",
+            "copy": "Copiar {0}",
+            "copied": "Se ha copiado {0}",
+            "copy_failed": "No se ha podido copiar {0}"
+        },
+        "settings_save_failed_for": "No se han podido guardar los ajustes de {0}",
+        "provider_documentation": "Documentación de {name}",
+        "action_cannot_be_undone": "Esta acción no se puede deshacer.",
+        "troubleshoot": "Solucionar problemas",
+        "troubleshoot_description": "Obtener ayuda con un reproductor, una fuente de música o un complemento que no funciona correctamente"
     },
     "show_info": "Mostrar información",
     "show_select_boxes": "Mostar cajas de selección",
@@ -1509,7 +1554,13 @@
             "samples_changed_detail": "El procesamiento de audio o la conversión a un formato sin pérdidas han cambiado las muestras de audio. Esto no es bit-perfect, pero no debería causar una pérdida de calidad audible.",
             "lossy_output_detail": "La salida está codificada con un codec con pérdidas. Esto no es bit-perfect y puede reducir la calidad del sonido.",
             "bit_perfect_unknown_detail": "El estado de bit-perfect no está disponible.",
-            "mixed_to_mono": "Mezclar a mono"
+            "mixed_to_mono": "Mezclar a mono",
+            "playback_quality": {
+                "lossless_uncompressed": "Sin pérdida, sin comprimir",
+                "lossless_compressed": "Sin pérdida, comprimido",
+                "compressed": "Alta calidad, comprimido",
+                "compressed_source": "Comprimido"
+            }
         },
         "processing_header": "Procesando",
         "more_info_for": "Más información sobre {item}",
@@ -1851,7 +1902,8 @@
         "next": "Reproducir siguiente (mantener cola)",
         "replace": "Reproducir ahora (reemplazar cola)",
         "replace_next": "Reproducir siguiente (reemplazar cola)",
-        "add": "Añadir a la cola"
+        "add": "Añadir a la cola",
+        "add_to_mix": "Añadir a la mezcla"
     },
     "playlist_create_media_types": "El origen de música {0} admite los siguientes tipos de medios:",
     "playlist_mix_allowed": "Estos tipos de contenido se pueden mezclar.",
@@ -3058,7 +3110,7 @@
                     "builtin": {
                         "id": "Tu ID de acceso remoto",
                         "copy": "Copiar el ID de acceso remoto",
-                        "hint": "Úsala en la aplicación Music Assistant o en app.music-assistant.io. El código QR está en Ajustes › {system} › {network} › {remote_access}."
+                        "hint": "Úsalo en la aplicación de Music Assistant o en app.music-assistant.io. Puedes volver a encontrarlo en Ajustes › {system} › {network} › {remote_access}."
                     },
                     "features": {
                         "secure": "Seguro y cifrado",
@@ -3165,7 +3217,8 @@
         "music_sources_count": "{count} origen de música | {count} orígenes de música",
         "plugins_count": "{count} complemento | {count} complementos",
         "spotify_connect_hint": "En los ajustes de Spotify Connect, elige los altavoces que quieras utilizar. Después, abre el selector de dispositivos de Spotify y selecciona uno de esos altavoces.",
-        "airplay_receiver_hint": "En los ajustes del receptor AirPlay, elige los altavoces que quieras utilizar. Después, abre el selector de audio AirPlay en tu dispositivo Apple y selecciona el receptor correspondiente a tus altavoces."
+        "airplay_receiver_hint": "En los ajustes del receptor AirPlay, elige los altavoces que quieras utilizar. Después, abre el selector de audio AirPlay en tu dispositivo Apple y selecciona el receptor correspondiente a tus altavoces.",
+        "show_all": "Mostrar todos {count}"
     },
     "share_playlist": "Compartir lista de reproducción.",
     "playlist_access": {
@@ -3526,10 +3579,15 @@
     },
     "live_sources": "Fuentes en directo",
     "live_sources_page": {
-        "plays_on": "Se reproduce en {0}",
         "no_player": "Selecciona un reproductor para ver qué puedes reproducir en directo en él.",
         "select_player": "Seleccionar un reproductor",
         "empty": "Nada que reproducir en directo",
         "empty_description": "{0} no tiene fuentes en directo ni entradas."
-    }
+    },
+    "all_genres": "Los {count} géneros",
+    "genres_of_item": "Todos los géneros de {name}",
+    "link_alias_search_hint": "Escribe para buscar un alias",
+    "disc_with_subtitle": "Disco {number} - {subtitle}",
+    "crossfade_unavailable": "La transición entre canciones necesita el método de reproducción «Flujo continuo» en este reproductor. Cámbialo en los ajustes del reproductor.",
+    "crossfade_unavailable_group": "La transición entre canciones necesita el método de reproducción «Flujo continuo» en el reproductor que dirige este grupo. Cámbialo en los ajustes de ese reproductor."
 }
