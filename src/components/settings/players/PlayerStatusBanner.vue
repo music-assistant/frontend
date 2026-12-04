@@ -19,7 +19,7 @@
       v-if="dismissible"
       variant="ghost"
       size="icon-sm"
-      class="absolute top-1.5 right-1.5"
+      class="absolute top-1.5 right-1.5 md:top-1/2 md:-translate-y-1/2"
       :aria-label="$t('close')"
       @click="dismissed = true"
     >
