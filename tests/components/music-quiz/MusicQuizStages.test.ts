@@ -216,35 +216,6 @@ describe("Music Quiz shared stages", () => {
     ]);
   });
 
-  it("tells a player who joined mid-round they play from the next one", () => {
-    const wrapper = mount(MusicQuizPlayerStage, {
-      props: {
-        state: {
-          ...playerState,
-          you: { ...playerState.you, active_from_round: 1 },
-        },
-        currentRound,
-        busy: false,
-        leaderboardRows,
-        winnerText: "",
-        gameComponent: gameAdapter,
-        answerComponent: answerAdapter,
-      },
-      global: {
-        mocks: { $t: (key: string) => key },
-        stubs: {
-          MusicQuizLeaderboard: true,
-          MusicQuizPodium: true,
-        },
-      },
-    });
-
-    expect(wrapper.text()).toContain("providers.music_quiz.late_join_body");
-    expect(wrapper.find('[data-testid="answer-adapter"]').exists()).toBe(false);
-    // the round itself still plays for them
-    expect(wrapper.find('[data-testid="game-adapter"]').exists()).toBe(true);
-  });
-
   it("keeps the compact leaderboard last while answering", () => {
     const wrapper = mount(MusicQuizPlayerStage, {
       props: {

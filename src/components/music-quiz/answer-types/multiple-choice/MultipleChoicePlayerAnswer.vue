@@ -1,20 +1,25 @@
 <template>
   <template v-if="state.phase === 'answering'">
-    <p class="text-center text-lg font-bold">
-      {{ $t("providers.music_quiz.choose_answer") }}
-    </p>
-    <MultipleChoiceGrid
-      :suggestions="currentRound.suggestions"
-      :disabled="busy || !!state.you.answer"
-      :selected-suggestion-id="state.you.answer?.suggestion_id ?? null"
-      @select="submit"
-    />
-    <p
-      v-if="state.you.answer"
-      class="text-muted-foreground text-center"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.answered") }}
+    <template v-if="canAnswerRound">
+      <p class="text-center text-lg font-bold">
+        {{ $t("providers.music_quiz.choose_answer") }}
+      </p>
+      <MultipleChoiceGrid
+        :suggestions="currentRound.suggestions"
+        :disabled="busy || !!state.you.answer"
+        :selected-suggestion-id="state.you.answer?.suggestion_id ?? null"
+        @select="submit"
+      />
+      <p
+        v-if="state.you.answer"
+        class="text-muted-foreground text-center"
+        role="status"
+      >
+        {{ $t("providers.music_quiz.answered") }}
+      </p>
+    </template>
+    <p v-else class="text-muted-foreground text-center" role="status">
+      {{ $t("providers.music_quiz.waiting_for_next") }}
     </p>
     <MultipleChoiceProgress
       :statuses="roundPlayerStatuses"
@@ -24,7 +29,14 @@
 
   <template v-else-if="state.phase === 'reveal'">
     <p
-      v-if="!state.you.answer"
+      v-if="!canAnswerRound"
+      class="text-muted-foreground text-center"
+      role="status"
+    >
+      {{ $t("providers.music_quiz.waiting_for_next") }}
+    </p>
+    <p
+      v-else-if="!state.you.answer"
       class="text-destructive text-center font-semibold"
       role="status"
     >
@@ -58,6 +70,9 @@ const props =
 const emit =
   defineEmits<MusicQuizPlayerAnswerAdapterEmits<"multiple_choice">>();
 
+const canAnswerRound = computed(
+  () => props.state.you.active_from_round <= props.currentRound.round_index,
+);
 const roundPlayerStatuses = computed(() =>
   getMusicQuizRoundPlayers(props.state.players, props.currentRound.round_index),
 );
