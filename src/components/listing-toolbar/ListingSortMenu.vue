@@ -5,7 +5,7 @@
     <DropdownMenuTrigger v-if="!compact" as-child>
       <Button
         variant="outline"
-        class="max-w-48 min-w-0 gap-3 px-3"
+        class="max-w-48 min-w-0 gap-3 px-3 xl:max-w-64"
         :aria-label="triggerAriaLabel"
         :disabled="!hasMenu"
       >
