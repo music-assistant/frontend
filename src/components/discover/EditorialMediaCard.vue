@@ -354,6 +354,7 @@ const onMenu = (e: MouseEvent) => {
 <style scoped>
 .ed-card {
   --ed-card-pad: 8px;
+  --ed-meta-gap: 10px;
   --ed-art-size: var(--ed-tile-art, 168px);
   position: relative;
   flex: 0 0 auto;
@@ -478,8 +479,9 @@ const onMenu = (e: MouseEvent) => {
 }
 .ed-card__play {
   position: absolute;
-  bottom: 2px;
-  right: 0;
+  /* sits on the artwork's bottom-right corner, above the text block it lives in */
+  bottom: calc(100% + var(--ed-meta-gap) + var(--ed-card-pad));
+  right: var(--ed-card-pad);
   width: 38px;
   height: 38px;
   border-radius: 999px;
@@ -506,6 +508,11 @@ const onMenu = (e: MouseEvent) => {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);
+}
+/* the play button takes the corner of the now playing bars and the played badge */
+.ed-card:not(.ed-card--round):hover:has(.ed-card__play)
+  :is(.ed-card__played, :deep(.now-playing-icon)) {
+  opacity: 0;
 }
 /* a round card reveals its play button over the middle of the portrait */
 .ed-card--round .ed-card__meta {
@@ -534,7 +541,7 @@ const onMenu = (e: MouseEvent) => {
 .ed-card__meta {
   position: relative;
   width: var(--ed-art-size);
-  margin-top: 10px;
+  margin-top: var(--ed-meta-gap);
 }
 .ed-card__title {
   font-size: 14px;
@@ -558,9 +565,7 @@ const onMenu = (e: MouseEvent) => {
 @media (max-width: 500px) {
   .ed-card {
     --ed-card-pad: 4px;
-  }
-  .ed-card__meta {
-    margin-top: 4px;
+    --ed-meta-gap: 4px;
   }
   .ed-card__sub {
     margin-top: 0;
