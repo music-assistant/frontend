@@ -13,9 +13,9 @@
     <Button
       class="w-full max-w-sm"
       size="lg"
-      :disabled="busy || state.you.ready"
+      :disabled="busy || isReady"
       data-testid="guess-the-song-ready"
-      @click="emit('ready')"
+      @click="markReady"
     >
       <Check class="size-4" />
       {{ readyLabel }}
@@ -36,6 +36,7 @@ import type {
   MusicQuizTitleRevealPersonalizedState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { useMusicQuizOptimisticReady } from "@/composables/music-quiz/useMusicQuizOptimisticReady";
 import { copyToClipboard, getMediaImageUrl } from "@/helpers/utils";
 import { $t } from "@/plugins/i18n";
 import { Check } from "@lucide/vue";
@@ -52,8 +53,15 @@ const props =
   >();
 const emit = defineEmits<MusicQuizPlayerGameAdapterEmits>();
 
+const { isReady, markReady } = useMusicQuizOptimisticReady({
+  ready: () => props.state.you.ready,
+  busy: () => props.busy,
+  roundIndex: () => props.currentRound.round_index,
+  onReady: () => emit("ready"),
+});
+
 const readyLabel = computed(() =>
-  props.state.you.ready
+  isReady.value
     ? $t("providers.music_quiz.waiting_for_next")
     : $t("providers.music_quiz.ready"),
 );

@@ -23,10 +23,11 @@ import type {
   MusicQuizTriviaPersonalizedState,
   MusicQuizTriviaRound,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { useMusicQuizOptimisticReady } from "@/composables/music-quiz/useMusicQuizOptimisticReady";
 import { useMusicQuizRevealCountdown } from "@/composables/music-quiz/useMusicQuizRevealCountdown";
 import { $t } from "@/plugins/i18n";
 import { Check } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 
 const props =
   defineProps<
@@ -46,10 +47,13 @@ const { hasElapsed, isScheduled, remainingLabel } = useMusicQuizRevealCountdown(
     autoAdvanceAt: () => props.currentRound.auto_advance_at,
   },
 );
-const readyRequested = ref(false);
-const readyDisabled = computed(
-  () => props.busy || props.state.you.ready || readyRequested.value,
-);
+const { isReady, markReady } = useMusicQuizOptimisticReady({
+  ready: () => props.state.you.ready,
+  busy: () => props.busy,
+  roundIndex: () => props.currentRound.round_index,
+  onReady: () => emit("ready"),
+});
+const readyDisabled = computed(() => props.busy || isReady.value);
 const readyLabel = computed(() => {
   if (isScheduled.value && !hasElapsed.value) {
     return $t(
@@ -74,25 +78,4 @@ const readyLabel = computed(() => {
         : "providers.music_quiz.ready",
   );
 });
-
-watch(
-  () => props.currentRound.round_index,
-  () => {
-    readyRequested.value = false;
-  },
-);
-watch(
-  () => props.busy,
-  (busy, wasBusy) => {
-    if (wasBusy && !busy && !props.state.you.ready) {
-      readyRequested.value = false;
-    }
-  },
-);
-
-function markReady() {
-  if (readyDisabled.value) return;
-  readyRequested.value = true;
-  emit("ready");
-}
 </script>
