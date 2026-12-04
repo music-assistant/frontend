@@ -208,9 +208,18 @@ describe("ConfigEntryRow advanced tag", () => {
     expect(wrapper.get("[data-testid='field']").find(TAG).exists()).toBe(true);
   });
 
-  it("shows the tag beside a field that has no label to follow", () => {
+  it("has the field show the tag after the button of an action", () => {
     const wrapper = mountAdvanced(
       entry({ advanced: true, type: ConfigEntryType.ACTION }),
+    );
+
+    expect(wrapper.findAll(TAG)).toHaveLength(1);
+    expect(wrapper.get("[data-testid='field']").find(TAG).exists()).toBe(true);
+  });
+
+  it("shows the tag beside a control that has no label to follow", () => {
+    const wrapper = mountAdvanced(
+      entry({ advanced: true, type: ConfigEntryType.ICON }),
     );
 
     expect(wrapper.findAll(TAG)).toHaveLength(1);

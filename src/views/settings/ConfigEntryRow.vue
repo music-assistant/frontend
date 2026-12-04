@@ -144,11 +144,12 @@ const kind = computed(() =>
 const hasControl = computed(() => !CONTROLLESS_KINDS.has(kind.value));
 
 // a field that writes its label out has the Advanced tag beside that label,
-// which leaves the width of the row to the control; any other field has it
-// beside the control
+// which leaves the width of the row to the control, and an action has it right
+// after its button; any other field has it beside the control
 const advancedInLabel = computed(
   () =>
-    !!props.confEntry.advanced && showsLabelText(props.confEntry, kind.value),
+    !!props.confEntry.advanced &&
+    (showsLabelText(props.confEntry, kind.value) || kind.value === "action"),
 );
 const advancedInAside = computed(
   () => !!props.confEntry.advanced && !advancedInLabel.value,
