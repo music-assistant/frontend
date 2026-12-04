@@ -60,7 +60,9 @@ describe("visibleTrackColumns", () => {
         "title",
       ]),
     );
-    expect(at(599)).toEqual(["title", "menu"]);
+    expect(at(599)).toEqual(["title", "duration", "menu"]);
+    expect(at(480)).toEqual(["title", "duration", "menu"]);
+    expect(at(479)).toEqual(["title", "menu"]);
   });
 
   it("adds a play column before the menu on touch devices", () => {
