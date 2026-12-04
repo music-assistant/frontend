@@ -14,17 +14,15 @@
       >
         <!-- player.current_media has content loaded (will work for all sources)  -->
         <div
-          v-if="
-            store.activePlayer?.powered != false &&
-            store.activePlayer?.current_media?.image_url
-          "
+          v-if="store.activePlayer?.powered != false && artworkUrl"
           class="w-full h-full"
         >
           <v-img
             class="media-thumb"
             style="border-radius: 4px"
-            :src="getMediaImageUrl(store.activePlayer.current_media.image_url)"
+            :src="artworkUrl"
             :alt="$t('tooltip.artwork')"
+            @error="markArtworkFailed"
           />
         </div>
         <!-- fallback: display player icon -->
@@ -205,17 +203,20 @@ import {
   isChapteredMediaType,
   resolveCurrentChapter,
 } from "@/helpers/chapters";
-import { ImageColorPalette, getMediaImageUrl } from "@/helpers/utils";
+import { ImageColorPalette } from "@/helpers/utils";
 import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
 import { getBreakpointValue } from "@/plugins/breakpoint";
 import { store } from "@/plugins/store";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { useActiveAudioPath } from "@/composables/useActiveAudioPath";
 import { useNowPlayingSource } from "@/composables/nowPlayingSource";
+import { useNowPlayingArtwork } from "@/composables/nowPlayingArtwork";
 import NowPlayingSourceBadge from "./NowPlayingSourceBadge.vue";
 import PlayerFullscreen from "./PlayerFullscreen.vue";
 
 const marqueeSync = new MarqueeTextSync();
+
+const { artworkUrl, markArtworkFailed } = useNowPlayingArtwork();
 
 const nowTick = ref(0);
 let chapterTimer: ReturnType<typeof setInterval> | null = null;
