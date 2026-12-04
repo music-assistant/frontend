@@ -115,7 +115,16 @@
                 @select="onSelect($event, subMenuItem)"
               >
                 <MenuItemIcon :icon="subMenuItem.icon" />
-                <span class="flex-1 truncate min-w-0">{{
+                <span
+                  v-if="subMenuItem.subtitle"
+                  class="flex min-w-0 flex-1 flex-col"
+                >
+                  <span class="truncate">{{ menuItemLabel(subMenuItem) }}</span>
+                  <span class="truncate text-xs text-muted-foreground">{{
+                    subMenuItem.subtitle
+                  }}</span>
+                </span>
+                <span v-else class="flex-1 truncate min-w-0">{{
                   menuItemLabel(subMenuItem)
                 }}</span>
                 <Check v-if="subMenuItem.selected" class="ml-auto size-4" />

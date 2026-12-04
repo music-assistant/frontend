@@ -300,6 +300,36 @@ describe("ItemContextMenu", () => {
     wrapper.unmount();
   });
 
+  it("shows the subtitle of a submenu entry as a smaller line below its label", async () => {
+    const wrapper = mountContextMenu();
+    eventHandlers.get("contextmenu")?.({
+      items: [
+        {
+          label: "select_source",
+          subItems: [
+            { label: "den-line-in", text: "Line In", subtitle: "Den" },
+            { label: "queue", text: "Queue" },
+          ],
+        },
+      ],
+      posX: 10,
+      posY: 20,
+    });
+    await nextTick();
+    await nextTick();
+
+    const subtitle = wrapper.get("span.text-muted-foreground");
+    expect(subtitle.text()).toBe("Den");
+    expect(subtitle.classes()).toEqual(
+      expect.arrayContaining(["text-xs", "truncate"]),
+    );
+    const entry = subtitle.element.parentElement!;
+    expect(entry.firstElementChild!.textContent).toBe("Line In");
+    expect(entry.classList).toContain("flex-col");
+    expect(wrapper.findAll("span.text-muted-foreground")).toHaveLength(1);
+    wrapper.unmount();
+  });
+
   it("keeps a long menu within the room the screen leaves, scrolling the rest", async () => {
     const wrapper = mountContextMenu();
     eventHandlers.get("contextmenu")?.({
