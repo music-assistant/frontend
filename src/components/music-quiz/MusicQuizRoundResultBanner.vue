@@ -1,15 +1,19 @@
 <template>
+  <!-- Screen readers hear this result from the view's round status line. -->
   <div
-    v-if="outcome"
+    v-if="summary"
     class="animate-in fade-in zoom-in-95 flex flex-col items-center gap-1 rounded-xl px-4 py-5 text-center duration-300 motion-reduce:animate-none"
-    :class="TONES[outcome]"
-    role="status"
+    :class="TONES[summary.outcome]"
     data-testid="round-result-banner"
   >
-    <component :is="ICONS[outcome]" class="mb-1 size-12" aria-hidden="true" />
-    <h2 class="text-2xl font-extrabold">{{ title }}</h2>
-    <p v-if="detail" class="text-foreground text-base font-semibold">
-      {{ detail }}
+    <component
+      :is="ICONS[summary.outcome]"
+      class="mb-1 size-12"
+      aria-hidden="true"
+    />
+    <h2 class="text-2xl font-extrabold">{{ summary.title }}</h2>
+    <p v-if="summary.detail" class="text-foreground text-base font-semibold">
+      {{ summary.detail }}
     </p>
     <ul
       v-if="results.length > 1"
@@ -43,25 +47,21 @@
 </template>
 
 <script setup lang="ts">
+import {
+  getMusicQuizRoundSummary,
+  type MusicQuizRoundOutcome,
+  type MusicQuizRoundResult,
+} from "@/helpers/music_quiz_round_result";
 import { $t } from "@/plugins/i18n";
 import { CircleCheck, CircleX, TimerOff } from "@lucide/vue";
 import { computed, type Component } from "vue";
 
-export interface MusicQuizRoundResult {
-  key: string;
-  label: string;
-  correct: boolean;
-  points: number;
-}
-
-type Outcome = "correct" | "incorrect" | "missed";
-
-const TONES: Record<Outcome, string> = {
-  correct: "bg-green-500/15 text-green-600 dark:text-green-400",
+const TONES: Record<MusicQuizRoundOutcome, string> = {
+  correct: "bg-green-500/15 text-green-700 dark:text-green-400",
   incorrect: "bg-red-500/10 text-destructive",
   missed: "bg-muted text-muted-foreground",
 };
-const ICONS: Record<Outcome, Component> = {
+const ICONS: Record<MusicQuizRoundOutcome, Component> = {
   correct: CircleCheck,
   incorrect: CircleX,
   missed: TimerOff,
@@ -72,35 +72,7 @@ const props = defineProps<{
   answered: boolean;
 }>();
 
-const points = computed(() =>
-  props.results.reduce((total, result) => total + result.points, 0),
+const summary = computed(() =>
+  getMusicQuizRoundSummary(props.results, props.answered),
 );
-
-// The first result is the main answer; any after it are bonuses.
-const outcome = computed<Outcome | null>(() => {
-  if (!props.answered) return "missed";
-  const main = props.results[0];
-  if (!main) return null;
-  return main.correct ? "correct" : "incorrect";
-});
-
-const title = computed(() => {
-  switch (outcome.value) {
-    case "correct":
-      return $t("providers.music_quiz.correct");
-    case "incorrect":
-      return $t("providers.music_quiz.result_not_this_time");
-    default:
-      return $t("providers.music_quiz.result_times_up");
-  }
-});
-
-const detail = computed(() => {
-  if (outcome.value === "missed") {
-    return $t("providers.music_quiz.result_missed_detail");
-  }
-  return points.value > 0
-    ? $t("providers.music_quiz.result_points", [points.value])
-    : "";
-});
 </script>

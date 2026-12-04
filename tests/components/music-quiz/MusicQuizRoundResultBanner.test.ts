@@ -56,6 +56,12 @@ describe("MusicQuizRoundResultBanner", () => {
     expect(wrapper.text()).toContain("providers.music_quiz.result_points:150");
   });
 
+  it("is not a live region itself", () => {
+    const wrapper = mountBanner([answer]);
+
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+  });
+
   it("renders nothing while an answer has no result yet", () => {
     const wrapper = mountBanner([]);
 

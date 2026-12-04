@@ -49,19 +49,19 @@
               aria-hidden="true"
             />
           </span>
-          <div>
+          <div class="w-full">
             <p
               v-if="landingQuiz?.name"
               class="text-muted-foreground text-sm font-medium"
             >
               {{ $t(resolvedDefinition.game.labelKey) }}
             </p>
-            <h2
-              class="text-xl font-bold"
+            <h1
+              class="text-xl font-bold wrap-break-word"
               data-testid="music-quiz-landing-title"
             >
               {{ landingQuiz?.name || $t(resolvedDefinition.game.labelKey) }}
-            </h2>
+            </h1>
             <p class="text-muted-foreground">
               {{ $t(resolvedDefinition.game.howToPlayDescriptionKey) }}
             </p>
@@ -97,6 +97,25 @@
 
     <template v-else-if="activeState && resolvedDefinition">
       <MusicQuizConnectionBanners :degraded="isConnectionDegraded" />
+
+      <h1 class="sr-only">
+        {{ activeState.name || $t(resolvedDefinition.game.labelKey) }}
+      </h1>
+      <!-- The screen's one live region, mounted for the whole game so every
+           phase change and the round result are announced. -->
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class="text-muted-foreground text-center text-sm"
+        :class="{ 'sr-only': !roundProgress }"
+        data-testid="music-quiz-round-status"
+      >
+        {{ roundStatusText }}
+        <span v-if="roundResultText" class="sr-only">
+          {{ roundResultText }}
+        </span>
+      </p>
 
       <MusicQuizRoundResultBanner
         v-if="activeState.phase === 'reveal' && playedThisRound"
@@ -150,6 +169,7 @@ import type { ListenInLabels } from "@/components/ListenIn.vue";
 import MusicQuizAutoStartStatus from "@/components/music-quiz/MusicQuizAutoStartStatus.vue";
 import MusicQuizConnectionBanners from "@/components/music-quiz/MusicQuizConnectionBanners.vue";
 import {
+  getMusicQuizPhaseLabelKey,
   resolveMusicQuizDefinition,
   supportsMusicQuizListenIn,
 } from "@/components/music-quiz/game_types";
@@ -157,9 +177,7 @@ import MusicQuizJoinForm from "@/components/music-quiz/MusicQuizJoinForm.vue";
 import MusicQuizListenControl from "@/components/music-quiz/MusicQuizListenControl.vue";
 import { type MusicQuizLeaderboardRow } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
 import MusicQuizPlayerStage from "@/components/music-quiz/MusicQuizPlayerStage.vue";
-import MusicQuizRoundResultBanner, {
-  type MusicQuizRoundResult,
-} from "@/components/music-quiz/MusicQuizRoundResultBanner.vue";
+import MusicQuizRoundResultBanner from "@/components/music-quiz/MusicQuizRoundResultBanner.vue";
 import MusicQuizUnsupportedGame from "@/components/music-quiz/MusicQuizUnsupportedGame.vue";
 import MusicQuizVolumeControl from "@/components/music-quiz/MusicQuizVolumeControl.vue";
 import { Button } from "@/components/ui/button";
@@ -182,6 +200,10 @@ import {
   getMusicQuizWinnerText,
   rankMusicQuizPlayers,
 } from "@/helpers/music_quiz";
+import {
+  getMusicQuizRoundSummary,
+  type MusicQuizRoundResult,
+} from "@/helpers/music_quiz_round_result";
 import api, { ConnectionState } from "@/plugins/api";
 import { EventType } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -400,6 +422,40 @@ const playerRoundResults = computed<MusicQuizRoundResult[]>(() => {
       points: answer.points ?? 0,
     },
   ];
+});
+
+const roundProgress = computed(() => {
+  const currentState = activeState.value;
+  if (!currentState || currentState.phase === "lobby") return "";
+  const label = $t("providers.music_quiz.round_label");
+  // The finished game has no current round: show the last one.
+  if (!currentRound.value) {
+    return `${label} ${currentState.round_count}/${currentState.round_count}`;
+  }
+  return `${label} ${currentRound.value.round_index + 1}/${currentState.round_count}`;
+});
+
+const roundStatusText = computed(() => {
+  const currentState = activeState.value;
+  const definition = resolvedDefinition.value;
+  if (!currentState || !definition) return "";
+  const phaseLabel = $t(
+    getMusicQuizPhaseLabelKey(definition.game, currentState.phase),
+  );
+  return [roundProgress.value, phaseLabel].filter(Boolean).join(" · ");
+});
+
+const roundResultText = computed(() => {
+  if (activeState.value?.phase !== "reveal" || !playedThisRound.value) {
+    return "";
+  }
+  const summary = getMusicQuizRoundSummary(
+    playerRoundResults.value,
+    answeredThisRound.value,
+  );
+  return summary
+    ? [summary.title, summary.detail].filter(Boolean).join(" ")
+    : "";
 });
 
 const isConnectionDegraded = computed(

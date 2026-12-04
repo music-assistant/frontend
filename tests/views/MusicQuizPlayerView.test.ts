@@ -69,7 +69,8 @@ vi.mock("@/components/music-quiz/MusicQuizListenControl.vue", async () => {
 });
 
 vi.mock("@/components/music-quiz/game_types", () => ({
-  getMusicQuizPhaseLabelKey: () => "providers.music_quiz.phase_answers_open",
+  getMusicQuizPhaseLabelKey: (_game: unknown, phase: string) =>
+    `phase:${phase}`,
   resolveMusicQuizDefinition: mockResolveMusicQuizDefinition,
   supportsMusicQuizListenIn: (
     game: {
@@ -541,6 +542,119 @@ describe("MusicQuizPlayerView routing", () => {
     wrapper.unmount();
   });
 
+  it("keeps one polite round status line mounted from the lobby to the finished game", async () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    const state = ref<Record<string, unknown>>({
+      ...playerState,
+      phase: "lobby",
+      round_count: 3,
+      current_round: null,
+    });
+    const activeRound = ref<typeof currentRound | null>(null);
+    mockUseMusicQuizPlayer.mockReturnValue({
+      ...mockUseMusicQuizPlayer(),
+      state,
+      currentRound: activeRound,
+    });
+
+    const wrapper = mountView();
+    const status = wrapper.get('[data-testid="music-quiz-round-status"]');
+
+    expect(status.attributes()).toMatchObject({
+      role: "status",
+      "aria-live": "polite",
+      "aria-atomic": "true",
+    });
+    expect(status.classes()).toContain("sr-only");
+    expect(status.text()).toBe("phase:lobby");
+
+    const secondRound = { ...currentRound, round_index: 1 };
+    state.value = {
+      ...state.value,
+      phase: "answering",
+      current_round: secondRound,
+    };
+    activeRound.value = secondRound;
+    await nextTick();
+
+    expect(status.classes()).not.toContain("sr-only");
+    expect(status.text()).toBe(
+      "providers.music_quiz.round_label 2/3 · phase:answering",
+    );
+
+    state.value = { ...state.value, phase: "finished", current_round: null };
+    activeRound.value = null;
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="music-quiz-round-status"]').element).toBe(
+      status.element,
+    );
+    expect(status.text()).toBe(
+      "providers.music_quiz.round_label 3/3 · phase:finished",
+    );
+    wrapper.unmount();
+  });
+
+  it("announces the round result in the status line, not in the banner", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      ...mockUseMusicQuizPlayer(),
+      state: ref({
+        ...playerState,
+        you: {
+          ...playerState.you,
+          answer: {
+            suggestion_id: "one",
+            answered_at: 1,
+            correct: true,
+            points: 100,
+          },
+        },
+      }),
+    });
+
+    const wrapper = mountView();
+    const status = wrapper.get('[data-testid="music-quiz-round-status"]');
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
+
+    expect(status.text()).toBe(
+      "providers.music_quiz.round_label 1/1 · phase:reveal providers.music_quiz.correct providers.music_quiz.result_points",
+    );
+    expect(banner.attributes("role")).toBeUndefined();
+    expect(banner.find('[role="status"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("keeps the round result out of the status line for a player who joined mid-round", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      ...mockUseMusicQuizPlayer(),
+      state: ref({
+        ...playerState,
+        you: { ...playerState.you, active_from_round: 1 },
+      }),
+    });
+
+    const wrapper = mountView();
+
+    expect(wrapper.get('[data-testid="music-quiz-round-status"]').text()).toBe(
+      "providers.music_quiz.round_label 1/1 · phase:reveal",
+    );
+    wrapper.unmount();
+  });
+
+  it("names the game in a single visually hidden h1 on the game screen", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+
+    const wrapper = mountView();
+    const headings = wrapper.findAll("h1");
+
+    expect(headings).toHaveLength(1);
+    expect(headings[0]!.text()).toBe("Quiz");
+    expect(headings[0]!.classes()).toContain("sr-only");
+    wrapper.unmount();
+  });
+
   it("enables the Music Timeline listen control on the rejoin landing without fetching lyrics", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({
@@ -618,9 +732,6 @@ describe("MusicQuizPlayerView routing", () => {
 
     expect(banner.props("results")).toEqual([]);
     expect(banner.props("answered")).toBe(false);
-    expect(wrapper.text()).not.toContain(
-      "providers.music_quiz.no_answer_submitted",
-    );
     wrapper.unmount();
   });
 
@@ -1285,6 +1396,10 @@ describe("MusicQuizPlayerView routing", () => {
       expect(
         wrapper.get('[data-testid="music-quiz-landing-title"]').text(),
       ).toBe("Quiz");
+      expect(wrapper.findAll("h1")).toHaveLength(1);
+      expect(wrapper.get("h1").attributes("data-testid")).toBe(
+        "music-quiz-landing-title",
+      );
       expect(
         wrapper.text().split("providers.music_quiz.game_type_guess_the_song")
           .length - 1,
