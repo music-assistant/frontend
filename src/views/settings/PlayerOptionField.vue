@@ -39,7 +39,7 @@
     :type="kind === 'number' ? 'number' : 'text'"
     :step="numberStep"
     @update:value="draft = $event"
-    @blur="setOption(draft)"
+    @blur="onTextBlur"
   />
 </template>
 
@@ -90,8 +90,12 @@ const numberStep = computed(
     (props.playerOption.type === PlayerOptionType.INTEGER ? 1 : "any"),
 );
 
+// leaving a field without editing it sends nothing
+const onTextBlur = () => {
+  if (draft.value !== props.playerOption.value) setOption(draft.value);
+};
+
 const setOption = async (value: ConfigValueType) => {
-  if (value === props.playerOption.value) return;
   // an emptied field has no value to send, so it shows the player's value again
   if (value === null || value === "" || Array.isArray(value)) {
     draft.value = props.playerOption.value;
