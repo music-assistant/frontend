@@ -1428,9 +1428,9 @@ watch(
   display: flex;
   flex-direction: column;
   padding-bottom: 0 !important;
-  /* total bottom offset for overlays (here, "Powered by"): the bars pinned to
-     the bottom of the screen + tailwind spacing-1 gap */
-  --party-player-bottom: calc(var(--bottom-bars-height) + 4px);
+  /* bottom offset for overlays (here, "Powered by"): the page already ends at
+     the player bar, so only the tailwind spacing-1 gap is left */
+  --party-player-bottom: 4px;
   /* the player bar runs the full width here, so there is no edge to line up
      with and the overlay keeps its own gap from the side */
   --party-player-right: 4px;
