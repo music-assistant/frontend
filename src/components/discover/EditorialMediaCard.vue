@@ -510,9 +510,11 @@ const onMenu = (e: MouseEvent) => {
   transform: translateY(0);
 }
 /* the play button takes the corner of the now playing bars and the played badge */
-.ed-card:not(.ed-card--round):hover:has(.ed-card__play)
-  :is(.ed-card__played, :deep(.now-playing-icon)) {
-  opacity: 0;
+@media (hover: hover) {
+  .ed-card:not(.ed-card--round):hover:has(.ed-card__play)
+    :is(.ed-card__played, :deep(.now-playing-icon)) {
+    opacity: 0;
+  }
 }
 /* a round card reveals its play button over the middle of the portrait */
 .ed-card--round .ed-card__meta {
