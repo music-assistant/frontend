@@ -121,19 +121,19 @@ function yesNo(value: boolean): string {
   return $t(value ? "yes" : "no");
 }
 
-const sources = computed(() => props.state.sources ?? []);
+const sources = computed(() => props.state.sources);
 
 const playbackText = computed(() => {
   const playback = props.state.playback;
-  if ((playback?.mode ?? props.state.mode) === "remote") {
+  if (playback.mode === "remote") {
     return $t("providers.music_quiz.playback_summary_remote");
   }
-  const speaker = playback?.venue_player_id
+  const speaker = playback.venue_player_id
     ? api.players[playback.venue_player_id]
     : undefined;
   const speakerName = speaker
     ? getPlayerDisplayName(speaker)
-    : playback?.venue_player_name;
+    : playback.venue_player_name;
   return speakerName
     ? $t("providers.music_quiz.playback_summary_venue", [speakerName])
     : $t("providers.music_quiz.playback_venue");
@@ -179,8 +179,7 @@ const rows = computed<SettingRow[]>(() => {
     });
     rows.push({
       label: $t("providers.music_quiz.play_revealed_songs"),
-      // Off unless the game turned it on.
-      value: yesNo(state.play_reveal_audio === true),
+      value: yesNo(state.play_reveal_audio),
     });
   }
   if (state.quiz_type === "music_timeline") {
