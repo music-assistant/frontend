@@ -272,6 +272,26 @@ describe("PlayerTrackDetails compact mode", () => {
   );
 });
 
+describe("PlayerTrackDetails artwork", () => {
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    store.activePlayer!.current_media!.image_url = null;
+  });
+
+  it("falls back to the player icon when the cover art fails to load", async () => {
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/missing.jpg";
+    const details = mountDetails(false);
+
+    details.findComponent({ name: "VImg" }).vm.$emit("error");
+    await nextTick();
+
+    expect(details.findComponent({ name: "VImg" }).exists()).toBe(false);
+    expect(details.find(".icon-thumb").exists()).toBe(true);
+  });
+});
+
 describe("PlayerTrackDetails title", () => {
   afterEach(() => {
     wrapper?.unmount();

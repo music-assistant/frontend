@@ -81,14 +81,10 @@
           >
             <!-- current media image -->
             <v-img
-              v-if="
-                store.activePlayer?.powered != false &&
-                store.activePlayer?.current_media?.image_url
-              "
-              :src="
-                getMediaImageUrl(store.activePlayer.current_media.image_url)
-              "
+              v-if="store.activePlayer?.powered != false && artworkUrl"
+              :src="artworkUrl"
               :alt="$t('tooltip.artwork')"
+              @error="markArtworkFailed"
             />
             <!-- fallback: display player icon in box -->
             <div
@@ -356,11 +352,10 @@
         >
           <div class="main-media-details-image main-media-details-image-alt">
             <v-img
-              v-if="store.activePlayer?.current_media?.image_url"
-              :src="
-                getMediaImageUrl(store.activePlayer.current_media.image_url)
-              "
+              v-if="artworkUrl"
+              :src="artworkUrl"
               :alt="$t('tooltip.artwork')"
+              @error="markArtworkFailed"
             />
             <!-- fallback: display player icon in box -->
             <div
@@ -545,11 +540,7 @@ import {
   getPlayerName,
   isSpeakerPlayer,
 } from "@/helpers/players";
-import {
-  ImageColorPalette,
-  formatDuration,
-  getMediaImageUrl,
-} from "@/helpers/utils";
+import { ImageColorPalette, formatDuration } from "@/helpers/utils";
 import LyricsOffsetMenuControl from "@/layouts/default/PlayerOSD/LyricsOffsetMenuControl.vue";
 import PlaybackSpeedDialog from "@/layouts/default/PlayerOSD/PlaybackSpeedDialog.vue";
 import FavoriteMenuBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/FavoriteMenuBtn.vue";
@@ -567,6 +558,7 @@ import QueueListItem from "@/layouts/default/PlayerOSD/QueueListItem.vue";
 import QueueModeBanner from "@/layouts/default/PlayerOSD/QueueModeBanner.vue";
 import { useFullscreenQueue } from "@/layouts/default/PlayerOSD/useFullscreenQueue";
 import { useNowPlayingSource } from "@/composables/nowPlayingSource";
+import { useNowPlayingArtwork } from "@/composables/nowPlayingArtwork";
 import { useSkipControls } from "@/composables/useSkipControls";
 import {
   BOOKMARK_EDIT_FEATURES,
@@ -631,6 +623,7 @@ const showAlbumSubtitle = computed(
 );
 
 const { albumSubtitle } = useNowPlayingSource();
+const { artworkUrl, markArtworkFailed } = useNowPlayingArtwork();
 const { getPreference, setPreference } = useUserPreferences();
 const showWaveformPref = computed(() => expertModeSetting("show_waveform"));
 const showChapterProgress = getPreference("audiobook_chapter_progress", true);
