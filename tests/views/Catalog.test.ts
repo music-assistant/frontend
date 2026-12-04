@@ -2599,7 +2599,7 @@ describe("Catalog with the community catalog", () => {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
       expect(link.textContent).toBe("QQMusicApi");
-      expect(shown.textContent).toContain("Made possible by: QQMusicApi");
+      expect(shown.textContent).toContain(": Made possible by: QQMusicApi");
     });
 
     it("shows a link that is not https as its text", async () => {

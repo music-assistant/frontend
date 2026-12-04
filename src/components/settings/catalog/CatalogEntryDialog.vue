@@ -76,7 +76,7 @@
           class="m-0"
           data-testid="catalog-detail-credits"
         >
-          <strong>{{ $t("settings.provider_credits") }}:</strong>
+          <strong>{{ $t("settings.provider_credits") }}: </strong>
           <template v-for="(segment, index) in communityCredits" :key="index">
             <a
               v-if="segment.url"
