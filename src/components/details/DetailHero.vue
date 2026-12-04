@@ -65,11 +65,11 @@
         <!-- every hero has the same parts: an optional cover, the title, lines
              of facts, the actions and anything under them -->
         <div
-          class="flex w-full min-w-0 items-end gap-6 @max-3xl/detail-hero:flex-col @max-3xl/detail-hero:items-stretch @max-3xl/detail-hero:gap-3"
+          class="flex w-full min-w-0 items-end gap-6 @max-4xl/detail-hero:flex-col @max-4xl/detail-hero:items-stretch @max-4xl/detail-hero:gap-3"
         >
           <div
             v-if="$slots.cover"
-            class="detail-hero-cover size-[280px] flex-none @max-3xl/detail-hero:size-[180px]"
+            class="detail-hero-cover size-[280px] flex-none @max-5xl/detail-hero:size-[200px] @max-4xl/detail-hero:size-[180px]"
           >
             <slot name="cover" />
           </div>
@@ -78,7 +78,7 @@
                the buttons on one row in a medium-width hero. A phone stacks
                them, even a landscape one wider than a narrow hero -->
           <div
-            class="grid min-w-0 flex-1 gap-x-6 gap-y-2.5 pb-1 has-[>.detail-hero\_\_aside:empty]:grid-cols-1 @max-5xl/detail-hero:gap-x-4 @max-3xl/detail-hero:grid-cols-1"
+            class="grid min-w-0 flex-1 gap-x-6 gap-y-2.5 pb-1 has-[>.detail-hero\_\_aside:empty]:grid-cols-1 @max-5xl/detail-hero:gap-x-4 @max-4xl/detail-hero:grid-cols-1"
             :class="
               $slots.aside && !isPhone
                 ? 'grid-cols-[minmax(0,1fr)_fit-content(13rem)] @max-5xl/detail-hero:grid-cols-[minmax(0,1fr)_fit-content(11rem)]'
@@ -91,7 +91,7 @@
               </slot>
               <div
                 v-if="$slots.meta"
-                class="flex flex-col gap-1 text-[15px] text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)] @max-3xl/detail-hero:text-sm"
+                class="flex flex-col gap-1 text-[15px] text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)] @max-4xl/detail-hero:text-sm"
               >
                 <slot name="meta" />
               </div>
@@ -99,7 +99,7 @@
                    and keeps a minimum width that wraps them once room runs out -->
               <div
                 v-if="$slots.actions"
-                class="flex min-w-0 flex-wrap items-center gap-2 @max-3xl/detail-hero:gap-2.5"
+                class="flex min-w-0 flex-wrap items-center gap-2 @max-4xl/detail-hero:gap-2.5"
               >
                 <slot name="actions" />
               </div>
@@ -391,7 +391,7 @@ async function buildMenu(item?: MediaItemType) {
 }
 
 /* a narrow hero stacks the facts under the rest, as on a phone */
-@container detail-hero (width < 48rem) {
+@container detail-hero (width < 56rem) {
   .detail-hero__body {
     flex-direction: column;
     align-items: stretch;
