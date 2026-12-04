@@ -1,15 +1,22 @@
 <template>
   <TriviaQuestion :round="currentRound" />
-  <Button
+  <!-- Pinned to the bottom like Guess the Song; order-last + sticky only work
+       as a direct child of the stage's flex section. -->
+  <div
     v-if="state.phase === 'reveal'"
-    size="lg"
-    :disabled="readyDisabled"
-    data-testid="trivia-ready"
-    @click="markReady"
+    class="bg-background sticky bottom-[var(--device-inset-bottom,0px)] order-last z-10 flex justify-center pt-2 pb-1"
   >
-    <Check class="size-4" />
-    {{ readyLabel }}
-  </Button>
+    <Button
+      class="w-full max-w-sm"
+      size="lg"
+      :disabled="readyDisabled"
+      data-testid="trivia-ready"
+      @click="markReady"
+    >
+      <Check class="size-4" />
+      {{ readyLabel }}
+    </Button>
+  </div>
 </template>
 
 <script setup lang="ts">

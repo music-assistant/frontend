@@ -351,6 +351,26 @@ describe("Trivia adapters", () => {
     },
   );
 
+  it("pins the Ready button to the bottom of the stage like Guess the Song", () => {
+    const round = scheduledRevealRound();
+    const wrapper = mount(TriviaPlayerRound, {
+      props: {
+        state: revealPlayerState(round, { roundCount: 2 }),
+        currentRound: round,
+        busy: false,
+      },
+    });
+    const footer = wrapper.get('[data-testid="trivia-ready"]').element
+      .parentElement;
+
+    expect(footer?.classList.contains("sticky")).toBe(true);
+    expect(
+      footer?.classList.contains("bottom-[var(--device-inset-bottom,0px)]"),
+    ).toBe(true);
+    expect(footer?.classList.contains("order-last")).toBe(true);
+    wrapper.unmount();
+  });
+
   it("derives a reconnected countdown only from auto_advance_at", () => {
     const round = scheduledRevealRound();
     vi.advanceTimersByTime(6_000);
