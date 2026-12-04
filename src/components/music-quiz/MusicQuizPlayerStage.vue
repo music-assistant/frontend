@@ -5,17 +5,21 @@
   />
 
   <section v-else-if="state.phase === 'lobby'" class="flex flex-col gap-3">
-    <MusicQuizAutoStartStatus
-      v-if="state.auto_start_at != null"
-      :state="state"
-      class="text-muted-foreground text-center"
-    />
-    <p v-else class="text-muted-foreground text-center">
-      {{ $t("providers.music_quiz.waiting_for_start") }}
-    </p>
+    <MusicQuizYoureIn>
+      <MusicQuizAutoStartStatus
+        v-if="state.auto_start_at != null"
+        :state="state"
+      />
+      <template v-else>
+        {{ $t("providers.music_quiz.waiting_for_start") }}
+      </template>
+    </MusicQuizYoureIn>
+    <!-- Before the game nobody has a rank or a score yet. -->
     <MusicQuizLeaderboard
       :rows="leaderboardRows"
       :current-player-name="state.you.name"
+      :title="$t('providers.music_quiz.players')"
+      hide-scores
     />
   </section>
 
@@ -80,6 +84,7 @@ import MusicQuizLeaderboard, {
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizTimerBar from "@/components/music-quiz/MusicQuizTimerBar.vue";
+import MusicQuizYoureIn from "@/components/music-quiz/MusicQuizYoureIn.vue";
 import type {
   MusicQuizAnswerSubmission,
   MusicQuizCurrentRound,

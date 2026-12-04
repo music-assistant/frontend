@@ -411,6 +411,8 @@ describe("Music Quiz shared stages", () => {
         answerComponent: answerAdapter,
       },
       global: {
+        // MusicQuizYoureIn uses the globally injected $t.
+        mocks: { $t: (key: string) => key },
         stubs: {
           MusicQuizLeaderboard: leaderboardStub,
           MusicQuizPodium: true,
@@ -418,9 +420,16 @@ describe("Music Quiz shared stages", () => {
       },
     });
 
-    expect(wrapper.get('[data-testid="music-quiz-auto-start"]').text()).toBe(
+    // The countdown sits inside the "You're in!" panel.
+    const youreIn = wrapper.get('[data-testid="music-quiz-youre-in"]');
+    expect(youreIn.text()).toContain("providers.music_quiz.youre_in");
+    expect(youreIn.get('[data-testid="music-quiz-auto-start"]').text()).toBe(
       "Game starts in 12s",
     );
+    // Before the game nobody has a rank or a score yet.
+    const players = wrapper.get('[data-testid="leaderboard"]');
+    expect(players.attributes("title")).toBe("providers.music_quiz.players");
+    expect(players.attributes("hide-scores")).toBeDefined();
 
     vi.advanceTimersByTime(12_000);
     await flushPromises();
@@ -437,7 +446,9 @@ describe("Music Quiz shared stages", () => {
     expect(wrapper.find('[data-testid="music-quiz-auto-start"]').exists()).toBe(
       false,
     );
-    expect(wrapper.text()).toContain("providers.music_quiz.waiting_for_start");
+    expect(wrapper.get('[data-testid="music-quiz-youre-in"]').text()).toContain(
+      "providers.music_quiz.waiting_for_start",
+    );
     wrapper.unmount();
   });
 
