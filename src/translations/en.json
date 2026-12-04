@@ -252,6 +252,7 @@
             "members": "Speakers in this group",
             "members_required": "Pick at least one speaker, or let speakers join and leave the group",
             "no_speakers": "No speaker can join this kind of group. A speaker shows up here while it is switched on and connected.",
+            "missing_speaker": "Missing a speaker? One that plays in another group is not always listed. Ungroup your speakers and it shows up here.",
             "dynamic": "Let speakers join and leave",
             "dynamic_description": "Speakers can join or leave the group while it plays, as when you group them by hand. The group keeps its own queue.",
             "created": "{0} created",
