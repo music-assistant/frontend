@@ -268,10 +268,10 @@ export function startTimelineDrag(
     }
   };
 
-  // Near the top or bottom of the scroll area the list scrolls along.
-  // The edge zone clears the sticky timer and Lock in bar.
+  // Near the top or bottom of the scroll area the list scrolls along, once
+  // the press is a drag. The edge zone clears the sticky timer and Lock in bar.
   const scrollTimer = setInterval(() => {
-    if (settling) return;
+    if (settling || travel <= TAP_DISTANCE) return;
     const bounds = scroller.getBoundingClientRect();
     const edge = 96;
     const delta =

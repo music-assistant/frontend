@@ -241,6 +241,26 @@ describe("TimelineDragPlace", () => {
     expect(wrapper.get(SONG).attributes("aria-expanded")).toBe("true");
   });
 
+  it("scrolls along at the edge only once a press becomes a drag", async () => {
+    const area = scrollArea();
+    const wrapper = mountPlace({}, area);
+    // without layout the press sits in the top edge zone
+    await wrapper
+      .get(SONG)
+      .trigger("pointerdown", { ...POINTER, clientX: 0, clientY: 0 });
+    await wait(100);
+    expect(area.scrollTop).toBe(500);
+
+    window.dispatchEvent(
+      new PointerEvent("pointermove", { ...POINTER, clientX: 0, clientY: 30 }),
+    );
+    await wait(100);
+    expect(area.scrollTop).toBeLessThan(500);
+
+    window.dispatchEvent(new PointerEvent("pointerup", POINTER));
+    await flushPromises();
+  });
+
   it("stops a drag when the list goes away mid-drag", async () => {
     const area = scrollArea();
     const wrapper = mountPlace({}, area);
