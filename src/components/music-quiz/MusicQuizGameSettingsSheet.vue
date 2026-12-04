@@ -92,7 +92,7 @@ import {
   getMusicQuizTypoToleranceLabel,
 } from "@/helpers/music_quiz_hint_text";
 import { musicQuizSourceTypeLabel } from "@/helpers/music_quiz_sources";
-import { isBuiltinPlayer } from "@/helpers/players";
+import { getPlayerDisplayName } from "@/helpers/players";
 import api from "@/plugins/api";
 import { $t, getLocaleDisplayName, i18n } from "@/plugins/i18n";
 import { ArrowLeft, ChevronRight } from "@lucide/vue";
@@ -131,11 +131,9 @@ const playbackText = computed(() => {
   const speaker = playback?.venue_player_id
     ? api.players[playback.venue_player_id]
     : undefined;
-  // This browser's own player reads "This device", as elsewhere in the app.
-  const speakerName =
-    speaker && isBuiltinPlayer(speaker)
-      ? $t("this_device")
-      : playback?.venue_player_name;
+  const speakerName = speaker
+    ? getPlayerDisplayName(speaker)
+    : playback?.venue_player_name;
   return speakerName
     ? $t("providers.music_quiz.playback_summary_venue", [speakerName])
     : $t("providers.music_quiz.playback_venue");

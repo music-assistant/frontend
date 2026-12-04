@@ -6,9 +6,8 @@ import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { player } from "../../fixtures/player";
 
-vi.mock("@/helpers/players", () => ({
-  isBuiltinPlayer: (candidate: { player_id: string }) =>
-    candidate.player_id === "this-browser",
+vi.mock("@/plugins/web_player", () => ({
+  webPlayer: { player_id: "this-browser" },
 }));
 
 vi.mock("@/plugins/i18n", async (importOriginal) => ({
