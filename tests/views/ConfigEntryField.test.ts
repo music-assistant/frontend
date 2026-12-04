@@ -15,6 +15,7 @@ import {
   type DeleteConfirmationDialogEvent,
 } from "@/plugins/eventbus";
 import ConfigEntryField from "@/views/settings/ConfigEntryField.vue";
+import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
@@ -621,6 +622,38 @@ describe("ConfigEntryField", () => {
 
     expect(wrapper.emitted("update:value")).toEqual([[null]]);
     expect(wrapper.text()).toContain("settings.invalid_input");
+  });
+});
+
+// the row decides where the tag goes, so mount the field inside a real row
+describe("ConfigEntryField advanced action", () => {
+  const TAG = "[data-testid='config-entry-advanced']";
+  const mountActionRow = (advanced: boolean) =>
+    mount(ConfigEntryRow, {
+      props: {
+        confEntry: entry({
+          key: "authenticate",
+          type: ConfigEntryType.ACTION,
+          action: "authenticate",
+          advanced,
+        }),
+        showPasswordValues: false,
+        disabled: false,
+      },
+      global: { plugins: [vuetify] },
+    });
+
+  it("shows the tag of an advanced action right after its button", () => {
+    const wrapper = mountActionRow(true);
+
+    expect(wrapper.findAll(TAG)).toHaveLength(1);
+    expect(wrapper.get(TAG).element.previousElementSibling?.tagName).toBe(
+      "BUTTON",
+    );
+  });
+
+  it("shows no tag beside an action that is not advanced", () => {
+    expect(mountActionRow(false).find(TAG).exists()).toBe(false);
   });
 });
 

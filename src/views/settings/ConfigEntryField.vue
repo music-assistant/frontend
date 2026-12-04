@@ -22,16 +22,18 @@
       />
     </div>
 
-    <Button
-      v-else-if="kind === 'action'"
-      type="button"
-      :variant="confEntry.destructive ? 'destructive' : 'outline'"
-      class="my-2 h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
-      :disabled="isFieldDisabled"
-      @click="onAction"
-    >
-      {{ displayActionLabel }}
-    </Button>
+    <div v-else-if="kind === 'action'" class="flex items-center gap-1.5">
+      <Button
+        type="button"
+        :variant="confEntry.destructive ? 'destructive' : 'outline'"
+        class="my-2 h-auto min-h-9 max-w-full min-w-0 shrink py-1.5 whitespace-normal"
+        :disabled="isFieldDisabled"
+        @click="onAction"
+      >
+        {{ displayActionLabel }}
+      </Button>
+      <AdvancedTag />
+    </div>
 
     <!-- Home Assistant entity picker for a single player control -->
     <HassControlPickerField
