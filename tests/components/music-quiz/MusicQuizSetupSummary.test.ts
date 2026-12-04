@@ -37,17 +37,34 @@ describe("MusicQuizSetupSummary", () => {
     [1, "1 round · 1 second to answer"],
     [2, "2 rounds · 2 seconds to answer"],
   ])("counts %i in the rules", (count, expected) => {
-    const wrapper = mount(MusicQuizSetupSummary, {
-      props: {
-        game: TIMELINE,
-        request: timelineRequest(count),
-        musicNames: ["Summer hits"],
-        playsOn: "Kitchen",
-      },
-    });
+    const wrapper = mountSummary(timelineRequest(count));
 
-    expect(wrapper.findAll("dd")[2]?.text()).toMatch(
-      new RegExp(`^${expected}`),
+    expect(wrapper.findAll("dd > span")[2]?.text()).toBe(
+      `${expected} · Artist bonus: Off · Title bonus: Off`,
     );
   });
+
+  it("groups each term with its description, the Change button inside it", () => {
+    const wrapper = mountSummary(timelineRequest(5));
+
+    const rows = wrapper.findAll("dl > div");
+    expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      expect(
+        Array.from(row.element.children).map((child) => child.tagName),
+      ).toEqual(["DT", "DD"]);
+      expect(row.get("dd button").text()).toBe("Change");
+    }
+  });
 });
+
+function mountSummary(request: MusicQuizCreateRequest) {
+  return mount(MusicQuizSetupSummary, {
+    props: {
+      game: TIMELINE,
+      request,
+      musicNames: ["Summer hits"],
+      playsOn: "Kitchen",
+    },
+  });
+}

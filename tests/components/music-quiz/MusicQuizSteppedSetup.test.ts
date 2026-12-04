@@ -676,7 +676,7 @@ function summaryRows(wrapper: SetupWrapper) {
   return wrapper
     .get('[data-testid="setup-summary"]')
     .findAll("dl > div")
-    .map((row) => [row.get("dt").text(), row.get("dd").text()]);
+    .map((row) => [row.get("dt").text(), row.get("dd > span").text()]);
 }
 
 async function pickGame(wrapper: SetupWrapper, label: string) {

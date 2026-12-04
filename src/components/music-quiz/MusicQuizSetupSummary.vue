@@ -4,23 +4,22 @@
     class="divide-border flex flex-col divide-y rounded-xl border"
     data-testid="setup-summary"
   >
-    <div
-      v-for="row in rows"
-      :key="row.step"
-      class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4"
-    >
-      <div class="flex min-w-0 flex-col gap-1">
-        <dt class="text-muted-foreground text-sm">{{ row.label }}</dt>
-        <dd class="font-medium break-words">{{ row.value }}</dd>
-      </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        :aria-label="$t('providers.music_quiz.setup_change_item', [row.label])"
-        @click="emit('change', row.step)"
-      >
-        {{ $t("providers.music_quiz.setup_change") }}
-      </Button>
+    <div v-for="row in rows" :key="row.step" class="flex flex-col gap-1 p-4">
+      <dt class="text-muted-foreground text-sm">{{ row.label }}</dt>
+      <dd class="flex items-center justify-between gap-3">
+        <span class="min-w-0 font-medium break-words">{{ row.value }}</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="-my-1 shrink-0"
+          :aria-label="
+            $t('providers.music_quiz.setup_change_item', [row.label])
+          "
+          @click="emit('change', row.step)"
+        >
+          {{ $t("providers.music_quiz.setup_change") }}
+        </Button>
+      </dd>
     </div>
   </dl>
 </template>
