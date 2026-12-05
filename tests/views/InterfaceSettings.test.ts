@@ -13,6 +13,7 @@ import {
   type ConfigValueType,
 } from "@/plugins/api/interfaces";
 import InterfaceSettings from "@/views/profile/InterfaceSettings.vue";
+import { BUILTIN_ROLE_SCOPES } from "../fixtures/scopes";
 
 const {
   apiMock,
@@ -76,6 +77,17 @@ const createLocalStorageMock = (): Storage => {
     },
   } as Storage;
 };
+
+// what clicking an item does, in the order the page shows them
+const CLICK_ACTION_KEYS = [
+  "click_action_artist",
+  "click_action_album",
+  "click_action_playlist",
+  "click_action_genre",
+  "click_action_track",
+  "click_action_radio",
+  "click_action_podcast_episode",
+];
 
 // the form is covered where it lives
 const editConfigStub = {
@@ -146,7 +158,11 @@ describe("InterfaceSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     storeMock.isIngressSession = false;
-    storeMock.roleScopes = { [UserRole.ADMIN]: [Scope.ALL] };
+    storeMock.roleScopes = {
+      [UserRole.ADMIN]: [Scope.ALL],
+      [UserRole.USER]: [...BUILTIN_ROLE_SCOPES.user],
+      [UserRole.GUEST]: [...BUILTIN_ROLE_SCOPES.guest],
+    };
     storeMock.currentUser.role = UserRole.USER;
     storeMock.currentUser.preferences = {};
     pageMenu.value = [];
@@ -176,6 +192,7 @@ describe("InterfaceSettings", () => {
       "customize_menu",
       "show_waveform",
       "show_letter_index",
+      ...CLICK_ACTION_KEYS,
       "audiobook_chapter_progress",
       "volume_slider_mode",
       "volume_haptics",
@@ -380,6 +397,72 @@ describe("InterfaceSettings", () => {
       expect(entry?.hidden).toBe(hidden);
     },
   );
+
+  it("offers what clicking an item does, opening or playing it as built in", () => {
+    const entries = entriesOf(mountSettings()).filter(
+      ({ category }) => category === "tap",
+    );
+
+    expect(
+      entries.map(({ key, default_value, value }) => [
+        key,
+        default_value,
+        value,
+      ]),
+    ).toEqual([
+      ["click_action_artist", "browse", "browse"],
+      ["click_action_album", "browse", "browse"],
+      ["click_action_playlist", "browse", "browse"],
+      ["click_action_genre", "browse", "browse"],
+      ["click_action_track", "play", "play"],
+      ["click_action_radio", "play", "play"],
+      ["click_action_podcast_episode", "play", "play"],
+    ]);
+    for (const entry of entries) {
+      expect(entry.type).toBe(ConfigEntryType.STRING);
+      expect(entry.options.map(({ value }) => value)).toEqual([
+        "browse",
+        "play",
+      ]);
+    }
+  });
+
+  it("shows the click action the user chose, and the default for an unknown one", () => {
+    storeMock.currentUser.preferences = {
+      click_action_album: "play",
+      click_action_track: "something_else",
+    };
+
+    const entries = entriesOf(mountSettings());
+
+    expect(
+      entries.find(({ key }) => key === "click_action_album"),
+    ).toMatchObject({ value: "play", default_value: "browse" });
+    expect(
+      entries.find(({ key }) => key === "click_action_track"),
+    ).toMatchObject({ value: "play", default_value: "play" });
+  });
+
+  it("leaves the click actions out for a role that may not play", () => {
+    storeMock.currentUser.role = UserRole.GUEST;
+
+    const keys = entriesOf(mountSettings()).map(({ key }) => key);
+
+    expect(keys.filter((key) => CLICK_ACTION_KEYS.includes(key))).toEqual([]);
+  });
+
+  it("stores a changed click action on the account, without a reload", async () => {
+    const wrapper = mountSettings();
+    const values = await submitAll(wrapper, { click_action_album: "play" });
+
+    expect(setUserPreferences).toHaveBeenCalledExactlyOnceWith(
+      { click_action_album: "play" },
+      { suppressGlobalError: true },
+    );
+    expect(reload).not.toHaveBeenCalled();
+    expect(formMock.saveSucceeded).toHaveBeenCalledWith(values);
+    expect(toastMock.success).toHaveBeenCalledWith("settings.settings_saved");
+  });
 
   it("resets the form from the page's menu while it is on screen", () => {
     const wrapper = mountSettings();

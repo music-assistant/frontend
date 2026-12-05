@@ -70,7 +70,7 @@ export const ACCOUNT_ACCESS_CATEGORY = "account_access";
 export const LOG_LEVEL_KEY = "log_level";
 // the category of an entry that names none
 const GENERIC_CATEGORY = "generic";
-// the categories of the queue settings about what clicking or playing an item does
+// the categories of the queue settings about what playing an item does
 const TAP_AND_PLAY_CATEGORIES = [
   "click_actions",
   "default_enqueue_option",

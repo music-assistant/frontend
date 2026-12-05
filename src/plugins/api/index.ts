@@ -216,9 +216,6 @@ export class MusicAssistantApi {
   // and when the full state is (re)fetched, so a change made from another client is
   // picked up on the next (re)connect.
   private _coreConfigValues = new Map<string, Promise<ConfigValueType>>();
-  // bumped when the core config may have changed (a save or a (re)connect), so
-  // reactive views of its values know to read them again
-  public coreConfigVersion = ref(0);
   public hasStreamingProviders = computed(() => {
     return Object.values(this.providers).some((p) => p.is_streaming_provider);
   });
@@ -3583,7 +3580,7 @@ export class MusicAssistantApi {
       { domain, values },
       options,
     );
-    this._clearCoreConfigValues();
+    this._coreConfigValues.clear();
     return config;
   }
 
@@ -4407,7 +4404,7 @@ export class MusicAssistantApi {
   public async fetchState() {
     // fetch full initial state
     // a (re)connect is the moment to pick up config changes made elsewhere
-    this._clearCoreConfigValues();
+    this._coreConfigValues.clear();
     for (const player of await this.getPlayers()) {
       this.players[player.player_id] = player;
     }
@@ -4520,11 +4517,6 @@ export class MusicAssistantApi {
   private hasMovedOnFrom(playerId: string, sourceId: string): boolean {
     const player = this.players[playerId];
     return !!player && resolveActiveSourceId(player) !== sourceId;
-  }
-
-  private _clearCoreConfigValues(): void {
-    this._coreConfigValues.clear();
-    this.coreConfigVersion.value++;
   }
 
   private _genCmdId(): string {

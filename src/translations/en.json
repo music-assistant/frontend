@@ -602,7 +602,7 @@
         },
         "tap_and_play": {
             "title": "Tap & play",
-            "description": "What clicking an item does, and what playing it puts in the queue"
+            "description": "What playing an item puts in the queue"
         },
         "library": {
             "title": "Library settings",
@@ -705,7 +705,8 @@
             "preferences": "Preferences",
             "display_settings": "Display",
             "dsp": "DSP",
-            "audiobooks": "Audiobooks"
+            "audiobooks": "Audiobooks",
+            "tap": "Tap"
         },
         "remote_access_qr_code": "QR Code",
         "remote_access_qr_code_description": "Scan with your phone camera to connect instantly.",
@@ -1042,6 +1043,55 @@
         "audiobook_chapter_progress": {
             "label": "Show chapter progress",
             "description": "Show elapsed and remaining time for the current chapter of an audiobook or podcast episode instead of the whole item."
+        },
+        "click_action_artist": {
+            "label": "Clicking an artist",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_album": {
+            "label": "Clicking an album",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Clicking a playlist",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_genre": {
+            "label": "Clicking a genre",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_track": {
+            "label": "Clicking a track",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_radio": {
+            "label": "Clicking a radio station",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "Clicking a podcast episode",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
         },
         "download_diagnostics": "Download diagnostics",
         "diagnostics": "Diagnostics",
