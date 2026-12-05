@@ -187,7 +187,7 @@
         <div
           v-else-if="activeState.phase === 'finished'"
           data-testid="music-quiz-dashboard-finished"
-          class="flex min-h-0 flex-1 flex-col items-center justify-center gap-[3vh]"
+          class="flex min-h-0 flex-1 flex-col items-center justify-center gap-[3vh] max-md:justify-center-safe max-md:overflow-y-auto"
         >
           <p
             class="text-center text-[clamp(1.6rem,3vw,3rem)] font-bold text-foreground/95"
@@ -197,7 +197,7 @@
           <!-- Podium beside the stats and the rest of the field, so the finale fits a 720p TV -->
           <div
             v-if="hasFinaleSideColumn"
-            class="grid min-h-0 w-full max-w-7xl items-center gap-[3vh]"
+            class="grid min-h-0 w-full max-w-7xl items-center gap-[3vh] max-md:shrink-0"
             :class="{
               'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[minmax(0,1fr)] md:gap-[4vw]':
                 hasFinalePodium,
@@ -207,8 +207,13 @@
             <div
               class="flex max-h-full min-h-0 w-full max-w-3xl flex-col gap-[2vh] justify-self-center"
             >
+              <!-- A 960x540 TV only has room for the stats or the rest of the field -->
               <MusicQuizGameAwards
                 v-if="activeState.awards?.length"
+                :class="{
+                  '[@media(max-height:600px)]:hidden':
+                    finaleLeaderboardRows.length,
+                }"
                 :awards="activeState.awards"
                 single-row
               />
@@ -217,7 +222,7 @@
                 class="min-h-0"
                 :rows="finaleLeaderboardRows"
                 :title="finaleLeaderboardTitle"
-                scrollable
+                :scrollable="!isFinaleScrolling"
               />
             </div>
           </div>
@@ -274,6 +279,7 @@ import { getMediaImageUrl } from "@/helpers/utils";
 import api, { ConnectionState } from "@/plugins/api";
 import { $t } from "@/plugins/i18n";
 import { Disc3 } from "@lucide/vue";
+import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
 import { computed, watch } from "vue";
 
 const PODIUM_SIZE = 3;
@@ -344,6 +350,9 @@ const finaleLeaderboardTitle = computed(() =>
     ? $t("providers.music_quiz.finale_other_players")
     : undefined,
 );
+
+// Below md the whole finale scrolls; a scrolling card inside it would trap touch swipes.
+const isFinaleScrolling = useBreakpoints(breakpointsTailwind).smaller("md");
 
 const hasFinaleSideColumn = computed(
   () =>
