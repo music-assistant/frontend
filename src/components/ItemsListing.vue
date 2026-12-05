@@ -911,8 +911,9 @@ const {
   enabledColumns: enabledTrackColumns,
   visibleColumns: trackColumns,
   setEnabledColumns: setEnabledTrackColumns,
-} = useTrackTableColumns(() =>
-  props.trackTable ? listContainer.value : undefined,
+} = useTrackTableColumns(
+  () => (props.trackTable ? listContainer.value : undefined),
+  () => pagedItems.value,
 );
 const gridSize = ref(GRID_SIZE_DEFAULT);
 const showGridActions = ref(true);

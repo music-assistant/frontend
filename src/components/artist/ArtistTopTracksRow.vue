@@ -97,6 +97,7 @@
             }}</span>
             <RowPlayButton
               v-if="canPlay(track)"
+              :item="track"
               :label="playLabel(track)"
               :disabled="playActionInProgress"
               @click="(e: MouseEvent) => onPlayClick(e, track)"
