@@ -339,12 +339,22 @@ export type MusicQuizUnsupportedInfo = MusicQuizFallbackState;
 
 export type MusicQuizInfo = MusicQuizSupportedInfo | MusicQuizUnsupportedInfo;
 
+export interface MusicQuizPlayerStats {
+  rounds_played: number;
+  rounds_correct: number;
+  // null without a correct answer
+  fastest_seconds: number | null;
+  longest_streak: number;
+}
+
 export interface MusicQuizPlayerBase {
   name: string;
   score: number;
   ready: boolean;
   answered: boolean;
   active_from_round: number;
+  // set once the game is finished
+  stats?: MusicQuizPlayerStats;
 }
 
 export interface MusicQuizMultipleChoicePlayer extends MusicQuizPlayerBase {
@@ -409,6 +419,8 @@ export interface MusicQuizYouBase {
   score: number;
   ready: boolean;
   active_from_round: number;
+  // set once the game is finished
+  stats?: MusicQuizPlayerStats;
 }
 
 export interface MusicQuizMultipleChoiceYou extends MusicQuizYouBase {
