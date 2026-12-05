@@ -705,6 +705,30 @@ describe("MusicQuizPlayerView routing", () => {
     },
   );
 
+  it.each([
+    { name: "game ended", gameRemoved: true },
+    { name: "no quiz", gameRemoved: false },
+  ])("titles the $name card with an h2", ({ gameRemoved }) => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      info: ref(gameRemoved ? playerState : null),
+      state: ref(null),
+      playerId: ref(null),
+      gameRemoved: ref(gameRemoved),
+      busy: ref(false),
+      loading: ref(false),
+      currentRound: ref(null),
+      join: vi.fn(),
+      submitAnswer: vi.fn(),
+      ready: vi.fn(),
+    });
+
+    const wrapper = mountView();
+
+    expect(wrapper.get('[data-slot="card-title"]').element.tagName).toBe("H2");
+    wrapper.unmount();
+  });
+
   it("enables the Music Timeline listen control on the rejoin landing without fetching lyrics", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({
