@@ -14,7 +14,9 @@
     <Card v-if="gameRemoved">
       <CardHeader class="justify-items-center text-center" role="status">
         <CircleStop class="text-muted-foreground size-10" aria-hidden="true" />
-        <CardTitle>{{ $t("providers.music_quiz.game_ended") }}</CardTitle>
+        <CardTitle as="h2">{{
+          $t("providers.music_quiz.game_ended")
+        }}</CardTitle>
         <CardDescription>
           {{ $t("providers.music_quiz.game_ended_detail") }}
         </CardDescription>
@@ -145,7 +147,7 @@
     <Card v-else>
       <CardHeader class="justify-items-center text-center" role="status">
         <Clock3 class="text-muted-foreground size-10" aria-hidden="true" />
-        <CardTitle>{{ $t("guest.no_quiz_title") }}</CardTitle>
+        <CardTitle as="h2">{{ $t("guest.no_quiz_title") }}</CardTitle>
         <CardDescription>{{ $t("guest.no_quiz_description") }}</CardDescription>
       </CardHeader>
       <CardContent v-if="canReturnToHostPanel" class="flex justify-center">
