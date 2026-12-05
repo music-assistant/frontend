@@ -41,7 +41,6 @@ export interface MenuItem {
   group: MenuGroup;
   // User opted out of this item via menu edit mode.
   hidden: boolean;
-  disabled?: boolean;
   action?: MenuItemAction;
 }
 
@@ -81,7 +80,6 @@ interface MenuItemDefinition {
   // Runtime availability (e.g. plugin enabled); unavailable items are never
   // rendered, not even in edit mode.
   available?: () => boolean;
-  disabled?: () => boolean;
 }
 
 // Registry order is the default menu order.
@@ -150,7 +148,6 @@ const MENU_ITEM_REGISTRY: MenuItemDefinition[] = [
     path: "/audiobooks",
     isLibraryNode: true,
     group: "library",
-    disabled: () => store.libraryAudiobooksCount === 0,
   },
   {
     id: "podcasts",
@@ -159,7 +156,6 @@ const MENU_ITEM_REGISTRY: MenuItemDefinition[] = [
     path: "/podcasts",
     isLibraryNode: true,
     group: "library",
-    disabled: () => store.libraryPodcastsCount === 0,
   },
   {
     id: "radios",
@@ -260,7 +256,6 @@ export const getMenuItems = function (): MenuItem[] {
       isLibraryNode: def.isLibraryNode,
       group: def.group,
       hidden: hidden.has(id),
-      disabled: def.disabled?.() || undefined,
       action: def.action,
     });
   }
@@ -301,15 +296,15 @@ export function getMenuSectionConfig(
   return resolveMenuConfig().sections[section] ?? {};
 }
 
-/** Hide or unhide a single menu item. */
+/** Hide or unhide a single menu item. Says whether the server took it. */
 export async function setMenuItemHidden(
   id: string,
   hidden: boolean,
-): Promise<void> {
+): Promise<boolean> {
   const cfg = resolveMenuConfig();
   if (hidden) cfg.hidden.add(id);
   else cfg.hidden.delete(id);
-  await writeMenuConfig(cfg);
+  return await writeMenuConfig(cfg);
 }
 
 /**
@@ -349,13 +344,13 @@ export async function updateMenuSectionConfig(
   await writeMenuConfig(cfg);
 }
 
-async function writeMenuConfig(cfg: ResolvedMenuConfig): Promise<void> {
+async function writeMenuConfig(cfg: ResolvedMenuConfig): Promise<boolean> {
   const pref: MenuConfig = {
     hidden: [...cfg.hidden],
     order: cfg.order,
     sections: cfg.sections,
   };
-  await setUserPreference(MENU_PREFERENCE_KEY, pref);
+  return await setUserPreference(MENU_PREFERENCE_KEY, pref);
 }
 
 /**

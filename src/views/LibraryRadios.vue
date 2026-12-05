@@ -19,7 +19,14 @@
     :restore-state="true"
     :total="total"
     :show-provider-filter="true"
-  />
+  >
+    <template #empty>
+      <LibraryEmptyState
+        :media-type="MediaType.RADIO"
+        :actions="extraMenuItems"
+      />
+    </template>
+  </ItemsListing>
   <AddManualLink
     v-model="showAddEditDialog"
     :type="MediaType.RADIO"
@@ -30,6 +37,7 @@
 <script setup lang="ts">
 import AddManualLink from "@/components/AddManualLink.vue";
 import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
+import LibraryEmptyState from "@/components/LibraryEmptyState.vue";
 import type { ToolBarMenuItem } from "@/components/Toolbar.vue";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
 import { useListingTotal } from "@/composables/useListingTotal";
