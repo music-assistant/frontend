@@ -108,14 +108,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type {
   MusicQuizCurrentRound,
+  MusicQuizRoundResultCount,
   MusicQuizSupportedHostState,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { useMusicQuizAutoStart } from "@/composables/music-quiz/useMusicQuizAutoStart";
 import { useMusicQuizRevealCountdown } from "@/composables/music-quiz/useMusicQuizRevealCountdown";
-import {
-  getRoundResultCount,
-  type MusicQuizRoundResultCount,
-} from "@/helpers/music_quiz_stats";
 import { $t } from "@/plugins/i18n";
 import {
   CircleCheck,
@@ -157,9 +154,7 @@ const emit = defineEmits<{
 // answer away, and at the reveal the big reveal card shows them. Instead it
 // says how the round went.
 const roundResult = computed(() =>
-  props.state.phase === "reveal" && props.currentRound
-    ? getRoundResultCount(props.state.players, props.currentRound.round_index)
-    : null,
+  props.state.phase === "reveal" ? (props.currentRound?.result ?? null) : null,
 );
 // A trivia round is a question. Its revealed song's title isn't in the host
 // state (only the answer is), so the strip shows the question throughout

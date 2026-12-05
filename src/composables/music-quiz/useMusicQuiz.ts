@@ -354,6 +354,12 @@ export interface MusicQuizFastestAnswer {
   seconds: number;
 }
 
+export interface MusicQuizRoundResultCount {
+  correct: number;
+  /** Players taking part in the round; later joiners start next round. */
+  total: number;
+}
+
 export type MusicQuizAwardKind =
   "fastest" | "most_correct" | "streak" | "closest_call";
 
@@ -524,6 +530,8 @@ export interface MusicQuizRoundBase {
   ended_at?: number;
   // set once revealed; null when nobody answered correctly
   fastest?: MusicQuizFastestAnswer | null;
+  // set once revealed, fixed even when players leave afterwards
+  result?: MusicQuizRoundResultCount;
 }
 
 export interface MusicQuizMultipleChoiceRound extends MusicQuizRoundBase {
