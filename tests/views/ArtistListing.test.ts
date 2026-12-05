@@ -69,6 +69,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       "loadItems",
       "loadPagedData",
       "sortListing",
+      "defaultSortBy",
       "showFavoritesOnlyFilter",
       "requireProviderSelection",
       "libraryFilterOption",
@@ -211,6 +212,36 @@ describe("ArtistListing", () => {
       // the row on the artist page is fed by the library, so the listing opens
       // on it too
       expect(props.defaultProvider).toBe("library");
+    },
+  );
+
+  // a music service hands an artist's releases over newest first
+  it.each(["albums", "singles"])(
+    "opens %s of a music service newest first",
+    async (which) => {
+      const defaultSortBy = listing(await mountListing(which)).props(
+        "defaultSortBy",
+      );
+
+      expect(defaultSortBy(["spotify--abc"])).toBe("release_date:desc");
+      expect(defaultSortBy(["library"])).toBeUndefined();
+    },
+  );
+
+  it("opens the releases of a provider artist newest first", async () => {
+    const defaultSortBy = listing(
+      await mountListing("albums", artist({ provider: "spotify--abc" })),
+    ).props("defaultSortBy");
+
+    expect(defaultSortBy(undefined)).toBe("release_date:desc");
+  });
+
+  it.each(["tracks", "appears_on", "discography"])(
+    "leaves %s on the listing's own default sort",
+    async (which) => {
+      expect(
+        listing(await mountListing(which)).props("defaultSortBy"),
+      ).toBeUndefined();
     },
   );
 

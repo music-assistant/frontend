@@ -1942,6 +1942,107 @@ describe("ItemsListing source selector", () => {
     await flushPromises();
     expect(sourceFilter()?.selected).toBe("tidal--1");
   });
+  describe("with a default sort per source", () => {
+    const releaseSortOptions: SortOptionInfo[] = [
+      {
+        field: SortField.SORT_NAME,
+        supports_direction: true,
+        default_direction: SortDirection.ASC,
+        label_key: "sort_name",
+      },
+      {
+        field: SortField.RELEASE_DATE,
+        supports_direction: true,
+        default_direction: SortDirection.DESC,
+        label_key: "release_date",
+      },
+    ];
+    const newestFirst = (provider: string[] | undefined) =>
+      provider?.[0] === "library" ? undefined : "release_date:desc";
+
+    beforeEach(() => {
+      mockGetSortOptions.mockReset().mockResolvedValue(releaseSortOptions);
+    });
+
+    function mountSortedSourceListing(
+      props: Partial<InstanceType<typeof ItemsListing>["$props"]> = {},
+    ) {
+      return mountSourceListing({
+        sortListing: ListingType.ARTIST_ALBUMS,
+        defaultSortBy: newestFirst,
+        ...props,
+      });
+    }
+
+    it("starts on the default sort of the source it opens on", async () => {
+      const { loadItems } = mountSortedSourceListing({
+        defaultProvider: "spotify--1",
+      });
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          provider: ["spotify--1"],
+          sortBy: "release_date:desc",
+        }),
+      );
+    });
+
+    it("falls back to the first sort option where the page has no default", async () => {
+      const { loadItems } = mountSortedSourceListing();
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          provider: ["library"],
+          sortBy: "sort_name:asc",
+        }),
+      );
+    });
+
+    it("moves to the default sort of a newly picked source", async () => {
+      const { listing, loadItems } = mountSortedSourceListing();
+      await flushPromises();
+
+      sourceOptions(listing)?.[1].action?.();
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          provider: ["spotify--1"],
+          sortBy: "release_date:desc",
+        }),
+      );
+    });
+
+    it("keeps the sort the user picked on every source", async () => {
+      store.currentUser = user({
+        preferences: {
+          "itemsListing.artistalbums.artistalbums": {
+            sortBy: "sort_name:desc",
+          },
+        },
+      });
+      const { listing, loadItems } = mountSortedSourceListing({
+        defaultProvider: "spotify--1",
+      });
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sortBy: "sort_name:desc" }),
+      );
+
+      sourceOptions(listing)?.[0].action?.();
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          provider: ["library"],
+          sortBy: "sort_name:desc",
+        }),
+      );
+    });
+  });
 });
 
 describe("ItemsListing carried album types", () => {
