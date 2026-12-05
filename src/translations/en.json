@@ -93,7 +93,8 @@
         "hide_title": "Hide {0} from the menu?",
         "hide_description": "You can always show it again by editing the menu.",
         "hide_confirm": "Hide",
-        "hide_success": "{0} is hidden from the menu"
+        "hide_success": "{0} is hidden from the menu",
+        "hide_failed": "Could not hide {0} from the menu"
     },
     "no_player": "No player selected",
     "off": "Off",

@@ -4227,6 +4227,26 @@ describe("ItemsListing library toolbar", () => {
     expect(loadPagedData).toHaveBeenCalledOnce();
   });
 
+  it("loads once more for an update that arrives while an empty listing reloads", async () => {
+    const loadPagedData = vi.fn().mockResolvedValue([]);
+    const listing = await mountLibraryPage({ loadPagedData });
+    loadPagedData.mockClear();
+    let finishReload!: (items: never[]) => void;
+    loadPagedData.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishReload = resolve;
+      }),
+    );
+
+    await listing.setProps({ updateAvailable: true });
+    await listing.setProps({ updateAvailable: false });
+    await listing.setProps({ updateAvailable: true });
+    finishReload([]);
+    await flushPromises();
+
+    expect(loadPagedData).toHaveBeenCalledTimes(2);
+  });
+
   it("leaves a listing with rows for the user to refresh", async () => {
     const loadPagedData = vi.fn().mockResolvedValue([artist()]);
     const listing = await mountLibraryPage({ loadPagedData });

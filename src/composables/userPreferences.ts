@@ -31,8 +31,9 @@ export interface ItemsListingPreferences {
 export async function setUserPreference(
   key: string,
   value: unknown,
+  options?: CommandOptions,
 ): Promise<boolean> {
-  return await setUserPreferences({ [key]: value });
+  return await setUserPreferences({ [key]: value }, options);
 }
 
 /**

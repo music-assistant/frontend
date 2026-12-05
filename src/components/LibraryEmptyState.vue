@@ -188,8 +188,14 @@ const confirmHide = function () {
 };
 
 const hideFromMenu = async function () {
-  // a failed save is reported by the api itself
-  if (!(await setMenuItemHidden(page.value.menuId, true))) return;
+  // this reports a failed save itself, so the api stays quiet about it
+  const hidden = await setMenuItemHidden(page.value.menuId, true, {
+    suppressGlobalError: true,
+  });
+  if (!hidden) {
+    toast.error(t("library_empty.hide_failed", [pageName.value]));
+    return;
+  }
   toast.success(t("library_empty.hide_success", [pageName.value]));
   await router.push({ name: "discover" });
 };

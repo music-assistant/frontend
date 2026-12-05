@@ -2,7 +2,7 @@ import ArtistIcon from "@/components/icons/ArtistIcon.vue";
 import GenreIcon from "@/components/icons/GenreIcon.vue";
 import { setUserPreference } from "@/composables/userPreferences";
 import { liveSourcesAvailable } from "@/helpers/live_sources";
-import { api } from "@/plugins/api";
+import { api, type CommandOptions } from "@/plugins/api";
 import { Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
@@ -300,11 +300,12 @@ export function getMenuSectionConfig(
 export async function setMenuItemHidden(
   id: string,
   hidden: boolean,
+  options?: CommandOptions,
 ): Promise<boolean> {
   const cfg = resolveMenuConfig();
   if (hidden) cfg.hidden.add(id);
   else cfg.hidden.delete(id);
-  return await writeMenuConfig(cfg);
+  return await writeMenuConfig(cfg, options);
 }
 
 /**
@@ -344,13 +345,16 @@ export async function updateMenuSectionConfig(
   await writeMenuConfig(cfg);
 }
 
-async function writeMenuConfig(cfg: ResolvedMenuConfig): Promise<boolean> {
+async function writeMenuConfig(
+  cfg: ResolvedMenuConfig,
+  options?: CommandOptions,
+): Promise<boolean> {
   const pref: MenuConfig = {
     hidden: [...cfg.hidden],
     order: cfg.order,
     sections: cfg.sections,
   };
-  return await setUserPreference(MENU_PREFERENCE_KEY, pref);
+  return await setUserPreference(MENU_PREFERENCE_KEY, pref, options);
 }
 
 /**

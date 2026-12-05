@@ -27,6 +27,7 @@ const {
   openCommandCenter,
   routerPush,
   toastSuccess,
+  toastError,
 } = vi.hoisted(() => ({
   apiMock: {
     players: {},
@@ -44,6 +45,7 @@ const {
   openCommandCenter: vi.fn(),
   routerPush: vi.fn(),
   toastSuccess: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
@@ -64,7 +66,9 @@ vi.mock("vue-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-router")>()),
   useRouter: () => ({ push: routerPush }),
 }));
-vi.mock("vue-sonner", () => ({ toast: { success: toastSuccess } }));
+vi.mock("vue-sonner", () => ({
+  toast: { success: toastSuccess, error: toastError },
+}));
 
 // a translation as its key, followed by what it is filled in with
 const translate = (key: string, args: unknown[] = []) =>
@@ -230,6 +234,7 @@ describe("LibraryEmptyState", () => {
     expect(setUserPreference).toHaveBeenCalledWith(
       MENU_PREFERENCE_KEY,
       expect.objectContaining({ hidden: ["radios"] }),
+      { suppressGlobalError: true },
     );
     expect(toastSuccess).toHaveBeenCalledWith(
       "library_empty.hide_success radios",
@@ -237,13 +242,14 @@ describe("LibraryEmptyState", () => {
     expect(routerPush).toHaveBeenCalledWith({ name: "discover" });
   });
 
-  it("stays on the page when hiding it could not be saved", async () => {
+  it("says so and stays on the page when hiding it could not be saved", async () => {
     setUserPreference.mockResolvedValue(false);
     const wrapper = mountEmptyState();
 
     await button(wrapper, "library_empty.hide_from_menu")!.trigger("click");
     await confirmations[0].onConfirm();
 
+    expect(toastError).toHaveBeenCalledWith("library_empty.hide_failed radios");
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(routerPush).not.toHaveBeenCalled();
   });

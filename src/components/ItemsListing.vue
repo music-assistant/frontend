@@ -2581,12 +2581,13 @@ watch(
 watch(
   () => props.updateAvailable,
   (newVal) => {
-    if (loading.value) return;
-    // an empty listing has no rows to keep in place, so it shows the update itself
+    // an empty listing has no rows to keep in place, so it shows the update
+    // itself; a load that is still running queues the refresh
     if (newVal && pagedItems.value.length === 0) {
       onRefreshClicked();
       return;
     }
+    if (loading.value) return;
     newContentAvailable.value = newVal;
   },
   { immediate: true },
