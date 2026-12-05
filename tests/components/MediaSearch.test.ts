@@ -405,6 +405,84 @@ describe("MediaSearch", () => {
     vi.useRealTimers();
   });
 
+  it("hides the results when focus moves on past the search", async () => {
+    mockSearch.mockResolvedValue(
+      searchResults({
+        playlists: [playlistFixture({ uri: "playlist:1", name: "Some list" })],
+      }),
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
+    const next = document.createElement("button");
+    document.body.append(next);
+
+    await submitQuery(wrapper, "test");
+    expect(resultsPanel()).not.toBeNull();
+
+    // focus within the search field keeps the results open
+    wrapper.get("input").element.focus();
+    for (let tick = 0; tick < 3; tick++) await flushPromises();
+    expect(resultsPanel()).not.toBeNull();
+
+    next.focus();
+    // the popover only reports focus outside a couple of ticks later
+    for (let tick = 0; tick < 3; tick++) await flushPromises();
+
+    expect(resultsPanel()).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("reaches and picks a result with the arrow keys", async () => {
+    mockSearch.mockResolvedValue(
+      searchResults({
+        playlists: [
+          playlistFixture({ uri: "playlist:1", name: "First list" }),
+          playlistFixture({ uri: "playlist:2", name: "Second list" }),
+        ],
+      }),
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
+    const input = wrapper.get("input");
+
+    await submitQuery(wrapper, "test");
+    input.element.focus();
+    await input.trigger("keydown", { key: "ArrowDown" });
+    expect(document.activeElement).toBe(resultRows()[0]);
+
+    resultRows()[0]!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    );
+    expect(document.activeElement).toBe(resultRows()[1]);
+    // focus inside the results keeps them open
+    for (let tick = 0; tick < 3; tick++) await flushPromises();
+    expect(resultsPanel()).not.toBeNull();
+
+    resultRows()[1]!.click();
+    await flushPromises();
+    expect(wrapper.emitted("select")?.[0]?.[0]).toMatchObject({
+      uri: "playlist:2",
+    });
+    vi.useRealTimers();
+  });
+
+  it("goes back to the field with the up arrow on the first result", async () => {
+    mockSearch.mockResolvedValue(
+      searchResults({
+        playlists: [playlistFixture({ uri: "playlist:1", name: "Some list" })],
+      }),
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
+    const input = wrapper.get("input");
+
+    await submitQuery(wrapper, "test");
+    resultRows()[0]!.focus();
+    resultRows()[0]!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
+    );
+
+    expect(document.activeElement).toBe(input.element);
+    vi.useRealTimers();
+  });
+
   it("hides the results while the media type filter is open", async () => {
     mockSearch.mockResolvedValue(
       searchResults({
@@ -556,6 +634,40 @@ describe("MediaSearch", () => {
     expect(mockSearch).toHaveBeenCalledTimes(1);
     expect(resultRows()).toHaveLength(0);
     expect(resultsPanel()?.textContent).toContain("command_center_press_enter");
+    vi.useRealTimers();
+  });
+
+  it("keeps the latest result when an older search finishes later", async () => {
+    const oldResponse = Promise.withResolvers<SearchResults>();
+    const newResponse = Promise.withResolvers<SearchResults>();
+    mockSearch.mockImplementation((query: string) =>
+      query === "old" ? oldResponse.promise : newResponse.promise,
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.PLAYLIST] });
+
+    await submitQuery(wrapper, "old");
+    await submitQuery(wrapper, "new");
+    newResponse.resolve(
+      searchResults({
+        playlists: [
+          playlistFixture({ uri: "playlist:new", name: "Newest result" }),
+        ],
+      }),
+    );
+    await flushPromises();
+    expect(document.body.textContent).toContain("Newest result");
+
+    oldResponse.resolve(
+      searchResults({
+        playlists: [
+          playlistFixture({ uri: "playlist:old", name: "Older result" }),
+        ],
+      }),
+    );
+    await flushPromises();
+
+    expect(document.body.textContent).toContain("Newest result");
+    expect(document.body.textContent).not.toContain("Older result");
     vi.useRealTimers();
   });
 

@@ -12,6 +12,7 @@
           @focus="dismissed = false"
           @pointerdown="dismissed = false"
           @keydown.enter="onEnterKey"
+          @keydown.down="focusFirstResult"
         >
           <template #append>
             <FacetedFilter
@@ -61,16 +62,19 @@
         :avoid-collisions="false"
         @open-auto-focus.prevent
         @close-auto-focus.prevent
-        @focus-outside.prevent
         @escape-key-down="dismissed = true"
-        @pointer-down-outside="onPointerDownOutside"
+        @focus-outside="onInteractOutside"
+        @pointer-down-outside="onInteractOutside"
       >
         <button
           v-for="item in flatResults"
           :key="item.uri"
+          ref="resultButtons"
           type="button"
           class="media-search-result"
           @click="onResultClick(item)"
+          @keydown.down.prevent="focusNeighbourResult($event, 1)"
+          @keydown.up.prevent="focusNeighbourResult($event, -1)"
         >
           <MediaItemThumb :item="item" :size="44" />
           <span class="media-search-result-text">
@@ -136,7 +140,13 @@ import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { ListFilter } from "@lucide/vue";
 import { unrefElement, useElementBounding, useWindowSize } from "@vueuse/core";
-import { computed, ref, watch, type ComponentPublicInstance } from "vue";
+import {
+  computed,
+  ref,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from "vue";
 
 const PANEL_OFFSET = 4;
 const PANEL_MAX_HEIGHT = 288;
@@ -183,6 +193,7 @@ const selectedMediaTypes = ref<MediaType[]>(
 );
 const selectedProviders = ref<string[]>([]);
 const anchorRef = ref<ComponentPublicInstance | null>(null);
+const resultButtons = useTemplateRef<HTMLButtonElement[]>("resultButtons");
 // Escape / an outside click hides the panel without clearing the query, so the
 // query alone cannot decide whether it is open. Refocusing or clicking the field
 // brings it back, as does editing the query (see the watcher below).
@@ -228,7 +239,8 @@ const panelSide = computed<"top" | "bottom">(() => {
   return below < PANEL_MAX_HEIGHT && above > below ? "top" : "bottom";
 });
 
-function onPointerDownOutside(event: CustomEvent<{ originalEvent: Event }>) {
+// Focus or a click elsewhere hides the panel, but not one on the search field.
+function onInteractOutside(event: CustomEvent<{ originalEvent: Event }>) {
   const target = event.detail.originalEvent.target;
   const anchor = unrefElement(anchorRef);
   if (target instanceof Node && anchor?.contains(target)) {
@@ -236,6 +248,24 @@ function onPointerDownOutside(event: CustomEvent<{ originalEvent: Event }>) {
     return;
   }
   dismissed.value = true;
+}
+
+// Tab can't reach the portalled results, so the arrow keys move into them.
+function focusFirstResult(event: KeyboardEvent) {
+  const first =
+    resultButtons.value?.[0]?.parentElement?.querySelector("button");
+  if (!first || isImeComposition(event)) return;
+  event.preventDefault();
+  first.focus();
+}
+
+function focusNeighbourResult(event: KeyboardEvent, step: 1 | -1) {
+  const current = event.currentTarget as HTMLElement;
+  const neighbour =
+    step === 1 ? current.nextElementSibling : current.previousElementSibling;
+  if (neighbour instanceof HTMLButtonElement) neighbour.focus();
+  else if (step === -1)
+    unrefElement(anchorRef)?.querySelector("input")?.focus();
 }
 
 // The results show no provider information, so the same item returned by
@@ -371,7 +401,8 @@ watch(query, () => {
   cursor: pointer;
 }
 
-.media-search-result:hover {
+.media-search-result:hover,
+.media-search-result:focus-visible {
   background-color: rgba(var(--v-theme-on-surface), 0.06);
 }
 
