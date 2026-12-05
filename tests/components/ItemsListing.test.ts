@@ -241,9 +241,11 @@ function clearSelectionHandlers() {
 function mountListingRaw(
   props: Partial<InstanceType<typeof ItemsListing>["$props"]> = {},
   stubs: Record<string, unknown> = {},
+  slots: Record<string, string> = {},
 ) {
   return mount(ItemsListing, {
     attachTo: document.body,
+    slots,
     props: {
       itemtype: "tracks",
       path: "librarytracks",
@@ -3440,6 +3442,8 @@ describe("ItemsListing library toolbar", () => {
     store.mobileLayout = false;
   });
 
+  const PAGE_EMPTY_STATE = '<div class="page-empty-state" />';
+
   /** Signs in a user who saved these settings for the artists page. */
   function signInWithSavedFilters(settings: Record<string, unknown>) {
     store.currentUser = user({
@@ -3450,6 +3454,7 @@ describe("ItemsListing library toolbar", () => {
   async function mountLibraryPage(
     props: Partial<InstanceType<typeof ItemsListing>["$props"]> = {},
     stubs: Record<string, unknown> = {},
+    slots: Record<string, string> = {},
   ) {
     const listing = mountListingRaw(
       {
@@ -3465,6 +3470,7 @@ describe("ItemsListing library toolbar", () => {
       },
       // its tooltip needs the provider the app's sidebar gives
       { GridSizeSlider: true, ...stubs },
+      slots,
     );
     await flushPromises();
     return listing;
@@ -4201,5 +4207,64 @@ describe("ItemsListing library toolbar", () => {
     store.currentUser = user({ preferences: { show_letter_index: true } });
     await mountLibraryPage({ loadLetterIndex });
     expect(loadLetterIndex).toHaveBeenCalled();
+  });
+
+  it("shows what the page gives for an empty listing without filters", async () => {
+    const listing = await mountLibraryPage({}, {}, { empty: PAGE_EMPTY_STATE });
+
+    expect(listing.find(".page-empty-state").exists()).toBe(true);
+    expect(listing.find("empty-stub").exists()).toBe(false);
+  });
+
+  it("loads again by itself when an empty listing has an update", async () => {
+    const loadPagedData = vi.fn().mockResolvedValue([]);
+    const listing = await mountLibraryPage({ loadPagedData });
+    loadPagedData.mockClear();
+
+    await listing.setProps({ updateAvailable: true });
+    await flushPromises();
+
+    expect(loadPagedData).toHaveBeenCalledOnce();
+  });
+
+  it("loads once more for an update that arrives while an empty listing reloads", async () => {
+    const loadPagedData = vi.fn().mockResolvedValue([]);
+    const listing = await mountLibraryPage({ loadPagedData });
+    loadPagedData.mockClear();
+    let finishReload!: (items: never[]) => void;
+    loadPagedData.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishReload = resolve;
+      }),
+    );
+
+    await listing.setProps({ updateAvailable: true });
+    await listing.setProps({ updateAvailable: false });
+    await listing.setProps({ updateAvailable: true });
+    finishReload([]);
+    await flushPromises();
+
+    expect(loadPagedData).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a listing with rows for the user to refresh", async () => {
+    const loadPagedData = vi.fn().mockResolvedValue([artist()]);
+    const listing = await mountLibraryPage({ loadPagedData });
+    loadPagedData.mockClear();
+
+    await listing.setProps({ updateAvailable: true });
+    await flushPromises();
+
+    expect(loadPagedData).not.toHaveBeenCalled();
+    expect(menuLabels(listing)).toContain("tooltip.refresh_new_content");
+  });
+
+  it("keeps its own message for a listing its filters leave empty", async () => {
+    signInWithSavedFilters({ favoriteFilter: true });
+
+    const listing = await mountLibraryPage({}, {}, { empty: PAGE_EMPTY_STATE });
+
+    expect(listing.find(".page-empty-state").exists()).toBe(false);
+    expect(listing.find("empty-stub").exists()).toBe(true);
   });
 });
