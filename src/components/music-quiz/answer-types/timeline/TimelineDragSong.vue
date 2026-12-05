@@ -2,7 +2,7 @@
   <!-- The playing song's card: dragged, tapped or moved with the arrow keys
        by the list around it. -->
   <div
-    class="song-card grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-2 p-3 shadow-sm select-none"
+    class="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border-2 p-3 shadow-sm select-none [-webkit-touch-callout:none] in-data-dragging:shadow-[0_12px_28px_rgb(0_0_0/0.28),0_2px_6px_rgb(0_0_0/0.18)]"
     :class="
       locked
         ? 'border-primary bg-primary/10'
@@ -58,15 +58,3 @@ defineProps<{
   describedBy: string;
 }>();
 </script>
-
-<style scoped>
-[data-dragging] > .song-card {
-  box-shadow:
-    0 12px 28px rgb(0 0 0 / 0.28),
-    0 2px 6px rgb(0 0 0 / 0.18);
-}
-
-.song-card {
-  -webkit-touch-callout: none;
-}
-</style>
