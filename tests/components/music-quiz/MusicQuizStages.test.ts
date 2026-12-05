@@ -22,6 +22,8 @@ import {
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const { mockCelebrate } = vi.hoisted(() => ({ mockCelebrate: vi.fn() }));
+
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string, values: unknown[] = []) => {
     const message =
@@ -44,7 +46,7 @@ vi.mock("@/helpers/utils", () => ({
 
 vi.mock("@/composables/music-quiz/useMusicQuizCelebration", () => ({
   useMusicQuizCelebration: () => ({
-    celebrate: vi.fn(),
+    celebrate: mockCelebrate,
   }),
 }));
 
@@ -201,6 +203,7 @@ const leaderboardRows = [
 describe("Music Quiz shared stages", () => {
   afterEach(() => {
     vi.useRealTimers();
+    mockCelebrate.mockReset();
   });
 
   it("forwards player adapter actions through the shared shell", async () => {
@@ -894,6 +897,44 @@ describe("Music Quiz shared stages", () => {
     );
     expect(finished.classes()).not.toContain("overflow-y-auto");
   });
+
+  it.each([
+    { score: 10, celebrations: 1 },
+    { score: 0, celebrations: 0 },
+  ])(
+    "celebrates the present finale only when someone scored (score: $score)",
+    ({ score, celebrations }) => {
+      const wrapper = mount(MusicQuizPresentStage, {
+        props: {
+          state: {
+            ...hostState,
+            phase: "finished",
+            current_round: null,
+          } satisfies MusicQuizGuessTheSongHostState,
+          game: gameDefinition,
+          currentRound: null,
+          leaderboardRows: [{ ...leaderboardRows[0], score }],
+          winnerText: "",
+          phaseLabel: "Finished",
+          roundLabel: "",
+          joinLink: "https://example.test/join",
+          isConnectionDegraded: false,
+          gameComponent: gameAdapter,
+          answerComponent: answerAdapter,
+        },
+        global: {
+          stubs: {
+            Button: true,
+            MusicQuizConnectionBanners: true,
+            MusicQuizGameAwards: true,
+          },
+        },
+      });
+
+      expect(mockCelebrate).toHaveBeenCalledTimes(celebrations);
+      wrapper.unmount();
+    },
+  );
 
   it("keeps the awards hidden in present mode while a new game is prepared", () => {
     const wrapper = mount(MusicQuizPresentStage, {

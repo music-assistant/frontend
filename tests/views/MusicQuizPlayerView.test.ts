@@ -12,9 +12,11 @@ const {
   apiMock,
   isGuestSession,
   mockAskAfterJoin,
+  mockCelebrate,
   mockGameAdapterSetup,
   mockGetMusicQuizRoundScore,
   mockGetTrackLyrics,
+  mockHasMusicQuizWinner,
   mockListenControlSetup,
   mockPrimeAudio,
   mockResolveMusicQuizDefinition,
@@ -26,9 +28,11 @@ const {
   apiMock: { state: { value: "connected" as string } },
   isGuestSession: { value: false },
   mockAskAfterJoin: vi.fn(),
+  mockCelebrate: vi.fn(),
   mockGameAdapterSetup: vi.fn(),
   mockGetMusicQuizRoundScore: vi.fn(),
   mockGetTrackLyrics: vi.fn<MusicAssistantApi["getTrackLyrics"]>(),
+  mockHasMusicQuizWinner: vi.fn(),
   mockListenControlSetup: vi.fn(),
   mockPrimeAudio: vi.fn(),
   mockResolveMusicQuizDefinition: vi.fn(),
@@ -89,7 +93,7 @@ vi.mock("@/composables/music-quiz/useMusicQuizPlayer", () => ({
 
 vi.mock("@/composables/music-quiz/useMusicQuizCelebration", () => ({
   useMusicQuizCelebration: () => ({
-    celebrate: vi.fn(),
+    celebrate: mockCelebrate,
   }),
 }));
 
@@ -98,7 +102,7 @@ vi.mock("@/helpers/music_quiz", () => ({
   getMusicQuizRoundScore: mockGetMusicQuizRoundScore,
   getMusicQuizRoundScoreLabel: () => "",
   getMusicQuizWinnerText: () => "",
-  hasMusicQuizWinner: () => false,
+  hasMusicQuizWinner: mockHasMusicQuizWinner,
   rankMusicQuizPlayers: () => [],
 }));
 
@@ -270,8 +274,11 @@ describe("MusicQuizPlayerView routing", () => {
 
   beforeEach(() => {
     apiMock.state.value = "connected";
+    mockCelebrate.mockReset();
     mockGameAdapterSetup.mockReset();
     mockGetMusicQuizRoundScore.mockReset();
+    mockHasMusicQuizWinner.mockReset();
+    mockHasMusicQuizWinner.mockReturnValue(false);
     mockGetTrackLyrics.mockReset();
     mockListenControlSetup.mockReset();
     mockPrimeAudio.mockReset();
@@ -595,6 +602,34 @@ describe("MusicQuizPlayerView routing", () => {
     );
     wrapper.unmount();
   });
+
+  it.each([
+    { hasWinner: true, celebrations: 1 },
+    { hasWinner: false, celebrations: 0 },
+  ])(
+    "celebrates the finale only when someone scored (winner: $hasWinner)",
+    async ({ hasWinner, celebrations }) => {
+      mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+      mockHasMusicQuizWinner.mockReturnValue(hasWinner);
+      const state = ref<Record<string, unknown>>({
+        ...playerState,
+        phase: "lobby",
+        current_round: null,
+      });
+      mockUseMusicQuizPlayer.mockReturnValue({
+        ...mockUseMusicQuizPlayer(),
+        state,
+        currentRound: ref(null),
+      });
+
+      const wrapper = mountView();
+      state.value = { ...state.value, phase: "finished" };
+      await nextTick();
+
+      expect(mockCelebrate).toHaveBeenCalledTimes(celebrations);
+      wrapper.unmount();
+    },
+  );
 
   it("announces the round result in the status line, not in the banner", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
