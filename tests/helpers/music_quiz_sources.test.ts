@@ -6,10 +6,33 @@ vi.mock("@/plugins/i18n", () => ({
 }));
 
 import {
+  getMusicQuizSourceHeadline,
   getMusicQuizSourceSummary,
   musicQuizSourceTypeLabel,
 } from "@/helpers/music_quiz_sources";
 import { MediaType } from "@/plugins/api/interfaces";
+
+describe("getMusicQuizSourceHeadline", () => {
+  it("is empty without a source", () => {
+    expect(getMusicQuizSourceHeadline([])).toBe("");
+  });
+
+  it("names a single source", () => {
+    expect(getMusicQuizSourceHeadline([{ name: "Summer hits" }])).toBe(
+      "providers.music_quiz.music_from:Summer hits",
+    );
+  });
+
+  it("names the first source and counts the rest", () => {
+    expect(
+      getMusicQuizSourceHeadline([
+        { name: "Summer hits" },
+        { name: "Rock" },
+        { name: "Abba" },
+      ]),
+    ).toBe("providers.music_quiz.music_from_more:Summer hits,2");
+  });
+});
 
 describe("getMusicQuizSourceSummary", () => {
   it("reports zero tracks for an empty selection", () => {
