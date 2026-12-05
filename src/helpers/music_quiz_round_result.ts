@@ -46,3 +46,27 @@ export function getMusicQuizRoundSummary(
       points > 0 ? $t("providers.music_quiz.result_points", [points]) : "",
   };
 }
+
+/**
+ * The round result as one line for screen readers: the summary, then each
+ * labelled outcome when the round had bonuses.
+ */
+export function getMusicQuizRoundAnnouncement(
+  results: MusicQuizRoundResult[],
+  answered: boolean,
+): string {
+  const summary = getMusicQuizRoundSummary(results, answered);
+  if (!summary) return "";
+  const outcomes =
+    results.length > 1
+      ? results.map((result) => {
+          const outcome = $t(
+            result.correct
+              ? "providers.music_quiz.correct"
+              : "providers.music_quiz.incorrect",
+          );
+          return `${outcome} ${result.label} +${result.points}`;
+        })
+      : [];
+  return [summary.title, summary.detail, ...outcomes].filter(Boolean).join(" ");
+}

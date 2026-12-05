@@ -1,4 +1,7 @@
-import { getMusicQuizRoundSummary } from "@/helpers/music_quiz_round_result";
+import {
+  getMusicQuizRoundAnnouncement,
+  getMusicQuizRoundSummary,
+} from "@/helpers/music_quiz_round_result";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
@@ -45,5 +48,27 @@ describe("getMusicQuizRoundSummary", () => {
 
   it("returns null while an answer has no result yet", () => {
     expect(getMusicQuizRoundSummary([], true)).toBeNull();
+  });
+});
+
+describe("getMusicQuizRoundAnnouncement", () => {
+  it("reads only the summary for a single result", () => {
+    expect(getMusicQuizRoundAnnouncement([answer], true)).toBe(
+      "providers.music_quiz.correct providers.music_quiz.result_points:100",
+    );
+  });
+
+  it("adds each labelled outcome when the round had bonuses", () => {
+    expect(
+      getMusicQuizRoundAnnouncement(
+        [
+          { key: "placement", label: "Placement", correct: false, points: 0 },
+          { key: "artist", label: "Artist", correct: true, points: 250 },
+        ],
+        true,
+      ),
+    ).toBe(
+      "providers.music_quiz.result_not_this_time providers.music_quiz.result_points:250 providers.music_quiz.incorrect Placement +0 providers.music_quiz.correct Artist +250",
+    );
   });
 });

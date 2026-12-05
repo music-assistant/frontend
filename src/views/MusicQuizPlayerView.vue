@@ -201,7 +201,7 @@ import {
   rankMusicQuizPlayers,
 } from "@/helpers/music_quiz";
 import {
-  getMusicQuizRoundSummary,
+  getMusicQuizRoundAnnouncement,
   type MusicQuizRoundResult,
 } from "@/helpers/music_quiz_round_result";
 import api, { ConnectionState } from "@/plugins/api";
@@ -449,13 +449,10 @@ const roundResultText = computed(() => {
   if (activeState.value?.phase !== "reveal" || !playedThisRound.value) {
     return "";
   }
-  const summary = getMusicQuizRoundSummary(
+  return getMusicQuizRoundAnnouncement(
     playerRoundResults.value,
     answeredThisRound.value,
   );
-  return summary
-    ? [summary.title, summary.detail].filter(Boolean).join(" ")
-    : "";
 });
 
 const isConnectionDegraded = computed(
