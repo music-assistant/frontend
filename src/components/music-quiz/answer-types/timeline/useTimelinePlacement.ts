@@ -70,7 +70,7 @@ export function useTimelinePlacement(
     if (!list || !card) return;
     // A gap grows to exactly the song's height while it's dragged over.
     list.style.setProperty("--timeline-song-height", `${card.offsetHeight}px`);
-    stopDrag = startTimelineDrag(event, {
+    const stop = startTimelineDrag(event, {
       list,
       card,
       entries: rowElements().filter((row) => row.dataset.row === "entry"),
@@ -113,7 +113,10 @@ export function useTimelinePlacement(
       },
       onEnd: () => emit("moving", false),
     });
-    if (stopDrag) emit("moving", true);
+    // A refused press (say, while the last drop still lands) keeps that drop's handle.
+    if (!stop) return;
+    stopDrag = stop;
+    emit("moving", true);
   }
 
   /** A click without a press (assistive technology) works like a tap. */

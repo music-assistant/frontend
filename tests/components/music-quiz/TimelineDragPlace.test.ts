@@ -391,6 +391,20 @@ describe("TimelineDragPlace", () => {
     ).toBeUndefined();
   });
 
+  it("still drops nothing on a new round after a press while the song lands", async () => {
+    const wrapper = mountPlace();
+    await dragSongTo(wrapper, 30);
+    window.dispatchEvent(new PointerEvent("pointerup", POINTER));
+    await wrapper
+      .get(SONG)
+      .trigger("pointerdown", { ...POINTER, clientX: 0, clientY: 0 });
+
+    await wrapper.setProps({ entries: [...ENTRIES, entry("c", 2020)] });
+    await wait(100);
+
+    expect(wrapper.emitted()).not.toHaveProperty("update:position");
+  });
+
   it.each([
     {
       name: "pointercancel",
