@@ -115,10 +115,13 @@
         <MusicQuizSessionHeader
           :game="resolvedDefinition.game"
           :name="activeState.name"
-          :phase-label="phaseLabel"
+          :phase-label="headerPhaseLabel"
           :round-label="roundLabel"
           :mode="activeState.mode"
           :listen-in-enabled="listenInEnabled"
+          compact
+          :live-status="phaseLabel"
+          :subtitle="musicHeadline"
         >
           <template #actions>
             <Button
@@ -142,8 +145,9 @@
           </template>
         </MusicQuizSessionHeader>
 
-        <MusicQuizHostPanel
+        <MusicQuizHostControlStrip
           :state="activeState"
+          :current-round="currentRound"
           :busy="busy"
           :is-last-round="!!isLastRound"
           :reveal-countdown="resolvedDefinition.game.usesRevealCountdown"
@@ -154,15 +158,7 @@
           @next="host.next"
           @reset="handleReplay"
           @set-up-new-game="handleSetUpNewGame"
-        >
-          <template #game>
-            <component
-              :is="resolvedDefinition.game.adapters.hostPanel"
-              :state="activeState"
-              :current-round="currentRound"
-            />
-          </template>
-        </MusicQuizHostPanel>
+        />
 
         <template v-if="isActiveRound && currentRound">
           <MusicQuizRoundFastest :fastest="currentRound.fastest" />
@@ -268,7 +264,7 @@ import {
 import MusicQuizConnectionBanners from "@/components/music-quiz/MusicQuizConnectionBanners.vue";
 import MusicQuizEndGameDialog from "@/components/music-quiz/MusicQuizEndGameDialog.vue";
 import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
-import MusicQuizHostPanel from "@/components/music-quiz/MusicQuizHostPanel.vue";
+import MusicQuizHostControlStrip from "@/components/music-quiz/MusicQuizHostControlStrip.vue";
 import MusicQuizLeaderboard, {
   type MusicQuizLeaderboardRow,
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
@@ -306,6 +302,7 @@ import {
 import { useMusicQuizGameSettings } from "@/composables/music-quiz/useMusicQuizGameSettings";
 import { useMusicQuizHost } from "@/composables/music-quiz/useMusicQuizHost";
 import { useMusicQuizInviteDialog } from "@/composables/music-quiz/useMusicQuizInviteDialog";
+import { getMusicQuizSourceHeadline } from "@/helpers/music_quiz_sources";
 import {
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
@@ -391,7 +388,15 @@ const phaseLabel = computed(() => {
     : "";
 });
 
+const musicHeadline = computed(() =>
+  getMusicQuizSourceHeadline(activeState.value?.sources ?? []),
+);
+
 const { showInviteDialog } = useMusicQuizInviteDialog(activeState);
+// The compact header only keeps the lobby's "Waiting for players" status.
+const headerPhaseLabel = computed(() =>
+  activeState.value?.phase !== "lobby" ? "" : phaseLabel.value,
+);
 
 const { showGameSettings, showGameSettingsSheet, settingsLabel, openSettings } =
   useMusicQuizGameSettings(() => !!activeState.value, goToMusicQuizSettings);
