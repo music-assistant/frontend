@@ -2408,7 +2408,6 @@
             "title_reveal_solved": "You got it!",
             "title_reveal_points": "+{0} points",
             "title_reveal_solved_players": "Guessed",
-            "title_reveal_not_solved": "You didn't guess the title this round",
             "title_reveal_first_bonus": "First! +{0}",
             "title_reveal_first_bonus_result": "First correct guess",
             "title_reveal_artist_bonus_setting": "Artist bonus",
