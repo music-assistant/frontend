@@ -328,7 +328,7 @@
         },
         "dsp": {
             "enable": "Enable DSP",
-            "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to edit and use them.",
+            "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
             "reset_confirm": "This removes all filters and turns DSP off for this player.",
             "input": "Input",
             "output": "Output",
