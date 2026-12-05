@@ -237,6 +237,8 @@
         "unsupported_install_title": "Unsupported installation",
         "unsupported_install_description": "This server is not installed through one of the {0}. Some features may not work as expected, and issues reported from it may be closed without support.",
         "unsupported_install_link": "supported installation methods",
+        "unsupported_cpu_title": "Unsupported CPU",
+        "unsupported_cpu_description": "The CPU of this server does not support the x86-64-v2 instruction set, which Music Assistant 2.12 and later require. If the server runs in a virtual machine (for example on Proxmox), change the CPU type of the virtual machine to 'host' or to 'x86-64-v2' or newer. On a physical machine, the hardware needs to be replaced before updating to 2.12.",
         "artists_in_library": "Artists in library",
         "albums_in_library": "Albums in library",
         "tracks_in_library": "Tracks in library",
