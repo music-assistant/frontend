@@ -126,9 +126,12 @@ const {
   waiting,
   pick,
   startDrag,
+  finishDrop,
   onClick,
   onKey,
 } = useTimelinePlacement(props, emit, listRef, songCard);
+
+defineExpose({ finishDrop });
 
 const rows = computed<MusicQuizTimelinePlaceRow[]>(() => {
   const showSpaces = choosing.value && !props.locked;

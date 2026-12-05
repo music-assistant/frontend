@@ -10,6 +10,7 @@
       </p>
 
       <TimelineDragPlace
+        ref="dragPlaceRef"
         v-model:position="dragPosition"
         :entries="currentRound.timeline"
         :locked="placementLocked"
@@ -238,10 +239,11 @@ const { postPlacementRef } = useTimelinePostPlacementFocus(
 
 // Dragging: where the song sits before it's locked in (null = not moved yet).
 const draggedPosition = ref<number | null>(null);
-// A dropped song takes its new place only once it lands; Lock in waits for it.
+// A dropped song takes its new place only once it lands; Lock in lands it first.
 const songMoving = ref(false);
 let lockWhenLanded = false;
 const lockInRef = ref<ComponentPublicInstance | null>(null);
+const dragPlaceRef = ref<InstanceType<typeof TimelineDragPlace> | null>(null);
 const dragPosition = computed<number | null>({
   get: () => {
     const placed = selectedPlacement.value;
@@ -270,6 +272,8 @@ function positionOf(
 function lockIn() {
   if (songMoving.value) {
     lockWhenLanded = true;
+    // Land it now: the answer must go out before the time can run out.
+    dragPlaceRef.value?.finishDrop();
     return;
   }
   const position = dragPosition.value;

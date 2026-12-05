@@ -1,4 +1,7 @@
-import { startTimelineDrag } from "@/components/music-quiz/answer-types/timeline/timelineDrag";
+import {
+  startTimelineDrag,
+  type TimelineDragHandle,
+} from "@/components/music-quiz/answer-types/timeline/timelineDrag";
 import {
   flip,
   landingSquash,
@@ -38,7 +41,7 @@ export function useTimelinePlacement(
   // Spaces are open between the songs, waiting for a tap.
   const choosing = ref(false);
   const announcement = ref("");
-  let stopDrag: (() => void) | undefined;
+  let drag: TimelineDragHandle | undefined;
   // The drag handles a pointer press, so the click that follows it is skipped.
   let pressed = false;
 
@@ -70,7 +73,7 @@ export function useTimelinePlacement(
     if (!list || !card) return;
     // A gap grows to exactly the song's height while it's dragged over.
     list.style.setProperty("--timeline-song-height", `${card.offsetHeight}px`);
-    const stop = startTimelineDrag(event, {
+    const started = startTimelineDrag(event, {
       list,
       card,
       entries: rowElements().filter((row) => row.dataset.row === "entry"),
@@ -114,9 +117,14 @@ export function useTimelinePlacement(
       onEnd: () => emit("moving", false),
     });
     // A refused press (say, while the last drop still lands) keeps that drop's handle.
-    if (!stop) return;
-    stopDrag = stop;
+    if (!started) return;
+    drag = started;
     emit("moving", true);
+  }
+
+  /** Lands a dropped song in its place now, rather than after it settles. */
+  function finishDrop() {
+    drag?.land();
   }
 
   /** A click without a press (assistive technology) works like a tap. */
@@ -170,7 +178,7 @@ export function useTimelinePlacement(
   // change.)
   watch([() => props.locked, () => props.entries.length], () => {
     choosing.value = false;
-    stopDrag?.();
+    drag?.stop();
     dragTarget.value = null;
   });
   // Cleared when a failed lock unlocks it, so locking in again is heard too.
@@ -183,7 +191,7 @@ export function useTimelinePlacement(
     },
   );
   onBeforeUnmount(() => {
-    stopDrag?.();
+    drag?.stop();
     removeDocumentListeners();
   });
 
@@ -194,6 +202,7 @@ export function useTimelinePlacement(
     waiting,
     pick,
     startDrag,
+    finishDrop,
     onClick,
     onKey,
   };

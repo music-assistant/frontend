@@ -74,14 +74,18 @@ export interface TimelineDragOptions {
   onEnd?: () => void;
 }
 
-/**
- * Starts dragging the card. Returns a function that stops the drag at once,
- * without dropping it, or undefined when no drag started.
- */
+export interface TimelineDragHandle {
+  /** Stops the drag at once, without dropping it. */
+  stop: () => void;
+  /** Lands a released card in its gap now, without waiting for it to settle. */
+  land: () => void;
+}
+
+/** Starts dragging the card. Returns undefined when no drag started. */
 export function startTimelineDrag(
   event: PointerEvent,
   options: TimelineDragOptions,
-): (() => void) | undefined {
+): TimelineDragHandle | undefined {
   const { list, card, entries, gaps } = options;
   // One finger at a time, and not while the last drop is still settling.
   if (event.button !== 0 || !event.isPrimary || card.dataset.dragging) {
@@ -310,6 +314,12 @@ export function startTimelineDrag(
     clearFloatingStyles();
   }
 
+  function landNow() {
+    if (!settling || landed) return;
+    clearTimeout(settleTimer);
+    void land();
+  }
+
   function stop() {
     if (landed) return;
     landed = true;
@@ -395,5 +405,5 @@ export function startTimelineDrag(
   card.addEventListener("lostpointercapture", cancel);
   raf = requestAnimationFrame(frame);
   paint();
-  return stop;
+  return { stop, land: landNow };
 }

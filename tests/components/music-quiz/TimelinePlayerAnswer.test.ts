@@ -12,7 +12,7 @@ import {
   shallowMount,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string, values?: Array<string | number>) =>
@@ -165,6 +165,32 @@ describe("Timeline player placement", () => {
         [placePayload(null, "anchor")],
       ]),
     );
+  });
+
+  it("locks in a landing song before the round can end", async () => {
+    // The spring never comes to rest: the song lands only on the fallback timer.
+    const frames = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+    onTestFinished(() => frames.mockRestore());
+    const wrapper = mountAnswer();
+    await pressKey(wrapper, "ArrowDown");
+    const pointer = { button: 0, isPrimary: true, pointerId: 1, buttons: 1 };
+    await wrapper
+      .get(SONG)
+      .trigger("pointerdown", { ...pointer, clientX: 0, clientY: 0 });
+    window.dispatchEvent(
+      new PointerEvent("pointermove", { ...pointer, clientX: 0, clientY: -30 }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointerup", { ...pointer, clientX: 0, clientY: -30 }),
+    );
+
+    // Time runs out just after Lock in, while the song is still landing.
+    await wrapper.get(LOCK_IN).trigger("click");
+    await flushPromises();
+    await wrapper.setProps({ state: { ...baseState, phase: "reveal" } });
+    await flushPromises();
+
+    expect(wrapper.emitted("submit")).toEqual([[placePayload(null, "anchor")]]);
   });
 
   it("keeps a pending placement locked and frees it if the submit fails", async () => {
