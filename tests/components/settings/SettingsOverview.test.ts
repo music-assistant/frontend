@@ -29,7 +29,7 @@ const ADMIN_SECTIONS = availableSettingsSections(
 );
 
 describe("SettingsOverview as cards", () => {
-  it("leads with the Marketplace as a banner inviting to browse it", () => {
+  it("leads with the Marketplace as a banner", () => {
     const wrapper = mountOverview(ADMIN_SECTIONS, "card");
 
     const banner = wrapper.get('[data-testid="settings-marketplace-banner"]');
@@ -41,7 +41,6 @@ describe("SettingsOverview as cards", () => {
     });
     expect(banner.get("h3").text()).toBe("settings.catalog.title");
     expect(banner.text()).toContain("settings.catalog.description");
-    expect(banner.text()).toContain("browse");
   });
 
   it("features Music and Players with their icon beside their text", () => {
@@ -64,6 +63,23 @@ describe("SettingsOverview as cards", () => {
       "troubleshoot",
       "about",
     ]);
+  });
+
+  it("puts the chevron of every card beside its title", () => {
+    const wrapper = mountOverview(ADMIN_SECTIONS, "card");
+
+    const cards = wrapper.findAll(
+      [
+        '[data-testid="settings-marketplace-banner"]',
+        '[data-testid="settings-section-featured"]',
+        '[data-testid="settings-section-card"]',
+      ].join(", "),
+    );
+    expect(cards).toHaveLength(ADMIN_SECTIONS.length);
+    for (const card of cards) {
+      const titleRow = card.get("h3").element.parentElement;
+      expect(titleRow?.querySelector(".lucide-chevron-right")).not.toBeNull();
+    }
   });
 
   it("opens the troubleshooter from its card instead of leading to a page", async () => {
