@@ -196,6 +196,7 @@ import {
   getMusicQuizErrorMessage,
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
+  hasMusicQuizWinner,
   rankMusicQuizPlayers,
 } from "@/helpers/music_quiz";
 import {
@@ -469,7 +470,9 @@ const isConnectionDegraded = computed(
 watch(
   () => activeState.value?.phase,
   (phase) => {
-    if (phase === "finished") void celebrate();
+    if (phase === "finished" && hasMusicQuizWinner(rankedPlayers.value)) {
+      void celebrate();
+    }
   },
 );
 

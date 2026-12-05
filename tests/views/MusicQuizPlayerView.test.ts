@@ -98,6 +98,7 @@ vi.mock("@/helpers/music_quiz", () => ({
   getMusicQuizRoundScore: mockGetMusicQuizRoundScore,
   getMusicQuizRoundScoreLabel: () => "",
   getMusicQuizWinnerText: () => "",
+  hasMusicQuizWinner: () => false,
   rankMusicQuizPlayers: () => [],
 }));
 

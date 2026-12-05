@@ -447,7 +447,7 @@ const { celebrate } = useMusicQuizCelebration();
 watch(
   () => activeState.value?.phase,
   (phase) => {
-    if (phase === "finished") void celebrate();
+    if (phase === "finished" && hasFinalePodium.value) void celebrate();
   },
   { immediate: true },
 );
