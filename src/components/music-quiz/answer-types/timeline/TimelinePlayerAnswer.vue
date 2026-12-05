@@ -45,12 +45,23 @@
          stage's flex section. -->
     <div
       v-if="dragPosition !== null && !placementLocked"
-      class="bg-background sticky bottom-[var(--device-inset-bottom,0px)] z-10 flex justify-center pt-2 pb-1"
+      class="bg-background sticky bottom-[var(--device-inset-bottom,0px)] z-10 flex flex-col items-center pt-2 pb-1"
     >
+      <!-- Above the button, so Lock in stays put when the hint appears. -->
+      <p
+        class="text-foreground text-sm font-medium not-empty:mb-1"
+        role="status"
+        data-testid="timeline-lock-in-hurry"
+      >
+        <template v-if="lockInHurry">
+          {{ $t("providers.music_quiz.timeline_lock_in_hurry") }}
+        </template>
+      </p>
       <Button
         ref="lockInRef"
         class="w-full max-w-sm"
         size="lg"
+        :variant="lockInHurry ? 'warning' : 'default'"
         :disabled="busy"
         data-testid="timeline-lock-in"
         @click="lockIn"
@@ -70,6 +81,14 @@
   </p>
 
   <template v-else-if="state.phase === 'reveal'">
+    <p
+      v-if="draggedPosition !== null && !state.you.answer"
+      class="text-muted-foreground text-center"
+      role="status"
+      data-testid="timeline-not-locked-in"
+    >
+      {{ $t("providers.music_quiz.timeline_not_locked_in") }}
+    </p>
     <TimelineDisplay
       :entries="currentRound.timeline"
       :highlighted-entry-id="currentRound.revealed_entry?.entry_id"
@@ -96,6 +115,7 @@ import type {
   MusicQuizPlayerAnswerAdapterProps,
 } from "@/components/music-quiz/adapter_contracts";
 import { Button } from "@/components/ui/button";
+import { useMusicQuizAnswerDeadline } from "@/composables/music-quiz/useMusicQuizAnswerDeadline";
 import type {
   MusicQuizTimelinePersonalizedState,
   MusicQuizTimelineRound,
@@ -112,6 +132,7 @@ import {
 } from "vue";
 
 const MAX_BONUS_TEXT_LENGTH = 200;
+const LOCK_IN_WARNING_SECONDS = 5;
 
 interface TimelinePlacementSelection {
   previousEntryId: string | null;
@@ -174,6 +195,16 @@ const songMoving = ref(false);
 let lockWhenLanded = false;
 const lockInRef = ref<ComponentPublicInstance | null>(null);
 const dragPlaceRef = ref<InstanceType<typeof TimelineDragPlace> | null>(null);
+const { remainingSeconds } = useMusicQuizAnswerDeadline({
+  active: () => props.state.phase === "answering",
+  deadline: () => props.currentRound.deadline,
+  duration: () => props.state.answer_duration,
+});
+const lockInHurry = computed(
+  () =>
+    remainingSeconds.value !== null &&
+    remainingSeconds.value <= LOCK_IN_WARNING_SECONDS,
+);
 const dragPosition = computed<number | null>({
   get: () => {
     const placed = selectedPlacement.value;
