@@ -129,7 +129,8 @@ export function useTimelinePlacement(
   }
 
   function onKey(event: KeyboardEvent) {
-    if (props.locked || props.disabled) return;
+    // A dropped song takes its place once it lands; a key now would fight it.
+    if (props.locked || props.disabled || settling()) return;
     const last = props.entries.length;
     const slot = props.position;
     let next: number | undefined;

@@ -113,6 +113,15 @@ describe("TimelineDragPlace", () => {
     expect(wrapper.emitted()).not.toHaveProperty("update:position");
   });
 
+  it("ignores the arrow keys while a dropped song is still landing", async () => {
+    const wrapper = mountPlace({ position: 1 });
+    wrapper.get(SONG).element.parentElement!.dataset.dragging = "true";
+
+    await wrapper.get(SONG).trigger("keydown", { key: "ArrowDown" });
+
+    expect(wrapper.emitted()).not.toHaveProperty("update:position");
+  });
+
   it.each([
     { from: null, key: "ArrowUp", to: 0 },
     { from: null, key: "ArrowDown", to: 1 },
