@@ -153,7 +153,12 @@ describe("Timeline player bonus flow", () => {
 
     const choices = wrapper
       .get('[data-testid="timeline-post-placement"]')
-      .findAll("button[aria-pressed]");
+      .findAll("button")
+      .filter(
+        (button) =>
+          button.text() !==
+          "providers.music_quiz.timeline_skip_remaining_bonuses",
+      );
     expect(choices.map((choice) => choice.text())).toEqual([
       "ATitle A",
       "BTitle B",

@@ -1,5 +1,6 @@
 <template>
   <div class="music-quiz-player mx-auto flex w-full max-w-3xl flex-col gap-3">
+    <h1 v-if="gameRemoved || !showLanding" class="sr-only">{{ pageTitle }}</h1>
     <MusicQuizListenControl
       v-if="listenInEnabled"
       ref="listenControlRef"
@@ -98,9 +99,6 @@
     <template v-else-if="activeState && resolvedDefinition">
       <MusicQuizConnectionBanners :degraded="isConnectionDegraded" />
 
-      <h1 class="sr-only">
-        {{ activeState.name || $t(resolvedDefinition.game.labelKey) }}
-      </h1>
       <!-- The screen's one live region, mounted for the whole game so every
            phase change and the round result are announced. -->
       <p
@@ -286,6 +284,13 @@ const showLanding = computed(
     // wiping the half-typed name) whenever another player joins.
     ((!!activeInfo.value && !playerId.value && !loading.value) ||
       (!!playerId.value && !!activeState.value && !landingSeen.value)),
+);
+const pageTitle = computed(
+  () =>
+    activeState.value?.name ||
+    (resolvedDefinition.value
+      ? $t(resolvedDefinition.value.game.labelKey)
+      : $t("providers.music_quiz.title")),
 );
 const landingQuiz = computed(() => activeState.value ?? activeInfo.value);
 const listenControlRef = ref<InstanceType<

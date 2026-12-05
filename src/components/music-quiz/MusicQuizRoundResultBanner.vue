@@ -26,7 +26,7 @@
       >
         <CircleCheck
           v-if="result.correct"
-          class="size-4 text-green-600 dark:text-green-400"
+          class="size-4 text-green-700 dark:text-green-400"
           aria-hidden="true"
         />
         <CircleX v-else class="text-destructive size-4" aria-hidden="true" />

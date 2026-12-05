@@ -655,6 +655,56 @@ describe("MusicQuizPlayerView routing", () => {
     wrapper.unmount();
   });
 
+  it.each([
+    {
+      name: "game ended",
+      gameRemoved: true,
+      unsupported: false,
+      loading: false,
+    },
+    {
+      name: "unsupported game",
+      gameRemoved: false,
+      unsupported: true,
+      loading: false,
+    },
+    { name: "loading", gameRemoved: false, unsupported: false, loading: true },
+    { name: "no quiz", gameRemoved: false, unsupported: false, loading: false },
+  ])(
+    "keeps one visually hidden h1 when $name",
+    ({ gameRemoved, unsupported, loading }) => {
+      mockResolveMusicQuizDefinition.mockReturnValue(
+        unsupported ? undefined : createDefinition(true),
+      );
+      mockUseMusicQuizPlayer.mockReturnValue({
+        info: ref(
+          unsupported
+            ? { quiz_type: "unknown", answer_type: "unknown", phase: "lobby" }
+            : // the ended game's join info can linger and would show the landing
+              gameRemoved
+              ? playerState
+              : null,
+        ),
+        state: ref(null),
+        playerId: ref(null),
+        gameRemoved: ref(gameRemoved),
+        busy: ref(false),
+        loading: ref(loading),
+        currentRound: ref(null),
+        join: vi.fn(),
+        submitAnswer: vi.fn(),
+        ready: vi.fn(),
+      });
+
+      const wrapper = mountView();
+      const headings = wrapper.findAll("h1");
+
+      expect(headings).toHaveLength(1);
+      expect(headings[0]!.classes()).toContain("sr-only");
+      wrapper.unmount();
+    },
+  );
+
   it("enables the Music Timeline listen control on the rejoin landing without fetching lyrics", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({

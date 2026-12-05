@@ -13,7 +13,6 @@
         )
       "
       :disabled="disabled"
-      :aria-pressed="isSelected(suggestion.suggestion_id)"
       :variant="isSelected(suggestion.suggestion_id) ? 'default' : 'outline'"
       @click="emit('select', suggestion.suggestion_id)"
     >
@@ -36,6 +35,9 @@
         class="size-6 shrink-0"
         aria-hidden="true"
       />
+      <span v-if="isSelected(suggestion.suggestion_id)" class="sr-only">
+        {{ $t("providers.music_quiz.your_answer") }}
+      </span>
     </Button>
   </div>
 </template>
@@ -44,6 +46,7 @@
 import { Button } from "@/components/ui/button";
 import type { MusicQuizSuggestion } from "@/composables/music-quiz/useMusicQuiz";
 import { cn } from "@/lib/utils";
+import { $t } from "@/plugins/i18n";
 import { CircleCheck } from "@lucide/vue";
 import { computed } from "vue";
 
