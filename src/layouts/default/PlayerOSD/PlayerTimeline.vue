@@ -572,7 +572,7 @@ const segmentFillPercent = (segment: ChapterSegment) =>
     ),
   );
 
-// Hover position over a waveform or chapter segments, as 0-100 percent.
+// Hover position over a seekable track, as 0-100 percent.
 const hoverPercent = ref<number | null>(null);
 
 // the focus ring is only for keyboard focus
@@ -582,8 +582,7 @@ const hoverPoint = ref<{ x: number; y: number }>();
 const HOVER_LABEL_OFFSET_PX = 3;
 
 const onTrackPointerMove = (evt: PointerEvent) => {
-  if (!(hasWaveform.value || chapterSegments.value.length) || !canSeek.value)
-    return;
+  if (!canSeek.value || !timelineDuration.value) return;
   const rect = (evt.currentTarget as HTMLElement).getBoundingClientRect();
   if (!rect.width) return;
   const x = Math.min(rect.right, Math.max(rect.left, evt.clientX));
@@ -611,11 +610,10 @@ const bookmarkTooltipToggled = (start: number, open: boolean) => {
     openBookmarkTooltip.value = null;
 };
 
+// the time under the pointer, and the chapter it falls in if there are chapters
 const hoverLabel = computed(() => {
-  const segment = hoveredSegment.value;
   const point = hoverPoint.value;
   if (
-    !segment ||
     !point ||
     hoverPercent.value === null ||
     openBookmarkTooltip.value !== null
@@ -627,7 +625,7 @@ const hoverLabel = computed(() => {
       getBoundingClientRect: () => new DOMRect(point.x, point.y, 0, 0),
     },
     time: formatDuration(seconds),
-    chapter: segment.chapter?.name,
+    chapter: hoveredSegment.value?.chapter?.name,
   };
 });
 
