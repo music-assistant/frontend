@@ -9,17 +9,15 @@
         }}
       </p>
 
-      <TimelineDisplay
+      <TimelineDragPlace
+        ref="dragPlaceRef"
+        v-model:position="dragPosition"
         :entries="currentRound.timeline"
-        :selectable="true"
-        :disabled="busy || placementLocked"
-        :selected-previous-entry-id="
-          selectedPlacement?.previousEntryId ?? undefined
-        "
-        :selected-next-entry-id="selectedPlacement?.nextEntryId ?? undefined"
-        @select="place"
+        :locked="placementLocked"
+        :disabled="busy"
+        @moving="songMoving = $event"
       >
-        <template #selected-boundary>
+        <template #after-song>
           <div
             v-if="state.you.answer"
             ref="postPlacementRef"
@@ -98,7 +96,27 @@
             </p>
           </div>
         </template>
-      </TimelineDisplay>
+      </TimelineDragPlace>
+
+      <!-- Right under the timeline; on a long timeline it sticks to the
+           bottom of the screen. Sticky only works as a direct child of the
+           stage's flex section. -->
+      <div
+        v-if="dragPosition !== null && !placementLocked"
+        class="bg-background sticky bottom-[var(--device-inset-bottom,0px)] z-10 flex justify-center pt-2 pb-1"
+      >
+        <Button
+          ref="lockInRef"
+          class="w-full max-w-sm"
+          size="lg"
+          :disabled="busy"
+          data-testid="timeline-lock-in"
+          @click="lockIn"
+        >
+          <Lock class="size-4" />
+          {{ $t("providers.music_quiz.timeline_lock_in") }}
+        </Button>
+      </div>
     </template>
 
     <p v-else class="text-muted-foreground text-center" role="status">
@@ -127,6 +145,7 @@
 
 <script setup lang="ts">
 import TimelineDisplay from "@/components/music-quiz/answer-types/timeline/TimelineDisplay.vue";
+import TimelineDragPlace from "@/components/music-quiz/answer-types/timeline/TimelineDragPlace.vue";
 import TimelineProgress from "@/components/music-quiz/answer-types/timeline/TimelineProgress.vue";
 import { useTimelinePostPlacementFocus } from "@/components/music-quiz/answer-types/timeline/useTimelinePostPlacementFocus";
 import type {
@@ -144,8 +163,14 @@ import type {
 } from "@/composables/music-quiz/useMusicQuiz";
 import { getMusicQuizRoundPlayers } from "@/helpers/music_quiz";
 import { $t } from "@/plugins/i18n";
-import { Send, SkipForward } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import { Lock, Send, SkipForward } from "@lucide/vue";
+import {
+  computed,
+  nextTick,
+  ref,
+  watch,
+  type ComponentPublicInstance,
+} from "vue";
 
 const MAX_BONUS_TEXT_LENGTH = 200;
 
@@ -206,6 +231,54 @@ const { postPlacementRef } = useTimelinePostPlacementFocus(
   () => props.busy,
 );
 
+// Dragging: where the song sits before it's locked in (null = not moved yet).
+const draggedPosition = ref<number | null>(null);
+// A dropped song takes its new place only once it lands; Lock in lands it first.
+const songMoving = ref(false);
+let lockWhenLanded = false;
+const lockInRef = ref<ComponentPublicInstance | null>(null);
+const dragPlaceRef = ref<InstanceType<typeof TimelineDragPlace> | null>(null);
+const dragPosition = computed<number | null>({
+  get: () => {
+    const placed = selectedPlacement.value;
+    return placed
+      ? positionOf(placed.previousEntryId, placed.nextEntryId)
+      : draggedPosition.value;
+  },
+  set: (position) => {
+    draggedPosition.value = position;
+  },
+});
+
+function positionOf(
+  previousEntryId: string | null,
+  nextEntryId: string | null,
+) {
+  const timeline = props.currentRound.timeline;
+  const next = timeline.findIndex((entry) => entry.entry_id === nextEntryId);
+  if (nextEntryId && next >= 0) return next;
+  const previous = timeline.findIndex(
+    (entry) => entry.entry_id === previousEntryId,
+  );
+  return previousEntryId && previous >= 0 ? previous + 1 : 0;
+}
+
+function lockIn() {
+  if (songMoving.value) {
+    lockWhenLanded = true;
+    // Land it now: the answer must go out before the time can run out.
+    dragPlaceRef.value?.finishDrop();
+    return;
+  }
+  const position = dragPosition.value;
+  if (position === null) return;
+  const timeline = props.currentRound.timeline;
+  place(
+    timeline[position - 1]?.entry_id ?? null,
+    timeline[position]?.entry_id ?? null,
+  );
+}
+
 watch(
   () => activeBonus.value?.bonus_type,
   () => {
@@ -222,14 +295,24 @@ watch(
   () => props.busy,
   (busy, wasBusy) => {
     if (wasBusy && !busy && !props.state.you.answer) {
+      if (pendingPlacement.value) void refocusLockIn();
       pendingPlacement.value = undefined;
     }
   },
 );
+watch(songMoving, (moving) => {
+  if (moving || !lockWhenLanded) return;
+  lockWhenLanded = false;
+  // A drag stopped by the answering phase ending places nothing.
+  if (props.state.phase === "answering") lockIn();
+});
 watch(
   () => props.currentRound.round_index,
   () => {
     pendingPlacement.value = undefined;
+    draggedPosition.value = null;
+    songMoving.value = false;
+    lockWhenLanded = false;
   },
 );
 
@@ -278,5 +361,13 @@ function bonusTypeLabel(type: MusicQuizTimelineBonusType) {
   return type === "artist"
     ? $t("providers.music_quiz.timeline_artist_bonus")
     : $t("providers.music_quiz.timeline_title_bonus");
+}
+
+/** Gives Lock in back the focus a failed lock took away with it. */
+async function refocusLockIn() {
+  await nextTick();
+  const focused = document.activeElement;
+  if (focused && focused !== document.body) return;
+  (lockInRef.value?.$el as HTMLElement | undefined)?.focus();
 }
 </script>
