@@ -2343,6 +2343,8 @@
             "timeline_tap_hint": "Tap a space to place it",
             "timeline_drag_keys": "Use the up and down arrow keys to move it.",
             "timeline_lock_in": "Lock in",
+            "timeline_lock_in_hurry": "Lock in before time runs out",
+            "timeline_not_locked_in": "Your spot wasn't locked in, so it didn't count.",
             "timeline_locked_in": "Locked in",
             "timeline_progress": "Round progress",
             "timeline_placed_count": "{0} placed",
