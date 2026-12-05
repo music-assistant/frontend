@@ -1,130 +1,73 @@
 <template>
-  <template v-if="state.phase === 'answering'">
-    <template v-if="canAnswerRound">
-      <p class="text-center text-lg font-bold">
-        {{
-          placementLocked
-            ? $t("providers.music_quiz.timeline_placement_locked")
-            : $t("providers.music_quiz.timeline_choose_position")
-        }}
-      </p>
-
-      <TimelineDragPlace
-        ref="dragPlaceRef"
-        v-model:position="dragPosition"
-        :entries="currentRound.timeline"
-        :locked="placementLocked"
-        :disabled="busy"
-        @moving="songMoving = $event"
-      >
-        <template #after-song>
-          <div
-            v-if="state.you.answer"
-            ref="postPlacementRef"
-            data-testid="timeline-post-placement"
-            class="scroll-mt-36"
-            tabindex="-1"
-            aria-live="polite"
-          >
-            <Card
-              v-if="!state.you.answer.finished && activeBonus"
-              class="border-primary/30 bg-primary/5"
-            >
-              <CardContent class="flex flex-col gap-4">
-                <div>
-                  <h2 class="font-semibold">{{ activeBonusLabel }}</h2>
-                  <p class="text-muted-foreground text-sm">
-                    {{ $t("providers.music_quiz.timeline_bonus_optional") }}
-                  </p>
-                </div>
-
-                <form
-                  v-if="activeBonus.mode === 'free_text'"
-                  class="flex flex-col gap-3"
-                  @submit.prevent="submitTextBonus"
-                >
-                  <Label :for="`timeline-${activeBonus.bonus_type}-answer`">
-                    {{ activeBonusLabel }}
-                  </Label>
-                  <Input
-                    :id="`timeline-${activeBonus.bonus_type}-answer`"
-                    v-model="bonusText"
-                    :disabled="busy"
-                    :maxlength="MAX_BONUS_TEXT_LENGTH"
-                    autocomplete="off"
-                  />
-                  <Button type="submit" :disabled="busy || !bonusText.trim()">
-                    <Send class="size-4" />
-                    {{ $t("providers.music_quiz.timeline_submit_bonus") }}
-                  </Button>
-                </form>
-
-                <div v-else class="grid gap-2 sm:grid-cols-2">
-                  <Button
-                    v-for="option in activeBonus.options"
-                    :key="option.option_id"
-                    type="button"
-                    variant="outline"
-                    class="h-auto min-h-14 justify-start whitespace-normal text-left"
-                    :disabled="busy"
-                    @click="submitChoiceBonus(option.option_id)"
-                  >
-                    {{ option.label }}
-                  </Button>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  :disabled="busy"
-                  @click="skipRemainingBonuses"
-                >
-                  <SkipForward class="size-4" />
-                  {{
-                    $t("providers.music_quiz.timeline_skip_remaining_bonuses")
-                  }}
-                </Button>
-              </CardContent>
-            </Card>
-
-            <p
-              v-else-if="state.you.answer.finished"
-              class="text-muted-foreground text-center"
-              role="status"
-            >
-              {{ $t("providers.music_quiz.answered") }}
-            </p>
-          </div>
-        </template>
-      </TimelineDragPlace>
-
-      <!-- Right under the timeline; on a long timeline it sticks to the
-           bottom of the screen. Sticky only works as a direct child of the
-           stage's flex section. -->
-      <div
-        v-if="dragPosition !== null && !placementLocked"
-        class="bg-background sticky bottom-[var(--device-inset-bottom,0px)] z-10 flex justify-center pt-2 pb-1"
-      >
-        <Button
-          ref="lockInRef"
-          class="w-full max-w-sm"
-          size="lg"
-          :disabled="busy"
-          data-testid="timeline-lock-in"
-          @click="lockIn"
+  <template v-if="state.phase === 'answering' && canAnswerRound">
+    <!-- The song card itself says what to do: drag it, or tap it. -->
+    <TimelineDragPlace
+      ref="dragPlaceRef"
+      v-model:position="dragPosition"
+      :entries="currentRound.timeline"
+      :locked="placementLocked"
+      :disabled="busy"
+      @moving="songMoving = $event"
+    >
+      <template #after-song>
+        <div
+          v-if="state.you.answer"
+          ref="postPlacementRef"
+          data-testid="timeline-post-placement"
+          class="scroll-mt-36"
+          tabindex="-1"
+          aria-live="polite"
         >
-          <Lock class="size-4" />
-          {{ $t("providers.music_quiz.timeline_lock_in") }}
-        </Button>
-      </div>
-    </template>
+          <TimelineBonusCard
+            v-if="!state.you.answer.finished && activeBonus"
+            v-model:text="bonusText"
+            :bonus="activeBonus"
+            :label="activeBonusLabel"
+            :busy="busy"
+            :max-length="MAX_BONUS_TEXT_LENGTH"
+            @submit-text="submitTextBonus"
+            @choose="submitChoiceBonus"
+            @skip="skipRemainingBonuses"
+          />
+          <p
+            v-else-if="state.you.answer.finished"
+            class="text-muted-foreground text-center"
+            role="status"
+          >
+            {{ $t("providers.music_quiz.answered") }}
+          </p>
+        </div>
+      </template>
+    </TimelineDragPlace>
 
-    <p v-else class="text-muted-foreground text-center" role="status">
-      {{ $t("providers.music_quiz.waiting_for_next") }}
-    </p>
-
-    <TimelineProgress :statuses="roundPlayerStatuses" />
+    <!-- Right under the timeline; on a long timeline it sticks to the
+         bottom of the screen. Sticky only works as a direct child of the
+         stage's flex section. -->
+    <div
+      v-if="dragPosition !== null && !placementLocked"
+      class="bg-background sticky bottom-[var(--device-inset-bottom,0px)] z-10 flex justify-center pt-2 pb-1"
+    >
+      <Button
+        ref="lockInRef"
+        class="w-full max-w-sm"
+        size="lg"
+        :disabled="busy"
+        data-testid="timeline-lock-in"
+        @click="lockIn"
+      >
+        <Lock class="size-4" />
+        {{ $t("providers.music_quiz.timeline_lock_in") }}
+      </Button>
+    </div>
   </template>
+
+  <p
+    v-else-if="state.phase === 'answering'"
+    class="text-muted-foreground text-center"
+    role="status"
+  >
+    {{ $t("providers.music_quiz.waiting_for_next") }}
+  </p>
 
   <template v-else-if="state.phase === 'reveal'">
     <TimelineDisplay
@@ -144,26 +87,22 @@
 </template>
 
 <script setup lang="ts">
+import TimelineBonusCard from "@/components/music-quiz/answer-types/timeline/TimelineBonusCard.vue";
 import TimelineDisplay from "@/components/music-quiz/answer-types/timeline/TimelineDisplay.vue";
 import TimelineDragPlace from "@/components/music-quiz/answer-types/timeline/TimelineDragPlace.vue";
-import TimelineProgress from "@/components/music-quiz/answer-types/timeline/TimelineProgress.vue";
 import { useTimelinePostPlacementFocus } from "@/components/music-quiz/answer-types/timeline/useTimelinePostPlacementFocus";
 import type {
   MusicQuizPlayerAnswerAdapterEmits,
   MusicQuizPlayerAnswerAdapterProps,
 } from "@/components/music-quiz/adapter_contracts";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type {
   MusicQuizTimelinePersonalizedState,
   MusicQuizTimelineRound,
   MusicQuizTimelineBonusType,
 } from "@/composables/music-quiz/useMusicQuiz";
-import { getMusicQuizRoundPlayers } from "@/helpers/music_quiz";
 import { $t } from "@/plugins/i18n";
-import { Lock, Send, SkipForward } from "@lucide/vue";
+import { Lock } from "@lucide/vue";
 import {
   computed,
   nextTick,
@@ -222,9 +161,6 @@ const selectedPlacement = computed<TimelinePlacementSelection | undefined>(
 );
 const canAnswerRound = computed(
   () => props.state.you.active_from_round <= props.currentRound.round_index,
-);
-const roundPlayerStatuses = computed(() =>
-  getMusicQuizRoundPlayers(props.state.players, props.currentRound.round_index),
 );
 const { postPlacementRef } = useTimelinePostPlacementFocus(
   () => activeBonus.value?.bonus_type,

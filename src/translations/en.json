@@ -2299,8 +2299,6 @@
             "timeline_position_before": "Before {0}: {1}",
             "timeline_position_after": "After {0}: {1}",
             "timeline_position_between": "Between {0}: {1} and {2}: {3}",
-            "timeline_choose_position": "Where does this song belong?",
-            "timeline_placement_locked": "Placement locked",
             "timeline_drag_song": "This song",
             "timeline_drag_hint": "Drag or tap to place it",
             "timeline_tap_hint": "Tap a space to place it",

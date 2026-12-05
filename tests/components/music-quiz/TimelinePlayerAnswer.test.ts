@@ -203,9 +203,6 @@ describe("Timeline player placement", () => {
     expect(song.attributes("aria-label")).toContain(
       "providers.music_quiz.timeline_locked_in",
     );
-    expect(wrapper.text()).toContain(
-      "providers.music_quiz.timeline_placement_locked",
-    );
     expect(wrapper.find(LOCK_IN).exists()).toBe(false);
 
     // A locked song can't be moved or locked in again.
@@ -265,28 +262,22 @@ describe("Timeline player placement", () => {
     expect(wrapper.find("button").exists()).toBe(false);
   });
 
-  it("excludes late joiners from player progress totals", () => {
+  it("shows no round progress card on players' phones", () => {
     const state = {
       ...baseState,
       players: [
         player,
         {
           ...player,
-          name: "Late",
-          active_from_round: 1,
+          name: "Other",
+          answered: true,
+          placed: true,
         },
       ],
     } satisfies MusicQuizTimelinePersonalizedState;
-    const wrapper = shallowMount(TimelinePlayerAnswer, {
-      props: {
-        state,
-        currentRound: baseRound,
-        busy: false,
-      },
-    });
+    const wrapper = mountAnswer({ state });
 
-    expect(wrapper.getComponent(TimelineProgress).props("statuses")).toEqual([
-      player,
-    ]);
+    expect(wrapper.find('[data-testid="timeline-drag"]').exists()).toBe(true);
+    expect(wrapper.findComponent(TimelineProgress).exists()).toBe(false);
   });
 });

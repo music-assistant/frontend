@@ -160,7 +160,6 @@ describe("Timeline player reveal", () => {
       global: {
         stubs: {
           MusicQuizCountdown: true,
-          TimelineProgress: true,
         },
       },
     });
