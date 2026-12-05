@@ -5,6 +5,7 @@ import type { MultiChannelLayouts } from "@/helpers/multi_channel";
 import mitt, { Emitter } from "mitt";
 import {
   ConfigValueType,
+  Genre,
   MediaItemType,
   MediaItemTypeOrItemMapping,
   MediaType,
@@ -46,6 +47,10 @@ export type DeleteGenreDialogEvent = {
 
 export type LinkGenreDialogEvent = {
   items: MediaItemType[];
+};
+
+export type GenreImageDialogEvent = {
+  genre: Genre;
 };
 
 export type DeleteConfirmationDialogEvent = {
@@ -205,6 +210,7 @@ export type Events = {
   playerGroupPlaybackDialog: PlayerGroupPlaybackDialogEvent;
   streamHeldDialog: StreamHeldDialogEvent;
   linkGenreDialog: LinkGenreDialogEvent;
+  genreImageDialog: GenreImageDialogEvent;
   importPlaylistDialog: ImportPlaylistEvent;
   migratePlaylistDialog: MigratePlaylistDialogEvent;
   playlistAccessDialog: PlaylistAccessDialogEvent;
