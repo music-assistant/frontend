@@ -665,6 +665,9 @@ export interface Props {
   itemtype: string;
   sortListing?: ListingType;
   sortOptionExcludeFields?: SortField[];
+  // the sort the listing is on, for the selected provider filter, while the
+  // user has not picked one (default: the first sort option)
+  defaultSortBy?: (provider: string[] | undefined) => string | undefined;
   showTrackNumber?: boolean;
   showProvider?: boolean;
   showAlbum?: boolean;
@@ -753,6 +756,7 @@ export interface Props {
 const props = withDefaults(defineProps<Props>(), {
   sortListing: undefined,
   sortOptionExcludeFields: () => [],
+  defaultSortBy: undefined,
   showTrackNumber: true,
   showProvider: undefined,
   showAlbum: true,
@@ -1478,6 +1482,21 @@ watch(sortOptions, () => {
   loadData(true, undefined, true);
 });
 
+// the sort the listing is on while the user has not picked one
+const defaultSortBy = () =>
+  props.defaultSortBy?.(params.value.provider) ??
+  (sortOptions.value[0]
+    ? librarySorting.sortByOption(sortOptions.value[0])
+    : params.value.sortBy);
+
+// a listing on its default sort moves to the default of a newly selected
+// provider
+const followDefaultSort = () => {
+  if (!props.sortListing || !sortOptionsLoaded.value) return;
+  if (savedPrefs.value.sortBy) return;
+  params.value.sortBy = librarySorting.normalizeSortBy(defaultSortBy());
+};
+
 const changeSort = function (sort_key?: string) {
   if (sort_key !== undefined) {
     params.value.sortBy = sort_key;
@@ -1581,6 +1600,7 @@ const changeProviderFilter = function (providerId: string) {
   // the user's own pick is what gets saved and shown from here on
   carriedProvider = undefined;
   saveProviderFilter();
+  followDefaultSort();
   loadData(true, undefined, true);
 };
 
@@ -2348,27 +2368,6 @@ const restoreSettings = async function () {
       props.hideActionsByDefault,
     );
 
-  // get stored/default sortBy for this itemtype
-  if (props.sortListing) {
-    if (sortOptionsLoaded.value) {
-      const defaultSortBy = sortOptions.value[0]
-        ? librarySorting.sortByOption(sortOptions.value[0])
-        : params.value.sortBy;
-      const normalizedSortBy = librarySorting.normalizeSortBy(
-        prefs.sortBy || defaultSortBy,
-      );
-      params.value.sortBy = normalizedSortBy;
-      if (prefs.sortBy && normalizedSortBy !== prefs.sortBy) {
-        setItemsListingPreference(
-          props.path || props.itemtype,
-          props.itemtype,
-          "sortBy",
-          normalizedSortBy,
-        );
-      }
-    }
-  }
-
   // a filter the saved settings leave off is turned off here too: a save that
   // lands while a later one is still queued restores what it carried, and the
   // later one has to be able to take that back
@@ -2446,6 +2445,25 @@ const restoreSettings = async function () {
     params.value.provider = [
       preferred && offered.includes(preferred) ? preferred : offered[0],
     ];
+  }
+
+  // get stored/default sortBy for this itemtype; the default can depend on the
+  // provider filter restored above
+  if (props.sortListing) {
+    if (sortOptionsLoaded.value) {
+      const normalizedSortBy = librarySorting.normalizeSortBy(
+        prefs.sortBy || defaultSortBy(),
+      );
+      params.value.sortBy = normalizedSortBy;
+      if (prefs.sortBy && normalizedSortBy !== prefs.sortBy) {
+        setItemsListingPreference(
+          props.path || props.itemtype,
+          props.itemtype,
+          "sortBy",
+          normalizedSortBy,
+        );
+      }
+    }
   }
 
   // get stored searchquery (but only if we're allowed to store the state);
@@ -2762,7 +2780,10 @@ onMounted(async () => {
     const carried = offeredCarriedProvider();
     const switchProvider =
       carried !== undefined && params.value.provider?.[0] !== carried;
-    if (switchProvider) params.value.provider = [carried];
+    if (switchProvider) {
+      params.value.provider = [carried];
+      followDefaultSort();
+    }
     const carriedTypes = offeredCarriedAlbumTypes();
     const switchAlbumTypes =
       carriedTypes !== undefined &&
