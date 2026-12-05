@@ -9,7 +9,7 @@ import {
 import { authManager } from "@/plugins/auth";
 import { effectScope, reactive, watch } from "vue";
 
-// the click-action value that differs from the (server) default
+// the click-action value that plays the item instead of opening it
 const CLICK_ACTION_PLAY = "play";
 
 // media types for which clicking the item itself is configurable
@@ -20,6 +20,7 @@ const CLICK_ACTION_CONFIG_KEYS: Partial<Record<MediaType, string>> = {
   [MediaType.TRACK]: "default_click_action_track",
   [MediaType.GENRE]: "default_click_action_genre",
   [MediaType.RADIO]: "default_click_action_radio",
+  [MediaType.PODCAST_EPISODE]: "default_click_action_podcast_episode",
 };
 
 const clickActions = reactive<Partial<Record<MediaType, string>>>({});
