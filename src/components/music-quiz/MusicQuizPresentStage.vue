@@ -23,6 +23,7 @@
     <MusicQuizConnectionBanners :degraded="isConnectionDegraded" />
 
     <div class="flex min-h-0 flex-1 flex-col gap-4">
+      <MusicQuizRoundFastest :fastest="revealedFastest" class="text-lg" />
       <MusicQuizPreparingState v-if="state.preparing" class="min-h-0 flex-1" />
 
       <component
@@ -98,6 +99,11 @@
             v-if="leaderboardRows.length"
             :rows="leaderboardRows"
           />
+          <MusicQuizGameAwards
+            v-if="state.awards?.length"
+            class="mx-auto w-full max-w-4xl"
+            :awards="state.awards"
+          />
           <div class="mx-auto w-full max-w-2xl">
             <MusicQuizLeaderboard :rows="leaderboardRows" />
           </div>
@@ -157,7 +163,9 @@ import MusicQuizLeaderboard, {
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPlayerTile from "@/components/music-quiz/MusicQuizPlayerTile.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
+import MusicQuizGameAwards from "@/components/music-quiz/MusicQuizGameAwards.vue";
 import MusicQuizQrCard from "@/components/music-quiz/MusicQuizQrCard.vue";
+import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import type { MusicQuizGameDefinition } from "@/components/music-quiz/game_types";
 import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
 import { Button } from "@/components/ui/button";
@@ -190,6 +198,11 @@ const { celebrate } = useMusicQuizCelebration();
 
 const sortedPlayers = computed(() =>
   [...props.state.players].sort((a, b) => a.name.localeCompare(b.name)),
+);
+const revealedFastest = computed(() =>
+  props.state.phase === "reveal" && !props.state.preparing
+    ? props.currentRound?.fastest
+    : null,
 );
 
 watch(

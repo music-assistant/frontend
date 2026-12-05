@@ -97,6 +97,10 @@
           data-testid="music-quiz-dashboard-round-body"
           class="flex min-h-0 flex-1 flex-col gap-[2vh]"
         >
+          <MusicQuizRoundFastest
+            :fastest="currentRound.fastest"
+            class="text-[clamp(1rem,1.6vw,1.5rem)]"
+          />
           <component
             :is="resolvedDefinition.game.adapters.presentBody"
             v-if="resolvedDefinition.game.adapters.presentBody"
@@ -190,10 +194,20 @@
           >
             {{ winnerText }}
           </p>
-          <MusicQuizPodium
-            v-if="leaderboardRows.length"
-            :rows="leaderboardRows"
-          />
+          <!-- Side by side: a TV has the width, and the leaderboard below needs the height -->
+          <div
+            class="flex w-full flex-wrap items-center justify-center gap-x-[4vw] gap-y-[3vh]"
+          >
+            <MusicQuizPodium
+              v-if="leaderboardRows.length"
+              :rows="leaderboardRows"
+            />
+            <MusicQuizGameAwards
+              v-if="activeState.awards?.length"
+              class="w-full max-w-md"
+              :awards="activeState.awards"
+            />
+          </div>
           <div v-if="leaderboardRows.length > 3" class="w-full max-w-3xl">
             <MusicQuizLeaderboard :rows="visibleLeaderboardRows" />
           </div>
@@ -218,6 +232,7 @@
 import MusicQuizAutoStartStatus from "@/components/music-quiz/MusicQuizAutoStartStatus.vue";
 import MusicQuizConnectionBanners from "@/components/music-quiz/MusicQuizConnectionBanners.vue";
 import MusicQuizCountdown from "@/components/music-quiz/MusicQuizCountdown.vue";
+import MusicQuizGameAwards from "@/components/music-quiz/MusicQuizGameAwards.vue";
 import MusicQuizLeaderboard, {
   type MusicQuizLeaderboardRow,
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
@@ -225,6 +240,7 @@ import MusicQuizPlayerTile from "@/components/music-quiz/MusicQuizPlayerTile.vue
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizQrCard from "@/components/music-quiz/MusicQuizQrCard.vue";
+import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import {
   getMusicQuizPhaseLabelKey,
   resolveMusicQuizDefinition,

@@ -128,6 +128,40 @@ describe("MusicQuizLeaderboard", () => {
     expect(renderedRows[0].find("span.tabular-nums").exists()).toBe(false);
   });
 
+  it("marks who is ready only when asked to", () => {
+    const readyRows = [{ ...rows[0], ready: true }, rows[1]];
+    const wrapper = mount(MusicQuizLeaderboard, {
+      props: { rows: readyRows, showReady: true, roundIndex: 0 },
+    });
+
+    expect(
+      wrapper
+        .findAll('[data-testid="leaderboard-ready"]')
+        .map((tick) => tick.text()),
+    ).toEqual([
+      "providers.music_quiz.player_ready",
+      "providers.music_quiz.player_not_ready",
+    ]);
+
+    const withoutReady = mount(MusicQuizLeaderboard, {
+      props: { rows: readyRows },
+    });
+    expect(
+      withoutReady.find('[data-testid="leaderboard-ready"]').exists(),
+    ).toBe(false);
+  });
+
+  it("leaves the ready mark off a player who joins after this round", () => {
+    const lateJoiner = { ...rows[1], active_from_round: 1 };
+    const wrapper = mount(MusicQuizLeaderboard, {
+      props: { rows: [rows[0], lateJoiner], showReady: true, roundIndex: 0 },
+    });
+
+    expect(wrapper.findAll('[data-testid="leaderboard-ready"]')).toHaveLength(
+      1,
+    );
+  });
+
   it("drops the list entirely when nobody has joined", () => {
     const wrapper = mount(MusicQuizLeaderboard, { props: { rows: [] } });
 

@@ -9,6 +9,7 @@
 
   <div v-else class="flex flex-col gap-3">
     <p class="text-muted-foreground text-center">{{ winnerText }}</p>
+    <MusicQuizGameAwards v-if="state.awards?.length" :awards="state.awards" />
     <MusicQuizLeaderboard
       :rows="leaderboardRows"
       :title="$t('providers.music_quiz.final_leaderboard')"
@@ -17,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import MusicQuizGameAwards from "@/components/music-quiz/MusicQuizGameAwards.vue";
 import MusicQuizLeaderboard, {
   type MusicQuizLeaderboardRow,
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
