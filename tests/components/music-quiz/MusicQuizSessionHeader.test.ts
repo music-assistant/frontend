@@ -11,7 +11,6 @@ const icon = { template: '<svg data-testid="game-icon" />' };
 const adapters = {
   setup: icon,
   player: icon,
-  hostPanel: icon,
   host: icon,
   present: icon,
 };
@@ -118,6 +117,23 @@ describe("MusicQuizSessionHeader", () => {
     ).toContain("size-11");
     expect(regular.find("h1").exists()).toBe(false);
     expect(present.find("h2").exists()).toBe(false);
+  });
+
+  it("shows the compact subtitle and announces the live status", () => {
+    const wrapper = mount(MusicQuizSessionHeader, {
+      props: {
+        game: game("guess_the_song", true),
+        phaseLabel: "",
+        compact: true,
+        subtitle: "From Party Hits + 2 more",
+        liveStatus: "Answers open",
+      },
+    });
+
+    expect(
+      wrapper.get('[data-testid="music-quiz-session-subtitle"]').text(),
+    ).toBe("From Party Hits + 2 more");
+    expect(wrapper.get('[role="status"]').text()).toBe("Answers open");
   });
 
   it("lets its actions wrap, so long labels don't overflow a narrow phone", () => {

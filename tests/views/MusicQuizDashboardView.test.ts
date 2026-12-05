@@ -416,15 +416,13 @@ function mountDashboard() {
           template: "<div><slot /></div>",
         },
         MusicQuizConnectionBanners: true,
+        MusicQuizHostControlStrip: true,
         MusicQuizQrCard: true,
         MusicQuizGameSettingsSheet: {
           props: ["open", "showPluginSettings"],
           emits: ["update:open", "plugin-settings"],
           template:
             '<div v-if="open" data-testid="game-settings-sheet" :data-show-plugin-settings="String(showPluginSettings)"><button data-testid="sheet-plugin-settings" @click="$emit(\'plugin-settings\')" /></div>',
-        },
-        MusicQuizHostPanel: {
-          template: '<div><slot name="game" /></div>',
         },
         ShowDashboardButton: {
           props: ["dashboard"],
@@ -458,7 +456,6 @@ function createDefinition() {
     game: {
       adapters: {
         host: { template: "<div />" },
-        hostPanel: { template: "<div />" },
         present: { template: "<div />" },
       },
       icon: { template: "<span />" },

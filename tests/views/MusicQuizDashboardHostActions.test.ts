@@ -217,7 +217,7 @@ describe("MusicQuizDashboardView host actions", () => {
   it("starts a scheduled replay early exactly once", async () => {
     const wrapper = mountDashboard();
 
-    await wrapper.get('[data-testid="start-now"]').trigger("click");
+    await wrapper.get('[data-testid="start-quiz"]').trigger("click");
 
     expect(mockStart).toHaveBeenCalledOnce();
   });
@@ -237,7 +237,7 @@ describe("MusicQuizDashboardView host actions", () => {
     try {
       const wrapper = mountDashboard();
 
-      await wrapper.get('[data-testid="start-now"]').trigger("click");
+      await wrapper.get('[data-testid="start-quiz"]').trigger("click");
 
       expect(primeAudio).toHaveBeenCalledOnce();
       expect(primeAudio.mock.invocationCallOrder[0]).toBeLessThan(
@@ -264,7 +264,7 @@ describe("MusicQuizDashboardView host actions", () => {
     );
     const wrapper = mountDashboard();
 
-    await wrapper.get('[data-testid="start-now"]').trigger("click");
+    await wrapper.get('[data-testid="start-quiz"]').trigger("click");
 
     const status = wrapper.get('[data-testid="music-quiz-preparing"]');
     expect(status.attributes("role")).toBe("status");
@@ -272,7 +272,7 @@ describe("MusicQuizDashboardView host actions", () => {
     expect(
       wrapper.findComponent(MusicQuizPreparingState).props("autofocus"),
     ).toBe(true);
-    expect(wrapper.find('[data-testid="start-now"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="start-quiz"]').exists()).toBe(false);
 
     finishStart();
     await flushPromises();
@@ -615,11 +615,11 @@ function mountDashboard() {
           template:
             '<div data-testid="session-header" :data-listen-in-enabled="String(listenInEnabled)"><slot name="actions" /></div>',
         },
-        MusicQuizHostPanel: {
+        MusicQuizHostControlStrip: {
           props: ["busy"],
           emits: ["endGame", "present", "reset", "setUpNewGame", "start"],
           template:
-            '<div><button data-testid="open-end-dialog" @click="$emit(\'endGame\')" /><button data-testid="enter-present" :disabled="busy" @click="$emit(\'present\')" /><button data-testid="start-now" :disabled="busy" @click="$emit(\'start\')" /><button data-testid="play-again" :disabled="busy" @click="$emit(\'reset\')" /><button data-testid="set-up-new-game" :disabled="busy" @click="$emit(\'setUpNewGame\')" /></div>',
+            '<div data-testid="host-control-strip"><button data-testid="open-end-dialog" @click="$emit(\'endGame\')" /><button data-testid="enter-present" :disabled="busy" @click="$emit(\'present\')" /><button data-testid="start-quiz" :disabled="busy" @click="$emit(\'start\')" /><button data-testid="play-again" :disabled="busy" @click="$emit(\'reset\')" /><button data-testid="set-up-new-game" :disabled="busy" @click="$emit(\'setUpNewGame\')" /></div>',
         },
         MusicQuizQrCard: {
           props: ["joinLink"],

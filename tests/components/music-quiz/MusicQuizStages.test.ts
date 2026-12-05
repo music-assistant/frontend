@@ -28,6 +28,7 @@ vi.mock("@/plugins/i18n", () => ({
       (
         {
           "providers.music_quiz.game_starts_in": "Game starts in {0}",
+          "providers.music_quiz.playback_summary_venue": "Venue · {0}",
           "providers.music_quiz.waiting_for_game_start":
             "Waiting for game to start…",
         } as Record<string, string>
@@ -106,7 +107,6 @@ const gameDefinition = {
   adapters: {
     setup: gameAdapter,
     player: gameAdapter,
-    hostPanel: gameAdapter,
     host: gameAdapter,
     present: gameAdapter,
   },
@@ -253,7 +253,32 @@ describe("Music Quiz shared stages", () => {
     },
   );
 
-  it("shows the server's awards above the host's final leaderboard", () => {
+  it("names the speaker in the host's lobby only", () => {
+    const mountPanels = (phase: "lobby" | "answering") =>
+      mount(MusicQuizSessionPanels, {
+        props: {
+          state: {
+            ...hostState,
+            phase,
+            playback: {
+              mode: "venue",
+              venue_player_id: "living-room",
+              venue_player_name: "Living Room",
+            },
+          },
+        },
+        global: { mocks: { $t: (key: string) => key } },
+      });
+
+    expect(
+      mountPanels("lobby")
+        .get('[data-testid="music-quiz-playback-summary"]')
+        .text(),
+    ).toBe("providers.music_quiz.playback: Venue · Living Room");
+    expect(mountPanels("answering").text()).not.toContain("Living Room");
+  });
+
+  it("shows the podium, then the server's awards, above the host's final leaderboard", () => {
     const awards = [
       { kind: "streak", names: ["Player"], value: 2 },
     ] satisfies MusicQuizAward[];
@@ -263,17 +288,32 @@ describe("Music Quiz shared stages", () => {
           ...hostState,
           phase: "finished",
           current_round: null,
+          players: [
+            {
+              name: "Player",
+              score: 0,
+              ready: false,
+              answered: false,
+              active_from_round: 0,
+            },
+          ],
           awards,
         },
       },
       global: {
         mocks: { $t: (key: string) => key },
-        stubs: { MusicQuizGameAwards: true },
+        stubs: { MusicQuizGameAwards: true, MusicQuizPodium: true },
       },
     });
 
     const awardsCard = wrapper.getComponent(MusicQuizGameAwards);
     expect(awardsCard.props("awards")).toEqual(awards);
+    expect(
+      wrapper
+        .getComponent(MusicQuizPodium)
+        .element.compareDocumentPosition(awardsCard.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       awardsCard.element.compareDocumentPosition(
         wrapper.getComponent(MusicQuizLeaderboard).element,
