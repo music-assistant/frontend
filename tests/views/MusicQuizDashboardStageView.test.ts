@@ -457,6 +457,22 @@ describe("MusicQuizDashboardStageView", () => {
     wrapper.unmount();
   });
 
+  it("lists everyone at a finale where nobody scored", async () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [player("Alice", 0), player("Bob", 0)],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(
+      wrapper.get('[data-testid="leaderboard"]').attributes("data-rows"),
+    ).toBe("2");
+    expect(wrapper.text()).toContain("providers.music_quiz.no_winner");
+    wrapper.unmount();
+  });
+
   it("shows the server's awards at the finale", async () => {
     dashboardMock.state.value = lobbyState({
       phase: "finished",

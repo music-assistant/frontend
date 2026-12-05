@@ -208,7 +208,7 @@
               :awards="activeState.awards"
             />
           </div>
-          <div v-if="leaderboardRows.length > 3" class="w-full max-w-3xl">
+          <div v-if="showFinaleLeaderboard" class="w-full max-w-3xl">
             <MusicQuizLeaderboard :rows="visibleLeaderboardRows" />
           </div>
         </div>
@@ -256,6 +256,7 @@ import { useMusicQuizRevealCountdown } from "@/composables/music-quiz/useMusicQu
 import {
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
+  hasMusicQuizWinner,
   rankMusicQuizPlayers,
 } from "@/helpers/music_quiz";
 import { getMediaImageUrl } from "@/helpers/utils";
@@ -263,6 +264,8 @@ import api, { ConnectionState } from "@/plugins/api";
 import { $t } from "@/plugins/i18n";
 import { Disc3 } from "@lucide/vue";
 import { computed, watch } from "vue";
+
+const PODIUM_SIZE = 3;
 
 const { state, currentRound, joinLink, loading } = useMusicQuizDashboard();
 
@@ -312,6 +315,13 @@ const visibleLeaderboardRows = computed(() =>
 );
 
 const winnerText = computed(() => getMusicQuizWinnerText(rankedPlayers.value));
+
+// The podium covers the top three, and hides itself when nobody scored.
+const showFinaleLeaderboard = computed(
+  () =>
+    leaderboardRows.value.length > PODIUM_SIZE ||
+    !hasMusicQuizWinner(leaderboardRows.value),
+);
 
 const phaseLabel = computed(() => {
   const currentState = activeState.value;
