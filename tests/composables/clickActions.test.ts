@@ -2,6 +2,7 @@ import { Scope } from "@/plugins/api/interfaces";
 import { flushPromises } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
+import { podcastEpisode } from "../fixtures/podcastEpisode";
 import { track } from "../fixtures/track";
 
 const { apiMock, hasScope } = vi.hoisted(() => ({
@@ -21,10 +22,10 @@ const loadModule = async () => {
   return import("@/composables/clickActions");
 };
 
-const settings = (trackAction: string) => (_domain: string, key: string) =>
-  Promise.resolve(
-    key === "default_click_action_track" ? trackAction : "browse",
-  );
+const settings =
+  (action: string, playKey = "default_click_action_track") =>
+  (_domain: string, key: string) =>
+    Promise.resolve(key === playKey ? action : "browse");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -41,6 +42,19 @@ describe("clickPlaysItem", () => {
     await flushPromises();
 
     expect(clickPlaysItem(track())).toBe(true);
+  });
+
+  it("is true for a podcast episode whose click-action is 'play'", async () => {
+    apiMock.getCoreConfigValue.mockImplementation(
+      settings("play", "default_click_action_podcast_episode"),
+    );
+    const { clickPlaysItem } = await loadModule();
+
+    clickPlaysItem(podcastEpisode());
+    await flushPromises();
+
+    expect(clickPlaysItem(podcastEpisode())).toBe(true);
+    expect(clickPlaysItem(track())).toBe(false);
   });
 
   it("is false when the click-action is 'browse'", async () => {
