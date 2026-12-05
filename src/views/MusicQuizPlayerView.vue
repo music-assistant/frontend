@@ -37,15 +37,7 @@
     <MusicQuizUnsupportedGame v-else-if="unsupportedGame" />
 
     <template v-else-if="showLanding && resolvedDefinition">
-      <MusicQuizSessionHeader
-        :game="resolvedDefinition.game"
-        :name="landingQuiz?.name"
-        :phase-label="landingPhaseLabel"
-        :round-label="landingRoundLabel"
-        :mode="mode"
-        :listen-in-enabled="listenInEnabled"
-      />
-
+      <!-- The game is named once, in this card. -->
       <Card>
         <CardContent class="flex flex-col items-center gap-2 text-center">
           <span
@@ -57,10 +49,19 @@
               aria-hidden="true"
             />
           </span>
-          <div>
-            <h2 class="text-xl font-bold">
+          <div class="w-full">
+            <p
+              v-if="landingQuiz?.name"
+              class="text-muted-foreground text-sm font-medium"
+            >
               {{ $t(resolvedDefinition.game.labelKey) }}
-            </h2>
+            </p>
+            <h1
+              class="text-xl font-bold wrap-break-word"
+              data-testid="music-quiz-landing-title"
+            >
+              {{ landingQuiz?.name || $t(resolvedDefinition.game.labelKey) }}
+            </h1>
             <p class="text-muted-foreground">
               {{ $t(resolvedDefinition.game.howToPlayDescriptionKey) }}
             </p>
@@ -97,21 +98,29 @@
     <template v-else-if="activeState && resolvedDefinition">
       <MusicQuizConnectionBanners :degraded="isConnectionDegraded" />
 
-      <MusicQuizSessionHeader
-        :game="resolvedDefinition.game"
-        :name="activeState.name"
-        :phase-label="phaseText"
-        :round-label="roundProgress"
-        :mode="activeState.mode"
-        :listen-in-enabled="listenInEnabled"
-      />
+      <h1 class="sr-only">
+        {{ activeState.name || $t(resolvedDefinition.game.labelKey) }}
+      </h1>
+      <!-- The screen's one live region, mounted for the whole game so every
+           phase change and the round result are announced. -->
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class="text-muted-foreground text-center text-sm"
+        :class="{ 'sr-only': !roundProgress }"
+        data-testid="music-quiz-round-status"
+      >
+        {{ roundStatusText }}
+        <span v-if="roundResultText" class="sr-only">
+          {{ roundResultText }}
+        </span>
+      </p>
 
-      <MusicQuizPlayerHeader
-        :player-name="activeState.you.name"
-        :rank="playerRank"
-        :score="activeState.you.score"
-        :score-delta="playerRoundScoreLabel"
-        :round-results="playerRoundResults"
+      <MusicQuizRoundResultBanner
+        v-if="activeState.phase === 'reveal' && playedThisRound"
+        :results="playerRoundResults"
+        :answered="answeredThisRound"
       />
 
       <MusicQuizPlayerStage
@@ -167,11 +176,8 @@ import {
 import MusicQuizJoinForm from "@/components/music-quiz/MusicQuizJoinForm.vue";
 import MusicQuizListenControl from "@/components/music-quiz/MusicQuizListenControl.vue";
 import { type MusicQuizLeaderboardRow } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
-import MusicQuizPlayerHeader, {
-  type MusicQuizRoundResult,
-} from "@/components/music-quiz/MusicQuizPlayerHeader.vue";
 import MusicQuizPlayerStage from "@/components/music-quiz/MusicQuizPlayerStage.vue";
-import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
+import MusicQuizRoundResultBanner from "@/components/music-quiz/MusicQuizRoundResultBanner.vue";
 import MusicQuizUnsupportedGame from "@/components/music-quiz/MusicQuizUnsupportedGame.vue";
 import MusicQuizVolumeControl from "@/components/music-quiz/MusicQuizVolumeControl.vue";
 import { Button } from "@/components/ui/button";
@@ -194,6 +200,10 @@ import {
   getMusicQuizWinnerText,
   rankMusicQuizPlayers,
 } from "@/helpers/music_quiz";
+import {
+  getMusicQuizRoundAnnouncement,
+  type MusicQuizRoundResult,
+} from "@/helpers/music_quiz_round_result";
 import api, { ConnectionState } from "@/plugins/api";
 import { EventType } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -307,15 +317,6 @@ const rankedPlayers = computed(() =>
   activeState.value ? rankMusicQuizPlayers(activeState.value.players) : [],
 );
 
-const playerRank = computed(() => {
-  const currentState = activeState.value;
-  if (!currentState) return null;
-  return (
-    rankedPlayers.value.find((row) => row.name === currentState.you.name)
-      ?.rank ?? null
-  );
-});
-
 const leaderboardRows = computed<MusicQuizLeaderboardRow[]>(() => {
   const currentState = activeState.value;
   if (!currentState) return [];
@@ -327,21 +328,21 @@ const leaderboardRows = computed<MusicQuizLeaderboardRow[]>(() => {
 
 const winnerText = computed(() => getMusicQuizWinnerText(rankedPlayers.value));
 
-const roundProgress = computed(() => {
-  const currentState = activeState.value;
-  if (!currentState || currentState.phase === "lobby") return "";
-  const label = $t("providers.music_quiz.round_label");
-  if (!currentRound.value) {
-    return `${label} ${currentState.round_count}/${currentState.round_count}`;
-  }
-  return `${label} ${currentRound.value.round_index + 1}/${currentState.round_count}`;
+// Someone who joined mid-round had no question to answer: no right/wrong panel.
+const playedThisRound = computed(() => {
+  const round = activeState.value?.current_round;
+  const you = activeState.value?.you;
+  return !!round && !!you && you.active_from_round <= round.round_index;
 });
 
-const playerRoundScoreLabel = computed(() =>
-  activeState.value
-    ? getMusicQuizRoundScoreLabel(activeState.value, activeState.value.you.name)
-    : "",
-);
+// Title Reveal has no single answer: any guess counts as answering.
+const answeredThisRound = computed(() => {
+  const currentState = activeState.value;
+  if (!currentState) return false;
+  return currentState.answer_type === "hint_text"
+    ? !!currentState.you.guesses?.length
+    : !!currentState.you.answer;
+});
 
 const playerRoundResults = computed<MusicQuizRoundResult[]>(() => {
   const currentState = activeState.value;
@@ -423,30 +424,35 @@ const playerRoundResults = computed<MusicQuizRoundResult[]>(() => {
   ];
 });
 
-const phaseText = computed(() => {
+const roundProgress = computed(() => {
   const currentState = activeState.value;
-  const definition = resolvedDefinition.value;
-  return currentState && definition
-    ? $t(getMusicQuizPhaseLabelKey(definition.game, currentState.phase))
-    : "";
-});
-const infoPhaseText = computed(() => {
-  const currentInfo = activeInfo.value;
-  const definition = resolvedDefinition.value;
-  return currentInfo && definition
-    ? $t(getMusicQuizPhaseLabelKey(definition.game, currentInfo.phase))
-    : "";
+  if (!currentState || currentState.phase === "lobby") return "";
+  const label = $t("providers.music_quiz.round_label");
+  // The finished game has no current round: show the last one.
+  if (!currentRound.value) {
+    return `${label} ${currentState.round_count}/${currentState.round_count}`;
+  }
+  return `${label} ${currentRound.value.round_index + 1}/${currentState.round_count}`;
 });
 
-const landingPhaseLabel = computed(() =>
-  activeState.value ? phaseText.value : infoPhaseText.value,
-);
-const landingRoundLabel = computed(() => {
-  if (activeState.value) return roundProgress.value;
-  const currentInfo = activeInfo.value;
-  return currentInfo
-    ? $t("providers.music_quiz.rounds_count", [currentInfo.round_count])
-    : "";
+const roundStatusText = computed(() => {
+  const currentState = activeState.value;
+  const definition = resolvedDefinition.value;
+  if (!currentState || !definition) return "";
+  const phaseLabel = $t(
+    getMusicQuizPhaseLabelKey(definition.game, currentState.phase),
+  );
+  return [roundProgress.value, phaseLabel].filter(Boolean).join(" · ");
+});
+
+const roundResultText = computed(() => {
+  if (activeState.value?.phase !== "reveal" || !playedThisRound.value) {
+    return "";
+  }
+  return getMusicQuizRoundAnnouncement(
+    playerRoundResults.value,
+    answeredThisRound.value,
+  );
 });
 
 const isConnectionDegraded = computed(

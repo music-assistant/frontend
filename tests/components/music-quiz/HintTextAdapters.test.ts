@@ -220,6 +220,21 @@ describe("hint-text adapters", () => {
     wrapper.unmount();
   });
 
+  it("renders nothing on reveal for a player who missed the title", () => {
+    // The round result banner above the stage says how the round went.
+    const wrapper = mount(HintTextPlayerAnswer, {
+      props: {
+        state: { ...playerState(), phase: "reveal" },
+        currentRound,
+        busy: false,
+      },
+    });
+
+    expect(wrapper.text()).toBe("");
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it("shows the mask and who already guessed on the dashboard", () => {
     const { you: _you, ...publicState } = playerState();
     const wrapper = mount(HintTextPresentAnswer, {

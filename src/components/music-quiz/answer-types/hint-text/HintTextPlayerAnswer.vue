@@ -107,22 +107,14 @@
     <HintTextProgress :statuses="roundPlayerStatuses" />
   </template>
 
-  <template v-else-if="state.phase === 'reveal'">
-    <p
-      v-if="!canAnswerRound"
-      class="text-muted-foreground text-center"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.waiting_for_next") }}
-    </p>
-    <p
-      v-else-if="!state.you.solved"
-      class="text-destructive text-center font-semibold"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.title_reveal_not_solved") }}
-    </p>
-  </template>
+  <!-- Otherwise the round result banner above says how the round went. -->
+  <p
+    v-else-if="state.phase === 'reveal' && !canAnswerRound"
+    class="text-muted-foreground text-center"
+    role="status"
+  >
+    {{ $t("providers.music_quiz.waiting_for_next") }}
+  </p>
 </template>
 
 <script setup lang="ts">
