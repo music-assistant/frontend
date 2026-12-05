@@ -9,6 +9,10 @@
     </h2>
     <ul
       class="list-none grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3"
+      :class="{
+        'md:grid-flow-col md:grid-cols-none md:auto-cols-[minmax(0,1fr)]':
+          singleRow,
+      }"
     >
       <li v-for="award in awards" :key="award.kind">
         <Card class="h-full gap-1 px-4 py-3">
@@ -47,7 +51,11 @@ import { $t } from "@/plugins/i18n";
 import { Flame, Hourglass, Target, Zap } from "@lucide/vue";
 import { useId, type Component } from "vue";
 
-defineProps<{ awards: MusicQuizAward[] }>();
+defineProps<{
+  awards: MusicQuizAward[];
+  /** From the md breakpoint up, keep every award on one row by narrowing the cards. */
+  singleRow?: boolean;
+}>();
 
 const titleId = useId();
 

@@ -2234,6 +2234,7 @@
             "waiting_for_next": "Waiting for next round…",
             "game_over": "Game Over!",
             "final_leaderboard": "Final leaderboard",
+            "finale_other_players": "Other players",
             "connection_lost": "Connection lost, reconnecting…",
             "rounds": "Rounds",
             "answer_seconds": "Answer time (seconds)",
