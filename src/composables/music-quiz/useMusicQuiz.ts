@@ -123,6 +123,8 @@ interface MusicQuizStateIdentity<
   // public and host state only, and only once the server resolved it: until
   // then a display hides its join QR
   join_url?: string;
+  // set once the game is finished
+  awards?: MusicQuizAward[];
 }
 
 interface MusicQuizGuessTheSongStateBase extends MusicQuizStateIdentity {
@@ -248,7 +250,7 @@ export interface MusicQuizGuessTheSongHostState extends MusicQuizGuessTheSongSta
   created_at: number;
   sources: MusicQuizSource[];
   join_url: string;
-  rounds: MusicQuizGuessTheSongRound[];
+  rounds: Omit<MusicQuizGuessTheSongRound, "fastest">[];
   playback: MusicQuizHostPlayback;
 }
 
@@ -345,6 +347,22 @@ export interface MusicQuizPlayerStats {
   // null without a correct answer
   fastest_seconds: number | null;
   longest_streak: number;
+}
+
+export interface MusicQuizFastestAnswer {
+  name: string;
+  seconds: number;
+}
+
+export type MusicQuizAwardKind =
+  "fastest" | "most_correct" | "streak" | "closest_call";
+
+export interface MusicQuizAward {
+  kind: MusicQuizAwardKind;
+  // every player tied for it
+  names: string[];
+  // seconds for fastest and closest_call (to spare), a count otherwise
+  value: number;
 }
 
 export interface MusicQuizPlayerBase {
@@ -504,6 +522,8 @@ export interface MusicQuizRoundBase {
   deadline: number;
   auto_advance_at: number | null;
   ended_at?: number;
+  // set once revealed; null when nobody answered correctly
+  fastest?: MusicQuizFastestAnswer | null;
 }
 
 export interface MusicQuizMultipleChoiceRound extends MusicQuizRoundBase {

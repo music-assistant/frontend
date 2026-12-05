@@ -1,5 +1,7 @@
 import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
+import MusicQuizLeaderboard from "@/components/music-quiz/MusicQuizLeaderboard.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
+import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import MusicQuizDashboardView from "@/views/MusicQuizDashboardView.vue";
 import type {
   MusicQuizSupportedHostState,
@@ -384,6 +386,79 @@ describe("MusicQuizDashboardView host actions", () => {
     expect(root.classes()).not.toContain("p-4");
   });
 
+  it("shows the fastest answer and who is ready at the reveal", async () => {
+    const fastest = { name: "Ana", seconds: 2.5 };
+    const revealedRound = {
+      round_index: 0,
+      started_at: 1,
+      deadline: 31,
+      auto_advance_at: null,
+      question: null,
+      suggestions: [],
+      fastest,
+    };
+    state.value = {
+      ...HOST_STATE,
+      phase: "reveal",
+      current_round: revealedRound,
+    };
+    mockUseMusicQuizHost.mockReturnValue({
+      ...mockUseMusicQuizHost(),
+      currentRound: ref(revealedRound),
+    });
+    mockResolveMusicQuizDefinition.mockReturnValue({
+      answer: {
+        adapters: {
+          host: { template: '<div><slot name="leaderboard" /></div>' },
+        },
+      },
+      game: { adapters: { host: { template: "<div />" } } },
+    });
+    const wrapper = mountDashboard();
+    await nextTick();
+
+    expect(
+      wrapper.getComponent(MusicQuizRoundFastest).props("fastest"),
+    ).toEqual(fastest);
+    expect(wrapper.getComponent(MusicQuizLeaderboard).props("showReady")).toBe(
+      true,
+    );
+  });
+
+  it("leaves the ready marks out while players are answering", async () => {
+    const answeringRound = {
+      round_index: 0,
+      started_at: 1,
+      deadline: 31,
+      auto_advance_at: null,
+      question: null,
+      suggestions: [],
+    };
+    state.value = {
+      ...HOST_STATE,
+      phase: "answering",
+      current_round: answeringRound,
+    };
+    mockUseMusicQuizHost.mockReturnValue({
+      ...mockUseMusicQuizHost(),
+      currentRound: ref(answeringRound),
+    });
+    mockResolveMusicQuizDefinition.mockReturnValue({
+      answer: {
+        adapters: {
+          host: { template: '<div><slot name="leaderboard" /></div>' },
+        },
+      },
+      game: { adapters: { host: { template: "<div />" } } },
+    });
+    const wrapper = mountDashboard();
+    await nextTick();
+
+    expect(wrapper.getComponent(MusicQuizLeaderboard).props("showReady")).toBe(
+      false,
+    );
+  });
+
   it("shows the host playback badge only for reveal-audio Trivia", async () => {
     state.value = {
       ...TRIVIA_HOST_STATE,
@@ -533,6 +608,8 @@ function mountDashboard() {
           template: "<h2><slot /></h2>",
         },
         MusicQuizConnectionBanners: true,
+        MusicQuizLeaderboard: true,
+        MusicQuizRoundFastest: true,
         MusicQuizSessionHeader: {
           props: ["listenInEnabled"],
           template:

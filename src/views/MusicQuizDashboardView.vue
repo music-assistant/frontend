@@ -165,6 +165,7 @@
         </MusicQuizHostPanel>
 
         <template v-if="isActiveRound && currentRound">
+          <MusicQuizRoundFastest :fastest="currentRound.fastest" />
           <component
             :is="resolvedDefinition.game.adapters.host"
             :state="activeState"
@@ -179,6 +180,8 @@
               <MusicQuizLeaderboard
                 :rows="leaderboardRows"
                 :title="$t('players')"
+                :show-ready="activeState.phase === 'reveal'"
+                :round-index="currentRound.round_index"
               />
             </template>
           </component>
@@ -272,6 +275,7 @@ import MusicQuizLeaderboard, {
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage.vue";
 import MusicQuizQrCard from "@/components/music-quiz/MusicQuizQrCard.vue";
+import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
 import MusicQuizSessionPanels from "@/components/music-quiz/MusicQuizSessionPanels.vue";
 import MusicQuizSteppedSetup from "@/components/music-quiz/MusicQuizSteppedSetup.vue";
