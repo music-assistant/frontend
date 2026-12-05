@@ -174,6 +174,7 @@ import type {
   MusicQuizSupportedHostState,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { useMusicQuizCelebration } from "@/composables/music-quiz/useMusicQuizCelebration";
+import { hasMusicQuizWinner } from "@/helpers/music_quiz";
 import { $t } from "@/plugins/i18n";
 import { Minimize2 } from "@lucide/vue";
 import { computed, watch, type Component } from "vue";
@@ -208,7 +209,9 @@ const revealedFastest = computed(() =>
 watch(
   () => props.state.phase,
   (phase) => {
-    if (phase === "finished") void celebrate();
+    if (phase === "finished" && hasMusicQuizWinner(props.leaderboardRows)) {
+      void celebrate();
+    }
   },
   { immediate: true },
 );

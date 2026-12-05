@@ -473,6 +473,19 @@ describe("MusicQuizDashboardStageView", () => {
     wrapper.unmount();
   });
 
+  it("skips the confetti at a finale where nobody scored", async () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [player("Alice", 0), player("Bob", 0)],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(mockCelebrate).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it("lists only the players below the podium at the finale", async () => {
     dashboardMock.state.value = lobbyState({
       phase: "finished",
