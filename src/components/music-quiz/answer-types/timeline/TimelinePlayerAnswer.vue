@@ -200,7 +200,6 @@ const { remainingSeconds } = useMusicQuizAnswerDeadline({
   deadline: () => props.currentRound.deadline,
   duration: () => props.state.answer_duration,
 });
-// A picked spot only counts once locked in, so nudge before the time runs out.
 const lockInHurry = computed(
   () =>
     remainingSeconds.value !== null &&
