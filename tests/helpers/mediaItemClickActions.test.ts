@@ -196,6 +196,10 @@ describe("handleMediaItemClick honours default_click_action_*", () => {
       item: radio({ item_id: "r1" }),
       key: "default_click_action_radio",
     },
+    {
+      item: podcastEpisode({ item_id: "ep1" }),
+      key: "default_click_action_podcast_episode",
+    },
   ])(
     "plays $item.media_type directly when its click-action setting is 'play'",
     async ({ item, key }) => {
@@ -242,6 +246,7 @@ describe("handleMediaItemClick honours default_click_action_*", () => {
     { item: track({ item_id: "t1" }) },
     { item: genre({ item_id: "g1", is_playable: true }) },
     { item: radio({ item_id: "r1" }) },
+    { item: podcastEpisode({ item_id: "ep1" }) },
   ])(
     "opens the details view for $item.media_type when the setting is 'browse'",
     async ({ item }) => {
@@ -288,21 +293,6 @@ describe("handleMediaItemClick honours default_click_action_*", () => {
         itemId: theArtist.item_id,
         provider: theArtist.provider,
       },
-    });
-    expect(mockPlayMedia).not.toHaveBeenCalled();
-  });
-});
-
-describe("handleMediaItemClick on a podcast episode", () => {
-  it("opens the episode page without reading a click-action setting", async () => {
-    const episode = podcastEpisode({ item_id: "ep1", provider: "rss" });
-
-    await handleMediaItemClick(episode, 0, 0);
-
-    expect(mockGetCoreConfigValue).not.toHaveBeenCalled();
-    expect(mockRouterPush).toHaveBeenCalledWith({
-      name: "podcast_episode",
-      params: { itemId: "ep1", provider: "rss" },
     });
     expect(mockPlayMedia).not.toHaveBeenCalled();
   });

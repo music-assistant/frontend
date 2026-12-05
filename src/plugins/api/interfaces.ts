@@ -807,6 +807,7 @@ export interface ServerInfoMessage {
   external_url: string | null;
   has_remote_access: boolean;
   unsupported_install: boolean;
+  unsupported_cpu: boolean;
 }
 
 export type MessageType =

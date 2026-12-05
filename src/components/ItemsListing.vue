@@ -433,8 +433,10 @@
         </div>
       </v-infinite-scroll>
 
+      <!-- an unfiltered listing without items can explain itself -->
+      <slot v-if="showCustomEmptyState" name="empty" />
       <!-- subtle message shown when there are no items to display -->
-      <Empty v-if="showEmptyState" class="border-none">
+      <Empty v-else-if="showEmptyState" class="border-none">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FilterX v-if="hasActiveFilters" />
@@ -646,6 +648,7 @@ import {
   onMounted,
   reactive,
   ref,
+  useSlots,
   useTemplateRef,
   watch,
   watchEffect,
@@ -812,6 +815,7 @@ const emit = defineEmits<{
 // global refs
 const router = useRouter();
 const route = useRoute();
+const slots = useSlots();
 const { t, te } = useI18n();
 const { open: openCommandCenter } = useCommandCenter();
 const { getItemsListingPreferences, getPreference } = useUserPreferences();
@@ -911,8 +915,9 @@ const {
   enabledColumns: enabledTrackColumns,
   visibleColumns: trackColumns,
   setEnabledColumns: setEnabledTrackColumns,
-} = useTrackTableColumns(() =>
-  props.trackTable ? listContainer.value : undefined,
+} = useTrackTableColumns(
+  () => (props.trackTable ? listContainer.value : undefined),
+  () => pagedItems.value,
 );
 const gridSize = ref(GRID_SIZE_DEFAULT);
 const showGridActions = ref(true);
@@ -1589,6 +1594,10 @@ const saveProviderFilter = () =>
 
 const showEmptyState = computed(
   () => !loadPending.value && !loadError.value && pagedItems.value.length == 0,
+);
+
+const showCustomEmptyState = computed(
+  () => showEmptyState.value && !hasActiveFilters.value && !!slots.empty,
 );
 
 const firstLoadFailed = computed(
@@ -2572,6 +2581,12 @@ watch(
 watch(
   () => props.updateAvailable,
   (newVal) => {
+    // an empty listing has no rows to keep in place, so it shows the update
+    // itself; a load that is still running queues the refresh
+    if (newVal && pagedItems.value.length === 0) {
+      onRefreshClicked();
+      return;
+    }
     if (loading.value) return;
     newContentAvailable.value = newVal;
   },

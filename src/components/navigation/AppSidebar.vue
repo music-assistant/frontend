@@ -47,7 +47,6 @@ const navItems = computed(() =>
       title: t(item.label),
       url: item.path,
       icon: item.icon,
-      disabled: editMode.value ? undefined : item.disabled,
       hidden: item.hidden,
       group: item.group,
       action:
