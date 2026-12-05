@@ -199,7 +199,7 @@
             v-if="hasFinaleSideColumn"
             class="grid min-h-0 w-full max-w-7xl items-center gap-[3vh]"
             :class="{
-              'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-[4vw]':
+              'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[minmax(0,1fr)] md:gap-[4vw]':
                 hasFinalePodium,
             }"
           >

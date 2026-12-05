@@ -8,12 +8,11 @@
       {{ $t("providers.music_quiz.stats_title") }}
     </h2>
     <ul
-      class="list-none grid gap-3"
-      :class="
-        singleRow
-          ? 'grid-flow-col auto-cols-[minmax(0,1fr)]'
-          : 'grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]'
-      "
+      class="list-none grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3"
+      :class="{
+        'md:grid-flow-col md:grid-cols-none md:auto-cols-[minmax(0,1fr)]':
+          singleRow,
+      }"
     >
       <li v-for="award in awards" :key="award.kind">
         <Card class="h-full gap-1 px-4 py-3">
@@ -54,7 +53,7 @@ import { useId, type Component } from "vue";
 
 defineProps<{
   awards: MusicQuizAward[];
-  /** Keep every award on one row, narrowing the cards instead of wrapping. */
+  /** From the md breakpoint up, keep every award on one row by narrowing the cards. */
   singleRow?: boolean;
 }>();
 
