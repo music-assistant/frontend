@@ -377,15 +377,10 @@ describe("hint-text adapters", () => {
     expect(wrapper.text()).toContain("providers.music_quiz.strip_song_hidden");
     expect(wrapper.html()).not.toMatch(/secret/i);
 
+    const revealedRound = { ...hostRound, result: { correct: 1, total: 2 } };
     await wrapper.setProps({
-      state: {
-        ...state,
-        phase: "reveal",
-        players: [
-          { ...state.players[0], last_answer: { correct: true, points: 900 } },
-          { ...state.players[1], last_answer: { correct: false, points: 0 } },
-        ],
-      },
+      state: { ...state, phase: "reveal", current_round: revealedRound },
+      currentRound: revealedRound,
     });
 
     expect(wrapper.text()).toContain(

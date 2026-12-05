@@ -2,8 +2,8 @@ import MusicQuizHostControlStrip from "@/components/music-quiz/MusicQuizHostCont
 import type {
   MusicQuizGuessTheSongHostState,
   MusicQuizGuessTheSongRound,
-  MusicQuizMultipleChoicePlayer,
   MusicQuizPhase,
+  MusicQuizRoundResultCount,
   MusicQuizTriviaHostState,
   MusicQuizTriviaRound,
 } from "@/composables/music-quiz/useMusicQuiz";
@@ -246,21 +246,11 @@ describe("MusicQuizHostControlStrip", () => {
   });
 
   it.each([
-    [[false, false], "providers.music_quiz.strip_round_result_none"],
-    [[true, false], "1 of 2 got it right"],
-    [[true, true], "providers.music_quiz.strip_round_result_all"],
-  ])("sums up the round at the reveal", (answers, expected) => {
-    const players = answers.map(
-      (correct, index): MusicQuizMultipleChoicePlayer => ({
-        name: `Player ${index}`,
-        score: 0,
-        ready: false,
-        answered: true,
-        active_from_round: 0,
-        last_answer: { suggestion_id: "a", correct },
-      }),
-    );
-    const wrapper = mountStrip("reveal", false, { players });
+    [{ correct: 0, total: 2 }, "providers.music_quiz.strip_round_result_none"],
+    [{ correct: 1, total: 2 }, "1 of 2 got it right"],
+    [{ correct: 2, total: 2 }, "providers.music_quiz.strip_round_result_all"],
+  ])("sums up the round at the reveal", (result, expected) => {
+    const wrapper = mountStrip("reveal", false, { result });
 
     expect(wrapper.text()).toContain(expected);
   });
@@ -286,12 +276,16 @@ function mountStrip(
     revealCountdown?: boolean;
     autoAdvanceAt?: number | null;
     isLastRound?: boolean;
-    players?: MusicQuizMultipleChoicePlayer[];
+    result?: MusicQuizRoundResultCount;
   } = {},
 ) {
   const currentRound =
     phase === "answering" || phase === "reveal"
-      ? { ...HOST_ROUND, auto_advance_at: options.autoAdvanceAt ?? null }
+      ? {
+          ...HOST_ROUND,
+          auto_advance_at: options.autoAdvanceAt ?? null,
+          result: options.result,
+        }
       : null;
   return mount(MusicQuizHostControlStrip, {
     props: {
@@ -300,7 +294,6 @@ function mountStrip(
         phase,
         auto_start_at: options.autoStartAt ?? null,
         current_round: currentRound,
-        players: options.players ?? [],
       },
       currentRound,
       busy,
