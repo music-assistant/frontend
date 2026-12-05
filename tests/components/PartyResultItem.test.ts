@@ -17,7 +17,10 @@ vi.mock("@/plugins/api", () => {
     baseUrl: "http://server",
     providers: {},
     getProvider: (id: string) =>
-      id === "filesystem--loaded" ? { available: true } : undefined,
+      ({
+        "filesystem--loaded": { available: true },
+        "filesystem--offline": { available: false },
+      })[id],
   };
   return { api, default: api };
 });
@@ -114,8 +117,13 @@ describe("PartyResultItem", () => {
       "cover-id",
     ],
     [
+      "shows a local album cover of a music source the user cannot see",
+      "filesystem--other-user",
+      "cover-id",
+    ],
+    [
       "shows the track's own image when its album cover cannot be loaded",
-      "filesystem--gone",
+      "filesystem--offline",
       "track.jpg",
     ],
   ])("%s", (_label, provider, expected) => {
