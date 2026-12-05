@@ -208,11 +208,22 @@ describe("TimelineDragPlace", () => {
     expect(wrapper.findAll(SPACE)).toHaveLength(0);
   });
 
+  it("still opens the spaces on such a click after a press that no click followed", async () => {
+    const wrapper = mountPlace({ position: 1 });
+
+    // A right-button press: the browser sends no click after it.
+    await wrapper.get(SONG).trigger("pointerdown", { ...POINTER, button: 2 });
+    await wrapper.get(SONG).trigger("click");
+    await flushPromises();
+
+    expect(wrapper.findAll(SPACE)).toHaveLength(ENTRIES.length);
+  });
+
   it("does not take the click after a tap as a second tap", async () => {
     const wrapper = mountPlace({ position: 1 });
 
     await tapSong(wrapper);
-    await wrapper.get(SONG).trigger("click");
+    await wrapper.get(SONG).trigger("click", { detail: 1 });
     await flushPromises();
 
     expect(wrapper.findAll(SPACE)).toHaveLength(ENTRIES.length);

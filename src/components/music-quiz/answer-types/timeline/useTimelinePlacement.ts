@@ -42,8 +42,6 @@ export function useTimelinePlacement(
   const choosing = ref(false);
   const announcement = ref("");
   let drag: TimelineDragHandle | undefined;
-  // The drag handles a pointer press, so the click that follows it is skipped.
-  let pressed = false;
 
   // Not placed yet: the song waits at the top, above the dashed gaps.
   const waiting = computed(() => props.position === null && !props.locked);
@@ -61,7 +59,6 @@ export function useTimelinePlacement(
   }
 
   function startDrag(event: PointerEvent) {
-    pressed = true;
     if (props.locked || props.disabled) return;
     // With the spaces open, a tap on the song just closes them again.
     if (choosing.value) {
@@ -127,12 +124,10 @@ export function useTimelinePlacement(
     drag?.land();
   }
 
-  /** A click without a press (assistive technology) works like a tap. */
-  function onClick() {
-    if (pressed) {
-      pressed = false;
-      return;
-    }
+  /** A click that no pointer made (assistive technology) works like a tap. */
+  function onClick(event: MouseEvent) {
+    // A pointer's own click (detail of 1 or more) follows a press the drag handled.
+    if (event.detail !== 0) return;
     toggleSpaces();
   }
 
