@@ -2182,6 +2182,7 @@
             "no_active_game": "No active game",
             "game_ended": "Game Ended",
             "game_ended_detail": "The quiz you joined has ended.",
+            "your_answer": "Your answer",
             "start": "Start Quiz",
             "phase_reveal": "Reveal answer",
             "next": "Next Round",
