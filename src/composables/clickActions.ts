@@ -1,5 +1,6 @@
-// The click behaviour configured on the queue controller, so every client resolves
-// it the same way, and a reactive view of it for the lists that adapt to it.
+// What clicking a media item does, as each user chooses it in their preferences,
+// and the play settings of the queue controller, so every client resolves those
+// the same way.
 import { api } from "@/plugins/api";
 import {
   MediaItemTypeOrItemMapping,
@@ -7,47 +8,92 @@ import {
   Scope,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
-import { effectScope, reactive, watch } from "vue";
+import { store } from "@/plugins/store";
 
-// the click-action value that plays the item instead of opening it
-const CLICK_ACTION_PLAY = "play";
+/** What clicking an item does: open its details view, or play it. */
+export enum ClickAction {
+  BROWSE = "browse",
+  PLAY = "play",
+}
 
-// media types for which clicking the item itself is configurable
-const CLICK_ACTION_CONFIG_KEYS: Partial<Record<MediaType, string>> = {
-  [MediaType.ARTIST]: "default_click_action_artist",
-  [MediaType.ALBUM]: "default_click_action_album",
-  [MediaType.PLAYLIST]: "default_click_action_playlist",
-  [MediaType.TRACK]: "default_click_action_track",
-  [MediaType.GENRE]: "default_click_action_genre",
-  [MediaType.RADIO]: "default_click_action_radio",
-  [MediaType.PODCAST_EPISODE]: "default_click_action_podcast_episode",
-};
+export interface ClickActionPreference {
+  mediaType: MediaType;
+  // the user preference holding the choice, shared with the mobile app
+  key: string;
+  // what clicking does until the user chooses
+  defaultAction: ClickAction;
+}
 
-const clickActions = reactive<Partial<Record<MediaType, string>>>({});
-let watching = false;
+/**
+ * The media types for which each user chooses what clicking an item does, in
+ * the order the settings show them.
+ */
+export const CLICK_ACTION_PREFERENCES: readonly ClickActionPreference[] = [
+  {
+    mediaType: MediaType.ARTIST,
+    key: "click_action_artist",
+    defaultAction: ClickAction.BROWSE,
+  },
+  {
+    mediaType: MediaType.ALBUM,
+    key: "click_action_album",
+    defaultAction: ClickAction.BROWSE,
+  },
+  {
+    mediaType: MediaType.PLAYLIST,
+    key: "click_action_playlist",
+    defaultAction: ClickAction.BROWSE,
+  },
+  {
+    mediaType: MediaType.GENRE,
+    key: "click_action_genre",
+    defaultAction: ClickAction.BROWSE,
+  },
+  {
+    mediaType: MediaType.TRACK,
+    key: "click_action_track",
+    defaultAction: ClickAction.PLAY,
+  },
+  {
+    mediaType: MediaType.RADIO,
+    key: "click_action_radio",
+    defaultAction: ClickAction.PLAY,
+  },
+  {
+    mediaType: MediaType.PODCAST_EPISODE,
+    key: "click_action_podcast_episode",
+    defaultAction: ClickAction.PLAY,
+  },
+];
 
 /**
  * Whether clicking this item plays it instead of opening its details view.
  * Reactive, for templates and computed properties.
  */
 export function clickPlaysItem(item: MediaItemTypeOrItemMapping): boolean {
-  watchClickActions();
+  const preference = CLICK_ACTION_PREFERENCES.find(
+    ({ mediaType }) => mediaType === item.media_type,
+  );
   return (
-    item.is_playable && clickActions[item.media_type] === CLICK_ACTION_PLAY
+    item.is_playable &&
+    // a role that may not play keeps opening what it clicks
+    authManager.hasScope(Scope.QUEUES_CONTROL) &&
+    preference !== undefined &&
+    userClickAction(preference) === ClickAction.PLAY
   );
 }
 
 /**
- * Whether clicking this item plays it, read from the server when not known yet.
- * For click handlers, which must not act on a value that is still loading.
+ * What clicking an item of the preference's media type does for the signed-in
+ * user: their choice, else the default. Reactive.
  */
-export async function resolveClickPlaysItem(
-  item: MediaItemTypeOrItemMapping,
-): Promise<boolean> {
-  if (!(item.media_type in CLICK_ACTION_CONFIG_KEYS) || !item.is_playable) {
-    return false;
-  }
-  return (await loadClickAction(item.media_type)) === CLICK_ACTION_PLAY;
+export function userClickAction(
+  preference: ClickActionPreference,
+): ClickAction {
+  const value = store.currentUser?.preferences?.[preference.key];
+  return Object.values(ClickAction).includes(value as ClickAction)
+    ? (value as ClickAction)
+    : preference.defaultAction;
 }
 
 /**
@@ -70,34 +116,6 @@ export const readClickSetting = async function (
   }
 };
 
-/** Load the click actions once and again whenever the core config may have changed. */
-function watchClickActions() {
-  if (watching) return;
-  watching = true;
-  // detached, so the first component to ask does not stop it when it unmounts
-  effectScope(true).run(() =>
-    watch(
-      // the scope decides whether the settings can be read at all
-      [api.coreConfigVersion, () => canReadCoreConfig()],
-      () => {
-        for (const mediaType of Object.keys(
-          CLICK_ACTION_CONFIG_KEYS,
-        ) as MediaType[]) {
-          loadClickAction(mediaType);
-        }
-      },
-      { immediate: true },
-    ),
-  );
-}
-
 function canReadCoreConfig(): boolean {
   return authManager.hasScope(Scope.CONFIG_CORE_READ);
-}
-
-/** Read the click action of a media type into the reactive state. */
-async function loadClickAction(mediaType: MediaType) {
-  const value = await readClickSetting(CLICK_ACTION_CONFIG_KEYS[mediaType]!);
-  clickActions[mediaType] = value;
-  return value;
 }
