@@ -75,6 +75,24 @@
               {{ row.roundScoreLabel }}
             </span>
           </span>
+          <span
+            v-if="readyPlayerNames.has(row.name)"
+            class="shrink-0"
+            :title="readyText(row.ready)"
+            data-testid="leaderboard-ready"
+          >
+            <CircleCheck
+              v-if="row.ready"
+              class="size-5 text-green-600 dark:text-green-400"
+              aria-hidden="true"
+            />
+            <Hourglass
+              v-else
+              class="text-muted-foreground size-5"
+              aria-hidden="true"
+            />
+            <span class="sr-only">{{ readyText(row.ready) }}</span>
+          </span>
         </li>
       </TransitionGroup>
     </CardContent>
@@ -84,22 +102,50 @@
 <script setup lang="ts">
 import MusicQuizAvatar from "@/components/music-quiz/MusicQuizAvatar.vue";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { RankedMusicQuizPlayer } from "@/helpers/music_quiz";
+import {
+  getMusicQuizRoundPlayers,
+  type RankedMusicQuizPlayer,
+} from "@/helpers/music_quiz";
 import { $t } from "@/plugins/i18n";
+import { CircleCheck, Hourglass } from "@lucide/vue";
+import { computed } from "vue";
 
 export type MusicQuizLeaderboardRow = RankedMusicQuizPlayer & {
   roundScoreLabel: string;
 };
 
-defineProps<{
+const props = defineProps<{
   rows: MusicQuizLeaderboardRow[];
   currentPlayerName?: string;
   title?: string;
   compact?: boolean;
   scrollable?: boolean;
+  /** Mark who has pressed Ready for the next round. */
+  showReady?: boolean;
+  /** Round whose players get a ready mark; late joiners are left out. */
+  roundIndex?: number;
   /** Leave out ranks and scores, e.g. in the lobby where they're all 0. */
   hideScores?: boolean;
 }>();
+
+const readyPlayerNames = computed(
+  () =>
+    new Set(
+      props.showReady && props.roundIndex !== undefined
+        ? getMusicQuizRoundPlayers(props.rows, props.roundIndex).map(
+            (row) => row.name,
+          )
+        : [],
+    ),
+);
+
+function readyText(ready: boolean): string {
+  return $t(
+    ready
+      ? "providers.music_quiz.player_ready"
+      : "providers.music_quiz.player_not_ready",
+  );
+}
 </script>
 
 <style scoped>

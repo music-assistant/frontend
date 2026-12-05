@@ -1,11 +1,14 @@
+import MusicQuizGameAwards from "@/components/music-quiz/MusicQuizGameAwards.vue";
 import MusicQuizLeaderboard from "@/components/music-quiz/MusicQuizLeaderboard.vue";
 import MusicQuizPersonalStats from "@/components/music-quiz/MusicQuizPersonalStats.vue";
 import MusicQuizPlayerStage from "@/components/music-quiz/MusicQuizPlayerStage.vue";
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage.vue";
+import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import MusicQuizSessionPanels from "@/components/music-quiz/MusicQuizSessionPanels.vue";
 import type { MusicQuizGameDefinition } from "@/components/music-quiz/game_types";
 import type {
+  MusicQuizAward,
   MusicQuizGuessTheSongHostState,
   MusicQuizGuessTheSongPersonalizedState,
   MusicQuizGuessTheSongRound,
@@ -25,6 +28,7 @@ vi.mock("@/plugins/i18n", () => ({
       (
         {
           "providers.music_quiz.game_starts_in": "Game starts in {0}",
+          "providers.music_quiz.playback_summary_venue": "Venue · {0}",
           "providers.music_quiz.waiting_for_game_start":
             "Waiting for game to start…",
         } as Record<string, string>
@@ -103,7 +107,6 @@ const gameDefinition = {
   adapters: {
     setup: gameAdapter,
     player: gameAdapter,
-    hostPanel: gameAdapter,
     host: gameAdapter,
     present: gameAdapter,
   },
@@ -249,6 +252,74 @@ describe("Music Quiz shared stages", () => {
       ).toBe(hideScores);
     },
   );
+
+  it("names the speaker in the host's lobby only", () => {
+    const mountPanels = (phase: "lobby" | "answering") =>
+      mount(MusicQuizSessionPanels, {
+        props: {
+          state: {
+            ...hostState,
+            phase,
+            playback: {
+              mode: "venue",
+              venue_player_id: "living-room",
+              venue_player_name: "Living Room",
+            },
+          },
+        },
+        global: { mocks: { $t: (key: string) => key } },
+      });
+
+    expect(
+      mountPanels("lobby")
+        .get('[data-testid="music-quiz-playback-summary"]')
+        .text(),
+    ).toBe("providers.music_quiz.playback: Venue · Living Room");
+    expect(mountPanels("answering").text()).not.toContain("Living Room");
+  });
+
+  it("shows the podium, then the server's awards, above the host's final leaderboard", () => {
+    const awards = [
+      { kind: "streak", names: ["Player"], value: 2 },
+    ] satisfies MusicQuizAward[];
+    const wrapper = mount(MusicQuizSessionPanels, {
+      props: {
+        state: {
+          ...hostState,
+          phase: "finished",
+          current_round: null,
+          players: [
+            {
+              name: "Player",
+              score: 0,
+              ready: false,
+              answered: false,
+              active_from_round: 0,
+            },
+          ],
+          awards,
+        },
+      },
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: { MusicQuizGameAwards: true, MusicQuizPodium: true },
+      },
+    });
+
+    const awardsCard = wrapper.getComponent(MusicQuizGameAwards);
+    expect(awardsCard.props("awards")).toEqual(awards);
+    expect(
+      wrapper
+        .getComponent(MusicQuizPodium)
+        .element.compareDocumentPosition(awardsCard.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      awardsCard.element.compareDocumentPosition(
+        wrapper.getComponent(MusicQuizLeaderboard).element,
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 
   it("keeps the compact leaderboard last while answering", () => {
     const wrapper = mount(MusicQuizPlayerStage, {
@@ -638,6 +709,62 @@ describe("Music Quiz shared stages", () => {
     expect(wrapper.find('[data-testid="leaderboard"]').exists()).toBe(true);
   });
 
+  it("names the round's fastest player in present mode at the reveal", () => {
+    const props = {
+      game: gameDefinition,
+      leaderboardRows,
+      winnerText: "",
+      phaseLabel: "Reveal",
+      roundLabel: "Round 1",
+      joinLink: "https://example.test/join",
+      isConnectionDegraded: false,
+      gameComponent: gameAdapter,
+      answerComponent: answerAdapter,
+    };
+    const global = {
+      stubs: {
+        Button: true,
+        MusicQuizConnectionBanners: true,
+        MusicQuizRoundFastest: true,
+      },
+    };
+    const fastest = { name: "Player", seconds: 2.5 };
+    const revealed = { ...currentRound, fastest };
+    const wrapper = mount(MusicQuizPresentStage, {
+      props: {
+        ...props,
+        state: {
+          ...hostState,
+          phase: "reveal",
+          current_round: revealed,
+        } satisfies MusicQuizGuessTheSongHostState,
+        currentRound: revealed,
+      },
+      global,
+    });
+
+    expect(
+      wrapper.getComponent(MusicQuizRoundFastest).props("fastest"),
+    ).toEqual(fastest);
+
+    const nobodyCorrect = { ...currentRound, fastest: null };
+    const withoutFastest = mount(MusicQuizPresentStage, {
+      props: {
+        ...props,
+        state: {
+          ...hostState,
+          phase: "reveal",
+          current_round: nobodyCorrect,
+        } satisfies MusicQuizGuessTheSongHostState,
+        currentRound: nobodyCorrect,
+      },
+      global,
+    });
+    expect(
+      withoutFastest.getComponent(MusicQuizRoundFastest).props("fastest"),
+    ).toBeNull();
+  });
+
   it("uses the default present layout for Trivia answering and reveal", () => {
     for (const phase of ["answering", "reveal"] as const) {
       const wrapper = mount(MusicQuizPresentStage, {
@@ -717,10 +844,14 @@ describe("Music Quiz shared stages", () => {
   });
 
   it("keeps the podium in the shared finished presentation", () => {
+    const awards = [
+      { kind: "most_correct", names: ["Player"], value: 1 },
+    ] satisfies MusicQuizAward[];
     const state = {
       ...hostState,
       phase: "finished",
       current_round: null,
+      awards,
     } satisfies MusicQuizGuessTheSongHostState;
     const wrapper = mount(MusicQuizPresentStage, {
       props: {
@@ -740,6 +871,7 @@ describe("Music Quiz shared stages", () => {
         stubs: {
           Button: true,
           MusicQuizConnectionBanners: true,
+          MusicQuizGameAwards: true,
         },
       },
     });
@@ -753,10 +885,47 @@ describe("Music Quiz shared stages", () => {
       "providers.music_quiz.leaderboard",
     );
     expect(wrapper.text()).toContain("Player wins");
+    expect(wrapper.getComponent(MusicQuizGameAwards).props("awards")).toEqual(
+      awards,
+    );
     const finished = wrapper.get('[data-testid="music-quiz-present-finished"]');
     expect(finished.classes()).toEqual(
       expect.arrayContaining(["min-h-0", "flex-1", "lg:overflow-y-auto"]),
     );
     expect(finished.classes()).not.toContain("overflow-y-auto");
+  });
+
+  it("keeps the awards hidden in present mode while a new game is prepared", () => {
+    const wrapper = mount(MusicQuizPresentStage, {
+      props: {
+        state: {
+          ...hostState,
+          phase: "finished",
+          preparing: true,
+          current_round: null,
+          awards: [{ kind: "streak", names: ["Player"], value: 2 }],
+        } satisfies MusicQuizGuessTheSongHostState,
+        game: gameDefinition,
+        currentRound: null,
+        leaderboardRows,
+        winnerText: "Player wins",
+        phaseLabel: "Finished",
+        roundLabel: "",
+        joinLink: "https://example.test/join",
+        isConnectionDegraded: false,
+        gameComponent: gameAdapter,
+        answerComponent: answerAdapter,
+      },
+      global: {
+        stubs: {
+          Button: true,
+          MusicQuizConnectionBanners: true,
+          MusicQuizGameAwards: true,
+          MusicQuizPreparingState: true,
+        },
+      },
+    });
+
+    expect(wrapper.findComponent(MusicQuizGameAwards).exists()).toBe(false);
   });
 });

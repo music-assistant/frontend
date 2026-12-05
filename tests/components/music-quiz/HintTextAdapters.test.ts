@@ -2,7 +2,9 @@ import HintTextArtistBonus from "@/components/music-quiz/answer-types/hint-text/
 import HintTextMask from "@/components/music-quiz/answer-types/hint-text/HintTextMask.vue";
 import HintTextPlayerAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPlayerAnswer.vue";
 import HintTextPresentAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPresentAnswer.vue";
+import MusicQuizHostControlStrip from "@/components/music-quiz/MusicQuizHostControlStrip.vue";
 import type {
+  MusicQuizTitleRevealHostState,
   MusicQuizTitleRevealPersonalizedState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
@@ -339,5 +341,56 @@ describe("hint-text adapters", () => {
     );
     correct.unmount();
     skipped.unmount();
+  });
+
+  it("keeps the title from the host's control strip until the reveal", async () => {
+    const { you: _you, ...publicState } = playerState();
+    const hostRound = {
+      ...currentRound,
+      answer_label: "SECRET TITLE",
+      solution: "Secret Title",
+      track_uri: "library://track/secret",
+      image_url: "https://example.com/secret.jpg",
+    } satisfies MusicQuizTitleRevealRound;
+    const state = {
+      ...publicState,
+      current_round: hostRound,
+      created_at: 1,
+      sources: [],
+      join_url: "https://example.com/join",
+      rounds: [],
+      playback: {
+        mode: "remote",
+        venue_player_id: null,
+        venue_player_name: null,
+      },
+    } satisfies MusicQuizTitleRevealHostState;
+    const wrapper = mount(MusicQuizHostControlStrip, {
+      props: {
+        state,
+        currentRound: hostRound,
+        busy: false,
+        isLastRound: false,
+      },
+    });
+
+    expect(wrapper.text()).toContain("providers.music_quiz.strip_song_hidden");
+    expect(wrapper.html()).not.toMatch(/secret/i);
+
+    await wrapper.setProps({
+      state: {
+        ...state,
+        phase: "reveal",
+        players: [
+          { ...state.players[0], last_answer: { correct: true, points: 900 } },
+          { ...state.players[1], last_answer: { correct: false, points: 0 } },
+        ],
+      },
+    });
+
+    expect(wrapper.text()).toContain(
+      "providers.music_quiz.strip_round_result:1,2",
+    );
+    wrapper.unmount();
   });
 });
