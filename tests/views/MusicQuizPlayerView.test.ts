@@ -1642,6 +1642,7 @@ function mountView() {
           template: '<div data-testid="music-quiz-volume" />',
         },
         MusicQuizPodium: true,
+        MusicQuizPersonalStats: true,
         MusicQuizUnsupportedGame: {
           template: '<div data-testid="unsupported-game" />',
         },

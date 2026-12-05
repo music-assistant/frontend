@@ -1,4 +1,5 @@
 import MusicQuizLeaderboard from "@/components/music-quiz/MusicQuizLeaderboard.vue";
+import MusicQuizPersonalStats from "@/components/music-quiz/MusicQuizPersonalStats.vue";
 import MusicQuizPlayerStage from "@/components/music-quiz/MusicQuizPlayerStage.vue";
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage.vue";
@@ -142,6 +143,21 @@ const playerState = {
     score: 0,
     ready: false,
     active_from_round: 0,
+  },
+} satisfies MusicQuizGuessTheSongPersonalizedState;
+
+const finishedPlayerState = {
+  ...playerState,
+  phase: "finished",
+  current_round: null,
+  you: {
+    ...playerState.you,
+    stats: {
+      rounds_played: 1,
+      rounds_correct: 1,
+      fastest_seconds: 2.5,
+      longest_streak: 1,
+    },
   },
 } satisfies MusicQuizGuessTheSongPersonalizedState;
 
@@ -299,10 +315,41 @@ describe("Music Quiz shared stages", () => {
   });
 
   it("keeps the full leaderboard for final player results", () => {
+    const state = finishedPlayerState;
+    const wrapper = mount(MusicQuizPlayerStage, {
+      props: {
+        state,
+        currentRound: null,
+        busy: false,
+        leaderboardRows,
+        winnerText: "Player wins",
+        gameComponent: gameAdapter,
+        answerComponent: answerAdapter,
+      },
+      global: {
+        stubs: {
+          MusicQuizLeaderboard: leaderboardStub,
+          MusicQuizPersonalStats: true,
+          MusicQuizPodium: true,
+        },
+      },
+    });
+
+    expect(
+      wrapper.get('[data-testid="leaderboard"]').attributes("data-compact"),
+    ).toBe("false");
+    expect(wrapper.getComponent(MusicQuizPersonalStats).props("stats")).toEqual(
+      finishedPlayerState.you.stats,
+    );
+  });
+
+  it("leaves out the stats of a player who joined after the last round", () => {
     const state = {
-      ...playerState,
-      phase: "finished",
-      current_round: null,
+      ...finishedPlayerState,
+      you: {
+        ...finishedPlayerState.you,
+        stats: { ...finishedPlayerState.you.stats, rounds_played: 0 },
+      },
     } satisfies MusicQuizGuessTheSongPersonalizedState;
     const wrapper = mount(MusicQuizPlayerStage, {
       props: {
@@ -317,21 +364,18 @@ describe("Music Quiz shared stages", () => {
       global: {
         stubs: {
           MusicQuizLeaderboard: leaderboardStub,
+          MusicQuizPersonalStats: true,
           MusicQuizPodium: true,
         },
       },
     });
 
-    expect(
-      wrapper.get('[data-testid="leaderboard"]').attributes("data-compact"),
-    ).toBe("false");
+    expect(wrapper.findComponent(MusicQuizPersonalStats).exists()).toBe(false);
   });
 
   it("replaces the player podium while the server prepares a restart", async () => {
     const state = {
-      ...playerState,
-      phase: "finished",
-      current_round: null,
+      ...finishedPlayerState,
       preparing: true,
     } satisfies MusicQuizGuessTheSongPersonalizedState;
     const wrapper = mount(MusicQuizPlayerStage, {
@@ -347,6 +391,7 @@ describe("Music Quiz shared stages", () => {
       global: {
         stubs: {
           MusicQuizLeaderboard: leaderboardStub,
+          MusicQuizPersonalStats: true,
           MusicQuizPodium: true,
         },
       },
