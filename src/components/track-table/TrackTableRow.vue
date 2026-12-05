@@ -162,6 +162,7 @@
       <div v-else-if="column === 'play'" class="flex justify-center">
         <RowPlayButton
           v-if="showPlay"
+          :item="item"
           :label="playButtonLabel"
           :disabled="disablePlayButton"
           @click="onPlayClick"
@@ -317,7 +318,15 @@ const onClick = function (evt: MouseEvent) {
     emit("select", props.item, !props.isSelected);
     return;
   }
-  handleMediaItemClick(props.item, evt.clientX, evt.clientY, props.parentItem);
+  handleMediaItemClick(
+    props.item,
+    evt.clientX,
+    evt.clientY,
+    props.parentItem,
+    props.sortBy,
+    props.sortField,
+    props.sortDirection,
+  );
 };
 
 const onMenu = function (evt: Event) {

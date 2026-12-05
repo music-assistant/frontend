@@ -312,7 +312,7 @@
       <!-- touch devices: play button on the right, just left of the ⋮ menu, so
            tapping the album art never triggers (possibly remote) playback -->
       <v-btn
-        v-if="isTouch && showPlay && !showCheckboxes"
+        v-if="showTouchPlay"
         icon
         variant="text"
         size="small"
@@ -340,6 +340,7 @@ import FavouriteButton from "@/components/FavoriteButton.vue";
 import ListItem from "@/components/ListItem.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import { podcastEpisodeNumber } from "@/components/podcast/podcastEpisodeData";
+import { clickPlaysItem } from "@/composables/clickActions";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
 import { useResolvingItems } from "@/composables/useResolvingItems";
 import { isDark } from "@/composables/useThemePreference";
@@ -461,6 +462,15 @@ const showPlay = computed(
     compProps.item.is_playable && (compProps.isAvailable || notInLibrary.value),
 );
 
+// tapping the row already plays it when its click-action is "play"
+const showTouchPlay = computed(
+  () =>
+    isTouch.value &&
+    showPlay.value &&
+    !compProps.showCheckboxes &&
+    !clickPlaysItem(compProps.item),
+);
+
 // favouring an item changes the library
 const canEditLibrary = computed(() =>
   authManager.hasScope(Scope.LIBRARY_WRITE),
@@ -557,6 +567,9 @@ const onClick = function (evt: Event) {
     mouseEvt.clientX,
     mouseEvt.clientY,
     compProps.parentItem,
+    compProps.sortBy,
+    compProps.sortField,
+    compProps.sortDirection,
   );
 };
 
