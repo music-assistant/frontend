@@ -194,23 +194,34 @@
           >
             {{ winnerText }}
           </p>
-          <!-- Side by side: a TV has the width, and the leaderboard below needs the height -->
+          <!-- Podium beside the stats and the rest of the field, so the finale fits a 720p TV -->
           <div
-            class="flex w-full flex-wrap items-center justify-center gap-x-[4vw] gap-y-[3vh]"
+            v-if="hasFinaleSideColumn"
+            class="grid min-h-0 w-full max-w-7xl items-center gap-[3vh]"
+            :class="{
+              'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-[4vw]':
+                hasFinalePodium,
+            }"
           >
-            <MusicQuizPodium
-              v-if="leaderboardRows.length"
-              :rows="leaderboardRows"
-            />
-            <MusicQuizGameAwards
-              v-if="activeState.awards?.length"
-              class="w-full max-w-md"
-              :awards="activeState.awards"
-            />
+            <MusicQuizPodium :rows="leaderboardRows" />
+            <div
+              class="flex max-h-full min-h-0 w-full max-w-3xl flex-col gap-[2vh] justify-self-center"
+            >
+              <MusicQuizGameAwards
+                v-if="activeState.awards?.length"
+                :awards="activeState.awards"
+                single-row
+              />
+              <MusicQuizLeaderboard
+                v-if="finaleLeaderboardRows.length"
+                class="min-h-0"
+                :rows="finaleLeaderboardRows"
+                :title="finaleLeaderboardTitle"
+                scrollable
+              />
+            </div>
           </div>
-          <div v-if="showFinaleLeaderboard" class="w-full max-w-3xl">
-            <MusicQuizLeaderboard :rows="visibleLeaderboardRows" />
-          </div>
+          <MusicQuizPodium v-else :rows="leaderboardRows" />
         </div>
       </template>
 
@@ -316,11 +327,28 @@ const visibleLeaderboardRows = computed(() =>
 
 const winnerText = computed(() => getMusicQuizWinnerText(rankedPlayers.value));
 
-// The podium covers the top three, and hides itself when nobody scored.
-const showFinaleLeaderboard = computed(
+// The podium hides itself when nobody scored.
+const hasFinalePodium = computed(() =>
+  hasMusicQuizWinner(leaderboardRows.value),
+);
+
+// The finale list leaves out the players already on the podium.
+const finaleLeaderboardRows = computed(() =>
+  hasFinalePodium.value
+    ? visibleLeaderboardRows.value.slice(PODIUM_SIZE)
+    : visibleLeaderboardRows.value,
+);
+
+const finaleLeaderboardTitle = computed(() =>
+  hasFinalePodium.value
+    ? $t("providers.music_quiz.finale_other_players")
+    : undefined,
+);
+
+const hasFinaleSideColumn = computed(
   () =>
-    leaderboardRows.value.length > PODIUM_SIZE ||
-    !hasMusicQuizWinner(leaderboardRows.value),
+    finaleLeaderboardRows.value.length > 0 ||
+    Boolean(activeState.value?.awards?.length),
 );
 
 const phaseLabel = computed(() => {

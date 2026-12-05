@@ -473,6 +473,28 @@ describe("MusicQuizDashboardStageView", () => {
     wrapper.unmount();
   });
 
+  it("lists only the players below the podium at the finale", async () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [
+        player("Alice", 600),
+        player("Bob", 500),
+        player("Carol", 400),
+        player("Dave", 300),
+        player("Eve", 200),
+        player("Frank", 100),
+      ],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(
+      wrapper.get('[data-testid="leaderboard"]').attributes("data-rows"),
+    ).toBe("3");
+    wrapper.unmount();
+  });
+
   it("shows the server's awards at the finale", async () => {
     dashboardMock.state.value = lobbyState({
       phase: "finished",
