@@ -8,8 +8,8 @@ import type {
   MusicQuizTitleRevealPersonalizedState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
-import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string, args?: unknown[] | number) =>
@@ -385,6 +385,63 @@ describe("hint-text adapters", () => {
 
     expect(wrapper.text()).toContain(
       "providers.music_quiz.strip_round_result:1,2",
+    );
+    wrapper.unmount();
+  });
+});
+
+describe("hint-text unsent guess", () => {
+  const INPUT = "[data-testid='hint-text-input']";
+  const SUBMIT = "[data-testid='hint-text-submit']";
+  const HURRY = "[data-testid='hint-text-send-hurry']";
+  const NOT_SENT = "[data-testid='hint-text-not-sent']";
+  const ANSWER_SECONDS = 30;
+
+  beforeEach(() => {
+    // Only the countdown's clock is faked, so flushPromises keeps working.
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function mountRound() {
+    const round = {
+      ...currentRound,
+      deadline: Date.now() / 1000 + ANSWER_SECONDS,
+    };
+    const wrapper = mount(HintTextPlayerAnswer, {
+      props: { state: playerState(), currentRound: round, busy: false },
+    });
+    return { wrapper, round };
+  }
+
+  it("warns about typed text only in the last seconds", async () => {
+    const { wrapper } = mountRound();
+    vi.advanceTimersByTime((ANSWER_SECONDS - 5) * 1000);
+    await flushPromises();
+    expect(wrapper.get(HURRY).text()).toBe("");
+
+    await wrapper.get(INPUT).setValue("hey ju");
+    expect(wrapper.get(HURRY).text()).toBe(
+      "providers.music_quiz.title_reveal_send_hurry",
+    );
+    expect(wrapper.get(SUBMIT).attributes("class")).toContain("bg-warning");
+    wrapper.unmount();
+  });
+
+  it("explains at reveal that typed text was not sent", async () => {
+    const { wrapper, round } = mountRound();
+    await wrapper.get(INPUT).setValue("hey ju");
+
+    await wrapper.setProps({
+      state: { ...playerState(), phase: "reveal", current_round: round },
+    });
+
+    expect(wrapper.get(NOT_SENT).text()).toBe(
+      "providers.music_quiz.title_reveal_not_sent",
     );
     wrapper.unmount();
   });
