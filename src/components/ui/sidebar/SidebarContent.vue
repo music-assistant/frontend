@@ -1,24 +1,31 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue";
+import { useTemplateRef, type HTMLAttributes } from "vue";
+import { useScrollFade } from "@/composables/useScrollFade";
 import { cn } from "@/lib/utils";
+import { useSidebar } from "./utils";
 
 const props = defineProps<{
   class?: HTMLAttributes["class"];
 }>();
+
+const { isMobile } = useSidebar();
+const fadeClass = useScrollFade(useTemplateRef<HTMLElement>("scroller"), "y");
 </script>
 
 <template>
   <div
+    ref="scroller"
     data-slot="sidebar-content"
     data-sidebar="content"
     :class="
       cn(
         'flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-x-hidden',
+        !isMobile && fadeClass,
         props.class,
       )
     "
   >
-    <slot></slot>
+    <slot />
   </div>
 </template>
 

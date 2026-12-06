@@ -4,7 +4,7 @@
   overlay dialog itself is a pure sound picker.
 -->
 <template>
-  <Card class="mb-4">
+  <Card class="max-md:mb-4 md:mb-6">
     <CardHeader>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="min-w-0">

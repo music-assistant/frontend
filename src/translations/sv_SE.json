@@ -60,7 +60,9 @@
         "visualizer": "Visualiserare",
         "light": "Ljus",
         "unknown": "Okänd",
-        "source": "Ljudingång"
+        "source": "Ljudingång",
+        "multi_channel": "Flerkanalig",
+        "controller": "Styrenhet"
     },
     "players": "Spelare",
     "playlist": "Spellista",
@@ -118,14 +120,14 @@
         "add_group_player": "Lägg till gruppspelare",
         "group_members": "Gruppmedlemmar",
         "default": "standard",
-        "provider_depends_on_confirm": "Innan du kan ställa in {0} måste {1} vara konfigurerad. Vill du göra det nu?",
         "theme": {
             "label": "Tema",
             "options": {
                 "auto": "Automatiskt (följ systeminställningen)",
                 "light": "Ljus",
                 "dark": "Mörk"
-            }
+            },
+            "automatic": "Automatiskt"
         },
         "language": {
             "label": "Språk",
@@ -165,13 +167,8 @@
                 "sk_SK": "Slovakiska"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamiska gruppmedlemmar",
-            "description": "Tillåt medlemmar att tillfälligt gå med i och lämna gruppen dynamiskt. Gruppen fungerar då ungefär som när spelare synkroniseras manuellt, med den stora skillnaden att gruppspelaren hanterar kön."
-        },
         "dsp": {
-            "configure_on": "Konfigurerar DSP för: {name}",
-            "disabled_message": "DSP är för närvarande inaktiverat. Aktivera det med reglaget ovan",
+            "disabled_message": "DSP är avstängt, så dessa filter tillämpas inte. Aktivera ”Aktivera DSP” ovan för att redigera och använda dem.",
             "input": "Ingång",
             "output": "Utgång",
             "filter": {
@@ -242,9 +239,9 @@
                 "FR": "H"
             },
             "presets": {
-                "load": "Läs in DSP-förinställning",
+                "load": "Läs in DSP förinställning",
                 "empty_warning": "Inga DSP-förinställningar tillgängliga",
-                "save": "Spara DSP-förinställningen",
+                "save": "Spara DSP förinställningen",
                 "name": "Namn på förinställning",
                 "name_placeholder": "Min nya förinställning",
                 "remove_confirm": "Är du säker på att du vill ta bort den här DSP-förinställningen?",
@@ -304,7 +301,8 @@
                 "remove_confirm": "Ta bort ”{0}”? Alla faltningsfilter som använder det, på vilken spelare eller i vilken förinställning som helst, återställs så att inget impulssvar används.",
                 "mono": "Mono",
                 "stereo": "Stereo",
-                "channel_count": "{0} kanaler"
+                "channel_count": "{0} kanaler",
+                "too_large_remote": "Den här filen är för stor för att laddas upp via fjärråtkomst."
             },
             "safety_limiter": {
                 "help": "Fångar upp toppar som annars skulle klippas och kan skada dina högtalare. Placera den sist i kedjan.",
@@ -346,16 +344,10 @@
                     "24": "Medel",
                     "48": "Brant"
                 }
-            }
+            },
+            "enable": "Aktivera DSP",
+            "reset_confirm": "Detta tar bort alla filter och stänger av DSP för den här spelaren."
         },
-        "dsp_note_multi_device_group": {
-            "label": "Du kan konfigurera DSP individuellt för varje spelare."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Den här grupptypen stöder inte DSP vid uppspelning till flera enheter."
-        },
-        "add_group_player_desc_universal": "Genom att skapa en universell spelargrupp kan du gruppera spelare från olika ekosystem. \nDetta gör att samma ljud spelas upp på alla spelare i gruppen, men inte synkroniserat.",
-        "playerprovider": "Spelarleverantör",
         "providers_total": "{count} totalt | {count} totalt",
         "stage": {
             "label": "Etapp",
@@ -372,12 +364,11 @@
             "label": "Tvinga fram mobilvyn",
             "description": "Tvinga mobilvyn med menyn längst ned, även på större skärmar."
         },
-        "players_description": "Konfigurera och hantera dina ljudutgångsenheter",
-        "frontend_description": "Anpassa användargränssnittets tema och utseende",
-        "profile_description": "Hantera dina personliga kontoinställningar och val",
+        "players_description": "Dina spelare, lampor, skärmar och ljudingångar, samt hur de spelar upp",
+        "profile_description": "Ditt konto, lösenord, sessioner och gränssnittsinställningar",
         "users": "Användare",
         "users_description": "Hantera användarkonton, roller och behörigheter",
-        "system_description": "Konfigurera serverinställningar och kärnmoduler för Music Assistant",
+        "system_description": "Serverns nätverk, lagring, Home Assistant, bakgrundsuppgifter och diagnostik",
         "system": "System",
         "about": "Om",
         "about_description": "Versionsinformation, medverkande med mera",
@@ -393,50 +384,41 @@
         "proud_part_of": "Stolt del av",
         "core_module": {
             "cache": {
-                "name": "Cache",
-                "description": "Konfiguration av kärnmodulen som hanterar cachning av data i hela applikationen"
+                "name": "Cache"
             },
             "metadata": {
-                "name": "Metadata",
-                "description": "Konfiguration av den centrala modulen för hantering av metadata"
+                "name": "Metadata"
             },
             "music": {
-                "name": "Musik",
-                "description": "Konfiguration av den centrala modulen för hantering av musikbiblioteket"
+                "name": "Musik"
             },
             "players": {
-                "name": "Spelare",
-                "description": "Konfiguration av den centrala modulen för spelarhantering"
+                "name": "Spelare"
             },
             "player_queues": {
-                "name": "Spelköer",
-                "description": "Konfiguration av kärnmodulen för hantering av spelköer"
-            },
-            "remote_access": {
-                "name": "Fjärråtkomst",
-                "description": "Möjliggör fjärråtkomst till din Music Assistant-server"
+                "name": "Spelköer"
             },
             "streams": {
-                "name": "Strömmar",
-                "description": "Konfiguration av motorn för ljudströmning och bearbetning"
+                "name": "Strömmar"
             },
             "webserver": {
-                "name": "Webbserver",
-                "description": "Konfiguration av webbservern och API:t"
+                "name": "Webbserver"
+            },
+            "statistics": {
+                "name": "Statistik"
             }
         },
         "remote_access": "Fjärråtkomst",
         "remote_access_description": "Säker åtkomst till Music Assistant var du än är",
-        "remote_access_title": "Säker fjärråtkomst",
         "remote_access_explanation_intro": "Med fjärråtkomst kan du säkert ansluta till din Music Assistant-server var som helst i världen.",
-        "remote_access_explanation_ha_cloud": "För bästa möjliga upplevelse och tillförlitlighet krävs en prenumeration på Home Assistant Cloud.",
+        "remote_access_explanation_ha_cloud": "För bästa möjliga upplevelse och tillförlitlighet krävs en prenumeration på Home Assistant Link.",
         "remote_access_feature_webrtc": "Bygger på WebRTC-teknik för direktanslutningar mellan enheter",
         "remote_access_feature_encrypted": "End-to-end-kryptering håller dina data privata",
         "remote_access_feature_no_port_forwarding": "Ingen portvidarebefordran eller VPN krävs",
-        "remote_access_mode_optimized": "Optimerat läge (HA Cloud)",
+        "remote_access_mode_optimized": "Optimerat läge (HA Link)",
         "remote_access_mode_basic": "Körs i grundläge",
-        "remote_access_mode_basic_description": "Använder publika STUN-servrar. Detta kanske inte fungerar i komplexa nätverkskonfigurationer. Uppgradera till Home Assistant Cloud för bästa möjliga upplevelse.",
-        "remote_access_upgrade_to_optimized": "Uppgradera till Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Använder publika STUN servrar. Detta kanske inte fungerar i komplexa nätverkskonfigurationer. Uppgradera till Home Assistant Link för bästa möjliga upplevelse.",
+        "remote_access_upgrade_to_optimized": "Uppgradera till Home Assistant Link",
         "remote_access_status": "Status för fjärråtkomst",
         "remote_access_enabled": "Fjärråtkomst är aktiverad",
         "remote_access_disabled": "Fjärråtkomst är inaktiverad",
@@ -462,13 +444,11 @@
         "remote_access_disabled_success": "Fjärråtkomst har inaktiverats",
         "remote_access_signaling_server_description": "Signaleringsserver i molnet, hos Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC med publika STUN-servrar (kanske inte fungerar i komplexa nätverkskonfigurationer).",
-        "remote_access_protocol_optimized": "WebRTC med optimerade STUN\/TURN-servrar från Home Assistant Cloud (fungerar i alla nätverkskonfigurationer).",
+        "remote_access_protocol_optimized": "WebRTC med optimerade STUN\/TURN servrar från Home Assistant Link (fungerar i alla nätverkskonfigurationer).",
         "remote_access_encryption_description": "End-to-end-kryptering med DTLS-SRTP säkerställer att dina data förblir privata och säkra.",
-        "frontend": "Gränssnitt",
         "view_players": "Visa spelare",
         "players_total": "{count} spelare totalt | {count} spelare totalt",
         "api_docs": "API-dokumentation",
-        "no_group_providers": "Spelarstödet du lade till kan inte skapa grupper",
         "provider_codeowners": "Bidrag från\/underhålls av",
         "provider_credits": "Möjliggjort av",
         "category": {
@@ -479,7 +459,9 @@
             "display_settings": "Visning",
             "dsp": "DSP",
             "volume_control": "Volymkontroll",
-            "audiobooks": "Ljudböcker"
+            "audiobooks": "Ljudböcker",
+            "player_controls": "Spelarkontroller",
+            "group_members": "Gruppmedlemmar"
         },
         "remote_access_qr_code": "QR-kod",
         "remote_access_qr_code_description": "Skanna med din telefonkamera för att ansluta direkt.",
@@ -523,8 +505,7 @@
                 "right": "Höger"
             }
         },
-        "add_group_player_desc_sync": "Skapa en permanent synkroniseringsgrupp med spelare som är synkroniseringskompatibla. När du spelar i den här spelargruppen synkroniseras spelarna automatiskt.",
-        "genre_management": "Genrehantering",
+        "genre_management": "Genre hantering",
         "genre_management_description": "Hantera standardgenrer och återställ deras standardinställningar",
         "restore_missing_defaults": "Återställ saknade standardvärden",
         "restore_missing_defaults_description": "Lägger till eventuella saknade standardgenrer utan att påverka dina befintliga genrer eller anpassade mappningar.",
@@ -547,9 +528,7 @@
         "add_plugin_provider": "Lägg till ett tillägg",
         "music_sources": "Musikkällor",
         "plugins": "Tillägg",
-        "music_providers_description": "Hantera dina musikströmningstjänster och lokala bibliotek",
         "player_providers_description": "Konfigurera uppspelningsleverantörer för dina ljudutgångsenheter",
-        "metadata_providers_description": "Hantera metadataleverantörer för bilder och ytterligare information",
         "plugin_providers_description": "Hantera tillägg som utökar Music Assistants funktioner",
         "restore_genres": "Återställ genrer",
         "genre_statistics_description": "Bläddra bland och filtrera alla genrer i ditt bibliotek. Genrer kan exkluderas globalt och återställas.",
@@ -558,21 +537,6 @@
         "add_player_providers": "Lägg till fler spelarleverantörer",
         "add_audio_analysis_provider": "Lägg till en leverantör för ljudanalys",
         "audio_analysis_providers": "Ljudanalys",
-        "audio_analysis_providers_description": "Hantera leverantörer som analyserar ditt ljud",
-        "audio_analysis": "Ljudanalys",
-        "audio_analysis_coverage": {
-            "title": "Omfattning av ljudanalys",
-            "col_pending": "Väntar",
-            "col_stale": "Föråldrad",
-            "unavailable": "inte tillgänglig",
-            "none": "—"
-        },
-        "audio_analysis_description": "Se omfattningen av ljudanalys hos dina leverantörer",
-        "audio_analysis_concurrency": {
-            "title": "Antal samtidiga bakgrundsanalyser",
-            "description": "Styr hur många låtar som analyseras samtidigt under den nattliga bakgrundsskanningen. Den här inställningen finns i kärnmodulen Strömmar.",
-            "open_settings": "Öppna strömningsinställningarna"
-        },
         "provider_status_auth_required": "Autentisering krävs",
         "provider_status_incompatible": "Stöds inte på detta system",
         "provider_status_error": "Konfigurationen misslyckades",
@@ -584,9 +548,8 @@
         "provider_saved": "Inställningarna har sparats",
         "provider_reloading": "Läser in på nytt…",
         "provider_removed": "”{0}” har tagits bort",
-        "queue_settings": "Köinställningar",
+        "queue_settings": "Uppspelningsinställningar",
         "audio_analysis_failures": {
-            "title": "Fel vid ljudanalys",
             "description": "Låtar vars analys misslyckades hoppas över vid framtida skanningar. Ta bort en post för att rensa felet och låta den analyseras igen.",
             "col_item": "Objekt",
             "col_reason": "Anledning",
@@ -604,10 +567,13 @@
             "cleared_one": "Felposten har rensats — låten analyseras igen.",
             "cleared_many": "Rensade {0} misslyckanden.",
             "clear_error": "Det gick inte att rensa felen. Försök igen.",
-            "load_error": "Kunde inte läsa in fel från servern."
+            "load_error": "Kunde inte läsa in fel från servern.",
+            "failed_tracks": "Misslyckade spår",
+            "failed_tracks_description": "Spår vars analys hoppas över tills du rensar dem",
+            "state_none": "Inga"
         },
-        "queue_global_settings_hint": "Dessa inställningar gäller endast för den här kön. Du kan också konfigurera standardinställningarna som gäller för alla spelköer.",
-        "queue_global_settings_link": "Öppna globala köinställningar",
+        "queue_global_settings_hint": "Dessa inställningar gäller endast för den här spelaren. Du kan även ange standardinställningar för alla spelare.",
+        "queue_global_settings_link": "Öppna standardinställningarna",
         "protocol_provider_unavailable": "Spelarleverantören för detta utdataprotokoll är för närvarande inte tillgänglig.",
         "protocol_multi_info": "Den här spelaren stöder flera utdataprotokoll. Music Assistant kombinerar dem till en enda spelare. Välj ett protokoll nedan för att konfigurera hur det används.",
         "protocol_configure_title": "Konfigurera {name}",
@@ -618,7 +584,7 @@
         },
         "download_diagnostics": "Hämta diagnostik",
         "diagnostics": "Diagnostik",
-        "diagnostics_description": "Visa serverloggar och hämta en diagnostikrapport för felsökning",
+        "diagnostics_description": "Serverloggar, loggnivåer och en diagnostikrapport för felsökning",
         "customize_menu": {
             "label": "Anpassa menyn",
             "description": "Aktivera redigeringsläget för navigeringsmenyn för att visa, dölja, ändra ordning på och byta namn på objekten."
@@ -647,7 +613,11 @@
             "reconfigure_title": "Konfigurera om {0}",
             "copy": "Kopiera",
             "copy_success": "Kopierat till urklipp",
-            "copy_failed": "Det gick inte att kopiera till urklipp"
+            "copy_failed": "Det gick inte att kopiera till urklipp",
+            "troubleshoot_title": "Felsök {0}",
+            "report_on_github": "Rapportera på GitHub",
+            "dependency_first": "{0} kräver {1}, som behöver konfigureras först. Därefter fortsätter konfigurationen av {0}.",
+            "dependents_title": "Finns även för {0}"
         },
         "options": "Alternativ",
         "server_clock_offset": "Klockförskjutning (server vs den här enheten)",
@@ -735,8 +705,6 @@
         "server_internal_url": "Intern webbadress",
         "server_external_url": "Extern webbadress",
         "server_remote_access": "Fjärråtkomst",
-        "audio_analysis_status_hint": "Se hur analysen fortskrider för varje leverantör, samt eventuella fel, på statussidan.",
-        "audio_analysis_status_link": "Öppna status för ljudanalys",
         "music_sources_empty_title": "Inga musikkällor ännu",
         "music_sources_empty": "Anslut ett konto för en musiktjänst eller lägg till ett lokalt bibliotek för att börja lyssna.",
         "source_access": {
@@ -769,7 +737,18 @@
             "updated": "Åtkomsten har uppdaterats",
             "share_title": "Dela {name}",
             "nobody": "Ingen kan använda den här källan",
-            "section_description": "Vem äger den här musikkällan och vem mer får använda den"
+            "section_description": "Vem äger den här musikkällan och vem mer får använda den",
+            "shared_playback": "Uppspelning av andra",
+            "shared_playback_options": {
+                "never": "Endast ägaren",
+                "without_own": "Användare utan ett eget konto",
+                "when_busy": "Även när deras eget konto är upptaget"
+            },
+            "shared_playback_hints": {
+                "never": "Andra kan bläddra i det här kontot men aldrig spela från det.",
+                "without_own": "Spelas upp för användare som inte har något konto hos denna tjänst, och inte heller har fått ett konto delat med sig personligen.",
+                "when_busy": "Spelar även upp för användare vars eget konto är upptaget eller otillgängligt."
+            }
         },
         "set_custom_name": "Ange ett eget namn",
         "genre_table_page_of": "Sida {0} av {1}",
@@ -778,8 +757,7 @@
         "music_sources_shared": "Delat med dig",
         "music_sources_shared_empty": "Inga musikkällor har delats med dig ännu.",
         "storage": {
-            "title": "Lagring",
-            "description": "De mappar, enheter och nätverksresurser som din musik kan komma ifrån",
+            "description": "Musikmappar, enheter, nätverksresurser och serverns lagringsutrymme",
             "load_failed": "Det gick inte att läsa in lagringen",
             "music_locations": "Musikplatser",
             "music_locations_empty_title": "Inga musikplatser ännu",
@@ -860,11 +838,11 @@
                 "path": "Mappsökväg",
                 "path_hint": "Mappens fullständiga sökväg, till exempel \/home\/me\/Music"
             },
-            "use_as_source": "Använd som musikkälla"
+            "use_as_source": "Använd som musikkälla",
+            "title": "Lagring"
         },
         "folder_picker": {
             "selected": "Markerad mapp",
-            "none_selected": "Ingen mapp vald",
             "outside_locations": "Den här mappen finns inte på någon av lagringsplatserna. Den förblir markerad om du inte väljer en annan.",
             "locations": "Lagringsplatser",
             "all_locations": "Alla platser",
@@ -872,13 +850,12 @@
             "open_folder": "Öppna {name}",
             "no_subfolders": "Den här mappen har inga undermappar.",
             "use_folder": "Använd den här mappen",
-            "folder_selected": "Vald",
-            "holds_selection": "Den valda mappen finns här",
             "browse_failed": "Det gick inte att öppna mappen",
             "empty_title": "Inget att välja bland ännu",
-            "empty_text": "Det finns ännu ingen mapp, enhet eller nätverksresurs att välja. Välj ”Hantera lagring” för att lägga till en.",
             "empty_text_member": "Det finns ännu ingen mapp, enhet eller nätverksresurs att välja. Be en administratör att lägga till en.",
-            "manage": "Hantera lagring"
+            "empty_text_add": "Det finns ännu ingen mapp, enhet eller nätverksresurs att välja från. Lägg till den som innehåller dina filer.",
+            "empty_text_container": "Det finns ännu ingen mapp, enhet eller nätverksresurs att välja från. Montera mappen som innehåller dina filer i Music Assistant behållaren och starta om den.",
+            "chosen_hint": "Den här mappen används, inklusive mapparna i den."
         },
         "remove_provider_confirm_music": "Ta bort ”{0}”? All musik från den här källan tas bort från ditt bibliotek tillsammans med uppspelningshistoriken. Det går inte att ångra.",
         "remove_provider_confirm_player": "Ta bort ”{0}”? Dess spelare och deras inställningar tas också bort. Det går inte att ångra.",
@@ -940,7 +917,6 @@
             "manage": "Hantera",
             "manage_named": "Hantera {name}",
             "by_maintainers": "av {maintainers}",
-            "by_team": "av Music Assistant-teamet",
             "created_by": "Skapad och underhållen av {maintainers}",
             "created_by_team": "Skapad och underhållen av Music Assistant-teamet",
             "request_change": "Begär en ändring",
@@ -1031,7 +1007,8 @@
                 "moved_message_not_running": "De som underhåller den ansvarar nu för den, inte Music Assistant-teamet. Music Assistant installerade den från gemenskapskatalogen.",
                 "dismiss": "Avfärda",
                 "new_title": "Nytt i gemenskapskatalogen",
-                "updated_title": "Nyligen uppdaterat"
+                "updated_title": "Nyligen uppdaterat",
+                "new_badge": "Ny"
             },
             "search": "Sök i marknadsplatsen",
             "search_results": "Sökresultat",
@@ -1051,9 +1028,215 @@
             "dont_suggest_failed": "Det gick inte att sluta föreslå {name}",
             "suggested_again_toast": "{name} föreslås igen",
             "suggest_again_failed": "Det gick inte att föreslå {name} igen",
-            "undo": "Ångra"
+            "undo": "Ångra",
+            "fits_your_setup": "Passar din uppsättning",
+            "choose_section": "Välj vad du vill bläddra bland"
         },
-        "provider_status_unavailable": "Inte tillgänglig"
+        "provider_status_unavailable": "Inte tillgänglig",
+        "merge_player": "Slå samman med en annan spelare…",
+        "merge_player_title": "Slå ihop {0} med en annan spelare",
+        "merge_player_description": "För en enhet som visas som två spelare. Välj den spelare som ska behållas.",
+        "merge_player_pick": "Välj en spelare",
+        "merge_player_confirmation": "{0} försvinner och dess utgångar flyttas till {1} Endast inställningar för {0} behålls. Dess kö rensas.",
+        "merge_player_confirmation_outputs": "{0} försvinner och dess utgångar ({2}) flyttas till {1} Endast inställningar för {0} behålls. Dess kö rensas.",
+        "merge_player_confirm": "Slå ihop",
+        "player_merged": "Spelare sammanslagna",
+        "split_off_output": "Avknoppad som en egen spelare",
+        "split_off_output_title": "Dela {0} från {1} ?",
+        "split_off_output_confirmation": "{0} är inte längre en del av {1} och visas som en ny egen spelare, med standardinställningar. {1} behåller sitt namn, sina inställningar och sin kö.",
+        "split_off": "Dela upp",
+        "output_split_off": "{0} är nu en egen spelare",
+        "action_link_refused": "Länken öppnades inte, eftersom den leder in i själva Music Assistant.",
+        "settings_load_failed": "Det gick inte att läsa in dessa inställningar",
+        "network": {
+            "title": "Nätverk",
+            "description": "Fjärråtkomst, adresser, portar och upptäckt",
+            "web": "Webbgränssnitt och API",
+            "streaming": "Ljudströmning",
+            "discovery": "Upptäckt"
+        },
+        "providers_active": "{count} aktiv | {count} aktiv",
+        "playback": {
+            "title": "Uppspelning",
+            "description": "Övertoning, volymnormalisering, automatisk uppspelning och vad som händer när du trycker på uppspelningsknappen"
+        },
+        "library": {
+            "title": "Biblioteksinställningar",
+            "description": "Vilken källa spelar upp ett spår, samt underhåll av biblioteket",
+            "source_selection": "Val av källa",
+            "maintenance": "Underhåll av bibliotek"
+        },
+        "log_levels": "Loggningsnivåer",
+        "home_assistant": {
+            "title": "Home Assistant",
+            "description": "Kopplingen till Home Assistant och vad den tillför Music Assistant",
+            "not_connected": "Inte ansluten till Home Assistant",
+            "connect_description": "Anslut till Home Assistant för att spela upp på dess mediaspelare, logga in med dess konton och förvandla dess enheter till reglage för uppspelningen.",
+            "connect": "Anslut",
+            "connection": "Anslutning",
+            "connection_description": "Konfigurera om, inaktivera eller ta bort anslutningen",
+            "connection_addon": "Music Assistant körs som en Home Assistant app, vilket kopplar ihop den",
+            "state_connected": "Ansluten",
+            "state_connecting": "Ansluter",
+            "state_disabled": "Inaktiverad",
+            "state_needs_attention": "Kräver uppmärksamhet",
+            "players": "Home Assistant spelare",
+            "players_description": "Spela upp på Home Assistants mediaspelare",
+            "players_add": "Lägg till",
+            "sign_in": "Logga in med Home Assistant",
+            "remote_access_description": "Home Assistant Link gör att fjärråtkomst fungerar i alla nätverk",
+            "remote_access_ha_cloud": "Home Assistant Link",
+            "remote_access_without_ha_cloud": "Utan Home Assistant Link",
+            "ai": "AI från Home Assistant",
+            "ai_description": "AI uppgifter och röster från Home Assistant",
+            "ai_none": "Ingen",
+            "players_choose": "Välj",
+            "sign_in_new_users": "Home Assistant användare utan konto får ett när de loggar in första gången",
+            "remote_access_details": "Fjärr ID och QR kod"
+        },
+        "music": "Musik",
+        "music_description": "Dina musikkällor, bibliotek, metadata och ljudanalys",
+        "source_labels": {
+            "library": "Bibliotek",
+            "radio": "Radio",
+            "podcasts": "Poddar",
+            "audiobooks": "Ljudböcker",
+            "live": "Live källor"
+        },
+        "ai": {
+            "title": "AI",
+            "description": "De AI motorer som Music Assistant använder, vad som använder dem och åtkomst för AI assistenter",
+            "no_engines": "Inga AI motorer ännu",
+            "no_engines_description": "Lägg till en AI tjänst för att skriva spellistebeskrivningar, läsa upp meddelanden, vara värd för AI radio med mera.",
+            "add_service": "Lägg till en AI tjänst",
+            "usage": "Vad använder AI",
+            "services": "AI tjänster",
+            "kind": {
+                "text": "AI motor",
+                "speech": "Talsyntesmotor",
+                "image": "Bildmotor"
+            },
+            "engine_count": {
+                "text": "{count} text | {count} texter",
+                "speech": "{count} tal | {count} tal",
+                "image": "{count} bild | {count} bilder"
+            },
+            "follows_default": "Standard · {engine}",
+            "not_available": "Inte tillgänglig",
+            "choose_models": "Välj modeller som ska användas",
+            "assistant_access": "Åtkomst för AI assistenter",
+            "assistant_access_enabled": "Den inbyggda MCP servern är aktiverad",
+            "assistant_access_disabled": "Den inbyggda MCP servern är inaktiverad",
+            "mcp_server": "Aktivera den inbyggda MCP servern",
+            "mcp_server_description": "Låter AI assistenter som Home Assistant Assist, Claude och ChatGPT söka i din musik och styra uppspelningen.",
+            "engine_unavailable": "Den valda motorn är inte tillgänglig"
+        },
+        "provider_labels": {
+            "filter": "Filtrera efter vad de erbjuder",
+            "all": "Alla"
+        },
+        "plugin_labels": {
+            "ai": "AI",
+            "tts": "Text-till-tal",
+            "scrobble": "Skrobbling",
+            "assistant": "Assistenter",
+            "visualizer": "Belysning och visuella effekter",
+            "recommendations": "Mixningar och rekommendationer",
+            "fun": "Nöje och spel",
+            "other": "Övrigt"
+        },
+        "multi_channel": {
+            "make": "Skapa flerkanalsspelare…",
+            "make_title": "Skapa flerkanalsspelare",
+            "make_description": "{0} och en annan högtalare spelar som en spelare, var och en på sin egen kanal.",
+            "channels": {
+                "front_left": "Vänster",
+                "front_right": "Höger",
+                "front_center": "Center",
+                "lfe": "Subwoofer"
+            },
+            "this_speaker": "{0} (den här högtalaren)",
+            "channel": "Kanal",
+            "output_delay": "Utgångsfördröjning (ms)",
+            "pick_speaker": "Välj en högtalare",
+            "swap": "Byt kanaler",
+            "no_speakers": "Det finns ingen annan högtalare att lägga till. En högtalare visas här när den är påslagen och ansluten.",
+            "name": "Namn",
+            "make_note": "De {0} på varje högtalare flyttas till den nya spelaren. En spelare utan någon annan utgång försvinner tillsammans med sina inställningar.",
+            "created": "{0} skapad",
+            "speaker_online": "Ansluten",
+            "speaker_offline": "Frånkopplad",
+            "take_apart": "Dela upp",
+            "take_apart_title": "Dela upp {0}?",
+            "take_apart_confirmation": "{0} försvinner tillsammans med sina inställningar. Dess högtalare blir åter egna spelare med standardinställningar.",
+            "take_apart_confirm": "Dela upp",
+            "taken_apart": "{0} har delats upp",
+            "layout": "Layout",
+            "add_subwoofer": "Lägger till subwoofer…",
+            "add_subwoofer_title": "Lägg till subwoofer",
+            "add_subwoofer_description": "Välj högtalaren som spelar basen {0}.",
+            "add_subwoofer_note": "De {0}subwooferns utgång flyttas till {1}. En spelare utan någon annan utgång försvinner, tillsammans med sina inställningar.",
+            "subwoofer_added": "Subwoofer tillagd i {0}",
+            "remove_subwoofer": "Ta bort subwoofer",
+            "remove_subwoofer_title": "Ta bort subwoofern från {0}?",
+            "remove_subwoofer_confirmation": "{0} återkommer som en fristående spelare, med standardinställningar.",
+            "subwoofer_removed": "Subwoofer borttagen från {0}"
+        },
+        "metadata_description": "Metadatakällor, språk, onlineuppslagningar, genrer och omslagsbilds cachen",
+        "audio_analysis_description": "Analysförlopp, misslyckade spår, analysmoduler och inställningar",
+        "audio_analysis_modules": "Analysmoduler",
+        "metadata_settings_description": "Språk, onlineuppslagningar, genrer och omslagsbilds cachen",
+        "audio_analysis_settings_description": "Hur många spår som analyseras samtidigt",
+        "audio_analysis_coverage": {
+            "up_to_date": "Uppdaterad",
+            "waiting": "{count} väntar"
+        },
+        "provider_columns": {
+            "name": "Namn",
+            "offers": "Erbjudanden",
+            "access": "Vem kan använda det"
+        },
+        "clear_value": "Rensa {0}",
+        "remove_value": "Ta bort {0}",
+        "show_password": "Visa lösenord",
+        "hide_password": "Dölj lösenord",
+        "expert_mode": {
+            "label": "Expertläge",
+            "description": "Visa alla alternativ och tekniska detaljer, till exempel hela uppspelningsmenyn, ljudinformationen för varje källa och de avancerade inställningarna. Stäng av funktionen för att få ett överskådligt gränssnitt med endast det väsentliga."
+        },
+        "output_protocols_description": "De protokoll som den här spelaren kör och deras inställningar",
+        "player_controls_description": "Ström-, volym- och ljudavstängningskontroll för den här spelaren",
+        "add_group": {
+            "title": "Lägg till en grupp",
+            "kind": "Typ av grupp",
+            "name": "Namn",
+            "name_required": "Ge gruppen ett namn",
+            "members": "Högtalare i den här gruppen",
+            "members_required": "Välj minst en högtalare, eller låt högtalare ansluta sig till och lämna gruppen",
+            "no_speakers": "Ingen högtalare kan gå med i den här typen av grupp. En högtalare visas här medan den är påslagen och ansluten.",
+            "dynamic": "Låt högtalare ansluta och lämna",
+            "dynamic_description": "Högtalarna kan ansluta sig till eller lämna gruppen medan musiken spelas, precis som när man grupperar dem manuellt. Gruppen har sin egen kö.",
+            "created": "{0} skapad",
+            "failed": "Gruppen kunde inte skapas"
+        },
+        "tap_and_play": {
+            "title": "Tryck och spela",
+            "description": "Vad som händer när man klickar på ett objekt, och vad som läggs till i kön när man spelar det"
+        },
+        "player_details": {
+            "id": "Spelar-ID",
+            "ip_address": "IP-adress",
+            "mac_address": "MAC-adress",
+            "copy": "Kopiera {0}",
+            "copied": "{0} kopierad",
+            "copy_failed": "Det gick inte att kopiera {0}"
+        },
+        "settings_save_failed_for": "Det gick inte att spara inställningarna för {0}",
+        "provider_documentation": "{name} dokumentation",
+        "action_cannot_be_undone": "Det här går inte att ångra.",
+        "troubleshoot": "Felsök",
+        "troubleshoot_description": "Få hjälp med en spelare, musikkälla eller insticksmodul som inte fungerar som den ska.",
+        "provider_needs": "Kräver {0}"
     },
     "show_info": "Visa information",
     "show_select_boxes": "Visa markeringsrutor",
@@ -1161,7 +1344,6 @@
         "toggle_subplayers": "Visa\/dölj underspelare",
         "restore_genre": "Återställ genren",
         "remove_rule": "Ta bort regel",
-        "change_avatar": "Byt profilbild",
         "revoke_session": "Återkalla sessionen",
         "revoke_token": "Återkalla token",
         "user_options": "Användaralternativ",
@@ -1376,7 +1558,13 @@
             "samples_changed_detail": "Ljudbehandling eller förlustfri formatkonvertering ändrade ljudproverna. Detta är inte bitperfekt, men borde inte orsaka en hörbar kvalitetsförlust.",
             "lossy_output_detail": "Utmatningen är kodad med en förstörande kodek. Detta är inte bitperfekt och kan försämra ljudkvaliteten.",
             "bit_perfect_unknown_detail": "Status för bitperfekt utmatning är inte tillgänglig.",
-            "mixed_to_mono": "Blandat till mono"
+            "mixed_to_mono": "Blandat till mono",
+            "playback_quality": {
+                "lossless_uncompressed": "Förlustfri, okomprimerad",
+                "lossless_compressed": "Förlustfri, komprimerad",
+                "compressed": "Hög kvalitet, komprimerad",
+                "compressed_source": "Komprimerad"
+            }
         },
         "processing_header": "Bearbetning",
         "more_info_for": "Mer information om {item}",
@@ -1422,8 +1610,6 @@
         "setup_failed": "Konfigurationen misslyckades. Försök igen.",
         "setup_error": "Ett fel uppstod under konfigureringen",
         "profile": "Profil",
-        "account_settings": "Kontoinställningar",
-        "manage_your_profile_info": "Hantera dina profiluppgifter och inställningar",
         "change_password": "Ändra lösenord",
         "update_your_password": "Uppdatera ditt kontolösenord",
         "old_password": "Nuvarande lösenord",
@@ -1485,7 +1671,6 @@
         "change_role": "Ändra roll",
         "avatar_url": "Profilbildens URL",
         "avatar_url_hint": "Ange URL till avatarbilden",
-        "change_avatar": "Byt profilbild",
         "profile_updated": "Profilen har uppdaterats",
         "ingress_password_note": "När du använder Music Assistant utanför Home Assistant behöver du det här lösenordet för att logga in.",
         "copy_new_token_hint": "Kopiera din åtkomsttoken. Den visas inte igen.",
@@ -1552,7 +1737,17 @@
         },
         "username_max_length": "Användarnamnet får vara högst 50 tecken långt",
         "display_name_max_length": "Visningsnamnet får vara högst 100 tecken långt",
-        "password_max_length": "Lösenordet får vara högst 128 tecken långt"
+        "password_max_length": "Lösenordet får vara högst 128 tecken långt",
+        "profile_pages": {
+            "theme_language": "Tema och språk",
+            "interface": "Gränssnitt",
+            "interface_description": "Inställningar som följer med ditt konto på alla enheter",
+            "device": "Denna enhet",
+            "device_description": "Inställningar som endast gäller på den här enheten",
+            "security": "Säkerhet",
+            "security_description": "Lösenord, aktiva sessioner och åtkomst token"
+        },
+        "edit_profile": "Redigera profil"
     },
     "login": {
         "subtitle": "Anslut till din musikserver",
@@ -1644,7 +1839,6 @@
     "narrators": "Berättare",
     "queue_move_end": "Flytta till slutet",
     "discover": "Upptäck",
-    "save_queue_as_playlist": "Spara kö som spellista",
     "playlist_created": "Spellista skapad",
     "open_playlist": "Öppna spellistan",
     "add": "Lägg till",
@@ -1712,7 +1906,8 @@
         "next": "Spela härnäst (behåll kön)",
         "replace": "Spela nu (ersätt kö)",
         "replace_next": "Spela härnäst (ersätt kön)",
-        "add": "Lägg till i kön"
+        "add": "Lägg till i kön",
+        "add_to_mix": "Lägg till i mixen"
     },
     "playlist_create_media_types": "Musikkällan {0} stöder dessa medietyper:",
     "playlist_mix_allowed": "Dessa medietyper kan blandas.",
@@ -1804,31 +1999,24 @@
             "create_intro": "Skapa en ny musikfrågesport för att testa dina musikkunskaper!",
             "loading": "Läser in...",
             "no_active_game": "Inget aktivt spel",
-            "game_removed": "Spelet är inte längre tillgängligt",
             "game_ended": "Spelet har avslutats",
             "game_ended_detail": "Frågesporten du gick med i har avslutats.",
-            "game_no_longer_available": "Det här spelet är inte längre tillgängligt",
             "start": "Starta frågesporten",
-            "reveal": "Visa svar",
             "phase_reveal": "Visa svar",
             "next": "Nästa omgång",
             "finish": "Slutför frågesporten",
-            "reset": "Återställ frågesporten",
             "new_game": "Nytt spel",
             "phase_waiting_for_players": "Väntar på att spelare ska ansluta sig",
             "phase_answers_open": "Svaren är öppna!",
             "phase_enjoy_track": "Lyssna på låten!",
             "phase_finished": "Frågesporten avslutad",
-            "join_url_label": "Anslutnings-URL",
             "players": "Spelare",
             "players_count": "{0} spelare",
             "rounds_count": "{0} omgångar",
             "round_label": "Omgång",
-            "round": "Omgång",
             "enter_name": "Ange ditt namn",
             "join": "Gå med i frågesporten",
             "waiting_for_start": "Väntar på att värden ska starta frågesporten...",
-            "waiting_for_answers": "Väntar på svar...",
             "choose_answer": "Välj ditt svar!",
             "answered": "Svar skickat! Väntar på andra...",
             "answer_was": "Svaret var",
@@ -1838,19 +2026,12 @@
             "ready": "Klar för nästa omgång",
             "waiting_for_next": "Väntar på nästa omgång...",
             "game_over": "Spelet är över!",
-            "final_scores": "Slutresultat",
             "final_leaderboard": "Slutlig topplista",
-            "setup_placeholder": "Konfigurationsformuläret kommer snart",
             "connection_lost": "Anslutningen bröts, återansluter...",
             "rounds": "Rundor",
-            "suggestions": "Svarsalternativ",
             "answer_seconds": "Svarstid (sekunder)",
-            "search_music": "Sök i ditt bibliotek",
-            "searching": "Söker...",
-            "no_sources_found": "Inga låtar eller spellistor hittades",
             "selected_music": "Vald musik",
             "pick_at_least_one_source": "Välj minst en källa",
-            "source_search_failed": "Det gick inte att söka efter musikkällor",
             "playlist": "Spellista",
             "track_with_artist": "Låt • {0}",
             "track": "Låt",
@@ -1866,7 +2047,6 @@
             "qr_unavailable": "Kunde inte skapa QR-koden",
             "copied": "Kopierad",
             "copy_link": "Kopiera länk",
-            "join_link_copied": "Anslutningslänken har kopierats",
             "copy_join_link_failed": "Det gick inte att kopiera anslutningslänken",
             "now_playing": "Spelas nu",
             "current_music": "Aktuell musik",
@@ -1907,8 +2087,6 @@
             "difficulty_hard": "Svår",
             "choose_game_type": "Välj en speltyp",
             "configure_game": "Konfigurera ditt spel",
-            "setup_step": "Steg {0} av {1}",
-            "coming_soon": "Kommer snart",
             "answer_choices": "Svarsalternativ",
             "game_type_guess_the_song": "Gissa låten",
             "game_type_guess_the_song_description": "Spela en låt och var först med att välja dess titel bland alternativen.",
@@ -1918,7 +2096,6 @@
             "end_game_confirm": "Är du säker på att du vill avsluta det här spelet? Detta kommer att ta bort det aktuella spelet för alla spelare.",
             "end_game": "Avsluta spel",
             "remove_music_source": "Ta bort {0}",
-            "timeline": "Tidslinje",
             "timeline_anchor": "Förankra",
             "timeline_revealed": "Ny",
             "timeline_place_help": "Välj var den spelade låten hör hemma, från äldre till nyare.",
@@ -2030,7 +2207,43 @@
             "how_to_play_trivia_description": "Svara på musikfrågor. Välj det svar du tror är rätt innan tiden rinner ut.",
             "landing_continue": "Fortsätt",
             "timeline_result_placement": "Placering",
-            "round_result_answer": "Svar"
+            "round_result_answer": "Svar",
+            "game_type_title_reveal": "Avslöjande av titel",
+            "game_type_title_reveal_description": "Spela upp ett spår och skriv in dess titel medan bokstäverna avslöjas en efter en.",
+            "how_to_play_title_reveal_description": "Lyssna på låten som spelas och skriv in dess titel. Fler bokstäver avslöjas efter hand, och små skrivfel gör inget men ju snabbare du gissar, desto fler poäng får du.",
+            "title_reveal_hint_speed": "Hastighet för ledtrådar",
+            "title_reveal_hint_speed_slow": "Långsam (få bokstäver)",
+            "title_reveal_hint_speed_normal": "Normal",
+            "title_reveal_hint_speed_fast": "Snabb (många bokstäver)",
+            "title_reveal_typo_tolerance": "Tolerans för skrivfel",
+            "title_reveal_typo_tolerance_strict": "Strikt",
+            "title_reveal_typo_tolerance_normal": "Normal",
+            "title_reveal_typo_tolerance_lenient": "Mild",
+            "title_reveal_mask_label": "Låttitel: {0}, {1} bokstäver som fortfarande är dolda",
+            "title_reveal_hints_progress": "{0} av {1} ledtrådar avslöjade",
+            "title_reveal_typos_allowed": "Upp till {count} stavfel tillåtet | Upp till {count} skrivfel tillåtna",
+            "title_reveal_exact_spelling": "Exakt stavning krävs",
+            "title_reveal_guess_label": "Låttitel",
+            "title_reveal_guess_placeholder": "Skriv in titeln…",
+            "title_reveal_submit_guess": "Gissning",
+            "title_reveal_attempts_left": "{count} gissning kvar | {count} gissningar kvar",
+            "title_reveal_your_guesses": "Dina gissningar",
+            "title_reveal_close": "Så nära!",
+            "title_reveal_solved": "Du fattar!",
+            "title_reveal_points": "+{0} poäng",
+            "title_reveal_solved_players": "Gissade",
+            "title_reveal_not_solved": "Du gissade inte rätt på titeln i den här omgången",
+            "title_reveal_first_bonus": "Första! +{0}",
+            "title_reveal_first_bonus_result": "Första korrekta gissningen",
+            "title_reveal_artist_bonus_setting": "Artistbonus",
+            "title_reveal_artist_bonus_setting_help": "Efter att ha gissat titeln får spelarna ett försök att gissa artisten för att få bonuspoäng.",
+            "title_reveal_artist_bonus_label": "Bonus: vem är artisten?",
+            "title_reveal_artist_bonus_help": "Ett försök till extrapoäng.",
+            "title_reveal_artist_placeholder": "Skriv in artisten…",
+            "title_reveal_artist_skip": "Hoppa",
+            "title_reveal_artist_correct": "{0} stämmer! +{1}",
+            "title_reveal_artist_wrong": "Inte riktigt, det var {0}",
+            "title_reveal_artist_skipped": "Det hoppades över {0}"
         },
         "ai_radio": {
             "title": "AI-radio",
@@ -2222,6 +2435,231 @@
                 },
                 "blank_host": "Namnlös programledare"
             }
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "Synkronisering av högtalare",
+                "open": "Synkronisera högtalarna",
+                "subtitle": "Spela upp ett testljud på varje högtalare och låt den här enheten lyssna, så att alla högtalare spelar i takt.",
+                "toast": {
+                    "started": "Startad. Gå till den första högtalaren.",
+                    "applied": "Högtalarnas fördröjningar har uppdaterats.",
+                    "manual": "Klar. Lägg själv till de fördröjningar som visas på högtalarna.",
+                    "released": "Högtalarna är återställda.",
+                    "release_failed": "Det gick inte att nå Music Assistant, så högtalarna är fortfarande i synkroniseringsläge. Försök igen eller vänta några minuter, så återgår de automatiskt."
+                },
+                "manual": {
+                    "badge": "Ställ in manuellt",
+                    "row": "lägg till {0} ms manuellt",
+                    "title": "Vissa högtalare behöver få fördröjningen inställd manuellt.",
+                    "description": "Music Assistant kan inte ändra fördröjningen för {0}. Lägg till den visade tiden till högtalarens befintliga fördröjning: om den är 20 ms och behöver ytterligare 43 ms ställer du in den på 63 ms. På en ESPHome-högtalare aktiverar du static_delay_adjustable, så kan Music Assistant göra detta åt dig nästa gång."
+                },
+                "confidence": {
+                    "good": "Bra",
+                    "weak": "Svag",
+                    "poor": "Dålig"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "Mikrofonåtkomst är blockerad",
+                        "description": "Tillåt mikrofonåtkomst för den här webbplatsen i webbläsarens inställningar och starta sedan igen. Inga ändringar har gjorts på högtalarna."
+                    },
+                    "no_device": {
+                        "title": "Ingen mikrofon hittades",
+                        "description": "Kontrollera att ingen annan app, till exempel ett samtals- eller röstinspelningsprogram, använder mikrofonen och starta sedan igen. Inga ändringar har gjorts på högtalarna."
+                    },
+                    "other": {
+                        "title": "Mikrofonen startade inte",
+                        "description": "Stäng andra appar som kan använda mikrofonen, läs in sidan igen och starta på nytt. Inga ändringar har gjorts på högtalarna."
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "Säker anslutning krävs",
+                        "description": "Webbläsare tillåter bara mikrofonåtkomst via HTTPS. Öppna Music Assistant via Home Assistant eller HTTPS för att använda mikrofonen."
+                    },
+                    "no_api": {
+                        "title": "Den här webbläsaren kan inte använda mikrofonen",
+                        "description": "Prova en nyare version av Chrome, Safari eller Firefox."
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "Music Assistant kunde inte utföra åtgärden"
+                    },
+                    "unreachable": {
+                        "title": "Det gick inte att nå Music Assistant",
+                        "description": "Dina mätvärden sparas. Flytta dig närmare Wi-Fi-routern och försök igen."
+                    }
+                },
+                "in_progress": {
+                    "title": "En synkronisering pågår redan",
+                    "description": "Bara en synkronisering kan köras åt gången. Om det är din synkronisering på en annan enhet, eller en som du lämnat, kan du avsluta den här.",
+                    "stop": "Avsluta",
+                    "confirm": "Tryck igen för att avsluta"
+                },
+                "pick": {
+                    "title": "Välj högtalarna",
+                    "description": "Välj alla högtalare som ska spela i takt. Gå sedan till var och en i ungefär tio sekunder och avsluta vid den första igen.",
+                    "one_run": "Synkronisera alla högtalare som spelar tillsammans på en gång. Om du senare synkroniserar bara några av dem kommer de andra ur takt.",
+                    "what_happens": "Medan synkroniseringen pågår pausas musiken och bara högtalaren som mäts spelar upp ett kort testljud. Allt återgår till det normala när du är klar eller lämnar.",
+                    "legend": "Högtalare att synkronisera",
+                    "minimum": "Välj minst två högtalare.",
+                    "manual": "Du ställer själv in fördröjningen för högtalare märkta ”Ställ in manuellt”. Ta med dem ändå så att de andra synkroniseras med dem.",
+                    "some_manual": "Fördröjningen ställs in automatiskt för {0} av {1} högtalare. Du ställer in resten manuellt.",
+                    "all_manual": "Du ställer själv in fördröjningen för alla högtalare du valt.",
+                    "silent": "Ljud av",
+                    "silent_hint": "Höj volymen på ljudavstängda högtalare till normal nivå för att kunna välja dem.",
+                    "checklist": "Håll rummet tyst, låt högtalarna stå på normal volym och håll den här sidan öppen med skärmen på.",
+                    "microphone": "Webbläsaren kommer att fråga om mikrofonen får användas.",
+                    "busy": "Spelar",
+                    "start": "Starta",
+                    "start_takeover": "Stoppa uppspelningen och starta",
+                    "takeover": {
+                        "title": "Vissa högtalare spelar upp",
+                        "description": "{0} slutar spela och återupptar uppspelningen när du är klar."
+                    },
+                    "none": {
+                        "title": "Inga högtalare att synkronisera",
+                        "description": "Högtalarsynkronisering kräver minst två påslagna högtalare som använder Sendspin, till exempel ESPHome-högtalare eller Music Assistant-appar.",
+                        "action": "Öppna spelarinställningar"
+                    }
+                },
+                "walk": {
+                    "measure": "Mät",
+                    "again": "Mät igen",
+                    "not_measured": "Inte mätt",
+                    "found": "{0} av {1} ljud uppfattades",
+                    "again_hint": "Tryck för att mäta igen",
+                    "listening_left": "Lyssnar … stå stilla. {0} s kvar.",
+                    "stop": "Stoppa",
+                    "clear": "Börja om",
+                    "how": "Ställ dig där du brukar lyssna, tryck på högtalaren och stå stilla i ungefär tio sekunder. Stå på samma plats om du mäter igen.",
+                    "listening": "Lyssnar … stå stilla och låt skärmen vara tänd.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "{0} efter",
+                        "ahead": "{0} före",
+                        "in_time": "i takt med {0}",
+                        "reference": "referenshögtalare"
+                    },
+                    "retry": {
+                        "weak": "{0} var svår att höra",
+                        "poor": "{0} hördes knappt",
+                        "advice": "Höj volymen, gå närmare eller gör rummet tystare och mät igen.",
+                        "action": "Mät {0} igen"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "Gå till den första högtalaren",
+                            "description": "De andra jämförs med den här. Du återvänder hit i slutet."
+                        },
+                        "next": {
+                            "title": "Gå till nästa högtalare",
+                            "description": "{0} av {1} mätta. Du kan ta dem i valfri ordning."
+                        },
+                        "repeat": {
+                            "title": "Gå tillbaka till {0}",
+                            "description": "Mät {0} igen från samma plats. Det korrigerar för små tidsförskjutningar i den här enheten."
+                        },
+                        "check": {
+                            "title": "Mät {0} igen (valfritt)",
+                            "description": "Du kan tillämpa resultatet nu. Mät {0} en gång till för att dubbelkolla det."
+                        },
+                        "done": {
+                            "title": "Alla högtalare är mätta",
+                            "description": "Visa resultaten nedan."
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Resultat",
+                        "description": "Fördröjningen som varje högtalare behöver. Den tidigaste högtalaren förblir oförändrad och de andra väntar in den."
+                    },
+                    "applied_heading": {
+                        "title": "Nya fördröjningar har sparats",
+                        "description": "Slutför för att återställa högtalarna, eller mät igen för att kontrollera resultatet."
+                    },
+                    "verify_heading": {
+                        "title": "Kontrollera",
+                        "description": "Så mycket skiljer det mellan högtalarna nu. En eller två millisekunder betyder att de är synkroniserade."
+                    },
+                    "planned_delay": "ställs in på {0} ms",
+                    "undo": "Ångra genom att återställa varje högtalares Sendspin-fördröjning till värdet ”var” i spelarinställningarna.",
+                    "technical": "Tekniska uppgifter",
+                    "done": "Slutför",
+                    "verify_action": "Mät igen för att kontrollera",
+                    "milliseconds": "{0} ms",
+                    "unheard": "hördes inte",
+                    "applied_delay": "inställd på {0} ms",
+                    "was": "var {0} ms",
+                    "offsets": "Uppmätta tidsförskjutningar",
+                    "clock": "Klockdrift",
+                    "ppm": "{0} ppm",
+                    "scatter": "Mätvärdenas spridning",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Testljud",
+                    "used": "{0} användes, {1} ignorerades",
+                    "gaps": "Avbrott i inspelningen",
+                    "lost": "{0} avbrott, {1} % av mätningen",
+                    "apply": "Tillämpa fördröjningar",
+                    "check": {
+                        "lossy": {
+                            "title": "Inspelningen innehöll avbrott",
+                            "description": "{0} % av mätningen gick förlorad (gränsen är {1} %). Stäng andra appar, håll skärmen tänd och den här sidan öppen och börja sedan om."
+                        },
+                        "unindexable": {
+                            "title": "Det är för långt mellan högtalarna",
+                            "description": "Skillnaden är {0} ms, mer än de {1} ms som kan mätas. Ta bort den långsammaste högtalaren, ofta en Bluetooth-högtalare, och försök igen."
+                        },
+                        "irreconcilable": {
+                            "title": "Mätvärdena går inte ihop",
+                            "description": "Mätvärdena visar en klockdrift på {0} ppm, långt över de {1} ppm som en verklig enhet har. Försök igen utan den långsammaste högtalaren eller använd en annan enhet."
+                        },
+                        "unmeasured": {
+                            "title": "En högtalare hördes inte",
+                            "description": "Inget ljud hördes från {0}. Höj volymen eller ställ dig närmare och mät igen."
+                        },
+                        "short_bracket": {
+                            "title": "Mätningen upprepades för tidigt",
+                            "description": "{0} mättes två gånger med för kort mellanrum. Mät den igen nu, i slutet."
+                        },
+                        "unbracketed": {
+                            "title": "Mät den första högtalaren igen",
+                            "description": "Mät {0} en gång till för att slutföra."
+                        },
+                        "scattered": {
+                            "title": "Mätvärdena varierar för mycket",
+                            "description": "De varierar med {0} ms, mer än tillåtna {1} ms. Enheten har troligen flyttats eller så har det varit störande ljud. Börja om och stå stilla medan den lyssnar."
+                        },
+                        "pinned": {
+                            "title": "Mätvärdena stämmer överens",
+                            "description": "Du kan dubbelkolla genom att mäta en annan högtalare två gånger, men det behövs inte."
+                        },
+                        "checked": {
+                            "title": "Kontrollerat och klart",
+                            "description": "Upprepade mätningar stämmer överens inom {0} ms."
+                        },
+                        "disagrees": {
+                            "title": "De upprepade mätningarna stämmer inte överens",
+                            "description": "De skiljer sig med {0} ms, mer än tillåtna {1} ms. Börja om i stället för att tillämpa resultatet."
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "Börja om",
+                    "suspended": {
+                        "title": "Inspelningen stoppades",
+                        "description": "Enheten slutade spela in, oftast för att skärmen låstes eller en annan app tog över mikrofonen. Högtalarna är återställda och ingenting ändrades. Håll skärmen tänd och börja igen."
+                    },
+                    "expired": {
+                        "title": "Synkroniseringen avslutades",
+                        "description": "Music Assistant har inte fått kontakt med den här enheten på några minuter, eller så avslutades synkroniseringen någon annanstans. Redan tillämpade fördröjningar är sparade. Börja igen när du är redo."
+                    }
+                }
+            }
         }
     },
     "no_lyrics_available": "Inga texter tillgängliga",
@@ -2339,7 +2777,11 @@
             "log_download_started": "Hämtning av uppgiftslogg har startat.",
             "log_download_failed": "Det finns ingen uppgiftslogg att hämta."
         },
-        "report_title": "Uppgiftsrapport"
+        "report_title": "Uppgiftsrapport",
+        "settings": {
+            "title": "Uppgiftsinställningar",
+            "description": "Hur många uppgifter körs samtidigt"
+        }
     },
     "not_found_headline": "Hoppsan, den här sidan finns inte med på låtlistan.",
     "not_found_subtext": "Låten du letar efter försvann någonstans mellan musikkällorna. Gå tillbaka eller hitta något nytt.",
@@ -2470,7 +2912,7 @@
     "artist_all_albums": "Alla album",
     "artist_all_tracks": "Alla låtar",
     "on_provider": "På {0}",
-    "open_queue_settings": "Öppna köinställningarna",
+    "open_queue_settings": "Öppna uppspelningsinställningar",
     "crossfade_enable": "Aktivera övertoning",
     "crossfade_disable": "Inaktivera övertoning",
     "crossfade": "Övertoning",
@@ -2807,32 +3249,19 @@
         "skip": "Hoppa över tills vidare",
         "finish": "Avsluta",
         "finish_failed": "Det gick inte att slutföra. Försök igen.",
-        "nothing_configured": "Ingenting har ställts in ännu",
         "needs_attention": "Kräver åtgärd",
-        "set_up": "Klar",
         "still_to_do": "Återstår att göra",
-        "all_done": "Du kan slutföra konfigurationen nu och lägga till fler funktioner när du vill.",
         "players_count": "{count} spelare | {count} spelare",
         "run_again": "Starta installationsguiden igen",
         "steps": {
-            "intent": {
-                "title": "Hur vill du använda Music Assistant?",
-                "description": "Välj din utgångspunkt. Du kan använda alla funktioner med båda alternativen.",
-                "phone_apps": {
-                    "label": "Anslut mina musikappar till mina högtalare",
-                    "description": "Fortsätt välja musik i appar som Spotify eller använd AirPlay. Music Assistant arbetar i bakgrunden för att ansluta dem till dina högtalare, utan att du behöver konfigurera ett musikbibliotek.",
-                    "preview": "Härnäst lägger vi till dina högtalare, ansluter dina musikappar och visar hur du börjar lyssna."
-                },
-                "music_hub": {
-                    "label": "Hela Music Assistant-upplevelsen",
-                    "description": "Samla dina musiktjänster, din lokala musik och dina högtalare på ett ställe. Bläddra, sök och skapa spellistor i Music Assistant. Du kan fortfarande spela från Spotify Connect och AirPlay.",
-                    "preview": "Härnäst ansluter vi dina musiktjänster och lägger till dina högtalare. Sedan utforskar vi fler funktioner."
-                },
-                "summary_title": "Ditt konfigurationsval"
-            },
             "music_sources": {
                 "title": "Lägg till dina musikkällor",
-                "description": "Anslut en streamingtjänst eller dina lokala musikfiler så att Music Assistant har något att spela upp."
+                "description": "Anslut en streamingtjänst eller dina lokala musikfiler så att Music Assistant har något att spela upp.",
+                "features": {
+                    "streaming": "Strömningstjänster som Spotify eller Tidal",
+                    "files": "Dina egna musikfiler på den här servern eller en nätverksresurs",
+                    "radio": "Radiostationer och poddsändningar"
+                }
             },
             "players": {
                 "title": "Lägg till dina spelare",
@@ -2843,63 +3272,39 @@
                 "discovering_hint": "Det kan ta en stund att hitta spelare. Se till att högtalarna är påslagna och anslutna till samma nätverk som Music Assistant.",
                 "add_more": "Lägg till fler spelare",
                 "rename": "Döp om {name}",
-                "discovered_by": "Upptäckt av"
+                "discovered_by": "Upptäckt av",
+                "features": {
+                    "found_automatically": "Hittades automatiskt på ditt nätverk",
+                    "one_place": "Spela på dem alla från ett ställe",
+                    "groups": "Gruppera dem för att spela tillsammans"
+                }
             },
             "plugins": {
                 "title": "Lägg till tillägg",
-                "description": "Tillägg ger fler funktioner i Music Assistant, till exempel Party, Spotify Connect och en AirPlay-mottagare. Du kan alltid lägga till dem senare.",
                 "phone_apps_title": "Anslut dina musikappar",
-                "phone_apps_description": "Lägg till Spotify Connect eller AirPlay-mottagaren och öppna sedan dess inställningar för att välja dina högtalare. Andra tillägg finns också här.",
-                "connect": "Anslut en musikapp"
+                "connect": "Anslut en musikapp",
+                "phone_apps_instructions": "Lägg till Spotify Connect eller AirPlay mottagaren och välj den sedan för att välja vilka högtalare den spelar på.",
+                "features": {
+                    "apps": "Fortsätt välja musik i apparna du känner till",
+                    "spotify_connect": "Spela från Spotify med Spotify Connect",
+                    "airplay": "Spela från dina Apple enheter med AirPlay"
+                }
             },
             "finish": {
                 "title": "Slutför konfigurationen",
                 "description": "Bra jobbat! Här är en snabb sammanfattning. Du kan ändra allt detta senare i inställningarna.",
                 "phone_apps_description": "Här är en sammanfattning av dina högtalare och appanslutningar. Du kan lägga till ett musikbibliotek och fler funktioner senare via inställningarna."
             },
-            "core_settings": {
-                "title": "Öppna Music Assistant",
-                "load_failed": "Det gick inte att läsa in serverinställningarna. Du kan ändra dem senare i inställningarna.",
-                "intro": "Music Assistant fungerar automatiskt i hemnätverket. Ställ in fjärråtkomst om du även vill lyssna när du är borta.",
-                "internal_address": "Internadress",
-                "internal_address_hint": "Där apparna och enheterna i ditt hem når Music Assistant.",
-                "stream_address": "Adress till strömningsserver",
-                "stream_address_hint": "Varifrån dina spelare hämtar ljudet.",
-                "address_unknown": "Ej tillgänglig",
-                "check": {
-                    "checking": "Kontrollerar...",
-                    "reachable": "Nås från den här enheten",
-                    "unreachable": "Inte åtkomlig från den här enheten",
-                    "unchecked": "Det gick inte att kontrollera från den här enheten"
-                },
-                "unreachable_hint": "En adress som inte svarar här kanske inte heller svarar för dina spelare. Om uppspelningen misslyckas kan du ändra den med Redigera nedan.",
-                "override_hint": "Du behöver bara ändra de här inställningarna i ett mer komplext nätverk, till exempel bakom en omvänd proxy eller över VLAN. Du hittar dem senare under Inställningar › {system}, i {webserver} och {streams}.",
-                "remote": {
-                    "title": "Lyssna utanför ditt hem",
-                    "description": "Två sätt att nå Music Assistant när du är borta. Båda kan även ställas in senare.",
-                    "builtin": {
-                        "title": "Inbyggd fjärråtkomst",
-                        "easiest": "Enklast",
-                        "description": "Säkert och krypterat, utan portvidarebefordran eller VPN. Aktivera det och anslut varifrån som helst med ditt fjärråtkomst-ID.",
-                        "switch": "Fjärråtkomst",
-                        "id": "Ditt ID för fjärråtkomst",
-                        "copy": "Kopiera fjärråtkomst-ID:t",
-                        "hint": "Använd det i Music Assistant-appen eller på app.music-assistant.io. QR-koden finns under Inställningar › {remote_access}."
-                    },
-                    "proxy": {
-                        "title": "Din egen omvänd proxy",
-                        "description": "Kör en omvänd proxy framför servern och ange den externa adress som används för att nå servern utifrån.",
-                        "set_external": "Ange den externa adressen"
-                    }
-                },
-                "network_details": "Server- och nätverksuppgifter",
-                "external_address": "Extern adress",
-                "external_address_hint": "Där du når Music Assistant utanför hemmet via din omvända proxy."
-            },
             "invite_members": {
                 "title": "Lägg till användare",
-                "description": "Alla i hushållet får ett eget konto, med de spelare och musikkällor som du ger dem tillgång till.",
-                "load_failed": "Det gick inte att läsa in användarna. Du kan lägga till dem senare i inställningarna."
+                "load_failed": "Det gick inte att läsa in användarna. Du kan lägga till dem senare i inställningarna.",
+                "intro": "Ge alla i hemmet ett eget konto.",
+                "features": {
+                    "sign_in": "Egen inloggning",
+                    "players": "De spelare du ger dem åtkomst till",
+                    "music": "Egna musiktjänster vid sidan av dina"
+                },
+                "optional": "Valfritt: du kan också lägga till användare senare under Inställningar › {users}."
             },
             "welcome": {
                 "title": "Känn dig som hemma",
@@ -2921,10 +3326,35 @@
             },
             "own_sources": {
                 "title": "Anslut dina egna konton",
-                "description": "Lägg till dina egna musiktjänster så att dina spellistor och ditt bibliotek visas tillsammans med alla andras. Du kan alltid göra detta senare via inställningarna.",
                 "add": "Lägg till en musikkälla",
-                "empty": "Du har ännu inte anslutit några egna musikkällor.",
-                "connected": "Dina musikkällor"
+                "intro": "Lägg till de musiktjänster du själv använder.",
+                "features": {
+                    "accounts": "Dina egna strömningskonton, till exempel Spotify",
+                    "library": "Dina spellistor och ditt bibliotek vid sidan av alla andras"
+                },
+                "optional": "Valfritt: du kan också lägga till dom senare under Inställningar › {music}."
+            },
+            "core_settings": {
+                "remote": {
+                    "builtin": {
+                        "id": "Ditt ID för fjärråtkomst",
+                        "copy": "Kopiera fjärråtkomst-ID:t",
+                        "hint": "Använd den i appen Music Assistant eller på app.music assistant.io. QR koden finns under Inställningar › {system} › {network} › {remote_access}."
+                    },
+                    "features": {
+                        "secure": "Säker och krypterad",
+                        "no_setup": "Ingen vidarebefordran eller VPN",
+                        "anywhere": "Anslut varifrån som helst med ditt ID för fjärråtkomst",
+                        "home_assistant_link": "Använder Home Assistant Link när din Home Assistant har det"
+                    },
+                    "turn_on": "Slå på fjärråtkomst",
+                    "turn_off": "Stäng av",
+                    "on": "Fjärråtkomst är på"
+                },
+                "away_title": "Lyssna utanför hemmet",
+                "optional": "Valfritt: du kan också slå på det senare under Inställningar › {system} › {network}, där du även kan sätta upp en egen omvänd proxy.",
+                "intro": "Music Assistant fungerar alltid säkert i ditt hemmanätverk. Med fjärråtkomst kan du dessutom lyssna via appen när du är på annan ort.",
+                "intro_addon": "Varhelst du kan öppna Home Assistant kan du också öppna Music Assistant. Med fjärråtkomst kan du även lyssna med appen när du inte är hemma."
             },
             "your_players": {
                 "title": "Dina spelare",
@@ -2949,13 +3379,61 @@
                 "sign_in_here": "Logga in här i stället",
                 "reload": "Läs in sidan på nytt",
                 "ready": "Inloggad som {name}."
+            },
+            "intent": {
+                "summary_title": "Ditt konfigurationsval",
+                "phone_apps": {
+                    "title": "Anslut mina musikappar till mina högtalare",
+                    "description": "Fortsätt välja musik i appar som Spotify eller använd AirPlay. Music Assistant kopplar dem till dina högtalare utan att något bibliotek behövs."
+                },
+                "music_hub": {
+                    "title": "Den fullständiga Music Assistant upplevelsen",
+                    "description": "Dina musiktjänster, lokal musik och högtalare på ett och samma ställe. Bläddra, sök och skapa spellistor i Music Assistant."
+                },
+                "title": "Hur vill du använda Music Assistant?",
+                "intro": "Välj var du vill börja.",
+                "reassurance": "Inga problem: ditt val påverkar bara den här konfigurationen. Du kan lägga till vilka funktioner som helst senare i inställningarna."
+            },
+            "home_assistant": {
+                "title": "Anslut Home Assistant",
+                "connect": "Anslut till Home Assistant",
+                "intro": "Anslut Home Assistant för att få ut ännu mer av Music Assistant.",
+                "features": {
+                    "players": "Spela på Home Assistant mediespelare",
+                    "controls": "Styr spelarna med Home Assistant entiteter",
+                    "sign_in": "Logga in med ditt Home Assistant konto",
+                    "remote_access": "Kom åt Music Assistant på distans via Home Assistant Link"
+                },
+                "optional": "Valfritt: du kan också ansluta det senare under Inställningar › {system} › {home_assistant}."
+            },
+            "get_started": {
+                "title": "Välkommen till Music Assistant",
+                "start": "Kom i gång",
+                "intro": "Vi sätter upp allt åt dig, steg för steg.",
+                "features": {
+                    "account": "Skapa ditt konto",
+                    "intent": "Välj hur du vill använda Music Assistant",
+                    "music": "Lägg till din musik och dina högtalare",
+                    "extras": "Lägg till extrafunktioner som Home Assistant, om du vill"
+                }
+            },
+            "ai": {
+                "enrich_title": "Berika Music Assistant med AI",
+                "intro": "Ta vara på kraften i AI i Music Assistant.",
+                "features": {
+                    "announcements": "Läs upp meddelanden",
+                    "ai_radio": "Vara värd för AI radio",
+                    "smart_playlists": "Skapa smarta spellistor",
+                    "music_quiz": "Starta musikquizet",
+                    "playlist_covers": "Skapa omslag till spellistorna"
+                },
+                "optional": "Valfritt: du kan också lägga till AI tjänster senare under Inställningar › {ai}.",
+                "intro_examples": "Ta med AI kraften till Music Assistant. Här är några exempel, och fler är på gång:"
             }
         },
         "add_member": "Lägg till en användare",
-        "just_you_so_far": "Bara du hittills.",
         "welcome_title": "Välkommen till Music Assistant",
         "welcome_again": "Visa välkomsthälsningen igen",
-        "what_you_picked": "Det du valde",
         "description": "Konfigurera Music Assistant, steg för steg.",
         "step_completed": "{step}, slutfört",
         "welcome_description": "En snabb rundtur i Music Assistant.",
@@ -2967,11 +3445,9 @@
         "dismiss": "Avfärda",
         "music_sources_count": "{count} musikkälla | {count} musikkällor",
         "plugins_count": "{count} tillägg | {count} tillägg",
-        "continue": "Fortsätt",
-        "explore_more": "Utforska mer",
-        "listen_from_apps": "Prova att spela från dina musikappar",
         "spotify_connect_hint": "Välj de högtalare du vill använda i inställningarna för Spotify Connect. Öppna sedan Spotifys enhetsväljare och välj en av dem.",
-        "airplay_receiver_hint": "Välj de högtalare du vill använda i inställningarna för AirPlay-mottagaren. Öppna sedan AirPlays ljudenhetsväljare på din Apple-enhet och välj mottagaren för din högtalare."
+        "airplay_receiver_hint": "Välj de högtalare du vill använda i inställningarna för AirPlay-mottagaren. Öppna sedan AirPlays ljudenhetsväljare på din Apple-enhet och välj mottagaren för din högtalare.",
+        "show_all": "Visa alla {count}"
     },
     "share_playlist": "Dela spellista",
     "playlist_access": {
@@ -3025,7 +3501,7 @@
             },
             "profile": {
                 "title": "Din profil",
-                "description": "Här hittar du ditt namn, din avatar och ditt lösenord. I den här menyn kan du även ändra ordningen i menyn, logga ut eller gå igenom den här rundturen på nytt."
+                "description": "Här hittar du ditt namn, din avatar, ditt lösenord och dina inställningar för gränssnittet. I den här menyn kan du även ändra ordningen på menyalternativen, logga ut eller gå igenom den här rundturen på nytt."
             },
             "player_bar": {
                 "title": "Spelarpanelen",
@@ -3282,5 +3758,65 @@
     "chapter_progress_show_audiobook": "Visa hela ljudboken",
     "chapter_progress_show_episode": "Visa hela avsnittet",
     "chapter_progress_show_chapter": "Visa endast det här kapitlet",
-    "transfer_queue_no_audio": "Ljud är ännu inte tillgängligt på den här enheten."
+    "transfer_queue_no_audio": "Ljud är ännu inte tillgängligt på den här enheten.",
+    "discography_types_empty": "Inga utgåvor av de valda typerna.",
+    "favorites_song_add": "Lägg till låt i favoriter",
+    "favorites_song_remove": "Ta bort låt från favoriter",
+    "favorites_song_added": "Tillagd {name} till dina favoriter",
+    "favorites_station_add": "Lägg till station i favoriter",
+    "favorites_station_remove": "Ta bort station från favoriter",
+    "favorites_station_dislike": "Ogilla stationen",
+    "favorites_station_dislike_remove": "Ta bort ogillande av stationen",
+    "add_song_playlist": "Lägg till låt i spellistan...",
+    "add_station_playlist": "Lägg till station i spellistan...",
+    "radio_song_not_found": "{name} hittades inte i dina musikkällor",
+    "add_queue_to_playlist": "Lägg till kö i spellista...",
+    "channel_layout": {
+        "stereo": "Stereopar",
+        "speaker_with_subwoofer": "Högtalare med subwoofer",
+        "stereo_with_subwoofer": "Stereopar med subwoofer"
+    },
+    "provider_pages": {
+        "heading": "Extra",
+        "home_network": "Sidan öppnades på Music Assistants hemmanätverksadress, så den laddas endast när du befinner dig hemma.",
+        "unavailable": "Sidan kan endast öppnas i ditt hemmanätverk, men hemmanätverksadressen för Music Assistant är okänd."
+    },
+    "audio_inputs": "Ljudingångar",
+    "metadata": "Metadata",
+    "controllers": "Styrenheter",
+    "statistics_library_based_albums": "Inkluderar uppspelningar kopplade till biblioteksspår med albuminformation. Andra uppspelningar kan saknas.",
+    "statistics_library_based_genres": "Inkluderar uppspelningar kopplade till biblioteksspår med genreinformation. Andra uppspelningar kan saknas.",
+    "statistics_library_based_decades": "Inkluderar uppspelningar kopplade till biblioteksspår med ett utgivningsår för albumet. Andra uppspelningar kan saknas.",
+    "statistics_library_based_listening_time": "Beräknas från avslutade uppspelningar kopplade till biblioteksspår med känd längd. Andra uppspelningar kan saknas.",
+    "edit_rows_subtitle_podcast_episode": "Gäller varje sida för podcastavsnitt",
+    "share": {
+        "title": "Delad musik",
+        "open_preview": "Dela länk…",
+        "preview_title": "Dela {title}",
+        "preview_description": "Förhandsgranska objektet innan du kopierar dess delningslänk.",
+        "copy_share_link": "Kopiera delningslänk",
+        "copy_provider_link": "Kopiera {0} länk",
+        "copy_all": "Kopiera alla",
+        "link_copied": "Delningslänk kopierad",
+        "link_copy_failed": "Det gick inte att skapa eller kopiera delningslänken.",
+        "preview_failed": "Det gick inte att skapa en förhandsvisning för delning.",
+        "preview_loading": "Förbereder förhandsgranskning av delning…",
+        "loading": "Hitta det här objektet i ditt bibliotek...",
+        "plugin_unavailable": "Den här länken kräver insticksmodulen Delnings Länkar. Be serveradministratören att aktivera den.",
+        "resolve_failed": "Det gick inte att hitta objektet i ditt bibliotek.",
+        "invalid_link": "Den här delningslänken är ogiltig eller ofullständig."
+    },
+    "live_sources": "Live källor",
+    "live_sources_page": {
+        "no_player": "Välj en spelare för att se vad du kan spela upp i den live.",
+        "select_player": "Välj en spelare",
+        "empty": "Inget att spela live",
+        "empty_description": "{0} har inga aktiva källor eller ingångar."
+    },
+    "all_genres": "Alla {count} genrer",
+    "genres_of_item": "Alla genrer av {name}",
+    "link_alias_search_hint": "Skriv för att söka efter ett alias",
+    "disc_with_subtitle": "Disk {number} - {subtitle}",
+    "crossfade_unavailable": "Övertoning kräver uppspelningsmetoden ”Sammanhängande ström” på den här spelaren. Ändra det i spelarens inställningar.",
+    "crossfade_unavailable_group": "Övertoning kräver uppspelningsmetoden ”Sammanhängande ström” på spelaren som leder den här gruppen. Ändra det i inställningarna för den spelaren."
 }

@@ -14,17 +14,15 @@
       >
         <!-- player.current_media has content loaded (will work for all sources)  -->
         <div
-          v-if="
-            store.activePlayer?.powered != false &&
-            store.activePlayer?.current_media?.image_url
-          "
+          v-if="store.activePlayer?.powered != false && artworkUrl"
           class="w-full h-full"
         >
           <v-img
             class="media-thumb"
             style="border-radius: 4px"
-            :src="getMediaImageUrl(store.activePlayer.current_media.image_url)"
+            :src="artworkUrl"
             :alt="$t('tooltip.artwork')"
+            @error="markArtworkFailed"
           />
         </div>
         <!-- fallback: display player icon -->
@@ -113,17 +111,10 @@
         <QualityDetailsBtn />
       </div>
     </template>
-    <!-- subtitle: off state or artist(s) + album, led by the active source -->
+    <!-- subtitle: off state or artist(s) + album -->
     <template #subtitle>
       <div class="player-track-subtitle" :style="{ color: primaryColor }">
         <div class="player-track-subtitle-line">
-          <!-- the external source; the compact bar only has room for its icon -->
-          <NowPlayingSourceBadge
-            v-if="props.compact"
-            icon-only
-            plain
-            class="player-track-source"
-          />
           <!-- player powered off -->
           <div
             v-if="store.activePlayer?.powered == false"
@@ -205,17 +196,20 @@ import {
   isChapteredMediaType,
   resolveCurrentChapter,
 } from "@/helpers/chapters";
-import { ImageColorPalette, getMediaImageUrl } from "@/helpers/utils";
+import { ImageColorPalette } from "@/helpers/utils";
 import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
 import { getBreakpointValue } from "@/plugins/breakpoint";
 import { store } from "@/plugins/store";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { useActiveAudioPath } from "@/composables/useActiveAudioPath";
 import { useNowPlayingSource } from "@/composables/nowPlayingSource";
+import { useNowPlayingArtwork } from "@/composables/nowPlayingArtwork";
 import NowPlayingSourceBadge from "./NowPlayingSourceBadge.vue";
 import PlayerFullscreen from "./PlayerFullscreen.vue";
 
 const marqueeSync = new MarqueeTextSync();
+
+const { artworkUrl, markArtworkFailed } = useNowPlayingArtwork();
 
 const nowTick = ref(0);
 let chapterTimer: ReturnType<typeof setInterval> | null = null;
@@ -333,24 +327,15 @@ function onTitleClick() {
   min-width: 0;
 }
 
-/* the icon badge leads the line and keeps its width; the track metadata
-   beside it is what gives way as the bar narrows */
 .player-track-subtitle-line {
   display: flex;
   align-items: center;
-  gap: 6px;
   min-width: 0;
 }
 
 .player-track-source {
   flex-shrink: 0;
   max-width: 100%;
-}
-
-/* on the line itself (compact bar) an icon-less source shows its name, which
-   must leave the metadata beside it half the width */
-.player-track-subtitle-line .player-track-source {
-  max-width: 50%;
 }
 
 .player-track-subtitle-text {

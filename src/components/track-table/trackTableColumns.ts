@@ -31,9 +31,10 @@ export const DEFAULT_TRACK_COLUMNS: OptionalTrackColumn[] =
   OPTIONAL_TRACK_COLUMNS.filter((column) => !ANALYSIS_COLUMNS.includes(column));
 
 // shared by the header and the rows; the inset lines the first column up with
-// the listing's title and the menu with the toolbar's right-most button
+// the listing's title and the menu with the toolbar's right-most button. A
+// phone keeps the gaps small, so the title has room beside the other columns
 export const TRACK_TABLE_GRID_CLASS =
-  "grid items-center gap-x-4 ps-[5px] pe-px";
+  "grid items-center gap-x-2 ps-[5px] pe-px sm:gap-x-4";
 
 // px, matching the rows' h-14
 export const TRACK_ROW_HEIGHT = 56;
@@ -53,10 +54,11 @@ const COLUMN_ORDER: TrackColumn[] = [
   "menu",
 ];
 
-// the table width (px) a column needs before it is shown; title, duration and
-// the menu always are
+// the table width (px) a column needs before it is shown; title and the menu
+// always are
 const MIN_TABLE_WIDTH: Partial<Record<TrackColumn, number>> = {
   album: 600,
+  duration: 480,
   favorite: 600,
   number: 600,
   // only shown once switched on, so they outrank year

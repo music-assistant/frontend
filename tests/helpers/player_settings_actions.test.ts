@@ -1,9 +1,11 @@
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   addSubwoofer,
+  canTroubleshootPlayer,
   createMultiChannelPlayer,
   getOutputMenuItems,
   getPlayerSettingsMenuItems,
+  getPlayerSettingsSections,
   getSetupRequiredPlayerMenuItems,
   isPlayerBeingRemoved,
   mergePlayer,
@@ -11,6 +13,7 @@ import {
   renamePlayer,
   setPlayerEnabled,
 } from "@/helpers/player_settings_actions";
+import { openLinkInNewTab } from "@/helpers/utils";
 import {
   ChannelLayout,
   ConfigEntryType,
@@ -197,13 +200,55 @@ describe("getPlayerSettingsMenuItems sections", () => {
   it("leaves out the DSP section for a group player", () => {
     registerPlayer({ type: PlayerType.GROUP });
 
+    expect(sectionLabels()).toContain("open_queue_settings");
     expect(sectionLabels()).not.toContain("open_dsp_settings");
   });
+
+  it.each([PlayerType.VISUALIZER, PlayerType.SOURCE, PlayerType.LIGHT])(
+    "leaves out the queue and DSP sections for a %s player, which plays no audio",
+    (type) => {
+      registerPlayer({ type });
+
+      expect(sectionLabels()).not.toContain("open_queue_settings");
+      expect(sectionLabels()).not.toContain("open_dsp_settings");
+    },
+  );
 
   it("leaves out the options section for a player exposing none", () => {
     registerPlayer({ options: [] });
 
     expect(sectionLabels()).not.toContain("player_options.open");
+  });
+});
+
+describe("getPlayerSettingsSections", () => {
+  it.each([
+    [PlayerType.PLAYER, { queue: true, dsp: true }],
+    [PlayerType.MULTI_CHANNEL, { queue: true, dsp: true }],
+    [PlayerType.GROUP, { queue: true, dsp: false }],
+    [PlayerType.VISUALIZER, { queue: false, dsp: false }],
+    [PlayerType.DISPLAY, { queue: false, dsp: false }],
+    [PlayerType.LIGHT, { queue: false, dsp: false }],
+    [PlayerType.SOURCE, { queue: false, dsp: false }],
+    [PlayerType.CONTROLLER, { queue: false, dsp: false }],
+  ])(
+    "offers a %s player the queue and DSP sections that apply to it",
+    (type, expected) => {
+      // every player has a queue on the server, whatever its type
+      registerPlayer({ type });
+
+      expect(getPlayerSettingsSections("kitchen")).toMatchObject(expected);
+    },
+  );
+
+  it("offers neither while the player is not there", () => {
+    apiMock.players = {};
+    apiMock.queues = {};
+
+    expect(getPlayerSettingsSections("kitchen")).toMatchObject({
+      queue: false,
+      dsp: false,
+    });
   });
 });
 
@@ -545,6 +590,23 @@ describe("getPlayerSettingsMenuItems provider settings", () => {
     expect(offersProviderSettings()).toBe(true);
   });
 
+  it("names the player provider on the link to its documentation", () => {
+    const docs = "https://music-assistant.io/player-support/chromecast/";
+    apiMock.getProviderManifest.mockReturnValue(
+      providerManifest({ documentation: docs }),
+    );
+
+    const entry = menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.provider_documentation",
+    );
+    entry.action?.();
+
+    expect(entry.labelArgs).toEqual({ name: "Chromecast" });
+    expect(entry.disabled).toBe(false);
+    expect(openLinkInNewTab).toHaveBeenCalledWith(docs);
+  });
+
   it.each([
     { role: "a member", scopes: BUILTIN_ROLE_SCOPES.user },
     { role: "a guest", scopes: BUILTIN_ROLE_SCOPES.guest },
@@ -774,6 +836,74 @@ describe("getPlayerSettingsMenuItems merging", () => {
       visibleLabels(getPlayerSettingsMenuItems(playerConfig())),
     ).not.toContain("settings.split_off_output");
   });
+});
+
+describe("getPlayerSettingsMenuItems troubleshooting", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    registerPlayer();
+    apiMock.getProvider.mockReturnValue(providerInstance());
+    apiMock.getProviderManifest.mockReturnValue(providerManifest());
+  });
+
+  const offersTroubleshooter = (config = playerConfig()) =>
+    visibleLabels(getPlayerSettingsMenuItems(config)).includes(
+      "settings.troubleshoot",
+    );
+
+  it("opens the troubleshooter of the player", () => {
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.troubleshoot",
+    ).action?.();
+
+    expect(emitEvent).toHaveBeenCalledExactlyOnceWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      playerId: "kitchen",
+    });
+  });
+
+  it("offers it on the menu of the players list too", () => {
+    expect(
+      visibleLabels(
+        getPlayerSettingsMenuItems(playerConfig(), { includeSections: true }),
+      ),
+    ).toContain("settings.troubleshoot");
+  });
+
+  it("does not offer it for a disabled player", () => {
+    registerPlayer({ enabled: false });
+
+    expect(offersTroubleshooter(playerConfig({ enabled: false }))).toBe(false);
+  });
+
+  it("does not offer it while the player is not there", () => {
+    apiMock.players = {};
+
+    expect(offersTroubleshooter()).toBe(false);
+  });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "offers it for a %s player",
+    (type) => {
+      registerPlayer({ type });
+      const config = playerConfig({ player_type: type });
+
+      expect(canTroubleshootPlayer(config)).toBe(true);
+      expect(offersTroubleshooter(config)).toBe(true);
+    },
+  );
+
+  it.each([PlayerType.VISUALIZER, PlayerType.LIGHT, PlayerType.SOURCE])(
+    "does not offer it for a %s player, which plays no audio",
+    (type) => {
+      registerPlayer({ type });
+      const config = playerConfig({ player_type: type });
+
+      expect(canTroubleshootPlayer(config)).toBe(false);
+      expect(offersTroubleshooter(config)).toBe(false);
+    },
+  );
 });
 
 describe("getOutputMenuItems", () => {

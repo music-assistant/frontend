@@ -111,7 +111,6 @@
         "add_group_player": "Dodajanje skupinskega predvajalnika",
         "group_members": "Člani skupine",
         "default": "Privzeto",
-        "provider_depends_on_confirm": "Preden lahko nastavite {0}, morate konfigurirati ponudnika {1}. Ali želite to storiti zdaj?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -148,10 +147,6 @@
                 "hu_HU": "Madžarski",
                 "it": "Italijanski"
             }
-        },
-        "dynamic_members": {
-            "label": "Dinamični člani skupine",
-            "description": "Omogočite članom, da se (začasno) dinamično pridružijo\/zapustijo skupino, tako da se skupina bolj ali manj obnaša enako kot ročna sinhronizacija predvajalnikov skupaj, z glavno razliko, da bo skupinski predvajalnik držal čakalno vrsto."
         },
         "dsp": {
             "output": "Izhod",

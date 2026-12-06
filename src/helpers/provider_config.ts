@@ -34,6 +34,11 @@ const PROJECT_CODEOWNER = "@music-assistant";
 const SUPPORT_ISSUES_URL = "https://github.com/music-assistant/support/issues";
 // the support repository's issue form for problem reports
 const SUPPORT_BUG_REPORT_TEMPLATE = "1_bug_report.yml";
+// GitHub refuses a link to a new issue that is much longer than this
+const MAX_ISSUE_URL_LENGTH = 8000;
+// the fields of the issue form that are shortened, in this order, while the link
+// to a new issue is too long
+const SHORTENED_ISSUE_FIELDS = ["ai_analysis", "what_happened", "additional"];
 
 // Support labels predate some provider domains and do not always use the same name.
 const PROVIDER_SUPPORT_LABELS: Record<string, string> = {
@@ -128,29 +133,88 @@ export const getProviderMaintainers = (manifest: ProviderManifest): string[] =>
     (owner) => owner.toLowerCase() !== PROJECT_CODEOWNER,
   );
 
+/** What a problem report in the support repository starts out with. */
+export interface ProblemReportPrefill {
+  // the problem in one line of English, the title after the provider name if there
+  // is one; empty leaves that to the reporter
+  summary: string;
+  // the version of the server
+  version: string;
+  // details of the setup, in English
+  details: string;
+  // the problem in the reporter's own words, empty when they wrote none
+  description?: string;
+  // what an AI engine made of the problem, empty without one
+  aiAnalysis?: string;
+}
+
+/**
+ * The link to a new problem report with the given fields, shortened to a length
+ * GitHub takes: the fields of SHORTENED_ISSUE_FIELDS are cut off in that order,
+ * ending in "…", and left out when nothing of them fits.
+ */
+const fitIssueUrl = (params: URLSearchParams): string => {
+  const url = () => `${SUPPORT_ISSUES_URL}/new?${params}`;
+  for (const field of SHORTENED_ISSUE_FIELDS) {
+    if (url().length <= MAX_ISSUE_URL_LENGTH) break;
+    // by character, so a cut never splits one in two
+    const characters = Array.from(params.get(field) ?? "");
+    let fitting = 0;
+    let tooLong = characters.length;
+    // halve the range until the longest start of the field that fits is found
+    while (fitting < tooLong) {
+      const length = Math.ceil((fitting + tooLong) / 2);
+      params.set(field, `${characters.slice(0, length).join("")}…`);
+      if (url().length <= MAX_ISSUE_URL_LENGTH) fitting = length;
+      else tooLong = length - 1;
+    }
+    if (fitting > 0) {
+      params.set(field, `${characters.slice(0, fitting).join("")}…`);
+    } else {
+      params.delete(field);
+    }
+  }
+  return url();
+};
+
 /**
  * Where to ask for help with a provider: the maintainer's own https support link
- * when the manifest has one, else the repository of one from the community
- * catalog, else a new problem report in the support repository.
+ * when the manifest has one, else the issues of the repository of one from the
+ * community catalog, else a new problem report in the support repository. Without
+ * a provider, a new problem report in the support repository about no provider in
+ * particular.
  *
- * @param manifest - The manifest of the provider.
+ * @param manifest - The manifest of the provider, undefined for none.
  * @param repositoryUrl - The repository of a provider from the community catalog.
+ * @param prefill - What a new problem report in the support repository starts out
+ * with; the other links take none.
  */
 export const getProviderHelpUrl = (
-  manifest: ProviderManifest,
+  manifest: ProviderManifest | undefined,
   repositoryUrl?: string,
+  prefill?: ProblemReportPrefill,
 ): string => {
-  if (manifest.support_url?.startsWith("https://")) return manifest.support_url;
-  if (repositoryUrl) return repositoryUrl;
+  if (manifest?.support_url?.startsWith("https://"))
+    return manifest.support_url;
+  if (repositoryUrl) return `${repositoryUrl}/issues`;
+  const summary = prefill?.summary ?? "";
   // GitHub applies labels only for reporters with triage rights; for everyone
   // else the support repository's triage workflow labels by the provider named
   // in the title
   const params = new URLSearchParams({
     template: SUPPORT_BUG_REPORT_TEMPLATE,
-    labels: `triage,${getSupportLabel(manifest.domain)}`,
-    title: `${manifest.name}: `,
+    labels: manifest ? `triage,${getSupportLabel(manifest.domain)}` : "triage",
+    title: manifest ? `${manifest.name}: ${summary}` : summary,
   });
-  return `${SUPPORT_ISSUES_URL}/new?${params}`;
+  // the fields of the issue form; how to reproduce it is left to the reporter's own
+  // words, and so is what happened unless they described it already
+  if (prefill) {
+    params.set("version", prefill.version);
+    if (prefill.description) params.set("what_happened", prefill.description);
+    params.set("additional", prefill.details);
+    if (prefill.aiAnalysis) params.set("ai_analysis", prefill.aiAnalysis);
+  }
+  return fitIssueUrl(params);
 };
 
 /**

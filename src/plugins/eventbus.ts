@@ -12,6 +12,7 @@ import {
   Playlist,
   Radio,
   Track,
+  TroubleshootArea,
 } from "./api/interfaces";
 
 export type PlaylistDialogEvent = {
@@ -140,6 +141,13 @@ export type MultiChannelPlayerDialogEvent = {
   onCreated?: (playerId: string) => void;
 };
 
+export type AddGroupDialogEvent = {
+  // the instance id of the provider that creates the group, else the user picks one
+  provider?: string;
+  // called with the id of the new group
+  onCreated?: (playerId: string) => void;
+};
+
 export type MultiChannelSubwooferDialogEvent = {
   // the multi-channel player the subwoofer joins
   playerId: string;
@@ -154,7 +162,7 @@ export type MultiChannelSubwooferDialogEvent = {
 export type SetupFlowEndedCallback = (finished: boolean) => void;
 
 // Launches the setup flow dialog for one of: adding a provider (by domain),
-// reconfiguring a provider instance, or setting up a player.
+// reconfiguring a provider instance, setting up a player, or troubleshooting.
 export type SetupFlowDialogEvent =
   | {
       kind: "provider";
@@ -162,6 +170,9 @@ export type SetupFlowDialogEvent =
       // values for entries of the first form step, by entry key; the user still
       // sees the step and confirms it
       initialValues?: Record<string, ConfigValueType>;
+      // a provider that depends on this one, whose setup flow follows once this
+      // one finishes; its callback is told when that flow ends
+      continueWith?: { domain: string; onFlowEnded?: SetupFlowEndedCallback };
       onFlowEnded?: SetupFlowEndedCallback;
     }
   | {
@@ -171,7 +182,18 @@ export type SetupFlowDialogEvent =
       name?: string;
       onFlowEnded?: SetupFlowEndedCallback;
     }
-  | { kind: "player"; playerId: string; onFlowEnded?: SetupFlowEndedCallback };
+  | { kind: "player"; playerId: string; onFlowEnded?: SetupFlowEndedCallback }
+  | {
+      kind: "troubleshoot";
+      // where it starts, at most one of these: a player, a provider instance or an
+      // area; without any it first asks what the problem is about
+      playerId?: string;
+      instanceId?: string;
+      area?: TroubleshootArea;
+      // heads the dialog when the provider instance is not loaded
+      name?: string;
+      onFlowEnded?: SetupFlowEndedCallback;
+    };
 
 export type Events = {
   contextmenu: ContextMenuDialogEvent;
@@ -194,6 +216,7 @@ export type Events = {
   playerMergeDialog: PlayerMergeDialogEvent;
   multiChannelPlayerDialog: MultiChannelPlayerDialogEvent;
   multiChannelSubwooferDialog: MultiChannelSubwooferDialogEvent;
+  addGroupDialog: AddGroupDialogEvent;
   setupFlowDialog: SetupFlowDialogEvent;
   editItemDialog: Radio | Track | Playlist;
   clearSelection: void;

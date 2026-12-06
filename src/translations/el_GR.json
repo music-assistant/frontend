@@ -113,7 +113,6 @@
         "add_group_player": "Προσθήκη ομάδας παικτών",
         "group_members": "Μέλη της ομάδας",
         "default": "προεπιλογή",
-        "provider_depends_on_confirm": "Πριν μπορέσετε να ρυθμίσετε το {0}, πρέπει να έχετε διαμορφώσει τον πάροχο {1}. Θέλετε να το κάνετε αυτό τώρα",
         "theme": {
             "label": "Θέμα",
             "options": {
@@ -153,12 +152,7 @@
                 "lt_LT": "Λιθουανικά"
             }
         },
-        "dynamic_members": {
-            "label": "Δυναμικά μέλη ομάδας",
-            "description": "Επιτρέψτε στα μέλη να ενταχθούν\/αποχωρήσουν (προσωρινά) από την ομάδα δυναμικά, έτσι ώστε η ομάδα να συμπεριφέρεται περίπου όπως ο χειροκίνητος συγχρονισμός παικτών, με την κύρια διαφορά ότι ο παίκτης της ομάδας θα κρατάει την ουρά."
-        },
         "dsp": {
-            "configure_on": "Διαμόρφωση του DSP στο: {name}",
             "disabled_message": "Το DSP είναι προς το παρόν απενεργοποιημένο. Ενεργοποιήστε το χρησιμοποιώντας τον παραπάνω διακόπτη",
             "input": "Είσοδος",
             "output": "Εξοδος",
@@ -225,14 +219,6 @@
                 "remove_confirm": "Θέλετε σίγουρα να καταργήσετε αυτή τη προκαθορισμένη ρύθμιση DSP"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Μπορείτε να ρυθμίσετε το DSP για κάθε παίκτη ξεχωριστά."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Αυτός ο τύπος ομάδας δεν υποστηρίζει DSP κατά την αναπαραγωγή σε πολλαπλές συσκευές."
-        },
-        "add_group_player_desc_universal": "Δημιουργώντας μια Καθολική Ομάδα Παικτών, μπορείτε να ομαδοποιήσετε παίκτες από διαφορετικούς παρόχους\/οικοσυστήματα.\nΑυτό θα διανέμει τον ίδιο ήχο σε όλους τους παίκτες-μέλη (αλλά όχι συγχρονισμένα).",
-        "playerprovider": "Πάροχος παικτών",
         "providers_total": "{0} συνολικός αριθμός παρόχων{1}",
         "stage": {
             "label": "Στάδιο",
@@ -250,7 +236,6 @@
             "description": "Επιβολή της διάταξης για κινητά (με το μενού-πλοήγηση στο κάτω μέρος), ακόμη και σε μεγαλύτερες οθόνες."
         },
         "players_description": "Διαμορφώστε και διαχειριστείτε τις συσκευές εξόδου ήχου σας",
-        "frontend_description": "Προσαρμογή του θέματος και της εμφάνισης της διεπαφής χρήστη",
         "profile_description": "Διαχειριστείτε τις ρυθμίσεις και τις προτιμήσεις του προσωπικού σας λογαριασμού",
         "users": "Χρήστες",
         "users_description": "Διαχείριση λογαριασμών χρηστών, ρόλων και δικαιωμάτων",
@@ -270,50 +255,38 @@
         "proud_part_of": "Περήφανο μέρος του",
         "core_module": {
             "cache": {
-                "name": "Κρυφή μνήμη",
-                "description": "Διαμόρφωση της βασικής μονάδας που χειρίζεται την προσωρινή αποθήκευση δεδομένων σε όλη την εφαρμογή"
+                "name": "Κρυφή μνήμη"
             },
             "metadata": {
-                "name": "Μεταδεδομένα",
-                "description": "Διαμόρφωση της βασικής μονάδας διαχείρισης μεταδεδομένων"
+                "name": "Μεταδεδομένα"
             },
             "music": {
-                "name": "Μουσική",
-                "description": "Διαμόρφωση της βασικής μονάδας διαχείρισης μουσικής (βιβλιοθήκης)"
+                "name": "Μουσική"
             },
             "players": {
-                "name": "Παίκτες",
-                "description": "Διαμόρφωση της βασικής μονάδας διαχείρισης παικτών"
+                "name": "Παίκτες"
             },
             "player_queues": {
-                "name": "Ουρές παικτών",
-                "description": "Διαμόρφωση της βασικής μονάδας διαχείρισης ουρών αναμονής παικτών"
-            },
-            "remote_access": {
-                "name": "Απομακρυσμένη πρόσβαση",
-                "description": "Επιτρέπει την απομακρυσμένη πρόσβαση στον Music Assistant server"
+                "name": "Ουρές παικτών"
             },
             "streams": {
-                "name": "Ροές",
-                "description": "Διαμόρφωση της μηχανής ροής και επεξεργασίας ήχου"
+                "name": "Ροές"
             },
             "webserver": {
-                "name": "Webserver",
-                "description": "Διαμόρφωση του webserver και του API"
+                "name": "Webserver"
             }
         },
         "remote_access": "Απομακρυσμένη πρόσβαση",
         "remote_access_description": "Ασφαλής πρόσβαση στο Music Assistant από οπουδήποτε",
-        "remote_access_title": "Ασφαλής απομακρυσμένη πρόσβαση",
         "remote_access_explanation_intro": "Η Απομακρυσμένη πρόσβαση σας επιτρέπει να συνδεθείτε με ασφάλεια στον Music Assistant server από οπουδήποτε στον κόσμο.",
-        "remote_access_explanation_ha_cloud": "Για την καλύτερη δυνατή εμπειρία και αξιοπιστία, απαιτείται συνδρομή Home Assistant Cloud.",
+        "remote_access_explanation_ha_cloud": "Για την καλύτερη δυνατή εμπειρία και αξιοπιστία, απαιτείται συνδρομή Home Assistant Link.",
         "remote_access_feature_webrtc": "Βασισμένο στην τεχνολογία WebRTC για συνδέσεις peer-to-peer",
         "remote_access_feature_encrypted": "Κρυπτογράφηση από άκρο σε άκρο - τα δεδομένα σας παραμένουν ιδιωτικά",
         "remote_access_feature_no_port_forwarding": "Δεν απαιτείται port forwarding ή VPN",
-        "remote_access_mode_optimized": "Βελτιστοποιημένη λειτουργία (HA Cloud)",
+        "remote_access_mode_optimized": "Βελτιστοποιημένη λειτουργία (HA Link)",
         "remote_access_mode_basic": "Εκτέλεση σε βασική λειτουργία",
-        "remote_access_mode_basic_description": "Χρήση δημόσιων STUN servers. Αυτό μπορεί να μην λειτουργεί σε πολύπλοκες ρυθμίσεις δικτύου. Αναβαθμίστε σε Home Assistant Cloud για την καλύτερη εμπειρία.",
-        "remote_access_upgrade_to_optimized": "Αναβάθμιση σε Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Χρήση δημόσιων STUN servers. Αυτό μπορεί να μην λειτουργεί σε πολύπλοκες ρυθμίσεις δικτύου. Αναβαθμίστε σε Home Assistant Link για την καλύτερη εμπειρία.",
+        "remote_access_upgrade_to_optimized": "Αναβάθμιση σε Home Assistant Link",
         "remote_access_status": "Κατάσταση απομακρυσμένης πρόσβασης",
         "remote_access_enabled": "Η απομακρυσμένη πρόσβαση είναι ενεργοποιημένη",
         "remote_access_disabled": "Η απομακρυσμένη πρόσβαση είναι απενεργοποιημένη",
@@ -339,13 +312,11 @@
         "remote_access_disabled_success": "Η απομακρυσμένη πρόσβαση έχει απενεργοποιηθεί",
         "remote_access_signaling_server_description": "Server σηματοδοσίας στο σύννεφο, που φιλοξενείται από το Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC με δημόσιους STUN servers (ενδέχεται να μην λειτουργεί σε πολύπλοκες ρυθμίσεις δικτύου).",
-        "remote_access_protocol_optimized": "WebRTC με βελτιστοποιημένους STUN\/TURN servers από το Home Assistant Cloud (λειτουργεί σε όλες τις ρυθμίσεις δικτύου).",
+        "remote_access_protocol_optimized": "WebRTC με βελτιστοποιημένους STUN\/TURN servers από το Home Assistant Link (λειτουργεί σε όλες τις ρυθμίσεις δικτύου).",
         "remote_access_encryption_description": "Η κρυπτογράφηση από άκρο σε άκρο με χρήση DTLS-SRTP διασφαλίζει ότι τα δεδομένα σας παραμένουν ιδιωτικά και ασφαλή.",
-        "frontend": "Διεπαφή χρήστη",
         "view_players": "Προβολή παικτών",
         "players_total": "{0} σύνολο παικτών{1}",
         "api_docs": "Τεκμηρίωση API",
-        "no_group_providers": "Αυτήν τη στιγμή δεν έχετε παρόχους που να υποστηρίζουν τη δημιουργία ομάδων",
         "provider_codeowners": "Αυτός ο πάροχος παρέχεται\/συντηρείται από",
         "provider_credits": "Υποστηρίζεται από",
         "category": {
@@ -582,8 +553,6 @@
         "setup_failed": "Η ρύθμιση απέτυχε. Παρακαλώ προσπαθήστε ξανά.",
         "setup_error": "Παρουσιάστηκε σφάλμα κατά την εγκατάσταση",
         "profile": "Προφίλ",
-        "account_settings": "Ρυθμίσεις λογαριασμού",
-        "manage_your_profile_info": "Διαχείριση των πληροφοριών και των ρυθμίσεων του προφίλ σας",
         "change_password": "Αλλαγή κωδικού πρόσβασης",
         "update_your_password": "Ενημερώστε τον κωδικό πρόσβασης του λογαριασμού σας",
         "old_password": "Τρέχων κωδικός πρόσβασης",
@@ -645,7 +614,6 @@
         "change_role": "Αλλαγή ρόλου",
         "avatar_url": "Avatar URL",
         "avatar_url_hint": "Εισάγετε τη διεύθυνση URL για την εικόνα avatar",
-        "change_avatar": "Αλλαγή avatar",
         "profile_updated": "Το προφίλ ενημερώθηκε με επιτυχία.",
         "ingress_password_note": "Οταν έχετε πρόσβαση στο Music Assistant εκτός του Home Assistant, θα χρειαστείτε αυτόν τον κωδικό πρόσβασης για να συνδεθείτε.",
         "copy_new_token_hint": "Αντιγράψτε το token πρόσβασής σας. Δεν θα εμφανιστεί ξανά.",

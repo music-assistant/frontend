@@ -19,7 +19,7 @@ import {
   Scope,
 } from "@/plugins/api/interfaces";
 import { getLucideIcon } from "@/helpers/icon";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playerQueue } from "../fixtures/playerQueue";
 import { playerSource } from "../fixtures/playerSource";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
@@ -337,6 +337,19 @@ describe("getPlayerMenuItems settings shortcuts", () => {
       openSettingsItem(menuItems)?.subItems?.map((item) => item.label),
     ).toEqual(["settings.queue_settings", "settings.player_settings"]);
   });
+
+  it.each([PlayerType.VISUALIZER, PlayerType.LIGHT])(
+    "leaves out the DSP settings for a %s player, which plays no audio",
+    (type) => {
+      const menuItems = getPlayerMenuItems(makePlayer({ type }), undefined, {
+        context: "queue",
+      });
+
+      expect(
+        openSettingsItem(menuItems)?.subItems?.map((item) => item.label),
+      ).toEqual(["settings.player_settings"]);
+    },
+  );
 
   it("leaves out the queue settings while playing from another source", () => {
     const menuItems = getPlayerMenuItems(makePlayer(), undefined, {
@@ -673,6 +686,10 @@ describe("getPlayerMenuItems ai dj", () => {
 });
 
 describe("getPlayerMenuItems select source", () => {
+  afterEach(() => {
+    api.players = {};
+  });
+
   it("names the protocol an app from outside plays on", () => {
     const player = makePlayer({
       source_list: [
@@ -693,15 +710,73 @@ describe("getPlayerMenuItems select source", () => {
       ],
     });
 
-    const selectSource = getPlayerMenuItems(player, undefined, {
-      context: "player",
-    }).find((item) => item.label === "select_source");
-
-    expect(selectSource?.subItems?.map((item) => item.label)).toEqual([
+    expect(sourceEntries(player).map((item) => item.text)).toEqual([
       "Queue",
       "YouTube • Chromecast",
     ]);
   });
+
+  it("names the player a source belongs to below its name", () => {
+    api.players = {
+      den: makePlayer({ player_id: "den", name: "Den" }),
+    } as unknown as typeof api.players;
+    const player = makePlayer({
+      source_list: [
+        playerSource({ id: "kitchen", name: "Queue", passive: false }),
+        playerSource({
+          id: "den-line-in",
+          name: "Line In",
+          passive: false,
+          owner_player_id: "den",
+        }),
+      ],
+    });
+
+    expect(
+      sourceEntries(player).map(({ text, subtitle }) => ({ text, subtitle })),
+    ).toEqual([
+      { text: "Line In", subtitle: "Den" },
+      { text: "Queue", subtitle: undefined },
+    ]);
+  });
+
+  it("tells apart sources that share a name, sorted by their player", () => {
+    api.players = {
+      den: makePlayer({ player_id: "den", name: "Den" }),
+      attic: makePlayer({ player_id: "attic", name: "Attic" }),
+    } as unknown as typeof api.players;
+    const lineIn = (owner: string) =>
+      playerSource({
+        id: `${owner}-line-in`,
+        name: "Line In",
+        passive: false,
+        owner_player_id: owner,
+      });
+    const player = makePlayer({
+      source_list: [
+        playerSource({ id: "kitchen", name: "Queue", passive: false }),
+        lineIn("den"),
+        lineIn("attic"),
+      ],
+    });
+
+    const entries = sourceEntries(player);
+    expect(entries.map(({ text, subtitle }) => [text, subtitle])).toEqual([
+      ["Line In", "Attic"],
+      ["Line In", "Den"],
+      ["Queue", undefined],
+    ]);
+    // the menu renders an entry per label, so each must be unique
+    expect(new Set(entries.map((item) => item.label)).size).toBe(3);
+  });
+
+  function sourceEntries(player: Player): ContextMenuItem[] {
+    return (
+      getPlayerMenuItems(player, undefined, { context: "player" }).find(
+        (item) => item.label === "select_source",
+      )?.subItems ?? []
+    );
+  }
 });
 
 describe("visualizer menu entry", () => {

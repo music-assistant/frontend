@@ -1,10 +1,8 @@
 <template>
-  <section
-    v-if="protocolGeneralEntries.length > 0 || protocolPanels.length > 0"
-    class="pt-7 first:pt-5"
-  >
+  <section class="pt-7 first:pt-5">
     <!-- Mirrors the category title in EditConfig.vue -->
     <h4
+      v-if="showHeading"
       class="mb-5 flex items-center gap-3 text-xs font-medium tracking-wider text-primary uppercase"
     >
       <span>{{ $t("settings.category.protocol_settings") }}</span>
@@ -41,7 +39,7 @@
           v-for="panel of protocolPanels"
           :key="panel"
           :value="hasMultipleProtocols ? panel : undefined"
-          class="rounded-[6px] border bg-card px-4 shadow-sm"
+          class="bg-card md:rounded-[6px] md:border md:border-[color:rgba(var(--v-border-color),var(--v-border-opacity))] md:px-4 md:shadow-sm"
         >
           <!-- The menu button sits beside the trigger, as a button can not hold another one -->
           <div class="flex items-center gap-2 [&>*:first-child]:flex-1">
@@ -49,7 +47,7 @@
               :is="hasMultipleProtocols ? AccordionTrigger : 'div'"
               :class="
                 hasMultipleProtocols
-                  ? 'hover:no-underline'
+                  ? 'items-center hover:no-underline [&>svg]:translate-y-0'
                   : 'flex items-start py-4 text-left text-sm font-medium'
               "
             >
@@ -174,6 +172,8 @@ const props = defineProps<{
   outputMenuItems?: (output: OutputProtocol) => ContextMenuItem[];
   // The config is that of a multi-channel player, whose speakers show as rows of their own.
   multiChannel?: boolean;
+  // Whether the section shows its heading; a form with no other section leaves it out.
+  showHeading: boolean;
 }>();
 
 const emit = defineEmits<{

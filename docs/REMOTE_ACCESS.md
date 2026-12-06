@@ -297,7 +297,7 @@ print(f"Remote ID: {gateway.remote_id}")
 
 ## Future Improvements
 
-- [ ] Integration with Home Assistant Cloud TURN servers
+- [ ] Integration with Home Assistant Link TURN servers
 - [ ] Automatic TURN server selection based on location
 - [ ] Remote Access status indicator in UI
 - [ ] QR code for easy Remote ID sharing

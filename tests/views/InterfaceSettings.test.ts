@@ -7,10 +7,13 @@ import { BrowserMediaControlsMode } from "@/helpers/device_settings";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   ConfigEntryType,
+  Scope,
+  UserRole,
   type ConfigEntry,
   type ConfigValueType,
 } from "@/plugins/api/interfaces";
 import InterfaceSettings from "@/views/profile/InterfaceSettings.vue";
+import { BUILTIN_ROLE_SCOPES } from "../fixtures/scopes";
 
 const {
   apiMock,
@@ -23,8 +26,10 @@ const {
   apiMock: { players: {}, providers: {}, serverInfo: { value: undefined } },
   storeMock: {
     isIngressSession: false,
+    roleScopes: {} as Record<string, string[]>,
     currentUser: {
       user_id: "user",
+      role: "user" as string,
       preferences: {} as Record<string, unknown>,
     },
   },
@@ -72,6 +77,17 @@ const createLocalStorageMock = (): Storage => {
     },
   } as Storage;
 };
+
+// what clicking an item does, in the order the page shows them
+const CLICK_ACTION_KEYS = [
+  "click_action_artist",
+  "click_action_album",
+  "click_action_playlist",
+  "click_action_genre",
+  "click_action_track",
+  "click_action_radio",
+  "click_action_podcast_episode",
+];
 
 // the form is covered where it lives
 const editConfigStub = {
@@ -142,6 +158,12 @@ describe("InterfaceSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     storeMock.isIngressSession = false;
+    storeMock.roleScopes = {
+      [UserRole.ADMIN]: [Scope.ALL],
+      [UserRole.USER]: [...BUILTIN_ROLE_SCOPES.user],
+      [UserRole.GUEST]: [...BUILTIN_ROLE_SCOPES.guest],
+    };
+    storeMock.currentUser.role = UserRole.USER;
     storeMock.currentUser.preferences = {};
     pageMenu.value = [];
     vi.stubGlobal("localStorage", createLocalStorageMock());
@@ -158,17 +180,19 @@ describe("InterfaceSettings", () => {
 
     // the breadcrumb names the page, so the form carries no header of its own
     expect(form.props("hideHeader")).toBe(true);
-    // the save button stays with the form, at the end of the page
-    expect(form.props("inlineSave")).toBe(true);
+    // the page pins its Save to a bar at the bottom of the screen
+    expect(form.props("inlineSave")).toBe(false);
   });
 
   it("holds the preferences of the account, which follow the user", () => {
     const keys = entriesOf(mountSettings("account")).map(({ key }) => key);
 
     expect(keys).toEqual([
+      "expert_mode",
       "customize_menu",
       "show_waveform",
       "show_letter_index",
+      ...CLICK_ACTION_KEYS,
       "audiobook_chapter_progress",
       "volume_slider_mode",
       "volume_haptics",
@@ -301,6 +325,46 @@ describe("InterfaceSettings", () => {
     expect(formMock.saveSucceeded).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    [UserRole.USER, false],
+    [UserRole.ADMIN, true],
+  ])(
+    "offers the expert mode first, as the %s's default until they choose",
+    (role, expert) => {
+      storeMock.currentUser.role = role;
+
+      const [entry] = entriesOf(mountSettings());
+
+      expect(entry).toMatchObject({
+        key: "expert_mode",
+        type: ConfigEntryType.BOOLEAN,
+        default_value: expert,
+        value: expert,
+      });
+    },
+  );
+
+  it("shows the expert mode the user chose, with their default to reset to", () => {
+    storeMock.currentUser.role = UserRole.ADMIN;
+    storeMock.currentUser.preferences = { expert_mode: false };
+
+    const [entry] = entriesOf(mountSettings());
+
+    expect(entry).toMatchObject({ value: false, default_value: true });
+  });
+
+  it("stores a switched expert mode on the account and reloads", async () => {
+    const wrapper = mountSettings();
+    await submitAll(wrapper, { expert_mode: true });
+
+    expect(setUserPreferences).toHaveBeenCalledOnce();
+    expect(setUserPreferences).toHaveBeenCalledWith(
+      { expert_mode: true },
+      { suppressGlobalError: true },
+    );
+    expect(reload).toHaveBeenCalled();
+  });
+
   it("defaults browser media controls to the built-in web player", () => {
     const entry = entriesOf(mountSettings("device")).find(
       ({ key }) => key === "enable_browser_controls",
@@ -333,6 +397,72 @@ describe("InterfaceSettings", () => {
       expect(entry?.hidden).toBe(hidden);
     },
   );
+
+  it("offers what clicking an item does, opening or playing it as built in", () => {
+    const entries = entriesOf(mountSettings()).filter(
+      ({ category }) => category === "tap",
+    );
+
+    expect(
+      entries.map(({ key, default_value, value }) => [
+        key,
+        default_value,
+        value,
+      ]),
+    ).toEqual([
+      ["click_action_artist", "browse", "browse"],
+      ["click_action_album", "browse", "browse"],
+      ["click_action_playlist", "browse", "browse"],
+      ["click_action_genre", "browse", "browse"],
+      ["click_action_track", "play", "play"],
+      ["click_action_radio", "play", "play"],
+      ["click_action_podcast_episode", "play", "play"],
+    ]);
+    for (const entry of entries) {
+      expect(entry.type).toBe(ConfigEntryType.STRING);
+      expect(entry.options.map(({ value }) => value)).toEqual([
+        "browse",
+        "play",
+      ]);
+    }
+  });
+
+  it("shows the click action the user chose, and the default for an unknown one", () => {
+    storeMock.currentUser.preferences = {
+      click_action_album: "play",
+      click_action_track: "something_else",
+    };
+
+    const entries = entriesOf(mountSettings());
+
+    expect(
+      entries.find(({ key }) => key === "click_action_album"),
+    ).toMatchObject({ value: "play", default_value: "browse" });
+    expect(
+      entries.find(({ key }) => key === "click_action_track"),
+    ).toMatchObject({ value: "play", default_value: "play" });
+  });
+
+  it("leaves the click actions out for a role that may not play", () => {
+    storeMock.currentUser.role = UserRole.GUEST;
+
+    const keys = entriesOf(mountSettings()).map(({ key }) => key);
+
+    expect(keys.filter((key) => CLICK_ACTION_KEYS.includes(key))).toEqual([]);
+  });
+
+  it("stores a changed click action on the account, without a reload", async () => {
+    const wrapper = mountSettings();
+    const values = await submitAll(wrapper, { click_action_album: "play" });
+
+    expect(setUserPreferences).toHaveBeenCalledExactlyOnceWith(
+      { click_action_album: "play" },
+      { suppressGlobalError: true },
+    );
+    expect(reload).not.toHaveBeenCalled();
+    expect(formMock.saveSucceeded).toHaveBeenCalledWith(values);
+    expect(toastMock.success).toHaveBeenCalledWith("settings.settings_saved");
+  });
 
   it("resets the form from the page's menu while it is on screen", () => {
     const wrapper = mountSettings();

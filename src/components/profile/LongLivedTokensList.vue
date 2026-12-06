@@ -43,11 +43,13 @@
           </div>
           <div class="flex-1 min-w-0">
             <div class="font-medium truncate">{{ token.name }}</div>
-            <div class="text-sm text-muted-foreground flex flex-wrap gap-2">
+            <div
+              class="text-sm text-muted-foreground flex flex-col sm:flex-row sm:flex-wrap sm:gap-2"
+            >
               <span
                 >{{ $t("created") }}: {{ formatDate(token.created_at) }}</span
               >
-              <span v-if="token.last_used_at">•</span>
+              <span v-if="token.last_used_at" class="max-sm:hidden">•</span>
               <span v-if="token.last_used_at">
                 {{ $t("last_used") }}: {{ formatDate(token.last_used_at) }}
               </span>

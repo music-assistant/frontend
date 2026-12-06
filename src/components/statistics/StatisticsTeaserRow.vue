@@ -9,13 +9,13 @@
         <Button as-child variant="ghost" size="sm">
           <RouterLink
             :to="{ name: 'statistics', query: { period } }"
-            class="text-foreground no-underline"
+            class="text-foreground"
           >
             {{ $t("statistics_all") }}
             <ChevronRight aria-hidden="true" />
           </RouterLink>
         </Button>
-        <slot name="edit-controls"></slot>
+        <slot name="edit-controls" />
       </div>
     </div>
     <StatisticsHeroCard

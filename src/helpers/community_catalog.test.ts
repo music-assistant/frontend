@@ -19,6 +19,7 @@ import {
   isCommunityInstalled,
   isCommunityProblem,
   isCommunityRunning,
+  splitCommunityCredits,
 } from "./community_catalog";
 
 const ERROR = { error_code: 61, message: "It does not run." };
@@ -83,14 +84,19 @@ describe("the state of one from the community catalog", () => {
 
 describe("updates of one from the community catalog", () => {
   it.each([
-    [CommunityProviderState.UPDATE_AVAILABLE, true],
-    [CommunityProviderState.INSTALLED, false],
-    [CommunityProviderState.RESTART_REQUIRED, false],
-    [CommunityProviderState.AVAILABLE, false],
-  ])("%s has an update: %s", (state, update) => {
-    expect(hasCommunityUpdate(communityProvider("radio", { state }))).toBe(
-      update,
-    );
+    [CommunityProviderState.UPDATE_AVAILABLE, "1.2.0", true],
+    [CommunityProviderState.UNAVAILABLE, "1.2.0", true],
+    [CommunityProviderState.BLOCKED, "1.2.0", true],
+    [CommunityProviderState.UNAVAILABLE, null, false],
+    [CommunityProviderState.INSTALLED, null, false],
+    [CommunityProviderState.RESTART_REQUIRED, null, false],
+    [CommunityProviderState.AVAILABLE, null, false],
+  ])("%s with %s on offer has an update: %s", (state, version, update) => {
+    expect(
+      hasCommunityUpdate(
+        communityProvider("radio", { state, update_version: version }),
+      ),
+    ).toBe(update);
   });
 
   it("offers to try a failed version again only while it is the one on offer", () => {
@@ -152,6 +158,28 @@ describe("getCommunityUpdateOutcome", () => {
     });
 
     expect(getCommunityUpdateOutcome(pending, "1.2.0")).toBe("restart");
+  });
+
+  it("waits for a restart also when the one updated does not run", () => {
+    const pending = after({
+      state: CommunityProviderState.UNAVAILABLE,
+      pending_version: "1.2.0",
+    });
+
+    expect(getCommunityUpdateOutcome(pending, "1.2.0")).toBe("restart");
+  });
+
+  it("is no restart without a version, or for another version", () => {
+    const pending = after({
+      state: CommunityProviderState.UNAVAILABLE,
+      pending_version: "1.2.0",
+    });
+
+    expect(getCommunityUpdateOutcome(pending, null)).toBe("failed");
+    expect(getCommunityUpdateOutcome(pending, "1.3.0")).toBe("failed");
+    expect(
+      getCommunityUpdateOutcome(after({ pending_version: null }), null),
+    ).toBe("failed");
   });
 
   it("failed when the server put the previous version back, skipped it or no longer lists it", () => {
@@ -237,6 +265,55 @@ describe("getCommunityLinkUrl", () => {
     expect(getCommunityLinkUrl("javascript:alert(1)")).toBeUndefined();
     expect(getCommunityLinkUrl("not a url")).toBeUndefined();
     expect(getCommunityLinkUrl(null)).toBeUndefined();
+  });
+});
+
+describe("splitCommunityCredits", () => {
+  it("keeps a text without links as one piece of text", () => {
+    expect(splitCommunityCredits("Made by me / you")).toEqual([
+      { text: "Made by me / you" },
+    ]);
+    expect(splitCommunityCredits("")).toEqual([]);
+  });
+
+  it("turns a markdown link with an https address into a link", () => {
+    expect(
+      splitCommunityCredits(
+        "Made possible by: [QQMusicApi](https://github.com/L-1124/QQMusicApi) / thanks",
+      ),
+    ).toEqual([
+      { text: "Made possible by: " },
+      { text: "QQMusicApi", url: "https://github.com/L-1124/QQMusicApi" },
+      { text: " / thanks" },
+    ]);
+  });
+
+  it("keeps only the text of a link that is not https", () => {
+    expect(
+      splitCommunityCredits("[a](http://x.y) and [b](javascript:alert(1))"),
+    ).toEqual([
+      { text: "a", url: undefined },
+      { text: " and " },
+      { text: "b", url: undefined },
+    ]);
+  });
+
+  it("keeps parentheses in the address of a link", () => {
+    expect(
+      splitCommunityCredits(
+        "See [API](https://example.org/wiki/API_(music)) (thanks)",
+      ),
+    ).toEqual([
+      { text: "See " },
+      { text: "API", url: "https://example.org/wiki/API_(music)" },
+      { text: " (thanks)" },
+    ]);
+  });
+
+  it("leaves images and other markup as text", () => {
+    expect(
+      splitCommunityCredits("![x](https://t.example/p.png) **b**"),
+    ).toEqual([{ text: "![x](https://t.example/p.png) **b**" }]);
   });
 });
 

@@ -3,7 +3,9 @@
 -->
 <template>
   <Dialog v-model:open="showDialog">
-    <DialogContent class="sp-fluid sm:max-w-[560px]">
+    <DialogContent
+      class="sp-fluid max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-[560px]"
+    >
       <DialogHeader>
         <DialogTitle class="mb-2">
           {{ $t("smart_playlist.edit_rules") }}
@@ -17,7 +19,7 @@
         {{ $t("loading") }}
       </div>
 
-      <div v-else class="flex flex-col gap-3 py-2">
+      <div v-else class="flex min-h-0 flex-col gap-3 py-2">
         <div class="flex flex-col gap-2">
           <Label for="sp-edit-name">{{
             $t("smart_playlist.name_label")
@@ -25,7 +27,9 @@
           <Input id="sp-edit-name" v-model="name" />
         </div>
 
-        <div class="max-h-[60vh] overflow-x-hidden overflow-y-auto -mx-6 px-6">
+        <div
+          class="max-h-[60vh] min-h-0 overflow-x-hidden overflow-y-auto -mx-6 px-6"
+        >
           <SmartPlaylistRulesForm
             ref="rulesForm"
             :initial-rules="loadedRules"

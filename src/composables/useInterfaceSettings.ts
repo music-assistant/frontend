@@ -1,5 +1,10 @@
 import { ref } from "vue";
 
+import {
+  CLICK_ACTION_PREFERENCES,
+  ClickAction,
+  userClickAction,
+} from "@/composables/clickActions";
 import { setUserPreferences } from "@/composables/userPreferences";
 import { DEVICE_SETTING_KEYS } from "@/constants";
 import {
@@ -10,12 +15,19 @@ import {
   readDeviceSetting,
   saveDeviceSetting,
 } from "@/helpers/device_settings";
-import { expertMode, expertModeSetting } from "@/helpers/expert_mode";
+import {
+  defaultExpertMode,
+  EXPERT_MODE_PREFERENCE,
+  expertMode,
+  expertModeSetting,
+} from "@/helpers/expert_mode";
 import {
   ConfigEntry,
   ConfigEntryType,
   ConfigValueType,
+  Scope,
 } from "@/plugins/api/interfaces";
+import { authManager } from "@/plugins/auth";
 import { companionMode } from "@/plugins/companion";
 import { eventbus } from "@/plugins/eventbus";
 import { getKioskModePreference } from "@/plugins/homeassistant";
@@ -28,11 +40,12 @@ import { store } from "@/plugins/store";
  */
 export type InterfaceSettingsStorage = "account" | "device";
 
-// The volume slider reads these as computed refs, so saving one takes effect
-// immediately and a reload would achieve nothing.
+// The volume slider and the click actions read these reactively, so saving one
+// takes effect immediately and a reload would achieve nothing.
 const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
   "volume_slider_mode",
   "volume_haptics",
+  ...CLICK_ACTION_PREFERENCES.map(({ key }) => key),
 ]);
 
 /**
@@ -129,6 +142,17 @@ function serializeValue(value: ConfigValueType | undefined): string {
 function buildAccountEntries(): ConfigEntry[] {
   return [
     {
+      key: EXPERT_MODE_PREFERENCE,
+      type: ConfigEntryType.BOOLEAN,
+      label: EXPERT_MODE_PREFERENCE,
+      default_value: defaultExpertMode(),
+      required: false,
+      options: [],
+      multi_value: false,
+      category: "preferences",
+      value: expertMode(),
+    },
+    {
       // Menu items are managed in the sidebar's edit mode; this button is the
       // muscle-memory path for users who look for the old setting here.
       key: "customize_menu",
@@ -165,6 +189,10 @@ function buildAccountEntries(): ConfigEntry[] {
       value:
         (store.currentUser?.preferences?.show_letter_index as boolean) ?? false,
     },
+    // a role that may not play has nothing to choose here
+    ...(authManager.hasScope(Scope.QUEUES_CONTROL)
+      ? buildClickActionEntries()
+      : []),
     {
       key: "audiobook_chapter_progress",
       type: ConfigEntryType.BOOLEAN,
@@ -207,6 +235,24 @@ function buildAccountEntries(): ConfigEntry[] {
         (store.currentUser?.preferences?.volume_haptics as boolean) ?? true,
     },
   ];
+}
+
+// what clicking an item does, chosen per media type
+function buildClickActionEntries(): ConfigEntry[] {
+  return CLICK_ACTION_PREFERENCES.map((preference) => ({
+    key: preference.key,
+    type: ConfigEntryType.STRING,
+    label: preference.key,
+    default_value: preference.defaultAction,
+    required: false,
+    options: Object.values(ClickAction).map((action) => ({
+      title: action,
+      value: action,
+    })),
+    multi_value: false,
+    category: "tap",
+    value: userClickAction(preference),
+  }));
 }
 
 // the settings of this browser; each key is listed in DEVICE_SETTING_KEYS

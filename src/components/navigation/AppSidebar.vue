@@ -47,7 +47,6 @@ const navItems = computed(() =>
       title: t(item.label),
       url: item.path,
       icon: item.icon,
-      disabled: editMode.value ? undefined : item.disabled,
       hidden: item.hidden,
       group: item.group,
       action:
@@ -288,21 +287,7 @@ onUnmounted(() => {
 }
 
 :deep([data-sidebar="menu-button"] > svg) {
-  width: 1.6rem !important;
-  height: 1.6rem !important;
   margin-right: 0.5rem !important;
-}
-
-:deep([data-sidebar="menu-button"] > svg.artist-icon) {
-  width: 1.2rem !important;
-  height: 1.2rem !important;
-  margin-right: 0.3rem !important;
-}
-
-:deep([data-sidebar="menu-button"] > svg.genre-icon) {
-  width: auto !important;
-  height: auto !important;
-  margin-right: 0.3rem !important;
 }
 
 @media (min-height: 700px) {
@@ -310,16 +295,6 @@ onUnmounted(() => {
     min-height: 2.25rem !important;
     padding-top: 0.375rem !important;
     padding-bottom: 0.375rem !important;
-  }
-
-  :deep([data-sidebar="menu-button"] > svg) {
-    width: 2rem !important;
-    height: 2rem !important;
-  }
-
-  :deep([data-sidebar="menu-button"] > svg.artist-icon) {
-    width: 1.4rem !important;
-    height: 1.4rem !important;
   }
 }
 </style>

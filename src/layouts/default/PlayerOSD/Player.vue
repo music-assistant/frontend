@@ -101,6 +101,8 @@
                 buttonClass:
                   'size-10 opacity-100 border-2 border-current bg-transparent dark:bg-transparent',
                 size: 18,
+                // the thin outline makes the usual gap look loose
+                spinnerGap: 1,
               },
               previous: { isVisible: false },
               next: { isVisible: false },
@@ -109,7 +111,11 @@
         </div>
       </div>
     </div>
-    <div v-if="store.activePlayer" class="volume-slider">
+    <div
+      v-if="store.activePlayer"
+      class="volume-slider"
+      data-player-volume-trigger
+    >
       <PlayerVolume
         :player="store.activePlayer"
         width="100%"
@@ -117,7 +123,9 @@
         :enable-popout="false"
         :request-expand-on-group-tap="true"
         :expand-on-touch="true"
-        @toggle-group-expansion="showMobileVolumeControls = true"
+        @toggle-group-expansion="
+          showMobileVolumeControls = !showMobileVolumeControls
+        "
       />
     </div>
     <PlayerBarMobileVolumeSheet
@@ -452,8 +460,12 @@ watch(
     height: 72px !important;
   }
 
+  /* a long name grows into the room left of the volume button, up to the
+     width the button has from 1100px */
   .mediacontrols :deep(.player-bar-player-button) {
-    width: 68px !important;
+    width: auto !important;
+    min-width: 68px !important;
+    max-width: 96px;
     height: 72px !important;
   }
 }

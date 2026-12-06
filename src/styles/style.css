@@ -85,7 +85,7 @@
   --accent-foreground: #000000;
   --destructive: #d23939;
   --warning: #fb8c00;
-  --warning-foreground: #ffffff;
+  --warning-foreground: #000000;
   --border: #d4d4d4;
   --input: #d4d4d4;
   --ring: #03a9f4;
@@ -125,7 +125,7 @@
   --accent-foreground: #ffffff;
   --destructive: #ef4444;
   --warning: #fb8c00;
-  --warning-foreground: #ffffff;
+  --warning-foreground: #000000;
   --border: #3d3d3d;
   --input: #3d3d3d;
   --ring: #03a9f4;
@@ -143,6 +143,28 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgba(255, 255, 255, 0.2);
   --sidebar-ring: #03a9f4;
+}
+
+/* Older Cast receivers lack color-mix(), so Tailwind's alpha utilities fall back to the opaque colour */
+@supports not (color: color-mix(in lab, red, red)) {
+  :root .bg-foreground\/5 {
+    background-color: rgb(0 0 0 / 5%) !important;
+  }
+  :root .bg-foreground\/10 {
+    background-color: rgb(0 0 0 / 10%) !important;
+  }
+  .dark .bg-foreground\/5 {
+    background-color: rgb(255 255 255 / 5%) !important;
+  }
+  .dark .bg-foreground\/10 {
+    background-color: rgb(255 255 255 / 10%) !important;
+  }
+  :root .bg-primary\/5 {
+    background-color: rgb(3 169 244 / 5%) !important;
+  }
+  :root .bg-primary\/10 {
+    background-color: rgb(3 169 244 / 10%) !important;
+  }
 }
 
 .player-control-button {
@@ -203,6 +225,20 @@
 :root[data-player-bar-overlay] .player-bar-popout {
   padding-bottom: calc(
     var(--player-bar-overlay-height) + var(--mobile-dock-rim)
+  ) !important;
+}
+
+/* toasts float above the mobile player bar and navigation instead of covering
+   them. Below 600px vue-sonner adds its own safe-area inset to the mobile
+   offset, so that same inset comes off there; !important outranks the offsets
+   vue-sonner sets inline */
+:root[data-player-bar-overlay] .toaster--above-bars {
+  --offset-bottom: calc(
+    var(--bottom-bars-height) + var(--mobile-dock-rim) + 8px
+  ) !important;
+  --mobile-offset-bottom: calc(
+    var(--bottom-bars-height) + var(--mobile-dock-rim) + 8px -
+      max(env(safe-area-inset-bottom), 0px)
   ) !important;
 }
 

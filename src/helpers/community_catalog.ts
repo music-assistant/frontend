@@ -57,9 +57,9 @@ export const isCommunityRunning = (provider: CommunityProvider): boolean =>
 export const isCommunityProblem = (provider: CommunityProvider): boolean =>
   PROBLEM_STATES.includes(provider.state);
 
-/** Whether a newer version is on offer for one that is installed. */
+/** Whether a newer version is on offer for one that is installed, also when it does not run. */
 export const hasCommunityUpdate = (provider: CommunityProvider): boolean =>
-  provider.state === CommunityProviderState.UPDATE_AVAILABLE;
+  !!provider.update_version;
 
 /**
  * Whether the version on offer is one that failed to load here, so it can be
@@ -86,12 +86,7 @@ export const getCommunityUpdateOutcome = (
   provider: CommunityProvider | undefined,
   version: string | null,
 ): CommunityUpdateOutcome => {
-  if (
-    provider?.state === CommunityProviderState.RESTART_REQUIRED &&
-    provider.pending_version === version
-  ) {
-    return "restart";
-  }
+  if (version && provider?.pending_version === version) return "restart";
   return provider?.installed_version === version ? "updated" : "failed";
 };
 
@@ -137,6 +132,36 @@ export const getCommunityLinkUrl = (
   } catch {
     return undefined;
   }
+};
+
+/** A piece of a credits text: plain text, or a link when it has a url. */
+export interface CommunityCreditsSegment {
+  text: string;
+  url?: string;
+}
+
+// an address may hold one pair of parentheses, as in .../API_(music)
+const MARKDOWN_LINK = /(?<!!)\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+
+/**
+ * A credits text of a community manifest, split into plain text and links.
+ * Only a markdown link `[text](url)` with an https url becomes a link; any
+ * other link keeps its text, and everything else stays as it is.
+ */
+export const splitCommunityCredits = (
+  credits: string,
+): CommunityCreditsSegment[] => {
+  const segments: CommunityCreditsSegment[] = [];
+  let last = 0;
+  for (const match of credits.matchAll(MARKDOWN_LINK)) {
+    if (match.index > last) {
+      segments.push({ text: credits.slice(last, match.index) });
+    }
+    segments.push({ text: match[1], url: getCommunityLinkUrl(match[2]) });
+    last = match.index + match[0].length;
+  }
+  if (last < credits.length) segments.push({ text: credits.slice(last) });
+  return segments;
 };
 
 /**

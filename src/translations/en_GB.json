@@ -113,7 +113,6 @@
         "add_group_player": "Add group player",
         "group_members": "Group members",
         "default": "default",
-        "provider_depends_on_confirm": "Before you can set up {0}, you need to have the {1} provider configured, do you want to do that now?",
         "theme": {
             "label": "Theme",
             "options": {
@@ -153,12 +152,7 @@
                 "lt_LT": "Lithuanian"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamic group members",
-            "description": "Allow members to (temporarily) join\/leave the group dynamically, so the group more or less behaves the same as manually syncing players together, with the main difference being that the group player will hold the queue."
-        },
         "dsp": {
-            "configure_on": "Configuring DSP on: {name}",
             "disabled_message": "DSP is currently disabled. Enable it using the switch above",
             "input": "Input",
             "output": "Output",
@@ -225,14 +219,6 @@
                 "remove_confirm": "Are you sure you want to remove this DSP preset?"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "You can configure the DSP for each player individually."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "This group type does not support DSP when playing to multiple devices."
-        },
-        "add_group_player_desc_universal": "By creating a Universal Player Group, you can group players from different providers\/ecosystems together. \nThis will distribute the same audio to all member players (but not in sync).",
-        "playerprovider": "Player provider",
         "providers_total": "{count} total provider | {count} total providers",
         "stage": {
             "label": "Stage",
@@ -250,7 +236,6 @@
             "description": "Force the mobile layout (with the menu-navigation at the bottom), even on larger screens."
         },
         "players_description": "Configure and manage your audio output devices",
-        "frontend_description": "Customise the user interface theme and appearance",
         "profile_description": "Manage your personal account settings and preferences",
         "users": "Users",
         "users_description": "Manage user accounts, roles, and permissions",
@@ -270,50 +255,38 @@
         "proud_part_of": "Proud part of",
         "core_module": {
             "cache": {
-                "name": "Cache",
-                "description": "Configuration of the core module that handles caching of data across the application"
+                "name": "Cache"
             },
             "metadata": {
-                "name": "Metadata",
-                "description": "Configuration of the core metadata management module"
+                "name": "Metadata"
             },
             "music": {
-                "name": "Music",
-                "description": "Configuration of the core music (library) management module"
+                "name": "Music"
             },
             "players": {
-                "name": "Players",
-                "description": "Configuration of the core player management module"
+                "name": "Players"
             },
             "player_queues": {
-                "name": "Player Queues",
-                "description": "Configuration of the core player queue management module"
-            },
-            "remote_access": {
-                "name": "Remote Access",
-                "description": "Enables remote access to your Music Assistant server"
+                "name": "Player Queues"
             },
             "streams": {
-                "name": "Streams",
-                "description": "Configuration of the audio streaming and processing engine"
+                "name": "Streams"
             },
             "webserver": {
-                "name": "Webserver",
-                "description": "Configuration of the web server and API"
+                "name": "Webserver"
             }
         },
         "remote_access": "Remote Access",
         "remote_access_description": "Securely access Music Assistant from anywhere",
-        "remote_access_title": "Secure Remote Access",
         "remote_access_explanation_intro": "Remote Access allows you to securely connect to your Music Assistant server from anywhere in the world.",
-        "remote_access_explanation_ha_cloud": "For the best experience and reliability, a Home Assistant Cloud subscription is required.",
+        "remote_access_explanation_ha_cloud": "For the best experience and reliability, a Home Assistant Link subscription is required.",
         "remote_access_feature_webrtc": "Based on WebRTC technology for peer-to-peer connections",
         "remote_access_feature_encrypted": "End-to-end encrypted - your data stays private",
         "remote_access_feature_no_port_forwarding": "No port forwarding or VPN required",
-        "remote_access_mode_optimized": "Optimised Mode (HA Cloud)",
+        "remote_access_mode_optimized": "Optimised Mode (Home Assistant Link)",
         "remote_access_mode_basic": "Running in Basic Mode",
-        "remote_access_mode_basic_description": "Using public STUN servers. This may not work in complex network setups. Upgrade to Home Assistant Cloud for the best experience.",
-        "remote_access_upgrade_to_optimized": "Upgrade to Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Using public STUN servers. This may not work in complex network setups. Upgrade to Home Assistant Link for the best experience.",
+        "remote_access_upgrade_to_optimized": "Upgrade to Home Assistant Link",
         "remote_access_status": "Remote Access Status",
         "remote_access_enabled": "Remote Access is enabled",
         "remote_access_disabled": "Remote Access is disabled",
@@ -339,13 +312,11 @@
         "remote_access_disabled_success": "Remote Access has been disabled",
         "remote_access_signaling_server_description": "Signalling server in the cloud, hosted by the Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC with public STUN servers (may not work in complex network setups).",
-        "remote_access_protocol_optimized": "WebRTC with optimised STUN\/TURN servers from Home Assistant Cloud (works in all network setups).",
+        "remote_access_protocol_optimized": "WebRTC with optimised STUN\/TURN servers from Home Assistant Link (works in all network setups).",
         "remote_access_encryption_description": "End-to-end encryption using DTLS-SRTP ensures your data remains private and secure.",
-        "frontend": "User Interface",
         "view_players": "View players",
         "players_total": "{count} total player | {count} total players",
         "api_docs": "API Documentation",
-        "no_group_providers": "You currently do not have any providers that support creating groups",
         "provider_codeowners": "This provider is contributed\/maintained by",
         "provider_credits": "Made possible by",
         "category": {
@@ -361,8 +332,7 @@
         "provider_requires_attention": "This provider requires attention",
         "provider_requires_attention_detail": "One or more providers require attention. Please check the provider settings.",
         "reconfigure": "Reconfigure",
-        "fix_now": "Fix now",
-        "add_group_player_desc_sync": "Create a permanent SyncGroup with players that are sync-compatible. When you play to this Player Group, the member players will be automatically synchronised."
+        "fix_now": "Fix now"
     },
     "show_info": "Show info",
     "show_select_boxes": "Show selection boxes",
@@ -555,8 +525,6 @@
         "setup_failed": "Setup failed. Please try again.",
         "setup_error": "An error occurred during setup",
         "profile": "Profile",
-        "account_settings": "Account settings",
-        "manage_your_profile_info": "Manage your profile information and settings",
         "change_password": "Change password",
         "update_your_password": "Update your account password",
         "old_password": "Current password",
@@ -618,7 +586,6 @@
         "change_role": "Change role",
         "avatar_url": "Avatar URL",
         "avatar_url_hint": "Enter URL to avatar image",
-        "change_avatar": "Change avatar",
         "profile_updated": "Profile updated successfully",
         "ingress_password_note": "When accessing Music Assistant outside of Home Assistant, you will need this password to sign in.",
         "copy_new_token_hint": "Copy your access token. It will not be shown again.",

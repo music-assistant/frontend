@@ -101,7 +101,10 @@ describe("ProtocolChip", () => {
     expect(wrapper.attributes("href")).toBe("https://example.org/airplay");
     expect(wrapper.attributes("target")).toBe("_blank");
     expect(wrapper.attributes("rel")).toBe("noopener noreferrer");
-    expect(wrapper.find(".lucide-external-link").exists()).toBe(true);
+    // a phone has no room for the icon
+    expect(wrapper.get(".lucide-external-link").classes()).toContain(
+      "max-sm:hidden",
+    );
     // preflight is not imported, so the anchor would render underlined
     expect(wrapper.classes()).toContain("no-underline");
     // the variant's own hover would pull the fill back to --secondary

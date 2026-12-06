@@ -33,7 +33,7 @@
             size="sm"
             data-testid="community-moved-details"
           >
-            <RouterLink :to="getDetailsRoute(provider)" class="no-underline">
+            <RouterLink :to="getDetailsRoute(provider)">
               {{ $t("details") }}
             </RouterLink>
           </Button>

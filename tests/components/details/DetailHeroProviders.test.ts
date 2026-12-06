@@ -40,18 +40,21 @@ describe("DetailHeroProviders", () => {
     screen.isPhone = false;
   });
 
-  it("shows a name and an icon per service, separated only between them", () => {
+  it("names a single service beside its icon", () => {
+    const wrapper = mountProviders([{ domain: "tidal", name: "Tidal" }]);
+
+    expect(wrapper.find(".detail-hero-providers__name").text()).toBe("Tidal");
+    expect(wrapper.findAll(".provider-icon-stub")).toHaveLength(1);
+  });
+
+  it("shows only the icons of several services", () => {
     const wrapper = mountProviders([
       { domain: "tidal", name: "Tidal" },
       { domain: "qobuz", name: "Qobuz" },
     ]);
 
-    expect(
-      wrapper.findAll(".detail-hero-providers__name").map((n) => n.text()),
-    ).toEqual(["Tidal", "Qobuz"]);
     expect(wrapper.findAll(".provider-icon-stub")).toHaveLength(2);
-    // one separator, between the two, never before the first
-    expect(wrapper.findAll(".detail-hero-providers__sep")).toHaveLength(1);
+    expect(wrapper.find(".detail-hero-providers__name").exists()).toBe(false);
   });
 
   it("renders nothing when the item has no known services", () => {

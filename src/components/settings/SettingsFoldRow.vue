@@ -1,7 +1,7 @@
 <template>
   <AccordionItem :value="value" :data-testid="`settings-fold-${value}`">
     <AccordionTrigger
-      class="hover:bg-accent/50 focus-visible:ring-ring min-w-0 items-center rounded-none px-6 font-normal transition-colors hover:no-underline focus-visible:ring-2"
+      class="hover:bg-accent/50 focus-visible:ring-ring min-w-0 items-center rounded-none font-normal max-md:px-4 md:px-6 transition-colors hover:no-underline focus-visible:ring-2"
     >
       <!-- the trigger turns every svg directly in it when open, so the parts
            of the row sit in a line of their own and only the chevron turns -->
@@ -15,8 +15,8 @@
         />
       </template>
     </AccordionTrigger>
-    <AccordionContent class="px-6 pt-1 pb-6 max-sm:px-4">
-      <slot :open="open"></slot>
+    <AccordionContent class="pt-1 pb-6 max-md:px-4 md:px-6">
+      <slot :open="open" />
     </AccordionContent>
   </AccordionItem>
 </template>

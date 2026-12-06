@@ -7,14 +7,17 @@
   >
     <!-- above the title line, e.g. a heading shared by several shelves -->
     <div v-if="$slots.heading" class="mb-[10px] px-[var(--ed-gutter)]">
-      <slot name="heading"></slot>
+      <slot name="heading" />
     </div>
-    <div class="ed-shelf__head">
+    <div
+      class="ed-shelf__head"
+      :class="{ 'ed-shelf__head--titled': !$slots.header }"
+    >
       <slot name="header">
         <div class="ed-shelf__titles">
           <div class="ed-shelf__title-row">
             <h2 class="ed-shelf__title">{{ title }}</h2>
-            <slot name="title-append"></slot>
+            <slot name="title-append" />
           </div>
           <span v-if="subtitle" class="ed-shelf__subtitle">{{ subtitle }}</span>
         </div>
@@ -30,7 +33,7 @@
           :size="20"
         />
         <div v-if="$slots.actions || viewAllTo" class="ed-shelf__actions">
-          <slot name="actions"></slot>
+          <slot name="actions" />
           <ViewAllLink v-if="viewAllTo" :to="viewAllTo" :name="title" />
         </div>
       </div>
@@ -70,7 +73,7 @@
         @click.capture="onClickCapture"
         @dragstart.prevent
       >
-        <slot></slot>
+        <slot />
       </div>
 
       <!-- next -->
@@ -288,6 +291,7 @@ onBeforeUnmount(() => {
 .ed-shelf {
   --ed-gutter: 28px;
   --ed-card-pad: 8px;
+  --ed-title-line: 28px;
   position: relative;
   margin-bottom: 32px;
 }
@@ -312,6 +316,7 @@ onBeforeUnmount(() => {
 .ed-shelf__title {
   margin: 0;
   font-size: 22px;
+  line-height: var(--ed-title-line);
   font-weight: 700;
   letter-spacing: -0.4px;
   color: rgb(var(--v-theme-on-background));
@@ -330,6 +335,11 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
+}
+/* centred on the title's line, whatever the subtitle or icons beside it */
+.ed-shelf__head--titled .ed-shelf__aside {
+  align-self: flex-start;
+  min-height: var(--ed-title-line);
 }
 .ed-shelf__provider {
   flex-shrink: 0;

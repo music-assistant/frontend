@@ -25,6 +25,7 @@
           v-model="selectedProviderStages"
           :title="$t('settings.stage.label')"
           :options="providerStageOptions"
+          align="end"
         />
       </div>
 
@@ -58,6 +59,13 @@
                 </button>
                 <ProviderStageBadge :stage="provider.stage" />
               </ItemTitle>
+              <p
+                v-if="provider.depends_on"
+                class="text-muted-foreground text-xs"
+                data-testid="provider-needs"
+              >
+                {{ getDependencyHint(provider) }}
+              </p>
               <ItemDescription>{{ provider.description }}</ItemDescription>
               <ProviderMaintainerMarker
                 v-if="
@@ -118,7 +126,7 @@ import {
 } from "@/components/ui/item";
 import { SearchInput } from "@/components/ui/search-input";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
-import { startAddProvider } from "@/helpers/provider_add";
+import { getDependencyHint, startAddProvider } from "@/helpers/provider_add";
 import {
   ADDABLE_PROVIDER_STAGES,
   buildCatalogEntries,
@@ -236,7 +244,7 @@ const loadItems = async function () {
 };
 
 const addProvider = function (provider: ProviderManifest) {
-  startAddProvider(provider, close);
+  void startAddProvider(provider, close);
 };
 
 const handleOpenChange = (open: boolean) => {

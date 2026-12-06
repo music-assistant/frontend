@@ -1,12 +1,12 @@
 <template>
-  <div class="p-2.5">
+  <section>
     <Toolbar
       :title="mappedAliasesTitle"
       :menu-items="aliasToolbarMenuItems"
       @title-clicked="toggleAliasSection"
     />
     <v-divider />
-    <v-list v-if="aliasSectionExpanded">
+    <v-list v-if="aliasSectionExpanded" :class="bodyPadding">
       <ListItem
         v-for="alias in aliases"
         :key="alias"
@@ -40,7 +40,7 @@
         </template>
       </ListItem>
     </v-list>
-  </div>
+  </section>
 
   <LinkAliasDialog
     v-model="showLinkDialog"
@@ -77,6 +77,7 @@ import RemoveAliasDialog from "@/components/genre/RemoveAliasDialog.vue";
 import ListItem from "@/components/ListItem.vue";
 import Toolbar, { ToolBarMenuItem } from "@/components/Toolbar.vue";
 import { Button } from "@/components/ui/button";
+import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
 import { mappedAliases } from "@/helpers/genre";
 import { formatAliasName } from "@/helpers/utils";
 import { Genre } from "@/plugins/api/interfaces";
@@ -101,6 +102,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<{ reload: [] }>();
 
 const { t } = useI18n();
+const bodyPadding = useSectionBodyPadding();
 
 const aliasSectionExpanded = ref(false);
 const operationInProgress = ref(false);

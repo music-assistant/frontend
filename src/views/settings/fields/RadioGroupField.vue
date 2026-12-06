@@ -6,6 +6,7 @@ import type {
 } from "@/plugins/api/interfaces";
 import { CircleCheck } from "@lucide/vue";
 import { computed, useId } from "vue";
+import AdvancedTag from "./AdvancedTag.vue";
 
 const props = defineProps<{
   label: string;
@@ -42,9 +43,14 @@ const onPick = (option: ConfigValueOption) => {
 
 <template>
   <div class="@container flex w-full flex-col gap-2 py-1">
-    <span v-if="label" :id="labelId" class="text-muted-foreground text-sm">{{
-      label
-    }}</span>
+    <span
+      v-if="label"
+      :id="labelId"
+      class="text-muted-foreground flex items-center gap-1.5 text-sm"
+    >
+      <span class="min-w-0">{{ label }}</span>
+      <AdvancedTag />
+    </span>
     <!-- toggle buttons, not radios: a radio is picked by moving onto it with an arrow
          key, and a step that submits on pick must only go on when an option is pressed -->
     <div

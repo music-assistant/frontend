@@ -195,8 +195,10 @@ import api from "@/plugins/api";
 import {
   MediaType,
   PlaybackState,
+  Scope,
   type MediaItemBookmark,
 } from "@/plugins/api/interfaces";
+import { authManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
 import { useActiveAudioSource } from "@/composables/activeAudioSource";
 import { useActiveSource } from "@/composables/activeSource";
@@ -333,6 +335,8 @@ onUnmounted(() => {
 
 // computed properties
 const canSeek = computed(() => {
+  // the seek is a player command
+  if (!authManager.hasScope(Scope.PLAYERS_CONTROL)) return false;
   if (store.activePlayer?.powered === false) return false;
   const currentMediaDuration = store.activePlayer?.current_media?.duration;
   const currentMediaHasDuration = !!currentMediaDuration;

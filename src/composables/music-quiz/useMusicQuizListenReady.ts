@@ -1,0 +1,52 @@
+import { isPlaybackMode, webPlayer, WebPlayerMode } from "@/plugins/web_player";
+import { computed, onBeforeUnmount, ref, watch, type Ref } from "vue";
+
+/** After this long without a go-ahead, the buttons stop waiting. */
+const CONNECT_TIMEOUT_MS = 20000;
+
+/**
+ * Whether this device can play the quiz's music yet. `waiting` holds while
+ * its web player connects and the server accepts it as a listener (`recheck`
+ * asks again once the player is ready); `gaveUp` turns true when that takes
+ * too long. A tab that can't play doesn't wait.
+ */
+export function useMusicQuizListenReady(
+  recheck: () => Promise<void>,
+  canListenIn: Ref<boolean>,
+) {
+  const ready = computed(() => !!webPlayer.player_id && webPlayer.audio_ready);
+  // Only the tab that owns, or is still claiming, the web player gets audio.
+  const canPlayHere = computed(
+    () =>
+      isPlaybackMode(webPlayer.mode) &&
+      webPlayer.tabMode !== WebPlayerMode.CONTROLS_ONLY,
+  );
+  const timedOut = ref(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Start (or start again) the time allowed for connecting. */
+  function restartWait() {
+    clearTimeout(timer);
+    timedOut.value = false;
+    timer = setTimeout(() => {
+      timedOut.value = true;
+    }, CONNECT_TIMEOUT_MS);
+  }
+  restartWait();
+
+  watch(ready, (isReady) => {
+    if (isReady) void recheck();
+  });
+  onBeforeUnmount(() => clearTimeout(timer));
+
+  const waiting = computed(
+    () =>
+      !timedOut.value &&
+      canPlayHere.value &&
+      (!ready.value || !canListenIn.value),
+  );
+  const gaveUp = computed(
+    () => timedOut.value && canPlayHere.value && !canListenIn.value,
+  );
+  return { ready, waiting, gaveUp, restartWait };
+}

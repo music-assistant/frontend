@@ -1,6 +1,6 @@
 <template>
   <section
-    class="flex flex-wrap items-end gap-7 rounded-2xl border border-primary/25 bg-primary/15 px-8 py-7 text-foreground max-md:px-5 max-md:py-5"
+    class="flex flex-wrap items-end gap-7 rounded-2xl border border-primary/25 bg-primary/15 text-foreground md:px-8 md:py-7 max-md:px-5 max-md:py-5"
     :aria-busy="loading"
     :aria-label="heading"
   >
@@ -11,7 +11,7 @@
         >
           {{ heading }}
         </span>
-        <slot name="actions"></slot>
+        <slot name="actions" />
       </div>
       <template v-if="loading">
         <Skeleton class="h-16 w-3/5 bg-primary/20" />
@@ -45,7 +45,7 @@
           </div>
         </dl>
       </template>
-      <slot name="highlights"></slot>
+      <slot name="highlights" />
     </div>
     <div class="flex min-w-0 flex-[2_1_480px] flex-col">
       <Skeleton v-if="loading" class="h-[190px] w-full bg-primary/20" />

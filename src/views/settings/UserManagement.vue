@@ -2,9 +2,19 @@
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <SettingsPageHeader page="users" />
     <Tabs v-model="activeTab" class="gap-6">
-      <TabsList variant="line">
-        <TabsTrigger value="users">{{ $t("auth.users") }}</TabsTrigger>
-        <TabsTrigger value="roles">{{ $t("auth.roles") }}</TabsTrigger>
+      <TabsList>
+        <TabsTrigger
+          value="users"
+          class="data-[state=inactive]:border-transparent data-[state=inactive]:bg-transparent data-[state=inactive]:shadow-none"
+        >
+          {{ $t("auth.users") }}
+        </TabsTrigger>
+        <TabsTrigger
+          value="roles"
+          class="data-[state=inactive]:border-transparent data-[state=inactive]:bg-transparent data-[state=inactive]:shadow-none"
+        >
+          {{ $t("auth.roles") }}
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="users" class="space-y-6">
         <div class="flex items-center justify-between gap-4 flex-wrap">
@@ -34,7 +44,7 @@
 
         <div
           v-else
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+          class="grid grid-cols-1 md:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4"
         >
           <Card
             v-for="user in filteredUsers"

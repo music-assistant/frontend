@@ -3,9 +3,7 @@
     <div data-panel-drag-region class="border-b px-4 pt-1 pb-3">
       <div class="min-w-0 ml-1">
         <p class="text-base font-semibold">{{ $t("volume") }}</p>
-        <p class="text-muted-foreground truncate text-xs">
-          {{ playerDisplayName }}
-        </p>
+        <PlayerName :player="player" class="text-muted-foreground text-xs" />
       </div>
     </div>
 
@@ -60,12 +58,9 @@
 
 <script setup lang="ts">
 import PlayerIcon from "@/components/PlayerIcon.vue";
+import PlayerName from "@/components/PlayerName.vue";
 import { Separator } from "@/components/ui/separator";
-import {
-  getPlayerDisplayName,
-  getPlayerName,
-  isPlayerGrouped,
-} from "@/helpers/players";
+import { getPlayerDisplayName, isPlayerGrouped } from "@/helpers/players";
 import { api } from "@/plugins/api";
 import {
   type Player,
@@ -87,7 +82,6 @@ const props = withDefaults(
 );
 
 const grouped = computed(() => isPlayerGrouped(props.player));
-const playerDisplayName = computed(() => getPlayerName(props.player, 36));
 
 // the same panel backs the desktop volume popout, where a pointer has no
 // trouble with the resting rail

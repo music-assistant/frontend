@@ -16,7 +16,7 @@
               {{ entry.manifest.name }}
             </DialogTitle>
             <p class="m-0 mt-1 text-sm text-muted-foreground">
-              {{ typeLabel }}
+              {{ subtitle }}
             </p>
           </div>
         </div>
@@ -27,7 +27,7 @@
           <Badge v-if="community" variant="community">
             {{ $t("settings.provider_community") }}
           </Badge>
-          <ProviderStageBadge :stage="entry.manifest.stage" />
+          <CatalogStageTag :stage="entry.manifest.stage" />
           <Badge
             v-if="isSetUp"
             variant="outline"
@@ -69,14 +69,24 @@
         <p v-else class="m-0" data-testid="catalog-detail-maintainers">
           {{ $t("settings.catalog.created_by_team") }}
         </p>
-        <!-- what a community manifest says is shown as text, never as markup -->
+        <!-- what a community manifest says is shown as text, never as markup;
+             only its https links become links -->
         <p
           v-if="credits && community"
           class="m-0"
           data-testid="catalog-detail-credits"
         >
-          <strong>{{ $t("settings.provider_credits") }}:</strong>
-          {{ credits }}
+          <strong>{{ $t("settings.provider_credits") }}: </strong>
+          <template v-for="(segment, index) in communityCredits" :key="index">
+            <a
+              v-if="segment.url"
+              :href="segment.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ segment.text }}</a
+            >
+            <template v-else>{{ segment.text }}</template>
+          </template>
         </p>
         <!-- eslint-disable vue/no-v-html -- providerMarkdownToHtml sanitizes with DOMPurify -->
         <div
@@ -90,6 +100,28 @@
         </p>
         <p v-if="updateText" class="m-0" data-testid="catalog-detail-update">
           {{ updateText }}
+        </p>
+        <!-- a link takes its separator along when the line wraps; the padding
+             makes it easier to tap -->
+        <p
+          class="m-0 flex flex-wrap gap-x-1.5"
+          data-testid="catalog-detail-links"
+        >
+          <span
+            v-for="(link, index) in links"
+            :key="link.testId"
+            class="inline-flex items-baseline gap-x-1.5"
+          >
+            <a
+              :href="link.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="py-1"
+              :data-testid="link.testId"
+              >{{ link.label }}</a
+            >
+            <span v-if="index < links.length - 1" aria-hidden="true">·</span>
+          </span>
         </p>
       </div>
 
@@ -131,62 +163,10 @@
           :variant="entry.canAdd ? 'outline' : 'default'"
           data-testid="catalog-detail-manage"
         >
-          <RouterLink :to="manageRoute" class="no-underline">
+          <RouterLink :to="manageRoute">
             <Settings2 class="size-4" />
             {{ $t("settings.catalog.manage") }}
           </RouterLink>
-        </Button>
-        <Button
-          v-if="documentationUrl"
-          as="a"
-          variant="outline"
-          class="no-underline"
-          :href="documentationUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="catalog-detail-documentation"
-        >
-          <BookOpen class="size-4" />
-          {{ $t("settings.documentation") }}
-        </Button>
-        <Button
-          as="a"
-          variant="outline"
-          class="no-underline"
-          :href="helpUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="catalog-detail-help"
-        >
-          <LifeBuoy class="size-4" />
-          {{ $t("settings.provider_get_help") }}
-        </Button>
-        <Button
-          v-if="repositoryUrl"
-          as="a"
-          variant="outline"
-          class="no-underline"
-          :href="repositoryUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="catalog-detail-repository"
-        >
-          <FolderGit2 class="size-4" />
-          {{ $t("settings.catalog.community.source_code") }}
-        </Button>
-        <!-- a change to one from the community is for its maintainer -->
-        <Button
-          v-if="!entry.community"
-          as="a"
-          variant="outline"
-          class="no-underline"
-          :href="FEATURE_REQUESTS_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-testid="catalog-detail-request"
-        >
-          <MessageSquarePlus class="size-4" />
-          {{ $t("settings.catalog.request_change") }}
         </Button>
       </div>
     </DialogContent>
@@ -195,7 +175,7 @@
 
 <script setup lang="ts">
 import CatalogIcon from "@/components/settings/catalog/CatalogIcon.vue";
-import ProviderStageBadge from "@/components/settings/providers/ProviderStageBadge.vue";
+import CatalogStageTag from "@/components/settings/catalog/CatalogStageTag.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -212,6 +192,7 @@ import {
   getCommunityLinkUrl,
   hasCommunityUpdate,
   isCommunityInstalled,
+  splitCommunityCredits,
 } from "@/helpers/community_catalog";
 import {
   type CatalogEntry,
@@ -224,16 +205,7 @@ import {
 } from "@/helpers/provider_config";
 import { getExternalLinkUrl, providerMarkdownToHtml } from "@/helpers/utils";
 import { $t } from "@/plugins/i18n";
-import {
-  BookOpen,
-  Check,
-  Download,
-  FolderGit2,
-  LifeBuoy,
-  MessageSquarePlus,
-  Plus,
-  Settings2,
-} from "@lucide/vue";
+import { Check, Download, Plus, Settings2 } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
@@ -257,6 +229,7 @@ const emit = defineEmits<{
 const {
   typeLabel,
   community,
+  dependencyHint,
   maintainers,
   isSetUp,
   manageRoute,
@@ -264,6 +237,11 @@ const {
 } = useCatalogEntryDetails(() => props.entry);
 
 const locale = useCanonicalLocale();
+
+// its type, and the provider it needs
+const subtitle = computed(() =>
+  [typeLabel.value, dependencyHint.value].filter(Boolean).join(" · "),
+);
 
 const showStageBadge = computed(() =>
   shouldShowStageBadge(props.entry.manifest.stage),
@@ -275,9 +253,44 @@ const documentationUrl = computed(() =>
     : getExternalLinkUrl(props.entry.manifest.documentation),
 );
 
-const helpUrl = computed(() =>
-  getProviderHelpUrl(props.entry.manifest, repositoryUrl.value),
-);
+interface DialogLink {
+  url: string;
+  label: string;
+  // also the key of the link
+  testId: string;
+}
+
+const links = computed<DialogLink[]>(() => {
+  const result: DialogLink[] = [];
+  if (documentationUrl.value) {
+    result.push({
+      url: documentationUrl.value,
+      label: $t("settings.documentation"),
+      testId: "catalog-detail-documentation",
+    });
+  }
+  result.push({
+    url: getProviderHelpUrl(props.entry.manifest, repositoryUrl.value),
+    label: $t("settings.provider_get_help"),
+    testId: "catalog-detail-help",
+  });
+  if (repositoryUrl.value) {
+    result.push({
+      url: repositoryUrl.value,
+      label: $t("settings.catalog.community.source_code"),
+      testId: "catalog-detail-repository",
+    });
+  }
+  // a change to one from the community is for its maintainer
+  if (!props.entry.community) {
+    result.push({
+      url: FEATURE_REQUESTS_URL,
+      label: $t("settings.catalog.request_change"),
+      testId: "catalog-detail-request",
+    });
+  }
+  return result;
+});
 
 // the version installed, else the one the community catalog offers and when it
 // was released
@@ -315,6 +328,8 @@ const updateText = computed(() => {
 });
 
 const credits = computed(() => props.entry.manifest.credits.join(" / "));
+
+const communityCredits = computed(() => splitCommunityCredits(credits.value));
 
 const creditsHtml = computed(() =>
   providerMarkdownToHtml(

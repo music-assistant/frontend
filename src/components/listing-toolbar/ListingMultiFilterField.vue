@@ -6,6 +6,7 @@
       :title="filter.label"
       :options="filter.options"
       :model-value="filter.selected"
+      match-trigger-width
       @update:model-value="applySelection"
     >
       <template #trigger>

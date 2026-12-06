@@ -1,7 +1,11 @@
 <template>
   <div class="player-card-title flex min-w-0 items-center gap-1.5">
-    <span class="player-card-name truncate text-sm font-medium">
-      {{ playerName }}
+    <span class="player-card-name flex min-w-0 text-sm font-medium">
+      <span class="truncate">{{ playerName }}</span>
+      <!-- kept out of the cut, so a long name still shows its synced count -->
+      <span v-if="syncedCount" class="shrink-0 whitespace-pre">{{
+        ` ${syncedCount}`
+      }}</span>
     </span>
     <Badge
       v-if="selected"
@@ -11,7 +15,7 @@
     >
       {{ $t("player_tip.selected") }}
     </Badge>
-    <slot></slot>
+    <slot />
   </div>
 </template>
 
@@ -20,6 +24,8 @@ import { Badge } from "@/components/ui/badge";
 
 defineProps<{
   playerName: string;
+  /** "+N" when N other players are synced to this one. */
+  syncedCount?: string;
   selected?: boolean;
 }>();
 </script>

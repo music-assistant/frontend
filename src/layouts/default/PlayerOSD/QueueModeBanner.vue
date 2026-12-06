@@ -63,7 +63,7 @@
       @update:model-value="setAutoplay"
     />
 
-    <AutoplayRepeatLockButton
+    <UnavailableControlButton
       v-else-if="mode === 'autoplay'"
       :aria-label="$t('autoplay')"
       aria-checked="false"
@@ -80,7 +80,7 @@
         tabindex="-1"
         class="pointer-events-none"
       />
-    </AutoplayRepeatLockButton>
+    </UnavailableControlButton>
 
     <TooltipProvider :delay-duration="200">
       <Tooltip>
@@ -115,7 +115,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import AutoplayRepeatLockButton from "@/layouts/default/PlayerOSD/AutoplayRepeatLockButton.vue";
+import UnavailableControlButton from "@/layouts/default/PlayerOSD/UnavailableControlButton.vue";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { useQueueModes } from "@/layouts/default/PlayerOSD/useQueueModes";
 import { Scope, type ItemMapping } from "@/plugins/api/interfaces";
