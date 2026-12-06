@@ -99,9 +99,12 @@ export interface OutputMenuOptions {
 export const isPlayerBeingRemoved = (playerId: string): boolean =>
   playersBeingRemoved.has(playerId);
 
-/** Whether a player can be troubleshot: one that can not play has nothing to troubleshoot. */
+/**
+ * Whether a player can be troubleshot: it is enabled, the server knows it and it can play
+ * audio. The troubleshooter deals with playback problems only.
+ */
 export const canTroubleshootPlayer = (config: PlayerConfig): boolean =>
-  config.enabled && config.player_id in api.players;
+  config.enabled && canPlayAudio(api.players[config.player_id]);
 
 /** Which settings sections a player has something to show for. */
 export const getPlayerSettingsSections = (playerId: string) => {
