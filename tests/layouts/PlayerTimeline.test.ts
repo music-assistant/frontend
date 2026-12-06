@@ -272,6 +272,32 @@ describe("PlayerTimeline", () => {
     ).toContain("01:30 · Second");
   });
 
+  it("shows the time under the pointer on a track without chapters", async () => {
+    store.activePlayer = {
+      player_id: "p1",
+      playback_state: PlaybackState.PLAYING,
+      elapsed_time: 30,
+      elapsed_time_last_updated: NOW,
+      current_media: { duration: 300 },
+    };
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 120, 8),
+    );
+
+    mountTimeline({
+      SliderRoot: { template: '<div class="slider-root"><slot /></div>' },
+      SliderTrack: { template: "<div><slot /></div>" },
+    });
+    await wrapper!.find(".slider-root").trigger("pointermove", { clientX: 30 });
+
+    await nextTick();
+    const label = document.body.querySelector(
+      '[data-testid="timeline-hover-label"]',
+    )?.textContent;
+    expect(label).toContain("01:15");
+    expect(label).not.toContain("·");
+  });
+
   it.each([false, true])(
     "counts the playing chapter and switches chapter progress from it, chapter progress %s",
     async (chapterProgress) => {
