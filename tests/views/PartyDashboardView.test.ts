@@ -60,7 +60,7 @@ vi.mock("@/plugins/api", () => {
     sendCommand: vi.fn().mockResolvedValue(null),
     subscribe: vi.fn(events.subscribe),
     getPlayerQueueItems: vi.fn().mockResolvedValue([]),
-    getTrackLyrics: vi.fn().mockResolvedValue([null, null]),
+    getTrackLyrics: vi.fn().mockResolvedValue([null, null, null]),
   };
   // the view imports the default export, @/helpers/utils the named one
   return { default: api, api };
@@ -108,10 +108,6 @@ vi.mock("@/composables/visualizer/useVisualizer", async () => {
     }),
   };
 });
-
-vi.mock("@/composables/lyrics/useLyricsElapsedTime", () => ({
-  useLyricsElapsedTime: () => ({ elapsedTime: { value: 0 } }),
-}));
 
 // the real store computes these; on the mock they are plain writable state
 const store = storeModule as typeof storeModule & {

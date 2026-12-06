@@ -1,6 +1,7 @@
 import { LOSSLESS_CODECS } from "@/helpers/audioProcessing";
 import { parseLrcLine } from "@/helpers/lrcParser";
 import { getArtistsString, getImageThumbForItem } from "@/helpers/utils";
+import { findWordDocument } from "@/helpers/wordLyrics";
 import { api } from "@/plugins/api";
 import {
   AlbumType,
@@ -9,6 +10,7 @@ import {
   type Artist,
   type AudioFormat,
   type ItemMapping,
+  type MediaItemLyrics,
   type MediaItemType,
   type Track,
 } from "@/plugins/api/interfaces";
@@ -47,10 +49,25 @@ export async function loadSimilarTracks(track: Track): Promise<Track[]> {
 export async function loadTrackLyrics(
   track: Track,
 ): Promise<string | undefined> {
-  const own = plainLyrics(track.metadata?.lyrics, track.metadata?.lrc_lyrics);
+  const own =
+    plainLyrics(track.metadata?.lyrics, track.metadata?.lrc_lyrics) ??
+    wordLyricsText(track.metadata?.word_lyrics);
   if (own) return own;
-  const [lyrics, lrc] = await api.getTrackLyrics(track);
-  return plainLyrics(lyrics, lrc);
+  const [lyrics, lrc, wordLyrics] = await api.getTrackLyrics(track);
+  return plainLyrics(lyrics, lrc) ?? wordLyricsText(wordLyrics);
+}
+
+/** The line texts of the main word-level lyrics document, if any. */
+function wordLyricsText(
+  documents: readonly MediaItemLyrics[] | null | undefined,
+): string | undefined {
+  const document = findWordDocument(documents);
+  const text = document?.lines
+    .map((line) => line.text.trim())
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+  return text || undefined;
 }
 
 /**

@@ -10,6 +10,7 @@
 
 <script setup lang="ts">
 import { resolveActiveElapsedTime } from "@/helpers/activeElapsedTime";
+import { registerPlayerClock } from "@/helpers/playerClock";
 import { useMediaBrowserMetaData } from "@/helpers/useMediaBrowserMetaData";
 import { BrowserMediaControlsMode } from "@/helpers/device_settings";
 import {
@@ -64,6 +65,7 @@ const isMobileOutput = isAndroid || isIOS;
 
 // Sendspin Player instance
 let player: SendspinPlayer | null = null;
+let unregisterClock: (() => void) | undefined;
 // Set on teardown, so a session that is still being prepared does not connect a
 // player nothing owns.
 let unmounted = false;
@@ -299,6 +301,11 @@ const registerPairing = () => {
 onMounted(() => {
   console.debug("Sendspin: Component mounted, connecting...");
 
+  unregisterClock = registerPlayerClock(props.playerId, () => {
+    const progress = player?.trackProgress;
+    return progress ? progress.positionMs / 1000 : undefined;
+  });
+
   registerWebPlayerAudioUnlock(primeAudio);
 
   // Create and initialize player
@@ -426,6 +433,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   unmounted = true;
   webPlayer.audio_ready = false;
+  unregisterClock?.();
+  unregisterClock = undefined;
   clearWebPlayerAudioUnlock(primeAudio);
   if (player) {
     // The server holds a player registered for minutes after a "restart"

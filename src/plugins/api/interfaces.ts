@@ -545,6 +545,7 @@ export enum PlayerFeature {
   SET_MEMBERS = "set_members",
   MULTI_DEVICE_DSP = "multi_device_dsp",
   SEEK = "seek",
+  ACCURATE_TIME = "accurate_time",
   NEXT_PREVIOUS = "next_previous",
   PLAY_ANNOUNCEMENT = "play_announcement",
   ENQUEUE = "enqueue",
@@ -1237,6 +1238,37 @@ export interface TranscriptCue {
   speaker?: string | null;
 }
 
+export interface MediaItemLyricsWord {
+  text: string;
+  // start position in seconds
+  start?: number | null;
+  // end position in seconds if known
+  end?: number | null;
+}
+
+export interface MediaItemLyricsLine {
+  text: string;
+  start?: number | null;
+  end?: number | null;
+  words?: MediaItemLyricsWord[] | null;
+  agent_id?: string | null;
+}
+
+export interface MediaItemLyricsAgent {
+  id: string;
+  role: string;
+  name?: string | null;
+}
+
+export type LyricsKind = "main" | "translation" | "pronunciation" | "unknown";
+
+export interface MediaItemLyrics {
+  lines: MediaItemLyricsLine[];
+  kind?: LyricsKind;
+  language?: string | null;
+  agents?: MediaItemLyricsAgent[] | null;
+}
+
 export interface MediaItemMetadata {
   description?: string | null;
   // ISO 639-1 language code of `description`
@@ -1250,6 +1282,7 @@ export interface MediaItemMetadata {
   copyright?: string | null;
   lyrics?: string | null;
   lrc_lyrics?: string | null;
+  word_lyrics?: MediaItemLyrics[] | null;
   transcript?: string | null;
   transcript_cues?: TranscriptCue[] | null;
   // whether a transcript can be fetched, null when the provider cannot tell
