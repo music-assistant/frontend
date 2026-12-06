@@ -119,8 +119,10 @@
         <button
           type="button"
           class="volume-icon-btn volume-slot-item"
-          :class="{ 'is-hidden': showStepButtons }"
-          :inert="showStepButtons"
+          :class="{
+            'is-hidden': showStepButtons || (isStepOnly && muteDisabled),
+          }"
+          :inert="showStepButtons || (isStepOnly && muteDisabled)"
           :disabled="muteDisabled"
           :aria-label="isMuted ? $t('tooltip.unmute') : $t('tooltip.mute')"
           @click.stop="onMuteToggle"
@@ -128,11 +130,14 @@
           <component :is="volumeIconComponent" :size="iconSize" />
         </button>
         <button
-          v-if="expandOnTouch"
+          v-if="expandOnTouch || isStepOnly"
           type="button"
           class="volume-step-btn volume-slot-item"
-          :class="{ 'is-hidden': !showStepButtons }"
-          :inert="!showStepButtons"
+          :class="{
+            'is-hidden': expandOnTouch && !showStepButtons && !isStepOnly,
+          }"
+          :inert="expandOnTouch && !showStepButtons && !isStepOnly"
+          :disabled="isDisabled"
           :aria-label="$t('tooltip.volume_down')"
           @click.stop="onStepDown"
         >
@@ -141,6 +146,7 @@
       </div>
 
       <Slider
+        v-if="hasAbsoluteVolume"
         :model-value="[displayValue]"
         :disabled="isSliderDisabled"
         :min="0"
@@ -153,7 +159,9 @@
 
       <!-- Volume level display -->
       <div
-        v-if="showVolumeLevel || expandOnTouch"
+        v-if="
+          (showVolumeLevel && hasAbsoluteVolume) || expandOnTouch || isStepOnly
+        "
         class="volume-append"
         @touchstart.stop
         @touchmove.stop
@@ -161,7 +169,7 @@
         @touchcancel.stop
       >
         <span
-          v-if="showVolumeLevel"
+          v-if="showVolumeLevel && hasAbsoluteVolume"
           class="volume-level-text volume-slot-item"
           :class="{ 'is-hidden': showStepButtons }"
           :inert="showStepButtons"
@@ -169,11 +177,14 @@
           {{ Math.round(displayValue) }}
         </span>
         <button
-          v-if="expandOnTouch"
+          v-if="expandOnTouch || isStepOnly"
           type="button"
           class="volume-step-btn volume-slot-item"
-          :class="{ 'is-hidden': !showStepButtons }"
-          :inert="!showStepButtons"
+          :class="{
+            'is-hidden': expandOnTouch && !showStepButtons && !isStepOnly,
+          }"
+          :inert="expandOnTouch && !showStepButtons && !isStepOnly"
+          :disabled="isDisabled"
           :aria-label="$t('tooltip.volume_up')"
           @click.stop="onStepUp"
         >
@@ -270,6 +281,16 @@ const isGroup = computed(() =>
 
 const useGroupVolume = computed(() => isGroup.value && props.preferGroupVolume);
 
+const hasAbsoluteVolume = computed(() =>
+  props.player.supported_features.includes(PlayerFeature.VOLUME_SET),
+);
+const isStepOnly = computed(
+  () =>
+    !useGroupVolume.value &&
+    !hasAbsoluteVolume.value &&
+    props.player.supported_features.includes(PlayerFeature.VOLUME_STEP),
+);
+
 const currentVolume = computed(() => {
   return Math.round(
     useGroupVolume.value
@@ -283,7 +304,7 @@ const isDisabled = computed(() => {
   return (
     !props.player.available ||
     props.player.powered == false ||
-    !props.player.supported_features.includes(PlayerFeature.VOLUME_SET)
+    (!hasAbsoluteVolume.value && !isStepOnly.value)
   );
 });
 
@@ -706,7 +727,8 @@ const showStepButtons = computed(
 // Only the touch handlers reach this: a pointer hits the resting rail
 // accurately enough, so growing it under a mouse would be noise
 const expandControls = () => {
-  if (!props.expandOnTouch || isSliderDisabled.value) return;
+  if (isStepOnly.value || !props.expandOnTouch || isSliderDisabled.value)
+    return;
   // placed before the readout renders, so it never shows up at the last
   // position it was dismissed from
   updateBubblePosition();
@@ -825,7 +847,11 @@ const getDragValue = (clientX: number): number =>
 // --- Touch handlers ---
 
 const onTouchStart = (event: TouchEvent) => {
-  if (isSliderDisabled.value && !handlesGroupTap.value) return;
+  if (
+    !hasAbsoluteVolume.value ||
+    (isSliderDisabled.value && !handlesGroupTap.value)
+  )
+    return;
 
   isTouching.value = true;
   const touch = event.touches[0];
@@ -1128,7 +1154,7 @@ const onMouseUp = (event: MouseEvent) => {
 };
 
 const onMouseDown = (event: MouseEvent) => {
-  if (!isRelativeMode.value) return;
+  if (!hasAbsoluteVolume.value || !isRelativeMode.value) return;
   // only the primary button drags: a right click has its own context menu, and
   // latching on it would block server updates until the mouse moved again
   if (event.button !== 0) return;
@@ -1168,6 +1194,7 @@ const onWheel = (event: WheelEvent) => {
 
 const onSliderUpdate = (values: number[] | undefined) => {
   if (
+    !hasAbsoluteVolume.value ||
     isSliderDisabled.value ||
     isScrolling.value ||
     isTouching.value ||
@@ -1195,8 +1222,8 @@ const onSliderUpdate = (values: number[] | undefined) => {
 
 // Desktop clicks use the same group action as touch taps.
 const onSliderClick = () => {
+  if (!hasAbsoluteVolume.value) return;
   // In relative mode the mouseup handler owns this, so don't run it twice
-  if (isRelativeMode.value) return;
   if (!handlesGroupTap.value || isTouching.value || isDragging.value) return;
   if (Date.now() - lastPopoutToggleTime < 500) return;
   handleGroupTap();

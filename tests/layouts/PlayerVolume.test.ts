@@ -158,6 +158,30 @@ function mountPopoutVolume(player: Player, allowWheel = false) {
   });
 }
 
+describe("PlayerVolume step-only support", () => {
+  it("renders and sends relative controls without showing an absolute level", async () => {
+    const player = createPlayer({
+      supported_features: [PlayerFeature.VOLUME_STEP],
+      volume_level: null,
+    });
+    const wrapper = mount(PlayerVolume, {
+      props: { player, expandOnTouch: true },
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: sliderStub,
+      },
+    });
+
+    expect(wrapper.find('[role="slider"]').exists()).toBe(false);
+    expect(wrapper.find(".volume-level-text").exists()).toBe(false);
+    await wrapper.get('[aria-label="tooltip.volume_down"]').trigger("click");
+    await wrapper.get('[aria-label="tooltip.volume_up"]').trigger("click");
+
+    expect(api.playerCommandVolumeDown).toHaveBeenCalledWith(player.player_id);
+    expect(api.playerCommandVolumeUp).toHaveBeenCalledWith(player.player_id);
+  });
+});
+
 describe("PlayerVolume input routing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
