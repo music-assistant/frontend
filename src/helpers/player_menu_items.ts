@@ -243,7 +243,7 @@ export const getPlayerMenuItems = (
       );
     menuItems.push({
       label: "transfer_queue",
-      icon: "mdi-swap-horizontal",
+      icon: "mdi-export",
       subItems: targets.map((p, index) => {
         const next = targets[index + 1];
         return {
