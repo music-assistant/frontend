@@ -2516,6 +2516,8 @@
             "title_reveal_attempts_left": "{count} guess left | {count} guesses left",
             "title_reveal_your_guesses": "Your guesses",
             "title_reveal_close": "So close!",
+            "title_reveal_send_hurry": "Send your guess before time runs out",
+            "title_reveal_not_sent": "Your last guess wasn't sent, so it didn't count.",
             "title_reveal_solved": "You got it!",
             "title_reveal_points": "+{0} points",
             "title_reveal_solved_players": "Guessed",
