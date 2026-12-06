@@ -111,7 +111,11 @@
         </div>
       </div>
     </div>
-    <div v-if="store.activePlayer" class="volume-slider">
+    <div
+      v-if="store.activePlayer"
+      class="volume-slider"
+      data-player-volume-trigger
+    >
       <PlayerVolume
         :player="store.activePlayer"
         width="100%"
@@ -119,7 +123,9 @@
         :enable-popout="false"
         :request-expand-on-group-tap="true"
         :expand-on-touch="true"
-        @toggle-group-expansion="showMobileVolumeControls = true"
+        @toggle-group-expansion="
+          showMobileVolumeControls = !showMobileVolumeControls
+        "
       />
     </div>
     <PlayerBarMobileVolumeSheet
