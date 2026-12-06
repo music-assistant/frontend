@@ -2,7 +2,7 @@ import MusicQuizDashboardStageView from "@/views/MusicQuizDashboardStageView.vue
 import type { MusicQuizPublicState } from "@/composables/music-quiz/useMusicQuiz";
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   apiMock,
@@ -94,6 +94,8 @@ vi.mock("@/plugins/i18n", () => ({
   i18n: { global: { locale: { value: "en" } } },
 }));
 
+const SHORT_SCREEN_HIDDEN = "[@media(max-height:600px)]:hidden";
+
 const guessTheSongRound = {
   round_index: 2,
   started_at: 10,
@@ -175,9 +177,9 @@ function mountView() {
         MusicQuizConnectionBanners: true,
         MusicQuizPreparingState: true,
         MusicQuizLeaderboard: {
-          props: ["rows"],
+          props: { rows: Array, scrollable: Boolean },
           template:
-            '<div data-testid="leaderboard" :data-rows="rows.length" />',
+            '<div data-testid="leaderboard" :data-rows="rows.length" :data-scrollable="String(scrollable)" />',
         },
         MusicQuizPlayerTile: {
           props: ["name"],
@@ -207,6 +209,10 @@ describe("MusicQuizDashboardStageView", () => {
     mockCelebrate.mockReset();
     mockResolveMusicQuizDefinition.mockReset();
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("shows the waiting screen without an active game", () => {
@@ -523,6 +529,68 @@ describe("MusicQuizDashboardStageView", () => {
     );
     expect(awards.text()).toContain("providers.music_quiz.award_most_correct");
     expect(awards.text()).toContain("Alice");
+    wrapper.unmount();
+  });
+
+  it("leaves the stats out of a short finale only when players are listed below the podium", async () => {
+    const awards = [{ kind: "most_correct", names: ["Alice"], value: 3 }];
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [player("Alice", 300), player("Bob", 200), player("Carol", 100)],
+      awards,
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(wrapper.get('[data-testid="game-awards"]').classes()).not.toContain(
+      SHORT_SCREEN_HIDDEN,
+    );
+
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [
+        player("Alice", 400),
+        player("Bob", 300),
+        player("Carol", 200),
+        player("Dave", 100),
+      ],
+      awards,
+    });
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="game-awards"]').classes()).toContain(
+      SHORT_SCREEN_HIDDEN,
+    );
+    wrapper.unmount();
+  });
+
+  it("scrolls the whole finale on a phone instead of the leaderboard card", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(max-width: 767.9px)",
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    );
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [
+        player("Alice", 400),
+        player("Bob", 300),
+        player("Carol", 200),
+        player("Dave", 100),
+      ],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(
+      wrapper.get('[data-testid="leaderboard"]').attributes("data-scrollable"),
+    ).toBe("false");
     wrapper.unmount();
   });
 
