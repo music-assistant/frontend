@@ -28,14 +28,6 @@ export interface MusicQuizPlayerGameAdapterEmits {
   ready: [];
 }
 
-export interface MusicQuizHostPanelGameAdapterProps<
-  TState extends MusicQuizSupportedHostState = MusicQuizSupportedHostState,
-  TRound extends MusicQuizRoundBase = MusicQuizSupportedRound,
-> {
-  state: TState;
-  currentRound: TRound | null;
-}
-
 export interface MusicQuizHostGameAdapterProps<
   TState extends MusicQuizSupportedHostState = MusicQuizSupportedHostState,
   TRound extends MusicQuizRoundBase = MusicQuizSupportedRound,

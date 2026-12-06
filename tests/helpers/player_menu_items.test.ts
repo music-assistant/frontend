@@ -338,6 +338,19 @@ describe("getPlayerMenuItems settings shortcuts", () => {
     ).toEqual(["settings.queue_settings", "settings.player_settings"]);
   });
 
+  it.each([PlayerType.VISUALIZER, PlayerType.LIGHT])(
+    "leaves out the DSP settings for a %s player, which plays no audio",
+    (type) => {
+      const menuItems = getPlayerMenuItems(makePlayer({ type }), undefined, {
+        context: "queue",
+      });
+
+      expect(
+        openSettingsItem(menuItems)?.subItems?.map((item) => item.label),
+      ).toEqual(["settings.player_settings"]);
+    },
+  );
+
   it("leaves out the queue settings while playing from another source", () => {
     const menuItems = getPlayerMenuItems(makePlayer(), undefined, {
       context: "queue",

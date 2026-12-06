@@ -123,6 +123,8 @@ interface MusicQuizStateIdentity<
   // public and host state only, and only once the server resolved it: until
   // then a display hides its join QR
   join_url?: string;
+  // set once the game is finished
+  awards?: MusicQuizAward[];
 }
 
 interface MusicQuizGuessTheSongStateBase extends MusicQuizStateIdentity {
@@ -248,7 +250,7 @@ export interface MusicQuizGuessTheSongHostState extends MusicQuizGuessTheSongSta
   created_at: number;
   sources: MusicQuizSource[];
   join_url: string;
-  rounds: MusicQuizGuessTheSongRound[];
+  rounds: Omit<MusicQuizGuessTheSongRound, "fastest">[];
   playback: MusicQuizHostPlayback;
 }
 
@@ -339,12 +341,44 @@ export type MusicQuizUnsupportedInfo = MusicQuizFallbackState;
 
 export type MusicQuizInfo = MusicQuizSupportedInfo | MusicQuizUnsupportedInfo;
 
+export interface MusicQuizPlayerStats {
+  rounds_played: number;
+  rounds_correct: number;
+  // null without a correct answer
+  fastest_seconds: number | null;
+  longest_streak: number;
+}
+
+export interface MusicQuizFastestAnswer {
+  name: string;
+  seconds: number;
+}
+
+export interface MusicQuizRoundResultCount {
+  correct: number;
+  /** Players taking part in the round; later joiners start next round. */
+  total: number;
+}
+
+export type MusicQuizAwardKind =
+  "fastest" | "most_correct" | "streak" | "closest_call";
+
+export interface MusicQuizAward {
+  kind: MusicQuizAwardKind;
+  // every player tied for it
+  names: string[];
+  // seconds for fastest and closest_call (to spare), a count otherwise
+  value: number;
+}
+
 export interface MusicQuizPlayerBase {
   name: string;
   score: number;
   ready: boolean;
   answered: boolean;
   active_from_round: number;
+  // set once the game is finished
+  stats?: MusicQuizPlayerStats;
 }
 
 export interface MusicQuizMultipleChoicePlayer extends MusicQuizPlayerBase {
@@ -409,6 +443,8 @@ export interface MusicQuizYouBase {
   score: number;
   ready: boolean;
   active_from_round: number;
+  // set once the game is finished
+  stats?: MusicQuizPlayerStats;
 }
 
 export interface MusicQuizMultipleChoiceYou extends MusicQuizYouBase {
@@ -492,6 +528,10 @@ export interface MusicQuizRoundBase {
   deadline: number;
   auto_advance_at: number | null;
   ended_at?: number;
+  // set once revealed; null when nobody answered correctly
+  fastest?: MusicQuizFastestAnswer | null;
+  // set once revealed, fixed even when players leave afterwards
+  result?: MusicQuizRoundResultCount;
 }
 
 export interface MusicQuizMultipleChoiceRound extends MusicQuizRoundBase {

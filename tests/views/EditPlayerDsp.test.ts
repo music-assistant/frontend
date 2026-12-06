@@ -760,32 +760,45 @@ describe("EditPlayerDsp page header", () => {
 });
 
 describe("EditPlayerDsp switched off", () => {
-  it("dims the editor and keeps it out of reach, with the note above it", async () => {
+  it("keeps the editor in reach and undimmed, with the note above it", async () => {
     apiMock.getDSPConfig.mockResolvedValue(makeConfig({ enabled: false }));
     const wrapper = await mountEditor();
 
     const editor = wrapper.get('[data-testid="dsp-editor"]');
     const note = wrapper.get('[data-testid="dsp-disabled-note"]');
-    expect(editor.attributes()).toHaveProperty("inert");
-    expect(editor.classes()).toContain("opacity-50");
+    expect(editor.attributes()).not.toHaveProperty("inert");
+    expect(editor.classes()).not.toContain("opacity-50");
     expect(
       note.element.compareDocumentPosition(editor.element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // switching DSP on and loading a preset stay in reach
-    expect(wrapper.get(".dsp-switch").element.closest("[inert]")).toBeNull();
-    expect(wrapper.get(".preset-item").element.closest("[inert]")).toBeNull();
   });
 
-  it("makes the editor editable again once DSP is switched on", async () => {
+  it("saves a filter change and leaves DSP switched off", async () => {
+    // filters can be set up first and switched on in one go later
+    apiMock.getDSPConfig.mockResolvedValue(makeConfig({ enabled: false }));
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".select-filter").trigger("click");
+    await nextTick();
+    await wrapper.get(".nested-edit").trigger("click");
+    await vi.advanceTimersByTimeAsync(2100);
+
+    expect(apiMock.saveDSPConfig).toHaveBeenLastCalledWith(
+      "player-1",
+      expect.objectContaining({
+        enabled: false,
+        filters: [expect.objectContaining({ bass_level: 9 })],
+      }),
+    );
+  });
+
+  it("drops the note once DSP is switched on", async () => {
     apiMock.getDSPConfig.mockResolvedValue(makeConfig({ enabled: false }));
     const wrapper = await mountEditor();
 
     await wrapper.get(".dsp-switch").trigger("click");
 
-    const editor = wrapper.get('[data-testid="dsp-editor"]');
-    expect(editor.attributes()).not.toHaveProperty("inert");
-    expect(editor.classes()).not.toContain("opacity-50");
     expect(wrapper.find('[data-testid="dsp-disabled-note"]').exists()).toBe(
       false,
     );

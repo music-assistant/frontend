@@ -363,6 +363,60 @@ describe("MusicQuizDashboardStageView", () => {
     wrapper.unmount();
   });
 
+  it.each([
+    { fastest: { name: "Alice", seconds: 2.5 }, shown: true },
+    { fastest: null, shown: false },
+  ])(
+    "names the round's fastest player at the reveal (shown: $shown)",
+    ({ fastest, shown }) => {
+      dashboardMock.state.value = lobbyState({
+        phase: "reveal",
+        current_round: { ...guessTheSongRound, fastest },
+        players: [player("Alice", 100)],
+      });
+      const wrapper = mountView();
+
+      const line = wrapper.find('[data-testid="round-fastest"]');
+      expect(line.exists()).toBe(shown);
+      if (shown) {
+        expect(line.text()).toContain(
+          "providers.music_quiz.stats_round_fastest:Alice",
+        );
+        expect(line.text()).toContain("2.5s");
+      }
+      wrapper.unmount();
+    },
+  );
+
+  it("names the round's fastest player above a game's own reveal layout", () => {
+    const definition = createDefinition();
+    mockResolveMusicQuizDefinition.mockReturnValue({
+      ...definition,
+      game: {
+        ...definition.game,
+        adapters: {
+          ...definition.game.adapters,
+          presentBody: { template: '<div data-testid="present-body" />' },
+        },
+      },
+    });
+    dashboardMock.state.value = lobbyState({
+      phase: "reveal",
+      current_round: {
+        ...guessTheSongRound,
+        fastest: { name: "Alice", seconds: 2.5 },
+      },
+      players: [player("Alice", 100)],
+    });
+    const wrapper = mountView();
+
+    expect(wrapper.find('[data-testid="present-body"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="round-fastest"]').text()).toContain(
+      "providers.music_quiz.stats_round_fastest:Alice",
+    );
+    wrapper.unmount();
+  });
+
   it("leaves the reveal countdown to game types that render their own", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(
       createDefinition({ usesRevealCountdown: true }),
@@ -400,6 +454,75 @@ describe("MusicQuizDashboardStageView", () => {
     );
     expect(wrapper.text()).toContain("providers.music_quiz.winner_single");
     expect(mockCelebrate).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+
+  it("lists everyone at a finale where nobody scored", async () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [player("Alice", 0), player("Bob", 0)],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(
+      wrapper.get('[data-testid="leaderboard"]').attributes("data-rows"),
+    ).toBe("2");
+    expect(wrapper.text()).toContain("providers.music_quiz.no_winner");
+    wrapper.unmount();
+  });
+
+  it("skips the confetti at a finale where nobody scored", async () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [player("Alice", 0), player("Bob", 0)],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(mockCelebrate).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("lists only the players below the podium at the finale", async () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [
+        player("Alice", 600),
+        player("Bob", 500),
+        player("Carol", 400),
+        player("Dave", 300),
+        player("Eve", 200),
+        player("Frank", 100),
+      ],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(
+      wrapper.get('[data-testid="leaderboard"]').attributes("data-rows"),
+    ).toBe("3");
+    wrapper.unmount();
+  });
+
+  it("shows the server's awards at the finale", async () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "finished",
+      current_round: { ...guessTheSongRound, image_url: null },
+      players: [player("Alice", 300), player("Bob", 100)],
+      awards: [{ kind: "most_correct", names: ["Alice"], value: 3 }],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    const awards = wrapper.get(
+      '[data-testid="music-quiz-dashboard-finished"] [data-testid="game-awards"]',
+    );
+    expect(awards.text()).toContain("providers.music_quiz.award_most_correct");
+    expect(awards.text()).toContain("Alice");
     wrapper.unmount();
   });
 

@@ -16,7 +16,11 @@ import {
 import { getPlayerName } from "@/helpers/player_config";
 import { getSplittableProtocols } from "@/helpers/player_merge";
 import { getPlayerSetupMenuItem } from "@/helpers/player_menu_items";
-import { isSelectablePlayer } from "@/helpers/players";
+import {
+  canPlayAudio,
+  isSelectablePlayer,
+  isSpeakerPlayer,
+} from "@/helpers/players";
 import { openLinkInNewTab } from "@/helpers/utils";
 import { setUserPreference } from "@/composables/userPreferences";
 import { api } from "@/plugins/api";
@@ -95,17 +99,20 @@ export interface OutputMenuOptions {
 export const isPlayerBeingRemoved = (playerId: string): boolean =>
   playersBeingRemoved.has(playerId);
 
-/** Whether a player can be troubleshot: one that can not play has nothing to troubleshoot. */
+/**
+ * Whether a player can be troubleshot: it is enabled, the server knows it and it can play
+ * audio. The troubleshooter deals with playback problems only.
+ */
 export const canTroubleshootPlayer = (config: PlayerConfig): boolean =>
-  config.enabled && config.player_id in api.players;
+  config.enabled && canPlayAudio(api.players[config.player_id]);
 
 /** Which settings sections a player has something to show for. */
 export const getPlayerSettingsSections = (playerId: string) => {
   const player = api.players[playerId];
   return {
     player: true,
-    queue: playerId in api.queues,
-    dsp: !!player && player.type !== PlayerType.GROUP,
+    queue: canPlayAudio(player) && playerId in api.queues,
+    dsp: isSpeakerPlayer(player),
     options: !!player && player.options.length > 0,
   };
 };

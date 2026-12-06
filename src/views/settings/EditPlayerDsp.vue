@@ -102,9 +102,7 @@
         :class="{
           'md:max-xl:flex-col': !mobileLayout,
           'justify-center': mobileLayout,
-          'opacity-50': !dsp.enabled,
         }"
-        :inert="!dsp.enabled"
       >
         <!-- Timeline Column -->
         <div

@@ -1,6 +1,5 @@
 import MultipleChoicePlayerAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoicePlayerAnswer.vue";
 import MultipleChoicePlayerGrid from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoicePlayerGrid.vue";
-import TriviaHostPanel from "@/components/music-quiz/game-types/trivia/TriviaHostPanel.vue";
 import TriviaHostRound from "@/components/music-quiz/game-types/trivia/TriviaHostRound.vue";
 import TriviaPlayerRound from "@/components/music-quiz/game-types/trivia/TriviaPlayerRound.vue";
 import TriviaPresentRound from "@/components/music-quiz/game-types/trivia/TriviaPresentRound.vue";
@@ -114,53 +113,6 @@ describe("Trivia adapters", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  it("shows the canonical server language after a host state refresh", async () => {
-    const displayNames = new Intl.DisplayNames(["en"], {
-      type: "language",
-      fallback: "code",
-      languageDisplay: "dialect",
-    });
-    const wrapper = mount(TriviaHostPanel, {
-      props: {
-        state: { ...hostState, language: "pt-BR" },
-        currentRound: hostState.current_round,
-      },
-    });
-
-    expect(wrapper.get('[data-testid="trivia-language"]').text()).toBe(
-      displayNames.of("pt-BR"),
-    );
-
-    await wrapper.setProps({
-      state: { ...hostState, language: "sr-Latn" },
-    });
-    expect(wrapper.get('[data-testid="trivia-language"]').text()).toBe(
-      displayNames.of("sr-Latn"),
-    );
-  });
-
-  it.each([
-    [true, "providers.music_quiz.reveal_audio_on"],
-    [false, "providers.music_quiz.reveal_audio_off"],
-  ] as const)(
-    "shows the reveal-audio setting after reconnect when set to %s",
-    (playRevealAudio, expectedLabel) => {
-      const wrapper = mount(TriviaHostPanel, {
-        props: {
-          state: {
-            ...hostState,
-            play_reveal_audio: playRevealAudio,
-          },
-          currentRound: hostState.current_round,
-        },
-      });
-
-      expect(
-        wrapper.get('[data-testid="trivia-reveal-audio"]').text(),
-      ).toContain(expectedLabel);
-    },
-  );
 
   // Mid-game, the host checks the question language and reveal audio in the
   // game settings panel.

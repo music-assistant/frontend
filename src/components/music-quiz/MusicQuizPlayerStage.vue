@@ -69,6 +69,10 @@
       <p class="text-muted-foreground">{{ winnerText }}</p>
     </div>
     <MusicQuizPodium v-if="leaderboardRows.length" :rows="leaderboardRows" />
+    <MusicQuizPersonalStats
+      v-if="state.you.stats?.rounds_played"
+      :stats="state.you.stats"
+    />
     <MusicQuizLeaderboard
       :rows="leaderboardRows"
       :current-player-name="state.you.name"
@@ -81,6 +85,7 @@ import MusicQuizAutoStartStatus from "@/components/music-quiz/MusicQuizAutoStart
 import MusicQuizLeaderboard, {
   type MusicQuizLeaderboardRow,
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
+import MusicQuizPersonalStats from "@/components/music-quiz/MusicQuizPersonalStats.vue";
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizTimerBar from "@/components/music-quiz/MusicQuizTimerBar.vue";

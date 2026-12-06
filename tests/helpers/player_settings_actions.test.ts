@@ -1,9 +1,11 @@
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   addSubwoofer,
+  canTroubleshootPlayer,
   createMultiChannelPlayer,
   getOutputMenuItems,
   getPlayerSettingsMenuItems,
+  getPlayerSettingsSections,
   getSetupRequiredPlayerMenuItems,
   isPlayerBeingRemoved,
   mergePlayer,
@@ -198,13 +200,55 @@ describe("getPlayerSettingsMenuItems sections", () => {
   it("leaves out the DSP section for a group player", () => {
     registerPlayer({ type: PlayerType.GROUP });
 
+    expect(sectionLabels()).toContain("open_queue_settings");
     expect(sectionLabels()).not.toContain("open_dsp_settings");
   });
+
+  it.each([PlayerType.VISUALIZER, PlayerType.SOURCE, PlayerType.LIGHT])(
+    "leaves out the queue and DSP sections for a %s player, which plays no audio",
+    (type) => {
+      registerPlayer({ type });
+
+      expect(sectionLabels()).not.toContain("open_queue_settings");
+      expect(sectionLabels()).not.toContain("open_dsp_settings");
+    },
+  );
 
   it("leaves out the options section for a player exposing none", () => {
     registerPlayer({ options: [] });
 
     expect(sectionLabels()).not.toContain("player_options.open");
+  });
+});
+
+describe("getPlayerSettingsSections", () => {
+  it.each([
+    [PlayerType.PLAYER, { queue: true, dsp: true }],
+    [PlayerType.MULTI_CHANNEL, { queue: true, dsp: true }],
+    [PlayerType.GROUP, { queue: true, dsp: false }],
+    [PlayerType.VISUALIZER, { queue: false, dsp: false }],
+    [PlayerType.DISPLAY, { queue: false, dsp: false }],
+    [PlayerType.LIGHT, { queue: false, dsp: false }],
+    [PlayerType.SOURCE, { queue: false, dsp: false }],
+    [PlayerType.CONTROLLER, { queue: false, dsp: false }],
+  ])(
+    "offers a %s player the queue and DSP sections that apply to it",
+    (type, expected) => {
+      // every player has a queue on the server, whatever its type
+      registerPlayer({ type });
+
+      expect(getPlayerSettingsSections("kitchen")).toMatchObject(expected);
+    },
+  );
+
+  it("offers neither while the player is not there", () => {
+    apiMock.players = {};
+    apiMock.queues = {};
+
+    expect(getPlayerSettingsSections("kitchen")).toMatchObject({
+      queue: false,
+      dsp: false,
+    });
   });
 });
 
@@ -838,6 +882,28 @@ describe("getPlayerSettingsMenuItems troubleshooting", () => {
 
     expect(offersTroubleshooter()).toBe(false);
   });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "offers it for a %s player",
+    (type) => {
+      registerPlayer({ type });
+      const config = playerConfig({ player_type: type });
+
+      expect(canTroubleshootPlayer(config)).toBe(true);
+      expect(offersTroubleshooter(config)).toBe(true);
+    },
+  );
+
+  it.each([PlayerType.VISUALIZER, PlayerType.LIGHT, PlayerType.SOURCE])(
+    "does not offer it for a %s player, which plays no audio",
+    (type) => {
+      registerPlayer({ type });
+      const config = playerConfig({ player_type: type });
+
+      expect(canTroubleshootPlayer(config)).toBe(false);
+      expect(offersTroubleshooter(config)).toBe(false);
+    },
+  );
 });
 
 describe("getOutputMenuItems", () => {

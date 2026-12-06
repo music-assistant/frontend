@@ -1,5 +1,6 @@
 <template>
   <div class="music-quiz-player mx-auto flex w-full max-w-3xl flex-col gap-3">
+    <h1 v-if="gameRemoved || !showLanding" class="sr-only">{{ pageTitle }}</h1>
     <MusicQuizListenControl
       v-if="listenInEnabled"
       ref="listenControlRef"
@@ -13,7 +14,9 @@
     <Card v-if="gameRemoved">
       <CardHeader class="justify-items-center text-center" role="status">
         <CircleStop class="text-muted-foreground size-10" aria-hidden="true" />
-        <CardTitle>{{ $t("providers.music_quiz.game_ended") }}</CardTitle>
+        <CardTitle as="h2">{{
+          $t("providers.music_quiz.game_ended")
+        }}</CardTitle>
         <CardDescription>
           {{ $t("providers.music_quiz.game_ended_detail") }}
         </CardDescription>
@@ -98,9 +101,6 @@
     <template v-else-if="activeState && resolvedDefinition">
       <MusicQuizConnectionBanners :degraded="isConnectionDegraded" />
 
-      <h1 class="sr-only">
-        {{ activeState.name || $t(resolvedDefinition.game.labelKey) }}
-      </h1>
       <!-- The screen's one live region, mounted for the whole game so every
            phase change and the round result are announced. -->
       <p
@@ -147,7 +147,7 @@
     <Card v-else>
       <CardHeader class="justify-items-center text-center" role="status">
         <Clock3 class="text-muted-foreground size-10" aria-hidden="true" />
-        <CardTitle>{{ $t("guest.no_quiz_title") }}</CardTitle>
+        <CardTitle as="h2">{{ $t("guest.no_quiz_title") }}</CardTitle>
         <CardDescription>{{ $t("guest.no_quiz_description") }}</CardDescription>
       </CardHeader>
       <CardContent v-if="canReturnToHostPanel" class="flex justify-center">
@@ -198,6 +198,7 @@ import {
   getMusicQuizErrorMessage,
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
+  hasMusicQuizWinner,
   rankMusicQuizPlayers,
 } from "@/helpers/music_quiz";
 import {
@@ -286,6 +287,13 @@ const showLanding = computed(
     // wiping the half-typed name) whenever another player joins.
     ((!!activeInfo.value && !playerId.value && !loading.value) ||
       (!!playerId.value && !!activeState.value && !landingSeen.value)),
+);
+const pageTitle = computed(
+  () =>
+    activeState.value?.name ||
+    (resolvedDefinition.value
+      ? $t(resolvedDefinition.value.game.labelKey)
+      : $t("providers.music_quiz.title")),
 );
 const landingQuiz = computed(() => activeState.value ?? activeInfo.value);
 const listenControlRef = ref<InstanceType<
@@ -464,7 +472,9 @@ const isConnectionDegraded = computed(
 watch(
   () => activeState.value?.phase,
   (phase) => {
-    if (phase === "finished") void celebrate();
+    if (phase === "finished" && hasMusicQuizWinner(rankedPlayers.value)) {
+      void celebrate();
+    }
   },
 );
 

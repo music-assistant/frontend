@@ -342,6 +342,13 @@ export const isSpeakerPlayer = function (player?: Player): boolean {
   );
 };
 
+/**
+ * Whether the player can play audio: a speaker, a set of speakers or a group of players.
+ */
+export const canPlayAudio = function (player?: Player): boolean {
+  return isSpeakerPlayer(player) || player?.type === PlayerType.GROUP;
+};
+
 // the space after the dot does not break, so a wrapped line never ends on the dot
 export const LABEL_SEPARATOR = " \u00b7\u00a0";
 

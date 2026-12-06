@@ -862,7 +862,7 @@ const pageResults = computed(() => {
   if (!pagesOnly.value && selectedMediaTypes.value.length) return [];
 
   const pages = getMenuItems()
-    .filter((item) => !item.hidden && !item.disabled && !item.action)
+    .filter((item) => !item.hidden && !item.action)
     .map((item) => ({ ...item, title: $t(item.label) }));
   const term = query.value.trim().toLowerCase();
 

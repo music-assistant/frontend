@@ -4,6 +4,7 @@
   >
     <SettingsPageHeader page="diagnostics" />
     <UnsupportedInstallBanner />
+    <UnsupportedCpuBanner />
     <Card class="gap-0 overflow-hidden py-0">
       <CardHeader class="shrink-0 border-b px-6 py-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -80,6 +81,7 @@
 import { AlertCircle, Download, RefreshCw, Stethoscope } from "@lucide/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 
+import UnsupportedCpuBanner from "@/components/UnsupportedCpuBanner.vue";
 import UnsupportedInstallBanner from "@/components/UnsupportedInstallBanner.vue";
 import SettingsPageForm from "@/components/settings/SettingsPageForm.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";

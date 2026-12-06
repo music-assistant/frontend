@@ -115,10 +115,13 @@
         <MusicQuizSessionHeader
           :game="resolvedDefinition.game"
           :name="activeState.name"
-          :phase-label="phaseLabel"
+          :phase-label="headerPhaseLabel"
           :round-label="roundLabel"
           :mode="activeState.mode"
           :listen-in-enabled="listenInEnabled"
+          compact
+          :live-status="phaseLabel"
+          :subtitle="musicHeadline"
         >
           <template #actions>
             <Button
@@ -142,8 +145,9 @@
           </template>
         </MusicQuizSessionHeader>
 
-        <MusicQuizHostPanel
+        <MusicQuizHostControlStrip
           :state="activeState"
+          :current-round="currentRound"
           :busy="busy"
           :is-last-round="!!isLastRound"
           :reveal-countdown="resolvedDefinition.game.usesRevealCountdown"
@@ -154,17 +158,10 @@
           @next="host.next"
           @reset="handleReplay"
           @set-up-new-game="handleSetUpNewGame"
-        >
-          <template #game>
-            <component
-              :is="resolvedDefinition.game.adapters.hostPanel"
-              :state="activeState"
-              :current-round="currentRound"
-            />
-          </template>
-        </MusicQuizHostPanel>
+        />
 
         <template v-if="isActiveRound && currentRound">
+          <MusicQuizRoundFastest :fastest="currentRound.fastest" />
           <component
             :is="resolvedDefinition.game.adapters.host"
             :state="activeState"
@@ -179,6 +176,8 @@
               <MusicQuizLeaderboard
                 :rows="leaderboardRows"
                 :title="$t('players')"
+                :show-ready="activeState.phase === 'reveal'"
+                :round-index="currentRound.round_index"
               />
             </template>
           </component>
@@ -265,13 +264,14 @@ import {
 import MusicQuizConnectionBanners from "@/components/music-quiz/MusicQuizConnectionBanners.vue";
 import MusicQuizEndGameDialog from "@/components/music-quiz/MusicQuizEndGameDialog.vue";
 import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
-import MusicQuizHostPanel from "@/components/music-quiz/MusicQuizHostPanel.vue";
+import MusicQuizHostControlStrip from "@/components/music-quiz/MusicQuizHostControlStrip.vue";
 import MusicQuizLeaderboard, {
   type MusicQuizLeaderboardRow,
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage.vue";
 import MusicQuizQrCard from "@/components/music-quiz/MusicQuizQrCard.vue";
+import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
 import MusicQuizSessionPanels from "@/components/music-quiz/MusicQuizSessionPanels.vue";
 import MusicQuizSteppedSetup from "@/components/music-quiz/MusicQuizSteppedSetup.vue";
@@ -302,6 +302,7 @@ import {
 import { useMusicQuizGameSettings } from "@/composables/music-quiz/useMusicQuizGameSettings";
 import { useMusicQuizHost } from "@/composables/music-quiz/useMusicQuizHost";
 import { useMusicQuizInviteDialog } from "@/composables/music-quiz/useMusicQuizInviteDialog";
+import { getMusicQuizSourceHeadline } from "@/helpers/music_quiz_sources";
 import {
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
@@ -387,7 +388,15 @@ const phaseLabel = computed(() => {
     : "";
 });
 
+const musicHeadline = computed(() =>
+  getMusicQuizSourceHeadline(activeState.value?.sources ?? []),
+);
+
 const { showInviteDialog } = useMusicQuizInviteDialog(activeState);
+// The compact header only keeps the lobby's "Waiting for players" status.
+const headerPhaseLabel = computed(() =>
+  activeState.value?.phase !== "lobby" ? "" : phaseLabel.value,
+);
 
 const { showGameSettings, showGameSettingsSheet, settingsLabel, openSettings } =
   useMusicQuizGameSettings(() => !!activeState.value, goToMusicQuizSettings);

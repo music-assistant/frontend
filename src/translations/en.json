@@ -80,6 +80,22 @@
     "no_content": "No items found.",
     "no_content_filter": "No items found for the current filter\/search conditions.",
     "no_content_filter_hint": "Try a different search or change the filters.",
+    "library_empty": {
+        "title": "Nothing here yet",
+        "no_source": "Add a music source that offers {0} to get started.",
+        "no_source_member": "Ask an administrator to add a music source that offers {0}.",
+        "has_source": "Items you add to your library show up here. Browse or search your music sources to find them.",
+        "syncing_title": "Your library is syncing",
+        "syncing": "Items from {0} show up here once the sync is done.",
+        "find_sources": "Find music sources",
+        "browse_source": "Browse {0}",
+        "hide_from_menu": "Don't use this? Hide it from the menu",
+        "hide_title": "Hide {0} from the menu?",
+        "hide_description": "You can always show it again by editing the menu.",
+        "hide_confirm": "Hide",
+        "hide_success": "{0} is hidden from the menu",
+        "hide_failed": "Could not hide {0} from the menu"
+    },
     "no_player": "No player selected",
     "off": "Off",
     "on": "On",
@@ -237,6 +253,8 @@
         "unsupported_install_title": "Unsupported installation",
         "unsupported_install_description": "This server is not installed through one of the {0}. Some features may not work as expected, and issues reported from it may be closed without support.",
         "unsupported_install_link": "supported installation methods",
+        "unsupported_cpu_title": "Unsupported CPU",
+        "unsupported_cpu_description": "The CPU of this server does not support the x86-64-v2 instruction set, which Music Assistant 2.12 and later require. If the server runs in a virtual machine (for example on Proxmox), change the CPU type of the virtual machine to 'host' or to 'x86-64-v2' or newer. On a physical machine, the hardware needs to be replaced before updating to 2.12.",
         "artists_in_library": "Artists in library",
         "albums_in_library": "Albums in library",
         "tracks_in_library": "Tracks in library",
@@ -310,7 +328,7 @@
         },
         "dsp": {
             "enable": "Enable DSP",
-            "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to edit and use them.",
+            "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
             "reset_confirm": "This removes all filters and turns DSP off for this player.",
             "input": "Input",
             "output": "Output",
@@ -584,7 +602,7 @@
         },
         "tap_and_play": {
             "title": "Tap & play",
-            "description": "What clicking an item does, and what playing it puts in the queue"
+            "description": "What playing an item puts in the queue"
         },
         "library": {
             "title": "Library settings",
@@ -687,7 +705,8 @@
             "preferences": "Preferences",
             "display_settings": "Display",
             "dsp": "DSP",
-            "audiobooks": "Audiobooks"
+            "audiobooks": "Audiobooks",
+            "tap": "Tap"
         },
         "remote_access_qr_code": "QR Code",
         "remote_access_qr_code_description": "Scan with your phone camera to connect instantly.",
@@ -1024,6 +1043,55 @@
         "audiobook_chapter_progress": {
             "label": "Show chapter progress",
             "description": "Show elapsed and remaining time for the current chapter of an audiobook or podcast episode instead of the whole item."
+        },
+        "click_action_artist": {
+            "label": "Clicking an artist",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_album": {
+            "label": "Clicking an album",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Clicking a playlist",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_genre": {
+            "label": "Clicking a genre",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_track": {
+            "label": "Clicking a track",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_radio": {
+            "label": "Clicking a radio station",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "Clicking a podcast episode",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
         },
         "download_diagnostics": "Download diagnostics",
         "diagnostics": "Diagnostics",
@@ -2164,6 +2232,7 @@
             "no_active_game": "No active game",
             "game_ended": "Game Ended",
             "game_ended_detail": "The quiz you joined has ended.",
+            "your_answer": "Your answer",
             "start": "Start Quiz",
             "phase_reveal": "Reveal answer",
             "next": "Next Round",
@@ -2195,10 +2264,27 @@
             "game_settings_game": "Game",
             "game_settings_name": "Name",
             "game_settings_locked": "These were set when the game was created. To change them, set up a new game.",
+            "player_ready": "Ready",
+            "player_not_ready": "Not ready yet",
+            "stats_round_fastest": "Fastest: {0}",
+            "stats_title": "Game stats",
+            "award_fastest": "Fastest answer",
+            "award_most_correct": "Most correct",
+            "award_streak": "Longest streak",
+            "award_closest_call": "Closest call",
+            "award_correct_count": "{0} correct",
+            "award_streak_count": "{0} in a row",
+            "award_spare": "{0} to spare",
+            "personal_title": "Your game",
+            "personal_correct": "Correct",
+            "music_from": "From {0}",
+            "music_from_more": "From {0} + {1} more",
+            "personal_no_fastest": "No correct answer",
             "ready": "Ready for next round",
             "waiting_for_next": "Waiting for next round…",
             "game_over": "Game Over!",
             "final_leaderboard": "Final leaderboard",
+            "finale_other_players": "Other players",
             "connection_lost": "Connection lost, reconnecting…",
             "rounds": "Rounds",
             "answer_seconds": "Answer time (seconds)",
@@ -2221,7 +2307,6 @@
             "copy_link": "Copy link",
             "copy_join_link_failed": "Couldn't copy join link",
             "now_playing": "Now playing",
-            "current_music": "Current music",
             "copy_music_name": "Copy song title",
             "copy_music_name_failed": "Couldn't copy song title",
             "no_winner": "No winner this time",
@@ -2256,6 +2341,12 @@
             "listen_prompt_confirm": "Listen on this phone",
             "listen_prompt_later": "Not now",
             "listen_connecting": "Connecting…",
+            "question_number": "Question {0}",
+            "strip_song_hidden": "Hidden until the reveal",
+            "strip_round_result_eyebrow": "Round {0} results",
+            "strip_round_result": "{0} of {1} got it right",
+            "strip_round_result_all": "Everyone got it right!",
+            "strip_round_result_none": "Nobody got it right this time",
             "listen_in_stop": "Stop listening",
             "listen_in_powered_by": "Powered by Sendspin",
             "difficulty": "Difficulty",
@@ -2347,8 +2438,6 @@
             "game_type_music_timeline_description": "Place songs in chronological order, then earn bonus points by identifying the artist and title.",
             "music_timeline_listen_title": "Listen closely",
             "music_timeline_listen_description": "Place the playing song on the timeline. Its details stay hidden until the reveal.",
-            "music_timeline_session_summary": "Music Timeline settings",
-            "music_timeline_song_hidden": "The current song stays hidden until the reveal.",
             "start_now_countdown": "Start now · {0}",
             "start_now_waiting": "Start now · Waiting…",
             "game_starts_in": "Game starts in {0}",
@@ -2362,8 +2451,6 @@
             "finish_quiz_countdown": "Finish Quiz · {0}",
             "play_revealed_songs": "Play revealed songs",
             "play_revealed_songs_help": "Music plays only after the answer is revealed.",
-            "reveal_audio_on": "On",
-            "reveal_audio_off": "Off",
             "include_similar_music": "Include similar music",
             "include_similar_music_help": "Add recommended tracks beyond your selected sources for more variety.",
             "playback": "Playback",

@@ -12,9 +12,11 @@ const {
   apiMock,
   isGuestSession,
   mockAskAfterJoin,
+  mockCelebrate,
   mockGameAdapterSetup,
   mockGetMusicQuizRoundScore,
   mockGetTrackLyrics,
+  mockHasMusicQuizWinner,
   mockListenControlSetup,
   mockPrimeAudio,
   mockResolveMusicQuizDefinition,
@@ -26,9 +28,11 @@ const {
   apiMock: { state: { value: "connected" as string } },
   isGuestSession: { value: false },
   mockAskAfterJoin: vi.fn(),
+  mockCelebrate: vi.fn(),
   mockGameAdapterSetup: vi.fn(),
   mockGetMusicQuizRoundScore: vi.fn(),
   mockGetTrackLyrics: vi.fn<MusicAssistantApi["getTrackLyrics"]>(),
+  mockHasMusicQuizWinner: vi.fn(),
   mockListenControlSetup: vi.fn(),
   mockPrimeAudio: vi.fn(),
   mockResolveMusicQuizDefinition: vi.fn(),
@@ -89,7 +93,7 @@ vi.mock("@/composables/music-quiz/useMusicQuizPlayer", () => ({
 
 vi.mock("@/composables/music-quiz/useMusicQuizCelebration", () => ({
   useMusicQuizCelebration: () => ({
-    celebrate: vi.fn(),
+    celebrate: mockCelebrate,
   }),
 }));
 
@@ -98,6 +102,7 @@ vi.mock("@/helpers/music_quiz", () => ({
   getMusicQuizRoundScore: mockGetMusicQuizRoundScore,
   getMusicQuizRoundScoreLabel: () => "",
   getMusicQuizWinnerText: () => "",
+  hasMusicQuizWinner: mockHasMusicQuizWinner,
   rankMusicQuizPlayers: () => [],
 }));
 
@@ -269,8 +274,11 @@ describe("MusicQuizPlayerView routing", () => {
 
   beforeEach(() => {
     apiMock.state.value = "connected";
+    mockCelebrate.mockReset();
     mockGameAdapterSetup.mockReset();
     mockGetMusicQuizRoundScore.mockReset();
+    mockHasMusicQuizWinner.mockReset();
+    mockHasMusicQuizWinner.mockReturnValue(false);
     mockGetTrackLyrics.mockReset();
     mockListenControlSetup.mockReset();
     mockPrimeAudio.mockReset();
@@ -595,6 +603,34 @@ describe("MusicQuizPlayerView routing", () => {
     wrapper.unmount();
   });
 
+  it.each([
+    { hasWinner: true, celebrations: 1 },
+    { hasWinner: false, celebrations: 0 },
+  ])(
+    "celebrates the finale only when someone scored (winner: $hasWinner)",
+    async ({ hasWinner, celebrations }) => {
+      mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+      mockHasMusicQuizWinner.mockReturnValue(hasWinner);
+      const state = ref<Record<string, unknown>>({
+        ...playerState,
+        phase: "lobby",
+        current_round: null,
+      });
+      mockUseMusicQuizPlayer.mockReturnValue({
+        ...mockUseMusicQuizPlayer(),
+        state,
+        currentRound: ref(null),
+      });
+
+      const wrapper = mountView();
+      state.value = { ...state.value, phase: "finished" };
+      await nextTick();
+
+      expect(mockCelebrate).toHaveBeenCalledTimes(celebrations);
+      wrapper.unmount();
+    },
+  );
+
   it("announces the round result in the status line, not in the banner", () => {
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     mockUseMusicQuizPlayer.mockReturnValue({
@@ -652,6 +688,80 @@ describe("MusicQuizPlayerView routing", () => {
     expect(headings).toHaveLength(1);
     expect(headings[0]!.text()).toBe("Quiz");
     expect(headings[0]!.classes()).toContain("sr-only");
+    wrapper.unmount();
+  });
+
+  it.each([
+    {
+      name: "game ended",
+      gameRemoved: true,
+      unsupported: false,
+      loading: false,
+    },
+    {
+      name: "unsupported game",
+      gameRemoved: false,
+      unsupported: true,
+      loading: false,
+    },
+    { name: "loading", gameRemoved: false, unsupported: false, loading: true },
+    { name: "no quiz", gameRemoved: false, unsupported: false, loading: false },
+  ])(
+    "keeps one visually hidden h1 when $name",
+    ({ gameRemoved, unsupported, loading }) => {
+      mockResolveMusicQuizDefinition.mockReturnValue(
+        unsupported ? undefined : createDefinition(true),
+      );
+      mockUseMusicQuizPlayer.mockReturnValue({
+        info: ref(
+          unsupported
+            ? { quiz_type: "unknown", answer_type: "unknown", phase: "lobby" }
+            : // the ended game's join info can linger and would show the landing
+              gameRemoved
+              ? playerState
+              : null,
+        ),
+        state: ref(null),
+        playerId: ref(null),
+        gameRemoved: ref(gameRemoved),
+        busy: ref(false),
+        loading: ref(loading),
+        currentRound: ref(null),
+        join: vi.fn(),
+        submitAnswer: vi.fn(),
+        ready: vi.fn(),
+      });
+
+      const wrapper = mountView();
+      const headings = wrapper.findAll("h1");
+
+      expect(headings).toHaveLength(1);
+      expect(headings[0]!.classes()).toContain("sr-only");
+      wrapper.unmount();
+    },
+  );
+
+  it.each([
+    { name: "game ended", gameRemoved: true },
+    { name: "no quiz", gameRemoved: false },
+  ])("titles the $name card with an h2", ({ gameRemoved }) => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      info: ref(gameRemoved ? playerState : null),
+      state: ref(null),
+      playerId: ref(null),
+      gameRemoved: ref(gameRemoved),
+      busy: ref(false),
+      loading: ref(false),
+      currentRound: ref(null),
+      join: vi.fn(),
+      submitAnswer: vi.fn(),
+      ready: vi.fn(),
+    });
+
+    const wrapper = mountView();
+
+    expect(wrapper.get('[data-slot="card-title"]').element.tagName).toBe("H2");
     wrapper.unmount();
   });
 
@@ -1642,6 +1752,7 @@ function mountView() {
           template: '<div data-testid="music-quiz-volume" />',
         },
         MusicQuizPodium: true,
+        MusicQuizPersonalStats: true,
         MusicQuizUnsupportedGame: {
           template: '<div data-testid="unsupported-game" />',
         },

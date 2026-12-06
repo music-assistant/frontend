@@ -97,6 +97,10 @@
           data-testid="music-quiz-dashboard-round-body"
           class="flex min-h-0 flex-1 flex-col gap-[2vh]"
         >
+          <MusicQuizRoundFastest
+            :fastest="currentRound.fastest"
+            class="text-[clamp(1rem,1.6vw,1.5rem)]"
+          />
           <component
             :is="resolvedDefinition.game.adapters.presentBody"
             v-if="resolvedDefinition.game.adapters.presentBody"
@@ -190,13 +194,34 @@
           >
             {{ winnerText }}
           </p>
-          <MusicQuizPodium
-            v-if="leaderboardRows.length"
-            :rows="leaderboardRows"
-          />
-          <div v-if="leaderboardRows.length > 3" class="w-full max-w-3xl">
-            <MusicQuizLeaderboard :rows="visibleLeaderboardRows" />
+          <!-- Podium beside the stats and the rest of the field, so the finale fits a 720p TV -->
+          <div
+            v-if="hasFinaleSideColumn"
+            class="grid min-h-0 w-full max-w-7xl items-center gap-[3vh]"
+            :class="{
+              'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[minmax(0,1fr)] md:gap-[4vw]':
+                hasFinalePodium,
+            }"
+          >
+            <MusicQuizPodium :rows="leaderboardRows" />
+            <div
+              class="flex max-h-full min-h-0 w-full max-w-3xl flex-col gap-[2vh] justify-self-center"
+            >
+              <MusicQuizGameAwards
+                v-if="activeState.awards?.length"
+                :awards="activeState.awards"
+                single-row
+              />
+              <MusicQuizLeaderboard
+                v-if="finaleLeaderboardRows.length"
+                class="min-h-0"
+                :rows="finaleLeaderboardRows"
+                :title="finaleLeaderboardTitle"
+                scrollable
+              />
+            </div>
           </div>
+          <MusicQuizPodium v-else :rows="leaderboardRows" />
         </div>
       </template>
 
@@ -218,6 +243,7 @@
 import MusicQuizAutoStartStatus from "@/components/music-quiz/MusicQuizAutoStartStatus.vue";
 import MusicQuizConnectionBanners from "@/components/music-quiz/MusicQuizConnectionBanners.vue";
 import MusicQuizCountdown from "@/components/music-quiz/MusicQuizCountdown.vue";
+import MusicQuizGameAwards from "@/components/music-quiz/MusicQuizGameAwards.vue";
 import MusicQuizLeaderboard, {
   type MusicQuizLeaderboardRow,
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
@@ -225,6 +251,7 @@ import MusicQuizPlayerTile from "@/components/music-quiz/MusicQuizPlayerTile.vue
 import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizQrCard from "@/components/music-quiz/MusicQuizQrCard.vue";
+import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import {
   getMusicQuizPhaseLabelKey,
   resolveMusicQuizDefinition,
@@ -240,6 +267,7 @@ import { useMusicQuizRevealCountdown } from "@/composables/music-quiz/useMusicQu
 import {
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
+  hasMusicQuizWinner,
   rankMusicQuizPlayers,
 } from "@/helpers/music_quiz";
 import { getMediaImageUrl } from "@/helpers/utils";
@@ -247,6 +275,8 @@ import api, { ConnectionState } from "@/plugins/api";
 import { $t } from "@/plugins/i18n";
 import { Disc3 } from "@lucide/vue";
 import { computed, watch } from "vue";
+
+const PODIUM_SIZE = 3;
 
 const { state, currentRound, joinLink, loading } = useMusicQuizDashboard();
 
@@ -296,6 +326,30 @@ const visibleLeaderboardRows = computed(() =>
 );
 
 const winnerText = computed(() => getMusicQuizWinnerText(rankedPlayers.value));
+
+// The podium hides itself when nobody scored.
+const hasFinalePodium = computed(() =>
+  hasMusicQuizWinner(leaderboardRows.value),
+);
+
+// The finale list leaves out the players already on the podium.
+const finaleLeaderboardRows = computed(() =>
+  hasFinalePodium.value
+    ? visibleLeaderboardRows.value.slice(PODIUM_SIZE)
+    : visibleLeaderboardRows.value,
+);
+
+const finaleLeaderboardTitle = computed(() =>
+  hasFinalePodium.value
+    ? $t("providers.music_quiz.finale_other_players")
+    : undefined,
+);
+
+const hasFinaleSideColumn = computed(
+  () =>
+    finaleLeaderboardRows.value.length > 0 ||
+    Boolean(activeState.value?.awards?.length),
+);
 
 const phaseLabel = computed(() => {
   const currentState = activeState.value;
@@ -393,7 +447,7 @@ const { celebrate } = useMusicQuizCelebration();
 watch(
   () => activeState.value?.phase,
   (phase) => {
-    if (phase === "finished") void celebrate();
+    if (phase === "finished" && hasFinalePodium.value) void celebrate();
   },
   { immediate: true },
 );

@@ -195,11 +195,9 @@ describe("multiple-choice adapters", () => {
       "BTwo",
       "CThree",
     ]);
-    expect(buttons.map((button) => button.attributes("aria-pressed"))).toEqual([
-      "false",
-      "false",
-      "false",
-    ]);
+    expect(buttons.some((button) => button.find(".sr-only").exists())).toBe(
+      false,
+    );
 
     await buttons[1].trigger("click");
 
@@ -217,10 +215,11 @@ describe("multiple-choice adapters", () => {
     });
     const buttons = wrapper.findAll("button");
 
-    expect(buttons.map((button) => button.attributes("aria-pressed"))).toEqual([
-      "false",
-      "true",
-    ]);
+    expect(
+      buttons.map((button) =>
+        button.find(".sr-only").exists() ? button.get(".sr-only").text() : null,
+      ),
+    ).toEqual([null, "providers.music_quiz.your_answer"]);
     expect(buttons.every((button) => button.element.disabled)).toBe(true);
     expect(buttons[0].find("svg").exists()).toBe(false);
     expect(buttons[1].find("svg").exists()).toBe(true);
