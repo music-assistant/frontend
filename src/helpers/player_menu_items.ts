@@ -29,7 +29,7 @@ import { useAudioOverlay } from "@/composables/useAudioOverlay";
 import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 import { visualizerEnabledForPlayer } from "@/composables/visualizer/useVisualizer";
 import VisualizerMenuControl from "@/layouts/default/PlayerOSD/VisualizerMenuControl.vue";
-import { Droplet, Megaphone, Sparkles } from "@lucide/vue";
+import { ArrowRightFromLine, Droplet, Megaphone, Sparkles } from "@lucide/vue";
 import { h, markRaw } from "vue";
 import { useHosts } from "@/composables/ai-radio/useHosts";
 import { authManager } from "@/plugins/auth";
@@ -243,7 +243,7 @@ export const getPlayerMenuItems = (
       );
     menuItems.push({
       label: "transfer_queue",
-      icon: "mdi-export",
+      icon: markRaw(ArrowRightFromLine),
       subItems: targets.map((p, index) => {
         const next = targets[index + 1];
         return {
