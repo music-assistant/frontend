@@ -49,7 +49,7 @@
     >
       <!-- Above the button, so Lock in stays put when the hint appears. -->
       <p
-        class="text-foreground text-sm font-medium not-empty:mb-1"
+        class="text-foreground mb-1 min-h-5 text-sm font-medium"
         role="status"
         data-testid="timeline-lock-in-hurry"
       >
