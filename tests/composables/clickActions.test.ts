@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { computed } from "vue";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
+import { audioSource } from "../fixtures/audioSource";
 import { audiobook } from "../fixtures/audiobook";
 import { genre } from "../fixtures/genre";
 import { playlist } from "../fixtures/playlist";
@@ -97,6 +98,12 @@ describe("clickPlaysItem", () => {
 
   it("opens an item of a media type without a choice", () => {
     expect(clickPlaysItem(audiobook())).toBe(false);
+  });
+
+  it("always plays an audio source, which has no details view", () => {
+    choose({ click_action_track: "browse", click_action_radio: "browse" });
+
+    expect(clickPlaysItem(audioSource())).toBe(true);
   });
 
   it.each(items)(
