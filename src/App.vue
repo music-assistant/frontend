@@ -85,7 +85,7 @@ import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
 import { getDeviceName } from "@/plugins/api/helpers";
 import authManager from "@/plugins/auth";
-import { i18n, resolveLocale } from "@/plugins/i18n";
+import { canonicalizeLocale, i18n, resolveLocale } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -562,6 +562,15 @@ onMounted(async () => {
   watch(
     () => store.currentUser?.preferences?.theme,
     () => setTheme(),
+  );
+
+  // screen readers pick their voice from the document language
+  watch(
+    () => i18n.global.locale.value,
+    (locale) => {
+      document.documentElement.lang = canonicalizeLocale(locale as string);
+    },
+    { immediate: true },
   );
 
   // Push UI locale changes to the server so server-provided strings (config labels, media/folder

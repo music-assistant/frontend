@@ -271,7 +271,10 @@ vi.mock("@/plugins/i18n", async () => {
   // carry a real ref: assignments to a plain { value } never reach the watcher.
   const { ref } = await vi.importActual<typeof import("vue")>("vue");
   i18nMock.global.locale = ref(i18nMock.global.locale.value);
-  return { i18n: i18nMock };
+  return {
+    i18n: i18nMock,
+    canonicalizeLocale: (locale: string) => locale.replaceAll("_", "-"),
+  };
 });
 
 vi.mock("@vueuse/core", () => ({
@@ -508,6 +511,16 @@ describe("App initialization", () => {
 
     saveDeviceSetting("force_mobile_layout", null);
     expect(storeMock.forceMobileLayout).toBe(false);
+  });
+
+  it("tells screen readers the language the interface is in", async () => {
+    wrapper = await mountApp();
+    expect(document.documentElement.lang).toBe("en");
+
+    i18nMock.global.locale.value = "pt_BR";
+    await nextTick();
+
+    expect(document.documentElement.lang).toBe("pt-BR");
   });
 
   it("shows a theme picked for the account without a reload", async () => {
