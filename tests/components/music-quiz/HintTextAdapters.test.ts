@@ -420,11 +420,14 @@ describe("hint-text unsent guess", () => {
 
   it("warns about typed text only in the last seconds", async () => {
     const { wrapper } = mountRound();
-    vi.advanceTimersByTime((ANSWER_SECONDS - 5) * 1000);
+    await wrapper.get(INPUT).setValue("hey ju");
+    vi.advanceTimersByTime((ANSWER_SECONDS - 6) * 1000);
     await flushPromises();
     expect(wrapper.get(HURRY).text()).toBe("");
+    expect(wrapper.get(SUBMIT).attributes("class")).not.toContain("bg-warning");
 
-    await wrapper.get(INPUT).setValue("hey ju");
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
     expect(wrapper.get(HURRY).text()).toBe(
       "providers.music_quiz.title_reveal_send_hurry",
     );
