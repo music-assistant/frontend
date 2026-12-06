@@ -353,6 +353,22 @@ describe("ConfigEntryField", () => {
     expect(wrapper.find("input.pairing-code-fallback").exists()).toBe(true);
   });
 
+  it("moves the slider of a ranged entry in the step the entry sets", () => {
+    const wrapper = mountField(
+      entry({
+        key: "min_score",
+        type: ConfigEntryType.FLOAT,
+        range: [0, 1],
+        step: 0.01,
+        value: 0.85,
+      }),
+    );
+
+    expect(
+      wrapper.get<HTMLInputElement>('[data-slot="input"]').element.value,
+    ).toBe("0.85");
+  });
+
   it("disables a read_only ranged entry while the form itself is enabled", () => {
     const confEntry = {
       ...rangedEntry(ConfigEntryType.INTEGER),
