@@ -866,6 +866,9 @@ export interface ConfigEntry {
   options: ConfigValueOption[];
   // range [optional]: select values within range
   range?: number[] | null;
+  // step [optional]: step size of the slider for a ranged entry; without it a float moves
+  // in steps of 0.5 and an integer in whole steps
+  step?: number | null;
   // format [optional]: for PAIRING_CODE entries — '#' digit box, 'X' alphanumeric
   // (uppercase) box, any other character a rendered separator; the value is the code
   // without separators. For STRING entries, 'multiline' shows a text area.

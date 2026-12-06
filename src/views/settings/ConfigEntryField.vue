@@ -77,6 +77,7 @@
       :min="confEntry.range[0]"
       :max="confEntry.range[1]"
       :float="confEntry.type === ConfigEntryType.FLOAT"
+      :step="confEntry.step ?? undefined"
       :disabled="isFieldDisabled"
       @update:value="$emit('update:value', $event)"
     />
