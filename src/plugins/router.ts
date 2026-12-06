@@ -1,3 +1,4 @@
+import type { InterfaceSettingsPage } from "@/composables/useInterfaceSettings";
 import {
   AUDIOBOOK_ARTIST_LISTING_ROUTE,
   AUDIOBOOK_ARTIST_ROUTE,
@@ -592,7 +593,17 @@ export const routes: RouteRecordRaw[] = [
               import(
                 /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
               ),
-            props: { storage: "account" },
+            props: { page: "interface" satisfies InterfaceSettingsPage },
+          },
+          {
+            path: "profile/tap-and-play",
+            name: "profiletapandplay",
+            component: () =>
+              import(
+                /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
+              ),
+            props: { page: "tap_and_play" satisfies InterfaceSettingsPage },
+            meta: { requiresScope: Scope.QUEUES_CONTROL },
           },
           {
             path: "profile/device",
@@ -601,7 +612,7 @@ export const routes: RouteRecordRaw[] = [
               import(
                 /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
               ),
-            props: { storage: "device" },
+            props: { page: "device" satisfies InterfaceSettingsPage },
           },
           {
             path: "profile/security",
@@ -692,13 +703,13 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
           },
           {
-            path: "players/tap-and-play",
-            name: "tapandplaysettings",
+            path: "players/play-and-queue",
+            name: "playandqueuesettings",
             component: () =>
               import(
                 /* webpackChunkName: "settingspageform" */ "@/views/settings/SettingsPageFormView.vue"
               ),
-            props: { page: "tap_and_play" satisfies SettingsPageId },
+            props: { page: "play_and_queue" satisfies SettingsPageId },
             meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
           },
           {

@@ -479,8 +479,8 @@ describe("useSettingsPage on the pages of the queue settings", () => {
     );
   });
 
-  it("shows what playing an item does on Tap & play, in the order of the server", async () => {
-    const page = useSettingsPage("tap_and_play");
+  it("shows what playing an item does on Play & queue, in the order of the server", async () => {
+    const page = useSettingsPage("play_and_queue");
     await flushPromises();
 
     expect(apiMock.getCoreConfig).toHaveBeenCalledExactlyOnceWith(
@@ -722,7 +722,7 @@ function moduleConfig(
   };
 }
 
-// the modules of the playback defaults and Tap & play, the queue settings with
+// the modules of the playback defaults and Play & queue, the queue settings with
 // an entry of each category the server has and of one it may add
 function queuePagesConfig(domain: string): CoreConfig {
   const entries: Record<string, ConfigEntry[]> = {

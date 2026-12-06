@@ -1009,6 +1009,55 @@ describe("EditConfig section headings", () => {
   });
 });
 
+describe("EditConfig two columns", () => {
+  // two sections, so the headings show as well
+  const twoSections = () => [
+    entry({ key: "server", type: ConfigEntryType.STRING }),
+    entry({ key: "buffer", type: ConfigEntryType.INTEGER, category: "audio" }),
+  ];
+
+  beforeEach(() => {
+    storeMock.currentUser = undefined;
+  });
+
+  it("keeps every section in a single column by default", () => {
+    const wrapper = mountEntries(twoSections());
+
+    expect(
+      wrapper.findAll("section").map((section) => section.classes()),
+    ).toEqual([
+      ["pt-7", "first:pt-5"],
+      ["pt-7", "first:pt-5"],
+    ]);
+    expect(sectionContent(wrapper).classes()).toEqual(["px-6", "pb-5"]);
+  });
+
+  it("lays the entries of each section out in two columns once the form is wide enough", () => {
+    const wrapper = shallowMount(EditConfig, {
+      props: {
+        configEntries: twoSections(),
+        disabled: false,
+        twoColumns: true,
+      },
+      global: { renderStubDefaultSlot: true },
+    });
+
+    // the columns follow the width of the form, not of the screen
+    expect(sectionContent(wrapper).classes()).toContain("@container");
+    for (const section of wrapper.findAll("section")) {
+      expect(section.classes()).toEqual(
+        expect.arrayContaining([
+          "grid",
+          "@3xl:grid-cols-2",
+          "[&>h4]:col-span-full",
+        ]),
+      );
+    }
+    expect(sectionHeadings(wrapper)).toEqual(["generic", "audio"]);
+    expect(renderedKeys(wrapper)).toEqual(["server", "buffer"]);
+  });
+});
+
 describe("EditConfig unsaved changes", () => {
   it("carries on to the page the user picked once they discard", async () => {
     const { router, wrapper } = await mountInRouter();
@@ -1248,6 +1297,11 @@ function protocolEnabledEntry() {
 
 function sectionHeadings(wrapper: VueWrapper) {
   return wrapper.findAll("section > h4").map((heading) => heading.text());
+}
+
+// the card content holding the sections
+function sectionContent(wrapper: VueWrapper) {
+  return wrapper.findComponent({ name: "CardContent" });
 }
 
 function protocolSection(wrapper: VueWrapper) {

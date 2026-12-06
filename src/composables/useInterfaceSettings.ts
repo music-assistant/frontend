@@ -25,9 +25,7 @@ import {
   ConfigEntry,
   ConfigEntryType,
   ConfigValueType,
-  Scope,
 } from "@/plugins/api/interfaces";
-import { authManager } from "@/plugins/auth";
 import { companionMode } from "@/plugins/companion";
 import { eventbus } from "@/plugins/eventbus";
 import { getKioskModePreference } from "@/plugins/homeassistant";
@@ -35,10 +33,17 @@ import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 
 /**
- * Where an interface setting is kept: on the account, following the user to
- * every device, or on this device only.
+ * A page of the interface settings, by its key in the settings menu: the
+ * preferences that follow the user to every device, what clicking an item does,
+ * or the settings of this device only.
  */
-export type InterfaceSettingsStorage = "account" | "device";
+export type InterfaceSettingsPage = "interface" | "tap_and_play" | "device";
+
+const PAGE_ENTRIES: Record<InterfaceSettingsPage, () => ConfigEntry[]> = {
+  interface: buildAccountEntries,
+  tap_and_play: buildClickActionEntries,
+  device: buildDeviceEntries,
+};
 
 // The volume slider and the click actions read these reactively, so saving one
 // takes effect immediately and a reload would achieve nothing.
@@ -49,16 +54,12 @@ const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
 ]);
 
 /**
- * The interface settings kept on the account or on this device, as entries for
- * the settings form, and how to store them: the preferences on the account, and
- * the settings of this device in its local storage.
+ * The interface settings of a page, as entries for the settings form, and how
+ * to store them: the preferences on the account, and the settings of this
+ * device in its local storage.
  */
-export function useInterfaceSettings(storage: InterfaceSettingsStorage) {
-  const entries = ref<ConfigEntry[]>(
-    localizeEntries(
-      storage === "device" ? buildDeviceEntries() : buildAccountEntries(),
-    ),
-  );
+export function useInterfaceSettings(page: InterfaceSettingsPage) {
+  const entries = ref<ConfigEntry[]>(localizeEntries(PAGE_ENTRIES[page]()));
 
   // The form hands back every entry on save, not just the edited ones, so the
   // values it submits are compared against these to tell a real change from a
@@ -138,7 +139,8 @@ function serializeValue(value: ConfigValueType | undefined): string {
   return JSON.stringify(value ?? null);
 }
 
-// the preferences saved to the account, which follow the user to every device
+// the preferences of the Interface page, saved to the account so they follow the
+// user to every device
 function buildAccountEntries(): ConfigEntry[] {
   return [
     {
@@ -189,10 +191,6 @@ function buildAccountEntries(): ConfigEntry[] {
       value:
         (store.currentUser?.preferences?.show_letter_index as boolean) ?? false,
     },
-    // a role that may not play has nothing to choose here
-    ...(authManager.hasScope(Scope.QUEUES_CONTROL)
-      ? buildClickActionEntries()
-      : []),
     {
       key: "audiobook_chapter_progress",
       type: ConfigEntryType.BOOLEAN,
@@ -250,6 +248,7 @@ function buildClickActionEntries(): ConfigEntry[] {
       value: action,
     })),
     multi_value: false,
+    expanded_options: true,
     category: "tap",
     value: userClickAction(preference),
   }));

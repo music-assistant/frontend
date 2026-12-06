@@ -563,10 +563,10 @@ describe("Settings breadcrumbs on the pages below the players", () => {
     ]);
   });
 
-  it("hang Tap & play under the players", () => {
-    expect(pageTrail("tapandplaysettings")).toEqual([
+  it("hang Play & queue under the players", () => {
+    expect(pageTrail("playandqueuesettings")).toEqual([
       players,
-      { title: "settings.tap_and_play.title", disabled: true },
+      { title: "settings.play_and_queue.title", disabled: true },
     ]);
   });
 
@@ -642,6 +642,7 @@ describe("Settings breadcrumbs on the profile pages", () => {
 
   it.each([
     ["profileinterface", "auth.profile_pages.interface"],
+    ["profiletapandplay", "auth.profile_pages.tap_and_play"],
     ["profiledevice", "auth.profile_pages.device"],
     ["profilesecurity", "auth.profile_pages.security"],
   ])("hang %s under the profile", (name, title) => {
