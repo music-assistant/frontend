@@ -67,15 +67,16 @@ interface PodiumSpot {
 }
 
 // Styled by rank, not slot, so tied players share the same height and medal.
+// Short screens, such as a phone held sideways, get shorter bars and a smaller winner avatar.
 const RANK_STYLES: Record<number, PodiumStyle> = {
   1: {
-    barClass: "h-24",
+    barClass: "h-24 [@media(max-height:480px)]:h-14",
     medalClass: "text-yellow-400",
-    avatarClass: "size-20 text-2xl",
+    avatarClass: "size-20 text-2xl [@media(max-height:480px)]:size-16",
     crown: true,
   },
   2: {
-    barClass: "h-16",
+    barClass: "h-16 [@media(max-height:480px)]:h-12",
     medalClass: "text-slate-400",
     avatarClass: "size-14 text-lg",
     crown: false,
