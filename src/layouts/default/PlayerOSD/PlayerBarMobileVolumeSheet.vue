@@ -64,14 +64,17 @@ function preventAutoFocus(event: Event) {
   event.preventDefault();
 }
 
-// the bar's volume slider opens and closes this sheet itself, and a drag on it
-// moves the grouped volume the sheet shows
+// the bar's volume slider toggles this sheet itself and a drag on it moves the
+// grouped volume the sheet shows; the backdrop closes it on its own click, so
+// the press never falls through to the page below
 function handleInteractOutside(event: Event) {
   const target = (event as CustomEvent<{ originalEvent?: Event }>).detail
     ?.originalEvent?.target;
   if (
     target instanceof Element &&
-    target.closest("[data-player-volume-trigger]")
+    target.closest(
+      "[data-player-volume-trigger], [data-player-volume-backdrop]",
+    )
   ) {
     event.preventDefault();
   }

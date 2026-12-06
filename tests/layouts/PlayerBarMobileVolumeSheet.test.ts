@@ -58,16 +58,20 @@ describe("PlayerBarMobileVolumeSheet", () => {
     expect(document.body.style.pointerEvents).not.toBe("none");
   });
 
-  it("closes on a press on its backdrop", async () => {
+  // closing on the press itself would fade the backdrop out from under a long
+  // press, and its release would land on the page below
+  it("closes on a click on its backdrop, not on the press before it", async () => {
     const sheet = await mountOpenSheet();
 
     const backdrop = document.querySelector<HTMLElement>(
       "[data-player-volume-backdrop]",
     );
     expect(backdrop).not.toBeNull();
+    await pressOn(backdrop!);
+    expect(sheet.emitted("update:open")).toBeUndefined();
+
     backdrop?.click();
     await flushPromises();
-
     expect(sheet.emitted("update:open")?.at(-1)).toEqual([false]);
   });
 
