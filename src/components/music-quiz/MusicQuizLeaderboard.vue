@@ -83,7 +83,7 @@
           >
             <CircleCheck
               v-if="row.ready"
-              class="size-5 text-green-600 dark:text-green-400"
+              class="size-5 text-green-700 dark:text-green-400"
               aria-hidden="true"
             />
             <Hourglass

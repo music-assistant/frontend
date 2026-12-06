@@ -265,7 +265,7 @@ describe("timeline host and present answers", () => {
       wrapper
         .get('[data-testid="timeline-result-score"] span.truncate')
         .classes(),
-    ).toContain("text-green-600");
+    ).toContain("text-green-800");
     expect(wrapper.find('[data-testid="leaderboard"]').exists()).toBe(true);
 
     // the TV dashboard hides the per-round results; every other surface keeps them

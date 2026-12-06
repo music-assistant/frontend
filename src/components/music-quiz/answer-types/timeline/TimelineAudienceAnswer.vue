@@ -98,7 +98,7 @@
               >
                 <CircleCheck
                   v-if="result.placementCorrect"
-                  class="size-4 text-green-600 dark:text-green-400"
+                  class="size-4 text-green-700 dark:text-green-400"
                   aria-hidden="true"
                 />
                 <CircleX
@@ -117,7 +117,7 @@
                   class="min-w-0 flex-1 truncate"
                   :class="
                     result.points > 0
-                      ? 'text-green-600 dark:text-green-400'
+                      ? 'text-green-800 dark:text-green-400'
                       : 'text-muted-foreground'
                   "
                 >
