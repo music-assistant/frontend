@@ -17,7 +17,7 @@ import { playerSource } from "../fixtures/playerSource";
 
 vi.mock("@/plugins/breakpoint", () => ({ getBreakpointValue: () => false }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
-// a touch screen, where the row has a play button of its own
+// a touch screen, where nothing hovers
 vi.mock("@vueuse/core", async (importOriginal) => {
   const { ref } = await vi.importActual<typeof import("vue")>("vue");
   return {
@@ -65,7 +65,7 @@ describe.each([
     props: {},
     edge: "[data-slot=item]",
     body: "[data-slot=item-title]",
-    playButton: "button[aria-label^=play]",
+    playButton: undefined,
   },
   {
     kind: "card",
@@ -76,6 +76,13 @@ describe.each([
     playButton: "span.bg-primary",
   },
 ])("the $kind of a live source", ({ item, props, edge, body, playButton }) => {
+  const tapTargets: [string, string][] = playButton
+    ? [
+        ["itself", body],
+        ["its play button", playButton],
+      ]
+    : [["itself", body]];
+
   beforeAll(() => {
     // v-hold only binds touch events when the browser reports touch support
     (window as unknown as { ontouchstart: null }).ontouchstart = null;
@@ -83,20 +90,16 @@ describe.each([
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it.each([
-    ["itself", body],
-    ["its play button", playButton],
-  ])("starts the source on a tap on %s", (_target, selector) => {
-    const wrapper = mountItem(item, props);
-    wrapper.find(selector).trigger("click");
-    expect(wrapper.emitted("start")).toHaveLength(1);
-  });
+  it.each(tapTargets)(
+    "starts the source on a tap on %s",
+    (_target, selector) => {
+      const wrapper = mountItem(item, props);
+      wrapper.find(selector).trigger("click");
+      expect(wrapper.emitted("start")).toHaveLength(1);
+    },
+  );
 
-  it.each([
-    ["itself", body],
-    ["its play button", playButton],
-    ["its edge", edge],
-  ])(
+  it.each([...tapTargets, ["its edge", edge]])(
     "opens the menu on a long-press on %s, without starting the source",
     (_target, selector) => {
       const wrapper = mountItem(item, props);
@@ -135,4 +138,9 @@ describe.each([
     target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(wrapper.emitted("start")).toHaveLength(1);
   });
+});
+
+it("leaves the play button out of a live source's list row, since a tap on the row starts it", () => {
+  const wrapper = mountItem(LiveSourceListItem);
+  expect(wrapper.find("button[aria-label^=play]").exists()).toBe(false);
 });
