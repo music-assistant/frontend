@@ -2,6 +2,7 @@ import { EMPTY_COLOR_PALETTE } from "@/helpers/utils";
 import BookmarkDialog from "@/components/BookmarkDialog.vue";
 import LyricsViewer from "@/components/LyricsViewer.vue";
 import { useLyricsOffset } from "@/composables/lyrics/useLyricsOffset";
+import { registerPlayerClock } from "@/helpers/playerClock";
 import PlayerFullscreen from "@/layouts/default/PlayerOSD/PlayerFullscreen.vue";
 import QueueBookmarkRow from "@/layouts/default/PlayerOSD/QueueBookmarkRow.vue";
 import RepeatBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/RepeatBtn.vue";
@@ -10,7 +11,9 @@ import SkipBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/SkipBtn.vue";
 import type { MusicAssistantApi } from "@/plugins/api";
 import {
   MediaType,
+  type MediaItemLyrics,
   PlaybackState,
+  PlayerFeature,
   ProviderFeature,
 } from "@/plugins/api/interfaces";
 import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
@@ -40,9 +43,12 @@ vi.mock("@/plugins/api", async () => {
     providers: {},
     subscribe: vi.fn(() => vi.fn()),
     subscribe_multi: vi.fn(() => vi.fn()),
-    getTrackLyrics: vi.fn<MusicAssistantApi["getTrackLyrics"]>(),
-    getPodcastEpisodeTranscript:
-      vi.fn<MusicAssistantApi["getPodcastEpisodeTranscript"]>(),
+    getTrackLyrics: vi
+      .fn<MusicAssistantApi["getTrackLyrics"]>()
+      .mockResolvedValue([null, null, null]),
+    getPodcastEpisodeTranscript: vi
+      .fn<MusicAssistantApi["getPodcastEpisodeTranscript"]>()
+      .mockResolvedValue([null, null]),
     playerCommandSeek: vi.fn<MusicAssistantApi["playerCommandSeek"]>(),
     playMedia: vi.fn<MusicAssistantApi["playMedia"]>(),
     getBookmarks: vi.fn<MusicAssistantApi["getBookmarks"]>(),
@@ -197,6 +203,7 @@ interface TestStore {
     group_members?: string[];
     source_list?: unknown[];
     sound_mode_list?: unknown[];
+    supported_features?: PlayerFeature[];
     playback_state?: PlaybackState;
     current_media?: {
       media_type?: MediaType;
@@ -221,7 +228,13 @@ interface TestStore {
       item_id?: string;
       provider?: string;
       media_type: MediaType;
-      metadata?: { chapters?: Chapter[]; has_transcript?: boolean | null };
+      metadata?: {
+        chapters?: Chapter[];
+        has_transcript?: boolean | null;
+        lyrics?: string | null;
+        lrc_lyrics?: string | null;
+        word_lyrics?: MediaItemLyrics[] | null;
+      };
       provider_mappings?: { provider_instance: string; item_id: string }[];
     };
     streamdetails?: { provider: string; item_id: string };
@@ -615,6 +628,67 @@ describe("PlayerFullscreen lyrics clock", () => {
     testStore.showFullscreenPlayer = false;
     await nextTick();
     expect(pendingFrames.size).toBe(0);
+  });
+});
+
+describe("PlayerFullscreen word clock", () => {
+  it("marks word lyrics accurate only while this client has a registered clock", async () => {
+    await seedPlayingQueue();
+    const { store } = await import("@/plugins/store");
+    const testStore = store as unknown as TestStore;
+    testStore.activePlayer = {
+      ...testStore.activePlayer!,
+      supported_features: [PlayerFeature.ACCURATE_TIME],
+    };
+    testStore.curQueueItem = {
+      queue_item_id: "item-1",
+      media_item: {
+        item_id: "track-1",
+        media_type: MediaType.TRACK,
+        metadata: {
+          lyrics: null,
+          lrc_lyrics: "[00:01.00]hello",
+          word_lyrics: [
+            {
+              lines: [
+                {
+                  text: "hello",
+                  start: 1,
+                  words: [{ text: "hello", start: 1, end: 2 }],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    testStore.showFullscreenPlayer = true;
+
+    wrapper = shallowMount(PlayerFullscreen, {
+      props: { colorPalette: EMPTY_COLOR_PALETTE },
+      global: {
+        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
+        stubs: {
+          "v-dialog": { template: "<div><slot /></div>" },
+          "v-card": { template: "<div><slot /></div>" },
+        },
+      },
+    });
+    await nextTick();
+    const vm = wrapper.vm as unknown as { showLyrics: boolean };
+    vm.showLyrics = true;
+    await nextTick();
+    const viewer = () => wrapper!.findComponent(LyricsViewer);
+
+    expect(viewer().props("accurateTime")).toBe(false);
+
+    const unregister = registerPlayerClock("p1", () => 12);
+    await nextTick();
+    expect(viewer().props("accurateTime")).toBe(true);
+
+    unregister();
+    await nextTick();
+    expect(viewer().props("accurateTime")).toBe(false);
   });
 });
 
