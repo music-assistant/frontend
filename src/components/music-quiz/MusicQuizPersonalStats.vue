@@ -11,7 +11,10 @@
     <dl class="grid grid-cols-2 gap-3">
       <div class="flex flex-col">
         <dt class="text-muted-foreground flex items-center gap-1.5 text-sm">
-          <Target class="size-4 text-green-500" aria-hidden="true" />
+          <Target
+            class="size-4 text-green-700 dark:text-green-400"
+            aria-hidden="true"
+          />
           {{ $t("providers.music_quiz.personal_correct") }}
         </dt>
         <dd class="text-2xl font-bold tabular-nums">
@@ -20,7 +23,10 @@
       </div>
       <div class="flex flex-col">
         <dt class="text-muted-foreground flex items-center gap-1.5 text-sm">
-          <Zap class="size-4 text-yellow-400" aria-hidden="true" />
+          <Zap
+            class="size-4 text-yellow-600 dark:text-yellow-400"
+            aria-hidden="true"
+          />
           {{ $t("providers.music_quiz.award_fastest") }}
         </dt>
         <dd class="text-2xl font-bold tabular-nums">

@@ -65,17 +65,17 @@ const AWARDS: Record<
 > = {
   fastest: {
     icon: Zap,
-    tone: "text-yellow-400",
+    tone: "text-yellow-600 dark:text-yellow-400",
     labelKey: "providers.music_quiz.award_fastest",
   },
   most_correct: {
     icon: Target,
-    tone: "text-green-500",
+    tone: "text-green-700 dark:text-green-400",
     labelKey: "providers.music_quiz.award_most_correct",
   },
   streak: {
     icon: Flame,
-    tone: "text-orange-500",
+    tone: "text-orange-600 dark:text-orange-500",
     labelKey: "providers.music_quiz.award_streak",
   },
   closest_call: {
