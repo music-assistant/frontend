@@ -1,6 +1,7 @@
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   addSubwoofer,
+  canTroubleshootPlayer,
   createMultiChannelPlayer,
   getOutputMenuItems,
   getPlayerSettingsMenuItems,
@@ -881,6 +882,28 @@ describe("getPlayerSettingsMenuItems troubleshooting", () => {
 
     expect(offersTroubleshooter()).toBe(false);
   });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "offers it for a %s player",
+    (type) => {
+      registerPlayer({ type });
+      const config = playerConfig({ player_type: type });
+
+      expect(canTroubleshootPlayer(config)).toBe(true);
+      expect(offersTroubleshooter(config)).toBe(true);
+    },
+  );
+
+  it.each([PlayerType.VISUALIZER, PlayerType.LIGHT, PlayerType.SOURCE])(
+    "does not offer it for a %s player, which plays no audio",
+    (type) => {
+      registerPlayer({ type });
+      const config = playerConfig({ player_type: type });
+
+      expect(canTroubleshootPlayer(config)).toBe(false);
+      expect(offersTroubleshooter(config)).toBe(false);
+    },
+  );
 });
 
 describe("getOutputMenuItems", () => {
