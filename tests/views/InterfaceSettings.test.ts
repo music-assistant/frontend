@@ -1,7 +1,7 @@
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InterfaceSettingsStorage } from "@/composables/useInterfaceSettings";
+import type { InterfaceSettingsPage } from "@/composables/useInterfaceSettings";
 import { DEVICE_SETTING_KEYS } from "@/constants";
 import { BrowserMediaControlsMode } from "@/helpers/device_settings";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
@@ -13,7 +13,6 @@ import {
   type ConfigValueType,
 } from "@/plugins/api/interfaces";
 import InterfaceSettings from "@/views/profile/InterfaceSettings.vue";
-import { BUILTIN_ROLE_SCOPES } from "../fixtures/scopes";
 
 const {
   apiMock,
@@ -97,6 +96,7 @@ const editConfigStub = {
     disabled: Boolean,
     inlineSave: Boolean,
     hideHeader: Boolean,
+    twoColumns: Boolean,
   },
   emits: ["submit", "action", "immediateApply"],
   setup(_: unknown, { expose }: { expose: (exposed: object) => void }) {
@@ -111,9 +111,9 @@ enableAutoUnmount(afterEach);
 
 type MountedSettings = ReturnType<typeof mountSettings>;
 
-function mountSettings(storage: InterfaceSettingsStorage = "account") {
+function mountSettings(page: InterfaceSettingsPage = "interface") {
   return mount(InterfaceSettings, {
-    props: { storage },
+    props: { page },
     global: { stubs: { Spinner: true, EditConfig: editConfigStub } },
   });
 }
@@ -141,13 +141,10 @@ async function submitAll(
 }
 
 describe("InterfaceSettings", () => {
-  it.each([
-    ["account", "interface"],
-    ["device", "device"],
-  ] as const)(
-    "heads the settings kept on the %s with the header of their page",
-    (storage, page) => {
-      const wrapper = mountSettings(storage);
+  it.each(["interface", "tap_and_play", "device"] as const)(
+    "heads the %s page with its header",
+    (page) => {
+      const wrapper = mountSettings(page);
 
       expect(wrapper.getComponent(SettingsPageHeader).props("page")).toBe(page);
     },
@@ -158,11 +155,7 @@ describe("InterfaceSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     storeMock.isIngressSession = false;
-    storeMock.roleScopes = {
-      [UserRole.ADMIN]: [Scope.ALL],
-      [UserRole.USER]: [...BUILTIN_ROLE_SCOPES.user],
-      [UserRole.GUEST]: [...BUILTIN_ROLE_SCOPES.guest],
-    };
+    storeMock.roleScopes = { [UserRole.ADMIN]: [Scope.ALL] };
     storeMock.currentUser.role = UserRole.USER;
     storeMock.currentUser.preferences = {};
     pageMenu.value = [];
@@ -184,20 +177,40 @@ describe("InterfaceSettings", () => {
     expect(form.props("inlineSave")).toBe(false);
   });
 
-  it("holds the preferences of the account, which follow the user", () => {
-    const keys = entriesOf(mountSettings("account")).map(({ key }) => key);
+  it.each([
+    ["interface", false],
+    ["tap_and_play", true],
+    ["device", false],
+  ] as const)("lays the %s page out in two columns: %s", (page, twoColumns) => {
+    const form = mountSettings(page).findComponent({ name: "EditConfig" });
 
+    expect(form.props("twoColumns")).toBe(twoColumns);
+  });
+
+  it("holds the preferences of the account, which follow the user", () => {
+    const keys = entriesOf(mountSettings("interface")).map(({ key }) => key);
+
+    // what clicking an item does has a page of its own
     expect(keys).toEqual([
       "expert_mode",
       "customize_menu",
       "show_waveform",
       "show_letter_index",
-      ...CLICK_ACTION_KEYS,
       "audiobook_chapter_progress",
       "volume_slider_mode",
       "volume_haptics",
     ]);
     expect(keys.filter((key) => DEVICE_SETTING_KEYS.has(key))).toEqual([]);
+  });
+
+  it("holds what clicking an item does on the Tap & play page, kept on the account", () => {
+    const entries = entriesOf(mountSettings("tap_and_play"));
+    const keys = entries.map(({ key }) => key);
+
+    expect(keys).toEqual(CLICK_ACTION_KEYS);
+    expect(keys.filter((key) => DEVICE_SETTING_KEYS.has(key))).toEqual([]);
+    // a single section, which the form leaves unheaded as the page names it
+    expect(new Set(entries.map(({ category }) => category)).size).toBe(1);
   });
 
   it("holds the settings of this device, and every one of them", () => {
@@ -398,10 +411,8 @@ describe("InterfaceSettings", () => {
     },
   );
 
-  it("offers what clicking an item does, opening or playing it as built in", () => {
-    const entries = entriesOf(mountSettings()).filter(
-      ({ category }) => category === "tap",
-    );
+  it("offers what clicking an item does as buttons, opening or playing it as built in", () => {
+    const entries = entriesOf(mountSettings("tap_and_play"));
 
     expect(
       entries.map(({ key, default_value, value }) => [
@@ -420,6 +431,7 @@ describe("InterfaceSettings", () => {
     ]);
     for (const entry of entries) {
       expect(entry.type).toBe(ConfigEntryType.STRING);
+      expect(entry.expanded_options).toBe(true);
       expect(entry.options.map(({ value }) => value)).toEqual([
         "browse",
         "play",
@@ -433,7 +445,7 @@ describe("InterfaceSettings", () => {
       click_action_track: "something_else",
     };
 
-    const entries = entriesOf(mountSettings());
+    const entries = entriesOf(mountSettings("tap_and_play"));
 
     expect(
       entries.find(({ key }) => key === "click_action_album"),
@@ -443,16 +455,8 @@ describe("InterfaceSettings", () => {
     ).toMatchObject({ value: "play", default_value: "play" });
   });
 
-  it("leaves the click actions out for a role that may not play", () => {
-    storeMock.currentUser.role = UserRole.GUEST;
-
-    const keys = entriesOf(mountSettings()).map(({ key }) => key);
-
-    expect(keys.filter((key) => CLICK_ACTION_KEYS.includes(key))).toEqual([]);
-  });
-
   it("stores a changed click action on the account, without a reload", async () => {
-    const wrapper = mountSettings();
+    const wrapper = mountSettings("tap_and_play");
     const values = await submitAll(wrapper, { click_action_album: "play" });
 
     expect(setUserPreferences).toHaveBeenCalledExactlyOnceWith(

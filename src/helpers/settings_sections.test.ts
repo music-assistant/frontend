@@ -171,10 +171,10 @@ describe("sectionPages", () => {
     ]);
   });
 
-  it("leads the players to the playback defaults, Tap & play and the player support for an admin", () => {
+  it("leads the players to the playback defaults, Play & queue and the player support for an admin", () => {
     expect(pageKeys("players", BUILTIN_ROLE_SCOPES.admin)).toEqual([
       "playback",
-      "tap_and_play",
+      "play_and_queue",
       "player_support",
     ]);
   });
@@ -203,6 +203,15 @@ describe("sectionPages", () => {
     ]);
   });
 
+  it("leads a role that may play from the profile to Tap & play as well", () => {
+    expect(pageKeys("profile", BUILTIN_ROLE_SCOPES.user)).toEqual([
+      "interface",
+      "tap_and_play",
+      "device",
+      "security",
+    ]);
+  });
+
   it("leads a member nowhere from its music sources", () => {
     expect(pageKeys("music", BUILTIN_ROLE_SCOPES.user)).toEqual([]);
   });
@@ -217,7 +226,7 @@ describe("sectionPages", () => {
     );
   });
 
-  it("leaves the playback defaults and Tap & play out for a role that may not change server settings", () => {
+  it("leaves the playback defaults and Play & queue out for a role that may not change server settings", () => {
     expect(pageKeys("players", [Scope.CONFIG_PLAYERS_WRITE])).toEqual([]);
   });
 
@@ -237,10 +246,11 @@ describe("settingsTrail", () => {
     ["library", ["music", "library"]],
     ["metadata", ["music", "metadata"]],
     ["audio_analysis", ["music", "audio_analysis"]],
-    ["tap_and_play", ["players", "tap_and_play"]],
+    ["play_and_queue", ["players", "play_and_queue"]],
     ["player_support", ["players", "player_support"]],
     ["remote_access", ["system", "network", "remote_access"]],
     ["background_tasks", ["system", "background_tasks"]],
+    ["tap_and_play", ["profile", "tap_and_play"]],
     ["security", ["profile", "security"]],
   ])("leads down to %s from its section", (key, trail) => {
     expect(settingsTrail(key).map((page) => page.key)).toEqual(trail);
@@ -256,10 +266,11 @@ describe("routeSettingsPage", () => {
   it.each([
     ["musicsettings", "music"],
     ["pluginproviders", "plugin_providers"],
-    ["tapandplaysettings", "tap_and_play"],
+    ["playandqueuesettings", "play_and_queue"],
     ["playerproviders", "player_support"],
     ["audioanalysisproviders", "audio_analysis"],
     ["remoteaccesssettings", "remote_access"],
+    ["profiletapandplay", "tap_and_play"],
     ["profilesecurity", "security"],
   ])("finds the page %s shows", (routeName, key) => {
     expect(routeSettingsPage(routeName)?.key).toBe(key);
@@ -274,7 +285,7 @@ describe("routeSettingsPage", () => {
 describe("settingsPageRoute", () => {
   it.each([
     ["playback", "playbacksettings"],
-    ["tap_and_play", "tapandplaysettings"],
+    ["play_and_queue", "playandqueuesettings"],
     ["network", "networksettings"],
     ["users", "usersettings"],
   ] as const)("opens the %s settings on their own route", (id, name) => {
@@ -396,9 +407,9 @@ describe("settingsHeading", () => {
     ["music", "settings.music", "settings.music_description"],
     ["players", "settings.players", "settings.players_description"],
     [
-      "tap_and_play",
-      "settings.tap_and_play.title",
-      "settings.tap_and_play.description",
+      "play_and_queue",
+      "settings.play_and_queue.title",
+      "settings.play_and_queue.description",
     ],
     ["system", "settings.system", "settings.system_description"],
     ["metadata", "metadata", "settings.metadata_description"],

@@ -600,8 +600,8 @@
             "title": "Playback",
             "description": "Crossfade, volume normalization, smart shuffle and autoplay"
         },
-        "tap_and_play": {
-            "title": "Tap & play",
+        "play_and_queue": {
+            "title": "Play & queue",
             "description": "What playing an item puts in the queue"
         },
         "library": {
@@ -705,8 +705,7 @@
             "preferences": "Preferences",
             "display_settings": "Display",
             "dsp": "DSP",
-            "audiobooks": "Audiobooks",
-            "tap": "Tap"
+            "audiobooks": "Audiobooks"
         },
         "remote_access_qr_code": "QR Code",
         "remote_access_qr_code_description": "Scan with your phone camera to connect instantly.",
@@ -1845,6 +1844,8 @@
             "theme_language": "Theme and language",
             "interface": "Interface",
             "interface_description": "Preferences that follow your account on every device",
+            "tap_and_play": "Tap & play",
+            "tap_and_play_description": "What clicking an item does",
             "device": "This device",
             "device_description": "Settings that only apply on this device",
             "security": "Security",
