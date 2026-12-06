@@ -147,11 +147,6 @@ export const handleMediaItemClick = async function (
     return;
   }
 
-  // audio sources (e.g. Spotify Connect, AirPlay) have no browse view: always play them
-  if (item.media_type == MediaType.AUDIO_SOURCE) {
-    return handlePlayBtnClick(item, posX, posY, parentItem);
-  }
-
   // open menu for collection items
   if (item.media_type == MediaType.COLLECTION) {
     router.push({

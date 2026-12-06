@@ -71,6 +71,8 @@ export const CLICK_ACTION_PREFERENCES: readonly ClickActionPreference[] = [
  * Reactive, for templates and computed properties.
  */
 export function clickPlaysItem(item: MediaItemTypeOrItemMapping): boolean {
+  // an audio source (e.g. Spotify Connect, AirPlay) has no details view
+  if (item.media_type === MediaType.AUDIO_SOURCE) return true;
   const preference = CLICK_ACTION_PREFERENCES.find(
     ({ mediaType }) => mediaType === item.media_type,
   );
