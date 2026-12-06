@@ -16,7 +16,11 @@ import {
 import { getPlayerName } from "@/helpers/player_config";
 import { getSplittableProtocols } from "@/helpers/player_merge";
 import { getPlayerSetupMenuItem } from "@/helpers/player_menu_items";
-import { isSelectablePlayer } from "@/helpers/players";
+import {
+  canPlayAudio,
+  isSelectablePlayer,
+  isSpeakerPlayer,
+} from "@/helpers/players";
 import { openLinkInNewTab } from "@/helpers/utils";
 import { setUserPreference } from "@/composables/userPreferences";
 import { api } from "@/plugins/api";
@@ -104,8 +108,8 @@ export const getPlayerSettingsSections = (playerId: string) => {
   const player = api.players[playerId];
   return {
     player: true,
-    queue: playerId in api.queues,
-    dsp: !!player && player.type !== PlayerType.GROUP,
+    queue: canPlayAudio(player) && playerId in api.queues,
+    dsp: isSpeakerPlayer(player),
     options: !!player && player.options.length > 0,
   };
 };

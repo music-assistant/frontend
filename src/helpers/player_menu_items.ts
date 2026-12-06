@@ -18,6 +18,7 @@ import {
   getSourceLabel,
   isBuiltinPlayer,
   isSelectablePlayer,
+  isSpeakerPlayer,
 } from "@/helpers/players";
 import { getSourceOwnerName } from "@/helpers/live_sources";
 import { getSleepTimerMenuItem, sleepTimerActive } from "@/helpers/sleep_timer";
@@ -452,7 +453,7 @@ export const getPlayerMenuItems = (
         labelArgs: [],
         action: openSettings(`/settings/editplayer/${player.player_id}`),
       });
-      if (player.type !== PlayerType.GROUP) {
+      if (isSpeakerPlayer(player)) {
         subItems.push({
           label: "settings.category.dsp",
           labelArgs: [],
