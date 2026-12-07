@@ -1,7 +1,7 @@
 <template>
   <SettingsFoldRow
     value="failures"
-    :icon="TriangleAlert"
+    :icon="ListX"
     :label="$t('settings.audio_analysis_failures.failed_tracks')"
     :description="
       $t('settings.audio_analysis_failures.failed_tracks_description')
@@ -66,20 +66,26 @@
       {{ $t("settings.audio_analysis_failures.none") }}
     </p>
 
-    <div v-else class="overflow-hidden rounded-lg border">
-      <Table>
-        <TableHeader class="bg-muted">
+    <!-- the table's own width picks the layout: columns from @4xl, else module,
+         reason and retry stack under the item -->
+    <div v-else class="@container overflow-hidden rounded-lg border">
+      <Table class="table-fixed border-collapse">
+        <TableHeader class="bg-muted @max-4xl:hidden">
           <TableRow>
-            <TableHead>
+            <!-- the first column lines up with the pagination bar -->
+            <TableHead class="pl-6">
               {{ $t("settings.audio_analysis_failures.col_item") }}
             </TableHead>
-            <TableHead class="max-sm:hidden">
+            <TableHead class="w-[18%]">
+              {{ $t("settings.audio_analysis_failures.col_module") }}
+            </TableHead>
+            <TableHead class="w-[22%]">
               {{ $t("settings.audio_analysis_failures.col_reason") }}
             </TableHead>
-            <TableHead class="max-sm:hidden">
+            <TableHead class="w-44">
               {{ $t("settings.audio_analysis_failures.col_retry") }}
             </TableHead>
-            <TableHead class="w-0 text-right">
+            <TableHead :class="ACTIONS_CELL_CLASS">
               <span class="sr-only">
                 {{ $t("settings.audio_analysis_failures.col_actions") }}
               </span>
@@ -92,36 +98,64 @@
             :key="rowId(row)"
             data-test="aa-failure-row"
           >
-            <!-- a phone has no room for the reason and retry columns, so both
-                 go under the item -->
-            <TableCell class="max-sm:whitespace-normal max-sm:wrap-anywhere">
-              <div class="font-medium">{{ row.name }}</div>
-              <div class="text-muted-foreground font-mono text-xs">
-                <span v-if="row.artist">{{ row.artist }} · </span>
-                {{ row.provider }} · {{ row.itemId }}
+            <TableCell class="pl-6 align-top whitespace-normal @max-4xl:py-3">
+              <div class="line-clamp-2 wrap-anywhere">
+                <span class="font-medium">{{ title(row) }}</span>
+                <span v-if="row.artist" class="text-muted-foreground">
+                  ·&nbsp;{{ row.artist }}</span
+                >
               </div>
-              <div class="mt-1 flex flex-wrap items-center gap-2 sm:hidden">
-                <span class="text-muted-foreground">{{ row.reason }}</span>
-                <Badge :variant="retryVariant(row)" class="tabular-nums">
-                  {{ retryLabel(row) }}
+              <div class="text-muted-foreground mt-0.5 text-xs wrap-anywhere">
+                {{ api.getProviderName(row.provider) }} ·
+                <StoragePath :path="row.itemId" />
+              </div>
+              <div class="mt-1.5 @4xl:hidden">
+                <div class="wrap-anywhere">
+                  {{ moduleName(row) }}
+                  <span class="text-muted-foreground"
+                    >·&nbsp;{{ row.reason }}</span
+                  >
+                </div>
+                <Badge
+                  :variant="retryVariant(row)"
+                  :class="BADGE_CLASS"
+                  :title="retryLabel(row)"
+                  class="mt-1.5"
+                >
+                  <span class="truncate">{{ retryLabel(row) }}</span>
                 </Badge>
               </div>
             </TableCell>
-            <TableCell class="text-muted-foreground max-sm:hidden">{{
-              row.reason
-            }}</TableCell>
-            <TableCell class="max-sm:hidden">
-              <Badge :variant="retryVariant(row)" class="tabular-nums">
-                {{ retryLabel(row) }}
+            <TableCell class="align-top whitespace-normal @max-4xl:hidden">
+              {{ moduleName(row) }}
+            </TableCell>
+            <TableCell
+              class="text-muted-foreground align-top whitespace-normal wrap-anywhere @max-4xl:hidden"
+            >
+              {{ row.reason }}
+            </TableCell>
+            <TableCell class="align-top @max-4xl:hidden">
+              <Badge
+                :variant="retryVariant(row)"
+                :class="BADGE_CLASS"
+                :title="retryLabel(row)"
+              >
+                <span class="truncate">{{ retryLabel(row) }}</span>
               </Badge>
             </TableCell>
-            <TableCell class="text-right">
+            <TableCell
+              :class="ACTIONS_CELL_CLASS"
+              class="align-top @max-4xl:py-3 @max-4xl:pr-1 @max-4xl:pl-0"
+            >
+              <!-- a finger needs the bigger target while the rows stack; the
+                   negative margins keep the icon on the first line -->
               <Button
                 variant="ghost"
                 size="icon-sm"
+                class="-my-1.5 @max-4xl:-my-3 @max-4xl:size-11"
                 :disabled="pendingKey === rowId(row)"
-                :aria-label="$t('settings.audio_analysis_failures.delete')"
-                :title="$t('settings.audio_analysis_failures.delete')"
+                :aria-label="clearLabel(row)"
+                :title="clearLabel(row)"
                 @click="onClearOne(row)"
               >
                 <Spinner v-if="pendingKey === rowId(row)" class="size-3.5" />
@@ -153,10 +187,12 @@ import {
   type FailureRow,
 } from "@/composables/audio-analysis/useAudioAnalysisFailures";
 import { serverNow } from "@/composables/useServerTime";
+import { failureTitle } from "@/helpers/audio_analysis_failures";
 import { formatRelativeTime } from "@/helpers/utils";
 import { $t } from "@/plugins/i18n";
 import { api } from "@/plugins/api";
 import SettingsFoldRow from "@/components/settings/SettingsFoldRow.vue";
+import StoragePath from "@/components/settings/storage/StoragePath.vue";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -180,7 +216,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TablePagination } from "@/components/ui/table-pagination";
-import { Trash2, TriangleAlert } from "@lucide/vue";
+import { ListX, Trash2 } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 
@@ -204,6 +240,12 @@ const {
   clearAll,
 } = useAudioAnalysisFailures();
 
+// table-fixed takes the widths from the first row, which is a body row while
+// the header is hidden
+const ACTIONS_CELL_CLASS = "w-12 text-right";
+// a long translated label truncates rather than spill out of its column
+const BADGE_CLASS = "max-w-full tabular-nums";
+
 const pendingKey = ref<string | null>(null);
 const clearingAll = ref(false);
 
@@ -215,10 +257,25 @@ const state = computed(() => {
     : $t("settings.audio_analysis_failures.state_none");
 });
 
-function retryVariant(row: FailureRow): "warning" | "default" | "outline" {
+function title(row: FailureRow): string {
+  return failureTitle(row.name, row.itemId);
+}
+
+function moduleName(row: FailureRow): string {
+  return api.getProviderName(row.aaDomain);
+}
+
+function clearLabel(row: FailureRow): string {
+  return $t("settings.audio_analysis_failures.clear_one", [
+    title(row),
+    moduleName(row),
+  ]);
+}
+
+function retryVariant(row: FailureRow): "warning" | "secondary" | "outline" {
   const status = classifyRetry(row.nextRetry, Math.floor(serverNow()));
   if (status.kind === "blocked") return "warning";
-  if (status.kind === "eligible") return "default";
+  if (status.kind === "eligible") return "secondary";
   return "outline";
 }
 
