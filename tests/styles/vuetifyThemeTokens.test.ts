@@ -14,9 +14,12 @@ const UNTHEMED_TOKENS = ["overlay"];
 const THEMES = ["light", "dark"] as const;
 
 const declarations = css.replace(/\/\*[\s\S]*?\*\//g, "");
-const tailwindColors = colorTokens(block("@theme inline"));
-const lightTokens = customProperties(block(":root"));
-const darkTokens = { ...lightTokens, ...customProperties(block(".dark")) };
+const tailwindColors = colorTokens(block(/@theme inline\s*\{/));
+const lightTokens = customProperties(block(/(^|\s):root\s*\{/));
+const darkTokens = {
+  ...lightTokens,
+  ...customProperties(block(/(^|\s)\.dark\s*\{/)),
+};
 // Vuetify emits a utility for a key defined in any of its themes
 const vuetifyKeys = THEMES.flatMap((theme) =>
   Object.keys(vuetify.theme.computedThemes.value[theme].colors),
@@ -61,12 +64,9 @@ describe("Vuetify theme colours", () => {
   });
 });
 
-/** The body of the first rule whose prelude is exactly `prelude`. */
-function block(prelude: string): string {
-  const start = declarations.search(
-    new RegExp(`(^|[}\\s])${prelude.replace(/[.*]/g, "\\$&")}\\s*\\{`),
-  );
-  const open = declarations.indexOf("{", start);
+/** The body of the first rule whose prelude and opening brace match `opening`. */
+function block(opening: RegExp): string {
+  const open = declarations.indexOf("{", declarations.search(opening));
   return declarations.slice(open + 1, declarations.indexOf("}", open));
 }
 
