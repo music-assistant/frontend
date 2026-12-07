@@ -87,6 +87,7 @@
         'not-powered': player.powered == false,
         expandable: expandOnTouch,
         expanded: showStepButtons,
+        'step-only': isStepOnly,
         'relative-mode': isRelativeMode,
         'pointer-hover': isPointerHovering,
       }"
@@ -130,18 +131,16 @@
           <component :is="volumeIconComponent" :size="iconSize" />
         </button>
         <button
-          v-if="expandOnTouch || isStepOnly"
+          v-if="expandOnTouch && !isStepOnly"
           type="button"
           class="volume-step-btn volume-slot-item"
-          :class="{
-            'is-hidden': expandOnTouch && !showStepButtons && !isStepOnly,
-          }"
-          :inert="expandOnTouch && !showStepButtons && !isStepOnly"
+          :class="{ 'is-hidden': expandOnTouch && !showStepButtons }"
+          :inert="expandOnTouch && !showStepButtons"
           :disabled="isDisabled"
           :aria-label="$t('tooltip.volume_down')"
           @click.stop="onStepDown"
         >
-          <Minus :size="iconSize" />
+          <v-icon icon="mdi-volume-minus" :size="iconSize" />
         </button>
       </div>
 
@@ -177,6 +176,16 @@
           {{ Math.round(displayValue) }}
         </span>
         <button
+          v-if="isStepOnly"
+          type="button"
+          class="volume-step-btn volume-slot-item"
+          :disabled="isDisabled"
+          :aria-label="$t('tooltip.volume_down')"
+          @click.stop="onStepDown"
+        >
+          <v-icon icon="mdi-volume-minus" :size="iconSize" />
+        </button>
+        <button
           v-if="expandOnTouch || isStepOnly"
           type="button"
           class="volume-step-btn volume-slot-item"
@@ -188,7 +197,7 @@
           :aria-label="$t('tooltip.volume_up')"
           @click.stop="onStepUp"
         >
-          <Plus :size="iconSize" />
+          <v-icon icon="mdi-volume-plus" :size="iconSize" />
         </button>
       </div>
     </div>
@@ -210,7 +219,6 @@ import {
   PlayerType,
 } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
-import { Minus, Plus } from "@lucide/vue";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 
 export interface Props {
@@ -1385,6 +1393,34 @@ watch(
 
 .volume-append .volume-step-btn {
   inset: 0 -8px 0 0;
+}
+
+/* Step-only players have no slider to protect, so keep their controls in normal
+   flow instead of overlaying both buttons across the same row. */
+.player-volume-container.step-only {
+  justify-content: space-between;
+}
+
+.player-volume-container.step-only .volume-prepend,
+.player-volume-container.step-only .volume-append {
+  width: auto;
+  gap: 8px;
+}
+
+.player-volume-container.step-only .volume-prepend {
+  margin-right: 0;
+}
+
+.player-volume-container.step-only .volume-icon-btn.is-hidden {
+  display: none;
+}
+
+.player-volume-container.step-only .volume-step-btn {
+  position: static;
+  inset: auto;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
 }
 
 .volume-step-btn:active {
