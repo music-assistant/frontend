@@ -67,11 +67,7 @@
             </span>
             <!-- What the speaker is before what it happens to be doing, so the
                  row does not reorder as playback starts and stops. -->
-            <Badge
-              v-if="!player.adjustable"
-              variant="secondary"
-              class="shrink-0"
-            >
+            <Badge v-if="!player.adjustable" class="shrink-0">
               {{ $t(`${KEYS}.manual.badge`) }}
             </Badge>
             <Badge v-if="player.busy" variant="warning" class="shrink-0">

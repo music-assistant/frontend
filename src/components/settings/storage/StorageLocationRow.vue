@@ -155,7 +155,7 @@ const usedByText = computed(
     <ItemContent class="min-w-0">
       <ItemTitle class="flex flex-wrap items-center gap-2">
         {{ name }}
-        <Badge v-if="isMedia && !isNamedByKind(location)" variant="secondary">
+        <Badge v-if="isMedia && !isNamedByKind(location)">
           {{ t(STORAGE_KIND_LABEL_KEYS[location.kind]) }}
         </Badge>
         <Badge v-if="location.read_only" variant="outline">

@@ -30,10 +30,10 @@ const label = computed(() => {
 
 const variant = computed(() =>
   match(props.stage)
-    .with("beta", () => "secondary" as const)
+    .with("beta", () => "default" as const)
     .with("alpha", () => "outline" as const)
     .with("experimental", () => "outline" as const)
-    .with("unmaintained", () => "secondary" as const)
+    .with("unmaintained", () => "warning" as const)
     .with("deprecated", () => "destructive" as const)
     .otherwise(() => "default" as const),
 );

@@ -20,7 +20,7 @@
         >
           <span class="flex min-w-0 items-center gap-2">
             <span class="min-w-0 truncate">{{ row.name }}</span>
-            <Badge v-if="row.byHand" variant="secondary" class="shrink-0">
+            <Badge v-if="row.byHand" class="shrink-0">
               {{ $t(`${KEYS}.manual.badge`) }}
             </Badge>
           </span>

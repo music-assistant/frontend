@@ -135,7 +135,7 @@
                     <Badge v-if="!user.enabled" variant="destructive">
                       {{ $t("auth.disabled") }}
                     </Badge>
-                    <Badge v-if="isSystemUser(user)" variant="secondary">
+                    <Badge v-if="isSystemUser(user)">
                       {{ $t("auth.system_user") }}
                     </Badge>
                   </div>
