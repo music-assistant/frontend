@@ -57,7 +57,7 @@
                 >
                   {{ provider.name }}
                 </button>
-                <ProviderStageBadge :stage="provider.stage" />
+                <ProviderStageTag :stage="provider.stage" />
               </ItemTitle>
               <p
                 v-if="provider.depends_on"
@@ -101,7 +101,7 @@
 import FacetedFilter from "@/components/FacetedFilter.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
-import ProviderStageBadge from "@/components/settings/providers/ProviderStageBadge.vue";
+import ProviderStageTag from "@/components/settings/providers/ProviderStageTag.vue";
 import {
   Dialog,
   DialogContent,
