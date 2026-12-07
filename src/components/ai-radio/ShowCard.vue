@@ -31,7 +31,7 @@
       <Badge
         v-if="onAirQueue"
         variant="info"
-        class="show-card__onair bg-blue-500 text-white"
+        class="show-card__onair bg-blue-500 text-white dark:text-white"
       >
         {{ $t("providers.ai_radio.card.on_air") }}
       </Badge>
