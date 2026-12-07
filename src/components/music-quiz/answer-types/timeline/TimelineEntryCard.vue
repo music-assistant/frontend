@@ -51,7 +51,7 @@
     >
       <Badge
         v-if="entry.is_anchor"
-        variant="secondary"
+        variant="outline"
         :class="{ 'px-1.5 py-0 text-[0.625rem]': compact }"
       >
         {{ $t("providers.music_quiz.timeline_anchor") }}

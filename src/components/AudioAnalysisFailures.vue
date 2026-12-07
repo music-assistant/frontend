@@ -215,10 +215,10 @@ const state = computed(() => {
     : $t("settings.audio_analysis_failures.state_none");
 });
 
-function retryVariant(row: FailureRow): "warning" | "secondary" | "outline" {
+function retryVariant(row: FailureRow): "warning" | "default" | "outline" {
   const status = classifyRetry(row.nextRetry, Math.floor(serverNow()));
   if (status.kind === "blocked") return "warning";
-  if (status.kind === "eligible") return "secondary";
+  if (status.kind === "eligible") return "default";
   return "outline";
 }
 
