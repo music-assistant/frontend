@@ -982,7 +982,7 @@
         "audio_analysis_settings_description": "How many tracks are analyzed at the same time",
         "audio_analysis_coverage": {
             "up_to_date": "Up to date",
-            "waiting": "{count} waiting"
+            "waiting": "{count} track waiting | {count} tracks waiting"
         },
         "provider_status_auth_required": "Authentication required",
         "provider_status_incompatible": "Not supported on this system",

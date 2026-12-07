@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string, count?: unknown) =>
     typeof count === "number" ? `${key}:${count}` : key,
+  i18n: { global: { locale: { value: "en" } } },
+  canonicalizeLocale: (locale: string) => locale,
 }));
 
 enableAutoUnmount(afterEach);
