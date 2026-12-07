@@ -40,7 +40,9 @@ describe("provider icon gutters", () => {
 
   it("keeps the list call sites explicitly spaced", () => {
     expect(listviewItemSource).toContain('class="mx-[10px]"');
-    expect(providerDetailsSource.match(/class="mx-\[10px\]"/g)).toHaveLength(2);
+    expect(providerDetailsSource.match(/class="md:mx-\[10px\]"/g)).toHaveLength(
+      2,
+    );
 
     const icon = providerIcon("mx-[10px]");
     expect(selectorsSetting(styles[0], icon, "margin-inline")).toHaveLength(1);

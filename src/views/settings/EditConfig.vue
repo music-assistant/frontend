@@ -31,13 +31,14 @@
       <component
         :is="flat ? 'div' : CardContent"
         v-if="hasVisibleSections"
-        :class="{ 'px-6 pb-5': !flat }"
+        :class="{ 'px-6 pb-5': !flat, '@container': twoColumns }"
       >
         <!-- Generic settings section -->
         <section
           v-for="panel of visibleRegularPanels.filter((p) => p === 'generic')"
           :key="panel"
           class="pt-7 first:pt-5"
+          :class="twoColumns && TWO_COLUMN_SECTION_CLASS"
         >
           <h4
             v-if="showSectionHeadings"
@@ -84,6 +85,7 @@
           v-for="panel of visibleRegularPanels.filter((p) => p !== 'generic')"
           :key="panel"
           class="pt-7 first:pt-5"
+          :class="twoColumns && TWO_COLUMN_SECTION_CLASS"
         >
           <h4
             v-if="showSectionHeadings"
@@ -186,6 +188,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import SettingsSaveBar from "@/components/settings/SettingsSaveBar.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
+  ConfigEntry,
   ConfigEntryType,
   ConfigValueType,
   OutputProtocol,
@@ -201,6 +204,10 @@ import ConfigEntryRow from "./ConfigEntryRow.vue";
 import ProtocolConfigSection from "./ProtocolConfigSection.vue";
 
 const ADVANCED_SETTINGS_PREFERENCE = "settings.showAdvancedSettings";
+// the grid gap spaces the rows in place of their own margin, and a heading spans
+// both columns with the same room below it
+const TWO_COLUMN_SECTION_CLASS =
+  "grid grid-cols-1 gap-x-6 gap-y-4 @3xl:grid-cols-2 [&>.config-entry]:mb-0 [&>h4]:col-span-full [&>h4]:mb-1";
 
 const router = useRouter();
 const showUnsavedDialog = ref(false);
@@ -236,6 +243,9 @@ export interface Props {
   showAdvancedSettings?: boolean;
   // The host names the sections itself, so a lone section keeps its heading too.
   keepSectionHeadings?: boolean;
+  // Lay the entries of a section out in two columns once the form is wide enough, for a
+  // host whose entries are short.
+  twoColumns?: boolean;
 }
 
 defineSlots<{
@@ -395,26 +405,7 @@ const hasUnsavedChanges = computed(() => {
   if (!entries.value) return false;
   // a reset can leave every value as it shows, while the server still stores some
   if (resetKeys.value.size > 0) return true;
-  for (const entry of entries.value) {
-    // Skip non-value entry types
-    if (VALUELESS_ENTRY_TYPES.includes(entry.type) || isInjected(entry)) {
-      continue;
-    }
-    // Skip secure strings that haven't been modified (still showing substitute)
-    if (
-      entry.type == ConfigEntryType.SECURE_STRING &&
-      entry.value == SECURE_STRING_SUBSTITUTE
-    ) {
-      continue;
-    }
-    const oldValue = oldValues.value[entry.key];
-    const currentValue = entry.value;
-    // Compare values (handle arrays and objects)
-    if (JSON.stringify(oldValue) !== JSON.stringify(currentValue)) {
-      return true;
-    }
-  }
-  return false;
+  return entries.value.some(isEdited);
 });
 
 // Helper functions for protocol categories
@@ -434,6 +425,28 @@ const snapshot = function (value: ConfigValueType): ConfigValueType {
   return typeof value === "object" && value !== null
     ? JSON.parse(JSON.stringify(value))
     : value;
+};
+
+/**
+ * Whether the value of an entry differs from the one last stored, so a save would
+ * change it.
+ */
+const isEdited = function (entry: ConfigEntryUI): boolean {
+  // Skip non-value entry types
+  if (VALUELESS_ENTRY_TYPES.includes(entry.type) || isInjected(entry)) {
+    return false;
+  }
+  // Skip secure strings that haven't been modified (still showing substitute)
+  if (
+    entry.type == ConfigEntryType.SECURE_STRING &&
+    entry.value == SECURE_STRING_SUBSTITUTE
+  ) {
+    return false;
+  }
+  // Compare values (handle arrays and objects)
+  return (
+    JSON.stringify(oldValues.value[entry.key]) !== JSON.stringify(entry.value)
+  );
 };
 
 // watchers
@@ -559,11 +572,37 @@ const discardChanges = function () {
   allowNavigation.value = true;
 };
 
+/**
+ * Merges the entries as the server stores them now into the form, for a host that
+ * keeps the form open while its config changes elsewhere. An entry the user did not
+ * change takes its stored value, while an edit that waits for a save keeps its own.
+ * Hands back the entries for the host to show, each a fresh object.
+ */
+const mergeStoredEntries = function (
+  stored: Record<string, ConfigEntry>,
+): Record<string, ConfigEntry> {
+  const edits = new Map(
+    (entries.value ?? [])
+      .filter((entry) => resetKeys.value.has(entry.key) || isEdited(entry))
+      .map((entry) => [entry.key, entry.value]),
+  );
+  const merged: Record<string, ConfigEntry> = {};
+  for (const [key, entry] of Object.entries(stored)) {
+    // the form shows the default of an entry without a value
+    oldValues.value[key] = snapshot(entry.value ?? entry.default_value);
+    merged[key] = edits.has(key)
+      ? { ...entry, value: edits.get(key) }
+      : { ...entry };
+  }
+  return merged;
+};
+
 defineExpose({
   resetToDefaults,
   saveFailed,
   saveSucceeded,
   discardChanges,
+  mergeStoredEntries,
   hasUnsavedChanges,
   submit,
 });

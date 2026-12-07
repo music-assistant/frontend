@@ -1107,6 +1107,7 @@ describe("Providers labelled with what they offer", () => {
       "spotify--own": providerInstance({
         domain: "spotify",
         instance_id: "spotify--own",
+        is_streaming_provider: true,
         supported_features: [
           ProviderFeature.LIBRARY_TRACKS,
           ProviderFeature.LIBRARY_AUDIOBOOKS,
@@ -1157,7 +1158,7 @@ describe("Providers labelled with what they offer", () => {
       .trigger("click");
   }
 
-  it("hands each row what its manifest says it offers, whatever a running source reports", async () => {
+  it("hands each row what its manifest says it offers, not what a running source reports on top", async () => {
     const wrapper = await mountWithConfigs(labelledSources());
 
     expect(rowFor(wrapper, "spotify--own").props("labels")).toEqual([
@@ -1696,6 +1697,7 @@ describe("Providers for a member", () => {
       "settings.disable",
       "settings.documentation",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.remove_provider",
     ]);
     expect(

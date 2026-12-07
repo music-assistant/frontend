@@ -31,7 +31,7 @@
           <ItemsListing
             v-else
             ref="tracksListing"
-            class="px-4 pt-3 max-md:px-1 max-md:pt-2 [&>.v-divider]:hidden"
+            class="md:px-4 md:pt-3 max-md:px-1 max-md:pt-2 [&>.v-divider]:hidden"
             itemtype="playlisttracks"
             :parent-item="itemDetails"
             :show-provider="false"

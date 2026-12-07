@@ -1,7 +1,12 @@
 <template>
-  <Card class="mb-4 gap-0 py-0">
+  <Card class="gap-0 py-0 max-md:mb-4 md:mb-6">
     <CardHeader
-      class="relative flex items-center gap-3 p-4 pr-14 sm:gap-5 sm:p-6 sm:pr-16"
+      :class="
+        cn(
+          'relative flex items-center gap-3 p-4 sm:gap-5 sm:p-6',
+          !hideMenu && 'pr-14 sm:pr-16',
+        )
+      "
     >
       <!-- not rounded-xl: Vuetify has a class of that name, which ignores the breakpoint -->
       <div
@@ -25,7 +30,7 @@
           {{ description }}
         </CardDescription>
       </div>
-      <DropdownMenu>
+      <DropdownMenu v-if="!hideMenu">
         <DropdownMenuTrigger as-child>
           <Button
             data-testid="settings-menu"
@@ -114,6 +119,8 @@ defineProps<{
   documentationUrl?: string;
   /** Keeps the reset out of reach, e.g. while the form can not be edited. */
   resetDisabled?: boolean;
+  /** Leaves out the menu, for a screen with no defaults or documentation to offer. */
+  hideMenu?: boolean;
 }>();
 
 const emit = defineEmits<{

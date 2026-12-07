@@ -553,6 +553,7 @@ describe("Settings breadcrumbs on the pages below the players", () => {
     routeState.params = { playerId: "kitchen" };
     routeState.query = {};
     delete apiMock.providerManifests.sonos;
+    delete apiMock.providerManifests.sendspin;
   });
 
   it("hang the playback defaults under the players", () => {
@@ -562,10 +563,10 @@ describe("Settings breadcrumbs on the pages below the players", () => {
     ]);
   });
 
-  it("hang Tap & play under the players", () => {
-    expect(pageTrail("tapandplaysettings")).toEqual([
+  it("hang Play & queue under the players", () => {
+    expect(pageTrail("playandqueuesettings")).toEqual([
       players,
-      { title: "settings.tap_and_play.title", disabled: true },
+      { title: "settings.play_and_queue.title", disabled: true },
     ]);
   });
 
@@ -594,6 +595,33 @@ describe("Settings breadcrumbs on the pages below the players", () => {
       { title: "Sonos", disabled: true },
     ]);
   });
+
+  it("hang speaker sync under the settings of the Sendspin provider", () => {
+    apiMock.getProvider.mockReturnValue(undefined);
+    apiMock.providerManifests.sendspin = {
+      name: "Sendspin",
+      type: ProviderType.PLAYER,
+      provides: [],
+    };
+    Object.assign(apiMock, {
+      providers: { sendspin: { domain: "sendspin", instance_id: "sendspin" } },
+    });
+
+    expect(pageTrail("sendspin-sync")).toEqual([
+      players,
+      {
+        title: "settings.playerproviders",
+        disabled: false,
+        to: { name: "playerproviders" },
+      },
+      {
+        title: "Sendspin",
+        disabled: false,
+        to: { name: "editprovider", params: { instanceId: "sendspin" } },
+      },
+      { title: "providers.sendspin.calibration.title", disabled: true },
+    ]);
+  });
 });
 
 describe("Settings breadcrumbs on the profile pages", () => {
@@ -614,6 +642,7 @@ describe("Settings breadcrumbs on the profile pages", () => {
 
   it.each([
     ["profileinterface", "auth.profile_pages.interface"],
+    ["profiletapandplay", "auth.profile_pages.tap_and_play"],
     ["profiledevice", "auth.profile_pages.device"],
     ["profilesecurity", "auth.profile_pages.security"],
   ])("hang %s under the profile", (name, title) => {

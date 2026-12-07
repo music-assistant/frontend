@@ -110,16 +110,23 @@ export const getPlayerIcon = function (
  */
 export const getPlayerName = function (player: Player, truncate = 26) {
   if (!player) return "";
-  const availableChildPlayers = player.group_members.filter(
-    (x) => api.players[x]?.available && x != player.player_id,
-  );
+  const syncedCount = getSyncedPlayerCount(player);
   const name = getPlayerDisplayName(player);
-  if (player.type != PlayerType.GROUP && availableChildPlayers.length) {
-    return `${truncateString(name, truncate - 3)} +${
-      availableChildPlayers.length
-    }`;
+  if (syncedCount) {
+    return `${truncateString(name, truncate - 3)} +${syncedCount}`;
   }
   return truncateString(name, truncate);
+};
+
+/**
+ * Return the number of other available players synced to the player, or 0
+ * for a group player.
+ */
+export const getSyncedPlayerCount = function (player: Player) {
+  if (player.type == PlayerType.GROUP) return 0;
+  return player.group_members.filter(
+    (x) => api.players[x]?.available && x != player.player_id,
+  ).length;
 };
 
 /**
@@ -336,13 +343,23 @@ export const isSpeakerPlayer = function (player?: Player): boolean {
 };
 
 /**
+ * Whether the player can play audio: a speaker, a set of speakers or a group of players.
+ */
+export const canPlayAudio = function (player?: Player): boolean {
+  return isSpeakerPlayer(player) || player?.type === PlayerType.GROUP;
+};
+
+// the space after the dot does not break, so a wrapped line never ends on the dot
+export const LABEL_SEPARATOR = " \u00b7\u00a0";
+
+/**
  * The type of a player as text, with the layout of its speakers when it has one.
  */
 export const getPlayerTypeLabel = function (player: Player): string {
   const typeLabel = $t(`player_type.${player.type}`);
   const layout = player.channel_layout;
   if (!layout || layout === ChannelLayout.UNKNOWN) return typeLabel;
-  return `${typeLabel} · ${getChannelLayoutLabel(layout)}`;
+  return `${typeLabel}${LABEL_SEPARATOR}${getChannelLayoutLabel(layout)}`;
 };
 
 /**

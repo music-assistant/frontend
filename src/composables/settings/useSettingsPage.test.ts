@@ -479,8 +479,8 @@ describe("useSettingsPage on the pages of the queue settings", () => {
     );
   });
 
-  it("shows what clicking or playing an item does on Tap & play, in the order of the server", async () => {
-    const page = useSettingsPage("tap_and_play");
+  it("shows what playing an item does on Play & queue, in the order of the server", async () => {
+    const page = useSettingsPage("play_and_queue");
     await flushPromises();
 
     expect(apiMock.getCoreConfig).toHaveBeenCalledExactlyOnceWith(
@@ -489,7 +489,6 @@ describe("useSettingsPage on the pages of the queue settings", () => {
     expect(page.entries.value.map((entry) => entry.key)).toEqual([
       "default_enqueue_select_artist",
       "default_enqueue_option_album",
-      "default_click_action_album",
       "default_play_action_album_track",
     ]);
   });
@@ -723,14 +722,13 @@ function moduleConfig(
   };
 }
 
-// the modules of the playback defaults and Tap & play, the queue settings with
+// the modules of the playback defaults and Play & queue, the queue settings with
 // an entry of each category the server has and of one it may add
 function queuePagesConfig(domain: string): CoreConfig {
   const entries: Record<string, ConfigEntry[]> = {
     player_queues: [
       entry("default_enqueue_select_artist", "items_to_select", "top_tracks"),
       entry("default_enqueue_option_album", "default_enqueue_option", "play"),
-      entry("default_click_action_album", "click_actions", "browse"),
       entry("default_play_action_album_track", "click_actions", "play_track"),
       entry("smart_shuffle_enabled", "smart_shuffle", "disabled"),
       entry("autoplay_mode", "autoplay", "auto"),

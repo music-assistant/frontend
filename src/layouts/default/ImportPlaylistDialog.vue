@@ -13,58 +13,58 @@
         <DialogDescription>
           {{ playlistName }}
         </DialogDescription>
+      </DialogHeader>
 
-        <div v-if="musicProviders.length" class="flex flex-col gap-3 mt-4">
-          <Label>{{ $t("import_playlist_search_providers") }}</Label>
-          <p class="text-muted-foreground text-xs">
-            {{ $t("import_playlist_search_providers_description") }}
-          </p>
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="provider in musicProviders"
-              :key="provider.instance_id"
-              class="flex items-center gap-2"
-            >
-              <Checkbox
-                :id="`provider-${provider.instance_id}`"
-                :checked="selectedProviders.includes(provider.instance_id)"
-                @update:checked="toggleProvider(provider.instance_id)"
-              />
-              <Label :for="`provider-${provider.instance_id}`">
-                {{ provider.name }}
-              </Label>
-            </div>
-          </div>
-
-          <div v-if="showMatchPolicy" class="flex flex-col gap-2 mt-2">
-            <Label>{{ $t("import_playlist_match_policy_label") }}</Label>
-            <RadioGroup v-model="matchPolicy" class="gap-2">
-              <Label
-                v-for="option in matchPolicyOptions"
-                :key="option.value"
-                :for="`import-playlist-policy-${option.value}`"
-                class="flex items-start gap-3 rounded-md border p-3 font-normal cursor-pointer"
-              >
-                <RadioGroupItem
-                  :id="`import-playlist-policy-${option.value}`"
-                  :value="option.value"
-                  :aria-describedby="`import-playlist-policy-${option.value}-description`"
-                  class="mt-0.5"
-                />
-                <span class="flex flex-1 flex-col items-start gap-1">
-                  <span class="text-sm font-medium">{{ option.title }}</span>
-                  <span
-                    :id="`import-playlist-policy-${option.value}-description`"
-                    class="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap"
-                  >
-                    {{ option.description }}
-                  </span>
-                </span>
-              </Label>
-            </RadioGroup>
+      <div v-if="musicProviders.length" class="mt-2 flex flex-col gap-3">
+        <Label>{{ $t("import_playlist_search_providers") }}</Label>
+        <p class="text-muted-foreground text-xs">
+          {{ $t("import_playlist_search_providers_description") }}
+        </p>
+        <div class="flex flex-col gap-2">
+          <div
+            v-for="provider in musicProviders"
+            :key="provider.instance_id"
+            class="flex items-center gap-2"
+          >
+            <Checkbox
+              :id="`provider-${provider.instance_id}`"
+              :model-value="selectedProviders.includes(provider.instance_id)"
+              @update:model-value="toggleProvider(provider.instance_id)"
+            />
+            <Label :for="`provider-${provider.instance_id}`">
+              {{ provider.name }}
+            </Label>
           </div>
         </div>
-      </DialogHeader>
+
+        <div v-if="showMatchPolicy" class="flex flex-col gap-2 mt-2">
+          <Label>{{ $t("import_playlist_match_policy_label") }}</Label>
+          <RadioGroup v-model="matchPolicy" class="gap-2">
+            <Label
+              v-for="option in matchPolicyOptions"
+              :key="option.value"
+              :for="`import-playlist-policy-${option.value}`"
+              class="flex items-start gap-3 rounded-md border p-3 font-normal cursor-pointer"
+            >
+              <RadioGroupItem
+                :id="`import-playlist-policy-${option.value}`"
+                :value="option.value"
+                :aria-describedby="`import-playlist-policy-${option.value}-description`"
+                class="mt-0.5"
+              />
+              <span class="flex flex-1 flex-col items-start gap-1">
+                <span class="text-sm font-medium">{{ option.title }}</span>
+                <span
+                  :id="`import-playlist-policy-${option.value}-description`"
+                  class="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap"
+                >
+                  {{ option.description }}
+                </span>
+              </span>
+            </Label>
+          </RadioGroup>
+        </div>
+      </div>
       <DialogFooter>
         <Button variant="outline" @click="showDialog = false">
           {{ $t("close") }}

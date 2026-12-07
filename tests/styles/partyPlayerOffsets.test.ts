@@ -10,7 +10,6 @@ const OVERLAY_MARKER = "data-player-bar-overlay";
 const DOCK_RIM_PROPERTY = "--mobile-dock-rim";
 const DOCK_INSET_PROPERTY = "--mobile-dock-inset-x";
 const BAR_HEIGHT = "120px";
-const PLAYER_BAR_HEIGHT = "calc( 104px + env(safe-area-inset-bottom, 0px) )";
 const NAVIGATION_INSET =
   "max( 12px, calc(env(safe-area-inset-bottom, 0px) * 0.65) )";
 const NAVIGATION_HEIGHT = `calc( 72px + ${NAVIGATION_INSET} )`;
@@ -68,8 +67,8 @@ describe("party dashboard overlay offsets", () => {
   });
 
   describe("bottom", () => {
-    it("clears the player bar in the desktop layout", () => {
-      expect(playerBottom()).toBe(`calc(${PLAYER_BAR_HEIGHT} + ${GAP})`);
+    it("keeps a gap above the player bar in the desktop layout, where the page ends at the bar", () => {
+      expect(playerBottom()).toBe(GAP);
     });
 
     it("clears the dock the player card sits on, on mobile", () => {

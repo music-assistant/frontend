@@ -37,13 +37,16 @@
         </div>
         <div class="flex shrink-0 items-center gap-1">
           <Button
-            v-if="canConfigureMusicQuiz && musicQuizProviderInstanceId"
+            v-if="
+              showGameSettings ||
+              (canConfigureMusicQuiz && musicQuizProviderInstanceId)
+            "
             variant="ghost"
             size="icon"
             data-testid="music-quiz-settings"
-            :aria-label="$t('providers.music_quiz.settings')"
-            :title="$t('providers.music_quiz.settings')"
-            @click="goToMusicQuizSettings"
+            :aria-label="settingsLabel"
+            :title="settingsLabel"
+            @click="openSettings"
           >
             <Settings class="size-5" />
           </Button>
@@ -112,12 +115,24 @@
         <MusicQuizSessionHeader
           :game="resolvedDefinition.game"
           :name="activeState.name"
-          :phase-label="phaseLabel"
+          :phase-label="headerPhaseLabel"
           :round-label="roundLabel"
           :mode="activeState.mode"
           :listen-in-enabled="listenInEnabled"
+          compact
+          :live-status="phaseLabel"
+          :subtitle="musicHeadline"
         >
           <template #actions>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="music-quiz-invite"
+              @click="showInviteDialog = true"
+            >
+              <QrCode class="size-4" aria-hidden="true" />
+              {{ $t("providers.music_quiz.invite_players") }}
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -130,10 +145,10 @@
           </template>
         </MusicQuizSessionHeader>
 
-        <MusicQuizHostPanel
+        <MusicQuizHostControlStrip
           :state="activeState"
+          :current-round="currentRound"
           :busy="busy"
-          :join-link="joinLink"
           :is-last-round="!!isLastRound"
           :reveal-countdown="resolvedDefinition.game.usesRevealCountdown"
           @end-game="showEndGameDialog = true"
@@ -143,17 +158,10 @@
           @next="host.next"
           @reset="handleReplay"
           @set-up-new-game="handleSetUpNewGame"
-        >
-          <template #game>
-            <component
-              :is="resolvedDefinition.game.adapters.hostPanel"
-              :state="activeState"
-              :current-round="currentRound"
-            />
-          </template>
-        </MusicQuizHostPanel>
+        />
 
         <template v-if="isActiveRound && currentRound">
+          <MusicQuizRoundFastest :fastest="currentRound.fastest" />
           <component
             :is="resolvedDefinition.game.adapters.host"
             :state="activeState"
@@ -168,6 +176,8 @@
               <MusicQuizLeaderboard
                 :rows="leaderboardRows"
                 :title="$t('players')"
+                :show-ready="activeState.phase === 'reveal'"
+                :round-index="currentRound.round_index"
               />
             </template>
           </component>
@@ -188,7 +198,7 @@
             {{ $t("providers.music_quiz.create_intro") }}
           </DialogDescription>
         </DialogHeader>
-        <MusicQuizSetupWizard
+        <MusicQuizSteppedSetup
           v-if="showSetupDialog"
           v-model:playback-selection="playbackSelection"
           :busy="busy"
@@ -201,6 +211,41 @@
         />
       </DialogContent>
     </Dialog>
+
+    <Dialog v-model:open="showInviteDialog">
+      <DialogContent
+        data-testid="invite-dialog"
+        class="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-sm"
+      >
+        <DialogHeader>
+          <DialogTitle>{{
+            $t("providers.music_quiz.invite_players")
+          }}</DialogTitle>
+          <DialogDescription class="sr-only">
+            {{ $t("providers.music_quiz.invite_players") }}
+          </DialogDescription>
+        </DialogHeader>
+        <div class="min-h-0 overflow-y-auto">
+          <MusicQuizQrCard :join-link="joinLink" />
+        </div>
+        <DialogFooter>
+          <Button class="w-full" @click="showInviteDialog = false">
+            {{ $t("close") }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <MusicQuizGameSettingsSheet
+      v-if="activeState && resolvedDefinition"
+      v-model:open="showGameSettingsSheet"
+      :state="activeState"
+      :game="resolvedDefinition.game"
+      :show-plugin-settings="
+        canConfigureMusicQuiz && !!musicQuizProviderInstanceId
+      "
+      @plugin-settings="goToMusicQuizSettings"
+    />
 
     <MusicQuizEndGameDialog
       v-model="showEndGameDialog"
@@ -218,15 +263,18 @@ import {
 } from "@/components/music-quiz/game_types";
 import MusicQuizConnectionBanners from "@/components/music-quiz/MusicQuizConnectionBanners.vue";
 import MusicQuizEndGameDialog from "@/components/music-quiz/MusicQuizEndGameDialog.vue";
-import MusicQuizHostPanel from "@/components/music-quiz/MusicQuizHostPanel.vue";
+import MusicQuizGameSettingsSheet from "@/components/music-quiz/MusicQuizGameSettingsSheet.vue";
+import MusicQuizHostControlStrip from "@/components/music-quiz/MusicQuizHostControlStrip.vue";
 import MusicQuizLeaderboard, {
   type MusicQuizLeaderboardRow,
 } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
 import MusicQuizPreparingState from "@/components/music-quiz/MusicQuizPreparingState.vue";
 import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage.vue";
+import MusicQuizQrCard from "@/components/music-quiz/MusicQuizQrCard.vue";
+import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
 import MusicQuizSessionPanels from "@/components/music-quiz/MusicQuizSessionPanels.vue";
-import MusicQuizSetupWizard from "@/components/music-quiz/MusicQuizSetupWizard.vue";
+import MusicQuizSteppedSetup from "@/components/music-quiz/MusicQuizSteppedSetup.vue";
 import MusicQuizUnsupportedGame from "@/components/music-quiz/MusicQuizUnsupportedGame.vue";
 import ShowDashboardButton from "@/components/ShowDashboardButton.vue";
 import { Button } from "@/components/ui/button";
@@ -234,6 +282,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -250,7 +299,10 @@ import {
   type MusicQuizCreateRequest,
   type MusicQuizMode,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { useMusicQuizGameSettings } from "@/composables/music-quiz/useMusicQuizGameSettings";
 import { useMusicQuizHost } from "@/composables/music-quiz/useMusicQuizHost";
+import { useMusicQuizInviteDialog } from "@/composables/music-quiz/useMusicQuizInviteDialog";
+import { getMusicQuizSourceHeadline } from "@/helpers/music_quiz_sources";
 import {
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
@@ -262,7 +314,7 @@ import { ProviderType, Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
 import { webPlayer } from "@/plugins/web_player";
-import { Gamepad2, MicVocal, Plus, Settings } from "@lucide/vue";
+import { Gamepad2, MicVocal, Plus, QrCode, Settings } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -335,6 +387,19 @@ const phaseLabel = computed(() => {
     ? $t(getMusicQuizPhaseLabelKey(definition.game, currentState.phase))
     : "";
 });
+
+const musicHeadline = computed(() =>
+  getMusicQuizSourceHeadline(activeState.value?.sources ?? []),
+);
+
+const { showInviteDialog } = useMusicQuizInviteDialog(activeState);
+// The compact header only keeps the lobby's "Waiting for players" status.
+const headerPhaseLabel = computed(() =>
+  activeState.value?.phase !== "lobby" ? "" : phaseLabel.value,
+);
+
+const { showGameSettings, showGameSettingsSheet, settingsLabel, openSettings } =
+  useMusicQuizGameSettings(() => !!activeState.value, goToMusicQuizSettings);
 
 const roundLabel = computed(() => {
   if (!activeState.value || !currentRound.value) return "";

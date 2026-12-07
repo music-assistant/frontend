@@ -18,7 +18,9 @@ import {
   getSourceLabel,
   isBuiltinPlayer,
   isSelectablePlayer,
+  isSpeakerPlayer,
 } from "@/helpers/players";
+import { getSourceOwnerName } from "@/helpers/live_sources";
 import { getSleepTimerMenuItem, sleepTimerActive } from "@/helpers/sleep_timer";
 import { resolveExternalSource } from "@/composables/externalSource";
 import { resolveActiveSourceId } from "@/composables/activeSource";
@@ -27,7 +29,7 @@ import { useAudioOverlay } from "@/composables/useAudioOverlay";
 import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 import { visualizerEnabledForPlayer } from "@/composables/visualizer/useVisualizer";
 import VisualizerMenuControl from "@/layouts/default/PlayerOSD/VisualizerMenuControl.vue";
-import { Droplet, Megaphone, Sparkles } from "@lucide/vue";
+import { ArrowRightFromLine, Droplet, Megaphone, Sparkles } from "@lucide/vue";
 import { h, markRaw } from "vue";
 import { useHosts } from "@/composables/ai-radio/useHosts";
 import { authManager } from "@/plugins/auth";
@@ -241,7 +243,7 @@ export const getPlayerMenuItems = (
       );
     menuItems.push({
       label: "transfer_queue",
-      icon: "mdi-swap-horizontal",
+      icon: markRaw(ArrowRightFromLine),
       subItems: targets.map((p, index) => {
         const next = targets[index + 1];
         return {
@@ -313,11 +315,14 @@ export const getPlayerMenuItems = (
       label: "select_source",
       labelArgs: [],
       icon: "mdi-import",
+      // sources of different players may share a name: the id keeps each entry
+      // unique and the line with the owning player tells them apart
       subItems: selectableSources
         .map((s) => {
           return {
-            label: getSourceLabel(player, s),
-            labelArgs: [],
+            label: s.id,
+            text: getSourceLabel(player, s),
+            subtitle: getSourceOwnerName(s, api.players),
             disabled: s.id == player.active_source,
             selected: s.id == player.active_source,
             action: () => {
@@ -325,8 +330,10 @@ export const getPlayerMenuItems = (
             },
           };
         })
-        .sort((a, b) =>
-          a.label.toUpperCase() > b.label?.toUpperCase() ? 1 : -1,
+        .sort(
+          (a, b) =>
+            a.text.localeCompare(b.text) ||
+            (a.subtitle ?? "").localeCompare(b.subtitle ?? ""),
         ),
     });
   }
@@ -446,7 +453,7 @@ export const getPlayerMenuItems = (
         labelArgs: [],
         action: openSettings(`/settings/editplayer/${player.player_id}`),
       });
-      if (player.type !== PlayerType.GROUP) {
+      if (isSpeakerPlayer(player)) {
         subItems.push({
           label: "settings.category.dsp",
           labelArgs: [],

@@ -4,7 +4,7 @@
       type="button"
       variant="ghost"
       size="icon"
-      class="shrink-0"
+      class="shrink-0 rounded-full"
       data-testid="music-quiz-mute"
       :aria-label="
         webPlayerOutput.muted ? $t('tooltip.unmute') : $t('tooltip.mute')

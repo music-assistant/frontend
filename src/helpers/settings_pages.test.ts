@@ -205,9 +205,9 @@ describe("the page of each setting", () => {
   );
 
   it.each([
-    ["click_actions", "tap_and_play"],
-    ["default_enqueue_option", "tap_and_play"],
-    ["items_to_select", "tap_and_play"],
+    ["click_actions", "play_and_queue"],
+    ["default_enqueue_option", "play_and_queue"],
+    ["items_to_select", "play_and_queue"],
     ["smart_shuffle", "playback"],
     ["autoplay", "playback"],
     ["crossfade", "playback"],

@@ -113,7 +113,6 @@
         "add_group_player": "Dodaj grupę odtwarzaczy",
         "group_members": "Członkowie grupy",
         "default": "domyślnie",
-        "provider_depends_on_confirm": "Zanim będziesz mógł skonfigurować {0}, musisz skonfigurować dostawcę {1}. Czy chcesz to zrobić teraz?",
         "theme": {
             "label": "Motyw",
             "options": {
@@ -155,12 +154,7 @@
                 "bg_BG": "Bułgarski"
             }
         },
-        "dynamic_members": {
-            "label": "Członkowie grupy dynamicznej",
-            "description": "Pozwól członkom dynamicznie (tymczasowo) dołączać do grupy\/opuszczać ją, dzięki czemu grupa zachowuje się mniej więcej tak samo jak ręczne synchronizowanie odtwarzaczy, z tą główną różnicą, że odtwarzacz grupowy będzie przechowywał kolejkę."
-        },
         "dsp": {
-            "configure_on": "Konfigurowanie DSP na: {name}",
             "disabled_message": "DSP jest obecnie wyłączony. Włącz go za pomocą przełącznika powyżej",
             "input": "Wejście",
             "output": "Wyjście",
@@ -228,14 +222,6 @@
                 "remove_confirm": "Czy na pewno chcesz usunąć to ustawienie DSP?"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Możesz skonfigurować DSP dla każdego odtwarzacza indywidualnie."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Ten typ grupy nie obsługuje DSP podczas odtwarzania na wielu urządzeniach."
-        },
-        "add_group_player_desc_universal": "Tworząc uniwersalną grupę odtwarzaczy, możesz zgrupować odtwarzacze z różnych dostawców\/ekosystemów. \nSpowoduje to dystrybucję tego samego dźwięku do wszystkich odtwarzaczy w grupie (ale nie w synchronizacji).",
-        "playerprovider": "Dostawca odtwarzacza",
         "providers_total": "{0} łącznie dostawców{1}",
         "stage": {
             "label": "Etap",
@@ -296,14 +282,14 @@
         "remote_access": "Dostęp zdalny",
         "remote_access_description": "Bezpiecznie uzyskuj dostęp do Music Assistant z dowolnego miejsca",
         "remote_access_explanation_intro": "Zdalny dostęp umożliwia bezpieczne połączenie z serwerem Music Assistant z dowolnego miejsca na świecie.",
-        "remote_access_explanation_ha_cloud": "Aby uzyskać najlepsze wrażenia i niezawodność, wymagana jest subskrypcja Home Assistant Cloud.",
+        "remote_access_explanation_ha_cloud": "Aby uzyskać najlepsze wrażenia i niezawodność, wymagana jest subskrypcja Home Assistant Link.",
         "remote_access_feature_webrtc": "Oparte na technologii WebRTC dla połączeń peer-to-peer",
         "remote_access_feature_encrypted": "Szyfrowanie end-to-end - Twoje dane pozostają prywatne",
         "remote_access_feature_no_port_forwarding": "Nie wymaga przekierowywania portów ani VPN",
-        "remote_access_mode_optimized": "Tryb zoptymalizowany (HA Cloud)",
+        "remote_access_mode_optimized": "Tryb zoptymalizowany (HA Link)",
         "remote_access_mode_basic": "Uruchamianie w trybie podstawowym",
-        "remote_access_mode_basic_description": "Używanie publicznych serwerów STUN. Może nie działać w złożonych konfiguracjach sieci. Przejdź na Home Assistant Cloud, aby uzyskać najlepsze wrażenia.",
-        "remote_access_upgrade_to_optimized": "Przejdź na Home Assistant Cloud",
+        "remote_access_mode_basic_description": "Używanie publicznych serwerów STUN. Może nie działać w złożonych konfiguracjach sieci. Przejdź na Home Assistant Link, aby uzyskać najlepsze wrażenia.",
+        "remote_access_upgrade_to_optimized": "Przejdź na Home Assistant Link",
         "remote_access_status": "Status zdalnego dostępu",
         "remote_access_enabled": "Dostęp zdalny jest włączony",
         "remote_access_disabled": "Dostęp zdalny jest wyłączony",
@@ -329,12 +315,11 @@
         "remote_access_disabled_success": "Dostęp zdalny wyłączony",
         "remote_access_signaling_server_description": "Serwer sygnalizacyjny w chmurze, hostowany przez Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC z publicznymi serwerami STUN (może nie działać w złożonych konfiguracjach sieci).",
-        "remote_access_protocol_optimized": "WebRTC ze zoptymalizowanymi serwerami STUN\/TURN od Home Assistant Cloud (działa we wszystkich konfiguracjach sieci).",
+        "remote_access_protocol_optimized": "WebRTC ze zoptymalizowanymi serwerami STUN\/TURN od Home Assistant Link (działa we wszystkich konfiguracjach sieci).",
         "remote_access_encryption_description": "Szyfrowanie end-to-end przy użyciu DTLS-SRTP zapewnia prywatność i bezpieczeństwo danych.",
         "view_players": "Pokaż odtwarzacze",
         "players_total": "{0} łącznie odtwarzaczy{1}",
         "api_docs": "Dokumentacja API",
-        "no_group_providers": "Obecnie nie masz żadnych dostawców obsługujących tworzenie grup",
         "provider_codeowners": "Ten dostawca jest współtworzony\/obsługiwany przez",
         "provider_credits": "Możliwe dzięki",
         "category": {
@@ -377,7 +362,6 @@
                 "right": "Prawa"
             }
         },
-        "add_group_player_desc_sync": "Utwórz stałą grupę synchronizacyjną z odtwarzaczami kompatybilnymi z synchronizacją. Gdy odtwarzasz w tej grupie, odtwarzacze w niej uczestniczące zostaną automatycznie zsynchronizowane.",
         "genre_management": "Zarządzanie Gatunkiem",
         "genre_management_description": "Zarządzaj domyślnymi gatunkami i przywracaj domyślne ustawienia gatunków",
         "restore_missing_defaults": "Przywróć brakujące ustawienia domyślne",
@@ -1218,5 +1202,7 @@
     "autoplay_on_desc_sources": "Twoja kolejka odtwarza {0}. Po jej zakończeniu funkcja autoodtwarzania kontynuuje odtwarzanie muzyki, dodając kolejne utwory zgodnie z Twoimi preferencjami.",
     "autoplay_off_desc_sources": "Twoja kolejka odtwarza utwór {0} i zakończy się po jego zakończeniu. Włącz funkcję automatycznego odtwarzania, aby muzyka była odtwarzana automatycznie z większą ilością treści.",
     "shuffle_dynamic_active": "Funkcja inteligentnego losowania (Smart shuffle) jest aktywna, ponieważ kolejka jest odtwarzana w trybie dynamicznym.",
-    "repeat_dynamic_unavailable": "Funkcja powtarzania nie jest dostępna, gdy kolejka jest odtwarzana w trybie dynamicznym."
+    "repeat_dynamic_unavailable": "Funkcja powtarzania nie jest dostępna, gdy kolejka jest odtwarzana w trybie dynamicznym.",
+    "crossfade_unavailable": "Funkcja płynnego przejścia wymaga metody odtwarzania „Continuous stream” na tym odtwarzaczu. Zmień ją w ustawieniach odtwarzacza.",
+    "crossfade_unavailable_group": "Funkcja płynnego przejścia wymaga metody odtwarzania „Continuous stream” na odtwarzaczu, który prowadzi tę grupę. Zmień ją w ustawieniach tego odtwarzacza."
 }

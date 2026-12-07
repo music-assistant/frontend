@@ -9,33 +9,41 @@
     }"
   >
     <!-- eslint-disable vue/no-template-shadow -->
-    <!-- inset so the title lines up with the row artwork and the menu with the rows' menu -->
     <Toolbar
-      class="ps-[5px] pe-[7px]"
       :icon="icon"
       :icon-action="iconAction"
       :title="title"
       :subtitle="subtitle"
       :count="params.search ? pagedItems.length : (total ?? pagedItems.length)"
       color="transparent"
+      class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
       :menu-items="menuItems"
       :enforce-overflow-menu="true"
       :menu-active="hasActiveFilters && !libraryToolbar"
       @title-clicked="toggleExpand"
     >
       <template #title>
-        <!-- the detail pages' section title -->
-        <span
-          v-if="detailRow"
-          class="ms-0.5 text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
-          >{{ title }}</span
-        >
-        <slot v-else name="title">{{ title }}</slot>
-        <span
-          v-if="libraryToolbar && showCount && listingCount !== undefined"
-          class="ms-2 text-base font-normal text-muted-foreground"
-        >
-          {{ listingCount }}
+        <!-- the name gives way first, so the count stays readable; a title
+             squeezed too narrow to read hides instead of showing a clipped letter -->
+        <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
+          <!-- the detail pages' section title -->
+          <span
+            v-if="detailRow"
+            class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
+            >{{ title }}</span
+          >
+          <!-- a custom title truncates its own text, so trailing icons stay -->
+          <span v-else class="flex min-w-0 items-center">
+            <slot name="title">
+              <span class="min-w-0 truncate">{{ title }}</span>
+            </slot>
+          </span>
+          <span
+            v-if="libraryToolbar && showCount && listingCount !== undefined"
+            class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
+          >
+            {{ listingCount }}
+          </span>
         </span>
       </template>
 
@@ -172,11 +180,12 @@
         class="items-start"
         @update:model-value="(v) => onTabChange(v as string)"
       >
-        <TabsList variant="line">
+        <TabsList>
           <TabsTrigger
             v-for="tab in props.toolBarTabs"
             :key="tab.id"
             :value="tab.id"
+            class="data-[state=inactive]:border-transparent data-[state=inactive]:bg-transparent data-[state=inactive]:shadow-none"
           >
             {{ tab.label }}
           </TabsTrigger>
@@ -278,7 +287,6 @@
         :onLoad="loadNextPage"
         :mode="infiniteScroll ? 'intersect' : 'manual'"
         :margin="INFINITE_SCROLL_MARGIN"
-        :load-more-text="$t('load_more_items')"
         :empty-text="''"
         :class="{ 'select-none': shiftSelecting }"
         style="overflow: hidden"
@@ -298,6 +306,11 @@
               {{ $t("settings.retry") }}
             </Button>
           </div>
+        </template>
+        <template #load-more="{ props: loadMoreProps }">
+          <Button variant="outline" size="sm" @click="loadMoreProps.onClick">
+            {{ $t("load_more_items") }}
+          </Button>
         </template>
         <!-- panel view -->
         <v-row v-if="viewMode == 'panel'" ref="panelRow">
@@ -352,7 +365,9 @@
           >
             <template #default="{ item, index }">
               <div v-if="'isDiscHeader' in item" class="disc-header">
-                {{ $t("disc", { number: item.disc }) }}
+                <span class="min-w-0 truncate" :title="item.label">
+                  {{ item.label }}
+                </span>
               </div>
               <TrackTableRow
                 v-else-if="showTrackTable"
@@ -418,8 +433,10 @@
         </div>
       </v-infinite-scroll>
 
+      <!-- an unfiltered listing without items can explain itself -->
+      <slot v-if="showCustomEmptyState" name="empty" />
       <!-- subtle message shown when there are no items to display -->
-      <Empty v-if="showEmptyState" class="border-none">
+      <Empty v-else-if="showEmptyState" class="border-none">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <FilterX v-if="hasActiveFilters" />
@@ -461,6 +478,7 @@
 
       <ListingSelectionBar
         :open="selectedItems.length > 1"
+        :area="sectionEl"
         :count="selectedItems.length"
         :all-selected="allSelected"
         @clear="clearSelection"
@@ -630,6 +648,7 @@ import {
   onMounted,
   reactive,
   ref,
+  useSlots,
   useTemplateRef,
   watch,
   watchEffect,
@@ -646,6 +665,9 @@ export interface Props {
   itemtype: string;
   sortListing?: ListingType;
   sortOptionExcludeFields?: SortField[];
+  // the sort the listing is on, for the selected provider filter, while the
+  // user has not picked one (default: the first sort option)
+  defaultSortBy?: (provider: string[] | undefined) => string | undefined;
   showTrackNumber?: boolean;
   showProvider?: boolean;
   showAlbum?: boolean;
@@ -734,6 +756,7 @@ export interface Props {
 const props = withDefaults(defineProps<Props>(), {
   sortListing: undefined,
   sortOptionExcludeFields: () => [],
+  defaultSortBy: undefined,
   showTrackNumber: true,
   showProvider: undefined,
   showAlbum: true,
@@ -796,6 +819,7 @@ const emit = defineEmits<{
 // global refs
 const router = useRouter();
 const route = useRoute();
+const slots = useSlots();
 const { t, te } = useI18n();
 const { open: openCommandCenter } = useCommandCenter();
 const { getItemsListingPreferences, getPreference } = useUserPreferences();
@@ -895,8 +919,9 @@ const {
   enabledColumns: enabledTrackColumns,
   visibleColumns: trackColumns,
   setEnabledColumns: setEnabledTrackColumns,
-} = useTrackTableColumns(() =>
-  props.trackTable ? listContainer.value : undefined,
+} = useTrackTableColumns(
+  () => (props.trackTable ? listContainer.value : undefined),
+  () => pagedItems.value,
 );
 const gridSize = ref(GRID_SIZE_DEFAULT);
 const showGridActions = ref(true);
@@ -954,6 +979,7 @@ const MEDIA_TYPE_LABEL_KEYS: Partial<Record<MediaType, string>> = {
 interface DiscHeader {
   isDiscHeader: true;
   disc: number;
+  label: string;
 }
 
 const discNumber = (i: MediaItemType) =>
@@ -976,7 +1002,15 @@ const listDisplayItems = computed<(MediaItemType | DiscHeader)[]>(() => {
   for (const item of pagedItems.value) {
     const disc = discNumber(item);
     if (disc && disc !== lastDisc) {
-      result.push({ isDiscHeader: true, disc });
+      const subtitle =
+        "disc_subtitle" in item ? item.disc_subtitle?.trim() : undefined;
+      result.push({
+        isDiscHeader: true,
+        disc,
+        label: subtitle
+          ? t("disc_with_subtitle", { number: disc, subtitle })
+          : t("disc", { number: disc }),
+      });
       lastDisc = disc;
     }
     result.push(item);
@@ -1448,6 +1482,21 @@ watch(sortOptions, () => {
   loadData(true, undefined, true);
 });
 
+// the sort the listing is on while the user has not picked one
+const defaultSortBy = () =>
+  props.defaultSortBy?.(params.value.provider) ??
+  (sortOptions.value[0]
+    ? librarySorting.sortByOption(sortOptions.value[0])
+    : params.value.sortBy);
+
+// a listing on its default sort moves to the default of a newly selected
+// provider
+const followDefaultSort = () => {
+  if (!props.sortListing || !sortOptionsLoaded.value) return;
+  if (savedPrefs.value.sortBy) return;
+  params.value.sortBy = librarySorting.normalizeSortBy(defaultSortBy());
+};
+
 const changeSort = function (sort_key?: string) {
   if (sort_key !== undefined) {
     params.value.sortBy = sort_key;
@@ -1551,6 +1600,7 @@ const changeProviderFilter = function (providerId: string) {
   // the user's own pick is what gets saved and shown from here on
   carriedProvider = undefined;
   saveProviderFilter();
+  followDefaultSort();
   loadData(true, undefined, true);
 };
 
@@ -1564,6 +1614,10 @@ const saveProviderFilter = () =>
 
 const showEmptyState = computed(
   () => !loadPending.value && !loadError.value && pagedItems.value.length == 0,
+);
+
+const showCustomEmptyState = computed(
+  () => showEmptyState.value && !hasActiveFilters.value && !!slots.empty,
 );
 
 const firstLoadFailed = computed(
@@ -1657,8 +1711,13 @@ const canDragTracks = computed(
     !hasActiveFilters.value &&
     listsPlaylistFromStart(pagedItems.value),
 );
+// the handle sits just before the menu, as in the queue
 const trackRowColumns = computed<TrackColumn[]>(() =>
-  canDragTracks.value ? ["handle", ...trackColumns.value] : trackColumns.value,
+  canDragTracks.value
+    ? trackColumns.value.flatMap((column) =>
+        column === "menu" ? ["handle", column] : [column],
+      )
+    : trackColumns.value,
 );
 const listRowsEl = ref<HTMLElement | null>(null);
 const infiniteScrollEl = ref<{ reset: () => void } | null>(null);
@@ -2309,27 +2368,6 @@ const restoreSettings = async function () {
       props.hideActionsByDefault,
     );
 
-  // get stored/default sortBy for this itemtype
-  if (props.sortListing) {
-    if (sortOptionsLoaded.value) {
-      const defaultSortBy = sortOptions.value[0]
-        ? librarySorting.sortByOption(sortOptions.value[0])
-        : params.value.sortBy;
-      const normalizedSortBy = librarySorting.normalizeSortBy(
-        prefs.sortBy || defaultSortBy,
-      );
-      params.value.sortBy = normalizedSortBy;
-      if (prefs.sortBy && normalizedSortBy !== prefs.sortBy) {
-        setItemsListingPreference(
-          props.path || props.itemtype,
-          props.itemtype,
-          "sortBy",
-          normalizedSortBy,
-        );
-      }
-    }
-  }
-
   // a filter the saved settings leave off is turned off here too: a save that
   // lands while a later one is still queued restores what it carried, and the
   // later one has to be able to take that back
@@ -2407,6 +2445,25 @@ const restoreSettings = async function () {
     params.value.provider = [
       preferred && offered.includes(preferred) ? preferred : offered[0],
     ];
+  }
+
+  // get stored/default sortBy for this itemtype; the default can depend on the
+  // provider filter restored above
+  if (props.sortListing) {
+    if (sortOptionsLoaded.value) {
+      const normalizedSortBy = librarySorting.normalizeSortBy(
+        prefs.sortBy || defaultSortBy(),
+      );
+      params.value.sortBy = normalizedSortBy;
+      if (prefs.sortBy && normalizedSortBy !== prefs.sortBy) {
+        setItemsListingPreference(
+          props.path || props.itemtype,
+          props.itemtype,
+          "sortBy",
+          normalizedSortBy,
+        );
+      }
+    }
   }
 
   // get stored searchquery (but only if we're allowed to store the state);
@@ -2542,6 +2599,12 @@ watch(
 watch(
   () => props.updateAvailable,
   (newVal) => {
+    // an empty listing has no rows to keep in place, so it shows the update
+    // itself; a load that is still running queues the refresh
+    if (newVal && pagedItems.value.length === 0) {
+      onRefreshClicked();
+      return;
+    }
     if (loading.value) return;
     newContentAvailable.value = newVal;
   },
@@ -2717,7 +2780,10 @@ onMounted(async () => {
     const carried = offeredCarriedProvider();
     const switchProvider =
       carried !== undefined && params.value.provider?.[0] !== carried;
-    if (switchProvider) params.value.provider = [carried];
+    if (switchProvider) {
+      params.value.provider = [carried];
+      followDefaultSort();
+    }
     const carriedTypes = offeredCarriedAlbumTypes();
     const switchAlbumTypes =
       carriedTypes !== undefined &&
@@ -2869,20 +2935,24 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 
 <style scoped>
 .listing-search-slot {
-  --listing-search-width: clamp(0px, calc(100vw - 560px), 280px);
+  /* the title gives way first (it only takes the space left), then the field down to its minimum */
   display: flex;
-  width: var(--listing-search-width);
+  width: 280px;
+  min-width: 160px;
 }
 
 .listing-search-enter-active,
 .listing-search-leave-active {
   overflow: hidden;
-  transition: width 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition-property: width, min-width;
+  transition-duration: 320ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .listing-search-enter-from,
 .listing-search-leave-to {
   width: 0;
+  min-width: 0;
 }
 
 .listing-search--inline {

@@ -22,7 +22,11 @@
     :show-genre-filter="true"
     :show-collapse-collections="true"
     :tool-bar-tabs="artistTabs"
-  />
+  >
+    <template #empty>
+      <LibraryEmptyState :media-type="MediaType.AUDIOBOOK" />
+    </template>
+  </ItemsListing>
 </template>
 
 <script setup lang="ts">
@@ -30,6 +34,7 @@ import ItemsListing, {
   LoadDataParams,
   ToolBarTab,
 } from "@/components/ItemsListing.vue";
+import LibraryEmptyState from "@/components/LibraryEmptyState.vue";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
 import { useListingTotal } from "@/composables/useListingTotal";
 import api from "@/plugins/api";

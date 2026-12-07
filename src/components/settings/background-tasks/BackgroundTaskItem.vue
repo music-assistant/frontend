@@ -7,7 +7,7 @@
     @click="emit('click', task)"
     @click.right.prevent="(event: Event) => emit('menu', event, task)"
   >
-    <ItemMedia class="self-start">
+    <ItemMedia>
       <div :class="statusIndicatorClass" class="me-0.5">
         <component :is="statusIcon" :class="statusIconClass" />
       </div>
@@ -70,7 +70,9 @@
       </div>
     </ItemContent>
 
-    <ItemActions class="flex-wrap justify-end self-start">
+    <ItemActions
+      class="flex-wrap max-sm:basis-full max-sm:justify-start sm:justify-end"
+    >
       <Badge variant="outline" :class="statusBadgeClass">
         {{ formattedStatus }}
       </Badge>

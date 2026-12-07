@@ -238,6 +238,26 @@ describe("AddGroupDialog", () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
+  it("says a speaker can be missing from the speakers that sync", async () => {
+    setProviders("universal_group", "sync_group");
+    const wrapper = mountDialog();
+    await openDialog();
+
+    expect(
+      wrapper.find('[data-testid="add-group-missing-speaker"]').exists(),
+    ).toBe(true);
+
+    wrapper
+      .getComponent({ name: "RadioGroup" })
+      .vm.$emit("update:modelValue", "universal_group");
+    await flushPromises();
+
+    // a universal group takes any speaker that plays
+    expect(
+      wrapper.find('[data-testid="add-group-missing-speaker"]').exists(),
+    ).toBe(false);
+  });
+
   it("offers the kinds when several can be created, starting on the first", async () => {
     setProviders("universal_group", "sync_group");
     const wrapper = mountDialog();

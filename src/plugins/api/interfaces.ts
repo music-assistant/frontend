@@ -807,6 +807,7 @@ export interface ServerInfoMessage {
   external_url: string | null;
   has_remote_access: boolean;
   unsupported_install: boolean;
+  unsupported_cpu: boolean;
 }
 
 export type MessageType =
@@ -865,9 +866,12 @@ export interface ConfigEntry {
   options: ConfigValueOption[];
   // range [optional]: select values within range
   range?: number[] | null;
+  // step [optional]: step size of the slider for a ranged entry; without it a float moves
+  // in steps of 0.5 and an integer in whole steps
+  step?: number | null;
   // format [optional]: for PAIRING_CODE entries — '#' digit box, 'X' alphanumeric
   // (uppercase) box, any other character a rendered separator; the value is the code
-  // without separators
+  // without separators. For STRING entries, 'multiline' shows a text area.
   format?: string | null;
   // description [optional]: extended description of the setting.
   description?: string | null;
@@ -908,6 +912,8 @@ export interface ConfigEntry {
   category_label?: string | null;
   // advanced: indicates this is an advanced setting (hidden by default)
   advanced?: boolean;
+  // destructive: an action that removes data the user cannot get back; ask to confirm it first
+  destructive?: boolean;
 
   value?: ConfigValueType;
 }
@@ -945,6 +951,33 @@ export enum FlowStepType {
 // step_id a FINISH step carries when there is nothing to report (e.g. a one-click
 // device approval); the setup dialog closes instead of showing a success screen
 export const SILENT_FINISH_STEP_ID = "finish_silent";
+
+// step_id of the FINISH step the troubleshooter ends on when nothing helps: nothing is
+// saved, and its result holds the player_id, the domain and instance_id of the provider
+// the problem is about (each empty when it does not apply), the problem, an English
+// summary of it (empty when not listed) and the English details
+export const REPORT_ISSUE_STEP_ID = "report_issue";
+
+// step_id of the FINISH step the troubleshooter hands a provider that needs a new sign-in
+// over with: its result holds the instance_id to reconfigure
+export const TROUBLESHOOT_RECONFIGURE_STEP_ID = "reconfigure";
+
+// step_id of the FINISH step the troubleshooter hands a player that is out of sync over
+// to Sendspin Sync with: nothing is saved, and its result holds the player_id
+export const TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID = "sendspin_sync";
+
+// step_ids of the FINISH steps the troubleshooter ends on once something is fixed: the
+// settings of the player or provider are saved, or the provider works again. Its other
+// endings explain how things stand, with nothing changed
+export const TROUBLESHOOT_FIXED_STEP_IDS: readonly string[] = [
+  "saved",
+  "provider_saved",
+  "fixed",
+];
+
+// where the troubleshooter starts besides a player or provider: at picking a player, or
+// at picking a provider the user may manage
+export type TroubleshootArea = "player" | "provider";
 
 export interface SetupFlowStep {
   // A single step of a running setup flow (add/reconfigure a provider or set up a player).
@@ -1286,6 +1319,7 @@ export interface Track extends MediaItem {
   // tracks that are not album tracks
   album?: ItemMapping | Album | null;
   disc_number: number;
+  disc_subtitle?: string | null;
   track_number: number;
   // only populated when the full track is requested (get_track), never on listings
   audio_metadata?: AudioMetadata | null;
@@ -1604,6 +1638,10 @@ export interface PlayerQueue {
   // smart_fades_active: whether the effective crossfade is currently smart crossfade (server-derived,
   // read-only). Lets clients show a smart-fades indicator when crossfade is on and smart is active.
   smart_fades_active: boolean;
+  // crossfade_available: whether crossfade can be switched on with the playback method of the
+  // queue's player (server-derived, read-only); for a sync group that of its leader. An older
+  // server leaves it out, which counts as available.
+  crossfade_available?: boolean;
   // audio overlay: a looping sound effect mixed into this queue's playback.
   // overlay_source holds the selected sound effect (kept when the overlay is
   // disabled so it can be re-enabled with the same sound), overlay_volume is
@@ -2642,3 +2680,40 @@ export type AIRadioEventName =
   | "stations_updated"
   | "sections_updated"
   | "queue_dj_updated";
+
+// Sendspin Sync interfaces
+
+export interface CalibrationPlayer {
+  player_id: string;
+  name: string;
+  // whether the speaker is busy with the user's own content, so a client can warn
+  // before a session takes it over
+  busy: boolean;
+  // whether the server can write a delay to this speaker. A speaker that cannot
+  // take one is still worth measuring — the number is set on the device by hand
+  adjustable: boolean;
+  // whether the speaker is muted or turned all the way down, which the server
+  // refuses to start a session over
+  silent: boolean;
+}
+
+export interface CalibrationApplyResult {
+  // the absolute delay the server wrote to each speaker, replacing what it held
+  applied: Record<string, number>;
+  // the delay each of those speakers carried before the session, which is what
+  // to set it back to by hand to undo the correction
+  previous: Record<string, number>;
+  // for each speaker the server could not write to, the delay to ADD to whatever
+  // the device already applies — not a value to set. The server does not read the
+  // device's own delay, because the figure it can read is a configured default the
+  // device may not be carrying, and trusting it would move the reference every
+  // other speaker is normalised against
+  manual: Record<string, number>;
+}
+
+export interface CalibrationSessionState {
+  anchor_player_id: string;
+  player_ids: string[];
+  soloed_player_id: string | null;
+  streaming: boolean;
+}

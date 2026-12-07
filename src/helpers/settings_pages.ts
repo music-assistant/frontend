@@ -49,8 +49,8 @@ export type SettingsPageId =
   | "library"
   | "metadata"
   | "network"
+  | "play_and_queue"
   | "playback"
-  | "tap_and_play"
   | "users";
 
 export const STREAMS_DOMAIN = "streams";
@@ -70,8 +70,8 @@ export const ACCOUNT_ACCESS_CATEGORY = "account_access";
 export const LOG_LEVEL_KEY = "log_level";
 // the category of an entry that names none
 const GENERIC_CATEGORY = "generic";
-// the categories of the queue settings about what clicking or playing an item does
-const TAP_AND_PLAY_CATEGORIES = [
+// the categories of the queue settings about what playing an item puts in the queue
+const PLAY_AND_QUEUE_CATEGORIES = [
   "click_actions",
   "default_enqueue_option",
   "items_to_select",
@@ -162,10 +162,10 @@ export const SETTINGS_PAGES: Readonly<Record<SettingsPageId, SettingsPage>> = {
   playback: {
     // the sections follow the order of the sources
     sources: [
-      // a category of the queue settings Tap & play does not show lands here
+      // a category of the queue settings Play & queue does not show lands here
       {
         owner: coreOwner(PLAYER_QUEUES_DOMAIN),
-        excludedCategories: TAP_AND_PLAY_CATEGORIES,
+        excludedCategories: PLAY_AND_QUEUE_CATEGORIES,
       },
       {
         owner: coreOwner(STREAMS_DOMAIN),
@@ -174,11 +174,11 @@ export const SETTINGS_PAGES: Readonly<Record<SettingsPageId, SettingsPage>> = {
       { owner: coreOwner(PLAYERS_DOMAIN) },
     ],
   },
-  tap_and_play: {
+  play_and_queue: {
     sources: [
       {
         owner: coreOwner(PLAYER_QUEUES_DOMAIN),
-        categories: TAP_AND_PLAY_CATEGORIES,
+        categories: PLAY_AND_QUEUE_CATEGORIES,
       },
     ],
   },

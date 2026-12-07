@@ -115,7 +115,6 @@
         "add_group_player": "添加群组播放器",
         "group_members": "组成员",
         "default": "默认",
-        "provider_depends_on_confirm": "在您设置{0}之前，您可能需要配置{1}提供程序，您想现在这样做吗？",
         "theme": {
             "label": "主题",
             "options": {
@@ -158,12 +157,7 @@
                 "zh_TW": "中文（繁体）"
             }
         },
-        "dynamic_members": {
-            "label": "动态组成员",
-            "description": "允许成员（临时）动态加入\/离开群组，因此群组的行为或多或少与手动同步播放器的行为相同，主要区别在于群组播放器将持有队列。"
-        },
         "dsp": {
-            "configure_on": "配置 {name}的DSP",
             "disabled_message": "目前 DSP 已禁用。请使用上面的开关启用它",
             "input": "输入",
             "output": "输出",
@@ -250,14 +244,6 @@
                 "custom": "自定义"
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "您可以为每个播放器单独配置 DSP。"
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "在向多个设备播放时，该群组类型不支持 DSP。"
-        },
-        "add_group_player_desc_universal": "通过创建通用播放器组，您可以将来自不同提供程序\/生态系统的播放器分组在一起。这将向所有成员播放器分发相同的音频（但不会同步）。",
-        "playerprovider": "播放器提供程序",
         "providers_total": "总共{0}个提供程序",
         "stage": {
             "label": "阶段",
@@ -318,14 +304,14 @@
         "remote_access": "远程访问",
         "remote_access_description": "无论身在何处，都能安全访问 Music Assistant",
         "remote_access_explanation_intro": "远程访问功能让您可以从世界任何地方安全地连接到您的 Music Assistant 服务器。",
-        "remote_access_explanation_ha_cloud": "为了获得最佳体验和可靠性，需要订阅 Home Assistant Cloud。",
+        "remote_access_explanation_ha_cloud": "为了获得最佳体验和可靠性，需要订阅 Home Assistant Link。",
         "remote_access_feature_webrtc": "基于 WebRTC 技术的点对点连接",
         "remote_access_feature_encrypted": "端到端加密--您的数据保持私密",
         "remote_access_feature_no_port_forwarding": "无需端口转发或 VPN",
-        "remote_access_mode_optimized": "优化模式（HA 云）",
+        "remote_access_mode_optimized": "优化模式（HA Link）",
         "remote_access_mode_basic": "以基本模式运行",
-        "remote_access_mode_basic_description": "使用公共 STUN 服务器。这在复杂的网络环境中可能无法正常工作。升级到 Home Assistant Cloud 可获得最佳体验。",
-        "remote_access_upgrade_to_optimized": "升级到 Home Assistant Cloud",
+        "remote_access_mode_basic_description": "使用公共 STUN 服务器。这在复杂的网络环境中可能无法正常工作。升级到 Home Assistant Link 可获得最佳体验。",
+        "remote_access_upgrade_to_optimized": "升级到 Home Assistant Link",
         "remote_access_status": "远程访问状态",
         "remote_access_enabled": "远程访问已启用",
         "remote_access_disabled": "远程访问已禁用",
@@ -351,12 +337,11 @@
         "remote_access_disabled_success": "远程访问已禁用",
         "remote_access_signaling_server_description": "由开放家园基金会托管的云端信令服务器。",
         "remote_access_protocol_basic": "使用公共 STUN 服务器的 WebRTC（在复杂的网络设置中可能无法使用）。",
-        "remote_access_protocol_optimized": "通过 Home Assistant Cloud 优化的 STUN\/TURN 服务器实现 WebRTC（适用于所有网络设置）。",
+        "remote_access_protocol_optimized": "通过 Home Assistant Link 优化的 STUN\/TURN 服务器实现 WebRTC（适用于所有网络设置）。",
         "remote_access_encryption_description": "使用 DTLS-SRTP 进行端到端加密，确保数据的私密性和安全性。",
         "view_players": "查看播放器",
         "players_total": "{0} 个播放器{1}",
         "api_docs": "API 文档",
-        "no_group_providers": "您目前没有任何支持创建群组的提供程序",
         "provider_codeowners": "该提供程序由以下人员创建\/维护",
         "provider_credits": "基于",
         "category": {
@@ -403,7 +388,6 @@
                 "right": "右"
             }
         },
-        "add_group_player_desc_sync": "创建一个永久性的同步播放器组（SyncGroup），该播放器组中的播放器都是同步兼容的。在该播放器组中播放时，成员播放器将自动同步。",
         "genre_management": "流派管理",
         "genre_management_description": "管理默认流派和恢复流派默认值",
         "restore_missing_defaults": "恢复缺失的默认设置",
@@ -2027,5 +2011,7 @@
     "period_week": "过去7天",
     "period_month": "过去30天",
     "period_year": "过去365天",
-    "period_all_time": "所有时间"
+    "period_all_time": "所有时间",
+    "crossfade_unavailable": "淡入淡出需要此播放器使用“Continuous stream”播放方式。请在播放器的设置中更改。",
+    "crossfade_unavailable_group": "淡入淡出需要带领此群组的播放器使用“Continuous stream”播放方式。请在该播放器的设置中更改。"
 }

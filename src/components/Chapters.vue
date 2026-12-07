@@ -1,6 +1,6 @@
 <template>
   <!-- laid out as the rows of the other detail pages -->
-  <section v-if="titleKey" class="px-7 pt-[26px]">
+  <section v-if="titleKey" class="px-[28px] pt-[26px] max-[769px]:px-[16px]">
     <div class="mb-2 flex flex-wrap items-center justify-between gap-2.5">
       <DetailSectionTitle :title="$t(titleKey)" />
       <!-- a single tab says no more than the title -->
@@ -22,8 +22,11 @@
         </TabsList>
       </Tabs>
     </div>
-    <!-- the hover area reaches past the text, so the rows line up with the title -->
-    <div class="-mx-2 divide-y divide-[rgba(var(--v-theme-on-surface),0.08)]">
+    <!-- the hover area reaches past the text, so the rows line up with the title;
+         the dividers span the text only -->
+    <div
+      class="-mx-2 [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-x-2 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-[rgba(var(--v-theme-on-surface),0.08)]"
+    >
       <template v-for="row in rows" :key="row.key">
         <button
           v-if="row.chapter"

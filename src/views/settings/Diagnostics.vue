@@ -1,7 +1,10 @@
 <template>
-  <div class="flex flex-col gap-6 p-6 pb-40">
+  <div
+    class="flex flex-col gap-6 p-6 pb-40 max-md:gap-5 max-md:px-3 max-md:pt-4"
+  >
     <SettingsPageHeader page="diagnostics" />
     <UnsupportedInstallBanner />
+    <UnsupportedCpuBanner />
     <Card class="gap-0 overflow-hidden py-0">
       <CardHeader class="shrink-0 border-b px-6 py-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -11,7 +14,7 @@
               {{ $t("settings.auto_refresh_log") }}
             </Label>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -78,6 +81,7 @@
 import { AlertCircle, Download, RefreshCw, Stethoscope } from "@lucide/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 
+import UnsupportedCpuBanner from "@/components/UnsupportedCpuBanner.vue";
 import UnsupportedInstallBanner from "@/components/UnsupportedInstallBanner.vue";
 import SettingsPageForm from "@/components/settings/SettingsPageForm.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
@@ -88,13 +92,16 @@ import { Spinner } from "@/components/ui/spinner";
 import { $t } from "@/plugins/i18n";
 import { Switch } from "@/components/ui/switch";
 import { api } from "@/plugins/api";
+import { useDiagnosticsDownload } from "@/composables/useDiagnosticsDownload";
+import { saveFile } from "@/helpers/save_file";
 
 const logContent = ref("");
 const loading = ref(true);
 const refreshing = ref(false);
 const error = ref("");
 const autoRefresh = ref(true);
-const downloadingDiagnostics = ref(false);
+const { downloading: downloadingDiagnostics, downloadDiagnostics } =
+  useDiagnosticsDownload();
 const logContainer = ref<HTMLDivElement | null>(null);
 const maxLines = 150;
 let refreshInterval: ReturnType<typeof setInterval> | null = null;
@@ -175,46 +182,12 @@ const autoRefreshTick = () => {
   fetchLogs(true);
 };
 
-const saveFile = (blob: Blob, filename: string) => {
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  window.URL.revokeObjectURL(url);
-};
-
 const downloadLog = async () => {
   try {
     const text = await api.sendCommand<string>("logging/get");
     saveFile(new Blob([text], { type: "text/plain" }), "music-assistant.log");
   } catch (e) {
     console.error("Error downloading log:", e);
-  }
-};
-
-const downloadDiagnostics = async () => {
-  downloadingDiagnostics.value = true;
-  try {
-    const report = await api.sendCommand<Record<string, unknown>>(
-      "diagnostics/get",
-      { include_log_tail: true },
-    );
-    const timestamp = new Date()
-      .toISOString()
-      .slice(0, 19)
-      .replace("T", "-")
-      .replaceAll(":", "");
-    saveFile(
-      new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-      `music-assistant-diagnostics-${timestamp}.json`,
-    );
-  } catch (e) {
-    console.error("Error downloading diagnostics:", e);
-  } finally {
-    downloadingDiagnostics.value = false;
   }
 };
 

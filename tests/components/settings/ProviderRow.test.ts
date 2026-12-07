@@ -3,6 +3,8 @@ import { enableAutoUnmount, mount } from "@vue/test-utils";
 import type { DirectiveBinding } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { providerConfig } from "../../fixtures/providerConfig";
+import { providerManifest } from "../../fixtures/providerManifest";
+import { api } from "@/plugins/api";
 
 vi.mock("vue-i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
@@ -233,6 +235,36 @@ describe("ProviderRow", () => {
       );
     },
   );
+
+  it.each(VARIANTS)("says which provider a provider needs (%s)", (variant) => {
+    api.providerManifests.plex = providerManifest({
+      domain: "plex",
+      name: "Plex",
+    });
+    api.providerManifests.plex_connect = providerManifest({
+      domain: "plex_connect",
+      depends_on: "plex",
+    });
+    try {
+      const wrapper = mountRow({
+        variant,
+        config: providerConfig({ domain: "plex_connect" }),
+      });
+
+      expect(wrapper.get('[data-testid="provider-dependency"]').text()).toBe(
+        "settings.provider_needs",
+      );
+    } finally {
+      delete api.providerManifests.plex;
+      delete api.providerManifests.plex_connect;
+    }
+  });
+
+  it("says nothing about a provider that needs no other one", () => {
+    expect(
+      mountRow().find('[data-testid="provider-dependency"]').exists(),
+    ).toBe(false);
+  });
 
   it("shows a disabled source as a still icon by its name in the list", () => {
     const wrapper = mountRow({

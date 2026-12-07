@@ -263,18 +263,6 @@ export const itemIsAvailable = function (
   return false;
 };
 
-export const getSourceName = function (player: Player) {
-  const source_id = player.active_source || "";
-  // source id is a queue id
-  if (source_id in api.queues) return api.queues[source_id].display_name;
-  for (const source of player.source_list) {
-    if (source_id == source.id) {
-      return source.name;
-    }
-  }
-  return source_id;
-};
-
 /**
  * The queue playing on the given player, or undefined when it has none.
  *

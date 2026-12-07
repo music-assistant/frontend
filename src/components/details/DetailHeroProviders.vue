@@ -1,29 +1,39 @@
 <template>
   <!-- a phone header keeps to the item and how to play it -->
-  <div v-if="providers.length && !isPhone" class="detail-hero-providers">
-    <span class="detail-hero-providers__pill">
-      <!-- each service keeps its icon and name together, so a list wider
-           than the column wraps between services instead of overflowing -->
+  <div
+    v-if="providers.length && !isPhone"
+    class="detail-hero-providers"
+    :class="{ '[--provider-icon-size:20px]': iconsOnly }"
+  >
+    <!-- bare icons, as below a wide hero; each icon's tooltip names its service -->
+    <span
+      class="detail-hero-providers__pill"
+      :class="{ 'min-h-0 gap-2.5 bg-transparent p-0': iconsOnly }"
+    >
       <span
-        v-for="(provider, index) in providers"
+        v-for="provider in providers"
         :key="provider.domain"
         class="detail-hero-providers__provider"
       >
-        <span v-if="index > 0" class="detail-hero-providers__sep">·</span>
         <!-- a service with a page for the item opens it in a new tab -->
         <component
           :is="provider.href ? 'a' : 'span'"
           class="detail-hero-providers__service inline-flex items-center gap-[5px]"
-          :class="{ [LINK_CLASS]: provider.href }"
+          :class="{
+            [LINK_CLASS]: provider.href,
+            'hover:opacity-80': provider.href && iconsOnly,
+          }"
           :href="provider.href"
           :target="provider.href ? '_blank' : undefined"
           :rel="provider.href ? 'noopener noreferrer' : undefined"
           :aria-label="provider.href ? provider.name : undefined"
         >
           <ProviderIcon :domain="provider.domain" :size="14" />
-          <span class="detail-hero-providers__name group-hover:underline">{{
-            provider.name
-          }}</span>
+          <span
+            v-if="!iconsOnly"
+            class="detail-hero-providers__name group-hover:underline"
+            >{{ provider.name }}</span
+          >
         </component>
       </span>
     </span>
@@ -54,6 +64,9 @@ const providers = computed(() =>
     href: isWebUrl(service.url) ? service.url : undefined,
   })),
 );
+
+// several names would wrap the narrow facts column, so only one service is named
+const iconsOnly = computed(() => providers.value.length > 1);
 
 const isPhone = computed(() => isPhoneSizedScreen());
 </script>
@@ -86,10 +99,6 @@ const isPhone = computed(() => isPhoneSizedScreen());
   gap: 5px;
   white-space: nowrap;
 }
-.detail-hero-providers__sep {
-  opacity: 0.4;
-}
-
 .detail-hero--phone .detail-hero-providers,
 .detail-hero--phone .detail-hero-providers__pill {
   justify-content: flex-start;
@@ -99,8 +108,7 @@ const isPhone = computed(() => isPhoneSizedScreen());
    flush under the genres above them.
    Keep the 1156px width in sync with DetailHeroButton's collapse breakpoint. */
 @container detail-hero (max-width: 1156px) {
-  .detail-hero-providers__name,
-  .detail-hero-providers__sep {
+  .detail-hero-providers__name {
     display: none;
   }
   /* with the names gone, a link shows it is pointed at by dimming */

@@ -1,4 +1,5 @@
 import {
+  PlaybackState,
   PlayerFeature,
   PlayerType,
   ProviderFeature,
@@ -195,6 +196,33 @@ describe("getGroupMemberCandidates", () => {
     expect(
       names(getGroupMemberCandidates(players, "sync_group", ["kitchen"])),
     ).toEqual(["Bedroom", "Kitchen", "Living room"]);
+  });
+
+  it("offers the same players whichever member is picked first while one leads a playing group", () => {
+    // Speaker leads a playing group with Amp, so Lights does not list Speaker
+    const playing = Object.fromEntries(
+      [
+        player({
+          player_id: "speaker",
+          name: "Speaker",
+          playback_state: PlaybackState.PLAYING,
+          group_members: ["speaker", "amp"],
+          can_group_with: ["amp", "lights"],
+        }),
+        player({ player_id: "amp", name: "Amp", synced_to: "speaker" }),
+        player({
+          player_id: "lights",
+          name: "Lights",
+          can_group_with: ["amp"],
+        }),
+      ].map((item) => [item.player_id, item]),
+    );
+
+    for (const first of ["speaker", "amp", "lights"]) {
+      expect(
+        names(getGroupMemberCandidates(playing, "sync_group", [first])),
+      ).toEqual(["Amp", "Lights", "Speaker"]);
+    }
   });
 
   it("offers a player that syncs without the feature to set members to no group that syncs", () => {

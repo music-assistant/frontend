@@ -48,7 +48,7 @@ const store = storeModule as typeof storeModule & {
 
 enableAutoUnmount(afterEach);
 
-function mountBadge(props: { iconOnly?: boolean; plain?: boolean } = {}) {
+function mountBadge(props: { plain?: boolean } = {}) {
   return mount(NowPlayingSourceBadge, {
     props,
     global: {
@@ -151,18 +151,6 @@ describe("NowPlayingSourceBadge", () => {
 
     expect(badge.find("img").exists()).toBe(false);
     expect(badge.find(".now-playing-source__fallback").exists()).toBe(true);
-  });
-
-  it("hands the name to the tooltip when only the icon is asked for", () => {
-    activateSource("line-in", "Line In");
-
-    const badge = mountBadge({ iconOnly: true });
-
-    expect(badge.text()).not.toContain("Line In");
-    expect(badge.find(".now-playing-source__fallback").exists()).toBe(true);
-    expect(badge.get("[data-slot=badge]").attributes("title")).toBe(
-      "tooltip.playing_from:Line In",
-    );
   });
 
   // the player bars have a background of their own, so the badge sheds its

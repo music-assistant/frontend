@@ -138,9 +138,9 @@ const applyNow = async function (values: Record<string, ConfigValueType>) {
     values,
     current.instance_id,
   );
-  for (const [key, entry] of Object.entries(updated.values)) {
-    current.values[key] = entry;
-  }
+  // the edits that wait for a save stay
+  current.values =
+    editConfig.value?.mergeStoredEntries(updated.values) ?? updated.values;
 };
 
 const { onAction } = useConfigAction({

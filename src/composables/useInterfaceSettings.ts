@@ -1,5 +1,10 @@
 import { ref } from "vue";
 
+import {
+  CLICK_ACTION_PREFERENCES,
+  ClickAction,
+  userClickAction,
+} from "@/composables/clickActions";
 import { setUserPreferences } from "@/composables/userPreferences";
 import { DEVICE_SETTING_KEYS } from "@/constants";
 import {
@@ -28,29 +33,33 @@ import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 
 /**
- * Where an interface setting is kept: on the account, following the user to
- * every device, or on this device only.
+ * A page of the interface settings, by its key in the settings menu: the
+ * preferences that follow the user to every device, what clicking an item does,
+ * or the settings of this device only.
  */
-export type InterfaceSettingsStorage = "account" | "device";
+export type InterfaceSettingsPage = "interface" | "tap_and_play" | "device";
 
-// The volume slider reads these as computed refs, so saving one takes effect
-// immediately and a reload would achieve nothing.
+const PAGE_ENTRIES: Record<InterfaceSettingsPage, () => ConfigEntry[]> = {
+  interface: buildAccountEntries,
+  tap_and_play: buildClickActionEntries,
+  device: buildDeviceEntries,
+};
+
+// The volume slider and the click actions read these reactively, so saving one
+// takes effect immediately and a reload would achieve nothing.
 const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
   "volume_slider_mode",
   "volume_haptics",
+  ...CLICK_ACTION_PREFERENCES.map(({ key }) => key),
 ]);
 
 /**
- * The interface settings kept on the account or on this device, as entries for
- * the settings form, and how to store them: the preferences on the account, and
- * the settings of this device in its local storage.
+ * The interface settings of a page, as entries for the settings form, and how
+ * to store them: the preferences on the account, and the settings of this
+ * device in its local storage.
  */
-export function useInterfaceSettings(storage: InterfaceSettingsStorage) {
-  const entries = ref<ConfigEntry[]>(
-    localizeEntries(
-      storage === "device" ? buildDeviceEntries() : buildAccountEntries(),
-    ),
-  );
+export function useInterfaceSettings(page: InterfaceSettingsPage) {
+  const entries = ref<ConfigEntry[]>(localizeEntries(PAGE_ENTRIES[page]()));
 
   // The form hands back every entry on save, not just the edited ones, so the
   // values it submits are compared against these to tell a real change from a
@@ -130,7 +139,8 @@ function serializeValue(value: ConfigValueType | undefined): string {
   return JSON.stringify(value ?? null);
 }
 
-// the preferences saved to the account, which follow the user to every device
+// the preferences of the Interface page, saved to the account so they follow the
+// user to every device
 function buildAccountEntries(): ConfigEntry[] {
   return [
     {
@@ -223,6 +233,25 @@ function buildAccountEntries(): ConfigEntry[] {
         (store.currentUser?.preferences?.volume_haptics as boolean) ?? true,
     },
   ];
+}
+
+// what clicking an item does, chosen per media type
+function buildClickActionEntries(): ConfigEntry[] {
+  return CLICK_ACTION_PREFERENCES.map((preference) => ({
+    key: preference.key,
+    type: ConfigEntryType.STRING,
+    label: preference.key,
+    default_value: preference.defaultAction,
+    required: false,
+    options: Object.values(ClickAction).map((action) => ({
+      title: action,
+      value: action,
+    })),
+    multi_value: false,
+    expanded_options: true,
+    category: "tap",
+    value: userClickAction(preference),
+  }));
 }
 
 // the settings of this browser; each key is listed in DEVICE_SETTING_KEYS

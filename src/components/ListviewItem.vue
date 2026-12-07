@@ -8,17 +8,20 @@
     :class="{
       unavailable: !isAvailable && !notInLibrary,
       'not-in-library': notInLibrary,
-      'listitem-selecting': showCheckboxes,
       'album-track-row': albumTrackView,
     }"
     @click.stop="onClick"
     @menu.stop="onMenu"
   >
     <template #prepend>
-      <div v-if="showCheckboxes" class="flex items-center space-x-2 checkbox">
+      <!-- the checkbox takes the artwork's place, so the title keeps its two lines -->
+      <div
+        v-if="showCheckboxes"
+        class="me-2.5 flex w-[50px] shrink-0 items-center justify-center"
+      >
         <Checkbox
-          :id="`listviewitem-checkbox-${item.item_id}`"
           :model-value="isSelected"
+          :aria-labelledby="titleId"
           @click.stop
           @update:model-value="
             (x: boolean | 'indeterminate') => {
@@ -26,15 +29,6 @@
             }
           "
         />
-        <label :for="`listviewitem-checkbox-${item.item_id}`">
-          <ListviewItemTitle
-            :display-name="displayName"
-            :item="item"
-            :parent-item="parentItem"
-            :show-checkboxes="showCheckboxes"
-            :is-playing="isPlaying"
-          />
-        </label>
       </div>
       <div v-else class="listitem-prepend">
         <!-- ===== TOUCH (phone/tablet): number / art stay on the left; play moves to the right (see #append) ===== -->
@@ -111,8 +105,9 @@
           </div>
           <!-- other rows: blue play overlays the art on hover -->
           <div v-else class="listitem-thumb-area">
+            <!-- clips the hover blur to the artwork -->
             <div
-              class="media-thumb listitem-media-thumb"
+              class="media-thumb listitem-media-thumb overflow-hidden rounded"
               :class="{ 'is-playable': showPlay }"
               @click="onPlayAreaClick"
             >
@@ -153,14 +148,16 @@
     </template>
 
     <!-- title -->
-    <template v-if="!showCheckboxes" #title>
-      <ListviewItemTitle
-        :display-name="displayName"
-        :item="item"
-        :parent-item="parentItem"
-        :show-checkboxes="showCheckboxes"
-        :is-playing="isPlaying"
-      />
+    <template #title>
+      <!-- also names the selection checkbox -->
+      <span :id="titleId">
+        <ListviewItemTitle
+          :display-name="displayName"
+          :item="item"
+          :parent-item="parentItem"
+          :is-playing="isPlaying"
+        />
+      </span>
     </template>
 
     <!-- subtitle -->
@@ -178,27 +175,28 @@
         "
         class="ma-line-clamp-1"
       >
-        <v-item-group>
-          <v-item v-if="'artists' in item">
-            {{ getArtistsString(item.artists, 2) }}
-          </v-item>
-          <v-item v-if="showAlbum && 'album' in item && item.album">
-            • {{ item.album.name
-            }}<span v-if="'year' in item.album && item.album.year">
-              • {{ item.album.year }}</span
-            >
-          </v-item>
-          <v-item
-            v-if="showDiscNumber && 'disc_number' in item && item.disc_number"
+        <span v-if="'artists' in item">
+          {{ getArtistsString(item.artists, 2) }}
+        </span>
+        <span v-if="showAlbum && 'album' in item && item.album">
+          • {{ item.album.name
+          }}<span v-if="'year' in item.album && item.album.year">
+            • {{ item.album.year }}</span
           >
-            <v-icon style="margin-left: 5px" icon="md:album" />
-            {{ item.disc_number }}
-          </v-item>
-        </v-item-group>
+        </span>
+        <span
+          v-if="showDiscNumber && 'disc_number' in item && item.disc_number"
+        >
+          <v-icon style="margin-left: 5px" icon="md:album" />
+          {{ item.disc_number }}
+        </span>
       </div>
 
       <!-- album: albumtype + artists + year, or that it is not in the library -->
-      <div v-else-if="item.media_type == MediaType.ALBUM">
+      <div
+        v-else-if="item.media_type == MediaType.ALBUM"
+        class="ma-line-clamp-1"
+      >
         {{ albumSubtitle }}
       </div>
       <!-- track fallback: artist present -->
@@ -306,7 +304,7 @@
           item.media_type != MediaType.COLLECTION &&
           !$vuetify.display.mobile
         "
-        class="favorite-button-wrapper"
+        class="favorite-button-wrapper flex items-center"
       >
         <FavouriteButton :item="item" />
       </div>
@@ -314,7 +312,7 @@
       <!-- touch devices: play button on the right, just left of the ⋮ menu, so
            tapping the album art never triggers (possibly remote) playback -->
       <v-btn
-        v-if="isTouch && showPlay"
+        v-if="showTouchPlay"
         icon
         variant="text"
         size="small"
@@ -342,6 +340,7 @@ import FavouriteButton from "@/components/FavoriteButton.vue";
 import ListItem from "@/components/ListItem.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import { podcastEpisodeNumber } from "@/components/podcast/podcastEpisodeData";
+import { clickPlaysItem } from "@/composables/clickActions";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
 import { useResolvingItems } from "@/composables/useResolvingItems";
 import { isDark } from "@/composables/useThemePreference";
@@ -378,7 +377,7 @@ import { getBreakpointValue } from "@/plugins/breakpoint";
 import { $t } from "@/plugins/i18n";
 import { useMediaQuery } from "@vueuse/core";
 import { Check, ClockFading, Play } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import { VTooltip } from "vuetify/components";
 import MediaItemThumb from "./MediaItemThumb.vue";
 import ProviderIcon from "./ProviderIcon.vue";
@@ -418,6 +417,7 @@ const isTouch = useMediaQuery("(hover: none)");
 
 const displayName = computed(() => compProps.item.name);
 const playButtonLabel = computed(() => `${$t("play")} ${displayName.value}`);
+const titleId = useId();
 const menuButtonLabel = computed(
   () => `${$t("more_options")}: ${displayName.value}`,
 );
@@ -460,6 +460,15 @@ const episodeNumber = computed(() =>
 const showPlay = computed(
   () =>
     compProps.item.is_playable && (compProps.isAvailable || notInLibrary.value),
+);
+
+// tapping the row already plays it when its click-action is "play"
+const showTouchPlay = computed(
+  () =>
+    isTouch.value &&
+    showPlay.value &&
+    !compProps.showCheckboxes &&
+    !clickPlaysItem(compProps.item),
 );
 
 // favouring an item changes the library
@@ -548,13 +557,19 @@ const onMenu = function (evt: Event) {
 };
 
 const onClick = function (evt: Event) {
-  if (compProps.showCheckboxes) return;
+  if (compProps.showCheckboxes) {
+    emit("select", compProps.item, !compProps.isSelected);
+    return;
+  }
   const mouseEvt = evt as MouseEvent;
   handleMediaItemClick(
     compProps.item,
     mouseEvt.clientX,
     mouseEvt.clientY,
     compProps.parentItem,
+    compProps.sortBy,
+    compProps.sortField,
+    compProps.sortDirection,
   );
 };
 
@@ -566,7 +581,6 @@ const onPlayAreaClick = function (evt: PointerEvent) {
 };
 
 const onPlayClick = function (evt: PointerEvent) {
-  if (compProps.showCheckboxes) return;
   handlePlayBtnClick(
     compProps.item,
     evt.clientX,
@@ -582,14 +596,6 @@ const onPlayClick = function (evt: PointerEvent) {
 </script>
 
 <style scoped>
-.list-item-main.listitem-selecting {
-  padding: 7px 0 !important;
-}
-
-.checkbox {
-  margin-left: 20px;
-}
-
 .unavailable {
   opacity: 0.3;
 }

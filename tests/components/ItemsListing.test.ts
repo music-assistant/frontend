@@ -241,9 +241,11 @@ function clearSelectionHandlers() {
 function mountListingRaw(
   props: Partial<InstanceType<typeof ItemsListing>["$props"]> = {},
   stubs: Record<string, unknown> = {},
+  slots: Record<string, string> = {},
 ) {
   return mount(ItemsListing, {
     attachTo: document.body,
+    slots,
     props: {
       itemtype: "tracks",
       path: "librarytracks",
@@ -931,7 +933,11 @@ describe("ItemsListing select all", () => {
     await flushPromises();
     const bar = listing.getComponent(ListingSelectionBar);
 
-    expect(bar.props()).toEqual({ open: true, count: 2, allSelected: true });
+    expect(bar.props()).toMatchObject({
+      open: true,
+      count: 2,
+      allSelected: true,
+    });
 
     bar.vm.$emit("clear");
     await flushPromises();
@@ -1935,6 +1941,107 @@ describe("ItemsListing source selector", () => {
     controls().vm.$emit("clear-filters");
     await flushPromises();
     expect(sourceFilter()?.selected).toBe("tidal--1");
+  });
+  describe("with a default sort per source", () => {
+    const releaseSortOptions: SortOptionInfo[] = [
+      {
+        field: SortField.SORT_NAME,
+        supports_direction: true,
+        default_direction: SortDirection.ASC,
+        label_key: "sort_name",
+      },
+      {
+        field: SortField.RELEASE_DATE,
+        supports_direction: true,
+        default_direction: SortDirection.DESC,
+        label_key: "release_date",
+      },
+    ];
+    const newestFirst = (provider: string[] | undefined) =>
+      provider?.[0] === "library" ? undefined : "release_date:desc";
+
+    beforeEach(() => {
+      mockGetSortOptions.mockReset().mockResolvedValue(releaseSortOptions);
+    });
+
+    function mountSortedSourceListing(
+      props: Partial<InstanceType<typeof ItemsListing>["$props"]> = {},
+    ) {
+      return mountSourceListing({
+        sortListing: ListingType.ARTIST_ALBUMS,
+        defaultSortBy: newestFirst,
+        ...props,
+      });
+    }
+
+    it("starts on the default sort of the source it opens on", async () => {
+      const { loadItems } = mountSortedSourceListing({
+        defaultProvider: "spotify--1",
+      });
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          provider: ["spotify--1"],
+          sortBy: "release_date:desc",
+        }),
+      );
+    });
+
+    it("falls back to the first sort option where the page has no default", async () => {
+      const { loadItems } = mountSortedSourceListing();
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          provider: ["library"],
+          sortBy: "sort_name:asc",
+        }),
+      );
+    });
+
+    it("moves to the default sort of a newly picked source", async () => {
+      const { listing, loadItems } = mountSortedSourceListing();
+      await flushPromises();
+
+      sourceOptions(listing)?.[1].action?.();
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          provider: ["spotify--1"],
+          sortBy: "release_date:desc",
+        }),
+      );
+    });
+
+    it("keeps the sort the user picked on every source", async () => {
+      store.currentUser = user({
+        preferences: {
+          "itemsListing.artistalbums.artistalbums": {
+            sortBy: "sort_name:desc",
+          },
+        },
+      });
+      const { listing, loadItems } = mountSortedSourceListing({
+        defaultProvider: "spotify--1",
+      });
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sortBy: "sort_name:desc" }),
+      );
+
+      sourceOptions(listing)?.[0].action?.();
+      await flushPromises();
+
+      expect(loadItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          provider: ["library"],
+          sortBy: "sort_name:desc",
+        }),
+      );
+    });
   });
 });
 
@@ -3062,44 +3169,59 @@ describe("ItemsListing server sort options", () => {
     },
   );
 
-  it("shows multi-disc headers for paged album tracks in track order", async () => {
-    mockGetSortOptions.mockResolvedValueOnce([
-      {
-        field: SortField.TRACK_NUMBER,
-        supports_direction: true,
-        default_direction: SortDirection.ASC,
-        label_key: "track_number",
-      },
-    ]);
-    store.currentUser = user({
-      preferences: {
-        "itemsListing.albumtracks.albumtracks": { sortBy: "track_number" },
-      },
-    });
-    const listing = mountListingRaw(
-      {
-        itemtype: "albumtracks",
-        path: "albumtracks",
-        sortListing: ListingType.ALBUM_TRACKS,
-        loadPagedData: vi
-          .fn()
-          .mockResolvedValue([
-            track({ item_id: "disc-1", disc_number: 1, track_number: 1 }),
+  it.each([undefined, null, "", "   ", "Act I", "<b>Act I</b>"])(
+    "shows multi-disc headers with optional subtitle %s",
+    async (subtitle) => {
+      mockGetSortOptions.mockResolvedValueOnce([
+        {
+          field: SortField.TRACK_NUMBER,
+          supports_direction: true,
+          default_direction: SortDirection.ASC,
+          label_key: "track_number",
+        },
+      ]);
+      store.currentUser = user({
+        preferences: {
+          "itemsListing.albumtracks.albumtracks": { sortBy: "track_number" },
+        },
+      });
+      const listing = mountListingRaw(
+        {
+          itemtype: "albumtracks",
+          path: "albumtracks",
+          sortListing: ListingType.ALBUM_TRACKS,
+          loadPagedData: vi.fn().mockResolvedValue([
+            track({
+              item_id: "disc-1",
+              disc_number: 1,
+              track_number: 1,
+              disc_subtitle: subtitle,
+            }),
             track({ item_id: "disc-2", disc_number: 2, track_number: 1 }),
           ]),
-      },
-      {
-        VVirtualScroll: {
-          props: ["items"],
-          template:
-            '<div><slot v-for="(item, index) in items" :key="index" :item="item" :index="index" /></div>',
         },
-      },
-    );
-    await flushPromises();
+        {
+          VVirtualScroll: {
+            props: ["items"],
+            template:
+              '<div><slot v-for="(item, index) in items" :key="index" :item="item" :index="index" /></div>',
+          },
+        },
+      );
+      await flushPromises();
 
-    expect(listing.findAll(".disc-header")).toHaveLength(2);
-  });
+      expect(listing.findAll(".disc-header")).toHaveLength(2);
+      expect(listing.findAll(".disc-header")[0].text()).toBe(
+        subtitle?.trim() ? "disc_with_subtitle" : "disc",
+      );
+      expect(listing.findAll(".disc-header")[1].text()).toBe("disc");
+      expect(listing.find(".disc-header b").exists()).toBe(false);
+      // a long subtitle stays on one line, with the full text in the tooltip
+      const label = listing.find(".disc-header span");
+      expect(label.classes()).toContain("truncate");
+      expect(label.attributes("title")).toBe(label.text());
+    },
+  );
 
   it("reloads with the normalized sort when options change during a request", async () => {
     store.currentUser = user({
@@ -3421,6 +3543,8 @@ describe("ItemsListing library toolbar", () => {
     store.mobileLayout = false;
   });
 
+  const PAGE_EMPTY_STATE = '<div class="page-empty-state" />';
+
   /** Signs in a user who saved these settings for the artists page. */
   function signInWithSavedFilters(settings: Record<string, unknown>) {
     store.currentUser = user({
@@ -3431,6 +3555,7 @@ describe("ItemsListing library toolbar", () => {
   async function mountLibraryPage(
     props: Partial<InstanceType<typeof ItemsListing>["$props"]> = {},
     stubs: Record<string, unknown> = {},
+    slots: Record<string, string> = {},
   ) {
     const listing = mountListingRaw(
       {
@@ -3446,6 +3571,7 @@ describe("ItemsListing library toolbar", () => {
       },
       // its tooltip needs the provider the app's sidebar gives
       { GridSizeSlider: true, ...stubs },
+      slots,
     );
     await flushPromises();
     return listing;
@@ -4182,5 +4308,64 @@ describe("ItemsListing library toolbar", () => {
     store.currentUser = user({ preferences: { show_letter_index: true } });
     await mountLibraryPage({ loadLetterIndex });
     expect(loadLetterIndex).toHaveBeenCalled();
+  });
+
+  it("shows what the page gives for an empty listing without filters", async () => {
+    const listing = await mountLibraryPage({}, {}, { empty: PAGE_EMPTY_STATE });
+
+    expect(listing.find(".page-empty-state").exists()).toBe(true);
+    expect(listing.find("empty-stub").exists()).toBe(false);
+  });
+
+  it("loads again by itself when an empty listing has an update", async () => {
+    const loadPagedData = vi.fn().mockResolvedValue([]);
+    const listing = await mountLibraryPage({ loadPagedData });
+    loadPagedData.mockClear();
+
+    await listing.setProps({ updateAvailable: true });
+    await flushPromises();
+
+    expect(loadPagedData).toHaveBeenCalledOnce();
+  });
+
+  it("loads once more for an update that arrives while an empty listing reloads", async () => {
+    const loadPagedData = vi.fn().mockResolvedValue([]);
+    const listing = await mountLibraryPage({ loadPagedData });
+    loadPagedData.mockClear();
+    let finishReload!: (items: never[]) => void;
+    loadPagedData.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishReload = resolve;
+      }),
+    );
+
+    await listing.setProps({ updateAvailable: true });
+    await listing.setProps({ updateAvailable: false });
+    await listing.setProps({ updateAvailable: true });
+    finishReload([]);
+    await flushPromises();
+
+    expect(loadPagedData).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a listing with rows for the user to refresh", async () => {
+    const loadPagedData = vi.fn().mockResolvedValue([artist()]);
+    const listing = await mountLibraryPage({ loadPagedData });
+    loadPagedData.mockClear();
+
+    await listing.setProps({ updateAvailable: true });
+    await flushPromises();
+
+    expect(loadPagedData).not.toHaveBeenCalled();
+    expect(menuLabels(listing)).toContain("tooltip.refresh_new_content");
+  });
+
+  it("keeps its own message for a listing its filters leave empty", async () => {
+    signInWithSavedFilters({ favoriteFilter: true });
+
+    const listing = await mountLibraryPage({}, {}, { empty: PAGE_EMPTY_STATE });
+
+    expect(listing.find(".page-empty-state").exists()).toBe(false);
+    expect(listing.find("empty-stub").exists()).toBe(true);
   });
 });

@@ -348,6 +348,56 @@ describe("Catalog", () => {
     });
   });
 
+  describe("with a plugin that needs another provider", () => {
+    beforeEach(() => {
+      apiMock.providerManifests.sonos_party = providerManifest({
+        domain: "sonos_party",
+        name: "Sonos Party",
+        type: ProviderType.PLUGIN,
+        depends_on: "sonos",
+      });
+      apiMock.getProviderName.mockImplementation(
+        (domain: string) => apiMock.providerManifests[domain]?.name ?? domain,
+      );
+    });
+
+    it("says on its card and in its details which provider it needs", async () => {
+      await mountList(ProviderType.PLUGIN);
+
+      expect(
+        cardFor("sonos_party", "[data-testid='catalog-list']").querySelector(
+          "[data-testid='catalog-card-subtitle']",
+        )?.textContent,
+      ).toBe("settings.provider_needs Sonos");
+
+      await openDetail("sonos_party");
+
+      expect(
+        document.querySelector("[data-testid='catalog-detail']")?.textContent,
+      ).toContain(
+        "settings.catalog.type.plugin · settings.provider_needs Sonos",
+      );
+    });
+
+    it("sets up the provider it needs first from Add, while that one is not set up", async () => {
+      const emit = vi.spyOn(eventbus, "emit");
+      await mountList(ProviderType.PLUGIN);
+
+      cardFor("sonos_party", "[data-testid='catalog-list']")
+        .querySelector<HTMLElement>("[data-testid='catalog-card-add']")!
+        .click();
+      await flushPromises();
+
+      expect(emit).toHaveBeenCalledWith("setupFlowDialog", {
+        kind: "provider",
+        domain: "sonos",
+        continueWith: { domain: "sonos_party" },
+      });
+      expect(confirmations).toEqual([]);
+      emit.mockRestore();
+    });
+  });
+
   describe("with music sources saying in their manifest what they offer", () => {
     beforeEach(() => {
       const withOfferings = (domain: string, provides: ProviderOffering[]) => {
@@ -2529,13 +2579,41 @@ describe("Catalog with the community catalog", () => {
     });
   });
 
-  it.each([
-    ["on offer", true],
-    ["installed, with only its manifest saying so", false],
-  ])(
-    "shows the credits of one from the community as text (%s)",
-    async (_case, offered) => {
-      const credits = ["![x](https://tracker.example/p.png) [me](https://x.y)"];
+  describe("credits of one from the community", () => {
+    const showCredits = async (credits: string[]) => {
+      communityEnabled = true;
+      community = [{ ...RADIO, manifest: { ...RADIO.manifest, credits } }];
+      routeMock.query = { types: "music" };
+      await mountCatalog();
+      await openDetail("radio");
+      return document.querySelector("[data-testid='catalog-detail-credits']")!;
+    };
+
+    it("shows a link with an https address as a link", async () => {
+      const shown = await showCredits([
+        "Made possible by: [QQMusicApi](https://example.org/api)",
+      ]);
+
+      const link = shown.querySelector("a")!;
+      expect(link.getAttribute("href")).toBe("https://example.org/api");
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(link.textContent).toBe("QQMusicApi");
+      expect(shown.textContent).toContain(": Made possible by: QQMusicApi");
+    });
+
+    it("shows a link that is not https as its text", async () => {
+      const shown = await showCredits(["[me](javascript:alert(1))"]);
+
+      expect(shown.querySelector("a")).toBeNull();
+      expect(shown.textContent).toContain("me");
+    });
+
+    it.each([
+      ["on offer", true],
+      ["installed, with only its manifest saying so", false],
+    ])("shows the rest as plain text (%s)", async (_case, offered) => {
+      const credits = ["![x](https://tracker.example/p.png) **bold** <b>x</b>"];
       const manifest = { ...RADIO.manifest, credits };
       routeMock.query = { types: "music" };
       if (offered) {
@@ -2551,10 +2629,10 @@ describe("Catalog with the community catalog", () => {
       const shown = document.querySelector(
         "[data-testid='catalog-detail-credits']",
       )!;
-      expect(shown.querySelector("img, a")).toBeNull();
+      expect(shown.querySelector("img, a, b, strong + b")).toBeNull();
       expect(shown.textContent).toContain(credits[0]);
-    },
-  );
+    });
+  });
 
   describe("in the Installed view", () => {
     beforeEach(() => {

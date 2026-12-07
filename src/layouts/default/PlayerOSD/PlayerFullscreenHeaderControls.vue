@@ -140,7 +140,7 @@
 
     <!-- autoplay: direct toggle (icon turns primary while enabled). Hidden while
          dynamic mode is active or for infinite streams (autoplay is moot there). -->
-    <AutoplayRepeatLockButton
+    <UnavailableControlButton
       v-if="autoplayApplicable && queue && repeatLocked"
       :aria-label="$t('autoplay')"
       aria-checked="false"
@@ -157,7 +157,7 @@
     >
       <AutoplayIcon />
       <span v-if="showLabel">{{ $t("autoplay") }}</span>
-    </AutoplayRepeatLockButton>
+    </UnavailableControlButton>
     <TooltipProvider
       v-else-if="autoplayApplicable && queue"
       :delay-duration="200"
@@ -189,8 +189,28 @@
       </Tooltip>
     </TooltipProvider>
 
+    <!-- crossfade: greyed out with the reason while the playback method of the
+         player can not crossfade -->
+    <UnavailableControlButton
+      v-if="showCrossfade && queue && !crossfadeAvailable"
+      :aria-label="$t('crossfade')"
+      aria-checked="false"
+      aria-disabled="true"
+      role="switch"
+      :class="[
+        buttonVariants({
+          variant: 'overlay',
+          size: showLabel ? 'default' : 'icon-sm',
+        }),
+        'text-overlay-foreground/50 cursor-help',
+      ]"
+      :description="crossfadeUnavailableReason"
+    >
+      <CrossfadeIcon />
+      <span v-if="showLabel">{{ $t("crossfade") }}</span>
+    </UnavailableControlButton>
     <!-- crossfade: direct toggle (icon turns primary while enabled) -->
-    <TooltipProvider v-if="showCrossfade && queue" :delay-duration="200">
+    <TooltipProvider v-else-if="showCrossfade && queue" :delay-duration="200">
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
@@ -263,7 +283,7 @@ import {
 } from "@/components/ui/tooltip";
 import AutoplayIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/AutoplayIcon.vue";
 import CrossfadeIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/CrossfadeIcon.vue";
-import AutoplayRepeatLockButton from "@/layouts/default/PlayerOSD/AutoplayRepeatLockButton.vue";
+import UnavailableControlButton from "@/layouts/default/PlayerOSD/UnavailableControlButton.vue";
 import { useQueueModes } from "@/layouts/default/PlayerOSD/useQueueModes";
 import { useActiveAudioPath } from "@/composables/useActiveAudioPath";
 import { useAudioOverlay } from "@/composables/useAudioOverlay";
@@ -272,7 +292,7 @@ import {
   isQueueInfiniteStream,
   queueSourceCrossfadeProvider,
 } from "@/plugins/api/helpers";
-import { MediaType } from "@/plugins/api/interfaces";
+import { MediaType, PlayerType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { AudioLines, Captions, Link2, MicVocal, Unlink2 } from "@lucide/vue";
@@ -389,6 +409,19 @@ const showCrossfade = computed(() => {
   if (!q || !q.active) return false;
   if (isQueueInfiniteStream(q)) return false;
   return "crossfade_enabled" in q;
+});
+
+// a missing value (older server) counts as available
+const crossfadeAvailable = computed(
+  () => queue.value?.crossfade_available !== false,
+);
+
+// a sync group crossfades with the playback method of the player that leads it
+const crossfadeUnavailableReason = computed(() => {
+  const queueId = queue.value?.queue_id;
+  return queueId && api.players[queueId]?.type === PlayerType.GROUP
+    ? $t("crossfade_unavailable_group")
+    : $t("crossfade_unavailable");
 });
 
 const toggleCrossfade = () => {

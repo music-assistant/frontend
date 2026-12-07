@@ -22,15 +22,18 @@
       />
     </div>
 
-    <Button
-      v-else-if="kind === 'action'"
-      type="button"
-      class="my-2 mb-5 h-auto min-h-[50px] w-full whitespace-normal"
-      :disabled="isFieldDisabled"
-      @click="$emit('action')"
-    >
-      {{ displayActionLabel }}
-    </Button>
+    <div v-else-if="kind === 'action'" class="flex items-center gap-1.5">
+      <Button
+        type="button"
+        :variant="confEntry.destructive ? 'destructive' : 'outline'"
+        class="my-2 h-auto min-h-9 max-w-full min-w-0 shrink py-1.5 whitespace-normal"
+        :disabled="isFieldDisabled"
+        @click="onAction"
+      >
+        {{ displayActionLabel }}
+      </Button>
+      <AdvancedTag />
+    </div>
 
     <!-- Home Assistant entity picker for a single player control -->
     <HassControlPickerField
@@ -61,7 +64,10 @@
         :disabled="isFieldDisabled"
         @update:model-value="$emit('update:value', $event === true)"
       />
-      {{ displayLabel }}
+      <span class="flex min-w-0 items-center gap-1.5">
+        <span class="min-w-0">{{ displayLabel }}</span>
+        <AdvancedTag />
+      </span>
     </label>
 
     <SliderField
@@ -71,6 +77,7 @@
       :min="confEntry.range[0]"
       :max="confEntry.range[1]"
       :float="confEntry.type === ConfigEntryType.FLOAT"
+      :step="confEntry.step ?? undefined"
       :disabled="isFieldDisabled"
       @update:value="$emit('update:value', $event)"
     />
@@ -152,14 +159,14 @@
       @blur="validation.touch"
     />
 
-    <IconPicker
+    <IconField
       v-else-if="kind === 'icon'"
-      :model-value="confEntry.value as string"
+      :label="displayLabel"
+      :value="confEntry.value"
       :placeholder="confEntry.default_value?.toString()"
       :disabled="isFieldDisabled"
-      :label="displayLabel"
-      @update:model-value="onUpdateValue($event)"
-      @click:clear="onClear"
+      @update:value="onUpdateValue($event)"
+      @clear="onClear"
     />
 
     <StringListField
@@ -171,6 +178,18 @@
       :error="validation.error.value"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
+      @blur="validation.touch"
+    />
+
+    <TextAreaField
+      v-else-if="kind === 'text_area'"
+      :label="displayLabel"
+      :value="confEntry.value"
+      :placeholder="confEntry.default_value?.toString()"
+      :disabled="isFieldDisabled"
+      :required="confEntry.required"
+      :error="validation.error.value"
+      @update:value="onUpdateValue($event)"
       @blur="validation.touch"
     />
 
@@ -193,7 +212,6 @@
 </template>
 
 <script setup lang="ts">
-import IconPicker from "@/components/IconPicker.vue";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
@@ -213,18 +231,22 @@ import {
   ConfigValueType,
   SECURE_STRING_SUBSTITUTE,
 } from "@/plugins/api/interfaces";
+import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import { computed } from "vue";
+import AdvancedTag from "./fields/AdvancedTag.vue";
 import AlertField from "./fields/AlertField.vue";
 import FolderPickerField from "./fields/FolderPickerField.vue";
 import HassControlPickerField from "./fields/HassControlPickerField.vue";
 import HassControlsField from "./fields/HassControlsField.vue";
+import IconField from "./fields/IconField.vue";
 import LabelField from "./fields/LabelField.vue";
 import PairingCodeField from "./fields/PairingCodeField.vue";
 import RadioGroupField from "./fields/RadioGroupField.vue";
 import SelectField from "./fields/SelectField.vue";
 import SliderField from "./fields/SliderField.vue";
 import StringListField from "./fields/StringListField.vue";
+import TextAreaField from "./fields/TextAreaField.vue";
 import TextField from "./fields/TextField.vue";
 
 const props = withDefaults(
@@ -323,6 +345,21 @@ const onUpdateValue = (value: ConfigValueType) => {
   } else {
     emit("update:value", value);
   }
+};
+
+// a destructive action only runs once the user confirms it
+const onAction = () => {
+  if (!props.confEntry.destructive) {
+    emit("action");
+    return;
+  }
+  eventbus.emit("deleteConfirmationDialog", {
+    title: displayLabel.value,
+    message:
+      props.confEntry.description || $t("settings.action_cannot_be_undone"),
+    confirmLabel: displayActionLabel.value,
+    onConfirm: () => emit("action"),
+  });
 };
 
 const onClear = () => {

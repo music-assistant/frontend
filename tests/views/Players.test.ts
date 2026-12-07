@@ -190,7 +190,7 @@ describe("Players", () => {
     getPlayerSettingsMenuItems.mockReturnValue([{ label: "settings.delete" }]);
   });
 
-  it("leads an admin to the playback defaults, Tap & play and the player support, saying how many run", async () => {
+  it("leads an admin to the playback defaults, Play & queue and the player support, saying how many run", async () => {
     apiMock.providers = {
       "sonos--1": providerInstance({
         instance_id: "sonos--1",
@@ -209,14 +209,14 @@ describe("Players", () => {
 
     expect(linkRowKeys(wrapper)).toEqual([
       "playback",
-      "tap_and_play",
+      "play_and_queue",
       "player_support",
     ]);
-    const tapAndPlay = wrapper.get(
-      '[data-testid="settings-page-link-tap_and_play"]',
+    const playAndQueue = wrapper.get(
+      '[data-testid="settings-page-link-play_and_queue"]',
     );
-    expect(JSON.parse(tapAndPlay.attributes("href")!)).toEqual({
-      name: "tapandplaysettings",
+    expect(JSON.parse(playAndQueue.attributes("href")!)).toEqual({
+      name: "playandqueuesettings",
     });
     const support = wrapper.get(
       '[data-testid="settings-page-link-player_support"]',
@@ -242,7 +242,7 @@ describe("Players", () => {
         Scope.CONFIG_PLAYERS_WRITE,
         Scope.CONFIG_CORE_WRITE,
       ],
-      rows: ["playback", "tap_and_play"],
+      rows: ["playback", "play_and_queue"],
     },
   ])("leads $role only where it may go", async ({ scopes, rows }) => {
     hasScope.mockImplementation(scopeChecker(scopes));
@@ -259,6 +259,20 @@ describe("Players", () => {
     expect(header.get("p").text()).toBe(
       "Your players, lights, screens and audio inputs, and how they play",
     );
+  });
+
+  it("starts the troubleshooter at picking a player from the header", async () => {
+    const wrapper = await mountPlayers("list");
+
+    await wrapper
+      .get('[data-testid="settings-page-header"]')
+      .get('[data-testid="players-troubleshoot"]')
+      .trigger("click");
+
+    expect(emitEvent).toHaveBeenCalledExactlyOnceWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      area: "player",
+    });
   });
 
   it.each(["list", "card"] as const)(
