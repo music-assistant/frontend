@@ -1,4 +1,4 @@
-import CatalogStageTag from "@/components/settings/catalog/CatalogStageTag.vue";
+import ProviderStageTag from "@/components/settings/providers/ProviderStageTag.vue";
 import { ProviderStage } from "@/plugins/api/interfaces";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ vi.mock("@/plugins/i18n", () => ({
 
 enableAutoUnmount(afterEach);
 
-describe("CatalogStageTag", () => {
+describe("ProviderStageTag", () => {
   it.each([
     [ProviderStage.ALPHA, "bg-amber-500"],
     [ProviderStage.EXPERIMENTAL, "bg-amber-500"],
@@ -17,7 +17,7 @@ describe("CatalogStageTag", () => {
     [ProviderStage.UNMAINTAINED, "bg-orange-600"],
     [ProviderStage.DEPRECATED, "bg-destructive"],
   ])("names the %s stage after a dot of its colour", (stage, dotClass) => {
-    const tag = mount(CatalogStageTag, { props: { stage } }).get(
+    const tag = mount(ProviderStageTag, { props: { stage } }).get(
       "[data-testid='catalog-stage-tag']",
     );
 
@@ -28,7 +28,7 @@ describe("CatalogStageTag", () => {
   it.each([ProviderStage.STABLE, "unknown", null, undefined])(
     "shows nothing for the %s stage",
     (stage) => {
-      expect(mount(CatalogStageTag, { props: { stage } }).html()).toBe(
+      expect(mount(ProviderStageTag, { props: { stage } }).html()).toBe(
         "<!--v-if-->",
       );
     },

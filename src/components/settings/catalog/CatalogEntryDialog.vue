@@ -27,7 +27,7 @@
           <Badge v-if="community" variant="community">
             {{ $t("settings.provider_community") }}
           </Badge>
-          <CatalogStageTag :stage="entry.manifest.stage" />
+          <ProviderStageTag :stage="entry.manifest.stage" />
           <Badge
             v-if="isSetUp"
             variant="outline"
@@ -175,7 +175,7 @@
 
 <script setup lang="ts">
 import CatalogIcon from "@/components/settings/catalog/CatalogIcon.vue";
-import CatalogStageTag from "@/components/settings/catalog/CatalogStageTag.vue";
+import ProviderStageTag from "@/components/settings/providers/ProviderStageTag.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

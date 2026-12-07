@@ -236,9 +236,9 @@ describe("AddProviderDialog", () => {
 
     await openDialog();
 
-    expect(document.querySelector("[data-slot='badge']")?.textContent).toBe(
-      "settings.stage.options.unmaintained",
-    );
+    expect(
+      document.querySelector("[data-slot='badge']")?.textContent?.trim(),
+    ).toBe("settings.stage.options.unmaintained");
   });
 
   it("omits a deprecated provider from the list", async () => {
