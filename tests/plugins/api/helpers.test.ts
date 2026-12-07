@@ -468,18 +468,30 @@ describe("mappedServices", () => {
     ).toEqual([{ domain: "filesystem_smb", name: "My files" }]);
   });
 
-  it("links to the first page any account of the service has", () => {
+  it("links to the first web page any account of the service has", () => {
     mocks.getProviderManifest.mockReturnValue(SPOTIFY);
 
     expect(
       mappedServices(
         item(
           { domain: "spotify", instance: "spotify--one" },
+          { domain: "spotify", instance: "spotify--path", url: "/music/a" },
           { domain: "spotify", instance: "spotify--two", url: "https://a" },
           { domain: "spotify", instance: "spotify--three", url: "https://b" },
         ),
       ),
     ).toEqual([{ domain: "spotify", name: "Spotify", url: "https://a" }]);
+  });
+
+  // a local file's link is its path, which a browser cannot open
+  it("does not link a path", () => {
+    mocks.getProvider.mockReturnValue({ name: "Local files" });
+
+    expect(
+      mappedServices(
+        item({ domain: "filesystem_local", instance: "fs", url: "ZZ Top" }),
+      ),
+    ).toEqual([{ domain: "filesystem_local", name: "Local files" }]);
   });
 
   // the server sends mappings whose provider fields are the string "None";

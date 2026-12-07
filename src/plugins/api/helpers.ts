@@ -144,10 +144,22 @@ export const getProviderIconDomain = function (
 export interface MappedService {
   domain: string;
   name: string;
-  // the first link to the item on the service, absent when none of its
-  // mappings has one
+  // the first web page for the item on the service, absent when none of its
+  // mappings has one (a local file's link is its path, which a browser
+  // cannot open)
   url?: string;
 }
+
+// mirrors isWebUrl, which cannot be imported here: @/helpers/utils pulls in
+// browser-only modules
+const isWebPage = (url: string | null): url is string => {
+  if (!url) return false;
+  try {
+    return ["http:", "https:"].includes(new URL(url).protocol);
+  } catch {
+    return false;
+  }
+};
 
 /**
  * The music services an item is mapped to, named after the service itself.
@@ -161,9 +173,10 @@ export function mappedServices(item: {
 }): MappedService[] {
   const services = new Map<string, MappedService>();
   for (const mapping of item.provider_mappings) {
+    const url = isWebPage(mapping.url) ? mapping.url : undefined;
     const known = services.get(mapping.provider_domain);
     if (known) {
-      known.url ??= mapping.url || undefined;
+      known.url ??= url;
       continue;
     }
     const name =
@@ -173,7 +186,7 @@ export function mappedServices(item: {
     services.set(mapping.provider_domain, {
       domain: mapping.provider_domain,
       name,
-      url: mapping.url || undefined,
+      url,
     });
   }
   return [...services.values()];

@@ -17,16 +17,16 @@
       >
         <!-- a service with a page for the item opens it in a new tab -->
         <component
-          :is="provider.href ? 'a' : 'span'"
+          :is="provider.url ? 'a' : 'span'"
           class="detail-hero-providers__service inline-flex items-center gap-[5px]"
           :class="{
-            [LINK_CLASS]: provider.href,
-            'hover:opacity-80': provider.href && iconsOnly,
+            [LINK_CLASS]: provider.url,
+            'hover:opacity-80': provider.url && iconsOnly,
           }"
-          :href="provider.href"
-          :target="provider.href ? '_blank' : undefined"
-          :rel="provider.href ? 'noopener noreferrer' : undefined"
-          :aria-label="provider.href ? provider.name : undefined"
+          :href="provider.url"
+          :target="provider.url ? '_blank' : undefined"
+          :rel="provider.url ? 'noopener noreferrer' : undefined"
+          :aria-label="provider.url ? provider.name : undefined"
         >
           <ProviderIcon :domain="provider.domain" :size="14" />
           <span
@@ -42,7 +42,6 @@
 
 <script setup lang="ts">
 import ProviderIcon from "@/components/ProviderIcon.vue";
-import { isWebUrl } from "@/helpers/utils";
 import { mappedServices } from "@/plugins/api/helpers";
 import type { MediaItem } from "@/plugins/api/interfaces";
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
@@ -57,13 +56,7 @@ const LINK_CLASS =
   "group text-inherit no-underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--v-theme-primary))]";
 
 // one entry per music service, however many accounts of it hold the item
-// a local file's link is its path, which a browser cannot open
-const providers = computed(() =>
-  mappedServices(props.item).map((service) => ({
-    ...service,
-    href: isWebUrl(service.url) ? service.url : undefined,
-  })),
-);
+const providers = computed(() => mappedServices(props.item));
 
 // several names would wrap the narrow facts column, so only one service is named
 const iconsOnly = computed(() => providers.value.length > 1);

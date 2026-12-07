@@ -13,11 +13,6 @@ vi.mock("@/plugins/api/helpers", () => ({
   mappedServices: mockMappedServices,
 }));
 
-// the real utils module pulls in the api client
-vi.mock("@/helpers/utils", () => ({
-  isWebUrl: (url?: string) => /^https?:\/\//.test(url ?? ""),
-}));
-
 // the real icon reaches for the theme and the provider icon cache; the pill only
 // needs to know one was rendered per service
 vi.mock("@/components/ProviderIcon.vue", () => ({
@@ -77,13 +72,10 @@ describe("DetailHeroProviders", () => {
   });
 
   it("does not link a service without a web page", () => {
-    const wrapper = mountProviders([
-      { domain: "spotify", name: "Spotify" },
-      { domain: "filesystem_local", name: "Local files", url: "ZZ Top" },
-    ]);
+    const wrapper = mountProviders([{ domain: "spotify", name: "Spotify" }]);
 
     expect(wrapper.find("a").exists()).toBe(false);
-    expect(wrapper.findAll(".detail-hero-providers__service")).toHaveLength(2);
+    expect(wrapper.find(".detail-hero-providers__service").exists()).toBe(true);
   });
 
   it("renders nothing when the item has no known services", () => {
