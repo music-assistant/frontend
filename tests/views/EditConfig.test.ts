@@ -1009,7 +1009,7 @@ describe("EditConfig section headings", () => {
   });
 });
 
-describe("EditConfig two columns", () => {
+describe("EditConfig columns", () => {
   // two sections, so the headings show as well
   const twoSections = () => [
     entry({ key: "server", type: ConfigEntryType.STRING }),
@@ -1032,27 +1032,28 @@ describe("EditConfig two columns", () => {
     expect(sectionContent(wrapper).classes()).toEqual(["px-6", "pb-5"]);
   });
 
-  it("lays the entries of each section out in two columns once the form is wide enough", () => {
+  it("lays the entries of the named sections out in columns once the form is wide enough", () => {
     const wrapper = shallowMount(EditConfig, {
       props: {
         configEntries: twoSections(),
         disabled: false,
-        twoColumns: true,
+        columnCategories: ["audio"],
       },
       global: { renderStubDefaultSlot: true },
     });
 
     // the columns follow the width of the form, not of the screen
     expect(sectionContent(wrapper).classes()).toContain("@container");
-    for (const section of wrapper.findAll("section")) {
-      expect(section.classes()).toEqual(
-        expect.arrayContaining([
-          "grid",
-          "@3xl:grid-cols-2",
-          "[&>h4]:col-span-full",
-        ]),
-      );
-    }
+    const [generic, audio] = wrapper.findAll("section");
+    expect(generic.classes()).toEqual(["pt-7", "first:pt-5"]);
+    expect(audio.classes()).toEqual(
+      expect.arrayContaining([
+        "grid",
+        "@3xl:grid-cols-2",
+        "@6xl:grid-cols-3",
+        "[&>h4]:col-span-full",
+      ]),
+    );
     expect(sectionHeadings(wrapper)).toEqual(["generic", "audio"]);
     expect(renderedKeys(wrapper)).toEqual(["server", "buffer"]);
   });

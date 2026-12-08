@@ -38,6 +38,9 @@ export interface SettingsPage {
   // the page also sets the log level of every core module, in a section of
   // its own above the settings of its sources
   logLevels?: boolean;
+  // the sections of the form, by category, set in columns on a wide screen:
+  // those that are a run of short settings
+  columnCategories?: readonly string[];
 }
 
 export type SettingsPageId =
@@ -68,6 +71,8 @@ export const AUDIO_ANALYSIS_CATEGORY = "audio_analysis";
 export const ACCOUNT_ACCESS_CATEGORY = "account_access";
 // the log level every core module has, which Diagnostics sets for every module
 export const LOG_LEVEL_KEY = "log_level";
+// the section of the form of the log levels
+export const LOG_LEVELS_CATEGORY = "log_levels";
 // the category of an entry that names none
 const GENERIC_CATEGORY = "generic";
 // the categories of the queue settings about what playing an item puts in the queue
@@ -103,6 +108,7 @@ export const SETTINGS_PAGES: Readonly<Record<SettingsPageId, SettingsPage>> = {
   },
   diagnostics: {
     logLevels: true,
+    columnCategories: [LOG_LEVELS_CATEGORY],
     sources: [
       {
         owner: coreOwner(CACHE_DOMAIN),
@@ -175,6 +181,7 @@ export const SETTINGS_PAGES: Readonly<Record<SettingsPageId, SettingsPage>> = {
     ],
   },
   play_and_queue: {
+    columnCategories: PLAY_AND_QUEUE_CATEGORIES,
     sources: [
       {
         owner: coreOwner(PLAYER_QUEUES_DOMAIN),
@@ -330,6 +337,18 @@ export function settingsPageProviderDomain(
 export function settingsPageTitlesSections(pageId: SettingsPageId): boolean {
   const { sources } = SETTINGS_PAGES[pageId];
   return sources.length > 1 && sources.some((source) => source.title);
+}
+
+/**
+ * The sections of the form of a page, by category, that are set in columns on
+ * a wide screen.
+ *
+ * @param pageId - The settings page.
+ */
+export function settingsPageColumnCategories(
+  pageId: SettingsPageId,
+): readonly string[] {
+  return SETTINGS_PAGES[pageId].columnCategories ?? [];
 }
 
 /**
