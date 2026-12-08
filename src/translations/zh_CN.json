@@ -56,8 +56,13 @@
         "group": "组",
         "player": "播放器",
         "stereo_pair": "立体声配对",
+        "display": "屏幕",
+        "visualizer": "可视化器",
+        "light": "灯光",
         "unknown": "未知",
-        "source": "音频输入"
+        "source": "音频输入",
+        "multi_channel": "多声道",
+        "controller": "控制器"
     },
     "players": "播放器",
     "playlist": "播放列表",
@@ -121,7 +126,8 @@
                 "auto": "自动(遵循系统配置)",
                 "light": "明亮模式",
                 "dark": "暗黑模式"
-            }
+            },
+            "automatic": "自动"
         },
         "language": {
             "label": "语言",
@@ -154,7 +160,11 @@
                 "lt_LT": "立陶宛语",
                 "lv_LV": "拉脱维亚语",
                 "bg_BG": "保加利亚语",
-                "zh_TW": "中文（繁体）"
+                "ca": "加泰罗尼亚语",
+                "fi_FI": "芬兰语",
+                "he": "希伯来语",
+                "zh_TW": "中文（繁体）",
+                "sk_SK": "斯洛伐克语"
             }
         },
         "dsp": {
@@ -210,7 +220,14 @@
                 "parametric_eq": "均衡器参数",
                 "tone_control": "音调控制",
                 "gain": "增益",
-                "balance": "平衡"
+                "balance": "平衡",
+                "transpose": "变调",
+                "stereo_width": "立体声宽度",
+                "crossfeed": "交叉馈送",
+                "convolution": "卷积",
+                "safety_limiter": "安全限幅器",
+                "compressor": "压缩器",
+                "high_low_pass": "高通\/低通"
             },
             "channels": {
                 "ALL": "全部",
@@ -231,6 +248,15 @@
                 "custom": "自定义",
                 "selected": "预设： {0}"
             },
+            "transpose": {
+                "help": "在不改变速度的情况下将音乐升高或降低调性。适合用更舒适的调性跟奏。",
+                "cpu_hint": "变调比其他滤镜占用更多 CPU。在低性能硬件上，建议仅用于单个播放器。",
+                "original_key": "原调",
+                "unit": "个半音",
+                "unit_singular": "个半音",
+                "concert_pitch_432": "A = 432 Hz",
+                "concert_pitch_432_hint": "设置标准音高，使 A 音调至 432 Hz"
+            },
             "input_gain_help": "设置进入信号链的电平。将其调低，以便为提升型滤波器预留余量。",
             "output_gain_help": "调整信号链中每个滤波器应用后的输出电平。播放器音量稍后应用。",
             "gain": {
@@ -239,12 +265,90 @@
             "balance": {
                 "help": "将声音向左或右扬声器偏移。仅适用于立体声音频。"
             },
+            "stereo_width": {
+                "help": "调整立体声声像的宽度。中点左侧会向单声道收窄，右侧则拓宽声场。仅适用于立体声音频。",
+                "clip_hint": "加宽超出“原始”范围可能抬高峰值并导致削波。建议在此滤镜之后添加限幅器。",
+                "scale": {
+                    "mono": "单声道",
+                    "original": "原始",
+                    "wide": "宽广"
+                }
+            },
+            "crossfeed": {
+                "help": "通过轻微混合左右声道，让耳机聆听更自然，接近听扬声器的感受。仅适用于立体声音频。",
+                "presets": {
+                    "low": "低",
+                    "medium": "中",
+                    "high": "高"
+                }
+            },
+            "convolution": {
+                "help": "卷积会将录制的脉冲响应应用到音频上，可用于房间或扬声器校正以及耳机模拟。增益应设为负值或零，因为脉冲响应会改变整体响度。",
+                "impulse_response": "脉冲响应",
+                "none": "未选择",
+                "missing": "脉冲响应不可用",
+                "manage_irs": "管理 IR 文件",
+                "library": "脉冲响应库",
+                "library_help": "脉冲响应会在服务器上转换并存储，因此在此上传的脉冲响应可供每台播放器使用。",
+                "empty": "尚未上传任何脉冲响应。",
+                "choose_file": "选择文件",
+                "no_file": "未选择文件",
+                "name": "名称",
+                "upload": "上传",
+                "upload_failed": "上传失败",
+                "too_large": "此文件超过 {0} MiB 的上限。",
+                "remove": "删除脉冲响应",
+                "remove_confirm": "删除“{0}”？任何播放器或预设中使用它的卷积滤镜都会被重置为无脉冲响应。",
+                "mono": "单声道",
+                "stereo": "立体声",
+                "channel_count": "{0} 声道",
+                "too_large_remote": "此文件过大，无法通过远程访问上传。"
+            },
+            "safety_limiter": {
+                "help": "捕捉原本会削波并可能损坏扬声器的峰值。请将其放在处理链的最后。",
+                "ceiling": "上限"
+            },
             "compressor": {
+                "help": "通过压低最响的部分来平衡音量，让安静的细节依然清晰可闻。",
                 "preset": "预设",
-                "custom": "自定义"
-            }
+                "custom": "自定义",
+                "threshold": "阈值",
+                "ratio": "压缩比",
+                "attack": "起音",
+                "release": "释放",
+                "knee": "拐点",
+                "makeup": "补偿增益",
+                "presets": {
+                    "light": "轻度",
+                    "medium": "中度",
+                    "heavy": "重度",
+                    "light_desc": "温和均衡",
+                    "medium_desc": "平衡控制",
+                    "heavy_desc": "坚实有力"
+                }
+            },
+            "high_low_pass": {
+                "help": "移除截止频率一侧的全部内容。常用于避免深沉的低音进入小型扬声器。",
+                "mode_label": "模式",
+                "mode": {
+                    "high_pass": "高通",
+                    "low_pass": "低通"
+                },
+                "mode_desc": {
+                    "high_pass": "移除截止频率以下的内容",
+                    "low_pass": "移除截止频率以上的内容"
+                },
+                "slope": "斜率",
+                "slope_desc": {
+                    "12": "平缓",
+                    "24": "中等",
+                    "48": "陡峭"
+                }
+            },
+            "enable": "启用 DSP",
+            "reset_confirm": "这将移除所有滤镜并为此播放器关闭 DSP。"
         },
-        "providers_total": "总共{0}个提供程序",
+        "providers_total": "{count} 个提供程序",
         "stage": {
             "label": "阶段",
             "options": {
@@ -299,6 +403,9 @@
             },
             "webserver": {
                 "name": "Web服务器"
+            },
+            "statistics": {
+                "name": "统计"
             }
         },
         "remote_access": "远程访问",
@@ -340,7 +447,7 @@
         "remote_access_protocol_optimized": "通过 Home Assistant Link 优化的 STUN\/TURN 服务器实现 WebRTC（适用于所有网络设置）。",
         "remote_access_encryption_description": "使用 DTLS-SRTP 进行端到端加密，确保数据的私密性和安全性。",
         "view_players": "查看播放器",
-        "players_total": "{0} 个播放器{1}",
+        "players_total": "{count} 个播放器",
         "api_docs": "API 文档",
         "provider_codeowners": "该提供程序由以下人员创建\/维护",
         "provider_credits": "基于",
@@ -351,7 +458,10 @@
             "preferences": "首选项",
             "display_settings": "显示",
             "dsp": "DSP",
-            "volume_control": "音量控制"
+            "volume_control": "音量控制",
+            "audiobooks": "有声书",
+            "player_controls": "播放器控制",
+            "group_members": "组成员"
         },
         "remote_access_qr_code": "二维码",
         "remote_access_qr_code_description": "使用手机摄像头扫描即可立即连接。",
@@ -372,7 +482,14 @@
             "label": "启用浏览器媒体控制",
             "description": "允许使用浏览器的内置媒体控件（如键盘上的媒体键）控制播放。",
             "options": {
+                "active_player": "任意当前选中的播放器",
+                "web_player": "仅内置网页播放器",
                 "disabled": "已禁用"
+            },
+            "option_descriptions": {
+                "active_player": "控制 Music Assistant 中当前选中的播放器，包括家中的其他音箱。",
+                "web_player": "仅控制此设备上内置网页播放器播放的音频。",
+                "disabled": "不向浏览器或操作系统控件开放 Music Assistant 的播放控制。"
             }
         },
         "settings_saved": "设置已保存",
@@ -424,13 +541,13 @@
         "provider_status_incompatible": "此系统不支持此功能",
         "provider_status_error": "安装失败",
         "remove_provider": "移除提供程序",
-        "remove_provider_confirm": "删除此提供程序？此操作无法撤销",
+        "remove_provider_confirm": "移除“{0}”？此操作无法撤销。",
         "save_failed": "无法保存提供程序的设置",
         "retry": "重试",
         "abort_setup": "中止设置",
         "provider_saved": "提供程序设置已保存",
         "provider_reloading": "正在重新加载提供程序……",
-        "provider_removed": "提供程序已被删除",
+        "provider_removed": "“{0}”已移除",
         "queue_settings": "队列设置",
         "audio_analysis_failures": {
             "description": "分析失败的曲目将在后续扫描中被跳过。删除条目即可清除失败记录，并允许其重新分析",
@@ -443,14 +560,16 @@
             "retry_in": "重试次数为 {0}",
             "none": "未记录到任何分析失败",
             "count": "{0} 失败",
-            "delete": "删除失败（强制重试）",
             "clear_all": "全部清除",
             "clear_all_confirm": "清除所有故障？",
             "clear_all_description": "这将清除所有已记录的 {0} 故障，这样这些曲目会在下次扫描时被重新分析",
             "cleared_one": "故障已排除——将重新分析轨道",
             "cleared_many": "已清除 {0} 的错误",
             "clear_error": "无法清除故障。请重试",
-            "load_error": "无法从服务器加载故障信息"
+            "load_error": "无法从服务器加载故障信息",
+            "failed_tracks": "失败的曲目",
+            "failed_tracks_description": "在你清除之前，分析会跳过这些曲目",
+            "state_none": "无"
         },
         "queue_global_settings_hint": "这些设置仅适用于此队列。您还可以配置适用于所有播放器队列的默认设置。",
         "queue_global_settings_link": "打开全局队列设置",
@@ -489,18 +608,39 @@
             "external_host": "打开 {0}",
             "session_ended_title": "设置会话结束",
             "session_ended_text": "设置会话已结束——可能已经完成。请检查您的服务提供商或播放器以确认。",
-            "reconfigure_title": "重新配置 {0}"
+            "setup_title": "设置 {0}",
+            "reconfigure_title": "重新配置 {0}",
+            "copy": "复制",
+            "copy_success": "已复制到剪贴板",
+            "copy_failed": "复制到剪贴板失败",
+            "troubleshoot_title": "排查 {0} 的问题",
+            "report_on_github": "在 GitHub 上反馈",
+            "dependency_first": "{0} 需要 {1}，因此会先完成 {1} 的设置，之后再继续设置 {0}。",
+            "dependents_title": "也适用于 {0}",
+            "report_to_maintainer": "{0} 由社区成员制作，因此你的反馈会发送给他们，而不是 Music Assistant 团队。"
         },
         "options": "选项",
+        "server_clock_offset": "时钟偏差（服务器与本设备）",
+        "action_completed": "操作已完成",
         "hass_controls": {
+            "add_hass_entity": "添加 Home Assistant 实体…",
+            "add_entity": "添加实体…",
             "title": {
+                "power_controls": "选择电源控制",
                 "volume_controls": "选择音量控制",
                 "mute_controls": "选择静音控制"
             },
+            "search_placeholder": "按实体、设备或区域搜索…",
+            "no_results": "没有匹配的实体",
+            "search_failed": "无法搜索 Home Assistant 实体。请检查 Home Assistant 是否已连接。",
+            "truncated": "匹配的实体过多，无法全部显示。请优化搜索条件以缩小范围。",
             "no_device": "无设备",
             "no_area": "无区域",
+            "none_selected": "未选择实体",
+            "remove_entity": "移除实体",
             "already_added": "已添加",
             "role": {
+                "power": "电源",
                 "volume": "音量",
                 "mute": "静音"
             }
@@ -510,9 +650,31 @@
         "provider_status_loading": "加载中",
         "provider_status_disabled": "已禁用",
         "provider_status_unknown": "未知",
+        "player_saved": "播放器设置已保存",
         "provider_settings": "{name} 设置",
+        "protocol_native_badge": "原生",
+        "visualizer_description": "MilkDrop 音乐可视化器的画质、预设与收藏",
+        "visualizer_enabled": {
+            "label": "MilkDrop 可视化器",
+            "description": "在全屏播放器后面显示 MilkDrop 可视化器，随音乐实时变化。每个播放器可在其全屏菜单中单独覆盖此设置。波形取自 Sendspin 流，因此仅对带 Sendspin 输出的播放器提供。"
+        },
+        "visualizer_blur": {
+            "label": "可视化器模糊",
+            "description": "柔化可视化器，让背景更平静。设为 0 可关闭模糊。"
+        },
+        "visualizer_opacity": {
+            "label": "可视化器不透明度",
+            "description": "数值越低，专辑颜色越明显。超过 50% 时视图将切换为深色外观和浅色文字。"
+        },
+        "ha_kiosk_mode": {
+            "label": "在 Home Assistant 中使用全屏",
+            "description": "隐藏 Home Assistant 的顶栏和侧边栏，让 Music Assistant 使用整个屏幕。菜单中的 Home Assistant 按钮可将其恢复。"
+        },
         "delete_player_title": "删除 {0} ？",
         "delete_player_confirmation": "此播放器将从音乐助手移除。其设置将丢失，只能通过重新设置才能恢复。",
+        "queue_settings_description": "此播放器的交叉淡入淡出、音量标准化和自动播放",
+        "dsp_description": "应用于此播放器所有播放内容的滤波与增益",
+        "player_options_description": "播放器自身提供的选项和读数",
         "volume_slider_mode": {
             "label": "音量滑块行为",
             "description": "绝对模式：轻点或拖动滑块可将音量设置为该位置。相对模式：拖动时会以半速从当前音量向上或向下调整，这样更容易精确控制细微的音量变化。",
@@ -521,37 +683,84 @@
                 "relative": "相对 (拖动以调整)"
             }
         },
+        "volume_haptics": {
+            "label": "音量触感反馈",
+            "description": "调节音量滑块时振动。仅适用于带振动马达的触控设备。"
+        },
+        "player_option_error": "设置播放器选项时出错：{key} {value}",
+        "server_logs_load_failed": "加载服务器日志失败",
+        "audiobook_chapter_progress": {
+            "label": "显示章节进度",
+            "description": "显示有声书或播客单集当前章节的已播放和剩余时间，而不是整个条目的时长。"
+        },
+        "provider_status_retired": "已退役",
         "player_status": {
             "available": "可用",
             "needs_setup": "需要设置",
-            "unavailable": "不可用"
+            "unavailable": "不可用",
+            "disabled": "已禁用"
         },
         "player_status_label": "状态",
         "server_name": "服务器名称",
         "server_internal_url": "内部 URL",
         "server_external_url": "外部 URL",
         "server_remote_access": "远程访问",
+        "music_sources_empty_title": "还没有音乐源",
+        "music_sources_empty": "连接音乐服务账号或添加本地媒体库，开始聆听。",
         "source_access": {
+            "action": "访问权限",
             "share_action": "共享",
+            "title": "{name} 的访问权限",
+            "description": "此音乐源归属于谁，以及还有谁可以使用。",
             "owner": "所有者",
+            "owner_hint": "播放和收听历史使用所有者的账户。没有所有者的音乐源由管理员管理。",
             "household": "共享（无所有者）",
             "sharing": "共享",
             "shared_users": "已共享至",
+            "select_members": "选择用户",
+            "shared_with_count": "已共享给 {count} 位用户",
             "options": {
                 "private": "只有我",
+                "selected": "选中的用户",
+                "members": "除访客外的所有用户",
                 "everyone": "包括访客在内的所有人",
                 "not_shared": "未共享"
             },
             "hints": {
                 "private": "只有所有者才能使用此资源。",
-                "everyone": "任何用户都可以使用此资源。"
+                "selected": "所有者以及下方选中的用户。",
+                "members": "所有已登录用户，访客除外。",
+                "everyone": "任何用户都可以使用此资源。",
+                "selected_no_owner": "仅下方选中的用户。",
+                "nobody": "在设置所有者或共享给他人之前，任何人都无法使用此音乐源。"
             },
-            "share_title": "共享 {name}"
+            "updated": "访问权限已更新",
+            "share_title": "共享 {name}",
+            "nobody": "任何人都无法使用此音乐源",
+            "section_description": "谁拥有此音乐源，以及还有谁可以使用",
+            "shared_playback": "他人的播放",
+            "shared_playback_options": {
+                "never": "仅所有者",
+                "without_own": "没有自己账户的用户",
+                "when_busy": "其自己的账户忙碌时也可"
+            },
+            "shared_playback_hints": {
+                "never": "其他人可以浏览此账户，但无法用它播放。",
+                "without_own": "为没有该服务账户、也没有按名称共享给他们的账户的用户播放。",
+                "when_busy": "也为其自己的账户忙碌或不可用的用户播放。"
+            }
         },
         "set_custom_name": "设置自定义名称",
+        "genre_table_page_of": "第 {0} 页，共 {1} 页",
+        "genre_table_rows_selected": "已选择 {selected}\/{total} 行",
+        "music_sources_own": "你的音乐源",
+        "music_sources_shared": "与你共享",
+        "music_sources_shared_empty": "还没有与你共享的音乐源。",
         "storage": {
             "description": "音乐可能来自的文件夹、驱动器和网络共享",
             "load_failed": "无法加载存储",
+            "music_locations": "音乐位置",
+            "music_locations_empty_title": "尚无音乐位置",
             "music_locations_empty": "目前还没有包含音乐的文件夹、驱动器或网络共享。",
             "server_storage": "服务器存储",
             "usage": {
@@ -562,6 +771,7 @@
                 "builtin_media": "Home Assistant 媒体文件夹",
                 "container_volume": "Docker 卷",
                 "network_share": "网络共享",
+                "removable": "USB 驱动器",
                 "local_disk": "本地磁盘",
                 "manual": "文件夹"
             },
@@ -569,9 +779,16 @@
                 "cifs": "SMB",
                 "nfs": "NFS"
             },
+            "share_summary": "{type} {address}",
+            "share_summary_via_ha": "{type} {address}，经由 Home Assistant",
             "read_only": "只读",
             "unavailable": "不可用",
+            "free_space": "{0} 可用",
+            "free_of_total": "{1} 中有 {0} 可用",
             "used_space": "{0} 已使用",
+            "used_by": "使用者：{sources}",
+            "read_by": "同时被 {sources} 读取",
+            "remove_in_use": "{sources} 正在使用此位置。请先停用或移除该音乐源。",
             "add_network_share": "添加网络共享",
             "add_local_folder": "在此服务器上添加一个文件夹",
             "share_added": "网络共享已添加",
@@ -583,28 +800,50 @@
             "share_remove_failed": "无法删除网络共享",
             "folder_added": "已添加文件夹",
             "folder_removed": "文件夹已删除",
+            "folder_add_failed": "无法添加文件夹",
+            "folder_remove_failed": "无法移除文件夹",
+            "remove_share_title": "移除网络共享",
+            "remove_share_confirm": "移除 {name}？Music Assistant 会断开该共享的连接，但其中的文件不会被删除。",
+            "remove_share_read_by": "{sources} 也读取此共享，其中的条目将在下次同步时移出媒体库。",
+            "remove_folder_title": "移除文件夹",
+            "remove_folder_confirm": "从列表中移除 {name}？该文件夹及其文件不会被删除。",
+            "cannot_mount_container_title": "在主机上添加网络共享",
+            "cannot_mount_container_text": "此安装运行在容器中，无法自行连接网络共享。请在主机上挂载该共享，并将其文件夹映射到 Music Assistant 容器中，之后它就会显示在这里。",
+            "cannot_mount_host_title": "在此服务器上挂载网络共享",
+            "cannot_mount_host_text": "此服务器无法自行连接网络共享。请在服务器上挂载该共享，然后通过“{button}”添加其文件夹。",
+            "cannot_mount_ha_title": "目前无法添加网络共享",
+            "cannot_mount_ha_text": "Home Assistant 目前不会为 Music Assistant 连接网络共享。请在 Home Assistant 中更新 Music Assistant 应用并重启。你在 Home Assistant 的“设置 › 系统 › 存储”中添加、用途为“媒体”的网络共享，也会显示在这里。",
+            "cannot_mount_link": "如何完成设置",
             "share_dialog": {
+                "edit_title": "编辑网络共享",
+                "description": "连接 NAS 或其他电脑上的共享文件夹。",
+                "share_type": "共享类型",
                 "server": "服务器",
                 "server_hint": "NAS 或计算机的名称或 IP 地址，例如 nas.local 或 192.168.1.10",
+                "share_name": "共享名称",
                 "share_name_hint": "共享文件夹的名称，例如 music",
                 "export_path": "导出路径",
                 "export_path_hint": "服务器共享的文件夹，例如 \/volume1\/music",
                 "username": "用户名",
                 "password": "密码",
+                "credentials_hint": "两者都留空则以访客身份连接。",
                 "password_keep": "留空以保留当前密码",
                 "read_only_hint": "音乐助手可以读取共享内容，但无法对其进行修改。",
                 "version": "协议版本",
-                "version_auto": "自动"
+                "version_auto": "自动",
+                "version_hint": "仅在共享无法连接时才需要更改此项。"
             },
             "folder_dialog": {
                 "description": "在此服务器上创建一个文件夹，供您的音乐源使用。",
                 "path": "文件夹路径",
                 "path_hint": "文件夹的完整路径，例如 \/home\/me\/Music"
             },
-            "use_as_source": "用作音乐源"
+            "use_as_source": "用作音乐源",
+            "title": "存储"
         },
         "folder_picker": {
             "selected": "已选择文件夹",
+            "outside_locations": "此文件夹不在任何存储位置中。除非选择其他文件夹，否则将保持选中。",
             "locations": "存储位置",
             "all_locations": "所有位置",
             "breadcrumb": "文件夹路径",
@@ -612,12 +851,24 @@
             "no_subfolders": "此文件夹没有子文件夹。",
             "use_folder": "使用此文件夹",
             "browse_failed": "无法打开文件夹",
-            "empty_text_member": "目前尚无可供选择的文件夹、驱动器或网络共享。请联系管理员添加一个。"
+            "empty_title": "暂无可选项",
+            "empty_text_member": "目前尚无可供选择的文件夹、驱动器或网络共享。请联系管理员添加一个。",
+            "empty_text_add": "还没有可选择的文件夹、磁盘或网络共享。请添加存放音乐文件的文件夹。",
+            "empty_text_container": "还没有可选择的文件夹、磁盘或网络共享。请将存放音乐文件的文件夹映射到 Music Assistant 容器中，然后重启容器。",
+            "chosen_hint": "将使用此文件夹，包括其中的子文件夹。"
         },
+        "remove_provider_confirm_music": "移除“{0}”？该音乐源提供的所有音乐都将从你的媒体库中移除，播放历史也会一并删除。此操作无法撤销。",
+        "remove_provider_confirm_player": "移除“{0}”？其播放器及播放器设置也会一并移除。此操作无法撤销。",
+        "remove_provider_acknowledge": "我明白这会从我的媒体库中移除音乐",
+        "provider_players_description": "此提供程序为 Music Assistant 带来的播放器",
         "sync_in_progress": "正在同步...",
         "library_sync": "媒体库同步",
+        "library_sync_description": "使媒体库与此音乐源保持同步",
         "storage_location": "存储位置",
+        "storage_location_description": "此音乐源读取文件的位置",
         "server_url": {
+            "title": "Music Assistant URL",
+            "description": "设备和访客访问 Music Assistant 的地址，例如通过派对和问答邀请中的链接访问。",
             "internet": "互联网",
             "local_network": "本地网络",
             "use_remote_access": "使用远程访问",
@@ -631,7 +882,409 @@
             "copied": "已复制  URL",
             "copy_failed": "无法复制  URL"
         },
-        "error_loading_sort_options": "加载排序选项时出错"
+        "unsupported_install_title": "不支持的安装方式",
+        "unsupported_install_description": "此服务器不是通过{0}之一安装的。部分功能可能无法正常工作，由此报告的问题可能在关闭时不予支持。",
+        "unsupported_install_link": "受支持的安装方式",
+        "error_loading_sort_options": "加载排序选项时出错",
+        "provider_community": "社区",
+        "provider_community_maintained": "社区维护",
+        "provider_maintained_by": "由 {maintainers} 维护",
+        "provider_get_help": "获取帮助",
+        "show_letter_index": {
+            "label": "显示 A-Z 索引",
+            "description": "为艺术家、专辑和曲目列表添加字母栏，方便直接跳转到某个字母。仅在列表按名称排序且未进行搜索时显示。"
+        },
+        "setup_reason": {
+            "pairing_required": "需要配对",
+            "password_required": "需要密码"
+        },
+        "hide_unavailable_players": "隐藏不可用的播放器",
+        "remove_unavailable_players": "移除不可用的播放器",
+        "remove_unavailable_players_title": "移除不可用的播放器？",
+        "remove_unavailable_players_confirmation": "这将移除 {count} 个设备已无法找到的播放器及其设置：",
+        "no_unavailable_players": "没有可移除的不可用播放器",
+        "unavailable_players_removed": "已移除 {count} 个不可用的播放器",
+        "catalog": {
+            "title": "市场",
+            "description": "通过更多音乐源、更多播放器支持和强大的插件来扩展 Music Assistant。",
+            "installed": "已安装",
+            "popular": "热门",
+            "previous": "上一个",
+            "next": "下一个",
+            "add": "添加",
+            "add_named": "添加 {name}",
+            "added": "已添加",
+            "manage": "管理",
+            "manage_named": "管理 {name}",
+            "by_maintainers": "由 {maintainers} 维护",
+            "created_by": "由 {maintainers} 创建和维护",
+            "created_by_team": "由 Music Assistant 团队创建和维护",
+            "request_change": "请求更改",
+            "missing": "缺少什么吗？{link}",
+            "request_it": "请求添加",
+            "installed_empty_title": "尚未添加任何内容",
+            "installed_empty": "你从市场添加的内容会显示在这里。",
+            "load_failed": "无法加载市场",
+            "try_again": "重试",
+            "no_match": "没有与你的搜索或筛选条件匹配的内容",
+            "type": {
+                "music": "音乐源",
+                "player": "播放器支持",
+                "metadata": "元数据源",
+                "plugin": "插件",
+                "audio_analysis": "音频分析"
+            },
+            "manage_type": {
+                "music": "管理你的音乐源",
+                "player": "管理播放器支持",
+                "metadata": "管理你的元数据源",
+                "plugin": "管理插件",
+                "audio_analysis": "管理音频分析"
+            },
+            "community": {
+                "title": "社区目录",
+                "enable": "启用社区目录",
+                "disable": "禁用社区目录",
+                "banner_title": "启用社区目录",
+                "banner_description": "获取更多音乐源、播放器支持和插件，它们由社区成员制作和维护，而非 Music Assistant 团队。",
+                "banner_enable": "启用",
+                "banner_dismiss": "不再显示",
+                "unavailable": "社区目录不可用",
+                "unavailable_title": "社区目录目前不可用",
+                "unavailable_message": "在它恢复可用之前，你从中安装的内容不会显示在这里。",
+                "confirm_title": "启用社区目录？",
+                "confirm": "启用",
+                "enabled_toast": "社区目录已启用",
+                "disabled_toast": "社区目录已禁用",
+                "note_title": "{name} 来自社区",
+                "note_maintainers": "{name} 由社区中的 {maintainers} 创建和维护，而非 Music Assistant 团队。它作为你服务器的一部分运行。",
+                "note_no_maintainers": "{name} 由社区创建和维护，而非 Music Assistant 团队。它作为你服务器的一部分运行。",
+                "note_help": "如有疑问或问题，请联系{link}。",
+                "note_help_link": "其维护者",
+                "continue": "继续",
+                "installing": "正在安装…",
+                "installed_toast": "{name} 已安装",
+                "installed_restored_toast": "{name} 已安装，你之前用它设置的内容也已恢复",
+                "source_code": "源代码",
+                "version": "版本 {version}",
+                "version_released": "版本 {version}，发布于 {date}",
+                "refresh": "检查更改",
+                "installed_empty": "尚未安装社区目录中的任何内容。",
+                "remove": "移除",
+                "remove_named": "移除 {name}",
+                "remove_title": "移除 {name}？",
+                "remove_message": "{name} 已从你的服务器中移除。你用它设置的内容仍保留在 {page} 页面，你也可以在那里将其移除。",
+                "removed_toast": "{name} 已移除",
+                "reason_link": "了解更多",
+                "withdrawn_hint": "社区目录已不再提供此项。在你移除之前，它会继续运行。",
+                "state": {
+                    "blocked": "已阻止",
+                    "unavailable": "未运行",
+                    "withdrawn": "已撤回",
+                    "restart_required": "需要重启"
+                },
+                "update": "更新",
+                "update_named": "更新 {name}",
+                "update_all": "全部更新",
+                "updating": "正在更新…",
+                "update_available": "版本 {version} 可用。",
+                "update_released": "版本 {version} 可用，发布于 {date}。",
+                "updated_toast": "{name} 已更新",
+                "update_failed_toast": "{name} 的版本 {version} 未能在你的服务器上加载，因此 Music Assistant 已恢复为上一个版本。",
+                "updated_all_toast": "一切均已是最新",
+                "updated_all_restart": "更新已就绪。重启 Music Assistant 以完成更新。",
+                "update_all_failed": "并非所有更新都能安装。请逐个更新以查看原因。",
+                "updates_waiting": "{count} 个更新待安装",
+                "no_updates": "没有待处理的更新",
+                "restart_hint": "版本 {version} 已就绪。重启 Music Assistant 以完成更新。",
+                "failed_version": "版本 {version} 在你的服务器上无法加载，因此 Music Assistant 已恢复为上一个版本。",
+                "retry_version_named": "重试 {name}",
+                "auto_update": "自动更新",
+                "auto_update_on_toast": "更新现在会自动安装。播放期间不会进行更新。",
+                "auto_update_off_toast": "更新不再自动安装",
+                "moved_title": "{name} 已移至社区目录",
+                "moved_message": "它现在由自身的维护者负责，而非 Music Assistant 团队。Music Assistant 已从社区目录安装它，因此它仍可继续工作。",
+                "moved_message_not_running": "它现在由自身的维护者负责，而非 Music Assistant 团队。Music Assistant 已从社区目录安装它。",
+                "dismiss": "关闭",
+                "new_title": "社区目录中的新内容",
+                "updated_title": "最近更新",
+                "new_badge": "新"
+            },
+            "search": "搜索市场",
+            "search_results": "搜索结果",
+            "discover": "发现",
+            "top_pick": "为你精选",
+            "show_pick": "显示 {name}",
+            "browse_everything": "浏览全部",
+            "to_choose_from": "有 {count} 个可选",
+            "shown_of": "{shown} \/ {total}",
+            "discovered_title": "在你的网络上发现",
+            "complements_title": "与你已有的很搭配",
+            "goes_well_with": "与 {name} 很搭配",
+            "new_in_version": "{version} 新增内容",
+            "dont_suggest": "不再推荐此项",
+            "dont_suggest_named": "不再推荐 {name}",
+            "not_suggested_toast": "不再推荐 {name}",
+            "dont_suggest_failed": "无法停止推荐 {name}",
+            "suggested_again_toast": "{name} 已重新推荐",
+            "suggest_again_failed": "无法重新推荐 {name}",
+            "undo": "撤销",
+            "fits_your_setup": "适合你的配置",
+            "choose_section": "选择要浏览的内容"
+        },
+        "provider_status_unavailable": "不可用",
+        "merge_player": "合并到其他播放器…",
+        "merge_player_title": "将 {0} 合并到其他播放器",
+        "merge_player_description": "适用于以两个播放器形式出现的设备。请选择要保留的播放器。",
+        "merge_player_pick": "选择播放器",
+        "merge_player_confirmation": "{0} 将消失，其输出将移至 {1}。仅 {0} 拥有的设置会保留，其队列将被清空。",
+        "merge_player_confirmation_outputs": "{0} 将消失，其输出（{2}）将移至 {1}。仅 {0} 拥有的设置会保留，其队列将被清空。",
+        "merge_player_confirm": "合并",
+        "player_merged": "播放器已合并",
+        "split_off_output": "拆分为独立播放器",
+        "split_off_output_title": "将 {0} 从 {1} 拆分出来？",
+        "split_off_output_confirmation": "{0} 不再是 {1} 的一部分，将作为一个独立的新播放器出现，并使用默认设置。{1} 保留其名称、设置和队列。",
+        "split_off": "拆分",
+        "output_split_off": "{0} 现在是独立的播放器",
+        "action_link_refused": "未打开该链接，因为它指向 Music Assistant 本身。",
+        "settings_load_failed": "无法加载这些设置",
+        "network": {
+            "title": "网络",
+            "description": "远程访问、地址、端口和发现",
+            "web": "Web 界面和 API",
+            "streaming": "音频流传输",
+            "discovery": "发现"
+        },
+        "providers_active": "{count} 个已启用",
+        "playback": {
+            "title": "播放",
+            "description": "交叉淡入淡出、音量标准化、智能随机播放和自动播放"
+        },
+        "library": {
+            "title": "媒体库设置",
+            "description": "设置播放曲目时使用的音源，以及媒体库维护",
+            "source_selection": "音源选择",
+            "maintenance": "媒体库维护"
+        },
+        "log_levels": "日志级别",
+        "home_assistant": {
+            "title": "Home Assistant 集成",
+            "description": "与 Home Assistant 的连接及其为 Music Assistant 带来的功能",
+            "not_connected": "未连接到 Home Assistant",
+            "connect_description": "连接 Home Assistant，以便在其媒体播放器上播放、使用其账号登录，并将其设备变为播放器控件。",
+            "connect": "连接",
+            "connection": "连接",
+            "connection_description": "重新配置、禁用或移除连接",
+            "connection_addon": "Music Assistant 作为 Home Assistant 应用运行，由该应用建立连接",
+            "state_connected": "已连接",
+            "state_connecting": "正在连接",
+            "state_disabled": "已禁用",
+            "state_needs_attention": "需要处理",
+            "players": "Home Assistant 播放器",
+            "players_description": "在 Home Assistant 的媒体播放器上播放",
+            "players_add": "添加",
+            "sign_in": "使用 Home Assistant 登录",
+            "remote_access_description": "Home Assistant Link 可让远程访问在任何网络中正常工作",
+            "remote_access_ha_cloud": "Home Assistant Link",
+            "remote_access_without_ha_cloud": "不使用 Home Assistant Link",
+            "ai": "Home Assistant 中的 AI",
+            "ai_description": "来自 Home Assistant 的 AI 任务和语音",
+            "ai_none": "无",
+            "players_choose": "选择",
+            "sign_in_new_users": "没有账号的 Home Assistant 用户会在首次登录时自动创建账号",
+            "remote_access_details": "远程 ID 和二维码"
+        },
+        "music": "音乐",
+        "music_description": "你的音乐源、媒体库、元数据和音频分析",
+        "source_labels": {
+            "library": "媒体库",
+            "radio": "电台",
+            "podcasts": "播客",
+            "audiobooks": "有声书",
+            "live": "直播源"
+        },
+        "ai": {
+            "title": "AI",
+            "description": "Music Assistant 使用的 AI 引擎、它们的用途以及 AI 助手的访问权限",
+            "no_engines": "尚无 AI 引擎",
+            "no_engines_description": "添加 AI 服务，用于撰写播放列表描述、朗读通知、主持 AI 电台等。",
+            "add_service": "添加 AI 服务",
+            "usage": "AI 的使用情况",
+            "services": "AI 服务",
+            "kind": {
+                "text": "AI 引擎",
+                "speech": "文本转语音引擎",
+                "image": "图像引擎"
+            },
+            "engine_count": {
+                "text": "{count} 个文本",
+                "speech": "{count} 个语音",
+                "image": "{count} 个图像"
+            },
+            "follows_default": "默认 · {engine}",
+            "not_available": "不可用",
+            "choose_models": "选择要使用的模型",
+            "assistant_access": "AI 助手的访问权限",
+            "assistant_access_enabled": "内置 MCP 服务器已开启",
+            "assistant_access_disabled": "内置 MCP 服务器已关闭",
+            "mcp_server": "启用内置 MCP 服务器",
+            "mcp_server_description": "让 Home Assistant Assist、Claude 和 ChatGPT 等 AI 助手搜索你的音乐并控制播放。",
+            "engine_unavailable": "所选引擎不可用"
+        },
+        "provider_labels": {
+            "filter": "按提供内容筛选",
+            "all": "全部"
+        },
+        "plugin_labels": {
+            "ai": "AI",
+            "tts": "文字转语音",
+            "scrobble": "收听记录同步",
+            "assistant": "助理",
+            "visualizer": "灯光与视觉效果",
+            "recommendations": "混合歌单与推荐",
+            "fun": "娱乐与游戏",
+            "other": "其他"
+        },
+        "multi_channel": {
+            "make": "组建多声道播放器…",
+            "make_title": "组建多声道播放器",
+            "make_description": "{0} 与你选择的音箱作为一个播放器播放，各自使用独立的声道。",
+            "channels": {
+                "front_left": "左",
+                "front_right": "右",
+                "front_center": "中置",
+                "lfe": "低音炮"
+            },
+            "this_speaker": "{0}（此音箱）",
+            "channel": "声道",
+            "output_delay": "输出延迟（毫秒）",
+            "pick_speaker": "选择音箱",
+            "swap": "交换声道",
+            "no_speakers": "没有其他可添加的音箱。音箱开启并连接后会显示在这里。",
+            "name": "名称",
+            "make_note": "每个音箱的 {0} 输出将移至新的播放器。没有其他输出的播放器会连同其设置一起消失。",
+            "created": "已创建 {0}",
+            "speaker_online": "在线",
+            "speaker_offline": "离线",
+            "take_apart": "拆分",
+            "take_apart_title": "拆分 {0}？",
+            "take_apart_confirmation": "{0} 将连同其设置一起消失。其音箱将恢复为独立的播放器，并使用默认设置。",
+            "take_apart_confirm": "拆分",
+            "taken_apart": "已拆分 {0}",
+            "layout": "布局",
+            "add_subwoofer": "添加低音炮…",
+            "add_subwoofer_title": "添加低音炮",
+            "add_subwoofer_description": "选择播放 {0} 低音的扬声器。",
+            "add_subwoofer_note": "低音炮的 {0} 输出将移至 {1}。没有其他输出的播放器将连同其设置一起消失。",
+            "subwoofer_added": "低音炮已添加到 {0}",
+            "remove_subwoofer": "移除低音炮",
+            "remove_subwoofer_title": "从 {0} 中移除低音炮？",
+            "remove_subwoofer_confirmation": "{0} 将恢复为独立的播放器，并使用默认设置。",
+            "subwoofer_removed": "已从 {0} 移除低音炮"
+        },
+        "metadata_description": "元数据来源、语言、在线查询、流派和封面缓存",
+        "audio_analysis_description": "分析进度、失败的曲目、分析模块和设置",
+        "audio_analysis_modules": "分析模块",
+        "metadata_settings_description": "语言、在线查询、流派和封面缓存",
+        "audio_analysis_settings_description": "同时分析的曲目数量",
+        "audio_analysis_coverage": {
+            "up_to_date": "已是最新",
+            "waiting": "{count} 个待处理"
+        },
+        "provider_columns": {
+            "name": "名称",
+            "offers": "提供内容",
+            "access": "谁可以使用"
+        },
+        "clear_value": "清除 {0}",
+        "remove_value": "移除 {0}",
+        "show_password": "显示密码",
+        "hide_password": "隐藏密码",
+        "expert_mode": {
+            "label": "专家模式",
+            "description": "显示所有选项和技术细节，例如完整的播放菜单、各音源的音频详情以及高级设置。关闭后界面将只保留必要内容，更加简洁。"
+        },
+        "output_protocols_description": "此播放器使用的协议及其设置",
+        "player_controls_description": "此播放器的电源、音量和静音控制",
+        "add_group": {
+            "title": "添加组",
+            "kind": "组类型",
+            "name": "名称",
+            "name_required": "请为该组命名",
+            "members": "此组中的音箱",
+            "members_required": "至少选择一个音箱，或允许音箱加入和离开该组",
+            "no_speakers": "没有音箱能加入这种组。音箱开启并连接后才会显示在这里。",
+            "dynamic": "允许音箱加入和离开",
+            "dynamic_description": "播放时音箱可以加入或离开该组，就像手动分组一样。该组保留自己的队列。",
+            "created": "已创建 {0}",
+            "failed": "无法创建该组",
+            "missing_speaker": "缺少某个音箱？正在其他组中播放的音箱不一定列出。解除音箱分组后它就会显示在这里。"
+        },
+        "player_details": {
+            "id": "播放器 ID",
+            "ip_address": "IP 地址",
+            "mac_address": "MAC 地址",
+            "copy": "复制 {0}",
+            "copied": "已复制 {0}",
+            "copy_failed": "无法复制 {0}"
+        },
+        "settings_save_failed_for": "无法保存 {0} 的设置",
+        "provider_documentation": "{name} 文档",
+        "action_cannot_be_undone": "此操作无法撤销。",
+        "troubleshoot": "故障排查",
+        "troubleshoot_description": "获取帮助，解决播放器、音乐源或插件工作异常的问题",
+        "provider_needs": "需要 {0}",
+        "unsupported_cpu_title": "不支持的 CPU",
+        "unsupported_cpu_description": "此服务器的 CPU 不支持 x86-64-v2 指令集，而 Music Assistant 2.12 及更高版本需要该指令集。如果服务器运行在虚拟机中（例如 Proxmox），请将虚拟机的 CPU 类型改为 'host' 或 'x86-64-v2' 及更新的类型。如果是物理机，则需在升级到 2.12 之前更换硬件。",
+        "click_action_artist": {
+            "label": "点击艺术家时",
+            "options": {
+                "browse": "打开",
+                "play": "播放"
+            }
+        },
+        "click_action_album": {
+            "label": "点击专辑时",
+            "options": {
+                "browse": "打开",
+                "play": "播放"
+            }
+        },
+        "click_action_playlist": {
+            "label": "点击播放列表时",
+            "options": {
+                "browse": "打开",
+                "play": "播放"
+            }
+        },
+        "click_action_genre": {
+            "label": "点击流派时",
+            "options": {
+                "browse": "打开",
+                "play": "播放"
+            }
+        },
+        "click_action_track": {
+            "label": "点击曲目时",
+            "options": {
+                "browse": "打开",
+                "play": "播放"
+            }
+        },
+        "click_action_radio": {
+            "label": "点击电台时",
+            "options": {
+                "browse": "打开",
+                "play": "播放"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "点击播客单集时",
+            "options": {
+                "browse": "打开",
+                "play": "播放"
+            }
+        }
     },
     "show_info": "显示信息",
     "show_select_boxes": "显示选择框",
@@ -661,6 +1314,10 @@
         "play_count": "播放次数",
         "play_count_desc": "播放次数（倒序）",
         "album_sort_name": "唱片集（排序名称）",
+        "album_artist_name": "专辑艺术家",
+        "album_artist_name_desc": "专辑艺术家（降序）",
+        "track_artist_name": "曲目艺术家",
+        "track_artist_name_desc": "曲目艺术家（降序）",
         "ascending": "升序",
         "ascending_abbreviation": "升序",
         "descending": "倒序",
@@ -668,8 +1325,11 @@
         "favorite_timestamp": "收藏日期",
         "artist_name": "艺术家",
         "random": "随机",
+        "random_play_count": "随机（播放次数最少的优先）",
+        "album_name": "专辑",
         "sort_by": "排序方式",
-        "sort_by_current": "按以下方式排序：{0}"
+        "sort_by_current": "按以下方式排序：{0}",
+        "release_date": "发行日期"
     },
     "state": {
         "idle": "闲置",
@@ -750,7 +1410,17 @@
         "show_context_menu": "显示上下文菜单",
         "scroll_left": "向左滚动",
         "scroll_right": "向右滚动",
-        "hide_provider": "隐藏音乐源"
+        "hide_provider": "隐藏音乐源",
+        "exit_select_items": "退出多选",
+        "playing_from": "播放自 {0}",
+        "open_documentation": "打开 {provider} 文档",
+        "view_mode_current": "当前视图：{0}。更改视图模式",
+        "view_mode_switch": "当前视图：{0}。切换为 {1}",
+        "mute": "静音",
+        "unmute": "取消静音",
+        "view_mode": "视图模式",
+        "view_all_count": "查看全部 {name}（{count}）",
+        "energy_level": "能量等级，从 1（最平静）到 10（最有活力）"
     },
     "topresult": "最佳结果",
     "track": "歌曲",
@@ -782,6 +1452,9 @@
         "list": "列表视图",
         "panel": "缩略图视图",
         "discovery": "发现",
+        "card": "卡片视图",
+        "view_as": "查看方式",
+        "panel_short": "缩略图",
         "list_short": "列表"
     },
     "play_replace": "立即播放(清除播放列表)",
@@ -851,13 +1524,13 @@
             "pcm_format": "共享处理： {0}",
             "output_format": "最终输出： {0}",
             "sample_rate": "{0} kHz",
-            "bit_depth": "{0}-bit",
+            "bit_depth": "{0} 位",
             "channel_count": "{0} 通道",
             "bit_rate": "{0} kbps",
             "pcm": "PCM",
             "float_pcm_32": "32 位浮点 PCM",
             "float_pcm_64": "64位浮点PCM",
-            "normalization": "音量标准化",
+            "normalization": "音量标准化：{0}",
             "measurement_source": "测量： {0}",
             "target_lufs": "目标水平： {0} LUFS",
             "measured_lufs": "测量响度： {0} LUFS",
@@ -886,7 +1559,8 @@
                 "measurement_only": "测量响度",
                 "fallback_fixed_gain": "备用固定增益",
                 "fixed_gain": "固定增益",
-                "fallback_dynamic": "动态回退"
+                "fallback_dynamic": "动态回退",
+                "source": "由 {0} 应用"
             },
             "measurement": {
                 "track": "歌曲",
@@ -897,7 +1571,9 @@
             "crossfade_mode": {
                 "smart": "智能",
                 "standard": "标准",
-                "disabled": "关闭"
+                "disabled": "关闭",
+                "source": "由 {0} 应用",
+                "voice_over": "语音旁白，音乐自动降低音量"
             },
             "dsp_state": {
                 "enabled": "DSP激活",
@@ -905,9 +1581,9 @@
                 "disabled_by_unsupported_group": "此组无法使用 DSP",
                 "unknown": "DSP状态未知"
             },
-            "mono": "Mono",
+            "mono": "单声道",
             "stereo": "立体声",
-            "integer_pcm": "{0}-bit PCM",
+            "integer_pcm": "{0} 位 PCM",
             "direct_signal_path": "直接信号路径",
             "direct_signal_path_detail": "音频在队列处理过程中保持不变。",
             "direct_signal_path_inactive_detail": "音量标准化、淡入淡出、播放速度调整或音频叠加功能均未启用。",
@@ -929,7 +1605,14 @@
             "bit_perfect_detail": "比特完美：音频样本与源文件完全一致。",
             "samples_changed_detail": "音频处理或无损格式转换会改变音频样本。虽然这并非完美无瑕，但应该不会造成可听见的音质损失。",
             "lossy_output_detail": "输出采用有损编码。这并非完美编码，可能会降低音质。",
-            "bit_perfect_unknown_detail": "无法实现位完美状态。"
+            "bit_perfect_unknown_detail": "无法实现位完美状态。",
+            "mixed_to_mono": "混合为单声道",
+            "playback_quality": {
+                "lossless_uncompressed": "无损，未压缩",
+                "lossless_compressed": "无损，压缩",
+                "compressed": "高质量，压缩",
+                "compressed_source": "压缩"
+            }
         },
         "processing_header": "处理",
         "more_info_for": "更多信息 {item}",
@@ -1053,10 +1736,66 @@
         "service_role": "服务",
         "system_user": "系统",
         "system_user_hint": "Home Assistant 使用此账户登录，因此无法更改该账户的用户名、角色和密码。",
+        "roles": "角色",
+        "builtin_roles": "内置角色",
+        "custom_roles": "自定义角色",
+        "create_role": "创建角色",
+        "edit_role": "编辑角色",
+        "delete_role": "删除角色",
+        "role_name": "名称",
+        "role_template": "基于",
+        "role_users": "{count} 个用户",
+        "no_custom_roles": "尚无自定义角色",
+        "no_custom_roles_hint": "创建角色以精确指定某人可以执行的操作。",
+        "admin_role_permissions": "管理员可以执行所有操作。",
+        "admin_only_permissions": "管理用户、整个媒体库、所有音乐源、服务器设置和系统维护仍由管理员负责。",
+        "builtin_role_hint": "内置角色无法更改。",
+        "custom_role_readonly_hint": "只有管理员可以更改角色。",
+        "confirm_delete_role": "确定要删除角色 {name} 吗？此操作无法撤销。",
+        "role_created": "角色创建成功",
+        "role_create_failed": "创建角色失败",
+        "role_updated": "角色更新成功",
+        "role_update_failed": "更新角色失败",
+        "role_deleted": "角色删除成功",
+        "role_delete_failed": "删除角色失败",
+        "roles_load_failed": "加载角色失败",
+        "role_in_use_hint": "删除前请先为其用户分配其他角色",
         "permissions": {
+            "always": "始终允许",
+            "also": "同时允许",
+            "needed_for": "需要以下权限：{permission}",
+            "browse_library": "浏览媒体库",
+            "play_music": "播放音乐并控制播放器",
+            "change_queue": "查看并更改队列",
+            "see_sources_and_players": "查看音乐源和播放器设置",
             "library": "媒体库",
-            "server": "服务器"
-        }
+            "library_write": "在媒体库和收藏中添加或移除项目",
+            "players": "播放器",
+            "config_players_write": "更改播放器设置并创建播放器组",
+            "music_sources": "音乐源",
+            "config_providers_read": "查看音乐源设置",
+            "config_providers_own": "添加并管理自己的音乐源",
+            "users": "用户",
+            "users_read": "查看其他用户",
+            "users_invite": "显示仪表板并主持音乐问答",
+            "users_impersonate": "代表其他用户执行操作",
+            "server": "服务器",
+            "config_core_read": "查看服务器设置",
+            "system_read": "查看后台任务及其日志"
+        },
+        "username_max_length": "用户名最多 50 个字符",
+        "display_name_max_length": "显示名称最多 100 个字符",
+        "password_max_length": "密码最多 128 个字符",
+        "profile_pages": {
+            "theme_language": "主题和语言",
+            "interface": "界面",
+            "interface_description": "跟随你的账号在所有设备上生效的偏好设置",
+            "device": "此设备",
+            "device_description": "仅在此设备上生效的设置",
+            "security": "安全",
+            "security_description": "密码、活动会话和访问令牌"
+        },
+        "edit_profile": "编辑个人资料"
     },
     "login": {
         "subtitle": "连接到您的音乐服务器",
@@ -1116,7 +1855,15 @@
         "reconnecting_message": "正在尝试重新连接到服务器……",
         "error_ingress_failed": "无法通过 Home Assistant 登录",
         "guest_ended_party_title": "您的派对会话已结束",
-        "guest_ended_party_message": "请主持人再次分享派对链接或二维码，以便重新加入。"
+        "guest_ended_party_message": "请主持人再次分享派对链接或二维码，以便重新加入。",
+        "guest_ended_quiz_title": "你的问答会话已结束",
+        "guest_ended_quiz_message": "请主持人重新分享问答链接或二维码以重新加入。",
+        "guest_ended_dashboard_title": "此仪表板会话已结束",
+        "guest_ended_dashboard_message": "请从 Music Assistant 再次投射仪表板以继续。",
+        "continue_to_app": "继续前往 Music Assistant",
+        "scan_qr_hint_guest": "将摄像头对准主持人展示的二维码。",
+        "server_outdated_title": "服务器需要更新",
+        "server_outdated_message": "此应用需要比 {version} 更新的 Music Assistant 服务器版本。服务器更新后请重试。"
     },
     "yes": "是",
     "no": "否",
@@ -1129,7 +1876,8 @@
     "map_provider_mapping": "将此提供程序条目映射到当前项目",
     "player_tip": {
         "currently_playing": "正在播放",
-        "click_to_change": "点击下方更改输出设备"
+        "click_to_change": "点击下方更改输出设备",
+        "selected": "已选择"
     },
     "more_options": "更多选项",
     "edit": "编辑",
@@ -1195,8 +1943,8 @@
     "link_to_genre_failed": "未能链接到流派",
     "player_options": {
         "open": "打开播放器选项",
-        "settable": "播放器的可设置选项 {0}",
-        "read_only": "播放器的只读选项 {0}"
+        "settable_section": "可设置",
+        "read_only_section": "只读"
     },
     "select_sound_mode": "选择声音模式",
     "refresh": "刷新",
@@ -1206,7 +1954,8 @@
         "next": "下一个播放（保留队列）",
         "replace": "立即播放（替换队列）",
         "replace_next": "下一个播放（替换队列）",
-        "add": "添加到队列"
+        "add": "添加到队列",
+        "add_to_mix": "添加到混音"
     },
     "playlist_create_media_types": "{0} 提供程序支持这些媒体类型：",
     "playlist_mix_allowed": "这些媒体类型可以混合使用。",
@@ -1258,7 +2007,10 @@
                 "listen_in_error_no_web_player": "此设备不支持音频。",
                 "listen_in_error_start": "无法开始收听。请重试。",
                 "listen_in_error_stop": "无法停止收听。请重试。",
-                "listen_in_powered_by": "由 Sendspin 提供支持"
+                "listen_in_powered_by": "由 Sendspin 提供支持",
+                "skip_vote_counted": "投票已计入！已有 {0} 票，共需 {1} 票即可跳过。",
+                "skip_already_voted": "你已经投票跳过这首歌了。",
+                "skip_song_changed": "歌曲已切换，你的投票未被计入。"
             },
             "add": "添加",
             "boost": "增强",
@@ -1287,7 +2039,8 @@
             "share_failed": "无法分享邀请",
             "share_invitation": "分享邀请",
             "share_named_title": "加入 {0}",
-            "share_title": "加入 Music Assistant 派对"
+            "share_title": "加入 Music Assistant 派对",
+            "skip_votes": "跳过 {0}\/{1}"
         },
         "music_quiz": {
             "title": "音乐问答",
@@ -1307,7 +2060,6 @@
             "phase_finished": "测验结束",
             "players": "播放器",
             "players_count": "{0} 个播放器",
-            "rounds_count": "{0} 轮次",
             "round_label": "轮次",
             "enter_name": "请输入您的姓名",
             "join": "参加测验",
@@ -1317,7 +2069,6 @@
             "answer_was": "答案是",
             "correct": "正确！",
             "incorrect": "错误",
-            "no_answer_submitted": "未提交答案",
             "ready": "准备好迎接下一轮了",
             "waiting_for_next": "等待下一轮……",
             "game_over": "游戏结束！",
@@ -1344,7 +2095,6 @@
             "copy_link": "复制链接",
             "copy_join_link_failed": "无法复制加入链接",
             "now_playing": "正在播放",
-            "current_music": "当前播放的音乐",
             "copy_music_name": "复制歌曲标题",
             "copy_music_name_failed": "无法复制歌曲标题",
             "no_winner": "这次没有赢家",
@@ -1381,7 +2131,6 @@
             "difficulty_normal": "正常",
             "difficulty_hard": "难",
             "choose_game_type": "选择游戏类型",
-            "configure_game": "配置您的游戏",
             "answer_choices": "答案选项",
             "game_type_guess_the_song": "猜歌名",
             "game_type_guess_the_song_description": "播放一首歌曲，并第一个从选项中选出歌曲名称",
@@ -1399,8 +2148,6 @@
             "timeline_place_before": "置于 {0}之前： {1}",
             "timeline_place_after": "位于 {0}之后： {1}",
             "timeline_place_between": "位于 {0}： {1} 与 {2}之间： {3}",
-            "timeline_choose_position": "这首歌应该属于哪个类别？",
-            "timeline_placement_locked": "位置已锁定",
             "timeline_progress": "本轮进展",
             "timeline_placed_count": "{0} 放置",
             "timeline_complete": "答案已完成",
@@ -1441,8 +2188,6 @@
             "game_type_music_timeline_description": "将歌曲按时间顺序排列，然后通过识别歌手和歌名来赚取额外积分。",
             "music_timeline_listen_title": "仔细听",
             "music_timeline_listen_description": "将正在播放的歌曲放置在时间轴上。歌曲详情将在揭晓前保持隐藏。",
-            "music_timeline_session_summary": "音乐时间线设置",
-            "music_timeline_song_hidden": "当前歌曲在揭晓之前一直处于隐藏状态。",
             "start_now_countdown": "立即开始 · {0}",
             "start_now_waiting": "立即开始 · 正在加载……",
             "game_starts_in": "游戏开始于 {0}",
@@ -1456,8 +2201,6 @@
             "finish_quiz_countdown": "完成问答 · {0}",
             "play_revealed_songs": "播放已揭晓的歌曲",
             "play_revealed_songs_help": "音乐只在答案揭晓后才会播放。",
-            "reveal_audio_on": "打开",
-            "reveal_audio_off": "关闭",
             "include_similar_music": "包含类似的音乐",
             "include_similar_music_help": "除了您选择的音乐来源之外，还可以添加推荐曲目，以增加多样性。",
             "playback": "播放",
@@ -1492,26 +2235,532 @@
             "timeline_place_in_year": "在 {0}",
             "play_along": "一起演奏",
             "host_controls": "主机控制",
-            "return_to_host_panel": "返回主机面板"
+            "return_to_host_panel": "返回主机面板",
+            "dashboard_waiting": "正在等待测验开始",
+            "name_that_track": "听曲猜名",
+            "player": "播放器",
+            "choose_player": "选择播放器",
+            "no_available_players": "未找到可用的播放器。请使用远程模式或检查播放器设置。",
+            "how_to_play_guess_the_song_description": "聆听正在播放的歌曲，在时间结束前从选项中选出正确的歌名。",
+            "how_to_play_trivia_description": "回答音乐知识问答题目。在时间结束前选出你认为正确的答案。",
+            "landing_continue": "继续",
+            "timeline_result_placement": "位置",
+            "round_result_answer": "答案",
+            "game_type_title_reveal": "歌名揭晓",
+            "game_type_title_reveal_description": "播放一首曲目，在歌名逐字揭晓的过程中输入它的名称。",
+            "how_to_play_title_reveal_description": "聆听正在播放的歌曲并输入歌名。随着时间推移会揭晓更多字母，轻微的拼写错误也没关系，但猜得越快得分越高。",
+            "title_reveal_hint_speed": "提示速度",
+            "title_reveal_hint_speed_slow": "慢（显示较少字母）",
+            "title_reveal_hint_speed_normal": "正常",
+            "title_reveal_hint_speed_fast": "快（显示更多字母）",
+            "title_reveal_typo_tolerance": "拼写容错",
+            "title_reveal_typo_tolerance_strict": "严格",
+            "title_reveal_typo_tolerance_normal": "正常",
+            "title_reveal_typo_tolerance_lenient": "宽松",
+            "title_reveal_mask_label": "歌名：{0}，还有 {1} 个字母未揭示",
+            "title_reveal_hints_progress": "已揭示 {0}\/{1} 条提示",
+            "title_reveal_typos_allowed": "最多允许 {count} 个拼写错误",
+            "title_reveal_exact_spelling": "需拼写完全正确",
+            "title_reveal_guess_label": "歌曲名",
+            "title_reveal_guess_placeholder": "输入歌名…",
+            "title_reveal_submit_guess": "猜一猜",
+            "title_reveal_attempts_left": "还剩 {count} 次机会",
+            "title_reveal_your_guesses": "你的猜测",
+            "title_reveal_close": "差一点！",
+            "title_reveal_solved": "你猜对了！",
+            "title_reveal_points": "+{0} 分",
+            "title_reveal_solved_players": "已猜中",
+            "title_reveal_first_bonus": "第一个！+{0}",
+            "title_reveal_first_bonus_result": "首个猜中",
+            "title_reveal_artist_bonus_setting": "艺术家加分",
+            "title_reveal_artist_bonus_setting_help": "猜出歌名后，玩家可再猜一次艺术家以获得加分。",
+            "title_reveal_artist_bonus_label": "加分题：艺术家是谁？",
+            "title_reveal_artist_bonus_help": "有一次机会获得额外分数。",
+            "title_reveal_artist_placeholder": "输入艺术家…",
+            "title_reveal_artist_skip": "跳过",
+            "title_reveal_artist_correct": "{0} 正确！+{1}",
+            "title_reveal_artist_wrong": "不对，答案是 {0}",
+            "title_reveal_artist_skipped": "已跳过，答案是 {0}",
+            "listen_prompt_title": "要在这部手机上播放音乐吗？",
+            "listen_prompt_body": "在本局游戏中，每个人都在自己的设备上收听音乐。你的手机会与游戏同步播放每首歌曲，请把音量调高。",
+            "listen_prompt_confirm": "在这部手机上收听",
+            "listen_prompt_later": "暂不",
+            "listen_connecting": "正在连接…",
+            "locked_in_waiting": "已锁定 · 还有 {0} 人未作答",
+            "locked_in_everyone": "已锁定 · 所有人都已作答",
+            "youre_in": "你已加入！",
+            "game_settings_title": "本局游戏的设置",
+            "game_settings_game": "游戏",
+            "game_settings_name": "名称",
+            "game_settings_locked": "这些设置已在创建游戏时确定。如需修改，请新建一局游戏。",
+            "setup_step_game": "游戏",
+            "setup_step_music": "音乐",
+            "setup_step_rules": "规则",
+            "setup_step_plays_on": "播放设备",
+            "setup_step_check": "检查并开始",
+            "setup_progress": "第 {0} 步，共 {1} 步",
+            "setup_next": "下一步",
+            "setup_change": "更改",
+            "setup_change_item": "更改 {0}",
+            "setup_create_game": "创建游戏",
+            "setup_speakers_note": "已分组或已关闭的音箱不会列出。",
+            "setup_rules_rounds": "{count} 个回合",
+            "setup_rules_seconds": "{count} 秒作答",
+            "setup_rules_choices": "{count} 个选项",
+            "setup_rules_bonus": "{0}：{1}",
+            "setup_music_more": "{0} + 另 {1} 项",
+            "result_not_this_time": "这次没答对",
+            "result_times_up": "时间到",
+            "result_points": "+{0} 分",
+            "result_missed_detail": "你本轮未作答",
+            "timeline_position_before": "在 {0} 之前：{1}",
+            "timeline_position_after": "在 {0} 之后：{1}",
+            "timeline_position_between": "在 {0}：{1} 与 {2}：{3} 之间",
+            "timeline_drag_song": "这首歌",
+            "timeline_drag_hint": "拖动或点按以放置",
+            "timeline_tap_hint": "点按空白处放置",
+            "timeline_drag_keys": "使用上下方向键移动。",
+            "timeline_lock_in": "确认",
+            "timeline_locked_in": "已确认",
+            "award_fastest": "最快作答",
+            "personal_title": "你的游戏",
+            "personal_correct": "正确",
+            "personal_no_fastest": "无人答对",
+            "player_ready": "已就绪",
+            "player_not_ready": "尚未就绪",
+            "stats_round_fastest": "最快：{0}",
+            "stats_title": "游戏统计",
+            "award_most_correct": "答对最多",
+            "award_streak": "最长连胜",
+            "award_closest_call": "最接近答案",
+            "award_correct_count": "答对 {0} 题",
+            "award_streak_count": "连续 {0} 次",
+            "award_spare": "领先 {0}",
+            "music_from": "来自 {0}",
+            "music_from_more": "来自 {0}，另有 {1} 个",
+            "question_number": "第 {0} 题",
+            "strip_song_hidden": "揭晓前隐藏",
+            "strip_round_result_eyebrow": "第 {0} 回合结果",
+            "strip_round_result": "{1} 人中有 {0} 人答对",
+            "strip_round_result_all": "所有人都答对了！",
+            "strip_round_result_none": "这次没人答对",
+            "your_answer": "你的答案",
+            "finale_other_players": "其他玩家"
         },
         "ai_radio": {
+            "title": "AI Radio",
+            "context": {
+                "run_with": "作为 AI 电台播放"
+            },
             "actions": {
                 "discard": "丢弃",
                 "delete": "删除",
-                "saving": "保存..."
+                "saving": "保存...",
+                "up": "上移",
+                "down": "下移",
+                "remove": "移除"
             },
             "fields": {
+                "source_playtime_cap": "源播放时长上限（分钟）",
+                "default_playback_device": "默认播放设备（可选）",
+                "web_search_mode": "网页搜索模式",
+                "character_limit": "字符上限",
+                "prompt": "提示词",
+                "instructions": "主持人与节目指令",
                 "shuffle_playlist_tracks": "随机播放列表曲目",
-                "language": "语言"
+                "voice": "语音",
+                "host": "主持人",
+                "language": "语言",
+                "allow_post": "前奏叠加解说"
             },
             "field_descriptions": {
-                "shuffle_playlist_tracks": "以随机顺序播放源播放列表。关闭此选项可按播放列表本身的顺序播放。"
+                "source_playtime_cap": "源音乐的最长总播放时间（分钟）。曲目按节目播放顺序依次选取，直到达到上限。留 0 表示不限制。",
+                "instructions": "描述主持人的个性以及段落应如何撰写。此内容会随每个段落一起发送给 AI。",
+                "shuffle_playlist_tracks": "以随机顺序播放源播放列表。关闭此选项可按播放列表本身的顺序播放。",
+                "allow_post": "此段落的结尾会叠在下一首歌曲的开头播放，音乐在语音下被压低，并在演唱开始前结束。仅当 Music Assistant 知道演唱开始的位置且前奏足够长时才会发生。当多个段落作为一次连播朗读时，所有段落都需要开启此项。"
+            },
+            "web_search": {
+                "disabled": "禁用（无网络工具）",
+                "allow": "允许（模型可使用网络）",
+                "force": "强制（必须联网搜索）",
+                "help": "主持人是否可以在本段落中上网查询资料。"
+            },
+            "plays": {
+                "start": "仅在开头一次",
+                "end": "仅在结尾一次",
+                "every_song": "每首曲目",
+                "every_n_songs": "约每 {0} 首曲目",
+                "every_n_min": "约每 {0} 分钟",
+                "occasionally": "偶尔（{0}%）"
+            },
+            "validation": {
+                "invalid_import_file": "该文件不是有效的 AI Radio 导出文件。",
+                "station_name_required": "电台名称不能为空",
+                "station_source_playlist_required": "必须指定电台源播放列表",
+                "select_section": "至少选择一个环节",
+                "section_order_required": "环节顺序至少需要一条规则",
+                "rule_requires_flow": "规则 {0} 至少需要一个流程项",
+                "must_needs_section": "规则 {0}，流程 {1}：MUST 需要一个环节",
+                "alternative_needs_choice": "规则 {0}，流程 {1}：ALTERNATIVE 至少需要一个有效选项",
+                "optional_needs_section": "规则 {0}，流程 {1}：OPTIONAL 需要一个环节",
+                "optional_chance_numeric": "规则 {0}，流程 {1}：OPTIONAL 的概率必须为数字",
+                "section_name_required": "环节名称不能为空",
+                "section_prompt_required": "环节提示词不能为空",
+                "no_station_loaded": "未加载任何电台",
+                "no_section_loaded": "未加载任何环节"
+            },
+            "confirm": {
+                "discard_changes_title": "放弃更改？",
+                "discard_changes": "你有未保存的更改，这些更改将丢失。",
+                "delete_station_title": "删除电台？",
+                "delete_station": "删除此电台？",
+                "delete_host_title": "删除主持人？",
+                "delete_host": "删除此主持人？"
+            },
+            "toast": {
+                "playlists_truncated": "仅加载了前 {0} 个播放列表。",
+                "unavailable": "AI Radio 未启用。",
+                "live_starting": "直播电台已开始",
+                "station_saved": "电台已保存",
+                "station_deleted": "电台已删除",
+                "station_duplicated": "电台已复制",
+                "host_saved": "主持人已保存",
+                "host_deleted": "主持人已删除",
+                "tts_engines_load_failed": "加载语音选项失败",
+                "show_stopped": "节目已停止"
+            },
+            "header": {
+                "subtitle": "用一个播放列表，配合 AI 主持人打造电台节目。"
+            },
+            "gallery": {
+                "empty_title": "创建你的第一个节目",
+                "empty_description": "AI Radio 会将你的某个播放列表变成由 AI 主持人主持的电台节目。AI Radio 需要支持 AI 的提供程序（例如 Home Assistant）来生成主持人，请在“设置 › 插件”中配置。",
+                "create_cta": "创建节目",
+                "new_show": "新建节目",
+                "refresh": "刷新",
+                "title": "节目",
+                "add_show": "添加节目",
+                "empty_title_listener": "还没有节目",
+                "empty_description_listener": "尚未设置任何电台节目。有人创建后可以再来查看。"
+            },
+            "card": {
+                "play": "播放",
+                "stop": "停止",
+                "on_air": "正在播出",
+                "customize": "自定义",
+                "duplicate": "复制",
+                "duplicate_name": "{0}（副本）",
+                "delete": "删除",
+                "no_player": "请先选择播放器",
+                "start_failed": "启动失败：{0}"
+            },
+            "create": {
+                "title": "创建节目",
+                "description": "为你的节目选择一个播放列表和一位主持人。",
+                "playlist_label": "源播放列表",
+                "playlist_placeholder": "选择播放列表",
+                "playlist_empty": "未找到播放列表",
+                "name_label": "节目名称",
+                "default_name": "{0} — {1}",
+                "create": "创建",
+                "create_and_play": "创建并播放",
+                "creating": "正在创建…",
+                "validation": {
+                    "playlist_required": "请选择源播放列表",
+                    "name_required": "节目名称为必填项",
+                    "host_required": "请选择主持人"
+                },
+                "playlist_search": "搜索播放列表"
+            },
+            "prereq": {
+                "title": "需要 AI 提供程序",
+                "description": "AI Radio 需要支持 AI 的提供程序（例如 Home Assistant）来生成主持人。",
+                "action": "前往设置 › 插件"
             },
             "customize": {
+                "title": "自定义节目",
+                "save": "保存节目",
+                "advanced": "高级",
+                "basics_title": "基本信息",
+                "segments_title": "段落",
+                "segments_empty": "还没有段落，先添加一个吧。",
+                "add_segment": "添加段落",
+                "blank_segment": "空白段落",
+                "blank_segment_name": "新段落",
+                "segment_name": "段落名称",
+                "use_current_player": "使用当前播放器",
+                "segment_templates": {
+                    "intro": "开场白",
+                    "transition": "过渡",
+                    "weather": "天气",
+                    "news": "新闻",
+                    "artist_fact": "艺术家趣闻",
+                    "sign_off": "结束语"
+                },
+                "host_placeholder": "选择主持人",
+                "host_required": "保存前请选择主持人",
+                "no_hosts_hint": "需要先有主持人，才能保存此节目。",
+                "create_host_cta": "创建主持人",
                 "prompt_placeholders_label": "占位符 — 点击复制：",
                 "prompt_placeholder_copied": "已将 {0} 复制到剪贴板",
                 "prompt_placeholder_copy_failed": "无法将 {0} 复制到剪贴板",
-                "prompt_placeholder_copy_aria": "复制 {0}"
+                "prompt_placeholder_copy_aria": "复制 {0}",
+                "personality_title": "个性",
+                "tts_options_title": "高级 TTS 选项",
+                "tts_options_help": "只添加所选引擎支持的键，因为不支持的键可能导致整段音频被拒绝。",
+                "option_key": "选项键",
+                "option_key_placeholder": "例如 voice",
+                "option_value": "选项值",
+                "option_value_placeholder": "例如 en_US-lessac-medium",
+                "add_option": "添加选项",
+                "remove_option": "移除选项"
+            },
+            "hosts": {
+                "title": "主持人",
+                "add_host": "添加主持人",
+                "card": {
+                    "edit": "编辑"
+                },
+                "editor": {
+                    "title": "自定义主持人",
+                    "save": "保存主持人",
+                    "name_label": "主持人名称",
+                    "default_voice": "默认",
+                    "validation": {
+                        "name_required": "主持人名称为必填项",
+                        "duplicate_name": "名为“{0}”的主持人已存在",
+                        "name_check_failed": "无法验证名称是否唯一，未保存任何内容",
+                        "segments_required": "至少添加一个段落",
+                        "segment_prompt_required": "每个段落都需要提示词"
+                    },
+                    "default_language": "跟随服务器语言"
+                },
+                "blank_host": "空白主持人"
+            }
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "音箱同步",
+                "open": "同步音箱时序",
+                "subtitle": "在每个音箱上播放测试声音，让本设备聆听，从而让所有音箱同步播放。",
+                "toast": {
+                    "started": "已开始。请前往第一个音箱。",
+                    "applied": "音箱延迟已更新。",
+                    "manual": "完成。请自行在音箱上添加显示的延迟。",
+                    "released": "音箱已恢复正常。",
+                    "release_failed": "无法连接 Music Assistant，音箱仍处于同步模式。请重试，或等待几分钟，它们会自动恢复。"
+                },
+                "manual": {
+                    "badge": "手动设置",
+                    "row": "手动增加 {0} ms",
+                    "title": "部分音箱需要手动设置延迟",
+                    "description": "Music Assistant 无法更改 {0} 的延迟。请把显示的数值加到音箱当前的延迟上：如果当前是 20 ms，还需要增加 43 ms，就设为 63 ms。对于 ESPHome 音箱，打开 static_delay_adjustable，下次 Music Assistant 就能帮你完成这项操作。"
+                },
+                "confidence": {
+                    "good": "良好",
+                    "weak": "较弱",
+                    "poor": "差"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "麦克风访问被阻止",
+                        "description": "请在浏览器设置中允许此站点使用麦克风，然后重新开始。你的音箱未做任何更改。"
+                    },
+                    "no_device": {
+                        "title": "未找到麦克风",
+                        "description": "请检查是否有其他应用（如通话或录音）正在占用麦克风，然后重新开始。你的音箱未做任何更改。"
+                    },
+                    "other": {
+                        "title": "麦克风未能启动",
+                        "description": "请关闭可能占用麦克风的其他应用，重新加载此页面后再试。你的音箱未做任何更改。"
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "需要安全连接",
+                        "description": "浏览器仅在 HTTPS 下允许使用麦克风。请通过 Home Assistant 或 HTTPS 打开 Music Assistant 以使用此功能。"
+                    },
+                    "no_api": {
+                        "title": "此浏览器无法使用麦克风",
+                        "description": "请尝试使用较新版本的 Chrome、Safari 或 Firefox。"
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "Music Assistant 无法完成该操作"
+                    },
+                    "unreachable": {
+                        "title": "无法连接到 Music Assistant",
+                        "description": "测量结果已保留。请靠近 Wi-Fi 路由器后重试。"
+                    }
+                },
+                "in_progress": {
+                    "title": "已有同步正在进行",
+                    "description": "同一时间只能进行一次同步。如果这次同步是你在另一台设备上发起的，或是你之前没结束的，可以在这里结束它。",
+                    "stop": "结束",
+                    "confirm": "再次点按以结束"
+                },
+                "pick": {
+                    "title": "选择音箱",
+                    "description": "选择所有需要同步播放的音箱。然后依次靠近每个音箱约十秒，最后再回到第一个音箱完成测量。",
+                    "one_run": "请一次性同步所有同时播放的音箱。之后只同步其中一部分会让其余音箱失步。",
+                    "what_happens": "运行期间音乐会停止，只有正在测量的音箱会播放简短的测试音。完成或离开后一切都会恢复正常。",
+                    "legend": "要同步的音箱",
+                    "minimum": "请至少选择两个音箱。",
+                    "manual": "标记为“手动设置”的音箱需要你自己设置延迟。仍请将它们加入，以便其他音箱与它们对齐。",
+                    "some_manual": "你的 {1} 个音箱中有 {0} 个将自动设置，其余需要手动设置。",
+                    "all_manual": "你将手动设置所选每个音箱的延迟。",
+                    "silent": "已静音",
+                    "silent_hint": "请将已静音的音箱调到正常音量后再选择。",
+                    "checklist": "请保持房间安静，让音箱保持正常音量，并保持此页面打开、屏幕常亮。",
+                    "microphone": "浏览器将请求使用麦克风。",
+                    "busy": "播放中",
+                    "start": "开始",
+                    "start_takeover": "停止播放并开始",
+                    "takeover": {
+                        "title": "部分音箱正在播放",
+                        "description": "{0} 将停止播放，并在你完成后恢复。"
+                    },
+                    "none": {
+                        "title": "没有可同步的音箱",
+                        "description": "音箱同步至少需要两个通过 Sendspin 播放且已开启的音箱，例如 ESPHome 音箱或 Music Assistant 应用。",
+                        "action": "打开播放器设置"
+                    }
+                },
+                "walk": {
+                    "measure": "测量",
+                    "again": "重新测量",
+                    "not_measured": "未测量",
+                    "found": "听到 {0}\/{1} 个声音",
+                    "again_hint": "点按重新测量",
+                    "listening_left": "正在聆听…请保持不动，还剩 {0} 秒。",
+                    "stop": "停止",
+                    "clear": "从头开始",
+                    "how": "站在你平时聆听的位置，点按音箱并保持不动约十秒。如果再次测量，请使用同一位置。",
+                    "listening": "正在聆听…请保持不动并让屏幕常亮。",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "落后 {0}",
+                        "ahead": "领先 {0}",
+                        "in_time": "与 {0} 同步",
+                        "reference": "参考音箱"
+                    },
+                    "retry": {
+                        "weak": "{0} 很难听到",
+                        "poor": "{0} 几乎听不到",
+                        "advice": "调高音量、靠近一些或让房间更安静，然后重新测量。",
+                        "action": "重新测量 {0}"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "前往第一个音箱",
+                            "description": "其他音箱会与它进行比较，最后你还会回到它这里。"
+                        },
+                        "next": {
+                            "title": "前往下一个音箱",
+                            "description": "已测量 {0}\/{1}。顺序不限。"
+                        },
+                        "repeat": {
+                            "title": "返回 {0}",
+                            "description": "在同一位置重新测量 {0}。这可校正本设备的微小时间漂移。"
+                        },
+                        "check": {
+                            "title": "重新测量 {0}（可选）",
+                            "description": "现在可以应用。再测量一次 {0} 可复核结果。"
+                        },
+                        "done": {
+                            "title": "所有音箱已测量",
+                            "description": "结果见下方。"
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "结果",
+                        "description": "每个音箱所需的延迟。最早的音箱保持不变，其余音箱向它对齐。"
+                    },
+                    "applied_heading": {
+                        "title": "新延迟已保存",
+                        "description": "点击完成以恢复音箱，或重新测量以验证结果。"
+                    },
+                    "verify_heading": {
+                        "title": "检查",
+                        "description": "音箱现在的偏差有多大。相差一两毫秒说明它们已经同步。"
+                    },
+                    "planned_delay": "将设为 {0} ms",
+                    "undo": "如需撤销，请在各个播放器的设置中把 Sendspin 延迟改回标注的“原值”。",
+                    "technical": "技术细节",
+                    "done": "完成",
+                    "verify_action": "重新测量以校验",
+                    "milliseconds": "{0} ms",
+                    "unheard": "未听到",
+                    "applied_delay": "设为 {0} ms",
+                    "was": "原为 {0} ms",
+                    "offsets": "实测偏移",
+                    "clock": "时钟漂移",
+                    "ppm": "{0} ppm",
+                    "scatter": "测量离散度",
+                    "scatter_row": "{0}：{1} ms",
+                    "arrivals": "测试音",
+                    "used": "已使用 {0} 个，忽略 {1} 个",
+                    "gaps": "录音中断",
+                    "lost": "{0} 处中断，占一次测量的 {1}%",
+                    "apply": "应用延迟",
+                    "check": {
+                        "lossy": {
+                            "title": "录音存在中断",
+                            "description": "一次测量中有 {0}% 丢失（上限为 {1}%）。请关闭其他应用，保持屏幕常亮和页面打开，然后重新开始。"
+                        },
+                        "unindexable": {
+                            "title": "音箱之间延迟差距过大",
+                            "description": "两者相差 {0} ms，超出此功能可测量的 {1} ms。请去掉最慢的音箱（通常是蓝牙音箱）后重试。"
+                        },
+                        "irreconcilable": {
+                            "title": "测量数据无法吻合",
+                            "description": "测量结果显示时钟漂移为 {0} ppm，远超真实设备的 {1} ppm。请去掉最慢的音箱，或换一台设备重试。"
+                        },
+                        "unmeasured": {
+                            "title": "未听到某个音箱的声音",
+                            "description": "未听到 {0} 的声音。请调大音量或靠近一些，然后重新测量。"
+                        },
+                        "short_bracket": {
+                            "title": "重复测量间隔过短",
+                            "description": "{0} 的两次测量间隔太短。请在最后再测量一次。"
+                        },
+                        "unbracketed": {
+                            "title": "再次测量第一个音箱",
+                            "description": "再测量一次 {0} 即可完成。"
+                        },
+                        "scattered": {
+                            "title": "测量结果波动较大",
+                            "description": "波动达 {0} ms，超出允许的 {1} ms。可能是设备移动了，或环境有噪音。请重新开始，并在收音时保持不动。"
+                        },
+                        "pinned": {
+                            "title": "测量结果吻合",
+                            "description": "再测量另一个音箱两次可以做双重校验，但并非必需。"
+                        },
+                        "checked": {
+                            "title": "已校验，可以应用",
+                            "description": "重复测量的结果误差在 {0} ms 以内。"
+                        },
+                        "disagrees": {
+                            "title": "重复测量结果不一致",
+                            "description": "两者相差 {0} ms，超出允许的 {1} ms。请重新开始，不要应用。"
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "重新开始",
+                    "suspended": {
+                        "title": "录音已停止",
+                        "description": "设备已停止录音，通常是因为屏幕锁定或其他应用占用了麦克风。音箱已恢复正常，未做任何更改。请保持屏幕常亮并重新开始。"
+                    },
+                    "expired": {
+                        "title": "同步已结束",
+                        "description": "Music Assistant 已有几分钟未收到此设备的响应，或同步已在别处结束。已应用的延迟会保留。准备好后请重新开始。"
+                    }
+                }
             }
         }
     },
@@ -1519,7 +2768,7 @@
     "background_tasks": {
         "title": "后台任务",
         "description": "监控计划任务和最近耗时较长的操作。",
-        "total": "共 {0} 个后台任务",
+        "total": "共 {count} 个后台任务",
         "clear_finished": "清除已完成",
         "empty_title": "无后台任务",
         "empty_description": "这里将显示计划作业和长期运行的操作。",
@@ -1629,6 +2878,11 @@
             "log_copy_failed": "复制任务日志失败。",
             "log_download_started": "任务日志下载开始。",
             "log_download_failed": "没有任务日志可供下载。"
+        },
+        "report_title": "任务报告",
+        "settings": {
+            "title": "任务设置",
+            "description": "同时运行的任务数量"
         }
     },
     "not_found_headline": "哎呀，这个页面不在歌曲单里。",
@@ -1734,8 +2988,13 @@
         "last_played_ago": "前",
         "op_greater_than": "大于",
         "op_less_than": "小于",
+        "picker_search": "搜索{label}",
         "field_folder": "文件夹",
-        "field_folder_is": "文件夹是"
+        "field_folder_is": "文件夹是",
+        "picker_empty_folder_sources": "尚未设置带文件夹的音乐源。",
+        "favorites_only": "仅收藏",
+        "favorites_exclude": "排除收藏",
+        "favorites_exclude_hint": "你喜欢的曲目始终会被排除，即使它们符合其他规则。"
     },
     "explore": "探索",
     "shortcuts": "快捷方式",
@@ -1803,12 +3062,12 @@
         "120": "2小时"
     },
     "shuffle_smart_active": "智能随机播放已开启。点击即可关闭",
-    "goto_album_radio": "前往“专辑电台”",
-    "goto_artist_radio": "前往“歌手电台”",
-    "goto_genre_radio": "前往“流派电台”",
-    "goto_playlist_radio": "前往“播放列表电台”",
+    "goto_album_radio": "查看专辑无限连播",
+    "goto_artist_radio": "查看艺术家无限连播",
+    "goto_genre_radio": "查看流派无限连播",
+    "goto_playlist_radio": "查看播放列表无限连播",
     "goto_radio": "前往电台",
-    "goto_track_radio": "前往 Track Radio",
+    "goto_track_radio": "查看曲目无限连播",
     "autoplay_dynamic_title": "自动播放已启用",
     "autoplay_dynamic_lead": "您的队列将根据您的选择动态填充：",
     "autoplay_dynamic_desc": "您的队列会根据您的选择动态填充",
@@ -1856,6 +3115,7 @@
         "disconnect": "断开 {0}",
         "loading": "正在加载设备……",
         "no_devices": "未找到任何设备",
+        "started": "正在投射到“{0}”",
         "get_url": "获取仪表盘 URL",
         "uri_copied": "仪表盘 URL 已复制到剪贴板",
         "uri_copy_failed": "无法将仪表盘 URL 复制到剪贴板"
@@ -1863,22 +3123,100 @@
     "reconfigure_player": "重新配置播放器",
     "configure_player": "配置播放器",
     "plugins": "插件",
+    "queue_ended": "播放已结束",
     "play_from_beginning": "从头开始播放",
+    "audiobooks_in_collection": "此合集内的有声书",
+    "collection_no_audiobooks": "此合集不包含任何有声书。",
     "error_generic": "出错了，请重试。",
+    "artist_no_library_audiobooks": "你的媒体库中没有此作者或旁白者的有声书。",
+    "artist_all_audiobooks": "所有有声书",
+    "lights": "灯光",
     "volume": "音量",
+    "grouped_volume": "分组音量",
     "player_select": {
+        "active_player_volume_only": "仅显示活动播放器的音量滑块",
+        "disable_player_confirmation": "此播放器将被隐藏，直到在播放器设置中重新启用。",
         "disable_player_title": "禁用 {0} ？",
         "display_options": "显示选项",
         "rename_player": "重命名播放器",
         "rename_player_description": "请为该播放器输入一个新名称。",
-        "show_grouped_players": "显示组成员"
+        "show_active_players_first": "优先显示活动播放器",
+        "show_grouped_players": "显示组成员",
+        "show_selected_player_first": "优先显示所选播放器"
     },
+    "mark_played_partial_failure": "无法更新 {0} 集",
+    "visualizer": {
+        "title": "MilkDrop",
+        "preset_random": "随机预设",
+        "toggle": "切换 MilkDrop 可视化器",
+        "preset_random_favorites": "从收藏中随机",
+        "toggle_favorite": "收藏此预设",
+        "provider_missing": "MilkDrop 可视化器插件不可用。请在“设置 › 插件”中检查后再使用可视化器。",
+        "section_general": "外观",
+        "section_presets": "预设",
+        "quality": "渲染质量",
+        "quality_description": "更高档位可渲染更清晰的画面，但会占用更多 GPU\/CPU。平板和电视上建议使用低档。",
+        "quality_options": {
+            "low": "低（平板 \/ 电视）",
+            "medium": "中",
+            "high": "高",
+            "native": "原生"
+        },
+        "preset_mode": "预设选择",
+        "preset_mode_description": "可视化器如何选择要显示的 MilkDrop 预设。",
+        "preset_mode_options": {
+            "random": "从全部预设中随机",
+            "random_favorites": "从收藏中随机",
+            "fixed": "固定预设"
+        },
+        "fixed_preset": "预设",
+        "beat_switch": "强拍时切换预设",
+        "beat_switch_description": "在强拍时切换到另一个预设。会覆盖固定预设。",
+        "beat_dwell": "切换间隔的最短时间",
+        "beat_dwell_description": "预设停留在屏幕上的时长，之后强拍才可能将其切换。",
+        "favorites": "收藏的预设",
+        "no_favorites": "还没有收藏。在全屏播放器中给当前预设加星。",
+        "remove_favorite": "取消收藏",
+        "credits": "鸣谢",
+        "credits_butterchurn": "渲染由 Jordan Berg 的 Butterchurn 提供支持（MIT 许可证），它是 MilkDrop 2 的 WebGL 实现。",
+        "credits_milkdrop": "MilkDrop 最初由 Ryan Geiss 为 Winamp 创作，是一款可视化器。预设由 MilkDrop 预设社区制作，通过 butterchurn-presets 打包提供。",
+        "enabled": "已启用",
+        "palette_ramp": "按封面为整体重新着色",
+        "palette_ramp_description": "把整个画面重新映射为封面的颜色，同时保留预设自身的亮度，让动态和细节得以保留。强度拉满时，每个预设都会采用专辑的调色板。",
+        "palette_colors": "用封面配色为元素着色",
+        "palette_colors_description": "使用封面的调色板为预设的波形和边框着色。仅影响会绘制这些元素的预设。"
+    },
+    "ai_dj": "启用 AI 电台 DJ",
+    "ai_dj_off": "关闭",
+    "ai_dj_show_on_air": "正在播出：{0}",
+    "ai_dj_show_on_air_unknown": "节目正在播出",
     "menu": "菜单",
+    "main_navigation": "主导航",
+    "play_announcement": "播放通知",
+    "play_announcement_explanation": "在 {0} 上大声播报消息。",
     "play_announcement_message": "消息",
+    "play_announcement_message_placeholder": "晚饭准备好了！",
+    "play_announcement_pre_announce": "先播放提示音",
+    "play_announcement_send": "播报",
+    "play_announcement_sent": "通知已发送到 {0}",
     "play_announcement_playing": "正在播放...",
     "play_announcement_volume": "音量",
     "play_announcement_volume_default": "播放器默认",
+    "play_announcement_mode_type": "输入消息",
+    "play_announcement_mode_speak": "说话",
+    "play_announcement_hold_to_speak": "按住按钮说话",
     "play_announcement_connecting": "正在连接...",
+    "play_announcement_speaking": "正在播报",
+    "play_announcement_finishing": "正在完成…",
+    "play_announcement_mic_denied": "Music Assistant 无权使用麦克风。",
+    "play_announcement_mic_failed": "无法启动麦克风。",
+    "play_announcement_live_failed": "无法播放通知。",
+    "dynamic_radio_heading": "动态电台",
+    "dynamic_radio_empty_desc": "此电台未返回任何曲目，请稍后再试。",
+    "home_assistant_menu": "Home Assistant",
+    "playback_speed_value": "{0} 倍速",
+    "offline_ready": "应用已可离线使用",
+    "update_available": "有新版本可用。重新加载即可更新。",
     "reload": "重新加载",
     "open_settings": "设置",
     "faceted_filter": {
@@ -1898,6 +3236,7 @@
     },
     "data_table": {
         "view": "查看",
+        "toggle_columns": "切换列",
         "hide": "隐藏"
     },
     "sidebar": {
@@ -1907,9 +3246,36 @@
         "collapse": "折叠侧边栏"
     },
     "loading_short": "加载中",
+    "player_group_playback": {
+        "title": "分组播放",
+        "remove_message": "{0} 正在播放。将此播放器从组中移除后，播放会话将转移到其余播放器。",
+        "power_off_message": "{0} 正在播放。将其关机后，播放会话将转移到其余播放器。",
+        "keep_playing": "继续播放",
+        "stop_and_ungroup": "停止并取消分组",
+        "remove_message_this_device": "此设备正在播放。将其从组中移除后，播放会话将转移到其余播放器。",
+        "power_off_message_this_device": "此设备正在播放。关闭此设备后，播放会话将转移到其余播放器。"
+    },
+    "play_shuffled": "随机播放",
+    "players_in_group": "组内播放器",
+    "audio_overlay_custom_sounds": "自定义声音",
+    "audio_overlay_add_custom": "添加自定义声音",
+    "audio_overlay_add_custom_explanation": "通过流 URL 添加你自己的环境音。",
+    "audio_overlay_no_custom_sounds": "尚未添加自定义声音。",
+    "audio_overlay_custom_added": "已添加 {0}",
+    "audio_overlay_custom_add_failed": "无法添加自定义声音。请检查 URL 是否指向可播放的音频流。",
+    "search_in": "在 {0} 中搜索…",
     "pages": "页",
+    "recent_searches": "最近搜索",
+    "command_center_navigate": "导航",
     "command_center_open": "打开",
+    "command_center_keep_typing": "继续输入以搜索…",
+    "screens": "屏幕",
+    "play_from_here_to_latest": "从此处播放到最新",
+    "players_need_setup": "发现 {count} 个需要设置的新设备",
+    "review": "查看",
+    "import_playlist_search_providers_description": "当曲目的原始音源不可用时，将使用选定的音乐源作为后备。",
     "import_playlist_match_policy_label": "歌曲匹配",
+    "import_playlist_match_policy_exact_title": "精确发行版",
     "import_playlist_match_policy_exact_description": "仅将歌曲与完全相同的发行版本进行匹配。",
     "import_playlist_match_policy_same_recording_title": "相同的录音（推荐）",
     "import_playlist_match_policy_same_recording_description": "优先选择完全匹配的结果，否则接受来自不同版本的相同录音。",
@@ -1918,47 +3284,392 @@
     "migrate_playlist": {
         "action": "迁移播放列表",
         "title": "迁移播放列表",
+        "description": "将“{0}”复制到另一个音乐源，并在此过程中匹配其曲目。",
+        "destination_label": "目标",
+        "destination_placeholder": "选择目标",
+        "name_label": "播放列表名称",
+        "match_policy_label": "曲目匹配",
         "match_policy": {
+            "exact": {
+                "title": "精确发行版",
+                "description": "仅添加与完全相同发行版匹配的曲目。无法以此方式匹配的曲目将被跳过。"
+            },
             "same_recording": {
-                "title": "相同的录音"
+                "title": "相同的录音",
+                "description": "优先精确匹配，否则接受来自不同发行版的同一录音。无法以此方式匹配的曲目将被跳过。"
             },
             "best_effort": {
                 "title": "尽最大努力",
                 "description": "如果希望精确匹配，则选择相同的录音；否则，接受最接近的可用匹配项。"
             }
         },
-        "submit": "迁移"
+        "submit": "迁移",
+        "no_destinations_error": "此播放列表没有可用的目标音乐源。"
     },
+    "increase_value": "增大值",
+    "decrease_value": "减小值",
     "previous_track": "上一首",
     "next_track": "下一首",
+    "previous_chapter": "上一章",
+    "next_chapter": "下一章",
+    "autoplay_repeat_disabled": "由于已开启重复播放，自动播放已自动关闭",
+    "biography": "简介",
     "author": "作者",
+    "narrator": "旁白者",
     "artist_entity_type": {
+        "person": "个人",
         "group": "组",
+        "orchestra": "管弦乐团",
+        "choir": "合唱团",
+        "character": "角色",
         "other": "其他"
     },
+    "singles_eps": "单曲与 EP",
     "view_all": "查看全部",
+    "play_on_player": "在 {player} 上播放",
+    "artist_radio": "艺术家无限连播",
+    "newest_first": "最新优先",
+    "appears_on_hint": "仅作为曲目艺人署名，而非专辑艺术家",
     "edit_rows": "编辑行",
+    "edit_rows_subtitle": "适用于所有艺术家页面",
+    "reset_to_default": "重置为默认",
+    "rows_shown": "已显示 {shown}\/{total} 行",
     "row_source": "来源",
     "source_library": "您的媒体库",
+    "source_all": "所有来源",
     "row_hidden": "隐藏",
     "reorder_row": "重新排序行",
     "hide_row": "隐藏行",
     "show_row": "显示行",
+    "edit_rows_hint": "拖动以重新排序，隐藏不需要的内容。“来源”决定每一行的内容来自哪里（你的媒体库、某个音源或所有音源）。",
     "admin_only": "仅限管理员",
     "done": "完成",
     "onboarding": {
         "title": "设置 Music Assistant",
+        "step_counter": "第 {current} 步，共 {total} 步",
+        "next": "下一步",
+        "skip": "暂时跳过",
+        "finish": "完成",
+        "finish_failed": "无法完成，请重试。",
+        "needs_attention": "需要处理",
+        "still_to_do": "待完成",
+        "players_count": "{count} 个播放器",
+        "run_again": "再次运行设置向导",
+        "steps": {
+            "music_sources": {
+                "title": "添加你的音乐源",
+                "description": "连接流媒体服务或本地音乐文件，让 Music Assistant 有内容可播放。",
+                "features": {
+                    "streaming": "流媒体服务，例如 Spotify 或 Tidal",
+                    "files": "你自己的音乐文件，位于此服务器或网络共享上",
+                    "radio": "电台和播客"
+                }
+            },
+            "players": {
+                "title": "添加播放器",
+                "description": "Music Assistant 已发现的播放器。关闭不想使用的播放器，并按你的喜好重命名。",
+                "description_empty": "Music Assistant 会通过你添加的播放器支持（如 Sonos、Chromecast 或 AirPlay）发现你的音箱。",
+                "empty": "尚未发现播放器",
+                "no_provider_hint": "为你的音箱添加播放器支持后，它们会显示在这里。",
+                "discovering_hint": "查找播放器可能需要一点时间。请确保音箱已开启，并与 Music Assistant 在同一网络中。",
+                "add_more": "添加更多播放器",
+                "rename": "重命名 {name}",
+                "discovered_by": "发现方式",
+                "features": {
+                    "found_automatically": "自动在你的网络中发现",
+                    "one_place": "在一处控制所有播放器",
+                    "groups": "将它们分组以一起播放"
+                }
+            },
+            "plugins": {
+                "title": "添加插件",
+                "phone_apps_title": "连接你的音乐应用",
+                "connect": "连接音乐应用",
+                "phone_apps_instructions": "添加 Spotify Connect 或 AirPlay 接收器，然后选择它来指定播放的音箱。",
+                "features": {
+                    "apps": "继续在你熟悉的应用中选择音乐",
+                    "spotify_connect": "通过 Spotify Connect 从 Spotify 播放",
+                    "airplay": "通过 AirPlay 从 Apple 设备播放"
+                }
+            },
+            "finish": {
+                "title": "完成设置",
+                "description": "设置完成，做得不错。以下是简要回顾，你之后可以随时在设置中更改这些内容。",
+                "phone_apps_description": "以下是你的音箱和应用连接的回顾。你可以稍后在设置中添加音乐库和其他功能。"
+            },
+            "invite_members": {
+                "title": "添加用户",
+                "load_failed": "无法加载用户。你可以稍后从设置中添加他们。",
+                "intro": "为家中的每个人提供各自的账号。",
+                "features": {
+                    "sign_in": "他们自己的登录方式",
+                    "players": "你授予他们访问权限的播放器",
+                    "music": "他们自己的音乐服务，与你的服务并列"
+                },
+                "optional": "可选：你也可以稍后在“设置 › {users}”中添加用户。"
+            },
+            "welcome": {
+                "title": "宾至如归",
+                "description": "你好，{name}，这里是你家中音乐所在的地方。请选择你想看到的内容范围。",
+                "defaults_hint": "这只会设置少量默认值。所有设置仍由你随时更改。",
+                "save_failed": "无法保存你的选择，请重试。",
+                "standard": {
+                    "label": "标准",
+                    "description": "简洁界面，仅保留必要功能。"
+                },
+                "expert": {
+                    "label": "专家",
+                    "description": "显示高级选项和额外详情，适合希望查看全部内容的用户。"
+                }
+            },
+            "all_set": {
+                "title": "全部设置完成",
+                "description": "大功告成。你之后可以随时在设置中更改这些内容。"
+            },
+            "own_sources": {
+                "title": "连接你自己的账号",
+                "add": "添加音乐源",
+                "intro": "添加你自己使用的音乐服务。",
+                "features": {
+                    "accounts": "你自己的流媒体账号，例如 Spotify",
+                    "library": "你的播放列表和媒体库，与其他人的内容并列"
+                },
+                "optional": "可选：你也可以稍后在“设置 › {music}”中添加。"
+            },
+            "core_settings": {
+                "remote": {
+                    "builtin": {
+                        "id": "你的远程访问 ID",
+                        "copy": "复制远程访问 ID",
+                        "hint": "在 Music Assistant 应用或 app.music-assistant.io 中使用它。你可以在“设置 › {system} › {network} › {remote_access}”中再次找到它。"
+                    },
+                    "features": {
+                        "secure": "安全且加密",
+                        "no_setup": "无需端口转发或 VPN",
+                        "anywhere": "使用远程访问 ID 从任何地方连接",
+                        "home_assistant_link": "当你的 Home Assistant 支持时使用 Home Assistant Link"
+                    },
+                    "turn_on": "开启远程访问",
+                    "turn_off": "关闭",
+                    "on": "远程访问已开启"
+                },
+                "away_title": "在外出时收听",
+                "optional": "可选：你也可以稍后在“设置 › {system} › {network}”中开启，还可以在那里设置自己的反向代理。",
+                "intro": "Music Assistant 始终在你的家庭网络中安全运行。远程访问还可以让你在外出时通过应用收听。",
+                "intro_addon": "只要能打开 Home Assistant，你也能打开 Music Assistant。远程访问还可以让你在外出时通过应用收听。"
+            },
+            "your_players": {
+                "title": "你的播放器",
+                "description": "你可以向这些播放器发送音乐。",
+                "empty": "暂无播放器。请让管理员添加一个。"
+            },
+            "your_music": {
+                "title": "你可以收听的内容",
+                "description": "这里汇集了所有人添加的音乐源。",
+                "empty": "尚未有音乐源共享给你。"
+            },
+            "account": {
+                "title": "创建你的账号",
+                "description": "这是此 Music Assistant 服务器的管理员账号。家中的其他用户账号可以稍后添加。",
+                "create": "创建账号",
+                "creating": "正在创建账号…",
+                "signing_in": "正在为你登录…",
+                "failed": "无法创建账号，请重试。",
+                "sign_in_failed": "你的账号已创建，但登录失败。请重新加载页面以继续。",
+                "handed_back": "你的账号已就绪。可以返回之前的应用了。",
+                "account_exists": "此服务器已有账号，因此无需在此创建。",
+                "sign_in_here": "改为在此登录",
+                "reload": "重新加载页面",
+                "ready": "已以 {name} 身份登录。"
+            },
+            "intent": {
+                "summary_title": "你的设置选择",
+                "phone_apps": {
+                    "title": "将我的音乐应用连接到音箱",
+                    "description": "继续在 Spotify 等应用中选择音乐，或使用 AirPlay。Music Assistant 会将它们连接到你的音箱，无需媒体库。"
+                },
+                "music_hub": {
+                    "title": "完整的 Music Assistant 体验",
+                    "description": "将你的音乐服务、本地音乐和音箱集中在一处。在 Music Assistant 中浏览、搜索和创建播放列表。"
+                },
+                "title": "你想如何使用 Music Assistant？",
+                "intro": "选择你的起点。",
+                "reassurance": "别担心：你的选择只影响本次设置。你之后可以在设置中添加任何功能。"
+            },
+            "home_assistant": {
+                "title": "连接 Home Assistant",
+                "connect": "连接到 Home Assistant",
+                "intro": "连接 Home Assistant，更充分地利用 Music Assistant。",
+                "features": {
+                    "players": "在 Home Assistant 的媒体播放器上播放",
+                    "controls": "使用 Home Assistant 实体控制播放器",
+                    "sign_in": "使用你的 Home Assistant 账号登录",
+                    "remote_access": "通过 Home Assistant Link 远程访问 Music Assistant"
+                },
+                "optional": "可选：你也可以稍后在“设置 › {system} › {home_assistant}”中连接。"
+            },
+            "get_started": {
+                "title": "欢迎使用 Music Assistant",
+                "start": "开始使用",
+                "intro": "让我们一步一步为你完成设置。",
+                "features": {
+                    "account": "创建你的账号",
+                    "intent": "选择你想如何使用 Music Assistant",
+                    "music": "添加你的音乐和音箱",
+                    "extras": "如果需要，可以添加 Home Assistant 等扩展功能"
+                }
+            },
+            "ai": {
+                "enrich_title": "用 AI 增强 Music Assistant",
+                "intro": "将 AI 的强大能力引入 Music Assistant。",
+                "features": {
+                    "announcements": "播报通知",
+                    "ai_radio": "主持 AI 电台",
+                    "smart_playlists": "构建智能播放列表",
+                    "music_quiz": "运行音乐问答",
+                    "playlist_covers": "创建播放列表封面"
+                },
+                "optional": "可选：你也可以稍后在“设置 › {ai}”中添加 AI 服务。",
+                "intro_examples": "将 AI 的强大能力引入 Music Assistant。以下是几个示例，更多功能即将推出："
+            }
+        },
+        "add_member": "添加用户",
+        "welcome_title": "欢迎使用 Music Assistant",
+        "welcome_again": "再次显示欢迎页",
+        "description": "一步一步设置 Music Assistant。",
+        "step_completed": "{step}，已完成",
+        "welcome_description": "快速了解 Music Assistant。",
+        "more_count": "另外 {count} 个",
+        "paused_title": "设置已暂停",
+        "paused_text": "立即继续，或稍后从设置中再次打开设置向导。",
         "resume": "恢复",
         "pause": "暂停设置",
-        "dismiss": "关闭"
+        "dismiss": "关闭",
+        "music_sources_count": "{count} 个音乐源",
+        "plugins_count": "{count} 个插件",
+        "spotify_connect_hint": "在 Spotify Connect 设置中选择要使用的音箱。然后打开 Spotify 的设备选择器并选择其中一个音箱。",
+        "airplay_receiver_hint": "在 AirPlay 接收器设置中选择要使用的音箱。然后打开 Apple 设备上的 AirPlay 音频选择器，为你的音箱选择接收器。",
+        "show_all": "显示全部 {count} 个",
+        "survey_title": "我们很想听听你的想法",
+        "survey_description": "你使用 Music Assistant 已有一段时间。请通过我们 2 分钟的匿名调查帮助我们改进它。",
+        "survey_action": "参加调查"
     },
+    "share_playlist": "分享播放列表",
+    "playlist_access": {
+        "title": "共享 {name}",
+        "description": "此播放列表的归属者、可见范围以及可编辑者。",
+        "owner_hint": "无所有者的播放列表由管理员管理。",
+        "personal": "个人",
+        "shared": "共享",
+        "collaborative": "协作式",
+        "collaborative_hint": "与播放列表共享的所有人也都可以添加和移除项目。",
+        "hints": {
+            "private": "只有所有者可以看到此播放列表。",
+            "selected": "所有者和下方选定的用户。",
+            "members": "所有已登录用户，访客除外。",
+            "everyone": "任何用户都可以看到此播放列表。",
+            "selected_no_owner": "仅下方选定的用户。",
+            "nobody": "在设置所有者或与他人共享之前，任何人都无法看到此播放列表。"
+        },
+        "updated": "共享设置已更新"
+    },
+    "n_in_library": "媒体库中有 {count} 个",
+    "search_sources": "来源",
+    "all_sources": "所有来源",
+    "track_radio": "曲目无限连播",
+    "edit_rows_subtitle_track": "适用于所有曲目页面",
+    "n_releases": "{count} 张发行作品",
+    "artist_view_library_tracks": "查看 {count} 首媒体库曲目",
+    "album_radio": "专辑无限连播",
+    "n_tracks": "{count} 首曲目",
+    "more_from_artist": "此艺术家的更多内容",
+    "more_from_artist_name": "{name} 的更多内容",
+    "edit_rows_subtitle_album": "适用于所有专辑页面",
+    "recommended": "推荐",
+    "tour": {
+        "start": "开始导览",
+        "end": "结束导览",
+        "next": "下一步",
+        "step_counter": "第 {current} 步，共 {total} 步",
+        "stops": {
+            "menu": {
+                "title": "菜单",
+                "description": "一切从这里开始：在“发现”和“浏览”里找到想播放的内容，这里是你的艺术家、专辑、曲目和播放列表媒体库，底部还有设置和你的个人资料。"
+            },
+            "search": {
+                "title": "搜索",
+                "description": "在你所有可收听的内容中查找艺术家、专辑、曲目或播放列表。"
+            },
+            "settings": {
+                "title": "设置",
+                "description": "这里是 Music Assistant 的设置入口：音乐源和播放器，以及应用的外观和行为。"
+            },
+            "profile": {
+                "title": "你的个人资料",
+                "description": "你的名称、头像、密码和界面偏好都设在这里。你也可以在此调整菜单顺序、退出登录或再次观看本导览。"
+            },
+            "player_bar": {
+                "title": "播放器栏",
+                "description": "当前正在播放的内容及其控制按钮。展开后可查看完整播放器和接下来要播放的曲目。"
+            },
+            "player_select": {
+                "title": "选择播放器",
+                "description": "选择音乐播放的位置。选中一个播放器，然后按下播放。"
+            },
+            "player_group": {
+                "title": "分组播放器",
+                "description": "把其他播放器添加到你选择的播放器，让它们在多个房间一起播放同一首音乐。无法加入的播放器不会列出。"
+            }
+        }
+    },
+    "command_center_press_enter": "按 Enter 搜索",
+    "command_center_search": "搜索",
+    "artist_no_library_singles": "你的媒体库中没有此艺术家的单曲或 EP。",
+    "artist_view_tracks": "查看 {count} 首曲目",
+    "artist_no_tracks": "此艺术家没有曲目。",
+    "artist_row_empty": "此处暂无内容。",
+    "show_results_on": "在 {0} 上显示结果",
+    "source_details": "来源详情",
+    "favorites_dislike": "不喜欢",
+    "favorites_dislike_remove": "取消不喜欢",
+    "favorites_menu": "收藏选项",
+    "favorites_menu_liked": "收藏选项，已收藏",
+    "favorites_menu_disliked": "收藏选项，已标记不喜欢",
+    "discography": "唱片目录",
+    "discography_hint": "来自 MusicBrainz",
+    "not_in_library": "不在你的媒体库中",
+    "find_on_music_services": "在你的音乐服务中查找",
+    "audio_overlay_remove_custom": "移除自定义声音",
+    "audio_overlay_remove_custom_confirm": "要从自定义声音中移除“{0}”吗？之后可以使用其流 URL 再次添加。",
+    "web_player_name": "{owner} 的 {device}（{client}）",
     "play_on_this_device": "在此设备上播放",
+    "play_announcement_explanation_this_device": "在此设备上大声播报消息。",
+    "play_announcement_sent_this_device": "通知已发送到此设备",
+    "transcript_offset": "文字记录偏移",
+    "transcript": "文字记录",
+    "transcript_show": "显示本单集的文字记录",
+    "transcript_hide": "隐藏本单集的文字记录",
+    "transcript_loading": "正在获取文字记录……",
+    "transcript_unavailable": "此单集（目前）还没有可用的文字记录。",
+    "transcript_sync_disable": "关闭自动滚动",
+    "transcript_sync_enable": "开启自动滚动",
     "about_episode": "关于本集",
     "next_episode": "下一集",
     "other_episodes": "其他剧集",
     "previous_episode": "上一集",
+    "about_podcast": "关于此播客",
+    "n_episodes": "{count} 集",
     "grid_size": "封面尺寸",
+    "grid_size_default": "默认大小",
+    "grid_size_smaller": "缩小 {count} 级",
+    "grid_size_larger": "放大 {count} 级",
     "episode_number": "剧集 {0}",
+    "episode_number_short": "第{0}集",
+    "season_episode_number": "第 {0} 季第 {1} 集",
+    "season_episode_number_short": "S{0} E{1}",
+    "edit_rows_subtitle_podcast": "适用于所有播客页面",
+    "playlist_radio": "播放列表无限连播",
+    "edit_rows_subtitle_playlist": "适用于所有播放列表页面",
     "duration_hours_minutes": "{hours} 小时 {minutes} 分钟",
     "duration_hours": "{hours} 小时",
     "duration_minutes": "{minutes} 分钟",
@@ -1968,11 +3679,26 @@
     "track_table": {
         "title": "标题",
         "track_number": "歌曲编号",
-        "year": "年"
+        "year": "年",
+        "duration": "时长",
+        "columns": "列",
+        "choose_columns": "选择列",
+        "hidden_at_width": "此宽度下隐藏",
+        "reorder_track": "拖动或按方向键移动 {0}"
     },
+    "selection_actions": "选择操作",
+    "n_selected": "已选择 {count} 个",
+    "folder": "文件夹",
     "select_all": "全选",
+    "no_content_filter_hint": "尝试其他搜索词或更改筛选条件。",
+    "items_load_failed": "无法加载项目。",
+    "featured_artists": "特邀艺术家",
+    "review_setup": "查看",
+    "n_audiobooks": "{count} 本有声书",
+    "radio_live": "直播",
     "listing_filters": {
         "title": "筛选条件",
+        "title_active": "筛选器，已启用 {count} 个",
         "controls": "列表控件",
         "clear_all": "清除全部",
         "favorites_only": "仅显示收藏项",
@@ -1989,21 +3715,69 @@
         "any_source": "任何来源"
     },
     "statistics": "统计数据",
+    "statistics_subtitle": "你在 Music Assistant 上听了什么",
+    "statistics_period": "时间段",
+    "statistics_all": "全部统计",
+    "statistics_plays": "{count} 次播放",
+    "statistics_plays_label": "播放次数",
+    "statistics_plays_over_time": "播放次数趋势",
+    "statistics_chart_accessible_summary": "{title}。{values}",
+    "statistics_average_hour": "平均每小时 {average}。",
+    "statistics_average_day": "平均每天 {average}。",
+    "statistics_average_month": "平均每月 {average}。",
+    "statistics_average_year": "平均每年 {average}。",
+    "statistics_busiest_sentence_hour": "{label} 是你播放最多的时段。",
+    "statistics_busiest_sentence_day": "{label} 是你播放最多的一天。",
+    "statistics_busiest_sentence_month": "{label} 是你播放最多的月份。",
+    "statistics_busiest_sentence_year": "{label} 是你播放最多的年份。",
+    "statistics_per_hour": "每小时",
+    "statistics_per_day": "每天",
+    "statistics_per_month": "每月",
+    "statistics_per_year": "每年",
+    "statistics_busiest_hour": "播放最多的时段",
+    "statistics_busiest_day": "播放最多的一天",
+    "statistics_busiest_month": "播放最多的月份",
+    "statistics_busiest_year": "播放最多的年份",
+    "statistics_peak_hour": "高峰时段",
+    "statistics_top_artist": "你播放最多的艺术家",
+    "statistics_of_plays": "占播放次数",
+    "statistics_top_artist_accessible": "{name}：占你播放次数的 {share}%",
     "statistics_play_item": "播放 {name}",
+    "statistics_when_you_listen": "你的收听时间",
+    "statistics_profile_early_bird": "早起型听众",
+    "statistics_profile_afternoon": "午后听众",
+    "statistics_profile_evening": "傍晚听众",
+    "statistics_profile_night_owl": "夜猫子",
+    "statistics_window_share": "你有 {share}% 的播放开始于 {start} 至 {end} 之间",
+    "statistics_hourly_accessible": "按小时统计的播放次数，{start} 至 {end} 之间最高",
     "statistics_top_genre": "热门流派",
     "statistics_genre_other": "其他",
     "statistics_genres_accessible": "流派: {values}",
+    "statistics_genre_empty": "此时间段内没有找到带有流派信息的媒体库曲目的播放记录。",
     "statistics_release_years": "发布年份",
+    "statistics_mostly_decade": "以 {decade} 为主",
+    "statistics_decades_accessible": "按年代统计的播放次数：{values}",
+    "statistics_decade_empty": "此时间段内没有找到关联了已知发行年份专辑的媒体库曲目的播放记录。",
+    "statistics_artist_time": "按收听时长排名的艺术家",
+    "statistics_artist_time_subtitle": "完整播放的分钟数",
+    "statistics_minutes": "{count} 分钟",
+    "statistics_listening_time_empty": "此时间段内没有找到时长已知的媒体库曲目的完整播放记录。",
+    "statistics_heatmap": "你一周的收听时段",
+    "statistics_heatmap_subtitle": "按星期和时段统计的播放次数",
     "statistics_heatmap_less": "更少",
     "statistics_heatmap_more": "更多",
+    "statistics_activity_cell": "{weekday} {hour}：{count} 次播放",
     "statistics_most_played": "播放次数最多的歌曲",
+    "statistics_top_items": "热门内容",
     "statistics_top_tracks": "热门歌曲",
     "statistics_top_albums": "热门专辑",
     "statistics_top_artists": "顶级艺术家",
     "statistics_top_playlists": "热门播放列表",
-    "statistics_column_rank": "#",
+    "statistics_column_rank": "排名",
     "statistics_column_title": "标题",
     "statistics_column_share": "分享",
+    "statistics_share_accessible": "占第一名播放次数的 {share}%",
+    "statistics_section_empty": "此时间段内没有播放记录",
     "statistics_section_failed": "无法加载这些统计数据。",
     "statistics_load_failed": "部分统计数据无法加载。",
     "no_statistics_data": "暂无收听记录",
@@ -2012,6 +3786,158 @@
     "period_month": "过去30天",
     "period_year": "过去365天",
     "period_all_time": "所有时间",
+    "show_action_buttons": "显示操作按钮",
+    "action_buttons_too_small": "封面太小，无法显示操作按钮",
+    "open_item_failed": "无法打开此项目。",
+    "edit_rows_subtitle_genre": "适用于所有流派页面",
+    "chapters_and_bookmarks": "章节和书签",
+    "chapters_and_bookmarks_tab": "全部",
+    "bookmarks": "书签",
+    "add_bookmark": "添加书签",
+    "add_bookmark_at": "在 {time} 添加书签",
+    "rename_bookmark": "重命名书签",
+    "delete_bookmark": "删除书签",
+    "delete_bookmark_confirm": "删除书签“{name}”？",
+    "bookmark_name": "名称",
+    "bookmark_saved_in": "已保存到 {name}",
+    "play_from_position": "从 {time} 开始播放",
+    "bookmark_added": "已添加书签",
+    "bookmark_renamed": "已重命名书签",
+    "bookmark_deleted": "已删除书签",
+    "bookmark_add_failed": "无法添加书签",
+    "bookmark_rename_failed": "无法重命名书签",
+    "bookmark_delete_failed": "无法删除书签",
+    "playlist_move_to_top": "移至顶部",
+    "playlist_move_to_bottom": "移至底部",
+    "playlist_moved_to_top": "已移至播放列表顶部",
+    "playlist_moved_to_bottom": "已移至播放列表底部",
+    "statistics_highlight_track": "播放最多的曲目",
+    "statistics_highlight_artist": "播放最多的艺术家",
+    "statistics_highlight_album": "播放最多的专辑",
+    "edit_rows_subtitle_radio": "适用于所有电台页面",
+    "statistics_subtitle_other_users": "Music Assistant 上的播放情况",
+    "statistics_users": "用户",
+    "statistics_users_me": "仅我",
+    "statistics_users_all": "所有用户",
+    "statistics_users_count": "{count} 位用户",
+    "statistics_users_removed": "部分所选用户已不存在，已被移除。",
+    "statistics_busiest_sentence_hour_other_users": "{label} 是播放最多的时段。",
+    "statistics_busiest_sentence_day_other_users": "{label} 是播放最多的一天。",
+    "statistics_busiest_sentence_month_other_users": "{label} 是播放最多的月份。",
+    "statistics_busiest_sentence_year_other_users": "{label} 是播放最多的年份。",
+    "statistics_top_artist_other_users": "排名第一的艺术家",
+    "statistics_top_artist_accessible_other_users": "{name}：占播放次数的 {share}%",
+    "statistics_when_you_listen_other_users": "收听时间",
+    "statistics_window_share_other_users": "{share}% 的播放开始于 {start} 至 {end} 之间",
+    "statistics_heatmap_other_users": "一周的收听时段",
+    "stream_held": {
+        "title": "改为在这里播放？",
+        "message": "{0} 已在 {1} 上播放。同一时间只能在一个播放器上播放。",
+        "stop_and_play_here": "那边停止，这里播放"
+    },
+    "discography_first_row": "唱片目录（第一行）",
+    "discography_second_row": "唱片目录（第二行）",
+    "discography_types_summary": "{first} +{count} 项",
+    "album_type_plural": {
+        "album": "专辑",
+        "single": "单曲",
+        "ep": "EP",
+        "compilation": "合辑",
+        "live": "现场",
+        "soundtrack": "原声带"
+    },
+    "sleep_timer_end_of_chapter": "章节结束",
+    "sleep_timer_end_of_item": {
+        "track": "曲目结束",
+        "podcast_episode": "单集结束",
+        "audiobook": "有声书结束",
+        "other": "当前条目结束"
+    },
+    "collection_refresh_failed": "无法更新合集的播放状态",
+    "alphabet_jump": "跳转到字母",
+    "view_all_count": "查看全部（{count}）",
+    "energy_level": "能量",
+    "source_auto": "自动",
+    "edit_rows_subtitle_audiobook": "适用于所有有声书页面",
+    "chapter_of": "第 {current} 章，共 {total} 章",
+    "chapter_progress_show_audiobook": "显示整本有声书",
+    "chapter_progress_show_episode": "显示整集",
+    "chapter_progress_show_chapter": "仅显示本章",
+    "transfer_queue_no_audio": "此设备上暂时无法播放音频。",
+    "discography_types_empty": "没有所选类型的发行作品。",
+    "favorites_song_add": "将歌曲添加到收藏",
+    "favorites_song_remove": "从收藏中移除歌曲",
+    "favorites_song_added": "已将 {name} 添加到收藏",
+    "favorites_station_add": "将电台添加到收藏",
+    "favorites_station_remove": "从收藏中移除电台",
+    "favorites_station_dislike": "不喜欢此电台",
+    "favorites_station_dislike_remove": "取消不喜欢此电台",
+    "add_song_playlist": "将歌曲添加到播放列表…",
+    "add_station_playlist": "将电台添加到播放列表…",
+    "radio_song_not_found": "在你的音乐源中未找到 {name}",
+    "add_queue_to_playlist": "将队列添加到播放列表…",
+    "channel_layout": {
+        "stereo": "立体声对",
+        "speaker_with_subwoofer": "带低音炮的音箱",
+        "stereo_with_subwoofer": "带低音炮的立体声对"
+    },
+    "provider_pages": {
+        "heading": "扩展功能",
+        "home_network": "此页面通过 Music Assistant 的家庭网络地址打开，因此仅在你位于家中时加载。",
+        "unavailable": "此页面只能通过你的家庭网络打开，但 Music Assistant 的家庭网络地址未知。"
+    },
+    "audio_inputs": "音频输入",
+    "metadata": "元数据",
+    "controllers": "控制器",
+    "statistics_library_based_albums": "包含关联了带有专辑信息的媒体库曲目的播放记录。其他播放记录可能未计入。",
+    "statistics_library_based_genres": "包含关联了带有流派信息的媒体库曲目的播放记录。其他播放记录可能未计入。",
+    "statistics_library_based_decades": "包含关联了带有专辑发行年份的媒体库曲目的播放记录。其他播放记录可能未计入。",
+    "statistics_library_based_listening_time": "根据关联了已知时长媒体库曲目的完整播放记录计算。其他播放记录可能未计入。",
+    "edit_rows_subtitle_podcast_episode": "适用于所有播客单集页面",
+    "share": {
+        "title": "分享的音乐",
+        "open_preview": "分享链接…",
+        "preview_title": "分享 {title}",
+        "preview_description": "在复制分享链接前预览该条目。",
+        "copy_share_link": "复制分享链接",
+        "copy_provider_link": "复制 {0} 链接",
+        "copy_all": "全部复制",
+        "link_copied": "已复制分享链接",
+        "link_copy_failed": "无法创建或复制分享链接。",
+        "preview_failed": "无法创建分享预览。",
+        "preview_loading": "正在准备分享预览…",
+        "loading": "正在媒体库中查找此条目…",
+        "plugin_unavailable": "此链接需要 Share Links 插件。请联系服务器管理员启用该插件。",
+        "resolve_failed": "无法在媒体库中找到此条目。",
+        "invalid_link": "此分享链接无效或不完整。"
+    },
+    "live_sources": "实时来源",
+    "live_sources_page": {
+        "no_player": "选择播放器以查看可实时播放的内容。",
+        "select_player": "选择播放器",
+        "empty": "没有可实时播放的内容",
+        "empty_description": "{0} 没有实时来源或输入。"
+    },
+    "all_genres": "全部 {count} 种流派",
+    "genres_of_item": "{name} 的所有流派",
+    "link_alias_search_hint": "输入以搜索别名",
+    "disc_with_subtitle": "光盘 {number} - {subtitle}",
     "crossfade_unavailable": "淡入淡出需要此播放器使用“Continuous stream”播放方式。请在播放器的设置中更改。",
-    "crossfade_unavailable_group": "淡入淡出需要带领此群组的播放器使用“Continuous stream”播放方式。请在该播放器的设置中更改。"
+    "crossfade_unavailable_group": "淡入淡出需要带领此群组的播放器使用“Continuous stream”播放方式。请在该播放器的设置中更改。",
+    "library_empty": {
+        "title": "此处暂无内容",
+        "no_source": "添加提供 {0} 的音乐源以开始使用。",
+        "no_source_member": "请管理员添加提供 {0} 的音乐源。",
+        "has_source": "你添加到媒体库的项目会显示在这里。浏览或搜索音乐源以查找它们。",
+        "syncing_title": "你的媒体库正在同步",
+        "syncing": "同步完成后，来自 {0} 的项目会显示在这里。",
+        "find_sources": "查找音乐源",
+        "browse_source": "浏览 {0}",
+        "hide_from_menu": "不使用此功能？将其从菜单中隐藏",
+        "hide_title": "要从菜单中隐藏 {0} 吗？",
+        "hide_description": "你随时可以通过编辑菜单重新显示它。",
+        "hide_confirm": "隐藏",
+        "hide_success": "{0} 已从菜单中隐藏",
+        "hide_failed": "无法从菜单中隐藏 {0}"
+    }
 }

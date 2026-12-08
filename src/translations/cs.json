@@ -828,9 +828,7 @@
     "link_to_genre_success": "Úspěšně propojeno s žánrem",
     "link_to_genre_failed": "Nepodařilo se propojit s žánrem",
     "player_options": {
-        "open": "Otevřít možnosti přehrávače",
-        "settable": "Nastavitelné možnosti přehrávače {0}",
-        "read_only": "Neměnitelné možnosti přehrávače {0}"
+        "open": "Otevřít možnosti přehrávače"
     },
     "select_sound_mode": "Výběr režimu zvuku",
     "refresh": "Obnovit",

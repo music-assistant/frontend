@@ -249,10 +249,6 @@
             "created": "{0} creato",
             "failed": "Impossibile creare il gruppo"
         },
-        "tap_and_play": {
-            "title": "Tocca & Riproduci",
-            "description": "Cosa succede quando si clicca su un elemento e cosa viene inserito nella coda quando lo si riproduce"
-        },
         "player_details": {
             "id": "ID lettore",
             "ip_address": "Indirizzo IP",

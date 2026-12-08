@@ -415,7 +415,6 @@
             "retry_in": "Ponowne próby w {0}",
             "none": "Nie odnotowano błędów analizy.",
             "count": "{0} awarii",
-            "delete": "Usuń awarię (wymuś ponowne uruchomienie)",
             "clear_all": "Wyczyść wszystko",
             "clear_all_confirm": "Usunąć wszystkie awarie?",
             "clear_all_description": "Spowoduje to usunięcie wszystkie {0} zarejestrowane awarie, dzięki czemu ścieżki audio zostaną przeanalizowane ponownie podczas następnego skanowania.",
@@ -842,9 +841,7 @@
         "stopped": "Serwer został zatrzymany"
     },
     "player_options": {
-        "open": "Otwórz opcje odtwarzacza",
-        "settable": "Możliwe do ustawienia opcje odtwarzacza dla odtwarzacza {0}",
-        "read_only": "Opcje tylko do odczytu odtwarzacza dla odtwarzacza {0}"
+        "open": "Otwórz opcje odtwarzacza"
     },
     "select_sound_mode": "Wybierz tryb dźwięku",
     "refresh": "Odśwież",
