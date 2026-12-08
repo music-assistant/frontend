@@ -31,14 +31,14 @@
       <component
         :is="flat ? 'div' : CardContent"
         v-if="hasVisibleSections"
-        :class="{ 'px-6 pb-5': !flat, '@container': twoColumns }"
+        :class="{ 'px-6 pb-5': !flat, '@container': hasColumns }"
       >
         <!-- Generic settings section -->
         <section
           v-for="panel of visibleRegularPanels.filter((p) => p === 'generic')"
           :key="panel"
           class="pt-7 first:pt-5"
-          :class="twoColumns && TWO_COLUMN_SECTION_CLASS"
+          :class="columnsClass(panel)"
         >
           <h4
             v-if="showSectionHeadings"
@@ -85,7 +85,7 @@
           v-for="panel of visibleRegularPanels.filter((p) => p !== 'generic')"
           :key="panel"
           class="pt-7 first:pt-5"
-          :class="twoColumns && TWO_COLUMN_SECTION_CLASS"
+          :class="columnsClass(panel)"
         >
           <h4
             v-if="showSectionHeadings"
@@ -205,9 +205,9 @@ import ProtocolConfigSection from "./ProtocolConfigSection.vue";
 
 const ADVANCED_SETTINGS_PREFERENCE = "settings.showAdvancedSettings";
 // the grid gap spaces the rows in place of their own margin, and a heading spans
-// both columns with the same room below it
-const TWO_COLUMN_SECTION_CLASS =
-  "grid grid-cols-1 gap-x-6 gap-y-4 @3xl:grid-cols-2 [&>.config-entry]:mb-0 [&>h4]:col-span-full [&>h4]:mb-1";
+// every column with the same room below it
+const COLUMNS_SECTION_CLASS =
+  "grid grid-cols-1 gap-x-6 gap-y-4 @3xl:grid-cols-2 @6xl:grid-cols-3 [&>.config-entry]:mb-0 [&>h4]:col-span-full [&>h4]:mb-1";
 
 const router = useRouter();
 const showUnsavedDialog = ref(false);
@@ -243,9 +243,9 @@ export interface Props {
   showAdvancedSettings?: boolean;
   // The host names the sections itself, so a lone section keeps its heading too.
   keepSectionHeadings?: boolean;
-  // Lay the entries of a section out in two columns once the form is wide enough, for a
-  // host whose entries are short.
-  twoColumns?: boolean;
+  // The sections, by category, whose entries are laid out in columns once the form is
+  // wide enough, for a host whose entries in them are short.
+  columnCategories?: readonly string[];
 }
 
 defineSlots<{
@@ -278,6 +278,7 @@ const props = withDefaults(defineProps<Props>(), {
   outputProtocols: undefined,
   outputMenuItems: undefined,
   providerDomain: undefined,
+  columnCategories: undefined,
   // left unset rather than cast to false, so the user's own choice can apply
   showAdvancedSettings: undefined,
 });
@@ -337,6 +338,8 @@ const hasProtocolSection = computed(
     protocolPanels.value.length > 0 ||
     entriesForCategory("protocol_general").length > 0,
 );
+
+const hasColumns = computed(() => !!props.columnCategories?.length);
 
 // a lone section is already named by the page or the card it is on
 const showSectionHeadings = computed(
@@ -700,6 +703,12 @@ const visibleEntriesByCategory = computed(() => {
 
 const entriesForCategory = function (category: string) {
   return visibleEntriesByCategory.value[category] || [];
+};
+
+const columnsClass = function (category: string) {
+  return props.columnCategories?.includes(category)
+    ? COLUMNS_SECTION_CLASS
+    : undefined;
 };
 
 const getCategoryTranslation = function (category: string) {

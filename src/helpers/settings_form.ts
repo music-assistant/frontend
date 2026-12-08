@@ -2,6 +2,7 @@ import {
   coreOwner,
   isSameOwner,
   LOG_LEVEL_KEY,
+  LOG_LEVELS_CATEGORY,
   sourceIncludesEntry,
   type SettingsOwner,
   type SettingsSource,
@@ -11,9 +12,6 @@ import type {
   ConfigValueType,
   CoreConfig,
 } from "@/plugins/api/interfaces";
-
-// the section of the form of the log levels
-const LOG_LEVELS_CATEGORY = "log_levels";
 
 // the entries of an owner as loaded for one source of a settings page
 export interface LoadedSettingsSource {

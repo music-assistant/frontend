@@ -1,13 +1,13 @@
 <template>
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <SettingsPageHeader :page="page" />
-    <!-- the choices of what clicking an item does are short enough to sit two to a row -->
+    <!-- the choices of what clicking an item does are short enough to share a row -->
     <EditConfig
       ref="editConfig"
       :config-entries="entries"
       :disabled="false"
       hide-header
-      :two-columns="page === 'tap_and_play'"
+      :column-categories="columnCategories"
       @submit="onSubmit"
       @action="onAction"
       @immediate-apply="applyImmediately"
@@ -26,12 +26,13 @@
 
 <script setup lang="ts">
 import { RotateCcw } from "@lucide/vue";
-import { markRaw, onBeforeUnmount, ref } from "vue";
+import { computed, markRaw, onBeforeUnmount, ref } from "vue";
 import { toast } from "vue-sonner";
 
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  CLICK_ACTIONS_CATEGORY,
   type InterfaceSettingsPage,
   useInterfaceSettings,
 } from "@/composables/useInterfaceSettings";
@@ -50,6 +51,10 @@ const props = defineProps<{
 }>();
 
 const editConfig = ref<InstanceType<typeof EditConfig>>();
+
+const columnCategories = computed(() =>
+  props.page === "tap_and_play" ? [CLICK_ACTIONS_CATEGORY] : [],
+);
 const saving = ref(false);
 
 const { entries, save, onAction, applyImmediately } = useInterfaceSettings(
