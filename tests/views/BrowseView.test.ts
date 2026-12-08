@@ -44,6 +44,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       loadPagedData: Function,
       sortListing: String,
       libraryToolbar: Boolean,
+      path: String,
     },
     template: '<div><slot name="title" /><slot name="header" /></div>',
   },
@@ -326,6 +327,34 @@ describe("BrowseView folder header", () => {
     await flushPromises();
 
     expect(playedFolder(wrapper)).toEqual(folder("fs://Linked/Album", true));
+  });
+
+  it("reads a filtered Discover row as the row itself", async () => {
+    const row = "discover://recs/recently_added_albums";
+    browsed.byPath["discover://recs"] = [folder(row, true)];
+
+    const wrapper = mountBrowse(`${row}?providers=a,b`);
+    await flushPromises();
+
+    expect(browse).toHaveBeenCalledWith(
+      "discover://recs",
+      "player",
+      { suppressGlobalError: true },
+      undefined,
+      0,
+    );
+    expect(playedFolder(wrapper)).toEqual(folder(row, true));
+    expect(
+      wrapper.getComponent(ToolbarHeading).props("items")?.at(-1),
+    ).toMatchObject({ title: "recently_added_albums" });
+    // the listing settings belong to the row, whatever its filters
+    expect(wrapper.findComponent({ name: "ItemsListing" }).props("path")).toBe(
+      row,
+    );
+
+    browse.mockClear();
+    await loadListing(wrapper);
+    expect(browse.mock.calls[0]?.[0]).toBe(`${row}?providers=a,b`);
   });
 
   it("looks a provider's own level up at the browse root", async () => {

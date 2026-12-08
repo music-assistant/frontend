@@ -1,4 +1,19 @@
-import { DISCOVER_BROWSE_SCHEME } from "./discover_browse";
+import {
+  DISCOVER_BROWSE_SCHEME,
+  DISCOVER_ROW_FILTERS_SUFFIX,
+} from "./discover_browse";
+
+/**
+ * A browse path without the filters a Discover row path may end in, as in
+ * `discover://recs/recently_added_albums?providers=a,b`: the path the server
+ * lists the row's folder under.
+ *
+ * @param path - A browse path.
+ */
+export function browsePathWithoutFilters(path: string): string {
+  if (!path.startsWith(`${DISCOVER_BROWSE_SCHEME}://`)) return path;
+  return path.replace(DISCOVER_ROW_FILTERS_SUFFIX, "");
+}
 
 /**
  * The browse path of a folder's parent: the provider's root for a top-level folder,
@@ -10,6 +25,7 @@ import { DISCOVER_BROWSE_SCHEME } from "./discover_browse";
  * @param path - A browse path, e.g. `filesystem_local--abc://Rock/Classic`.
  */
 export function parentBrowsePath(path: string): string {
+  path = browsePathWithoutFilters(path);
   const separatorIndex = path.indexOf("://");
   const prefixLength = separatorIndex < 0 ? 0 : separatorIndex + 3;
   const subPath = path.slice(prefixLength);
@@ -51,6 +67,7 @@ export interface BrowsePathLevel {
  * @returns The levels, outermost first; empty for a path without a provider.
  */
 export const browsePathLevels = (path: string): BrowsePathLevel[] => {
+  path = browsePathWithoutFilters(path);
   // only the first delimiter ends the provider, a Discover row id may carry one too
   const separatorIndex = path.indexOf("://");
   const provider = separatorIndex < 0 ? "" : path.slice(0, separatorIndex);

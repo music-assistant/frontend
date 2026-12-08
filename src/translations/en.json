@@ -80,6 +80,7 @@
     "no_content": "No items found.",
     "no_content_filter": "No items found for the current filter\/search conditions.",
     "no_content_filter_hint": "Try a different search or change the filters.",
+    "discover_row_empty_hidden": "Nothing here yet, so this row is hidden on Discover until it has items.",
     "library_empty": {
         "title": "Nothing here yet",
         "no_source": "Add a music source that offers {0} to get started.",
@@ -1518,6 +1519,7 @@
         "user_options": "User options",
         "help": "Help",
         "view_all": "View all {name}",
+        "view_all_from_source": "View all {name} from {source}",
         "view_all_count": "View all {name} ({count})",
         "artwork": "Artwork",
         "import_file": "Import file",
