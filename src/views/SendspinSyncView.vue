@@ -35,6 +35,8 @@
     </Card>
 
     <template v-else>
+      <SendspinSyncSteps :current="currentStep" />
+
       <!-- Known before anything is tapped: a page served without a secure
            connection has no microphone to ask for, and finding that out from a
            failed start would cost the user the reason. -->
@@ -129,7 +131,7 @@
              panel could only say the run is not checked yet, in red, about a
              walk that is going exactly as it should. -->
         <SendspinSyncResults
-          v-if="fit && verdict && remaining.length === 0 && !needsBracket"
+          v-if="showResults && fit && verdict"
           :players="players"
           :selected="selected"
           :fit="fit"
@@ -152,6 +154,7 @@
 <script setup lang="ts">
 import SendspinSyncPlayerPicker from "@/components/sendspin-sync/SendspinSyncPlayerPicker.vue";
 import SendspinSyncResults from "@/components/sendspin-sync/SendspinSyncResults.vue";
+import SendspinSyncSteps from "@/components/sendspin-sync/SendspinSyncSteps.vue";
 import SendspinSyncWalk from "@/components/sendspin-sync/SendspinSyncWalk.vue";
 import SettingsIcon from "@/components/settings/SettingsIcon.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
@@ -212,6 +215,19 @@ const {
   endAdopted,
   restart,
 } = useCalibrationRun();
+
+/** Whether the walk has nothing left to ask for, so the results can show. */
+const showResults = computed(
+  () =>
+    Boolean(fit.value && verdict.value) &&
+    remaining.value.length === 0 &&
+    !needsBracket.value,
+);
+
+const currentStep = computed(() => {
+  if (phase.value === "picking") return "pick";
+  return showResults.value ? "results" : "measure";
+});
 
 const voidReason = computed(() => sessionLost.value ?? "suspended");
 

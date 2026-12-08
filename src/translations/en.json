@@ -2559,7 +2559,8 @@
                 },
                 "manual": {
                     "badge": "Set by hand",
-                    "row": "add {0} ms by hand",
+                    "figure": "+{0} ms",
+                    "caption": "add by hand",
                     "title": "Some speakers need their delay set by hand",
                     "description": "Music Assistant can't change the delay of {0}. Add the amount shown to the delay the speaker already has: if it's at 20 ms and needs 43 ms more, set it to 63 ms. On an ESPHome speaker, turn on static_delay_adjustable and Music Assistant can do this for you next time."
                 },
@@ -2607,19 +2608,37 @@
                     "stop": "End it",
                     "confirm": "Tap again to end it"
                 },
+                "steps": {
+                    "pick": "Pick speakers",
+                    "measure": "Measure",
+                    "results": "Results"
+                },
                 "pick": {
                     "title": "Pick your speakers",
-                    "description": "Pick all the speakers that should play in time. Then you visit each one for about ten seconds, and finish at the first one again.",
-                    "one_run": "Sync all speakers that play together in one go. Syncing only some of them later puts the rest out of time.",
-                    "what_happens": "While this runs, your music stops and only the speaker you're measuring plays a short test sound. Everything goes back to normal when you finish or leave.",
+                    "intro": "Pick every speaker that should play in time.",
+                    "select_all": "Select all",
+                    "clear": "Clear",
+                    "how": {
+                        "together": {
+                            "title": "All in one go",
+                            "description": "Syncing only some of them later puts the rest out of time."
+                        },
+                        "visit": {
+                            "title": "Ten seconds each",
+                            "description": "You visit each speaker, and finish at the first one again."
+                        },
+                        "quiet": {
+                            "title": "Your music pauses",
+                            "description": "Only the speaker you're measuring plays a test sound. Everything goes back to normal when you finish or leave."
+                        }
+                    },
                     "legend": "Speakers to sync",
                     "minimum": "Pick at least two speakers.",
+                    "picked": "{count} speaker picked | {count} speakers picked",
                     "manual": "You'll set the delay of speakers marked \"Set by hand\" yourself. Include them anyway so the others line up with them.",
                     "some_manual": "{0} of your {1} speakers will be set for you. You'll set the rest by hand.",
                     "all_manual": "You'll set the delay of every speaker you picked by hand.",
-                    "silent": "Muted",
-                    "silent_hint": "Turn up muted speakers to their normal volume to pick them.",
-                    "checklist": "Keep the room quiet, leave speakers at their normal volume, and keep this page open with the screen on.",
+                    "silent_row": "Muted. Turn it up to pick it.",
                     "microphone": "Your browser will ask to use the microphone.",
                     "busy": "Playing",
                     "start": "Start",
@@ -2645,6 +2664,7 @@
                     "clear": "Start over",
                     "how": "Stand where you usually listen, tap the speaker and hold still for about ten seconds. Use the same spot if you measure it again.",
                     "listening": "Listening… keep still and the screen on.",
+                    "checklist": "Keep the room quiet, leave speakers at their normal volume, and keep this page open with the screen on.",
                     "estimate": {
                         "zero": "0 ms",
                         "ms": "{0} ms",
@@ -2695,14 +2715,14 @@
                         "title": "Check",
                         "description": "How far apart the speakers are now. A millisecond or two means they're in sync."
                     },
-                    "planned_delay": "will be set to {0} ms",
+                    "new_delay": "new delay",
                     "undo": "To undo, set each speaker's Sendspin delay back to the \"was\" value in its player settings.",
                     "technical": "Technical details",
                     "done": "Finish",
                     "verify_action": "Measure again to check",
                     "milliseconds": "{0} ms",
                     "unheard": "not heard",
-                    "applied_delay": "set to {0} ms",
+                    "saved": "saved",
                     "was": "was {0} ms",
                     "offsets": "Measured offsets",
                     "clock": "Clock drift",
