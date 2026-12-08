@@ -109,9 +109,6 @@ const loading = ref(false);
 const isSaving = ref(false);
 const name = ref("");
 
-const nameDirty = computed(
-  () => name.value.trim() !== "" && name.value.trim() !== props.playlist.name,
-);
 // a collaborator may change the rules, the name stays with the owner
 const canRename = computed(() =>
   canManagePlaylist(
@@ -119,6 +116,12 @@ const canRename = computed(() =>
     store.currentUser,
     authManager.hasScope(Scope.LIBRARY_MANAGE),
   ),
+);
+const nameDirty = computed(
+  () =>
+    canRename.value &&
+    name.value.trim() !== "" &&
+    name.value.trim() !== props.playlist.name,
 );
 const matchingTrackCount = ref<number | null>(null);
 const matchingDuration = ref<number | null>(null);

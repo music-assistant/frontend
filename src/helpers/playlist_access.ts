@@ -38,12 +38,16 @@ export const isMusicAssistantPlaylist = (playlist: Playlist) =>
   isSmartPlaylist(playlist) ||
   playlist.provider_mappings.some((m) => m.provider_domain === "builtin");
 
-/** Whether the user may change who owns and sees the playlist: a library manager, or its owner. */
+/**
+ * Whether the user may change who owns and sees the playlist: a library
+ * manager, or its owner. Only the library playlist holds the access record.
+ */
 export const canSharePlaylist = (
   playlist: Playlist,
   user: User | undefined,
   managesLibrary: boolean,
 ) =>
+  playlist.provider === "library" &&
   isMusicAssistantPlaylist(playlist) &&
   (managesLibrary ||
     (user !== undefined && playlist.access?.owner === user.user_id));

@@ -142,6 +142,12 @@ describe("canSharePlaylist", () => {
     expect(canSharePlaylist(item, owner, false)).toBe(true);
   });
 
+  it("only shares the library playlist, which holds the access record", () => {
+    const item = smartPlaylist({ provider: SMART_PLAYLIST_PROVIDER_DOMAIN });
+
+    expect(canSharePlaylist(item, owner, true)).toBe(false);
+  });
+
   it("does not let another member share a smart playlist", () => {
     const item = smartPlaylist({ access: access() });
 
