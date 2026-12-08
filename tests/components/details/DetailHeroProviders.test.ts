@@ -18,14 +18,14 @@ vi.mock("@/plugins/api/helpers", () => ({
 vi.mock("@/components/ProviderIcon.vue", () => ({
   default: {
     name: "ProviderIcon",
-    props: ["domain", "size"],
+    props: { domain: String, size: Number, hideTitle: Boolean },
     template: '<i class="provider-icon-stub" :data-domain="domain" />',
   },
 }));
 
 import DetailHeroProviders from "@/components/details/DetailHeroProviders.vue";
 import type { MediaItem } from "@/plugins/api/interfaces";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { artist } from "../../fixtures/artist";
 
 function mountProviders(
@@ -70,6 +70,38 @@ describe("DetailHeroProviders", () => {
 
     expect(wrapper.find("a").exists()).toBe(false);
     expect(wrapper.find(".detail-hero-providers__service").exists()).toBe(true);
+  });
+
+  it("makes a service without a web page focusable and named", () => {
+    const wrapper = mountProviders([{ domain: "spotify", name: "Spotify" }]);
+
+    const service = wrapper.get(".detail-hero-providers__service");
+    expect(service.attributes("tabindex")).toBe("0");
+    expect(service.attributes("role")).toBe("img");
+    expect(service.attributes("aria-label")).toBe("Spotify");
+  });
+
+  it("names a service in a tooltip when its icon gets focus", async () => {
+    mockMappedServices.mockReturnValue([{ domain: "tidal", name: "Tidal" }]);
+    const wrapper = mount(DetailHeroProviders, {
+      props: { item: artist() as MediaItem },
+      attachTo: document.body,
+    });
+
+    try {
+      await wrapper.get(".detail-hero-providers__service").trigger("focus");
+      await flushPromises();
+
+      expect(document.querySelector('[role="tooltip"]')?.textContent).toBe(
+        "Tidal",
+      );
+      // the tooltip replaces the icon's own browser title
+      expect(
+        wrapper.findComponent({ name: "ProviderIcon" }).props("hideTitle"),
+      ).toBe(true);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("renders nothing when the item has no known services", () => {

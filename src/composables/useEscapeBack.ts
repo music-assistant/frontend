@@ -6,7 +6,7 @@ import { onBeforeUnmount, onMounted } from "vue";
 const EDITABLE =
   'input:not([inputmode="none"]), select, textarea, [contenteditable]:not([contenteditable="false"])';
 const OVERLAY =
-  '.v-overlay--active, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"]';
+  '.v-overlay--active, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="tooltip-content"]';
 const HIDDEN =
   '[hidden], [aria-hidden="true"], [data-state="closed"], [style*="display: none"]';
 
