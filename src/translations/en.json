@@ -3148,6 +3148,7 @@
         "shared": "Shared",
         "collaborative": "Collaborative",
         "collaborative_hint": "Everyone the playlist is shared with may also add and remove items.",
+        "collaborative_hint_smart": "Everyone the playlist is shared with may also change its rules.",
         "hints": {
             "private": "Only the owner can see this playlist.",
             "selected": "The owner and the users selected below.",

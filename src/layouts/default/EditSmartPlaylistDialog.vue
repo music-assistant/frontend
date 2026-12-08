@@ -24,7 +24,7 @@
           <Label for="sp-edit-name">{{
             $t("smart_playlist.name_label")
           }}</Label>
-          <Input id="sp-edit-name" v-model="name" />
+          <Input id="sp-edit-name" v-model="name" :disabled="!canRename" />
         </div>
 
         <div
@@ -84,9 +84,16 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { canManagePlaylist } from "@/helpers/playlist_access";
 import api from "@/plugins/api";
-import type { Playlist, SmartPlaylistRules } from "@/plugins/api/interfaces";
+import {
+  type Playlist,
+  Scope,
+  type SmartPlaylistRules,
+} from "@/plugins/api/interfaces";
+import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
+import { store } from "@/plugins/store";
 
 export interface Props {
   dbPlaylistId: string;
@@ -104,6 +111,14 @@ const name = ref("");
 
 const nameDirty = computed(
   () => name.value.trim() !== "" && name.value.trim() !== props.playlist.name,
+);
+// a collaborator may change the rules, the name stays with the owner
+const canRename = computed(() =>
+  canManagePlaylist(
+    props.playlist,
+    store.currentUser,
+    authManager.hasScope(Scope.LIBRARY_MANAGE),
+  ),
 );
 const matchingTrackCount = ref<number | null>(null);
 const matchingDuration = ref<number | null>(null);

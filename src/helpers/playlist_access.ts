@@ -1,3 +1,4 @@
+import { SMART_PLAYLIST_PROVIDER_DOMAIN } from "@/components/smart_playlist/constants";
 import {
   type MediaItemTypeOrItemMapping,
   MediaType,
@@ -26,8 +27,15 @@ export const getPlaylistSharingHintTranslationKey = (
   return PLAYLIST_SHARING_HINT_TRANSLATION_KEYS[access.sharing];
 };
 
+/** Whether the playlist is a smart playlist, whose contents follow its rules. */
+export const isSmartPlaylist = (playlist: Playlist) =>
+  playlist.provider_mappings.some(
+    (m) => m.provider_domain === SMART_PLAYLIST_PROVIDER_DOMAIN,
+  );
+
 /** Whether the playlist is one Music Assistant keeps itself: only those carry an access record. */
 export const isMusicAssistantPlaylist = (playlist: Playlist) =>
+  isSmartPlaylist(playlist) ||
   playlist.provider_mappings.some((m) => m.provider_domain === "builtin");
 
 /** Whether the user may change who owns and sees the playlist: a library manager, or its owner. */
@@ -56,15 +64,15 @@ export const canManagePlaylist = (
   (user !== undefined && playlist.access.owner === user.user_id);
 
 /**
- * Whether the user may add and remove items: whoever may manage the playlist,
- * and anyone it is shared with when collaborative.
+ * Whether the user may change what the playlist holds, like the rules of a
+ * smart playlist: whoever may manage it, and anyone it is shared with when
+ * collaborative.
  */
-export const canEditPlaylistItems = (
+export const canEditPlaylistContents = (
   playlist: Playlist,
   user: User | undefined,
   managesLibrary: boolean,
 ) => {
-  if (!playlist.is_editable) return false;
   if (canManagePlaylist(playlist, user, managesLibrary)) return true;
   const access = playlist.access;
   return (
@@ -74,6 +82,15 @@ export const canEditPlaylistItems = (
     accessAllows(access, user)
   );
 };
+
+/** Whether the user may add and remove items: an editable playlist whose contents the user may change. */
+export const canEditPlaylistItems = (
+  playlist: Playlist,
+  user: User | undefined,
+  managesLibrary: boolean,
+) =>
+  playlist.is_editable &&
+  canEditPlaylistContents(playlist, user, managesLibrary);
 
 /**
  * Whether the user may change the order of the playlist's items: a library
