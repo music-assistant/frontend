@@ -41,7 +41,7 @@
 
     <div
       class="ed-shelf__viewport"
-      :style="{ '--ed-nav-top': navTop + 'px' }"
+      :style="{ '--ed-nav-top': navTop }"
       @wheel="onWheel"
     >
       <!-- prev -->
@@ -113,7 +113,9 @@ interface Props {
   subtitle?: string | null;
   provider?: string;
   gap?: number;
-  navCenter?: number;
+  // where the arrows sit, in px from the top of the row, or "middle" to
+  // centre them on the row
+  navCenter?: number | "middle";
   dimmed?: boolean;
   tilesPerView?: number;
   // adds a "View all" link, e.g. to the full listing of the shelf's items
@@ -149,9 +151,10 @@ const rightEdgeOpacity = ref(0);
 const gutterWidth = ref(DEFAULT_GUTTER);
 const tileArt = ref<number | null>(null);
 
-const navTop = computed(() =>
-  tileArt.value != null ? ART_TOP_OFFSET + tileArt.value / 2 : props.navCenter,
-);
+const navTop = computed(() => {
+  if (tileArt.value != null) return `${ART_TOP_OFFSET + tileArt.value / 2}px`;
+  return props.navCenter === "middle" ? "50%" : `${props.navCenter}px`;
+});
 const leftNavVisible = computed(
   () => leftEdgeOpacity.value > 0 && (!canHover || hovering.value),
 );
