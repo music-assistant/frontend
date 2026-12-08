@@ -904,7 +904,7 @@ export const getContextMenuItems = async function (
     });
   }
   // remove from library (a personal playlist only by whoever manages it)
-  const managesSelectedPlaylists = items.every(
+  const managesSelectedPlaylists = actionTargets.every(
     (item) =>
       item.media_type !== MediaType.PLAYLIST ||
       !("access" in item) ||
@@ -1402,10 +1402,10 @@ export const getContextMenuItems = async function (
   // share playlist (a Music Assistant playlist the user owns or manages)
   if (
     items.length === 1 &&
-    items[0].media_type === MediaType.PLAYLIST &&
-    "provider_mappings" in items[0]
+    resolvedItem.media_type === MediaType.PLAYLIST &&
+    "provider_mappings" in resolvedItem
   ) {
-    const playlist = items[0] as Playlist;
+    const playlist = resolvedItem as Playlist;
     if (
       canEditLibrary &&
       canSharePlaylist(playlist, store.currentUser, managesLibrary)
