@@ -1,31 +1,45 @@
 <template>
-  <button
-    type="button"
-    class="detail-hero-button"
-    :class="{
-      'detail-hero-button--phone': isPhone,
-      'detail-hero-button--pressed': pressed,
-    }"
-    :disabled="disabled"
-    :aria-label="label"
-    :aria-pressed="
-      pressed === undefined ? undefined : pressed ? 'true' : 'false'
-    "
-    :title="label"
-    @click="emit('click', $event)"
-  >
-    <component :is="icon" :size="isPhone ? 18 : 16" />
-    <span class="detail-hero-button__label">{{ label }}</span>
-  </button>
+  <TooltipProvider>
+    <Tooltip :open="tooltipOpen" @update:open="setTooltipOpen">
+      <TooltipTrigger as-child>
+        <button
+          type="button"
+          class="detail-hero-button"
+          :class="{
+            'detail-hero-button--phone': isPhone,
+            'detail-hero-button--pressed': pressed,
+          }"
+          :disabled="disabled"
+          :aria-label="label"
+          :aria-pressed="
+            pressed === undefined ? undefined : pressed ? 'true' : 'false'
+          "
+          @click="emit('click', $event)"
+        >
+          <component :is="icon" :size="isPhone ? 18 : 16" />
+          <span ref="labelEl" class="detail-hero-button__label">{{
+            label
+          }}</span>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{{ label }}</TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
 </template>
 
 <script setup lang="ts">
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
-import { computed, type Component } from "vue";
+import { computed, ref, useTemplateRef, type Component } from "vue";
 
 export interface Props {
   icon: Component;
-  // always the accessible name; hidden, leaving the icon, when the hero is compact
+  // always the accessible name; hidden on a compact hero, where a tooltip shows it instead
   label: string;
   disabled?: boolean;
   // set for a toggle (aria-pressed); when on, the icon takes the primary colour
@@ -40,7 +54,14 @@ const emit = defineEmits<{
   (e: "click", event: MouseEvent): void;
 }>();
 
+const labelEl = useTemplateRef<HTMLElement>("labelEl");
+const tooltipOpen = ref(false);
 const isPhone = computed(() => isPhoneSizedScreen());
+
+/** Opens the tooltip only while the container query hides the label. */
+const setTooltipOpen = (open: boolean) => {
+  tooltipOpen.value = open && labelEl.value?.offsetWidth === 0;
+};
 </script>
 
 <style scoped>
