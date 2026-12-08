@@ -15,10 +15,26 @@
         :key="provider.domain"
         class="detail-hero-providers__provider"
       >
-        <ProviderIcon :domain="provider.domain" :size="14" />
-        <span v-if="!iconsOnly" class="detail-hero-providers__name">{{
-          provider.name
-        }}</span>
+        <!-- a service with a page for the item opens it in a new tab -->
+        <component
+          :is="provider.url ? 'a' : 'span'"
+          class="detail-hero-providers__service inline-flex items-center gap-[5px]"
+          :class="{
+            [LINK_CLASS]: provider.url,
+            'hover:opacity-80': provider.url && iconsOnly,
+          }"
+          :href="provider.url"
+          :target="provider.url ? '_blank' : undefined"
+          :rel="provider.url ? 'noopener noreferrer' : undefined"
+          :aria-label="provider.url ? provider.name : undefined"
+        >
+          <ProviderIcon :domain="provider.domain" :size="14" />
+          <span
+            v-if="!iconsOnly"
+            class="detail-hero-providers__name group-hover:underline"
+            >{{ provider.name }}</span
+          >
+        </component>
       </span>
     </span>
   </div>
@@ -35,6 +51,9 @@ export interface Props {
   item: MediaItem;
 }
 const props = defineProps<Props>();
+
+const LINK_CLASS =
+  "group text-inherit no-underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--v-theme-primary))]";
 
 // one entry per music service, however many accounts of it hold the item
 const providers = computed(() => mappedServices(props.item));
@@ -84,6 +103,10 @@ const isPhone = computed(() => isPhoneSizedScreen());
 @container detail-hero (max-width: 1156px) {
   .detail-hero-providers__name {
     display: none;
+  }
+  /* with the names gone, a link shows it is pointed at by dimming */
+  a.detail-hero-providers__service:hover {
+    opacity: 0.8;
   }
   .detail-hero-providers__pill {
     min-height: 0;

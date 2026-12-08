@@ -28,7 +28,9 @@ import type { MediaItem } from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
 import { artist } from "../../fixtures/artist";
 
-function mountProviders(services: Array<{ domain: string; name: string }>) {
+function mountProviders(
+  services: Array<{ domain: string; name: string; url?: string }>,
+) {
   mockMappedServices.mockReturnValue(services);
   return mount(DetailHeroProviders, {
     props: { item: artist() as MediaItem },
@@ -55,6 +57,25 @@ describe("DetailHeroProviders", () => {
 
     expect(wrapper.findAll(".provider-icon-stub")).toHaveLength(2);
     expect(wrapper.find(".detail-hero-providers__name").exists()).toBe(false);
+  });
+
+  it("opens a service's page for the item in a new tab", () => {
+    const wrapper = mountProviders([
+      { domain: "tidal", name: "Tidal", url: "https://tidal.com/artist/1" },
+    ]);
+
+    const link = wrapper.get("a.detail-hero-providers__service");
+    expect(link.attributes("href")).toBe("https://tidal.com/artist/1");
+    expect(link.attributes("target")).toBe("_blank");
+    expect(link.attributes("rel")).toBe("noopener noreferrer");
+    expect(link.attributes("aria-label")).toBe("Tidal");
+  });
+
+  it("does not link a service without a web page", () => {
+    const wrapper = mountProviders([{ domain: "spotify", name: "Spotify" }]);
+
+    expect(wrapper.find("a").exists()).toBe(false);
+    expect(wrapper.find(".detail-hero-providers__service").exists()).toBe(true);
   });
 
   it("renders nothing when the item has no known services", () => {

@@ -10,6 +10,7 @@ vi.mock("@/plugins/api", () => ({
   api: {
     baseUrl: "http://server",
     providers: {},
+    getProvider: () => undefined,
     serverInfo: { value: { schema_version: 31 } },
   },
 }));
