@@ -804,9 +804,7 @@
     "link_to_genre_success": "Ligação bem sucedida ao género",
     "link_to_genre_failed": "Falha na ligação ao género",
     "player_options": {
-        "open": "Opções de leitor aberto",
-        "settable": "Opções de jogador configuráveis para o jogador {0}",
-        "read_only": "Opções do jogador só de leitura para o jogador {0}"
+        "open": "Opções de leitor aberto"
     },
     "select_sound_mode": "Selecionar o modo de som",
     "refresh": "Atualizar",

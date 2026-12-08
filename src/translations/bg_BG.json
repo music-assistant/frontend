@@ -1242,7 +1242,6 @@
             "difficulty_normal": "Нормално",
             "difficulty_hard": "Трудно",
             "choose_game_type": "Изберете тип игра",
-            "configure_game": "Конфигурирайте играта си",
             "waiting_for_answer": "В очакване на отговор",
             "unsupported_title": "Изисква се актуализация",
             "unsupported_description": "Този тип игра изисква по-нова версия на интерфейса на Music Assistant.",

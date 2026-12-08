@@ -766,9 +766,7 @@
     "link_to_genre_success": "Veiksmīgi saistīts ar žanru",
     "link_to_genre_failed": "Neizdevās saistīt ar žanru",
     "player_options": {
-        "open": "Atvērt atskaņotāja opcijas",
-        "settable": "Uzstādāmās opcijas atskaņotājam {0}",
-        "read_only": "Tikai lasāmas atskaņotāja opcijas, atskaņotājam {0}"
+        "open": "Atvērt atskaņotāja opcijas"
     },
     "select_sound_mode": "Izvēlieties skaņas režīmu"
 }

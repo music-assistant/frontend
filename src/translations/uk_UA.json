@@ -356,7 +356,62 @@
                 "right": "Праворуч"
             }
         },
-        "player_needs_setup": "Цей програвач потребує налаштування"
+        "player_needs_setup": "Цей програвач потребує налаштування",
+        "unsupported_cpu_title": "Непідтримуваний процесор",
+        "unsupported_cpu_description": "Процесор цього сервера не підтримує набір інструкцій x86-64-v2, який потрібен для Music Assistant 2.12 і новіших версій. Якщо сервер працює у віртуальній машині (наприклад, на Proxmox), змініть тип процесора віртуальної машини на «host», «x86-64-v2» або новіший. На фізичній машині перед оновленням до версії 2.12 необхідно замінити апаратне забезпечення.",
+        "click_action_artist": {
+            "label": "Натискання на виконавця",
+            "options": {
+                "browse": "Відкрити",
+                "play": "Відтворити"
+            }
+        },
+        "click_action_album": {
+            "label": "Натискання на альбом",
+            "options": {
+                "browse": "Відкрити",
+                "play": "Відтворити"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Натискання на плейлист",
+            "options": {
+                "browse": "Відкрити",
+                "play": "Відтворити"
+            }
+        },
+        "click_action_genre": {
+            "label": "Натискання на жанр",
+            "options": {
+                "browse": "Відкрити",
+                "play": "Відтворити"
+            }
+        },
+        "click_action_track": {
+            "label": "Натискання на доріжку",
+            "options": {
+                "browse": "Відкрити",
+                "play": "Відтворити"
+            }
+        },
+        "click_action_radio": {
+            "label": "Натискання на радіостанцію",
+            "options": {
+                "browse": "Відкрити",
+                "play": "Відтворити"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "Натискання на епізод подкасту",
+            "options": {
+                "browse": "Відкрити",
+                "play": "Відтворити"
+            }
+        },
+        "play_and_queue": {
+            "title": "Відтворити та додати в чергу",
+            "description": "Що додається до черги під час відтворення елемента"
+        }
     },
     "show_info": "Показати інформацію",
     "show_select_boxes": "Показати поля вибору",
@@ -620,7 +675,11 @@
         "no_players_selected": "Всі плеєри (без обмежень)",
         "select_players": "Вибрати плеєри",
         "save_changes": "Зберегти зміни",
-        "update_password": "Оновити пароль"
+        "update_password": "Оновити пароль",
+        "profile_pages": {
+            "tap_and_play": "Натисніть і відтворіть",
+            "tap_and_play_description": "Що відбувається при натисканні на елемент"
+        }
     },
     "login": {
         "subtitle": "Підключитись до музичного сервера",
@@ -715,12 +774,102 @@
             "listen_in_active": "Ви слухаєте",
             "listen_in_tap": "Натисніть, щоб слухати",
             "listen_in_stop": "Перестати слухати",
-            "listen_in_powered_by": "Працює на платформі Sendspin"
+            "listen_in_powered_by": "Працює на платформі Sendspin",
+            "listen_prompt_title": "Відтворити музику на цьому телефоні?",
+            "listen_prompt_body": "У цій грі кожен чує музику на своєму пристрої. Ваш телефон відтворюватиме кожну пісню в такт із грою, тому збільшіть гучність.",
+            "listen_prompt_confirm": "Слухати на цьому телефоні",
+            "listen_prompt_later": "Не зараз",
+            "listen_connecting": "Підключення…",
+            "locked_in_waiting": "Замкнено · чекаю {0} більше",
+            "locked_in_everyone": "Заблоковано · усі відповіли",
+            "youre_in": "Ви в команді!",
+            "game_settings_title": "Налаштування цієї гри",
+            "game_settings_game": "Гра",
+            "game_settings_name": "Назва",
+            "game_settings_locked": "Ці параметри були встановлені під час створення гри. Щоб змінити їх, створіть нову гру.",
+            "setup_step_game": "Гра",
+            "setup_step_music": "Музика",
+            "setup_step_rules": "Правила",
+            "setup_step_plays_on": "Триває",
+            "setup_step_check": "Перевірити та запустити",
+            "setup_progress": "Крок {0} з {1}",
+            "setup_next": "Далі",
+            "setup_change": "Змінити",
+            "setup_change_item": "Змінити {0}",
+            "setup_create_game": "Створити гру",
+            "setup_speakers_note": "Динаміки, які згруповано або вимкнено, не відображаються у списку.",
+            "setup_rules_rounds": "{count} раунд | {count} раундів",
+            "setup_rules_seconds": "{count} секунда для відповіді | {count} секунд для відповіді",
+            "setup_rules_choices": "{count} вибір | {count} виборів",
+            "setup_rules_bonus": "{0}: {1}",
+            "setup_music_more": "{0} + {1} більше",
+            "result_not_this_time": "Не цього разу",
+            "result_times_up": "Час вийшов",
+            "result_points": "+{0} балів",
+            "result_missed_detail": "Ви не відповіли в цьому раунді",
+            "timeline_position_before": "До {0}: {1}",
+            "timeline_position_after": "Після {0}: {1}",
+            "timeline_position_between": "Між {0}: {1} та {2}: {3}",
+            "timeline_drag_song": "Ця пісня",
+            "timeline_drag_hint": "Перетягніть або торкніться, щоб розмістити його",
+            "timeline_tap_hint": "Натисніть на місце, щоб розмістити його",
+            "timeline_drag_keys": "Використовуйте клавіші зі стрілками вгору та вниз, щоб переміщати його.",
+            "timeline_lock_in": "Зафіксувати",
+            "timeline_locked_in": "Заблоковано",
+            "award_fastest": "Найшвидша відповідь",
+            "personal_title": "Ваша гра",
+            "personal_correct": "Правильно",
+            "personal_no_fastest": "Немає правильної відповіді",
+            "player_ready": "Готово",
+            "player_not_ready": "Ще не готово",
+            "stats_round_fastest": "Найшвидший: {0}",
+            "stats_title": "Статистика гри",
+            "award_most_correct": "Найбільш правильний",
+            "award_streak": "Найдовша серія",
+            "award_closest_call": "Найближчий виклик",
+            "award_correct_count": "{0} правильно",
+            "award_streak_count": "{0} поспіль",
+            "award_spare": "{0} про запас",
+            "music_from": "Від {0}",
+            "music_from_more": "Від {0} + ще {1}",
+            "question_number": "Питання {0}",
+            "strip_song_hidden": "Приховано до розкриття",
+            "strip_round_result_eyebrow": "Результати раунду {0}",
+            "strip_round_result": "{0} з {1} відповіли правильно",
+            "strip_round_result_all": "Усі відповіли правильно!",
+            "strip_round_result_none": "Цього разу ніхто не вгадав",
+            "your_answer": "Ваша відповідь",
+            "finale_other_players": "Інші плеєри",
+            "timeline_lock_in_hurry": "Встигніть, поки час не вийшов",
+            "timeline_not_locked_in": "Ваше місце не було заброньоване, тож це не зарахувалося.",
+            "title_reveal_send_hurry": "Надішліть свою відповідь, поки не вийшов час",
+            "title_reveal_not_sent": "Вашу останню відповідь не було надіслано, тому вона не зарахована."
         },
         "party": {
             "guest_page": {
                 "listen_in_powered_by": "Працює на платформі Sendspin"
             }
         }
+    },
+    "menu_edit_enable": "Редагувати меню",
+    "player_options": {
+        "settable_section": "Налаштовуваний",
+        "read_only_section": "Лише для читання"
+    },
+    "library_empty": {
+        "title": "Тут поки нічого немає",
+        "no_source": "Додайте джерело музики, яке пропонує {0}, щоб розпочати.",
+        "no_source_member": "Попросіть адміністратора додати джерело музики, яке пропонує {0}.",
+        "has_source": "Додані до вашої медіатеки елементи з’являться тут. Переглядайте джерела музики або шукайте в них, щоб знайти потрібне.",
+        "syncing_title": "Ваша бібліотека синхронізується",
+        "syncing": "Елементи з {0} з'являться тут після завершення синхронізації.",
+        "find_sources": "Знайти музичні джерела",
+        "browse_source": "Переглянути {0}",
+        "hide_from_menu": "Не користуєтеся цим? Приховайте це в меню",
+        "hide_title": "Приховати {0} з меню?",
+        "hide_description": "Ви завжди можете знову відобразити його, відредагувавши меню.",
+        "hide_confirm": "Сховати",
+        "hide_success": "{0} приховано в меню",
+        "hide_failed": "Не вдалося приховати {0} з меню"
     }
 }

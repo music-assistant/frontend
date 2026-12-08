@@ -460,7 +460,8 @@
             "dsp": "DSP",
             "volume_control": "Lautstärkeregler",
             "audiobooks": "Hörbücher",
-            "player_controls": "Wiedergabegeräte-Steuerung"
+            "player_controls": "Wiedergabegeräte-Steuerung",
+            "group_members": "Gruppenmitglieder"
         },
         "remote_access_qr_code": "QR-Code",
         "remote_access_qr_code_description": "Scanne mit deiner Handykamera, um sofort eine Verbindung herzustellen.",
@@ -559,7 +560,6 @@
             "retry_in": "Wiederholungsversuche in {0}",
             "none": "Es wurden keine Analysefehler verzeichnet.",
             "count": "{0} Ausfälle",
-            "delete": "Löschfehler (Wiederholung erzwingen)",
             "clear_all": "Alle löschen",
             "clear_all_confirm": "Alle Fehler beheben?",
             "clear_all_description": "Dadurch werden alle unter {0} protokollierten Fehler gelöscht, sodass die Titel beim nächsten Scan erneut analysiert werden.",
@@ -614,7 +614,10 @@
             "copy_success": "In die Zwischenablage kopiert",
             "copy_failed": "Fehler beim Kopieren in die Zwischenablage",
             "troubleshoot_title": "Fehlerbehebung {0}",
-            "report_on_github": "Auf GitHub melden"
+            "report_on_github": "Auf GitHub melden",
+            "dependency_first": "{0} benötigt {1}, das zuerst eingerichtet wird. Danach wird die Einrichtung mit {0} fortgesetzt.",
+            "dependents_title": "Auch erhältlich für {0}",
+            "report_to_maintainer": "{0} wird von einem Mitglied der Community erstellt, daher wird deine Meldung an diese Person und nicht an das Music Assistant-Team weitergeleitet."
         },
         "options": "Optionen",
         "server_clock_offset": "Zeitversatz (Server gegenüber diesem Gerät)",
@@ -1214,11 +1217,8 @@
             "dynamic": "Teilnehmer können sich zuschalten und die Verbindung trennen",
             "dynamic_description": "Lautsprecher können der Gruppe während der Wiedergabe beitreten oder sie verlassen, genau wie beim manuellen Gruppieren. Die Gruppe verfügt über eine eigene Wiedergabeliste.",
             "created": "{0} erstellt",
-            "failed": "Die Gruppe konnte nicht erstellt werden"
-        },
-        "tap_and_play": {
-            "title": "Tippen & abspielen",
-            "description": "Was beim Anklicken eines Elements passiert und was beim Abspielen in die Warteschlange gestellt wird"
+            "failed": "Die Gruppe konnte nicht erstellt werden",
+            "missing_speaker": "Fehlt ein Lautsprecher? Ein Lautsprecher, der in einer anderen Gruppe wiedergegeben wird, wird nicht immer angezeigt. Löse die Gruppierung deiner Lautsprecher auf, dann wird er hier angezeigt."
         },
         "player_details": {
             "id": "Wiedergabegeräte-ID",
@@ -1230,7 +1230,65 @@
         },
         "settings_save_failed_for": "Die Einstellungen von {0} konnten nicht gespeichert werden",
         "provider_documentation": "{name} Dokumentation",
-        "action_cannot_be_undone": "Dies kann nicht rückgängig gemacht werden."
+        "action_cannot_be_undone": "Dies kann nicht rückgängig gemacht werden.",
+        "troubleshoot": "Fehlerbehebung",
+        "troubleshoot_description": "Hilfe bei Problemen mit einem Wiedergabegerät, einer Musikquelle oder einem Plugin, das nicht wie vorgesehen funktioniert",
+        "provider_needs": "Benötigt {0}",
+        "unsupported_cpu_title": "Nicht unterstützte CPU",
+        "unsupported_cpu_description": "Die CPU dieses Servers unterstützt den x86-64-v2-Befehlssatz nicht, den Music Assistant 2.12 und höher benötigen. Wenn der Server in einer virtuellen Maschine läuft (z. B. auf Proxmox), ändere den CPU-Typ der virtuellen Maschine auf „host“ oder auf „x86-64-v2“ oder neuer. Auf einem physischen Rechner muss die Hardware vor dem Update auf 2.12 ausgetauscht werden.",
+        "click_action_artist": {
+            "label": "Auf einen Interpreten klicken",
+            "options": {
+                "browse": "Öffnen",
+                "play": "Abspielen"
+            }
+        },
+        "click_action_album": {
+            "label": "Auf ein Album klicken",
+            "options": {
+                "browse": "Öffnen",
+                "play": "Abspielen"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Auf eine Wiedergabeliste klicken",
+            "options": {
+                "browse": "Öffnen",
+                "play": "Abspielen"
+            }
+        },
+        "click_action_genre": {
+            "label": "Auf ein Genre klicken",
+            "options": {
+                "browse": "Öffnen",
+                "play": "Abspielen"
+            }
+        },
+        "click_action_track": {
+            "label": "Auf einen Titel klicken",
+            "options": {
+                "browse": "Öffnen",
+                "play": "Abspielen"
+            }
+        },
+        "click_action_radio": {
+            "label": "Auf einen Radiosender klicken",
+            "options": {
+                "browse": "Öffnen",
+                "play": "Abspielen"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "Eine Podcast-Folge anklicken",
+            "options": {
+                "browse": "Öffnen",
+                "play": "Abspielen"
+            }
+        },
+        "play_and_queue": {
+            "title": "Abspielen & in die Warteschlange stellen",
+            "description": "Was beim Spielen eines Elements in die Warteschlange gestellt wird"
+        }
     },
     "show_info": "Zeige Informationen",
     "show_select_boxes": "Auswahlboxen einblenden",
@@ -1501,11 +1559,11 @@
             },
             "normalization_mode": {
                 "disabled": "Deaktiviert",
-                "dynamic": "Dynamisch",
+                "dynamic": "Automatisch (geschätzter Wert)",
                 "measurement_only": "Gemessene Lautstärke",
                 "fallback_fixed_gain": "Feste Fallback-Verstärkung",
                 "fixed_gain": "Feste Verstärkung",
-                "fallback_dynamic": "Dynamischer Fallback",
+                "fallback_dynamic": "Automatisch",
                 "source": "Angewendet von {0}"
             },
             "measurement": {
@@ -1739,7 +1797,9 @@
             "device": "Dieses Gerät",
             "device_description": "Einstellungen, die nur auf diesem Gerät gelten",
             "security": "Sicherheit",
-            "security_description": "Passwort, aktive Sitzungen und Zugriffstoken"
+            "security_description": "Passwort, aktive Sitzungen und Zugriffstoken",
+            "tap_and_play": "Tippen & abspielen",
+            "tap_and_play_description": "Was passiert, wenn man auf ein Element klickt"
         },
         "edit_profile": "Profil bearbeiten"
     },
@@ -1889,8 +1949,8 @@
     "link_to_genre_failed": "Verknüpfung zum Genre fehlgeschlagen.",
     "player_options": {
         "open": "Wiedergabegeräts-Optionen öffnen",
-        "settable": "Einstellbare Wiedergabegeräts-Optionen für Wiedergabegerät {0}",
-        "read_only": "Schreibgeschützte Wiedergabegeräts-Optionen für Wiedergabegerät {0}"
+        "settable_section": "Einstellbar",
+        "read_only_section": "Nur lesbar"
     },
     "select_sound_mode": "Tonmodus auswählen",
     "refresh": "Aktualisieren",
@@ -2006,7 +2066,6 @@
             "phase_finished": "Quiz beendet",
             "players": "Spieler",
             "players_count": "{0} Spieler",
-            "rounds_count": "{0} Runde(n)",
             "round_label": "Runde",
             "enter_name": "Gib deinen Namen ein",
             "join": "Quiz beitreten",
@@ -2016,7 +2075,6 @@
             "answer_was": "Die Antwort war",
             "correct": "Richtig!",
             "incorrect": "Falsch",
-            "no_answer_submitted": "Keine Antwort eingereicht",
             "ready": "Bereit für die nächste Runde",
             "waiting_for_next": "Warten auf die nächste Runde...",
             "game_over": "Spiel vorbei!",
@@ -2043,7 +2101,6 @@
             "copy_link": "Link kopieren",
             "copy_join_link_failed": "Beitrittslink konnte nicht kopiert werden",
             "now_playing": "Jetzt läuft",
-            "current_music": "Aktuelle Musik",
             "copy_music_name": "Songtitel kopieren",
             "copy_music_name_failed": "Songtitel konnte nicht kopiert werden",
             "no_winner": "Diesmal gab es keinen Gewinner",
@@ -2080,7 +2137,6 @@
             "difficulty_normal": "Normal",
             "difficulty_hard": "Schwer",
             "choose_game_type": "Wähle eine Spielart aus",
-            "configure_game": "Konfiguriere dein Spiel",
             "answer_choices": "Antwortmöglichkeiten",
             "game_type_guess_the_song": "Errate den Song",
             "game_type_guess_the_song_description": "Spiele einen Titel ab und errate als Erster den Titel aus den vorgegebenen Optionen.",
@@ -2098,8 +2154,6 @@
             "timeline_place_before": "Platz vor {0}: {1}",
             "timeline_place_after": "Platz nach {0}: {1}",
             "timeline_place_between": "Platz zwischen {0}: {1} und {2}: {3}",
-            "timeline_choose_position": "Wo gehört dieses Lied hin?",
-            "timeline_placement_locked": "Platzierung gesperrt",
             "timeline_progress": "Rundenfortschritt",
             "timeline_placed_count": "{0} platziert",
             "timeline_complete": "Antwort vollständig",
@@ -2140,8 +2194,6 @@
             "game_type_music_timeline_description": "Ordne die Lieder in chronologischer Reihenfolge an und erhalte Bonuspunkte, indem du den Interpreten und den Titel nennst.",
             "music_timeline_listen_title": "Höre genau hin.",
             "music_timeline_listen_description": "Platziere den aktuell abgespielten Song auf der Zeitleiste. Seine Details bleiben bis zur Enthüllung verborgen.",
-            "music_timeline_session_summary": "Einstellungen für die Musik-Zeitleiste",
-            "music_timeline_song_hidden": "Der aktuelle Song bleibt bis zur Enthüllung verborgen.",
             "start_now_countdown": "Jetzt starten · {0}",
             "start_now_waiting": "Jetzt starten · Warten…",
             "game_starts_in": "Das Spiel beginnt in {0}",
@@ -2155,8 +2207,6 @@
             "finish_quiz_countdown": "Quiz beenden · {0}",
             "play_revealed_songs": "Abgespielte Songs anzeigen",
             "play_revealed_songs_help": "Die Musik ertönt erst, nachdem die Antwort bekannt gegeben wurde.",
-            "reveal_audio_on": "An",
-            "reveal_audio_off": "Aus",
             "include_similar_music": "Ähnliche Musik einbinden",
             "include_similar_music_help": "Füge zusätzlich zu deinen ausgewählten Quellen empfohlene Titel hinzu, um für mehr Abwechslung zu sorgen.",
             "playback": "Wiedergabe",
@@ -2226,7 +2276,6 @@
             "title_reveal_solved": "Genau!",
             "title_reveal_points": "+{0} Punkte",
             "title_reveal_solved_players": "Erraten",
-            "title_reveal_not_solved": "Du hast den Titel in dieser Runde nicht erraten",
             "title_reveal_first_bonus": "Erster! +{0}",
             "title_reveal_first_bonus_result": "Erster richtiger Tipp",
             "title_reveal_artist_bonus_setting": "Interpretenbonus",
@@ -2237,7 +2286,66 @@
             "title_reveal_artist_skip": "Überspringen",
             "title_reveal_artist_correct": "{0} hat recht! +{1}",
             "title_reveal_artist_wrong": "Nicht ganz, es war {0}",
-            "title_reveal_artist_skipped": "Übersprungen, es war {0}"
+            "title_reveal_artist_skipped": "Übersprungen, es war {0}",
+            "listen_prompt_title": "Musik auf diesem Telefon abspielen?",
+            "listen_prompt_body": "In diesem Spiel hört jeder die Musik auf seinem eigenen Gerät. Dein Handy spielt jedes Lied synchron zum Spiel ab, also dreh die Lautstärke auf.",
+            "listen_prompt_confirm": "Auf diesem Telefon anhören",
+            "listen_prompt_later": "Nicht jetzt",
+            "listen_connecting": "Verbinden…",
+            "locked_in_waiting": "Geschlossen · warte auf {0} mehr",
+            "locked_in_everyone": "Geschlossen · Alle haben geantwortet",
+            "youre_in": "Du bist dabei!",
+            "game_settings_title": "Die Einstellungen dieses Spiels",
+            "game_settings_game": "Spiel",
+            "game_settings_name": "Name",
+            "game_settings_locked": "Diese Einstellungen wurden bei der Erstellung des Spiels vorgenommen. Um sie zu ändern, muss ein neues Spiel erstellt werden.",
+            "setup_step_game": "Spiel",
+            "setup_step_music": "Musik",
+            "setup_step_rules": "Regeln",
+            "setup_step_check": "Prüfen & starten",
+            "setup_progress": "Schritt {0} von {1}",
+            "setup_next": "Weiter",
+            "setup_change": "Ändern",
+            "setup_change_item": "{0} ändern",
+            "setup_create_game": "Spiel erstellen",
+            "setup_speakers_note": "Lautsprecher, die in Gruppen zusammengefasst oder ausgeschaltet sind, werden nicht angezeigt.",
+            "setup_rules_rounds": "{count} Runde | {count} Runden",
+            "setup_rules_seconds": "{count} Sekunde, um zu antworten | {count} Sekunden, um zu antworten",
+            "setup_rules_choices": "{count} Auswahlmöglichkeit | {count} Auswahlmöglichkeiten",
+            "setup_rules_bonus": "{0}: {1}",
+            "setup_music_more": "{0} + {1} mehr",
+            "result_not_this_time": "Diesmal nicht",
+            "result_times_up": "Die Zeit ist um",
+            "result_points": "+{0} Punkte",
+            "result_missed_detail": "Du hast diese Runde nicht beantwortet",
+            "timeline_position_before": "Vor {0}: {1}",
+            "timeline_position_after": "Nach {0}: {1}",
+            "timeline_position_between": "Zwischen {0}: {1} und {2}: {3}",
+            "timeline_drag_song": "Dieses Lied",
+            "timeline_drag_keys": "Verwende die Auf- und Ab-Pfeiltasten, um es zu bewegen.",
+            "award_fastest": "Schnellste Antwort",
+            "personal_title": "Dein Spiel",
+            "personal_correct": "Richtig",
+            "personal_no_fastest": "Keine richtige Antwort",
+            "player_ready": "Bereit",
+            "player_not_ready": "Noch nicht bereit",
+            "stats_round_fastest": "Am schnellsten: {0}",
+            "stats_title": "Spielstatistiken",
+            "award_most_correct": "Am meisten richtig",
+            "award_streak": "Längste Serie",
+            "award_correct_count": "{0} richtig",
+            "award_streak_count": "{0} in Folge",
+            "music_from": "Von {0}",
+            "question_number": "Frage {0}",
+            "strip_song_hidden": "Bis zur Enthüllung verborgen",
+            "strip_round_result_eyebrow": "Runde {0} Ergebnisse",
+            "strip_round_result": "{0} von {1} haben es richtig erkannt",
+            "strip_round_result_all": "Alle haben es richtig gemacht!",
+            "strip_round_result_none": "Diesmal hat es niemand richtig erkannt",
+            "your_answer": "Deine Antwort",
+            "finale_other_players": "Andere Wiedergabegeräte",
+            "title_reveal_send_hurry": "Schick uns deinen Tipp, bevor die Zeit abläuft",
+            "title_reveal_not_sent": "Dein letzter Tipp wurde nicht gesendet, daher wurde er nicht gewertet."
         },
         "ai_radio": {
             "title": "KI-Radio",
@@ -2428,6 +2536,221 @@
                     "default_language": "Serversprache übernehmen"
                 },
                 "blank_host": "Leerer Host"
+            }
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "Lautsprechersynchronisation",
+                "open": "Synchronisiere das Timing der Lautsprecher.",
+                "subtitle": "Spiele an jedem Lautsprecher einen Testton ab und lass dieses Gerät zuhören, damit alle Ihre Lautsprecher im Takt spielen.",
+                "toast": {
+                    "started": "Gestartet. Gehe zu deinem ersten Redner.",
+                    "applied": "Lautsprecherverzögerungen aktualisiert.",
+                    "manual": "Erledigt. Füge die auf den Lautsprechern angegebenen Verzögerungen selbst hinzu.",
+                    "released": "Deine Lautsprecher funktionieren wieder normal.",
+                    "release_failed": "Music Assistant konnte nicht erreicht werden, daher befinden sich deine Lautsprecher weiterhin im Synchronisationsmodus. Versuche es erneut oder warte ein paar Minuten – dann kehren sie von selbst in den Normalmodus zurück."
+                },
+                "manual": {
+                    "badge": "Von Hand eingestellt",
+                    "row": "{0} ms manuell hinzufügen",
+                    "title": "Bei einigen Lautsprechern muss die Verzögerung manuell eingestellt werden",
+                    "description": "Music Assistant kann die Verzögerung von {0} nicht ändern. Addiere den angezeigten Wert zur bereits eingestellten Verzögerung des Lautsprechers hinzu: Wenn diese bei 20 ms liegt und weitere 43 ms benötigt werden, stelle sie auf 63 ms ein. Aktiviere bei einem ESPHome-Lautsprecher die Option static_delay_adjustable, damit Music Assistant dies beim nächsten Mal automatisch für dich erledigen kann."
+                },
+                "confidence": {
+                    "good": "Gut",
+                    "weak": "Schwach",
+                    "poor": "Schlecht"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "Der Zugriff auf das Mikrofon ist gesperrt",
+                        "description": "Schließe andere Apps, die möglicherweise das Mikrofon nutzen, lade diese Seite neu und versuche es erneut. An deinen Lautsprechern hat sich nichts geändert."
+                    },
+                    "no_device": {
+                        "title": "Kein Mikrofon gefunden"
+                    },
+                    "other": {
+                        "title": "Das Mikrofon hat nicht funktioniert.",
+                        "description": "Schließe andere Apps, die möglicherweise das Mikrofon nutzen, lade diese Seite neu und versuche es erneut. An deinen Lautsprechern hat sich nichts geändert."
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "Erfordert eine sichere Verbindung",
+                        "description": "Browser lassen die Nutzung des Mikrofons nur über HTTPS zu. Öffne Music Assistant über Home Assistant oder über HTTPS, um diese Funktion zu nutzen."
+                    },
+                    "no_api": {
+                        "title": "Dieser Browser kann das Mikrofon nicht nutzen.",
+                        "description": "Probiere eine aktuelle Version von Chrome, Safari oder Firefox aus."
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "Music Assistant konnte das nicht tun"
+                    },
+                    "unreachable": {
+                        "title": "Music Assistant konnte nicht erreicht werden",
+                        "description": "Deine Messwerte werden gespeichert. Gehe näher an deinen WLAN-Router heran und versuche es erneut."
+                    }
+                },
+                "in_progress": {
+                    "title": "Eine Synchronisierung läuft bereits",
+                    "stop": "Beende es",
+                    "confirm": "Tippe erneut, um den Vorgang zu beenden"
+                },
+                "pick": {
+                    "title": "Wähle deine Lautsprecher aus",
+                    "minimum": "Wähle mindestens zwei Lautsprecher aus.",
+                    "manual": "Die Verzögerung der mit Manuell einstellen gekennzeichneten Lautsprecher stellst du selbst ein. Nimm diese trotzdem mit auf, damit sich die anderen daran ausrichten.",
+                    "some_manual": "{0} von {1} Lautsprecher werden für dich eingerichtet. Den Rest stellst du manuell ein.",
+                    "all_manual": "Du stellst die Verzögerung für jeden ausgewählten Lautsprecher manuell ein.",
+                    "silent": "Stummgeschaltet",
+                    "silent_hint": "Stelle stummgeschaltete Lautsprecher auf ihre normale Lautstärke ein, um sie auszuwählen.",
+                    "checklist": "Sorge für Ruhe im Raum, lass die Lautsprecher auf ihrer normalen Lautstärke und lass diese Seite bei eingeschaltetem Bildschirm geöffnet.",
+                    "microphone": "Dein Browser wird dich um Erlaubnis bitten, das Mikrofon zu verwenden.",
+                    "busy": "Abspielen",
+                    "start": "Start",
+                    "start_takeover": "Wiedergabe anhalten und starten",
+                    "takeover": {
+                        "title": "Einige Lautsprecher sind eingeschaltet"
+                    },
+                    "none": {
+                        "title": "Keine Lautsprecher zum Synchronisieren",
+                        "description": "Für die Lautsprechersynchronisierung sind mindestens zwei Lautsprecher erforderlich, die über Sendspin wiedergeben und eingeschaltet sind, wie beispielsweise ESPHome-Lautsprecher oder die Music Assistant-Apps.",
+                        "action": "Wiedergabegeräte-Einstellungen öffnen"
+                    }
+                },
+                "walk": {
+                    "measure": "Messen",
+                    "again": "Noch einmal messen",
+                    "not_measured": "Nicht gemessen",
+                    "found": "{0} von {1} Geräusche gehört",
+                    "again_hint": "Tippen, um erneut zu messen",
+                    "listening_left": "Zuhören… stillhalten. {0} s übrig.",
+                    "stop": "Stopp",
+                    "clear": "Von vorn beginnen",
+                    "how": "Stelle dich an die Stelle, an der du normalerweise zuhörst, tippe auf den Lautsprecher und halte ihn etwa zehn Sekunden lang ruhig. Verwende dieselbe Stelle, wenn du die Messung wiederholst.",
+                    "listening": "Zuhören… ruhig bleiben und den Bildschirm anlassen.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "hinter {0}",
+                        "ahead": "vor {0}",
+                        "in_time": "im Takt mit {0}",
+                        "reference": "Referenzlautsprecher"
+                    },
+                    "retry": {
+                        "weak": "{0} war schwer zu hören",
+                        "poor": "{0} war kaum zu hören",
+                        "advice": "Dreh die Lautstärke höher, rücke näher heran oder sorge für mehr Ruhe im Raum, und messe dann erneut.",
+                        "action": "{0} erneut messen"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "Gehen Sie zu deinem ersten Lautsprecher",
+                            "description": "Die anderen werden mit diesem verglichen, und am Ende wirst du noch einmal darauf zurückkommen."
+                        },
+                        "next": {
+                            "title": "Zum nächsten Lautsprecher wechseln",
+                            "description": "{0} von {1} gemessen. Jede Reihenfolge ist möglich."
+                        },
+                        "repeat": {
+                            "title": "Zurück zu {0}",
+                            "description": "Messe {0} erneut an derselben Stelle. Dadurch werden kleine Zeitabweichungen bei diesem Gerät ausgeglichen."
+                        },
+                        "check": {
+                            "title": "{0} erneut messen (optional)"
+                        },
+                        "done": {
+                            "title": "Alle Lautsprecher gemessen",
+                            "description": "Die Ergebnisse findest du unten."
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Ergebnisse",
+                        "description": "Die Verzögerung, die jeder Lautsprecher benötigt. Der erste Lautsprecher bleibt wie zuvor, die anderen warten."
+                    },
+                    "applied_heading": {
+                        "title": "Neue Verzögerungen gespeichert",
+                        "description": "Beende den Vorgang, um deine Lautsprecher wiederherzustellen, oder führe die Messung erneut durch, um das Ergebnis zu überprüfen."
+                    },
+                    "verify_heading": {
+                        "title": "Überprüfen",
+                        "description": "Wie weit die Lautsprecher jetzt voneinander entfernt sind. Ein oder zwei Millisekunden bedeuten, dass sie synchron sind."
+                    },
+                    "planned_delay": "wird auf {0} ms gesetzt",
+                    "undo": "Um dies rückgängig zu machen, stelle die Sendspin-Verzögerung jedes Lautsprechers in den Wiedergabegeräte-Einstellungen wieder auf den ursprünglichen Wert zurück.",
+                    "technical": "Technische Details",
+                    "done": "Beenden",
+                    "verify_action": "Zur Überprüfung erneut messen",
+                    "milliseconds": "{0} ms",
+                    "unheard": "nicht gehört",
+                    "applied_delay": "auf {0} ms eingestellt",
+                    "offsets": "Gemessene Abweichungen",
+                    "clock": "Taktabweichung",
+                    "ppm": "{0} ppm",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Testtöne",
+                    "used": "{0} verwendet, {1} ignoriert",
+                    "gaps": "Aufzeichnungslücken",
+                    "lost": "{0} Lücken, {1}% eines Messwerts",
+                    "apply": "Verzögerungen anwenden",
+                    "check": {
+                        "lossy": {
+                            "title": "Die Aufnahme wies Lücken auf",
+                            "description": "{0}% des Messwerts gingen verloren (der Grenzwert liegt bei {1}%). Schließe andere Apps, lass den Bildschirm eingeschaltet und diese Seite geöffnet, und beginne dann von vorne."
+                        },
+                        "unindexable": {
+                            "title": "Die Lautsprecher stehen zu weit auseinander.",
+                            "description": "Sie liegen {0} ms auseinander, was mehr ist als die {1} ms, die dieses Gerät messen kann. Lass den langsamsten Lautsprecher – oft ein Bluetooth-Lautsprecher – weg und versuche es erneut."
+                        },
+                        "irreconcilable": {
+                            "title": "Die Messwerte stimmen nicht überein.",
+                            "description": "Die Messwerte deuten auf eine Taktabweichung von {0} ppm hin, was weit über den {1} ppm eines echten Geräts hinausgeht. Versuche es noch einmal ohne deinen langsamsten Lautsprecher oder mit einem anderen Gerät."
+                        },
+                        "unmeasured": {
+                            "title": "Ein Lautsprecher war nicht zu hören.",
+                            "description": "Von {0} war nichts zu hören. Drehe die Lautstärke höher oder gehe näher heran und messe es dann erneut."
+                        },
+                        "short_bracket": {
+                            "title": "Erneut zu früh gemessen",
+                            "description": "{0} wurde zweimal zu schnell gemessen. Messe es jetzt noch einmal, am Ende."
+                        },
+                        "unbracketed": {
+                            "title": "Messe den ersten Lautsprecher noch einmal",
+                            "description": "Messe zum Abschluss {0} noch einmal ab."
+                        },
+                        "scattered": {
+                            "title": "Die Messwerte sind uneinheitlich",
+                            "description": "Die Werte schwanken um {0} ms und liegen damit über den zulässigen {1} ms. Das Gerät hat sich wahrscheinlich bewegt oder es gab Störgeräusche. Beginne von vorne und halte das Gerät ruhig, während es misst."
+                        },
+                        "pinned": {
+                            "title": "Die Messwerte stimmen überein",
+                            "description": "Eine zweite Messung eines Lautsprechers würde eine doppelte Überprüfung bedeuten, ist aber nicht erforderlich."
+                        },
+                        "checked": {
+                            "title": "Geprüft und bereit",
+                            "description": "Die wiederholten Messungen stimmen innerhalb von {0} ms."
+                        },
+                        "disagrees": {
+                            "title": "Die wiederholten Messungen stimmen nicht überein.",
+                            "description": "Sie weichen um {0} ms voneinander ab, was über den zulässigen {1} ms liegt. Beginne von vorne, anstatt die Daten zu übernehmen."
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "Von vorn beginnen",
+                    "suspended": {
+                        "title": "Aufnahme gestoppt",
+                        "description": "Das Gerät hat die Aufnahme beendet, meist weil der Bildschirm gesperrt wurde oder eine andere App das Mikrofon belegt hat. Deine Lautsprecher funktionieren wieder normal und es hat sich nichts geändert. Lass den Bildschirm eingeschaltet und versuche es erneut."
+                    },
+                    "expired": {
+                        "title": "Die Synchronisierung ist beendet",
+                        "description": "Music Assistant hat für einige Minuten keine Signale mehr von diesem Gerät empfangen, oder die Synchronisierung wurde an anderer Stelle beendet. Bereits festgelegte Verzögerungen bleiben erhalten. Fahre fort, sobald du bereit bist."
+                    }
+                }
             }
         }
     },
@@ -3216,7 +3539,10 @@
         "plugins_count": "{count} Plugin | {count} Plugins",
         "spotify_connect_hint": "Wähle in den Einstellungen von Spotify Connect die gewünschten Lautsprecher aus. Öffne anschließend die Geräteauswahl von Spotify und wähle einen dieser Lautsprecher aus.",
         "airplay_receiver_hint": "Wähle in den Einstellungen des AirPlay-Empfängers die gewünschten Lautsprecher aus. Öffne anschließend die AirPlay-Audioauswahl auf deinem Apple-Gerät und wähle den Empfänger für deinen Lautsprecher aus.",
-        "show_all": "Alle {count} anzeigen"
+        "show_all": "Alle {count} anzeigen",
+        "survey_title": "Wir würden uns sehr über deine Meinung freuen",
+        "survey_description": "Du nutzt Music Assistant nun schon seit einiger Zeit. Hilf uns, die App zu verbessern – mit unserer anonymen, nur zwei Minuten dauernden Umfrage.",
+        "survey_action": "An der Umfrage teilnehmen"
     },
     "share_playlist": "Wiedergabeliste teilen",
     "playlist_access": {
@@ -3587,5 +3913,21 @@
     "link_alias_search_hint": "Gib einen Suchbegriff für einen Alias ein",
     "disc_with_subtitle": "Disc {number} – {subtitle}",
     "crossfade_unavailable": "Crossfade erfordert die Wiedergabemethode „Kontinuierlicher Stream“ auf diesem Wiedergabegerät. Ändere dies in den Einstellungen des Wiedergabegeräts.",
-    "crossfade_unavailable_group": "Crossfade erfordert die Wiedergabemethode „Kontinuierlicher Stream“ auf dem Wiedergabegerät, das diese Gruppe leitet. Ändere dies in den Einstellungen dieses Wiedergabegeräts."
+    "crossfade_unavailable_group": "Crossfade erfordert die Wiedergabemethode „Kontinuierlicher Stream“ auf dem Wiedergabegerät, das diese Gruppe leitet. Ändere dies in den Einstellungen dieses Wiedergabegeräts.",
+    "library_empty": {
+        "title": "Hier ist noch nichts.",
+        "no_source": "Füge eine Musikquelle hinzu, die {0} anbietet, um loszulegen.",
+        "no_source_member": "Bitte einen Administrator, eine Musikquelle hinzuzufügen, die {0} anbietet.",
+        "has_source": "Die Titel, die du deiner Bibliothek hinzufügst, werden hier angezeigt. Durchsuche deine Musikquellen oder nutze die Suchfunktion, um sie zu finden.",
+        "syncing_title": "Deine Bibliothek wird synchronisiert",
+        "syncing": "Elemente aus {0} werden hier angezeigt, sobald die Synchronisierung abgeschlossen ist.",
+        "find_sources": "Musikquellen finden",
+        "browse_source": "{0} durchsuchen",
+        "hide_from_menu": "Nutzt du das nicht? Blende es im Menü aus.",
+        "hide_title": "{0} aus dem Menü ausblenden?",
+        "hide_description": "Du kannst es jederzeit wieder anzeigen, indem du das Menü bearbeitest.",
+        "hide_confirm": "Ausblenden",
+        "hide_success": "{0} ist im Menü ausgeblendet",
+        "hide_failed": "{0} konnte nicht aus dem Menü ausgeblendet werden"
+    }
 }
