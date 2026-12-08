@@ -8,7 +8,7 @@
       v-if="domain === 'library'"
       class="d-flex align-center justify-center"
       :style="`width: var(--provider-icon-size, ${size}px);height: var(--provider-icon-size, ${size}px);`"
-      :title="$t('in_library')"
+      :title="hideTitle ? undefined : $t('in_library')"
     >
       <LibraryBig class="provider-img" :size="size" />
     </div>
@@ -17,7 +17,7 @@
       v-else-if="iconDataUri"
       class="d-flex align-center justify-center align-content-center justify-content-center"
       :style="`width: var(--provider-icon-size, ${size}px);height: var(--provider-icon-size, ${size}px);${applyInvert ? 'filter: invert(1);' : ''}`"
-      :title="providerName"
+      :title="hideTitle ? undefined : providerName"
     >
       <img class="provider-img" :src="iconDataUri" :alt="providerName" />
     </div>
@@ -32,6 +32,8 @@ export interface Props {
   domain: string;
   size: number;
   monochrome?: boolean;
+  // set when the parent shows its own tooltip, so the browser's title does not double it
+  hideTitle?: boolean;
 }
 const props = defineProps<Props>();
 
