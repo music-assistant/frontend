@@ -186,6 +186,19 @@ describe("ConfigEntryRow help button", () => {
       position(entry({ help_link: DOCS, type: ConfigEntryType.BOOLEAN })),
     ).toContain("self-center");
   });
+
+  it("leaves the line of the label above it to that label", () => {
+    const LABEL_OVER_HELP = "[&_[data-field-label]]:-me-11";
+
+    expect(mountRow(entry({ help_link: DOCS })).classes()).toContain(
+      LABEL_OVER_HELP,
+    );
+    expect(
+      mountRow(
+        entry({ help_link: DOCS, type: ConfigEntryType.BOOLEAN }),
+      ).classes(),
+    ).not.toContain(LABEL_OVER_HELP);
+  });
 });
 
 describe("ConfigEntryRow advanced tag", () => {
