@@ -22,6 +22,18 @@ const PLAYERS = [
   },
 ];
 
+/** The two speakers above and a muted one, which nothing can pick. */
+const WITH_MUTED = [
+  ...PLAYERS,
+  {
+    player_id: "study",
+    name: "Study",
+    busy: false,
+    adjustable: true,
+    silent: true,
+  },
+];
+
 /**
  * Mount the picker.
  *
@@ -43,8 +55,8 @@ function mountPicker(
     // Interpolations are appended so a test can assert the counts a line gives.
     global: {
       mocks: {
-        $t: (key: string, values: unknown[] = []) =>
-          values.length ? `${key} ${values.join(" ")}` : key,
+        $t: (key: string, values: unknown[] | number = []) =>
+          [key, ...[values].flat()].join(" "),
       },
     },
   });
@@ -53,6 +65,16 @@ function mountPicker(
 /** The Start button, which is the only one in the footer. */
 function startButton(wrapper: ReturnType<typeof mountPicker>) {
   return wrapper.findAll("button").at(-1)!;
+}
+
+/** The header button that picks every speaker, or clears them, by its label. */
+function toggleAllButton(
+  wrapper: ReturnType<typeof mountPicker>,
+  label: "select_all" | "clear",
+) {
+  return wrapper
+    .findAll("button")
+    .find((button) => button.text() === `${KEYS}.${label}`)!;
 }
 
 describe("SendspinSyncPlayerPicker", () => {
@@ -72,7 +94,9 @@ describe("SendspinSyncPlayerPicker", () => {
   it("says that speakers playing together belong in one run", () => {
     const hint = mountPicker().find('[data-testid="sendspin-sync-one-run"]');
 
-    expect(hint.text()).toBe(`${KEYS}.one_run`);
+    expect(hint.text()).toBe(
+      `${KEYS}.how.together.title${KEYS}.how.together.description`,
+    );
   });
 
   it("leaves the one-run hint out when there is nothing to pick", () => {
@@ -179,8 +203,8 @@ describe("SendspinSyncPlayerPicker", () => {
   it("says what the house is in for before anything is touched", () => {
     const text = mountPicker().text();
 
-    expect(text).toContain(`${KEYS}.what_happens`);
-    expect(text).toContain(`${KEYS}.checklist`);
+    expect(text).toContain(`${KEYS}.how.quiet.title`);
+    expect(text).toContain(`${KEYS}.how.quiet.description`);
     expect(text).toContain(`${KEYS}.microphone`);
   });
 
@@ -192,8 +216,7 @@ describe("SendspinSyncPlayerPicker", () => {
 
     // The server refuses a muted speaker, so it is said here, where turning it
     // up is one step away, and not after the start has failed.
-    expect(wrapper.text()).toContain(`${KEYS}.silent`);
-    expect(wrapper.text()).toContain(`${KEYS}.silent_hint`);
+    expect(wrapper.text()).toContain(`${KEYS}.silent_row`);
     const box = wrapper.findAll('[data-slot="checkbox"]')[1];
     expect(box.attributes("disabled")).toBeDefined();
     await wrapper.findAll("label")[1].find("span").trigger("click");
@@ -257,5 +280,37 @@ describe("SendspinSyncPlayerPicker", () => {
 
     await startButton(wrapper).trigger("click");
     expect(wrapper.emitted("start")).toEqual([[false]]);
+  });
+
+  it("selects every speaker that can be picked, after the ones already picked", async () => {
+    const wrapper = mountPicker({ players: WITH_MUTED, selected: ["kitchen"] });
+
+    await toggleAllButton(wrapper, "select_all").trigger("click");
+
+    expect(wrapper.emitted("update:selected")).toEqual([
+      [["kitchen", "living"]],
+    ]);
+  });
+
+  it("clears the selection once every speaker that can be picked is", async () => {
+    const wrapper = mountPicker({
+      players: WITH_MUTED,
+      selected: ["living", "kitchen"],
+    });
+
+    await toggleAllButton(wrapper, "clear").trigger("click");
+
+    expect(wrapper.emitted("update:selected")).toEqual([[[]]]);
+  });
+
+  it("asks for two speakers until two are picked, then counts them", () => {
+    expect(mountPicker().text()).toContain(`${KEYS}.minimum`);
+    expect(mountPicker({ selected: ["living"] }).text()).toContain(
+      `${KEYS}.minimum`,
+    );
+
+    const text = mountPicker({ selected: ["living", "kitchen"] }).text();
+    expect(text).toContain(`${KEYS}.picked 2`);
+    expect(text).not.toContain(`${KEYS}.minimum`);
   });
 });
