@@ -266,6 +266,10 @@ describe("ConfigEntryRow advanced tag", () => {
     );
 
     expect(wrapper.get("label").find(TAG).exists()).toBe(true);
+    // the row it sits in can find it, to give it the width of the row
+    expect(wrapper.get("label").attributes()).toHaveProperty(
+      "data-field-label",
+    );
   });
 });
 
