@@ -538,9 +538,7 @@
     "link_to_genre_success": "Linket til genre",
     "link_to_genre_failed": "Kunne ikke linke til genre",
     "player_options": {
-        "open": "Åbn afspillerindstillinger",
-        "settable": "Redigerbare indstillinger for afspilleren {0}",
-        "read_only": "Skrivebeskyttede indstillinger for afspilleren {0}"
+        "open": "Åbn afspillerindstillinger"
     },
     "select_sound_mode": "Vælg lydtilstand",
     "refresh": "Genindlæs",

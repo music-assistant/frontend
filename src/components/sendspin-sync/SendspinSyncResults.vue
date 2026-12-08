@@ -8,53 +8,6 @@
     </CardHeader>
 
     <CardContent class="space-y-4">
-      <!-- A run whose arrivals could not be placed on the chirp train has
-           offsets, and they mean nothing. Showing them next to the reason they
-           cannot be believed would only invite someone to copy them onto a
-           speaker by hand. -->
-      <ul v-if="usable" class="divide-y divide-border border-t">
-        <li
-          v-for="row in rows"
-          :key="row.playerId"
-          class="flex items-center justify-between gap-3 py-3"
-        >
-          <span class="flex min-w-0 items-center gap-2">
-            <span class="min-w-0 truncate">{{ row.name }}</span>
-            <Badge v-if="row.byHand" class="shrink-0">
-              {{ $t(`${KEYS}.manual.badge`) }}
-            </Badge>
-          </span>
-          <span
-            v-if="row.offset === null"
-            class="shrink-0 text-sm text-destructive"
-          >
-            {{ $t(`${KEYS}.results.unheard`) }}
-          </span>
-          <span v-else class="flex shrink-0 flex-col items-end">
-            <!-- The one number to act on leads. An amount to add to what the
-                 device already applies and a delay that is set outright mean
-                 opposite things, so each says which it is in words. -->
-            <span class="font-medium">
-              {{ $t(row.action.key, row.action.values) }}
-            </span>
-            <span v-if="row.detail" class="text-xs text-muted-foreground">
-              {{ $t(row.detail.key, row.detail.values) }}
-            </span>
-          </span>
-        </li>
-      </ul>
-
-      <!-- Only once the server has said which speakers it could not write to, and
-           what it worked out for them: before that the numbers above are raw
-           readings, not delays anyone should be copying onto a device. -->
-      <Alert v-if="manualNames.length" variant="info">
-        <Wrench class="h-4 w-4" aria-hidden="true" />
-        <AlertTitle>{{ $t(`${KEYS}.manual.title`) }}</AlertTitle>
-        <AlertDescription>
-          {{ $t(`${KEYS}.manual.description`, [manualNames.join(", ")]) }}
-        </AlertDescription>
-      </Alert>
-
       <!-- whether the run can be applied, and why; only the icon is coloured -->
       <Alert
         v-if="!applyResult"
@@ -78,6 +31,23 @@
         </AlertDescription>
       </Alert>
 
+      <!-- A run whose arrivals could not be placed on the chirp train has
+           offsets, and they mean nothing. Showing them next to the reason they
+           cannot be believed would only invite someone to copy them onto a
+           speaker by hand. -->
+      <SendspinSyncResultSpeakers v-if="usable" :rows="rows" />
+
+      <!-- Only once the server has said which speakers it could not write to, and
+           what it worked out for them: before that the numbers above are raw
+           readings, not delays anyone should be copying onto a device. -->
+      <Alert v-if="manualNames.length" variant="info">
+        <Wrench class="h-4 w-4" aria-hidden="true" />
+        <AlertTitle>{{ $t(`${KEYS}.manual.title`) }}</AlertTitle>
+        <AlertDescription>
+          {{ $t(`${KEYS}.manual.description`, [manualNames.join(", ")]) }}
+        </AlertDescription>
+      </Alert>
+
       <!-- What changes, and how to change it back, said once the change is made
            and while the numbers it replaced are still on the screen. -->
       <p v-if="wrote" class="text-sm text-muted-foreground">
@@ -86,8 +56,14 @@
 
       <!-- For whoever is chasing a run that will not check out. Nobody deciding
            whether to press Apply needs a clock rate in parts per million. -->
-      <details class="text-sm">
-        <summary class="cursor-pointer text-muted-foreground">
+      <details class="group text-sm">
+        <summary
+          class="flex cursor-pointer list-none items-center gap-1.5 text-muted-foreground [&::-webkit-details-marker]:hidden"
+        >
+          <ChevronDown
+            class="size-4 shrink-0 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
           {{ $t(`${KEYS}.results.technical`) }}
         </summary>
         <dl
@@ -168,8 +144,8 @@
 </template>
 
 <script setup lang="ts">
+import SendspinSyncResultSpeakers from "@/components/sendspin-sync/SendspinSyncResultSpeakers.vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -198,7 +174,13 @@ import type {
   CalibrationApplyResult,
   CalibrationPlayer,
 } from "@/plugins/api/interfaces";
-import { Check, CircleCheck, TriangleAlert, Wrench } from "@lucide/vue";
+import {
+  Check,
+  ChevronDown,
+  CircleCheck,
+  TriangleAlert,
+  Wrench,
+} from "@lucide/vue";
 import { computed } from "vue";
 
 const KEYS = "providers.sendspin.calibration";
@@ -345,40 +327,17 @@ const unheard = computed(() =>
 const rows = computed(() =>
   selected.map((playerId) => {
     const manual = applyResult?.manual[playerId] ?? null;
-    const applied = applyResult?.applied[playerId] ?? null;
     const offset =
       playerId in fit.offsetsMs ? fit.offsetsMs[playerId].toFixed(2) : null;
-    const reading: Phrase = {
-      key: `${KEYS}.results.milliseconds`,
-      values: [offset],
-    };
-    const plan = planned.value?.[playerId] ?? null;
     const adjustable = byId.value.get(playerId)?.adjustable ?? false;
 
     // what to do with this speaker; the raw reading is in the technical details
-    let action = reading;
-    let detail: Phrase | null = null;
-    if (manual !== null) {
-      action = { key: `${KEYS}.manual.row`, values: [manual] };
-    } else if (applied !== null) {
-      action = { key: `${KEYS}.results.applied_delay`, values: [applied] };
-      const previous = applyResult?.previous?.[playerId];
-      if (previous !== undefined)
-        detail = { key: `${KEYS}.results.was`, values: [previous] };
-    } else if (!applyResult && trustworthy && plan !== null) {
-      action = {
-        key: adjustable
-          ? `${KEYS}.results.planned_delay`
-          : `${KEYS}.manual.row`,
-        values: [plan],
-      };
-    }
-
+    const [figure, caption] = phrasesOf(playerId, offset, manual, adjustable);
     return {
       playerId,
       name: nameOf(playerId),
-      action,
-      detail,
+      figure,
+      caption,
       // Which speakers need a hand is the server's call, and it only makes it at
       // write time — a speaker it expected to take a delay can still come back
       // under `manual`. Its own flag stands in until then, defaulting to needing
@@ -400,4 +359,41 @@ const measuredRows = computed(() =>
 const manualNames = computed(() =>
   rows.value.filter((row) => row.manual !== null).map((row) => row.name),
 );
+
+/** The figure and caption of one speaker's row. */
+function phrasesOf(
+  playerId: string,
+  offset: string | null,
+  manual: number | null,
+  adjustable: boolean,
+): [Phrase | null, Phrase | null] {
+  if (offset === null) return [null, null]; // not heard, so there is nothing to act on
+  if (manual !== null) return byHandPhrases(manual);
+  const applied = applyResult?.applied[playerId] ?? null;
+  const previous = applyResult?.previous?.[playerId];
+  if (applied !== null)
+    return [
+      milliseconds(applied),
+      previous === undefined
+        ? { key: `${KEYS}.results.saved`, values: [] }
+        : { key: `${KEYS}.results.was`, values: [previous] },
+    ];
+  const plan = planned.value?.[playerId] ?? null;
+  if (!applyResult && trustworthy && plan !== null)
+    return adjustable
+      ? [milliseconds(plan), { key: `${KEYS}.results.new_delay`, values: [] }]
+      : byHandPhrases(plan);
+  return [milliseconds(offset), null];
+}
+
+function milliseconds(value: number | string): Phrase {
+  return { key: `${KEYS}.results.milliseconds`, values: [value] };
+}
+
+function byHandPhrases(amount: number): [Phrase, Phrase] {
+  return [
+    { key: `${KEYS}.manual.figure`, values: [amount] },
+    { key: `${KEYS}.manual.caption`, values: [] },
+  ];
+}
 </script>

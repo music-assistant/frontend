@@ -141,6 +141,7 @@ describe("useEscapeBack", () => {
     'role="menu"',
     'role="listbox"',
     'data-slot="popover-content" data-state="open"',
+    'data-slot="tooltip-content" data-state="delayed-open"',
     'class="v-overlay--active"',
   ])(
     "protects active overlay %s, including synchronous dismissal",

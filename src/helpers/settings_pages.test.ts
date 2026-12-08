@@ -19,6 +19,7 @@ import {
   isKnownOwner,
   isSameOwner,
   LOG_LEVEL_KEY,
+  LOG_LEVELS_CATEGORY,
   PLAYER_QUEUES_DOMAIN,
   PLAYERS_DOMAIN,
   providerOwner,
@@ -26,6 +27,7 @@ import {
   providerPageEntries,
   providerSettingsPageId,
   SETTINGS_PAGES,
+  settingsPageColumnCategories,
   settingsPageProviderDomain,
   settingsPageTitlesSections,
   sourceIncludesEntry,
@@ -416,6 +418,26 @@ describe("settingsPageTitlesSections", () => {
       expect(settingsPageTitlesSections(pageId)).toBe(false);
     },
   );
+});
+
+describe("settingsPageColumnCategories", () => {
+  it("sets the log levels of the diagnostics page in columns", () => {
+    expect(settingsPageColumnCategories("diagnostics")).toEqual([
+      LOG_LEVELS_CATEGORY,
+    ]);
+  });
+
+  it("sets every section of the play and queue page in columns", () => {
+    expect(settingsPageColumnCategories("play_and_queue")).toEqual([
+      "click_actions",
+      "default_enqueue_option",
+      "items_to_select",
+    ]);
+  });
+
+  it("leaves every section of a page without any in a single column", () => {
+    expect(settingsPageColumnCategories("playback")).toEqual([]);
+  });
 });
 
 describe("canEditSettingsPage", () => {

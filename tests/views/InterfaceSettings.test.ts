@@ -96,7 +96,7 @@ const editConfigStub = {
     disabled: Boolean,
     inlineSave: Boolean,
     hideHeader: Boolean,
-    twoColumns: Boolean,
+    columnCategories: Array,
   },
   emits: ["submit", "action", "immediateApply"],
   setup(_: unknown, { expose }: { expose: (exposed: object) => void }) {
@@ -178,14 +178,17 @@ describe("InterfaceSettings", () => {
   });
 
   it.each([
-    ["interface", false],
-    ["tap_and_play", true],
-    ["device", false],
-  ] as const)("lays the %s page out in two columns: %s", (page, twoColumns) => {
-    const form = mountSettings(page).findComponent({ name: "EditConfig" });
+    ["interface", []],
+    ["tap_and_play", ["tap"]],
+    ["device", []],
+  ] as const)(
+    "lays the sections %s names out in columns: %j",
+    (page, columnCategories) => {
+      const form = mountSettings(page).findComponent({ name: "EditConfig" });
 
-    expect(form.props("twoColumns")).toBe(twoColumns);
-  });
+      expect(form.props("columnCategories")).toEqual(columnCategories);
+    },
+  );
 
   it("holds the preferences of the account, which follow the user", () => {
     const keys = entriesOf(mountSettings("interface")).map(({ key }) => key);

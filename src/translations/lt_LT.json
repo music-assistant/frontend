@@ -791,9 +791,7 @@
     "link_to_genre_success": "Sėkmingai susieta su žanru",
     "link_to_genre_failed": "Nepavyko susieti su žanru",
     "player_options": {
-        "open": "Atidaryti grotuvo parinktis",
-        "settable": "Keičiamos grotuvo {0} parinktys",
-        "read_only": "Žaidėjo parinktys, skirtos tik skaitymui {0}"
+        "open": "Atidaryti grotuvo parinktis"
     },
     "select_sound_mode": "Pasirinkite garso režimą",
     "refresh": "Atnaujinti",

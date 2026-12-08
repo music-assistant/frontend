@@ -550,17 +550,16 @@
         "provider_removed": "”{0}” har tagits bort",
         "queue_settings": "Uppspelningsinställningar",
         "audio_analysis_failures": {
-            "description": "Låtar vars analys misslyckades hoppas över vid framtida skanningar. Ta bort en post för att rensa felet och låta den analyseras igen.",
+            "description": "Bakgrundsskanningen hoppar över dessa spår tills det är dags för ett nytt försök, eller tills du rensar dem.",
             "col_item": "Objekt",
             "col_reason": "Anledning",
             "col_retry": "Nästa försök",
             "col_actions": "Åtgärder",
-            "retry_blocked": "Blockerad",
-            "retry_eligible": "Kan analyseras igen nu",
+            "retry_blocked": "Inget automatiskt nytt försök",
+            "retry_eligible": "Förfaller till nytt försök",
             "retry_in": "Försöker igen om {0}",
             "none": "Inga registrerade analysfel.",
             "count": "{0} misslyckanden",
-            "delete": "Ta bort fel (tvinga ny körning)",
             "clear_all": "Rensa alla",
             "clear_all_confirm": "Rensa alla fel?",
             "clear_all_description": "Detta tar bort alla {0} registrerade fel så att låtarna analyseras igen vid nästa skanning.",
@@ -569,8 +568,10 @@
             "clear_error": "Det gick inte att rensa felen. Försök igen.",
             "load_error": "Kunde inte läsa in fel från servern.",
             "failed_tracks": "Misslyckade spår",
-            "failed_tracks_description": "Spår vars analys hoppas över tills du rensar dem",
-            "state_none": "Inga"
+            "failed_tracks_description": "Spår som inte kunde analyseras",
+            "state_none": "Inga",
+            "col_module": "Modul",
+            "clear_one": "Tydligt misslyckande: {0} ({1})"
         },
         "queue_global_settings_hint": "Dessa inställningar gäller endast för den här spelaren. Du kan även ange standardinställningar för alla spelare.",
         "queue_global_settings_link": "Öppna standardinställningarna",
@@ -617,7 +618,8 @@
             "troubleshoot_title": "Felsök {0}",
             "report_on_github": "Rapportera på GitHub",
             "dependency_first": "{0} kräver {1}, som behöver konfigureras först. Därefter fortsätter konfigurationen av {0}.",
-            "dependents_title": "Finns även för {0}"
+            "dependents_title": "Finns även för {0}",
+            "report_to_maintainer": "{0} görs av en medlem i communityn, så din rapport går till dem och inte till teamet bakom Music Assistant."
         },
         "options": "Alternativ",
         "server_clock_offset": "Klockförskjutning (server vs den här enheten)",
@@ -1186,10 +1188,10 @@
         "audio_analysis_description": "Analysförlopp, misslyckade spår, analysmoduler och inställningar",
         "audio_analysis_modules": "Analysmoduler",
         "metadata_settings_description": "Språk, onlineuppslagningar, genrer och omslagsbilds cachen",
-        "audio_analysis_settings_description": "Hur många spår som analyseras samtidigt",
+        "audio_analysis_settings_description": "Hur många spår analyseras samtidigt",
         "audio_analysis_coverage": {
             "up_to_date": "Uppdaterad",
-            "waiting": "{count} väntar"
+            "waiting": "{count} väntar på spår| {count} spår som väntar"
         },
         "provider_columns": {
             "name": "Namn",
@@ -1217,11 +1219,8 @@
             "dynamic": "Låt högtalare ansluta och lämna",
             "dynamic_description": "Högtalarna kan ansluta sig till eller lämna gruppen medan musiken spelas, precis som när man grupperar dem manuellt. Gruppen har sin egen kö.",
             "created": "{0} skapad",
-            "failed": "Gruppen kunde inte skapas"
-        },
-        "tap_and_play": {
-            "title": "Tryck och spela",
-            "description": "Vad som händer när man klickar på ett objekt, och vad som läggs till i kön när man spelar det"
+            "failed": "Gruppen kunde inte skapas",
+            "missing_speaker": "Saknar du en högtalare? En högtalare som ingår i en annan grupp visas inte alltid i listan. Ta bort högtalarna från gruppen så visas den här."
         },
         "player_details": {
             "id": "Spelar-ID",
@@ -1236,7 +1235,62 @@
         "action_cannot_be_undone": "Det här går inte att ångra.",
         "troubleshoot": "Felsök",
         "troubleshoot_description": "Få hjälp med en spelare, musikkälla eller insticksmodul som inte fungerar som den ska.",
-        "provider_needs": "Kräver {0}"
+        "provider_needs": "Kräver {0}",
+        "unsupported_cpu_title": "Processor som inte stöds",
+        "unsupported_cpu_description": "Processorn i den här servern saknar stöd för instruktionsuppsättningen x86-64-v2, vilket krävs av Music Assistant 2.12 och senare versioner. Om servern körs i en virtuell maskin (till exempel på Proxmox), ändra den virtuella maskinens processtyp till ”host”, ”x86-64-v2” eller en nyare variant. Om det rör sig om en fysisk maskin måste hårdvaran bytas ut innan uppdatering till version 2.12 kan genomföras.",
+        "click_action_artist": {
+            "label": "Klicka på en artist",
+            "options": {
+                "browse": "Öppna den",
+                "play": "Spela den"
+            }
+        },
+        "click_action_album": {
+            "label": "Klicka på ett album",
+            "options": {
+                "browse": "Öppna det",
+                "play": "Spela det"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Klicka på en spellista",
+            "options": {
+                "browse": "Öppna den",
+                "play": "Spela den"
+            }
+        },
+        "click_action_genre": {
+            "label": "Klicka på en genre",
+            "options": {
+                "browse": "Öppna den",
+                "play": "Spela den"
+            }
+        },
+        "click_action_track": {
+            "label": "Klicka på en låt",
+            "options": {
+                "browse": "Öppna den",
+                "play": "Spela den"
+            }
+        },
+        "click_action_radio": {
+            "label": "Klicka på en radiostation",
+            "options": {
+                "browse": "Öppna den",
+                "play": "Spela den"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "Klicka på ett poddavsnitt",
+            "options": {
+                "browse": "Öppna den",
+                "play": "Spela den"
+            }
+        },
+        "play_and_queue": {
+            "title": "Spela & köa",
+            "description": "Vad som placeras i kön när man spelar upp ett objekt"
+        }
     },
     "show_info": "Visa information",
     "show_select_boxes": "Visa markeringsrutor",
@@ -1417,7 +1471,7 @@
     "image_make_primary": "Gör till primär",
     "update_metadata": "Uppdatera metadata",
     "cancel": "Avbryt",
-    "transfer_queue": "Överföringskö",
+    "transfer_queue": "Flytta kö till",
     "power_on_player": "Slå på",
     "power_off_player": "Stäng av",
     "powered_off_players": "Avstängda spelare",
@@ -1507,11 +1561,11 @@
             },
             "normalization_mode": {
                 "disabled": "Inaktiverad",
-                "dynamic": "Dynamisk",
+                "dynamic": "Automatisk (uppskattad nivå)",
                 "measurement_only": "Uppmätt ljudstyrka",
                 "fallback_fixed_gain": "Fast reservförstärkning",
                 "fixed_gain": "Fast förstärkning",
-                "fallback_dynamic": "Alternativ dynamisk förstärkning",
+                "fallback_dynamic": "Automatisk",
                 "source": "Tillämpad av {0}"
             },
             "measurement": {
@@ -1745,7 +1799,9 @@
             "device": "Denna enhet",
             "device_description": "Inställningar som endast gäller på den här enheten",
             "security": "Säkerhet",
-            "security_description": "Lösenord, aktiva sessioner och åtkomst token"
+            "security_description": "Lösenord, aktiva sessioner och åtkomst token",
+            "tap_and_play": "Tryck och spela",
+            "tap_and_play_description": "Vad som händer när man klickar på ett objekt"
         },
         "edit_profile": "Redigera profil"
     },
@@ -1895,8 +1951,8 @@
     "link_to_genre_failed": "Det gick inte att länka till genren",
     "player_options": {
         "open": "Öppna spelaralternativ",
-        "settable": "Inställbara spelaralternativ för spelare {0}",
-        "read_only": "Skrivskyddade spelaralternativ för spelare {0}"
+        "settable_section": "Inställbar",
+        "read_only_section": "Skrivskyddad"
     },
     "select_sound_mode": "Välj ljudläge",
     "refresh": "Uppdatera",
@@ -1997,7 +2053,7 @@
         "music_quiz": {
             "title": "Musikfrågesport",
             "create_intro": "Skapa en ny musikfrågesport för att testa dina musikkunskaper!",
-            "loading": "Läser in...",
+            "loading": "Läser in…",
             "no_active_game": "Inget aktivt spel",
             "game_ended": "Spelet har avslutats",
             "game_ended_detail": "Frågesporten du gick med i har avslutats.",
@@ -2012,22 +2068,20 @@
             "phase_finished": "Frågesporten avslutad",
             "players": "Spelare",
             "players_count": "{0} spelare",
-            "rounds_count": "{0} omgångar",
             "round_label": "Omgång",
             "enter_name": "Ange ditt namn",
             "join": "Gå med i frågesporten",
-            "waiting_for_start": "Väntar på att värden ska starta frågesporten...",
+            "waiting_for_start": "Väntar på att spelledaren ska starta frågesporten…",
             "choose_answer": "Välj ditt svar!",
-            "answered": "Svar skickat! Väntar på andra...",
+            "answered": "Svaret har skickats! Väntar på de andra…",
             "answer_was": "Svaret var",
             "correct": "Rätt!",
             "incorrect": "Felaktigt",
-            "no_answer_submitted": "Inget svar skickat",
             "ready": "Klar för nästa omgång",
-            "waiting_for_next": "Väntar på nästa omgång...",
+            "waiting_for_next": "Väntar på nästa omgång…",
             "game_over": "Spelet är över!",
             "final_leaderboard": "Slutlig topplista",
-            "connection_lost": "Anslutningen bröts, återansluter...",
+            "connection_lost": "Anslutningen bröts. Återansluter…",
             "rounds": "Rundor",
             "answer_seconds": "Svarstid (sekunder)",
             "selected_music": "Vald musik",
@@ -2049,7 +2103,6 @@
             "copy_link": "Kopiera länk",
             "copy_join_link_failed": "Det gick inte att kopiera anslutningslänken",
             "now_playing": "Spelas nu",
-            "current_music": "Aktuell musik",
             "copy_music_name": "Kopiera låttitel",
             "copy_music_name_failed": "Kunde inte kopiera låttiteln",
             "no_winner": "Ingen vinnare den här gången",
@@ -2086,7 +2139,6 @@
             "difficulty_normal": "Normal",
             "difficulty_hard": "Svår",
             "choose_game_type": "Välj en speltyp",
-            "configure_game": "Konfigurera ditt spel",
             "answer_choices": "Svarsalternativ",
             "game_type_guess_the_song": "Gissa låten",
             "game_type_guess_the_song_description": "Spela en låt och var först med att välja dess titel bland alternativen.",
@@ -2104,8 +2156,6 @@
             "timeline_place_before": "Placera före {0}: {1}",
             "timeline_place_after": "Placera efter {0}: {1}",
             "timeline_place_between": "Placera mellan {0}: {1} och {2}: {3}",
-            "timeline_choose_position": "Var hör den här låten hemma?",
-            "timeline_placement_locked": "Placeringen är låst",
             "timeline_progress": "Omgångens förlopp",
             "timeline_placed_count": "{0} placerad",
             "timeline_complete": "Svaret är klart",
@@ -2136,7 +2186,7 @@
             "error_load_game_types": "Det gick inte att läsa in tillgängliga frågesportstyper",
             "game_ended_wait": "Be värden att starta ett nytt spel när alla är redo.",
             "ready_for_final_results": "Klar för slutresultat",
-            "waiting_for_final_results": "Väntar på slutresultaten...",
+            "waiting_for_final_results": "Väntar på slutresultatet…",
             "next_round_in": "Nästa omgång i {0}",
             "final_results_in": "Slutresultat i {0}",
             "timeline_skip_remaining_bonuses": "Hoppa över återstående bonusar",
@@ -2146,8 +2196,6 @@
             "game_type_music_timeline_description": "Placera låtar i kronologisk ordning och tjäna sedan bonuspoäng genom att identifiera artist och titel.",
             "music_timeline_listen_title": "Lyssna noga",
             "music_timeline_listen_description": "Placera den spelade låten på tidslinjen. Dess detaljer förblir dolda tills den avslöjas.",
-            "music_timeline_session_summary": "Inställningar för musiktidslinje",
-            "music_timeline_song_hidden": "Den aktuella låten förblir dold tills avslöjandet.",
             "start_now_countdown": "Börja nu · {0}",
             "start_now_waiting": "Börja nu · Väntar…",
             "game_starts_in": "Spelet börjar om {0}",
@@ -2161,8 +2209,6 @@
             "finish_quiz_countdown": "Slutför frågesporten · {0}",
             "play_revealed_songs": "Spela avslöjade låtar",
             "play_revealed_songs_help": "Musiken spelas först efter att svaret avslöjats.",
-            "reveal_audio_on": "På",
-            "reveal_audio_off": "Av",
             "include_similar_music": "Inkludera liknande musik",
             "include_similar_music_help": "Lägg till rekommenderade låtar utöver dina valda källor för mer variation.",
             "playback": "Uppspelning",
@@ -2177,7 +2223,7 @@
             "playback_venue_unavailable": "Läget På plats är inte tillgängligt.",
             "playback_remote_unavailable": "Fjärranslutet läge är inte tillgängligt.",
             "no_playback_modes": "Inga uppspelningslägen är tillgängliga. Kontrollera dina inställningar för musikfrågesport.",
-            "loading_playback_options": "Läser in uppspelningsalternativ...",
+            "loading_playback_options": "Läser in uppspelningsalternativen…",
             "error_load_playback_options": "Det gick inte att läsa in uppspelningsalternativen",
             "playback_options_unavailable": "Uppspelningsalternativen kunde inte läsas in. Försök igen innan du skapar spelet.",
             "preparing_game": "Förbereder ditt spel",
@@ -2232,7 +2278,6 @@
             "title_reveal_solved": "Du fattar!",
             "title_reveal_points": "+{0} poäng",
             "title_reveal_solved_players": "Gissade",
-            "title_reveal_not_solved": "Du gissade inte rätt på titeln i den här omgången",
             "title_reveal_first_bonus": "Första! +{0}",
             "title_reveal_first_bonus_result": "Första korrekta gissningen",
             "title_reveal_artist_bonus_setting": "Artistbonus",
@@ -2243,7 +2288,76 @@
             "title_reveal_artist_skip": "Hoppa",
             "title_reveal_artist_correct": "{0} stämmer! +{1}",
             "title_reveal_artist_wrong": "Inte riktigt, det var {0}",
-            "title_reveal_artist_skipped": "Det hoppades över {0}"
+            "title_reveal_artist_skipped": "Det hoppades över {0}",
+            "listen_prompt_title": "Spela upp musiken på den här telefonen?",
+            "listen_prompt_body": "I det här spelet hör alla musiken på sin egen enhet. Din telefon spelar upp varje låt i takt med spelet, så höj volymen.",
+            "listen_prompt_confirm": "Lyssna på den här telefonen",
+            "listen_prompt_later": "Inte nu",
+            "listen_connecting": "Ansluter…",
+            "locked_in_waiting": "Klart · väntar på {0} till",
+            "locked_in_everyone": "Klart · alla har svarat",
+            "youre_in": "Du är med!",
+            "game_settings_title": "Inställningar för spelet",
+            "game_settings_game": "Spel",
+            "game_settings_name": "Namn",
+            "game_settings_locked": "Det här valdes när spelet skapades. Skapa ett nytt spel om du vill ändra inställningarna.",
+            "setup_step_game": "Spel",
+            "setup_step_music": "Musik",
+            "setup_step_rules": "Regler",
+            "setup_step_plays_on": "Spelas på",
+            "setup_step_check": "Kontrollera och starta",
+            "setup_progress": "Steg {0} av {1}",
+            "setup_next": "Nästa",
+            "setup_change": "Ändra",
+            "setup_change_item": "Ändra {0}",
+            "setup_create_game": "Skapa spel",
+            "setup_speakers_note": "Grupperade eller avstängda högtalare visas inte.",
+            "setup_rules_rounds": "{count} omgång | {count} omgångar",
+            "setup_rules_seconds": "{count} sekund att svara | {count} sekunder att svara",
+            "setup_rules_choices": "{count} svarsalternativ | {count} svarsalternativ",
+            "setup_rules_bonus": "{0}: {1}",
+            "setup_music_more": "{0} + {1} till",
+            "result_not_this_time": "Inte den här gången",
+            "result_times_up": "Tiden är ute",
+            "result_points": "+{0} poäng",
+            "result_missed_detail": "Du svarade inte i den här omgången",
+            "timeline_position_before": "Före {0}: {1}",
+            "timeline_position_after": "Efter {0}: {1}",
+            "timeline_position_between": "Mellan {0}: {1} och {2}: {3}",
+            "timeline_drag_song": "Den här låten",
+            "timeline_drag_hint": "Dra eller tryck för att placera den",
+            "timeline_tap_hint": "Tryck på en plats för att placera den",
+            "timeline_drag_keys": "Använd uppåt- och nedåtpilarna för att flytta den.",
+            "timeline_lock_in": "Lås svaret",
+            "timeline_locked_in": "Svaret är låst",
+            "award_fastest": "Snabbaste svaret",
+            "personal_title": "Ditt spel",
+            "personal_correct": "Rätta",
+            "personal_no_fastest": "Inget korrekt svar",
+            "player_ready": "Redo",
+            "player_not_ready": "Inte redo än",
+            "stats_round_fastest": "Snabbast: {0}",
+            "stats_title": "Spelstatistik",
+            "award_most_correct": "Mest korrekta svar",
+            "award_streak": "Längsta segersviten",
+            "award_closest_call": "Det var på håret",
+            "award_correct_count": "{0} korrekt(a)",
+            "award_streak_count": "{0} i rad",
+            "award_spare": "{0} att ha i reserv",
+            "music_from": "Från {0}",
+            "music_from_more": "Från {0} + {1} mer",
+            "question_number": "Fråga {0}",
+            "strip_song_hidden": "Dolt fram till avslöjandet",
+            "strip_round_result_eyebrow": "Resultat från omgång {0} ",
+            "strip_round_result": "{0} av {1} fick rätt",
+            "strip_round_result_all": "Alla svarade rätt!",
+            "strip_round_result_none": "Ingen gissade rätt den här gången",
+            "your_answer": "Ditt svar",
+            "finale_other_players": "Andra spelare",
+            "timeline_lock_in_hurry": "Säkra din plats innan tiden går ut",
+            "timeline_not_locked_in": "Din plats var inte säkrad, så den räknades inte.",
+            "title_reveal_send_hurry": "Skicka in ditt gissning innan tiden går ut",
+            "title_reveal_not_sent": "Din senaste gissning skickades inte, så den räknades inte."
         },
         "ai_radio": {
             "title": "AI-radio",
@@ -3447,7 +3561,10 @@
         "plugins_count": "{count} tillägg | {count} tillägg",
         "spotify_connect_hint": "Välj de högtalare du vill använda i inställningarna för Spotify Connect. Öppna sedan Spotifys enhetsväljare och välj en av dem.",
         "airplay_receiver_hint": "Välj de högtalare du vill använda i inställningarna för AirPlay-mottagaren. Öppna sedan AirPlays ljudenhetsväljare på din Apple-enhet och välj mottagaren för din högtalare.",
-        "show_all": "Visa alla {count}"
+        "show_all": "Visa alla {count}",
+        "survey_title": "Vi skulle gärna vilja höra vad du tycker",
+        "survey_description": "Du har använt Music Assistant ett tag nu. Hjälp oss att förbättra appen genom att delta i vår anonyma enkät som tar två minuter att fylla i.",
+        "survey_action": "Delta i undersökningen"
     },
     "share_playlist": "Dela spellista",
     "playlist_access": {
@@ -3818,5 +3935,30 @@
     "link_alias_search_hint": "Skriv för att söka efter ett alias",
     "disc_with_subtitle": "Disk {number} - {subtitle}",
     "crossfade_unavailable": "Övertoning kräver uppspelningsmetoden ”Sammanhängande ström” på den här spelaren. Ändra det i spelarens inställningar.",
-    "crossfade_unavailable_group": "Övertoning kräver uppspelningsmetoden ”Sammanhängande ström” på spelaren som leder den här gruppen. Ändra det i inställningarna för den spelaren."
+    "crossfade_unavailable_group": "Övertoning kräver uppspelningsmetoden ”Sammanhängande ström” på spelaren som leder den här gruppen. Ändra det i inställningarna för den spelaren.",
+    "library_empty": {
+        "title": "Ingenting här ännu",
+        "no_source": "Lägg till en musikkälla som erbjuder {0} för att komma igång.",
+        "no_source_member": "Be en administratör att lägga till en musikkälla som erbjuder {0}.",
+        "has_source": "Här visas de titlar du lägger till i ditt bibliotek. Bläddra bland eller sök i dina musikkällor för att hitta dem.",
+        "syncing_title": "Biblioteket synkroniseras",
+        "syncing": "Objekt från {0} visas här när synkroniseringen är klar.",
+        "find_sources": "Hitta musikkällor",
+        "browse_source": "Bläddra {0}",
+        "hide_from_menu": "Använder du inte den här funktionen? Dölj den från menyn",
+        "hide_title": "Ska {0} döljas i menyn?",
+        "hide_description": "Du kan alltid visa den igen genom att redigera menyn.",
+        "hide_confirm": "Dölj",
+        "hide_success": "{0} är dold från menyn",
+        "hide_failed": "Det gick inte att dölja {0} i menyn"
+    },
+    "custom_image": "Anpassad bild",
+    "custom_image_help": "Ladda upp en egen bild för den här genren. Den ersätter standardsymbolen tills du tar bort den igen.",
+    "choose_image": "Välj bild",
+    "image_too_large": "Bilden är för stor, gränsen är {0} MB",
+    "custom_image_updated": "Anpassad bild uppdaterad",
+    "custom_image_removed": "Anpassad bild borttagen",
+    "custom_image_upload_failed": "Det gick inte att ladda upp bilden",
+    "custom_image_remove_failed": "Det gick inte att ta bort bilden",
+    "remove_custom_image": "Ta bort anpassad bild"
 }
