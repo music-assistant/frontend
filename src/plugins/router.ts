@@ -965,6 +965,12 @@ router.onError((error, to) => {
   // Check if this is a chunk loading error
   const isChunkLoadError =
     error.message.includes("Failed to fetch dynamically imported module") ||
+    // Firefox and Safari word the same failure differently
+    error.message.includes("error loading dynamically imported module") ||
+    error.message.includes("Importing a module script failed") ||
+    // Vite reports a missing file the chunk depends on, a script included,
+    // with this message before the browser tries the chunk itself
+    error.message.includes("Unable to preload CSS") ||
     error.message.includes("Loading chunk") ||
     error.message.includes("Loading CSS chunk") ||
     (error.name === "TypeError" && error.message.includes("fetch"));

@@ -1016,6 +1016,20 @@ describe("chunk loading recovery", () => {
     expect(location.steps).toEqual(["hash", "reload"]);
   });
 
+  it.each([
+    // Firefox
+    "error loading dynamically imported module: /assets/index-Bq1xY2z3.js",
+    // Safari
+    "Importing a module script failed.",
+    // Vite, for a file the chunk depends on
+    "Unable to preload CSS for /assets/ArtistSimilarShelf-Bw8HQASD.css",
+  ])("reloads when the failure reads '%s'", async (message) => {
+    await failNavigationWithChunkError("/artists", message);
+
+    expect(location.hash).toBe("#/artists");
+    expect(location.steps).toEqual(["hash", "reload"]);
+  });
+
   it("stops reloading while the chunk keeps failing", async () => {
     await failNavigationWithChunkError("/artists");
     location.steps.length = 0;
@@ -1116,14 +1130,15 @@ function locationStub() {
 /**
  * Navigate to a route whose chunk is no longer on the server.
  */
-async function failNavigationWithChunkError(fullPath: string) {
+async function failNavigationWithChunkError(
+  fullPath: string,
+  message = "Failed to fetch dynamically imported module: /assets/index-Bq1xY2z3.js",
+) {
   if (!mocks.router) {
     throw new Error("The router module did not create a router");
   }
   const removeGuard = mocks.router.beforeEach(() => {
-    throw new Error(
-      "Failed to fetch dynamically imported module: /assets/index-Bq1xY2z3.js",
-    );
+    throw new Error(message);
   });
   await mocks.router.push(fullPath).catch(() => {});
   removeGuard();
