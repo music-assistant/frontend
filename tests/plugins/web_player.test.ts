@@ -60,6 +60,8 @@ vi.mock("@/plugins/sendspin-connection", () => ({
   resetSendspinConnection: vi.fn(),
 }));
 
+import api from "@/plugins/api";
+import { EventType } from "@/plugins/api/interfaces";
 import { companionMode } from "@/plugins/companion";
 import { BrowserMediaControlsMode } from "@/helpers/device_settings";
 import {
@@ -117,6 +119,15 @@ function saveWebPlayerEnabled(enabled: boolean): void {
   window.dispatchEvent(
     new StorageEvent("storage", { key, newValue: String(enabled) }),
   );
+}
+
+// Delivers the server's removal of this browser's player to the tab.
+function removePlayerOnServer(): void {
+  const subscription = vi
+    .mocked(api.subscribe)
+    .mock.calls.findLast(([event]) => event === EventType.PLAYER_REMOVED);
+  if (!subscription) throw new Error("No PLAYER_REMOVED subscription");
+  (subscription[1] as () => void)();
 }
 
 describe("web player preferred mode", () => {
@@ -270,5 +281,45 @@ describe("web player preferred mode", () => {
     // navigation would leave the server holding a player nobody listens to.
     saveWebPlayerEnabled(false);
     await vi.waitUntil(() => webPlayer.mode === WebPlayerMode.CONTROLS_ONLY);
+  });
+
+  it("brings the player back after the server removed it", async () => {
+    setRegularPreferences(true, BrowserMediaControlsMode.ACTIVE_PLAYER);
+    vi.useFakeTimers();
+    try {
+      const takingControl = webPlayer.setTabMode(
+        WebPlayerMode.SENDSPIN_WITH_CONTROLS,
+      );
+      await vi.runAllTimersAsync();
+      await takingControl;
+    } finally {
+      vi.useRealTimers();
+    }
+    webPlayer.mode = WebPlayerMode.SENDSPIN_WITH_CONTROLS;
+    expect(webPlayer.tabMode).toBe(WebPlayerMode.SENDSPIN_WITH_CONTROLS);
+
+    // A reload of the Sendspin provider removes the player while the main
+    // connection stays up, so nothing else would re-apply the mode.
+    removePlayerOnServer();
+
+    expect(webPlayer.tabMode).toBe(WebPlayerMode.CONTROLS_ONLY);
+    await vi.waitUntil(
+      () => webPlayer.tabMode === WebPlayerMode.SENDSPIN_WITH_CONTROLS,
+    );
+  });
+
+  it("leaves a controls-only tab alone when the player is removed", async () => {
+    setRegularPreferences(true, BrowserMediaControlsMode.ACTIVE_PLAYER);
+    window.localStorage.setItem("sendspin_webplayer_id", "another-tabs-player");
+    webPlayer.mode = WebPlayerMode.SENDSPIN_WITH_CONTROLS;
+    await webPlayer.setTabMode(WebPlayerMode.CONTROLS_ONLY);
+    vi.mocked(webPlayer.setMode).mockClear();
+
+    // The tab that played takes the player back, or hands it over.
+    removePlayerOnServer();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(webPlayer.setMode).not.toHaveBeenCalled();
+    expect(webPlayer.tabMode).toBe(WebPlayerMode.CONTROLS_ONLY);
   });
 });

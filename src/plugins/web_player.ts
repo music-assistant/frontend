@@ -406,8 +406,13 @@ export const webPlayer = reactive({
         api.subscribe(
           EventType.PLAYER_REMOVED,
           () => {
-            // Player removed server-side: silently fall back to controls only.
+            // Player removed server-side (its provider reloaded, or it was
+            // deleted): silently fall back to controls only. The tab that
+            // played then re-applies its mode, which brings the player back
+            // when this browser still wants one.
+            const ownedPlayback = isPlaybackMode(this.tabMode);
             this.setTabMode(WebPlayerMode.CONTROLS_ONLY, true);
+            if (ownedPlayback) void queueModeApplication();
           },
           this.player_id,
         ),
