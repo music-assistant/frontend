@@ -13,7 +13,7 @@
       library-toolbar
       :show-count="false"
       :load-paged-data="loadItems"
-      :path="path"
+      :path="listingPath"
       :allow-key-hooks="true"
       :icon="Folder"
     >
@@ -59,6 +59,7 @@ import { Button } from "@/components/ui/button";
 import {
   browseLevelTitle,
   browsePathLevels,
+  browsePathWithoutFilters,
   parentBrowsePath,
 } from "@/helpers/browse_path";
 import api from "@/plugins/api";
@@ -82,6 +83,11 @@ const hasOnlyFolders = ref(false);
 const currentFolder = ref<BrowseFolder>();
 
 const isRoot = computed(() => !props.path || props.path === "root");
+
+// a Discover row keeps one set of listing settings, whatever its filters
+const listingPath = computed(() =>
+  props.path ? browsePathWithoutFilters(props.path) : props.path,
+);
 
 const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
   const path = props.path;
@@ -107,7 +113,10 @@ watch(
     hasOnlyFolders.value = false;
     if (isRoot.value || !path) return;
     // opened without passing through the parent listing (a reload or a link)
-    const folder = knownFolders.get(path) ?? (await findInParentListing(path));
+    // a filtered Discover row is listed under its path without the filters
+    const folderPath = browsePathWithoutFilters(path);
+    const folder =
+      knownFolders.get(folderPath) ?? (await findInParentListing(folderPath));
     // the user may have moved on while the parent listing loaded
     if (path === props.path) currentFolder.value = folder;
   },

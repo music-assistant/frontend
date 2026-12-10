@@ -34,7 +34,12 @@
         />
         <div v-if="$slots.actions || viewAllTo" class="ed-shelf__actions">
           <slot name="actions" />
-          <ViewAllLink v-if="viewAllTo" :to="viewAllTo" :name="title" />
+          <ViewAllLink
+            v-if="viewAllTo"
+            :to="viewAllTo"
+            :name="title"
+            :source="viewAllSource"
+          />
         </div>
       </div>
     </div>
@@ -118,6 +123,9 @@ interface Props {
   tilesPerView?: number;
   // adds a "View all" link, e.g. to the full listing of the shelf's items
   viewAllTo?: RouteLocationRaw;
+  // where the "View all" items come from, for screen readers, when another
+  // shelf shares the title
+  viewAllSource?: string;
 }
 const props = withDefaults(defineProps<Props>(), {
   title: "",
@@ -128,6 +136,7 @@ const props = withDefaults(defineProps<Props>(), {
   dimmed: false,
   tilesPerView: 0,
   viewAllTo: undefined,
+  viewAllSource: undefined,
 });
 
 const CARD_PAD = 16;

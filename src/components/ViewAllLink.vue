@@ -15,6 +15,9 @@ const props = defineProps<{
   name?: string;
   // how many items it opens, shown with the label when known
   count?: number;
+  // where those items come from, for a name other links share; left out of
+  // the label when a count is given
+  source?: string;
 }>();
 
 const label = computed(() =>
@@ -24,6 +27,11 @@ const label = computed(() =>
 );
 const ariaLabel = computed(() => {
   if (!props.name) return undefined;
+  if (props.source && props.count === undefined)
+    return $t("tooltip.view_all_from_source", {
+      name: props.name,
+      source: props.source,
+    });
   return props.count === undefined
     ? $t("tooltip.view_all", { name: props.name })
     : $t("tooltip.view_all_count", { name: props.name, count: props.count });
