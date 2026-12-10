@@ -1,7 +1,7 @@
 <template>
   <!-- the shelf runs to the edges of the settings page, its gutter keeps the
        title and the first card on the page grid -->
-  <EditorialShelf :class="shelfClass" nav-center="middle">
+  <EditorialShelf :class="shelfClass" :gap="CARD_GAP" nav-center="middle">
     <!-- the margin takes back the extra padding above the cards -->
     <template #header>
       <h2 class="m-0 -mb-3 text-lg font-semibold">
@@ -53,6 +53,9 @@ const emit = defineEmits<{
   (e: "dismiss", domain: string): void;
 }>();
 
+// the cards have no inner padding, so they keep the same gap on phones
+const CARD_GAP = 16;
+
 const shelfClass =
-  "-mx-6 mb-0 [--ed-card-pad:0px] [--ed-gutter:24px] max-md:-mx-3 max-md:[--ed-gutter:12px]";
+  "-mx-6 mb-0 [--ed-card-pad:0px] [--ed-gutter:24px] [--ed-phone-gap:16px] max-md:-mx-3 max-md:[--ed-gutter:12px]";
 </script>

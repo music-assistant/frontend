@@ -448,7 +448,8 @@ onBeforeUnmount(() => {
     --ed-card-pad: 4px;
   }
   .ed-shelf__track {
-    gap: 4px;
+    /* cards without inner padding set a wider gap so they don't touch */
+    gap: var(--ed-phone-gap, 4px);
   }
 }
 </style>
