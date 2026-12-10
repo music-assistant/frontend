@@ -257,6 +257,33 @@ describe("the play menu for a role that may not read the core settings", () => {
   );
 });
 
+describe("the play menu for a track set to the automatic default", () => {
+  beforeEach(() => {
+    // the server keeps the queue while it plays or is paused, else replaces it
+    apiMock.getCoreConfigValue.mockResolvedValue("auto");
+  });
+
+  it("plays a track now from the top of the menu, leaving the choice to the server", async () => {
+    const item = track({ provider_mappings: mappings });
+
+    const items = await getPlaybackContextMenuItems([item]);
+    items[0].action?.();
+
+    expect(items[0].label).toBe("play_now");
+    expect(apiMock.playMedia).toHaveBeenCalledWith([item.uri], undefined);
+  });
+
+  it("marks none of the enqueue options", async () => {
+    const items = await getPlaybackContextMenuItems([
+      track({ provider_mappings: mappings }),
+    ]);
+    const options = items.find((x) => x.label == "enqueue")?.subItems ?? [];
+
+    expect(options).toHaveLength(5);
+    expect(options.some((x) => x.selected)).toBe(false);
+  });
+});
+
 describe("the play menu in the standard experience", () => {
   beforeEach(() => {
     storeMock.currentUser = { preferences: {} };
