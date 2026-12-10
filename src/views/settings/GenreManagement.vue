@@ -2,6 +2,19 @@
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <SettingsPageHeader page="genres" />
 
+    <Alert v-if="genreTagsAsIs" variant="info" data-testid="genre-tags-as-is">
+      <Info aria-hidden="true" />
+      <AlertDescription>
+        {{ $t("settings.genre_tags_as_is_notice") }}
+        <RouterLink
+          :to="{ name: 'editcore', params: { domain: MUSIC_CORE_DOMAIN } }"
+          class="font-medium underline underline-offset-4"
+        >
+          {{ $t("settings.library.title") }}
+        </RouterLink>
+      </AlertDescription>
+    </Alert>
+
     <!-- Genre Library Administration -->
     <Card>
       <CardHeader>
@@ -27,7 +40,7 @@
         </div>
       </CardHeader>
       <CardContent class="space-y-4">
-        <div class="space-y-2">
+        <div v-if="genreTagsAsIs === false" class="space-y-2">
           <p class="text-sm font-semibold">
             {{ $t("settings.restore_missing_defaults") }}
           </p>
@@ -41,14 +54,20 @@
           />
         </div>
 
-        <Separator />
+        <Separator v-if="genreTagsAsIs === false" />
 
         <div class="space-y-2">
           <p class="text-sm font-semibold">
             {{ $t("settings.full_restore_genres") }}
           </p>
           <p class="text-sm text-muted-foreground">
-            {{ $t("settings.full_restore_genres_description") }}
+            {{
+              $t(
+                genreTagsAsIs
+                  ? "settings.full_restore_genres_as_is_description"
+                  : "settings.full_restore_genres_description",
+              )
+            }}
           </p>
           <GenreRestorePanel
             :button-text="$t('settings.full_restore_genres')"
@@ -66,6 +85,7 @@
       v-model:show-full-restore-dialog2="showFullRestoreDialog2"
       v-model:restore-content-type="restoreContentType"
       :content-type-options="restoreContentTypeOptions"
+      :tags-as-is="genreTagsAsIs === true"
       :restore-in-progress="restoreInProgress"
       :full-restore-in-progress="fullRestoreInProgress"
       @restore="restoreDefaults"
@@ -76,15 +96,17 @@
 </template>
 
 <script setup lang="ts">
-import { ChartGantt, RefreshCw } from "@lucide/vue";
+import { ChartGantt, Info, RefreshCw } from "@lucide/vue";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { RouterLink } from "vue-router";
 import { toast } from "vue-sonner";
 
 import GenreRestoreDialogs from "@/components/genre/GenreRestoreDialogs.vue";
 import GenreRestorePanel from "@/components/genre/GenreRestorePanel.vue";
 import GenreTable from "@/components/genre/GenreTable.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Card,
   CardContent,
@@ -93,9 +115,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import {
+  MUSIC_CORE_DOMAIN,
+  useGenreTagsAsIs,
+} from "@/composables/useGenreTagsAsIs";
 import { api } from "@/plugins/api";
 
 const { t } = useI18n();
+
+const genreTagsAsIs = useGenreTagsAsIs();
 
 const tableVersion = ref(0);
 const restoreInProgress = ref(false);

@@ -34,6 +34,7 @@ const { apiMock, hasScope, storeMock } = vi.hoisted(() => ({
     } as Record<string, unknown>,
     getProvider: vi.fn(),
     getLibraryItem: vi.fn(),
+    getCoreConfigValue: vi.fn(),
     sendCommand: vi.fn(),
     providerManifests: {},
     players: {},
@@ -87,6 +88,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // the menu resolves the library counterpart before building its items
   apiMock.getLibraryItem.mockResolvedValue(null);
+  apiMock.getCoreConfigValue.mockResolvedValue(false);
   storeMock.enabledPlugins.clear();
 });
 
@@ -185,6 +187,16 @@ describe("genre management in the item context menu", () => {
     expect(await offeredLabels(genres)).toEqual(
       expect.arrayContaining(["merge_into", "delete_genre"]),
     );
+  });
+
+  it("leaves out merging while genre tags are used as they are", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    apiMock.getCoreConfigValue.mockResolvedValue(true);
+
+    const offered = await offeredLabels(genres);
+
+    expect(offered).not.toContain("merge_into");
+    expect(offered).toContain("delete_genre");
   });
 
   it("is not offered to a member", async () => {
