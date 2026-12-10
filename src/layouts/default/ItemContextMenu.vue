@@ -1848,11 +1848,11 @@ const LIVE_SOURCE_MEDIA_TYPES = [MediaType.RADIO, MediaType.AUDIO_SOURCE];
 
 /**
  * The configured default enqueue option for the given item's media type, or
- * undefined for a role that may not read it: a play command without an option
- * gets the same default from the server.
+ * undefined when the server picks it at play time: for a role that may not read
+ * it, and for "auto", which depends on whether the queue is in use. A play
+ * command without an option gets that default from the server.
  *
- * Only "play" and "replace" are configurable, so either way the item starts
- * playing right away.
+ * Every configurable default starts the item playing right away.
  */
 const getDefaultEnqueueOption = async function (
   item: MediaItemTypeOrItemMapping,
@@ -1864,10 +1864,10 @@ const getDefaultEnqueueOption = async function (
   const configKey = LIVE_SOURCE_MEDIA_TYPES.includes(item.media_type)
     ? "default_enqueue_option_live_sources"
     : `default_enqueue_option_${item.media_type}`;
-  return (await api.getCoreConfigValue(
-    "player_queues",
-    configKey,
-  )) as QueueOption;
+  const value = await api.getCoreConfigValue("player_queues", configKey);
+  return Object.values(QueueOption).includes(value as QueueOption)
+    ? (value as QueueOption)
+    : undefined;
 };
 
 // what the standard experience calls its three ways to start or queue items
