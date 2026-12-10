@@ -114,6 +114,23 @@ describe("share playlist context menu action", () => {
     });
   });
 
+  it("shares the library playlist of an item opened from Browse", async () => {
+    const libraryPlaylist = maPlaylist("me");
+    apiMock.getLibraryItem.mockResolvedValue(libraryPlaylist);
+    const browsed = playlist({
+      provider: "builtin",
+      provider_mappings: libraryPlaylist.provider_mappings,
+      access: null,
+    });
+    const items = await getContextMenuItems([browsed]);
+
+    shareAction(items)?.action?.();
+
+    expect(mockEventbusEmit).toHaveBeenCalledWith("playlistAccessDialog", {
+      playlist: libraryPlaylist,
+    });
+  });
+
   it("is offered to a library manager for another member's playlist", async () => {
     authMock.hasScope.mockImplementation(
       scopeChecker(BUILTIN_ROLE_SCOPES.admin),
@@ -201,6 +218,19 @@ describe("edit and remove for a personal playlist", () => {
     const labels_ = labels(await getContextMenuItems([item], item));
 
     expect(labels_).not.toContain("edit_playlist");
+    expect(labels_).not.toContain("remove_library");
+  });
+
+  it("removal follows the library playlist of an item opened from Browse", async () => {
+    const libraryPlaylist = maPlaylist("other");
+    apiMock.getLibraryItem.mockResolvedValue(libraryPlaylist);
+    const browsed = playlist({
+      provider: "builtin",
+      provider_mappings: libraryPlaylist.provider_mappings,
+      access: null,
+    });
+    const labels_ = labels(await getContextMenuItems([browsed]));
+
     expect(labels_).not.toContain("remove_library");
   });
 });
