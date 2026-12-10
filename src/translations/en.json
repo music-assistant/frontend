@@ -815,8 +815,6 @@
             "suggest_again_failed": "Could not suggest {name} again",
             "undo": "Undo",
             "show_pick": "Show {name}",
-            "previous": "Previous",
-            "next": "Next",
             "browse_everything": "Browse everything",
             "to_choose_from": "{count} to choose from",
             "shown_of": "{shown} of {total}",
