@@ -30,17 +30,19 @@ describe("visibleTrackColumns", () => {
       "bpm",
       "key",
       "energy",
+      "sources",
       "favorite",
       "duration",
       "menu",
     ]);
   });
 
-  it("starts with BPM, key and energy switched off", () => {
+  it("starts with BPM, key, energy and sources switched off", () => {
     const columns = visibleTrackColumns(DEFAULT_TRACK_COLUMNS, 1400);
     expect(columns).not.toContain("bpm");
     expect(columns).not.toContain("key");
     expect(columns).not.toContain("energy");
+    expect(columns).not.toContain("sources");
     expect(columns).toContain("year");
   });
 
@@ -51,6 +53,8 @@ describe("visibleTrackColumns", () => {
     expect(at(1099)).not.toContain("year");
     expect(at(1099)).toEqual(expect.arrayContaining(["bpm", "key"]));
     expect(at(999)).not.toContain("bpm");
+    expect(at(800)).toContain("sources");
+    expect(at(799)).not.toContain("sources");
     expect(at(600)).toEqual(
       expect.arrayContaining([
         "number",
@@ -77,6 +81,7 @@ describe("visibleTrackColumns", () => {
     const columns = visibleTrackColumns(["number", "year"], 1600);
     expect(columns).not.toContain("album");
     expect(columns).not.toContain("bpm");
+    expect(columns).not.toContain("sources");
     expect(columns).toContain("year");
   });
 });

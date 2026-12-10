@@ -1543,6 +1543,7 @@
         "columns": "Columns",
         "choose_columns": "Choose columns",
         "hidden_at_width": "Hidden at this width",
+        "sources": "Sources",
         "reorder_track": "Drag or press the arrow keys to move {0}"
     },
     "tracks": "Tracks",

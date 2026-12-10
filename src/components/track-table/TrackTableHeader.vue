@@ -43,6 +43,9 @@
       >
         {{ $t("energy_level") }}
       </span>
+      <span v-else-if="column === 'sources'" class="truncate">
+        {{ $t("track_table.sources") }}
+      </span>
       <span
         v-else-if="column === 'duration'"
         class="flex justify-end"
@@ -135,6 +138,7 @@ const OPTION_LABEL_KEYS: Record<OptionalTrackColumn, string> = {
   bpm: "bpm",
   key: "musical_key",
   energy: "energy_level",
+  sources: "track_table.sources",
 };
 
 const options = computed(() =>
