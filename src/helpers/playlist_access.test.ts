@@ -57,6 +57,13 @@ const smartPlaylist = (overrides = {}) =>
     ...overrides,
   });
 
+// a summary from a library listing leaves out the access key without a record
+const summaryWithoutRecord = () => {
+  const item = spotifyPlaylist();
+  delete item.access;
+  return item;
+};
+
 describe("getPlaylistSharingHintTranslationKey", () => {
   it.each(Object.values(ProviderSharing))(
     "explains sharing %s for a playlist with an owner",
@@ -175,11 +182,21 @@ describe("canManagePlaylist", () => {
     expect(canManagePlaylist(item, member, false)).toBe(false);
     expect(canManagePlaylist(item, undefined, false)).toBe(false);
   });
+
+  it("lets everyone manage a playlist whose summary leaves out the record", () => {
+    expect(canManagePlaylist(summaryWithoutRecord(), member, false)).toBe(true);
+  });
 });
 
 describe("canEditPlaylistItems", () => {
   it("lets everyone edit a playlist without a record", () => {
     expect(canEditPlaylistItems(maPlaylist(), guest, false)).toBe(true);
+  });
+
+  it("lets everyone edit a playlist whose summary leaves out the record", () => {
+    expect(canEditPlaylistItems(summaryWithoutRecord(), member, false)).toBe(
+      true,
+    );
   });
 
   it("never edits a playlist that is not editable", () => {
