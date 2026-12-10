@@ -109,7 +109,6 @@ import { $t } from "@/plugins/i18n";
 import { Clock3, Columns3 } from "@lucide/vue";
 import { computed } from "vue";
 import {
-  OPTIONAL_TRACK_COLUMNS,
   TRACK_TABLE_GRID_CLASS,
   trackTableGridTemplate,
   type OptionalTrackColumn,
@@ -121,6 +120,8 @@ export interface Props {
   columns: TrackColumn[];
   // the columns the user switched on, shown or not
   enabled: OptionalTrackColumn[];
+  // the columns the picker offers, in order
+  offered: OptionalTrackColumn[];
 }
 
 const props = defineProps<Props>();
@@ -142,7 +143,7 @@ const OPTION_LABEL_KEYS: Record<OptionalTrackColumn, string> = {
 };
 
 const options = computed(() =>
-  OPTIONAL_TRACK_COLUMNS.map((column) => ({
+  props.offered.map((column) => ({
     column,
     label: $t(OPTION_LABEL_KEYS[column]),
   })),

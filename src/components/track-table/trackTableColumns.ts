@@ -38,6 +38,9 @@ const OFF_BY_DEFAULT: OptionalTrackColumn[] = [
 export const DEFAULT_TRACK_COLUMNS: OptionalTrackColumn[] =
   OPTIONAL_TRACK_COLUMNS.filter((column) => !OFF_BY_DEFAULT.includes(column));
 
+// troubleshooting details, offered on the expert experience only
+const EXPERT_COLUMNS: OptionalTrackColumn[] = ["sources"];
+
 // shared by the header and the rows; the inset lines the first column up with
 // the listing's title and the menu with the toolbar's right-most button. A
 // phone keeps the gaps small, so the title has room beside the other columns
@@ -104,6 +107,17 @@ export function isHiddenAtWidth(
   tableWidth: number,
 ): boolean {
   return tableWidth < (MIN_TABLE_WIDTH[column] ?? 0);
+}
+
+/**
+ * The columns the column picker offers, in order: every optional column on the
+ * expert experience, else all but the expert ones.
+ */
+export function offeredTrackColumns(expert: boolean): OptionalTrackColumn[] {
+  if (expert) return OPTIONAL_TRACK_COLUMNS;
+  return OPTIONAL_TRACK_COLUMNS.filter(
+    (column) => !EXPERT_COLUMNS.includes(column),
+  );
 }
 
 /**

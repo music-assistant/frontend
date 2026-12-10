@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TRACK_COLUMNS,
   isHiddenAtWidth,
+  offeredTrackColumns,
   OPTIONAL_TRACK_COLUMNS,
   trackTableGridTemplate,
   visibleTrackColumns,
@@ -83,6 +84,18 @@ describe("visibleTrackColumns", () => {
     expect(columns).not.toContain("bpm");
     expect(columns).not.toContain("sources");
     expect(columns).toContain("year");
+  });
+});
+
+describe("offeredTrackColumns", () => {
+  it("offers every column on the expert experience", () => {
+    expect(offeredTrackColumns(true)).toEqual(OPTIONAL_TRACK_COLUMNS);
+  });
+
+  it("leaves the sources out of the standard experience", () => {
+    expect(offeredTrackColumns(false)).toEqual(
+      OPTIONAL_TRACK_COLUMNS.filter((column) => column !== "sources"),
+    );
   });
 });
 
