@@ -4,7 +4,12 @@
  * creates.
  */
 import AddToPlaylistDialog from "@/layouts/default/AddToPlaylistDialog.vue";
-import { MediaType, ProviderFeature } from "@/plugins/api/interfaces";
+import {
+  MediaType,
+  ProviderFeature,
+  ProviderSharing,
+  type User,
+} from "@/plugins/api/interfaces";
 import { eventbus, type PlaylistDialogEvent } from "@/plugins/eventbus";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,8 +17,9 @@ import { playlist } from "../fixtures/playlist";
 import { providerMapping } from "../fixtures/providerMapping";
 import { queueItem } from "../fixtures/queueItem";
 import { track } from "../fixtures/track";
+import { user } from "../fixtures/user";
 
-const { apiMock, storeMock } = vi.hoisted(() => ({
+const { apiMock, authMock, storeMock } = vi.hoisted(() => ({
   apiMock: {
     providers: {} as Record<string, unknown>,
     addPlaylistTracks: vi.fn(),
@@ -23,11 +29,15 @@ const { apiMock, storeMock } = vi.hoisted(() => ({
     getPlayerQueueItems: vi.fn(),
     queueCommandAddToPlaylist: vi.fn(),
   },
-  storeMock: { dialogActive: false, currentUser: undefined },
+  authMock: { hasScope: vi.fn(() => true) },
+  storeMock: {
+    dialogActive: false,
+    currentUser: undefined as User | undefined,
+  },
 }));
 
 vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
-vi.mock("@/plugins/auth", () => ({ authManager: { hasScope: () => true } }));
+vi.mock("@/plugins/auth", () => ({ authManager: authMock }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
 vi.mock("@/components/MediaItemThumb.vue", () => ({
@@ -55,6 +65,8 @@ enableAutoUnmount(afterEach);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  authMock.hasScope.mockReturnValue(true);
+  storeMock.currentUser = undefined;
   apiMock.providers = { "builtin--1": builtin };
   apiMock.getLibraryPlaylists.mockResolvedValue([]);
   apiMock.getProvider.mockReturnValue(builtin);
@@ -217,6 +229,60 @@ describe("AddToPlaylistDialog search", () => {
 
     expect((searchInput(wrapper).element as HTMLInputElement).value).toBe("");
     expect(rowTitles(wrapper)).toHaveLength(4);
+  });
+});
+
+describe("AddToPlaylistDialog for a member who does not manage the library", () => {
+  beforeEach(() => {
+    authMock.hasScope.mockReturnValue(false);
+    storeMock.currentUser = user({ user_id: "member" });
+    apiMock.providers = {
+      "builtin--1": builtin,
+      "spotify--1": {
+        instance_id: "spotify--1",
+        domain: "spotify",
+        name: "Spotify",
+        available: true,
+        is_streaming_provider: true,
+        supported_features: [ProviderFeature.PLAYLIST_TRACKS_EDIT],
+      },
+    };
+  });
+
+  it("lists the playlists without a record and the member's own", async () => {
+    // a library listing sends summaries, which leave out the access key of a
+    // playlist without a record instead of sending null
+    const streaming = playlist({
+      item_id: "1",
+      name: "Streaming mix",
+      is_editable: true,
+      provider_mappings: [
+        providerMapping({
+          provider_domain: "spotify",
+          provider_instance: "spotify--1",
+        }),
+      ],
+    });
+    delete streaming.access;
+    const recordFor = (owner: string) => ({
+      owner,
+      sharing: ProviderSharing.PRIVATE,
+      shared_users: [],
+      collaborative: false,
+    });
+    apiMock.getLibraryPlaylists.mockResolvedValue([
+      streaming,
+      { ...targetPlaylist("2", "Mine", ""), access: recordFor("member") },
+      { ...targetPlaylist("3", "Not mine", ""), access: recordFor("other") },
+    ]);
+
+    const wrapper = await openSheet();
+
+    expect(rowTitles(wrapper)).toEqual([
+      "Streaming mix",
+      "Mine",
+      "new_playlist",
+    ]);
   });
 });
 

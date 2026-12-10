@@ -47,7 +47,7 @@ const access = (overrides: Partial<PlaylistAccess> = {}): PlaylistAccess => ({
   ...overrides,
 });
 
-const mountSummary = async (item: PlaylistAccess | null) => {
+const mountSummary = async (item: PlaylistAccess | null | undefined) => {
   const wrapper = mount(PlaylistAccessSummary, {
     props: {
       playlist: playlist({
@@ -76,6 +76,14 @@ describe("PlaylistAccessSummary", () => {
       "playlist_access.shared · settings.source_access.options.everyone",
     );
     expect(apiMock.getShareCandidates).not.toHaveBeenCalled();
+  });
+
+  it("reads a summary that leaves out the record as shared with everyone", async () => {
+    const wrapper = await mountSummary(undefined);
+
+    expect(wrapper.text()).toBe(
+      "playlist_access.shared · settings.source_access.options.everyone",
+    );
   });
 
   it("calls the user's own playlist personal", async () => {

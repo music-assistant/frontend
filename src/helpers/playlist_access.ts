@@ -62,7 +62,8 @@ export const canManagePlaylist = (
   user: User | undefined,
   managesLibrary: boolean,
 ) =>
-  playlist.access === null ||
+  // a summary from a listing leaves out a missing record instead of sending null
+  playlist.access == null ||
   managesLibrary ||
   // without a signed-in user nobody holds the rights a record grants
   (user !== undefined && playlist.access.owner === user.user_id);
@@ -80,7 +81,7 @@ export const canEditPlaylistContents = (
   if (canManagePlaylist(playlist, user, managesLibrary)) return true;
   const access = playlist.access;
   return (
-    access !== null &&
+    access != null &&
     access.collaborative &&
     user !== undefined &&
     accessAllows(access, user)
