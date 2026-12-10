@@ -114,3 +114,29 @@ describe("smart playlist favorite rules", () => {
     });
   });
 });
+
+describe("smart playlist rules the form has no control for", () => {
+  it("keeps the stored limit, excluded tracks and popularity on save", async () => {
+    const form = createForm({
+      ...baseRules,
+      limit: 37,
+      excluded_track_uris: ["library://track/2"],
+      min_popularity: 5,
+      year_from: 1990,
+    });
+    await flushPromises();
+    form.rules.value[0].yearTo = 2030;
+    expect(form.getFinalRules()).toMatchObject({
+      limit: 37,
+      excluded_track_uris: ["library://track/2"],
+      min_popularity: 5,
+      year_to: 2030,
+    });
+  });
+
+  it("uses the defaults for a new playlist", () => {
+    const final = createForm().getFinalRules();
+    expect(final).toMatchObject({ limit: 100, excluded_track_uris: [] });
+    expect(final.min_popularity).toBeUndefined();
+  });
+});
