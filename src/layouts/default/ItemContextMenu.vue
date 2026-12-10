@@ -666,6 +666,7 @@ export const getContextMenuItems = async function (
       MediaType.PLAYLIST,
       MediaType.PODCAST,
       MediaType.PODCAST_EPISODE,
+      MediaType.RADIO,
       MediaType.TRACK,
     ].includes(items[0].media_type) &&
     (itemIsAvailable(items[0]) || isExternalItem(items[0]))
