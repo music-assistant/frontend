@@ -27,77 +27,73 @@
       <v-icon icon="mdi-volume-plus" size="small" />
     </Button>
   </div>
-  <template v-else>
-    <Teleport to="body">
-      <Transition
-        enter-active-class="transition-opacity duration-200"
-        enter-from-class="opacity-0"
-        leave-active-class="transition-opacity duration-200"
-        leave-to-class="opacity-0"
-      >
-        <button
-          v-if="open"
-          data-player-volume-backdrop
-          type="button"
-          class="modal-backdrop player-volume-backdrop player-volume-backdrop-desktop fixed inset-x-0 top-0 z-[997]"
-          :aria-label="$t('close')"
-          @click.stop.prevent="close"
-        ></button>
-      </Transition>
-    </Teleport>
+  <Teleport v-if="!isStepOnly" to="body">
+    <Transition
+      enter-active-class="transition-opacity duration-200"
+      enter-from-class="opacity-0"
+      leave-active-class="transition-opacity duration-200"
+      leave-to-class="opacity-0"
+    >
+      <button
+        v-if="open"
+        data-player-volume-backdrop
+        type="button"
+        class="modal-backdrop player-volume-backdrop player-volume-backdrop-desktop fixed inset-x-0 top-0 z-[997]"
+        :aria-label="$t('close')"
+        @click.stop.prevent="close"
+      ></button>
+    </Transition>
+  </Teleport>
 
-    <Popover :open="open" @update:open="handleOpenChange">
-      <PopoverAnchor :reference="playerBarEndAnchor" />
-      <PopoverTrigger as-child>
-        <Button
-          data-player-volume-trigger
-          variant="ghost"
-          class="player-control-button player-bar-action player-bar-volume-button h-20 w-16 rounded-none px-1"
-          :data-active="open"
-          :data-suppress-hover="suppressHover"
-          :disabled="disabled"
-          :aria-label="
-            hasAbsoluteVolume
-              ? `${$t('audio_overlay_volume')}: ${displayVolume}%`
-              : $t('audio_overlay_volume')
-          "
-          @pointerenter="onPointerEnter"
-          @wheel="adjustVolume"
-        >
-          <span class="player-bar-action-icon">
-            <component
-              :is="volumeIcon"
-              :stroke-width="1.4"
-              class="size-7"
-              :style="{ transform: `translateX(${volumeIconOffset}px)` }"
-            />
-          </span>
-          <span
-            class="player-bar-action-label w-10 overflow-visible text-center tabular-nums"
-          >
-            {{
-              hasAbsoluteVolume
-                ? `${displayVolume}%`
-                : $t("audio_overlay_volume")
-            }}
-          </span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        data-player-panel
-        side="top"
-        align="end"
-        :side-offset="PLAYER_BAR_POPOUT_GAP"
-        :collision-padding="PLAYER_BAR_POPOUT_COLLISION_PADDING"
-        class="player-bar-popout player-volume-popover flex w-[340px] max-w-[calc(100vw-2*var(--player-bar-popout-inset-x)-var(--device-inset-left)-var(--device-inset-right))] flex-col overflow-hidden p-0"
-        @open-auto-focus="preventAutoFocus"
-        @interact-outside="handleInteractOutside"
+  <Popover v-if="!isStepOnly" :open="open" @update:open="handleOpenChange">
+    <PopoverAnchor :reference="playerBarEndAnchor" />
+    <PopoverTrigger as-child>
+      <Button
+        data-player-volume-trigger
+        variant="ghost"
+        class="player-control-button player-bar-action player-bar-volume-button h-20 w-16 rounded-none px-1"
+        :data-active="open"
+        :data-suppress-hover="suppressHover"
+        :disabled="disabled"
+        :aria-label="
+          hasAbsoluteVolume
+            ? `${$t('audio_overlay_volume')}: ${displayVolume}%`
+            : $t('audio_overlay_volume')
+        "
+        @pointerenter="onPointerEnter"
+        @wheel="adjustVolume"
       >
-        <PanelDragHandle @dismiss="close" />
-        <PlayerVolumePanel :player="player" :allow-wheel="true" />
-      </PopoverContent>
-    </Popover>
-  </template>
+        <span class="player-bar-action-icon">
+          <component
+            :is="volumeIcon"
+            :stroke-width="1.4"
+            class="size-7"
+            :style="{ transform: `translateX(${volumeIconOffset}px)` }"
+          />
+        </span>
+        <span
+          class="player-bar-action-label w-10 overflow-visible text-center tabular-nums"
+        >
+          {{
+            hasAbsoluteVolume ? `${displayVolume}%` : $t("audio_overlay_volume")
+          }}
+        </span>
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent
+      data-player-panel
+      side="top"
+      align="end"
+      :side-offset="PLAYER_BAR_POPOUT_GAP"
+      :collision-padding="PLAYER_BAR_POPOUT_COLLISION_PADDING"
+      class="player-bar-popout player-volume-popover flex w-[340px] max-w-[calc(100vw-2*var(--player-bar-popout-inset-x)-var(--device-inset-left)-var(--device-inset-right))] flex-col overflow-hidden p-0"
+      @open-auto-focus="preventAutoFocus"
+      @interact-outside="handleInteractOutside"
+    >
+      <PanelDragHandle @dismiss="close" />
+      <PlayerVolumePanel :player="player" :allow-wheel="true" />
+    </PopoverContent>
+  </Popover>
 </template>
 
 <script setup lang="ts">
