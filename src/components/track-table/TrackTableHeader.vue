@@ -43,6 +43,9 @@
       >
         {{ $t("energy_level") }}
       </span>
+      <span v-else-if="column === 'sources'" class="truncate">
+        {{ $t("track_table.sources") }}
+      </span>
       <span
         v-else-if="column === 'duration'"
         class="flex justify-end"
@@ -106,7 +109,6 @@ import { $t } from "@/plugins/i18n";
 import { Clock3, Columns3 } from "@lucide/vue";
 import { computed } from "vue";
 import {
-  OPTIONAL_TRACK_COLUMNS,
   TRACK_TABLE_GRID_CLASS,
   trackTableGridTemplate,
   type OptionalTrackColumn,
@@ -118,6 +120,8 @@ export interface Props {
   columns: TrackColumn[];
   // the columns the user switched on, shown or not
   enabled: OptionalTrackColumn[];
+  // the columns the picker offers, in order
+  offered: OptionalTrackColumn[];
 }
 
 const props = defineProps<Props>();
@@ -135,10 +139,11 @@ const OPTION_LABEL_KEYS: Record<OptionalTrackColumn, string> = {
   bpm: "bpm",
   key: "musical_key",
   energy: "energy_level",
+  sources: "track_table.sources",
 };
 
 const options = computed(() =>
-  OPTIONAL_TRACK_COLUMNS.map((column) => ({
+  props.offered.map((column) => ({
     column,
     label: $t(OPTION_LABEL_KEYS[column]),
   })),
