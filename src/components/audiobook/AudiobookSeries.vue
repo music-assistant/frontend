@@ -7,10 +7,14 @@
     <template v-if="loading && !series.length">
       <div v-for="{ title } in memberships" :key="title" aria-hidden="true">
         <Skeleton class="h-5 w-56 max-w-full" />
-        <Skeleton class="mt-2 ms-6 h-9 w-2/3" />
+        <Skeleton class="mt-2 h-9 w-2/3" />
       </div>
     </template>
-    <div v-for="entry in series" :key="entry.collection.item_id">
+    <div
+      v-for="entry in series"
+      :key="entry.collection.item_id"
+      class="min-w-0"
+    >
       <div class="flex items-start gap-2 text-sm text-muted-foreground">
         <Library :size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
         <div class="min-w-0">
@@ -29,38 +33,18 @@
           </span>
         </div>
       </div>
-      <div
+      <AudiobookSeriesLinks
         v-if="entry.otherBooks.length"
-        class="mt-2 flex flex-wrap gap-2 ps-6"
-      >
-        <Button
-          v-for="other in entry.otherBooks"
-          :key="other.uri"
-          as-child
-          variant="secondary"
-          size="sm"
-          class="h-auto min-h-9 max-w-full py-2 text-start whitespace-normal"
-        >
-          <RouterLink
-            :to="{
-              name: 'audiobook',
-              params: { provider: other.provider, itemId: other.item_id },
-            }"
-          >
-            <span class="min-w-0 wrap-anywhere">{{ other.name }}</span>
-            <ChevronRight
-              class="size-4 opacity-60 rtl:rotate-180"
-              aria-hidden="true"
-            />
-          </RouterLink>
-        </Button>
-      </div>
+        :key="book.uri"
+        :books="entry.otherBooks"
+        :title="entry.collection.name"
+      />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { Button } from "@/components/ui/button";
+import AudiobookSeriesLinks from "@/components/audiobook/AudiobookSeriesLinks.vue";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
@@ -70,7 +54,7 @@ import {
   type MediaCollection,
   type MediaItemCollection,
 } from "@/plugins/api/interfaces";
-import { ChevronRight, Library } from "@lucide/vue";
+import { Library } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { toast } from "vue-sonner";
