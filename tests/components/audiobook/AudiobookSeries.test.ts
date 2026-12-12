@@ -117,7 +117,7 @@ describe("AudiobookSeries", () => {
     expect(getAudiobookCollection).toHaveBeenCalledWith(
       id,
       undefined,
-      6,
+      0,
       undefined,
       undefined,
       { suppressGlobalError: true },

@@ -80,7 +80,7 @@ interface Props {
 }
 
 interface SeriesPreview {
-  collection: MediaCollection<Audiobook>;
+  collection: Pick<MediaCollection<Audiobook>, "item_id" | "name">;
   sequence: number | string | null;
   otherBooks: Audiobook[];
 }
@@ -122,15 +122,25 @@ watch(
         const collection = await api.getAudiobookCollection(
           `${MediaType.AUDIOBOOK}___${title}`,
           undefined,
-          PREVIEW_SIZE + 1,
+          0,
           undefined,
           undefined,
           { suppressGlobalError: true },
         );
+        // Volume numbers may have gaps or be missing. Use the library's order.
+        const index = collection.items.findIndex((book) => book.uri === uri);
+        const start = Math.max(
+          0,
+          Math.min(
+            index - Math.floor(PREVIEW_SIZE / 2),
+            collection.items.length - PREVIEW_SIZE - 1,
+          ),
+        );
         return {
-          collection,
+          collection: { item_id: collection.item_id, name: collection.name },
           sequence,
           otherBooks: collection.items
+            .slice(start, start + PREVIEW_SIZE + 1)
             .filter((book) => book.uri !== uri)
             .slice(0, PREVIEW_SIZE),
         };
