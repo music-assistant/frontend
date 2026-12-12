@@ -3638,6 +3638,8 @@
     "queue_ended": "Playback finished",
     "play_from_beginning": "Play from beginning",
     "audiobooks_in_collection": "Audiobooks in this collection",
+    "audiobook_part_of_series": "Part of the series",
+    "audiobook_series_book_number": "Book {0}",
     "collection_no_audiobooks": "This collection does not hold any audiobooks.",
     "error_generic": "Something went wrong. Please try again.",
     "artist_no_library_audiobooks": "You don't have any audiobooks in your library for this author\/narrator.",

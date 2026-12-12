@@ -1,0 +1,59 @@
+<template>
+  <div
+    ref="scroller"
+    :class="fadeClass"
+    class="mt-2 flex gap-2 max-[769px]:overflow-x-auto max-[769px]:overscroll-x-contain max-[769px]:[scrollbar-width:none] min-[769px]:flex-wrap"
+  >
+    <Button
+      v-for="{ book, sequence } in links"
+      :key="book.uri"
+      as-child
+      variant="secondary"
+      size="sm"
+      class="h-auto min-h-9 py-2 text-start min-[769px]:max-w-full min-[769px]:whitespace-normal"
+    >
+      <RouterLink
+        :to="{
+          name: 'audiobook',
+          params: { provider: book.provider, itemId: book.item_id },
+        }"
+      >
+        <span
+          v-if="sequence != null"
+          class="shrink-0 border-e border-foreground/30 pe-2 leading-4 font-bold tabular-nums"
+        >
+          <span aria-hidden="true">{{ sequence }}</span>
+          <span class="sr-only">{{
+            $t("audiobook_series_book_number", [sequence])
+          }}</span>
+        </span>
+        <span class="min-w-0 wrap-anywhere">{{ book.name }}</span>
+        <ChevronRight
+          class="size-4 opacity-60 rtl:rotate-180"
+          aria-hidden="true"
+        />
+      </RouterLink>
+    </Button>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { Button } from "@/components/ui/button";
+import { useScrollFade } from "@/composables/useScrollFade";
+import type { Audiobook } from "@/plugins/api/interfaces";
+import { ChevronRight } from "@lucide/vue";
+import { computed, useTemplateRef } from "vue";
+import { RouterLink } from "vue-router";
+
+const props = defineProps<{ books: Audiobook[]; title: string }>();
+const fadeClass = useScrollFade(useTemplateRef<HTMLElement>("scroller"));
+const links = computed(() =>
+  props.books.map((book) => ({
+    book,
+    sequence: book.metadata.collections?.find(
+      (item) =>
+        item.title === props.title && String(item.sequence ?? "").trim(),
+    )?.sequence,
+  })),
+);
+</script>
