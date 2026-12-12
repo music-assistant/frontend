@@ -107,37 +107,6 @@
       </Tooltip>
     </TooltipProvider>
 
-    <!-- dynamic mode: autoplay is implicitly on and the queue refills itself
-         from its sources. Non-interactive indicator; the tooltip names the
-         seeds it is based on. -->
-    <TooltipProvider v-if="dynamicModeActive" :delay-duration="200">
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            as="span"
-            variant="overlay"
-            :size="showLabel ? 'default' : 'icon-sm'"
-            class="cursor-default"
-            data-active="true"
-            :aria-label="$t('autoplay')"
-          >
-            <AutoplayIcon active />
-            <span v-if="showLabel">{{ $t("autoplay") }}</span>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" class="z-[10001] max-w-[240px]">
-          <p class="font-medium">{{ $t("autoplay_dynamic_title") }}</p>
-          <p class="mt-1 opacity-80">
-            {{
-              seedNames
-                ? `${$t("autoplay_dynamic_lead")} ${seedNames}`
-                : $t("autoplay_dynamic_desc")
-            }}
-          </p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-
     <!-- autoplay: direct toggle (icon turns primary while enabled). Hidden while
          dynamic mode is active or for infinite streams (autoplay is moot there). -->
     <UnavailableControlButton
@@ -346,25 +315,14 @@ const lyricsTooltip = computed(() => {
 
 const { hasActiveAudioPath } = useActiveAudioPath();
 
-// Shared dynamic/autoplay state (also used by the queue mode banner).
+// Shared autoplay state (also used by the queue list).
 const {
   queue,
-  sources,
-  dynamicModeActive,
   autoplayEnabled,
   repeatLocked,
   autoplayApplicable,
   setAutoplay,
 } = useQueueModes();
-
-// Source (seed) names for the dynamic-mode tooltip (plain text — the tooltip
-// can't host links, so the banner is where they're clickable).
-const seedNames = computed(() =>
-  sources.value
-    .map((source) => source.name)
-    .filter(Boolean)
-    .join(", "),
-);
 
 // Phones get icon-only 32px controls so the row fits; desktop matches the
 // 36px hero buttons with their labels.

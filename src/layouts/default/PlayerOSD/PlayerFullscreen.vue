@@ -214,6 +214,7 @@
           v-if="showRightColumn && store.activePlayerQueue"
           class="main-queue-items"
         >
+          <QueueContextBar v-if="!showLyrics" :containers="playingFrom" />
           <!-- Lyrics view -->
           <div v-if="showLyrics" class="lyrics-wrapper">
             <LyricsViewer
@@ -258,8 +259,13 @@
                 class="queue-virt-row"
                 :style="{ transform: `translateY(${row.vItem.start}px)` }"
               >
-                <!-- section divider (Now playing / Up next) -->
+                <!-- section divider (Now playing / Up next / Next: Autoplay) -->
                 <div v-if="row.divider" class="queue-divider">
+                  <InfinityIcon
+                    v-if="row.divider === 'autoplay_next'"
+                    class="-mr-1 size-3.5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                   <span class="queue-divider__label">{{
                     $t(row.divider)
                   }}</span>
@@ -271,12 +277,11 @@
                   </span>
                   <span class="queue-divider__line"></span>
                 </div>
-                <!-- queue mode banner (radio mix / autoplay state) under Up next -->
-                <QueueModeBanner v-if="row.divider === 'up_next'" />
                 <!-- only the item slides aside during a drag, so the divider
-                     and banner above it stay where they are -->
+                     above it stays where it is -->
                 <div
                   class="queue-virt-item"
+                  :class="{ 'opacity-80': row.autoplay }"
                   :style="{
                     transform: `translateY(${rowOffset(row.index)}px)`,
                   }"
@@ -342,6 +347,10 @@
                 />
               </div>
             </div>
+            <QueueAutoplayFooter
+              v-if="totalItems"
+              :has-autoplay-items="hasAutoplayItems"
+            />
           </div>
         </div>
 
@@ -553,8 +562,9 @@ import NowPlayingSourceBadge from "@/layouts/default/PlayerOSD/NowPlayingSourceB
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
 import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
 import QueueChapterList from "@/layouts/default/PlayerOSD/QueueChapterList.vue";
+import QueueAutoplayFooter from "@/layouts/default/PlayerOSD/QueueAutoplayFooter.vue";
+import QueueContextBar from "@/layouts/default/PlayerOSD/QueueContextBar.vue";
 import QueueListItem from "@/layouts/default/PlayerOSD/QueueListItem.vue";
-import QueueModeBanner from "@/layouts/default/PlayerOSD/QueueModeBanner.vue";
 import { useFullscreenQueue } from "@/layouts/default/PlayerOSD/useFullscreenQueue";
 import { useNowPlayingSource } from "@/composables/nowPlayingSource";
 import { useNowPlayingArtwork } from "@/composables/nowPlayingArtwork";
@@ -589,7 +599,11 @@ import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import vuetify from "@/plugins/vuetify";
-import { ChevronDownIcon, EllipsisVerticalIcon } from "@lucide/vue";
+import {
+  ChevronDownIcon,
+  EllipsisVerticalIcon,
+  InfinityIcon,
+} from "@lucide/vue";
 import Color from "color";
 import { toast } from "vue-sonner";
 import {
@@ -872,6 +886,8 @@ const {
   virtualRows,
   totalItems,
   upNextCount,
+  hasAutoplayItems,
+  playingFrom,
   queueEnded,
   totalSize,
   measureRow,

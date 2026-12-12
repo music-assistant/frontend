@@ -1606,6 +1606,8 @@ export interface QueueItem {
   available: boolean;
   // where the item was played from, null when not recorded
   origin: QueueItemOrigin | null;
+  // Autoplay added the item after what was picked to play; an older server leaves it out
+  added_by_autoplay?: boolean;
   // Party: extra_attributes for guest-added items
   extra_attributes?: {
     party_guest?: boolean; // true if added by party guest

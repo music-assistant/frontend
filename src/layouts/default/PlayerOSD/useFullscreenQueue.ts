@@ -11,6 +11,12 @@ import {
   isQueueEnded,
   moveSparseItem,
 } from "@/helpers/queue_position";
+import {
+  autoplaySectionStart,
+  playingFromContainers,
+  queueDividerBefore,
+  type QueueDivider,
+} from "@/helpers/queue_sections";
 import { useQueueDragReorder } from "@/layouts/default/PlayerOSD/useQueueDragReorder";
 import api from "@/plugins/api";
 import {
@@ -75,27 +81,52 @@ export function useFullscreenQueue(showLyrics: Ref<boolean>) {
     return "upcoming";
   };
 
-  // Translation key for the divider rendered *before* the item at the given
-  // absolute index (or null for none). "Now playing" labels just the current
-  // track; "Up next" introduces everything after it (buffered items included —
-  // they keep a subtle "buffered" tint so it's clear they're already cued).
-  // A queue that ended has no current track, so it gets neither divider.
-  const dividerBefore = (absIndex: number): string | null => {
+  // Absolute index where the items Autoplay added start; the queue's length
+  // when there are none. An endless mix refills itself, so it has none.
+  const autoplayStart = computed(() => {
+    const queue = store.activePlayerQueue;
+    if (!queue || queue.is_dynamic) return totalItems.value;
+    return autoplaySectionStart(
+      loadedItems.value,
+      currentQueueIndex(queue),
+      totalItems.value,
+    );
+  });
+
+  const dividerBefore = (absIndex: number): QueueDivider | null => {
     const queue = store.activePlayerQueue;
     if (!queue) return null;
-    const current = currentQueueIndex(queue);
-    if (absIndex === current) return "now_playing";
-    if (absIndex === current + 1) return "up_next";
-    return null;
+    return queueDividerBefore(
+      absIndex,
+      currentQueueIndex(queue),
+      autoplayStart.value,
+    );
   };
 
-  // Number of items after the current track — the "Up next" section, which now
-  // includes any already-buffered items.
+  // Number of items the user picked after the current track — the "Up next"
+  // section, which includes any already-buffered items.
   const upNextCount = computed(() => {
     const queue = store.activePlayerQueue;
     if (!queue) return 0;
     const current = currentQueueIndex(queue);
-    return Math.max(0, (queue.items ?? 0) - current - 1);
+    return Math.max(0, autoplayStart.value - current - 1);
+  });
+
+  // Whether the queue holds upcoming items Autoplay added.
+  const hasAutoplayItems = computed(
+    () => autoplayStart.value < totalItems.value,
+  );
+
+  // The containers the queue plays from, for the "Playing from" bar.
+  const playingFrom = computed(() => {
+    const queue = store.activePlayerQueue;
+    if (!queue || queue.is_dynamic) return [];
+    return playingFromContainers(
+      queue.ended ? null : queue.current_item,
+      loadedItems.value,
+      currentQueueIndex(queue),
+      autoplayStart.value,
+    );
   });
 
   // Whether the queue played through to its end and can be started over.
@@ -140,6 +171,7 @@ export function useFullscreenQueue(showLyrics: Ref<boolean>) {
       item: itemAt(vItem.index),
       state: itemState(vItem.index),
       divider: dividerBefore(vItem.index),
+      autoplay: vItem.index >= autoplayStart.value,
     })),
   );
 
@@ -430,6 +462,8 @@ export function useFullscreenQueue(showLyrics: Ref<boolean>) {
     virtualRows,
     totalItems,
     upNextCount,
+    hasAutoplayItems,
+    playingFrom,
     queueEnded,
     totalSize,
     measureRow,
