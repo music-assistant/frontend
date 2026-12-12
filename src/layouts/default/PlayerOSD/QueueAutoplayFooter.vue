@@ -1,6 +1,6 @@
 <!--
   What happens once the queue runs out; queued Autoplay items say that with
-  their own section instead.
+  their own section instead, and an endless mix keeps filling itself.
 -->
 <template>
   <div
@@ -21,15 +21,24 @@ const props = defineProps<{
   hasAutoplayItems: boolean;
 }>();
 
-const { autoplayApplicable, autoplayEnabled, repeatLocked } = useQueueModes();
+const {
+  queue,
+  dynamicModeActive,
+  autoplayApplicable,
+  autoplayEnabled,
+  repeatLocked,
+} = useQueueModes();
 
-const visible = computed(
-  () =>
+const visible = computed(() => {
+  if (dynamicModeActive.value) return queue.value?.active === true;
+  return (
     autoplayApplicable.value &&
-    (repeatLocked.value || !autoplayEnabled.value || !props.hasAutoplayItems),
-);
+    (repeatLocked.value || !autoplayEnabled.value || !props.hasAutoplayItems)
+  );
+});
 
 const text = computed(() => {
+  if (dynamicModeActive.value) return $t("endless_mix_queue_end");
   if (repeatLocked.value) return $t("autoplay_repeat_disabled");
   return autoplayEnabled.value
     ? $t("autoplay_on_queue_end")

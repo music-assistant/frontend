@@ -3516,6 +3516,7 @@
     "queue_playing_from": "Playing from",
     "queue_playing_from_more": "+{0}",
     "endless_mix_of": "Endless mix of",
+    "endless_mix_queue_end": "Endless mix: more tracks are added as it plays.",
     "queue_buffered_explanation": "This track is already buffered by the player to play next.",
     "queue_reorder": "Drag to reorder",
     "lyrics_show": "Show lyrics for this track",

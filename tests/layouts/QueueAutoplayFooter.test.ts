@@ -3,12 +3,16 @@ import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
+const queue = ref({ active: true });
+const dynamicModeActive = ref(false);
 const autoplayApplicable = ref(true);
 const autoplayEnabled = ref(false);
 const repeatLocked = ref(false);
 
 vi.mock("@/layouts/default/PlayerOSD/useQueueModes", () => ({
   useQueueModes: () => ({
+    queue,
+    dynamicModeActive,
     autoplayApplicable,
     autoplayEnabled,
     repeatLocked,
@@ -23,6 +27,8 @@ function mountFooter(hasAutoplayItems = false) {
 
 describe("QueueAutoplayFooter", () => {
   beforeEach(() => {
+    queue.value = { active: true };
+    dynamicModeActive.value = false;
     autoplayApplicable.value = true;
     autoplayEnabled.value = false;
     repeatLocked.value = false;
@@ -65,6 +71,23 @@ describe("QueueAutoplayFooter", () => {
     expect(wrapper.text()).toContain(
       "Autoplay has been automatically turned off because repeat is on",
     );
+  });
+
+  it("says an endless mix keeps adding tracks", () => {
+    dynamicModeActive.value = true;
+    autoplayApplicable.value = false;
+
+    expect(mountFooter().text()).toContain(
+      "Endless mix: more tracks are added as it plays.",
+    );
+  });
+
+  it("stays hidden for an endless mix that is not playing", () => {
+    dynamicModeActive.value = true;
+    autoplayApplicable.value = false;
+    queue.value = { active: false };
+
+    expect(mountFooter().html()).toBe("<!--v-if-->");
   });
 
   it("stays hidden where Autoplay does not apply", () => {
