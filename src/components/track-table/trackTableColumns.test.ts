@@ -50,12 +50,12 @@ describe("visibleTrackColumns", () => {
   it("drops columns by priority as the table narrows", () => {
     const at = (width: number) =>
       visibleTrackColumns(OPTIONAL_TRACK_COLUMNS, width);
-    expect(at(1100)).toContain("year");
-    expect(at(1099)).not.toContain("year");
-    expect(at(1099)).toEqual(expect.arrayContaining(["bpm", "key"]));
-    expect(at(999)).not.toContain("bpm");
-    expect(at(800)).toContain("sources");
-    expect(at(799)).not.toContain("sources");
+    expect(at(900)).toContain("year");
+    expect(at(899)).not.toContain("year");
+    expect(at(899)).toEqual(expect.arrayContaining(["bpm", "key"]));
+    expect(at(849)).not.toContain("bpm");
+    expect(at(750)).toContain("sources");
+    expect(at(749)).not.toContain("sources");
     expect(at(600)).toEqual(
       expect.arrayContaining([
         "number",
@@ -106,8 +106,8 @@ describe("isHiddenAtWidth", () => {
   });
 
   it("hides a column below its width", () => {
-    expect(isHiddenAtWidth("year", 1000)).toBe(true);
-    expect(isHiddenAtWidth("year", 1100)).toBe(false);
+    expect(isHiddenAtWidth("year", 899)).toBe(true);
+    expect(isHiddenAtWidth("year", 900)).toBe(false);
   });
 });
 
