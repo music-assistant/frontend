@@ -240,7 +240,6 @@ export interface Props {
   width?: string;
   step?: number;
   allowWheel?: boolean;
-  color?: string;
   class?: string;
 }
 
@@ -255,7 +254,6 @@ const props = withDefaults(defineProps<Props>(), {
   width: "100%",
   step: 2,
   allowWheel: false,
-  color: "secondary",
   class: "",
 });
 

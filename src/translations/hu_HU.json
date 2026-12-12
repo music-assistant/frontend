@@ -168,7 +168,7 @@
             }
         },
         "dsp": {
-            "disabled_message": "A DSP ki van kapcsolva, ezért ezek a szűrők nincsenek alkalmazva. Kapcsolja be a fenti „DSP engedélyezése” lehetőséget a szerkesztésükhöz és használatukhoz.",
+            "disabled_message": "A DSP ki van kapcsolva, ezért ezek a szűrők nincsenek alkalmazva. Kapcsolja be a fenti „DSP engedélyezése” lehetőséget a használatukhoz.",
             "input": "Bemenet",
             "output": "Kimenet",
             "filter": {
@@ -460,7 +460,8 @@
             "dsp": "DSP",
             "volume_control": "Hangerőszabályzás",
             "audiobooks": "Hangoskönyvek",
-            "player_controls": "Lejátszóvezérlők"
+            "player_controls": "Lejátszóvezérlők",
+            "group_members": "Csoporttagok"
         },
         "remote_access_qr_code": "QR-kód",
         "remote_access_qr_code_description": "Olvassa be telefonja kamerájával az azonnali csatlakozáshoz.",
@@ -559,7 +560,6 @@
             "retry_in": "Újrapróbálás {0} múlva",
             "none": "Nincsenek rögzített elemzési hibák.",
             "count": "{0} hiba",
-            "delete": "Hiba törlése (ismételt futtatás kényszerítése)",
             "clear_all": "Összes törlése",
             "clear_all_confirm": "Törli az összes hibát?",
             "clear_all_description": "Ez eltávolítja mind a(z) {0} rögzített hibát, így a számok a következő vizsgálat során újra elemzésre kerülnek.",
@@ -612,7 +612,12 @@
             "reconfigure_title": "{0} újrakonfigurálása",
             "copy": "Másolás",
             "copy_success": "Vágólapra másolva",
-            "copy_failed": "Nem sikerült a vágólapra másolni"
+            "copy_failed": "Nem sikerült a vágólapra másolni",
+            "troubleshoot_title": "{0} hibaelhárítása",
+            "report_on_github": "Jelentés a GitHubon",
+            "dependency_first": "A(z) {0} működéséhez szükség van a(z) {1} szolgáltatóra, ezért azt állítjuk be először. Ezt követően a beállítás a(z) {0} szolgáltatóval folytatódik.",
+            "dependents_title": "Elérhető ehhez is: {0}",
+            "report_to_maintainer": "A(z) {0} szolgáltatót a közösség egyik tagja készítette, ezért a bejelentése hozzá kerül, nem a Music Assistant csapatához."
         },
         "options": "Beállítások",
         "server_clock_offset": "Óraeltérés (szerver és ez az eszköz között)",
@@ -900,7 +905,7 @@
         "no_unavailable_players": "Nincs eltávolítható, nem elérhető lejátszó",
         "unavailable_players_removed": "Nem található nem elérhető lejátszó | Egy nem elérhető lejátszó eltávolítva | {count} nem elérhető lejátszó eltávolítva",
         "catalog": {
-            "title": "Közösségi tár",
+            "title": "Marketplace",
             "description": "Bővítse a Music Assistantot további zenei forrásokkal, több lejátszó támogatásával és hatékony bővítményekkel.",
             "installed": "Telepítve",
             "popular": "Népszerű",
@@ -918,8 +923,8 @@
             "missing": "Hiányol valamit? {link}",
             "request_it": "Kérje be",
             "installed_empty_title": "Még nincs hozzáadva semmi",
-            "installed_empty": "Itt jelenik meg minden, amit a Közösségi tárból hozzáad.",
-            "load_failed": "A Közösségi tár betöltése nem sikerült",
+            "installed_empty": "Itt jelenik meg minden, amit a Marketplace-ből hozzáad.",
+            "load_failed": "A Marketplace betöltése nem sikerült",
             "try_again": "Próbálja újra",
             "no_match": "Nincs a keresésnek vagy a szűrőnek megfelelő találat",
             "type": {
@@ -1005,7 +1010,7 @@
                 "updated_title": "Nemrég frissítve",
                 "new_badge": "Új"
             },
-            "search": "Keresés a Közösségi tárban",
+            "search": "Keresés a Marketplace-ben",
             "search_results": "Keresési találatok",
             "discover": "Felfedezés",
             "top_pick": "Legjobb választás Önnek",
@@ -1212,11 +1217,8 @@
             "dynamic": "Csatlakozás és kilépés engedélyezése",
             "dynamic_description": "A hangszórók lejátszás közben is csatlakozhatnak a csoporthoz, vagy kiléphetnek belőle, ahogyan a kézi csoportosításkor. A csoport saját várólistát használ.",
             "created": "{0} létrehozva",
-            "failed": "A csoport létrehozása nem sikerült"
-        },
-        "tap_and_play": {
-            "title": "Koppintás és lejátszás",
-            "description": "Mi történik egy elemre kattintáskor, és mi kerül a várólistára lejátszáskor"
+            "failed": "A csoport létrehozása nem sikerült",
+            "missing_speaker": "Hiányzik egy hangszóró? Az a hangszóró, amely egy másik csoportban játszik, nem mindig jelenik meg a listában. Szüntesse meg a hangszórók csoportosítását, és itt megjelenik."
         },
         "player_details": {
             "id": "Lejátszóazonosító",
@@ -1226,7 +1228,67 @@
             "copied": "{0} átmásolva",
             "copy_failed": "A(z) {0} másolása nem sikerült"
         },
-        "settings_save_failed_for": "A(z) {0} beállításainak mentése nem sikerült"
+        "settings_save_failed_for": "A(z) {0} beállításainak mentése nem sikerült",
+        "provider_documentation": "{name} dokumentáció",
+        "action_cannot_be_undone": "Ez a művelet nem vonható vissza.",
+        "troubleshoot": "Hibaelhárítás",
+        "troubleshoot_description": "Segítség egy nem megfelelően működő lejátszóhoz, zenei forráshoz vagy bővítményhez",
+        "provider_needs": "Szükséges hozzá: {0}",
+        "unsupported_cpu_title": "Nem támogatott CPU",
+        "unsupported_cpu_description": "A szerver CPU-ja nem támogatja az x86-64-v2 utasításkészletet, amelyet a Music Assistant 2.12-es és újabb verziói megkövetelnek. Ha a szerver virtuális gépen fut (például Proxmoxon), állítsa a virtuális gép CPU-típusát 'host'-ra, vagy 'x86-64-v2'-re, illetve újabbra. Fizikai gép esetén a hardvert le kell cserélni a 2.12-re való frissítés előtt.",
+        "click_action_artist": {
+            "label": "Előadóra kattintáskor",
+            "options": {
+                "browse": "Megnyitás",
+                "play": "Lejátszás"
+            }
+        },
+        "click_action_album": {
+            "label": "Albumra kattintáskor",
+            "options": {
+                "browse": "Megnyitás",
+                "play": "Lejátszás"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Lejátszási listára kattintáskor",
+            "options": {
+                "browse": "Megnyitás",
+                "play": "Lejátszás"
+            }
+        },
+        "click_action_genre": {
+            "label": "Műfajra kattintáskor",
+            "options": {
+                "browse": "Megnyitás",
+                "play": "Lejátszás"
+            }
+        },
+        "click_action_track": {
+            "label": "Számra kattintáskor",
+            "options": {
+                "browse": "Megnyitás",
+                "play": "Lejátszás"
+            }
+        },
+        "click_action_radio": {
+            "label": "Rádióállomásra kattintáskor",
+            "options": {
+                "browse": "Megnyitás",
+                "play": "Lejátszás"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "Podcast-epizódra kattintáskor",
+            "options": {
+                "browse": "Megnyitás",
+                "play": "Lejátszás"
+            }
+        },
+        "play_and_queue": {
+            "title": "Lejátszás és várólista",
+            "description": "Mi kerül a várólistára egy elem lejátszásakor"
+        }
     },
     "show_info": "Információ megjelenítése",
     "show_select_boxes": "Kijelölőmezők megjelenítése",
@@ -1407,7 +1469,7 @@
     "image_make_primary": "Legyen elsődleges",
     "update_metadata": "Metaadatok frissítése",
     "cancel": "Mégse",
-    "transfer_queue": "Lejátszási sor átvitele",
+    "transfer_queue": "Lejátszási sor áthelyezése ide:",
     "power_on_player": "Bekapcsolás",
     "power_off_player": "Kikapcsolás",
     "powered_off_players": "Kikapcsolt lejátszók",
@@ -1497,11 +1559,11 @@
             },
             "normalization_mode": {
                 "disabled": "Letiltva",
-                "dynamic": "Dinamikus",
+                "dynamic": "Automatikus (becsült szint)",
                 "measurement_only": "Mért hangerő",
                 "fallback_fixed_gain": "Tartalék fix erősítés",
                 "fixed_gain": "Fix erősítés",
-                "fallback_dynamic": "Tartalék dinamikus",
+                "fallback_dynamic": "Automatikus",
                 "source": "Alkalmazta: {0}"
             },
             "measurement": {
@@ -1735,7 +1797,9 @@
             "device": "Ez az eszköz",
             "device_description": "Csak ezen az eszközön érvényes beállítások",
             "security": "Biztonság",
-            "security_description": "Jelszó, aktív munkamenetek és hozzáférési tokenek"
+            "security_description": "Jelszó, aktív munkamenetek és hozzáférési tokenek",
+            "tap_and_play": "Koppintás és lejátszás",
+            "tap_and_play_description": "Mi történik, ha egy elemre kattint"
         },
         "edit_profile": "Profil szerkesztése"
     },
@@ -1885,8 +1949,8 @@
     "link_to_genre_failed": "Nem sikerült csatolni a műfajhoz",
     "player_options": {
         "open": "Lejátszóbeállítások megnyitása",
-        "settable": "A(z) {0} lejátszó módosítható beállításai",
-        "read_only": "A(z) {0} lejátszó csak olvasható beállításai"
+        "settable_section": "Módosítható",
+        "read_only_section": "Csak olvasható"
     },
     "select_sound_mode": "Hangmód kiválasztása",
     "refresh": "Frissítés",
@@ -1896,7 +1960,8 @@
         "next": "Lejátszás következőként (sor megtartása)",
         "replace": "Lejátszás most (sor cseréje)",
         "replace_next": "Lejátszás következőként (sor cseréje)",
-        "add": "Hozzáadás a sorhoz"
+        "add": "Hozzáadás a sorhoz",
+        "add_to_mix": "Hozzáadás a kevershez"
     },
     "playlist_create_media_types": "A(z) {0} zenei forrás ezeket a médiatípusokat támogatja:",
     "playlist_mix_allowed": "Ezek a médiatípusok keverhetők.",
@@ -1986,7 +2051,7 @@
         "music_quiz": {
             "title": "Zenekvíz",
             "create_intro": "Hozzon létre egy új kvízjátékot, és tegye próbára zenei tudását!",
-            "loading": "Betöltés...",
+            "loading": "Betöltés…",
             "no_active_game": "Nincs aktív játék",
             "game_ended": "A játék véget ért",
             "game_ended_detail": "A kvíz, amelyhez csatlakozott, véget ért.",
@@ -2001,22 +2066,20 @@
             "phase_finished": "A kvíz véget ért",
             "players": "Játékosok",
             "players_count": "{0} játékos",
-            "rounds_count": "{0} forduló",
             "round_label": "Forduló",
             "enter_name": "Adja meg a nevét",
             "join": "Csatlakozás a kvízhez",
-            "waiting_for_start": "Várakozás, hogy a házigazda elindítsa a kvízt...",
+            "waiting_for_start": "Várakozás, hogy a házigazda elindítsa a kvízt…",
             "choose_answer": "Válassza ki a válaszát!",
-            "answered": "Válasz elküldve! Várakozás a többiekre...",
+            "answered": "Válasz elküldve! Várakozás a többiekre…",
             "answer_was": "A helyes válasz:",
             "correct": "Helyes!",
             "incorrect": "Helytelen",
-            "no_answer_submitted": "Nem érkezett válasz",
             "ready": "Készen áll a következő fordulóra",
-            "waiting_for_next": "Várakozás a következő fordulóra...",
+            "waiting_for_next": "Várakozás a következő fordulóra…",
             "game_over": "Vége a játéknak!",
             "final_leaderboard": "Végső ranglista",
-            "connection_lost": "A kapcsolat megszakadt, újracsatlakozás...",
+            "connection_lost": "A kapcsolat megszakadt, újracsatlakozás…",
             "rounds": "Fordulók",
             "answer_seconds": "Válaszadási idő (másodperc)",
             "selected_music": "Kiválasztott zene",
@@ -2038,7 +2101,6 @@
             "copy_link": "Hivatkozás másolása",
             "copy_join_link_failed": "A csatlakozási hivatkozás másolása sikertelen",
             "now_playing": "Most játszik",
-            "current_music": "Aktuális zene",
             "copy_music_name": "Dal címének másolása",
             "copy_music_name_failed": "Nem sikerült kimásolni a dal címét",
             "no_winner": "Ezúttal nincs nyertes",
@@ -2075,7 +2137,6 @@
             "difficulty_normal": "Normál",
             "difficulty_hard": "Nehéz",
             "choose_game_type": "Válasszon játéktípust",
-            "configure_game": "Állítsa be a játékot",
             "answer_choices": "Válaszlehetőségek",
             "game_type_guess_the_song": "Találja ki a dalt",
             "game_type_guess_the_song_description": "Egy szám szólal meg, és Önnek kell elsőként kiválasztania a helyes címet a lehetőségek közül.",
@@ -2093,8 +2154,6 @@
             "timeline_place_before": "Elhelyezés {0}: {1} elé",
             "timeline_place_after": "Elhelyezés {0}: {1} után",
             "timeline_place_between": "Elhelyezés {0}: {1} és {2}: {3} közé",
-            "timeline_choose_position": "Hová tartozik ez a dal?",
-            "timeline_placement_locked": "Elhelyezés zárolva",
             "timeline_progress": "Forduló előrehaladása",
             "timeline_placed_count": "{0} elhelyezve",
             "timeline_complete": "Válasz kész",
@@ -2125,7 +2184,7 @@
             "error_load_game_types": "Nem sikerült betölteni az elérhető kvíztípusokat",
             "game_ended_wait": "Kérje meg a házigazdát, hogy indítson új játékot, amint mindenki készen áll.",
             "ready_for_final_results": "Készen áll a végeredményre",
-            "waiting_for_final_results": "Várakozás a végeredményre...",
+            "waiting_for_final_results": "Várakozás a végeredményre…",
             "next_round_in": "Következő forduló: {0} múlva",
             "final_results_in": "Végeredmény: {0} múlva",
             "timeline_skip_remaining_bonuses": "A hátralévő bónuszok kihagyása",
@@ -2135,8 +2194,6 @@
             "game_type_music_timeline_description": "Helyezze a dalokat időrendi sorrendbe, majd szerezzen bónuszpontokat az előadó és a cím megnevezésével.",
             "music_timeline_listen_title": "Figyelmesen hallgassa",
             "music_timeline_listen_description": "Helyezze az éppen játszott dalt az idővonalra. A dal adatai a felfedésig rejtve maradnak.",
-            "music_timeline_session_summary": "Zenei idővonal beállításai",
-            "music_timeline_song_hidden": "Az aktuális dal a felfedésig rejtve marad.",
             "start_now_countdown": "Indítás most · {0}",
             "start_now_waiting": "Indítás most · Várakozás…",
             "game_starts_in": "A játék {0} múlva indul",
@@ -2150,8 +2207,6 @@
             "finish_quiz_countdown": "Kvíz befejezése · {0}",
             "play_revealed_songs": "Felfedett dalok lejátszása",
             "play_revealed_songs_help": "A zene csak a válasz felfedése után szólal meg.",
-            "reveal_audio_on": "Be",
-            "reveal_audio_off": "Ki",
             "include_similar_music": "Hasonló zenék belevétele",
             "include_similar_music_help": "A nagyobb változatosság érdekében a kiválasztott forrásokon túl ajánlott számokat is hozzáad.",
             "playback": "Lejátszás",
@@ -2166,7 +2221,7 @@
             "playback_venue_unavailable": "A helyszíni mód nem érhető el.",
             "playback_remote_unavailable": "A távoli mód nem érhető el.",
             "no_playback_modes": "Nem érhető el lejátszási mód. Ellenőrizze a Zenekvíz beállításait.",
-            "loading_playback_options": "Lejátszási lehetőségek betöltése...",
+            "loading_playback_options": "Lejátszási lehetőségek betöltése…",
             "error_load_playback_options": "A lejátszási lehetőségeket nem sikerült betölteni",
             "playback_options_unavailable": "A lejátszási lehetőségeket nem sikerült betölteni. Próbálja újra a játék létrehozása előtt.",
             "preparing_game": "A játék előkészítése",
@@ -2221,7 +2276,6 @@
             "title_reveal_solved": "Eltalálta!",
             "title_reveal_points": "+{0} pont",
             "title_reveal_solved_players": "Eltalálta",
-            "title_reveal_not_solved": "Ebben a körben nem találta el a címet",
             "title_reveal_first_bonus": "Első! +{0}",
             "title_reveal_first_bonus_result": "Első helyes tipp",
             "title_reveal_artist_bonus_setting": "Előadói bónusz",
@@ -2232,7 +2286,76 @@
             "title_reveal_artist_skip": "Kihagyás",
             "title_reveal_artist_correct": "{0} a helyes válasz! +{1}",
             "title_reveal_artist_wrong": "Nem egészen, a helyes válasz: {0}",
-            "title_reveal_artist_skipped": "Kihagyva, a helyes válasz: {0}"
+            "title_reveal_artist_skipped": "Kihagyva, a helyes válasz: {0}",
+            "listen_prompt_title": "Lejátssza a zenét ezen a telefonon?",
+            "listen_prompt_body": "Ebben a játékban mindenki a saját eszközén hallja a zenét. A telefonja a játékkal összhangban játssza le az egyes dalokat, ezért állítsa hangosra a hangerőt.",
+            "listen_prompt_confirm": "Hallgatás ezen a telefonon",
+            "listen_prompt_later": "Most nem",
+            "listen_connecting": "Csatlakozás…",
+            "locked_in_waiting": "Válasz rögzítve · még {0} válaszra várunk",
+            "locked_in_everyone": "Válasz rögzítve · mindenki válaszolt",
+            "youre_in": "Ön is játékban van!",
+            "game_settings_title": "A játék beállításai",
+            "game_settings_game": "Játék",
+            "game_settings_name": "Név",
+            "game_settings_locked": "Ezeket a játék létrehozásakor állították be. A módosításukhoz hozzon létre egy új játékot.",
+            "setup_step_game": "Játék",
+            "setup_step_music": "Zene",
+            "setup_step_rules": "Szabályok",
+            "setup_step_plays_on": "Lejátszás helye",
+            "setup_step_check": "Ellenőrzés és indítás",
+            "setup_progress": "{0}. lépés \/ {1}",
+            "setup_next": "Tovább",
+            "setup_change": "Módosítás",
+            "setup_change_item": "{0} módosítása",
+            "setup_create_game": "Játék létrehozása",
+            "setup_speakers_note": "A csoportosított vagy kikapcsolt hangszórók nem jelennek meg a listában.",
+            "setup_rules_rounds": "{count} forduló | {count} forduló",
+            "setup_rules_seconds": "{count} másodperc a válaszadásra | {count} másodperc a válaszadásra",
+            "setup_rules_choices": "{count} válaszlehetőség | {count} válaszlehetőség",
+            "setup_rules_bonus": "{0}: {1}",
+            "setup_music_more": "{0} + {1} további",
+            "result_not_this_time": "Most nem sikerült",
+            "result_times_up": "Lejárt az idő",
+            "result_points": "+{0} pont",
+            "result_missed_detail": "Ebben a fordulóban nem válaszolt",
+            "timeline_position_before": "{0} előtt: {1}",
+            "timeline_position_after": "{0} után: {1}",
+            "timeline_position_between": "{0}: {1} és {2}: {3} között",
+            "timeline_drag_song": "Ez a dal",
+            "timeline_drag_hint": "Húzza vagy koppintson az elhelyezéséhez",
+            "timeline_tap_hint": "Koppintson egy helyre az elhelyezéshez",
+            "timeline_drag_keys": "Az áthelyezéshez használja a fel és le nyílbillentyűket.",
+            "timeline_lock_in": "Véglegesítés",
+            "timeline_locked_in": "Véglegesítve",
+            "award_fastest": "Leggyorsabb válasz",
+            "personal_title": "Az Ön játéka",
+            "personal_correct": "Helyes",
+            "personal_no_fastest": "Nincs helyes válasz",
+            "player_ready": "Kész",
+            "player_not_ready": "Még nem kész",
+            "stats_round_fastest": "Leggyorsabb: {0}",
+            "stats_title": "Játékstatisztika",
+            "award_most_correct": "Legtöbb helyes válasz",
+            "award_streak": "Leghosszabb sorozat",
+            "award_closest_call": "Hajszállal megúszta",
+            "award_correct_count": "{0} helyes",
+            "award_streak_count": "{0} egymás után",
+            "award_spare": "{0} maradt hátra",
+            "music_from": "Forrás: {0}",
+            "music_from_more": "Forrás: {0} + {1} további",
+            "question_number": "{0}. kérdés",
+            "strip_song_hidden": "A felfedésig rejtve",
+            "strip_round_result_eyebrow": "{0}. forduló eredményei",
+            "strip_round_result": "{1} közül {0} játékos találta el",
+            "strip_round_result_all": "Mindenki eltalálta!",
+            "strip_round_result_none": "Ezúttal senki sem találta el",
+            "your_answer": "Az Ön válasza",
+            "finale_other_players": "Többi játékos",
+            "timeline_lock_in_hurry": "Véglegesítse, mielőtt lejár az idő",
+            "timeline_not_locked_in": "A helyet nem véglegesítette, ezért nem számított.",
+            "title_reveal_send_hurry": "Küldje el a tippjét, mielőtt lejár az idő",
+            "title_reveal_not_sent": "Az utolsó tippjét nem sikerült elküldeni, ezért nem számított."
         },
         "ai_radio": {
             "title": "AI rádió",
@@ -2423,6 +2546,231 @@
                     "default_language": "A szerver nyelvének követése"
                 },
                 "blank_host": "Üres műsorvezető"
+            }
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "Hangszórók szinkronizálása",
+                "open": "Hangszóró-időzítés szinkronizálása",
+                "subtitle": "Játsszon le egy tesztzajt minden hangszórón, és hagyja, hogy ez az eszköz meghallgassa, hogy az összes hangszóró összhangban szóljon.",
+                "toast": {
+                    "started": "Elindult. Menjen az első hangszóróhoz.",
+                    "applied": "A hangszórók késleltetése frissítve.",
+                    "manual": "Kész. A hangszórókon látható késleltetéseket adja hozzá kézzel.",
+                    "released": "A hangszórók visszaálltak a normál működésre.",
+                    "release_failed": "Nem sikerült elérni a Music Assistantet, ezért a hangszórók még szinkronizálási módban vannak. Próbálja újra, vagy várjon néhány percet, és maguktól visszaállnak."
+                },
+                "manual": {
+                    "badge": "Kézzel beállítva",
+                    "row": "adjon hozzá {0} ms-ot kézzel",
+                    "title": "Egyes hangszórók késleltetését kézzel kell beállítani",
+                    "description": "A Music Assistant nem tudja módosítani a(z) {0} késleltetését. Adja hozzá a megjelenített értéket a hangszóró jelenlegi késleltetéséhez: ha az 20 ms, és további 43 ms szükséges, állítsa 63 ms-ra. ESPHome hangszórónál kapcsolja be a static_delay_adjustable beállítást, és a Music Assistant legközelebb ezt elvégzi Ön helyett."
+                },
+                "confidence": {
+                    "good": "Jó",
+                    "weak": "Gyenge",
+                    "poor": "Rossz"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "A mikrofonhozzáférés le van tiltva",
+                        "description": "Engedélyezze a mikrofon használatát ezen az oldalon a böngésző beállításaiban, majd kezdje újra. A hangszórókon nem történt változás."
+                    },
+                    "no_device": {
+                        "title": "Nem található mikrofon",
+                        "description": "Ellenőrizze, hogy nem használja-e a mikrofont másik alkalmazás, például hívás vagy hangrögzítő, majd kezdje újra. A hangszórókon nem történt változás."
+                    },
+                    "other": {
+                        "title": "A mikrofon nem indult el",
+                        "description": "Zárja be a mikrofont esetleg használó többi alkalmazást, töltse újra az oldalt, és kezdje újra. A hangszórókon nem történt változás."
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "Biztonságos kapcsolat szükséges",
+                        "description": "A böngészők csak HTTPS-kapcsolaton keresztül engedélyezik a mikrofon használatát. A funkció használatához nyissa meg a Music Assistantot a Home Assistanton keresztül, vagy HTTPS-en."
+                    },
+                    "no_api": {
+                        "title": "Ez a böngésző nem tudja használni a mikrofont",
+                        "description": "Próbálja meg a Chrome, a Safari vagy a Firefox egy friss verzióját."
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "A Music Assistant nem tudta végrehajtani"
+                    },
+                    "unreachable": {
+                        "title": "A Music Assistant nem érhető el",
+                        "description": "A mért értékek megmaradtak. Menjen közelebb a Wi-Fi routerhez, és próbálja újra."
+                    }
+                },
+                "in_progress": {
+                    "title": "Már fut egy szinkronizálás",
+                    "description": "Egyszerre csak egy futhat. Ha ez az Öné egy másik eszközön, vagy egy korábban elhagyott művelet, itt leállíthatja.",
+                    "stop": "Leállítás",
+                    "confirm": "Koppintson újra a leállításhoz"
+                },
+                "pick": {
+                    "title": "Válassza ki a hangszórókat",
+                    "description": "Válassza ki az összes hangszórót, amelynek szinkronban kell szólnia. Ezután egyenként felkeresi őket körülbelül tíz másodpercre, végül újra az elsőnél fejezi be.",
+                    "one_run": "Az együtt játszó összes hangszórót egy menetben szinkronizálja. Ha később csak néhányat szinkronizál, a többi kicsúszik az ütemből.",
+                    "what_happens": "A művelet alatt a zene leáll, és csak az éppen mért hangszóró játszik le egy rövid tesztet. Minden visszaáll a normál működésre, amikor befejezi vagy kilép.",
+                    "legend": "Szinkronizálandó hangszórók",
+                    "minimum": "Válasszon ki legalább két hangszórót.",
+                    "manual": "A \"Kézi beállítás\" jelölésű hangszórók késleltetését Önnek kell beállítania. Ennek ellenére vegye be őket, hogy a többi hozzájuk igazodjon.",
+                    "some_manual": "A(z) {1} hangszóróból {0} automatikusan lesz beállítva. A többit kézzel kell beállítania.",
+                    "all_manual": "Az összes kiválasztott hangszóró késleltetését kézzel kell beállítania.",
+                    "silent": "Némítva",
+                    "silent_hint": "A kiválasztásukhoz állítsa a némított hangszórókat a szokásos hangerőre.",
+                    "checklist": "Biztosítson csendet a helyiségben, hagyja a hangszórókat a szokásos hangerőn, és tartsa nyitva ezt az oldalt bekapcsolt képernyővel.",
+                    "microphone": "A böngésző engedélyt fog kérni a mikrofon használatához.",
+                    "busy": "Lejátszás",
+                    "start": "Indítás",
+                    "start_takeover": "Lejátszás leállítása és indítás",
+                    "takeover": {
+                        "title": "Néhány hangszóró éppen játszik",
+                        "description": "{0} leáll, majd a befejezés után folytatja a lejátszást."
+                    },
+                    "none": {
+                        "title": "Nincs szinkronizálható hangszóró",
+                        "description": "A hangszóró-szinkronizáláshoz legalább két, Sendspinen keresztül játszó, bekapcsolt hangszóró szükséges, például ESPHome hangszórók vagy a Music Assistant alkalmazások.",
+                        "action": "Lejátszó beállításainak megnyitása"
+                    }
+                },
+                "walk": {
+                    "measure": "Mérés",
+                    "again": "Mérés újra",
+                    "not_measured": "Nincs megmérve",
+                    "found": "{1} hangból {0} hallható volt",
+                    "again_hint": "Koppintson az újramérésért",
+                    "listening_left": "Hallgatózás… maradjon mozdulatlan. Még {0} mp.",
+                    "stop": "Leállítás",
+                    "clear": "Újrakezdés",
+                    "how": "Álljon oda, ahol általában hallgatni szokta a zenét, koppintson a hangszóróra, és maradjon mozdulatlan körülbelül tíz másodpercig. Újramérésnél ugyanazt a helyet használja.",
+                    "listening": "Hallgatózás… maradjon mozdulatlan, és tartsa bekapcsolva a képernyőt.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "késik a(z) {0} hangszóróhoz képest",
+                        "ahead": "siet a(z) {0} hangszóróhoz képest",
+                        "in_time": "szinkronban van a(z) {0} hangszóróval",
+                        "reference": "referenciahangszóró"
+                    },
+                    "retry": {
+                        "weak": "{0} nehezen volt hallható",
+                        "poor": "{0} alig volt hallható",
+                        "advice": "Hangosítsa fel, menjen közelebb, vagy csökkentse a zajt a helyiségben, majd mérje meg újra.",
+                        "action": "{0} mérése újra"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "Menjen az első hangszóróhoz",
+                            "description": "A többit ehhez hasonlítjuk, és a végén ide kell majd visszatérnie."
+                        },
+                        "next": {
+                            "title": "Menjen a következő hangszóróhoz",
+                            "description": "{0}\/{1} lemérve. A sorrend tetszőleges."
+                        },
+                        "repeat": {
+                            "title": "Menjen vissza ide: {0}",
+                            "description": "Mérje meg újra a(z) {0} hangszórót ugyanarról a helyről. Ez kiegyenlíti az eszköz kisebb időzítési eltéréseit."
+                        },
+                        "check": {
+                            "title": "{0} mérése újra (opcionális)",
+                            "description": "Most már alkalmazhatja az értékeket. A(z) {0} még egyszeri megmérése ellenőrzi az eredményt."
+                        },
+                        "done": {
+                            "title": "Minden hangszóró lemérve",
+                            "description": "Az eredményeket lent találja."
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Eredmények",
+                        "description": "Az egyes hangszórókhoz szükséges késleltetés. A legkorábban szóló hangszóró változatlan marad, a többi várakozik rá."
+                    },
+                    "applied_heading": {
+                        "title": "Új késleltetések mentve",
+                        "description": "Fejezze be a hangszórók visszakapcsolásához, vagy mérjen újra az eredmény ellenőrzéséhez."
+                    },
+                    "verify_heading": {
+                        "title": "Ellenőrzés",
+                        "description": "Mekkora most a hangszórók közötti eltérés. Egy-két ezredmásodperc azt jelenti, hogy szinkronban vannak."
+                    },
+                    "planned_delay": "beállítva lesz: {0} ms",
+                    "undo": "A visszavonáshoz állítsa vissza az egyes hangszórók Sendspin-késleltetését a lejátszó beállításaiban a „volt\" értékre.",
+                    "technical": "Műszaki részletek",
+                    "done": "Befejezés",
+                    "verify_action": "Mérés újra az ellenőrzéshez",
+                    "milliseconds": "{0} ms",
+                    "unheard": "nem hallható",
+                    "applied_delay": "beállítva: {0} ms",
+                    "was": "volt: {0} ms",
+                    "offsets": "Mért eltolódások",
+                    "clock": "Órajel-eltérés",
+                    "ppm": "{0} ppm",
+                    "scatter": "Mérések szórása",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Teszthangok",
+                    "used": "{0} felhasználva, {1} figyelmen kívül hagyva",
+                    "gaps": "Hiányok a felvételben",
+                    "lost": "{0} hiány, egy mérés {1}%-a",
+                    "apply": "Késleltetések alkalmazása",
+                    "check": {
+                        "lossy": {
+                            "title": "A felvételben hiányok voltak",
+                            "description": "Egy mérés {0}%-a elveszett (a határérték {1}%). Zárja be a többi alkalmazást, tartsa bekapcsolva a képernyőt és nyitva ezt az oldalt, majd kezdje újra."
+                        },
+                        "unindexable": {
+                            "title": "A hangszórók túl messze vannak egymástól",
+                            "description": "Köztük {0} ms a különbség, ami meghaladja a mérhető {1} ms-ot. Hagyja ki a leglassabb hangszórót, gyakran ez a Bluetooth-os, és próbálja újra."
+                        },
+                        "irreconcilable": {
+                            "title": "A mérések nem egyeznek",
+                            "description": "A mérések {0} ppm órajel-eltérést mutatnak, ami jóval meghaladja a valódi eszközökre jellemző {1} ppm-et. Próbálja újra a leglassabb hangszóró nélkül, vagy másik eszközzel."
+                        },
+                        "unmeasured": {
+                            "title": "Az egyik hangszóró nem volt hallható",
+                            "description": "Nem hallatszott semmi innen: {0}. Hangosítsa fel, vagy álljon közelebb, majd mérje meg újra."
+                        },
+                        "short_bracket": {
+                            "title": "Túl hamar mérve újra",
+                            "description": "A(z) {0} két mérése között túl kevés idő telt el. Mérje meg újra most, a végén."
+                        },
+                        "unbracketed": {
+                            "title": "Mérje meg újra az első hangszórót",
+                            "description": "A befejezéshez mérje meg még egyszer a(z) {0} hangszórót."
+                        },
+                        "scattered": {
+                            "title": "A mérések egyenetlenek",
+                            "description": "A mérések {0} ms-mal térnek el, ami meghaladja a megengedett {1} ms-ot. Valószínűleg elmozdult az eszköz, vagy zaj volt a környezetben. Kezdje újra, és maradjon mozdulatlan a hallgatás közben."
+                        },
+                        "pinned": {
+                            "title": "A mérések összhangban vannak",
+                            "description": "Egy másik hangszóró kétszeri megmérése tovább ellenőrizné az eredményeket, de nem szükséges."
+                        },
+                        "checked": {
+                            "title": "Ellenőrizve, kész",
+                            "description": "Az ismételt mérések {0} ms-on belül megegyeznek."
+                        },
+                        "disagrees": {
+                            "title": "Az ismételt mérések nem egyeznek",
+                            "description": "A mérések {0} ms-mal térnek el, ami meghaladja a megengedett {1} ms-ot. Alkalmazás helyett kezdje újra."
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "Újrakezdés",
+                    "suspended": {
+                        "title": "A felvétel leállt",
+                        "description": "Az eszköz leállította a felvételt, általában azért, mert a képernyő zárolódott, vagy másik alkalmazás vette át a mikrofont. A hangszórók visszaálltak a megszokott működésre, semmi sem változott. Tartsa bekapcsolva a képernyőt, és kezdje újra."
+                    },
+                    "expired": {
+                        "title": "A szinkronizálás véget ért",
+                        "description": "A Music Assistant néhány perce nem kapott jelet erről az eszközről, vagy a szinkronizálást máshol befejezték. A már alkalmazott késleltetések megmaradnak. Ha készen áll, kezdje újra."
+                    }
+                }
             }
         }
     },
@@ -3211,7 +3559,10 @@
         "plugins_count": "{count} bővítmény",
         "spotify_connect_hint": "A Spotify Connect beállításaiban válassza ki a használni kívánt hangszórókat. Ezután nyissa meg a Spotify eszközválasztóját, és válassza ki valamelyik hangszórót.",
         "airplay_receiver_hint": "Az AirPlay Receiver beállításaiban válassza ki a használni kívánt hangszórókat. Ezután nyissa meg az AirPlay hangkimenet-választót az Apple-eszközén, és válassza ki a hangszóróhoz tartozó vevőt.",
-        "show_all": "Mind a(z) {count} megjelenítése"
+        "show_all": "Mind a(z) {count} megjelenítése",
+        "survey_title": "Örömmel hallanánk a véleményét",
+        "survey_description": "Már egy ideje használja a Music Assistantot. Segítsen nekünk a fejlesztésben a névtelen, 2 perces kérdőívünk kitöltésével.",
+        "survey_action": "Kitöltöm a kérdőívet"
     },
     "share_playlist": "Lejátszási lista megosztása",
     "playlist_access": {
@@ -3580,6 +3931,23 @@
     "all_genres": "Mind a(z) {count} műfaj",
     "genres_of_item": "A(z) {name} összes műfaja",
     "link_alias_search_hint": "Gépeljen az alias kereséséhez",
+    "disc_with_subtitle": "{number}. lemez – {subtitle}",
     "crossfade_unavailable": "Az átúsztatáshoz „Folyamatos stream” lejátszási módszer szükséges ezen a lejátszón. Módosítsa ezt a lejátszó beállításaiban.",
-    "crossfade_unavailable_group": "Az átúsztatáshoz „Folyamatos stream” lejátszási módszer szükséges a csoportot vezető lejátszón. Módosítsa ezt annak a lejátszónak a beállításaiban."
+    "crossfade_unavailable_group": "Az átúsztatáshoz „Folyamatos stream” lejátszási módszer szükséges a csoportot vezető lejátszón. Módosítsa ezt annak a lejátszónak a beállításaiban.",
+    "library_empty": {
+        "title": "Még nincs itt semmi",
+        "no_source": "A kezdéshez adjon hozzá egy olyan zenei forrást, amely kínál {0} tartalmat.",
+        "no_source_member": "Kérje meg egy adminisztrátort, hogy adjon hozzá egy {0} kínáló zenei forrást.",
+        "has_source": "A könyvtárába felvett elemek itt jelennek meg. Böngéssze vagy keresse a zenei forrásait a megtalálásukhoz.",
+        "syncing_title": "A könyvtár szinkronizálása folyamatban van",
+        "syncing": "A(z) {0} elemei itt jelennek meg, amint a szinkronizálás befejeződik.",
+        "find_sources": "Zenei források keresése",
+        "browse_source": "{0} böngészése",
+        "hide_from_menu": "Nem használja? Elrejtés a menüből",
+        "hide_title": "Elrejti a(z) {0} elemet a menüből?",
+        "hide_description": "A menü szerkesztésével bármikor újra megjelenítheti.",
+        "hide_confirm": "Elrejtés",
+        "hide_success": "A(z) {0} el lett rejtve a menüből",
+        "hide_failed": "A(z) {0} elrejtése a menüből nem sikerült"
+    }
 }

@@ -1,15 +1,20 @@
 import AudioAnalysisModuleProgress from "@/components/AudioAnalysisModuleProgress.vue";
 import type { ProviderCoverageRow } from "@/composables/audio-analysis/useAudioAnalysisCoverage";
+import { i18n } from "@/plugins/i18n";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-// a plural key names its count, so the test reads which form was asked for
-vi.mock("@/plugins/i18n", () => ({
-  $t: (key: string, count?: unknown) =>
-    typeof count === "number" ? `${key}:${count}` : key,
-}));
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 enableAutoUnmount(afterEach);
+
+const originalLocale = i18n.global.locale.value;
+
+beforeEach(() => {
+  i18n.global.locale.value = "en";
+});
+
+afterEach(() => {
+  i18n.global.locale.value = originalLocale;
+});
 
 const PROGRESS = '[data-testid="aa-module-progress"]';
 
@@ -24,8 +29,24 @@ describe("AudioAnalysisModuleProgress", () => {
       "80%",
     );
     const state = wrapper.get('[data-testid="aa-module-progress-state"]');
-    expect(state.text()).toBe("settings.audio_analysis_coverage.waiting:20");
+    expect(state.text()).toBe("20 tracks waiting");
     expect(state.classes()).toContain("text-muted-foreground");
+  });
+
+  it("formats a large waiting count for the locale", () => {
+    const wrapper = mountProgress(coverage({ analyzed: 8000, pending: 4468 }));
+
+    expect(wrapper.get('[data-testid="aa-module-progress-state"]').text()).toBe(
+      "4,468 tracks waiting",
+    );
+  });
+
+  it("uses the singular for one track waiting", () => {
+    const wrapper = mountProgress(coverage({ analyzed: 99, pending: 1 }));
+
+    expect(wrapper.get('[data-testid="aa-module-progress-state"]').text()).toBe(
+      "1 track waiting",
+    );
   });
 
   it("says a module with nothing waiting is up to date", () => {
@@ -35,7 +56,7 @@ describe("AudioAnalysisModuleProgress", () => {
       "100%",
     );
     expect(wrapper.get('[data-testid="aa-module-progress-state"]').text()).toBe(
-      "settings.audio_analysis_coverage.up_to_date",
+      "Up to date",
     );
   });
 

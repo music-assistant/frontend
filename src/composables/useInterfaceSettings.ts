@@ -39,6 +39,9 @@ import { store } from "@/plugins/store";
  */
 export type InterfaceSettingsPage = "interface" | "tap_and_play" | "device";
 
+// the section of the Tap & play page that holds what clicking an item does
+export const CLICK_ACTIONS_CATEGORY = "tap";
+
 const PAGE_ENTRIES: Record<InterfaceSettingsPage, () => ConfigEntry[]> = {
   interface: buildAccountEntries,
   tap_and_play: buildClickActionEntries,
@@ -249,7 +252,7 @@ function buildClickActionEntries(): ConfigEntry[] {
     })),
     multi_value: false,
     expanded_options: true,
-    category: "tap",
+    category: CLICK_ACTIONS_CATEGORY,
     value: userClickAction(preference),
   }));
 }

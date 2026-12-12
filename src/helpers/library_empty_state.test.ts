@@ -38,7 +38,10 @@ const syncTask = (providerInstance: string, mediaType: MediaType) =>
   }) as unknown as BackgroundTask;
 
 describe("what an empty library page has to tell", () => {
-  const radio = providerInstance({ domain: "radiobrowser" });
+  const radio = providerInstance({
+    domain: "radiobrowser",
+    is_streaming_provider: true,
+  });
   const builtin = providerInstance({
     domain: "builtin",
     supported_features: [ProviderFeature.LIBRARY_RADIOS],
@@ -88,10 +91,11 @@ describe("what an empty library page has to tell", () => {
 
 describe("the sources of a library page", () => {
   it.each(Object.keys(LIBRARY_PAGES) as LibraryMediaType[])(
-    "counts a source whose manifest names %s",
+    "counts a streaming source whose manifest names %s",
     (mediaType) => {
       const provider = providerInstance({
         domain: "catalog",
+        is_streaming_provider: true,
         supported_artist_types: [ArtistType.SINGER],
       });
       const manifests = manifestsOf(
@@ -107,14 +111,39 @@ describe("the sources of a library page", () => {
     },
   );
 
-  it("counts a source that names no offerings but syncs a library", () => {
-    // a source for your own files offers what its settings point it at
+  it("counts a source that syncs a library its manifest does not name", () => {
     const provider = providerInstance({
-      domain: "filesystem_local",
+      domain: "spotify",
+      is_streaming_provider: true,
       supported_features: [ProviderFeature.LIBRARY_AUDIOBOOKS],
     });
     const manifests = manifestsOf(
-      providerManifest({ domain: "filesystem_local", provides: undefined }),
+      providerManifest({
+        domain: "spotify",
+        provides: [ProviderOffering.TRACK],
+      }),
+    );
+
+    expect(
+      getLibrarySources(MediaType.AUDIOBOOK, [provider], manifests),
+    ).toEqual([provider]);
+  });
+
+  it("counts a source for your own files for what it is set up for only", () => {
+    const provider = providerInstance({
+      domain: "filesystem_local",
+      is_streaming_provider: false,
+      supported_features: [ProviderFeature.LIBRARY_AUDIOBOOKS],
+    });
+    const manifests = manifestsOf(
+      providerManifest({
+        domain: "filesystem_local",
+        provides: [
+          ProviderOffering.TRACK,
+          ProviderOffering.AUDIOBOOK,
+          ProviderOffering.PODCAST,
+        ],
+      }),
     );
 
     expect(
@@ -123,10 +152,16 @@ describe("the sources of a library page", () => {
     expect(getLibrarySources(MediaType.TRACK, [provider], manifests)).toEqual(
       [],
     );
+    expect(getLibrarySources(MediaType.PODCAST, [provider], manifests)).toEqual(
+      [],
+    );
   });
 
   it("leaves out a source that offers other media types only", () => {
-    const provider = providerInstance({ domain: "radiobrowser" });
+    const provider = providerInstance({
+      domain: "radiobrowser",
+      is_streaming_provider: true,
+    });
     const manifests = manifestsOf(
       providerManifest({
         domain: "radiobrowser",

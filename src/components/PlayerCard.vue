@@ -82,9 +82,8 @@
             </PlayerCardTitle>
             <Badge
               v-if="player.needs_setup"
-              variant="secondary"
+              variant="warning"
               class="mt-0.5 gap-1 text-[10px]"
-              :style="{ color: 'rgb(var(--v-theme-warning))' }"
             >
               <TriangleAlert class="size-3" />
               {{ setupReason ?? $t("settings.setup_required") }}

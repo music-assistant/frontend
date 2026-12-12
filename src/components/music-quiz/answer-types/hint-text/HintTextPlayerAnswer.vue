@@ -109,7 +109,7 @@
         <span class="min-w-0 flex-1 truncate line-through">{{
           item.text
         }}</span>
-        <Badge v-if="item.close" variant="secondary">
+        <Badge v-if="item.close">
           {{ $t("providers.music_quiz.title_reveal_close") }}
         </Badge>
       </li>

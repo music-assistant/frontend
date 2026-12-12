@@ -892,9 +892,7 @@
     "link_to_genre_success": "Vellykket knyttet til sjanger",
     "link_to_genre_failed": "Kunne ikke knytte til sjanger",
     "player_options": {
-        "open": "Åpne spillerinnstillinger",
-        "settable": "Justerbare spillerinnstillinger for spiller {0}",
-        "read_only": "Skrivebeskyttede spilleinstillinger for spiller {0}"
+        "open": "Åpne spillerinnstillinger"
     },
     "select_sound_mode": "Velg lydmodus",
     "refresh": "Oppdater",
@@ -954,7 +952,6 @@
             "phase_waiting_for_players": "Venter på at spillere skal bli med",
             "players": "Spillere",
             "players_count": "{0} spiller(e)",
-            "rounds_count": "{0} runde(r)",
             "round_label": "Runde",
             "enter_name": "Skriv inn navnet ditt",
             "join": "Delta i quizen",
@@ -964,7 +961,6 @@
             "answer_was": "Svaret var",
             "correct": "Korrekt!",
             "incorrect": "Feil",
-            "no_answer_submitted": "Ingen svar sendt inn",
             "ready": "Klar for neste runde",
             "playlist": "Spilleliste",
             "track_count": "{0} spor",
@@ -993,7 +989,6 @@
             "timeline_revealed": "Ny",
             "timeline_place_before": "Plasser før {0}: {1}",
             "timeline_place_after": "Plasser etter {0}: {1}",
-            "timeline_choose_position": "Hvor hører denne sangen hjemme?",
             "timeline_bonus_off": "Av",
             "timeline_bonus_free_text": "Fritekst",
             "timeline_bonus_multiple_choice": "Flervalg",
@@ -1021,8 +1016,6 @@
             "waiting_for_game_start": "Venter på at spillet skal starte…",
             "next_round_countdown": "Neste runde · {0}",
             "finish_quiz_countdown": "Fullfør quizen · {0}",
-            "reveal_audio_on": "På",
-            "reveal_audio_off": "Av",
             "playback": "Avspilling",
             "playback_venue": "Sted",
             "playback_venue_help": "Spill av musikk på én spiller.",

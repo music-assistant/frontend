@@ -560,7 +560,6 @@
             "retry_in": "Probeert opnieuw over {0}",
             "none": "Geen analysefouten geregistreerd.",
             "count": "{0} mislukkingen",
-            "delete": "Wis mislukte items (forceert een nieuwe poging)",
             "clear_all": "Alles wissen",
             "clear_all_confirm": "Alle fouten wissen?",
             "clear_all_description": "Hiermee worden alle door {0} geregistreerde fouten verwijderd, zodat de nummers bij de volgende scan opnieuw worden geanalyseerd.",
@@ -617,7 +616,8 @@
             "troubleshoot_title": "Problemen oplossen voor {0}",
             "report_on_github": "Rapporteren op GitHub",
             "dependency_first": "{0} vereist {1}, dat eerst moet worden ingesteld. Daarna gaat de installatie verder met {0}.",
-            "dependents_title": "Ook beschikbaar voor {0}"
+            "dependents_title": "Ook beschikbaar voor {0}",
+            "report_to_maintainer": "{0} is gemaakt door een lid van de community, dus je melding wordt naar die persoon gestuurd en niet naar het Music Assistant-team."
         },
         "options": "Opties",
         "server_clock_offset": "Klokverschil (server ten opzichte van dit apparaat)",
@@ -1216,11 +1216,8 @@
             "dynamic": "Luidsprekers kunnen deelnemen en verlaten",
             "dynamic_description": "Luidsprekers kunnen zich tijdens het afspelen bij de groep aansluiten of deze verlaten, net zoals wanneer je ze handmatig in een groep indeelt. De groep houdt zijn eigen wachtrij bij.",
             "created": "{0} aangemaakt",
-            "failed": "De groep kon niet worden aangemaakt"
-        },
-        "tap_and_play": {
-            "title": "Klikken & afspelen",
-            "description": "Wat er gebeurt als je op een item klikt, en wat er in de wachtrij wordt geplaatst als je het afspeelt"
+            "failed": "De groep kon niet worden aangemaakt",
+            "missing_speaker": "Ontbreekt er een luidspreker? Een luidspreker die onderdeel is van een luidsprekergroep, wordt niet altijd weergegeven. Verwijder de luidspreker uit de groep, dan verschijnt de luidspreker hier."
         },
         "player_details": {
             "id": "Speler-ID",
@@ -1234,7 +1231,8 @@
         "provider_documentation": "{name} documentatie",
         "action_cannot_be_undone": "Dit kan niet ongedaan worden gemaakt.",
         "troubleshoot": "Problemen oplossen",
-        "provider_needs": "Vereist {0}"
+        "provider_needs": "Vereist {0}",
+        "unsupported_cpu_title": "Niet-ondersteunde CPU"
     },
     "show_info": "Bekijk informatie",
     "show_select_boxes": "Selectieboxen weergeven",
@@ -1893,8 +1891,8 @@
     "link_to_genre_failed": "Koppelen aan genre mislukt",
     "player_options": {
         "open": "Speleropties openen",
-        "settable": "Instelbare speleropties voor de speler {0}",
-        "read_only": "Alleen-lezen speleropties voor speler {0}"
+        "settable_section": "Instelbaar",
+        "read_only_section": "Alleen-lezen"
     },
     "select_sound_mode": "Selecteer geluidsmodus",
     "refresh": "Vernieuwen",
@@ -1904,7 +1902,8 @@
         "next": "Hierna afspelen (wachtrij behouden)",
         "replace": "Nu afspelen (wachtrij vervangen)",
         "replace_next": "Hierna afspelen (wachtrij vervangen)",
-        "add": "Aan de wachtrij toevoegen"
+        "add": "Aan de wachtrij toevoegen",
+        "add_to_mix": "Aan de mix toevoegen"
     },
     "playlist_create_media_types": "De {0} muziekbron ondersteunt de volgende mediatypen:",
     "playlist_mix_allowed": "Deze mediatypen kunnen gecombineerd worden.",
@@ -2009,7 +2008,6 @@
             "phase_finished": "Quiz afgelopen",
             "players": "Deelnemers",
             "players_count": "{0} deelnemer(s)",
-            "rounds_count": "{0} ronde(s)",
             "round_label": "Ronde",
             "enter_name": "Vul je naam in",
             "join": "Doe mee aan de quiz",
@@ -2019,7 +2017,6 @@
             "answer_was": "Het antwoord was",
             "correct": "Klopt!",
             "incorrect": "Onjuist",
-            "no_answer_submitted": "Er is geen antwoord gegeven",
             "ready": "Klaar voor de volgende ronde",
             "waiting_for_next": "Wachten op de volgende ronde...",
             "game_over": "Spel afgelopen!",
@@ -2046,7 +2043,6 @@
             "copy_link": "Link kopiëren",
             "copy_join_link_failed": "Kon deelnamelink kopiëren",
             "now_playing": "Speelt nu",
-            "current_music": "Huidige muziek",
             "copy_music_name": "Nummertitel kopiëren",
             "copy_music_name_failed": "Kon nummertitel niet kopiëren",
             "no_winner": "Geen winnaar deze keer",
@@ -2083,7 +2079,6 @@
             "difficulty_normal": "Normaal",
             "difficulty_hard": "Moeilijk",
             "choose_game_type": "Kies een speltype",
-            "configure_game": "Configureer je spel",
             "answer_choices": "Antwoordopties",
             "game_type_guess_the_song": "Raad het nummer",
             "game_type_guess_the_song_description": "Speel een nummer af en kies als eerste de titel uit de opties.",
@@ -2101,8 +2096,6 @@
             "timeline_place_before": "Plaats vóór {0}: {1}",
             "timeline_place_after": "Plaats na {0}: {1}",
             "timeline_place_between": "Plaats tussen {0}: {1} En {2}: {3}",
-            "timeline_choose_position": "Waar hoort dit nummer thuis?",
-            "timeline_placement_locked": "Plaatsing vergrendeld",
             "timeline_progress": "Voortgang van de ronde",
             "timeline_placed_count": "{0} geplaatst",
             "timeline_complete": "Antwoord voltooid",
@@ -2143,8 +2136,6 @@
             "game_type_music_timeline_description": "Zet de nummers in chronologische volgorde en verdien vervolgens bonuspunten door de artiest en de titel te raden.",
             "music_timeline_listen_title": "Luister goed",
             "music_timeline_listen_description": "Plaats het nummer dat wordt afgespeeld op de tijdlijn. De details ervan blijven verborgen totdat het wordt onthuld.",
-            "music_timeline_session_summary": "Instellingen voor de muziektijdlijn",
-            "music_timeline_song_hidden": "Het huidige nummer blijft verborgen tot het moment van onthulling.",
             "start_now_countdown": "Begin nu · {0}",
             "start_now_waiting": "Nu beginnen · Wachten…",
             "game_starts_in": "Het spel begint over {0}",
@@ -2158,8 +2149,6 @@
             "finish_quiz_countdown": "Quiz afronden · {0}",
             "play_revealed_songs": "Speel bekendgemaakte nummers af",
             "play_revealed_songs_help": "De muziek begint pas nadat het antwoord bekend is gemaakt.",
-            "reveal_audio_on": "Aan",
-            "reveal_audio_off": "Uit",
             "include_similar_music": "Voeg vergelijkbare muziek toe",
             "include_similar_music_help": "Voeg naast je geselecteerde bronnen ook aanbevolen nummers uit andere bronnen toe voor meer variatie.",
             "playback": "Afspelen",
@@ -2229,7 +2218,6 @@
             "title_reveal_solved": "Dat klopt!",
             "title_reveal_points": "+{0} punten",
             "title_reveal_solved_players": "Geraden",
-            "title_reveal_not_solved": "Je hebt de titel deze ronde niet geraden",
             "title_reveal_first_bonus": "Als eerste! +{0}",
             "title_reveal_first_bonus_result": "Eerste juiste antwoord",
             "title_reveal_artist_bonus_setting": "Artiestbonus",
@@ -2240,7 +2228,60 @@
             "title_reveal_artist_skip": "Overslaan",
             "title_reveal_artist_correct": "{0} klopt! +{1}",
             "title_reveal_artist_wrong": "Niet helemaal, het was {0}",
-            "title_reveal_artist_skipped": "Overgeslagen, het was {0}"
+            "title_reveal_artist_skipped": "Overgeslagen, het was {0}",
+            "listen_prompt_later": "Niet nu",
+            "listen_connecting": "Verbinden...",
+            "locked_in_everyone": "Vergrendeld · iedereen heeft geantwoord",
+            "youre_in": "Je doet mee!",
+            "game_settings_title": "De instellingen voor dit spel",
+            "game_settings_game": "Spel",
+            "game_settings_name": "Naam",
+            "setup_step_game": "Spel",
+            "setup_step_music": "Muziek",
+            "setup_step_rules": "Regels",
+            "setup_progress": "Stap {0} van de {1}",
+            "setup_next": "Volgende",
+            "setup_change": "Wijzigen",
+            "setup_change_item": "Wijzig {0}",
+            "setup_create_game": "Spel maken",
+            "setup_speakers_note": "Luidsprekers die zijn gegroepeerd of zijn uitgeschakeld, worden niet weergegeven.",
+            "setup_rules_rounds": "{count} ronde | {count} rondes",
+            "setup_rules_seconds": "{count} seconde om te antwoorden | {count} seconden om te antwoorden",
+            "setup_rules_choices": "{count} keuze | {count} keuzes",
+            "setup_rules_bonus": "{0}: {1}",
+            "setup_music_more": "{0} + {1} meer",
+            "result_not_this_time": "Deze keer niet",
+            "result_times_up": "De tijd is om",
+            "result_points": "+{0} punten",
+            "result_missed_detail": "Je hebt deze ronde niet geantwoord",
+            "timeline_position_before": "Voor {0}: {1}",
+            "timeline_position_after": "Na {0}: {1}",
+            "timeline_position_between": "Tussen {0}: {1} en {2}: {3}",
+            "timeline_drag_song": "Dit nummer",
+            "timeline_lock_in": "Vergrendelen",
+            "timeline_locked_in": "Vergrendeld",
+            "award_fastest": "Snelste antwoord",
+            "personal_title": "Jouw spel",
+            "personal_correct": "Juist",
+            "personal_no_fastest": "Geen juist antwoord",
+            "player_ready": "Klaar",
+            "player_not_ready": "Nog niet klaar",
+            "stats_round_fastest": "Snelste: {0}",
+            "stats_title": "Spelstatistieken",
+            "award_most_correct": "Meest correct",
+            "award_streak": "Langste reeks",
+            "award_closest_call": "Het dichtstbij",
+            "award_correct_count": "{0} juist",
+            "award_streak_count": "{0} op een rij",
+            "award_spare": "{0} te gaan",
+            "music_from": "Van {0}",
+            "music_from_more": "Van {0} + {1} meer",
+            "question_number": "Vraag {0}",
+            "strip_song_hidden": "Verborgen tot de onthulling.",
+            "strip_round_result_eyebrow": "Uitslagen van ronde {0}",
+            "strip_round_result": "{0} van de {1} had het goed",
+            "strip_round_result_all": "Iedereen had het goed!",
+            "strip_round_result_none": "Deze keer had niemand het goed"
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -2435,16 +2476,42 @@
         },
         "sendspin": {
             "calibration": {
+                "title": "Luidsprekersynchronisatie",
+                "open": "De timing van de luidsprekers synchroniseren",
                 "toast": {
+                    "started": "Begonnen. Ga naar je eerste luidspreker.",
+                    "applied": "De luidsprekervertragingen zijn bijgewerkt",
+                    "manual": "Klaar. Voeg zelf de aangegeven vertragingen aan de luidsprekers toe.",
                     "released": "Je luidsprekers werken weer zoals gewoonlijk."
                 },
                 "manual": {
-                    "badge": "Handmatig instellen"
+                    "badge": "Handmatig instellen",
+                    "row": "handmatig {0} ms toevoegen",
+                    "title": "Bij sommige luidsprekers moet de vertraging handmatig worden ingesteld",
+                    "description": "Music Assistant kan de vertraging van {0} niet aanpassen. Tel de weergegeven waarde op bij de vertraging die de luidspreker al heeft: als deze op 20 ms staat en er 43 ms extra nodig is, stel je deze in op 63 ms. Schakel op een ESPHome-luidspreker de optie `static_delay_adjustable` in, zodat Music Assistant dit de volgende keer voor je kan doen."
                 },
                 "confidence": {
                     "good": "Goed",
                     "weak": "Matig",
                     "poor": "Slecht"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "Microfoontoegang is geblokkeerd",
+                        "description": "Schakel de microfoon voor deze website in je browserinstellingen in en probeer het vervolgens opnieuw. Er is niets veranderd aan je luidsprekers."
+                    },
+                    "no_device": {
+                        "title": "Geen microfoon gevonden",
+                        "description": "Controleer of er geen andere app, zoals een telefoongesprek of een spraakrecorder, gebruikmaakt van de microfoon, en begin dan opnieuw. Er is niets veranderd aan je luidsprekers."
+                    },
+                    "other": {
+                        "title": "De microfoon ging niet aan"
+                    }
+                },
+                "problem": {
+                    "unreachable": {
+                        "description": "Je metingen worden bewaard. Ga dichter bij je wifi-router staan en probeer het opnieuw."
+                    }
                 },
                 "pick": {
                     "legend": "Luidsprekers om te synchroniseren",
@@ -2454,25 +2521,40 @@
                     "start": "Start"
                 },
                 "walk": {
+                    "measure": "Meten",
+                    "again": "Meet opnieuw",
+                    "not_measured": "Niet gemeten",
                     "stop": "Stop",
                     "clear": "Opnieuw beginnen",
                     "estimate": {
                         "zero": "0 ms",
                         "ms": "{0} ms",
+                        "behind": "loopt achter op {0}",
+                        "ahead": "loopt voor op {0}",
+                        "in_time": "loopt tegelijk met {0}",
                         "reference": "referentieluidspreker"
                     },
                     "retry": {
+                        "weak": "{0} was moeilijk te horen",
+                        "poor": "{0} was nauwelijks te horen",
+                        "advice": "Zet het volume harder, ga dichterbij staan of zorg dat het in de kamer stiller wordt, en meet het vervolgens opnieuw.",
                         "action": "Meet {0} opnieuw"
                     },
                     "step": {
                         "start": {
-                            "title": "Ga naar je eerste luidspreker"
+                            "title": "Ga naar je eerste luidspreker",
+                            "description": "De andere worden hiermee vergeleken, en aan het eind kom je hier nog eens op terug."
                         },
                         "next": {
-                            "title": "Ga naar de volgende luidspreker"
+                            "title": "Ga naar de volgende luidspreker",
+                            "description": "{0} van de {1} gemeten. Elke volgorde werkt."
                         },
                         "repeat": {
-                            "title": "Ga terug naar {0}"
+                            "title": "Ga terug naar {0}",
+                            "description": "Meet {0} opnieuw vanaf dezelfde plek. Hiermee wordt een kleine timingafwijkingen in dit apparaat gecorrigeerd."
+                        },
+                        "check": {
+                            "title": "Meet {0} opnieuw (optioneel)"
                         },
                         "done": {
                             "title": "Alle luidsprekers zijn gemeten",
@@ -2510,15 +2592,43 @@
                         "unindexable": {
                             "title": "De luidsprekers staan te ver uit elkaar"
                         },
+                        "irreconcilable": {
+                            "title": "De metingen kloppen niet",
+                            "description": "De metingen wijzen op een klokafwijking van {0} ppm, wat veel hoger is dan de {1} ppm die een echt apparaat heeft. Probeer het nog eens zonder je traagste luidspreker, of met een ander apparaat."
+                        },
+                        "unmeasured": {
+                            "title": "Een luidspreker was niet te horen"
+                        },
+                        "unbracketed": {
+                            "title": "Meet de eerste luidspreker nogmaals",
+                            "description": "Meet {0} nogmaals om af te ronden."
+                        },
+                        "scattered": {
+                            "title": "De metingen komen niet overeen"
+                        },
+                        "pinned": {
+                            "title": "De metingen komen overeen",
+                            "description": "Door een andere luidspreker twee keer te meten, zou je deze nogmaals controleren, maar dat is niet nodig."
+                        },
                         "checked": {
-                            "title": "Gecontroleerd en gereed"
+                            "title": "Gecontroleerd en gereed",
+                            "description": "De herhaalde metingen komen overeen binnen {0} ms."
+                        },
+                        "disagrees": {
+                            "title": "De herhaalde metingen komen niet overeen",
+                            "description": "Ze verschillen met {0} ms, wat meer is dan de toegestane {1} ms. Begin opnieuw in plaats van de wijzigingen toe te passen."
                         }
                     }
                 },
                 "void": {
                     "restart": "Opnieuw beginnen",
                     "suspended": {
-                        "title": "Opname gestopt"
+                        "title": "Opname gestopt",
+                        "description": "Het apparaat is gestopt met opnemen, meestal omdat het scherm is vergrendeld of omdat een andere app de microfoon heeft overgenomen. Je luidsprekers werken weer normaal en er is niets veranderd. Hou het scherm aan en begin opnieuw."
+                    },
+                    "expired": {
+                        "title": "De synchronisatie is beëindigd",
+                        "description": "Music Assistant heeft al een paar minuten geen signaal meer ontvangen van dit apparaat, of de synchronisatie is elders beëindigd. De vertragingen die je al hebt ingesteld, blijven behouden. Begin opnieuw wanneer je er klaar voor bent."
                     }
                 }
             }
@@ -3309,7 +3419,10 @@
         "plugins_count": "{count} plug-in | {count} plug-ins",
         "spotify_connect_hint": "Kies in de instellingen van Spotify Connect de luidsprekers die je wilt gebruiken. Open vervolgens de apparaatkiezer van Spotify en selecteer een van die luidsprekers.",
         "airplay_receiver_hint": "Kies in de instellingen van de AirPlay-ontvanger de luidsprekers die je wilt gebruiken. Open vervolgens de AirPlay-audiokiezer op je Apple-apparaat en selecteer de ontvanger voor je luidspreker.",
-        "show_all": "Alle {count} weergeven"
+        "show_all": "Alle {count} weergeven",
+        "survey_title": "We horen graag wat je ervan vindt",
+        "survey_description": "Je gebruikt Music Assistant nu al een tijdje. Help ons het te verbeteren door onze anonieme enquête van 2 minuten in te vullen.",
+        "survey_action": "Doe mee aan de enquête"
     },
     "share_playlist": "Deel afspeellijst",
     "playlist_access": {
@@ -3680,5 +3793,18 @@
     "link_alias_search_hint": "Typ om naar een alias te zoeken",
     "disc_with_subtitle": "Schijf {number} - {subtitle}",
     "crossfade_unavailable": "Crossfade heeft de afspeelmethode \"Doorlopende stream\" nodig op deze speler. Wijzig dit in de instellingen van de speler.",
-    "crossfade_unavailable_group": "Crossfade heeft de afspeelmethode \"Doorlopende stream\" nodig op de speler die deze groep leidt. Wijzig dit in de instellingen van die speler."
+    "crossfade_unavailable_group": "Crossfade heeft de afspeelmethode \"Doorlopende stream\" nodig op de speler die deze groep leidt. Wijzig dit in de instellingen van die speler.",
+    "library_empty": {
+        "title": "Hier staat nog niets",
+        "syncing_title": "Je bibliotheek wordt gesynchroniseerd",
+        "syncing": "Items van {0} verschijnen hier zodra de synchronisatie is voltooid.",
+        "find_sources": "Zoek muziekbronnen",
+        "browse_source": "Door {0} bladeren",
+        "hide_from_menu": "Gebruik je dit niet? Verberg het dan in het menu",
+        "hide_title": "Wil je {0} verbergen in het menu?",
+        "hide_description": "Je kunt het altijd opnieuw weergeven door het menu aan te passen.",
+        "hide_confirm": "Verbergen",
+        "hide_success": "{0} wordt in het menu verborgen",
+        "hide_failed": "Het verbergen van {0} is mislukt"
+    }
 }

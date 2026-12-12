@@ -4,6 +4,9 @@
     :class="{
       'opacity-90': confEntry.advanced,
       'config-entry-hass-picker': isHassControlPickerEntry(confEntry),
+      // the label runs on over the help column (its button and the gap before
+      // it), which sits by the control below it
+      '[&_[data-field-label]]:-me-11': helpBelowLabel,
     }"
   >
     <ConfigEntryField
@@ -97,6 +100,7 @@ import {
 } from "@/helpers/config_entry_ui";
 import {
   configFieldKind,
+  type ConfigFieldKind,
   CONTROLLESS_KINDS,
   showsLabelText,
 } from "@/helpers/config_field";
@@ -105,6 +109,17 @@ import { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import ConfigEntryField from "./ConfigEntryField.vue";
 import AdvancedTag from "./fields/AdvancedTag.vue";
+
+// the kinds of field that have their label on a line above the control
+const LABEL_ABOVE_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
+  "select",
+  "text",
+  "secret",
+  "number",
+  "string_list",
+  "text_area",
+  "icon",
+]);
 
 const props = withDefaults(
   defineProps<{
@@ -156,20 +171,17 @@ const advancedInAside = computed(
 );
 provideAdvancedLabel(advancedInLabel);
 
+const helpBelowLabel = computed(() => LABEL_ABOVE_KINDS.has(kind.value));
+
 // lines the tag and help button up with the control
 const asideOffset = computed(() => {
+  if (helpBelowLabel.value) {
+    // level with where the control ends, whatever number of lines the label
+    // above it takes: the control ends the field, but for the padding of the
+    // field and, once its value is invalid, the line that says why
+    return "self-end mb-[0.25rem] group-has-[[aria-invalid=true]]/entry:mb-[2rem]";
+  }
   switch (kind.value) {
-    case "select":
-    case "text":
-    case "secret":
-    case "number":
-    case "string_list":
-    case "text_area":
-    case "icon":
-      // level with where the control ends, whatever number of lines the label
-      // above it takes: the control ends the field, but for the padding of the
-      // field and, once its value is invalid, the line that says why
-      return "self-end mb-[0.25rem] group-has-[[aria-invalid=true]]/entry:mb-[2rem]";
     case "boolean":
       return "self-center";
     case "action":

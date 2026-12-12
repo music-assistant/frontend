@@ -71,7 +71,7 @@
                   {{ entity.entity_id }}
                 </span>
               </span>
-              <Badge v-if="isAdded(entity)" variant="secondary">
+              <Badge v-if="isAdded(entity)">
                 {{ $t("settings.hass_controls.already_added") }}
               </Badge>
               <template v-else>
