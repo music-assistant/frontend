@@ -75,11 +75,11 @@ const MIN_TABLE_WIDTH: Partial<Record<TrackColumn, number>> = {
   number: 600,
   // only shown once switched on, so they outrank year; the sources column is
   // narrow, so it fits before the analysis columns do
-  sources: 800,
-  bpm: 1000,
-  key: 1000,
-  energy: 1000,
-  year: 1100,
+  sources: 750,
+  bpm: 850,
+  key: 850,
+  energy: 850,
+  year: 900,
 };
 
 const COLUMN_WIDTH: Record<TrackColumn, string> = {
