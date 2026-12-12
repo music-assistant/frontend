@@ -1,8 +1,15 @@
 <template>
   <section
-    v-if="series.length"
+    v-if="series.length || loading"
+    :aria-busy="loading"
     class="grid gap-4 px-[28px] pt-5 pb-2 max-[769px]:px-[16px] max-[769px]:pt-4 max-[769px]:pb-1"
   >
+    <template v-if="loading && !series.length">
+      <div v-for="{ title } in memberships" :key="title" aria-hidden="true">
+        <Skeleton class="h-5 w-56 max-w-full" />
+        <Skeleton class="mt-2 ms-6 h-9 w-2/3" />
+      </div>
+    </template>
     <div v-for="entry in series" :key="entry.collection.item_id">
       <div class="flex items-start gap-2 text-sm text-muted-foreground">
         <Library :size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
@@ -54,15 +61,19 @@
 
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import {
   MediaType,
   type Audiobook,
   type MediaCollection,
+  type MediaItemCollection,
 } from "@/plugins/api/interfaces";
 import { ChevronRight, Library } from "@lucide/vue";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
+import { toast } from "vue-sonner";
 
 interface Props {
   book: Audiobook;
@@ -75,19 +86,37 @@ interface SeriesPreview {
 }
 
 const PREVIEW_SIZE = 5;
+const MEDIA_NOT_FOUND_ERROR_CODE = 2;
 const props = defineProps<Props>();
 const series = ref<SeriesPreview[]>([]);
+const loading = ref(false);
+const memberships = computed(() => {
+  const byTitle = new Map<string, MediaItemCollection>();
+  for (const { title, sequence } of props.book.metadata.collections ?? []) {
+    const number =
+      typeof sequence === "string" ? sequence.trim() || null : sequence;
+    if (byTitle.get(title)?.sequence == null) {
+      byTitle.set(title, { title, sequence: number });
+    }
+  }
+  return [...byTitle.values()];
+});
 
 watch(
-  [() => props.book.uri, () => props.book.metadata.collections],
-  async ([uri, memberships], _previous, onCleanup) => {
+  [() => props.book.uri, memberships],
+  async ([uri, entries], [previousUri], onCleanup) => {
+    if (uri !== previousUri) series.value = [];
+    if (props.book.provider !== "library" || !entries.length) {
+      series.value = [];
+      loading.value = false;
+      return;
+    }
     let active = true;
     onCleanup(() => (active = false));
-    series.value = [];
-    if (props.book.provider !== "library" || !memberships?.length) return;
+    loading.value = true;
 
     const results = await Promise.allSettled(
-      memberships.map(async ({ title, sequence }) => {
+      entries.map(async ({ title, sequence }) => {
         // The server identifies existing audiobook collections by type and title.
         const collection = await api.getAudiobookCollection(
           `${MediaType.AUDIOBOOK}___${title}`,
@@ -106,11 +135,20 @@ watch(
         };
       }),
     );
-    if (active) {
-      series.value = results.flatMap((result) =>
-        result.status === "fulfilled" ? [result.value] : [],
+    if (!active) return;
+    loading.value = false;
+    series.value = results.flatMap((result, index) => {
+      if (result.status === "fulfilled") return [result.value];
+      if (
+        result.reason instanceof ApiCommandError &&
+        result.reason.error_code === MEDIA_NOT_FOUND_ERROR_CODE
+      )
+        return [];
+      toast.error(String(result.reason));
+      return series.value.filter(
+        (entry) => entry.collection.name === entries[index]?.title,
       );
-    }
+    });
   },
   { immediate: true },
 );

@@ -1,17 +1,70 @@
 import AudiobookSeries from "@/components/audiobook/AudiobookSeries.vue";
 import type { MusicAssistantApi } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import { MediaType } from "@/plugins/api/interfaces";
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
+import { toast } from "vue-sonner";
 import { audiobook } from "../../fixtures/audiobook";
 
 const getAudiobookCollection = vi.hoisted(() =>
   vi.fn<MusicAssistantApi["getAudiobookCollection"]>(),
 );
 vi.mock("@/plugins/api", () => ({ api: { getAudiobookCollection } }));
+vi.mock("vue-sonner", () => ({ toast: { error: vi.fn() } }));
 
 describe("AudiobookSeries", () => {
+  it("requests each series once and only labels known volume numbers", async () => {
+    const book = audiobook({
+      metadata: {
+        collections: [
+          { title: "Universe", sequence: "" },
+          { title: "Saga", sequence: " " },
+          { title: "Universe", sequence: null },
+          { title: "Saga", sequence: 0 },
+          { title: "Saga", sequence: null },
+        ],
+      },
+    });
+    getAudiobookCollection.mockClear();
+    for (const name of ["Universe", "Saga"]) {
+      getAudiobookCollection.mockResolvedValueOnce({
+        ...book,
+        item_id: `audiobook___${name}`,
+        name,
+        media_type: MediaType.COLLECTION,
+        metadata: {
+          total_items: 1,
+          duration: null,
+          fully_played: null,
+          in_progress: null,
+        },
+        items: [book],
+      });
+    }
+    const wrapper = mount(AudiobookSeries, {
+      props: { book },
+      global: {
+        stubs: { RouterLink: { template: "<a><slot /></a>" } },
+        mocks: {
+          $t: (key: string, args?: number[]) =>
+            args ? `Book ${args[0]}` : key,
+        },
+      },
+    });
+    await flushPromises();
+    expect(getAudiobookCollection).toHaveBeenCalledTimes(2);
+    expect(wrapper.findAll("a").map((link) => link.text())).toEqual([
+      "Universe",
+      "Saga",
+    ]);
+    expect(wrapper.findAll("span").map((label) => label.text())).toEqual([
+      "· Book 0",
+    ]);
+    wrapper.unmount();
+  });
+
   it("links to the existing collection and each other book", async () => {
     const title = "Saga & Tales";
     const id = `audiobook___${title}`;
@@ -20,7 +73,7 @@ describe("AudiobookSeries", () => {
       metadata: { collections: [{ title, sequence: "2" }] },
     });
     const first = audiobook({ item_id: "2", name: "First" });
-    getAudiobookCollection.mockResolvedValue({
+    const collection: Awaited<ReturnType<typeof getAudiobookCollection>> = {
       ...current,
       item_id: id,
       uri: `library://collection/${id}`,
@@ -33,7 +86,9 @@ describe("AudiobookSeries", () => {
         in_progress: null,
       },
       items: [first, current],
-    });
+    };
+    const pending = Promise.withResolvers<typeof collection>();
+    getAudiobookCollection.mockReturnValueOnce(pending.promise);
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
@@ -55,6 +110,8 @@ describe("AudiobookSeries", () => {
       props: { book: current },
       global: { plugins: [router], mocks: { $t: (key: string) => key } },
     });
+    expect(wrapper.get("section").attributes("aria-busy")).toBe("true");
+    pending.resolve(collection);
     await flushPromises();
 
     expect(getAudiobookCollection).toHaveBeenCalledWith(
@@ -72,14 +129,32 @@ describe("AudiobookSeries", () => {
     );
     expect(links[1]!.attributes("href")).toBe("/audiobooks/library/2");
 
+    const refresh = Promise.withResolvers<typeof collection>();
+    getAudiobookCollection.mockReturnValueOnce(refresh.promise);
+    await wrapper.setProps({
+      book: {
+        ...current,
+        metadata: { collections: [{ title, sequence: "2" }] },
+      },
+    });
+    expect(wrapper.findAll("a").map((link) => link.text())).toEqual([
+      title,
+      first.name,
+    ]);
+    refresh.reject(new Error("Connection lost"));
+    await flushPromises();
+    expect(toast.error).toHaveBeenCalledWith("Error: Connection lost");
+    expect(wrapper.findAll("a")).toHaveLength(2);
+
     getAudiobookCollection.mockRejectedValueOnce(
-      new Error("Missing collection"),
+      new ApiCommandError("Missing collection", 2),
     );
     await wrapper.setProps({
       book: audiobook({ item_id: "3", metadata: current.metadata }),
     });
     await flushPromises();
     expect(wrapper.find("a").exists()).toBe(false);
+    expect(toast.error).toHaveBeenCalledTimes(1);
 
     await wrapper.setProps({ book: audiobook({ item_id: "4" }) });
     expect(wrapper.find("a").exists()).toBe(false);
