@@ -1,4 +1,6 @@
 import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
+import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
+import { keepOwnFavorite } from "@/helpers/favorites";
 import { api } from "@/plugins/api";
 import {
   EventType,
@@ -45,8 +47,12 @@ export function useAudiobookDetails(route: () => AudiobookDetailsRoute) {
     },
     onUpdate: () => {
       applyPlayState();
-      void refreshProgress();
+      void refreshBook();
     },
+  });
+
+  const unsubscribeSync = onLibrarySyncCompleted(MediaType.AUDIOBOOK, () => {
+    if (itemDetails.value?.provider === "library") void refreshBook(true);
   });
 
   const unsubPlaylog = api.subscribe(
@@ -70,6 +76,7 @@ export function useAudiobookDetails(route: () => AudiobookDetailsRoute) {
   onScopeDispose(() => {
     ++loadRequest;
     unsubPlaylog();
+    unsubscribeSync();
   });
 
   return { itemDetails };
@@ -95,16 +102,14 @@ export function useAudiobookDetails(route: () => AudiobookDetailsRoute) {
     };
   }
 
-  async function refreshProgress() {
+  async function refreshBook(includeMetadata = false) {
     const audiobook = itemDetails.value;
     if (!audiobook) return;
     const request = ++refreshRequest;
     const routeRequest = loadRequest;
     const revision = playlogRevision;
     const isCurrent = () =>
-      request === refreshRequest &&
-      routeRequest === loadRequest &&
-      revision === playlogRevision;
+      request === refreshRequest && routeRequest === loadRequest;
     try {
       const refreshed = await api.getAudiobook(
         audiobook.item_id,
@@ -112,13 +117,19 @@ export function useAudiobookDetails(route: () => AudiobookDetailsRoute) {
         { suppressGlobalError: true },
       );
       if (!isCurrent()) return;
-      playState = {
-        fully_played: refreshed.fully_played,
-        resume_position_ms: refreshed.resume_position_ms,
-      };
+      if (includeMetadata) {
+        itemDetails.value = keepOwnFavorite(refreshed, itemDetails.value);
+      }
+      if (revision === playlogRevision) {
+        playState = {
+          fully_played: refreshed.fully_played,
+          resume_position_ms: refreshed.resume_position_ms,
+        };
+      }
       applyPlayState();
     } catch (error) {
-      if (!isCurrent()) return;
+      if (!isCurrent() || (!includeMetadata && revision !== playlogRevision))
+        return;
       toast.error(String(error));
     }
   }
