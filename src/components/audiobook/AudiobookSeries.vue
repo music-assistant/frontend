@@ -103,8 +103,9 @@ const memberships = computed(() => {
 });
 
 watch(
-  [() => props.book.uri, memberships],
-  async ([uri, entries], [previousUri], onCleanup) => {
+  [() => props.book.uri, () => JSON.stringify(memberships.value)],
+  async ([uri], [previousUri], onCleanup) => {
+    const entries = memberships.value;
     if (uri !== previousUri) series.value = [];
     if (props.book.provider !== "library" || !entries.length) {
       series.value = [];

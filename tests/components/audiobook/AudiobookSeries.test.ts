@@ -129,14 +129,24 @@ describe("AudiobookSeries", () => {
     );
     expect(links[1]!.attributes("href")).toBe("/audiobooks/library/2");
 
-    const refresh = Promise.withResolvers<typeof collection>();
-    getAudiobookCollection.mockReturnValueOnce(refresh.promise);
+    getAudiobookCollection.mockClear();
     await wrapper.setProps({
       book: {
         ...current,
+        resume_position_ms: 30000,
         metadata: { collections: [{ title, sequence: "2" }] },
       },
     });
+    expect(getAudiobookCollection).not.toHaveBeenCalled();
+
+    const refresh = Promise.withResolvers<typeof collection>();
+    getAudiobookCollection.mockReturnValueOnce(refresh.promise);
+    const updated = {
+      ...current,
+      metadata: { collections: [{ title, sequence: "3" }] },
+    };
+    await wrapper.setProps({ book: updated });
+    expect(getAudiobookCollection).toHaveBeenCalledTimes(1);
     expect(wrapper.findAll("a").map((link) => link.text())).toEqual([
       title,
       first.name,
@@ -145,6 +155,10 @@ describe("AudiobookSeries", () => {
     await flushPromises();
     expect(toast.error).toHaveBeenCalledWith("Error: Connection lost");
     expect(wrapper.findAll("a")).toHaveLength(2);
+    await wrapper.setProps({ book: { ...updated, resume_position_ms: 60000 } });
+    await flushPromises();
+    expect(getAudiobookCollection).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledTimes(1);
 
     getAudiobookCollection.mockRejectedValueOnce(
       new ApiCommandError("Missing collection", 2),
