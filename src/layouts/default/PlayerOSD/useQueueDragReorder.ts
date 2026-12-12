@@ -16,8 +16,8 @@ interface QueueDragReorderOptions {
   getVirtualItems: () => VirtualItem[];
   // Resolves the (sparsely loaded) queue item at an absolute index.
   itemAt: (index: number) => QueueItem | undefined;
-  // Box of the item within its row, which may also hold a divider and banner
-  // above it. Undefined while the row is not rendered.
+  // Box of the item within its row, which may also hold a divider above it.
+  // Undefined while the row is not rendered.
   itemBoxInRow: (index: number) => { top: number; height: number } | undefined;
   // Called when a drag begins (e.g. to stop the list following playback).
   onDragStart?: () => void;
