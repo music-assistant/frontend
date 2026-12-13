@@ -17,12 +17,15 @@ import { webPlayer } from "@/plugins/web_player";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
+import { playerQueue } from "../fixtures/playerQueue";
 
 const {
   emitEvent,
   getPreference,
   hasScope,
   preferenceState,
+  queueCommandTransfer,
   saveDeviceSetting,
   setPreference,
 } = vi.hoisted(() => ({
@@ -33,6 +36,7 @@ const {
     values: {} as Record<string, unknown>,
     reactiveValues: undefined as Record<string, unknown> | undefined,
   },
+  queueCommandTransfer: vi.fn(),
   saveDeviceSetting: vi.fn(),
   setPreference: vi.fn(),
 }));
@@ -41,8 +45,10 @@ vi.mock("@/plugins/api", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   const api = reactive({
     players: {} as Record<string, Player>,
+    queues: {},
     // the menu's ai dj entry derives availability from the provider list
     providers: {},
+    queueCommandTransfer,
   });
   return { api, default: api };
 });
@@ -208,10 +214,15 @@ const PlayerCardStub = {
         @click="$emit('toggle-child-volumes', player)"
       />
       <button
+        v-if="showGroupControls"
         class="member-toggle"
         data-player-group-control
         @click="$emit('toggle-member-controls', player, $event.currentTarget)"
       />
+      <!-- a click the action lets bubble up selects the player -->
+      <div class="play-action" @click="$emit('click', player)">
+        <slot name="play-action" />
+      </div>
     </article>
   `,
 };
@@ -422,6 +433,7 @@ describe("PlayerSelect", () => {
       }
     }
     api.players = {};
+    api.queues = {};
     store.activePlayerId = undefined;
     store.companionPlayerId = undefined;
     store.dialogActive = false;
@@ -1538,5 +1550,177 @@ describe("PlayerSelect", () => {
     } else {
       Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
     }
+  });
+
+  describe("sections", () => {
+    // the list takes the sections of its players when it opens
+    async function openPlayerSelect() {
+      store.showPlayersMenu = false;
+      const wrapper = mountPlayerSelect();
+      store.showPlayersMenu = true;
+      await nextTick();
+      return wrapper;
+    }
+
+    function listedHeaders(wrapper: ReturnType<typeof mountPlayerSelect>) {
+      return wrapper
+        .findAll("h3")
+        .map((header) => [
+          header.text(),
+          header.element.nextElementSibling?.getAttribute("data-player-id"),
+        ]);
+    }
+
+    function listPlayers(...players: Player[]) {
+      api.players = Object.fromEntries(
+        players.map((listed) => [listed.player_id, listed]),
+      );
+      store.activePlayerId = players[0].player_id;
+    }
+
+    it("puts a header above the first active and the first idle player", async () => {
+      listPlayers(
+        player({
+          player_id: "office",
+          name: "Office",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({
+          player_id: "bedroom",
+          name: "Bedroom",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({
+          player_id: "attic",
+          name: "Attic",
+          playback_state: PlaybackState.PAUSED,
+        }),
+        player({ player_id: "kitchen", name: "Kitchen" }),
+        player({ player_id: "lounge", name: "Lounge" }),
+      );
+
+      expect(listedHeaders(await openPlayerSelect())).toEqual([
+        ["player_select.active_players", "attic"],
+        ["player_select.idle_players", "kitchen"],
+      ]);
+    });
+
+    it("leaves the headers out when only one section has players", async () => {
+      listPlayers(
+        player({
+          player_id: "office",
+          name: "Office",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({ player_id: "kitchen", name: "Kitchen" }),
+        player({ player_id: "lounge", name: "Lounge" }),
+      );
+
+      expect(listedHeaders(await openPlayerSelect())).toEqual([]);
+    });
+
+    it("leaves the headers out when active players do not come first", async () => {
+      setPlayerSelectPreference("playerSelect.showActivePlayersFirst", false);
+      listPlayers(
+        player({ player_id: "office", name: "Office" }),
+        player({
+          player_id: "bedroom",
+          name: "Bedroom",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({ player_id: "kitchen", name: "Kitchen" }),
+      );
+
+      expect(listedHeaders(await openPlayerSelect())).toEqual([]);
+    });
+  });
+
+  describe("moving the music", () => {
+    const MOVE_ARROW = 'button[aria-label="move_or_join.move_music_here"]';
+
+    // the selected Office plays its queue; Kitchen and Lounge are idle
+    function playOnOffice(...players: Player[]) {
+      api.players = Object.fromEntries(
+        [
+          player({
+            player_id: "office",
+            name: "Office",
+            playback_state: PlaybackState.PLAYING,
+          }),
+          player({ player_id: "kitchen", name: "Kitchen" }),
+          player({ player_id: "lounge", name: "Lounge" }),
+          ...players,
+        ].map((listed) => [listed.player_id, listed]),
+      );
+      api.queues = { office: playerQueue({ queue_id: "office", items: 12 }) };
+      store.activePlayerId = "office";
+    }
+
+    function rowControls(wrapper: ReturnType<typeof mountPlayerSelect>) {
+      return Object.fromEntries(
+        wrapper.findAll(".player-card").map((card) => [
+          card.attributes("data-player-id"),
+          {
+            arrow: card.find(MOVE_ARROW).exists(),
+            groupButton: card.find(".member-toggle").exists(),
+          },
+        ]),
+      );
+    }
+
+    it("shows the arrow in place of the group button on idle rows only", () => {
+      playOnOffice(
+        player({
+          player_id: "bedroom",
+          name: "Bedroom",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({ player_id: "attic", name: "Attic", synced_to: "bedroom" }),
+      );
+
+      expect(rowControls(mountPlayerSelect())).toEqual({
+        office: { arrow: false, groupButton: true },
+        bedroom: { arrow: false, groupButton: true },
+        attic: { arrow: false, groupButton: true },
+        kitchen: { arrow: true, groupButton: false },
+        lounge: { arrow: true, groupButton: false },
+      });
+    });
+
+    it("moves the music by the arrow and closes the list without selecting the row", async () => {
+      playOnOffice();
+      const wrapper = mountPlayerSelect();
+
+      await wrapper
+        .get(`[data-player-id="kitchen"] ${MOVE_ARROW}`)
+        .trigger("click");
+      await flushPromises();
+
+      expect(queueCommandTransfer).toHaveBeenCalledWith("office", "kitchen");
+      expect(store.activePlayerId).toBe("kitchen");
+      expect(store.showPlayersMenu).toBe(false);
+      const kitchenCard = wrapper
+        .findAllComponents(PlayerCardStub)
+        .find((card) => card.props("player").player_id === "kitchen");
+      expect(kitchenCard?.emitted("click")).toBeUndefined();
+    });
+
+    it("keeps the group button of a row with its member controls open", async () => {
+      playOnOffice();
+      api.queues = {};
+      const wrapper = mountPlayerSelect();
+      await wrapper
+        .get('[data-player-id="kitchen"] .member-toggle')
+        .trigger("click");
+
+      // the selected player starts playing while the list is open
+      api.queues = { office: playerQueue({ queue_id: "office", items: 12 }) };
+      await nextTick();
+
+      expect(rowControls(wrapper)).toMatchObject({
+        kitchen: { arrow: false, groupButton: true },
+        lounge: { arrow: true, groupButton: false },
+      });
+    });
   });
 });
