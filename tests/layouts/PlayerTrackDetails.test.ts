@@ -348,6 +348,44 @@ describe("PlayerTrackDetails title", () => {
   });
 });
 
+describe("PlayerTrackDetails without a track", () => {
+  const originalPlayer = store.activePlayer;
+
+  function selectIdlePlayer(queue: Partial<PlayerQueue>) {
+    store.activePlayer = {
+      ...originalPlayer,
+      player_id: "kitchen",
+      name: "Kitchen",
+      output_protocols: [],
+      current_media: undefined,
+    } as unknown as Player;
+    store.activePlayerQueue = queue as PlayerQueue;
+  }
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    store.activePlayer = originalPlayer;
+    store.activePlayerQueue = undefined;
+  });
+
+  it("names the player and says nothing is playing when its queue is empty", () => {
+    selectIdlePlayer({ items: 0 });
+    const details = mountDetails(false);
+
+    expect(details.get(".v-list-item-title").text()).toBe("Kitchen");
+    expect(details.get(".v-list-item-subtitle").text()).toBe("nothing_playing");
+  });
+
+  it("names the player and says playback finished when the queue played through", () => {
+    selectIdlePlayer({ items: 3, ended: true });
+    const details = mountDetails(true);
+
+    expect(details.get(".v-list-item-title").text()).toBe("Kitchen");
+    expect(details.get(".v-list-item-subtitle").text()).toBe("queue_ended");
+  });
+});
+
 describe("PlayerTrackDetails source badge", () => {
   beforeEach(() => {
     Object.assign(store.activePlayer!, {

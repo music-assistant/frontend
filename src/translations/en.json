@@ -98,6 +98,7 @@
         "hide_failed": "Could not hide {0} from the menu"
     },
     "no_player": "No player selected",
+    "nothing_playing": "Nothing playing",
     "off": "Off",
     "on": "On",
     "other_episodes": "Other episodes",

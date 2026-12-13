@@ -204,7 +204,7 @@
               "
               class="caption"
             >
-              {{ $t("queue_empty") }}
+              {{ $t("nothing_playing") }}
             </v-card-subtitle>
           </div>
         </div>
