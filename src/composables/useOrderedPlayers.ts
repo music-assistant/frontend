@@ -1,3 +1,4 @@
+import { useUserPreferences } from "@/composables/userPreferences";
 import {
   isBuiltinPlayer,
   isPlayerActive,
@@ -8,6 +9,9 @@ import { PlaybackState, type Player } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
 import { computed, type MaybeRefOrGetter, toValue } from "vue";
 
+export const SHOW_GROUPED_PLAYERS_PREFERENCE =
+  "playerSelect.showGroupedPlayers";
+
 interface OrderedPlayersOptions {
   allowNeedsSetup?: MaybeRefOrGetter<boolean>;
   allowSources?: boolean;
@@ -16,13 +20,25 @@ interface OrderedPlayersOptions {
   includePausedAsActive?: boolean;
 }
 
+/**
+ * Whether the user lists players that are synced to another player or are a
+ * member of an active group player.
+ */
+export function useShowGroupedPlayers() {
+  return useUserPreferences().getPreference<boolean>(
+    SHOW_GROUPED_PLAYERS_PREFERENCE,
+    true,
+  );
+}
+
 export function useOrderedPlayers(opts?: OrderedPlayersOptions) {
+  const showGroupedPlayers = useShowGroupedPlayers();
   return computed(() =>
     Object.values(api.players)
       .filter((player) =>
         playerVisible(
           player,
-          false,
+          showGroupedPlayers.value,
           toValue(opts?.allowNeedsSetup ?? false),
           opts?.allowSources ?? false,
         ),

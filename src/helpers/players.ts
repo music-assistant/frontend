@@ -155,6 +155,30 @@ export const isPlayerActive = function (player: Player): boolean {
 };
 
 /**
+ * Return the id of the player or group player this player plays along with:
+ * the group player it is a member of, or else the player it is synced to.
+ */
+export const getGroupedWithPlayerId = function (
+  player: Pick<Player, "active_group" | "synced_to">,
+): string | undefined {
+  return player.active_group || player.synced_to || undefined;
+};
+
+/**
+ * Return "Grouped with <name>" for a player that plays along with a group player
+ * or another player, or undefined when it does not or that player is unknown.
+ */
+export const getGroupedWithLabel = function (
+  player: Pick<Player, "active_group" | "synced_to">,
+): string | undefined {
+  const groupedWithId = getGroupedWithPlayerId(player);
+  const groupedWith = groupedWithId ? api.players[groupedWithId] : undefined;
+  return groupedWith
+    ? $t("grouped_with", { name: getPlayerDisplayName(groupedWith) })
+    : undefined;
+};
+
+/**
  * Check if the player may be shown to the user.
  *
  * Set allowGroupChilds to also include players that are synced to or part of a
@@ -172,10 +196,7 @@ export const playerVisible = function (
   // A capture-only device renders nothing: list it only where it is presented
   // as an audio input (opt-in via allowSources), never among playback targets.
   if (player.type === PlayerType.SOURCE && !allowSources) return false;
-  if (player.synced_to && !allowGroupChilds) {
-    return false;
-  }
-  if (player.active_group && !allowGroupChilds) return false;
+  if (getGroupedWithPlayerId(player) && !allowGroupChilds) return false;
   // A player that needs setup is serialized as unavailable. Only surface it
   // (dimmed, with a "Setup required" affordance) where a click launches its
   // setup flow (opt-in via allowNeedsSetup); elsewhere a click would select or

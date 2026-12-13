@@ -41,7 +41,14 @@
               @select="onSelect($event, player)"
             >
               <MenuItemIcon :icon="player.icon" />
-              <span class="flex-1 truncate min-w-0">{{ player.label }}</span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate">{{ player.label }}</span>
+                <span
+                  v-if="player.subtitle"
+                  class="truncate text-xs text-muted-foreground"
+                  >{{ player.subtitle }}</span
+                >
+              </span>
               <Check v-if="player.selected" class="ml-auto size-4" />
             </DropdownMenuItem>
           </DropdownMenuSubContent>
@@ -162,6 +169,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useShowGroupedPlayers } from "@/composables/useOrderedPlayers";
 import { ContextMenuDialogEvent, eventbus } from "@/plugins/eventbus";
 import api from "@/plugins/api";
 import { store } from "@/plugins/store";
@@ -174,6 +182,7 @@ const items = ref<ContextMenuItem[]>([]);
 const posX = ref(0);
 const posY = ref(0);
 const showPlayMenuHeader = ref<boolean>(false);
+const showGroupedPlayers = useShowGroupedPlayers();
 
 const visibleItems = computed(() => items.value.filter((x) => !x.hide));
 
@@ -198,7 +207,7 @@ const MenuItemIcon = (props: { icon?: string | Component; size?: number }) => {
 
 const playerSubItems = computed<ContextMenuItem[]>(() => {
   const sortedPlayers = Object.values(api.players)
-    .filter((x) => playerVisible(x))
+    .filter((x) => playerVisible(x, showGroupedPlayers.value))
     .sort((a, b) =>
       getPlayerDisplayName(a).toUpperCase() >
       getPlayerDisplayName(b).toUpperCase()
@@ -207,6 +216,7 @@ const playerSubItems = computed<ContextMenuItem[]>(() => {
     );
   return sortedPlayers.map((player) => ({
     label: getPlayerDisplayName(player),
+    subtitle: getGroupedWithLabel(player),
     action: () => {
       store.activePlayerId = player.player_id;
     },
@@ -376,6 +386,7 @@ import { backFromMediaDetails } from "@/helpers/navigation";
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { openExternalItem } from "@/helpers/open_external_item";
 import {
+  getGroupedWithLabel,
   getPlayerDisplayName,
   getPlayerIcon,
   playerVisible,

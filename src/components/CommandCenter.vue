@@ -304,14 +304,22 @@
 
       <CommandGroup v-if="playerResults.length" :heading="$t('players')">
         <CommandItem
-          v-for="player in playerResults"
+          v-for="{ player, groupedWith } in playerResults"
           :key="`player:${player.player_id}`"
           :value="`player:${player.player_id}`"
           class="py-2"
           @select="selectPlayer(player)"
         >
           <PlayerIcon :icon="player.icon" :size="16" />
-          <PlayerName :player="player" />
+          <div class="flex min-w-0 flex-col">
+            <PlayerName :player="player" />
+            <span
+              v-if="groupedWith"
+              class="text-muted-foreground truncate text-xs"
+            >
+              {{ groupedWith }}
+            </span>
+          </div>
           <Check
             v-if="player.player_id === store.activePlayerId"
             class="ml-auto size-4"
@@ -406,7 +414,7 @@ import {
   handleMenuBtnClick,
   handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
-import { getPlayerDisplayName } from "@/helpers/players";
+import { getGroupedWithLabel, getPlayerDisplayName } from "@/helpers/players";
 import { getArtistsString } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import { getListItemProviderIconDomain } from "@/plugins/api/helpers";
@@ -887,7 +895,8 @@ const playerResults = computed(() => {
     .filter((player) =>
       getPlayerDisplayName(player).toLowerCase().includes(term),
     )
-    .slice(0, 6);
+    .slice(0, 6)
+    .map((player) => ({ player, groupedWith: getGroupedWithLabel(player) }));
 });
 
 const selectPlayer = function (player: Player) {

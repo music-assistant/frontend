@@ -443,6 +443,59 @@ describe("PlayerCard", () => {
     expect(wrapper.find(".player-card-group-members").exists()).toBe(false);
   });
 
+  it("names the player a synced player plays along with", () => {
+    const leader = createPlayer({ player_id: "leader", name: "Living room" });
+    const player = createPlayer({ synced_to: "leader" });
+    apiMock.players = {
+      [leader.player_id]: leader,
+      [player.player_id]: player,
+    };
+
+    const wrapper = mountPlayerCard(player);
+    const groupedWith = wrapper.get(".player-card-grouped-with");
+
+    expect(groupedWith.text()).toBe("Grouped with Living room");
+    expect(groupedWith.classes()).toEqual(
+      expect.arrayContaining(["truncate", "text-xs", "text-muted-foreground"]),
+    );
+    expect(wrapper.get(".player-select-action").text()).toContain(
+      "Kitchen. Grouped with Living room",
+    );
+  });
+
+  it("names the group player a member plays along with", () => {
+    const group = createPlayer({
+      player_id: "group",
+      name: "Downstairs",
+      type: PlayerType.GROUP,
+      group_members: ["player"],
+    });
+    const player = createPlayer({ active_group: "group" });
+    apiMock.players = {
+      [group.player_id]: group,
+      [player.player_id]: player,
+    };
+
+    const wrapper = mountPlayerCard(player);
+
+    expect(wrapper.get(".player-card-grouped-with").text()).toBe(
+      "Grouped with Downstairs",
+    );
+  });
+
+  it("leaves out the grouped line for an ungrouped or unknown leader", () => {
+    expect(
+      mountPlayerCard(createPlayer())
+        .find(".player-card-grouped-with")
+        .exists(),
+    ).toBe(false);
+    expect(
+      mountPlayerCard(createPlayer({ synced_to: "unknown" }))
+        .find(".player-card-grouped-with")
+        .exists(),
+    ).toBe(false);
+  });
+
   it("names a built-in group member after this device", () => {
     const builtin = createPlayer({
       player_id: "builtin",

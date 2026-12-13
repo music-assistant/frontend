@@ -1,14 +1,20 @@
+import { SHOW_GROUPED_PLAYERS_PREFERENCE } from "@/composables/useOrderedPlayers";
 import ItemContextMenu from "@/layouts/default/ItemContextMenu.vue";
+import type { Player, User } from "@/plugins/api/interfaces";
 import type { ContextMenuDialogEvent } from "@/plugins/eventbus";
 import { flushPromises, mount } from "@vue/test-utils";
 import { markRaw, nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
+import { user } from "../fixtures/user";
 
-const { eventHandlers, storeMock } = vi.hoisted(() => ({
+const { apiMock, eventHandlers, storeMock } = vi.hoisted(() => ({
+  apiMock: { players: {} as Record<string, Player> },
   eventHandlers: new Map<string, (event: ContextMenuDialogEvent) => void>(),
   storeMock: {
     activePlayer: undefined,
     activePlayerId: undefined,
+    currentUser: undefined as User | undefined,
     dialogActive: false,
     showPlayersMenu: true,
   },
@@ -34,9 +40,7 @@ vi.mock("@/plugins/auth", () => ({
 }));
 
 vi.mock("@/plugins/api", () => ({
-  default: {
-    players: {},
-  },
+  default: apiMock,
 }));
 
 vi.mock("@/helpers/icon", () => ({
@@ -44,8 +48,14 @@ vi.mock("@/helpers/icon", () => ({
   PLAYER_ICON_FALLBACK: "speaker",
 }));
 
+// only the rule for grouped players matters to the player submenu here
 vi.mock("@/helpers/players", () => ({
-  playerVisible: () => true,
+  getGroupedWithLabel: (candidate: Player) =>
+    candidate.synced_to ? `Grouped with ${candidate.synced_to}` : undefined,
+  getPlayerDisplayName: (candidate: Player) => candidate.name,
+  getPlayerIcon: () => undefined,
+  playerVisible: (candidate: Player, allowGroupChilds = false) =>
+    allowGroupChilds || !candidate.synced_to,
 }));
 
 const passthroughStub = { template: "<div><slot /></div>" };
@@ -74,9 +84,48 @@ describe("ItemContextMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     eventHandlers.clear();
+    storeMock.currentUser = undefined;
     storeMock.dialogActive = false;
     storeMock.showPlayersMenu = true;
+    apiMock.players = {};
   });
+
+  it.each([
+    [undefined, [["Attic", "Grouped with kitchen"], ["Kitchen"]]],
+    [false, [["Kitchen"]]],
+  ])(
+    "lists grouped players to play on as the user chose (%s)",
+    async (showGroupedPlayers, expectedEntries) => {
+      apiMock.players = {
+        kitchen: player({ player_id: "kitchen", name: "Kitchen" }),
+        attic: player({
+          player_id: "attic",
+          name: "Attic",
+          synced_to: "kitchen",
+        }),
+      };
+      storeMock.currentUser = user({
+        preferences:
+          showGroupedPlayers === undefined
+            ? {}
+            : { [SHOW_GROUPED_PLAYERS_PREFERENCE]: showGroupedPlayers },
+      });
+      const wrapper = mountContextMenu();
+      eventHandlers.get("contextmenu")?.({
+        items: [],
+        posX: 10,
+        posY: 20,
+        showPlayMenuHeader: true,
+      });
+      await nextTick();
+
+      const playerEntries = wrapper
+        .findAll("span.flex-col")
+        .map((entry) => entry.findAll("span").map((line) => line.text()));
+      expect(playerEntries).toEqual(expectedEntries);
+      wrapper.unmount();
+    },
+  );
 
   it("closes on an outside pointer without closing PlayerSelect in the same event", async () => {
     const wrapper = mountContextMenu();

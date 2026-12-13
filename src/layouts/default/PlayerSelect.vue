@@ -98,6 +98,18 @@
               {{ $t("player_select.show_active_players_first") }}
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
+              :model-value="showGroupedPlayers"
+              @select.prevent
+              @update:model-value="
+                setBooleanPreference(
+                  PLAYER_SELECT_PREFERENCES.showGroupedPlayers,
+                  $event,
+                )
+              "
+            >
+              {{ $t("player_select.list_grouped_players") }}
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
               :model-value="showGroupMemberNames"
               @select.prevent
               @update:model-value="
@@ -206,7 +218,11 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
-import { useOrderedPlayers } from "@/composables/useOrderedPlayers";
+import {
+  SHOW_GROUPED_PLAYERS_PREFERENCE,
+  useOrderedPlayers,
+  useShowGroupedPlayers,
+} from "@/composables/useOrderedPlayers";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { useWebPlayerPrompt } from "@/composables/useWebPlayerPrompt";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
@@ -219,6 +235,7 @@ import {
 import { keepPlayerOrder } from "@/helpers/player_order";
 import {
   canEditPlayerGroup,
+  getGroupedWithPlayerId,
   getPlayerDisplayName,
   isBuiltinPlayer,
   isPlayerActive,
@@ -252,6 +269,7 @@ const PLAYER_SELECT_PREFERENCES = {
   showSelectedPlayerFirst: "playerSelect.showSelectedPlayerFirst",
   showActivePlayersFirst: "playerSelect.showActivePlayersFirst",
   showGroupMemberNames: "playerSelect.showGroupMemberNames",
+  showGroupedPlayers: SHOW_GROUPED_PLAYERS_PREFERENCE,
 } as const;
 
 const playerSearchQuery = ref("");
@@ -275,6 +293,7 @@ const showGroupMemberNames = getPreference<boolean>(
   PLAYER_SELECT_PREFERENCES.showGroupMemberNames,
   true,
 );
+const showGroupedPlayers = useShowGroupedPlayers();
 let menuTrigger: HTMLElement | null = null;
 let lastInteractionWasKeyboard = false;
 let restoreFocusOnClose = false;
@@ -586,8 +605,11 @@ function selectDefaultPlayer() {
   }
   const builtinPlayerId = selectBuiltinPlayer();
   if (builtinPlayerId) return builtinPlayerId;
-  const selectablePlayers = orderedPlayers.value.filter((player) =>
-    isSelectablePlayerId(player.player_id),
+  // playing on a grouped player can take it out of its group, so only the
+  // user picks one
+  const selectablePlayers = orderedPlayers.value.filter(
+    (player) =>
+      isSelectablePlayerId(player.player_id) && !getGroupedWithPlayerId(player),
   );
   return (selectablePlayers.find(isPlayerActive) ?? selectablePlayers[0])
     ?.player_id;

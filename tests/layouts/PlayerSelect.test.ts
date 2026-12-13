@@ -145,6 +145,9 @@ vi.mock("@/composables/userPreferences", async () => {
 vi.mock("@/helpers/players", async (importOriginal) => ({
   resolvePlayer: (await importOriginal<typeof import("@/helpers/players")>())
     .resolvePlayer,
+  getGroupedWithPlayerId: (
+    await importOriginal<typeof import("@/helpers/players")>()
+  ).getGroupedWithPlayerId,
   canEditPlayerGroup: (player: Player) => player.can_group_with.length > 0,
   getPlayerDisplayName: (player: Player) =>
     player.player_id === "builtin" ? "This device" : player.name,
@@ -596,6 +599,38 @@ describe("PlayerSelect", () => {
     store.activePlayerId = undefined;
     await nextTick();
     expect(store.activePlayerId).toBe(builtin.player_id);
+  });
+
+  it("never falls back to a player that plays along with another one", () => {
+    const attic = createPlayer("attic", "Attic", PlaybackState.PLAYING);
+    attic.synced_to = "kitchen";
+    const bedroom = createPlayer("bedroom", "Bedroom", PlaybackState.PLAYING);
+    bedroom.active_group = "downstairs";
+    const kitchen = createPlayer("kitchen", "Kitchen", PlaybackState.PLAYING);
+    api.players = {
+      [attic.player_id]: attic,
+      [bedroom.player_id]: bedroom,
+      [kitchen.player_id]: kitchen,
+    };
+
+    mountPlayerSelect();
+
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+  });
+
+  it("selects a remembered player that plays along with another one", () => {
+    setActivePlayerPreference("attic");
+    const attic = createPlayer("attic", "Attic");
+    attic.synced_to = "kitchen";
+    const kitchen = createPlayer("kitchen", "Kitchen", PlaybackState.PLAYING);
+    api.players = {
+      [attic.player_id]: attic,
+      [kitchen.player_id]: kitchen,
+    };
+
+    mountPlayerSelect();
+
+    expect(store.activePlayerId).toBe(attic.player_id);
   });
 
   it("remembers a selected player but not an automatic one", async () => {
@@ -1175,6 +1210,7 @@ describe("PlayerSelect", () => {
     await toggles[1].trigger("click");
     await toggles[2].trigger("click");
     await toggles[3].trigger("click");
+    await toggles[4].trigger("click");
 
     expect(setPreference).toHaveBeenCalledWith(
       "playerSelect.showSelectedPlayerFirst",
@@ -1190,6 +1226,10 @@ describe("PlayerSelect", () => {
     );
     expect(setPreference).toHaveBeenCalledWith(
       "playerSelect.showVolumeForActivePlayersOnly",
+      false,
+    );
+    expect(setPreference).toHaveBeenCalledWith(
+      "playerSelect.showGroupedPlayers",
       false,
     );
   });
