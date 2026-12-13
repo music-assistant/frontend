@@ -5,7 +5,7 @@ import {
 import {
   canBeGroupMember,
   getPlayerDisplayName,
-  groupMemberPickerVisible,
+  groupSettingsMemberVisible,
 } from "@/helpers/players";
 import {
   type Player,
@@ -100,7 +100,7 @@ export function getGroupMemberCandidates(
       if (
         !player.available ||
         player.type === PlayerType.GROUP ||
-        !groupMemberPickerVisible(player) ||
+        !groupSettingsMemberVisible(player) ||
         !canBeGroupMember(player)
       ) {
         return false;

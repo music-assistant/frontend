@@ -113,7 +113,7 @@ import {
   canEditPlayerGroup,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
-  groupMemberPickerVisible,
+  groupControlsMemberVisible,
 } from "@/helpers/players";
 import { api } from "@/plugins/api";
 import { type Player, PlayerType } from "@/plugins/api/interfaces";
@@ -177,18 +177,20 @@ const groupMembers = computed(() => {
 const groupCandidates = computed(() => {
   if (!player.value) return [];
   const memberIds = new Set(player.value.group_members);
-  return Object.values(api.players).filter(
-    (candidate) =>
+  return Object.values(api.players).filter((candidate) => {
+    const isMember = memberIds.has(candidate.player_id);
+    return (
       candidate.available &&
-      groupMemberPickerVisible(candidate) &&
+      groupControlsMemberVisible(candidate, isMember) &&
       canBeGroupMember(candidate) &&
       candidate.type !== PlayerType.GROUP &&
       (!candidate.active_group ||
         candidate.active_group === player.value?.player_id) &&
-      (memberIds.has(candidate.player_id) ||
+      (isMember ||
         (candidate.player_id !== player.value?.player_id &&
-          player.value?.can_group_with.includes(candidate.player_id))),
-  );
+          player.value?.can_group_with.includes(candidate.player_id)))
+    );
+  });
 });
 
 // the players are always offered, every other kind only when one can be picked

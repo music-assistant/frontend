@@ -33,7 +33,7 @@ import { playerSectionOf, playerSections } from "@/helpers/player_sections";
 import {
   canBeGroupMember,
   getPlayerDisplayName,
-  groupMemberPickerVisible,
+  groupControlsMemberVisible,
 } from "@/helpers/players";
 import { api } from "@/plugins/api";
 import {
@@ -84,7 +84,7 @@ const candidates = computed(() => {
       playerIds.has(player.player_id) ||
       !canGroupWithPlayer(player) ||
       !player.available ||
-      !groupMemberPickerVisible(player) ||
+      !groupControlsMemberVisible(player, false) ||
       !canBeGroupMember(player) ||
       player.type === PlayerType.GROUP ||
       (player.active_group && player.active_group !== props.player.player_id)

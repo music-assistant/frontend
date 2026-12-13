@@ -182,6 +182,19 @@ describe("getGroupMemberCandidates", () => {
     ]);
   });
 
+  it("offers a hidden player, since the settings list hidden players", () => {
+    const porch = player({
+      player_id: "porch",
+      name: "Porch",
+      hide_in_ui: true,
+    });
+    expect(
+      names(
+        getGroupMemberCandidates({ ...players, porch }, "universal_group", []),
+      ),
+    ).toContain("Porch");
+  });
+
   it("offers only players that sync to any other group", () => {
     expect(names(getGroupMemberCandidates(players, "sync_group", []))).toEqual([
       "Attic",

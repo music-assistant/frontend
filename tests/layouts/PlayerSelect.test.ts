@@ -148,7 +148,6 @@ vi.mock("@/helpers/players", async (importOriginal) => ({
   canEditPlayerGroup: (player: Player) => player.can_group_with.length > 0,
   getPlayerDisplayName: (player: Player) =>
     player.player_id === "builtin" ? "This device" : player.name,
-  groupMemberPickerVisible: () => true,
   isBuiltinPlayer: (player: Player) => player.player_id === "builtin",
   isPlayerActive: (player: Player) =>
     player.playback_state === PlaybackState.PLAYING ||

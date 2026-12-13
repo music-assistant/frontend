@@ -10,7 +10,8 @@ import {
   getSourceLabel,
   getSyncedPlayerCount,
   getWebPlayerName,
-  groupMemberPickerVisible,
+  groupControlsMemberVisible,
+  groupSettingsMemberVisible,
   isBuiltinPlayer,
   isPlayerGrouped,
   isSelectablePlayer,
@@ -494,7 +495,7 @@ describe("playerVisible", () => {
   });
 });
 
-describe("groupMemberPickerVisible", () => {
+describe("groupSettingsMemberVisible", () => {
   it("shows the private web player owned by this browser", () => {
     const player = createPlayer({
       player_id: "local-web-player",
@@ -503,7 +504,7 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = player.player_id;
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
   });
 
   it("shows the private companion player owned by this app", () => {
@@ -514,11 +515,11 @@ describe("groupMemberPickerVisible", () => {
     });
     store.companionPlayerId = player.player_id;
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
   });
 
   it("shows a hidden player, so it can still be grouped", () => {
-    expect(groupMemberPickerVisible(createPlayer({ hide_in_ui: true }))).toBe(
+    expect(groupSettingsMemberVisible(createPlayer({ hide_in_ui: true }))).toBe(
       true,
     );
   });
@@ -531,7 +532,7 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = "local-web-player";
 
-    expect(groupMemberPickerVisible(player)).toBe(false);
+    expect(groupSettingsMemberVisible(player)).toBe(false);
   });
 
   it("shows a private player once its owner unhides it", () => {
@@ -541,7 +542,36 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = "local-web-player";
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
+  });
+});
+
+describe("groupControlsMemberVisible", () => {
+  it("offers a player that is not hidden", () => {
+    expect(groupControlsMemberVisible(createPlayer(), false)).toBe(true);
+  });
+
+  it("does not offer a hidden player to add", () => {
+    expect(
+      groupControlsMemberVisible(createPlayer({ hide_in_ui: true }), false),
+    ).toBe(false);
+  });
+
+  it("shows a hidden member, so it can be removed", () => {
+    const player = createPlayer({ hide_in_ui: true, private: true });
+
+    expect(groupControlsMemberVisible(player, true)).toBe(true);
+  });
+
+  it("offers the hidden player of this device", () => {
+    const player = createPlayer({
+      player_id: "local-web-player",
+      hide_in_ui: true,
+      private: true,
+    });
+    webPlayer.player_id = player.player_id;
+
+    expect(groupControlsMemberVisible(player, false)).toBe(true);
   });
 });
 

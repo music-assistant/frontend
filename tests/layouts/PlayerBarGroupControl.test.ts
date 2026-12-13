@@ -29,7 +29,6 @@ vi.mock("@/helpers/players", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/helpers/players")>()),
   canEditPlayerGroup: () => true,
   getPlayerGroupMemberCount: () => groupSize.value,
-  groupMemberPickerVisible: () => true,
 }));
 
 // the mock's active player is a plain field the tests set
@@ -171,6 +170,42 @@ describe("PlayerBarGroupControl", () => {
         .props("filterOptions")
         .map(({ key }: { key: string }) => key),
     ).toEqual(["players", "lights", "controllers"]);
+  });
+
+  it("offers a hidden player only while it is a member", () => {
+    const kitchen = groupPlayer("kitchen", {
+      can_group_with: ["lamp", "remote"],
+      group_members: ["kitchen", "lamp"],
+    });
+    const lamp = groupPlayer("lamp", {
+      type: PlayerType.LIGHT,
+      hide_in_ui: true,
+      private: true,
+    });
+    const remote = groupPlayer("remote", {
+      type: PlayerType.CONTROLLER,
+      hide_in_ui: true,
+    });
+    api.players = { kitchen, lamp, remote };
+    storeMock.activePlayer = kitchen;
+
+    wrapper = mount(PlayerBarGroupControl, {
+      global: {
+        stubs: {
+          PlayerGroupPanel: true,
+          PopoverContent: { template: "<div><slot /></div>" },
+          Teleport: true,
+        },
+      },
+    });
+
+    const panel = wrapper.getComponent({ name: "PlayerGroupPanel" });
+    expect(
+      panel.props("filterOptions").map(({ key }: { key: string }) => key),
+    ).toEqual(["players", "lights"]);
+    expect(
+      panel.props("members").map((member: Player) => member.player_id),
+    ).toEqual(["kitchen", "lamp"]);
   });
 
   it("hands the panel the members that are offline", async () => {
