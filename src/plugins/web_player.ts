@@ -186,8 +186,15 @@ let modeSyncInitialized = false;
 let modeSyncInitializationPromise: Promise<void> | null = null;
 let pendingModeApplication = Promise.resolve();
 
+// Whether this browser was chosen to play audio, or null while nobody chose.
+function readWebPlayerEnabled(): boolean | null {
+  const stored = readDeviceSetting(WEB_PLAYER_ENABLED);
+  return stored === null ? null : stored === "true";
+}
+
 function resolvePreferredMode(
   browserControlsMode: BrowserMediaControlsMode,
+  webPlayerEnabled: boolean | null,
 ): WebPlayerMode {
   // This route explicitly disables the web player
   const routeDisablesWebPlayer = router.currentRoute.value.matched.some(
@@ -216,7 +223,6 @@ function resolvePreferredMode(
     return WebPlayerMode.SENDSPIN_ONLY;
   }
 
-  const webPlayerEnabled = readDeviceSetting(WEB_PLAYER_ENABLED) !== "false";
   if (webPlayerEnabled) {
     return browserControlsMode === BrowserMediaControlsMode.DISABLED
       ? WebPlayerMode.SENDSPIN_ONLY
@@ -232,7 +238,8 @@ function queueModeApplication(): Promise<void> {
   pendingModeApplication = pendingModeApplication.then(async () => {
     const browserControlsMode = getBrowserMediaControlsMode();
     webPlayer.browserControlsMode = browserControlsMode;
-    const mode = resolvePreferredMode(browserControlsMode);
+    webPlayer.enabled = readWebPlayerEnabled();
+    const mode = resolvePreferredMode(browserControlsMode, webPlayer.enabled);
     if (mode !== webPlayer.mode || mode !== webPlayer.tabMode) {
       await webPlayer.setMode(mode);
     }
@@ -310,6 +317,8 @@ async function canTakeControl(): Promise<boolean> {
 
 export const webPlayer = reactive({
   browserControlsMode: BrowserMediaControlsMode.WEB_PLAYER,
+  // Whether this browser may play audio, null while the user has not chosen yet
+  enabled: readWebPlayerEnabled(),
   // This is target mode shared across all tabs
   mode: WebPlayerMode.DISABLED,
   // This is the true mode of this tab.

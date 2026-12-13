@@ -242,6 +242,52 @@ describe("InterfaceSettings", () => {
     expect(toastMock.success).toHaveBeenCalledWith("settings.settings_saved");
   });
 
+  it("offers the web player as off until this device has chosen it", () => {
+    const findEntry = () =>
+      entriesOf(mountSettings("device")).find(
+        ({ key }) => key === "web_player_enabled",
+      );
+
+    expect(findEntry()).toMatchObject({ default_value: false, value: false });
+
+    localStorage.setItem("frontend.settings.web_player_enabled", "true");
+    expect(findEntry()?.value).toBe(true);
+  });
+
+  it("leaves the settings of this device that were not changed unwritten", async () => {
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { mobile_sidebar_side: "right" });
+
+    expect(localStorage.getItem("frontend.settings.mobile_sidebar_side")).toBe(
+      "right",
+    );
+    // the web player nobody chose yet stays a question for the player select
+    expect(
+      localStorage.getItem("frontend.settings.web_player_enabled"),
+    ).toBeNull();
+    expect(localStorage.length).toBe(1);
+  });
+
+  it("stores the web player switched off as a choice", async () => {
+    localStorage.setItem("frontend.settings.web_player_enabled", "true");
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { web_player_enabled: false });
+
+    expect(localStorage.getItem("frontend.settings.web_player_enabled")).toBe(
+      "false",
+    );
+  });
+
+  it("writes a setting of this device set back to what it was before an earlier save", async () => {
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { web_player_enabled: true });
+    await submitAll(wrapper, { web_player_enabled: false });
+
+    expect(localStorage.getItem("frontend.settings.web_player_enabled")).toBe(
+      "false",
+    );
+  });
+
   it("writes nothing and does not reload when a save changes nothing", async () => {
     const wrapper = mountSettings();
     const values = await submitAll(wrapper);

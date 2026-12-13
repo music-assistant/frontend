@@ -3657,7 +3657,10 @@
         "rename_player_description": "Enter a new name for this player.",
         "show_active_players_first": "Show active players first",
         "show_grouped_players": "Show group members",
-        "show_selected_player_first": "Show selected player first"
+        "show_selected_player_first": "Show selected player first",
+        "web_player_decline": "No thanks",
+        "web_player_failed": "Couldn't start the player on this device",
+        "web_player_prompt": "Use this browser as a player."
     },
     "mark_played_partial_failure": "Could not update {0} episode(s)",
     "visualizer": {
