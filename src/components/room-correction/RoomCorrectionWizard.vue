@@ -14,6 +14,7 @@
         :save="saveResult"
         :busy="busy"
         @discard="discardResult"
+        @choose-music="minimize"
       >
         <Alert v-if="session?.error" variant="warning">
           <TriangleAlert />
@@ -36,7 +37,21 @@
           <AlertDescription>{{ sessionErrorMessage }}</AlertDescription>
         </Alert>
 
-        <Spinner v-if="setupBlocked" class="mx-auto my-16 size-6" />
+        <template v-if="loading">
+          <RcStatusPanel
+            tone="busy"
+            :title="$t('room_correction.adjust.loading')"
+          />
+          <RcActions>
+            <template #start>
+              <Button variant="outline" @click="emit('close')">
+                {{ $t("cancel") }}
+              </Button>
+            </template>
+          </RcActions>
+        </template>
+
+        <Spinner v-else-if="setupBlocked" class="mx-auto my-16 size-6" />
         <RcSetupStep
           v-else-if="!session"
           :refusal="refusal"
@@ -124,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { until } from "@vueuse/core";
 import { CircleCheck, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -137,6 +152,11 @@ import type {
   RoomCorrectionVariant,
 } from "@/composables/room-correction/types";
 import { useMeasuring } from "@/composables/room-correction/useMeasuring";
+import {
+  minimizedSession,
+  minimizeSession,
+  restoreSession,
+} from "@/composables/room-correction/useMinimizedSession";
 import { useNativeCapture } from "@/composables/room-correction/useNativeCapture";
 import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import {
@@ -147,6 +167,7 @@ import { useSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { errorMessage } from "@/helpers/room_correction";
 import { measuringScreen } from "@/helpers/room_correction_measuring";
 import { eventbus } from "@/plugins/eventbus";
+import { store } from "@/plugins/store";
 import { $t } from "@/plugins/i18n";
 import RcActions from "./RcActions.vue";
 import RcLevelStep from "./RcLevelStep.vue";
@@ -163,8 +184,10 @@ import RcStoppedStep from "./RcStoppedStep.vue";
 const props = defineProps<{
   playerId: string;
   playerName: string;
+  // this device's own session with a result, opened again
+  resumeSessionId?: string;
 }>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; minimize: [sessionId: string] }>();
 
 type WizardStep = "setup" | "phone_check" | "measuring" | "result";
 const STEPS: WizardStep[] = ["setup", "phone_check", "measuring", "result"];
@@ -180,16 +203,32 @@ const LEAVE_ASK_STATES: ReadonlySet<RoomCorrectionState> = new Set([
   "spot_done",
   "computing",
 ]);
-const { session, busy, refusal, run, start, cancel, discard, save } =
-  useRoomCorrectionSession(() => props.playerId);
+const {
+  session,
+  busy,
+  refusal,
+  detached,
+  run,
+  start,
+  resume,
+  detach,
+  cancel,
+  discard,
+  save,
+} = useRoomCorrectionSession(() => props.playerId);
 const sessionId = () => session.value?.session_id ?? "";
 const steps = useMeasuring(sessionId, run);
 const capture = useNativeCapture(sessionId);
 const { backToListen } = useResultScreen();
 
-// a client that cannot record has nothing to set up, so a link to this page leads to the player's corrections
+// a session this page opens instead of starting one, until Try again measures anew
+const opens = ref(!!props.resumeSessionId);
+const opening = ref(false);
+
+// a client that cannot record has nothing to set up, so a link to this page and Try again
+// lead to the player's corrections
 const setupBlocked = computed(
-  () => !session.value && capture.cannotRecord.value,
+  () => !session.value && !opens.value && capture.cannotRecord.value,
 );
 watch(setupBlocked, (blocked) => {
   if (blocked) emit("close");
@@ -201,6 +240,8 @@ const settingVolume = ref(false);
 const backAtSpot = ref(false);
 // a microphone this device stopped on purpose is not lost
 const switchingMic = ref(false);
+
+const loading = computed(() => !session.value && opening.value);
 
 const resultSession = computed(() => {
   const current = session.value;
@@ -215,7 +256,7 @@ const screen = computed(() =>
 );
 const step = computed<WizardStep>(() => {
   const current = session.value;
-  if (!current) return "setup";
+  if (!current) return opens.value ? "result" : "setup";
   if (current.state === "result" || current.state === "applied") {
     return "result";
   }
@@ -228,7 +269,7 @@ const title = computed(() =>
 );
 useSettingsPageTitle(title);
 
-// the desktop app stops only a recording of its own
+// the desktop app stops only a recording of its own, also one from before a reload
 const canStopCapture = computed(
   () =>
     capture.inputs.value !== null &&
@@ -260,8 +301,9 @@ async function startSession(
   options: RoomCorrectionStartOptions,
   replace = false,
 ) {
-  if (await start(options, replace)) {
-    confirmReplace(() => startSession(options, true));
+  const existingId = await start(options, replace);
+  if (existingId) {
+    void confirmReplace(existingId, () => startSession(options, true));
   }
 }
 
@@ -284,7 +326,7 @@ function stopMeasuring() {
   const kept = session.value?.spots.some(
     (spot) => spot.status === "ok" || spot.status === "analyzing",
   );
-  if (kept) askBeforeLeaving("leave", stop);
+  if (kept) askToStop(stop);
   else void stop();
 }
 
@@ -319,35 +361,41 @@ async function tryAgain() {
   capture.stop();
   // the next result would open on the screen this one was left on
   await backToListen();
+  opens.value = false;
   session.value = null;
+}
+
+async function openSession(sessionId: string) {
+  if (minimizedSession.value?.sessionId === sessionId) restoreSession();
+  opening.value = true;
+  const opened = await resume(sessionId);
+  opening.value = false;
+  if (!opened) emit("close");
+}
+
+function minimize() {
+  if (!session.value) return;
+  detach();
+  store.activePlayerId = props.playerId;
+  minimizeSession(session.value);
+  emit("minimize", session.value.session_id);
 }
 
 /** Whether leaving may go ahead now, otherwise asks and calls `leave` once the user agrees. */
 function confirmLeave(leave: () => void): boolean {
   const current = session.value;
-  if (current?.state === "result") {
-    askBeforeLeaving("result.discard", discard, leave);
-  } else if (current && LEAVE_ASK_STATES.has(current.state)) {
-    askBeforeLeaving("leave", cancelMeasuring, leave);
-  } else {
+  if (!current || detached.value || !LEAVE_ASK_STATES.has(current.state)) {
     return true;
   }
+  askToStop(cancelMeasuring, leave);
   return false;
 }
 
-function askBeforeLeaving(
-  texts: "leave" | "result.discard",
-  end: () => Promise<void>,
-  leave?: () => void,
-) {
-  const [title, message, confirmLabel] =
-    texts === "leave"
-      ? ["leave.title", "leave.text", "leave.stop"]
-      : ["result.discard_title", "result.discard_text", "result.discard"];
+function askToStop(end: () => Promise<void>, leave?: () => void) {
   eventbus.emit("deleteConfirmationDialog", {
-    title: $t(`room_correction.${title}`),
-    message: $t(`room_correction.${message}`),
-    confirmLabel: $t(`room_correction.${confirmLabel}`),
+    title: $t("room_correction.leave.title"),
+    message: $t("room_correction.leave.text"),
+    confirmLabel: $t("room_correction.leave.stop"),
     onConfirm: async () => {
       await end();
       if (!session.value) leave?.();
@@ -385,6 +433,10 @@ watch(
     if (!error) switchingMic.value = false;
   },
 );
+
+onMounted(() => {
+  if (props.resumeSessionId) void openSession(props.resumeSessionId);
+});
 
 defineExpose({ confirmLeave });
 </script>

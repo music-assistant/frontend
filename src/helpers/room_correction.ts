@@ -44,6 +44,15 @@ export function commandErrorCode(err: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
+/** Waits for a command that ends something, which a server restart did already. */
+export async function unlessGone(ending: Promise<unknown>) {
+  try {
+    await ending;
+  } catch (err) {
+    if (commandErrorCode(err) !== "unknown_session") throw err;
+  }
+}
+
 /** Text for a failed room correction command: this client's for a code it knows, else the server's. */
 export function commandErrorMessage(err: unknown): string {
   if (!(err instanceof ApiCommandError)) return errorMessage(null);
@@ -99,4 +108,11 @@ export function profileDetails(
   const sound = soundSummary(profile.sound);
   if (sound) parts.push(sound);
   return parts.join(" · ");
+}
+
+export function formatMeasuredAt(epochSeconds: number): string {
+  return new Date(epochSeconds * MS_PER_SECOND).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }

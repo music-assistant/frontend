@@ -4256,8 +4256,10 @@
                 "much_quieter": "Your music plays noticeably quieter than before. Turn the volume up if you like.",
                 "save": "Sounds good, save it",
                 "save_unheard": "Save this correction",
+                "choose_music": "Choose music",
                 "playing_on": "playing on {name}",
-                "nothing_playing": "Nothing is playing"
+                "nothing_playing": "Nothing is playing",
+                "preview_off": "Off: no correction"
             },
             "variants": {
                 "off": {
@@ -4290,6 +4292,12 @@
             "name_hint": "Leave empty to name it by date.",
             "submit": "Save and use",
             "saved": "Saved as {0}"
+        },
+        "minimized": {
+            "title": "Comparing room correction on {0}",
+            "back": "Back to room correction",
+            "idle": "Go back to switch it on and off while your music plays.",
+            "on": "Now playing with room correction. Select Off to hear the difference."
         },
         "issues": {
             "speaker_not_heard": "We could not hear the {speaker}. Check that it is on and not muted.",
@@ -4359,6 +4367,9 @@
             "midrange": "the midrange",
             "treble": "the treble"
         },
+        "adjust": {
+            "loading": "Loading the measurement"
+        },
         "sound": {
             "presets": {
                 "neutral": "Neutral",
@@ -4377,6 +4388,15 @@
             "db": "{value} dB",
             "character": "Character",
             "bass_and_treble": "Bass and treble"
+        },
+        "unsaved": {
+            "title": "Unsaved measurement",
+            "text": "The measurement from {0} is not saved yet. Continue to compare and save it, or discard it.",
+            "continue": "Continue",
+            "discard": "Discard",
+            "discard_text": "Its result is lost. The room correction stays as it is.",
+            "discarded": "Measurement discarded",
+            "replace_text": "Starting a new measurement discards the unsaved one."
         },
         "progress": {
             "measuring": "Recording",

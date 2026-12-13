@@ -21,7 +21,13 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, type Ref } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
+import {
+  minimizedSession,
+  minimizeSession,
+  restoreSession,
+} from "@/composables/room-correction/useMinimizedSession";
 import { eventbus } from "@/plugins/eventbus";
+import { store } from "@/plugins/store";
 import { $t } from "@/plugins/i18n";
 import {
   roomCorrectionResult,
@@ -49,6 +55,7 @@ const { state, client, companion } = vi.hoisted(() => ({
     list: vi.fn(),
     finish: vi.fn(),
     stopLevel: vi.fn(),
+    subscribe: vi.fn(() => () => {}),
   },
   companion: {
     listCompanionAudioInputs: vi.fn(),
@@ -82,11 +89,14 @@ vi.mock(
           session,
           busy: computed(() => false),
           refusal: ref(state.refusal),
+          detached: ref(false),
           run: async (action: () => Promise<unknown>) => {
             await action();
             return true;
           },
           start: state.start,
+          resume: vi.fn(async () => true),
+          detach: vi.fn(),
           cancel: end(state.cancel),
           discard: end(state.discard),
           save: vi.fn(async () => {
@@ -133,6 +143,7 @@ const memoryRouter = () =>
 
 function mountWizard(
   current: RoomCorrectionSession | null,
+  props: { resumeSessionId?: string } = {},
   router = memoryRouter(),
 ) {
   state.session = current;
@@ -140,6 +151,7 @@ function mountWizard(
     props: {
       playerId: "player-1",
       playerName: "Living room",
+      ...props,
     },
     global: {
       mocks: { $t: (key: string) => key },
@@ -203,21 +215,12 @@ describe("RoomCorrectionWizard", () => {
     expect(leave).toHaveBeenCalledOnce();
   });
 
-  it("asks before leaving a result, and leaves once it is discarded", async () => {
+  it("lets the user leave a result without asking", () => {
     const wrapper = mountWizard(
       sessionIn("result", { result: roomCorrectionResult() }),
     );
-    const leave = vi.fn();
 
-    expect(wrapper.vm.confirmLeave(leave)).toBe(false);
-    expect(confirmations.mock.calls[0][0].message).toBe(
-      $t("room_correction.result.discard_text"),
-    );
-    await confirmations.mock.calls[0][0].onConfirm();
-    await flushPromises();
-
-    expect(state.discard).toHaveBeenCalled();
-    expect(leave).toHaveBeenCalledOnce();
+    expect(wrapper.vm.confirmLeave(vi.fn())).toBe(true);
   });
 
   it("closes on Stop only once the measurement is cancelled", async () => {
@@ -602,7 +605,7 @@ describe("RoomCorrectionWizard", () => {
     async (screen) => {
       const router = memoryRouter();
       await router.push({ path: "/", query: { screen } });
-      const wrapper = mountWizard(sessionIn("failed"), router);
+      const wrapper = mountWizard(sessionIn("failed"), {}, router);
 
       wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
       await flushPromises();
@@ -611,9 +614,63 @@ describe("RoomCorrectionWizard", () => {
       expect(wrapper.findComponent(RcSetupStep).exists()).toBe(true);
     },
   );
+  it("chooses music for the speaker it compares", async () => {
+    store.activePlayerId = "kitchen";
+    const wrapper = mountWizard(
+      sessionIn("result", { result: roomCorrectionResult() }),
+    );
+
+    wrapper.findComponent(RcResultFlow).vm.$emit("chooseMusic");
+
+    expect(store.activePlayerId).toBe("player-1");
+    restoreSession();
+  });
+
+  it("takes a session it opens out of the bar", async () => {
+    const comparing = sessionIn("result", { result: roomCorrectionResult() });
+    minimizeSession(comparing);
+
+    mountWizard(comparing, { resumeSessionId: "session-1" });
+    await flushPromises();
+
+    expect(minimizedSession.value).toBeNull();
+  });
+
+  it("opens a result again in a browser, which leaves on Try again once it failed", async () => {
+    companion.listCompanionAudioInputs.mockResolvedValue(null);
+    const wrapper = mountWizard(
+      sessionIn("result", { result: roomCorrectionResult() }),
+      { resumeSessionId: "session-1" },
+    );
+    await flushPromises();
+    expect(wrapper.findComponent(RcResultFlow).exists()).toBe(true);
+
+    state.live.value = sessionIn("failed");
+    await nextTick();
+    expect(wrapper.emitted("close")).toBeUndefined();
+    wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
+    await nextTick();
+
+    expect(wrapper.findComponent(RcSetupStep).exists()).toBe(false);
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("measures anew on Try again after a session it opened failed", async () => {
+    const wrapper = mountWizard(
+      sessionIn("failed", { error: "analysis_failed" }),
+      { resumeSessionId: "session-1" },
+    );
+    await flushPromises();
+
+    wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
+    await nextTick();
+
+    expect(wrapper.findComponent(RcSetupStep).exists()).toBe(true);
+  });
 
   it("asks before it replaces the player's running session", async () => {
-    state.start.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    state.start.mockResolvedValueOnce("session-0").mockResolvedValueOnce(null);
+    client.get.mockRejectedValue(new Error("Disconnected"));
     const wrapper = mountWizard(null);
     const options = { mode: "room", mono: true } as const;
 

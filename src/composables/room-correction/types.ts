@@ -311,6 +311,8 @@ export interface RoomCorrectionSession {
   preview: RoomCorrectionVariant | null;
   // a preview or design switch was accepted and is not heard yet
   preview_switching: boolean;
+  // epoch seconds
+  started_at: number;
   progress: RoomCorrectionProgress | null;
   // why the last step failed or the session ended, cleared once a step succeeds
   error: RoomCorrectionErrorCode | null;

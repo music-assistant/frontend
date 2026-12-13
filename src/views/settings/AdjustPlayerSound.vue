@@ -4,19 +4,22 @@
     :key="playerId"
     :player-id="playerId"
     :player-name="player?.name ?? playerId"
+    :resume-session-id="resumeSessionId"
     @close="close"
+    @minimize="minimize"
   />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from "vue";
-import { onBeforeRouteLeave, useRouter } from "vue-router";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import RoomCorrectionWizard from "@/components/room-correction/RoomCorrectionWizard.vue";
 import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import { api } from "@/plugins/api";
 
 const props = defineProps<{ playerId: string }>();
 
+const route = useRoute();
 const router = useRouter();
 const wizard = useTemplateRef("wizard");
 const { backToListen } = useResultScreen();
@@ -27,6 +30,9 @@ onBeforeRouteLeave(
 );
 
 const player = computed(() => api.players[props.playerId]);
+const resumeSessionId = computed(() =>
+  typeof route.query.resume === "string" ? route.query.resume : undefined,
+);
 
 // leaves for the route the wizard held back, once the user confirmed
 async function leaveTo(path: string) {
@@ -37,6 +43,13 @@ async function leaveTo(path: string) {
 
 // a session loaded again opens on Listen, so the screens' history entries match
 onMounted(backToListen);
+
+// back to this entry opens the minimized session again, not the one the address asked for
+async function minimize(sessionId: string) {
+  await backToListen();
+  await router.replace({ query: { resume: sessionId } });
+  await router.push("/");
+}
 
 // the wizard leaves no history entry of its own, so back from the room correction page never opens it again
 async function close() {

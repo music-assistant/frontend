@@ -34,6 +34,13 @@ export const serverClient = {
       replace,
     }),
   get: (sessionId: string) => sessionCommand("get", { session_id: sessionId }),
+  // the sessions that have not ended or been saved
+  list: (playerId: string) =>
+    api.sendCommand<RoomCorrectionSession[]>(
+      "room_correction/session/list",
+      { player_id: playerId },
+      OWN_ERRORS,
+    ),
   measure: (sessionId: string) =>
     sessionCommand("measure", { session_id: sessionId }),
   startLevel: (sessionId: string) =>
@@ -90,6 +97,17 @@ export const serverClient = {
       EventType.ROOM_CORRECTION_SESSION_UPDATED,
       (event: { data: RoomCorrectionSession }) => callback(event.data),
       sessionId,
+    ),
+  // every session of the player, also ones started later
+  subscribePlayer: (
+    playerId: string,
+    callback: (session: RoomCorrectionSession) => void,
+  ) =>
+    api.subscribe(
+      EventType.ROOM_CORRECTION_SESSION_UPDATED,
+      (event: { data: RoomCorrectionSession }) => {
+        if (event.data.player_id === playerId) callback(event.data);
+      },
     ),
   // newest first
   listProfiles: (playerId: string) =>
