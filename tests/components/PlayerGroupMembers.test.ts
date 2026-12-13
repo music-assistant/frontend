@@ -27,11 +27,6 @@ vi.mock("@/plugins/api", async () => {
   return { api, default: api };
 });
 
-vi.mock("@/helpers/players", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/helpers/players")>()),
-  groupMemberPickerVisible: () => true,
-}));
-
 vi.mock("@/helpers/player_group_playback", () => ({
   requestGroupPlaybackConfirmation,
 }));
@@ -448,6 +443,49 @@ describe("PlayerGroupMembers", () => {
       parent.player_id,
       undefined,
       [offlineMember.player_id],
+    );
+  });
+
+  it("lists a hidden member so it can be removed, but offers no hidden player", async () => {
+    vi.useFakeTimers();
+    const hiddenMember = createPlayer({
+      player_id: "office",
+      name: "Office",
+      hide_in_ui: true,
+      private: true,
+    });
+    const hiddenPlayer = createPlayer({
+      player_id: "bedroom",
+      name: "Bedroom",
+      hide_in_ui: true,
+    });
+    const parent = createPlayer({
+      can_group_with: [hiddenMember.player_id, hiddenPlayer.player_id],
+      group_members: ["parent", hiddenMember.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [hiddenMember.player_id]: hiddenMember,
+      [hiddenPlayer.player_id]: hiddenPlayer,
+    };
+
+    const wrapper = mountGroupMembers(parent, [parent, hiddenMember], {
+      groupHeading: "Players in group",
+    });
+
+    expect(
+      wrapper
+        .findAll(".member-checkbox")
+        .map((checkbox) => checkbox.attributes("aria-label")),
+    ).toEqual(["Kitchen", "Office"]);
+
+    await wrapper.get('[aria-label="Office"]').trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
+      parent.player_id,
+      undefined,
+      [hiddenMember.player_id],
     );
   });
 

@@ -296,14 +296,27 @@ export const getSourceLabel = function (
 };
 
 /**
- * Check if the player may be offered as a group member.
+ * Check if the player may be offered as a member in the group settings.
  *
- * Hiding a player only removes it from the main listings, so it stays pickable
- * here. Private players are the exception, because they belong to someone
- * else's device or to the server itself: those only show up once unhidden.
+ * The settings list hidden players, so a hidden player stays pickable there.
+ * Private players are the exception, because they belong to someone else's
+ * device or to the server itself: those only show up once unhidden.
  */
-export const groupMemberPickerVisible = function (player: Player): boolean {
+export const groupSettingsMemberVisible = function (player: Player): boolean {
   return isBuiltinPlayer(player) || !(player.hide_in_ui && player.private);
+};
+
+/**
+ * Check if the player is shown in the quick group controls.
+ *
+ * A member is always shown, so it can be removed. A hidden player is not
+ * offered to add, except the player of this device.
+ */
+export const groupControlsMemberVisible = function (
+  player: Player,
+  isMember: boolean,
+): boolean {
+  return isMember || isBuiltinPlayer(player) || !player.hide_in_ui;
 };
 
 /**
