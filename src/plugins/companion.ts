@@ -77,6 +77,19 @@ export const isCompanionApp = (): boolean => {
  * and may enable other companion-specific behaviors
  */
 export const companionMode = ref(isCompanionApp());
+export const hasCompanionSettings = ref(false);
+
+interface CompanionCapabilities {
+  hasSettingsScreen?: boolean;
+}
+
+export async function openCompanionSettings(): Promise<void> {
+  const invoke = getCompanionInvoke();
+  if (!invoke || !hasCompanionSettings.value) {
+    throw new Error("Companion settings are unavailable");
+  }
+  await invoke("open_companion_settings");
+}
 
 // Type for the invoke function
 type CompanionInvoke = <T>(
@@ -585,6 +598,7 @@ export const initializeCompanionIntegration = async (
     return;
   }
 
+  hasCompanionSettings.value = false;
   // Clean up any existing state first (handles reconnection case)
   stopNowPlayingWatcher();
   unregisterPlayerCommandHandler();
@@ -620,7 +634,10 @@ export const initializeCompanionIntegration = async (
   const invoke = getCompanionInvoke();
   if (invoke) {
     try {
-      await invoke("companion_ready");
+      const capabilities = await invoke<CompanionCapabilities | null>(
+        "companion_ready",
+      );
+      hasCompanionSettings.value = capabilities?.hasSettingsScreen === true;
     } catch {
       // Ignore - older companion app versions may not have this command
     }
@@ -645,6 +662,7 @@ export const cleanupCompanionIntegration = (): void => {
   stopNowPlayingWatcher();
   unregisterPlayerCommandHandler();
   companionMode.value = false;
+  hasCompanionSettings.value = false;
   store.companionPlayerId = undefined;
 
   // Clear now-playing state

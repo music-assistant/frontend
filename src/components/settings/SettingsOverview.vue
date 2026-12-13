@@ -24,7 +24,7 @@
   <nav v-else :aria-label="t('settings.settings')">
     <ItemGroup>
       <SettingsSectionLink
-        v-for="section in sections"
+        v-for="section in overviewSections"
         :key="section.key"
         :section="section"
         variant="list"
@@ -41,7 +41,13 @@ import {
   isSettingsDialog,
   type SettingsSection,
 } from "@/helpers/settings_sections";
+import {
+  hasCompanionSettings,
+  openCompanionSettings,
+} from "@/plugins/companion";
+import { Monitor } from "@lucide/vue";
 import { computed } from "vue";
+import { toast } from "vue-sonner";
 import { useI18n } from "vue-i18n";
 
 /**
@@ -71,8 +77,32 @@ const featuredSections = computed(() =>
   props.sections.filter((section) => FEATURED_SECTIONS.includes(section.key)),
 );
 
+const companionSection = {
+  key: "desktop_companion",
+  label: "settings.desktop_companion",
+  description: "settings.desktop_companion_description",
+  icon: Monitor,
+  color: "blue",
+  async openWindow() {
+    try {
+      await openCompanionSettings();
+      toast.success(t("settings.desktop_companion_opened"));
+    } catch {
+      toast.error(t("settings.desktop_companion_error"));
+    }
+  },
+} as const;
+
+const overviewSections = computed(() => {
+  if (!hasCompanionSettings.value) return props.sections;
+  return props.sections.flatMap<SettingsSection | typeof companionSection>(
+    (section) =>
+      section.key === "profile" ? [section, companionSection] : [section],
+  );
+});
+
 const regularSections = computed(() =>
-  props.sections.filter(
+  overviewSections.value.filter(
     (section) =>
       section.key !== MARKETPLACE_SECTION &&
       !FEATURED_SECTIONS.includes(section.key),

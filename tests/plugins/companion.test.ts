@@ -1,5 +1,7 @@
 import {
   cleanupCompanionIntegration,
+  hasCompanionSettings,
+  openCompanionSettings,
   executeCompanionVolume,
   initializeCompanionIntegration,
   NowPlaying,
@@ -172,6 +174,30 @@ afterEach(() => {
   cleanupCompanionIntegration();
   delete window.__COMPANION__;
   vi.useRealTimers();
+});
+
+describe("companion settings", () => {
+  it("opens local settings only when advertised by the companion", async () => {
+    const native = vi
+      .fn()
+      .mockImplementation(async (command: string) =>
+        command === "companion_ready" ? { hasSettingsScreen: true } : null,
+      );
+    window.__COMPANION__ = { invoke: native };
+    await initializeCompanionIntegration("");
+    expect(hasCompanionSettings.value).toBe(true);
+    await openCompanionSettings();
+    expect(native).toHaveBeenCalledWith("open_companion_settings");
+    cleanupCompanionIntegration();
+    expect(hasCompanionSettings.value).toBe(false);
+  });
+
+  it("keeps settings hidden for a companion without capabilities", async () => {
+    await initializeCompanionIntegration("");
+    expect(hasCompanionSettings.value).toBe(false);
+    await expect(openCompanionSettings()).rejects.toThrow();
+    expect(invoke).not.toHaveBeenCalledWith("open_companion_settings");
+  });
 });
 
 describe("companion selected-player volume", () => {

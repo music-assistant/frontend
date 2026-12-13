@@ -4,7 +4,12 @@ import {
   availableSettingsSections,
   type SettingsSection,
 } from "@/helpers/settings_sections";
-import { enableAutoUnmount, mount } from "@vue/test-utils";
+import {
+  hasCompanionSettings,
+  openCompanionSettings,
+} from "@/plugins/companion";
+import { toast } from "vue-sonner";
+import { enableAutoUnmount, mount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../../fixtures/scopes";
 
@@ -27,6 +32,54 @@ enableAutoUnmount(afterEach);
 const ADMIN_SECTIONS = availableSettingsSections(
   scopeChecker(BUILTIN_ROLE_SCOPES.admin),
 );
+
+vi.mock("@/plugins/companion", async () => ({
+  hasCompanionSettings: (await import("vue")).ref(false),
+  openCompanionSettings: vi.fn(),
+}));
+vi.mock("vue-sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+describe("Desktop Companion settings", () => {
+  afterEach(() => {
+    hasCompanionSettings.value = false;
+    vi.clearAllMocks();
+  });
+
+  it.each(["card", "list"] as const)(
+    "opens from the %s view without admin scopes",
+    async (mode) => {
+      const wrapper = mountOverview(
+        availableSettingsSections(() => false),
+        mode,
+      );
+      expect(wrapper.text()).not.toContain("settings.desktop_companion");
+      hasCompanionSettings.value = true;
+      await wrapper.vm.$nextTick();
+      const button = wrapper.get("button");
+      expect(button.text()).toContain("settings.desktop_companion");
+      await button.trigger("click");
+      await flushPromises();
+      expect(openCompanionSettings).toHaveBeenCalledOnce();
+      expect(toast.success).toHaveBeenCalledWith(
+        "settings.desktop_companion_opened",
+      );
+    },
+  );
+
+  it("reports a failed request to open the window", async () => {
+    hasCompanionSettings.value = true;
+    vi.mocked(openCompanionSettings).mockRejectedValueOnce(new Error());
+    const wrapper = mountOverview(
+      availableSettingsSections(() => false),
+      "list",
+    );
+    await wrapper.get("button").trigger("click");
+    await flushPromises();
+    expect(toast.error).toHaveBeenCalledWith(
+      "settings.desktop_companion_error",
+    );
+  });
+});
 
 describe("SettingsOverview as cards", () => {
   it("leads with the Marketplace as a banner", () => {

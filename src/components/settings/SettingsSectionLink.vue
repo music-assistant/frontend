@@ -24,7 +24,7 @@
           <span
             class="-my-1.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary max-md:-my-1 max-md:size-7"
           >
-            <ChevronRight class="size-5" aria-hidden="true" />
+            <component :is="indicator" class="size-5" aria-hidden="true" />
           </span>
         </div>
         <p class="m-0 mt-0.5 text-sm leading-normal text-muted-foreground">
@@ -54,7 +54,7 @@
         <span
           class="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary max-md:size-7"
         >
-          <ChevronRight class="size-5" aria-hidden="true" />
+          <component :is="indicator" class="size-5" aria-hidden="true" />
         </span>
       </div>
       <p class="m-0 text-sm leading-normal text-muted-foreground">
@@ -84,7 +84,8 @@
           {{ t(section.description) }}
         </ItemDescription>
       </ItemContent>
-      <ChevronRight
+      <component
+        :is="indicator"
         class="size-5 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"
         aria-hidden="true"
       />
@@ -104,16 +105,18 @@ import {
 } from "@/components/ui/item";
 import {
   isSettingsDialog,
+  type SettingsMenuEntry,
   type SettingsSection,
 } from "@/helpers/settings_sections";
 import { eventbus } from "@/plugins/eventbus";
-import { ChevronRight } from "@lucide/vue";
+import { ChevronRight, ExternalLink } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 interface Props {
-  section: SettingsSection;
+  section:
+    SettingsSection | (SettingsMenuEntry & { openWindow: () => Promise<void> });
   // a featured card puts the icon beside the description too, a card only
   // beside the title
   variant: "featured" | "card" | "list";
@@ -123,9 +126,17 @@ const props = defineProps<Props>();
 
 const { t } = useI18n();
 
-// a section that opens a dialog is a button, the others link to their page
+const indicator = computed(() =>
+  "openWindow" in props.section ? ExternalLink : ChevronRight,
+);
 const link = computed(() => {
   const section = props.section;
+  if ("openWindow" in section) {
+    return {
+      is: "button",
+      attrs: { type: "button", onClick: section.openWindow },
+    };
+  }
   if (isSettingsDialog(section)) {
     return {
       is: "button",
