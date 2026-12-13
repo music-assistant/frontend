@@ -2,7 +2,8 @@
   <div
     ref="scroller"
     :class="fadeClass"
-    class="mt-2 flex gap-2 max-[769px]:overflow-x-auto max-[769px]:overscroll-x-contain max-[769px]:[scrollbar-width:none] min-[769px]:flex-wrap"
+    class="mt-2 flex gap-2 overflow-x-auto overscroll-x-contain max-[769px]:[scrollbar-width:none] max-[769px]:[&::-webkit-scrollbar]:hidden"
+    @wheel="onWheel"
   >
     <Button
       v-for="{ book, sequence } in links"
@@ -10,7 +11,7 @@
       as-child
       variant="secondary"
       size="sm"
-      class="h-auto min-h-9 py-2 text-start min-[769px]:max-w-full min-[769px]:whitespace-normal"
+      class="h-auto min-h-9 py-2"
     >
       <RouterLink
         :to="{
@@ -27,7 +28,7 @@
             $t("audiobook_series_book_number", [sequence])
           }}</span>
         </span>
-        <span class="min-w-0 wrap-anywhere">{{ book.name }}</span>
+        <span>{{ book.name }}</span>
         <ChevronRight
           class="size-4 opacity-60 rtl:rotate-180"
           aria-hidden="true"
@@ -42,11 +43,16 @@ import { Button } from "@/components/ui/button";
 import { useScrollFade } from "@/composables/useScrollFade";
 import type { Audiobook } from "@/plugins/api/interfaces";
 import { ChevronRight } from "@lucide/vue";
-import { computed, useTemplateRef } from "vue";
+import { computed, onMounted, useTemplateRef } from "vue";
 import { RouterLink } from "vue-router";
 
-const props = defineProps<{ books: Audiobook[]; title: string }>();
-const fadeClass = useScrollFade(useTemplateRef<HTMLElement>("scroller"));
+const props = defineProps<{
+  books: Audiobook[];
+  title: string;
+  initialIndex: number;
+}>();
+const scroller = useTemplateRef<HTMLElement>("scroller");
+const fadeClass = useScrollFade(scroller);
 const links = computed(() =>
   props.books.map((book) => ({
     book,
@@ -56,4 +62,38 @@ const links = computed(() =>
     )?.sequence,
   })),
 );
+
+onMounted(async () => {
+  if (!props.initialIndex) return;
+  await document.fonts.ready;
+  const row = scroller.value;
+  if (!row || row.scrollWidth <= row.clientWidth) return;
+  const previous = row.children[props.initialIndex];
+  if (!previous) return;
+  const edge = getComputedStyle(row).direction === "rtl" ? "right" : "left";
+  row.scrollLeft +=
+    previous.getBoundingClientRect()[edge] - row.getBoundingClientRect()[edge];
+});
+
+function onWheel(event: WheelEvent) {
+  const row = scroller.value;
+  if (
+    !row ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+  )
+    return;
+  if (row.scrollWidth <= row.clientWidth) return;
+  const start = row.scrollLeft;
+  const direction = getComputedStyle(row).direction === "rtl" ? -1 : 1;
+  const unit =
+    event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+      ? row.clientWidth
+      : event.deltaMode === WheelEvent.DOM_DELTA_LINE
+        ? row.clientHeight
+        : 1;
+  row.scrollLeft += direction * event.deltaY * unit;
+  if (row.scrollLeft !== start) event.preventDefault();
+}
 </script>

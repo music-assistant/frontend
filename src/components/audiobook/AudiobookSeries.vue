@@ -37,6 +37,7 @@
         v-if="entry.otherBooks.length"
         :key="book.uri"
         :books="entry.otherBooks"
+        :initial-index="entry.initialIndex"
         :title="entry.collection.name"
       />
     </div>
@@ -67,9 +68,9 @@ interface SeriesPreview {
   collection: Pick<MediaCollection<Audiobook>, "item_id" | "name">;
   sequence: number | string | null;
   otherBooks: Audiobook[];
+  initialIndex: number;
 }
 
-const PREVIEW_SIZE = 5;
 const MEDIA_NOT_FOUND_ERROR_CODE = 2;
 const props = defineProps<Props>();
 const series = ref<SeriesPreview[]>([]);
@@ -113,20 +114,11 @@ watch(
         );
         // Volume numbers may have gaps or be missing. Use the library's order.
         const index = collection.items.findIndex((book) => book.uri === uri);
-        const start = Math.max(
-          0,
-          Math.min(
-            index - Math.floor(PREVIEW_SIZE / 2),
-            collection.items.length - PREVIEW_SIZE - 1,
-          ),
-        );
         return {
           collection: { item_id: collection.item_id, name: collection.name },
           sequence,
-          otherBooks: collection.items
-            .slice(start, start + PREVIEW_SIZE + 1)
-            .filter((book) => book.uri !== uri)
-            .slice(0, PREVIEW_SIZE),
+          otherBooks: collection.items.filter((book) => book.uri !== uri),
+          initialIndex: Math.max(0, index - 1),
         };
       }),
     );
