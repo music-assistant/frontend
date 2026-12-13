@@ -50,6 +50,8 @@ vi.mock("@/helpers/icon", () => ({
 
 // only the rule for grouped players matters to the player submenu here
 vi.mock("@/helpers/players", () => ({
+  getGroupedWithLabel: (candidate: Player) =>
+    candidate.synced_to ? `Grouped with ${candidate.synced_to}` : undefined,
   getPlayerDisplayName: (candidate: Player) => candidate.name,
   getPlayerIcon: () => undefined,
   playerVisible: (candidate: Player, allowGroupChilds = false) =>
@@ -89,11 +91,11 @@ describe("ItemContextMenu", () => {
   });
 
   it.each([
-    [undefined, ["Attic", "Kitchen"]],
-    [false, ["Kitchen"]],
+    [undefined, [["Attic", "Grouped with kitchen"], ["Kitchen"]]],
+    [false, [["Kitchen"]]],
   ])(
     "lists grouped players to play on as the user chose (%s)",
-    async (showGroupedPlayers, expectedNames) => {
+    async (showGroupedPlayers, expectedEntries) => {
       apiMock.players = {
         kitchen: player({ player_id: "kitchen", name: "Kitchen" }),
         attic: player({
@@ -117,10 +119,10 @@ describe("ItemContextMenu", () => {
       });
       await nextTick();
 
-      const playerNames = wrapper
-        .findAll(".flex-1.truncate")
-        .map((label) => label.text());
-      expect(playerNames).toEqual(expectedNames);
+      const playerEntries = wrapper
+        .findAll("span.flex-col")
+        .map((entry) => entry.findAll("span").map((line) => line.text()));
+      expect(playerEntries).toEqual(expectedEntries);
       wrapper.unmount();
     },
   );
