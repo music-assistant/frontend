@@ -156,10 +156,7 @@ useDetailItemUpdates(itemDetails, {
 });
 
 const loadPodcastEpisodes = async function (params: LoadDataParams) {
-  // a refresh can bring new episodes; a stored count arrives with the updated
-  // podcast
-  if (params.refresh && !storedEpisodeCount.value) countEpisodes();
-  return await api.getPodcastEpisodes(
+  const episodes = await api.getPodcastEpisodes(
     props.itemId,
     props.provider,
     params.hideFullyPlayed ? false : undefined,
@@ -168,7 +165,13 @@ const loadPodcastEpisodes = async function (params: LoadDataParams) {
     params.offset,
     params.sortField,
     params.sortDirection,
+    undefined,
+    params.refresh,
   );
+  // a refresh can bring new episodes, counted once the server has fetched them;
+  // a stored count arrives with the updated podcast
+  if (params.refresh && !storedEpisodeCount.value) countEpisodes();
+  return episodes;
 };
 
 const countEpisodes = function () {

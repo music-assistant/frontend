@@ -285,8 +285,63 @@ describe("PodcastDetails", () => {
       40,
       "name",
       "asc",
+      undefined,
+      undefined,
     );
     expect(mockGetPodcastEpisodes).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks the server to fetch the episodes anew when the listing refreshes", async () => {
+    const wrapper = await mountDetails();
+    await loadEpisodes(wrapper, {
+      offset: 0,
+      limit: 20,
+      sortBy: "position:desc",
+      search: "",
+      refresh: true,
+    });
+
+    expect(mockGetPodcastEpisodes).toHaveBeenCalledWith(
+      "abc",
+      "rss",
+      undefined,
+      "",
+      20,
+      0,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
+  });
+
+  it("counts the episodes once the refreshed episodes are loaded", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
+    const wrapper = await mountDetails();
+    const page = deferred<PodcastEpisode[]>();
+    mockGetPodcastEpisodes.mockClear().mockReturnValueOnce(page.promise);
+
+    const loading = loadEpisodes(wrapper, {
+      offset: 0,
+      limit: 20,
+      sortBy: "position:desc",
+      search: "",
+      refresh: true,
+    });
+    await flushPromises();
+    expect(mockGetPodcastEpisodes).toHaveBeenCalledTimes(1);
+
+    page.resolve(EPISODES);
+    await loading;
+    await flushPromises();
+    expect(mockGetPodcastEpisodes).toHaveBeenCalledTimes(2);
+    expect(mockGetPodcastEpisodes).toHaveBeenLastCalledWith(
+      "abc",
+      "rss",
+      undefined,
+      undefined,
+      0,
+    );
   });
 
   it("counts the episodes again when the listing refreshes", async () => {
@@ -365,6 +420,8 @@ describe("PodcastDetails", () => {
     const second = deferred<PodcastEpisode[]>();
     mockGetPodcastEpisodes
       .mockReturnValueOnce(first.promise)
+      // the refreshed page, which the second count follows
+      .mockResolvedValueOnce(EPISODES)
       .mockReturnValueOnce(second.promise);
     const wrapper = await mountDetails();
     await loadEpisodes(wrapper, {
