@@ -4,6 +4,7 @@ import {
   areDSPConfigsEqual,
   areDSPSettingsEqual,
   dspFilterPosition,
+  loudnessInsertIndex,
   newFilterIndex,
   parseDSPStage,
   sanitizeDSPPresetConfig,
@@ -117,6 +118,44 @@ describe("dspFilterPosition", () => {
   it("finds nothing once the filter has changed", () => {
     expect(dspFilterPosition([peq(-2)], peq(-3), 0)).toBeUndefined();
     expect(dspFilterPosition([peq(-2)], peq(-2), 1)).toBeUndefined();
+  });
+
+  it("finds loudness by its reference volume, not the boost it plays", () => {
+    const loudness = (referenceVolume: number): DSPFilter => ({
+      type: DSPFilterType.LOUDNESS,
+      enabled: true,
+      reference_volume: referenceVolume,
+    });
+    const playing = { ...loudness(40), bass_db: 3.5 };
+
+    expect(dspFilterPosition([peq(-2), loudness(40)], playing, 0)).toBe(1);
+    expect(dspFilterPosition([loudness(55)], playing, 0)).toBeUndefined();
+  });
+});
+
+describe("loudnessInsertIndex", () => {
+  it("places loudness ahead of the first Safety Limiter or Compressor", () => {
+    const gain = { type: DSPFilterType.GAIN, enabled: true, gain: 0 } as const;
+    const limiter = {
+      type: DSPFilterType.SAFETY_LIMITER,
+      enabled: true,
+      ceiling: -2,
+    } as const;
+
+    const compressor = {
+      type: DSPFilterType.COMPRESSOR,
+      enabled: true,
+      threshold: -20,
+      ratio: 4,
+      attack: 10,
+      release: 100,
+      knee: 2,
+      makeup: 0,
+    } as const;
+
+    expect(loudnessInsertIndex([gain, limiter, gain])).toBe(1);
+    expect(loudnessInsertIndex([gain, gain, compressor, limiter])).toBe(2);
+    expect(loudnessInsertIndex([gain])).toBe(1);
   });
 });
 

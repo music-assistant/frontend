@@ -125,7 +125,7 @@
             :dsp="dsp"
             :selected="selectedStage"
             @on-select="selectStage"
-            @on-add-filter="showAddFilterDialog = true"
+            @on-add-filter="openAddFilterDialog"
             @on-move-filter="(d) => moveFilter(d.index, d.direction)"
             @on-delete-filter="removeFilter"
           />
@@ -261,6 +261,14 @@
               "
               v-model="dsp.filters[selectedStage] as CrossfeedFilter"
             />
+            <DSPLoudness
+              v-else-if="
+                playerId &&
+                dsp.filters[selectedStage].type === DSPFilterType.LOUDNESS
+              "
+              v-model="dsp.filters[selectedStage] as LoudnessFilter"
+              :player-id="playerId"
+            />
           </div>
         </div>
       </div>
@@ -317,8 +325,15 @@
                 v-for="filterType in filterTypes"
                 :key="filterType.value"
                 :value="filterType.value"
+                :disabled="filterType.added"
               >
-                {{ filterType.title }}
+                {{
+                  filterType.added
+                    ? $t("settings.dsp.filter.already_added", [
+                        filterType.title,
+                      ])
+                    : filterType.title
+                }}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -360,6 +375,7 @@ import {
   type SafetyLimiterFilter,
   type CompressorFilter,
   type HighLowPassFilter,
+  type LoudnessFilter,
   HighLowPassMode,
   EventType,
 } from "@/plugins/api/interfaces";
@@ -378,6 +394,7 @@ import DSPCrossfeed from "@/components/dsp/DSPCrossfeed.vue";
 import { COMPRESSOR_PRESETS } from "@/components/dsp/compressorPresets";
 import { DEFAULT_HIGH_PASS_FREQUENCY } from "@/components/dsp/highLowPass";
 import DSPHelp from "@/components/dsp/DSPHelp.vue";
+import DSPLoudness from "@/components/dsp/DSPLoudness.vue";
 import {
   ArrowDown,
   ArrowUp,
@@ -423,6 +440,8 @@ import {
   areDSPSettingsEqual,
   DSP_STAGE_QUERY_KEY,
   dspFilterTypeLabel,
+  loudnessFilter,
+  loudnessInsertIndex,
   newFilterIndex,
   parseDSPStage,
   sanitizeDSPPresetConfig,
@@ -498,14 +517,26 @@ let pendingPresetApply: PresetApplyContext | undefined;
 
 let unsubPlayerDSP: (() => void) | undefined = undefined;
 
-const filterTypes = Object.values(DSPFilterType)
-  .map((value) => {
-    return {
-      value: value,
+const filterTypes = computed(() =>
+  Object.values(DSPFilterType)
+    .map((value) => ({
+      value,
       title: t(`settings.dsp.types.${value}`),
-    };
-  })
-  .sort((a, b) => a.title.localeCompare(b.title));
+      // the server allows one loudness filter per list
+      added:
+        value === DSPFilterType.LOUDNESS &&
+        !!dsp.value &&
+        !!loudnessFilter(dsp.value),
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title)),
+);
+const openAddFilterDialog = () => {
+  const types = filterTypes.value;
+  if (types.find((type) => type.value === newFilterType.value)?.added) {
+    newFilterType.value = types.find((type) => !type.added)!.value;
+  }
+  showAddFilterDialog.value = true;
+};
 const selectedPresetLabel = computed(() => {
   const presetId = dsp.value?.preset_id;
   if (!presetId) return undefined;
@@ -618,11 +649,22 @@ const addFilter = () => {
         soundstage: 0.5,
       };
       break;
+    case DSPFilterType.LOUDNESS:
+      // the server sets the reference volume at the first save that plays loudness
+      filter = {
+        enabled: true,
+        type: DSPFilterType.LOUDNESS,
+        reference_volume: null,
+      };
+      break;
     default:
       return;
   }
 
-  const index = newFilterIndex(dsp.value.filters);
+  const index =
+    filter.type === DSPFilterType.LOUDNESS
+      ? loudnessInsertIndex(dsp.value.filters)
+      : newFilterIndex(dsp.value.filters);
   dsp.value.filters.splice(index, 0, filter);
   showAddFilterDialog.value = false;
   selectStage(index); // Select the newly added filter
@@ -1008,10 +1050,23 @@ function takeMatchingManualSave(
   const index = pendingManualSaves.findIndex(
     (pending) =>
       pending.playerId === playerId &&
-      areDSPConfigsEqual(pending.config, config),
+      areDSPConfigsEqual(asStoredByServer(pending.config, config), config),
   );
   if (index === -1) return undefined;
   return pendingManualSaves.splice(index, 1)[0];
+}
+
+// a save fills a missing loudness reference volume
+function asStoredByServer(sent: DSPConfig, stored: DSPConfig): DSPConfig {
+  const filledVolume = loudnessFilter(stored)?.reference_volume ?? null;
+  return {
+    ...sent,
+    filters: sent.filters.map((filter) =>
+      filter.type === DSPFilterType.LOUDNESS && filter.reference_volume === null
+        ? { ...filter, reference_volume: filledVolume }
+        : filter,
+    ),
+  };
 }
 
 function flushScheduledManualSave(): void {

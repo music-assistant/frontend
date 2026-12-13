@@ -23,6 +23,7 @@ export enum DSPFilterType {
   CONVOLUTION = "convolution",
   STEREO_WIDTH = "stereo_width",
   CROSSFEED = "crossfeed",
+  LOUDNESS = "loudness",
 }
 
 export enum HighLowPassMode {
@@ -148,6 +149,16 @@ export interface CrossfeedFilter extends DSPFilterBase {
   soundstage: number;
 }
 
+// Adds bass as the player's volume drops, at most one per list
+export interface LoudnessFilter extends DSPFilterBase {
+  type: DSPFilterType.LOUDNESS;
+  // volume (1-100) at which loudness adds no bass, null until loudness is switched on and the
+  // server sets it from the player's volume
+  reference_volume: number | null;
+  // bass boost in dB at the player's current volume, set only in the playback details
+  bass_db?: number | null;
+}
+
 // Union type for all possible filters
 export type DSPFilter =
   | ParametricEQFilter
@@ -160,7 +171,8 @@ export type DSPFilter =
   | HighLowPassFilter
   | ConvolutionFilter
   | StereoWidthFilter
-  | CrossfeedFilter;
+  | CrossfeedFilter
+  | LoudnessFilter;
 
 // Main DSP chain configuration
 export interface DSPConfig {

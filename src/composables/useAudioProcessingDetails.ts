@@ -941,6 +941,13 @@ function dspFilterStageTitle(
       formatNumber(filter.gain, 1, locale),
     ]);
   }
+  if (filter.type === DSPFilterType.LOUDNESS && filter.bass_db != null) {
+    return filter.bass_db > 0
+      ? translate("streamdetails.audio_processing.loudness", [
+          formatNumber(filter.bass_db, 1, locale),
+        ])
+      : translate("streamdetails.audio_processing.loudness_none");
+  }
   return dspFilterText(filter);
 }
 
