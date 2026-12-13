@@ -2076,6 +2076,9 @@ export interface CommunityProvider {
   // ISO dates: when it entered the catalog, and when latest_version was released
   added: string | null;
   released: string | null;
+  // the GitHub release page of latest_version, and its release notes as markdown while an update to it is on offer
+  release_url?: string | null;
+  release_notes?: string | null;
   // what the catalog says about a provider it blocked or withdrew, and where it explains it
   reason: string | null;
   reason_url: string | null;
