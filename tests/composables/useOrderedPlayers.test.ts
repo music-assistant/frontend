@@ -53,15 +53,15 @@ describe("useOrderedPlayers", () => {
     storeMock.currentUser = user();
   });
 
-  it("lists grouped players by default", () => {
-    expect(listedNames()).toEqual(["Attic", "Kitchen", "Study"]);
+  it("leaves grouped players out by default", () => {
+    expect(listedNames()).toEqual(["Kitchen"]);
   });
 
-  it("leaves grouped players out when the user hides them", () => {
+  it("lists grouped players when the user shows them", () => {
     storeMock.currentUser = user({
-      preferences: { [SHOW_GROUPED_PLAYERS_PREFERENCE]: false },
+      preferences: { [SHOW_GROUPED_PLAYERS_PREFERENCE]: true },
     });
 
-    expect(listedNames()).toEqual(["Kitchen"]);
+    expect(listedNames()).toEqual(["Attic", "Kitchen", "Study"]);
   });
 });

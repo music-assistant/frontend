@@ -1230,7 +1230,7 @@ describe("PlayerSelect", () => {
     );
     expect(setPreference).toHaveBeenCalledWith(
       "playerSelect.showGroupedPlayers",
-      false,
+      true,
     );
   });
 

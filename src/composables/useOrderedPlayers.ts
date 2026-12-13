@@ -27,7 +27,7 @@ interface OrderedPlayersOptions {
 export function useShowGroupedPlayers() {
   return useUserPreferences().getPreference<boolean>(
     SHOW_GROUPED_PLAYERS_PREFERENCE,
-    true,
+    false,
   );
 }
 

@@ -91,8 +91,8 @@ describe("ItemContextMenu", () => {
   });
 
   it.each([
-    [undefined, [["Attic", "Grouped with kitchen"], ["Kitchen"]]],
-    [false, [["Kitchen"]]],
+    [undefined, [["Kitchen"]]],
+    [true, [["Attic", "Grouped with kitchen"], ["Kitchen"]]],
   ])(
     "lists grouped players to play on as the user chose (%s)",
     async (showGroupedPlayers, expectedEntries) => {
