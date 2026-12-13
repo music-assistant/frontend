@@ -86,7 +86,7 @@
     <p
       v-if="fixedReason"
       :id="hintId"
-      class="text-muted-foreground -mt-2 mb-0 basis-full text-[11px]"
+      class="text-muted-foreground -mt-2 mb-0 basis-full text-[10px]"
     >
       {{ fixedReason }}
     </p>
