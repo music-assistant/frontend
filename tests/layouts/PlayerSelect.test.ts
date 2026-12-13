@@ -4,6 +4,7 @@ import {
   playerBarEndAnchor,
 } from "@/helpers/player_bar";
 import { api } from "@/plugins/api";
+import { companionMode } from "@/plugins/companion";
 import {
   IdentifierType,
   PlaybackState,
@@ -17,17 +18,24 @@ import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { emitEvent, getPreference, hasScope, preferenceState, setPreference } =
-  vi.hoisted(() => ({
-    emitEvent: vi.fn(),
-    getPreference: vi.fn(),
-    hasScope: vi.fn((_scope: Scope) => true),
-    preferenceState: {
-      values: {} as Record<string, unknown>,
-      reactiveValues: undefined as Record<string, unknown> | undefined,
-    },
-    setPreference: vi.fn(),
-  }));
+const {
+  emitEvent,
+  getPreference,
+  hasScope,
+  preferenceState,
+  saveDeviceSetting,
+  setPreference,
+} = vi.hoisted(() => ({
+  emitEvent: vi.fn(),
+  getPreference: vi.fn(),
+  hasScope: vi.fn((_scope: Scope) => true),
+  preferenceState: {
+    values: {} as Record<string, unknown>,
+    reactiveValues: undefined as Record<string, unknown> | undefined,
+  },
+  saveDeviceSetting: vi.fn(),
+  setPreference: vi.fn(),
+}));
 
 vi.mock("@/plugins/api", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
@@ -54,6 +62,7 @@ vi.mock("@/plugins/store", async () => {
       ),
       activePlayerId: undefined as string | undefined,
       companionPlayerId: undefined as string | undefined,
+      deviceType: "desktop",
       dialogActive: false,
       isTouchscreen: false,
       mobileLayout: false,
@@ -67,11 +76,23 @@ vi.mock("@/plugins/store", async () => {
 vi.mock("@/plugins/web_player", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   return {
+    WEB_PLAYER_ENABLED: "web_player_enabled",
     webPlayer: reactive({
+      enabled: true as boolean | null,
       player_id: null as string | null,
     }),
   };
 });
+
+vi.mock("@/plugins/companion", async () => {
+  const { ref } = await vi.importActual<typeof import("vue")>("vue");
+  return { companionMode: ref(false) };
+});
+
+vi.mock("@/helpers/device_settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/helpers/device_settings")>()),
+  saveDeviceSetting,
+}));
 
 vi.mock("@/plugins/eventbus", () => ({
   eventbus: {
@@ -318,6 +339,12 @@ function findOpenPanel() {
   });
 }
 
+const WEB_PLAYER_PROMPT = '[data-testid="web-player-prompt"]';
+
+function findWebPlayerPrompt(wrapper: ReturnType<typeof mountPlayerSelect>) {
+  return wrapper.get(WEB_PLAYER_PROMPT);
+}
+
 function setPlayerSelectPreference(key: string, value: boolean | string) {
   if (!preferenceState.reactiveValues) {
     throw new Error("Preference mock is not initialized");
@@ -400,6 +427,8 @@ describe("PlayerSelect", () => {
     store.mobileLayout = false;
     store.showFullscreenPlayer = false;
     store.showPlayersMenu = true;
+    companionMode.value = false;
+    webPlayer.enabled = true;
     webPlayer.player_id = null;
   });
 
@@ -510,6 +539,44 @@ describe("PlayerSelect", () => {
 
     expect(store.activePlayerId).toBe(builtin.player_id);
   });
+
+  it("waits for the companion app's player when it is the remembered one", async () => {
+    const builtin = createPlayer("builtin", "This device");
+    const kitchen = createPlayer("kitchen", "Kitchen");
+    setActivePlayerPreference("<builtinplayer>");
+    companionMode.value = true;
+    webPlayer.enabled = null;
+    api.players = { [kitchen.player_id]: kitchen };
+
+    mountPlayerSelect();
+    expect(store.activePlayerId).toBeUndefined();
+
+    api.players[builtin.player_id] = builtin;
+    store.companionPlayerId = builtin.player_id;
+    await nextTick();
+
+    expect(store.activePlayerId).toBe(builtin.player_id);
+  });
+
+  it.each([null, false])(
+    "settles for another player when the remembered built-in one is not on this device (web player %s)",
+    (enabled) => {
+      const attic = createPlayer("attic", "Attic");
+      const kitchen = createPlayer("kitchen", "Kitchen", PlaybackState.PLAYING);
+      setActivePlayerPreference("<builtinplayer>");
+      webPlayer.enabled = enabled;
+      api.players = {
+        [attic.player_id]: attic,
+        [kitchen.player_id]: kitchen,
+      };
+
+      mountPlayerSelect();
+
+      expect(store.activePlayerId).toBe(kitchen.player_id);
+      // the devices that do have a built-in player keep finding it remembered
+      expect(setPreference).not.toHaveBeenCalled();
+    },
+  );
 
   it("falls back to the built-in player, then a playing one, then any", async () => {
     const attic = createPlayer("attic", "Attic");
@@ -674,6 +741,97 @@ describe("PlayerSelect", () => {
 
     expect(store.activePlayerId).toBe(kitchen.player_id);
     expect(setPreference).not.toHaveBeenCalled();
+  });
+
+  it("offers to play on this device ahead of the players until the browser has chosen", () => {
+    webPlayer.enabled = null;
+    api.players = { kitchen: createPlayer("kitchen", "Kitchen") };
+
+    const prompt = findWebPlayerPrompt(mountPlayerSelect());
+
+    expect(prompt.element.previousElementSibling).toBeNull();
+    expect(prompt.element.nextElementSibling?.classList).toContain(
+      "player-card",
+    );
+  });
+
+  it.each([
+    ["it was accepted", () => (webPlayer.enabled = true)],
+    ["it was declined", () => (webPlayer.enabled = false)],
+    [
+      "the companion app plays by itself",
+      () => {
+        webPlayer.enabled = null;
+        companionMode.value = true;
+      },
+    ],
+    [
+      "a dashboard views it",
+      () => {
+        webPlayer.enabled = null;
+        isDashboardViewer = true;
+      },
+    ],
+  ])("does not offer to play on this device when %s", (_reason, arrange) => {
+    arrange();
+    api.players = { kitchen: createPlayer("kitchen", "Kitchen") };
+
+    const wrapper = mountPlayerSelect();
+
+    expect(wrapper.find(WEB_PLAYER_PROMPT).exists()).toBe(false);
+  });
+
+  it("turns on the web player and selects it once it has registered", async () => {
+    const kitchen = createPlayer("kitchen", "Kitchen");
+    const builtin = createPlayer("builtin", "This device");
+    webPlayer.enabled = null;
+    api.players = { [kitchen.player_id]: kitchen };
+    const wrapper = mountPlayerSelect();
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+
+    const [decline, enable] = findWebPlayerPrompt(wrapper).findAll("button");
+    await enable.trigger("click");
+    expect(saveDeviceSetting).toHaveBeenCalledExactlyOnceWith(
+      "web_player_enabled",
+      "true",
+    );
+    // the plugin follows the stored choice
+    webPlayer.enabled = true;
+    await nextTick();
+
+    // busy for as long as the player is on its way
+    expect(enable.find('[role="status"]').exists()).toBe(true);
+    expect(enable.attributes("disabled")).toBeDefined();
+    expect(decline.attributes("disabled")).toBeDefined();
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+
+    api.players[builtin.player_id] = builtin;
+    webPlayer.player_id = builtin.player_id;
+    await nextTick();
+
+    expect(store.activePlayerId).toBe(builtin.player_id);
+    expect(setPreference).toHaveBeenCalledWith(
+      "activePlayerId",
+      "<builtinplayer>",
+    );
+    expect(wrapper.find(WEB_PLAYER_PROMPT).exists()).toBe(false);
+    // the panel stays open, showing the player that joined
+    expect(store.showPlayersMenu).toBe(true);
+  });
+
+  it("stores a decline of playing on this device", async () => {
+    webPlayer.enabled = null;
+    api.players = { kitchen: createPlayer("kitchen", "Kitchen") };
+    const wrapper = mountPlayerSelect();
+
+    const [decline] = findWebPlayerPrompt(wrapper).findAll("button");
+    await decline.trigger("click");
+
+    expect(saveDeviceSetting).toHaveBeenCalledExactlyOnceWith(
+      "web_player_enabled",
+      "false",
+    );
+    expect(store.activePlayerId).toBe("kitchen");
   });
 
   it("moves a newly active player to the front the next time the panel opens", async () => {

@@ -271,6 +271,47 @@ describe("web player preferred mode", () => {
     },
   );
 
+  it.each([
+    [BrowserMediaControlsMode.ACTIVE_PLAYER, WebPlayerMode.CONTROLS_ONLY],
+    [BrowserMediaControlsMode.WEB_PLAYER, WebPlayerMode.DISABLED],
+    [BrowserMediaControlsMode.DISABLED, WebPlayerMode.DISABLED],
+    [null, WebPlayerMode.DISABLED],
+  ])(
+    "keeps the web player off until this browser has chosen, with browser controls %s",
+    async (browserControlsMode, expectedMode) => {
+      if (browserControlsMode !== null) {
+        window.localStorage.setItem(
+          "frontend.settings.enable_browser_controls",
+          browserControlsMode,
+        );
+      }
+
+      expect(await applyPreferredMode()).toBe(expectedMode);
+      expect(webPlayer.enabled).toBeNull();
+    },
+  );
+
+  it.each([true, false])(
+    "tells that this browser chose %s for the web player",
+    async (webPlayerEnabled) => {
+      setRegularPreferences(webPlayerEnabled, null);
+
+      await applyPreferredMode();
+
+      expect(webPlayer.enabled).toBe(webPlayerEnabled);
+    },
+  );
+
+  it("starts the web player as soon as this browser chooses it", async () => {
+    expect(await applyPreferredMode()).toBe(WebPlayerMode.DISABLED);
+
+    saveWebPlayerEnabled(true);
+    await vi.waitUntil(
+      () => webPlayer.mode === WebPlayerMode.SENDSPIN_WITH_CONTROLS,
+    );
+    expect(webPlayer.enabled).toBe(true);
+  });
+
   it("drops the web player as soon as the setting is switched off", async () => {
     setRegularPreferences(true, BrowserMediaControlsMode.ACTIVE_PLAYER);
     expect(await applyPreferredMode()).toBe(

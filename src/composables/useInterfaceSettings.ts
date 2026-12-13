@@ -88,16 +88,18 @@ export function useInterfaceSettings(page: InterfaceSettingsPage) {
       // Action-only entries carry no persistable value
       if (entry.type === ConfigEntryType.ACTION) continue;
 
+      // an entry left as it was is not written: a default that is only
+      // derived, like the waveform's from the expert mode, or a choice nobody
+      // made yet, like the web player's, must not turn into a choice by way of
+      // an unrelated save
+      const serialized = serializeValue(values[key]);
+      if (serialized === initialValues[key]) continue;
+
       if (DEVICE_SETTING_KEYS.has(key)) {
         // Save to localStorage (per-device settings)
         const value = values[key];
         saveDeviceSetting(key, value != null ? value.toString() : null);
       } else {
-        // an entry left as it was is not written: a default that is only
-        // derived, like the waveform's from the expert mode, must not turn
-        // into a choice on the account by way of an unrelated save
-        const serialized = serializeValue(values[key]);
-        if (serialized === initialValues[key]) continue;
         // Save to backend via user preferences; the caller reports a write
         // the server did not take, so the api's own error stays out of it
         const stored = await setUserPreferences(
@@ -105,10 +107,10 @@ export function useInterfaceSettings(page: InterfaceSettingsPage) {
           { suppressGlobalError: true },
         );
         if (!stored) throw new Error(`Could not save the preference ${key}`);
-        // the form stays on screen, so the next save compares against this
-        initialValues[key] = serialized;
         if (!RELOAD_EXEMPT_PREFERENCE_KEYS.has(key)) hasPerUserChanges = true;
       }
+      // the form stays on screen, so the next save compares against this
+      initialValues[key] = serialized;
     }
     return hasPerUserChanges;
   };
@@ -334,13 +336,12 @@ function buildDeviceEntries(): ConfigEntry[] {
       key: "web_player_enabled",
       type: ConfigEntryType.BOOLEAN,
       label: "web_player_enabled",
-      default_value: true,
+      default_value: false,
       required: false,
       options: [],
       category: "web_player",
       value:
-        localStorage.getItem("frontend.settings.web_player_enabled") !==
-        "false",
+        localStorage.getItem("frontend.settings.web_player_enabled") === "true",
     });
   }
   return configEntries;
