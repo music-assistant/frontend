@@ -138,7 +138,7 @@
       :disabled="isFieldDisabled"
       :required="confEntry.required"
       :error="validation.error.value"
-      :hint="fixedChoiceReason(confEntry)"
+      :hint-id="hintId"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
       @blur="validation.touch"
@@ -224,7 +224,6 @@ import {
 import {
   configFieldKind,
   configFieldOptions,
-  fixedChoiceReason,
   hasNoOtherChoice,
   isRequiredValueMissing,
 } from "@/helpers/config_field";
@@ -261,8 +260,15 @@ const props = withDefaults(
     providerDomain?: string;
     // false leaves out the clear button of a dropdown, for a value that must stay set
     clearable?: boolean;
+    // the id of a text beside the field that describes its dropdown
+    hintId?: string;
   }>(),
-  { disabled: false, providerDomain: undefined, clearable: true },
+  {
+    disabled: false,
+    providerDomain: undefined,
+    clearable: true,
+    hintId: undefined,
+  },
 );
 
 const emit = defineEmits<{

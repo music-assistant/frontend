@@ -5,14 +5,6 @@
     :error="error"
     :error-id="errorId"
   >
-    <!-- above the control, so the help button beside the control stays level with it -->
-    <p
-      v-if="hint"
-      :id="hintId"
-      class="text-muted-foreground -mt-1 mb-0 text-sm"
-    >
-      {{ hint }}
-    </p>
     <div class="relative">
       <Select
         :model-value="model"
@@ -117,8 +109,8 @@ const props = defineProps<{
   disabled?: boolean;
   required?: boolean;
   error?: string;
-  // shown with the control, e.g. why its value can't be changed
-  hint?: string;
+  // the id of a text elsewhere that describes the control
+  hintId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -129,11 +121,10 @@ const emit = defineEmits<{
 
 const inputId = useId();
 const errorId = useId();
-const hintId = useId();
 
 const describedBy = computed(
   () =>
-    [props.error && errorId, props.hint && hintId].filter(Boolean).join(" ") ||
+    [props.error && errorId, props.hintId].filter(Boolean).join(" ") ||
     undefined,
 );
 

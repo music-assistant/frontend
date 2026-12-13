@@ -320,23 +320,11 @@ describe("ConfigEntryField", () => {
     expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
   });
 
-  it("tells why a dropdown with no other choice is fixed", () => {
-    const wrapper = mountField(playbackMethodEntry("continuous"));
-    const hint = wrapper.get(`${DROPDOWN} p`);
-
-    expect(hint.text()).toBe("This player cannot be handed its next track.");
-    expect(wrapper.get("button[role=combobox]").attributes()).toHaveProperty(
-      "aria-describedby",
-      hint.attributes("id"),
-    );
-  });
-
   it("keeps a dropdown holding a value its options no longer allow open to a change", () => {
     const wrapper = mountField(playbackMethodEntry("track_by_track"));
 
     expect(wrapper.find(CLEAR_BUTTON).exists()).toBe(true);
     expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
-    expect(wrapper.find(`${DROPDOWN} p`).exists()).toBe(false);
   });
 
   it("keeps the only enabled option button of an expanded_options entry pressable", () => {
@@ -714,6 +702,44 @@ describe("ConfigEntryField advanced action", () => {
 
   it("shows no tag beside an action that is not advanced", () => {
     expect(mountActionRow(false).find(TAG).exists()).toBe(false);
+  });
+});
+
+// the row shows the reason on a line of its own, so mount the field inside a real row
+describe("ConfigEntryField fixed reason", () => {
+  const HINT = "p[id]";
+  const mountRow = (value: string) =>
+    mount(ConfigEntryRow, {
+      props: {
+        confEntry: playbackMethodEntry(value),
+        showPasswordValues: false,
+        disabled: false,
+      },
+      global: { plugins: [vuetify] },
+    });
+
+  it("tells below a dropdown with no other choice why it is fixed", () => {
+    const wrapper = mountRow("continuous");
+    const hint = wrapper.get(HINT);
+
+    expect(hint.text()).toBe("This player cannot be handed its next track.");
+    // after the field and its help column, on a line of its own
+    expect(hint.element.previousElementSibling).not.toBe(
+      wrapper.get(DROPDOWN).element,
+    );
+    expect(wrapper.get("button[role=combobox]").attributes()).toHaveProperty(
+      "aria-describedby",
+      hint.attributes("id"),
+    );
+  });
+
+  it("gives no reason for a dropdown that can still be changed", () => {
+    const wrapper = mountRow("track_by_track");
+
+    expect(wrapper.find(HINT).exists()).toBe(false);
+    expect(
+      wrapper.get("button[role=combobox]").attributes("aria-describedby"),
+    ).toBeUndefined();
   });
 });
 
