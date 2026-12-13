@@ -132,12 +132,13 @@
       v-else-if="kind === 'select'"
       :label="displayLabel"
       :options="displayOptions"
-      :value="confEntry.value"
+      :value="selectValue"
       :multiple="!!confEntry.multi_value"
       :clearable="clearable"
       :disabled="isFieldDisabled"
       :required="confEntry.required"
       :error="validation.error.value"
+      :hint-id="hintId"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
       @blur="validation.touch"
@@ -223,6 +224,7 @@ import {
 import {
   configFieldKind,
   configFieldOptions,
+  hasNoOtherChoice,
   isRequiredValueMissing,
 } from "@/helpers/config_field";
 import { isEmbeddedImage } from "@/helpers/utils";
@@ -258,8 +260,15 @@ const props = withDefaults(
     providerDomain?: string;
     // false leaves out the clear button of a dropdown, for a value that must stay set
     clearable?: boolean;
+    // the id of a text beside the field that describes its dropdown
+    hintId?: string;
   }>(),
-  { disabled: false, providerDomain: undefined, clearable: true },
+  {
+    disabled: false,
+    providerDomain: undefined,
+    clearable: true,
+    hintId: undefined,
+  },
 );
 
 const emit = defineEmits<{
@@ -279,8 +288,17 @@ const kind = computed(() =>
   configFieldKind(props.confEntry, props.providerDomain),
 );
 
+const noOtherChoice = computed(() => hasNoOtherChoice(props.confEntry));
+
 const isFieldDisabled = computed(
-  () => props.disabled || !!props.confEntry.read_only,
+  () => props.disabled || !!props.confEntry.read_only || noOtherChoice.value,
+);
+
+// a fixed dropdown shows the value that applies, also while it is unset
+const selectValue = computed(() =>
+  noOtherChoice.value
+    ? (props.confEntry.value ?? props.confEntry.default_value)
+    : props.confEntry.value,
 );
 
 // a disabled field can not be filled in, so it never blocks a save, as for the

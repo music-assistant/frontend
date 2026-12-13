@@ -7,6 +7,7 @@
       // the label runs on over the help column (its button and the gap before
       // it), which sits by the control below it
       '[&_[data-field-label]]:-me-11': helpBelowLabel,
+      'flex-wrap': fixedReason,
     }"
   >
     <ConfigEntryField
@@ -15,6 +16,7 @@
       :disabled="disabled"
       :provider-domain="providerDomain"
       :clearable="clearable"
+      :hint-id="fixedReason ? hintId : undefined"
       @toggle-password="emit('toggle-password')"
       @update:value="emit('update:value', $event)"
       @action="emit('action')"
@@ -80,11 +82,19 @@
         aria-hidden="true"
       ></span>
     </div>
+    <!-- a line of its own below the field, so the help button stays level with the control -->
+    <p
+      v-if="fixedReason"
+      :id="hintId"
+      class="text-muted-foreground -mt-2 mb-0 basis-full text-[10px]"
+    >
+      {{ fixedReason }}
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import MarkdownText from "@/components/MarkdownText.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -102,6 +112,7 @@ import {
   configFieldKind,
   type ConfigFieldKind,
   CONTROLLESS_KINDS,
+  fixedChoiceReason,
   showsLabelText,
 } from "@/helpers/config_field";
 import { getExternalLinkUrl } from "@/helpers/utils";
@@ -157,6 +168,12 @@ const kind = computed(() =>
   configFieldKind(props.confEntry, props.providerDomain),
 );
 const hasControl = computed(() => !CONTROLLESS_KINDS.has(kind.value));
+
+// why a dropdown with no other choice holds its value
+const fixedReason = computed(() =>
+  kind.value === "select" ? fixedChoiceReason(props.confEntry) : undefined,
+);
+const hintId = useId();
 
 // a field that writes its label out has the Advanced tag beside that label,
 // which leaves the width of the row to the control, and an action has it right

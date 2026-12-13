@@ -18,7 +18,7 @@
           :id="inputId"
           class="min-h-9 w-full py-1.5 whitespace-normal data-[size=default]:h-auto"
           :aria-invalid="error ? true : undefined"
-          :aria-describedby="error ? errorId : undefined"
+          :aria-describedby="describedBy"
           @blur="onTriggerBlur"
           @keydown="onTriggerKeydown"
         >
@@ -109,6 +109,8 @@ const props = defineProps<{
   disabled?: boolean;
   required?: boolean;
   error?: string;
+  // the id of a text elsewhere that describes the control
+  hintId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -119,6 +121,12 @@ const emit = defineEmits<{
 
 const inputId = useId();
 const errorId = useId();
+
+const describedBy = computed(
+  () =>
+    [props.error && errorId, props.hintId].filter(Boolean).join(" ") ||
+    undefined,
+);
 
 // the select tracks options by their position: an option value can be an empty
 // string or a boolean, which the select can not hold
