@@ -331,11 +331,22 @@
         "dsp": {
             "enable": "Enable DSP",
             "applying": "Applying",
+            "loudness": {
+                "reference_volume": "Full sound at this volume and louder",
+                "automatic": "Set automatically",
+                "use_current": "Use current volume",
+                "now": "Loudness adds {bass} dB of bass now.",
+                "now_none": "Loudness adds no bass now.",
+                "no_volume": "This speaker does not report its volume, so loudness adds no bass.",
+                "help": "Bass is lifted when you listen below this volume.",
+                "quieter_hint": "With loudness on, your music plays quieter. That leaves room for the added bass. Turn the volume up if you like."
+            },
             "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
             "reset_confirm": "This replaces your filters with the default ones and turns DSP off.",
             "filter": {
                 "add": "Add Filter",
-                "type": "Filter Type"
+                "type": "Filter Type",
+                "already_added": "{0} (already added)"
             },
             "move_up": "Move Up",
             "move_down": "Move Down",
@@ -389,7 +400,8 @@
                 "convolution": "Convolution",
                 "safety_limiter": "Safety Limiter",
                 "compressor": "Compressor",
-                "high_low_pass": "High\/Low-pass"
+                "high_low_pass": "High\/Low-pass",
+                "loudness": "Loudness"
             },
             "channels": {
                 "ALL": "All",
@@ -1794,6 +1806,8 @@
             "crossfade_title": "Crossfade",
             "overlay_title": "Audio overlay",
             "dsp_preset_label": "DSP preset",
+            "loudness": "Loudness: +{0} dB bass",
+            "loudness_none": "Loudness: no added bass",
             "dsp_title": "DSP",
             "bit_perfect_badge": "Bit-perfect",
             "bit_perfect_detail": "Bit-perfect: decoded source samples reach the output unchanged.",

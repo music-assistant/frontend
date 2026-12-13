@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   DSPConfig,
   DSPConfigPreset,
+  DSPFilter,
   GainFilter,
   ToneControlFilter,
 } from "@/plugins/api/interfaces";
@@ -82,9 +83,9 @@ const SwitchStub = {
 };
 const PipelineStub = {
   name: "DSPPipeline",
-  emits: ["onSelect", "onDeleteFilter"],
+  emits: ["onSelect", "onDeleteFilter", "onAddFilter"],
   template:
-    '<div><button class="select-filter" @click="$emit(\'onSelect\', 0)" /><button class="delete-first-filter" @click="$emit(\'onDeleteFilter\', 0)" /></div>',
+    '<div><button class="select-filter" @click="$emit(\'onSelect\', 0)" /><button class="delete-first-filter" @click="$emit(\'onDeleteFilter\', 0)" /><button class="open-add-filter" @click="$emit(\'onAddFilter\')" /></div>',
 };
 const ToneControlStub = {
   name: "DSPToneControl",
@@ -783,6 +784,36 @@ describe("EditPlayerDsp preset identity", () => {
     await flushPromises();
   });
 
+  it("keeps an edit when its earlier save comes back filled in by the server", async () => {
+    const config = makeConfig({
+      filters: [
+        { type: DSPFilterType.LOUDNESS, enabled: true, reference_volume: null },
+      ],
+    });
+    apiMock.getDSPConfig.mockResolvedValue(config);
+    apiMock.saveDSPConfig.mockReturnValue(new Promise<DSPConfig>(() => {}));
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".dsp-switch").trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+    await wrapper.get(".dsp-switch").trigger("click");
+    await nextTick();
+    emitPlayerDSPUpdate({
+      ...apiMock.saveDSPConfig.mock.calls[0][1],
+      filters: [
+        { type: DSPFilterType.LOUDNESS, enabled: true, reference_volume: 40 },
+      ],
+    });
+    await nextTick();
+
+    expect(wrapper.getComponent(SwitchStub).props("modelValue")).toBe(true);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(apiMock.saveDSPConfig).toHaveBeenLastCalledWith(
+      "player-1",
+      expect.objectContaining({ enabled: true }),
+    );
+  });
+
   it("does not restore a timer canceled by a server update", async () => {
     apiMock.applyDSPPreset.mockRejectedValueOnce(new Error("Apply failed"));
     const wrapper = await mountEditor();
@@ -944,6 +975,61 @@ describe("EditPlayerDsp add filter", () => {
     ]);
     expect(stageHeading(wrapper)).toBe("Parametric EQ");
   });
+
+  it("adds loudness ahead of the first Compressor", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [gainFilter(), compressorFilter(), gainFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    await addFilterOfType(wrapper, DSPFilterType.LOUDNESS);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(
+      apiMock.saveDSPConfig.mock.lastCall?.[1].filters.map(
+        (filter) => filter.type,
+      ),
+    ).toEqual([
+      DSPFilterType.GAIN,
+      DSPFilterType.LOUDNESS,
+      DSPFilterType.COMPRESSOR,
+      DSPFilterType.GAIN,
+    ]);
+  });
+
+  it("preselects a filter that can still be added after adding loudness", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [gainFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    await addFilterOfType(wrapper, DSPFilterType.LOUDNESS);
+    await wrapper.get(".open-add-filter").trigger("click");
+    await nextTick();
+
+    expect(
+      wrapper.getComponent({ name: "Select" }).props("modelValue"),
+    ).not.toBe(DSPFilterType.LOUDNESS);
+  });
+
+  it("offers no second loudness filter, which the server rejects", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          { type: DSPFilterType.LOUDNESS, enabled: true, reference_volume: 40 },
+        ],
+      }),
+    );
+    const wrapper = await mountEditor();
+
+    const loudnessItem = wrapper
+      .findAllComponents({ name: "SelectItem" })
+      .find((item) => item.props("value") === DSPFilterType.LOUDNESS);
+    expect(loudnessItem?.props("disabled")).toBe(true);
+  });
 });
 
 describe("EditPlayerDsp filter removal", () => {
@@ -1087,6 +1173,33 @@ function addButton(wrapper: Awaited<ReturnType<typeof mountEditor>>) {
     .find((item) => item.text() === "settings.dsp.filter.add");
   if (!button) throw new Error("Add filter button not found");
   return button;
+}
+
+async function addFilterOfType(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+  type: DSPFilterType,
+): Promise<void> {
+  wrapper.getComponent({ name: "Select" }).vm.$emit("update:modelValue", type);
+  await nextTick();
+  await addButton(wrapper).trigger("click");
+  await nextTick();
+}
+
+function gainFilter(): DSPFilter {
+  return { type: DSPFilterType.GAIN, enabled: true, gain: 0 };
+}
+
+function compressorFilter(): DSPFilter {
+  return {
+    type: DSPFilterType.COMPRESSOR,
+    enabled: true,
+    threshold: -20,
+    ratio: 4,
+    attack: 10,
+    release: 100,
+    knee: 2,
+    makeup: 0,
+  };
 }
 
 async function deleteOpenFilter(

@@ -1079,6 +1079,35 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     );
   });
 
+  it.each([
+    [4.5, "Loudness: +4.5 dB bass"],
+    [0, "Loudness: no added bass"],
+  ])("shows the boost loudness plays at %d dB", (bass, title) => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            filters: [
+              {
+                type: DSPFilterType.LOUDNESS,
+                enabled: true,
+                reference_volume: 40,
+                bass_db: bass,
+              },
+            ],
+          }),
+        }),
+      ],
+    });
+
+    const stage = display.outputPaths[0].stages.find(
+      (item) => item.key === "dsp-filter-0-0",
+    );
+    expect(stage?.title).toBe(title);
+  });
+
   it("formats every numeric detail with the supplied locale", () => {
     const format = makeFormat({
       content_type: ContentType.MP3,
