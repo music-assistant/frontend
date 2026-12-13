@@ -54,7 +54,9 @@
               <MediaItemThumb
                 :item="track"
                 :size="40"
-                :class="{ 'opacity-55 grayscale': isExternalItem(track) }"
+                :class="{
+                  'opacity-55 grayscale': isUnmatchedExternalItem(track),
+                }"
               />
               <ArtworkSpinner
                 v-if="isResolving(track.uri)"
@@ -154,7 +156,11 @@ import {
   type ItemMapping,
   type Track,
 } from "@/plugins/api/interfaces";
-import { isExternalItem, itemIsAvailable } from "@/plugins/api/helpers";
+import {
+  isExternalItem,
+  isUnmatchedExternalItem,
+  itemIsAvailable,
+} from "@/plugins/api/helpers";
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
