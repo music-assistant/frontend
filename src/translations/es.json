@@ -85,7 +85,6 @@
     "search": "Buscar",
     "settings": {
         "add_new": "Añadir nuevo",
-        "configure": "Configurar",
         "delete": "Eliminar",
         "disable": "Deshabilitar",
         "documentation": "Documentación",
@@ -550,13 +549,13 @@
         "provider_removed": "{0} eliminado",
         "queue_settings": "Ajustes de reproducción",
         "audio_analysis_failures": {
-            "description": "Las canciones que han fallado durante el análisis se omiten en futuros escaneos. Elimina una entrada para borrar el error y permitir que vuelva a analizarse.",
+            "description": "El análisis en segundo plano omite estas canciones hasta que llegue el momento de reintentarlo o las borres.",
             "col_item": "Elemento",
             "col_reason": "Motivo",
             "col_retry": "Próximo reintento",
             "col_actions": "Acciones",
-            "retry_blocked": "Bloqueado",
-            "retry_eligible": "Disponible ahora",
+            "retry_blocked": "Sin reintento automático",
+            "retry_eligible": "Próximo reintento",
             "retry_in": "Reintentos en {0}",
             "none": "No se han registrado fallos de análisis.",
             "count": "{0} fallos",
@@ -568,8 +567,10 @@
             "clear_error": "No se pudieron borrar los fallos. Inténtalo de nuevo.",
             "load_error": "No se pudieron cargar los errores del servidor.",
             "failed_tracks": "Canciones con errores",
-            "failed_tracks_description": "Canciones cuyo análisis se omite hasta que las elimines de esta lista",
-            "state_none": "Ninguno"
+            "failed_tracks_description": "Canciones que no se han podido analizar",
+            "state_none": "Ninguno",
+            "col_module": "Módulo",
+            "clear_one": "Borrar error: {0} ({1})"
         },
         "queue_global_settings_hint": "Estos ajustes solo se aplican a este reproductor. También puedes establecer los valores predeterminados para todos los reproductores.",
         "queue_global_settings_link": "Abrir los valores predeterminados",
@@ -909,8 +910,6 @@
             "description": "Amplía Music Assistant con más orígenes de música, compatibilidad con más reproductores y potentes complementos.",
             "installed": "Instalados",
             "popular": "Populares",
-            "previous": "Anterior",
-            "next": "Siguiente",
             "add": "Añadir",
             "add_named": "Añadir {name}",
             "added": "Añadido",
@@ -1186,10 +1185,10 @@
         "audio_analysis_description": "Progreso del análisis, canciones con errores, módulos de análisis y ajustes",
         "audio_analysis_modules": "Módulos de análisis",
         "metadata_settings_description": "Idioma, búsquedas en línea, géneros y caché de portadas",
-        "audio_analysis_settings_description": "Número de canciones que se analizan simultáneamente",
+        "audio_analysis_settings_description": "Número de canciones que se analizan a la vez",
         "audio_analysis_coverage": {
             "up_to_date": "Actualizado",
-            "waiting": "{count} en espera"
+            "waiting": "{count} canción en espera | {count} canciones en espera"
         },
         "provider_columns": {
             "name": "Nombre",
@@ -1424,7 +1423,8 @@
         "unmute": "Activar sonido",
         "view_mode": "Modo de visualización",
         "view_all_count": "Ver todos los elementos de {name} ({count})",
-        "energy_level": "Nivel de energía, de 1 (más tranquilo) a 10 (más enérgico)"
+        "energy_level": "Nivel de energía, de 1 (más tranquilo) a 10 (más enérgico)",
+        "view_all_from_source": "Ver todas las canciones de {name} de {source}"
     },
     "topresult": "Resultados más importantes",
     "track": "Canción",
@@ -2562,9 +2562,10 @@
                 },
                 "manual": {
                     "badge": "Ajustar manualmente",
-                    "row": "añadir {0} ms manualmente",
                     "title": "Algunos altavoces necesitan que ajustes el retardo manualmente",
-                    "description": "Music Assistant no puede cambiar el retardo de {0}. Añade la cantidad indicada al retardo que ya tiene el altavoz: si está ajustado a 20 ms y necesita 43 ms más, configúralo en 63 ms. En un altavoz ESPHome, activa static_delay_adjustable para que Music Assistant pueda hacerlo por ti la próxima vez."
+                    "description": "Music Assistant no puede cambiar el retardo de {0}. Añade la cantidad indicada al retardo que ya tiene el altavoz: si está ajustado a 20 ms y necesita 43 ms más, configúralo en 63 ms. En un altavoz ESPHome, activa static_delay_adjustable para que Music Assistant pueda hacerlo por ti la próxima vez.",
+                    "figure": "+{0} ms",
+                    "caption": "añadir manualmente"
                 },
                 "confidence": {
                     "good": "Buena",
@@ -2612,17 +2613,11 @@
                 },
                 "pick": {
                     "title": "Selecciona tus altavoces",
-                    "description": "Selecciona todos los altavoces que quieras sincronizar. Después, acércate a cada uno durante unos diez segundos y termina volviendo al primero.",
-                    "one_run": "Sincroniza de una vez todos los altavoces que reproduzcan juntos. Si sincronizas solo algunos más adelante, los demás dejarán de estar sincronizados.",
-                    "what_happens": "Mientras dure el proceso, la música se detendrá y solo se reproducirá un breve sonido de prueba en el altavoz que estés midiendo. Todo volverá a la normalidad cuando termines o salgas.",
                     "legend": "Altavoces que se van a sincronizar",
                     "minimum": "Selecciona al menos dos altavoces.",
                     "manual": "Tendrás que ajustar manualmente el retardo de los altavoces marcados como «Ajustar manualmente». Inclúyelos de todos modos para que los demás queden sincronizados con ellos.",
                     "some_manual": "Se ajustará automáticamente el retardo de {0} de tus {1} altavoces. Tendrás que ajustar el resto manualmente.",
                     "all_manual": "Tendrás que ajustar manualmente el retardo de todos los altavoces que hayas seleccionado.",
-                    "silent": "Silenciado",
-                    "silent_hint": "Sube el volumen de los altavoces silenciados hasta el nivel habitual para poder seleccionarlos.",
-                    "checklist": "Mantén la habitación en silencio, deja los altavoces al volumen habitual y mantén esta página abierta con la pantalla encendida.",
                     "microphone": "Tu navegador solicitará permiso para utilizar el micrófono.",
                     "busy": "Reproduciendo",
                     "start": "Iniciar",
@@ -2635,7 +2630,26 @@
                         "title": "No hay altavoces para sincronizar",
                         "description": "Speaker sync necesita al menos dos altavoces encendidos que reproduzcan mediante Sendspin, como los altavoces ESPHome o las aplicaciones de Music Assistant.",
                         "action": "Abrir los ajustes del reproductor"
-                    }
+                    },
+                    "intro": "Selecciona todos los altavoces que deban reproducir el sonido sincronizados.",
+                    "select_all": "Seleccionar todos",
+                    "clear": "Borrar",
+                    "how": {
+                        "together": {
+                            "title": "Todos de una vez",
+                            "description": "Si sincronizas solo algunos más adelante, los demás quedarán desincronizados."
+                        },
+                        "visit": {
+                            "title": "Diez segundos por altavoz",
+                            "description": "Visita cada altavoz y termina de nuevo en el primero."
+                        },
+                        "quiet": {
+                            "title": "La música se pausa",
+                            "description": "Solo se reproduce un sonido de prueba en el altavoz que estás midiendo. Todo vuelve a la normalidad cuando terminas o sales."
+                        }
+                    },
+                    "picked": "{count} altavoz seleccionado | {count} altavoces seleccionados",
+                    "silent_row": "Silenciado. Sube el volumen para seleccionarlo."
                 },
                 "walk": {
                     "measure": "Medir",
@@ -2683,7 +2697,8 @@
                             "title": "Todos los altavoces se han medido",
                             "description": "Consulta los resultados a continuación."
                         }
-                    }
+                    },
+                    "checklist": "Mantén la habitación en silencio, deja los altavoces al volumen habitual y mantén esta página abierta con la pantalla encendida."
                 },
                 "results": {
                     "measured_heading": {
@@ -2698,14 +2713,12 @@
                         "title": "Comprobar",
                         "description": "La diferencia actual entre los altavoces. Una diferencia de uno o dos milisegundos significa que están sincronizados."
                     },
-                    "planned_delay": "se establecerá en {0} ms",
                     "undo": "Para deshacer los cambios, restablece el retardo de Sendspin de cada altavoz al valor que tenía antes («era de») en los ajustes de su reproductor.",
                     "technical": "Detalles técnicos",
                     "done": "Finalizar",
                     "verify_action": "Volver a medir para comprobar",
                     "milliseconds": "{0} ms",
                     "unheard": "no se ha oído",
-                    "applied_delay": "establecido en {0} ms",
                     "was": "era de {0} ms",
                     "offsets": "Desplazamientos medidos",
                     "clock": "Desviación del reloj",
@@ -2758,7 +2771,9 @@
                             "title": "Las mediciones repetidas no coinciden",
                             "description": "Las mediciones repetidas difieren en {0} ms, más de los {1} ms permitidos. Vuelve a iniciar el proceso en lugar de aplicar los resultados."
                         }
-                    }
+                    },
+                    "new_delay": "nuevo retraso",
+                    "saved": "guardado"
                 },
                 "void": {
                     "restart": "Volver a iniciar",
@@ -2770,6 +2785,11 @@
                         "title": "La sincronización ha finalizado",
                         "description": "Music Assistant ha dejado de recibir información de este dispositivo durante unos minutos o la sincronización ha finalizado desde otro lugar. Los retardos que ya hayas aplicado se conservan. Puedes volver a iniciar el proceso cuando quieras."
                     }
+                },
+                "steps": {
+                    "pick": "Seleccionar altavoces",
+                    "measure": "Medir",
+                    "results": "Resultados"
                 }
             }
         }
@@ -3055,10 +3075,6 @@
     "show_audio_chain_details": "Mostrar detalles de la cadena de audio",
     "show_less": "Mostrar menos",
     "show_more": "Mostrar más",
-    "autoplay_on_title": "La reproducción automática está activada.",
-    "autoplay_on_desc": "Después de reproducir tu selección, la reproducción automática seguirá con más música añadiendo contenido automáticamente según tus preferencias.",
-    "autoplay_off_title": "La reproducción automática está desactivada.",
-    "autoplay_off_desc": "Tu música se detendrá cuando termine la cola. Activa la reproducción automática para continuar reproduciendo contenido automáticamente según tus preferencias.",
     "open_player_settings": "Abrir configuración del reproductor",
     "sleep_timer": "Temporizador de apagado",
     "sleep_timer_active": "Temporizador de apagado {0}",
@@ -3078,13 +3094,8 @@
     "goto_playlist_radio": "Ver reproducción continua de la lista de reproducción",
     "goto_radio": "Ver reproducción continua",
     "goto_track_radio": "Ver reproducción continua de la canción",
-    "autoplay_dynamic_title": "La reproducción automática está activa.",
-    "autoplay_dynamic_lead": "Tu cola se está llenando dinámicamente según tu selección:",
-    "autoplay_dynamic_desc": "Tu cola se está llenando dinámicamente según tu selección.",
-    "autoplay_on_desc_sources": "Tu cola está reproduciendo {0}. Cuando llegue al final, la reproducción automática seguirá con más música añadiendo contenido según tus preferencias.",
-    "autoplay_off_desc_sources": "Tu cola está reproduciendo {0} y se detendrá cuando termine. Activa la reproducción automática para seguir escuchando música automáticamente con más contenido.",
-    "shuffle_dynamic_active": "La reproducción aleatoria inteligente está activa porque la cola se está reproduciendo en modo dinámico.",
-    "repeat_dynamic_unavailable": "La repetición no está disponible mientras la cola se reproduce en modo dinámico.",
+    "shuffle_dynamic_active": "La reproducción aleatoria inteligente está activa porque la cola de reproducción está reproduciendo una mezcla continua.",
+    "repeat_dynamic_unavailable": "La repetición no está disponible mientras la cola de reproducción está reproduciendo una mezcla continua.",
     "audio_analysis": "Análisis de audio",
     "bpm": "BPM",
     "musical_key": "Clave",
@@ -3152,7 +3163,10 @@
         "rename_player_description": "Introduce un nuevo nombre para este reproductor.",
         "show_active_players_first": "Mostrar primero los reproductores activos",
         "show_grouped_players": "Mostrar los miembros del grupo",
-        "show_selected_player_first": "Mostrar primero el reproductor seleccionado"
+        "show_selected_player_first": "Mostrar primero el reproductor seleccionado",
+        "web_player_decline": "No, gracias.",
+        "web_player_failed": "No se ha podido iniciar el reproductor en este dispositivo.",
+        "web_player_prompt": "Usar este navegador como reproductor."
     },
     "mark_played_partial_failure": "No se han podido actualizar {0} episodios.",
     "visualizer": {
@@ -3581,7 +3595,8 @@
             "selected_no_owner": "Solo los usuarios seleccionados a continuación.",
             "nobody": "Nadie podrá ver esta lista de reproducción hasta que tenga un propietario o se comparta con alguien."
         },
-        "updated": "Compartición actualizada."
+        "updated": "Compartición actualizada.",
+        "collaborative_hint_smart": "Todas las personas con las que se comparte la lista de reproducción también pueden cambiar sus reglas."
     },
     "n_in_library": "{count} en la biblioteca",
     "search_sources": "Orígenes",
@@ -3694,7 +3709,8 @@
         "columns": "Columnas",
         "choose_columns": "Elegir columnas",
         "hidden_at_width": "Oculto con este ancho",
-        "reorder_track": "Arrastra o pulsa las teclas de flecha para mover {0}"
+        "reorder_track": "Arrastra o pulsa las teclas de flecha para mover {0}",
+        "sources": "Orígenes"
     },
     "selection_actions": "Acciones de selección",
     "n_selected": "{count} seleccionado | {count} seleccionados",
@@ -3949,5 +3965,22 @@
         "hide_confirm": "Ocultar",
         "hide_success": "{0} está oculto en el menú",
         "hide_failed": "No se ha podido ocultar {0} del menú"
-    }
+    },
+    "custom_image": "Imagen personalizada",
+    "custom_image_help": "Sube tu propia imagen para este género. Sustituirá al icono predeterminado hasta que vuelvas a eliminarla.",
+    "choose_image": "Elegir imagen",
+    "image_too_large": "La imagen es demasiado grande. El límite es de {0} MB",
+    "custom_image_updated": "Imagen personalizada actualizada",
+    "custom_image_removed": "Imagen personalizada eliminada",
+    "custom_image_upload_failed": "No se ha podido subir la imagen",
+    "custom_image_remove_failed": "No se ha podido eliminar la imagen",
+    "remove_custom_image": "Eliminar imagen personalizada",
+    "discover_row_empty_hidden": "Todavía no hay nada aquí, por lo que esta fila permanece oculta en Descubrir hasta que tenga elementos.",
+    "autoplay_next": "Siguiente: reproducción automática",
+    "autoplay_off_queue_end": "La reproducción automática está desactivada: la reproducción se detiene cuando termina la cola de reproducción.",
+    "autoplay_on_queue_end": "La reproducción automática continúa cuando termina la cola de reproducción.",
+    "queue_playing_from": "Reproduciendo desde",
+    "queue_playing_from_more": "+{0}",
+    "endless_mix_of": "Mezcla continua de",
+    "endless_mix_queue_end": "Mezcla continua: se añaden más canciones a medida que se reproduce."
 }
