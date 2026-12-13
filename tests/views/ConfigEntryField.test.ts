@@ -310,7 +310,17 @@ describe("ConfigEntryField", () => {
     expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
   });
 
-  it("tells below a dropdown with no other choice why it is fixed", () => {
+  it("shows the default of a dropdown with no other choice while it is unset", () => {
+    const wrapper = mountField({
+      ...playbackMethodEntry("continuous"),
+      value: null,
+    });
+
+    expect(wrapper.get(DROPDOWN).text()).toContain("Continuous stream");
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
+  });
+
+  it("tells why a dropdown with no other choice is fixed", () => {
     const wrapper = mountField(playbackMethodEntry("continuous"));
     const hint = wrapper.get(`${DROPDOWN} p`);
 

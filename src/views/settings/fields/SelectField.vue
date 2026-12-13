@@ -5,6 +5,14 @@
     :error="error"
     :error-id="errorId"
   >
+    <!-- above the control, so the help button beside the control stays level with it -->
+    <p
+      v-if="hint"
+      :id="hintId"
+      class="text-muted-foreground -mt-1 mb-0 text-sm"
+    >
+      {{ hint }}
+    </p>
     <div class="relative">
       <Select
         :model-value="model"
@@ -77,9 +85,6 @@
         <X class="size-3.5" />
       </Button>
     </div>
-    <p v-if="hint" :id="hintId" class="text-muted-foreground m-0 text-sm">
-      {{ hint }}
-    </p>
   </LabeledField>
 </template>
 
@@ -112,7 +117,7 @@ const props = defineProps<{
   disabled?: boolean;
   required?: boolean;
   error?: string;
-  // shown below the control, e.g. why its value can't be changed
+  // shown with the control, e.g. why its value can't be changed
   hint?: string;
 }>();
 

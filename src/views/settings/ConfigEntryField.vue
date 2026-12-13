@@ -132,7 +132,7 @@
       v-else-if="kind === 'select'"
       :label="displayLabel"
       :options="displayOptions"
-      :value="confEntry.value"
+      :value="selectValue"
       :multiple="!!confEntry.multi_value"
       :clearable="clearable"
       :disabled="isFieldDisabled"
@@ -282,11 +282,17 @@ const kind = computed(() =>
   configFieldKind(props.confEntry, props.providerDomain),
 );
 
+const noOtherChoice = computed(() => hasNoOtherChoice(props.confEntry));
+
 const isFieldDisabled = computed(
-  () =>
-    props.disabled ||
-    !!props.confEntry.read_only ||
-    hasNoOtherChoice(props.confEntry),
+  () => props.disabled || !!props.confEntry.read_only || noOtherChoice.value,
+);
+
+// a fixed dropdown shows the value that applies, also while it is unset
+const selectValue = computed(() =>
+  noOtherChoice.value
+    ? (props.confEntry.value ?? props.confEntry.default_value)
+    : props.confEntry.value,
 );
 
 // a disabled field can not be filled in, so it never blocks a save, as for the
