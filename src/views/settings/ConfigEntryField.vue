@@ -138,6 +138,7 @@
       :disabled="isFieldDisabled"
       :required="confEntry.required"
       :error="validation.error.value"
+      :hint="fixedChoiceReason(confEntry)"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
       @blur="validation.touch"
@@ -223,6 +224,7 @@ import {
 import {
   configFieldKind,
   configFieldOptions,
+  fixedChoiceReason,
   hasNoOtherChoice,
   isRequiredValueMissing,
 } from "@/helpers/config_field";

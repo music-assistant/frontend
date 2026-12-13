@@ -310,11 +310,23 @@ describe("ConfigEntryField", () => {
     expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
   });
 
+  it("tells below a dropdown with no other choice why it is fixed", () => {
+    const wrapper = mountField(playbackMethodEntry("continuous"));
+    const hint = wrapper.get(`${DROPDOWN} p`);
+
+    expect(hint.text()).toBe("This player cannot be handed its next track.");
+    expect(wrapper.get("button[role=combobox]").attributes()).toHaveProperty(
+      "aria-describedby",
+      hint.attributes("id"),
+    );
+  });
+
   it("keeps a dropdown holding a value its options no longer allow open to a change", () => {
     const wrapper = mountField(playbackMethodEntry("track_by_track"));
 
     expect(wrapper.find(CLEAR_BUTTON).exists()).toBe(true);
     expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
+    expect(wrapper.find(`${DROPDOWN} p`).exists()).toBe(false);
   });
 
   it("keeps the only enabled option button of an expanded_options entry pressable", () => {

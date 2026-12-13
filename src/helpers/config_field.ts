@@ -164,6 +164,24 @@ export const hasNoOtherChoice = (
 };
 
 /**
+ * Why an entry with no other choice (see `hasNoOtherChoice`) holds its value:
+ * the reason all of its unavailable options share, or undefined when they give
+ * different reasons or none.
+ */
+export const fixedChoiceReason = (
+  entry: Parameters<typeof hasNoOtherChoice>[0],
+): string | undefined => {
+  if (!hasNoOtherChoice(entry)) return undefined;
+  const reasons = new Set(
+    entry.options
+      .filter((option) => option.disabled)
+      .map((option) => option.disabled_reason),
+  );
+  const [reason] = reasons;
+  return reasons.size === 1 && reason ? reason : undefined;
+};
+
+/**
  * The options of a dropdown or option list. On an entry that can be changed,
  * the option holding the default is marked as such. A value the options do not
  * list yet, such as a player control registered moments ago, is offered as an

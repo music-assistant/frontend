@@ -8,6 +8,7 @@ import {
   configFieldKind,
   configFieldOptions,
   findOptionByPrefix,
+  fixedChoiceReason,
   hasNoOtherChoice,
   isRequiredValueMissing,
   showsLabelText,
@@ -241,6 +242,57 @@ describe("hasNoOtherChoice", () => {
     expect(
       hasNoOtherChoice(entry({ options: ONE_ENABLED_OPTION, ...overrides })),
     ).toBe(false);
+  });
+});
+
+describe("fixedChoiceReason", () => {
+  const unavailable = (value: string, reason?: string) => ({
+    title: value,
+    value,
+    disabled: true,
+    disabled_reason: reason,
+  });
+
+  it("gives the reason all unavailable options share", () => {
+    const options = [
+      unavailable("wav", "Only FLAC."),
+      { title: "FLAC", value: "flac" },
+      unavailable("mp3", "Only FLAC."),
+    ];
+
+    expect(fixedChoiceReason(entry({ options, value: "flac" }))).toBe(
+      "Only FLAC.",
+    );
+  });
+
+  it.each<[string, ConfigEntry["options"]]>([
+    [
+      "different reasons",
+      [
+        unavailable("wav", "No WAV."),
+        { title: "FLAC", value: "flac" },
+        unavailable("mp3", "No MP3."),
+      ],
+    ],
+    [
+      "an option without a reason",
+      [
+        unavailable("wav", "No WAV."),
+        { title: "FLAC", value: "flac" },
+        unavailable("mp3"),
+      ],
+    ],
+    ["a lone option", [{ title: "FLAC", value: "flac" }]],
+  ])("gives no reason for %s", (_name, options) => {
+    expect(fixedChoiceReason(entry({ options, value: "flac" }))).toBe(
+      undefined,
+    );
+  });
+
+  it("gives no reason for an entry that can still be changed", () => {
+    expect(
+      fixedChoiceReason(entry({ options: ONE_ENABLED_OPTION, value: "mp3" })),
+    ).toBe(undefined);
   });
 });
 
