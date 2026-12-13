@@ -151,11 +151,18 @@ export const isRequiredValueMissing = (
 export const hasNoOtherChoice = (
   entry: Pick<
     ConfigEntryUI,
-    "options" | "value" | "default_value" | "multi_value" | "expanded_options"
+    | "options"
+    | "value"
+    | "default_value"
+    | "multi_value"
+    | "expanded_options"
+    | "category"
   >,
 ): boolean => {
   // option buttons stay pressable: in a setup flow, pressing one can submit the step
   if (entry.multi_value || entry.expanded_options) return false;
+  // a player control stays open: its list shows which other controls could be set up
+  if (entry.category === "player_controls") return false;
   const enabled = entry.options.filter((option) => !option.disabled);
   return (
     enabled.length === 1 &&
@@ -198,6 +205,7 @@ export const configFieldOptions = (
     | "read_only"
     | "multi_value"
     | "expanded_options"
+    | "category"
   >,
   defaultSuffix: string,
 ): ConfigValueOption[] => {

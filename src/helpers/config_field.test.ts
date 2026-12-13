@@ -238,6 +238,7 @@ describe("hasNoOtherChoice", () => {
   it.each<[string, Partial<ConfigEntry>]>([
     ["a multi_value entry", { multi_value: true, value: ["flac"] }],
     ["an expanded_options entry", { expanded_options: true, value: "flac" }],
+    ["a player control", { category: "player_controls", value: "flac" }],
   ])("does not hold for %s", (_name, overrides) => {
     expect(
       hasNoOtherChoice(entry({ options: ONE_ENABLED_OPTION, ...overrides })),

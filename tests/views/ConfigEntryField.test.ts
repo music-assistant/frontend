@@ -327,6 +327,13 @@ describe("ConfigEntryField", () => {
     expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
   });
 
+  it("keeps a player control with one usable option open to a change", () => {
+    const wrapper = mountField(volumeControlEntry());
+
+    expect(wrapper.text()).toContain("settings.default");
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
+  });
+
   it("keeps the only enabled option button of an expanded_options entry pressable", () => {
     const wrapper = mountField({ ...expandedOptionsEntry(), value: "flac" });
 
@@ -808,6 +815,26 @@ function playbackMethodEntry(value: string): ConfigEntryUI {
     ],
     default_value: "continuous",
     value,
+  });
+}
+
+// a player without volume control of its own
+function volumeControlEntry(): ConfigEntryUI {
+  return entry({
+    key: "volume_control",
+    type: ConfigEntryType.STRING,
+    category: "player_controls",
+    options: [
+      {
+        title: "Native volume control",
+        value: "native",
+        disabled: true,
+        disabled_reason: "This player has no volume control of its own.",
+      },
+      { title: "No volume control", value: "none" },
+    ],
+    default_value: "none",
+    value: "none",
   });
 }
 
