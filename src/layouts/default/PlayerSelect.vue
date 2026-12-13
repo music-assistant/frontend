@@ -133,6 +133,18 @@
             >
               {{ $t("player_select.active_player_volume_only") }}
             </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              :model-value="offerMoveOrJoin"
+              @select.prevent
+              @update:model-value="
+                setBooleanPreference(
+                  PLAYER_SELECT_PREFERENCES.offerMoveOrJoin,
+                  $event,
+                )
+              "
+            >
+              {{ $t("move_or_join.offer") }}
+            </DropdownMenuCheckboxItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <p class="sr-only">{{ $t("tooltip.select_player") }}</p>
@@ -219,6 +231,10 @@ import {
 } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
 import {
+  OFFER_MOVE_OR_JOIN_PREFERENCE,
+  useOfferMoveOrJoin,
+} from "@/composables/useMoveOrJoinOffer";
+import {
   SHOW_GROUPED_PLAYERS_PREFERENCE,
   useOrderedPlayers,
   useShowGroupedPlayers,
@@ -270,6 +286,7 @@ const PLAYER_SELECT_PREFERENCES = {
   showActivePlayersFirst: "playerSelect.showActivePlayersFirst",
   showGroupMemberNames: "playerSelect.showGroupMemberNames",
   showGroupedPlayers: SHOW_GROUPED_PLAYERS_PREFERENCE,
+  offerMoveOrJoin: OFFER_MOVE_OR_JOIN_PREFERENCE,
 } as const;
 
 const playerSearchQuery = ref("");
@@ -294,6 +311,7 @@ const showGroupMemberNames = getPreference<boolean>(
   true,
 );
 const showGroupedPlayers = useShowGroupedPlayers();
+const offerMoveOrJoin = useOfferMoveOrJoin();
 let menuTrigger: HTMLElement | null = null;
 let lastInteractionWasKeyboard = false;
 let restoreFocusOnClose = false;

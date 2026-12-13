@@ -27,14 +27,13 @@
 <script setup lang="ts">
 import PlayerGroupMemberRow from "@/components/PlayerGroupMemberRow.vue";
 import { Separator } from "@/components/ui/separator";
-import type { PlayerGroupFilter } from "@/helpers/player_group";
+import {
+  canAddGroupMember,
+  type PlayerGroupFilter,
+} from "@/helpers/player_group";
 import { requestGroupPlaybackConfirmation } from "@/helpers/player_group_playback";
 import { playerSectionOf, playerSections } from "@/helpers/player_sections";
-import {
-  canBeGroupMember,
-  getPlayerDisplayName,
-  groupControlsMemberVisible,
-} from "@/helpers/players";
+import { getPlayerDisplayName } from "@/helpers/players";
 import { api } from "@/plugins/api";
 import {
   type Player,
@@ -80,14 +79,8 @@ const candidates = computed(() => {
 
   for (const player of Object.values(api.players)) {
     if (
-      player.player_id === props.player.player_id ||
       playerIds.has(player.player_id) ||
-      !canGroupWithPlayer(player) ||
-      !player.available ||
-      !groupControlsMemberVisible(player, false) ||
-      !canBeGroupMember(player) ||
-      player.type === PlayerType.GROUP ||
-      (player.active_group && player.active_group !== props.player.player_id)
+      !canAddGroupMember(props.player, player)
     ) {
       continue;
     }
@@ -148,10 +141,6 @@ function isRequiredMember(player: Player) {
     props.player.static_group_members.includes(player.player_id) &&
     isGroupMember(player)
   );
-}
-
-function canGroupWithPlayer(player: Player) {
-  return props.player.can_group_with.includes(player.player_id);
 }
 
 function matchesFilter(player: Player) {

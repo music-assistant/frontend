@@ -1,0 +1,201 @@
+import MoveOrJoinOffer from "@/layouts/default/PlayerOSD/MoveOrJoinOffer.vue";
+import { api } from "@/plugins/api";
+import {
+  PlaybackState,
+  type Player,
+  type PlayerMedia,
+} from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
+import en from "@/translations/en.json";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createI18n } from "vue-i18n";
+import { toast } from "vue-sonner";
+import { player } from "../fixtures/player";
+import { playerMedia } from "../fixtures/playerMedia";
+import { playerQueue } from "../fixtures/playerQueue";
+
+const { preferences, setPreference } = vi.hoisted(() => ({
+  preferences: { values: {} as Record<string, unknown> },
+  setPreference: vi.fn(),
+}));
+
+vi.mock("@/plugins/api", async () => {
+  const { reactive } = await vi.importActual<typeof import("vue")>("vue");
+  const api = reactive({
+    players: {} as Record<string, Player>,
+    queues: {},
+    playerCommandSetMembers: vi.fn(async () => {}),
+    queueCommandTransfer: vi.fn(),
+  });
+  return { api, default: api };
+});
+
+vi.mock("@/plugins/store", async () => {
+  const { computed, reactive, ref } =
+    await vi.importActual<typeof import("vue")>("vue");
+  const { api } = await import("@/plugins/api");
+  const activePlayerId = ref<string>();
+  return {
+    store: reactive({
+      activePlayerId,
+      activePlayer: computed(() =>
+        activePlayerId.value ? api.players[activePlayerId.value] : undefined,
+      ),
+      companionPlayerId: undefined,
+    }),
+  };
+});
+
+vi.mock("@/plugins/web_player", () => ({
+  webPlayer: { player_id: null },
+  isPlaybackMode: () => false,
+}));
+
+vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
+
+vi.mock("vue-sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock("@/composables/userPreferences", async () => {
+  const { computed, reactive } =
+    await vi.importActual<typeof import("vue")>("vue");
+  const values = reactive(preferences.values);
+  setPreference.mockImplementation(async (key: string, value: unknown) => {
+    values[key] = value;
+  });
+  return {
+    useUserPreferences: () => ({
+      getPreference: (key: string, defaultValue?: unknown) =>
+        computed(() => (key in values ? values[key] : defaultValue)),
+      setPreference,
+    }),
+  };
+});
+
+enableAutoUnmount(afterEach);
+
+const OFFER_PREFERENCE = "playerSelect.offerMoveOrJoin";
+
+/** Kitchen is selected and idle, Living room plays a queue that can move to it. */
+function setUp(media: Partial<PlayerMedia>, livingRoom: Partial<Player> = {}) {
+  api.players = {
+    kitchen: player({ player_id: "kitchen", name: "Kitchen" }),
+    living_room: player({
+      player_id: "living_room",
+      name: "Living room",
+      playback_state: PlaybackState.PLAYING,
+      active_source: "living_room",
+      can_group_with: ["kitchen"],
+      current_media: playerMedia(media),
+      ...livingRoom,
+    }),
+  };
+  api.queues = {
+    living_room: playerQueue({ queue_id: "living_room", items: 12 }),
+  };
+  store.activePlayerId = "kitchen";
+}
+
+function mountOffer(floating = false) {
+  const i18n = createI18n({
+    legacy: false,
+    locale: "en",
+    messages: { en: { move_or_join: en.move_or_join } },
+  });
+  return mount(MoveOrJoinOffer, {
+    props: { floating },
+    global: { plugins: [i18n] },
+  });
+}
+
+function button(wrapper: ReturnType<typeof mountOffer>, label: string) {
+  return wrapper.findAll("button").find((b) => b.text() === label);
+}
+
+beforeEach(() => {
+  preferences.values[OFFER_PREFERENCE] = true;
+  vi.clearAllMocks();
+});
+
+describe("MoveOrJoinOffer", () => {
+  it.each([
+    [
+      { title: "Harbor Lights", artist: "The Paper Lanterns" },
+      "Living room is playing Harbor Lights · The Paper Lanterns",
+    ],
+    [{ title: "Harbor Lights" }, "Living room is playing Harbor Lights"],
+    [{}, "Living room is playing"],
+  ])("names what plays for %o", (media, text) => {
+    setUp(media);
+
+    expect(mountOffer().get("p").text()).toBe(text);
+  });
+
+  it("leaves the track out of the row in the floating player", () => {
+    setUp({ title: "Harbor Lights", artist: "The Paper Lanterns" });
+
+    expect(mountOffer(true).get("p").text()).toBe("Living room is playing");
+  });
+
+  it("offers to join only when the selected player can join", () => {
+    setUp({ title: "Harbor Lights" });
+    const joinable = mountOffer();
+    expect(button(joinable, "Join")).toBeDefined();
+    expect(joinable.findAll("span.w-px")).toHaveLength(1);
+    joinable.unmount();
+
+    setUp({ title: "Harbor Lights" }, { can_group_with: [] });
+    const notJoinable = mountOffer();
+    expect(button(notJoinable, "Join")).toBeUndefined();
+    expect(notJoinable.findAll("span.w-px")).toHaveLength(0);
+    expect(button(notJoinable, "Move here")).toBeDefined();
+  });
+
+  it("has the selected player join the source and selects the source", async () => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+
+    await button(wrapper, "Join")!.trigger("click");
+    await flushPromises();
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledWith("living_room", [
+      "kitchen",
+    ]);
+    expect(store.activePlayerId).toBe("living_room");
+  });
+
+  it("moves the music of the source to the selected player", async () => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+
+    await button(wrapper, "Move here")!.trigger("click");
+    await flushPromises();
+
+    expect(api.queueCommandTransfer).toHaveBeenCalledWith(
+      "living_room",
+      "kitchen",
+    );
+    expect(store.activePlayerId).toBe("kitchen");
+  });
+
+  it("turns the offer off on close, and back on with Undo", async () => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+
+    await wrapper.get('button[aria-label="Hide"]').trigger("click");
+
+    expect(setPreference).toHaveBeenCalledWith(OFFER_PREFERENCE, false);
+    expect(wrapper.find("p").exists()).toBe(false);
+    const action = vi.mocked(toast.success).mock.calls[0][1]?.action;
+    if (!action || !("onClick" in action)) throw new Error("no Undo action");
+    expect(action.label).toBe("move_or_join.undo");
+
+    action.onClick(new MouseEvent("click"));
+    await flushPromises();
+
+    expect(setPreference).toHaveBeenLastCalledWith(OFFER_PREFERENCE, true);
+    expect(wrapper.find("p").exists()).toBe(true);
+  });
+});

@@ -6,7 +6,9 @@
   <!-- bottom navigation for mobile layout -->
   <BottomNavigation v-if="store.mobileLayout" />
 
+  <!-- the popouts find the top edge of the desktop bar to hang above by its id -->
   <v-footer
+    :id="store.mobileLayout ? undefined : 'player-bar'"
     ref="playerBar"
     app
     color="default"
@@ -113,6 +115,8 @@ function clearOverlay() {
 }
 
 .v-footer.mediacontrols-player-default {
+  /* the offer to move or join music sits on top of the bar */
+  flex-direction: column;
   padding-right: var(--device-inset-right) !important;
   padding-left: var(--device-inset-left) !important;
 }

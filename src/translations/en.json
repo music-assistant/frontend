@@ -1612,6 +1612,18 @@
     "cancel": "Cancel",
     "transfer_queue": "Move queue to",
     "transfer_queue_no_audio": "Audio isn't available on this device yet.",
+    "move_or_join": {
+        "offer": "Offer to move or join music",
+        "is_playing": "{player} is playing",
+        "is_playing_title": "{player} is playing {title}",
+        "is_playing_title_artist": "{player} is playing {title} · {artist}",
+        "join": "Join",
+        "move_here": "Move here",
+        "hide": "Hide",
+        "hidden": "Hidden",
+        "hidden_description": "Turn it back on in the player list, under Display options.",
+        "undo": "Undo"
+    },
     "power_on_player": "Power on",
     "power_off_player": "Power off",
     "player_group_playback": {
@@ -3978,7 +3990,7 @@
             },
             "player_select": {
                 "title": "Pick a player",
-                "description": "Choose where the music plays. Pick a player and press play."
+                "description": "Every player has its own music. Pick the one you want to control; what plays on the others keeps playing. To take the music with you, pick another player and choose Move here."
             },
             "player_group": {
                 "title": "Group players",
