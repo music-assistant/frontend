@@ -307,6 +307,7 @@ const {
   enabling: enablingWebPlayer,
   enable: enableWebPlayer,
   decline: declineWebPlayer,
+  cancelSelect: cancelWebPlayerSelect,
 } = useWebPlayerPrompt(activatePlayer);
 
 // the fullscreen player covers the player bar, so the panel pops out of the
@@ -468,6 +469,8 @@ function selectPlayer(player: Player) {
   }
   // an audio input can't be a playback target; its row is informational
   if (player.type === PlayerType.SOURCE) return;
+  // a pick made while this device's own player starts up wins over it
+  cancelWebPlayerSelect();
   activatePlayer(player.player_id);
   store.showPlayersMenu = false;
 }

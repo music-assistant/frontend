@@ -178,6 +178,21 @@ describe("useWebPlayerPrompt", () => {
     expect(select).not.toHaveBeenCalled();
   });
 
+  it("leaves the selection alone once the wait is cancelled", async () => {
+    const { cancelSelect, enable, enabling, select } = create();
+
+    enable();
+    cancelSelect();
+    expect(enabling.value).toBe(false);
+
+    registerWebPlayer();
+    await nextTick();
+    vi.runAllTimers();
+
+    expect(select).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("stops waiting when it goes away", async () => {
     const { enable, select, wrapper } = create();
 

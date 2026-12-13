@@ -77,5 +77,12 @@ export function useWebPlayerPrompt(select: (playerId: string) => void) {
 
   onBeforeUnmount(finishEnabling);
 
-  return { visible, enabling, enable, decline };
+  return {
+    visible,
+    enabling,
+    enable,
+    decline,
+    // lets a player the user picks while waiting win over this device
+    cancelSelect: finishEnabling,
+  };
 }

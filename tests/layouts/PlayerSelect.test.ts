@@ -819,6 +819,33 @@ describe("PlayerSelect", () => {
     expect(store.showPlayersMenu).toBe(true);
   });
 
+  it("keeps a player picked while the web player is on its way", async () => {
+    const kitchen = createPlayer("kitchen", "Kitchen");
+    const attic = createPlayer("attic", "Attic");
+    const builtin = createPlayer("builtin", "This device");
+    webPlayer.enabled = null;
+    api.players = { [kitchen.player_id]: kitchen, [attic.player_id]: attic };
+    const wrapper = mountPlayerSelect();
+    expect(store.activePlayerId).toBe(attic.player_id);
+
+    const [, enable] = findWebPlayerPrompt(wrapper).findAll("button");
+    await enable.trigger("click");
+    webPlayer.enabled = true;
+    await wrapper
+      .get('[data-player-id="kitchen"] .select-player')
+      .trigger("click");
+
+    api.players[builtin.player_id] = builtin;
+    webPlayer.player_id = builtin.player_id;
+    await nextTick();
+
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+    expect(setPreference).not.toHaveBeenCalledWith(
+      "activePlayerId",
+      "<builtinplayer>",
+    );
+  });
+
   it("stores a decline of playing on this device", async () => {
     webPlayer.enabled = null;
     api.players = { kitchen: createPlayer("kitchen", "Kitchen") };
