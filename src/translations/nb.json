@@ -81,7 +81,6 @@
     "search": "Søk",
     "settings": {
         "add_new": "Legg til",
-        "configure": "Konfigurer",
         "delete": "Slett",
         "disable": "Deaktiver",
         "documentation": "Dokumentasjon",
@@ -1343,7 +1342,6 @@
         "60": "1 time",
         "120": "2 timer"
     },
-    "autoplay_dynamic_title": "Autoavspilling er aktiv",
     "audio_overlay_sound": "Lyd",
     "audio_overlay_select_sound": "Velg en lyd",
     "audio_overlay_volume": "Volum",

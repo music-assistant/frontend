@@ -85,7 +85,6 @@
     "search": "Pretraga",
     "settings": {
         "add_new": "Dodaj novo",
-        "configure": "Konfiguriši",
         "delete": "Obriši",
         "disable": "Onemogući",
         "documentation": "Dokumentacija",
@@ -550,13 +549,13 @@
         "provider_removed": "\"{0}\" je uklonjen",
         "queue_settings": "Podešavanja reprodukcije",
         "audio_analysis_failures": {
-            "description": "Numere kod kojih analiza nije uspela biće preskočene u budućim skeniranjima. Obrišite stavku da biste uklonili status greške i omogućili ponovnu analizu.",
+            "description": "Pozadinsko skeniranje preskače ove numere dok ne dođe vreme za ponovni pokušaj ili dok ih ne obrišete.",
             "col_item": "Numera",
             "col_reason": "Razlog",
             "col_retry": "Sledeći pokušaj",
             "col_actions": "Akcije",
-            "retry_blocked": "Blokirano",
-            "retry_eligible": "Spremno za ponovni pokušaj",
+            "retry_blocked": "Bez automatskog ponovnog pokušaja",
+            "retry_eligible": "Vreme za ponovni pokušaj",
             "retry_in": "Ponovni pokušaj za: {0}",
             "none": "Nema zabeleženih neuspešnih analiza.",
             "count": "{0} grešaka",
@@ -568,8 +567,10 @@
             "clear_error": "Brisanje grešaka nije uspelo. Pokušajte ponovo.",
             "load_error": "Učitavanje grešaka sa servera nije uspelo.",
             "failed_tracks": "Neuspele numere",
-            "failed_tracks_description": "Numere koje analiza preskače dok ih ne obrišete",
-            "state_none": "Nema"
+            "failed_tracks_description": "Numere koje nisu mogle biti analizirane",
+            "state_none": "Nema",
+            "col_module": "Modul",
+            "clear_one": "Obriši grešku: {0} ({1})"
         },
         "queue_global_settings_hint": "Ova podešavanja važe samo za ovaj plejer. Možete podesiti i podrazumevane vrednosti za sve plejere.",
         "queue_global_settings_link": "Otvori podrazumevana podešavanja",
@@ -909,8 +910,6 @@
             "description": "Proširite Music Assistant dodatnim izvorima muzike, podrškom za više plejera i moćnim dodacima.",
             "installed": "Instalirano",
             "popular": "Popularno",
-            "previous": "Prethodno",
-            "next": "Dalje",
             "add": "Dodaj",
             "add_named": "Dodaj {name}",
             "added": "Dodato",
@@ -921,7 +920,7 @@
             "created_by_team": "Kreirao i održava Music Assistant tim",
             "request_change": "Zatražite izmenu",
             "missing": "Nešto nedostaje? {link}",
-            "request_it": "Zatražite to",
+            "request_it": "Predložite to",
             "installed_empty_title": "Još uvek ništa nije dodato",
             "installed_empty": "Ovde se prikazuje ono što dodate sa Marketplace-a.",
             "load_failed": "Učitavanje Marketplace-a nije uspelo",
@@ -935,11 +934,11 @@
                 "audio_analysis": "Analiza zvuka"
             },
             "manage_type": {
-                "music": "Upravljaj svojim izvorima muzike",
-                "player": "Upravljaj podrškom za plejere",
-                "metadata": "Upravljaj izvorima metapodataka",
-                "plugin": "Upravljaj dodacima",
-                "audio_analysis": "Upravljaj analizom zvuka"
+                "music": "Upravljajte vašim izvorima muzike",
+                "player": "Upravljajte podrškom za plejere",
+                "metadata": "Upravljajte izvorima metapodataka",
+                "plugin": "Upravljajte dodacima",
+                "audio_analysis": "Upravljajte analizom zvuka"
             },
             "community": {
                 "title": "Katalog zajednice",
@@ -1010,7 +1009,7 @@
                 "updated_title": "Nedavno ažurirano",
                 "new_badge": "Novo"
             },
-            "search": "Pretraži Marketplace",
+            "search": "Pretražite Marketplace",
             "search_results": "Rezultati pretrage",
             "discover": "Otkrij",
             "top_pick": "Preporuka za vas",
@@ -1189,7 +1188,7 @@
         "audio_analysis_settings_description": "Koliko se numera analizira istovremeno",
         "audio_analysis_coverage": {
             "up_to_date": "Ažurirano",
-            "waiting": "{count} na čekanju"
+            "waiting": "{count} numera na čekanju | {count} numere na čekanju | {count} numera na čekanju"
         },
         "provider_columns": {
             "name": "Naziv",
@@ -1424,7 +1423,8 @@
         "unmute": "Uključi zvuk",
         "view_mode": "Režim prikaza",
         "view_all_count": "Prikaži sve: {name} ({count})",
-        "energy_level": "Nivo energije, od 1 (najmirnije) do 10 (najenergičnije)"
+        "energy_level": "Nivo energije, od 1 (najmirnije) do 10 (najenergičnije)",
+        "view_all_from_source": "Prikaži sve {name} iz izvora {source}"
     },
     "topresult": "Najbolji rezultat",
     "track": "Numera",
@@ -1469,7 +1469,7 @@
     "image_make_primary": "Postavi kao primarni",
     "update_metadata": "Osveži metapodatke",
     "cancel": "Otkaži",
-    "transfer_queue": "Prenesi red čekanja",
+    "transfer_queue": "Premesti red čekanja na",
     "power_on_player": "Uključi",
     "power_off_player": "Isključi",
     "powered_off_players": "Isključeni plejeri",
@@ -2562,9 +2562,10 @@
                 },
                 "manual": {
                     "badge": "Podesi ručno",
-                    "row": "ručno dodajte {0} ms",
                     "title": "Nekim zvučnicima je potrebno ručno podesiti kašnjenje",
-                    "description": "Music Assistant ne može da promeni kašnjenje za {0}. Dodajte prikazani iznos na kašnjenje koje zvučnik već ima: ako je na 20 ms i treba mu još 43 ms, podesite ga na 63 ms. Na ESPHome zvučniku uključite static_delay_adjustable i Music Assistant će to moći da uradi umesto vas sledeći put."
+                    "description": "Music Assistant ne može da promeni kašnjenje za {0}. Dodajte prikazani iznos na kašnjenje koje zvučnik već ima: ako je na 20 ms i treba mu još 43 ms, podesite ga na 63 ms. Na ESPHome zvučniku uključite static_delay_adjustable i Music Assistant će to moći da uradi umesto vas sledeći put.",
+                    "figure": "+{0} ms",
+                    "caption": "dodaj ručno"
                 },
                 "confidence": {
                     "good": "Dobro",
@@ -2612,17 +2613,11 @@
                 },
                 "pick": {
                     "title": "Izaberite svoje zvučnike",
-                    "description": "Izaberite sve zvučnike koji treba da sviraju usklađeno. Zatim obiđite svaki od njih na po desetak sekundi i ponovo završite kod prvog.",
-                    "one_run": "Sinhronizujte sve zvučnike koji sviraju zajedno u jednom prolazu. Naknadno sinhronizovanje samo nekih od njih dovodi do toga da ostali ispadnu iz ritma.",
-                    "what_happens": "Dok ovo traje, vaša muzika staje i samo zvučnik koji merite pušta kratak probni zvuk. Sve se vraća u normalu kada završite ili napustite stranicu.",
                     "legend": "Zvučnici za sinhronizaciju",
                     "minimum": "Izaberite najmanje dva zvučnika.",
                     "manual": "Sami ćete podesiti kašnjenje zvučnika označenih sa „Podesi ručno“. Svejedno ih uključite kako bi se ostali uskladili sa njima.",
                     "some_manual": "{0} od vaših {1} zvučnika biće podešeno umesto vas. Ostale ćete podesiti ručno.",
                     "all_manual": "Ručno ćete podesiti kašnjenje svakog zvučnika koji ste izabrali.",
-                    "silent": "Utišano",
-                    "silent_hint": "Pojačajte utišane zvučnike na njihovu uobičajenu jačinu zvuka da biste ih izabrali.",
-                    "checklist": "Neka u prostoriji bude tiho, ostavite zvučnike na uobičajenoj jačini zvuka i držite ovu stranicu otvorenom sa uključenim ekranom.",
                     "microphone": "Vaš pregledač će zatražiti dozvolu za korišćenje mikrofona.",
                     "busy": "Reprodukcija",
                     "start": "Počni",
@@ -2635,7 +2630,26 @@
                         "title": "Nema zvučnika za sinhronizaciju",
                         "description": "Sinhronizaciji zvučnika su potrebna najmanje dva zvučnika koji reprodukuju preko Sendspin-a i koji su uključeni, poput ESPHome zvučnika ili aplikacija Music Assistant.",
                         "action": "Otvori podešavanja plejera"
-                    }
+                    },
+                    "intro": "Izaberite svaki zvučnik koji treba da svira usklađeno.",
+                    "select_all": "Izaberi sve",
+                    "clear": "Očisti",
+                    "how": {
+                        "together": {
+                            "title": "Sve odjednom",
+                            "description": "Naknadna sinhronizacija samo nekih od njih dovodi do raskoraka sa ostalima."
+                        },
+                        "visit": {
+                            "title": "Po deset sekundi",
+                            "description": "Obiđete svaki zvučnik i ponovo završite kod prvog."
+                        },
+                        "quiet": {
+                            "title": "Vaša muzika se pauzira",
+                            "description": "Samo zvučnik koji merite pušta probni zvuk. Sve se vraća u normalu kada završite ili napustite stranicu."
+                        }
+                    },
+                    "picked": "{count} izabran zvučnik | {count} izabrana zvučnika | {count} izabranih zvučnika",
+                    "silent_row": "Zvuk je isključen. Pojačajte ga da biste ga izabrali."
                 },
                 "walk": {
                     "measure": "Izmeri",
@@ -2683,7 +2697,8 @@
                             "title": "Svi zvučnici su izmereni",
                             "description": "Pogledajte rezultate ispod."
                         }
-                    }
+                    },
+                    "checklist": "Neka u prostoriji bude tiho, ostavite zvučnike na uobičajenoj jačini zvuka i držite ovu stranicu otvorenom sa uključenim ekranom."
                 },
                 "results": {
                     "measured_heading": {
@@ -2698,14 +2713,12 @@
                         "title": "Provera",
                         "description": "Koliko su zvučnici sada razmaknuti. Milisekunda ili dve znači da su sinhronizovani."
                     },
-                    "planned_delay": "biće postavljeno na {0} ms",
                     "undo": "Da biste opozvali, vratite Sendspin kašnjenje svakog zvučnika na vrednost „bilo“ u podešavanjima njegovog plejera.",
                     "technical": "Tehnički detalji",
                     "done": "Završi",
                     "verify_action": "Ponovo izmeri radi provere",
                     "milliseconds": "{0} ms",
                     "unheard": "nije se čulo",
-                    "applied_delay": "postavljeno na {0} ms",
                     "was": "bilo {0} ms",
                     "offsets": "Izmerena odstupanja",
                     "clock": "Odstupanje takta",
@@ -2758,7 +2771,9 @@
                             "title": "Ponovljena očitavanja se ne poklapaju",
                             "description": "Razlikuju se za {0} ms, što je više od dozvoljenih {1} ms. Počnite ispočetka umesto da primenite."
                         }
-                    }
+                    },
+                    "new_delay": "novo kašnjenje",
+                    "saved": "sačuvano"
                 },
                 "void": {
                     "restart": "Počni ponovo",
@@ -2770,6 +2785,11 @@
                         "title": "Sinhronizacija je završena",
                         "description": "Music Assistant je prestao da čuje ovaj uređaj na nekoliko minuta ili je sinhronizacija završena na drugom mestu. Kašnjenja koja ste već primenili su sačuvana. Počnite ponovo kada budete spremni."
                     }
+                },
+                "steps": {
+                    "pick": "Izaberi zvučnike",
+                    "measure": "Merenje",
+                    "results": "Rezultati"
                 }
             }
         }
@@ -3055,10 +3075,6 @@
     "show_audio_chain_details": "Prikaži detalje lanca audio obrade",
     "show_less": "Prikaži manje",
     "show_more": "Prikaži više",
-    "autoplay_on_title": "Automatska reprodukcija je omogućena",
-    "autoplay_on_desc": "Nakon što se vaš izbor reprodukuje, automatska reprodukcija nastavlja muziku automatskim dodavanjem još sadržaja na osnovu vaših želja.",
-    "autoplay_off_title": "Automatska reprodukcija je onemogućena",
-    "autoplay_off_desc": "Vaša muzika će prestati kada se red čekanja završi. Omogućite automatsku reprodukciju da biste je automatski nastavili sa više sadržaja na osnovu vaših želja.",
     "open_player_settings": "Otvori podešavanja plejera",
     "sleep_timer": "Tajmer za isključivanje",
     "sleep_timer_active": "Tajmer za isključivanje: {0}",
@@ -3078,13 +3094,8 @@
     "goto_playlist_radio": "Prikaži miks na osnovu plejliste",
     "goto_radio": "Prikaži beskonačni miks",
     "goto_track_radio": "Prikaži miks na osnovu numere",
-    "autoplay_dynamic_title": "Automatska reprodukcija je aktivna",
-    "autoplay_dynamic_lead": "Vaš red čekanja se dinamički popunjava na osnovu vašeg izbora.",
-    "autoplay_dynamic_desc": "Vaš red čekanja se dinamički popunjava na osnovu vašeg izbora.",
-    "autoplay_on_desc_sources": "Vaš red čekanja reprodukuje {0}. Kada dođe do kraja, automatska reprodukcija nastavlja muziku dodavanjem još sadržaja na osnovu vaših želja.",
-    "autoplay_off_desc_sources": "Vaš red čekanja reprodukuje {0} i zaustaviće se kada se završi. Omogućite automatsku reprodukciju da biste automatski nastavili muziku sa više sadržaja.",
-    "shuffle_dynamic_active": "Pametno mešanje je aktivno jer se red čekanja reprodukuje u dinamičkom režimu.",
-    "repeat_dynamic_unavailable": "Ponavljanje nije dostupno dok se red čekanja reprodukuje u dinamičkom režimu.",
+    "shuffle_dynamic_active": "Pametno mešanje je aktivno jer se u redu čekanja reprodukuje beskonačni miks.",
+    "repeat_dynamic_unavailable": "Ponavljanje nije dostupno dok se u redu čekanja reprodukuje beskonačni miks.",
     "audio_analysis": "Audio analiza",
     "bpm": "BPM",
     "musical_key": "Ključ",
@@ -3152,7 +3163,10 @@
         "rename_player_description": "Unesite novi naziv za ovaj plejer.",
         "show_active_players_first": "Prikaži prvo aktivne plejere",
         "show_grouped_players": "Prikaži članove grupe",
-        "show_selected_player_first": "Prikaži prvo izabrani plejer"
+        "show_selected_player_first": "Prikaži prvo izabrani plejer",
+        "web_player_decline": "Ne, hvala",
+        "web_player_failed": "Pokretanje plejera na ovom uređaju nije uspelo",
+        "web_player_prompt": "Koristi ovaj pregledač kao plejer."
     },
     "mark_played_partial_failure": "Ažuriranje epizoda nije uspelo ({0})",
     "visualizer": {
@@ -3364,7 +3378,7 @@
         "needs_attention": "Zahteva pažnju",
         "still_to_do": "Preostalo",
         "players_count": "Plejera: {count} | Plejera: {count}",
-        "run_again": "Ponovo pokreni čarobnjaka za podešavanje",
+        "run_again": "Ponovo pokrenite čarobnjaka za podešavanje",
         "steps": {
             "music_sources": {
                 "title": "Dodavanje izvora muzike",
@@ -3581,7 +3595,8 @@
             "selected_no_owner": "Samo korisnici izabrani ispod.",
             "nobody": "Niko ne može da vidi ovu plejlistu dok ne dobije vlasnika ili dok se ne podeli sa nekim."
         },
-        "updated": "Ažurirano deljenje"
+        "updated": "Ažurirano deljenje",
+        "collaborative_hint_smart": "Svi sa kojima je plejlista podeljena takođe mogu da menjaju njena pravila."
     },
     "n_in_library": "{count} u biblioteci",
     "search_sources": "Izvori",
@@ -3694,7 +3709,8 @@
         "columns": "Kolone",
         "choose_columns": "Izaberi kolone",
         "hidden_at_width": "Skriveno pri ovoj širini",
-        "reorder_track": "Prevucite ili pritisnite tastere sa strelicama da pomerite {0}"
+        "reorder_track": "Prevucite ili pritisnite tastere sa strelicama da pomerite {0}",
+        "sources": "Izvori"
     },
     "selection_actions": "Akcije nad izabranim stavkama",
     "n_selected": "Izabrana je {count} stavka | Izabrano: {count}",
@@ -3949,5 +3965,22 @@
         "hide_confirm": "Sakrij",
         "hide_success": "{0} je sakriveno iz menija",
         "hide_failed": "Nije moguće sakriti {0} iz menija"
-    }
+    },
+    "custom_image": "Prilagođena slika",
+    "custom_image_help": "Učitajte sopstvenu sliku za ovaj žanr. Ona zamenjuje podrazumevanu ikonicu dok je ponovo ne uklonite.",
+    "choose_image": "Izaberi sliku",
+    "image_too_large": "Slika je prevelika, ograničenje je {0} MB",
+    "custom_image_updated": "Prilagođena slika je ažurirana",
+    "custom_image_removed": "Prilagođena slika je uklonjena",
+    "custom_image_upload_failed": "Otpremanje slike nije uspelo",
+    "custom_image_remove_failed": "Uklanjanje slike nije uspelo",
+    "remove_custom_image": "Ukloni prilagođenu sliku",
+    "discover_row_empty_hidden": "Ovde još uvek nema ničega, pa je ovaj red sakriven na stranici Istraži dok ne dobije stavke.",
+    "autoplay_next": "Automatska reprodukcija",
+    "autoplay_off_queue_end": "Automatska reprodukcija je isključena: reprodukcija se zaustavlja kada se red čekanja završi.",
+    "autoplay_on_queue_end": "Automatska reprodukcija nastavlja puštanje nakon što se Vaš red čekanja završi.",
+    "queue_playing_from": "Reprodukuje se iz",
+    "queue_playing_from_more": "+{0}",
+    "endless_mix_of": "Beskonačni miks za",
+    "endless_mix_queue_end": "Beskonačni miks: nove numere se dodaju tokom reprodukcije."
 }
