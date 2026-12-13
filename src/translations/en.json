@@ -254,7 +254,7 @@
         "unsupported_install_description": "This server is not installed through one of the {0}. Some features may not work as expected, and issues reported from it may be closed without support.",
         "unsupported_install_link": "supported installation methods",
         "unsupported_cpu_title": "Unsupported CPU",
-        "unsupported_cpu_description": "The CPU of this server does not support the x86-64-v2 instruction set, which Music Assistant 2.12 and later require. If the server runs in a virtual machine (for example on Proxmox), change the CPU type of the virtual machine to 'host' or to 'x86-64-v2' or newer. On a physical machine, the hardware needs to be replaced before updating to 2.12.",
+        "unsupported_cpu_description": "The CPU of this server is too old for Music Assistant 2.12 and later, which need x86-64-v2 support. If the server runs in a virtual machine (for example on Proxmox), change the CPU type of the virtual machine to 'host' or to 'x86-64-v2' or newer. On a physical machine, the hardware needs to be replaced before updating to 2.12.",
         "artists_in_library": "Artists in library",
         "albums_in_library": "Albums in library",
         "tracks_in_library": "Tracks in library",
@@ -359,7 +359,7 @@
                 "add_band_channel": "Add Band ({channel} only)",
                 "band_channel": "Band {index} ({channel} only)",
                 "show_multichannel_controls": "Enable Multi-Channel controls",
-                "edited_channel": "Plot the EQs response for this channel(s)",
+                "edited_channel": "Show the EQ response for this channel",
                 "channel": "This band will be applied to",
                 "per_channel_preamp": "Additional preamp gain for {channel}",
                 "disable_multichannel_controls": "Disable Multi-Channel controls",
@@ -444,7 +444,7 @@
                 }
             },
             "convolution": {
-                "help": "Convolution applies a recorded impulse response to the audio — used for room or speaker correction and headphone simulation. Gain should be negative or zero, as an impulse response changes overall loudness.",
+                "help": "Reshapes the sound using a recorded impulse response, for example to correct a room or speaker, or to simulate headphones. Keep the gain at zero or lower, because an impulse response can make the sound louder.",
                 "impulse_response": "Impulse Response",
                 "none": "None selected",
                 "missing": "Unavailable impulse response",
@@ -522,7 +522,7 @@
         },
         "force_mobile_layout": {
             "label": "Force mobile layout",
-            "description": "Force the mobile layout (with the menu-navigation at the bottom), even on larger screens."
+            "description": "Use the mobile layout, with the navigation menu at the bottom, even on larger screens."
         },
         "players_description": "Your players, lights, screens and audio inputs, and how they play",
         "music": "Music",
@@ -651,7 +651,7 @@
         "remote_access": "Remote Access",
         "remote_access_description": "Securely access Music Assistant from anywhere",
         "remote_access_explanation_intro": "Remote Access allows you to securely connect to your Music Assistant server from anywhere in the world.",
-        "remote_access_explanation_ha_cloud": "For the best experience and reliability, a Home Assistant Link subscription is required.",
+        "remote_access_explanation_ha_cloud": "Works without a subscription too. A Home Assistant Link subscription makes it more reliable.",
         "remote_access_feature_webrtc": "Based on WebRTC technology for peer-to-peer connections",
         "remote_access_feature_encrypted": "End-to-end encrypted - your data stays private",
         "remote_access_feature_no_port_forwarding": "No port forwarding or VPN required",
@@ -724,16 +724,16 @@
         },
         "enable_browser_controls": {
             "label": "Browser media controls",
-            "description": "Expose Music Assistant playback to browser and operating-system media controls, such as media keys and lock-screen controls. Device events such as phone calls, sleep, or closing a laptop lid may pause the controlled player.",
+            "description": "Lets the media keys and lock-screen controls of your device control Music Assistant. The player may pause when the device sleeps or gets a call.",
             "options": {
                 "active_player": "Any actively selected player",
                 "web_player": "Built-in web player only",
                 "disabled": "Disabled"
             },
             "option_descriptions": {
-                "active_player": "Control the player currently selected in Music Assistant, including speakers elsewhere in your home.",
-                "web_player": "Control only audio played by the built-in web player on this device.",
-                "disabled": "Do not expose Music Assistant playback to browser or operating-system controls."
+                "active_player": "Controls the player you have selected in Music Assistant, including speakers elsewhere in your home.",
+                "web_player": "Controls only the built-in web player on this device.",
+                "disabled": "Media keys and lock-screen controls don't control Music Assistant."
             }
         },
         "settings_saved": "Settings saved successfully",
@@ -745,7 +745,7 @@
         "advanced": "Advanced",
         "mobile_sidebar_side": {
             "label": "Mobile sidebar side",
-            "description": "Which side the navigation menu (sheet) opens from on mobile. Default is left.",
+            "description": "Which side the navigation menu opens from on mobile. The default is left.",
             "options": {
                 "left": "Left",
                 "right": "Right"
@@ -958,7 +958,7 @@
             },
             "shared_playback_hints": {
               "never": "Others can browse this account but never play from it.",
-              "without_own": "Plays for users who have no account of this service, nor one shared with them by name.",
+              "without_own": "Plays for users who have no account of this service of their own and none shared with them by name.",
               "when_busy": "Also plays for users whose own account is busy or unavailable."
             }
         },
@@ -1169,7 +1169,7 @@
         "visualizer_description": "Quality, presets and favorites for the MilkDrop music visualizer",
         "visualizer_enabled": {
             "label": "MilkDrop visualizer",
-            "description": "Show a MilkDrop visualizer behind the fullscreen player, reacting live to the music. Each player can override this from its fullscreen menu. The waveform is tapped from the Sendspin stream, so it is only offered for players with a Sendspin output."
+            "description": "Show a MilkDrop visualizer behind the fullscreen player that reacts to the music. Each player can override this from its fullscreen menu."
         },
         "visualizer_blur": {
             "label": "Visualizer blur",
