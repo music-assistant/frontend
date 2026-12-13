@@ -162,6 +162,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useShowGroupedPlayers } from "@/composables/useOrderedPlayers";
 import { ContextMenuDialogEvent, eventbus } from "@/plugins/eventbus";
 import api from "@/plugins/api";
 import { store } from "@/plugins/store";
@@ -174,6 +175,7 @@ const items = ref<ContextMenuItem[]>([]);
 const posX = ref(0);
 const posY = ref(0);
 const showPlayMenuHeader = ref<boolean>(false);
+const showGroupedPlayers = useShowGroupedPlayers();
 
 const visibleItems = computed(() => items.value.filter((x) => !x.hide));
 
@@ -198,7 +200,7 @@ const MenuItemIcon = (props: { icon?: string | Component; size?: number }) => {
 
 const playerSubItems = computed<ContextMenuItem[]>(() => {
   const sortedPlayers = Object.values(api.players)
-    .filter((x) => playerVisible(x))
+    .filter((x) => playerVisible(x, showGroupedPlayers.value))
     .sort((a, b) =>
       getPlayerDisplayName(a).toUpperCase() >
       getPlayerDisplayName(b).toUpperCase()

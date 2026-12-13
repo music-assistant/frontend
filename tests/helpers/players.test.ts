@@ -2,6 +2,8 @@ import {
   canBeGroupMember,
   canEditPlayerGroup,
   getAppProtocolName,
+  getGroupedWithLabel,
+  getGroupedWithPlayerId,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
   getPlayerIcon,
@@ -360,6 +362,41 @@ describe("getWebPlayerName", () => {
   });
 });
 
+describe("getGroupedWithPlayerId", () => {
+  it("prefers the group player over the player it is synced to", () => {
+    expect(
+      getGroupedWithPlayerId(
+        createPlayer({ active_group: "group", synced_to: "leader" }),
+      ),
+    ).toBe("group");
+    expect(getGroupedWithPlayerId(createPlayer({ synced_to: "leader" }))).toBe(
+      "leader",
+    );
+  });
+
+  it("gives nothing for an ungrouped player", () => {
+    expect(getGroupedWithPlayerId(createPlayer())).toBeUndefined();
+  });
+});
+
+describe("getGroupedWithLabel", () => {
+  it("names the player it plays along with", () => {
+    api.players = {
+      leader: createPlayer({ player_id: "leader", name: "Living room" }),
+    };
+
+    expect(getGroupedWithLabel(createPlayer({ synced_to: "leader" }))).toBe(
+      "Grouped with Living room",
+    );
+  });
+
+  it("gives nothing when that player is not known", () => {
+    expect(
+      getGroupedWithLabel(createPlayer({ active_group: "group" })),
+    ).toBeUndefined();
+  });
+});
+
 describe("playerVisible", () => {
   it("hides a disabled player", () => {
     expect(playerVisible(createPlayer({ enabled: false }))).toBe(false);
@@ -408,6 +445,12 @@ describe("playerVisible", () => {
 
   it("hides a player that asks to be hidden", () => {
     expect(playerVisible(createPlayer({ hide_in_ui: true }))).toBe(false);
+  });
+
+  it("keeps a grouped player that asks to be hidden hidden", () => {
+    const player = createPlayer({ synced_to: "leader", hide_in_ui: true });
+
+    expect(playerVisible(player, true)).toBe(false);
   });
 
   it("lists an audio input only where sources are opted in", () => {
