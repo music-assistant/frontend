@@ -301,6 +301,28 @@ describe("ConfigEntryField", () => {
     expect(wrapper.text()).not.toContain("settings.default");
   });
 
+  it("shows a dropdown with no other choice as its fixed value", () => {
+    const wrapper = mountField(playbackMethodEntry("continuous"));
+
+    expect(wrapper.get(DROPDOWN).text()).toContain("Continuous stream");
+    expect(wrapper.text()).not.toContain("settings.default");
+    expect(wrapper.find(CLEAR_BUTTON).exists()).toBe(false);
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
+  });
+
+  it("keeps a dropdown holding a value its options no longer allow open to a change", () => {
+    const wrapper = mountField(playbackMethodEntry("track_by_track"));
+
+    expect(wrapper.find(CLEAR_BUTTON).exists()).toBe(true);
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
+  });
+
+  it("keeps the only enabled option button of an expanded_options entry pressable", () => {
+    const wrapper = mountField({ ...expandedOptionsEntry(), value: "flac" });
+
+    expect(controlStates(wrapper)).toEqual([false, true]);
+  });
+
   it("renders a pairing code entry as one box per code character", () => {
     const wrapper = mountField(pairingCodeEntry());
 
@@ -719,6 +741,25 @@ function expandedOptionsEntry(): ConfigEntryUI {
         disabled_reason: "Not supported by this player.",
       },
     ],
+  });
+}
+
+// a player that can only play a continuous stream
+function playbackMethodEntry(value: string): ConfigEntryUI {
+  return entry({
+    key: "playback_method",
+    type: ConfigEntryType.STRING,
+    options: [
+      {
+        title: "Track by track",
+        value: "track_by_track",
+        disabled: true,
+        disabled_reason: "This player cannot be handed its next track.",
+      },
+      { title: "Continuous stream", value: "continuous" },
+    ],
+    default_value: "continuous",
+    value,
   });
 }
 

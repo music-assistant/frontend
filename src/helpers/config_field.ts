@@ -144,6 +144,26 @@ export const isRequiredValueMissing = (
 };
 
 /**
+ * Whether the dropdown of a single-value entry leaves nothing to pick: only one
+ * of its options is enabled, and the entry holds it. An unset value counts as
+ * the default.
+ */
+export const hasNoOtherChoice = (
+  entry: Pick<
+    ConfigEntryUI,
+    "options" | "value" | "default_value" | "multi_value" | "expanded_options"
+  >,
+): boolean => {
+  // option buttons stay pressable: in a setup flow, pressing one can submit the step
+  if (entry.multi_value || entry.expanded_options) return false;
+  const enabled = entry.options.filter((option) => !option.disabled);
+  return (
+    enabled.length === 1 &&
+    enabled[0].value === (entry.value ?? entry.default_value)
+  );
+};
+
+/**
  * The options of a dropdown or option list. On an entry that can be changed,
  * the option holding the default is marked as such. A value the options do not
  * list yet, such as a player control registered moments ago, is offered as an
@@ -154,7 +174,12 @@ export const isRequiredValueMissing = (
 export const configFieldOptions = (
   entry: Pick<
     ConfigEntryUI,
-    "options" | "value" | "default_value" | "read_only"
+    | "options"
+    | "value"
+    | "default_value"
+    | "read_only"
+    | "multi_value"
+    | "expanded_options"
   >,
   defaultSuffix: string,
 ): ConfigValueOption[] => {
@@ -166,8 +191,9 @@ export const configFieldOptions = (
     disabled_reason: option.disabled_reason,
     description: option.description,
   }));
+  const marksDefault = !entry.read_only && !hasNoOtherChoice(entry);
   for (const option of options) {
-    if (!entry.read_only && option.value == entry.default_value) {
+    if (marksDefault && option.value == entry.default_value) {
       option.title += ` [${defaultSuffix}]`;
     }
   }

@@ -223,6 +223,7 @@ import {
 import {
   configFieldKind,
   configFieldOptions,
+  hasNoOtherChoice,
   isRequiredValueMissing,
 } from "@/helpers/config_field";
 import { isEmbeddedImage } from "@/helpers/utils";
@@ -280,7 +281,10 @@ const kind = computed(() =>
 );
 
 const isFieldDisabled = computed(
-  () => props.disabled || !!props.confEntry.read_only,
+  () =>
+    props.disabled ||
+    !!props.confEntry.read_only ||
+    hasNoOtherChoice(props.confEntry),
 );
 
 // a disabled field can not be filled in, so it never blocks a save, as for the
