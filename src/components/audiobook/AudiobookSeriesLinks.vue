@@ -3,7 +3,6 @@
     ref="scroller"
     :class="fadeClass"
     class="mt-2 flex gap-2 overflow-x-auto overscroll-x-contain max-[769px]:[scrollbar-width:none] max-[769px]:[&::-webkit-scrollbar]:hidden"
-    @wheel="onWheel"
   >
     <Button
       v-for="{ book, sequence } in links"
@@ -74,26 +73,4 @@ onMounted(async () => {
   row.scrollLeft +=
     previous.getBoundingClientRect()[edge] - row.getBoundingClientRect()[edge];
 });
-
-function onWheel(event: WheelEvent) {
-  const row = scroller.value;
-  if (
-    !row ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    Math.abs(event.deltaX) >= Math.abs(event.deltaY)
-  )
-    return;
-  if (row.scrollWidth <= row.clientWidth) return;
-  const start = row.scrollLeft;
-  const direction = getComputedStyle(row).direction === "rtl" ? -1 : 1;
-  const unit =
-    event.deltaMode === WheelEvent.DOM_DELTA_PAGE
-      ? row.clientWidth
-      : event.deltaMode === WheelEvent.DOM_DELTA_LINE
-        ? row.clientHeight
-        : 1;
-  row.scrollLeft += direction * event.deltaY * unit;
-  if (row.scrollLeft !== start) event.preventDefault();
-}
 </script>
