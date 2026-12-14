@@ -15,9 +15,14 @@ import { player } from "../fixtures/player";
 import { playerMedia } from "../fixtures/playerMedia";
 import { playerQueue } from "../fixtures/playerQueue";
 
-const { preferences, setPreference } = vi.hoisted(() => ({
+const { preferences, setPreference, webPlayerMock } = vi.hoisted(() => ({
   preferences: { values: {} as Record<string, unknown> },
   setPreference: vi.fn(),
+  webPlayerMock: {
+    player_id: null as string | null,
+    tabMode: "sendspin",
+    unlockAudio: vi.fn(() => Promise.resolve(true)),
+  },
 }));
 
 vi.mock("@/plugins/api", async () => {
@@ -48,8 +53,8 @@ vi.mock("@/plugins/store", async () => {
 });
 
 vi.mock("@/plugins/web_player", () => ({
-  webPlayer: { player_id: null },
-  isPlaybackMode: () => false,
+  webPlayer: webPlayerMock,
+  isPlaybackMode: (mode: string) => mode === "sendspin",
 }));
 
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
@@ -116,6 +121,7 @@ function button(wrapper: ReturnType<typeof mountOffer>, label: string) {
 
 beforeEach(() => {
   preferences.values[OFFER_PREFERENCE] = true;
+  webPlayerMock.player_id = null;
   vi.clearAllMocks();
 });
 
@@ -164,6 +170,34 @@ describe("MoveOrJoinOffer", () => {
       "kitchen",
     ]);
     expect(store.activePlayerId).toBe("living_room");
+  });
+
+  it("unlocks this tab's audio before this device joins", async () => {
+    setUp({ title: "Harbor Lights" });
+    webPlayerMock.player_id = "kitchen";
+    const wrapper = mountOffer();
+
+    await button(wrapper, "Join")!.trigger("click");
+    await flushPromises();
+
+    expect(webPlayerMock.unlockAudio).toHaveBeenCalledOnce();
+    expect(api.playerCommandSetMembers).toHaveBeenCalledWith("living_room", [
+      "kitchen",
+    ]);
+  });
+
+  it("does not join when this tab cannot play audio", async () => {
+    setUp({ title: "Harbor Lights" });
+    webPlayerMock.player_id = "kitchen";
+    webPlayerMock.unlockAudio.mockResolvedValueOnce(false);
+    const wrapper = mountOffer();
+
+    await button(wrapper, "Join")!.trigger("click");
+    await flushPromises();
+
+    expect(api.playerCommandSetMembers).not.toHaveBeenCalled();
+    expect(store.activePlayerId).toBe("kitchen");
+    expect(toast.error).toHaveBeenCalledWith("transfer_queue_no_audio");
   });
 
   it("moves the music of the source to the selected player", async () => {

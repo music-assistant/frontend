@@ -1,10 +1,10 @@
 // Moving a queue to another player: which players can take it, and the move itself.
 import { isBuiltinPlayer, isSelectablePlayer } from "@/helpers/players";
+import { unlockAudioFor } from "@/helpers/web_player_audio";
 import api from "@/plugins/api";
 import type { Player, PlayerQueue } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
-import { isPlaybackMode, webPlayer } from "@/plugins/web_player";
 import { toast } from "vue-sonner";
 
 /**
@@ -44,28 +44,12 @@ export async function transferQueue(
 ): Promise<void> {
   // Playback on this tab's web player starts after the transfer, so
   // start unlocking its audio within this click (iOS keeps it silent
-  // otherwise) and only move the queue once that worked. The
-  // companion app and another tab's player play on their own.
-  if (playsInThisTab(target) && !(await webPlayer.unlockAudio())) {
-    toast.error($t("transfer_queue_no_audio"));
-    return;
-  }
+  // otherwise) and only move the queue once that worked.
+  if (!(await unlockAudioFor(target))) return;
   try {
     api.queueCommandTransfer(queueId, target.player_id);
     store.activePlayerId = target.player_id;
   } catch {
     toast.error($t("error_generic"));
   }
-}
-
-/** Whether the player is (or streams to) the web player this tab plays audio on. */
-function playsInThisTab(
-  player: Pick<Player, "player_id" | "output_protocols">,
-): boolean {
-  const id = webPlayer.player_id;
-  if (!id || !isPlaybackMode(webPlayer.tabMode)) return false;
-  return (
-    player.player_id === id ||
-    player.output_protocols.some((x) => x.output_protocol_id === id)
-  );
 }

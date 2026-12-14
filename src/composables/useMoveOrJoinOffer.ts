@@ -2,6 +2,7 @@ import { useUserPreferences } from "@/composables/userPreferences";
 import { getMoveOrJoinSource } from "@/helpers/move_or_join";
 import { canAddGroupMember } from "@/helpers/player_group";
 import { transferQueue } from "@/helpers/queue_transfer";
+import { unlockAudioFor } from "@/helpers/web_player_audio";
 import { api } from "@/plugins/api";
 import { resolvePlayerQueue } from "@/plugins/api/helpers";
 import { $t } from "@/plugins/i18n";
@@ -60,6 +61,8 @@ export function useMoveOrJoinOffer() {
     const sourcePlayer = source.value;
     const selectedPlayer = store.activePlayer;
     if (!sourcePlayer || !selectedPlayer) return;
+    // the selected player starts to play once it joined
+    if (!(await unlockAudioFor(selectedPlayer))) return;
     try {
       await api.playerCommandSetMembers(sourcePlayer.player_id, [
         selectedPlayer.player_id,
