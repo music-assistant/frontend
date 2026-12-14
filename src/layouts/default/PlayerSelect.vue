@@ -437,7 +437,10 @@ watch(
   },
 );
 
-watch([showSelectedPlayerFirst, showActivePlayersFirst], takePanelOrder);
+watch(
+  [showSelectedPlayerFirst, showActivePlayersFirst, showGroupedPlayers],
+  takePanelOrder,
+);
 
 watch(showSelectedPlayerFirst, (showFirst) => {
   if (!showFirst && store.showPlayersMenu) {

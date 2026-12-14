@@ -170,9 +170,11 @@ vi.mock("@/helpers/players", async (importOriginal) => ({
     ),
   playerVisible: (
     player: Player,
-    _allowGroupChilds: boolean,
+    allowGroupChilds: boolean,
     allowNeedsSetup: boolean,
-  ) => !player.needs_setup || allowNeedsSetup,
+  ) =>
+    (allowGroupChilds || !(player.synced_to || player.active_group)) &&
+    (!player.needs_setup || allowNeedsSetup),
 }));
 
 // the real store computes these; on the mock they are plain writable state
@@ -1605,6 +1607,38 @@ describe("PlayerSelect", () => {
       ]);
     });
 
+    it("puts grouped players in their section when they get listed while the list is open", async () => {
+      listPlayers(
+        player({
+          player_id: "office",
+          name: "Office",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({
+          player_id: "bedroom",
+          name: "Bedroom",
+          playback_state: PlaybackState.PLAYING,
+          group_members: ["bedroom", "attic"],
+        }),
+        player({
+          player_id: "attic",
+          name: "Attic",
+          playback_state: PlaybackState.PLAYING,
+          synced_to: "bedroom",
+        }),
+        player({ player_id: "kitchen", name: "Kitchen" }),
+      );
+      const wrapper = await openPlayerSelect();
+
+      setPlayerSelectPreference("playerSelect.showGroupedPlayers", true);
+      await nextTick();
+
+      expect(listedHeaders(wrapper)).toEqual([
+        ["player_select.active_players", "attic"],
+        ["player_select.idle_players", "kitchen"],
+      ]);
+    });
+
     it("leaves the headers out when only one section has players", async () => {
       listPlayers(
         player({
@@ -1669,6 +1703,7 @@ describe("PlayerSelect", () => {
     }
 
     it("shows the arrow in place of the group button on idle rows only", () => {
+      setPlayerSelectPreference("playerSelect.showGroupedPlayers", true);
       playOnOffice(
         player({
           player_id: "bedroom",
