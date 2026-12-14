@@ -34,6 +34,7 @@ import { useElementSize } from "@vueuse/core";
 import {
   type ComponentPublicInstance,
   onBeforeUnmount,
+  onMounted,
   ref,
   watchEffect,
 } from "vue";
@@ -41,11 +42,18 @@ import Player from "./PlayerOSD/Player.vue";
 
 const OVERLAY_HEIGHT_PROPERTY = "--player-bar-overlay-height";
 const OVERLAY_MARKER_ATTRIBUTE = "data-player-bar-overlay";
+const MARKER_ATTRIBUTE = "data-player-bar";
 
 const playerBar = ref<ComponentPublicInstance>();
 const { height: playerBarHeight } = useElementSize(playerBar, undefined, {
   box: "border-box",
 });
+
+// the toasts read this marker to float above the bar while it is on screen
+onMounted(() => document.documentElement.setAttribute(MARKER_ATTRIBUTE, ""));
+onBeforeUnmount(() =>
+  document.documentElement.removeAttribute(MARKER_ATTRIBUTE),
+);
 
 // on mobile the player bar floats on top of the player bar popouts, which read
 // this marker and height to keep their content clear of it
