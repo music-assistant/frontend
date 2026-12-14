@@ -12,9 +12,10 @@ export function useLyricsScroll(
   const content = ref<HTMLElement>();
   const browsing = ref(false);
   let following = false;
-  let seekTarget: number | undefined;
+  const seekTarget = ref<number>();
 
   function follow(behavior: ScrollBehavior = "smooth") {
+    if (seekTarget.value !== undefined) return;
     const container = viewport.value;
     const line = content.value?.children[Math.max(index.value, 0)];
     if (!container || !line || browsing.value || disabled.value) return;
@@ -38,13 +39,13 @@ export function useLyricsScroll(
 
   function browse() {
     following = false;
-    seekTarget = undefined;
+    seekTarget.value = undefined;
     browsing.value = true;
     start();
   }
 
   function onScroll() {
-    if (!following && seekTarget === undefined) browse();
+    if (!following && seekTarget.value === undefined) browse();
   }
 
   function onScrollEnd() {
@@ -56,14 +57,14 @@ export function useLyricsScroll(
       resumeFollowing();
     } else {
       // Keep the selected line visible until the player reports the seek.
-      seekTarget = target;
+      seekTarget.value = target;
       start();
     }
   }
 
   function resetScroll() {
     stop();
-    seekTarget = undefined;
+    seekTarget.value = undefined;
     browsing.value = false;
   }
 
@@ -79,7 +80,7 @@ export function useLyricsScroll(
   watch(
     index,
     (current) => {
-      if (current === seekTarget) resetScroll();
+      if (current === seekTarget.value) resetScroll();
       follow();
     },
     { flush: "post" },
@@ -96,6 +97,7 @@ export function useLyricsScroll(
     onKeydown,
     onScroll,
     onScrollEnd,
+    seekTarget,
     seekTo,
   };
 }

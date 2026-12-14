@@ -22,6 +22,25 @@ it("seeks to the line's playback time including the sync correction", async () =
   wrapper.unmount();
 });
 
+it("keeps the clicked line in view until the player confirms the seek", async () => {
+  const wrapper = mount(LyricsViewer, { props: { ...props, position: 6 } });
+  const lines = wrapper.findAll(".lyrics-line");
+  const viewport = wrapper.get(".synced-content").element.parentElement!;
+  const scroll = vi.spyOn(viewport, "scrollTo");
+  for (const [index, line] of lines.entries()) {
+    vi.spyOn(line.element, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, index * 60, 100, 40),
+    );
+  }
+  await lines[0].get("button").trigger("click");
+  await wrapper.setProps({ position: 11 });
+  expect(scroll).not.toHaveBeenCalled();
+  expect(lines[0].classes()).not.toContain("lyrics-line--hidden");
+  await wrapper.setProps({ position: 0 });
+  expect(scroll).toHaveBeenCalledWith({ top: 20, behavior: "smooth" });
+  wrapper.unmount();
+});
+
 it("follows the latest line only after scrolling has stopped for five seconds", async () => {
   vi.useFakeTimers();
   const wrapper = mount(LyricsViewer, { props });

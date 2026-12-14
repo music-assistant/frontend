@@ -450,6 +450,7 @@ const {
   onKeydown,
   onScroll,
   onScrollEnd,
+  seekTarget,
   seekTo,
 } = useLyricsScroll(activeLyricIndex, anchor, toRef(props, "syncDisabled"));
 const showIntro = computed(
@@ -459,7 +460,9 @@ const showIntro = computed(
 function lineClass(index: number) {
   if (showIntro.value) return "lyrics-line--hidden";
   if (index === activeLyricIndex.value) return "active";
-  if (browsing.value || props.syncDisabled) return "lyrics-line--browsing";
+  if (browsing.value || props.syncDisabled || index === seekTarget.value) {
+    return "lyrics-line--browsing";
+  }
   const distance = index - Math.max(0, activeLyricIndex.value);
   if (distance < -1 || distance > 2) return "lyrics-line--hidden";
   if (distance === -1 || distance === 2) return "lyrics-line--far";
