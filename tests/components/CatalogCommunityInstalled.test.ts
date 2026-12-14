@@ -67,7 +67,7 @@ describe("CatalogCommunityInstalled release notes", () => {
     );
 
     expect(find("community-release-notes")).toBeNull();
-    const button = find("community-installed-whats-new")!;
+    const button = find("community-whats-new")!;
     expect(button.getAttribute("aria-label")).toBe(
       "settings.catalog.community.whats_new_named Radio Garden",
     );
@@ -90,7 +90,7 @@ describe("CatalogCommunityInstalled release notes", () => {
       updatable({ release_notes: "![x](https://tracker.example/p.png) text" }),
     );
 
-    find("community-installed-whats-new")!.click();
+    find("community-whats-new")!.click();
     await flushPromises();
 
     expect(find("community-release-notes")!.querySelector("img")).toBeNull();
@@ -100,8 +100,8 @@ describe("CatalogCommunityInstalled release notes", () => {
   it("links to the release when there are no notes", () => {
     mountInstalled(updatable({ release_url: RELEASE_URL }));
 
-    expect(find("community-installed-whats-new")).toBeNull();
-    const link = find("community-installed-release-link")!;
+    expect(find("community-whats-new")).toBeNull();
+    const link = find("community-release-link")!;
     expect(link.getAttribute("href")).toBe(RELEASE_URL);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
@@ -110,7 +110,7 @@ describe("CatalogCommunityInstalled release notes", () => {
   it("links only to an https release page", () => {
     mountInstalled(updatable({ release_url: "javascript:alert(1)" }));
 
-    expect(find("community-installed-release-link")).toBeNull();
+    expect(find("community-release-link")).toBeNull();
   });
 
   it.each([
@@ -131,7 +131,7 @@ describe("CatalogCommunityInstalled release notes", () => {
   ])("shows nothing %s", (_case, provider) => {
     mountInstalled(provider);
 
-    expect(find("community-installed-whats-new")).toBeNull();
-    expect(find("community-installed-release-link")).toBeNull();
+    expect(find("community-whats-new")).toBeNull();
+    expect(find("community-release-link")).toBeNull();
   });
 });
