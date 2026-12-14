@@ -96,11 +96,28 @@
         ></div>
         <!-- eslint-enable vue/no-v-html -->
         <p v-if="versionText" class="m-0" data-testid="catalog-detail-version">
-          {{ versionText }}
+          <a
+            v-if="versionUrl"
+            :href="versionUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="catalog-detail-release"
+            >{{ versionText }}</a
+          >
+          <template v-else>{{ versionText }}</template>
         </p>
-        <p v-if="updateText" class="m-0" data-testid="catalog-detail-update">
-          {{ updateText }}
-        </p>
+        <template v-if="updateText">
+          <p class="m-0" data-testid="catalog-detail-update">
+            {{ updateText }}
+          </p>
+          <CommunityReleaseNotes
+            :name="entry.manifest.name"
+            :version="entry.community!.latest_version"
+            :notes="entry.community!.release_notes"
+            :url="releaseUrl"
+            inline
+          />
+        </template>
         <!-- a link takes its separator along when the line wraps; the padding
              makes it easier to tap -->
         <p
@@ -175,6 +192,7 @@
 
 <script setup lang="ts">
 import CatalogIcon from "@/components/settings/catalog/CatalogIcon.vue";
+import CommunityReleaseNotes from "@/components/settings/catalog/CommunityReleaseNotes.vue";
 import ProviderStageTag from "@/components/settings/providers/ProviderStageTag.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -312,6 +330,21 @@ const versionText = computed(() => {
   return date
     ? $t("settings.catalog.community.version_released", { version, date })
     : $t("settings.catalog.community.version", { version });
+});
+
+// the release page of the latest version
+const releaseUrl = computed(() =>
+  getCommunityLinkUrl(props.entry.community?.release_url),
+);
+
+// the release page of the version shown, only when that is the latest
+const versionUrl = computed(() => {
+  const provider = props.entry.community;
+  if (!provider) return undefined;
+  const version = isCommunityInstalled(provider)
+    ? provider.installed_version
+    : provider.latest_version;
+  return version === provider.latest_version ? releaseUrl.value : undefined;
 });
 
 // the version on offer for one installed with an update, and when it was released
