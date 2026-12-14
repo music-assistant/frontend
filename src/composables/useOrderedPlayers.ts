@@ -47,6 +47,27 @@ export function useOrderedPlayers(opts?: OrderedPlayersOptions) {
   );
 }
 
+export type PlayerSection = "active" | "idle";
+
+// the priorities below the players kept on top of the list
+const PLAYER_SECTION_BY_PRIORITY: Partial<Record<number, PlayerSection>> = {
+  2: "active",
+  3: "idle",
+};
+
+/**
+ * Return the section of the ordered players the player is listed in while
+ * active players come first: "active" or "idle", or undefined for a player that
+ * is listed on top of both and when active players do not come first.
+ */
+export function getPlayerSection(
+  player: Player,
+  opts?: OrderedPlayersOptions,
+): PlayerSection | undefined {
+  if (!toValue(opts?.activePlayersFirst ?? true)) return undefined;
+  return PLAYER_SECTION_BY_PRIORITY[getPlayerPriority(player, opts)];
+}
+
 function comparePlayers(
   left: Player,
   right: Player,

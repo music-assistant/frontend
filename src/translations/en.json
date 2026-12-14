@@ -1619,6 +1619,7 @@
         "is_playing_title_artist": "{player} is playing {title} · {artist}",
         "join": "Join",
         "move_here": "Move here",
+        "move_playback_here": "Move playback here",
         "hide": "Hide",
         "hidden": "Hidden",
         "hidden_description": "Turn it back on in the player list, under Display options.",
@@ -3668,6 +3669,8 @@
     "grouped_with": "Grouped with {name}",
     "player_select": {
         "active_player_volume_only": "Only show volume sliders for active players",
+        "active_players": "Active",
+        "idle_players": "Idle",
         "disable_player_confirmation": "This player will be hidden until it is enabled again in player settings.",
         "disable_player_title": "Disable {0}?",
         "display_options": "Display options",

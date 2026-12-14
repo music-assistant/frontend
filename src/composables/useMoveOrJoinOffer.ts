@@ -1,17 +1,27 @@
 import { useUserPreferences } from "@/composables/userPreferences";
-import { getMoveOrJoinSource } from "@/helpers/move_or_join";
+import {
+  readDeviceSetting,
+  saveDeviceSetting,
+} from "@/helpers/device_settings";
+import { canMoveMusicTo, getMoveOrJoinSource } from "@/helpers/move_or_join";
 import { canAddGroupMember } from "@/helpers/player_group";
 import { transferQueue } from "@/helpers/queue_transfer";
 import { unlockAudioFor } from "@/helpers/web_player_audio";
 import { api } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { resolvePlayerQueue } from "@/plugins/api/helpers";
+import type { Player } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 
 export const OFFER_MOVE_OR_JOIN_PREFERENCE = "playerSelect.offerMoveOrJoin";
+
+// how often this device has shown the tooltip of the move here button by itself
+const MOVE_HERE_HINT_COUNT_SETTING = "move_here_hint_count";
+const MOVE_HERE_HINT_LIMIT = 3;
+const MOVE_HERE_HINT_DURATION_MS = 2500;
 
 // the player selected before the current one, for as long as the app runs
 const previousPlayerId = ref<string>();
@@ -99,4 +109,55 @@ export function useMoveOrJoinOffer() {
   }
 
   return { source, canJoin, join, moveHere, hide };
+}
+
+/**
+ * Moving the music of the selected player to another player from the player
+ * list, and the hint that shows a newcomer it can.
+ */
+export function useMoveMusicHere() {
+  const enabled = useOfferMoveOrJoin();
+  // the player whose move here button shows its tooltip by itself
+  const hintPlayerId = ref<string>();
+  let hintTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Whether the music of the selected player can be moved to the player. */
+  function canMoveHere(player: Player) {
+    return canMoveMusicTo(player, enabled.value, store.activePlayer);
+  }
+
+  /** Move the music of the selected player to the player, and select it. */
+  function moveHere(player: Player) {
+    const playerQueue = resolvePlayerQueue(store.activePlayer);
+    if (!playerQueue) return;
+    void transferQueue(playerQueue.queue_id, player);
+  }
+
+  /**
+   * Briefly show the tooltip of the first of the players that offers to move
+   * the music there, the first few times on this device.
+   */
+  function showHint(players: Player[]) {
+    const player = players.find(canMoveHere);
+    const shownCount = Number(readDeviceSetting(MOVE_HERE_HINT_COUNT_SETTING));
+    if (!player || shownCount >= MOVE_HERE_HINT_LIMIT) return;
+    try {
+      saveDeviceSetting(MOVE_HERE_HINT_COUNT_SETTING, String(shownCount + 1));
+    } catch {
+      // without site data there is no counting, so it stays at the tooltip on hover
+      return;
+    }
+    hideHint();
+    hintPlayerId.value = player.player_id;
+    hintTimer = setTimeout(hideHint, MOVE_HERE_HINT_DURATION_MS);
+  }
+
+  function hideHint() {
+    clearTimeout(hintTimer);
+    hintPlayerId.value = undefined;
+  }
+
+  onBeforeUnmount(hideHint);
+
+  return { hintPlayerId, canMoveHere, moveHere, showHint, hideHint };
 }

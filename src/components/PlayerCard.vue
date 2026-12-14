@@ -151,8 +151,10 @@
           <Power class="size-5" />
         </Button>
 
+        <!-- a list may offer another action where play/pause sits -->
+        <slot name="play-action" />
         <Button
-          v-if="canPlayPause"
+          v-if="canPlayPause && !$slots['play-action']"
           variant="ghost"
           size="icon-sm"
           :disabled="!player.available || playActionInProgress"
@@ -193,7 +195,9 @@
           v-if="showMenuButton"
           variant="ghost"
           size="icon-sm"
-          :class="{ '-ml-1': showGroupControl || canPlayPause }"
+          :class="{
+            '-ml-1': showGroupControl || canPlayPause || $slots['play-action'],
+          }"
           :disabled="menuDisabled"
           :aria-label="$t('tooltip.more_options')"
           @click.stop="openPlayerMenu"

@@ -1,8 +1,13 @@
 import {
+  getPlayerSection,
   SHOW_GROUPED_PLAYERS_PREFERENCE,
   useOrderedPlayers,
 } from "@/composables/useOrderedPlayers";
-import type { Player, User } from "@/plugins/api/interfaces";
+import {
+  PlaybackState,
+  type Player,
+  type User,
+} from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { player } from "../fixtures/player";
 import { user } from "../fixtures/user";
@@ -63,5 +68,57 @@ describe("useOrderedPlayers", () => {
     });
 
     expect(listedNames()).toEqual(["Attic", "Kitchen", "Study"]);
+  });
+});
+
+describe("getPlayerSection", () => {
+  const playing = player({ playback_state: PlaybackState.PLAYING });
+  const paused = player({ playback_state: PlaybackState.PAUSED });
+  const idle = player();
+
+  beforeEach(() => {
+    storeMock.activePlayerId = "selected";
+    // this device, as the companion app's player
+    storeMock.companionPlayerId = "builtin";
+  });
+
+  it("puts a playing player in the active section and an idle one in the idle section", () => {
+    expect(getPlayerSection(playing)).toBe("active");
+    expect(getPlayerSection(idle)).toBe("idle");
+  });
+
+  it("counts a paused player as active only when asked to", () => {
+    expect(getPlayerSection(paused)).toBe("idle");
+    expect(getPlayerSection(paused, { includePausedAsActive: true })).toBe(
+      "active",
+    );
+  });
+
+  it("gives the players kept on top of the list no section", () => {
+    expect(
+      getPlayerSection(
+        player({
+          player_id: "selected",
+          playback_state: PlaybackState.PLAYING,
+        }),
+      ),
+    ).toBeUndefined();
+    expect(getPlayerSection(player({ player_id: "builtin" }))).toBeUndefined();
+  });
+
+  it("puts the selected player in its section when it is not kept on top", () => {
+    expect(
+      getPlayerSection(player({ player_id: "selected" }), {
+        selectedPlayerFirst: false,
+      }),
+    ).toBe("idle");
+  });
+
+  it("gives no player a section when active players do not come first", () => {
+    for (const listed of [playing, idle, player({ player_id: "selected" })]) {
+      expect(
+        getPlayerSection(listed, { activePlayersFirst: false }),
+      ).toBeUndefined();
+    }
   });
 });

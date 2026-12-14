@@ -13,8 +13,10 @@ import type { MusicAssistantApi } from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
 
-const { apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
+const { activeSource, apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
+  activeSource: { can_play_pause: true },
   apiMock: {
     players: {} as Record<string, Player>,
     queues: {} as Record<
@@ -61,10 +63,9 @@ vi.mock("@/plugins/eventbus", () => ({
 vi.mock("@/composables/activeSource", () => ({
   useActiveSource: () => ({
     activeSource: {
-      value: {
-        can_play_pause: true,
-      },
+      value: activeSource,
     },
+    canRestartSource: { value: false },
   }),
 }));
 
@@ -227,6 +228,7 @@ function mountPlayerCard(
     showVolumeControl?: boolean;
     stackMediaDetails?: boolean;
   } = {},
+  slots: Record<string, string> = {},
 ) {
   return mount(PlayerCard, {
     props: {
@@ -237,6 +239,7 @@ function mountPlayerCard(
       showVolumeControl: true,
       ...props,
     },
+    slots,
     global: {
       directives: {
         hold: () => undefined,
@@ -264,6 +267,7 @@ describe("PlayerCard", () => {
   beforeEach(() => {
     apiMock.players = {};
     apiMock.queues = {};
+    activeSource.can_play_pause = true;
     store.deviceType = "desktop";
     hasScope.mockReturnValue(true);
   });
@@ -822,6 +826,36 @@ describe("PlayerCard", () => {
     );
 
     expect(wrapper.find('[aria-label="pause"]').exists()).toBe(true);
+  });
+
+  it("puts a filled play-action slot in place of play/pause", () => {
+    const wrapper = mountPlayerCard(
+      player(),
+      {},
+      { "play-action": '<button aria-label="move_here" />' },
+    );
+
+    expect(wrapper.find('[aria-label="move_here"]').exists()).toBe(true);
+    expect(wrapper.find('[aria-label="play"]').exists()).toBe(false);
+  });
+
+  it("keeps the menu as close to the play-action as to play/pause", () => {
+    activeSource.can_play_pause = false;
+    const wrapper = mountPlayerCard(
+      player(),
+      {},
+      { "play-action": '<button aria-label="move_here" />' },
+    );
+
+    expect(
+      wrapper.get('[aria-label="tooltip.more_options"]').classes(),
+    ).toContain("-ml-1");
+  });
+
+  it("keeps play/pause without a play-action slot", () => {
+    const wrapper = mountPlayerCard(player());
+
+    expect(wrapper.find('[aria-label="play"]').exists()).toBe(true);
   });
 
   it("keeps card controls separate from player selection", async () => {

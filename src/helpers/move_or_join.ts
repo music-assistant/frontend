@@ -49,6 +49,35 @@ export function getMoveOrJoinSource({
   );
 }
 
+/**
+ * Return whether the player list offers to move the music of the selected
+ * player to the given player: an idle player, not grouped with another one,
+ * that can take the queue the selected player plays.
+ *
+ * @param target - The player of a row in the list.
+ * @param enabled - Whether the user wants to be offered this at all.
+ * @param selectedPlayer - The player the user controls.
+ */
+export function canMoveMusicTo(
+  target: Player,
+  enabled: boolean,
+  selectedPlayer: Player | undefined,
+): boolean {
+  if (
+    !enabled ||
+    !selectedPlayer ||
+    target.player_id === selectedPlayer.player_id ||
+    isPlayerActive(target)
+  )
+    return false;
+  const playerQueue = resolvePlayerQueue(selectedPlayer);
+  return (
+    !!playerQueue?.active &&
+    playerQueue.items > 0 &&
+    isMusicTarget(target, selectedPlayer, playerQueue)
+  );
+}
+
 function isMusicSource(player: Player, target: Player): boolean {
   // a player that plays along with another one plays that player's music
   if (getGroupedWithPlayerId(player)) return false;
