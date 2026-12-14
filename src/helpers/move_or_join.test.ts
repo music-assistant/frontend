@@ -1,8 +1,14 @@
 import { api } from "@/plugins/api";
-import { PlaybackState, type Player } from "@/plugins/api/interfaces";
+import {
+  PlaybackState,
+  type Player,
+  type User,
+} from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { player } from "../../tests/fixtures/player";
 import { playerQueue } from "../../tests/fixtures/playerQueue";
+import { user } from "../../tests/fixtures/user";
 import { getMoveOrJoinSource } from "./move_or_join";
 
 vi.mock("@/plugins/api", () => {
@@ -11,7 +17,10 @@ vi.mock("@/plugins/api", () => {
 });
 
 vi.mock("@/plugins/store", () => ({
-  store: { companionPlayerId: undefined },
+  store: {
+    companionPlayerId: undefined,
+    currentUser: undefined as User | undefined,
+  },
 }));
 
 vi.mock("@/plugins/web_player", () => ({
@@ -48,6 +57,7 @@ function sourceOf(
 
 afterEach(() => {
   api.queues = {};
+  store.currentUser = undefined;
 });
 
 describe("getMoveOrJoinSource", () => {
@@ -128,6 +138,20 @@ describe("getMoveOrJoinSource", () => {
       }),
     ];
     expect(sourceOf(players, "office")).toBe("living_room");
+  });
+
+  it("leaves out a player the player list does not show", () => {
+    // the browser of another user
+    const hidden = playing("browser", { hide_in_ui: true, private: true });
+    expect(sourceOf([hidden], "browser")).toBeUndefined();
+    // a hidden player does not keep the only listed one from being offered
+    expect(sourceOf([hidden, playing("living_room")])).toBe("living_room");
+  });
+
+  it("leaves out a player the user's own player filter leaves out", () => {
+    store.currentUser = user({ player_filter: ["kitchen", "living_room"] });
+    const players = [playing("bedroom"), playing("living_room")];
+    expect(sourceOf(players, "bedroom")).toBe("living_room");
   });
 
   it("offers nothing to a selected player that is grouped with another", () => {

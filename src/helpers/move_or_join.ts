@@ -1,4 +1,8 @@
-import { getGroupedWithPlayerId, isPlayerActive } from "@/helpers/players";
+import {
+  getGroupedWithPlayerId,
+  isPlayerActive,
+  playerVisible,
+} from "@/helpers/players";
 import { isQueueTransferTarget } from "@/helpers/queue_transfer";
 import { resolvePlayerQueue } from "@/plugins/api/helpers";
 import {
@@ -23,8 +27,8 @@ export interface MoveOrJoinSourceOptions {
  * join, or undefined when there is nothing to offer.
  *
  * That is only offered while the selected player is available, idle and not
- * grouped with another player. Another player qualifies when it plays a queue
- * that can move to the selected player.
+ * grouped with another player. Another player qualifies when it is one the
+ * player list shows and it plays a queue that can move to the selected player.
  * The previously selected player wins when it qualifies; otherwise a player is
  * only offered when it is the one that qualifies.
  */
@@ -48,6 +52,9 @@ export function getMoveOrJoinSource({
 function isMusicSource(player: Player, target: Player): boolean {
   // a player that plays along with another one plays that player's music
   if (getGroupedWithPlayerId(player)) return false;
+  // music on a player the user does not find in the player list is not theirs
+  // to take, such as the browser of another user
+  if (!playerVisible(player)) return false;
   if (player.playback_state !== PlaybackState.PLAYING) return false;
   const playerQueue = resolvePlayerQueue(player);
   return (
