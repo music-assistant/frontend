@@ -47,7 +47,7 @@
           <div
             v-for="(line, index) in displayLines"
             :key="index"
-            class="lyrics-line"
+            class="lyrics-line has-[:focus-visible]:opacity-100"
             :class="lineClass(index)"
           >
             <!-- Lyric text -->
@@ -457,16 +457,20 @@ const showIntro = computed(
   () => beforeFirstLyric.value && !browsing.value && activeLyricIndex.value < 0,
 );
 
+const hiddenLine = "pointer-events-none opacity-0";
+
 function lineClass(index: number) {
-  if (showIntro.value) return "lyrics-line--hidden";
+  if (showIntro.value) return hiddenLine;
   if (index === activeLyricIndex.value) return "active";
   if (browsing.value || props.syncDisabled || index === seekTarget.value) {
-    return "lyrics-line--browsing";
+    return "opacity-70 duration-150 [@media(hover:hover)]:has-[button:hover]:opacity-85";
   }
   const distance = index - Math.max(0, activeLyricIndex.value);
-  if (distance < -1 || distance > 2) return "lyrics-line--hidden";
-  if (distance === -1 || distance === 2) return "lyrics-line--far";
-  return "";
+  if (distance < -1 || distance > 2) return hiddenLine;
+  return [
+    "[@media(hover:hover)]:has-[button:hover]:opacity-100",
+    { "opacity-15": distance === -1 || distance === 2 },
+  ];
 }
 
 function onLineFocus(event: FocusEvent) {
@@ -560,15 +564,6 @@ watch(
   transition: opacity v-bind(transitionDuration) ease;
 }
 
-.lyrics-line.lyrics-line--far {
-  opacity: 0.15;
-}
-
-.lyrics-line.lyrics-line--hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .lyrics-fade {
   mask-image: linear-gradient(
     to bottom,
@@ -577,25 +572,6 @@ watch(
     black calc(90% - var(--lyrics-footer, 0px)),
     transparent calc(100% - var(--lyrics-footer, 0px))
   );
-}
-
-.lyrics-line--browsing {
-  opacity: 0.7;
-  transition-duration: 150ms;
-}
-
-.lyrics-line:has(button:focus-visible) {
-  opacity: 1;
-}
-
-@media (hover: hover) {
-  .lyrics-line:has(button:hover) {
-    opacity: 1;
-  }
-
-  .lyrics-line--browsing:has(button:hover) {
-    opacity: 0.85;
-  }
 }
 
 .lyrics-line.active {

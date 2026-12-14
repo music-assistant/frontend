@@ -35,7 +35,7 @@ it("keeps the clicked line in view until the player confirms the seek", async ()
   await lines[0].get("button").trigger("click");
   await wrapper.setProps({ position: 11 });
   expect(scroll).not.toHaveBeenCalled();
-  expect(lines[0].classes()).not.toContain("lyrics-line--hidden");
+  expect(lines[0].classes()).not.toContain("opacity-0");
   await wrapper.setProps({ position: 0 });
   expect(scroll).toHaveBeenCalledWith({ top: 20, behavior: "smooth" });
   wrapper.unmount();
