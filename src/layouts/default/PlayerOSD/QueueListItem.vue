@@ -47,7 +47,10 @@
     <!-- title + subtitle -->
     <div class="qitem__body">
       <MarqueeText :sync="marqueeSync" :disabled="!marqueeActive">
-        <span class="qitem__title">{{ title }}</span>
+        <span class="qitem__title">
+          {{ title }}
+          <span v-if="version" class="opacity-70">({{ version }})</span>
+        </span>
       </MarqueeText>
       <div v-if="artistName" class="qitem__subtitle">
         <MarqueeText
@@ -209,6 +212,8 @@ const showEqualizer = computed(
 );
 
 const title = computed(() => props.item.media_item?.name || props.item.name);
+
+const version = computed(() => props.item.media_item?.version);
 
 const artistName = computed(() => {
   const mediaItem = props.item.media_item;
