@@ -8,6 +8,7 @@ import {
   hasHomeAssistantIngressPath,
 } from "@/helpers/ingress";
 import { resolveProviderDomain } from "@/helpers/provider_domain";
+import { radioSongLabel, type RadioSong } from "@/helpers/radio_song";
 import {
   resetServerTime,
   serverNow,
@@ -2018,6 +2019,33 @@ export class MusicAssistantApi {
     // Returns a tuple of (lyrics, lrc_lyrics) - plain text and synced lyrics.
     return this.sendCommand("metadata/get_track_lyrics", {
       track,
+    });
+  }
+
+  public getRadioSongLyrics(
+    song: RadioSong,
+    duration: number,
+  ): Promise<[string | null, string | null]> {
+    // The station has no track ID. Supply only the fields needed for a metadata lookup.
+    const provider = "builtin";
+    return this.sendCommand("metadata/get_track_lyrics", {
+      track: {
+        media_type: MediaType.TRACK,
+        provider,
+        item_id: radioSongLabel(song),
+        name: song.title,
+        duration: Math.round(duration),
+        provider_mappings: [],
+        artists: [
+          {
+            media_type: MediaType.ARTIST,
+            provider,
+            item_id: song.artist,
+            name: song.artist,
+            provider_mappings: [],
+          },
+        ],
+      },
     });
   }
 

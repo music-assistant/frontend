@@ -33,6 +33,7 @@ vi.mock("@/plugins/api", async () => {
     subscribe: vi.fn(() => vi.fn()),
     subscribe_multi: vi.fn(() => vi.fn()),
     getTrackLyrics: vi.fn<MusicAssistantApi["getTrackLyrics"]>(),
+    getRadioSongLyrics: vi.fn<MusicAssistantApi["getRadioSongLyrics"]>(),
     getPodcastEpisodeTranscript:
       vi.fn<MusicAssistantApi["getPodcastEpisodeTranscript"]>(),
     playerCommandSeek: vi.fn<MusicAssistantApi["playerCommandSeek"]>(),
@@ -578,6 +579,50 @@ describe("PlayerFullscreen chapter queue", () => {
 });
 
 describe("PlayerFullscreen lyrics clock", () => {
+  it("follows the song clock and refreshes lyrics when a station changes songs", async () => {
+    await seedPlayingQueue();
+    const { store } = await import("@/plugins/store");
+    const api = (await import("@/plugins/api")).default;
+    const lookup = vi.mocked(api.getRadioSongLyrics);
+    lookup
+      .mockResolvedValueOnce([null, "[00:03]First"])
+      .mockResolvedValueOnce([null, "[00:03]Second"]);
+    const state = store as unknown as TestStore;
+    state.curQueueItem!.media_item = {
+      media_type: MediaType.RADIO,
+      metadata: {},
+    };
+    state.activePlayer!.current_media = {
+      media_type: MediaType.RADIO,
+      title: "First",
+      artist: "Artist",
+      duration: 200,
+      elapsed_time: 3,
+      elapsed_time_last_updated: Date.now() / 1000,
+    };
+    state.showFullscreenPlayer = true;
+    wrapper = shallowMount(PlayerFullscreen, {
+      props: { colorPalette: EMPTY_COLOR_PALETTE },
+    });
+    await flushPromises();
+    const vm = wrapper.vm as unknown as {
+      showLyrics: boolean;
+      lyricsElapsedTime: number;
+      currentLyrics: { synced: string | null };
+    };
+    vm.showLyrics = true;
+    await nextTick();
+    expect(vm.currentLyrics.synced).toBe("[00:03]First");
+    expect(vm.lyricsElapsedTime).toBeCloseTo(3, 0);
+    state.activePlayer!.current_media!.title = "Second";
+    await flushPromises();
+    expect(vm.currentLyrics.synced).toBe("[00:03]Second");
+    state.activePlayer!.current_media!.artist = null;
+    await nextTick();
+    expect(vm.currentLyrics.synced).toBeNull();
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+
   it("only runs while the lyrics panel is on screen", async () => {
     await seedPlayingQueue();
     const { store } = await import("@/plugins/store");

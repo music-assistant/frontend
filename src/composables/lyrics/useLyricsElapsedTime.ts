@@ -6,16 +6,16 @@
  * rAF loop based on the active queue's playback state and an optional
  * `enabled` guard.
  *
- * The position comes from that same queue, matching where its consumers take the
- * lyrics from: the queue's current item. A source playing on the player outside a
- * Music Assistant queue leaves them without lyrics, so there is nothing to
- * synchronize either.
+ * Radio lyrics follow the song clock rather than time tuned to the station.
  */
 
 import { ref, watch, watchEffect, onScopeDispose, type Ref } from "vue";
-import { PlaybackState } from "@/plugins/api/interfaces";
+import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
-import { resolveQueueElapsedTime } from "@/helpers/activeElapsedTime";
+import {
+  resolveActiveElapsedTime,
+  resolveQueueElapsedTime,
+} from "@/helpers/activeElapsedTime";
 
 export function useLyricsElapsedTime(enabled?: Ref<boolean>) {
   const elapsedTime = ref(0);
@@ -24,7 +24,10 @@ export function useLyricsElapsedTime(enabled?: Ref<boolean>) {
   // Keeps the last known position when the queue reports no position, so the
   // lyrics do not snap back to the start of the track.
   const syncPosition = () => {
-    const elapsed = resolveQueueElapsedTime();
+    const elapsed =
+      store.activePlayer?.current_media?.media_type === MediaType.RADIO
+        ? resolveActiveElapsedTime()
+        : resolveQueueElapsedTime();
     if (elapsed !== undefined) {
       elapsedTime.value = elapsed;
     }

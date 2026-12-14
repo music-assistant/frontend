@@ -16,7 +16,7 @@
       <Transition name="intro-fade">
         <div v-if="beforeFirstLyric" class="lyrics-intro">
           <div class="song-title" :style="{ color: textColor }">
-            {{ props.mediaItem?.name }}
+            {{ radioSong?.title ?? props.mediaItem?.name }}
           </div>
           <div class="artist-name">{{ artistName }}</div>
           <div class="lyrics-coming-soon">
@@ -104,6 +104,7 @@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { parseLrcLine } from "@/helpers/lrcParser";
+import type { RadioSong } from "@/helpers/radio_song";
 import {
   MediaType,
   PlayableMediaItemType,
@@ -122,6 +123,7 @@ interface DisplayLine {
 }
 
 interface Props {
+  radioSong?: RadioSong;
   mediaItem?: PlayableMediaItemType | null;
   position?: number;
   streamDetails?: StreamDetails | null;
@@ -136,6 +138,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  radioSong: undefined,
   mediaItem: undefined,
   position: undefined,
   streamDetails: undefined,
@@ -206,6 +209,7 @@ const beforeFirstLyric = computed(() => {
 });
 
 const artistName = computed(() => {
+  if (props.radioSong) return props.radioSong.artist;
   if (!props.mediaItem) return "";
   if (
     "media_type" in props.mediaItem &&
