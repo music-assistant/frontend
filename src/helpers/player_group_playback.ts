@@ -87,7 +87,11 @@ function followPlaybackTransfer(
   previousLeaderId: string,
   memberIds: string[],
 ): () => void {
-  if (store.activePlayerId !== previousLeaderId) return () => undefined;
+  const transferredItemId = resolvePlayerQueue(api.players[previousLeaderId])
+    ?.current_item?.queue_item_id;
+  if (store.activePlayerId !== previousLeaderId || !transferredItemId) {
+    return () => undefined;
+  }
 
   let unsubscribe: (() => void) | undefined;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -108,10 +112,9 @@ function followPlaybackTransfer(
       .map((playerId) => api.players[playerId])
       .find((player) => {
         if (!player || player.synced_to !== null) return false;
-        const queue = resolvePlayerQueue(player);
         return (
-          queue?.queue_id === player.player_id &&
-          queue.state !== PlaybackState.IDLE
+          api.queues[player.player_id]?.current_item?.queue_item_id ===
+          transferredItemId
         );
       });
     if (!newLeader) return;

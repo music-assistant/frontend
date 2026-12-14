@@ -147,10 +147,11 @@
             v-if="
               row.kind === 'recommendation' &&
               row.folder?.type === RecommendationFolderType.TIMELINE &&
-              rowItemsMap.get(row.id) !== undefined
+              (rowItemsMap.get(row.id)?.length ?? 0) > 0
             "
             :title="row.folder.name"
-            :view-all-to="editMode ? undefined : rowBrowseRoute(row.folder)"
+            :view-all-to="rowViewAllTo(row)"
+            :view-all-source="rowViewAllSource(row.folder)"
             :provider="folderProvider(row.folder)"
             :items="rowItemsMap.get(row.id) ?? []"
             :dimmed="editMode && row.hidden"
@@ -177,11 +178,12 @@
             </template>
           </EditorialTimeline>
 
-          <!-- Recommendation shelf (including timeline loading state) -->
+          <!-- Recommendation shelf (including a timeline row while it loads or when it is empty) -->
           <EditorialShelf
             v-else-if="row.kind === 'recommendation' && row.folder"
             :title="row.folder.name"
-            :view-all-to="editMode ? undefined : rowBrowseRoute(row.folder)"
+            :view-all-to="rowViewAllTo(row)"
+            :view-all-source="rowViewAllSource(row.folder)"
             :subtitle="row.folder.subtitle"
             :provider="folderProvider(row.folder)"
             :dimmed="editMode && row.hidden"
@@ -259,6 +261,16 @@
               "
             >
               <p class="ed-shelf__empty">{{ $t("no_content_filter") }}</p>
+            </template>
+            <!-- edit mode still lists an empty row, which Discover itself leaves out -->
+            <template
+              v-else-if="
+                editMode && (rowItemsMap.get(row.id)?.length ?? 0) === 0
+              "
+            >
+              <p class="ed-shelf__empty">
+                {{ $t("discover_row_empty_hidden") }}
+              </p>
             </template>
             <template v-else>
               <EditorialMediaCard
@@ -402,7 +414,11 @@ import {
   setDiscoverRowHidden,
   setDiscoverRowsOrder,
 } from "@/components/discover/utils/discoverRows";
-import { rowBrowseRoute } from "@/components/discover/utils/rowBrowse";
+import {
+  rowTitleIsShared,
+  rowViewAllRoute,
+  type RowFilters,
+} from "@/components/discover/utils/rowBrowse";
 import ViewAllLink from "@/components/ViewAllLink.vue";
 import {
   isRecommendationRowVisible,
@@ -451,7 +467,7 @@ import {
   ref,
   watch,
 } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, type RouteLocationRaw } from "vue-router";
 
 // the chart library loads with the statistics row, not with Discover
 const StatisticsTeaserRow = defineAsyncComponent(
@@ -608,6 +624,17 @@ const filterMenuTitle = (row: DiscoverRow): string =>
 const rowHasFilterMenu = (row: DiscoverRow): boolean =>
   row.folder !== undefined &&
   (rowSupportsProviderFilter(row.folder) || rowSupportsHidePlayed(row.folder));
+
+// The filters a row's items are fetched with, which its "View all" keeps.
+const rowFilters = (
+  folder: RecommendationFolder,
+  rowId: string,
+): RowFilters => ({
+  providers: rowSupportsProviderFilter(folder)
+    ? providerFilterParamForRow(rowId)
+    : undefined,
+  hidePlayed: rowHidesPlayed(folder, rowId),
+});
 
 // Whether a row currently has an active filter -- used to keep the row (and
 // its filter control) visible even if that filter empties its results.
@@ -812,6 +839,28 @@ const displayedRows = computed(() =>
   ),
 );
 
+const rowViewAllTo = (row: DiscoverRow): RouteLocationRaw | undefined =>
+  row.folder
+    ? rowViewAllRoute(
+        row.folder,
+        rowItemsMap.value.get(row.id),
+        rowFilters(row.folder, row.id),
+        props.editMode,
+      )
+    : undefined;
+
+const displayedFolders = computed(() =>
+  displayedRows.value.flatMap((row) => (row.folder ? [row.folder] : [])),
+);
+
+// Where a row's items come from, named on its "View all" link for screen
+// readers when another row shares its title, like "Trending" of two radio
+// sources.
+const rowViewAllSource = (folder: RecommendationFolder): string | undefined =>
+  rowTitleIsShared(folder, displayedFolders.value)
+    ? api.getProviderName(folder.provider)
+    : undefined;
+
 // The recommendation rows currently visible to the user (not hidden). The Top
 // Picks hero draws only from these, so an opted-out row never feeds it.
 const shownRecRowIds = computed(
@@ -887,15 +936,13 @@ const fetchRowItems = async (ids: string[]): Promise<void> => {
       if (!folder) return;
       const generation = (rowFetchGeneration.get(id) ?? 0) + 1;
       rowFetchGeneration.set(id, generation);
-      const providers = rowSupportsProviderFilter(folder)
-        ? providerFilterParamForRow(id)
-        : undefined;
+      const { providers, hidePlayed } = rowFilters(folder, id);
       const items = await api
         .getRecommendationItems(
           folder.provider,
           folder.item_id,
           providers,
-          rowHidesPlayed(folder, id),
+          hidePlayed,
         )
         .catch((err) => {
           console.error(

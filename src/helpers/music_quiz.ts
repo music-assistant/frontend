@@ -203,9 +203,18 @@ export function formatNameList(names: string[]) {
   }).format(names);
 }
 
+/** Whether anyone scored, given players ranked by score (highest first). */
+export function hasMusicQuizWinner(
+  players: Pick<RankedMusicQuizPlayer, "score">[],
+): boolean {
+  return (players[0]?.score ?? 0) > 0;
+}
+
 export function getMusicQuizWinnerText(players: RankedMusicQuizPlayer[]) {
-  const topScore = players[0]?.score ?? 0;
-  if (topScore <= 0) return $t("providers.music_quiz.no_winner");
+  if (!hasMusicQuizWinner(players)) {
+    return $t("providers.music_quiz.no_winner");
+  }
+  const topScore = players[0].score;
   const winners = players.filter((player) => player.rank === 1);
   const names = formatNameList(winners.map((player) => player.name));
   return winners.length === 1
@@ -217,9 +226,7 @@ export function isMusicQuizWinner(
   players: RankedMusicQuizPlayer[],
   playerName: string | undefined,
 ) {
-  if (!playerName) return false;
-  const topScore = players[0]?.score ?? 0;
-  if (topScore <= 0) return false;
+  if (!playerName || !hasMusicQuizWinner(players)) return false;
   return players.some(
     (player) => player.name === playerName && player.rank === 1,
   );

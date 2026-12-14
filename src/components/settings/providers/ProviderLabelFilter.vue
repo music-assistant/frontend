@@ -1,13 +1,16 @@
 <template>
-  <!-- on a phone the pills scroll sideways; wider, they wrap when they do not fit -->
+  <!-- on a phone the pills scroll sideways inside the group, which keeps its
+       rounded edges; wider, they wrap when they do not fit -->
   <div
     role="group"
     :aria-label="$t('settings.provider_labels.filter')"
-    class="max-w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
+    class="inline-flex max-w-full rounded-(--radius-lg) bg-muted"
     data-testid="provider-label-filter"
   >
     <div
-      class="inline-flex gap-0.5 rounded-(--radius-lg) bg-muted p-[3px] md:flex-wrap"
+      ref="scroller"
+      class="flex min-w-0 gap-0.5 p-[3px] max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap"
+      :class="fadeClass"
     >
       <Button
         v-for="option in options"
@@ -38,9 +41,10 @@ import {
   PROVIDER_LABEL_KEYS,
   type ProviderLabel,
 } from "@/helpers/provider_labels";
+import { useScrollFade } from "@/composables/useScrollFade";
 import { cn } from "@/lib/utils";
 import { $t } from "@/plugins/i18n";
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 
 /**
  * The pills filtering a list of providers on what they offer: All, then one
@@ -52,6 +56,8 @@ const props = defineProps<{
 
 // the label picked; null for All
 const model = defineModel<ProviderLabel | null>({ required: true });
+
+const fadeClass = useScrollFade(useTemplateRef<HTMLElement>("scroller"));
 
 const options = computed(() => [
   { value: null, label: $t("settings.provider_labels.all") },

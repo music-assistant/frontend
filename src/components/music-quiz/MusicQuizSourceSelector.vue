@@ -103,6 +103,9 @@ function onSourceSelect(item: MediaItemTypeOrItemMapping) {
   addSource(item);
 }
 
+// The step-by-step setup's summary reads the picks' names.
+defineExpose({ selected: selectedSources });
+
 async function onSourceRemove(uri: string) {
   const removedIndex = selectedSources.value.findIndex(
     (source) => source.uri === uri,

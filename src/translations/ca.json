@@ -59,7 +59,6 @@
     "playlist": "Llista de reproducció",
     "playlist_tracks": "Pistes de la llista de reproducció",
     "playlists": "Llistes de reproducció",
-    "provider_details": "Detalls del proveïdor",
     "queue": "Cua",
     "queue_clear": "Neteja la cua",
     "queue_delete": "Suprimeix l'element",
@@ -77,19 +76,12 @@
     "search": "Cerca",
     "settings": {
         "add_new": "Afegeix nou",
-        "add_provider": "Afegeix un proveïdor nou",
-        "advanced_settings": "Configuració avançada",
         "configure": "Configura",
         "delete": "Suprimeix",
         "disable": "Desactiva",
         "documentation": "Documentació",
         "enable": "Activa",
         "enable_player": "Habilita aquest reproductor",
-        "enable_provider": "Habilita aquesta entrada de proveïdor",
-        "enabled": "Activa",
-        "player_address": "Adreça",
-        "player_id": "ID del reproductor",
-        "player_model": "Model",
         "player_name": "Nom personalitzat del reproductor",
         "player_not_available": "Aquest reproductor encara no està disponible",
         "player_provider": "Proveïdor",
@@ -97,24 +89,17 @@
         "player_type_label": "Tipus de reproductor",
         "playerproviders": "Proveïdors del reproductor",
         "players": "Reproductors",
-        "pluginproviders": "Proveïdors de connectors",
-        "providers": "Proveïdors",
         "reload": "Torna a carregar",
         "save": "Desa",
         "settings": "Configuració",
         "sync": "Sincronitza ara",
-        "server_id": "ID del servidor",
         "server_version": "Versió del servidor",
         "albums_in_library": "Àlbums a la biblioteca",
         "playlists_in_library": "Llistes de reproducció a la biblioteca",
         "radio_in_library": "Ràdio a la biblioteca",
         "download_log": "Descarrega el fitxer de registre",
-        "edit_group_members": "Edita els membres del grup",
-        "add_new_provider_button": "Afegeix el proveïdor {0}",
         "add_group_player": "Afegeix reproductor de grup",
         "default": "per defecte",
-        "provider_depends_on_confirm": "Abans de poder configurar {0}, cal que tingueu configurat el proveïdor {1}. Voleu fer-ho ara?",
-        "category": {},
         "theme": {
             "label": "Tema",
             "options": {
@@ -153,19 +138,13 @@
                 "el_GR": "Grec"
             }
         },
-        "dynamic_members": {
-            "label": "Membres dinàmics del grup",
-            "description": "Permetre als membres unir-se o deixar el grup temporalment de manera dinàmica, de manera que el grup es comporti més o menys igual que sincronitzar manualment plegats els reproductors, amb la principal diferència que el reproductor de grup mantindrà la cua."
-        },
         "dsp": {
-            "configure_on": "Configurant el DSP a: {name}",
             "disabled_message": "El DSP està actualment desactivat. Activa'l utilitzant l'interruptor de dalt",
             "input": "Entrada",
             "output": "Sortida",
             "filter": {
                 "add": "Afegeix filtre",
-                "type": "Tipus de filtre",
-                "new": "Nou {type}"
+                "type": "Tipus de filtre"
             },
             "move_up": "Mou cap amunt",
             "move_down": "Mou cap avall",
@@ -192,8 +171,7 @@
                 "FL": "Esquerra",
                 "FR": "Dreta"
             }
-        },
-        "add_group_player_desc_universal": "En crear un Grup Universal de Reproductors, podeu agrupar reproductors de diferents proveïdors\/ecosistemes. \nAixò distribuirà el mateix àudio a tots els reproductors membres (però no de manera sincronitzada)."
+        }
     },
     "show_info": "Mostra informació",
     "show_select_boxes": "Mostra les caselles de selecció",
@@ -221,9 +199,7 @@
         "last_played": "Darrera reproducció",
         "last_played_desc": "Darrera reproducció (descendent)",
         "play_count": "Recompte de reproduccions",
-        "play_count_desc": "Recompte de reproduccions (descendent)",
-        "artist_name": "Artista de l'àlbum",
-        "artist_name_desc": "Artista de l'àlbum (descendent)"
+        "play_count_desc": "Recompte de reproduccions (descendent)"
     },
     "state": {
         "idle": "inactiu",
@@ -263,7 +239,6 @@
     "check_item_on_provider": "Comprova {0} a {1}",
     "check_item_in_library": "Comprova {0} a la biblioteca",
     "media_details": "Detalls del mitjà",
-    "mapped_providers": "Detalls del proveïdor",
     "item_in_library": "Aquest element està disponible a la biblioteca",
     "back": "Enrere",
     "recently_played": "Reproduït recentment",
@@ -277,8 +252,7 @@
     "create_playlist_on": "Crea una nova llista de reproducció a {0}",
     "view": {
         "list": "Vista de llista",
-        "panel": "Vista de miniatures",
-        "panel_compact": "Vista compacta de miniatures"
+        "panel": "Vista de miniatures"
     },
     "play_replace": "Reprodueix ara (buida la cua)",
     "played": "Reproduït",
@@ -293,7 +267,6 @@
     "power_off_player": "Apaga",
     "powered_off_players": "Reproductors desendollats",
     "sync_player_with": "Sincronitza amb un altre reproductor",
-    "open_player_settings": "Obre la configuració",
     "select_repeat_mode": "Selecciona el mode de repetició",
     "repeat_mode": {
         "all": "Repeteix tota la cua",
@@ -302,8 +275,6 @@
     },
     "shuffle_disable": "Desactiva la reproducció aleatòria",
     "shuffle_enable": "Activa la reproducció aleatòria",
-    "dont_stop_the_music_enable": "Activa \"No aturis la música!\"",
-    "dont_stop_the_music_disable": "Desactiva \"No aturis la música!\"",
     "open_dsp_settings": "Obre la configuració DSP",
     "audiobook": "Audiollibre",
     "audiobooks": "Audiollibres",
@@ -320,7 +291,6 @@
     "global_search": "Cerca global",
     "podcast_episode": "Episodi",
     "podcast_episodes": "Episodis",
-    "play_from_here": "Reprodueix des d'aquí",
     "dsp_active": "Actiu",
     "currently_playing_players": "Reproduint ara",
     "all_players": "Tots els reproductors",

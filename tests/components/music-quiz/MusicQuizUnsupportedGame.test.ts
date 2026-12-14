@@ -23,6 +23,12 @@ describe("MusicQuizUnsupportedGame", () => {
     expect(wrapper.find("button").exists()).toBe(false);
   });
 
+  it("titles the card with an h2", () => {
+    const wrapper = mount(MusicQuizUnsupportedGame);
+
+    expect(wrapper.get('[data-slot="card-title"]').element.tagName).toBe("H2");
+  });
+
   it("lets the host end an unsupported game", async () => {
     const wrapper = mount(MusicQuizUnsupportedGame, {
       props: { canEndGame: true },

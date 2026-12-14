@@ -2,12 +2,14 @@ import HintTextArtistBonus from "@/components/music-quiz/answer-types/hint-text/
 import HintTextMask from "@/components/music-quiz/answer-types/hint-text/HintTextMask.vue";
 import HintTextPlayerAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPlayerAnswer.vue";
 import HintTextPresentAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPresentAnswer.vue";
+import MusicQuizHostControlStrip from "@/components/music-quiz/MusicQuizHostControlStrip.vue";
 import type {
+  MusicQuizTitleRevealHostState,
   MusicQuizTitleRevealPersonalizedState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
-import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string, args?: unknown[] | number) =>
@@ -220,6 +222,21 @@ describe("hint-text adapters", () => {
     wrapper.unmount();
   });
 
+  it("renders nothing on reveal for a player who missed the title", () => {
+    // The round result banner above the stage says how the round went.
+    const wrapper = mount(HintTextPlayerAnswer, {
+      props: {
+        state: { ...playerState(), phase: "reveal" },
+        currentRound,
+        busy: false,
+      },
+    });
+
+    expect(wrapper.text()).toBe("");
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it("shows the mask and who already guessed on the dashboard", () => {
     const { you: _you, ...publicState } = playerState();
     const wrapper = mount(HintTextPresentAnswer, {
@@ -324,5 +341,111 @@ describe("hint-text adapters", () => {
     );
     correct.unmount();
     skipped.unmount();
+  });
+
+  it("keeps the title from the host's control strip until the reveal", async () => {
+    const { you: _you, ...publicState } = playerState();
+    const hostRound = {
+      ...currentRound,
+      answer_label: "SECRET TITLE",
+      solution: "Secret Title",
+      track_uri: "library://track/secret",
+      image_url: "https://example.com/secret.jpg",
+    } satisfies MusicQuizTitleRevealRound;
+    const state = {
+      ...publicState,
+      current_round: hostRound,
+      created_at: 1,
+      sources: [],
+      join_url: "https://example.com/join",
+      rounds: [],
+      playback: {
+        mode: "remote",
+        venue_player_id: null,
+        venue_player_name: null,
+      },
+    } satisfies MusicQuizTitleRevealHostState;
+    const wrapper = mount(MusicQuizHostControlStrip, {
+      props: {
+        state,
+        currentRound: hostRound,
+        busy: false,
+        isLastRound: false,
+      },
+    });
+
+    expect(wrapper.text()).toContain("providers.music_quiz.strip_song_hidden");
+    expect(wrapper.html()).not.toMatch(/secret/i);
+
+    const revealedRound = { ...hostRound, result: { correct: 1, total: 2 } };
+    await wrapper.setProps({
+      state: { ...state, phase: "reveal", current_round: revealedRound },
+      currentRound: revealedRound,
+    });
+
+    expect(wrapper.text()).toContain(
+      "providers.music_quiz.strip_round_result:1,2",
+    );
+    wrapper.unmount();
+  });
+});
+
+describe("hint-text unsent guess", () => {
+  const INPUT = "[data-testid='hint-text-input']";
+  const SUBMIT = "[data-testid='hint-text-submit']";
+  const HURRY = "[data-testid='hint-text-send-hurry']";
+  const NOT_SENT = "[data-testid='hint-text-not-sent']";
+  const ANSWER_SECONDS = 30;
+
+  beforeEach(() => {
+    // Only the countdown's clock is faked, so flushPromises keeps working.
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function mountRound() {
+    const round = {
+      ...currentRound,
+      deadline: Date.now() / 1000 + ANSWER_SECONDS,
+    };
+    const wrapper = mount(HintTextPlayerAnswer, {
+      props: { state: playerState(), currentRound: round, busy: false },
+    });
+    return { wrapper, round };
+  }
+
+  it("warns about typed text only in the last seconds", async () => {
+    const { wrapper } = mountRound();
+    await wrapper.get(INPUT).setValue("hey ju");
+    vi.advanceTimersByTime((ANSWER_SECONDS - 6) * 1000);
+    await flushPromises();
+    expect(wrapper.get(HURRY).text()).toBe("");
+    expect(wrapper.get(SUBMIT).attributes("class")).not.toContain("bg-warning");
+
+    vi.advanceTimersByTime(1000);
+    await flushPromises();
+    expect(wrapper.get(HURRY).text()).toBe(
+      "providers.music_quiz.title_reveal_send_hurry",
+    );
+    expect(wrapper.get(SUBMIT).attributes("class")).toContain("bg-warning");
+    wrapper.unmount();
+  });
+
+  it("explains at reveal that typed text was not sent", async () => {
+    const { wrapper, round } = mountRound();
+    await wrapper.get(INPUT).setValue("hey ju");
+
+    await wrapper.setProps({
+      state: { ...playerState(), phase: "reveal", current_round: round },
+    });
+
+    expect(wrapper.get(NOT_SENT).text()).toBe(
+      "providers.music_quiz.title_reveal_not_sent",
+    );
+    wrapper.unmount();
   });
 });

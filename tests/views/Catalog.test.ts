@@ -348,6 +348,56 @@ describe("Catalog", () => {
     });
   });
 
+  describe("with a plugin that needs another provider", () => {
+    beforeEach(() => {
+      apiMock.providerManifests.sonos_party = providerManifest({
+        domain: "sonos_party",
+        name: "Sonos Party",
+        type: ProviderType.PLUGIN,
+        depends_on: "sonos",
+      });
+      apiMock.getProviderName.mockImplementation(
+        (domain: string) => apiMock.providerManifests[domain]?.name ?? domain,
+      );
+    });
+
+    it("says on its card and in its details which provider it needs", async () => {
+      await mountList(ProviderType.PLUGIN);
+
+      expect(
+        cardFor("sonos_party", "[data-testid='catalog-list']").querySelector(
+          "[data-testid='catalog-card-subtitle']",
+        )?.textContent,
+      ).toBe("settings.provider_needs Sonos");
+
+      await openDetail("sonos_party");
+
+      expect(
+        document.querySelector("[data-testid='catalog-detail']")?.textContent,
+      ).toContain(
+        "settings.catalog.type.plugin · settings.provider_needs Sonos",
+      );
+    });
+
+    it("sets up the provider it needs first from Add, while that one is not set up", async () => {
+      const emit = vi.spyOn(eventbus, "emit");
+      await mountList(ProviderType.PLUGIN);
+
+      cardFor("sonos_party", "[data-testid='catalog-list']")
+        .querySelector<HTMLElement>("[data-testid='catalog-card-add']")!
+        .click();
+      await flushPromises();
+
+      expect(emit).toHaveBeenCalledWith("setupFlowDialog", {
+        kind: "provider",
+        domain: "sonos",
+        continueWith: { domain: "sonos_party" },
+      });
+      expect(confirmations).toEqual([]);
+      emit.mockRestore();
+    });
+  });
+
   describe("with music sources saying in their manifest what they offer", () => {
     beforeEach(() => {
       const withOfferings = (domain: string, provides: ProviderOffering[]) => {
@@ -1894,6 +1944,9 @@ const RADIO = communityProvider("radio", {
   }),
 });
 
+const RADIO_RELEASE_URL =
+  "https://github.com/jane/ma-radio/releases/tag/v1.2.0";
+
 describe("Catalog with the community catalog", () => {
   it("offers an admin the banner and a menu to switch it on, while it is off", async () => {
     await mountCatalog();
@@ -2208,6 +2261,59 @@ describe("Catalog with the community catalog", () => {
       )?.textContent;
       expect(version).toContain("settings.catalog.community.version 1.0.0");
       expect(version).not.toContain("1.2.0");
+    });
+
+    it("links the version to its release page", async () => {
+      community = [{ ...RADIO, release_url: RADIO_RELEASE_URL }];
+      await mountCatalog();
+
+      await openDetail("radio");
+
+      const link = document.querySelector(
+        "[data-testid='catalog-detail-release']",
+      )!;
+      expect(link.textContent).toContain(
+        "settings.catalog.community.version_released 1.2.0 Nov 2, 2026",
+      );
+      expect(link.getAttribute("href")).toBe(RADIO_RELEASE_URL);
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    });
+
+    it("links the version installed to its release page when it is the latest", async () => {
+      const installed = {
+        ...RADIO,
+        state: CommunityProviderState.INSTALLED,
+        installed_version: "1.2.0",
+        release_url: RADIO_RELEASE_URL,
+      };
+      community = [installed];
+      apiMock.providerManifests.radio = installed.manifest;
+      await mountCatalog();
+
+      await openDetail("radio");
+
+      expect(href(document.body, "catalog-detail-release")).toBe(
+        RADIO_RELEASE_URL,
+      );
+    });
+
+    it.each([
+      ["without a release page", undefined],
+      ["for a release page that is not https", "javascript:alert(1)"],
+    ])("shows the version as text %s", async (_case, releaseUrl) => {
+      community = [{ ...RADIO, release_url: releaseUrl }];
+      await mountCatalog();
+
+      await openDetail("radio");
+
+      expect(
+        document.querySelector("[data-testid='catalog-detail-version']")
+          ?.textContent,
+      ).toContain("settings.catalog.community.version_released 1.2.0");
+      expect(
+        document.querySelector("[data-testid='catalog-detail-release']"),
+      ).toBeNull();
     });
 
     it("shows its note on Add, and installs nothing before Continue", async () => {
@@ -2529,13 +2635,41 @@ describe("Catalog with the community catalog", () => {
     });
   });
 
-  it.each([
-    ["on offer", true],
-    ["installed, with only its manifest saying so", false],
-  ])(
-    "shows the credits of one from the community as text (%s)",
-    async (_case, offered) => {
-      const credits = ["![x](https://tracker.example/p.png) [me](https://x.y)"];
+  describe("credits of one from the community", () => {
+    const showCredits = async (credits: string[]) => {
+      communityEnabled = true;
+      community = [{ ...RADIO, manifest: { ...RADIO.manifest, credits } }];
+      routeMock.query = { types: "music" };
+      await mountCatalog();
+      await openDetail("radio");
+      return document.querySelector("[data-testid='catalog-detail-credits']")!;
+    };
+
+    it("shows a link with an https address as a link", async () => {
+      const shown = await showCredits([
+        "Made possible by: [QQMusicApi](https://example.org/api)",
+      ]);
+
+      const link = shown.querySelector("a")!;
+      expect(link.getAttribute("href")).toBe("https://example.org/api");
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(link.textContent).toBe("QQMusicApi");
+      expect(shown.textContent).toContain(": Made possible by: QQMusicApi");
+    });
+
+    it("shows a link that is not https as its text", async () => {
+      const shown = await showCredits(["[me](javascript:alert(1))"]);
+
+      expect(shown.querySelector("a")).toBeNull();
+      expect(shown.textContent).toContain("me");
+    });
+
+    it.each([
+      ["on offer", true],
+      ["installed, with only its manifest saying so", false],
+    ])("shows the rest as plain text (%s)", async (_case, offered) => {
+      const credits = ["![x](https://tracker.example/p.png) **bold** <b>x</b>"];
       const manifest = { ...RADIO.manifest, credits };
       routeMock.query = { types: "music" };
       if (offered) {
@@ -2551,10 +2685,10 @@ describe("Catalog with the community catalog", () => {
       const shown = document.querySelector(
         "[data-testid='catalog-detail-credits']",
       )!;
-      expect(shown.querySelector("img, a")).toBeNull();
+      expect(shown.querySelector("img, a, b, strong + b")).toBeNull();
       expect(shown.textContent).toContain(credits[0]);
-    },
-  );
+    });
+  });
 
   describe("in the Installed view", () => {
     beforeEach(() => {
@@ -3219,6 +3353,73 @@ describe("Catalog with updates from the community catalog", () => {
       detail.querySelector("[data-testid='catalog-detail-update']")
         ?.textContent,
     ).toContain("settings.catalog.community.update_available 1.2.0");
+  });
+
+  it("shows what's new in the update in the details, collapsed, with the version installed as text", async () => {
+    apiMock.providerManifests.radio = RADIO.manifest;
+    communityEnabled = true;
+    community = [
+      {
+        ...RADIO,
+        state: CommunityProviderState.UPDATE_AVAILABLE,
+        installed_version: "1.1.0",
+        update_version: "1.2.0",
+        release_notes: "Faster search",
+        release_url: RADIO_RELEASE_URL,
+      },
+    ];
+    await mountList();
+
+    await openDetail("radio");
+
+    const detail = document.querySelector("[data-testid='catalog-detail']")!;
+    expect(
+      detail.querySelector("[data-testid='catalog-detail-release']"),
+    ).toBeNull();
+    expect(
+      detail.querySelector("[data-testid='community-release-notes-text']"),
+    ).toBeNull();
+    const toggle = detail.querySelector<HTMLElement>(
+      "[data-testid='community-whats-new']",
+    )!;
+    expect(toggle.getAttribute("aria-label")).toBe(
+      "settings.catalog.community.whats_new_named Radio Garden",
+    );
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    toggle.click();
+    await flushPromises();
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const notes = detail.querySelector(
+      "[data-testid='community-release-notes']",
+    )!;
+    expect(notes.textContent).toContain("Faster search");
+    expect(href(notes, "community-release-notes-link")).toBe(RADIO_RELEASE_URL);
+    // in place, not in a dialog of its own
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(1);
+  });
+
+  it("links to the release of the update in the details when there are no notes", async () => {
+    apiMock.providerManifests.radio = RADIO.manifest;
+    communityEnabled = true;
+    community = [
+      {
+        ...RADIO,
+        state: CommunityProviderState.UPDATE_AVAILABLE,
+        installed_version: "1.1.0",
+        update_version: "1.2.0",
+        release_url: RADIO_RELEASE_URL,
+      },
+    ];
+    await mountList();
+
+    await openDetail("radio");
+
+    const detail = document.querySelector("[data-testid='catalog-detail']")!;
+    expect(
+      detail.querySelector("[data-testid='community-whats-new']"),
+    ).toBeNull();
+    expect(href(detail, "community-release-link")).toBe(RADIO_RELEASE_URL);
   });
 
   describe("the notice that one moved", () => {

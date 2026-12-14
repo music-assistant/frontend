@@ -134,6 +134,36 @@ export const getCommunityLinkUrl = (
   }
 };
 
+/** A piece of a credits text: plain text, or a link when it has a url. */
+export interface CommunityCreditsSegment {
+  text: string;
+  url?: string;
+}
+
+// an address may hold one pair of parentheses, as in .../API_(music)
+const MARKDOWN_LINK = /(?<!!)\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+
+/**
+ * A credits text of a community manifest, split into plain text and links.
+ * Only a markdown link `[text](url)` with an https url becomes a link; any
+ * other link keeps its text, and everything else stays as it is.
+ */
+export const splitCommunityCredits = (
+  credits: string,
+): CommunityCreditsSegment[] => {
+  const segments: CommunityCreditsSegment[] = [];
+  let last = 0;
+  for (const match of credits.matchAll(MARKDOWN_LINK)) {
+    if (match.index > last) {
+      segments.push({ text: credits.slice(last, match.index) });
+    }
+    segments.push({ text: match[1], url: getCommunityLinkUrl(match[2]) });
+    last = match.index + match[0].length;
+  }
+  if (last < credits.length) segments.push({ text: credits.slice(last) });
+  return segments;
+};
+
 /**
  * An icon the community catalog gives, to show as an image: only a data URI of
  * an image, so it never loads anything from elsewhere; undefined otherwise.

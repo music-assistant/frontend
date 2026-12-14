@@ -1,6 +1,6 @@
 <template>
   <section
-    class="flex flex-wrap items-end gap-7 rounded-2xl border border-primary/25 bg-primary/15 px-8 py-7 text-foreground max-md:px-5 max-md:py-5"
+    class="flex flex-wrap items-end gap-7 rounded-2xl border border-primary/25 bg-primary/15 text-foreground md:px-8 md:py-7 max-md:px-5 max-md:py-5"
     :aria-busy="loading"
     :aria-label="heading"
   >

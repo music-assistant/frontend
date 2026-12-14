@@ -77,17 +77,6 @@ describe("ProtocolChip", () => {
     expect(wrapper.classes()).toContain("opacity-40");
   });
 
-  it("fills with a background vuetify's theme stylesheet does not claim", () => {
-    apiMock.getProviderManifest.mockReturnValue(providerManifest());
-
-    const wrapper = mountChip({ protocol: outputProtocol() });
-
-    // vuetify defines its own .bg-secondary at runtime and wins the !important
-    // tie, so shipping the variant's fill would turn the chip teal
-    expect(wrapper.classes()).toContain("bg-muted");
-    expect(wrapper.classes()).not.toContain("bg-secondary");
-  });
-
   it("links to the provider documentation when linking is enabled", () => {
     apiMock.getProviderManifest.mockReturnValue(
       providerManifest({ documentation: "https://example.org/airplay" }),
@@ -101,12 +90,12 @@ describe("ProtocolChip", () => {
     expect(wrapper.attributes("href")).toBe("https://example.org/airplay");
     expect(wrapper.attributes("target")).toBe("_blank");
     expect(wrapper.attributes("rel")).toBe("noopener noreferrer");
-    expect(wrapper.find(".lucide-external-link").exists()).toBe(true);
+    // a phone has no room for the icon
+    expect(wrapper.get(".lucide-external-link").classes()).toContain(
+      "max-sm:hidden",
+    );
     // preflight is not imported, so the anchor would render underlined
     expect(wrapper.classes()).toContain("no-underline");
-    // the variant's own hover would pull the fill back to --secondary
-    expect(wrapper.classes()).toContain("[a&]:hover:bg-muted");
-    expect(wrapper.classes()).not.toContain("[a&]:hover:bg-secondary/90");
   });
 
   it("names the link by its purpose rather than the bare provider name", () => {

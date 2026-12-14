@@ -26,6 +26,7 @@
       :show-track-number="config.showTrackNumber"
       :show-refresh-button="false"
       :sort-listing="config.sortListing"
+      :default-sort-by="config.defaultSortBy"
       library-toolbar
       :show-count="false"
       :load-paged-data="config.loadPagedData"
@@ -65,6 +66,8 @@ import { api } from "@/plugins/api";
 import {
   AlbumType,
   ListingType,
+  SortDirection,
+  SortField,
   type Artist,
   type MediaItemType,
 } from "@/plugins/api/interfaces";
@@ -87,6 +90,9 @@ interface ListingConfig {
   path: string;
   loadPagedData: (params: LoadDataParams) => Promise<MediaItemType[]>;
   sortListing: ListingType;
+  // the sort the listing starts on, for the selected source, until the user
+  // picks one
+  defaultSortBy?: (provider: string[] | undefined) => string | undefined;
   showAlbumTypeFilter: boolean;
   // the album types the filter offers, when not every type
   albumTypeFilterOptions?: string[];
@@ -176,6 +182,7 @@ const config = computed<ListingConfig | undefined>(() => {
         path: "artistalbums",
         showAlbumTypeFilter: true,
         sortListing: ListingType.ARTIST_ALBUMS,
+        defaultSortBy: releasesDefaultSort,
         emptyMessage: showsLibrary.value
           ? $t("artist_no_library_albums")
           : undefined,
@@ -189,6 +196,7 @@ const config = computed<ListingConfig | undefined>(() => {
         labelKey: artistRows.definition("singles_eps").labelKey,
         path: "artistsingles",
         sortListing: ListingType.ARTIST_ALBUMS,
+        defaultSortBy: releasesDefaultSort,
         loadPagedData: (params: LoadDataParams) =>
           loadArtistAlbumPage("singles_eps", params),
       };
@@ -320,6 +328,20 @@ function rowDefaultSource(
   artist: Artist,
 ): RowSource {
   return artistRows.resolveSource(rowId, artist) ?? "library";
+}
+
+/**
+ * The sort a release listing starts on: a music service's releases newest
+ * first, the order the service hands them over in and the one that scrolls on
+ * past the first of them; the library's in the listing's own default order.
+ */
+function releasesDefaultSort(provider: string[] | undefined) {
+  const onLibrary =
+    itemDetails.value?.provider === "library" &&
+    (provider?.[0] ?? "library") === "library";
+  return onLibrary
+    ? undefined
+    : `${SortField.RELEASE_DATE}:${SortDirection.DESC}`;
 }
 
 /** Reads the source and discography types a link carried in, off the url. */

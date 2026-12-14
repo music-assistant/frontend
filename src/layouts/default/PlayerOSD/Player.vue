@@ -2,9 +2,8 @@
   <!-- Non-mobile: background gradient and player bar -->
   <template v-if="!useFloatingPlayer">
     <div class="mediacontrols-bg" :data-floating="useFloatingPlayer"></div>
-    <!-- the popouts find their top edge to hang above by this id -->
+    <MoveOrJoinOffer />
     <div
-      id="player-bar"
       class="mediacontrols"
       :data-compact="!getBreakpointValue('bp6')"
       data-tour="player_bar"
@@ -70,6 +69,7 @@
   <!-- Mobile: floating player with volume slider inside container -->
   <div v-else class="mediacontrols-mobile-container">
     <div class="mediacontrols-bg" :data-floating="useFloatingPlayer"></div>
+    <MoveOrJoinOffer floating />
     <div class="mediacontrols" :data-mobile="true" data-tour="player_bar">
       <!-- the whole card opens the player, so the empty space around the
            track details is clickable too; the controls stop their own clicks -->
@@ -111,7 +111,11 @@
         </div>
       </div>
     </div>
-    <div v-if="store.activePlayer" class="volume-slider">
+    <div
+      v-if="store.activePlayer"
+      class="volume-slider"
+      data-player-volume-trigger
+    >
       <PlayerVolume
         :player="store.activePlayer"
         width="100%"
@@ -119,7 +123,9 @@
         :enable-popout="false"
         :request-expand-on-group-tap="true"
         :expand-on-touch="true"
-        @toggle-group-expansion="showMobileVolumeControls = true"
+        @toggle-group-expansion="
+          showMobileVolumeControls = !showMobileVolumeControls
+        "
       />
     </div>
     <PlayerBarMobileVolumeSheet
@@ -138,6 +144,7 @@ import { store } from "@/plugins/store";
 import { computed, ref, watch } from "vue";
 import PlayerBarGroupControl from "./PlayerBarGroupControl.vue";
 import PlayerBarMobileVolumeSheet from "./PlayerBarMobileVolumeSheet.vue";
+import MoveOrJoinOffer from "./MoveOrJoinOffer.vue";
 import FavoriteMenuBtn from "./PlayerControlBtn/FavoriteMenuBtn.vue";
 import PlaybackSpeedBtn from "./PlayerControlBtn/PlaybackSpeedBtn.vue";
 import QueueBtn from "./PlayerControlBtn/QueueBtn.vue";
@@ -454,8 +461,12 @@ watch(
     height: 72px !important;
   }
 
+  /* a long name grows into the room left of the volume button, up to the
+     width the button has from 1100px */
   .mediacontrols :deep(.player-bar-player-button) {
-    width: 68px !important;
+    width: auto !important;
+    min-width: 68px !important;
+    max-width: 96px;
     height: 72px !important;
   }
 }

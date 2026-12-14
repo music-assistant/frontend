@@ -21,6 +21,7 @@
           problem,
           stateText,
           reasonUrl,
+          releaseUrl,
           summary,
           update,
           retry,
@@ -32,10 +33,11 @@
         data-testid="community-installed-card"
         :data-domain="provider.domain"
       >
-        <template v-if="stateLabel" #badges>
+        <template v-if="stateLabel" #tags>
           <Badge
             :variant="problem ? 'destructive' : 'outline'"
-            class="h-5 rounded-md px-1.5 text-[11px]"
+            class="h-5 rounded-md px-1.5 text-[11px] leading-none shadow-sm"
+            :class="problem ? PROBLEM_TAG_CLASS : 'border-transparent bg-card'"
             data-testid="community-installed-state"
           >
             {{ $t(stateLabel) }}
@@ -50,6 +52,13 @@
               })
             }}
           </p>
+          <CommunityReleaseNotes
+            v-if="update"
+            :name="provider.manifest.name"
+            :version="provider.latest_version"
+            :notes="provider.release_notes"
+            :url="releaseUrl"
+          />
           <p
             v-if="provider.state === CommunityProviderState.RESTART_REQUIRED"
             class="m-0"
@@ -161,6 +170,7 @@
 import CatalogBannerCard from "@/components/settings/catalog/CatalogBannerCard.vue";
 import CatalogGrid from "@/components/settings/catalog/CatalogGrid.vue";
 import CatalogSectionHeading from "@/components/settings/catalog/CatalogSectionHeading.vue";
+import CommunityReleaseNotes from "@/components/settings/catalog/CommunityReleaseNotes.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -198,6 +208,10 @@ const emit = defineEmits<{
   (e: "update-all"): void;
 }>();
 
+// the dark red of a destructive badge on a card, filled to read on any banner
+const PROBLEM_TAG_CLASS =
+  "dark:bg-[color-mix(in_srgb,var(--destructive)_60%,var(--card))]";
+
 const rows = computed(() =>
   props.providers.map((provider) => ({
     provider,
@@ -205,6 +219,7 @@ const rows = computed(() =>
     problem: isCommunityProblem(provider),
     stateText: getCommunityStateText(provider),
     reasonUrl: getCommunityLinkUrl(provider.reason_url),
+    releaseUrl: getCommunityLinkUrl(provider.release_url),
     summary: getSummary(provider),
     update: hasCommunityUpdate(provider),
     retry: canRetryCommunityVersion(provider),

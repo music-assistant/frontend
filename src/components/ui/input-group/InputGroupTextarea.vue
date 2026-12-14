@@ -14,6 +14,8 @@ const props = defineProps<{
     :class="
       cn(
         'flex-1 resize-none rounded-none border-0 bg-transparent py-3 shadow-none focus-visible:ring-0 dark:bg-transparent',
+        // the group fades as a whole while its control is disabled
+        'disabled:opacity-100',
         props.class,
       )
     "

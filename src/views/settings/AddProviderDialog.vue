@@ -57,8 +57,15 @@
                 >
                   {{ provider.name }}
                 </button>
-                <ProviderStageBadge :stage="provider.stage" />
+                <ProviderStageTag :stage="provider.stage" />
               </ItemTitle>
+              <p
+                v-if="provider.depends_on"
+                class="text-muted-foreground text-xs"
+                data-testid="provider-needs"
+              >
+                {{ getDependencyHint(provider) }}
+              </p>
               <ItemDescription>{{ provider.description }}</ItemDescription>
               <ProviderMaintainerMarker
                 v-if="
@@ -94,7 +101,7 @@
 import FacetedFilter from "@/components/FacetedFilter.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
-import ProviderStageBadge from "@/components/settings/providers/ProviderStageBadge.vue";
+import ProviderStageTag from "@/components/settings/providers/ProviderStageTag.vue";
 import {
   Dialog,
   DialogContent,
@@ -119,7 +126,7 @@ import {
 } from "@/components/ui/item";
 import { SearchInput } from "@/components/ui/search-input";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
-import { startAddProvider } from "@/helpers/provider_add";
+import { getDependencyHint, startAddProvider } from "@/helpers/provider_add";
 import {
   ADDABLE_PROVIDER_STAGES,
   buildCatalogEntries,
@@ -237,7 +244,7 @@ const loadItems = async function () {
 };
 
 const addProvider = function (provider: ProviderManifest) {
-  startAddProvider(provider, close);
+  void startAddProvider(provider, close);
 };
 
 const handleOpenChange = (open: boolean) => {

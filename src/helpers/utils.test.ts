@@ -7,13 +7,17 @@ import type {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // `getProvider` decides whether an image is considered fetchable: an
-// unloaded/disabled provider is absent from the map entirely.
+// unloaded/disabled provider, or a music source the user may not see, is
+// absent from the map entirely.
 vi.mock("@/plugins/api", () => ({
   api: {
     baseUrl: "http://server",
     providers: {},
     getProvider: (id: string) =>
-      id === "filesystem--loaded" ? { available: true } : undefined,
+      ({
+        "filesystem--loaded": { available: true },
+        "filesystem--offline": { available: false },
+      })[id],
   },
 }));
 
@@ -50,6 +54,25 @@ describe("getMediaItemImage", () => {
     const stale = image("filesystem--gone", false, "Vader/01.mp3");
     const usable = image("filesystem--loaded", false, "Vader/02.mp3");
     expect(getMediaItemImage(albumWith([stale, usable]))).toEqual(usable);
+  });
+
+  it("keeps a proxied image of a music source the user cannot see", () => {
+    // another user's private source started the queue: the server serves its
+    // artwork through the image proxy to anyone viewing that queue
+    const img = {
+      ...image("opensubsonic--other-user", false, "cover-id"),
+      proxy_id: "abc123",
+    };
+    expect(getMediaItemImage(albumWith([img]))).toEqual(img);
+  });
+
+  it("skips a proxied image whose provider is offline", () => {
+    const offline = {
+      ...image("filesystem--offline", false, "Vader/01.mp3"),
+      proxy_id: "abc123",
+    };
+    const usable = image("filesystem--loaded", false, "Vader/02.mp3");
+    expect(getMediaItemImage(albumWith([offline, usable]))).toEqual(usable);
   });
 
   it("returns nothing when no image is fetchable", () => {

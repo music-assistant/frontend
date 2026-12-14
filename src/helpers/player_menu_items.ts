@@ -17,8 +17,10 @@ import {
   getPlayerName,
   getSourceLabel,
   isBuiltinPlayer,
-  isSelectablePlayer,
+  isSpeakerPlayer,
 } from "@/helpers/players";
+import { getSourceOwnerName } from "@/helpers/live_sources";
+import { isQueueTransferTarget, transferQueue } from "@/helpers/queue_transfer";
 import { getSleepTimerMenuItem, sleepTimerActive } from "@/helpers/sleep_timer";
 import { resolveExternalSource } from "@/composables/externalSource";
 import { resolveActiveSourceId } from "@/composables/activeSource";
@@ -28,6 +30,7 @@ import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 import { visualizerEnabledForPlayer } from "@/composables/visualizer/useVisualizer";
 import VisualizerMenuControl from "@/layouts/default/PlayerOSD/VisualizerMenuControl.vue";
 import {
+  ArrowRightFromLine,
   CirclePlay,
   Droplet,
   ListMusic,
@@ -45,8 +48,6 @@ import { getPlayerSetupLabel } from "@/helpers/player_config";
 import { togglePlayerPower } from "@/helpers/player_group_playback";
 import { errorMessage } from "@/helpers/ai_radio";
 import { canUseQueueDj } from "@/helpers/ai_radio_access";
-import { $t } from "@/plugins/i18n";
-import { isPlaybackMode, webPlayer } from "@/plugins/web_player";
 import { toast } from "vue-sonner";
 
 export const getPlayerSetupMenuItem = (
@@ -234,17 +235,7 @@ export const getPlayerMenuItems = (
   let transferItem: ContextMenuItem | undefined;
   if (playerQueue?.active && playerQueue.items > 0) {
     const targets = Object.values(api.players)
-      .filter(
-        (p) =>
-          p.player_id != playerQueue!.queue_id &&
-          // this device may pull the queue of the group it is shown in
-          (p.player_id != player.player_id || isBuiltinPlayer(p)) &&
-          isSelectablePlayer(p) &&
-          // the server ungroups a synced target before it moves the queue, so
-          // this device may take the queue of the group it plays in
-          (!p.synced_to || isBuiltinPlayer(p)) &&
-          (!p.hide_in_ui || isBuiltinPlayer(p)),
-      )
+      .filter((p) => isQueueTransferTarget(p, player, playerQueue))
       .sort(
         (a, b) =>
           Number(isBuiltinPlayer(b)) - Number(isBuiltinPlayer(a)) ||
@@ -256,7 +247,7 @@ export const getPlayerMenuItems = (
       );
     transferItem = {
       label: "transfer_queue",
-      icon: "mdi-swap-horizontal",
+      icon: markRaw(ArrowRightFromLine),
       subItems: targets.map((p, index) => {
         const next = targets[index + 1];
         return {
@@ -266,22 +257,7 @@ export const getPlayerMenuItems = (
           icon: getPlayerIcon(p),
           separatorAfter:
             isBuiltinPlayer(p) && next !== undefined && !isBuiltinPlayer(next),
-          action: async () => {
-            // Playback on this tab's web player starts after the transfer, so
-            // start unlocking its audio within this click (iOS keeps it silent
-            // otherwise) and only move the queue once that worked. The
-            // companion app and another tab's player play on their own.
-            if (playsInThisTab(p) && !(await webPlayer.unlockAudio())) {
-              toast.error($t("transfer_queue_no_audio"));
-              return;
-            }
-            try {
-              api.queueCommandTransfer(playerQueue!.queue_id, p.player_id);
-              store.activePlayerId = p.player_id;
-            } catch {
-              toast.error($t("error_generic"));
-            }
-          },
+          action: () => transferQueue(playerQueue.queue_id, p),
         };
       }),
     };
@@ -330,11 +306,14 @@ export const getPlayerMenuItems = (
       label: "select_source",
       labelArgs: [],
       icon: "mdi-import",
+      // sources of different players may share a name: the id keeps each entry
+      // unique and the line with the owning player tells them apart
       subItems: selectableSources
         .map((s) => {
           return {
-            label: getSourceLabel(player, s),
-            labelArgs: [],
+            label: s.id,
+            text: getSourceLabel(player, s),
+            subtitle: getSourceOwnerName(s, api.players),
             disabled: s.id == player.active_source,
             selected: s.id == player.active_source,
             action: () => {
@@ -342,8 +321,10 @@ export const getPlayerMenuItems = (
             },
           };
         })
-        .sort((a, b) =>
-          a.label.toUpperCase() > b.label?.toUpperCase() ? 1 : -1,
+        .sort(
+          (a, b) =>
+            a.text.localeCompare(b.text) ||
+            (a.subtitle ?? "").localeCompare(b.subtitle ?? ""),
         ),
     };
   }
@@ -477,7 +458,7 @@ export const getPlayerMenuItems = (
       labelArgs: [],
       action: openSettings(`/settings/editplayer/${player.player_id}`),
     });
-    if (player.type !== PlayerType.GROUP) {
+    if (isSpeakerPlayer(player)) {
       subItems.push({
         label: "settings.category.dsp",
         labelArgs: [],
@@ -545,18 +526,6 @@ const groupItem = (
   subItems: ContextMenuItem[],
 ): ContextMenuItem | undefined =>
   subItems.length > 0 ? { label, labelArgs: [], icon, subItems } : undefined;
-
-/** Whether the player is (or streams to) the web player this tab plays audio on. */
-function playsInThisTab(
-  player: Pick<Player, "player_id" | "output_protocols">,
-): boolean {
-  const id = webPlayer.player_id;
-  if (!id || !isPlaybackMode(webPlayer.tabMode)) return false;
-  return (
-    player.player_id === id ||
-    player.output_protocols.some((x) => x.output_protocol_id === id)
-  );
-}
 
 /** Assigns (or clears) a queue's AI DJ host, reporting a failed command to the user. */
 async function assignQueueDj(

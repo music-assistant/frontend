@@ -12,7 +12,6 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const { mockApi, mockStore, mockEventbusEmit } = vi.hoisted(() => ({
   mockApi: {
-    getCoreConfigValue: vi.fn(),
     playMedia: vi.fn<MusicAssistantApi["playMedia"]>(),
     getLibraryItem: vi.fn(),
     providerManifests: {},
@@ -102,8 +101,6 @@ const shuffleAction = (): ContextMenuItem | undefined =>
   emittedItems().find((x) => x.label === "play_shuffled");
 
 beforeEach(() => {
-  mockApi.getCoreConfigValue.mockReset();
-  mockApi.getCoreConfigValue.mockResolvedValue(QueueOption.PLAY);
   mockApi.playMedia.mockReset();
   mockApi.playMedia.mockResolvedValue(undefined);
   mockApi.getLibraryItem.mockReset();
@@ -186,10 +183,7 @@ describe("play shuffled action behaviour", () => {
       .find((x) => x.label === "play_now")
       ?.action?.();
 
-    expect(mockApi.playMedia).toHaveBeenCalledWith(
-      [theAlbum.uri],
-      QueueOption.PLAY,
-    );
+    expect(mockApi.playMedia).toHaveBeenCalledWith([theAlbum.uri], undefined);
   });
 
   it("is disabled when there is no active player", async () => {

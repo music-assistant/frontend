@@ -3,7 +3,7 @@
     <v-main v-show="showLoginUI" class="login-background">
       <v-container class="fill-height login-container" fluid>
         <v-row align="center" justify="center">
-          <v-col cols="12" sm="10" md="6" lg="5" xl="4">
+          <v-col cols="12" sm="10" class="md:max-w-lg">
             <v-card class="login-card" elevation="12" rounded="xl">
               <!-- Logo -->
               <div class="text-center login-header">
@@ -415,11 +415,7 @@
                 <p
                   class="text-caption text-medium-emphasis d-flex align-center justify-center"
                 >
-                  <img
-                    src="@/assets/open-home-foundation-icon.svg"
-                    alt="Open Home Foundation"
-                    class="ohf-icon"
-                  />
+                  <span class="ohf-icon" aria-hidden="true"></span>
                   <span class="ohf-text"
                     >Music Assistant is a product from the Open Home
                     Foundation</span
@@ -2428,11 +2424,11 @@ onMounted(() => {
   color: var(--text-secondary) !important;
 }
 
-:deep(.v-field__field) {
+:deep(.v-field) {
   background: var(--input-bg) !important;
 }
 
-:deep(.v-field--focused .v-field__field) {
+:deep(.v-field--focused) {
   background: var(--input-focus-bg) !important;
 }
 
@@ -2454,9 +2450,17 @@ onMounted(() => {
     margin-top: 1rem;
   }
 
+  /* inline flow instead of the d-flex row, so a wrapped line keeps the icon
+     at its start rather than on a line of its own */
   .login-footer .text-caption {
+    display: block !important;
     font-size: 0.6875rem;
-    flex-wrap: wrap;
+    text-wrap: balance;
+  }
+
+  .ohf-icon {
+    display: inline-block;
+    vertical-align: middle;
   }
 }
 
@@ -2472,8 +2476,10 @@ onMounted(() => {
 
 .ohf-icon {
   height: 16px;
-  width: auto;
+  aspect-ratio: 240 / 356;
   flex-shrink: 0;
+  background-color: currentColor;
+  mask: url("@/assets/open-home-foundation-icon.svg") center / contain no-repeat;
 }
 
 @media (max-width: 500px) {

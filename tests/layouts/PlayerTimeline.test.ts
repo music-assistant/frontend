@@ -1,12 +1,15 @@
 import PlayerTimeline from "@/layouts/default/PlayerOSD/PlayerTimeline.vue";
 import apiDefault, { type MusicAssistantApi } from "@/plugins/api";
-import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
+import { MediaType, PlaybackState, Scope } from "@/plugins/api/interfaces";
 import { store as storeModule } from "@/plugins/store";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
-const { setPreference } = vi.hoisted(() => ({ setPreference: vi.fn() }));
+const { hasScope, setPreference } = vi.hoisted(() => ({
+  hasScope: vi.fn<(scope: Scope) => boolean>(),
+  setPreference: vi.fn(),
+}));
 vi.mock("@/composables/userPreferences", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/composables/userPreferences")>();
@@ -42,6 +45,8 @@ vi.mock("@/plugins/store", async () => {
     }),
   };
 });
+
+vi.mock("@/plugins/auth", () => ({ authManager: { hasScope } }));
 
 // The timeline only consults the sources to decide whether seeking is allowed,
 // which is unrelated to the tick.
@@ -131,6 +136,7 @@ beforeEach(() => {
     pendingFrames.delete(id);
     cancelFrame(id);
   });
+  hasScope.mockReturnValue(true);
   api.queues = {};
   api.queueElapsedTime = {};
   store.activePlayer = undefined;
@@ -327,6 +333,39 @@ describe("PlayerTimeline", () => {
       expect(api.playerCommandSeek).toHaveBeenCalledWith("p1", 90);
     },
   );
+
+  it("shows the position but offers no seeking to a user who may not control the player", async () => {
+    hasScope.mockImplementation((scope) => scope !== Scope.PLAYERS_CONTROL);
+    playTwoChapterBook(false, 75);
+    api.playerCommandSeek.mockClear();
+
+    mountTimeline({
+      SliderRoot: {
+        props: ["disabled"],
+        template:
+          '<div class="slider-root" :data-disabled="disabled"><slot /></div>',
+      },
+      SliderTrack: { template: "<div><slot /></div>" },
+    });
+    await wrapper!.setProps({
+      bookmarks: [
+        {
+          provider_instance: "audiobookshelf--1",
+          item_id: "book1",
+          stored_by_music_assistant: false,
+          name: "In the first",
+          start: 30,
+        },
+      ],
+    });
+    await wrapper!.get('[data-testid="bookmark-tick"]').trigger("click");
+
+    expect(elapsedLabel()).toBe("01:15");
+    expect(wrapper!.get(".slider-root").attributes("data-disabled")).toBe(
+      "true",
+    );
+    expect(api.playerCommandSeek).not.toHaveBeenCalled();
+  });
 
   it("keeps the final chapter-relative position at exact media completion", async () => {
     playTwoChapterBook(true, 120);

@@ -1,5 +1,10 @@
 <template>
-  <Toaster rich-colors close-button />
+  <!-- the fullscreen player covers the bars, so toasts keep to the bottom there -->
+  <Toaster
+    rich-colors
+    close-button
+    :class="store.showFullscreenPlayer ? undefined : 'toaster--above-bars'"
+  />
 
   <!-- Only the public web app can reach a server older than this frontend supports -->
   <ServerOutdated v-if="api.serverOutdated" />
@@ -80,7 +85,7 @@ import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
 import { getDeviceName } from "@/plugins/api/helpers";
 import authManager from "@/plugins/auth";
-import { i18n, resolveLocale } from "@/plugins/i18n";
+import { canonicalizeLocale, i18n, resolveLocale } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -117,6 +122,7 @@ import {
   useFirstRunSetup,
 } from "@/composables/useFirstRunSetup";
 import { useOnboarding } from "@/composables/useOnboarding";
+import { offerOnboardingSurvey } from "@/composables/useOnboardingSurvey";
 
 const router = useRouter();
 // the wizard for a fresh install and the welcome for a new member both open as
@@ -452,6 +458,8 @@ const completeInitialization = async () => {
     // the app once; everyone else finds the welcome again in the settings,
     // whenever they want it
     openOnboarding();
+  } else {
+    offerOnboardingSurvey();
   }
   // Don't push to any route here - let the router handle navigation naturally
   // from the URL hash. The router config already redirects "/" to "/discover"
@@ -554,6 +562,15 @@ onMounted(async () => {
   watch(
     () => store.currentUser?.preferences?.theme,
     () => setTheme(),
+  );
+
+  // screen readers pick their voice from the document language
+  watch(
+    () => i18n.global.locale.value,
+    (locale) => {
+      document.documentElement.lang = canonicalizeLocale(locale as string);
+    },
+    { immediate: true },
   );
 
   // Push UI locale changes to the server so server-provided strings (config labels, media/folder

@@ -57,8 +57,12 @@
       </TooltipIcon>
       <ProviderMaintainerMarker v-if="community" variant="icon" />
     </template>
-    <template v-if="offersShown" #subtitle>
-      <ProviderLabels :labels="labels ?? []" />
+    <template v-if="dependencyHint || offersShown" #subtitle>
+      <span v-if="dependencyHint" data-testid="provider-dependency">{{
+        dependencyHint
+      }}</span>
+      <span v-if="dependencyHint && offersShown" aria-hidden="true"> · </span>
+      <ProviderLabels v-if="offersShown" :labels="labels ?? []" />
     </template>
     <p
       v-if="isError"
@@ -148,6 +152,8 @@ interface Props {
   removable?: boolean;
   syncing: boolean;
   description?: string;
+  // "Needs <provider>" for a provider that depends on another one
+  dependencyHint?: string;
   labels?: readonly ProviderLabel[];
   accessSummary?: string | null;
   // set for a status that needs attention

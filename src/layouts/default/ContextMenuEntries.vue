@@ -73,7 +73,15 @@
       @select="emit('select', $event, menuItem)"
     >
       <ContextMenuItemIcon :icon="menuItem.icon" />
-      <span class="flex-1 truncate min-w-0">{{ menuItemLabel(menuItem) }}</span>
+      <span v-if="menuItem.subtitle" class="flex min-w-0 flex-1 flex-col">
+        <span class="truncate">{{ menuItemLabel(menuItem) }}</span>
+        <span class="truncate text-xs text-muted-foreground">{{
+          menuItem.subtitle
+        }}</span>
+      </span>
+      <span v-else class="flex-1 truncate min-w-0">{{
+        menuItemLabel(menuItem)
+      }}</span>
       <Check v-if="menuItem.selected" class="ml-auto size-4" />
     </DropdownMenuItem>
     <DropdownMenuSeparator v-if="menuItem.separatorAfter" />

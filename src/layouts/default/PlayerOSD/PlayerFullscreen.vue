@@ -81,17 +81,16 @@
           >
             <!-- current media image -->
             <v-img
-              v-if="
-                store.activePlayer?.powered != false &&
-                store.activePlayer?.current_media?.image_url
-              "
-              :src="
-                getMediaImageUrl(store.activePlayer.current_media.image_url)
-              "
+              v-if="store.activePlayer?.powered != false && artworkUrl"
+              :src="artworkUrl"
               :alt="$t('tooltip.artwork')"
+              @error="markArtworkFailed"
             />
             <!-- fallback: display player icon in box -->
-            <div v-else class="icon-thumb-large">
+            <div
+              v-else
+              class="icon-thumb-large size-[min(100cqi,100cqh)] flex-none max-h-[400px]"
+            >
               <PlayerIcon
                 :icon="store.activePlayer?.icon"
                 :grouped="
@@ -99,6 +98,7 @@
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
+                class="size-[min(8rem,60%)]"
               />
             </div>
           </div>
@@ -204,7 +204,7 @@
               "
               class="caption"
             >
-              {{ $t("queue_empty") }}
+              {{ $t("nothing_playing") }}
             </v-card-subtitle>
           </div>
         </div>
@@ -214,6 +214,7 @@
           v-if="showRightColumn && store.activePlayerQueue"
           class="main-queue-items"
         >
+          <QueueContextBar v-if="!showLyrics" :containers="playingFrom" />
           <!-- Lyrics view -->
           <div v-if="showLyrics" class="lyrics-wrapper">
             <LyricsViewer
@@ -258,8 +259,13 @@
                 class="queue-virt-row"
                 :style="{ transform: `translateY(${row.vItem.start}px)` }"
               >
-                <!-- section divider (Now playing / Up next) -->
+                <!-- section divider (Now playing / Up next / Next: Autoplay) -->
                 <div v-if="row.divider" class="queue-divider">
+                  <InfinityIcon
+                    v-if="row.divider === 'autoplay_next'"
+                    class="-mr-1 size-3.5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                   <span class="queue-divider__label">{{
                     $t(row.divider)
                   }}</span>
@@ -271,12 +277,11 @@
                   </span>
                   <span class="queue-divider__line"></span>
                 </div>
-                <!-- queue mode banner (radio mix / autoplay state) under Up next -->
-                <QueueModeBanner v-if="row.divider === 'up_next'" />
                 <!-- only the item slides aside during a drag, so the divider
-                     and banner above it stay where they are -->
+                     above it stays where it is -->
                 <div
                   class="queue-virt-item"
+                  :class="{ 'opacity-80': row.autoplay }"
                   :style="{
                     transform: `translateY(${rowOffset(row.index)}px)`,
                   }"
@@ -311,13 +316,14 @@
                     </div>
                   </div>
                 </div>
+                <!-- fills the queue box below it, up to 18rem: 6.75rem is the divider and playing row above -->
                 <QueueChapterList
                   v-if="
                     row.state === 'playing' &&
                     row.item?.media_item &&
                     (queueChapterGroups.length || canAddBookmark)
                   "
-                  class="max-h-72"
+                  class="max-h-[clamp(8rem,calc(100cqh-6.75rem),18rem)]"
                   :item="row.item"
                   :groups="queueChapterGroups"
                   :active-position="playingChapterPosition"
@@ -341,6 +347,10 @@
                 />
               </div>
             </div>
+            <QueueAutoplayFooter
+              v-if="totalItems"
+              :has-autoplay-items="hasAutoplayItems"
+            />
           </div>
         </div>
 
@@ -351,14 +361,16 @@
         >
           <div class="main-media-details-image main-media-details-image-alt">
             <v-img
-              v-if="store.activePlayer?.current_media?.image_url"
-              :src="
-                getMediaImageUrl(store.activePlayer.current_media.image_url)
-              "
+              v-if="artworkUrl"
+              :src="artworkUrl"
               :alt="$t('tooltip.artwork')"
+              @error="markArtworkFailed"
             />
             <!-- fallback: display player icon in box -->
-            <div v-else class="icon-thumb-large">
+            <div
+              v-else
+              class="icon-thumb-large size-[min(100cqi,100cqh)] flex-none max-h-[400px]"
+            >
               <PlayerIcon
                 :icon="store.activePlayer?.icon"
                 :grouped="
@@ -366,6 +378,7 @@
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
+                class="size-[min(8rem,60%)]"
               />
             </div>
           </div>
@@ -462,7 +475,6 @@
           <PlayerVolume
             :player="store.activePlayer"
             width="100%"
-            :color="sliderColor"
             :allow-wheel="true"
             :prefer-group-volume="true"
           />
@@ -484,6 +496,7 @@
             id="fullscreen-player-select-button"
             variant="overlay"
             size="xs"
+            class="max-w-[calc(100%-32px)]"
             :aria-label="playerSelectLabel"
             :aria-expanded="store.showPlayersMenu"
             aria-haspopup="dialog"
@@ -494,7 +507,10 @@
               :size="20"
               class="mr-1 size-5"
             />
-            {{ store.activePlayer ? getPlayerName(store.activePlayer) : "" }}
+            <PlayerName
+              v-if="store.activePlayer"
+              :player="store.activePlayer"
+            />
           </Button>
         </div>
       </div>
@@ -509,6 +525,7 @@ import LyricsViewer from "@/components/LyricsViewer.vue";
 import MarqueeText from "@/components/MarqueeText.vue";
 import PanelDragHandle from "@/components/PanelDragHandle.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
+import PlayerName from "@/components/PlayerName.vue";
 import VisualizerCanvas from "@/components/VisualizerCanvas.vue";
 import { Button } from "@/components/ui/button";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
@@ -532,11 +549,7 @@ import {
   getPlayerName,
   isSpeakerPlayer,
 } from "@/helpers/players";
-import {
-  ImageColorPalette,
-  formatDuration,
-  getMediaImageUrl,
-} from "@/helpers/utils";
+import { ImageColorPalette, formatDuration } from "@/helpers/utils";
 import LyricsOffsetMenuControl from "@/layouts/default/PlayerOSD/LyricsOffsetMenuControl.vue";
 import PlaybackSpeedDialog from "@/layouts/default/PlayerOSD/PlaybackSpeedDialog.vue";
 import FavoriteMenuBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/FavoriteMenuBtn.vue";
@@ -550,10 +563,12 @@ import NowPlayingSourceBadge from "@/layouts/default/PlayerOSD/NowPlayingSourceB
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
 import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
 import QueueChapterList from "@/layouts/default/PlayerOSD/QueueChapterList.vue";
+import QueueAutoplayFooter from "@/layouts/default/PlayerOSD/QueueAutoplayFooter.vue";
+import QueueContextBar from "@/layouts/default/PlayerOSD/QueueContextBar.vue";
 import QueueListItem from "@/layouts/default/PlayerOSD/QueueListItem.vue";
-import QueueModeBanner from "@/layouts/default/PlayerOSD/QueueModeBanner.vue";
 import { useFullscreenQueue } from "@/layouts/default/PlayerOSD/useFullscreenQueue";
 import { useNowPlayingSource } from "@/composables/nowPlayingSource";
+import { useNowPlayingArtwork } from "@/composables/nowPlayingArtwork";
 import { useSkipControls } from "@/composables/useSkipControls";
 import {
   BOOKMARK_EDIT_FEATURES,
@@ -585,7 +600,11 @@ import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import vuetify from "@/plugins/vuetify";
-import { ChevronDownIcon, EllipsisVerticalIcon } from "@lucide/vue";
+import {
+  ChevronDownIcon,
+  EllipsisVerticalIcon,
+  InfinityIcon,
+} from "@lucide/vue";
 import Color from "color";
 import { toast } from "vue-sonner";
 import {
@@ -618,6 +637,7 @@ const showAlbumSubtitle = computed(
 );
 
 const { albumSubtitle } = useNowPlayingSource();
+const { artworkUrl, markArtworkFailed } = useNowPlayingArtwork();
 const { getPreference, setPreference } = useUserPreferences();
 const showWaveformPref = computed(() => expertModeSetting("show_waveform"));
 const showChapterProgress = getPreference("audiobook_chapter_progress", true);
@@ -867,6 +887,8 @@ const {
   virtualRows,
   totalItems,
   upNextCount,
+  hasAutoplayItems,
+  playingFrom,
   queueEnded,
   totalSize,
   measureRow,
@@ -1047,7 +1069,7 @@ const subTitleFontSize = computed(() => {
 const playerSelectLabel = computed(() => {
   const selectPlayer = $t("tooltip.select_player");
   if (!store.activePlayer) return selectPlayer;
-  return `${selectPlayer}: ${getPlayerName(store.activePlayer)}`;
+  return `${selectPlayer}: ${getPlayerName(store.activePlayer, Infinity)}`;
 });
 
 const showExpandedPlayerSelectButton = computed(() => {
@@ -1571,6 +1593,8 @@ onBeforeUnmount(() => {
   margin-bottom: 24px;
   scroll-behavior: auto;
   overscroll-behavior-y: contain;
+  /* lets the chapter list fill the room under its "Now playing" row (cqh) */
+  container-type: size;
 }
 
 /* Virtual list: a spacer sized to the whole queue, with only the visible rows

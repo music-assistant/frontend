@@ -1,6 +1,10 @@
 import { type TaskSchedule, TaskScheduleType } from "@/plugins/api/interfaces";
 
-type TranslateFn = (key: string, args?: unknown[]) => string;
+export type TranslateFn = (
+  key: string,
+  args?: unknown[],
+  pluralCount?: number,
+) => string;
 
 const REFERENCE_HOUR = 12;
 
@@ -181,7 +185,8 @@ export const convertBackgroundTaskScheduleToUtc = (
 
 const formatLocalScheduleBase = (schedule: TaskSchedule, t: TranslateFn) => {
   if (schedule.type === TaskScheduleType.HOURLY) {
-    return t("background_tasks.schedule.every_hours", [schedule.every ?? 1]);
+    const everyHours = schedule.every ?? 1;
+    return t("background_tasks.schedule.every_hours", [everyHours], everyHours);
   }
 
   const localSchedule = convertBackgroundTaskScheduleToLocal(schedule);
@@ -194,12 +199,14 @@ const formatLocalScheduleBase = (schedule: TaskSchedule, t: TranslateFn) => {
   }
 
   if (schedule.type === TaskScheduleType.DAILY) {
-    return (localSchedule.every ?? 1) === 1
+    const everyDays = localSchedule.every ?? 1;
+    return everyDays === 1
       ? t("background_tasks.schedule.daily_at", [time])
-      : t("background_tasks.schedule.every_days_at", [
-          localSchedule.every ?? 1,
-          time,
-        ]);
+      : t(
+          "background_tasks.schedule.every_days_at",
+          [everyDays, time],
+          everyDays,
+        );
   }
 
   const days = (localSchedule.days_of_week ?? [])

@@ -1,7 +1,7 @@
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { InterfaceSettingsStorage } from "@/composables/useInterfaceSettings";
+import type { InterfaceSettingsPage } from "@/composables/useInterfaceSettings";
 import { DEVICE_SETTING_KEYS } from "@/constants";
 import { BrowserMediaControlsMode } from "@/helpers/device_settings";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
@@ -77,6 +77,17 @@ const createLocalStorageMock = (): Storage => {
   } as Storage;
 };
 
+// what clicking an item does, in the order the page shows them
+const CLICK_ACTION_KEYS = [
+  "click_action_artist",
+  "click_action_album",
+  "click_action_playlist",
+  "click_action_genre",
+  "click_action_track",
+  "click_action_radio",
+  "click_action_podcast_episode",
+];
+
 // the form is covered where it lives
 const editConfigStub = {
   name: "EditConfig",
@@ -85,6 +96,7 @@ const editConfigStub = {
     disabled: Boolean,
     inlineSave: Boolean,
     hideHeader: Boolean,
+    columnCategories: Array,
   },
   emits: ["submit", "action", "immediateApply"],
   setup(_: unknown, { expose }: { expose: (exposed: object) => void }) {
@@ -99,9 +111,9 @@ enableAutoUnmount(afterEach);
 
 type MountedSettings = ReturnType<typeof mountSettings>;
 
-function mountSettings(storage: InterfaceSettingsStorage = "account") {
+function mountSettings(page: InterfaceSettingsPage = "interface") {
   return mount(InterfaceSettings, {
-    props: { storage },
+    props: { page },
     global: { stubs: { Spinner: true, EditConfig: editConfigStub } },
   });
 }
@@ -129,13 +141,10 @@ async function submitAll(
 }
 
 describe("InterfaceSettings", () => {
-  it.each([
-    ["account", "interface"],
-    ["device", "device"],
-  ] as const)(
-    "heads the settings kept on the %s with the header of their page",
-    (storage, page) => {
-      const wrapper = mountSettings(storage);
+  it.each(["interface", "tap_and_play", "device"] as const)(
+    "heads the %s page with its header",
+    (page) => {
+      const wrapper = mountSettings(page);
 
       expect(wrapper.getComponent(SettingsPageHeader).props("page")).toBe(page);
     },
@@ -168,9 +177,23 @@ describe("InterfaceSettings", () => {
     expect(form.props("inlineSave")).toBe(false);
   });
 
-  it("holds the preferences of the account, which follow the user", () => {
-    const keys = entriesOf(mountSettings("account")).map(({ key }) => key);
+  it.each([
+    ["interface", []],
+    ["tap_and_play", ["tap"]],
+    ["device", []],
+  ] as const)(
+    "lays the sections %s names out in columns: %j",
+    (page, columnCategories) => {
+      const form = mountSettings(page).findComponent({ name: "EditConfig" });
 
+      expect(form.props("columnCategories")).toEqual(columnCategories);
+    },
+  );
+
+  it("holds the preferences of the account, which follow the user", () => {
+    const keys = entriesOf(mountSettings("interface")).map(({ key }) => key);
+
+    // what clicking an item does has a page of its own
     expect(keys).toEqual([
       "expert_mode",
       "customize_menu",
@@ -181,6 +204,16 @@ describe("InterfaceSettings", () => {
       "volume_haptics",
     ]);
     expect(keys.filter((key) => DEVICE_SETTING_KEYS.has(key))).toEqual([]);
+  });
+
+  it("holds what clicking an item does on the Tap & play page, kept on the account", () => {
+    const entries = entriesOf(mountSettings("tap_and_play"));
+    const keys = entries.map(({ key }) => key);
+
+    expect(keys).toEqual(CLICK_ACTION_KEYS);
+    expect(keys.filter((key) => DEVICE_SETTING_KEYS.has(key))).toEqual([]);
+    // a single section, which the form leaves unheaded as the page names it
+    expect(new Set(entries.map(({ category }) => category)).size).toBe(1);
   });
 
   it("holds the settings of this device, and every one of them", () => {
@@ -207,6 +240,52 @@ describe("InterfaceSettings", () => {
     expect(reload).not.toHaveBeenCalled();
     expect(formMock.saveSucceeded).toHaveBeenCalledWith(values);
     expect(toastMock.success).toHaveBeenCalledWith("settings.settings_saved");
+  });
+
+  it("offers the web player as off until this device has chosen it", () => {
+    const findEntry = () =>
+      entriesOf(mountSettings("device")).find(
+        ({ key }) => key === "web_player_enabled",
+      );
+
+    expect(findEntry()).toMatchObject({ default_value: false, value: false });
+
+    localStorage.setItem("frontend.settings.web_player_enabled", "true");
+    expect(findEntry()?.value).toBe(true);
+  });
+
+  it("leaves the settings of this device that were not changed unwritten", async () => {
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { mobile_sidebar_side: "right" });
+
+    expect(localStorage.getItem("frontend.settings.mobile_sidebar_side")).toBe(
+      "right",
+    );
+    // the web player nobody chose yet stays a question for the player select
+    expect(
+      localStorage.getItem("frontend.settings.web_player_enabled"),
+    ).toBeNull();
+    expect(localStorage.length).toBe(1);
+  });
+
+  it("stores the web player switched off as a choice", async () => {
+    localStorage.setItem("frontend.settings.web_player_enabled", "true");
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { web_player_enabled: false });
+
+    expect(localStorage.getItem("frontend.settings.web_player_enabled")).toBe(
+      "false",
+    );
+  });
+
+  it("writes a setting of this device set back to what it was before an earlier save", async () => {
+    const wrapper = mountSettings("device");
+    await submitAll(wrapper, { web_player_enabled: true });
+    await submitAll(wrapper, { web_player_enabled: false });
+
+    expect(localStorage.getItem("frontend.settings.web_player_enabled")).toBe(
+      "false",
+    );
   });
 
   it("writes nothing and does not reload when a save changes nothing", async () => {
@@ -380,6 +459,63 @@ describe("InterfaceSettings", () => {
       expect(entry?.hidden).toBe(hidden);
     },
   );
+
+  it("offers what clicking an item does as buttons, opening or playing it as built in", () => {
+    const entries = entriesOf(mountSettings("tap_and_play"));
+
+    expect(
+      entries.map(({ key, default_value, value }) => [
+        key,
+        default_value,
+        value,
+      ]),
+    ).toEqual([
+      ["click_action_artist", "browse", "browse"],
+      ["click_action_album", "browse", "browse"],
+      ["click_action_playlist", "browse", "browse"],
+      ["click_action_genre", "browse", "browse"],
+      ["click_action_track", "play", "play"],
+      ["click_action_radio", "play", "play"],
+      ["click_action_podcast_episode", "play", "play"],
+    ]);
+    for (const entry of entries) {
+      expect(entry.type).toBe(ConfigEntryType.STRING);
+      expect(entry.expanded_options).toBe(true);
+      expect(entry.options.map(({ value }) => value)).toEqual([
+        "browse",
+        "play",
+      ]);
+    }
+  });
+
+  it("shows the click action the user chose, and the default for an unknown one", () => {
+    storeMock.currentUser.preferences = {
+      click_action_album: "play",
+      click_action_track: "something_else",
+    };
+
+    const entries = entriesOf(mountSettings("tap_and_play"));
+
+    expect(
+      entries.find(({ key }) => key === "click_action_album"),
+    ).toMatchObject({ value: "play", default_value: "browse" });
+    expect(
+      entries.find(({ key }) => key === "click_action_track"),
+    ).toMatchObject({ value: "play", default_value: "play" });
+  });
+
+  it("stores a changed click action on the account, without a reload", async () => {
+    const wrapper = mountSettings("tap_and_play");
+    const values = await submitAll(wrapper, { click_action_album: "play" });
+
+    expect(setUserPreferences).toHaveBeenCalledExactlyOnceWith(
+      { click_action_album: "play" },
+      { suppressGlobalError: true },
+    );
+    expect(reload).not.toHaveBeenCalled();
+    expect(formMock.saveSucceeded).toHaveBeenCalledWith(values);
+    expect(toastMock.success).toHaveBeenCalledWith("settings.settings_saved");
+  });
 
   it("resets the form from the page's menu while it is on screen", () => {
     const wrapper = mountSettings();

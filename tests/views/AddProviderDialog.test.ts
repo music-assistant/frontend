@@ -13,10 +13,8 @@ import {
   ProviderTier,
   ProviderType,
 } from "@/plugins/api/interfaces";
-import {
-  eventbus,
-  type DeleteConfirmationDialogEvent,
-} from "@/plugins/eventbus";
+import { eventbus } from "@/plugins/eventbus";
+import { providerConfig } from "../fixtures/providerConfig";
 import { providerManifest } from "../fixtures/providerManifest";
 
 const { apiMock, i18nMock, routeMock, storeMock } = vi.hoisted(() => ({
@@ -238,9 +236,9 @@ describe("AddProviderDialog", () => {
 
     await openDialog();
 
-    expect(document.querySelector("[data-slot='badge']")?.textContent).toBe(
-      "settings.stage.options.unmaintained",
-    );
+    expect(
+      document.querySelector("[data-slot='badge']")?.textContent?.trim(),
+    ).toBe("settings.stage.options.unmaintained");
   });
 
   it("omits a deprecated provider from the list", async () => {
@@ -461,6 +459,7 @@ describe("AddProviderDialog provider dependencies", () => {
         depends_on: "spotify",
       }),
     };
+    // not running, which says nothing about whether it is set up
     apiMock.getProvider.mockReturnValue(undefined);
     apiMock.getProviderName.mockReturnValue("Spotify");
     nativeConfirm.mockReset();
@@ -475,29 +474,55 @@ describe("AddProviderDialog provider dependencies", () => {
     vi.mocked(eventbus.emit).mockRestore();
   });
 
-  it("offers the setup flow of the provider this one needs", async () => {
+  it("says under its name which provider it needs", async () => {
+    await openDialog();
+
+    expect(
+      document.querySelector("[data-testid='provider-needs']")?.textContent,
+    ).toContain("settings.provider_needs");
+    expect(i18nMock.t).toHaveBeenCalledWith("settings.provider_needs", [
+      "Spotify",
+    ]);
+  });
+
+  it("sets up the provider it needs first, then continues with this one", async () => {
     const wrapper = await openDialog();
 
     document
       .querySelector<HTMLElement>("[data-testid='provider-row']")
       ?.click();
     await flushPromises();
-    const request = emitted("deleteConfirmationDialog") as
-      DeleteConfirmationDialogEvent | undefined;
 
     expect(nativeConfirm).not.toHaveBeenCalled();
-    expect(request?.message).toBe("settings.provider_depends_on_confirm");
-    // setting up another provider destroys nothing
-    expect(request?.destructive).toBe(false);
-    expect(emitted("setupFlowDialog")).toBeUndefined();
-
-    request?.onConfirm();
-
+    expect(emitted("deleteConfirmationDialog")).toBeUndefined();
+    expect(apiMock.getProviderConfigs).toHaveBeenCalledWith(
+      undefined,
+      "spotify",
+    );
     expect(emitted("setupFlowDialog")).toEqual({
       kind: "provider",
       domain: "spotify",
+      continueWith: { domain: "spotify_connect" },
     });
     expect(wrapper.emitted("update:show")?.at(-1)).toEqual([false]);
+  });
+
+  it("does not set up again a provider it needs that is set up but not running", async () => {
+    apiMock.getProviderConfigs.mockImplementation(
+      async (_type?: ProviderType, domain?: string) =>
+        domain === "spotify" ? [providerConfig({ domain: "spotify" })] : [],
+    );
+    await openDialog();
+
+    document
+      .querySelector<HTMLElement>("[data-testid='provider-row']")
+      ?.click();
+    await flushPromises();
+
+    expect(emitted("setupFlowDialog")).toEqual({
+      kind: "provider",
+      domain: "spotify_connect",
+    });
   });
 });
 

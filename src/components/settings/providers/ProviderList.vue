@@ -125,9 +125,12 @@ const getProviderName = function (config: ProviderConfig) {
   );
 };
 
-// its manifest says what a provider offers
+// a running source tells what it really offers; anything else goes by its manifest
 const labelsOf = function (config: ProviderConfig) {
-  return getProviderLabels(api.providerManifests[config.domain]);
+  return getProviderLabels(
+    api.providerManifests[config.domain],
+    api.providers[config.instance_id],
+  );
 };
 
 // an error status carries a (user-relevant) reason in last_error

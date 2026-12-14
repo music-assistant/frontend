@@ -57,6 +57,7 @@ import {
   type SetupFlowStep,
   type SuccessResultMessage,
   type TaskSchedule,
+  type TroubleshootArea,
   type LetterIndexEntry,
   type Track,
   type SortOptionInfo,
@@ -1718,10 +1719,12 @@ export class MusicAssistantApi {
       hide_empty?: boolean | null;
       media_type?: MediaType;
       content_type?: MediaType | "music";
+      summary?: boolean;
       random_seed?: number;
     } = {},
+    options?: CommandOptions,
   ): Promise<Genre[]> {
-    return this.sendCommand("music/genres/library_items", opts);
+    return this.sendCommand("music/genres/library_items", opts, options);
   }
 
   public getGenre(
@@ -1797,6 +1800,20 @@ export class MusicAssistantApi {
       genre_id,
       alias,
     });
+  }
+
+  public setGenreImage(item_id: string | number, data: string): Promise<Genre> {
+    return this.sendCommand(
+      "music/genres/set_image",
+      { item_id, data },
+      // the server explains why an upload is rejected (size, format);
+      // that message is surfaced inline in the dialog instead of a toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  public removeGenreImage(item_id: string | number): Promise<Genre> {
+    return this.sendCommand("music/genres/remove_image", { item_id });
   }
 
   public getGenresForMediaItem(
@@ -1931,6 +1948,7 @@ export class MusicAssistantApi {
     sort_field?: SortField,
     sort_direction?: SortDirection,
     exclude_item_id?: string,
+    force_refresh?: boolean,
   ): Promise<PodcastEpisode[]> {
     return this.sendCommand("music/podcasts/podcast_episodes", {
       item_id,
@@ -1942,6 +1960,7 @@ export class MusicAssistantApi {
       sort_field,
       sort_direction,
       exclude_item_id,
+      force_refresh,
     });
   }
 
@@ -3341,6 +3360,20 @@ export class MusicAssistantApi {
   public setupPlayer(player_id: string): Promise<SetupFlowStep> {
     // Start the setup flow for a player (e.g. pairing).
     return this.sendCommand("config/players/setup", { player_id });
+  }
+
+  public troubleshoot(
+    start: {
+      player_id?: string;
+      instance_id?: string;
+      area?: TroubleshootArea;
+    } = {},
+  ): Promise<SetupFlowStep> {
+    // Start the troubleshooter at a player, a provider instance or an area (at most one);
+    // without any it first asks what the problem is about. It saves what helps, explains
+    // how things stand, hands over with TROUBLESHOOT_RECONFIGURE_STEP_ID or
+    // TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID, or ends on REPORT_ISSUE_STEP_ID when nothing helps.
+    return this.sendCommand("config/troubleshoot", start);
   }
 
   public submitSetupFlow(

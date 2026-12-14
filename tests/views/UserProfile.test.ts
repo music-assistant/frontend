@@ -1,13 +1,30 @@
 import type { SettingsRow } from "@/components/settings/SettingsLinkRows.vue";
+import { Scope } from "@/plugins/api/interfaces";
 import UserProfile from "@/views/UserProfile.vue";
 import { enableAutoUnmount, shallowMount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
+
+const { hasScope } = vi.hoisted(() => ({
+  hasScope: vi.fn<(scope: Scope) => boolean>(),
+}));
 
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
+vi.mock("@/plugins/auth", () => ({ authManager: { hasScope } }));
 
 enableAutoUnmount(afterEach);
 
+function profileRows(): SettingsRow[] {
+  return shallowMount(UserProfile)
+    .getComponent({ name: "SettingsLinkRows" })
+    .props("rows") as SettingsRow[];
+}
+
 describe("UserProfile", () => {
+  beforeEach(() => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.user));
+  });
+
   it("shows who is signed in, the theme and language, and the rows below them", () => {
     const wrapper = shallowMount(UserProfile);
 
@@ -23,10 +40,8 @@ describe("UserProfile", () => {
     ]);
   });
 
-  it("leads to the interface, this device and the security pages", () => {
-    const rows = shallowMount(UserProfile)
-      .getComponent({ name: "SettingsLinkRows" })
-      .props("rows") as SettingsRow[];
+  it("leads to the interface, Tap & play, this device and the security pages", () => {
+    const rows = profileRows();
 
     expect(
       rows.map(({ key, label, description, to }) => ({
@@ -43,6 +58,12 @@ describe("UserProfile", () => {
         to: { name: "profileinterface" },
       },
       {
+        key: "tap_and_play",
+        label: "auth.profile_pages.tap_and_play",
+        description: "auth.profile_pages.tap_and_play_description",
+        to: { name: "profiletapandplay" },
+      },
+      {
         key: "device",
         label: "auth.profile_pages.device",
         description: "auth.profile_pages.device_description",
@@ -55,5 +76,13 @@ describe("UserProfile", () => {
         to: { name: "profilesecurity" },
       },
     ]);
+  });
+
+  it("leaves Tap & play out for a role that may not play", () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.guest));
+
+    const keys = profileRows().map(({ key }) => key);
+
+    expect(keys).toEqual(["interface", "device", "security"]);
   });
 });

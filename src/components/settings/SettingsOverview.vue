@@ -37,7 +37,10 @@
 import SettingsMarketplaceBanner from "@/components/settings/SettingsMarketplaceBanner.vue";
 import SettingsSectionLink from "@/components/settings/SettingsSectionLink.vue";
 import { ItemGroup } from "@/components/ui/item";
-import type { SettingsMenuPage } from "@/helpers/settings_sections";
+import {
+  isSettingsDialog,
+  type SettingsSection,
+} from "@/helpers/settings_sections";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -48,7 +51,7 @@ import { useI18n } from "vue-i18n";
  */
 const props = defineProps<{
   // the sections the current user may open, in display order
-  sections: readonly SettingsMenuPage[];
+  sections: readonly SettingsSection[];
   viewMode: "list" | "card";
 }>();
 
@@ -57,9 +60,12 @@ const FEATURED_SECTIONS = ["music", "players"];
 
 const { t } = useI18n();
 
-const marketplace = computed(() =>
-  props.sections.find((section) => section.key === MARKETPLACE_SECTION),
-);
+const marketplace = computed(() => {
+  const section = props.sections.find(
+    (section) => section.key === MARKETPLACE_SECTION,
+  );
+  return section && !isSettingsDialog(section) ? section : undefined;
+});
 
 const featuredSections = computed(() =>
   props.sections.filter((section) => FEATURED_SECTIONS.includes(section.key)),

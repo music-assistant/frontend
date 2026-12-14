@@ -59,7 +59,6 @@
     "playlist": "רשימת השמעה",
     "playlist_tracks": "שירים ברשימת השמעה",
     "playlists": "רשימות השמעה",
-    "provider_details": "פרטי ספק",
     "queue": "רשימה",
     "queue_clear": "נקה את כל הפריטים ברשימה",
     "queue_delete": "מחק פריט",
@@ -77,29 +76,15 @@
     "search": "חיפוש",
     "settings": {
         "add_new": "הוסף חדש",
-        "add_provider": "הוסף ספק חדש",
-        "advanced_settings": "הגדרות מתקדמות",
-        "check_docs": "עיין בתיעוד",
-        "config_player": "הגדרת נגן: {0}",
         "configure": "הגדר",
         "delete": "מחק",
         "disable": "השבת",
         "documentation": "תיעוד",
         "enable": "אפשר",
         "enable_player": "הפעל נגן זה",
-        "enable_provider": "אפשר ערך ספק זה",
-        "enabled": "אפשר",
         "invalid_input": "הקלט אינו חוקי",
         "metadataproviders": "ספקי מטה-נתונים",
-        "musicproviders": "ספקי מוסיקה",
-        "need_help_setup_provider": "צריך עזרה בהגדרת ספק זה?",
-        "no_providers": "לא הוגדרו ספקי מוסיקה",
-        "no_providers_detail": "התחל את חוויית עזר המוסיקה על-ידי הוספת ספקי המוסיקה שלך להלן.",
-        "not_loaded": "הספק (עדיין) לא נטען",
-        "player_address": "כתובת",
         "player_disabled": "נגן זה מושבת",
-        "player_id": "מזהה נגן",
-        "player_model": "מודל",
         "player_name": "שם נגן מותאם אישית",
         "player_not_available": "נגן זה (עדיין) לא זמין",
         "player_provider": "ספק",
@@ -107,21 +92,15 @@
         "player_type_label": "סוג נגן",
         "playerproviders": "ספקי נגנים",
         "players": "נגנים",
-        "pluginproviders": "ספקי תוספים",
         "provider_disabled": "ערך ספק זה מושבת",
         "provider_name": "שם מותאם אישית עבור ערך ספק זה",
-        "providers": "ספקים",
         "reload": "טען מחדש",
         "save": "שמור",
         "settings": "הגדרות",
-        "setup_provider": "הגדר ספק: {0}",
         "sync": "סנכרן כעת",
         "sync_running": "ספק זה עובר כעת סנכרון",
-        "core_modules": "מודולי ליבה",
         "server_info": "מידע על השרת",
-        "server_id": "מזהה שרת",
         "server_version": "גרסת שרת",
-        "server_base_url": "כתובת האתר הבסיסית",
         "server_as_addon": "תוסף הום אסיסטנט",
         "artists_in_library": "אמנים בספרייה",
         "albums_in_library": "אלבומים בספרייה",
@@ -129,8 +108,6 @@
         "playlists_in_library": "רשימות השמעה בספרייה",
         "radio_in_library": "רדיו בספרייה",
         "download_log": "הורד קובץ יומן",
-        "edit_group_members": "ערוך ערכי קבוצה",
-        "add_new_provider_button": "הוסף ספק {0}",
         "add_group_player": "הוסף נגן קבוצתי",
         "dsp": {
             "channels": {
@@ -143,10 +120,6 @@
                 "FR": "R"
             }
         },
-        "music": "מוזיקה",
-        "musicprovider": "ספקי מוסיקה",
-        "plugin": "תוסף",
-        "pluginprovider": "ספקי תוספים",
         "providers_total": "{0} כלל הספקים{1}",
         "stage": {
             "label": "שָׁלָב",
@@ -163,13 +136,7 @@
             "label": "כפיית פריסה לנייד",
             "description": "כפו את הפריסה למובייל (עם ניווט התפריטים בתחתית), אפילו על מסכים גדולים יותר."
         },
-        "providers_description": "נהל את מקורות המוזיקה, שירותי הסטרימינג והאינטגרציות שלך",
         "players_description": "הגדר ונהל את התקני פלט האודיו שלך",
-        "onboarding_add_music": "הוסף מוזיקה",
-        "onboarding_player_title": "נגנים",
-        "onboarding_player_desc": "חבר את הרמקולים והמכשירים שלך, כגון Sonos, Chromecast או AirPlay.",
-        "onboarding_add_player": "הוסף נגנים",
-        "onboarding_footer": "ניתן להוסיף ספקים נוספים בכל עת דרך דף ההגדרות.",
         "remote_access_qr_code": "קוד QR",
         "remote_access_qr_code_description": "סרוק עם מצלמת הטלפון כדי להתחבר באופן מיידי.",
         "reset_to_defaults": "שחזור להגדרות ברירת מחדל",
@@ -193,19 +160,14 @@
         "add_plugin_provider": "הוסף תוסף",
         "music_sources": "מקורות מוזיקה",
         "plugins": "תוספים",
-        "music_providers_description": "נהל את שירותי הסטרימינג של המוזיקה והספריות המקומיות שלך",
         "player_providers_description": "הגדר ספקים עבור התקני פלט השמע שלך",
-        "metadata_providers_description": "נהל ספקי מטא־נתונים עבור תמונות ומידע נוסף",
         "plugin_providers_description": "נהל תוספים שמרחיבים את יכולות Music Assistant",
         "restore_genres": "שחזר ז'אנרים",
-        "scan_ago": "לפני {0}",
         "genre_statistics_description": "עיין וסנן את כל הז'אנרים בספרייה שלך. ניתן להחריג ז'אנרים באופן גלובלי ולשחזר אותם.",
-        "excluded_genres": "ז'אנרים שלא נכללים",
-        "excluded_genres_description": "ז'אנרים המופיעים כאן יוחרגו מהספרייה שלך ולא יוצגו באף תצוגה.",
         "genre_table_rows_per_page": "שורות בעמוד",
-        "genre_table_page_info": "{0}{1}מ-{2}",
         "missing_players_hint": "יש נגנים חסרים?{0}",
-        "add_player_providers": "הוסף ספקי נגנים נוספים"
+        "add_player_providers": "הוסף ספקי נגנים נוספים",
+        "music": "מוזיקה"
     },
     "show_info": "הצג מידע",
     "show_select_boxes": "הצג תיבות בחירה",
@@ -239,7 +201,6 @@
         "explicit": "מפורש",
         "filter_library": "החלפת מצב בתוך ספריה\/מסנן מועדף",
         "library": "החלף בין הספרייה\/מועדף",
-        "linked": "פריט ספק זה מקושר לפרטי הפריט הנוכחיים",
         "refresh": "רענן את רשימת הפריטים",
         "refresh_new_content": "תוכן חדש זמין, לחץ כדי לרענן את הרישום",
         "search": "הצג\/הסתר קלט חיפוש",
@@ -272,7 +233,6 @@
     "check_item_on_provider": "בדוק את {0} על {1}",
     "check_item_in_library": "בדוק את {0} בספרייה",
     "media_details": "פרטי מדיה",
-    "mapped_providers": "פרטי ספק",
     "item_in_library": "פריט זה זמין בספרייה",
     "back": "חזור",
     "recently_played": "הושמעו לאחרונה",
@@ -305,7 +265,6 @@
         "qr_camera_error": "לא ניתן לגשת למצלמה. אנא בדוק את ההרשאות."
     },
     "player_tip": {
-        "selected_player": "נגן נבחר",
         "currently_playing": "מתנגן כעת ב",
         "click_to_change": "לחץ כדי לשנות התקן פלט"
     },
@@ -436,5 +395,17 @@
     "import_playlist": "ייבוא רשימת ניגון",
     "import_playlist_title": "ייבוא רשימת השמעה",
     "import_playlist_invalid_file": "קובץ רשימת השמעה לא תקין",
-    "import_playlist_search_providers": "חפש שירים ב-"
+    "import_playlist_search_providers": "חפש שירים ב-",
+    "onboarding": {
+        "steps": {
+            "account": {
+                "sign_in_failed": "החשבון שלך נוצר, אך הכניסה לא עבדה. טען מחדש את הדף כדי להמשיך.",
+                "handed_back": "החשבון שלך מוכן. ניתן לחזור לאפליקציה ממנה הגעת.",
+                "account_exists": "קיים כבר חשבון בשרת, אז אין שום דבר ליצור פה.",
+                "sign_in_here": "התחבר כאן במקום זאת",
+                "reload": "טען את הדף מחדש",
+                "ready": ".מחובר בתור {name}"
+            }
+        }
+    }
 }

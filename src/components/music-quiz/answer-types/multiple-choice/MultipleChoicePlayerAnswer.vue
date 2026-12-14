@@ -1,20 +1,26 @@
 <template>
   <template v-if="state.phase === 'answering'">
-    <p class="text-center text-lg font-bold">
-      {{ $t("providers.music_quiz.choose_answer") }}
-    </p>
-    <MultipleChoiceGrid
-      :suggestions="currentRound.suggestions"
-      :disabled="busy || !!state.you.answer"
-      :selected-suggestion-id="state.you.answer?.suggestion_id ?? null"
-      @select="submit"
-    />
-    <p
-      v-if="state.you.answer"
-      class="text-muted-foreground text-center"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.answered") }}
+    <template v-if="canAnswerRound">
+      <p class="text-center text-lg font-bold">
+        {{ $t("providers.music_quiz.choose_answer") }}
+      </p>
+      <MultipleChoicePlayerGrid
+        :suggestions="currentRound.suggestions"
+        :disabled="busy || !!state.you.answer"
+        :selected-suggestion-id="state.you.answer?.suggestion_id ?? null"
+        @select="submit"
+      />
+      <p
+        v-if="state.you.answer"
+        class="text-primary flex items-center justify-center gap-2 text-center font-semibold"
+        role="status"
+      >
+        <Lock class="size-4" aria-hidden="true" />
+        {{ lockedInText }}
+      </p>
+    </template>
+    <p v-else class="text-muted-foreground text-center" role="status">
+      {{ $t("providers.music_quiz.waiting_for_next") }}
     </p>
     <MultipleChoiceProgress
       :statuses="roundPlayerStatuses"
@@ -22,15 +28,14 @@
     />
   </template>
 
-  <template v-else-if="state.phase === 'reveal'">
-    <p
-      v-if="!state.you.answer"
-      class="text-destructive text-center font-semibold"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.no_answer_submitted") }}
-    </p>
-  </template>
+  <!-- Otherwise the round result banner above says how the answer went. -->
+  <p
+    v-else-if="state.phase === 'reveal' && !canAnswerRound"
+    class="text-muted-foreground text-center"
+    role="status"
+  >
+    {{ $t("providers.music_quiz.waiting_for_next") }}
+  </p>
 </template>
 
 <script setup lang="ts">
@@ -38,7 +43,7 @@ import type {
   MusicQuizPlayerAnswerAdapterEmits,
   MusicQuizPlayerAnswerAdapterProps,
 } from "@/components/music-quiz/adapter_contracts";
-import MultipleChoiceGrid from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceGrid.vue";
+import MultipleChoicePlayerGrid from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoicePlayerGrid.vue";
 import MultipleChoiceProgress from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceProgress.vue";
 import type {
   MusicQuizMultipleChoicePersonalizedState,
@@ -46,6 +51,7 @@ import type {
 } from "@/composables/music-quiz/useMusicQuiz";
 import { getMusicQuizRoundPlayers } from "@/helpers/music_quiz";
 import { $t } from "@/plugins/i18n";
+import { Lock } from "@lucide/vue";
 import { computed } from "vue";
 
 const props =
@@ -58,12 +64,22 @@ const props =
 const emit =
   defineEmits<MusicQuizPlayerAnswerAdapterEmits<"multiple_choice">>();
 
+const canAnswerRound = computed(
+  () => props.state.you.active_from_round <= props.currentRound.round_index,
+);
 const roundPlayerStatuses = computed(() =>
   getMusicQuizRoundPlayers(props.state.players, props.currentRound.round_index),
 );
 const answeredCount = computed(
   () => roundPlayerStatuses.value.filter((player) => player.answered).length,
 );
+
+const lockedInText = computed(() => {
+  const waiting = roundPlayerStatuses.value.length - answeredCount.value;
+  return waiting > 0
+    ? $t("providers.music_quiz.locked_in_waiting", [waiting])
+    : $t("providers.music_quiz.locked_in_everyone");
+});
 
 function submit(suggestionId: string) {
   emit("submit", {

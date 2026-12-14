@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <SettingsHeaderCard
       v-if="config && api.providerManifests[config.domain]"
       :icon="Settings2"
@@ -11,8 +11,10 @@
       @reset-to-defaults="resetToDefaults"
     />
 
+    <!-- the form compares against the values it first got, so another module gets a form of its own -->
     <edit-config
       v-if="config"
+      :key="config.domain"
       ref="editConfig"
       :config-entries="allConfigEntries"
       :disabled="false"
@@ -35,7 +37,6 @@
 <script setup lang="ts">
 import { Spinner } from "@/components/ui/spinner";
 import { useConfigAction } from "@/composables/useConfigAction";
-import { mergeConfigEntries } from "@/helpers/config_entry_ui";
 import { coreModuleName } from "@/helpers/core_modules";
 import { goBack } from "@/helpers/navigation";
 import { LOG_LEVEL_KEY } from "@/helpers/settings_pages";
@@ -132,12 +133,10 @@ const onImmediateApply = async function (
   // Immediately apply a config value change to the backend
   // and refresh the local config with the server response
   const updatedConfig = await api.saveCoreConfig(config.value!.domain, values);
-  // the other values the user changed are still waiting for a save
-  config.value!.values = mergeConfigEntries(
-    config.value!.values,
-    updatedConfig.values,
-    Object.keys(values),
-  );
+  // the edits that wait for a save stay; without a form there are none
+  config.value!.values =
+    editConfig.value?.mergeStoredEntries(updatedConfig.values) ??
+    updatedConfig.values;
 };
 
 const { onAction } = useConfigAction({

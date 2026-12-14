@@ -77,7 +77,7 @@
     "queue_next_items": "接下來播放",
     "queue_options": "佇列設定",
     "queue_previous_items": "已播放項目",
-    "radios": "電臺",
+    "radios": "廣播",
     "read_more": "檢視更多",
     "refresh_item": "重新整理項目",
     "remove_library": "從資料庫移除",
@@ -85,7 +85,6 @@
     "search": "搜尋",
     "settings": {
         "add_new": "新增",
-        "configure": "設定",
         "delete": "刪除",
         "disable": "停用",
         "documentation": "文件",
@@ -111,16 +110,15 @@
         "server_info": "伺服器資訊",
         "server_version": "伺服器版本",
         "server_as_addon": "Home Assistant app",
-        "artists_in_library": "專輯庫裡的藝人",
-        "albums_in_library": "專輯庫",
-        "tracks_in_library": "資料庫中的曲目",
-        "playlists_in_library": "資料庫中的播放列表",
-        "radio_in_library": "電臺庫",
+        "artists_in_library": "資料庫藝人數",
+        "albums_in_library": "資料庫專輯數",
+        "tracks_in_library": "資料庫曲目數",
+        "playlists_in_library": "資料庫播放列表數",
+        "radio_in_library": "資料庫廣播數",
         "download_log": "下載日誌檔案",
         "add_group_player": "新增群組播放器",
         "group_members": "團隊成員",
         "default": "預設",
-        "provider_depends_on_confirm": "在設定 {0} 之前，需要先完成 {1} 的設定，現在要進行設定嗎？",
         "theme": {
             "label": "主題",
             "options": {
@@ -168,13 +166,8 @@
                 "sk_SK": "斯洛伐克語"
             }
         },
-        "dynamic_members": {
-            "label": "動態群組成員",
-            "description": "允許成員動態（暫時）加入或離開群組，使群組的行為與手動同步播放器的方式大致相同，主要差異在於群組播放器將保留播放佇列。"
-        },
         "dsp": {
-            "configure_on": "正在設定 DSP：{name}",
-            "disabled_message": "DSP 目前已停用。請使用上方的開關進行啟用",
+            "disabled_message": "DSP 已關閉，因此這些濾波器未套用。請啟用上方的 \"啟用 DSP\" 選項以使用這些濾波器。",
             "input": "輸入",
             "output": "輸出",
             "filter": {
@@ -350,16 +343,10 @@
                     "24": "中",
                     "48": "陡峭"
                 }
-            }
+            },
+            "enable": "啟用 DSP",
+            "reset_confirm": "這將移除所有濾波器並關閉此播放器的 DSP。"
         },
-        "dsp_note_multi_device_group": {
-            "label": "可以為每位播放器單獨設定 DSP。"
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "此群組類型在播放至多個裝置時不支援 DSP。"
-        },
-        "add_group_player_desc_universal": "透過建立通用播放器群組，可以將來自不同生態系統的播放器歸為一組。\n這將會把相同的音訊分配給所有成員播放器（但不會同步播放）。",
-        "playerprovider": "播放器支援",
         "providers_total": "{count} 個總計 | {count} 個總計",
         "stage": {
             "label": "階段",
@@ -461,9 +448,8 @@
         "view_players": "檢視播放器",
         "players_total": "共 {count} 個播放器 | 共 {count} 個播放器",
         "api_docs": "API 文件",
-        "no_group_providers": "新增的播放器支援服務無法建立群組",
         "provider_codeowners": "貢獻\/維護者",
-        "provider_credits": "支持者",
+        "provider_credits": "維護者",
         "category": {
             "web_player": "網頁播放器",
             "protocol_settings": "輸出協定",
@@ -472,7 +458,9 @@
             "display_settings": "顯示",
             "dsp": "數位訊號處理（DSP）",
             "volume_control": "音量控制",
-            "audiobooks": "有聲書"
+            "audiobooks": "有聲書",
+            "player_controls": "播放器控制",
+            "group_members": "群組成員"
         },
         "remote_access_qr_code": "QR 碼",
         "remote_access_qr_code_description": "用手機相機掃描以立即連線。",
@@ -516,7 +504,6 @@
                 "right": "右側"
             }
         },
-        "add_group_player_desc_sync": "建立一個包含同步相容播放器的永久 SyncGroup。當您播放至此播放器群組時，成員播放器將自動同步。",
         "genre_management": "類型管理",
         "genre_management_description": "管理預設類型並回復類型預設值",
         "restore_missing_defaults": "回復遺失的預設值",
@@ -562,17 +549,16 @@
         "provider_removed": "\"{0}\" 已移除",
         "queue_settings": "播放設定",
         "audio_analysis_failures": {
-            "description": "分析失敗的曲目將在未來的掃描中被略過。刪除項目以清除失敗記錄，並讓其重新接受分析。",
+            "description": "後台掃描會跳過這些曲目，直到需要重試或清除它們為止。",
             "col_item": "項目",
             "col_reason": "原因",
             "col_retry": "下次重試",
             "col_actions": "操作",
-            "retry_blocked": "已封鎖",
-            "retry_eligible": "現在符合資格",
+            "retry_blocked": "不自動重試",
+            "retry_eligible": "重試",
             "retry_in": "在 {0} 中重試",
             "none": "無已記錄的分析失敗。",
             "count": "{0} 個失敗紀錄",
-            "delete": "刪除失敗紀錄（強制重新執行）",
             "clear_all": "全部清除",
             "clear_all_confirm": "清除所有失敗記錄？",
             "clear_all_description": "此操作將清除所有 {0} 已失敗記錄，以便在下次掃描時重新分析這些曲目。",
@@ -581,8 +567,10 @@
             "clear_error": "無法清除失敗記錄。請再試一次。",
             "load_error": "無法從伺服器載入失敗資訊。",
             "failed_tracks": "失敗的曲目",
-            "failed_tracks_description": "追蹤分析略過的項目，直到您清除為止",
-            "state_none": "無"
+            "failed_tracks_description": "無法分析的曲目",
+            "state_none": "無",
+            "col_module": "模組",
+            "clear_one": "清除失敗：{0} （{1}）"
         },
         "queue_global_settings_hint": "這些設定僅適用於此播放器。您也可以設定適用於所有播放器的預設值。",
         "queue_global_settings_link": "開啟預設設定",
@@ -620,12 +608,17 @@
             "external_default_text": "將會開啟新瀏覽器視窗，讓您登入並授權 Music Assistant。完成後請返回此處 — 對話框將自動繼續。",
             "external_host": "開啟 {0}",
             "session_ended_title": "設定工作階段已結束",
-            "session_ended_text": "設定工作階段已結束 — 可能已完成。請檢查提供者或播放器以確認。",
+            "session_ended_text": "設定工作階段已結束 — 可能已完成。請檢查提供來源或播放器以確認。",
             "setup_title": "設定 {0}",
             "reconfigure_title": "重新設定 {0}",
             "copy": "複製",
             "copy_success": "已複製到剪貼簿",
-            "copy_failed": "複製到剪貼簿失敗"
+            "copy_failed": "複製到剪貼簿失敗",
+            "troubleshoot_title": "疑難排解 {0}",
+            "report_on_github": "於 GitHub 上回報",
+            "dependency_first": "{0} 需要 {1}，系統會先設定此項目。之後再繼續設定 {0}。",
+            "dependents_title": "也適用於 {0}",
+            "report_to_maintainer": "{0} 由社群成員製作，因此所回報的問題將傳送給該成員，而非 Music Assistant 團隊。"
         },
         "options": "選項",
         "server_clock_offset": "時鐘偏移（伺服器與此裝置）",
@@ -745,7 +738,18 @@
             "updated": "存取權限已更新",
             "share_title": "共享 {name}",
             "nobody": "沒有人可以使用此來源",
-            "section_description": "誰擁有此音樂來源，以及其他哪些人可以使用它"
+            "section_description": "誰擁有此音樂來源，以及其他哪些人可以使用它",
+            "shared_playback": "由其他人播放",
+            "shared_playback_options": {
+                "never": "僅限擁有者",
+                "without_own": "沒有自己帳號的使用者",
+                "when_busy": "也適用於自己的帳號忙碌時"
+            },
+            "shared_playback_hints": {
+                "never": "其他人可以瀏覽此帳號，但無法從中播放。",
+                "without_own": "為沒有此服務帳號，且未以姓名形式與其共用帳戶的使用者播放。",
+                "when_busy": "也會為帳戶忙碌或無法使用的使用者播放。"
+            }
         },
         "set_custom_name": "設定自訂名稱",
         "genre_table_page_of": "第 {0} 頁，共 {1} 頁",
@@ -857,7 +861,7 @@
         "remove_provider_confirm_music": "移除 \"{0}\"？此來源提供的所有音樂將從您的資料庫中移除，包括其播放記錄。此操作無法復原。",
         "remove_provider_confirm_player": "移除 \"{0}\"？其播放器與設定也將一併移除。此操作無法復原。",
         "remove_provider_acknowledge": "我了解這將會從我的資料庫中移除音樂",
-        "provider_players_description": "此提供者帶入 Music Assistant 的播放器",
+        "provider_players_description": "此提供來源帶入 Music Assistant 的播放器",
         "sync_in_progress": "同步中...",
         "library_sync": "資料庫同步",
         "library_sync_description": "將資料庫與此音樂來源同步至最新狀態",
@@ -889,7 +893,7 @@
         "provider_get_help": "取得協助",
         "show_letter_index": {
             "label": "顯示 A 到 Z 索引",
-            "description": "在藝人、專輯和曲目清單中新增字母列，讓您可以直接跳至特定字母。僅在清單依名稱排序且未進行搜尋時顯示。"
+            "description": "在藝人、專輯和曲目列表中新增字母列，讓您可以直接跳至特定字母。僅在列表依名稱排序且未進行搜尋時顯示。"
         },
         "setup_reason": {
             "pairing_required": "無需通訊埠轉發或 VPN",
@@ -906,15 +910,12 @@
             "description": "透過更多音樂來源、更多播放器支援及強大的外掛程式，擴展 Music Assistant 的功能。",
             "installed": "已安裝",
             "popular": "熱門",
-            "previous": "上一個",
-            "next": "下一個",
             "add": "新增",
             "add_named": "新增 {name}",
             "added": "已新增",
             "manage": "管理",
             "manage_named": "管理{name}",
             "by_maintainers": "由 {maintainers} 維護",
-            "by_team": "由 Music Assistant 團隊",
             "created_by": "由 {maintainers} 建立與維護",
             "created_by_team": "由 Music Assistant 團隊建立與維護",
             "request_change": "要求變更",
@@ -1027,7 +1028,8 @@
             "suggested_again_toast": "再次建議 {name}",
             "suggest_again_failed": "無法再次建議 {name}",
             "undo": "復原",
-            "fits_your_setup": "適合您的設定"
+            "fits_your_setup": "適合您的設定",
+            "choose_section": "選擇要瀏覽的內容"
         },
         "provider_status_unavailable": "無法使用",
         "merge_player": "合併至另一個播放器…",
@@ -1052,10 +1054,10 @@
             "streaming": "音訊串流",
             "discovery": "探索"
         },
-        "providers_active": "{count} 個使用中 | {count} 個使用中",
+        "providers_active": "已啟用 {count} 個 | 已啟用 {count} 個",
         "playback": {
             "title": "播放",
-            "description": "淡入淡出、音量標準化、自動播放，以及按下播放時的行為"
+            "description": "淡入淡出、音量標準化、智慧隨機與自動播放"
         },
         "library": {
             "title": "資料庫設定",
@@ -1095,7 +1097,7 @@
         "music_description": "您的音樂來源、資料庫、中繼資料和音訊分析",
         "source_labels": {
             "library": "資料庫",
-            "radio": "電台",
+            "radio": "廣播",
             "podcasts": "Podcast",
             "audiobooks": "有聲書",
             "live": "即時來源"
@@ -1169,8 +1171,8 @@
             "take_apart_confirm": "拆解",
             "taken_apart": "{0} 已拆解",
             "layout": "佈局",
-            "add_subwoofer": "新增重低音喇叭⋯",
-            "add_subwoofer_title": "新增重低音喇叭",
+            "add_subwoofer": "新增重低音揚聲器⋯",
+            "add_subwoofer_title": "新增重低音揚聲器",
             "add_subwoofer_description": "選擇播放 {0} 低音揚聲器。",
             "add_subwoofer_note": "重低音揚聲器的 {0} 輸出移至 {1}。沒有其他輸出的播放器將連同其設定一併消失。",
             "subwoofer_added": "重低音揚聲器已新增至 {0}",
@@ -1183,10 +1185,108 @@
         "audio_analysis_description": "分析進度、失敗的音軌、分析模組與設定",
         "audio_analysis_modules": "分析模組",
         "metadata_settings_description": "語言、線上查詢、類型與封面暫存",
-        "audio_analysis_settings_description": "同時分析的音軌數量",
+        "audio_analysis_settings_description": "同時分析的曲目數量",
         "audio_analysis_coverage": {
             "up_to_date": "最新狀態",
-            "waiting": "{count} 位等待中"
+            "waiting": "{count} 個曲目等待中 | {count} 個曲目等待中"
+        },
+        "provider_columns": {
+            "name": "名稱",
+            "offers": "優惠",
+            "access": "誰可以使用"
+        },
+        "clear_value": "清除 {0}",
+        "remove_value": "移除 {0}",
+        "show_password": "顯示密碼",
+        "hide_password": "隱藏密碼",
+        "expert_mode": {
+            "label": "專家模式",
+            "description": "顯示所有選項和技術細節，例如完整的播放選單、每個來源的音訊詳細資訊以及進階設定。關閉此功能可獲得僅顯示基本內容的簡潔介面。"
+        },
+        "output_protocols_description": "此播放器播放的協定及其設定",
+        "player_controls_description": "此播放器的電源、音量和靜音控制",
+        "add_group": {
+            "title": "新增群組",
+            "kind": "群組類型",
+            "name": "名稱",
+            "name_required": "為群組命名",
+            "members": "群組中的揚聲器",
+            "members_required": "至少選擇一個揚聲器，或讓揚聲器自行加入或離開群組",
+            "no_speakers": "沒有揚聲器可以加入此類群組。揚聲器開啟並連線後，將會顯示在這裡。",
+            "dynamic": "讓揚聲器加入和離開",
+            "dynamic_description": "播放時，揚聲器可以加入或離開群組，就像手動分組一樣。群組會保留自己的播放佇列。",
+            "created": "{0} 已建立",
+            "failed": "無法建立群組",
+            "missing_speaker": "找不到揚聲器？在其他群組中播放的揚聲器不一定會列出。取消揚聲器群組後，就會顯示在這裡。"
+        },
+        "player_details": {
+            "id": "播放器 ID",
+            "ip_address": "IP 位址",
+            "mac_address": "MAC 位址",
+            "copy": "複製 {0}",
+            "copied": "{0} 已複製",
+            "copy_failed": "無法複製 {0}"
+        },
+        "settings_save_failed_for": "無法儲存 {0} 設定",
+        "provider_documentation": "{name} 文件",
+        "action_cannot_be_undone": "此操作無法復原。",
+        "troubleshoot": "疑難排解",
+        "troubleshoot_description": "取得無法正常運作的播放器、音樂來源或外掛程式相關協助",
+        "provider_needs": "需要 {0}",
+        "unsupported_cpu_title": "不支援的 CPU",
+        "unsupported_cpu_description": "此伺服器的 CPU 不支援 x86-64-v2 指令集，而 Music Assistant 2.12 及更新版本需要此指令集。如果伺服器運作於虛擬機器中（例如在 Proxmox 上），請將虛擬機器的 CPU 類型變更為 'host' 或 'x86-64-v2' 或更新版本。若在實體機器上運作，則在更新至 2.12 之前需要更換硬體。",
+        "click_action_artist": {
+            "label": "點擊藝人",
+            "options": {
+                "browse": "開啟",
+                "play": "播放"
+            }
+        },
+        "click_action_album": {
+            "label": "點擊專輯",
+            "options": {
+                "browse": "開啟",
+                "play": "播放"
+            }
+        },
+        "click_action_playlist": {
+            "label": "點擊播放列表",
+            "options": {
+                "browse": "開啟",
+                "play": "播放"
+            }
+        },
+        "click_action_genre": {
+            "label": "點擊類型",
+            "options": {
+                "browse": "開啟",
+                "play": "播放"
+            }
+        },
+        "click_action_track": {
+            "label": "點擊曲目",
+            "options": {
+                "browse": "開啟",
+                "play": "播放"
+            }
+        },
+        "click_action_radio": {
+            "label": "點擊廣播電台",
+            "options": {
+                "browse": "開啟",
+                "play": "播放"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "點擊 Podcast 單集",
+            "options": {
+                "browse": "開啟",
+                "play": "播放"
+            }
+        },
+        "play_and_queue": {
+            "title": "播放與佇列",
+            "description": "播放項目會加入佇列的內容"
         }
     },
     "show_info": "顯示資訊",
@@ -1252,7 +1352,7 @@
         "search": "顯示\/隱藏搜尋輸入框",
         "select_items": "選擇多個項目",
         "sort_options": "排序選項",
-        "toggle_view_mode": "切換縮圖模式清單\/縮圖",
+        "toggle_view_mode": "切換縮圖模式列表\/縮圖",
         "filter_favorites": "只顯示收藏夾項目",
         "favorite": "標記\/取消標記收藏",
         "open_provider_link": "在音樂來源網站上開啟此項目",
@@ -1323,7 +1423,8 @@
         "unmute": "取消靜音",
         "view_mode": "檢視模式",
         "view_all_count": "查看所有 {name}（{count} 個）",
-        "energy_level": "活力等級，從 1（最平靜）到 10（最活躍）"
+        "energy_level": "活力等級，從 1（最平靜）到 10（最活躍）",
+        "view_all_from_source": "檢視來自 {source} 的所有 {name}"
     },
     "topresult": "熱門結果",
     "track": "曲目",
@@ -1344,7 +1445,7 @@
     "back": "返回",
     "recently_played": "最近播放",
     "load_more_items": "載入更多項目...",
-    "radio": "收音機",
+    "radio": "廣播",
     "muted": "靜音",
     "enter_name": "輸入新的（自訂）名稱",
     "image_url": "輸入圖片或圖示的網址(選則性)",
@@ -1352,7 +1453,7 @@
     "new_playlist": "新播放列表",
     "create_playlist_on": "於 {0} 新增播放列表",
     "view": {
-        "list": "縮圖清單",
+        "list": "縮圖列表",
         "panel": "縮圖",
         "discovery": "探索",
         "card": "面板畫布",
@@ -1368,7 +1469,7 @@
     "image_make_primary": "設為主要",
     "update_metadata": "更新詮釋資料",
     "cancel": "取消",
-    "transfer_queue": "傳輸佇列",
+    "transfer_queue": "移動佇列至",
     "power_on_player": "開機",
     "power_off_player": "關機",
     "powered_off_players": "未通電播放器",
@@ -1458,11 +1559,11 @@
             },
             "normalization_mode": {
                 "disabled": "已停用",
-                "dynamic": "動態",
+                "dynamic": "自動（預估音量）",
                 "measurement_only": "測量響度",
                 "fallback_fixed_gain": "備援固定增益",
                 "fixed_gain": "固定增益",
-                "fallback_dynamic": "後備動態",
+                "fallback_dynamic": "自動",
                 "source": "由 {0} 套用"
             },
             "measurement": {
@@ -1493,7 +1594,7 @@
             "no_shared_transforms": "無共享轉換的報告",
             "no_shared_transforms_detail": "Music Assistant 不套用任何正規化、淡入淡出、播放速度調整或音訊疊加。",
             "processing_headroom": "處理餘裕",
-            "processing_headroom_detail": "Music Assistant 在內部將音訊轉換為浮點數格式，以創造動態餘裕，並在正規化、混音、交叉淡化、DSP 及限幅處理過程中減少削波或精度損失。",
+            "processing_headroom_detail": "Music Assistant 在內部將音訊轉換為浮點數格式，以創造動態餘裕，並在正規化、混音、淡入淡出、DSP 及限幅處理過程中減少削波或精度損失。",
             "processing_headroom_reasons": "浮點餘量適用於：{0}。",
             "internal_format_detail": "內部格式:  {0}",
             "internal_format_conversion": "內部格式轉換",
@@ -1509,9 +1610,15 @@
             "samples_changed_detail": "音訊處理或無損格式轉換改變了音訊樣本。這並非逐位元完美，但應不會造成可察覺的音質損失。",
             "lossy_output_detail": "輸出使用失真編解碼器進行編碼。這並非逐位元完美，可能會降低音質。",
             "bit_perfect_unknown_detail": "位元完美狀態無法使用。",
-            "mixed_to_mono": "混音至單聲道"
+            "mixed_to_mono": "混音至單聲道",
+            "playback_quality": {
+                "lossless_uncompressed": "無損，未壓縮",
+                "lossless_compressed": "無損，壓縮",
+                "compressed": "高品質，壓縮",
+                "compressed_source": "壓縮"
+            }
         },
-        "processing_header": "處理中",
+        "processing_header": "處理",
         "more_info_for": "更多資訊 {item}",
         "open_played_from": "打開 {0}"
     },
@@ -1690,7 +1797,9 @@
             "device": "此裝置",
             "device_description": "僅適用於此裝置的設定",
             "security": "安全性",
-            "security_description": "密碼、使用中工作階段與存取權杖"
+            "security_description": "密碼、使用中工作階段與存取權杖",
+            "tap_and_play": "點擊與播放",
+            "tap_and_play_description": "點擊項目作用"
         },
         "edit_profile": "編輯個人設定"
     },
@@ -1829,7 +1938,7 @@
     "merge_genres_failed": "合併類型失敗",
     "select_target_genre": "選擇目標類型",
     "server_state": {
-        "starting": "伺服器正在啟動中，部分提供者、播放器或功能可能在啟動完成前尚未可用。",
+        "starting": "伺服器正在啟動中，部分提供來源、播放器或功能可能在啟動完成前尚未可用。",
         "stopping": "伺服器正在關閉...",
         "stopped": "伺服器已停止"
     },
@@ -1840,8 +1949,8 @@
     "link_to_genre_failed": "關聯至類型失敗",
     "player_options": {
         "open": "開啟播放器選項",
-        "settable": "播放器 {0} 的可設定播放器選項",
-        "read_only": "播放器 {0} 的唯讀播放器選項"
+        "settable_section": "可設定",
+        "read_only_section": "唯讀"
     },
     "select_sound_mode": "選取音效模式",
     "refresh": "重新整理",
@@ -1851,7 +1960,8 @@
         "next": "下一首播放（保留佇列）",
         "replace": "立即播放（取代佇列）",
         "replace_next": "下一首播放（取代佇列）",
-        "add": "加入佇列"
+        "add": "加入佇列",
+        "add_to_mix": "加入混音播放"
     },
     "playlist_create_media_types": "{0} 音樂來源支援以下媒體類型：",
     "playlist_mix_allowed": "這些媒體類型可以混合使用。",
@@ -1941,7 +2051,7 @@
         "music_quiz": {
             "title": "音樂問答",
             "create_intro": "建立一個新的問答遊戲來測試您的音樂知識！",
-            "loading": "載入中...",
+            "loading": "載入中…",
             "no_active_game": "沒有進行中的遊戲",
             "game_ended": "遊戲結束",
             "game_ended_detail": "您參加的測驗已結束。",
@@ -1956,22 +2066,20 @@
             "phase_finished": "測驗結束",
             "players": "玩家",
             "players_count": "{0} 位玩家",
-            "rounds_count": "{0} 個回合",
             "round_label": "回合",
             "enter_name": "請輸入您的姓名",
             "join": "加入測驗",
-            "waiting_for_start": "等待主持人開始測驗...",
+            "waiting_for_start": "正在等待主持人開始測驗...",
             "choose_answer": "請選擇您的答案！",
-            "answered": "答案已提交！等待其他人...",
+            "answered": "答案已送出！正在等待其他人...",
             "answer_was": "答案是",
             "correct": "答對了！",
             "incorrect": "不正確",
-            "no_answer_submitted": "未提交答案",
             "ready": "準備好進行下一回合",
-            "waiting_for_next": "等待下一回合 ",
+            "waiting_for_next": "等候下一回合…",
             "game_over": "遊戲結束！",
             "final_leaderboard": "最終排行榜",
-            "connection_lost": "連線中斷，正在重新連線...",
+            "connection_lost": "連線中斷，正在重新連線…",
             "rounds": "回合",
             "answer_seconds": "回應時間（秒）",
             "selected_music": "已選音樂",
@@ -1993,7 +2101,6 @@
             "copy_link": "複製連結",
             "copy_join_link_failed": "無法複製參與連結",
             "now_playing": "正在播放",
-            "current_music": "目前音樂",
             "copy_music_name": "複製歌曲標題",
             "copy_music_name_failed": "無法複製歌曲標題",
             "no_winner": "這次沒有贏家",
@@ -2030,7 +2137,6 @@
             "difficulty_normal": "正常",
             "difficulty_hard": "困難",
             "choose_game_type": "選擇遊戲類型",
-            "configure_game": "設定您的遊戲",
             "answer_choices": "答案選項",
             "game_type_guess_the_song": "猜歌曲",
             "game_type_guess_the_song_description": "播放一首曲目，搶先從選項中選出正確的歌曲名稱。",
@@ -2048,8 +2154,6 @@
             "timeline_place_before": "放置於 {0}：{1} 之前",
             "timeline_place_after": "放置於 {0}：{1} 之後",
             "timeline_place_between": "放置於 {0}：{1} 和 {2}：{3} 之間",
-            "timeline_choose_position": "這首歌屬於哪裡？",
-            "timeline_placement_locked": "位置已鎖定",
             "timeline_progress": "回合進度",
             "timeline_placed_count": "{0} 已放置",
             "timeline_complete": "答案已完成",
@@ -2080,7 +2184,7 @@
             "error_load_game_types": "無法載入可用的測驗類型",
             "game_ended_wait": "當所有人準備好後，請主持人開始新遊戲。",
             "ready_for_final_results": "準備迎接最終結果",
-            "waiting_for_final_results": "等待最終結果...",
+            "waiting_for_final_results": "等待最終結果.…",
             "next_round_in": "下一輪將在 {0} 後開始",
             "final_results_in": "最終結果於{0} 後揭曉",
             "timeline_skip_remaining_bonuses": "跳過剩餘獎勵",
@@ -2090,8 +2194,6 @@
             "game_type_music_timeline_description": "將歌曲按時間順序排列，再透過辨識歌手和歌名來獲得額外加分。",
             "music_timeline_listen_title": "仔細聆聽",
             "music_timeline_listen_description": "將正在播放的歌曲放置於時間軸上。其詳細資訊將在揭曉前保持隱藏。",
-            "music_timeline_session_summary": "音樂時間軸設定",
-            "music_timeline_song_hidden": "目前的歌曲將保持隱藏，直到揭曉為止。",
             "start_now_countdown": "立即開始 · {0}",
             "start_now_waiting": "立即開始 · 等待中…",
             "game_starts_in": "遊戲將於 {0} 後開始",
@@ -2105,8 +2207,6 @@
             "finish_quiz_countdown": "完成測驗 · {0}",
             "play_revealed_songs": "播放已揭曉的歌曲",
             "play_revealed_songs_help": "音樂僅在答案揭曉後播放。",
-            "reveal_audio_on": "開啟",
-            "reveal_audio_off": "關閉",
             "include_similar_music": "包含相似音樂",
             "include_similar_music_help": "在您選取的來源之外新增推薦曲目，以獲得更多元的選擇。",
             "playback": "播放",
@@ -2121,7 +2221,7 @@
             "playback_venue_unavailable": "場地模式無法使用。",
             "playback_remote_unavailable": "遠端模式無法使用。",
             "no_playback_modes": "沒有可用的播放模式。請檢查您的音樂問答設定。",
-            "loading_playback_options": "正在載入播放選項...",
+            "loading_playback_options": "正在載入播放選項…",
             "error_load_playback_options": "無法載入播放選項",
             "playback_options_unavailable": "無法載入播放選項。請在建立遊戲前重試。",
             "preparing_game": "正在準備您的遊戲",
@@ -2176,7 +2276,6 @@
             "title_reveal_solved": "你答對了！",
             "title_reveal_points": "+{0} 點",
             "title_reveal_solved_players": "猜對了",
-            "title_reveal_not_solved": "這一輪你沒有猜到歌曲名稱",
             "title_reveal_first_bonus": "第一！+{0}",
             "title_reveal_first_bonus_result": "首次猜對",
             "title_reveal_artist_bonus_setting": "藝人額外加分題",
@@ -2187,7 +2286,76 @@
             "title_reveal_artist_skip": "跳過",
             "title_reveal_artist_correct": "{0} 答對了！+{1}",
             "title_reveal_artist_wrong": "不完全是，應該是 {0}",
-            "title_reveal_artist_skipped": "已跳過，原因為 {0}"
+            "title_reveal_artist_skipped": "已跳過，原因為 {0}",
+            "listen_prompt_title": "在這支手機上播放音樂？",
+            "listen_prompt_body": "在這個遊戲中，每個人都是透過自己的裝置聽音樂。你的手機會配合遊戲即時播放每首歌曲，所以請調大音量。",
+            "listen_prompt_confirm": "在這部手機上聆聽",
+            "listen_prompt_later": "稍後再說",
+            "listen_connecting": "連線中…",
+            "locked_in_waiting": "已鎖定 · 等待 {0} 位更多玩家",
+            "locked_in_everyone": "已鎖定 · 所有人都已回答",
+            "youre_in": "你已成功加入！",
+            "game_settings_title": "此遊戲的設定",
+            "game_settings_game": "遊戲",
+            "game_settings_name": "名稱",
+            "game_settings_locked": "這些設定是在建立遊戲時所設定的。若要進行變更，請建立新遊戲。",
+            "setup_step_game": "遊戲",
+            "setup_step_music": "音樂",
+            "setup_step_rules": "規則",
+            "setup_step_plays_on": "播放於",
+            "setup_step_check": "檢查並開始",
+            "setup_progress": "第 {0} 步，共 {1} 步",
+            "setup_next": "下一個",
+            "setup_change": "變更",
+            "setup_change_item": "變更 {0}",
+            "setup_create_game": "建立遊戲",
+            "setup_speakers_note": "已分組或關閉的揚聲器不會列出。",
+            "setup_rules_rounds": "{count} 回合 | {count} 回合",
+            "setup_rules_seconds": "{count} 秒內作答 | {count} 秒內作答",
+            "setup_rules_choices": "{count} 個選項 | {count} 個選項",
+            "setup_rules_bonus": "{0}: {1}",
+            "setup_music_more": "{0} + {1} 更多",
+            "result_not_this_time": "這次不行",
+            "result_times_up": "時間到",
+            "result_points": "+{0} 點",
+            "result_missed_detail": "你這回合沒有作答",
+            "timeline_position_before": "{0} 之前：{1}",
+            "timeline_position_after": "{0} 之後：{1}",
+            "timeline_position_between": "介於 {0}：{1} 與 {2}：{3} 之間",
+            "timeline_drag_song": "這首歌",
+            "timeline_drag_hint": "拖曳或輕觸以放置",
+            "timeline_tap_hint": "點選空格以放置",
+            "timeline_drag_keys": "使用向上和向下方向鍵來移動它。",
+            "timeline_lock_in": "鎖定",
+            "timeline_locked_in": "已鎖定",
+            "award_fastest": "最快回答",
+            "personal_title": "你的遊戲",
+            "personal_correct": "正確",
+            "personal_no_fastest": "沒有正確答案",
+            "player_ready": "準備就緒",
+            "player_not_ready": "尚未準備好",
+            "stats_round_fastest": "最快：{0}",
+            "stats_title": "遊戲統計數據",
+            "award_most_correct": "最正確",
+            "award_streak": "最長連勝",
+            "award_closest_call": "最驚險的一刻",
+            "award_correct_count": "{0} 正確",
+            "award_streak_count": "連續 {0} 次",
+            "award_spare": "還有 {0} 的餘裕",
+            "music_from": "從 {0}",
+            "music_from_more": "從 {0} 起 + 另外 {1} 個",
+            "question_number": "問題 {0}",
+            "strip_song_hidden": "揭曉前隱藏",
+            "strip_round_result_eyebrow": "第 {0} 回合結果",
+            "strip_round_result": "{0} 位中有 {1} 位答對",
+            "strip_round_result_all": "大家都答對了！",
+            "strip_round_result_none": "這次沒有人答對",
+            "your_answer": "您的答案",
+            "finale_other_players": "其他播放器",
+            "timeline_lock_in_hurry": "在時間截止前鎖定",
+            "timeline_not_locked_in": "名額尚未鎖定，因此不算數。",
+            "title_reveal_send_hurry": "在時間結束前送出您的猜測",
+            "title_reveal_not_sent": "上次的猜測未成功送出，因此不計入紀錄。"
         },
         "ai_radio": {
             "title": "AI 廣播",
@@ -2236,7 +2404,7 @@
                 "occasionally": "偶爾（{0}%）"
             },
             "validation": {
-                "invalid_import_file": "此檔案不是有效的 AI Radio 匯出檔。",
+                "invalid_import_file": "此檔案不是有效的 AI 廣播匯出檔。",
                 "station_name_required": "電台名稱為必填項目",
                 "station_source_playlist_required": "需要電台來源播放列表",
                 "select_section": "至少選擇一個區段",
@@ -2262,7 +2430,7 @@
             "toast": {
                 "playlists_truncated": "只載入了前 {0} 個播放列表。",
                 "unavailable": "AI 廣播未啟用。",
-                "live_starting": "直播電台已開始",
+                "live_starting": "廣播直播已開始",
                 "station_saved": "電台已儲存",
                 "station_deleted": "電台已刪除",
                 "station_duplicated": "電台已再製",
@@ -2276,7 +2444,7 @@
             },
             "gallery": {
                 "empty_title": "建立您的第一個節目",
-                "empty_description": "AI Radio 可將您的播放列表轉換成由 AI 主持人主持的廣播節目。AI Radio 需要具備 AI 能力的提供者（例如 Home Assistant）來生成主機 — 請在設定 › 外掛程式中進行設定。",
+                "empty_description": "AI 廣播可將您的播放列表轉換成由 AI 主持人主持的廣播節目。AI 廣播需要具備 AI 能力的提供來源（例如 Home Assistant）來生成主機 — 請在設定 › 外掛程式中進行設定。",
                 "create_cta": "建立節目",
                 "new_show": "新節目",
                 "refresh": "重新整理",
@@ -2315,8 +2483,8 @@
                 "playlist_search": "搜尋播放列表"
             },
             "prereq": {
-                "title": "需要 AI 提供者",
-                "description": "AI 電台需要具備 AI 能力的供應商（例如 Home Assistant）來生成主持人。",
+                "title": "需要 AI 提供來源",
+                "description": "AI 廣播需要具備 AI 能力的供應商（例如 Home Assistant）來生成主持人。",
                 "action": "前往設定 › 外掛程式"
             },
             "customize": {
@@ -2378,6 +2546,251 @@
                     "default_language": "跟隨伺服器語言"
                 },
                 "blank_host": "空白主機"
+            }
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "揚聲器同步",
+                "open": "同步揚聲器時間",
+                "subtitle": "在每個揚聲器上播放測試音效，並讓此裝置聆聽，使所有揚聲器都能同步播放。",
+                "toast": {
+                    "started": "已開始。請前往第一個揚聲器。",
+                    "applied": "揚聲器延遲已更新。",
+                    "manual": "完成。請自行新增揚聲器上顯示的延遲時間。",
+                    "released": "揚聲器已恢復正常。",
+                    "release_failed": "無法連線至 Music Assistant，因此揚聲器仍處於同步模式。請重試，或稍候幾分鐘，揚聲器將會自行恢復。"
+                },
+                "manual": {
+                    "badge": "手動設定",
+                    "title": "部分揚聲器需要手動設定延遲",
+                    "description": "Music Assistant 無法變更 {0} 的延遲。請將顯示的數值加到揚聲器現有延遲上：若目前為 20 毫秒且需要再增加 43 毫秒，請將其設為 63 毫秒。若使用 ESPHome 揚聲器，請開啟 static_delay_adjustable，下次 Music Assistant 即可自動為您完成此設定。",
+                    "figure": "+{0} ms",
+                    "caption": "手動新增"
+                },
+                "confidence": {
+                    "good": "良好",
+                    "weak": "弱",
+                    "poor": "差"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "麥克風存取權限已遭封鎖",
+                        "description": "請在瀏覽器設定中允許此網站使用麥克風，然後重新開始。您的揚聲器設定未有任何變更。"
+                    },
+                    "no_device": {
+                        "title": "找不到麥克風",
+                        "description": "請確認沒有其他應用程式（例如通話或錄音工具）正在使用麥克風，然後再試一次。揚聲器的設定未做任何變更。"
+                    },
+                    "other": {
+                        "title": "麥克風未能啟動",
+                        "description": "關閉其他可能使用麥克風的應用程式，重新載入此頁面並重新開始。您的揚聲器設定未有任何變更。"
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "需要安全連線",
+                        "description": "瀏覽器僅允許透過 HTTPS 使用麥克風。請透過 Home Assistant 或使用 HTTPS 開啟 Music Assistant 以使用此功能。"
+                    },
+                    "no_api": {
+                        "title": "此瀏覽器無法使用麥克風",
+                        "description": "請嘗試使用最新版本的 Chrome、Safari 或 Firefox。"
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "Music Assistant 無法執行該操作"
+                    },
+                    "unreachable": {
+                        "title": "無法連線至 Music Assistant",
+                        "description": "讀數已保留。請靠近 Wi-Fi 路由器，然後再試一次。"
+                    }
+                },
+                "in_progress": {
+                    "title": "同步作業已在執行中",
+                    "description": "一次只能執行一個。如果是您在其他裝置上的工作階段，或是您遺留的工作階段，可以在此結束它。",
+                    "stop": "結束",
+                    "confirm": "再次點擊以結束"
+                },
+                "pick": {
+                    "title": "挑選您的揚聲器",
+                    "legend": "要同步的揚聲器",
+                    "minimum": "請至少選擇兩個揚聲器。",
+                    "manual": "標示為 \"手動設定\" 的揚聲器延遲時間需由您自行設定。無論如何請將它們包含在內，以便其他揚聲器與其對齊。",
+                    "some_manual": "系統將為您設定 {0} 個（共 {1} 個）揚聲器，其餘部分需手動設定。",
+                    "all_manual": "將手動設定每個揚聲器的延遲時間。",
+                    "microphone": "您的瀏覽器將要求使用麥克風。",
+                    "busy": "正在播放",
+                    "start": "開始",
+                    "start_takeover": "停止播放並開始",
+                    "takeover": {
+                        "title": "部分揚聲器正在播放",
+                        "description": "{0} 將暫停播放，並在您完成後繼續。"
+                    },
+                    "none": {
+                        "title": "沒有可同步的揚聲器",
+                        "description": "揚聲器同步功能需要至少兩個透過 Sendspin 播放且已開啟的揚聲器，例如 ESPHome 揚聲器或 Music Assistant 應用程式。",
+                        "action": "開啟播放器設定"
+                    },
+                    "intro": "選擇每個應準時播放的揚聲器。",
+                    "select_all": "全選",
+                    "clear": "清除",
+                    "how": {
+                        "together": {
+                            "title": "一氣呵成",
+                            "description": "之後只同步其中一部分，會導致其餘部分的時間不同步。"
+                        },
+                        "visit": {
+                            "title": "每次十秒",
+                            "description": "依序造訪每個揚聲器，最後再回到第一個。"
+                        },
+                        "quiet": {
+                            "title": "您的音樂已暫停",
+                            "description": "只有正在測量的揚聲器會播放測試音效。完成或離開後，一切將恢復正常。"
+                        }
+                    },
+                    "picked": "已選擇 {count} 個揚聲器 | 已選擇 {count} 個揚聲器",
+                    "silent_row": "已靜音。調高音量以選取。"
+                },
+                "walk": {
+                    "measure": "測量",
+                    "again": "再次測量",
+                    "not_measured": "未測量",
+                    "found": "已聽取 {0} 個，共 {1} 個音效",
+                    "again_hint": "點擊以重新測量",
+                    "listening_left": "正在聆聽…請保持安靜。還剩 {0} 秒。",
+                    "stop": "停止",
+                    "clear": "重新開始",
+                    "how": "站在您平常聆聽的位置，點按揚聲器並保持安靜約十秒鐘。若要再次測量，請使用相同的位置。",
+                    "listening": "正在聆聽…請保持安靜，並讓螢幕保持開啟。",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "落後於 {0}",
+                        "ahead": "領先於 {0}",
+                        "in_time": "與 {0} 同步",
+                        "reference": "參考揚聲器"
+                    },
+                    "retry": {
+                        "weak": "{0} 很難聽清楚",
+                        "poor": "幾乎聽不到 {0}",
+                        "advice": "請調高音量、靠近裝置或讓環境更安靜，然後再次測量。",
+                        "action": "再次測量 {0}"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "前往第一個揚聲器",
+                            "description": "其他選項都會與這個進行比較，最後也會回到這個選項。"
+                        },
+                        "next": {
+                            "title": "前往下一位揚聲器",
+                            "description": "已測量 {1} 個中的 {0} 個。順序不限。"
+                        },
+                        "repeat": {
+                            "title": "回到 {0}",
+                            "description": "從同一位置再次測量 {0}。可修正此裝置的微小計時偏差。"
+                        },
+                        "check": {
+                            "title": "再次測量 {0} （選用）",
+                            "description": "現在可以套用。再次測量 {0} 可重複確認結果。"
+                        },
+                        "done": {
+                            "title": "所有揚聲器已測量",
+                            "description": "結果如下。"
+                        }
+                    },
+                    "checklist": "保持房間安靜，將揚聲器維持在正常音量，並保持此頁面開啟且螢幕亮著。"
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "結果",
+                        "description": "每個聲道所需的延遲時間。最早的聲道保持不變，其他聲道則等待與其同步。"
+                    },
+                    "applied_heading": {
+                        "title": "已儲存新延遲",
+                        "description": "完成以恢復揚聲器使用，或再次測量以檢查結果。"
+                    },
+                    "verify_heading": {
+                        "title": "檢查",
+                        "description": "目前揚聲器之間的時間差。差距在一到兩毫秒以內表示它們已同步。"
+                    },
+                    "undo": "若要復原，請在每個揚聲器播放器設定中，將 Sendspin 延遲重新設回 \"was\" 值。",
+                    "technical": "技術細節",
+                    "done": "完成",
+                    "verify_action": "再次測量以確認",
+                    "milliseconds": "{0} ms",
+                    "unheard": "未聽到",
+                    "was": "為 {0} 毫秒",
+                    "offsets": "測量偏移量",
+                    "clock": "時鐘漂移",
+                    "ppm": "{0} ppm",
+                    "scatter": "讀數範圍",
+                    "scatter_row": "{0}：{1} ms",
+                    "arrivals": "測試音效",
+                    "used": "{0} 已使用，{1} 已忽略",
+                    "gaps": "讀數間隙",
+                    "lost": "{0} 個間隙，佔讀數 {1}%",
+                    "apply": "套用延遲",
+                    "check": {
+                        "lossy": {
+                            "title": "紀錄有中斷",
+                            "description": "{0}% 的讀數遺失（上限為 {1}%）。請關閉其他應用程式、保持螢幕開啟並停留在此頁面，然後重新開始。"
+                        },
+                        "unindexable": {
+                            "title": "揚聲器之間的距離太遠了",
+                            "description": "它們相差 {0} 毫秒，超過此功能可測量的 {1} 毫秒上限。請排除最慢的揚聲器（通常是藍牙揚聲器），然後再試一次。"
+                        },
+                        "irreconcilable": {
+                            "title": "讀數對不上",
+                            "description": "讀數顯示時鐘漂移為 {0} ppm，遠超過真實裝置的 {1} ppm。請在不使用最慢的揚聲器的情況下重試，或改用其他裝置。"
+                        },
+                        "unmeasured": {
+                            "title": "有個揚聲器聲音沒聽到",
+                            "description": "未偵測到來自 {0} 的聲音。請調高音量或靠近一點，然後再次測量。"
+                        },
+                        "short_bracket": {
+                            "title": "測量間隔時間太短",
+                            "description": "{0} 測量了兩次，速度太快。請現在在最後重新測量一次。"
+                        },
+                        "unbracketed": {
+                            "title": "再次測量第一個揚聲器",
+                            "description": "再測量 {0} 一次即可完成。"
+                        },
+                        "scattered": {
+                            "title": "讀數不一致",
+                            "description": "兩者相差 {0} 毫秒，超過允許的 {1} 毫秒。裝置可能移動了，或是環境太吵雜。請重新開始，並在裝置聆聽時保持安靜。"
+                        },
+                        "pinned": {
+                            "title": "讀數一致",
+                            "description": "再次測量另一個揚聲器可以進行雙重確認，但並非必要。"
+                        },
+                        "checked": {
+                            "title": "已確認，準備就緒",
+                            "description": "重複讀數的誤差在 {0} 毫秒以內。"
+                        },
+                        "disagrees": {
+                            "title": "重複讀數不符",
+                            "description": "兩者相差 {0} 毫秒，超過允許的 {1} 毫秒。請重新開始，而非套用。"
+                        }
+                    },
+                    "new_delay": "新增延遲",
+                    "saved": "已儲存"
+                },
+                "void": {
+                    "restart": "重新開始",
+                    "suspended": {
+                        "title": "紀錄已停止",
+                        "description": "裝置已停止紀錄，通常是因為螢幕鎖定或有其他應用程式佔用了麥克風。揚聲器已恢復正常，未進行任何變更。請保持螢幕開啟並重新開始。"
+                    },
+                    "expired": {
+                        "title": "同步結束",
+                        "description": "Music Assistant 已有幾分鐘未收到此裝置的回應，或是同步已在其他地方結束。已套用的延遲將會保留。準備好後請重新開始。"
+                    }
+                },
+                "steps": {
+                    "pick": "選擇揚聲器",
+                    "measure": "測量",
+                    "results": "結果"
+                }
             }
         }
     },
@@ -2513,7 +2926,7 @@
     "import_playlist_search_providers": "在以下位置搜尋曲目",
     "party_mode": "Party",
     "edit_playlist": "編輯播放列表",
-    "edit_radio": "編輯電臺",
+    "edit_radio": "編輯廣播電台",
     "edit_track": "編輯曲目",
     "uri_read_only": "URI (唯讀)",
     "lyrics_offset": "歌詞偏移",
@@ -2632,11 +3045,11 @@
     "artist_all_tracks": "所有曲目",
     "on_provider": "開啟{0}",
     "open_queue_settings": "開啟播放設定",
-    "crossfade_enable": "啟用交叉淡化",
-    "crossfade_disable": "停用交叉淡化",
-    "crossfade": "交叉交叉淡化",
+    "crossfade_enable": "啟用淡入淡出",
+    "crossfade_disable": "停用淡入淡出",
+    "crossfade": "淡入淡出",
     "crossfade_explanation": "將目前曲目的結尾與下一首曲目的開頭平滑混接，消除歌曲之間的靜音間隙。",
-    "crossfade_active": "交叉淡化已啟用。",
+    "crossfade_active": "淡入淡出已啟用。",
     "crossfade_active_with_smart": "淡出淡入已啟用智慧淡化功能。",
     "crossfade_smart_active": "淡出時間會自動調整，以配合每個曲目。",
     "lyrics": "歌詞",
@@ -2662,10 +3075,6 @@
     "show_audio_chain_details": "顯示音訊管線詳細資料",
     "show_less": "顯示更少",
     "show_more": "顯示更多",
-    "autoplay_on_title": "自動播放已啟用",
-    "autoplay_on_desc": "您選擇的內容播放完畢後，自動播放會根據您的偏好自動新增更多內容，讓音樂持續播放。",
-    "autoplay_off_title": "自動播放已停用",
-    "autoplay_off_desc": "佇列播放完畢後，音樂將會停止。啟用自動播放，即可根據您的偏好自動繼續播放更多內容。",
     "open_player_settings": "開啟播放器設定",
     "sleep_timer": "睡眠計時器",
     "sleep_timer_active": "睡眠計時器 · {0}",
@@ -2679,19 +3088,14 @@
         "120": "2 小時"
     },
     "shuffle_smart_active": "智慧隨機播放已開啟。按一下即可關閉。",
-    "goto_album_radio": "檢視電台無窮音樂",
-    "goto_artist_radio": "檢視藝人無窮音樂",
-    "goto_genre_radio": "檢視類型無窮音樂",
-    "goto_playlist_radio": "檢視播放列表無窮音樂",
-    "goto_radio": "檢視無窮音樂",
-    "goto_track_radio": "檢視曲目無窮音樂",
-    "autoplay_dynamic_title": "自動播放已啟用",
-    "autoplay_dynamic_lead": "您的佇列正根據您的選擇動態填入：",
-    "autoplay_dynamic_desc": "您的佇列正根據您的選擇動態填入。",
-    "autoplay_on_desc_sources": "您的佇列正在播放 {0}。播放結束後，自動播放將根據您的喜好新增更多內容，讓音樂持續播放。",
-    "autoplay_off_desc_sources": "您的佇列正在播放 {0}，播放完畢後將會停止。啟用自動播放功能，讓音樂持續自動播放更多內容。",
-    "shuffle_dynamic_active": "智慧隨機播放已啟用，因為佇列正以動態模式播放。",
-    "repeat_dynamic_unavailable": "佇列在動態模式下播放時，無法使用重複功能。",
+    "goto_album_radio": "檢視電台無盡音樂",
+    "goto_artist_radio": "檢視藝人無盡音樂",
+    "goto_genre_radio": "檢視類型無盡音樂",
+    "goto_playlist_radio": "檢視播放列表無盡音樂",
+    "goto_radio": "檢視無盡音樂",
+    "goto_track_radio": "檢視曲目無盡音樂",
+    "shuffle_dynamic_active": "智慧隨機播放已啟用，因為佇列正播放無盡音樂。",
+    "repeat_dynamic_unavailable": "佇列在播放無盡音樂時，無法使用重複功能。",
     "audio_analysis": "音訊分析",
     "bpm": "BPM",
     "musical_key": "音調",
@@ -2803,7 +3207,7 @@
         "palette_colors": "封面作品中的色彩元素",
         "palette_colors_description": "使用封面調色盤為預設的波形與邊框著色。僅影響繪製這些元素的預設。"
     },
-    "ai_dj": "啟用 AI 電台 DJ",
+    "ai_dj": "啟用 AI 廣播 DJ",
     "ai_dj_off": "關閉",
     "ai_dj_show_on_air": "播出中：{0}",
     "ai_dj_show_on_air_unknown": "節目正在播出",
@@ -2889,7 +3293,7 @@
     "screens": "螢幕",
     "play_from_here_to_latest": "從這裡播放到最新",
     "players_need_setup": "發現了一個需要設定的新裝置 | 發現了 {count} 個需要設定的新裝置",
-    "review": "評論",
+    "review": "檢視",
     "import_playlist_search_providers_description": "當曲目的原始來源無法使用時，所選的音樂來源將作為備用來源。",
     "import_playlist_match_policy_label": "曲目比對",
     "import_playlist_match_policy_exact_title": "精確版本",
@@ -2921,7 +3325,7 @@
             }
         },
         "submit": "遷移",
-        "no_destinations_error": "此播放清單沒有可用的合格目的地音樂來源。"
+        "no_destinations_error": "此播放列表沒有可用的合格目的地音樂來源。"
     },
     "increase_value": "提高數值",
     "decrease_value": "降低數值",
@@ -2944,7 +3348,7 @@
     "singles_eps": "單曲與 EP",
     "view_all": "檢視全部",
     "play_on_player": "於 {player} 上播放",
-    "artist_radio": "藝人無窮音樂",
+    "artist_radio": "藝人無盡音樂",
     "newest_first": "最新優先",
     "appears_on_hint": "參與人員為曲目參與者，而非專輯演出者",
     "edit_rows": "編輯列",
@@ -3058,7 +3462,7 @@
                     "builtin": {
                         "id": "您的遠端存取 ID",
                         "copy": "複製遠端存取 ID",
-                        "hint": "在 Music Assistant 應用程式或 app.music-assistant.io 中使用。QR 碼位於設定 ›{system} › {network} › {remote_access} 下。"
+                        "hint": "在 Music Assistant 應用程式或 app.music-assistant.io 中使用。可以再次於設定 ›{system} › {network} › {remote_access} 下找到。"
                     },
                     "features": {
                         "secure": "安全且加密",
@@ -3165,7 +3569,11 @@
         "music_sources_count": "{count} 個音樂來源 | {count} 個音樂來源",
         "plugins_count": "{count} 個外掛程式 | {count} 個外掛程式",
         "spotify_connect_hint": "在 Spotify Connect 的設定中，選擇想要使用的揚聲器。然後開啟 Spotify 的裝置選擇器，並選取其中一個揚聲器。",
-        "airplay_receiver_hint": "在 AirPlay 接收器的設定中，選擇想使用的揚聲器。然後在 Apple 裝置上開啟 AirPlay 音訊選擇器，並選取揚聲器的接收器。"
+        "airplay_receiver_hint": "在 AirPlay 接收器的設定中，選擇想使用的揚聲器。然後在 Apple 裝置上開啟 AirPlay 音訊選擇器，並選取揚聲器的接收器。",
+        "show_all": "顯示全部 {count}",
+        "survey_title": "我們很想聽聽您的建議與想法",
+        "survey_description": "親愛的使用者，您已經使用 Music Assistant 一段時日了。希望您能參與我們的匿名問卷調查（僅需約 2 分鐘），協助我們讓產品變得更好。",
+        "survey_action": "參與問卷"
     },
     "share_playlist": "共享播放列表",
     "playlist_access": {
@@ -3177,23 +3585,24 @@
         "collaborative": "協作",
         "collaborative_hint": "所有共享此播放列表的人也可以新增和移除項目。",
         "hints": {
-            "private": "只有擁有者可以查看此播放清單。",
+            "private": "只有擁有者可以查看此播放列表。",
             "selected": "擁有者和下方選取的使用者。",
             "members": "所有已登入的使用者，訪客除外。",
             "everyone": "任何使用者都可以看到此播放列表。",
             "selected_no_owner": "僅限以下選取的使用者。",
             "nobody": "在擁有者或共享對象確定之前，任何人都無法看到此播放列表。"
         },
-        "updated": "共享已更新"
+        "updated": "共享已更新",
+        "collaborative_hint_smart": "所有共享此播放列表的人也可以變更其規則。"
     },
     "n_in_library": "資料庫中有 {count} 個",
     "search_sources": "來源",
     "all_sources": "所有來源",
-    "track_radio": "曲目無窮音樂",
+    "track_radio": "曲目無盡音樂",
     "edit_rows_subtitle_track": "適用於每個曲目頁面",
     "n_releases": "{count} 個版本 | {count} 個版本",
     "artist_view_library_tracks": "查看 {count} 個資料庫曲目 | 查看 {count} 個資料庫曲目",
-    "album_radio": "專輯無窮音樂",
+    "album_radio": "專輯無盡音樂",
     "n_tracks": "{count} 首曲目 | {count} 首曲目",
     "more_from_artist": "更多來自此藝人的作品",
     "more_from_artist_name": "更多來自 {name} 的作品",
@@ -3211,7 +3620,7 @@
             },
             "search": {
                 "title": "搜尋",
-                "description": "在所有可收聽的內容中搜尋藝人、專輯、曲目或播放清單。"
+                "description": "在所有可收聽的內容中搜尋藝人、專輯、曲目或播放列表。"
             },
             "settings": {
                 "title": "設定",
@@ -3281,7 +3690,7 @@
     "season_episode_number": "第 {0} 季，第 {1} 集",
     "season_episode_number_short": "S{0} E{1}",
     "edit_rows_subtitle_podcast": "適用於每個 Podcast 頁面",
-    "playlist_radio": "播放列表無窮音樂",
+    "playlist_radio": "播放列表無盡音樂",
     "edit_rows_subtitle_playlist": "適用於每個播放列表頁面",
     "duration_hours_minutes": "{hours} h {minutes} m",
     "duration_hours": "{hours} h",
@@ -3297,7 +3706,8 @@
         "columns": "欄位",
         "choose_columns": "選擇欄位",
         "hidden_at_width": "在此寬度下隱藏",
-        "reorder_track": "拖曳或按方向鍵以移動 {0}"
+        "reorder_track": "拖曳或按方向鍵以移動 {0}",
+        "sources": "來源"
     },
     "selection_actions": "選擇操作",
     "n_selected": "已選取 {count} 個 | 已選取 {count} 個",
@@ -3306,12 +3716,12 @@
     "no_content_filter_hint": "嘗試使用不同關鍵字搜尋或是更改篩選條件",
     "items_load_failed": "無法載入項目。",
     "featured_artists": "精選藝人",
-    "review_setup": "評論",
+    "review_setup": "檢視",
     "n_audiobooks": "{count} 本有聲書 | {count} 本有聲書",
     "radio_live": "直播",
     "listing_filters": {
         "title": "篩選條件",
-        "title_active": "篩選條件、{count} 個使用中",
+        "title_active": "篩選條件、已啟用 {count} 個",
         "controls": "列出控制項",
         "clear_all": "全部清除",
         "favorites_only": "僅收藏",
@@ -3427,7 +3837,7 @@
     "statistics_highlight_track": "熱門曲目",
     "statistics_highlight_artist": "熱門藝人",
     "statistics_highlight_album": "熱門專輯",
-    "edit_rows_subtitle_radio": "適用於每個電台頁面",
+    "edit_rows_subtitle_radio": "適用於每個廣播電台頁面",
     "statistics_subtitle_other_users": "Music Assistant 上播放內容",
     "statistics_users": "使用者",
     "statistics_users_me": "只有我",
@@ -3505,7 +3915,7 @@
     "statistics_library_based_albums": "包含連結至已具有專輯資訊之資料庫曲目的播放次數。其他播放次數可能會遺漏。",
     "statistics_library_based_genres": "包含與具有曲風資訊的資料庫曲目相關聯的播放紀錄。其他播放紀錄可能會遺漏。",
     "statistics_library_based_decades": "包含與具有專輯發行年份的資料庫曲目相關聯的播放紀錄。其他播放紀錄可能未包含在內。",
-    "statistics_library_based_listening_time": "根據已連結至已知時長之音樂庫曲目的完整播放次數計算。其他播放次數可能未納入計算。",
+    "statistics_library_based_listening_time": "根據已連結至已知時長之資料庫曲目的完整播放次數計算。其他播放次數可能未納入計算。",
     "edit_rows_subtitle_podcast_episode": "適用於每個 Podcast 單集頁面",
     "share": {
         "title": "共享音樂",
@@ -3526,10 +3936,48 @@
     },
     "live_sources": "即時來源",
     "live_sources_page": {
-        "plays_on": "在 {0} 上播放",
         "no_player": "選擇播放器，查看可以即時播放的內容。",
         "select_player": "選擇播放器",
         "empty": "沒有可播放的直播內容",
         "empty_description": "{0} 沒有直播來源或輸入。"
-    }
+    },
+    "all_genres": "全部 {count} 種類型",
+    "genres_of_item": "{name} 的所有類型",
+    "link_alias_search_hint": "輸入以搜尋別名",
+    "disc_with_subtitle": "光碟 {number} - {subtitle}",
+    "crossfade_unavailable": "淡入淡出需要此播放器使用 \"連續串流\" 播放方式。請在播放器的設定中變更。",
+    "crossfade_unavailable_group": "淡入淡出需要帶領此群組的播放器使用 \"連續串流\" 播放方式。請在該播放器的設定中變更。",
+    "library_empty": {
+        "title": "這裡還沒有任何內容",
+        "no_source": "新增提供 {0} 的音樂來源以開始使用。",
+        "no_source_member": "請要求管理員新增提供 {0} 的音樂來源。",
+        "has_source": "新增至資料庫的項目會顯示在這裡。瀏覽或搜尋音樂來源以尋找它們。",
+        "syncing_title": "正在同步您的資料庫",
+        "syncing": "同步完成後，來自 {0} 的項目就會顯示在此處。",
+        "find_sources": "尋找音樂來源",
+        "browse_source": "瀏覽 {0}",
+        "hide_from_menu": "用不到此項目？可將其從選單中隱藏",
+        "hide_title": "要隱藏選單中的 {0} 嗎？",
+        "hide_description": "可以隨時透過編輯選單來重新顯示它。",
+        "hide_confirm": "隱藏",
+        "hide_success": "已在選單中隱藏 {0}",
+        "hide_failed": "無法從選單中隱藏 {0}"
+    },
+    "custom_image": "自訂圖像",
+    "custom_image_help": "為此類型上傳您自己的圖像。將取代預設圖示，直到將其移除為止。",
+    "choose_image": "選擇圖像",
+    "image_too_large": "圖像太大，上限為 {0} MB",
+    "custom_image_updated": "自訂圖像已上傳",
+    "custom_image_removed": "自訂圖像已移除",
+    "custom_image_upload_failed": "上傳圖像失敗",
+    "custom_image_remove_failed": "移除圖像失敗",
+    "remove_custom_image": "移除自訂圖像",
+    "discover_row_empty_hidden": "目前尚無內容，因此在有項目之前，此列會於探索中隱藏。",
+    "autoplay_next": "下一步：自動播放",
+    "autoplay_off_queue_end": "自動播放已關閉：播放佇列結束後將停止播放。",
+    "autoplay_on_queue_end": "自動播放會在播放清單結束後繼續播放。",
+    "queue_playing_from": "播放來源",
+    "queue_playing_from_more": "+{0}",
+    "endless_mix_of": "無盡音樂：",
+    "endless_mix_queue_end": "無盡音樂：播放時會持續加入更多曲目。"
 }

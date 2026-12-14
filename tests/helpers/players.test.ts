@@ -2,14 +2,18 @@ import {
   canBeGroupMember,
   canEditPlayerGroup,
   getAppProtocolName,
+  getGroupedWithLabel,
+  getGroupedWithPlayerId,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
   getPlayerIcon,
   getPlayerName,
   getPlayerSetupReason,
   getSourceLabel,
+  getSyncedPlayerCount,
   getWebPlayerName,
-  groupMemberPickerVisible,
+  groupControlsMemberVisible,
+  groupSettingsMemberVisible,
   isBuiltinPlayer,
   isPlayerGrouped,
   isSelectablePlayer,
@@ -262,6 +266,42 @@ describe("getPlayerName", () => {
   });
 });
 
+describe("getSyncedPlayerCount", () => {
+  it("counts the available players synced to a speaker", () => {
+    api.players = {
+      office: createPlayer({ player_id: "office" }),
+      patio: createPlayer({ player_id: "patio" }),
+    };
+    const player = createPlayer({
+      group_members: ["player", "office", "patio"],
+    });
+
+    expect(getSyncedPlayerCount(player)).toBe(2);
+  });
+
+  it("leaves out synced players that are unavailable", () => {
+    api.players = {
+      office: createPlayer({ player_id: "office" }),
+      patio: createPlayer({ player_id: "patio", available: false }),
+    };
+    const player = createPlayer({
+      group_members: ["player", "office", "patio"],
+    });
+
+    expect(getSyncedPlayerCount(player)).toBe(1);
+  });
+
+  it("is 0 for a group player", () => {
+    api.players = { office: createPlayer({ player_id: "office" }) };
+    const group = createPlayer({
+      type: PlayerType.GROUP,
+      group_members: ["office"],
+    });
+
+    expect(getSyncedPlayerCount(group)).toBe(0);
+  });
+});
+
 describe("getWebPlayerName", () => {
   const MAC_CHROME =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
@@ -322,6 +362,41 @@ describe("getWebPlayerName", () => {
   });
 });
 
+describe("getGroupedWithPlayerId", () => {
+  it("prefers the group player over the player it is synced to", () => {
+    expect(
+      getGroupedWithPlayerId(
+        createPlayer({ active_group: "group", synced_to: "leader" }),
+      ),
+    ).toBe("group");
+    expect(getGroupedWithPlayerId(createPlayer({ synced_to: "leader" }))).toBe(
+      "leader",
+    );
+  });
+
+  it("gives nothing for an ungrouped player", () => {
+    expect(getGroupedWithPlayerId(createPlayer())).toBeUndefined();
+  });
+});
+
+describe("getGroupedWithLabel", () => {
+  it("names the player it plays along with", () => {
+    api.players = {
+      leader: createPlayer({ player_id: "leader", name: "Living room" }),
+    };
+
+    expect(getGroupedWithLabel(createPlayer({ synced_to: "leader" }))).toBe(
+      "Grouped with Living room",
+    );
+  });
+
+  it("gives nothing when that player is not known", () => {
+    expect(
+      getGroupedWithLabel(createPlayer({ active_group: "group" })),
+    ).toBeUndefined();
+  });
+});
+
 describe("playerVisible", () => {
   it("hides a disabled player", () => {
     expect(playerVisible(createPlayer({ enabled: false }))).toBe(false);
@@ -370,6 +445,12 @@ describe("playerVisible", () => {
 
   it("hides a player that asks to be hidden", () => {
     expect(playerVisible(createPlayer({ hide_in_ui: true }))).toBe(false);
+  });
+
+  it("keeps a grouped player that asks to be hidden hidden", () => {
+    const player = createPlayer({ synced_to: "leader", hide_in_ui: true });
+
+    expect(playerVisible(player, true)).toBe(false);
   });
 
   it("lists an audio input only where sources are opted in", () => {
@@ -457,7 +538,7 @@ describe("playerVisible", () => {
   });
 });
 
-describe("groupMemberPickerVisible", () => {
+describe("groupSettingsMemberVisible", () => {
   it("shows the private web player owned by this browser", () => {
     const player = createPlayer({
       player_id: "local-web-player",
@@ -466,7 +547,7 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = player.player_id;
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
   });
 
   it("shows the private companion player owned by this app", () => {
@@ -477,11 +558,11 @@ describe("groupMemberPickerVisible", () => {
     });
     store.companionPlayerId = player.player_id;
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
   });
 
   it("shows a hidden player, so it can still be grouped", () => {
-    expect(groupMemberPickerVisible(createPlayer({ hide_in_ui: true }))).toBe(
+    expect(groupSettingsMemberVisible(createPlayer({ hide_in_ui: true }))).toBe(
       true,
     );
   });
@@ -494,7 +575,7 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = "local-web-player";
 
-    expect(groupMemberPickerVisible(player)).toBe(false);
+    expect(groupSettingsMemberVisible(player)).toBe(false);
   });
 
   it("shows a private player once its owner unhides it", () => {
@@ -504,7 +585,36 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = "local-web-player";
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
+  });
+});
+
+describe("groupControlsMemberVisible", () => {
+  it("offers a player that is not hidden", () => {
+    expect(groupControlsMemberVisible(createPlayer(), false)).toBe(true);
+  });
+
+  it("does not offer a hidden player to add", () => {
+    expect(
+      groupControlsMemberVisible(createPlayer({ hide_in_ui: true }), false),
+    ).toBe(false);
+  });
+
+  it("shows a hidden member, so it can be removed", () => {
+    const player = createPlayer({ hide_in_ui: true, private: true });
+
+    expect(groupControlsMemberVisible(player, true)).toBe(true);
+  });
+
+  it("offers the hidden player of this device", () => {
+    const player = createPlayer({
+      player_id: "local-web-player",
+      hide_in_ui: true,
+      private: true,
+    });
+    webPlayer.player_id = player.player_id;
+
+    expect(groupControlsMemberVisible(player, false)).toBe(true);
   });
 });
 
