@@ -18,37 +18,66 @@
       {{ dynamicModeActive ? $t("endless_mix_of") : $t("queue_playing_from") }}
     </span>
 
-    <!-- several: one trigger naming them all, the menu links each -->
-    <DropdownMenu v-if="contextItems.length > 1">
-      <DropdownMenuTrigger as-child>
-        <button
-          type="button"
-          :class="cn(NAMES_CLASS, LINK_CLASS, 'flex items-center gap-1')"
-        >
-          <span class="truncate">{{ names }}</span>
-          <ChevronDownIcon
-            class="size-3 shrink-0 opacity-65"
-            aria-hidden="true"
-          />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuItem
-          v-for="entry in contextItems"
-          :key="entry.item.uri"
-          :disabled="!entry.openable"
-          @select="openItem(entry.item)"
-        >
-          <component :is="entry.icon" v-if="entry.icon" aria-hidden="true" />
-          <span>{{ entry.item.name }}</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <!-- several: side by side, each name with a details page is a link -->
+    <span v-if="contextItems.length > 1" class="relative flex min-w-0">
+      <span
+        ref="names"
+        :class="
+          cn(NAMES_CLASS, 'whitespace-nowrap', overflowing && 'invisible')
+        "
+      >
+        <template v-for="(entry, index) in contextItems" :key="entry.item.uri">
+          <template v-if="index">, </template>
+          <button
+            v-if="entry.openable"
+            type="button"
+            :class="cn(LINK_CLASS, '-my-2 py-2')"
+            @click="openItem(entry.item)"
+          >
+            {{ entry.item.name }}
+          </button>
+          <template v-else>{{ entry.item.name }}</template>
+        </template>
+      </span>
+      <!-- names that do not fit make way for one trigger naming them all, the menu links each -->
+      <DropdownMenu v-if="overflowing">
+        <DropdownMenuTrigger as-child>
+          <button
+            type="button"
+            :class="
+              cn(
+                NAMES_CLASS,
+                CLICKABLE_CLASS,
+                WIDE_CLASS,
+                'group absolute inset-0 flex items-center gap-1',
+              )
+            "
+          >
+            <span class="truncate">{{ names }}</span>
+            <ChevronDownIcon
+              class="size-3 shrink-0 opacity-65 group-hover:opacity-100"
+              aria-hidden="true"
+            />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem
+            v-for="entry in contextItems"
+            :key="entry.item.uri"
+            :disabled="!entry.openable"
+            @select="openItem(entry.item)"
+          >
+            <component :is="entry.icon" v-if="entry.icon" aria-hidden="true" />
+            <span>{{ entry.item.name }}</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
     <!-- single with a details page: the name is the link -->
     <button
       v-else-if="contextItems[0].openable"
       type="button"
-      :class="cn(NAMES_CLASS, LINK_CLASS, 'truncate')"
+      :class="cn(NAMES_CLASS, LINK_CLASS, WIDE_CLASS, 'truncate')"
       :title="names"
       @click="openItem(contextItems[0].item)"
     >
@@ -81,7 +110,8 @@ import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import { ChevronDownIcon, OrbitIcon } from "@lucide/vue";
-import { computed } from "vue";
+import { useResizeObserver } from "@vueuse/core";
+import { computed, ref, useTemplateRef } from "vue";
 
 const props = defineProps<{
   // the containers of a queue that is not an endless mix
@@ -90,9 +120,11 @@ const props = defineProps<{
 
 // py-2 is the touch target and gives the row its height
 const NAMES_CLASS = "min-w-0 py-2 text-xs font-medium text-overlay-foreground";
+const CLICKABLE_CLASS =
+  "cursor-pointer focus-visible:outline-2 focus-visible:outline-primary";
+const LINK_CLASS = `${CLICKABLE_CLASS} hover:underline`;
 // the padding widens the touch target of a short name, the margin undoes its offset
-const LINK_CLASS =
-  "-mx-2 cursor-pointer px-2 text-left hover:underline focus-visible:outline-2 focus-visible:outline-primary";
+const WIDE_CLASS = "-mx-2 px-2 text-left";
 
 interface ContextItem {
   item: ItemMapping;
@@ -113,6 +145,13 @@ const contextItems = computed<ContextItem[]>(() =>
 const names = computed(() =>
   contextItems.value.map(({ item }) => item.name).join(", "),
 );
+
+// whether several names are too wide to show side by side
+const overflowing = ref(false);
+const namesEl = useTemplateRef<HTMLElement>("names");
+useResizeObserver(namesEl, ([entry]) => {
+  overflowing.value = entry.target.scrollWidth > entry.target.clientWidth;
+});
 
 const openItem = (item: ItemMapping) => {
   store.showFullscreenPlayer = false;

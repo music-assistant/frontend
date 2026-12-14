@@ -46,14 +46,53 @@ describe("QueueContextBar", () => {
     vi.mocked(router.push).mockClear();
   });
 
-  it("names what the queue plays from", () => {
-    const wrapper = mountBar([album("1"), album("2")]);
+  it("names the containers side by side and links each one with a details page", async () => {
+    const wrapper = mountBar([
+      album("1"),
+      album("2"),
+      album("3", { media_type: MediaType.FOLDER, name: "Music" }),
+    ]);
 
     expect(wrapper.text()).toContain("Playing from");
-    expect(wrapper.get("button").text()).toBe("Album 1, Album 2");
+    const buttons = wrapper.findAll("button");
+    expect(buttons.map((button) => button.text())).toEqual([
+      "Album 1",
+      "Album 2",
+    ]);
+    expect(wrapper.text()).toContain("Album 1, Album 2, Music");
+
+    await buttons[1].trigger("click");
+
+    expect(store.showFullscreenPlayer).toBe(false);
+    expect(router.push).toHaveBeenCalledWith({
+      name: MediaType.ALBUM,
+      params: { itemId: "2", provider: "library" },
+    });
   });
 
-  it("lists every container in a menu and opens the picked one", async () => {
+  it("lists the containers that do not fit in a menu and opens the picked one", async () => {
+    // report every observed element once, as overflowing
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private callback: ResizeObserverCallback) {}
+        observe(target: Element) {
+          this.callback(
+            [{ target } as ResizeObserverEntry],
+            this as unknown as ResizeObserver,
+          );
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const scrollWidth = vi
+      .spyOn(Element.prototype, "scrollWidth", "get")
+      .mockReturnValue(1);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+      scrollWidth.mockRestore();
+    });
     // the menu content is portaled to the body, so the bar has to live there
     const host = document.body.appendChild(document.createElement("div"));
     onTestFinished(() => host.remove());
@@ -64,8 +103,11 @@ describe("QueueContextBar", () => {
       ],
       host,
     );
+    await flushPromises();
 
-    await wrapper.get("button").trigger("keydown", { key: "Enter" });
+    await wrapper
+      .get("[aria-haspopup=menu]")
+      .trigger("keydown", { key: "Enter" });
     await flushPromises();
 
     const items = [
