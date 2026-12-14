@@ -1,5 +1,6 @@
 import MoveOrJoinOffer from "@/layouts/default/PlayerOSD/MoveOrJoinOffer.vue";
 import { api } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import {
   PlaybackState,
   type Player,
@@ -198,6 +199,34 @@ describe("MoveOrJoinOffer", () => {
     expect(api.playerCommandSetMembers).not.toHaveBeenCalled();
     expect(store.activePlayerId).toBe("kitchen");
     expect(toast.error).toHaveBeenCalledWith("transfer_queue_no_audio");
+  });
+
+  it("tells the user when joining could not be asked for", async () => {
+    setUp({ title: "Harbor Lights" });
+    vi.mocked(api.playerCommandSetMembers).mockRejectedValueOnce(
+      new Error("connection lost"),
+    );
+    const wrapper = mountOffer();
+
+    await button(wrapper, "Join")!.trigger("click");
+    await flushPromises();
+
+    expect(toast.error).toHaveBeenCalledWith("error_generic");
+    expect(store.activePlayerId).toBe("kitchen");
+  });
+
+  it("leaves an error of the server to the api to report", async () => {
+    setUp({ title: "Harbor Lights" });
+    vi.mocked(api.playerCommandSetMembers).mockRejectedValueOnce(
+      new ApiCommandError("Player is not available", 9),
+    );
+    const wrapper = mountOffer();
+
+    await button(wrapper, "Join")!.trigger("click");
+    await flushPromises();
+
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(store.activePlayerId).toBe("kitchen");
   });
 
   it("moves the music of the source to the selected player", async () => {

@@ -4,6 +4,7 @@ import { canAddGroupMember } from "@/helpers/player_group";
 import { transferQueue } from "@/helpers/queue_transfer";
 import { unlockAudioFor } from "@/helpers/web_player_audio";
 import { api } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import { resolvePlayerQueue } from "@/plugins/api/helpers";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
@@ -67,8 +68,11 @@ export function useMoveOrJoinOffer() {
       await api.playerCommandSetMembers(sourcePlayer.player_id, [
         selectedPlayer.player_id,
       ]);
-    } catch {
-      // the api reports why the command failed
+    } catch (error) {
+      // the api reports an error of the server by itself
+      if (!(error instanceof ApiCommandError)) {
+        toast.error($t("error_generic"));
+      }
       return;
     }
     store.activePlayerId = sourcePlayer.player_id;
