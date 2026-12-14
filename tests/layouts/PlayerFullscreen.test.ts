@@ -14,7 +14,15 @@ import {
   ProviderFeature,
 } from "@/plugins/api/interfaces";
 import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { nextTick } from "vue";
 import { toast } from "vue-sonner";
 import { providerInstance } from "../fixtures/providerInstance";
@@ -1092,5 +1100,32 @@ describe("PlayerFullscreen source badge", () => {
     const fullscreen = await mountDetails();
 
     expect(fullscreen.get(".title").text()).toBe("Kitchen");
+  });
+});
+
+describe("PlayerFullscreen Escape key", () => {
+  const pressEscape = (target: HTMLElement) =>
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+  it("closes the player, except when pressed inside an open menu or popover", async () => {
+    const { store } = await import("@/plugins/store");
+    const testStore = store as unknown as TestStore;
+    wrapper = shallowMount(PlayerFullscreen, {
+      props: { colorPalette: EMPTY_COLOR_PALETTE },
+    });
+    testStore.showFullscreenPlayer = true;
+    await nextTick();
+
+    const menu = document.body.appendChild(document.createElement("div"));
+    onTestFinished(() => menu.remove());
+    menu.setAttribute("data-dismissable-layer", "");
+
+    pressEscape(menu);
+    expect(testStore.showFullscreenPlayer).toBe(true);
+
+    pressEscape(document.body);
+    expect(testStore.showFullscreenPlayer).toBe(false);
   });
 });
