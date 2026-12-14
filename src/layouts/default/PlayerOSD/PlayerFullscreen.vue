@@ -261,11 +261,6 @@
               >
                 <!-- section divider (Now playing / Up next / Next: Autoplay) -->
                 <div v-if="row.divider" class="queue-divider">
-                  <InfinityIcon
-                    v-if="row.divider === 'autoplay_next'"
-                    class="-mr-1 size-3.5 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
                   <span class="queue-divider__label">{{
                     $t(row.divider)
                   }}</span>
@@ -599,11 +594,7 @@ import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import vuetify from "@/plugins/vuetify";
-import {
-  ChevronDownIcon,
-  EllipsisVerticalIcon,
-  InfinityIcon,
-} from "@lucide/vue";
+import { ChevronDownIcon, EllipsisVerticalIcon } from "@lucide/vue";
 import Color from "color";
 import { toast } from "vue-sonner";
 import {

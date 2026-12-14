@@ -4,52 +4,70 @@
 -->
 <template>
   <div
-    v-if="chips.length"
-    class="flex min-w-0 items-center gap-1.5 overflow-hidden px-2 pt-1 pb-2"
+    v-if="contextItems.length"
+    class="flex min-w-0 items-center gap-2.5 px-2"
   >
-    <InfinityIcon
-      v-if="dynamicModeActive"
-      class="size-3.5 shrink-0 text-primary"
-      aria-hidden="true"
-    />
     <span
       class="shrink-0 text-[0.7rem] font-semibold tracking-[0.06em] text-overlay-foreground/65 uppercase"
     >
       {{ dynamicModeActive ? $t("endless_mix_of") : $t("queue_playing_from") }}
     </span>
-    <Badge
-      v-for="chip in shownChips"
-      :key="chip.item.uri"
-      :as="chip.openable ? 'button' : 'span'"
-      :type="chip.openable ? 'button' : undefined"
-      variant="outline"
-      :class="
-        cn(
-          CHIP_CLASS,
-          'max-w-48 min-w-0 shrink',
-          chip.openable && 'cursor-pointer hover:bg-overlay-muted-hover',
-        )
-      "
-      :title="chip.item.name"
-      @click="openChip(chip)"
+
+    <!-- several: one trigger naming them all, the menu links each -->
+    <DropdownMenu v-if="contextItems.length > 1">
+      <DropdownMenuTrigger as-child>
+        <button
+          type="button"
+          :class="cn(NAMES_CLASS, LINK_CLASS, 'flex items-center gap-1')"
+        >
+          <span class="truncate">{{ names }}</span>
+          <ChevronDownIcon
+            class="size-3 shrink-0 opacity-65"
+            aria-hidden="true"
+          />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem
+          v-for="entry in contextItems"
+          :key="entry.item.uri"
+          :disabled="!entry.openable"
+          @select="openItem(entry.item)"
+        >
+          <component :is="entry.icon" v-if="entry.icon" aria-hidden="true" />
+          <span>{{ entry.item.name }}</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+    <!-- single with a details page: the name is the link -->
+    <button
+      v-else-if="contextItems[0].openable"
+      type="button"
+      :class="cn(NAMES_CLASS, LINK_CLASS, 'truncate')"
+      :title="names"
+      @click="openItem(contextItems[0].item)"
     >
-      <component :is="chip.icon" v-if="chip.icon" aria-hidden="true" />
-      <span class="min-w-0 truncate">{{ chip.item.name }}</span>
-    </Badge>
-    <Badge
-      v-if="hiddenChips.length"
-      as="span"
-      variant="outline"
-      :class="CHIP_CLASS"
-      :title="hiddenNames"
-    >
-      {{ $t("queue_playing_from_more", [hiddenChips.length]) }}
-    </Badge>
+      {{ names }}
+    </button>
+    <!-- single without a details page (e.g. a folder): plain text -->
+    <span v-else :class="cn(NAMES_CLASS, 'truncate')" :title="names">
+      {{ names }}
+    </span>
+
+    <span
+      class="h-px flex-1 bg-overlay-foreground/18"
+      aria-hidden="true"
+    ></span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { getMediaTypeIcon } from "@/helpers/media_type_icon";
 import { useQueueModes } from "@/layouts/default/PlayerOSD/useQueueModes";
 import { cn } from "@/lib/utils";
@@ -57,7 +75,7 @@ import type { ItemMapping } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
-import { InfinityIcon } from "@lucide/vue";
+import { ChevronDownIcon } from "@lucide/vue";
 import { computed } from "vue";
 
 const props = defineProps<{
@@ -65,11 +83,13 @@ const props = defineProps<{
   containers: ItemMapping[];
 }>();
 
-const MAX_CHIPS = 3;
-const CHIP_CLASS =
-  "border-overlay-muted-border bg-overlay-muted text-overlay-foreground";
+// py-2 is the touch target and gives the row its height
+const NAMES_CLASS = "min-w-0 py-2 text-xs font-medium text-overlay-foreground";
+// the padding widens the touch target of a short name, the margin undoes its offset
+const LINK_CLASS =
+  "-mx-2 cursor-pointer px-2 text-left hover:underline focus-visible:outline-2 focus-visible:outline-primary";
 
-interface Chip {
+interface ContextItem {
   item: ItemMapping;
   icon: ReturnType<typeof getMediaTypeIcon>;
   // details pages are routed by the item's media type
@@ -78,27 +98,22 @@ interface Chip {
 
 const { dynamicModeActive, sources } = useQueueModes();
 
-const chips = computed(() =>
-  dynamicModeActive.value ? sources.value : props.containers,
-);
-const shownChips = computed<Chip[]>(() =>
-  chips.value.slice(0, MAX_CHIPS).map((item) => ({
+const contextItems = computed<ContextItem[]>(() =>
+  (dynamicModeActive.value ? sources.value : props.containers).map((item) => ({
     item,
     icon: getMediaTypeIcon(item.media_type),
     openable: router.hasRoute(item.media_type),
   })),
 );
-const hiddenChips = computed(() => chips.value.slice(MAX_CHIPS));
-const hiddenNames = computed(() =>
-  hiddenChips.value.map((item) => item.name).join(", "),
+const names = computed(() =>
+  contextItems.value.map(({ item }) => item.name).join(", "),
 );
 
-const openChip = (chip: Chip) => {
-  if (!chip.openable) return;
+const openItem = (item: ItemMapping) => {
   store.showFullscreenPlayer = false;
   router.push({
-    name: chip.item.media_type,
-    params: { itemId: chip.item.item_id, provider: chip.item.provider },
+    name: item.media_type,
+    params: { itemId: item.item_id, provider: item.provider },
   });
 };
 </script>
