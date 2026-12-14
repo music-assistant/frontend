@@ -7,6 +7,11 @@
     v-if="contextItems.length"
     class="flex min-w-0 items-center gap-2.5 px-2"
   >
+    <OrbitIcon
+      v-if="dynamicModeActive"
+      class="-mr-1 size-3.5 shrink-0 text-primary"
+      aria-hidden="true"
+    />
     <span
       class="shrink-0 text-[0.7rem] font-semibold tracking-[0.06em] text-overlay-foreground/65 uppercase"
     >
@@ -75,7 +80,7 @@ import type { ItemMapping } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
-import { ChevronDownIcon } from "@lucide/vue";
+import { ChevronDownIcon, OrbitIcon } from "@lucide/vue";
 import { computed } from "vue";
 
 const props = defineProps<{
