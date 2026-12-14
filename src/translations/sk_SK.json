@@ -85,7 +85,6 @@
     "search": "Hľadať",
     "settings": {
         "add_new": "Pridať nové",
-        "configure": "Nastaviť",
         "delete": "Vymazať",
         "disable": "Vypnúť",
         "documentation": "Dokumentácia",
@@ -898,8 +897,6 @@
             "description": "Rozšírte aplikáciu Music Assistant o ďalšie zdroje hudby, podporu ďalších prehrávačov a výkonné doplnky.",
             "installed": "Nainštalované",
             "popular": "Populárne",
-            "previous": "Predchádzajúce",
-            "next": "Ďalšie",
             "add": "Pridať",
             "add_named": "Pridať {name}",
             "added": "Pridané",
@@ -1384,7 +1381,8 @@
         "unmute": "Zrušiť stlmenie",
         "view_mode": "Režim zobrazenia",
         "view_all_count": "Zobraziť všetky {name} ({count})",
-        "energy_level": "Úroveň energie, od 1 (najpokojnejšie) po 10 (najenergickejšie)"
+        "energy_level": "Úroveň energie, od 1 (najpokojnejšie) po 10 (najenergickejšie)",
+        "view_all_from_source": "Zobraziť všetky {name} z {source}"
     },
     "topresult": "Najlepší výsledok",
     "track": "Skladba",
@@ -2489,8 +2487,6 @@
         "sendspin": {
             "calibration": {
                 "pick": {
-                    "description": "Vyberte všetky reproduktory, ktoré by mali hrať súčasne. Potom sa pri každom z nich zdržte asi desať sekúnd a na záver sa vráťte k prvému.",
-                    "one_run": "Zosúlaďte naraz všetky reproduktory, ktoré hrajú spoločne. Ak neskôr zosúladíte len niektoré z nich, ostatné sa dostanú mimo rytmu.",
                     "microphone": "Váš prehliadač bude žiadať o povolenie používať mikrofón.",
                     "takeover": {
                         "title": "Niektoré reproduktory hrajú"
@@ -2498,7 +2494,8 @@
                     "none": {
                         "description": "Na synchronizáciu reproduktorov sú potrebné aspoň dva reproduktory, ktoré prehrávajú cez Sendspin a sú zapnuté, napríklad reproduktory ESPHome alebo aplikácie Music Assistant.",
                         "action": "Otvoriť nastavenia prehrávača"
-                    }
+                    },
+                    "select_all": "Vybrať všetko"
                 },
                 "walk": {
                     "step": {
@@ -2531,6 +2528,9 @@
                         "title": "Synchronizácia sa ukončila",
                         "description": "Aplikácia Music Assistant na niekoľko minút prestala prijímať signál z tohto zariadenia alebo bola synchronizácia ukončená inde. Nastavené oneskorenia zostávajú zachované. Keď budete pripravení, začnite znova."
                     }
+                },
+                "steps": {
+                    "results": "Výsledky"
                 }
             }
         }
@@ -2816,10 +2816,6 @@
     "show_audio_chain_details": "Zobraziť podrobnosti zvukového reťazca",
     "show_less": "Zobraziť menej",
     "show_more": "Zobraziť viac",
-    "autoplay_on_title": "Automatické prehrávanie je zapnuté",
-    "autoplay_on_desc": "Po prehratí vášho výberu automatické prehrávanie zabezpečí pokračovanie hudby automatickým pridaním ďalšieho obsahu podľa vašich preferencií.",
-    "autoplay_off_title": "Automatické prehrávanie je vypnuté",
-    "autoplay_off_desc": "Hudba sa zastaví, keď sa poradie skončí. Zapnite automatické prehrávanie, aby hudba automaticky pokračovala ďalším obsahom podľa vašich preferencií.",
     "open_player_settings": "Otvoriť nastavenia prehrávača",
     "sleep_timer": "Časovač spánku",
     "sleep_timer_active": "Časovač spánku · {0}",
@@ -2839,11 +2835,6 @@
     "goto_playlist_radio": "Zobraziť nekonečný mix zo zoznamu skladieb",
     "goto_radio": "Zobraziť nekonečný mix",
     "goto_track_radio": "Zobraziť nekonečný mix zo skladby",
-    "autoplay_dynamic_title": "Automatické prehrávanie je aktívne",
-    "autoplay_dynamic_lead": "Vaše poradie sa dynamicky napĺňa na základe vášho výberu:",
-    "autoplay_dynamic_desc": "Vaše poradie sa dynamicky napĺňa na základe vášho výberu.",
-    "autoplay_on_desc_sources": "Vaše poradie prehráva {0}. Keď sa dostane na koniec, automatické prehrávanie zabezpečí pokračovanie hudby pridaním ďalšieho obsahu podľa vašich preferencií.",
-    "autoplay_off_desc_sources": "Vaše poradie prehráva {0} a po dokončení sa zastaví. Zapnite automatické prehrávanie, aby hudba automaticky pokračovala ďalším obsahom.",
     "shuffle_dynamic_active": "Inteligentné náhodné poradie je aktívne, pretože sa poradie prehráva v dynamickom režime.",
     "repeat_dynamic_unavailable": "Opakovanie nie je dostupné, kým sa poradie prehráva v dynamickom režime.",
     "audio_analysis": "Analýza zvuku",
@@ -3337,7 +3328,8 @@
             "selected_no_owner": "Iba používatelia vybraní nižšie.",
             "nobody": "Tento zoznam skladieb nikto neuvidí, kým nebude mať vlastníka alebo nebude s niekým zdieľaný."
         },
-        "updated": "Zdieľanie bolo aktualizované"
+        "updated": "Zdieľanie bolo aktualizované",
+        "collaborative_hint_smart": "Každý, s kým je zoznam skladieb zdieľaný, môže tiež zmeniť jeho pravidlá."
     },
     "n_in_library": "{count} v knižnici",
     "search_sources": "Zdroje",
@@ -3450,7 +3442,8 @@
         "columns": "Stĺpce",
         "choose_columns": "Vybrať stĺpce",
         "hidden_at_width": "Pri tejto šírke je to skryté",
-        "reorder_track": "Presuňte alebo stlačte klávesy so šípkami na presun {0}"
+        "reorder_track": "Presuňte alebo stlačte klávesy so šípkami na presun {0}",
+        "sources": "Zdroje"
     },
     "selection_actions": "Akcie výberu",
     "n_selected": "{count} vybrané | {count} vybraných",
@@ -3702,5 +3695,6 @@
     "custom_image_removed": "Vlastný obrázok bol odstránený",
     "custom_image_upload_failed": "Nepodarilo sa nahrať obrázok",
     "custom_image_remove_failed": "Nepodarilo sa odstrániť obrázok",
-    "remove_custom_image": "Odstrániť vlastný obrázok"
+    "remove_custom_image": "Odstrániť vlastný obrázok",
+    "discover_row_empty_hidden": "Zatiaľ tu nič nie je, takže tento riadok je na stránke „Objaviť“ skrytý, kým sa v ňom neobjaví nejaký obsah."
 }

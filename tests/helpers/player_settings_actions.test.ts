@@ -387,6 +387,24 @@ describe("getPlayerSettingsMenuItems actions", () => {
     },
   );
 
+  it("does not hand the player bar to a member of a group", async () => {
+    registerPlayer();
+    apiMock.players = {
+      ...apiMock.players,
+      attic: player({ player_id: "attic", active_group: "downstairs" }),
+      office: player({ player_id: "office" }),
+    };
+    storeMock.activePlayerId = "kitchen";
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.disable",
+    ).action?.();
+    await confirmation().onConfirm();
+
+    expect(storeMock.activePlayerId).toBe("office");
+  });
+
   it("forgets the remembered player when it leaves", async () => {
     storeMock.activePlayerId = "kitchen";
 

@@ -214,6 +214,7 @@ vi.mock("@/composables/useTrackTableColumns", async () => {
   return {
     useTrackTableColumns: () => ({
       enabledColumns: ref([]),
+      offeredColumns: ref([]),
       visibleColumns: ref([]),
       setEnabledColumns: vi.fn(),
     }),

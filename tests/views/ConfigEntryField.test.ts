@@ -301,6 +301,45 @@ describe("ConfigEntryField", () => {
     expect(wrapper.text()).not.toContain("settings.default");
   });
 
+  it("shows a dropdown with no other choice as its fixed value", () => {
+    const wrapper = mountField(playbackMethodEntry("continuous"));
+
+    expect(wrapper.get(DROPDOWN).text()).toContain("Continuous stream");
+    expect(wrapper.text()).not.toContain("settings.default");
+    expect(wrapper.find(CLEAR_BUTTON).exists()).toBe(false);
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
+  });
+
+  it("shows the default of a dropdown with no other choice while it is unset", () => {
+    const wrapper = mountField({
+      ...playbackMethodEntry("continuous"),
+      value: null,
+    });
+
+    expect(wrapper.get(DROPDOWN).text()).toContain("Continuous stream");
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
+  });
+
+  it("keeps a dropdown holding a value its options no longer allow open to a change", () => {
+    const wrapper = mountField(playbackMethodEntry("track_by_track"));
+
+    expect(wrapper.find(CLEAR_BUTTON).exists()).toBe(true);
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
+  });
+
+  it("keeps a player control with one usable option open to a change", () => {
+    const wrapper = mountField(volumeControlEntry());
+
+    expect(wrapper.text()).toContain("settings.default");
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
+  });
+
+  it("keeps the only enabled option button of an expanded_options entry pressable", () => {
+    const wrapper = mountField({ ...expandedOptionsEntry(), value: "flac" });
+
+    expect(controlStates(wrapper)).toEqual([false, true]);
+  });
+
   it("renders a pairing code entry as one box per code character", () => {
     const wrapper = mountField(pairingCodeEntry());
 
@@ -673,6 +712,44 @@ describe("ConfigEntryField advanced action", () => {
   });
 });
 
+// the row shows the reason on a line of its own, so mount the field inside a real row
+describe("ConfigEntryField fixed reason", () => {
+  const HINT = "p[id]";
+  const mountRow = (value: string) =>
+    mount(ConfigEntryRow, {
+      props: {
+        confEntry: playbackMethodEntry(value),
+        showPasswordValues: false,
+        disabled: false,
+      },
+      global: { plugins: [vuetify] },
+    });
+
+  it("tells below a dropdown with no other choice why it is fixed", () => {
+    const wrapper = mountRow("continuous");
+    const hint = wrapper.get(HINT);
+
+    expect(hint.text()).toBe("This player cannot be handed its next track.");
+    // after the field and its help column, on a line of its own
+    expect(hint.element.previousElementSibling).not.toBe(
+      wrapper.get(DROPDOWN).element,
+    );
+    expect(wrapper.get("button[role=combobox]").attributes()).toHaveProperty(
+      "aria-describedby",
+      hint.attributes("id"),
+    );
+  });
+
+  it("gives no reason for a dropdown that can still be changed", () => {
+    const wrapper = mountRow("track_by_track");
+
+    expect(wrapper.find(HINT).exists()).toBe(false);
+    expect(
+      wrapper.get("button[role=combobox]").attributes("aria-describedby"),
+    ).toBeUndefined();
+  });
+});
+
 function entry(
   overrides: Partial<InjectedConfigEntry> & {
     key: string;
@@ -719,6 +796,45 @@ function expandedOptionsEntry(): ConfigEntryUI {
         disabled_reason: "Not supported by this player.",
       },
     ],
+  });
+}
+
+// a player that can only play a continuous stream
+function playbackMethodEntry(value: string): ConfigEntryUI {
+  return entry({
+    key: "playback_method",
+    type: ConfigEntryType.STRING,
+    options: [
+      {
+        title: "Track by track",
+        value: "track_by_track",
+        disabled: true,
+        disabled_reason: "This player cannot be handed its next track.",
+      },
+      { title: "Continuous stream", value: "continuous" },
+    ],
+    default_value: "continuous",
+    value,
+  });
+}
+
+// a player without volume control of its own
+function volumeControlEntry(): ConfigEntryUI {
+  return entry({
+    key: "volume_control",
+    type: ConfigEntryType.STRING,
+    category: "player_controls",
+    options: [
+      {
+        title: "Native volume control",
+        value: "native",
+        disabled: true,
+        disabled_reason: "This player has no volume control of its own.",
+      },
+      { title: "No volume control", value: "none" },
+    ],
+    default_value: "none",
+    value: "none",
   });
 }
 

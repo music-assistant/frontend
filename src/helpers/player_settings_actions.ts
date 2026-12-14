@@ -18,6 +18,7 @@ import { getSplittableProtocols } from "@/helpers/player_merge";
 import { getPlayerSetupMenuItem } from "@/helpers/player_menu_items";
 import {
   canPlayAudio,
+  getGroupedWithPlayerId,
   isSelectablePlayer,
   isSpeakerPlayer,
 } from "@/helpers/players";
@@ -702,7 +703,7 @@ function selectFallbackPlayer(playerId: string) {
       candidate.player_id !== playerId &&
       isSelectablePlayer(candidate) &&
       !candidate.hide_in_ui &&
-      !candidate.synced_to,
+      !getGroupedWithPlayerId(candidate),
   )?.player_id;
   // a remembered player that never registers again leaves the next visit
   // waiting for it instead of picking a player that is there

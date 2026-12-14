@@ -97,6 +97,8 @@ vi.mock("@/layouts/default/PlayerOSD/useFullscreenQueue", async () => {
       }),
       totalItems: computed(() => (store.curQueueItem ? 1 : 0)),
       upNextCount: computed(() => 0),
+      hasAutoplayItems: computed(() => false),
+      playingFrom: computed(() => []),
       queueEnded: computed(() => false),
       totalSize: computed(() => 0),
       measureRow: vi.fn(),

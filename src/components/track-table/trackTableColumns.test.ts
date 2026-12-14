@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TRACK_COLUMNS,
   isHiddenAtWidth,
+  offeredTrackColumns,
   OPTIONAL_TRACK_COLUMNS,
   trackTableGridTemplate,
   visibleTrackColumns,
@@ -30,27 +31,31 @@ describe("visibleTrackColumns", () => {
       "bpm",
       "key",
       "energy",
+      "sources",
       "favorite",
       "duration",
       "menu",
     ]);
   });
 
-  it("starts with BPM, key and energy switched off", () => {
+  it("starts with BPM, key, energy and sources switched off", () => {
     const columns = visibleTrackColumns(DEFAULT_TRACK_COLUMNS, 1400);
     expect(columns).not.toContain("bpm");
     expect(columns).not.toContain("key");
     expect(columns).not.toContain("energy");
+    expect(columns).not.toContain("sources");
     expect(columns).toContain("year");
   });
 
   it("drops columns by priority as the table narrows", () => {
     const at = (width: number) =>
       visibleTrackColumns(OPTIONAL_TRACK_COLUMNS, width);
-    expect(at(1100)).toContain("year");
-    expect(at(1099)).not.toContain("year");
-    expect(at(1099)).toEqual(expect.arrayContaining(["bpm", "key"]));
-    expect(at(999)).not.toContain("bpm");
+    expect(at(900)).toContain("year");
+    expect(at(899)).not.toContain("year");
+    expect(at(899)).toEqual(expect.arrayContaining(["bpm", "key"]));
+    expect(at(849)).not.toContain("bpm");
+    expect(at(750)).toContain("sources");
+    expect(at(749)).not.toContain("sources");
     expect(at(600)).toEqual(
       expect.arrayContaining([
         "number",
@@ -77,7 +82,20 @@ describe("visibleTrackColumns", () => {
     const columns = visibleTrackColumns(["number", "year"], 1600);
     expect(columns).not.toContain("album");
     expect(columns).not.toContain("bpm");
+    expect(columns).not.toContain("sources");
     expect(columns).toContain("year");
+  });
+});
+
+describe("offeredTrackColumns", () => {
+  it("offers every column on the expert experience", () => {
+    expect(offeredTrackColumns(true)).toEqual(OPTIONAL_TRACK_COLUMNS);
+  });
+
+  it("leaves the sources out of the standard experience", () => {
+    expect(offeredTrackColumns(false)).toEqual(
+      OPTIONAL_TRACK_COLUMNS.filter((column) => column !== "sources"),
+    );
   });
 });
 
@@ -88,8 +106,8 @@ describe("isHiddenAtWidth", () => {
   });
 
   it("hides a column below its width", () => {
-    expect(isHiddenAtWidth("year", 1000)).toBe(true);
-    expect(isHiddenAtWidth("year", 1100)).toBe(false);
+    expect(isHiddenAtWidth("year", 899)).toBe(true);
+    expect(isHiddenAtWidth("year", 900)).toBe(false);
   });
 });
 

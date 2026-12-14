@@ -1331,10 +1331,11 @@ export interface Playlist extends MediaItem {
   supported_mediatypes: MediaType[];
   is_dynamic: boolean;
   // access: only Music Assistant's own (builtin) playlists carry a record. null
-  // means everyone: a playlist without a record, or a playlist of a music
-  // source, which follows the access of that source. Its owner is a user id,
-  // unrelated to the display name in owner
-  access: PlaylistAccess | null;
+  // or omitted means everyone: a playlist without a record, or a playlist of a
+  // music source, which follows the access of that source. Listings send
+  // summaries that leave out null fields, so the key may be missing. Its owner
+  // is a user id, unrelated to the display name in owner
+  access?: PlaylistAccess | null;
 }
 
 // track matching tier accepted when matching playlist tracks against a
@@ -1605,6 +1606,8 @@ export interface QueueItem {
   available: boolean;
   // where the item was played from, null when not recorded
   origin: QueueItemOrigin | null;
+  // Autoplay added the item after what was picked to play; an older server leaves it out
+  added_by_autoplay?: boolean;
   // Party: extra_attributes for guest-added items
   extra_attributes?: {
     party_guest?: boolean; // true if added by party guest
@@ -2073,6 +2076,9 @@ export interface CommunityProvider {
   // ISO dates: when it entered the catalog, and when latest_version was released
   added: string | null;
   released: string | null;
+  // the GitHub release page of latest_version, and its release notes as markdown while an update to it is on offer
+  release_url?: string | null;
+  release_notes?: string | null;
   // what the catalog says about a provider it blocked or withdrew, and where it explains it
   reason: string | null;
   reason_url: string | null;

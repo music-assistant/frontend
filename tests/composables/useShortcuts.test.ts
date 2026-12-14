@@ -2,6 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import type { MusicAssistantApi } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import {
   EventType,
   MediaType,
@@ -48,6 +49,10 @@ import {
 import { podcast } from "../fixtures/podcast";
 import { providerMapping } from "../fixtures/providerMapping";
 import { track } from "../fixtures/track";
+
+// the server's ProviderUnavailableError and MediaNotFoundError codes
+const PROVIDER_UNAVAILABLE_ERROR_CODE = 1;
+const MEDIA_NOT_FOUND_ERROR_CODE = 2;
 
 const PODCAST_FEED = "https://ronzheimer.podigee.io/feed/mp3";
 const ENCODED_PODCAST_URI = `itunes_podcasts://podcast/${encodeURIComponent(PODCAST_FEED)}`;
@@ -352,6 +357,32 @@ describe("useShortcuts media item subscription", () => {
     } as EventMessage);
 
     expect(shortcuts?.pinnedItems.value[0]?.favorite).toBe(false);
+  });
+
+  it("unpins a shortcut the server no longer finds", async () => {
+    const gone = "filesystem_smb--abc://playlist/Playlists/gone.pls";
+    storeMock.currentUser.preferences["sidebar.shortcuts"] = [gone];
+    mockGetItemByUri.mockRejectedValue(
+      new ApiCommandError("not found", MEDIA_NOT_FOUND_ERROR_CODE),
+    );
+    mount(Consumer);
+    await flushPromises();
+
+    expect(storeMock.currentUser.preferences["sidebar.shortcuts"]).toEqual([]);
+  });
+
+  it("keeps a shortcut pinned when its provider is unavailable", async () => {
+    const offline = "filesystem_smb--abc://playlist/Playlists/offline.pls";
+    storeMock.currentUser.preferences["sidebar.shortcuts"] = [offline];
+    mockGetItemByUri.mockRejectedValue(
+      new ApiCommandError("unavailable", PROVIDER_UNAVAILABLE_ERROR_CODE),
+    );
+    mount(Consumer);
+    await flushPromises();
+
+    expect(storeMock.currentUser.preferences["sidebar.shortcuts"]).toEqual([
+      offline,
+    ]);
   });
 
   it("never starts listening when its component goes away during startup", async () => {

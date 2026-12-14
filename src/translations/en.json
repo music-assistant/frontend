@@ -80,6 +80,7 @@
     "no_content": "No items found.",
     "no_content_filter": "No items found for the current filter\/search conditions.",
     "no_content_filter_hint": "Try a different search or change the filters.",
+    "discover_row_empty_hidden": "Nothing here yet, so this row is hidden on Discover until it has items.",
     "library_empty": {
         "title": "Nothing here yet",
         "no_source": "Add a music source that offers {0} to get started.",
@@ -97,6 +98,7 @@
         "hide_failed": "Could not hide {0} from the menu"
     },
     "no_player": "No player selected",
+    "nothing_playing": "Nothing playing",
     "off": "Off",
     "on": "On",
     "other_episodes": "Other episodes",
@@ -171,7 +173,6 @@
     "search": "Search",
     "settings": {
         "add_new": "Add new",
-        "configure": "Configure",
         "delete": "Delete",
         "disable": "Disable",
         "documentation": "Documentation",
@@ -254,7 +255,7 @@
         "unsupported_install_description": "This server is not installed through one of the {0}. Some features may not work as expected, and issues reported from it may be closed without support.",
         "unsupported_install_link": "supported installation methods",
         "unsupported_cpu_title": "Unsupported CPU",
-        "unsupported_cpu_description": "The CPU of this server does not support the x86-64-v2 instruction set, which Music Assistant 2.12 and later require. If the server runs in a virtual machine (for example on Proxmox), change the CPU type of the virtual machine to 'host' or to 'x86-64-v2' or newer. On a physical machine, the hardware needs to be replaced before updating to 2.12.",
+        "unsupported_cpu_description": "The CPU of this server is too old for Music Assistant 2.12 and later, which need x86-64-v2 support. If the server runs in a virtual machine (for example on Proxmox), change the CPU type of the virtual machine to 'host' or to 'x86-64-v2' or newer. On a physical machine, the hardware needs to be replaced before updating to 2.12.",
         "artists_in_library": "Artists in library",
         "albums_in_library": "Albums in library",
         "tracks_in_library": "Tracks in library",
@@ -359,7 +360,7 @@
                 "add_band_channel": "Add Band ({channel} only)",
                 "band_channel": "Band {index} ({channel} only)",
                 "show_multichannel_controls": "Enable Multi-Channel controls",
-                "edited_channel": "Plot the EQs response for this channel(s)",
+                "edited_channel": "Show the EQ response for this channel",
                 "channel": "This band will be applied to",
                 "per_channel_preamp": "Additional preamp gain for {channel}",
                 "disable_multichannel_controls": "Disable Multi-Channel controls",
@@ -444,7 +445,7 @@
                 }
             },
             "convolution": {
-                "help": "Convolution applies a recorded impulse response to the audio — used for room or speaker correction and headphone simulation. Gain should be negative or zero, as an impulse response changes overall loudness.",
+                "help": "Reshapes the sound using a recorded impulse response, for example to correct a room or speaker, or to simulate headphones. Keep the gain at zero or lower, because an impulse response can make the sound louder.",
                 "impulse_response": "Impulse Response",
                 "none": "None selected",
                 "missing": "Unavailable impulse response",
@@ -522,7 +523,7 @@
         },
         "force_mobile_layout": {
             "label": "Force mobile layout",
-            "description": "Force the mobile layout (with the menu-navigation at the bottom), even on larger screens."
+            "description": "Use the mobile layout, with the navigation menu at the bottom, even on larger screens."
         },
         "players_description": "Your players, lights, screens and audio inputs, and how they play",
         "music": "Music",
@@ -651,7 +652,7 @@
         "remote_access": "Remote Access",
         "remote_access_description": "Securely access Music Assistant from anywhere",
         "remote_access_explanation_intro": "Remote Access allows you to securely connect to your Music Assistant server from anywhere in the world.",
-        "remote_access_explanation_ha_cloud": "For the best experience and reliability, a Home Assistant Link subscription is required.",
+        "remote_access_explanation_ha_cloud": "Works without a subscription too. A Home Assistant Link subscription makes it more reliable.",
         "remote_access_feature_webrtc": "Based on WebRTC technology for peer-to-peer connections",
         "remote_access_feature_encrypted": "End-to-end encrypted - your data stays private",
         "remote_access_feature_no_port_forwarding": "No port forwarding or VPN required",
@@ -724,16 +725,16 @@
         },
         "enable_browser_controls": {
             "label": "Browser media controls",
-            "description": "Expose Music Assistant playback to browser and operating-system media controls, such as media keys and lock-screen controls. Device events such as phone calls, sleep, or closing a laptop lid may pause the controlled player.",
+            "description": "Lets the media keys and lock-screen controls of your device control Music Assistant. The player may pause when the device sleeps or gets a call.",
             "options": {
                 "active_player": "Any actively selected player",
                 "web_player": "Built-in web player only",
                 "disabled": "Disabled"
             },
             "option_descriptions": {
-                "active_player": "Control the player currently selected in Music Assistant, including speakers elsewhere in your home.",
-                "web_player": "Control only audio played by the built-in web player on this device.",
-                "disabled": "Do not expose Music Assistant playback to browser or operating-system controls."
+                "active_player": "Controls the player you have selected in Music Assistant, including speakers elsewhere in your home.",
+                "web_player": "Controls only the built-in web player on this device.",
+                "disabled": "Media keys and lock-screen controls don't control Music Assistant."
             }
         },
         "settings_saved": "Settings saved successfully",
@@ -745,7 +746,7 @@
         "advanced": "Advanced",
         "mobile_sidebar_side": {
             "label": "Mobile sidebar side",
-            "description": "Which side the navigation menu (sheet) opens from on mobile. Default is left.",
+            "description": "Which side the navigation menu opens from on mobile. The default is left.",
             "options": {
                 "left": "Left",
                 "right": "Right"
@@ -814,8 +815,6 @@
             "suggest_again_failed": "Could not suggest {name} again",
             "undo": "Undo",
             "show_pick": "Show {name}",
-            "previous": "Previous",
-            "next": "Next",
             "browse_everything": "Browse everything",
             "to_choose_from": "{count} to choose from",
             "shown_of": "{shown} of {total}",
@@ -890,6 +889,10 @@
                 "update_all": "Update all",
                 "updating": "Updating…",
                 "update_available": "Version {version} is available.",
+                "whats_new": "What's new",
+                "whats_new_named": "What's new in the update of {name}",
+                "whats_new_title": "What's new in {name} {version}",
+                "release_notes_link": "Full release notes on GitHub",
                 "update_released": "Version {version} is available, released on {date}.",
                 "updated_toast": "{name} is updated",
                 "update_failed_toast": "Version {version} of {name} did not load on your server, so Music Assistant put the previous version back.",
@@ -960,7 +963,7 @@
             },
             "shared_playback_hints": {
               "never": "Others can browse this account but never play from it.",
-              "without_own": "Plays for users who have no account of this service, nor one shared with them by name.",
+              "without_own": "Plays for users who have no account of this service of their own and none shared with them by name.",
               "when_busy": "Also plays for users whose own account is busy or unavailable."
             }
         },
@@ -1171,7 +1174,7 @@
         "visualizer_description": "Quality, presets and favorites for the MilkDrop music visualizer",
         "visualizer_enabled": {
             "label": "MilkDrop visualizer",
-            "description": "Show a MilkDrop visualizer behind the fullscreen player, reacting live to the music. Each player can override this from its fullscreen menu. The waveform is tapped from the Sendspin stream, so it is only offered for players with a Sendspin output."
+            "description": "Show a MilkDrop visualizer behind the fullscreen player that reacts to the music. Each player can override this from its fullscreen menu."
         },
         "visualizer_blur": {
             "label": "Visualizer blur",
@@ -1518,6 +1521,7 @@
         "user_options": "User options",
         "help": "Help",
         "view_all": "View all {name}",
+        "view_all_from_source": "View all {name} from {source}",
         "view_all_count": "View all {name} ({count})",
         "artwork": "Artwork",
         "import_file": "Import file",
@@ -1543,6 +1547,7 @@
         "columns": "Columns",
         "choose_columns": "Choose columns",
         "hidden_at_width": "Hidden at this width",
+        "sources": "Sources",
         "reorder_track": "Drag or press the arrow keys to move {0}"
     },
     "tracks": "Tracks",
@@ -1607,6 +1612,19 @@
     "cancel": "Cancel",
     "transfer_queue": "Move queue to",
     "transfer_queue_no_audio": "Audio isn't available on this device yet.",
+    "move_or_join": {
+        "offer": "Offer to move or join music",
+        "is_playing": "{player} is playing",
+        "is_playing_title": "{player} is playing {title}",
+        "is_playing_title_artist": "{player} is playing {title} · {artist}",
+        "join": "Join",
+        "move_here": "Move here",
+        "move_playback_here": "Move playback here",
+        "hide": "Hide",
+        "hidden": "Hidden",
+        "hidden_description": "Turn it back on in the player list, under Display options.",
+        "undo": "Undo"
+    },
     "power_on_player": "Power on",
     "power_off_player": "Power off",
     "player_group_playback": {
@@ -3148,6 +3166,7 @@
         "shared": "Shared",
         "collaborative": "Collaborative",
         "collaborative_hint": "Everyone the playlist is shared with may also add and remove items.",
+        "collaborative_hint_smart": "Everyone the playlist is shared with may also change its rules.",
         "hints": {
             "private": "Only the owner can see this playlist.",
             "selected": "The owner and the users selected below.",
@@ -3502,6 +3521,9 @@
     "autoplay_explanation": "When your queue runs out, additional tracks are added automatically so the music will not stop.",
     "autoplay_repeat_disabled": "Autoplay has been automatically turned off because repeat is on",
     "autoplay_active": "Autoplay is on.",
+    "autoplay_next": "Next: Autoplay",
+    "autoplay_off_queue_end": "Autoplay is off: playback stops when the queue ends.",
+    "autoplay_on_queue_end": "Autoplay keeps playing after your queue ends.",
     "genre_content_type": {
         "all": "All",
         "audiobooks": "Audiobooks",
@@ -3509,6 +3531,10 @@
         "music": "Music"
     },
     "up_next": "Up next",
+    "queue_playing_from": "Playing from",
+    "queue_playing_from_more": "+{0}",
+    "endless_mix_of": "Endless mix of",
+    "endless_mix_queue_end": "Endless mix: more tracks are added as it plays.",
     "queue_buffered_explanation": "This track is already buffered by the player to play next.",
     "queue_reorder": "Drag to reorder",
     "lyrics_show": "Show lyrics for this track",
@@ -3519,10 +3545,6 @@
     "genres_of_item": "Every genre of {name}",
     "show_less": "Show less",
     "show_more": "Show more",
-    "autoplay_on_title": "Autoplay is enabled",
-    "autoplay_on_desc": "After your selection has played, Autoplay keeps the music going by automatically adding more content based on your preferences.",
-    "autoplay_off_title": "Autoplay is disabled",
-    "autoplay_off_desc": "Your music will stop once the queue has finished. Enable Autoplay to automatically keep it going with more content based on your preferences.",
     "open_player_settings": "Open player settings",
     "sleep_timer": "Sleep timer",
     "sleep_timer_active": "Sleep timer · {0}",
@@ -3549,13 +3571,8 @@
     "goto_playlist_radio": "View playlist endless mix",
     "goto_radio": "View endless mix",
     "goto_track_radio": "View track endless mix",
-    "autoplay_dynamic_title": "Autoplay is active",
-    "autoplay_dynamic_lead": "Your queue is being dynamically filled based on your selection:",
-    "autoplay_dynamic_desc": "Your queue is being dynamically filled based on your selection.",
-    "autoplay_on_desc_sources": "Your queue is playing {0}. When it reaches the end, Autoplay keeps the music going by adding more content based on your preferences.",
-    "autoplay_off_desc_sources": "Your queue is playing {0} and will stop once it finishes. Enable Autoplay to keep the music going automatically with more content.",
-    "shuffle_dynamic_active": "Smart shuffle is active because the queue is playing in dynamic mode.",
-    "repeat_dynamic_unavailable": "Repeat isn't available while the queue is playing in dynamic mode.",
+    "shuffle_dynamic_active": "Smart shuffle is active because the queue is playing an endless mix.",
+    "repeat_dynamic_unavailable": "Repeat isn't available while the queue is playing an endless mix.",
     "audio_analysis": "Audio analysis",
     "bpm": "BPM",
     "musical_key": "Key",
@@ -3649,16 +3666,23 @@
     "players_in_group": "Players in group",
     "volume": "Volume",
     "grouped_volume": "Grouped volume",
+    "grouped_with": "Grouped with {name}",
     "player_select": {
         "active_player_volume_only": "Only show volume sliders for active players",
+        "active_players": "Active",
+        "idle_players": "Idle",
         "disable_player_confirmation": "This player will be hidden until it is enabled again in player settings.",
         "disable_player_title": "Disable {0}?",
         "display_options": "Display options",
+        "list_grouped_players": "Show grouped players",
         "rename_player": "Rename player",
         "rename_player_description": "Enter a new name for this player.",
         "show_active_players_first": "Show active players first",
-        "show_grouped_players": "Show group members",
-        "show_selected_player_first": "Show selected player first"
+        "show_grouped_players": "Show group member names",
+        "show_selected_player_first": "Show selected player first",
+        "web_player_decline": "No thanks",
+        "web_player_failed": "Couldn't start the player on this device",
+        "web_player_prompt": "Use this browser as a player."
     },
     "mark_played_partial_failure": "Could not update {0} episode(s)",
     "visualizer": {
@@ -3969,7 +3993,7 @@
             },
             "player_select": {
                 "title": "Pick a player",
-                "description": "Choose where the music plays. Pick a player and press play."
+                "description": "Every player has its own music. Pick the one you want to control; what plays on the others keeps playing. To take the music with you, pick another player and choose Move here."
             },
             "player_group": {
                 "title": "Group players",

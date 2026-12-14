@@ -13,8 +13,10 @@ import type { MusicAssistantApi } from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
 
-const { apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
+const { activeSource, apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
+  activeSource: { can_play_pause: true },
   apiMock: {
     players: {} as Record<string, Player>,
     queues: {} as Record<
@@ -61,10 +63,9 @@ vi.mock("@/plugins/eventbus", () => ({
 vi.mock("@/composables/activeSource", () => ({
   useActiveSource: () => ({
     activeSource: {
-      value: {
-        can_play_pause: true,
-      },
+      value: activeSource,
     },
+    canRestartSource: { value: false },
   }),
 }));
 
@@ -227,6 +228,7 @@ function mountPlayerCard(
     showVolumeControl?: boolean;
     stackMediaDetails?: boolean;
   } = {},
+  slots: Record<string, string> = {},
 ) {
   return mount(PlayerCard, {
     props: {
@@ -237,6 +239,7 @@ function mountPlayerCard(
       showVolumeControl: true,
       ...props,
     },
+    slots,
     global: {
       directives: {
         hold: () => undefined,
@@ -264,6 +267,7 @@ describe("PlayerCard", () => {
   beforeEach(() => {
     apiMock.players = {};
     apiMock.queues = {};
+    activeSource.can_play_pause = true;
     store.deviceType = "desktop";
     hasScope.mockReturnValue(true);
   });
@@ -441,6 +445,59 @@ describe("PlayerCard", () => {
 
     expect(wrapper.get(".player-card-name").text()).toBe("Player A +1");
     expect(wrapper.find(".player-card-group-members").exists()).toBe(false);
+  });
+
+  it("names the player a synced player plays along with", () => {
+    const leader = createPlayer({ player_id: "leader", name: "Living room" });
+    const player = createPlayer({ synced_to: "leader" });
+    apiMock.players = {
+      [leader.player_id]: leader,
+      [player.player_id]: player,
+    };
+
+    const wrapper = mountPlayerCard(player);
+    const groupedWith = wrapper.get(".player-card-grouped-with");
+
+    expect(groupedWith.text()).toBe("Grouped with Living room");
+    expect(groupedWith.classes()).toEqual(
+      expect.arrayContaining(["truncate", "text-xs", "text-muted-foreground"]),
+    );
+    expect(wrapper.get(".player-select-action").text()).toContain(
+      "Kitchen. Grouped with Living room",
+    );
+  });
+
+  it("names the group player a member plays along with", () => {
+    const group = createPlayer({
+      player_id: "group",
+      name: "Downstairs",
+      type: PlayerType.GROUP,
+      group_members: ["player"],
+    });
+    const player = createPlayer({ active_group: "group" });
+    apiMock.players = {
+      [group.player_id]: group,
+      [player.player_id]: player,
+    };
+
+    const wrapper = mountPlayerCard(player);
+
+    expect(wrapper.get(".player-card-grouped-with").text()).toBe(
+      "Grouped with Downstairs",
+    );
+  });
+
+  it("leaves out the grouped line for an ungrouped or unknown leader", () => {
+    expect(
+      mountPlayerCard(createPlayer())
+        .find(".player-card-grouped-with")
+        .exists(),
+    ).toBe(false);
+    expect(
+      mountPlayerCard(createPlayer({ synced_to: "unknown" }))
+        .find(".player-card-grouped-with")
+        .exists(),
+    ).toBe(false);
   });
 
   it("names a built-in group member after this device", () => {
@@ -769,6 +826,36 @@ describe("PlayerCard", () => {
     );
 
     expect(wrapper.find('[aria-label="pause"]').exists()).toBe(true);
+  });
+
+  it("puts a filled play-action slot in place of play/pause", () => {
+    const wrapper = mountPlayerCard(
+      player(),
+      {},
+      { "play-action": '<button aria-label="move_here" />' },
+    );
+
+    expect(wrapper.find('[aria-label="move_here"]').exists()).toBe(true);
+    expect(wrapper.find('[aria-label="play"]').exists()).toBe(false);
+  });
+
+  it("keeps the menu as close to the play-action as to play/pause", () => {
+    activeSource.can_play_pause = false;
+    const wrapper = mountPlayerCard(
+      player(),
+      {},
+      { "play-action": '<button aria-label="move_here" />' },
+    );
+
+    expect(
+      wrapper.get('[aria-label="tooltip.more_options"]').classes(),
+    ).toContain("-ml-1");
+  });
+
+  it("keeps play/pause without a play-action slot", () => {
+    const wrapper = mountPlayerCard(player());
+
+    expect(wrapper.find('[aria-label="play"]').exists()).toBe(true);
   });
 
   it("keeps card controls separate from player selection", async () => {

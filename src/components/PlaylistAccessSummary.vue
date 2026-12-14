@@ -35,7 +35,7 @@ const members = ref<UserSummary[] | null>(null);
 
 const summary = computed(() => {
   const access = props.playlist.access;
-  if (access === null)
+  if (access == null)
     return `${$t("playlist_access.shared")} · ${$t("settings.source_access.options.everyone")}`;
   const parts = [ownerName(access.owner), sharedWith(access)];
   if (access.collaborative) parts.push($t("playlist_access.collaborative"));

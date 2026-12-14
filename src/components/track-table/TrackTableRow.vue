@@ -138,6 +138,11 @@
         {{ audioMetadata?.energy_level }}
       </div>
 
+      <TrackTableSources
+        v-else-if="column === 'sources'"
+        :mappings="providerMappings"
+      />
+
       <!-- on hover-capable devices only a favorite shows its heart until the row is hovered -->
       <div
         v-else-if="column === 'favorite'"
@@ -215,6 +220,7 @@ import { EllipsisVertical, GripVertical } from "@lucide/vue";
 import { useMediaQuery } from "@vueuse/core";
 import { computed } from "vue";
 import TrackTableLinks from "./TrackTableLinks.vue";
+import TrackTableSources from "./TrackTableSources.vue";
 import {
   TRACK_TABLE_GRID_CLASS,
   trackTableGridTemplate,
@@ -281,6 +287,10 @@ const bpm = computed(() =>
 
 const camelotKey = computed(
   () => audioMetadata.value?.camelot_key ?? undefined,
+);
+
+const providerMappings = computed(() =>
+  "provider_mappings" in props.item ? props.item.provider_mappings : [],
 );
 
 const artists = computed(() =>

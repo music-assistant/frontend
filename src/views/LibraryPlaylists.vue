@@ -168,7 +168,7 @@ onMounted(() => {
       ) {
         listingRef.value?.reload?.();
       } else if (
-        (evt.data as Playlist).access !== null &&
+        (evt.data as Playlist).access != null &&
         listingRef.value?.isMissing((evt.data as Playlist).uri)
       ) {
         // the server only announces a playlist to the users who may see it, so
