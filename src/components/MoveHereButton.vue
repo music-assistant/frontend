@@ -5,14 +5,16 @@
         <Button
           variant="ghost"
           size="icon-sm"
-          :aria-label="label"
+          :aria-label="$t('move_or_join.move_playback_here')"
           @click.stop="emit('click')"
         >
           <ArrowRightToLine class="size-5" />
         </Button>
       </TooltipTrigger>
       <!-- the player list it sits in is a popout above the app -->
-      <TooltipContent class="z-[10001]">{{ label }}</TooltipContent>
+      <TooltipContent class="z-[10001]">
+        {{ $t("move_or_join.move_playback_here") }}
+      </TooltipContent>
     </Tooltip>
   </TooltipProvider>
 </template>
@@ -29,8 +31,6 @@ import { ArrowRightToLine } from "@lucide/vue";
 import { ref, watch } from "vue";
 
 const props = defineProps<{
-  /** what the button moves where, as its tooltip and accessible name */
-  label: string;
   /** show the tooltip by itself, to point the button out */
   hint?: boolean;
 }>();

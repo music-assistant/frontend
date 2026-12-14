@@ -214,7 +214,6 @@
             >
               <template v-if="showsMoveArrow(player)" #play-action>
                 <MoveHereButton
-                  :label="moveHereLabel"
                   :hint="player.player_id === moveHereHintPlayerId"
                   @click="moveMusicHere(player)"
                 />
@@ -369,7 +368,6 @@ const panelHeaders = computed(() =>
 );
 
 const {
-  label: moveHereLabel,
   hintPlayerId: moveHereHintPlayerId,
   canMoveHere,
   moveHere,

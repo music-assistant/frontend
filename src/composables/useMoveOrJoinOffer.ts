@@ -121,13 +121,6 @@ export function useMoveMusicHere() {
   const hintPlayerId = ref<string>();
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const label = computed(() => {
-    const title = store.activePlayer?.current_media?.title;
-    return title
-      ? $t("move_or_join.move_title_here", { title })
-      : $t("move_or_join.move_music_here");
-  });
-
   /** Whether the music of the selected player can be moved to the player. */
   function canMoveHere(player: Player) {
     return canMoveMusicTo(player, enabled.value, store.activePlayer);
@@ -166,5 +159,5 @@ export function useMoveMusicHere() {
 
   onBeforeUnmount(hideHint);
 
-  return { label, hintPlayerId, canMoveHere, moveHere, showHint, hideHint };
+  return { hintPlayerId, canMoveHere, moveHere, showHint, hideHint };
 }

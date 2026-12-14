@@ -1636,7 +1636,7 @@ describe("PlayerSelect", () => {
   });
 
   describe("moving the music", () => {
-    const MOVE_ARROW = 'button[aria-label="move_or_join.move_music_here"]';
+    const MOVE_ARROW = 'button[aria-label="move_or_join.move_playback_here"]';
 
     // the selected Office plays its queue; Kitchen and Lounge are idle
     function playOnOffice(...players: Player[]) {
