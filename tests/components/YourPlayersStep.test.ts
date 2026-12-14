@@ -81,6 +81,7 @@ describe("YourPlayersStep", () => {
     addPlayer("hidden", { name: "Hidden", hide_in_ui: true });
     addPlayer("off", { name: "Switched off", enabled: false });
     addPlayer("gone", { name: "Unavailable", available: false });
+    addPlayer("grouped", { name: "Grouped", synced_to: "kitchen" });
 
     const wrapper = mountStep();
 
