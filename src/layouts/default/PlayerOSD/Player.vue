@@ -2,9 +2,8 @@
   <!-- Non-mobile: background gradient and player bar -->
   <template v-if="!useFloatingPlayer">
     <div class="mediacontrols-bg" :data-floating="useFloatingPlayer"></div>
-    <!-- the popouts find their top edge to hang above by this id -->
+    <MoveOrJoinOffer />
     <div
-      id="player-bar"
       class="mediacontrols"
       :data-compact="!getBreakpointValue('bp6')"
       data-tour="player_bar"
@@ -70,6 +69,7 @@
   <!-- Mobile: floating player with volume slider inside container -->
   <div v-else class="mediacontrols-mobile-container">
     <div class="mediacontrols-bg" :data-floating="useFloatingPlayer"></div>
+    <MoveOrJoinOffer floating />
     <div class="mediacontrols" :data-mobile="true" data-tour="player_bar">
       <!-- the whole card opens the player, so the empty space around the
            track details is clickable too; the controls stop their own clicks -->
@@ -144,6 +144,7 @@ import { store } from "@/plugins/store";
 import { computed, ref, watch } from "vue";
 import PlayerBarGroupControl from "./PlayerBarGroupControl.vue";
 import PlayerBarMobileVolumeSheet from "./PlayerBarMobileVolumeSheet.vue";
+import MoveOrJoinOffer from "./MoveOrJoinOffer.vue";
 import FavoriteMenuBtn from "./PlayerControlBtn/FavoriteMenuBtn.vue";
 import PlaybackSpeedBtn from "./PlayerControlBtn/PlaybackSpeedBtn.vue";
 import QueueBtn from "./PlayerControlBtn/QueueBtn.vue";

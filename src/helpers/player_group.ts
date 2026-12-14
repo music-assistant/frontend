@@ -5,6 +5,7 @@ import {
 import {
   canBeGroupMember,
   getPlayerDisplayName,
+  groupControlsMemberVisible,
   groupSettingsMemberVisible,
 } from "@/helpers/players";
 import {
@@ -34,6 +35,25 @@ export function isPlayerGroupFilter(
   value: unknown,
 ): value is PlayerGroupFilter {
   return value === "all" || PLAYER_SECTIONS.some(({ key }) => key === value);
+}
+
+/**
+ * Return whether a player can be added to the players another player plays with.
+ *
+ * @param player - The player (or group player) to add it to.
+ * @param candidate - The player to add.
+ */
+export function canAddGroupMember(player: Player, candidate: Player): boolean {
+  return (
+    player.supported_features.includes(PlayerFeature.SET_MEMBERS) &&
+    candidate.player_id !== player.player_id &&
+    player.can_group_with.includes(candidate.player_id) &&
+    candidate.available &&
+    groupControlsMemberVisible(candidate, false) &&
+    canBeGroupMember(candidate) &&
+    candidate.type !== PlayerType.GROUP &&
+    (!candidate.active_group || candidate.active_group === player.player_id)
+  );
 }
 
 /**
