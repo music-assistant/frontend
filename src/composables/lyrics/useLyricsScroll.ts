@@ -11,6 +11,7 @@ export function useLyricsScroll(
   const viewport = ref<HTMLElement>();
   const content = ref<HTMLElement>();
   const browsing = ref(false);
+  const focusedLine = ref<number>();
   let following = false;
   const seekTarget = ref<number>();
 
@@ -41,7 +42,8 @@ export function useLyricsScroll(
     following = false;
     seekTarget.value = undefined;
     browsing.value = true;
-    start();
+    if (focusedLine.value === undefined) start();
+    else stop();
   }
 
   function onScroll() {
@@ -68,7 +70,33 @@ export function useLyricsScroll(
     browsing.value = false;
   }
 
+  function onLineFocus(event: FocusEvent, line: number) {
+    if (!(event.target as HTMLElement).matches(":focus-visible")) return;
+    focusedLine.value = line;
+    browse();
+  }
+
+  function onLineBlur() {
+    if (focusedLine.value === undefined) return;
+    focusedLine.value = undefined;
+    if (browsing.value) start();
+  }
+
   function onKeydown(event: KeyboardEvent) {
+    if (
+      event.target instanceof HTMLButtonElement &&
+      (event.key === "ArrowUp" || event.key === "ArrowDown")
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      const buttons = content.value?.querySelectorAll("button");
+      if (!buttons) return;
+      const current = Array.from(buttons).indexOf(event.target);
+      const next = buttons[current + (event.key === "ArrowDown" ? 1 : -1)];
+      next?.focus({ preventScroll: true });
+      next?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (
       ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(
         event.key,
@@ -95,6 +123,9 @@ export function useLyricsScroll(
     resumeFollowing,
     resetScroll,
     onKeydown,
+    onLineFocus,
+    onLineBlur,
+    focusedLine,
     onScroll,
     onScrollEnd,
     seekTarget,

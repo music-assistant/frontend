@@ -15,6 +15,37 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it("keeps one lyric in the tab order and skips musical breaks with arrow keys", async () => {
+  const wrapper = mount(LyricsViewer, {
+    attachTo: document.body,
+    props: {
+      ...props,
+      position: 6,
+      lrcLyrics: "[00:00]First\n[00:04]\n[00:12]Second",
+    },
+  });
+  try {
+    const [first, second] = wrapper.findAll<HTMLButtonElement>(
+      ".lyrics-line button",
+    );
+    const tabStops = () =>
+      wrapper
+        .findAll<HTMLButtonElement>(".lyrics-line button")
+        .filter((line) => line.element.tabIndex === 0)
+        .map((line) => line.text());
+    expect(tabStops()).toEqual(["Second"]);
+    second.element.focus();
+    await second.trigger("keydown", { key: "ArrowUp" });
+    expect(document.activeElement).toBe(first.element);
+    expect(tabStops()).toEqual(["First"]);
+    await first.trigger("keydown", { key: "ArrowDown" });
+    expect(document.activeElement).toBe(second.element);
+    expect(wrapper.emitted("seek")).toBeUndefined();
+  } finally {
+    wrapper.unmount();
+  }
+});
+
 it("seeks to the line's playback time including the sync correction", async () => {
   const wrapper = mount(LyricsViewer, { props: { ...props, offset: -2 } });
   await wrapper.findAll("button")[2].trigger("click");

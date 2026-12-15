@@ -23,8 +23,8 @@
         ref="viewport"
         :key="props.mediaItem?.item_id"
         data-no-panel-drag
-        class="h-full overscroll-contain [scrollbar-width:none]"
-        :tabindex="interactive ? 0 : undefined"
+        class="h-full scroll-pt-[10%] scroll-pb-[calc(10%+3.25rem)] overscroll-contain [scrollbar-width:none]"
+        :tabindex="interactive && !canSeek ? 0 : -1"
         :class="[
           interactive ? 'overflow-y-auto lyrics-fade' : 'overflow-y-hidden',
           {
@@ -55,7 +55,9 @@
               v-if="!line.isBreak && canSeek"
               type="button"
               class="w-full cursor-pointer [text-align:inherit]"
-              @focus="onLineFocus"
+              :tabindex="index === tabStop ? 0 : -1"
+              @focus="onLineFocus($event, index)"
+              @blur="onLineBlur"
               @click="seek(index)"
             >
               {{ line.text }}
@@ -448,6 +450,9 @@ const {
   resumeFollowing,
   resetScroll,
   onKeydown,
+  onLineFocus,
+  onLineBlur,
+  focusedLine,
   onScroll,
   onScrollEnd,
   seekTarget,
@@ -473,9 +478,12 @@ function lineClass(index: number) {
   ];
 }
 
-function onLineFocus(event: FocusEvent) {
-  if ((event.target as HTMLElement).matches(":focus-visible")) browse();
-}
+const tabStop = computed(() => {
+  if (focusedLine.value !== undefined) return focusedLine.value;
+  // A musical break is always followed by a lyric.
+  const index = Math.max(0, activeLyricIndex.value);
+  return displayLines.value[index]?.isBreak ? index + 1 : index;
+});
 
 function seek(index: number) {
   seekTo(index);
