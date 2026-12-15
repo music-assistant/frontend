@@ -1622,7 +1622,7 @@
         "move_playback_here": "Move playback here",
         "hide": "Hide",
         "hidden": "Hidden",
-        "hidden_description": "Turn it back on in the player list, under Display options.",
+        "hidden_description": "To turn it back on, select the player name to open the player list, then open the ⋮ menu and turn on \"{0}\".",
         "undo": "Undo"
     },
     "power_on_player": "Power on",

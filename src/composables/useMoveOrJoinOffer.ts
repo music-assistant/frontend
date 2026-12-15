@@ -100,7 +100,9 @@ export function useMoveOrJoinOffer() {
   function hide() {
     void setPreference(OFFER_MOVE_OR_JOIN_PREFERENCE, false);
     toast.success($t("move_or_join.hidden"), {
-      description: $t("move_or_join.hidden_description"),
+      description: $t("move_or_join.hidden_description", [
+        $t("move_or_join.offer"),
+      ]),
       action: {
         label: $t("move_or_join.undo"),
         onClick: () => void setPreference(OFFER_MOVE_OR_JOIN_PREFERENCE, true),
