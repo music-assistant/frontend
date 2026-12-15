@@ -77,18 +77,15 @@
         "
       />
       <!-- buffered indicator: already loaded into the stream to play next -->
-      <TooltipProvider v-if="state === 'buffered'" :delay-duration="200">
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <span class="qitem__info" @click.stop>
-              <InfoIcon class="size-3.5" />
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="top" class="z-[10001] max-w-[240px]">
-            {{ $t("queue_buffered_explanation") }}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <TooltipIcon
+        v-if="state === 'buffered'"
+        :label="$t('queue_buffered_explanation')"
+        class="mr-[3px]"
+        @click.stop
+        @keydown.enter.stop
+      >
+        <InfoIcon class="size-3.5" aria-hidden="true" />
+      </TooltipIcon>
       <TriangleAlertIcon
         v-if="!item.available"
         class="size-4 shrink-0 text-destructive"
@@ -139,13 +136,8 @@ import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import MiniEqualizer from "@/components/MiniEqualizer.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import PartyPlayerBadge from "@/components/party/PartyPlayerBadge.vue";
+import TooltipIcon from "@/components/TooltipIcon.vue";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useHoldToOpenMenu } from "@/composables/useHoldToOpenMenu";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
@@ -370,19 +362,6 @@ const isMobile = computed(() => store.mobileLayout);
   justify-content: flex-end;
   gap: 4px;
   width: calc(4rem + 4px);
-}
-
-.qitem__info {
-  display: inline-flex;
-  align-items: center;
-  margin-right: 8px;
-  color: var(--text-color, currentColor);
-  cursor: help;
-  opacity: 0.5;
-}
-
-.qitem__info:hover {
-  opacity: 0.85;
 }
 
 /* Mobile layout drops the duration; the grip + menu stay visible. */
