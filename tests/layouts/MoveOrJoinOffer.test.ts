@@ -282,6 +282,7 @@ describe("MoveOrJoinOffer", () => {
     toastAction(vi.mocked(toast).mock.calls[0][1]).onClick(
       new MouseEvent("click"),
     );
+    await flushPromises();
 
     expect(setPreference).toHaveBeenCalledWith(OFFER_PREFERENCE, false);
     const undo = toastAction(vi.mocked(toast.success).mock.calls[0][1]);
