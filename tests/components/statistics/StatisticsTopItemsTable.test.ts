@@ -1,10 +1,11 @@
 import StatisticsTopItemsTable from "@/components/statistics/StatisticsTopItemsTable.vue";
-import { MediaType, type User } from "@/plugins/api/interfaces";
+import { MediaType } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref, shallowRef } from "vue";
+import { user } from "../../fixtures/user";
 
 const { setUserPreference, useStatisticsTopItems } = vi.hoisted(() => ({
   setUserPreference: vi.fn(),
@@ -19,7 +20,7 @@ const originalUser = store.currentUser;
 const originalLocale = i18n.global.locale.value;
 
 function signInWith(preferences: Record<string, unknown>) {
-  store.currentUser = { user_id: "user-1", preferences } as unknown as User;
+  store.currentUser = user({ user_id: "user-1", preferences });
 }
 
 function mountTable() {
