@@ -1436,13 +1436,18 @@ const openQueueMenu = function (evt: Event) {
   });
 };
 
+// reka-ui sets this on the content of its open menus, popovers and dialogs
+const OPEN_LAYER = "[data-dismissable-layer]";
+
 // Handle Escape key to close fullscreen player (since persistent disables default behavior)
 const onKeydown = (e: KeyboardEvent) => {
   if (
     e.key === "Escape" &&
     store.showFullscreenPlayer &&
     !store.dialogActive &&
-    !store.showPlayersMenu
+    !store.showPlayersMenu &&
+    // an open menu or popover takes the Escape pressed inside it
+    !(e.target instanceof Element && e.target.closest(OPEN_LAYER))
   ) {
     store.showFullscreenPlayer = false;
   }
