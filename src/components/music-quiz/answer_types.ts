@@ -1,3 +1,4 @@
+import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextDashboardAnswer.vue";
 import HintTextHostAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextHostAnswer.vue";
 import HintTextPlayerAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPlayerAnswer.vue";
 import HintTextPresentAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPresentAnswer.vue";
@@ -18,6 +19,8 @@ export interface MusicQuizAnswerTypeDefinition<
     player: Component;
     host: Component;
     present: Component;
+    // rendered by the TV dashboard under its countdown while players answer
+    dashboard?: Component;
   };
 }
 
@@ -48,6 +51,7 @@ const MUSIC_QUIZ_ANSWER_TYPE_REGISTRY = {
       player: markRaw(HintTextPlayerAnswer),
       host: markRaw(HintTextHostAnswer),
       present: markRaw(HintTextPresentAnswer),
+      dashboard: markRaw(HintTextDashboardAnswer),
     },
   },
 } satisfies MusicQuizAnswerRegistry;

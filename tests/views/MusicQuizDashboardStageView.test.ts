@@ -331,6 +331,31 @@ describe("MusicQuizDashboardStageView", () => {
     wrapper.unmount();
   });
 
+  it("renders the answer type's dashboard adapter while answering", () => {
+    const definition = createDefinition();
+    mockResolveMusicQuizDefinition.mockReturnValue({
+      ...definition,
+      answer: {
+        adapters: {
+          ...definition.answer.adapters,
+          dashboard: {
+            props: { state: Object, currentRound: Object },
+            template:
+              '<div data-testid="answer-dashboard">{{ currentRound.round_index }}</div>',
+          },
+        },
+      },
+    });
+    dashboardMock.state.value = lobbyState({
+      phase: "answering",
+      current_round: guessTheSongRound,
+    });
+    const wrapper = mountView();
+
+    expect(wrapper.get('[data-testid="answer-dashboard"]').text()).toBe("2");
+    wrapper.unmount();
+  });
+
   it("washes the reveal artwork behind the stage and counts to the next round", () => {
     dashboardMock.state.value = lobbyState({
       phase: "reveal",

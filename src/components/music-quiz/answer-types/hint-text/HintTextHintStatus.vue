@@ -1,11 +1,14 @@
 <template>
-  <div class="flex w-full max-w-md flex-col items-center gap-2">
+  <div
+    class="flex w-full flex-col items-center gap-2"
+    :class="sizeClasses.root"
+  >
     <Progress
       :model-value="hintPercent"
       :aria-label="hintLabel"
       class="w-full"
     />
-    <p class="text-muted-foreground text-center text-sm">
+    <p class="text-muted-foreground text-center" :class="sizeClasses.label">
       {{ hintLabel }} · {{ typoLabel }}
     </p>
   </div>
@@ -19,10 +22,20 @@ import { computed } from "vue";
 
 const FULL_PERCENT = 100;
 
-const props = defineProps<{
-  round: MusicQuizHintTextRound;
-}>();
+const SIZE_CLASSES = {
+  md: { root: "max-w-md", label: "text-sm" },
+  tv: { root: "max-w-3xl", label: "text-[clamp(1rem,1.6vw,1.6rem)]" },
+} as const;
 
+const props = withDefaults(
+  defineProps<{
+    round: MusicQuizHintTextRound;
+    size?: keyof typeof SIZE_CLASSES;
+  }>(),
+  { size: "md" },
+);
+
+const sizeClasses = computed(() => SIZE_CLASSES[props.size]);
 const hintPercent = computed(() =>
   props.round.hint_count
     ? (props.round.revealed_count / props.round.hint_count) * FULL_PERCENT

@@ -1,4 +1,5 @@
 import HintTextArtistBonus from "@/components/music-quiz/answer-types/hint-text/HintTextArtistBonus.vue";
+import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextDashboardAnswer.vue";
 import HintTextMask from "@/components/music-quiz/answer-types/hint-text/HintTextMask.vue";
 import HintTextPlayerAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPlayerAnswer.vue";
 import HintTextPresentAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPresentAnswer.vue";
@@ -10,6 +11,22 @@ import type {
 } from "@/composables/music-quiz/useMusicQuiz";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
+
+const ONE_PLAYER_ROW_HEIGHT = 200;
+const BELOW_ONE_PLAYER_ROW_HEIGHT = 100;
+const { playersAreaHeight } = vi.hoisted(() => ({
+  playersAreaHeight: { value: 0 },
+}));
+
+// happy-dom has no layout, so the dashboard's players area gets a fixed size
+vi.mock("@vueuse/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vueuse/core")>()),
+  useElementSize: () => ({
+    width: ref(0),
+    height: ref(playersAreaHeight.value),
+  }),
+}));
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string, args?: unknown[] | number) =>
@@ -246,6 +263,38 @@ describe("hint-text adapters", () => {
     expect(wrapper.find("[data-testid='hint-text-mask']").exists()).toBe(true);
     expect(wrapper.text()).toContain("1 / 2");
     expect(wrapper.text()).not.toContain("Hey Jude");
+    wrapper.unmount();
+  });
+
+  it("shows the mask, the hints and who guessed first on the TV dashboard", () => {
+    playersAreaHeight.value = ONE_PLAYER_ROW_HEIGHT;
+    const { you: _you, ...publicState } = playerState();
+    const wrapper = mount(HintTextDashboardAnswer, {
+      props: { state: publicState, currentRound },
+    });
+
+    expect(wrapper.find("[data-testid='hint-text-mask']").exists()).toBe(true);
+    expect(wrapper.text()).toContain(
+      "providers.music_quiz.title_reveal_hints_progress:1,4",
+    );
+    expect(wrapper.findAll("li").map((item) => item.text())).toEqual([
+      "ALAlice #1providers.music_quiz.title_reveal_solved",
+      "PLPlayerproviders.music_quiz.waiting_for_answer",
+    ]);
+    wrapper.unmount();
+  });
+
+  it("leaves the players out of the TV dashboard when not one row fits", () => {
+    playersAreaHeight.value = BELOW_ONE_PLAYER_ROW_HEIGHT;
+    const { you: _you, ...publicState } = playerState();
+    const wrapper = mount(HintTextDashboardAnswer, {
+      props: { state: publicState, currentRound },
+    });
+
+    expect(wrapper.find("[data-testid='hint-text-mask']").exists()).toBe(true);
+    expect(wrapper.text()).not.toContain(
+      "providers.music_quiz.title_reveal_solved_players",
+    );
     wrapper.unmount();
   });
 

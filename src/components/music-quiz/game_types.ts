@@ -139,6 +139,7 @@ const MUSIC_QUIZ_GAME_TYPE_REGISTRY = {
     requiresBackendAvailability: false,
     supportsListenIn: true,
     revealPhaseLabelKey: "providers.music_quiz.phase_enjoy_track",
+    answeringPromptKey: "providers.music_quiz.name_that_track",
     // the round views only render the reveal, so they are shared with Guess the Song
     adapters: {
       setup: markRaw(TitleRevealSetup),

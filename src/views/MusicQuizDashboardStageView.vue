@@ -154,6 +154,12 @@
                 :label="answerLabel || '…'"
               />
             </div>
+            <component
+              :is="resolvedDefinition.answer.adapters.dashboard"
+              v-if="resolvedDefinition.answer.adapters.dashboard"
+              :state="activeState"
+              :current-round="currentRound"
+            />
             <div
               v-if="answerOptions.length"
               data-testid="music-quiz-dashboard-options"
