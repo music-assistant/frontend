@@ -675,7 +675,7 @@
         "delete_player_confirmation": "Deze speler wordt uit Music Assistant verwijderd. De instellingen gaan verloren en het apparaat kan alleen weer worden toegevoegd door het opnieuw in te stellen.",
         "queue_settings_description": "Crossfade, volumenormalisatie en autoplay voor deze speler",
         "dsp_description": "Filters en versterking die worden toegepast op alles wat deze speler afspeelt",
-        "player_options_description": "Opties en weergaven die de speler zelf aanbiedt",
+        "player_options_description": "Opties en metingen van de speler zelf",
         "volume_slider_mode": {
             "label": "Gedrag van de volumeschuifregelaar",
             "description": "Absoluut: als je op de balk tikt of deze versleept, wordt het volume op die positie ingesteld. Relatief: door te verslepen wordt het volume vanaf het huidige niveau met halve snelheid omhoog of omlaag aangepast, waardoor het makkelijker is om kleine aanpassingen precies goed te krijgen.",
@@ -1007,7 +1007,11 @@
                 "dismiss": "Sluiten",
                 "new_title": "Nieuw in de communitycatalogus",
                 "updated_title": "Onlangs geüpdatet",
-                "new_badge": "Nieuw"
+                "new_badge": "Nieuw",
+                "whats_new": "Wat is er nieuw?",
+                "whats_new_named": "Wat is er nieuw in de update van {name}",
+                "whats_new_title": "Wat is er nieuw in {name} {version}",
+                "release_notes_link": "Volledige release-opmerkingen op GitHub"
             },
             "search": "Doorzoek de Marketplace",
             "search_results": "Zoekresultaten",
@@ -1073,7 +1077,7 @@
             "connect_description": "Maak verbinding met Home Assistant om af te spelen op de mediaspelers van Home Assistant, in te loggen met de accounts van Home Assistant en de apparaten van Home Assistant te gebruiken als bedieningselementen voor de spelers.",
             "connect": "Verbinden",
             "connection": "Verbinding",
-            "connection_description": "De verbinding opnieuw configureren, uitschakelen of verwijderen",
+            "connection_description": "De verbinding opnieuw instellen, uitschakelen of verwijderen",
             "connection_addon": "Music Assistant draait als een Home Assistant-app, deze maakt de verbinding",
             "state_connected": "Verbonden",
             "state_connecting": "Verbinden",
@@ -3141,7 +3145,7 @@
         "uri_copied": "De Dashboard-URL is naar het klembord gekopieerd",
         "uri_copy_failed": "Het kopiëren van de Dashboard-URL naar het klembord is mislukt"
     },
-    "reconfigure_player": "Speler opnieuw configureren",
+    "reconfigure_player": "Speler opnieuw instellen",
     "configure_player": "Speler configureren",
     "plugins": "Plug-ins",
     "queue_ended": "Afspelen voltooid",
@@ -3162,11 +3166,14 @@
         "rename_player": "Speler hernoemen",
         "rename_player_description": "Voer een nieuwe naam in voor deze speler.",
         "show_active_players_first": "Actieve spelers eerst weergeven",
-        "show_grouped_players": "Groepsleden weergeven",
+        "show_grouped_players": "Namen van groepsleden weergeven",
         "show_selected_player_first": "Geselecteerde speler eerst weergeven",
         "web_player_decline": "Nee, bedankt",
         "web_player_failed": "Kon de speler op dit apparaat niet starten",
-        "web_player_prompt": "Gebruik deze browser als een speler."
+        "web_player_prompt": "Gebruik deze browser als een speler.",
+        "list_grouped_players": "Toon gegroepeerde spelers",
+        "active_players": "Actief",
+        "idle_players": "Inactief"
     },
     "mark_played_partial_failure": "Kon {0} aflevering(en) niet bijwerken",
     "visualizer": {
@@ -3365,7 +3372,7 @@
     "reorder_row": "Rij verplaatsen",
     "hide_row": "Rij verbergen",
     "show_row": "Rij weergeven",
-    "edit_rows_hint": "Sleep om de volgorde aan te passen, verberg wat je niet wilt zien. Bij \"Bron\" kun je kiezen vanuit welke bron een rij wordt gevuld (je bibliotheek, één bron of allemaal).",
+    "edit_rows_hint": "Sleep om de volgorde aan te passen, verberg wat je niet wilt zien. Bij \"Bron\" kun je kiezen vanuit welke bron een rij wordt gevuld (je bibliotheek, één bron of alle bronnen).",
     "admin_only": "Alleen beheerders",
     "done": "Klaar",
     "onboarding": {
@@ -3409,7 +3416,7 @@
                 "title": "Plug-ins toevoegen",
                 "phone_apps_title": "Verbind je muziek-apps",
                 "connect": "Verbind een muziek-app",
-                "phone_apps_instructions": "Voeg Spotify Connect of de AirPlay-ontvanger toe en selecteer deze vervolgens om de luidsprekers te kiezen waarop het geluid wordt afgespeeld.",
+                "phone_apps_instructions": "Voeg Spotify Connect of de AirPlay receiver toe en selecteer deze vervolgens om de luidsprekers te kiezen waarop het geluid wordt afgespeeld.",
                 "features": {
                     "apps": "Blijf muziek kiezen in de apps die je kent",
                     "spotify_connect": "Afspelen via Spotify met Spotify Connect",
@@ -3572,7 +3579,7 @@
         "music_sources_count": "{count} muziekbron | {count} muziekbronnen",
         "plugins_count": "{count} plug-in | {count} plug-ins",
         "spotify_connect_hint": "Kies in de instellingen van Spotify Connect de luidsprekers die je wilt gebruiken. Open vervolgens de apparaatkiezer van Spotify en selecteer een van die luidsprekers.",
-        "airplay_receiver_hint": "Kies in de instellingen van de AirPlay-ontvanger de luidsprekers die je wilt gebruiken. Open vervolgens de AirPlay-audiokiezer op je Apple-apparaat en selecteer de ontvanger voor je luidspreker.",
+        "airplay_receiver_hint": "Kies in de instellingen van de AirPlay receiver de luidsprekers die je wilt gebruiken. Open vervolgens de AirPlay-audiokiezer op je Apple-apparaat en selecteer de receiver voor je luidspreker.",
         "show_all": "Alle {count} weergeven",
         "survey_title": "We horen graag wat je ervan vindt",
         "survey_description": "Je gebruikt Music Assistant nu al een tijdje. Help ons het te verbeteren door onze anonieme enquête van 2 minuten in te vullen.",
@@ -3982,5 +3989,20 @@
     "queue_playing_from": "Speelt vanaf",
     "queue_playing_from_more": "+{0}",
     "endless_mix_of": "Endless Mix van",
-    "endless_mix_queue_end": "Endless Mix: er worden tijdens het afspelen steeds meer nummers toegevoegd."
+    "endless_mix_queue_end": "Endless Mix: er worden tijdens het afspelen steeds meer nummers toegevoegd.",
+    "grouped_with": "Gegroepeerd met {name}",
+    "nothing_playing": "Speelt niets af",
+    "move_or_join": {
+        "offer": "Aanbieden om muziek te verplaatsen of om deel te nemen",
+        "is_playing": "{player} is aan het afspelen",
+        "is_playing_title": "{player} speelt {title} af",
+        "is_playing_title_artist": "{player} speelt {title} · {artist} af",
+        "join": "Deelnemen",
+        "move_here": "Hier naartoe verplaatsen",
+        "hide": "Verbergen",
+        "hidden": "Verborgen",
+        "hidden_description": "Schakel deze functie weer in via de spelerslijst, te vinden onder Weergaveopties.",
+        "undo": "Ongedaan maken",
+        "move_playback_here": "Het afspelen hierheen verplaatsen"
+    }
 }

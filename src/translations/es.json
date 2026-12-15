@@ -197,7 +197,7 @@
                 "add_band_channel": "Añadir banda ({channel} solo)",
                 "band_channel": "Banda {index} ({channel} solo)",
                 "show_multichannel_controls": "Activar controles multicanal",
-                "edited_channel": "Representa la respuesta del EQ para este canal(es)",
+                "edited_channel": "Mostrar la respuesta del ecualizador de este canal",
                 "channel": "Esta banda se aplicará a",
                 "per_channel_preamp": "Ganancia de preamplificación adicional para {channel}",
                 "disable_multichannel_controls": "Desactivar los controles multicanal",
@@ -282,7 +282,7 @@
                 }
             },
             "convolution": {
-                "help": "\"Convolution\" aplica una IR grabada al audio; se utiliza para la corrección de sala o altavoces y la simulación de auriculares. La ganancia debe ser negativa o cero, ya que una IR cambia el volumen general.",
+                "help": "Modifica el sonido mediante una respuesta al impulso grabada, por ejemplo, para corregir la acústica de una habitación o un altavoz, o simular unos auriculares. Mantén la ganancia a cero o por debajo, ya que una respuesta al impulso puede aumentar el volumen del sonido.",
                 "impulse_response": "IR",
                 "none": "Ninguno seleccionado",
                 "missing": "IR no disponible",
@@ -361,7 +361,7 @@
         },
         "force_mobile_layout": {
             "label": "Forzar diseño para móviles",
-            "description": "Fuerza el diseño para móviles (con el menú de navegación en la parte inferior), incluso en pantallas más grandes."
+            "description": "Utiliza el diseño para dispositivos móviles, con el menú de navegación en la parte inferior, incluso en pantallas grandes."
         },
         "players_description": "Tus reproductores, luces, pantallas y entradas de audio, y cómo reproducen",
         "profile_description": "Tu cuenta, contraseña, sesiones y preferencias de la interfaz.",
@@ -410,7 +410,7 @@
         "remote_access": "Acceso remoto",
         "remote_access_description": "Accede de forma segura a Music Assistant desde cualquier lugar.",
         "remote_access_explanation_intro": "El acceso remoto te permite conectarte de forma segura a tu servidor de Music Assistant desde cualquier lugar del mundo.",
-        "remote_access_explanation_ha_cloud": "Para disfrutar de la mejor experiencia y fiabilidad, se necesita una suscripción a Home Assistant Link.",
+        "remote_access_explanation_ha_cloud": "También funciona sin suscripción. Una suscripción a Home Assistant Link aumenta su fiabilidad.",
         "remote_access_feature_webrtc": "Basado en la tecnología WebRTC para conexiones punto a punto.",
         "remote_access_feature_encrypted": "Cifrado de extremo a extremo: tus datos permanecen privados.",
         "remote_access_feature_no_port_forwarding": "No requiere redirección de puertos ni una VPN.",
@@ -479,16 +479,16 @@
         },
         "enable_browser_controls": {
             "label": "Controles multimedia del navegador",
-            "description": "Exponer la reproducción de Music Assistant a los controles multimedia del navegador y del sistema operativo, como las teclas multimedia y los controles de la pantalla de bloqueo. Los eventos del dispositivo, como llamadas telefónicas, suspensión o cierre de la tapa de un portátil, pueden pausar el reproductor controlado.",
+            "description": "Permite que las teclas multimedia y los controles de la pantalla de bloqueo de tu dispositivo controlen Music Assistant. El reproductor puede pausarse cuando el dispositivo entra en reposo o recibe una llamada.",
             "options": {
                 "active_player": "Cualquier reproductor seleccionado activamente",
                 "web_player": "Solo el reproductor web integrado",
                 "disabled": "Desactivado"
             },
             "option_descriptions": {
-                "active_player": "Controlar el reproductor seleccionado actualmente en Music Assistant, incluidos los altavoces de otras zonas de tu casa.",
-                "web_player": "Controlar únicamente el audio reproducido por el reproductor web integrado en este dispositivo.",
-                "disabled": "No exponer la reproducción de Music Assistant a los controles del navegador o del sistema operativo."
+                "active_player": "Controla el reproductor seleccionado en Music Assistant, incluidos los altavoces de otras habitaciones de tu casa.",
+                "web_player": "Controla únicamente el reproductor web integrado en este dispositivo.",
+                "disabled": "Las teclas multimedia y los controles de la pantalla de bloqueo no controlan Music Assistant."
             }
         },
         "settings_saved": "Ajustes guardados correctamente",
@@ -498,7 +498,7 @@
         "advanced": "Avanzado",
         "mobile_sidebar_side": {
             "label": "Lado de la barra lateral en móviles",
-            "description": "Desde qué lado se abre el menú de navegación en dispositivos móviles. El valor predeterminado es el lado izquierdo.",
+            "description": "Indica desde qué lado se abre el menú de navegación en dispositivos móviles. El valor predeterminado es la izquierda.",
             "options": {
                 "left": "Izquierda",
                 "right": "Derecha"
@@ -657,7 +657,7 @@
         "visualizer_description": "Calidad, ajustes predefinidos y favoritos del visualizador musical MilkDrop.",
         "visualizer_enabled": {
             "label": "Visualizador MilkDrop",
-            "description": "Muestra un visualizador MilkDrop detrás del reproductor a pantalla completa, que reacciona en directo a la música. Cada reproductor puede anular esta opción desde su menú de pantalla completa. La forma de onda se obtiene de la transmisión de Sendspin, por lo que solo está disponible para reproductores con salida Sendspin."
+            "description": "Muestra un visualizador MilkDrop detrás del reproductor a pantalla completa que reacciona a la música. Cada reproductor puede sobrescribir este ajuste desde su menú de pantalla completa."
         },
         "visualizer_blur": {
             "label": "Desenfoque del visualizador",
@@ -747,7 +747,7 @@
             },
             "shared_playback_hints": {
                 "never": "Otros usuarios pueden explorar esta cuenta, pero nunca reproducir contenido desde ella.",
-                "without_own": "Reproduce contenido para los usuarios que no tienen una cuenta de este servicio ni una cuenta compartida con ellos por nombre.",
+                "without_own": "Reproduce contenido para usuarios que no tienen una cuenta propia en este servicio ni ninguna cuenta compartida con ellos por nombre.",
                 "when_busy": "También reproduce contenido para los usuarios cuya propia cuenta esté ocupada o no disponible."
             }
         },
@@ -1007,7 +1007,11 @@
                 "dismiss": "Descartar",
                 "new_title": "Novedades del catálogo de la comunidad",
                 "updated_title": "Actualizados recientemente",
-                "new_badge": "Nuevo"
+                "new_badge": "Nuevo",
+                "whats_new": "Novedades",
+                "whats_new_named": "Novedades de la actualización de {name}",
+                "whats_new_title": "Novedades de {name} {version}",
+                "release_notes_link": "Notas completas de la versión en GitHub"
             },
             "search": "Buscar en el Marketplace",
             "search_results": "Resultados de búsqueda",
@@ -1234,7 +1238,7 @@
         "troubleshoot_description": "Obtener ayuda con un reproductor, una fuente de música o un complemento que no funciona correctamente",
         "provider_needs": "Necesita {0}",
         "unsupported_cpu_title": "CPU no compatible",
-        "unsupported_cpu_description": "La CPU de este servidor no admite el conjunto de instrucciones x86-64-v2, que Music Assistant 2.12 y versiones posteriores necesitan. Si el servidor se ejecuta en una máquina virtual (por ejemplo, en Proxmox), cambia el tipo de CPU de la máquina virtual a «host» o a «x86-64-v2» o una versión superior. Si se trata de una máquina física, será necesario sustituir el hardware antes de actualizar a la versión 2.12.",
+        "unsupported_cpu_description": "La CPU de este servidor es demasiado antigua para ejecutar Music Assistant 2.12 y versiones posteriores, que requieren compatibilidad con x86-64-v2. Si el servidor se ejecuta en una máquina virtual (por ejemplo, en Proxmox), cambia el tipo de CPU de la máquina virtual a «host» o «x86-64-v2» o superior. Si se trata de una máquina física, será necesario sustituir el hardware antes de actualizar a la versión 2.12.",
         "click_action_artist": {
             "label": "Al hacer clic en un artista",
             "options": {
@@ -3162,11 +3166,12 @@
         "rename_player": "Cambiar nombre del reproductor",
         "rename_player_description": "Introduce un nuevo nombre para este reproductor.",
         "show_active_players_first": "Mostrar primero los reproductores activos",
-        "show_grouped_players": "Mostrar los miembros del grupo",
+        "show_grouped_players": "Mostrar los nombres de los miembros del grupo",
         "show_selected_player_first": "Mostrar primero el reproductor seleccionado",
         "web_player_decline": "No, gracias.",
         "web_player_failed": "No se ha podido iniciar el reproductor en este dispositivo.",
-        "web_player_prompt": "Usar este navegador como reproductor."
+        "web_player_prompt": "Usar este navegador como reproductor.",
+        "list_grouped_players": "Mostrar reproductores agrupados"
     },
     "mark_played_partial_failure": "No se han podido actualizar {0} episodios.",
     "visualizer": {
@@ -3982,5 +3987,7 @@
     "queue_playing_from": "Reproduciendo desde",
     "queue_playing_from_more": "+{0}",
     "endless_mix_of": "Mezcla continua de",
-    "endless_mix_queue_end": "Mezcla continua: se añaden más canciones a medida que se reproduce."
+    "endless_mix_queue_end": "Mezcla continua: se añaden más canciones a medida que se reproduce.",
+    "grouped_with": "Agrupado con {name}",
+    "nothing_playing": "Nada en reproducción"
 }

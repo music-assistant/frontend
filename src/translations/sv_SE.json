@@ -282,7 +282,7 @@
                 }
             },
             "convolution": {
-                "help": "Faltning använder ett inspelat impulssvar på ljudet — för korrigering av rum eller högtalare och simulering av hörlurar. Förstärkningen bör vara negativ eller noll, eftersom ett impulssvar ändrar den totala ljudstyrkan.",
+                "help": "Omformar ljudet med hjälp av en inspelad impulsrespons, till exempel för att korrigera ett rum eller en högtalare, eller för att simulera hörlurar. Håll förstärkningen på noll eller lägre, eftersom en impulsrespons kan göra ljudet högre.",
                 "impulse_response": "Impulssvar",
                 "none": "Inget har valts",
                 "missing": "Impulssvar ej tillgängligt",
@@ -1007,7 +1007,11 @@
                 "dismiss": "Avfärda",
                 "new_title": "Nytt i gemenskapskatalogen",
                 "updated_title": "Nyligen uppdaterat",
-                "new_badge": "Ny"
+                "new_badge": "Ny",
+                "whats_new": "Vad är nytt?",
+                "whats_new_named": "Vad är nytt i uppdateringen av {name}",
+                "whats_new_title": "Vad är nytt i {name} {version}",
+                "release_notes_link": "Fullständig versionsinformation på GitHub"
             },
             "search": "Sök i marknadsplatsen",
             "search_results": "Sökresultat",
@@ -3163,7 +3167,13 @@
         "rename_player_description": "Ange ett nytt namn för den här spelaren.",
         "show_active_players_first": "Visa aktiva spelare först",
         "show_grouped_players": "Visa gruppmedlemmar",
-        "show_selected_player_first": "Visa vald spelare först"
+        "show_selected_player_first": "Visa vald spelare först",
+        "web_player_decline": "Nej tack",
+        "web_player_failed": "Kunde inte starta spelaren på den här enheten",
+        "web_player_prompt": "Använd den här webbläsaren som en spelare.",
+        "list_grouped_players": "Visa grupperade spelare",
+        "active_players": "Aktiv",
+        "idle_players": "Inaktiv"
     },
     "mark_played_partial_failure": "Det gick inte att uppdatera {0} avsnitt",
     "visualizer": {
@@ -3706,7 +3716,8 @@
         "columns": "Kolumner",
         "choose_columns": "Välj kolumner",
         "hidden_at_width": "Dold vid den här bredden",
-        "reorder_track": "Dra eller tryck på piltangenterna för att flytta {0}"
+        "reorder_track": "Dra eller tryck på piltangenterna för att flytta {0}",
+        "sources": "Källor"
     },
     "selection_actions": "Urvalsåtgärder",
     "n_selected": "{count} vald | {count} valda",
@@ -3971,5 +3982,27 @@
     "custom_image_upload_failed": "Det gick inte att ladda upp bilden",
     "custom_image_remove_failed": "Det gick inte att ta bort bilden",
     "remove_custom_image": "Ta bort anpassad bild",
-    "discover_row_empty_hidden": "Här finns inget än, så den här raden är dold i Upptäck tills den innehåller objekt."
+    "discover_row_empty_hidden": "Här finns inget än, så den här raden är dold i Upptäck tills den innehåller objekt.",
+    "autoplay_next": "Nästa: Automatisk uppspelning",
+    "autoplay_off_queue_end": "Automatisk uppspelning är avstängd: uppspelningen avbryts när kön är slut.",
+    "autoplay_on_queue_end": "Automatisk uppspelning fylls på och fortsätter att spela även efter att din kö är slut.",
+    "queue_playing_from": "Spelar från",
+    "queue_playing_from_more": "+{0}",
+    "endless_mix_of": "En oändlig blandning av",
+    "endless_mix_queue_end": "Oändlig mixning: fler spår läggs till allt eftersom den spelas.",
+    "grouped_with": "Grupperad med {name}",
+    "nothing_playing": "Inget spelas just nu",
+    "move_or_join": {
+        "offer": "Erbjud dig att spela eller delta i musiken",
+        "is_playing": "{player} spelar",
+        "is_playing_title": "{player} spelar {title}",
+        "is_playing_title_artist": "{player} spelar {title} · {artist}",
+        "join": "Gå med",
+        "move_here": "Flytta hit",
+        "hide": "Dölj",
+        "hidden": "Dold",
+        "hidden_description": "Slå på den igen i spelarlistan, under Visningsalternativ.",
+        "undo": "Ångra",
+        "move_playback_here": "Flytta uppspelningen hit"
+    }
 }

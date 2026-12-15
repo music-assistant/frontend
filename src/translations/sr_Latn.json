@@ -197,7 +197,7 @@
                 "add_band_channel": "Dodaj opseg (samo {channel} )",
                 "band_channel": "Opseg {index} (samo {channel})",
                 "show_multichannel_controls": "Prikaži višekanalne kontrole",
-                "edited_channel": "Nacrtajte odziv ekvilajzera za ove kanale",
+                "edited_channel": "Prikaži EQ odziv za ovaj kanal",
                 "channel": "Ovaj opseg će biti primenjen na",
                 "per_channel_preamp": "Dodatno pojačanje pretpojačala za {channel}",
                 "disable_multichannel_controls": "Onemogući višekanalne kontrole",
@@ -282,7 +282,7 @@
                 }
             },
             "convolution": {
-                "help": "Konvolucija primenjuje snimljeni impulsni odziv na audio — koristi se za korekciju prostorije ili zvučnika i simulaciju slušalica. Pojačanje bi trebalo da bude negativno ili nula, pošto impulsni odziv menja ukupnu glasnoću.",
+                "help": "Preoblikuje zvuk koristeći snimljeni impulsni odziv, na primer za korekciju prostorije ili zvučnika, ili za simulaciju slušalica. Držite pojačanje na nuli ili niže, jer impulsni odziv može učiniti zvuk glasnijim.",
                 "impulse_response": "Impulsni odziv",
                 "none": "Nije izabrano",
                 "missing": "Nedostupan impulsni odziv",
@@ -361,7 +361,7 @@
         },
         "force_mobile_layout": {
             "label": "Nametni mobilni prikaz",
-            "description": "Nametnite mobilni prikaz (sa navigacionim menijem na dnu), čak i na većim ekranima."
+            "description": "Koristite raspored za mobilne uređaje, sa navigacionim menijem na dnu, čak i na većim ekranima."
         },
         "players_description": "Vaši plejeri, svetla, ekrani i audio-ulazi, kao i način na koji reprodukuju",
         "profile_description": "Vaš nalog, lozinka, sesije i podešavanja interfejsa",
@@ -410,7 +410,7 @@
         "remote_access": "Udaljeni pristup",
         "remote_access_description": "Bezbedan pristup sistemu Music Assistant sa bilo kog mesta",
         "remote_access_explanation_intro": "Udaljeni pristup omogućava vam bezbedno povezivanje sa sopstvenim Music Assistant serverom sa bilo kog mesta na svetu.",
-        "remote_access_explanation_ha_cloud": "Za najbolje iskustvo i pouzdanost potrebna je pretplata na Home Assistant Link.",
+        "remote_access_explanation_ha_cloud": "Radi i bez pretplate. Pretplata na Home Assistant Link čini ga pouzdanijim.",
         "remote_access_feature_webrtc": "Zasnovano na WebRTC tehnologiji za peer‑to‑peer povezivanja",
         "remote_access_feature_encrypted": "Potpuno šifrovano – vaši podaci ostaju privatni",
         "remote_access_feature_no_port_forwarding": "Nije potrebno prosleđivanje portova niti VPN",
@@ -479,16 +479,16 @@
         },
         "enable_browser_controls": {
             "label": "Medijske kontrole pretraživača",
-            "description": "Omogućava kontrolu reprodukcije iz Music Assistant-a putem medijskih kontrola u pretraživaču i operativnom sistemu, kao što su tasteri za medije i kontrole na zaključanom ekranu. Događaji na uređaju poput telefonskih poziva, režima spavanja ili zatvaranja poklopca laptopa mogu privremeno zaustaviti plejer kojim se upravlja.",
+            "description": "Omogućava medijskim tasterima i kontrolama na zaključanom ekranu Vašeg uređaja da upravljaju aplikacijom Music Assistant. Plejer može pauzirati kada uređaj pređe u režim spavanja ili primi poziv.",
             "options": {
                 "active_player": "Bilo koji aktivno izabrani plejer",
                 "web_player": "Samo ugrađeni veb plejer",
                 "disabled": "Onemogućeno"
             },
             "option_descriptions": {
-                "active_player": "Upravljaj plejerom koji je trenutno izabran u Music Assistant-u, uključujući zvučnike na drugim mestima u vašem domu.",
-                "web_player": "Upravljaj samo zvukom koji se reprodukuje preko ugrađenog veb plejera na ovom uređaju.",
-                "disabled": "Ne omogućavaj kontrolu reprodukcije iz Music Assistant-a putem kontrola u pretraživaču ili operativnom sistemu."
+                "active_player": "Upravlja plejerom koji ste izabrali u aplikaciji Music Assistant, uključujući zvučnike drugde u vašem domu.",
+                "web_player": "Upravlja samo ugrađenim veb-plejerom na ovom uređaju.",
+                "disabled": "Medijski tasteri i kontrole na zaključanom ekranu ne upravljaju aplikacijom Music Assistant."
             }
         },
         "settings_saved": "Podešavanja su uspešno sačuvana",
@@ -498,7 +498,7 @@
         "advanced": "Napredna podešavanja",
         "mobile_sidebar_side": {
             "label": "Položaj bočne trake na mobilnim uređajima",
-            "description": "Strana sa koje se otvara navigacioni meni na mobilnim uređajima (podrazumevano je leva).",
+            "description": "Sa koje strane se otvara navigacioni meni na mobilnom uređaju. Podrazumevano je levo.",
             "options": {
                 "left": "Levo",
                 "right": "Desno"
@@ -657,7 +657,7 @@
         "visualizer_description": "Kvalitet, stilovi i omiljene stavke za MilkDrop muzički vizuelizator",
         "visualizer_enabled": {
             "label": "MilkDrop vizuelizator",
-            "description": "Prikaži MilkDrop vizuelizator iza plejera preko celog ekrana, koji uživo reaguje na muziku. Svaki plejer može da promeni ovo podešavanje u svom meniju preko celog ekrana. Talasni oblik (waveform) se preuzima iz Sendspin strima, tako da je ova opcija dostupna samo za plejere sa Sendspin izlazom."
+            "description": "Prikazuje MilkDrop vizuelizator iza plejera preko celog ekrana koji reaguje na muziku. Svaki plejer može da zaobiđe ovo iz svog menija celog ekrana."
         },
         "visualizer_blur": {
             "label": "Zamućenje vizuelizatora",
@@ -747,7 +747,7 @@
             },
             "shared_playback_hints": {
                 "never": "Drugi mogu da pregledaju ovaj nalog, ali nikada ne mogu da reprodukuju sa njega.",
-                "without_own": "Reprodukuje za korisnike koji nemaju nalog za ovu uslugu, niti nalog koji je sa njima podeljen po imenu.",
+                "without_own": "Reprodukuje za korisnike koji nemaju sopstveni nalog za ovu uslugu niti ijedan podeljen sa njima po imenu.",
                 "when_busy": "Reprodukuje i za korisnike čiji je sopstveni nalog zauzet ili nedostupan."
             }
         },
@@ -1007,7 +1007,11 @@
                 "dismiss": "Odbaci",
                 "new_title": "Novo u katalogu zajednice",
                 "updated_title": "Nedavno ažurirano",
-                "new_badge": "Novo"
+                "new_badge": "Novo",
+                "whats_new": "Šta je novo",
+                "whats_new_named": "Novosti u ažuriranju za {name}",
+                "whats_new_title": "Novosti u {name} {version}",
+                "release_notes_link": "Beleške o izdanju na GitHub-u"
             },
             "search": "Pretražite Marketplace",
             "search_results": "Rezultati pretrage",
@@ -1234,7 +1238,7 @@
         "troubleshoot_description": "Potražite pomoć za plejer, izvor muzike ili dodatak koji ne radi kako treba",
         "provider_needs": "Zahteva {0}",
         "unsupported_cpu_title": "Nepodržan procesor",
-        "unsupported_cpu_description": "Procesor ovog servera ne podržava x86-64-v2 skup instrukcija, koji zahtevaju Music Assistant 2.12 i novije verzije. Ako server radi na virtuelnoj mašini (na primer na Proxmox-u), promenite tip procesora virtuelne mašine na 'host' ili na 'x86-64-v2' ili noviji. Na fizičkoj mašini potrebno je zameniti hardver pre ažuriranja na verziju 2.12.",
+        "unsupported_cpu_description": "CPU ovog servera je prestar za Music Assistant 2.12 i novije verzije, koje zahtevaju podršku za x86-64-v2. Ako se server pokreće na virtuelnoj mašini (na primer na Proxmox-u), promenite tip CPU-a virtuelne mašine na host ili na x86-64-v2 ili noviji. Na fizičkoj mašini, hardver mora biti zamenjen pre ažuriranja na 2.12.",
         "click_action_artist": {
             "label": "Klik na izvođača",
             "options": {
@@ -3162,11 +3166,14 @@
         "rename_player": "Preimenuj plejer",
         "rename_player_description": "Unesite novi naziv za ovaj plejer.",
         "show_active_players_first": "Prikaži prvo aktivne plejere",
-        "show_grouped_players": "Prikaži članove grupe",
+        "show_grouped_players": "Prikaži nazive članova grupe",
         "show_selected_player_first": "Prikaži prvo izabrani plejer",
         "web_player_decline": "Ne, hvala",
         "web_player_failed": "Pokretanje plejera na ovom uređaju nije uspelo",
-        "web_player_prompt": "Koristi ovaj pregledač kao plejer."
+        "web_player_prompt": "Koristi ovaj pregledač kao plejer.",
+        "list_grouped_players": "Prikaži grupisane plejere",
+        "active_players": "Aktivno",
+        "idle_players": "Neaktivno"
     },
     "mark_played_partial_failure": "Ažuriranje epizoda nije uspelo ({0})",
     "visualizer": {
@@ -3639,7 +3646,7 @@
             },
             "player_select": {
                 "title": "Izbor plejera",
-                "description": "Izaberite gde se reprodukuje muzika. Odaberite plejer i pritisnite reprodukciju."
+                "description": "Svaki plejer ima svoju muziku. Izaberite onaj kojim želite da upravljate; ostali nastavljaju sa reprodukcijom. Da biste preneli muziku, izaberite drugi plejer i odaberite Premesti ovde."
             },
             "player_group": {
                 "title": "Grupisanje plejera",
@@ -3982,5 +3989,20 @@
     "queue_playing_from": "Reprodukuje se iz",
     "queue_playing_from_more": "+{0}",
     "endless_mix_of": "Beskonačni miks za",
-    "endless_mix_queue_end": "Beskonačni miks: nove numere se dodaju tokom reprodukcije."
+    "endless_mix_queue_end": "Beskonačni miks: nove numere se dodaju tokom reprodukcije.",
+    "grouped_with": "Grupisano sa {name}",
+    "nothing_playing": "Ništa se ne reprodukuje",
+    "move_or_join": {
+        "offer": "Ponudi premeštanje ili pridruživanje",
+        "is_playing": "{player} reprodukuje",
+        "is_playing_title": "{player} reprodukuje {title}",
+        "is_playing_title_artist": "{player} reprodukuje {title} · {artist}",
+        "join": "Pridruži",
+        "move_here": "Premesti ovde",
+        "hide": "Sakrij",
+        "hidden": "Skriveno",
+        "hidden_description": "Ponovo uključite na listi plejera, pod Opcije prikaza.",
+        "undo": "Opozovi",
+        "move_playback_here": "Premesti reprodukciju ovde"
+    }
 }
