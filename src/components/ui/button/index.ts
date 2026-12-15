@@ -22,8 +22,9 @@ export const buttonVariants = cva(
           "bg-warning data-[slot=button]:text-warning-foreground hover:bg-warning/90 focus-visible:ring-warning/20 dark:focus-visible:ring-warning/40",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+        // Vuetify's .border sets a border colour too, so this one needs the stronger selector
         "ghost-outline":
-          "border border-foreground/25 bg-transparent hover:bg-background/40 hover:text-foreground hover:backdrop-blur-md",
+          "border data-slot:border-current/25 bg-transparent hover:bg-background/40 hover:text-foreground hover:backdrop-blur-md",
         overlay:
           "border border-overlay-muted-border bg-overlay-muted text-overlay-foreground hover:bg-overlay-muted-hover data-[active=true]:border-overlay-border data-[active=true]:bg-overlay data-[active=true]:backdrop-blur-md data-[active=true]:hover:bg-overlay data-[active=true]:[&_svg]:text-primary",
         "ghost-icon": "hover:bg-transparent",
