@@ -91,4 +91,24 @@ const props = withDefaults(defineProps<Props>(), {
     transform: scaleY(1);
   }
 }
+
+/* Freeze the bars at uneven heights so the icon still reads as playing */
+@media (prefers-reduced-motion: reduce) {
+  .now-playing-icon .bar {
+    animation: none;
+    will-change: auto;
+  }
+  .now-playing-icon .bar:nth-child(1) {
+    transform: scaleY(0.5);
+  }
+  .now-playing-icon .bar:nth-child(2) {
+    transform: scaleY(1);
+  }
+  .now-playing-icon .bar:nth-child(3) {
+    transform: scaleY(0.75);
+  }
+  .now-playing-icon .bar:nth-child(4) {
+    transform: scaleY(0.35);
+  }
+}
 </style>
