@@ -12,15 +12,13 @@ const KNOWN = [
   "dependencies",
 ];
 
+// Optional label nominating a PR for the release blog post, on top of the type label.
+const NOTEWORTHY = "noteworthy-change";
+
 // Returns { label } for a ticked box, { existing } for a known label already on the PR, else { error }.
 function chooseLabel(pr) {
-  // Take the first backticked span on a ticked checkbox bullet. GFM
-  // accepts -, * and + as bullet markers, so all three have to match or
-  // a reformatted list stops being read.
-  const re = /^\s*[-*+]\s*\[x\][^`\n]*`([^`\n]+)`/gim;
   const ticked = [];
-  for (const m of (pr.body || "").matchAll(re)) {
-    const name = m[1].trim();
+  for (const name of tickedNames(pr)) {
     if (KNOWN.includes(name) && !ticked.includes(name)) {
       ticked.push(name);
     }
@@ -59,4 +57,16 @@ function chooseLabel(pr) {
   };
 }
 
-module.exports = { KNOWN, chooseLabel };
+function isNoteworthy(pr) {
+  return tickedNames(pr).includes(NOTEWORTHY);
+}
+
+function tickedNames(pr) {
+  // Take the first backticked span on a ticked checkbox bullet. GFM
+  // accepts -, * and + as bullet markers, so all three have to match or
+  // a reformatted list stops being read.
+  const re = /^\s*[-*+]\s*\[x\][^`\n]*`([^`\n]+)`/gim;
+  return [...(pr.body || "").matchAll(re)].map((m) => m[1].trim());
+}
+
+module.exports = { KNOWN, NOTEWORTHY, chooseLabel, isNoteworthy };

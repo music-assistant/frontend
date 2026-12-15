@@ -7,6 +7,8 @@ name: PR Labels
 # it automatically — most external contributors can't label their
 # own PRs. The Verify job fails when more than one box is ticked, or
 # when none is and the PR doesn't already carry a single known label.
+# Apply also adds `noteworthy-change` when its optional box is ticked,
+# and never removes it.
 #
 # Verify runs on the pull request itself, without write access. The
 # Apply job runs from `main` after the "PR event" workflow and reads the
@@ -105,7 +107,7 @@ jobs:
           script: |
             const dir = `${process.env.GITHUB_WORKSPACE}/.github/scripts`;
             const { findPullRequest } = require(`${dir}/pr-event.cjs`);
-            const { KNOWN, chooseLabel } = require(`${dir}/pr-labels.cjs`);
+            const { KNOWN, NOTEWORTHY, chooseLabel, isNoteworthy } = require(`${dir}/pr-labels.cjs`);
 
             // A PR merged right after opening still gets its label.
             const pr = await findPullRequest({ github, context, core, base: 'main' })
@@ -118,6 +120,14 @@ jobs:
             const issue_number = pr.number;
             const current = pr.labels.map(l => l.name);
             const { label } = chooseLabel(pr);
+
+            // Added only, never removed, so a maintainer can also apply it by hand.
+            if (isNoteworthy(pr) && !current.includes(NOTEWORTHY)) {
+              await github.rest.issues.addLabels({
+                owner, repo, issue_number, labels: [NOTEWORTHY],
+              });
+            }
+
             if (!label) {
               return;
             }
