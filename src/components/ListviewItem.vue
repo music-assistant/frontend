@@ -7,7 +7,7 @@
     :aria-busy="resolving || undefined"
     :class="{
       unavailable: !isAvailable && !notInLibrary,
-      'not-in-library': notInLibrary,
+      'not-in-library': unmatched,
       'album-track-row': albumTrackView,
     }"
     @click.stop="onClick"
@@ -360,6 +360,7 @@ import {
 import {
   getListItemProviderIconDomain,
   isExternalItem,
+  isUnmatchedExternalItem,
 } from "@/plugins/api/helpers";
 import {
   AlbumType,
@@ -442,9 +443,11 @@ const compProps = withDefaults(defineProps<Props>(), {
 });
 
 // computed properties
-// an item known only by an external id: muted rather than shown as
-// unavailable, since it can be opened and added to the library
+// an item known only by an external id: not shown as unavailable, since it
+// can be opened and added to the library
 const notInLibrary = computed(() => isExternalItem(compProps.item));
+// muted while none of the user's music services is known to have it
+const unmatched = computed(() => isUnmatchedExternalItem(compProps.item));
 
 const { isResolving } = useResolvingItems();
 const resolving = computed(() => isResolving(compProps.item.uri));
@@ -600,7 +603,7 @@ const onPlayClick = function (evt: PointerEvent) {
   opacity: 0.3;
 }
 
-/* a release that is not in the library: muted artwork, readable text */
+/* a release not found on a music service yet: muted artwork, readable text */
 .not-in-library .listitem-media-thumb :deep(.v-img) {
   opacity: 0.55;
   filter: grayscale(1);
