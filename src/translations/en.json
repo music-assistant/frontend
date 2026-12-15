@@ -1624,6 +1624,9 @@
         "hide": "Hide",
         "hidden": "Hidden",
         "hidden_description": "Turn it back on in the player list, under Display options.",
+        "hidden_for_now": "Hidden for now",
+        "hidden_for_now_description": "Back the next time you switch players.",
+        "dont_show_again": "Don't show again",
         "undo": "Undo"
     },
     "power_on_player": "Power on",

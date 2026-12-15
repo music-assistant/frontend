@@ -25,10 +25,13 @@ const MOVE_HERE_HINT_DURATION_MS = 2500;
 
 // the player selected before the current one, for as long as the app runs
 const previousPlayerId = ref<string>();
+// whether the offer was closed, until another player is selected
+const dismissed = ref(false);
 watch(
   () => store.activePlayerId,
   (_, oldPlayerId) => {
     previousPlayerId.value = oldPlayerId;
+    dismissed.value = false;
   },
 );
 
@@ -51,9 +54,14 @@ export function useMoveOrJoinOffer() {
   const { setPreference } = useUserPreferences();
   const enabled = useOfferMoveOrJoin();
 
+  // turning the offer on shows it again, also when it was closed before
+  watch(enabled, (isEnabled) => {
+    if (isEnabled) dismissed.value = false;
+  });
+
   const source = computed(() =>
     getMoveOrJoinSource({
-      enabled: enabled.value,
+      enabled: enabled.value && !dismissed.value,
       selectedPlayer: store.activePlayer,
       previousPlayerId: previousPlayerId.value,
       players: Object.values(api.players),
@@ -96,6 +104,18 @@ export function useMoveOrJoinOffer() {
     await transferQueue(sourceQueue.queue_id, selectedPlayer);
   }
 
+  /**
+   * Hide the offer until another player is selected, with a way to stop
+   * offering it at all.
+   */
+  function dismiss() {
+    dismissed.value = true;
+    toast($t("move_or_join.hidden_for_now"), {
+      description: $t("move_or_join.hidden_for_now_description"),
+      action: { label: $t("move_or_join.dont_show_again"), onClick: hide },
+    });
+  }
+
   /** Stop offering this, with a way to undo it. */
   function hide() {
     void setPreference(OFFER_MOVE_OR_JOIN_PREFERENCE, false);
@@ -108,7 +128,7 @@ export function useMoveOrJoinOffer() {
     });
   }
 
-  return { source, canJoin, join, moveHere, hide };
+  return { source, canJoin, join, moveHere, dismiss };
 }
 
 /**
