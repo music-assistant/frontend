@@ -1,4 +1,6 @@
 import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextDashboardAnswer.vue";
+import MultipleChoiceDashboardAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardAnswer.vue";
+import MultipleChoiceDashboardReveal from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardReveal.vue";
 import { MUSIC_QUIZ_ANSWER_TYPES } from "@/components/music-quiz/answer_types";
 import {
   DEFAULT_MUSIC_QUIZ_GAME_TYPE,
@@ -417,16 +419,28 @@ describe("Music Quiz registries", () => {
     expect(trivia && isMusicQuizGameAvailable(trivia, ["trivia"])).toBe(true);
   });
 
-  it("gives only the hint-text answer type a TV dashboard adapter", () => {
-    expect(
-      MUSIC_QUIZ_ANSWER_TYPES.find((answer) => answer.id === "hint_text")
-        ?.adapters.dashboard,
-    ).toBe(HintTextDashboardAnswer);
-    expect(
-      MUSIC_QUIZ_ANSWER_TYPES.filter(
-        (answer) => answer.id !== "hint_text",
-      ).every((answer) => answer.adapters.dashboard === undefined),
-    ).toBe(true);
+  it("gives each answer type its TV dashboard adapters", () => {
+    const adapters = Object.fromEntries(
+      MUSIC_QUIZ_ANSWER_TYPES.map(({ id, adapters }) => [
+        id,
+        {
+          dashboard: adapters.dashboard,
+          dashboardReveal: adapters.dashboardReveal,
+        },
+      ]),
+    );
+
+    expect(adapters).toEqual({
+      multiple_choice: {
+        dashboard: MultipleChoiceDashboardAnswer,
+        dashboardReveal: MultipleChoiceDashboardReveal,
+      },
+      timeline: { dashboard: undefined, dashboardReveal: undefined },
+      hint_text: {
+        dashboard: HintTextDashboardAnswer,
+        dashboardReveal: undefined,
+      },
+    });
   });
 
   it("declares an answering prompt only where the game renders none itself", () => {

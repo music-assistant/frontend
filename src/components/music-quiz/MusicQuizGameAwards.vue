@@ -20,18 +20,18 @@
             class="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase"
           >
             <component
-              :is="AWARDS[award.kind].icon"
+              :is="MUSIC_QUIZ_AWARDS[award.kind].icon"
               class="size-4 shrink-0"
-              :class="AWARDS[award.kind].tone"
+              :class="MUSIC_QUIZ_AWARDS[award.kind].tone"
               aria-hidden="true"
             />
-            {{ $t(AWARDS[award.kind].labelKey) }}
+            {{ $t(MUSIC_QUIZ_AWARDS[award.kind].labelKey) }}
           </span>
           <strong class="text-lg break-words">{{
             formatNameList(award.names)
           }}</strong>
           <span class="text-primary text-sm font-semibold tabular-nums">
-            {{ valueText(award) }}
+            {{ getMusicQuizAwardValueText(award) }}
           </span>
         </Card>
       </li>
@@ -40,16 +40,15 @@
 </template>
 
 <script setup lang="ts">
+import {
+  MUSIC_QUIZ_AWARDS,
+  getMusicQuizAwardValueText,
+} from "@/components/music-quiz/music_quiz_awards";
 import { Card } from "@/components/ui/card";
 import { formatNameList } from "@/helpers/music_quiz";
-import type {
-  MusicQuizAward,
-  MusicQuizAwardKind,
-} from "@/composables/music-quiz/useMusicQuiz";
-import { formatAnswerSeconds } from "@/helpers/music_quiz_stats";
+import type { MusicQuizAward } from "@/composables/music-quiz/useMusicQuiz";
 import { $t } from "@/plugins/i18n";
-import { Flame, Hourglass, Target, Zap } from "@lucide/vue";
-import { useId, type Component } from "vue";
+import { useId } from "vue";
 
 defineProps<{
   awards: MusicQuizAward[];
@@ -58,45 +57,4 @@ defineProps<{
 }>();
 
 const titleId = useId();
-
-const AWARDS: Record<
-  MusicQuizAwardKind,
-  { icon: Component; tone: string; labelKey: string }
-> = {
-  fastest: {
-    icon: Zap,
-    tone: "text-yellow-600 dark:text-yellow-400",
-    labelKey: "providers.music_quiz.award_fastest",
-  },
-  most_correct: {
-    icon: Target,
-    tone: "text-green-700 dark:text-green-400",
-    labelKey: "providers.music_quiz.award_most_correct",
-  },
-  streak: {
-    icon: Flame,
-    tone: "text-orange-600 dark:text-orange-500",
-    labelKey: "providers.music_quiz.award_streak",
-  },
-  closest_call: {
-    icon: Hourglass,
-    tone: "text-primary",
-    labelKey: "providers.music_quiz.award_closest_call",
-  },
-};
-
-function valueText(award: MusicQuizAward): string {
-  switch (award.kind) {
-    case "fastest":
-      return formatAnswerSeconds(award.value);
-    case "most_correct":
-      return $t("providers.music_quiz.award_correct_count", [award.value]);
-    case "streak":
-      return $t("providers.music_quiz.award_streak_count", [award.value]);
-    case "closest_call":
-      return $t("providers.music_quiz.award_spare", [
-        formatAnswerSeconds(award.value),
-      ]);
-  }
-}
 </script>

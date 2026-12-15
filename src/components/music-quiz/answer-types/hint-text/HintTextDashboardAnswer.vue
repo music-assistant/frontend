@@ -1,20 +1,13 @@
 <template>
-  <div class="flex min-h-0 flex-1 flex-col items-center gap-[3vh]">
+  <div class="flex flex-col items-center gap-[1.2em]">
     <HintTextMask :mask="currentRound.mask" size="tv" />
     <HintTextHintStatus :round="currentRound" size="tv" />
-    <!-- the title comes first: the players take the room left and give way when no row fits -->
-    <div
-      v-if="roundPlayerStatuses.length"
-      ref="playersArea"
-      class="min-h-0 w-full flex-1"
-    >
-      <HintTextProgress
-        v-if="playersAreaHeight >= MIN_PLAYERS_AREA_HEIGHT"
-        class="max-h-full"
-        :statuses="roundPlayerStatuses"
-        scrollable
-      />
-    </div>
+    <MusicQuizDashboardPlayerRail
+      v-if="railPlayers.length"
+      class="w-full"
+      :players="railPlayers"
+      :done-label="$t('providers.music_quiz.dashboard_guessed')"
+    />
   </div>
 </template>
 
@@ -22,17 +15,15 @@
 import type { MusicQuizPresentAnswerAdapterProps } from "@/components/music-quiz/adapter_contracts";
 import HintTextHintStatus from "@/components/music-quiz/answer-types/hint-text/HintTextHintStatus.vue";
 import HintTextMask from "@/components/music-quiz/answer-types/hint-text/HintTextMask.vue";
-import HintTextProgress from "@/components/music-quiz/answer-types/hint-text/HintTextProgress.vue";
+import MusicQuizDashboardPlayerRail from "@/components/music-quiz/dashboard/MusicQuizDashboardPlayerRail.vue";
 import type {
   MusicQuizTitleRevealPublicState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { getMusicQuizRoundPlayers } from "@/helpers/music_quiz";
-import { useElementSize } from "@vueuse/core";
-import { computed, useTemplateRef } from "vue";
-
-// px the players card needs for its header and one row of players
-const MIN_PLAYERS_AREA_HEIGHT = 128;
+import { getHintTextSolvers } from "@/helpers/music_quiz_hint_text";
+import { $t } from "@/plugins/i18n";
+import { computed } from "vue";
 
 const props =
   defineProps<
@@ -42,12 +33,18 @@ const props =
     >
   >();
 
-// 0 until measured, so the card only appears once there is room for it
-const { height: playersAreaHeight } = useElementSize(
-  useTemplateRef("playersArea"),
-);
-
-const roundPlayerStatuses = computed(() =>
-  getMusicQuizRoundPlayers(props.state.players, props.currentRound.round_index),
-);
+// whoever guessed the title comes first, fastest first
+const railPlayers = computed(() => {
+  const players = getMusicQuizRoundPlayers(
+    props.state.players,
+    props.currentRound.round_index,
+  );
+  return [
+    ...getHintTextSolvers(players),
+    ...players.filter((player) => player.solved_rank === null),
+  ].map((player) => ({
+    name: player.name,
+    done: player.solved_rank !== null,
+  }));
+});
 </script>
