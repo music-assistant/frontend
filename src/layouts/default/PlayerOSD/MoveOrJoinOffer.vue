@@ -44,40 +44,17 @@
       <template #artist>{{ artist }}</template>
     </i18n-t>
     <div class="ml-auto flex shrink-0 items-center gap-1.5">
-      <Button
-        v-if="canJoin"
-        variant="ghost-outline"
-        size="xs"
-        :class="
-          cn(
-            // a ring, as Vuetify's .border overrides the border colour
-            'text-foreground ring-foreground/25 border-0 ring-1',
-            floating && 'rounded-full',
-          )
-        "
-        @click="join"
-      >
+      <Button v-if="canJoin" variant="outline" size="xs" @click="join">
         <Plus />
         {{ $t("move_or_join.join") }}
       </Button>
-      <Button
-        size="xs"
-        :class="
-          cn(
-            // solid in the theme's contrast colour, like the bar's play button
-            'bg-(--foreground) text-(--background) hover:bg-foreground/85',
-            floating && 'rounded-full',
-          )
-        "
-        @click="moveHere"
-      >
+      <Button size="xs" @click="moveHere">
         <ArrowRightToLine />
         {{ $t("move_or_join.move_here") }}
       </Button>
       <Button
         variant="ghost"
         size="icon-xs"
-        :class="cn(floating && 'rounded-full')"
         :aria-label="$t('move_or_join.hide')"
         @click="dismiss"
       >
