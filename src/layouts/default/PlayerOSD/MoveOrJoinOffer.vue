@@ -44,12 +44,18 @@
       <template #artist>{{ artist }}</template>
     </i18n-t>
     <div class="ml-auto flex shrink-0 items-center gap-1.5">
-      <Button v-if="canJoin" variant="outline" size="xs" @click="join">
-        <Plus />
+      <Button
+        v-if="canJoin"
+        variant="outline"
+        size="xs"
+        :class="buttonClass"
+        @click="join"
+      >
+        <Plus v-if="!floating" />
         {{ $t("move_or_join.join") }}
       </Button>
-      <Button size="xs" @click="moveHere">
-        <ArrowRightToLine />
+      <Button size="xs" :class="buttonClass" @click="moveHere">
+        <ArrowRightToLine v-if="!floating" />
         {{ $t("move_or_join.move_here") }}
       </Button>
       <Button
@@ -146,6 +152,9 @@ const textKey = computed(() => {
     ? "move_or_join.is_playing_title_artist"
     : "move_or_join.is_playing_title";
 });
+
+// the floating row is narrow, so its buttons are smaller and have no icon
+const buttonClass = computed(() => (props.floating ? "h-6 px-2" : undefined));
 
 // the desktop bar grows by this row, which everything that floats clear of the
 // bars reads from here; the floating player is measured as a whole instead
