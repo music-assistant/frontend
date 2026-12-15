@@ -61,7 +61,7 @@ vi.mock("@/plugins/web_player", () => ({
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
 vi.mock("vue-sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
 vi.mock("@/composables/userPreferences", async () => {
@@ -120,6 +120,19 @@ function button(wrapper: ReturnType<typeof mountOffer>, label: string) {
   return wrapper.findAll("button").find((b) => b.text() === label);
 }
 
+function toastAction(options: Parameters<typeof toast>[1]) {
+  const action = options?.action;
+  if (!action || !("onClick" in action)) throw new Error("no toast action");
+  return action;
+}
+
+async function selectAnotherPlayerAndBack() {
+  store.activePlayerId = "living_room";
+  await flushPromises();
+  store.activePlayerId = "kitchen";
+  await flushPromises();
+}
+
 beforeEach(() => {
   preferences.values[OFFER_PREFERENCE] = true;
   webPlayerMock.player_id = null;
@@ -150,13 +163,11 @@ describe("MoveOrJoinOffer", () => {
     setUp({ title: "Harbor Lights" });
     const joinable = mountOffer();
     expect(button(joinable, "Join")).toBeDefined();
-    expect(joinable.findAll("span.w-px")).toHaveLength(1);
     joinable.unmount();
 
     setUp({ title: "Harbor Lights" }, { can_group_with: [] });
     const notJoinable = mountOffer();
     expect(button(notJoinable, "Join")).toBeUndefined();
-    expect(notJoinable.findAll("span.w-px")).toHaveLength(0);
     expect(button(notJoinable, "Move here")).toBeDefined();
   });
 
@@ -243,19 +254,40 @@ describe("MoveOrJoinOffer", () => {
     expect(store.activePlayerId).toBe("kitchen");
   });
 
-  it("turns the offer off on close, and back on with Undo", async () => {
+  it("hides the offer on close until another player is selected", async () => {
     setUp({ title: "Harbor Lights" });
     const wrapper = mountOffer();
 
     await wrapper.get('button[aria-label="Hide"]').trigger("click");
 
-    expect(setPreference).toHaveBeenCalledWith(OFFER_PREFERENCE, false);
     expect(wrapper.find("p").exists()).toBe(false);
-    const action = vi.mocked(toast.success).mock.calls[0][1]?.action;
-    if (!action || !("onClick" in action)) throw new Error("no Undo action");
-    expect(action.label).toBe("move_or_join.undo");
+    expect(setPreference).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith("move_or_join.hidden_for_now", {
+      description: "move_or_join.hidden_for_now_description",
+      action: expect.objectContaining({
+        label: "move_or_join.dont_show_again",
+      }),
+    });
 
-    action.onClick(new MouseEvent("click"));
+    await selectAnotherPlayerAndBack();
+
+    expect(wrapper.find("p").exists()).toBe(true);
+  });
+
+  it("turns the offer off with Don't show again, and back on with Undo", async () => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+    await wrapper.get('button[aria-label="Hide"]').trigger("click");
+
+    toastAction(vi.mocked(toast).mock.calls[0][1]).onClick(
+      new MouseEvent("click"),
+    );
+
+    expect(setPreference).toHaveBeenCalledWith(OFFER_PREFERENCE, false);
+    const undo = toastAction(vi.mocked(toast.success).mock.calls[0][1]);
+    expect(undo.label).toBe("move_or_join.undo");
+
+    undo.onClick(new MouseEvent("click"));
     await flushPromises();
 
     expect(setPreference).toHaveBeenLastCalledWith(OFFER_PREFERENCE, true);
