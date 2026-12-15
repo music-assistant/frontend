@@ -43,11 +43,9 @@ import { computed } from "vue";
 const CELL_SIZE_CLASSES = {
   md: "h-9 w-6 text-xl",
   lg: "h-16 w-11 text-4xl",
-  // the TV dashboard: scales with the screen so a wrapped title still fits a 540p TV
-  tv: "h-[clamp(1.9rem,min(4.8vw,8vh),5.5rem)] w-[clamp(1.25rem,min(3.2vw,5.5vh),3.75rem)] text-[clamp(1.2rem,min(3vw,5vh),3.5rem)]",
-  // long titles on the TV dashboard, so three rows still fit a 540p TV
-  "tv-compact":
-    "h-[clamp(1.6rem,min(3.6vw,6.4vh),4rem)] w-[clamp(1rem,min(2.6vw,4.6vh),2.75rem)] text-[clamp(1rem,min(2.6vw,4.6vh),2.6rem)]",
+  // the TV dashboard: scales with the screen, and the three rows of the longest
+  // title the server allows (60 characters) still fit a 540p TV
+  tv: "h-[clamp(1.6rem,min(3.6vw,6.4vh),4rem)] w-[clamp(1rem,min(2.6vw,4.6vh),2.75rem)] text-[clamp(1rem,min(2.6vw,4.6vh),2.6rem)]",
 } as const;
 
 const props = withDefaults(
