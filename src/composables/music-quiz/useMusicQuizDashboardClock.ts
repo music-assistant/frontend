@@ -96,5 +96,11 @@ export function useMusicQuizDashboardClock(
     );
   });
 
-  return { answerFraction, isAnswerUrgent, clock, revealCountdownText };
+  return {
+    answerFraction,
+    isAnswerUrgent,
+    isFinalRound,
+    clock,
+    revealCountdownText,
+  };
 }

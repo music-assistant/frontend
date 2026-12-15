@@ -284,6 +284,19 @@ describe("MusicQuizDashboardStageView", () => {
     wrapper.unmount();
   });
 
+  it("leaves the late-join QR out on the last round, which nobody can join anymore", () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "answering",
+      current_round: { ...guessTheSongRound, round_index: 9 },
+    });
+    const wrapper = mountView();
+
+    expect(
+      wrapper.find('[data-testid="music-quiz-dashboard-late-join"]').exists(),
+    ).toBe(false);
+    wrapper.unmount();
+  });
+
   it("renders the answer type's dashboard adapter while answering", () => {
     const definition = createDefinition();
     mockResolveMusicQuizDefinition.mockReturnValue({

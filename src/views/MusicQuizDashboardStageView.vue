@@ -184,13 +184,21 @@ const roundProgress = computed<MusicQuizDashboardRoundProgress | undefined>(
   },
 );
 
-const { answerFraction, isAnswerUrgent, clock, revealCountdownText } =
-  useMusicQuizDashboardClock(activeState, currentRound);
+const {
+  answerFraction,
+  isAnswerUrgent,
+  isFinalRound,
+  clock,
+  revealCountdownText,
+} = useMusicQuizDashboardClock(activeState, currentRound);
 const headerClock = computed(() =>
   usesStageLayout.value ? clock.value : undefined,
 );
+// a late joiner only plays from the next round, so the last round has nothing left to join
 const lateJoinLink = computed(() =>
-  isRoundPhase.value ? joinLink.value || undefined : undefined,
+  isRoundPhase.value && !isFinalRound.value
+    ? joinLink.value || undefined
+    : undefined,
 );
 
 const { winnerText, leaderboardRows, presentBodyRows } =
