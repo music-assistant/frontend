@@ -1,3 +1,4 @@
+import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextDashboardAnswer.vue";
 import { MUSIC_QUIZ_ANSWER_TYPES } from "@/components/music-quiz/answer_types";
 import {
   DEFAULT_MUSIC_QUIZ_GAME_TYPE,
@@ -416,6 +417,18 @@ describe("Music Quiz registries", () => {
     expect(trivia && isMusicQuizGameAvailable(trivia, ["trivia"])).toBe(true);
   });
 
+  it("gives only the hint-text answer type a TV dashboard adapter", () => {
+    expect(
+      MUSIC_QUIZ_ANSWER_TYPES.find((answer) => answer.id === "hint_text")
+        ?.adapters.dashboard,
+    ).toBe(HintTextDashboardAnswer);
+    expect(
+      MUSIC_QUIZ_ANSWER_TYPES.filter(
+        (answer) => answer.id !== "hint_text",
+      ).every((answer) => answer.adapters.dashboard === undefined),
+    ).toBe(true);
+  });
+
   it("declares an answering prompt only where the game renders none itself", () => {
     const prompts = Object.fromEntries(
       MUSIC_QUIZ_GAME_TYPES.map((game) => [game.id, game.answeringPromptKey]),
@@ -425,6 +438,7 @@ describe("Music Quiz registries", () => {
       guess_the_song: "providers.music_quiz.name_that_track",
       music_timeline: undefined,
       trivia: undefined,
+      title_reveal: "providers.music_quiz.name_that_track",
     });
   });
 
