@@ -15,11 +15,16 @@
       <li
         v-for="player in visiblePlayers"
         :key="player.name"
-        class="flex w-[3.9em] flex-col items-center gap-[0.35em] text-[0.92em] font-semibold transition-opacity duration-300 motion-reduce:transition-none"
-        :class="{ 'opacity-40': !player.done }"
+        class="flex w-[3.9em] flex-col items-center gap-[0.35em] text-[0.92em] font-semibold transition-colors duration-300 motion-reduce:transition-none"
+        :class="{ 'text-foreground/60': !player.done }"
         data-testid="dashboard-player-chip"
+        :data-done="player.done"
       >
-        <span class="relative">
+        <!-- only the avatar dims while a player is still busy: the name has to stay readable -->
+        <span
+          class="relative transition-opacity duration-300 motion-reduce:transition-none"
+          :class="{ 'opacity-40': !player.done }"
+        >
           <MusicQuizAvatar :name="player.name" class="size-[2.6em]" />
           <span
             v-if="player.done"

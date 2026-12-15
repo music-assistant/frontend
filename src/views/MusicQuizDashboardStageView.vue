@@ -11,8 +11,9 @@
     ></div>
     <div class="music-quiz-dashboard-scrim"></div>
 
+    <!-- the font size is the one stage scale: every dashboard size is in em of it; 16:9 makes both terms equal -->
     <div
-      class="music-quiz-dashboard-content max-md:overflow-y-auto max-md:*:flex-none"
+      class="relative box-border flex h-full flex-col gap-[1.1em] px-[2.7em] py-[1.6em] text-[length:max(0.8rem,min(1.5vw,2.667vh))] max-md:overflow-y-auto max-md:*:flex-none"
     >
       <MusicQuizConnectionBanners :degraded="isConnectionDegraded" />
 
@@ -254,18 +255,6 @@ const isConnectionDegraded = computed(
     color-mix(in srgb, var(--background) 35%, transparent),
     color-mix(in srgb, var(--background) 75%, transparent)
   );
-}
-
-.music-quiz-dashboard-content {
-  position: relative;
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  /* the one stage scale: every dashboard size is in em of this; 16:9 makes both terms equal */
-  font-size: max(0.8rem, min(1.5vw, 2.667vh));
-  gap: 1.1em;
-  padding: 1.6em 2.7em;
-  box-sizing: border-box;
 }
 
 @media (prefers-reduced-motion: reduce) {

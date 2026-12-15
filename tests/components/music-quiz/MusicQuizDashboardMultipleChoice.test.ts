@@ -101,9 +101,9 @@ describe("MusicQuizDashboardPlayerRail", () => {
 
     const chips = wrapper.findAll('[data-testid="dashboard-player-chip"]');
     expect(chips).toHaveLength(12);
-    expect(chips[0].classes()).not.toContain("opacity-40");
+    expect(chips[0].attributes("data-done")).toBe("true");
     expect(chips[0].text()).toContain("answered");
-    expect(chips[1].classes()).toContain("opacity-40");
+    expect(chips[1].attributes("data-done")).toBe("false");
     expect(chips[1].text()).toContain(
       "providers.music_quiz.waiting_for_answer",
     );

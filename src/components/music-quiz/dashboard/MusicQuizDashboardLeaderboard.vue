@@ -48,7 +48,7 @@
             :class="
               row.roundPoints
                 ? 'text-green-700 dark:text-green-400'
-                : 'text-foreground/35'
+                : 'text-foreground/60'
             "
           >
             <template v-if="row.roundPoints !== undefined">
@@ -119,7 +119,7 @@ function rankChangeText(change: number): string {
 }
 
 function rankChangeClass(change: number | undefined): string {
-  if (change === undefined || change === 0) return "text-foreground/35";
+  if (change === undefined || change === 0) return "text-foreground/60";
   return change > 0
     ? "text-green-700 dark:text-green-400"
     : "text-red-600 dark:text-red-400";

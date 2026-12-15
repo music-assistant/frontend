@@ -1,6 +1,6 @@
 <template>
   <li
-    class="flex min-w-0 items-center gap-x-[0.7em] gap-y-[0.45em] rounded-[1.1em] font-semibold transition-opacity duration-300 motion-reduce:transition-none"
+    class="flex min-w-0 items-center gap-x-[0.7em] gap-y-[0.45em] rounded-[1.1em] font-semibold"
     :class="[
       TONE_CLASSES[tone],
       compact ? 'px-[0.8em] py-[0.55em]' : 'px-[1em] py-[0.75em]',
@@ -53,7 +53,8 @@ const TONE_CLASSES: Record<MultipleChoiceDashboardOptionTone, string> = {
   neutral: "bg-foreground/10",
   correct:
     "bg-green-500/20 ring-[0.13em] ring-green-600 ring-inset dark:ring-green-400",
-  wrong: "bg-foreground/10 opacity-55",
+  // muted, yet the label keeps a readable contrast
+  wrong: "bg-foreground/5 text-foreground/70",
 };
 
 const LINE_CLASSES: Record<1 | 2, string> = {
