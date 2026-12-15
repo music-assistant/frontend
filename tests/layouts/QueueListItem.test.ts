@@ -122,7 +122,7 @@ describe("QueueListItem buffered info", () => {
       },
     });
 
-    await wrapper.get(".qitem__info").trigger("click");
+    await wrapper.get("[data-info-trigger]").trigger("click");
     await nextTick();
 
     const content = document.body.querySelector(

@@ -77,26 +77,15 @@
         "
       />
       <!-- buffered indicator: already loaded into the stream to play next -->
-      <!-- a popover, not a tooltip: tooltips never open on touch -->
-      <Popover v-if="state === 'buffered'">
-        <PopoverTrigger as-child>
-          <button
-            type="button"
-            class="qitem__info"
-            :aria-label="$t('tooltip.help')"
-            @click.stop
-            @keydown.enter.stop
-          >
-            <InfoIcon class="size-3.5" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent
-          side="top"
-          class="z-[10001] w-fit max-w-[240px] p-2 text-xs"
-        >
-          {{ $t("queue_buffered_explanation") }}
-        </PopoverContent>
-      </Popover>
+      <TooltipIcon
+        v-if="state === 'buffered'"
+        :label="$t('queue_buffered_explanation')"
+        class="mr-[3px]"
+        @click.stop
+        @keydown.enter.stop
+      >
+        <InfoIcon class="size-3.5" aria-hidden="true" />
+      </TooltipIcon>
       <TriangleAlertIcon
         v-if="!item.available"
         class="size-4 shrink-0 text-destructive"
@@ -147,12 +136,8 @@ import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import MiniEqualizer from "@/components/MiniEqualizer.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import PartyPlayerBadge from "@/components/party/PartyPlayerBadge.vue";
+import TooltipIcon from "@/components/TooltipIcon.vue";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useHoldToOpenMenu } from "@/composables/useHoldToOpenMenu";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
@@ -377,30 +362,6 @@ const isMobile = computed(() => store.mobileLayout);
   justify-content: flex-end;
   gap: 4px;
   width: calc(4rem + 4px);
-}
-
-/* 24px tap target around the 14px icon */
-.qitem__info {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-right: 3px;
-  border-radius: 50%;
-  color: var(--text-color, currentColor);
-  cursor: pointer;
-  opacity: 0.5;
-}
-
-.qitem__info:hover {
-  opacity: 0.85;
-}
-
-.qitem__info:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-  opacity: 0.85;
 }
 
 /* Mobile layout drops the duration; the grip + menu stay visible. */
