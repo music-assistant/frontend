@@ -1,9 +1,11 @@
 import QueueListItem from "@/layouts/default/PlayerOSD/QueueListItem.vue";
 import TouchEvents from "@/plugins/touchEvents";
+import { $t } from "@/plugins/i18n";
 import type { QueueItem } from "@/plugins/api/interfaces";
 import { queueItem } from "../fixtures/queueItem";
 import { track } from "../fixtures/track";
 import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
 import {
   afterEach,
   beforeAll,
@@ -106,6 +108,29 @@ describe("QueueListItem long-press", () => {
     await wrapper.find(".qitem__grip").trigger("contextmenu");
 
     expect(wrapper.emitted("menu")).toBeUndefined();
+  });
+});
+
+describe("QueueListItem buffered info", () => {
+  it("shows the explanation when the info icon is tapped", async () => {
+    const wrapper = mount(QueueListItem, {
+      attachTo: document.body,
+      props: { item, state: "buffered" },
+      global: {
+        plugins: [TouchEvents],
+        stubs: { MediaItemThumb: true, MarqueeText: true, MiniEqualizer: true },
+      },
+    });
+
+    await wrapper.get(".qitem__info").trigger("click");
+    await nextTick();
+
+    const content = document.body.querySelector(
+      '[data-slot="popover-content"]',
+    );
+    expect(content?.textContent).toContain($t("queue_buffered_explanation"));
+    expect(wrapper.emitted("click")).toBeUndefined();
+    wrapper.unmount();
   });
 });
 

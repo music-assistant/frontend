@@ -77,18 +77,26 @@
         "
       />
       <!-- buffered indicator: already loaded into the stream to play next -->
-      <TooltipProvider v-if="state === 'buffered'" :delay-duration="200">
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <span class="qitem__info" @click.stop>
-              <InfoIcon class="size-3.5" />
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="top" class="z-[10001] max-w-[240px]">
-            {{ $t("queue_buffered_explanation") }}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <!-- a popover, not a tooltip: tooltips never open on touch -->
+      <Popover v-if="state === 'buffered'">
+        <PopoverTrigger as-child>
+          <button
+            type="button"
+            class="qitem__info"
+            :aria-label="$t('tooltip.help')"
+            @click.stop
+            @keydown.enter.stop
+          >
+            <InfoIcon class="size-3.5" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="top"
+          class="z-[10001] w-fit max-w-[240px] p-2 text-xs"
+        >
+          {{ $t("queue_buffered_explanation") }}
+        </PopoverContent>
+      </Popover>
       <TriangleAlertIcon
         v-if="!item.available"
         class="size-4 shrink-0 text-destructive"
@@ -141,11 +149,10 @@ import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import PartyPlayerBadge from "@/components/party/PartyPlayerBadge.vue";
 import { Button } from "@/components/ui/button";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useHoldToOpenMenu } from "@/composables/useHoldToOpenMenu";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
@@ -372,16 +379,27 @@ const isMobile = computed(() => store.mobileLayout);
   width: calc(4rem + 4px);
 }
 
+/* 24px tap target around the 14px icon */
 .qitem__info {
   display: inline-flex;
   align-items: center;
-  margin-right: 8px;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 3px;
+  border-radius: 50%;
   color: var(--text-color, currentColor);
-  cursor: help;
+  cursor: pointer;
   opacity: 0.5;
 }
 
 .qitem__info:hover {
+  opacity: 0.85;
+}
+
+.qitem__info:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
   opacity: 0.85;
 }
 
