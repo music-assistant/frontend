@@ -267,6 +267,73 @@ describe("useCreativeTonies", () => {
     },
   );
 
+  it("adds after the queued edits, and the edits after it keep the new tracks", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b"]);
+    const moved = deferred<CreativeTonieDraft>();
+    const added = deferred<CreativeTonieDraft>();
+    const movedAgain = deferred<CreativeTonieDraft>();
+    sendCommand
+      .mockReturnValueOnce(moved.promise)
+      .mockReturnValueOnce(added.promise)
+      .mockReturnValueOnce(movedAgain.promise);
+
+    const move = state.updateDraft([entry("b"), entry("a")]);
+    const add = state.addToDraft(["library://track/n"]);
+    // made before the new track shows
+    const moveAgain = state.updateDraft([entry("a"), entry("b")]);
+    await Promise.resolve();
+    expect(sendCommand).toHaveBeenCalledTimes(1);
+
+    moved.resolve(draftOf("h1/t1", 2, ["b", "a"]));
+    await vi.waitFor(() => expect(sendCommand).toHaveBeenCalledTimes(2));
+    expect(sendCommand.mock.calls[1][0]).toBe("creative_tonie/draft/add");
+    added.resolve({ ...draftOf("h1/t1", 3, ["b", "a", "n"]), added: 1 });
+    await add;
+    // the edit made meanwhile still shows, with the new track at the end
+    expect(state.draft.value?.entries.map((e) => e.key)).toEqual([
+      "a",
+      "b",
+      "n",
+    ]);
+
+    await vi.waitFor(() => expect(sendCommand).toHaveBeenCalledTimes(3));
+    expect(sendCommand.mock.calls[2][1]).toMatchObject({
+      version: 3,
+      entries: [
+        { key: "a", title: "a" },
+        { key: "b", title: "b" },
+        { key: "n", title: "n" },
+      ],
+    });
+    movedAgain.resolve(draftOf("h1/t1", 4, ["a", "b", "n"]));
+    await Promise.all([move, moveAgain]);
+    expect(state.draft.value?.version).toBe(4);
+  });
+
+  it("saves only once an addition on its way is in", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a"]);
+    const added = deferred<CreativeTonieDraft>();
+    sendCommand
+      .mockReturnValueOnce(added.promise)
+      .mockResolvedValueOnce(draftOf("h1/t1", 3, ["a", "n"]));
+
+    const add = state.addToDraft(["library://track/n"]);
+    const save = state.saveDraft();
+    await Promise.resolve();
+    expect(sendCommand).toHaveBeenCalledTimes(1);
+
+    added.resolve({ ...draftOf("h1/t1", 2, ["a", "n"]), added: 1 });
+    await Promise.all([add, save]);
+    expect(sendCommand.mock.calls.map((call) => call[0])).toEqual([
+      "creative_tonie/draft/add",
+      "creative_tonie/save",
+    ]);
+  });
+
   it("loads the tonies for the menu once and follows the events after that", async () => {
     const state = await load();
     sendCommand.mockResolvedValue({

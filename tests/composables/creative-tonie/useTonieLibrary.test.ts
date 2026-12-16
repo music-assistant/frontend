@@ -29,6 +29,18 @@ function albums(from: number, count: number) {
   }));
 }
 
+function item(itemId: string, mediaType: string, ...instances: string[]) {
+  return {
+    item_id: itemId,
+    provider: "library",
+    media_type: mediaType,
+    provider_mappings: instances.map((instance) => ({
+      provider_instance: instance,
+      available: true,
+    })),
+  };
+}
+
 describe("useTonieLibrary", () => {
   let scope: EffectScope;
 
@@ -60,5 +72,56 @@ describe("useTonieLibrary", () => {
     expect(library.items.value).toHaveLength(PAGE_SIZE + 10);
     expect(library.hasMore.value).toBe(false);
     expect(library.loadingMore.value).toBe(false);
+  });
+
+  it("asks only the user's own file sources for playlists", async () => {
+    api.getLibraryPlaylists.mockResolvedValue([]);
+    const library = scope.run(() => useTonieLibrary())!;
+    library.kind.value = "playlist";
+
+    await vi.waitFor(() => expect(api.getLibraryPlaylists).toHaveBeenCalled());
+    expect(api.getLibraryPlaylists.mock.calls[0][6]).toEqual(["local"]);
+  });
+
+  it.each([
+    ["artist", "album", "getArtistAlbums"],
+    ["album", "track", "getAlbumTracks"],
+    ["playlist", "track", "getPlaylistTracks"],
+  ] as const)(
+    "shows only the own items inside the %s",
+    async (parentType, childType, fetcher) => {
+      api.getLibraryAlbums.mockResolvedValue([]);
+      api[fetcher].mockResolvedValue([
+        item("own", childType, "local"),
+        item("both", childType, "spotify", "local"),
+        item("streamed", childType, "spotify"),
+      ]);
+      const library = scope.run(() => useTonieLibrary())!;
+      await vi.waitFor(() => expect(library.loading.value).toBe(false));
+
+      library.open(item("parent", parentType, "local") as never);
+
+      await vi.waitFor(() => expect(api[fetcher]).toHaveBeenCalled());
+      await vi.waitFor(() =>
+        expect(library.items.value.map((i) => i.item_id)).toEqual([
+          "own",
+          "both",
+        ]),
+      );
+    },
+  );
+
+  it("leaves out an own item a missing file made unavailable", async () => {
+    api.getLibraryAlbums.mockResolvedValue([]);
+    const gone = item("gone", "track", "local");
+    gone.provider_mappings[0].available = false;
+    api.getAlbumTracks.mockResolvedValue([item("own", "track", "local"), gone]);
+    const library = scope.run(() => useTonieLibrary())!;
+
+    library.open(item("parent", "album", "local") as never);
+
+    await vi.waitFor(() =>
+      expect(library.items.value.map((i) => i.item_id)).toEqual(["own"]),
+    );
   });
 });

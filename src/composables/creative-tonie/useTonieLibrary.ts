@@ -5,6 +5,7 @@ import {
   type Album,
   type Artist,
   type Playlist,
+  type ProviderMapping,
   type Track,
 } from "@/plugins/api/interfaces";
 import { computed, onScopeDispose, ref, watch } from "vue";
@@ -75,21 +76,44 @@ export function useTonieLibrary() {
           sources,
         );
       case "playlist":
-        // a playlist may mix sources; the server leaves out what is not the user's own
-        return api.getLibraryPlaylists(undefined, query, PAGE_SIZE, offset);
+        return api.getLibraryPlaylists(
+          undefined,
+          query,
+          PAGE_SIZE,
+          offset,
+          undefined,
+          undefined,
+          sources,
+        );
     }
   }
 
+  /** Whether one of the own sources has the item, so it can go on a tonie. */
+  function isOwn(item: { provider_mappings: ProviderMapping[] }): boolean {
+    return item.provider_mappings.some(
+      (mapping) =>
+        mapping.available &&
+        ownSources.value.includes(mapping.provider_instance),
+    );
+  }
+
   async function fetchChildren(item: LibraryItem): Promise<LibraryItem[]> {
+    // an album or artist of the own files may also have items of a streaming
+    // service, and a playlist tracks of any source: those are left out
     switch (item.media_type) {
       case MediaType.ARTIST:
-        return api.getArtistAlbums(item.item_id, item.provider);
+        return (await api.getArtistAlbums(item.item_id, item.provider)).filter(
+          isOwn,
+        );
       case MediaType.ALBUM:
-        return api.getAlbumTracks(item.item_id, item.provider);
+        return (await api.getAlbumTracks(item.item_id, item.provider)).filter(
+          isOwn,
+        );
       case MediaType.PLAYLIST: {
         const tracks = await api.getPlaylistTracks(item.item_id, item.provider);
         return tracks.filter(
-          (track): track is Track => track.media_type === MediaType.TRACK,
+          (track): track is Track =>
+            track.media_type === MediaType.TRACK && isOwn(track),
         );
       }
       default:
