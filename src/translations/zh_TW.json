@@ -197,7 +197,7 @@
                 "add_band_channel": "新增頻段（僅限 {channel}）",
                 "band_channel": "頻段 {index}（僅限 {channel}）",
                 "show_multichannel_controls": "啟用多聲道控制",
-                "edited_channel": "繪製此聲道的 EQ 等化器響應曲線",
+                "edited_channel": "顯示此聲道的 EQ 等化器響應曲線",
                 "channel": "此頻段將套用至",
                 "per_channel_preamp": "{channel} 的額外前級增益",
                 "disable_multichannel_controls": "停用多聲道控制項",
@@ -282,7 +282,7 @@
                 }
             },
             "convolution": {
-                "help": "卷積將錄製的脈衝響應套用至音訊，用於房間或揚聲器校正及耳機模擬。增益應為負值或零，因為脈衝響應會改變整體音量。",
+                "help": "使用錄製的脈衝響應來重塑聲音，例如用於校正房間或揚聲器，或模擬耳機。請將增益保持在零或更低，因為脈衝響應可能會使聲音變大。",
                 "impulse_response": "脈衝響應",
                 "none": "未選取任何項目",
                 "missing": "無法使用的脈衝響應",
@@ -361,7 +361,7 @@
         },
         "force_mobile_layout": {
             "label": "強制行動版版面",
-            "description": "強制使用行動版版面設定（底部顯示選單導覽），即使在較大的螢幕上也適用。"
+            "description": "即使使用較大螢幕，也請採用行動版版面，並將導覽選單置於底部。"
         },
         "players_description": "您的播放器、燈光、螢幕與音訊輸入，及播放方式",
         "profile_description": "您的帳號、密碼、工作階段與介面偏好設定",
@@ -410,7 +410,7 @@
         "remote_access": "遠端存取",
         "remote_access_description": "從任何地方安全存取 Music Assistant",
         "remote_access_explanation_intro": "遠端存取功能讓您可以從世界任何地方安全地連接到您的Music Assistant伺服器。",
-        "remote_access_explanation_ha_cloud": "為了獲得最佳體驗和可靠性，需要訂閱 Home Assistant Link。",
+        "remote_access_explanation_ha_cloud": "即使不訂閱也能使用。訂閱 Home Assistant Link 服務會使其更加穩定可靠。",
         "remote_access_feature_webrtc": "基於 WebRTC 技術的點對點連線",
         "remote_access_feature_encrypted": "端對端加密 - 您的資料保持私密",
         "remote_access_feature_no_port_forwarding": "無需通訊埠轉發或 VPN",
@@ -479,16 +479,16 @@
         },
         "enable_browser_controls": {
             "label": "瀏覽器媒體控制",
-            "description": "將 Music Assistant 的播放功能整合至瀏覽器及作業系統的媒體控制項，例如媒體鍵和鎖定畫面控制項。裝置事件（如來電、睡眠或關閉筆記型電腦螢幕蓋）可能會暫停受控播放器。",
+            "description": "讓裝置的媒體鍵與鎖定畫面控制項操控 Music Assistant。裝置進入睡眠或接到來電時，播放器可能會暫停。",
             "options": {
                 "active_player": "任何已主動選取的播放器",
                 "web_player": "僅限內建網頁播放器",
                 "disabled": "已停用"
             },
             "option_descriptions": {
-                "active_player": "控制 Music Assistant 中目前選取的播放器，包括家中其他地方的揚聲器。",
-                "web_player": "僅控制此裝置上內建網頁播放器所播放的音訊。",
-                "disabled": "不要將 Music Assistant 的播放控制項目公開給瀏覽器或作業系統控制。"
+                "active_player": "控制 Music Assistant 中選取的播放器，包括家中其他地方的揚聲器。",
+                "web_player": "僅控制此裝置上的內建網頁播放器。",
+                "disabled": "媒體鍵和鎖定螢幕控制鍵無法控制 Music Assistant 。"
             }
         },
         "settings_saved": "設定已成功儲存",
@@ -498,7 +498,7 @@
         "advanced": "進階",
         "mobile_sidebar_side": {
             "label": "行動側邊欄側",
-            "description": "導覽選單（抽屜）在行動裝置上從哪一側開啟。預設為左側。",
+            "description": "導覽選單在行動裝置上從哪一側開啟。預設為左側。",
             "options": {
                 "left": "左側",
                 "right": "右側"
@@ -657,7 +657,7 @@
         "visualizer_description": "MilkDrop 音樂視覺化工具的品質、預置與收藏",
         "visualizer_enabled": {
             "label": "MilkDrop 視覺化工具",
-            "description": "在全螢幕播放器後方顯示 MilkDrop 視覺化效果，即時回應音樂節奏。每個播放器可從其全螢幕選單覆寫此設定。波形擷取自 Sendspin 串流，因此僅適用於具有 Sendspin 輸出的播放器。"
+            "description": "在全螢幕播放器後方顯示 MilkDrop 視覺化效果，即時隨音樂節奏變化。每個播放器可從其全螢幕選單覆寫此設定。"
         },
         "visualizer_blur": {
             "label": "視覺化模糊",
@@ -747,7 +747,7 @@
             },
             "shared_playback_hints": {
                 "never": "其他人可以瀏覽此帳號，但無法從中播放。",
-                "without_own": "為沒有此服務帳號，且未以姓名形式與其共用帳戶的使用者播放。",
+                "without_own": "為沒有此服務的個人帳號，且未以姓名形式與其共用帳戶的使用者播放。",
                 "when_busy": "也會為帳戶忙碌或無法使用的使用者播放。"
             }
         },
@@ -1007,7 +1007,11 @@
                 "dismiss": "關閉",
                 "new_title": "社群目錄新增內容",
                 "updated_title": "最近更新",
-                "new_badge": "新增"
+                "new_badge": "新增",
+                "whats_new": "新功能",
+                "whats_new_named": "{name} 更新中的新功能與變更",
+                "whats_new_title": "{name} {version} 的新功能",
+                "release_notes_link": "GitHub 上的完整版本發佈說明"
             },
             "search": "搜尋 Marketplace",
             "search_results": "搜尋結果",
@@ -1234,7 +1238,7 @@
         "troubleshoot_description": "取得無法正常運作的播放器、音樂來源或外掛程式相關協助",
         "provider_needs": "需要 {0}",
         "unsupported_cpu_title": "不支援的 CPU",
-        "unsupported_cpu_description": "此伺服器的 CPU 不支援 x86-64-v2 指令集，而 Music Assistant 2.12 及更新版本需要此指令集。如果伺服器運作於虛擬機器中（例如在 Proxmox 上），請將虛擬機器的 CPU 類型變更為 'host' 或 'x86-64-v2' 或更新版本。若在實體機器上運作，則在更新至 2.12 之前需要更換硬體。",
+        "unsupported_cpu_description": "此伺服器的 CPU 過於老舊，無法支援需要 x86-64-v2 的 Music Assistant 2.12 及後續版本。如果伺服器運作於虛擬機器中（例如在 Proxmox 上），請將虛擬機器的 CPU 類型變更為 'host' 或 'x86-64-v2' 或更新版本。若在實體機器上運作，則在更新至 2.12 之前需要更換硬體。",
         "click_action_artist": {
             "label": "點擊藝人",
             "options": {
@@ -2355,7 +2359,22 @@
             "timeline_lock_in_hurry": "在時間截止前鎖定",
             "timeline_not_locked_in": "名額尚未鎖定，因此不算數。",
             "title_reveal_send_hurry": "在時間結束前送出您的猜測",
-            "title_reveal_not_sent": "上次的猜測未成功送出，因此不計入紀錄。"
+            "title_reveal_not_sent": "上次的猜測未成功送出，因此不計入紀錄。",
+            "dashboard_scan_to_join": "掃描加入",
+            "dashboard_step_scan": "掃描",
+            "dashboard_step_name": "挑選名稱",
+            "dashboard_step_play": "在手機上遊玩",
+            "dashboard_join_anytime": "隨時加入",
+            "dashboard_answer_on_phone": "在手機上作答",
+            "dashboard_answered": "已作答",
+            "dashboard_guessed": "已猜測",
+            "dashboard_time_left": "剩餘時間",
+            "dashboard_next_round": "下一回合",
+            "dashboard_final_results": "最終結果",
+            "dashboard_picked_by": "由 {0} 精選",
+            "dashboard_rank_up": "向上 {0}",
+            "dashboard_rank_down": "向下 {0}",
+            "dashboard_rank_same": "相同位置"
         },
         "ai_radio": {
             "title": "AI 廣播",
@@ -3162,8 +3181,14 @@
         "rename_player": "重新命名播放器",
         "rename_player_description": "為此播放器輸入新名稱。",
         "show_active_players_first": "優先顯示使用中播放器",
-        "show_grouped_players": "顯示群組成員",
-        "show_selected_player_first": "優先顯示已選取的播放器"
+        "show_grouped_players": "顯示群組成員名稱",
+        "show_selected_player_first": "優先顯示已選取的播放器",
+        "web_player_decline": "不用，謝謝",
+        "web_player_failed": "無法在此裝置上啟動播放器",
+        "web_player_prompt": "使用此瀏覽器作為播放器。",
+        "list_grouped_players": "顯示群組播放器",
+        "active_players": "啟用中",
+        "idle_players": "閒置"
     },
     "mark_played_partial_failure": "無法更新 {0} 集",
     "visualizer": {
@@ -3342,7 +3367,7 @@
         "group": "團體",
         "orchestra": "管弦樂團",
         "choir": "合唱團",
-        "character": "人物",
+        "character": "風格",
         "other": "其他"
     },
     "singles_eps": "單曲與 EP",
@@ -3636,7 +3661,7 @@
             },
             "player_select": {
                 "title": "選擇播放器",
-                "description": "選擇音樂播放的位置。選取播放器並按下播放。"
+                "description": "每個播放器都有其自己的音樂。選擇想控制的音樂；其他播放器播放的音樂會繼續播放。若要將音樂轉移到另一個播放器，請選擇移至此處。"
             },
             "player_group": {
                 "title": "群組播放器",
@@ -3977,7 +4002,25 @@
     "autoplay_off_queue_end": "自動播放已關閉：播放佇列結束後將停止播放。",
     "autoplay_on_queue_end": "自動播放會在播放清單結束後繼續播放。",
     "queue_playing_from": "播放來源",
-    "queue_playing_from_more": "+{0}",
     "endless_mix_of": "無盡音樂：",
-    "endless_mix_queue_end": "無盡音樂：播放時會持續加入更多曲目。"
+    "endless_mix_queue_end": "無盡音樂：播放時會持續加入更多曲目。",
+    "grouped_with": "已與 {name} 群組",
+    "nothing_playing": "沒有正在播放的內容",
+    "move_or_join": {
+        "offer": "建議移動或加入音樂",
+        "is_playing": "{player} 正在播放",
+        "is_playing_title": "{player} 正在播放 {title}",
+        "is_playing_title_artist": "{player} 正在播放 {artist} · {title}",
+        "join": "加入",
+        "move_here": "移至此處",
+        "hide": "隱藏",
+        "hidden": "隱藏",
+        "hidden_description": "在播放器列表的顯示選項下重新啟用。",
+        "undo": "復原",
+        "move_playback_here": "移至此處播放",
+        "hidden_for_now": "目前隱藏",
+        "hidden_for_now_description": "在下次切換播放器時返回。",
+        "dont_show_again": "不再顯示"
+    },
+    "add_podcast_url": "透過網址新增 Podcast"
 }
