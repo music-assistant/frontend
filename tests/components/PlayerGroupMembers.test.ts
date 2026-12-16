@@ -635,10 +635,8 @@ describe("PlayerGroupMembers", () => {
     const wrapper = mountGroupMembers(parent, [parent, child]);
 
     await wrapper.get('[aria-label="Kitchen"]').trigger("click");
-    expect(store.activePlayerId).toBe(child.player_id);
 
-    // the group panel closes once another player is selected
-    wrapper.unmount();
+    expect(store.activePlayerId).toBe(child.player_id);
     expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
       parent.player_id,
       undefined,
@@ -663,7 +661,6 @@ describe("PlayerGroupMembers", () => {
     const wrapper = mountGroupMembers(parent, [parent, child]);
 
     await wrapper.get('[aria-label="Kitchen"]').trigger("click");
-    await vi.advanceTimersByTimeAsync(500);
 
     expect(store.activePlayerId).toBe("bedroom");
     expect(api.playerCommandSetMembers).toHaveBeenCalledWith(

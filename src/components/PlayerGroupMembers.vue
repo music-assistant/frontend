@@ -167,17 +167,22 @@ function sortPlayers(players: Player[]) {
 function updateGroupMember(playerId: string, selected: boolean) {
   if (!selected && playerId === props.player.player_id) {
     if (
-      requestGroupPlaybackConfirmation(props.player, "remove", () => {
-        applyGroupMemberUpdate(playerId, false);
-        flushPendingMemberUpdate();
-      })
+      requestGroupPlaybackConfirmation(props.player, "remove", removeLeader)
     ) {
       flushPendingMemberUpdate();
       return;
     }
     selectRemainingGroupMember(props.player);
+    removeLeader();
+    return;
   }
   applyGroupMemberUpdate(playerId, selected);
+}
+
+// sent at once, as a selected leader passes the selection on right away
+function removeLeader() {
+  applyGroupMemberUpdate(props.player.player_id, false);
+  flushPendingMemberUpdate();
 }
 
 function applyGroupMemberUpdate(playerId: string, selected: boolean) {
