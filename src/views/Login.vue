@@ -457,6 +457,7 @@ import {
   takeExternalLoginReturn,
 } from "@/helpers/external_login";
 import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
+import { claimHomeAssistantMainWindow } from "@/helpers/embedded";
 import { isWebUrl } from "@/helpers/utils";
 import {
   createLocalConnectionIdentity,
@@ -1979,6 +1980,9 @@ const loginWithHomeAssistant = async () => {
       });
     }
 
+    // In a Home Assistant Webpage dashboard, make its sign-in page read
+    // its own URL rather than the dashboard's.
+    claimHomeAssistantMainWindow();
     window.location.replace(authorizationUrl);
   } catch (error) {
     console.error("[Login] Failed to start Home Assistant OAuth:", error);

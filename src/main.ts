@@ -17,7 +17,7 @@ import App from "./App.vue";
 import { createApp } from "vue";
 
 // Plugins
-import { isEmbedded } from "@/helpers/embedded";
+import { isEmbedded, releaseHomeAssistantMainWindow } from "@/helpers/embedded";
 import { registerPlugins } from "@/plugins";
 
 // Install Sendspin WebSocket interceptor for authenticated connections
@@ -33,6 +33,10 @@ installSendspinInterceptor();
 if (isEmbedded()) {
   document.documentElement.setAttribute("data-embedded-layout", "");
 }
+
+// Back from a Home Assistant sign-in: the frame no longer needs to pass for
+// Home Assistant's main window.
+releaseHomeAssistantMainWindow();
 
 const app = createApp(App);
 
