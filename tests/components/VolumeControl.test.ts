@@ -22,7 +22,8 @@ vi.mock("@/plugins/api", async () => {
   return { api, default: api };
 });
 
-vi.mock("@/helpers/player_group_playback", () => ({
+vi.mock("@/helpers/player_group_playback", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/helpers/player_group_playback")>()),
   requestGroupPlaybackConfirmation: () => false,
 }));
 

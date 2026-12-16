@@ -1,4 +1,8 @@
-import { getPlayerDisplayName, isBuiltinPlayer } from "@/helpers/players";
+import {
+  getPlayerDisplayName,
+  isBuiltinPlayer,
+  isSelectablePlayer,
+} from "@/helpers/players";
 import api from "@/plugins/api";
 import { resolvePlayerQueue } from "@/plugins/api/helpers";
 import {
@@ -46,6 +50,26 @@ export function togglePlayerPower(player: Player): void | Promise<void> {
   return api.playerCommandPower(player.player_id, false);
 }
 
+/**
+ * Hand the selection from a player that leaves the group it leads to the first
+ * other member that can be selected, when that player is the selected one.
+ */
+export function selectRemainingGroupMember(player: Player): void {
+  if (
+    store.activePlayerId !== player.player_id ||
+    player.type === PlayerType.GROUP ||
+    player.synced_to !== null
+  ) {
+    return;
+  }
+  const memberId = player.group_members.find(
+    (playerId) =>
+      playerId !== player.player_id &&
+      isSelectablePlayer(api.players[playerId]),
+  );
+  if (memberId) store.activePlayerId = memberId;
+}
+
 function canTransferGroupPlayback(player: Player): boolean {
   const queue = resolvePlayerQueue(player);
   return (
@@ -62,9 +86,7 @@ async function keepPlaying(
   onKeepPlaying: PlayerAction,
 ): Promise<void> {
   const player = api.players[playerId];
-  const stopFollowing = player
-    ? followPlaybackTransfer(playerId, getAvailableGroupMembers(player))
-    : undefined;
+  const stopFollowing = player ? followPlaybackTransfer(player) : undefined;
   try {
     await onKeepPlaying();
   } catch (error) {
@@ -79,20 +101,21 @@ async function stopAndUngroup(
 ): Promise<void> {
   const player = api.players[playerId];
   const memberIds = new Set([playerId, ...(player?.group_members ?? [])]);
+  if (player && !powerOff) selectRemainingGroupMember(player);
   await api.playerCommandSetMembers(playerId, undefined, Array.from(memberIds));
   if (powerOff) await api.playerCommandPower(playerId, false);
 }
 
-function followPlaybackTransfer(
-  previousLeaderId: string,
-  memberIds: string[],
-): () => void {
-  const transferredItemId = resolvePlayerQueue(api.players[previousLeaderId])
-    ?.current_item?.queue_item_id;
-  if (store.activePlayerId !== previousLeaderId || !transferredItemId) {
-    return () => undefined;
-  }
+function followPlaybackTransfer(previousLeader: Player): () => void {
+  if (store.activePlayerId !== previousLeader.player_id) return () => undefined;
+  const memberIds = getAvailableGroupMembers(previousLeader);
+  const transferredItemId =
+    resolvePlayerQueue(previousLeader)?.current_item?.queue_item_id;
+  selectRemainingGroupMember(previousLeader);
+  if (!transferredItemId) return () => undefined;
 
+  // the server may elect a different member than the one selected here
+  const selectedPlayerId = store.activePlayerId;
   let unsubscribe: (() => void) | undefined;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
@@ -104,7 +127,7 @@ function followPlaybackTransfer(
   };
   const scheduleStopFollowing = () => queueMicrotask(stopFollowing);
   const selectTransferredPlayer = () => {
-    if (store.activePlayerId !== previousLeaderId) {
+    if (store.activePlayerId !== selectedPlayerId) {
       scheduleStopFollowing();
       return;
     }

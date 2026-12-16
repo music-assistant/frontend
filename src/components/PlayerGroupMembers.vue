@@ -31,7 +31,10 @@ import {
   canAddGroupMember,
   type PlayerGroupFilter,
 } from "@/helpers/player_group";
-import { requestGroupPlaybackConfirmation } from "@/helpers/player_group_playback";
+import {
+  requestGroupPlaybackConfirmation,
+  selectRemainingGroupMember,
+} from "@/helpers/player_group_playback";
 import { playerSectionOf, playerSections } from "@/helpers/player_sections";
 import { getPlayerDisplayName } from "@/helpers/players";
 import { api } from "@/plugins/api";
@@ -162,17 +165,24 @@ function sortPlayers(players: Player[]) {
 }
 
 function updateGroupMember(playerId: string, selected: boolean) {
-  if (
-    !selected &&
-    playerId === props.player.player_id &&
-    requestGroupPlaybackConfirmation(props.player, "remove", () =>
-      applyGroupMemberUpdate(playerId, false),
-    )
-  ) {
-    flushPendingMemberUpdate();
+  if (!selected && playerId === props.player.player_id) {
+    if (
+      requestGroupPlaybackConfirmation(props.player, "remove", removeLeader)
+    ) {
+      flushPendingMemberUpdate();
+      return;
+    }
+    selectRemainingGroupMember(props.player);
+    removeLeader();
     return;
   }
   applyGroupMemberUpdate(playerId, selected);
+}
+
+// sent at once, as a selected leader passes the selection on right away
+function removeLeader() {
+  applyGroupMemberUpdate(props.player.player_id, false);
+  flushPendingMemberUpdate();
 }
 
 function applyGroupMemberUpdate(playerId: string, selected: boolean) {

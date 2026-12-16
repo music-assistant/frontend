@@ -8,6 +8,7 @@ import {
   PlayerFeature,
   PlayerType,
 } from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,7 +28,8 @@ vi.mock("@/plugins/api", async () => {
   return { api, default: api };
 });
 
-vi.mock("@/helpers/player_group_playback", () => ({
+vi.mock("@/helpers/player_group_playback", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/helpers/player_group_playback")>()),
   requestGroupPlaybackConfirmation,
 }));
 
@@ -140,6 +142,7 @@ describe("PlayerGroupMembers", () => {
     vi.clearAllMocks();
     vi.useRealTimers();
     api.players = {};
+    store.activePlayerId = undefined;
     requestGroupPlaybackConfirmation.mockReturnValue(false);
   });
 
@@ -608,7 +611,58 @@ describe("PlayerGroupMembers", () => {
 
     keepPlaying?.();
     expect(parent.group_members).toEqual([child.player_id]);
-    await vi.advanceTimersByTimeAsync(500);
+    expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
+      parent.player_id,
+      undefined,
+      [parent.player_id],
+    );
+  });
+
+  it("selects the remaining member when the selected player leaves its group", async () => {
+    vi.useFakeTimers();
+    const child = createPlayer({
+      player_id: "child",
+      name: "Office",
+    });
+    const parent = createPlayer({
+      group_members: ["parent", child.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+    };
+    store.activePlayerId = parent.player_id;
+    const wrapper = mountGroupMembers(parent, [parent, child]);
+
+    await wrapper.get('[aria-label="Kitchen"]').trigger("click");
+
+    expect(store.activePlayerId).toBe(child.player_id);
+    expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
+      parent.player_id,
+      undefined,
+      [parent.player_id],
+    );
+  });
+
+  it("keeps another selected player when a player leaves its group", async () => {
+    vi.useFakeTimers();
+    const child = createPlayer({
+      player_id: "child",
+      name: "Office",
+    });
+    const parent = createPlayer({
+      group_members: ["parent", child.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+    };
+    store.activePlayerId = "bedroom";
+    const wrapper = mountGroupMembers(parent, [parent, child]);
+
+    await wrapper.get('[aria-label="Kitchen"]').trigger("click");
+
+    expect(store.activePlayerId).toBe("bedroom");
     expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
       parent.player_id,
       undefined,

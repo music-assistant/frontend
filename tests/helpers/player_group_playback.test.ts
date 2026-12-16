@@ -1,5 +1,6 @@
 import {
   requestGroupPlaybackConfirmation,
+  selectRemainingGroupMember,
   togglePlayerPower,
 } from "@/helpers/player_group_playback";
 import type { MusicAssistantApi } from "@/plugins/api";
@@ -14,6 +15,7 @@ import {
   eventbus,
   type PlayerGroupPlaybackDialogEvent,
 } from "@/plugins/eventbus";
+import { player } from "../fixtures/player";
 import { playerQueue } from "../fixtures/playerQueue";
 import { queueItem } from "../fixtures/queueItem";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,18 +47,12 @@ vi.mock("@/plugins/store", () => ({
 }));
 
 function createPlayer(overrides: Partial<Player> = {}): Player {
-  return {
+  return player({
     player_id: "leader",
-    type: PlayerType.PLAYER,
-    name: "Kitchen",
-    available: true,
-    powered: true,
     group_members: ["leader", "child"],
-    synced_to: null,
     active_source: "leader",
-    output_protocols: [],
     ...overrides,
-  } as Player;
+  });
 }
 
 function setActiveGroup(state = PlaybackState.PLAYING) {
@@ -80,6 +76,18 @@ function setActiveGroup(state = PlaybackState.PLAYING) {
     }),
   };
   return { child, leader };
+}
+
+function addGroupMember(leader: Player, playerId: string): Player {
+  const member = createPlayer({
+    player_id: playerId,
+    group_members: [],
+    synced_to: leader.player_id,
+    active_source: leader.player_id,
+  });
+  leader.group_members.push(playerId);
+  apiMock.players[playerId] = member;
+  return member;
 }
 
 let dialogEvent: PlayerGroupPlaybackDialogEvent | undefined;
@@ -168,7 +176,7 @@ describe("player group playback", () => {
 
     await dialogEvent?.onKeepPlaying();
     expect(keepPlaying).toHaveBeenCalledOnce();
-    expect(storeMock.activePlayerId).toBe(leader.player_id);
+    expect(storeMock.activePlayerId).toBe(child.player_id);
     expect(apiMock.subscribe_multi).toHaveBeenCalledWith(
       [EventType.PLAYER_UPDATED, EventType.QUEUE_UPDATED],
       expect.any(Function),
@@ -176,7 +184,7 @@ describe("player group playback", () => {
 
     child.synced_to = null;
     callbacks[0]();
-    expect(storeMock.activePlayerId).toBe(leader.player_id);
+    expect(storeMock.activePlayerId).toBe(child.player_id);
 
     child.active_source = child.player_id;
     apiMock.queues[child.player_id] = playerQueue({
@@ -189,6 +197,55 @@ describe("player group playback", () => {
 
     expect(storeMock.activePlayerId).toBe(child.player_id);
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("selects the remaining member as soon as playback is kept", async () => {
+    const { child, leader } = setActiveGroup();
+    const removeLeader = vi.fn();
+    storeMock.activePlayerId = leader.player_id;
+    requestGroupPlaybackConfirmation(leader, "remove", removeLeader);
+
+    const keepingPlayback = dialogEvent?.onKeepPlaying();
+
+    expect(storeMock.activePlayerId).toBe(child.player_id);
+    expect(removeLeader).toHaveBeenCalledOnce();
+    await keepingPlayback;
+  });
+
+  it("moves on to the member the server hands the queue to", async () => {
+    const { child, leader } = setActiveGroup();
+    const livingRoom = addGroupMember(leader, "living_room");
+    storeMock.activePlayerId = leader.player_id;
+    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
+    await dialogEvent?.onKeepPlaying();
+    expect(storeMock.activePlayerId).toBe(child.player_id);
+
+    livingRoom.synced_to = null;
+    callbacks[0]();
+    expect(storeMock.activePlayerId).toBe(child.player_id);
+
+    apiMock.queues[livingRoom.player_id] = playerQueue({
+      queue_id: livingRoom.player_id,
+      state: PlaybackState.PLAYING,
+      current_item: queueItem({ queue_id: livingRoom.player_id }),
+    });
+    callbacks[0]();
+    await Promise.resolve();
+
+    expect(storeMock.activePlayerId).toBe(livingRoom.player_id);
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("selects the remaining member when there is no item to follow", async () => {
+    const { child, leader } = setActiveGroup();
+    apiMock.queues[leader.player_id].current_item = null;
+    storeMock.activePlayerId = leader.player_id;
+    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
+
+    await dialogEvent?.onKeepPlaying();
+
+    expect(storeMock.activePlayerId).toBe(child.player_id);
+    expect(apiMock.subscribe_multi).not.toHaveBeenCalled();
   });
 
   it("follows a paused queue to the leader that received it", async () => {
@@ -235,7 +292,7 @@ describe("player group playback", () => {
       callbacks[0]();
       await Promise.resolve();
 
-      expect(storeMock.activePlayerId).toBe(leader.player_id);
+      expect(storeMock.activePlayerId).toBe(child.player_id);
       expect(unsubscribe).not.toHaveBeenCalled();
     },
   );
@@ -255,6 +312,26 @@ describe("player group playback", () => {
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
+  it("does not override the previous leader when it is selected again", async () => {
+    const { child, leader } = setActiveGroup();
+    storeMock.activePlayerId = leader.player_id;
+    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
+    await dialogEvent?.onKeepPlaying();
+
+    storeMock.activePlayerId = leader.player_id;
+    child.synced_to = null;
+    apiMock.queues[child.player_id] = playerQueue({
+      queue_id: child.player_id,
+      state: PlaybackState.PLAYING,
+      current_item: queueItem({ queue_id: child.player_id }),
+    });
+    callbacks[0]();
+    await Promise.resolve();
+
+    expect(storeMock.activePlayerId).toBe(leader.player_id);
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it("stops playback by removing every group member", async () => {
     const { leader } = setActiveGroup();
     requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
@@ -269,6 +346,39 @@ describe("player group playback", () => {
     expect(apiMock.playerCommandPower).not.toHaveBeenCalled();
   });
 
+  it("selects the remaining member when stopping and ungrouping", async () => {
+    const { child, leader } = setActiveGroup();
+    storeMock.activePlayerId = leader.player_id;
+    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
+
+    const stopping = dialogEvent?.onStopAndUngroup();
+
+    expect(storeMock.activePlayerId).toBe(child.player_id);
+    await stopping;
+    expect(apiMock.playerCommandSetMembers).toHaveBeenCalledWith(
+      leader.player_id,
+      undefined,
+      ["leader", "child"],
+    );
+  });
+
+  it.each([
+    ["keeping playback", "onKeepPlaying"],
+    ["stopping", "onStopAndUngroup"],
+  ] as const)(
+    "leaves the selection of another player alone when %s",
+    async (_case, choice) => {
+      const { leader } = setActiveGroup();
+      storeMock.activePlayerId = "bedroom";
+      requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
+
+      await dialogEvent?.[choice]();
+
+      expect(storeMock.activePlayerId).toBe("bedroom");
+      expect(apiMock.subscribe_multi).not.toHaveBeenCalled();
+    },
+  );
+
   it("ungroups before powering off the leader", async () => {
     const { leader } = setActiveGroup();
     togglePlayerPower(leader);
@@ -281,6 +391,20 @@ describe("player group playback", () => {
     expect(apiMock.playerCommandSetMembers).toHaveBeenCalledBefore(
       apiMock.playerCommandPower,
     );
+    expect(apiMock.playerCommandPower).toHaveBeenCalledWith(
+      leader.player_id,
+      false,
+    );
+  });
+
+  it("keeps the selection when stopping to power off", async () => {
+    const { leader } = setActiveGroup();
+    storeMock.activePlayerId = leader.player_id;
+    togglePlayerPower(leader);
+
+    await dialogEvent?.onStopAndUngroup();
+
+    expect(storeMock.activePlayerId).toBe(leader.player_id);
     expect(apiMock.playerCommandPower).toHaveBeenCalledWith(
       leader.player_id,
       false,
@@ -303,5 +427,34 @@ describe("player group playback", () => {
       leader.player_id,
       true,
     );
+  });
+
+  it("selects the first other member that can be selected", () => {
+    const { child, leader } = setActiveGroup();
+    const livingRoom = addGroupMember(leader, "living_room");
+    child.type = PlayerType.DISPLAY;
+    livingRoom.available = false;
+    storeMock.activePlayerId = leader.player_id;
+
+    selectRemainingGroupMember(leader);
+    expect(storeMock.activePlayerId).toBe(leader.player_id);
+
+    livingRoom.available = true;
+    selectRemainingGroupMember(leader);
+    expect(storeMock.activePlayerId).toBe(livingRoom.player_id);
+  });
+
+  it("keeps a group player or a synced player selected", () => {
+    const { leader } = setActiveGroup();
+    storeMock.activePlayerId = leader.player_id;
+
+    leader.type = PlayerType.GROUP;
+    selectRemainingGroupMember(leader);
+    expect(storeMock.activePlayerId).toBe(leader.player_id);
+
+    leader.type = PlayerType.PLAYER;
+    leader.synced_to = "other";
+    selectRemainingGroupMember(leader);
+    expect(storeMock.activePlayerId).toBe(leader.player_id);
   });
 });
