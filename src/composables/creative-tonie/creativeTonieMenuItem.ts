@@ -1,11 +1,9 @@
 import { useCreativeTonies } from "@/composables/creative-tonie/useCreativeTonies";
 import { CREATIVE_TONIE_DOMAIN } from "@/helpers/creative_tonie";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
-import api from "@/plugins/api";
 import {
   MediaType,
   Scope,
-  type CreativeTonieList,
   type MediaItemTypeOrItemMapping,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -36,24 +34,20 @@ export async function creativeTonieMenuItem(
   ) {
     return undefined;
   }
-  let list: CreativeTonieList;
+  const { tonies, followTonies, addToDraft, selectTonie } = useCreativeTonies();
   try {
-    list = await api.sendCommand<CreativeTonieList>(
-      "creative_tonie/tonies",
-      {},
-      { suppressGlobalError: true },
-    );
+    // loaded once, then kept current by the events of the plugin
+    await followTonies();
   } catch {
     // the menu still opens; the plugin may be unavailable for a moment
     return undefined;
   }
-  if (!list.tonies.length) return undefined;
+  if (!tonies.value.length) return undefined;
   const uris = items.map((item) => item.uri);
-  const { addToDraft, selectTonie } = useCreativeTonies();
   return {
     label: "providers.creative_tonie.context.add",
     icon: ToyBrick,
-    subItems: list.tonies.map((tonie) => ({
+    subItems: tonies.value.map((tonie) => ({
       label: `creative_tonie:${tonie.key}`,
       text: tonie.name,
       action: async () => {

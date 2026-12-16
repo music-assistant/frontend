@@ -4,13 +4,14 @@ import {
   type MediaItemTypeOrItemMapping,
 } from "@/plugins/api/interfaces";
 
-const { sendCommand, hasScope, enabledPlugins } = vi.hoisted(() => ({
+const { sendCommand, subscribe, hasScope, enabledPlugins } = vi.hoisted(() => ({
   sendCommand: vi.fn(),
+  subscribe: vi.fn(() => vi.fn()),
   hasScope: vi.fn(() => true),
   enabledPlugins: new Set<string>(["creative_tonie"]),
 }));
 
-vi.mock("@/plugins/api", () => ({ default: { sendCommand } }));
+vi.mock("@/plugins/api", () => ({ default: { sendCommand, subscribe } }));
 vi.mock("@/plugins/auth", () => ({ authManager: { hasScope } }));
 vi.mock("@/plugins/store", () => ({ store: { enabledPlugins } }));
 vi.mock("@/plugins/router", () => ({ default: { push: vi.fn() } }));
@@ -19,7 +20,7 @@ vi.mock("vue-sonner", () => ({
   toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }));
 
-import { creativeTonieMenuItem } from "@/composables/creative-tonie/creativeTonieMenuItem";
+let creativeTonieMenuItem: typeof import("@/composables/creative-tonie/creativeTonieMenuItem").creativeTonieMenuItem;
 
 function item(media_type: MediaType): MediaItemTypeOrItemMapping {
   return {
@@ -29,7 +30,11 @@ function item(media_type: MediaType): MediaItemTypeOrItemMapping {
 }
 
 describe("creativeTonieMenuItem", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    // the tonies are kept by the module once loaded: every test starts afresh
+    vi.resetModules();
+    ({ creativeTonieMenuItem } =
+      await import("@/composables/creative-tonie/creativeTonieMenuItem"));
     sendCommand.mockReset();
     sendCommand.mockResolvedValue({
       active: "h1/t1",
@@ -49,6 +54,14 @@ describe("creativeTonieMenuItem", () => {
 
     expect(entry?.label).toBe("providers.creative_tonie.context.add");
     expect(entry?.subItems?.map((sub) => sub.text)).toEqual(["Lion"]);
+  });
+
+  it("asks the server for the tonies only once", async () => {
+    await creativeTonieMenuItem([item(MediaType.ALBUM)]);
+    await creativeTonieMenuItem([item(MediaType.TRACK)]);
+
+    expect(sendCommand).toHaveBeenCalledTimes(1);
+    expect(subscribe).toHaveBeenCalled();
   });
 
   it("is left out for other media types", async () => {

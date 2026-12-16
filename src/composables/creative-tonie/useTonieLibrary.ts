@@ -25,6 +25,7 @@ export function useTonieLibrary() {
   const parent = ref<LibraryItem | null>(null);
   const items = ref<LibraryItem[]>([]);
   const loading = ref(false);
+  const loadingMore = ref(false);
   const hasMore = ref(false);
   let request = 0;
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -112,11 +113,18 @@ export function useTonieLibrary() {
   }
 
   async function loadMore(): Promise<void> {
+    // a second click would fetch the same page again
+    if (loading.value || loadingMore.value) return;
     const current = request;
-    const result = await fetchPage(items.value.length);
-    if (current !== request) return;
-    items.value = [...items.value, ...result];
-    hasMore.value = result.length === PAGE_SIZE;
+    loadingMore.value = true;
+    try {
+      const result = await fetchPage(items.value.length);
+      if (current !== request) return;
+      items.value = [...items.value, ...result];
+      hasMore.value = result.length === PAGE_SIZE;
+    } finally {
+      loadingMore.value = false;
+    }
   }
 
   /** Show what is inside an album, playlist or artist; a track has nothing inside. */
@@ -141,5 +149,15 @@ export function useTonieLibrary() {
   onScopeDispose(() => clearTimeout(searchTimer));
   void reload();
 
-  return { kind, search, parent, items, loading, hasMore, loadMore, open };
+  return {
+    kind,
+    search,
+    parent,
+    items,
+    loading,
+    loadingMore,
+    hasMore,
+    loadMore,
+    open,
+  };
 }

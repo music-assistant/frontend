@@ -81,7 +81,12 @@
         {{ $t("providers.creative_tonie.library.empty") }}
       </li>
       <li v-if="hasMore" class="flex justify-center p-2">
-        <Button variant="ghost" size="sm" @click="loadMore">
+        <Button
+          variant="ghost"
+          size="sm"
+          :disabled="loadingMore"
+          @click="loadMore"
+        >
           {{ $t("providers.creative_tonie.library.more") }}
         </Button>
       </li>
@@ -129,8 +134,17 @@ const emit = defineEmits<{
   add: [uris: string[]];
 }>();
 
-const { kind, search, parent, items, loading, hasMore, loadMore, open } =
-  useTonieLibrary();
+const {
+  kind,
+  search,
+  parent,
+  items,
+  loading,
+  loadingMore,
+  hasMore,
+  loadMore,
+  open,
+} = useTonieLibrary();
 
 const pathLabel = computed(() =>
   parent.value

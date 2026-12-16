@@ -53,7 +53,7 @@ const convertingPercent = computed(() =>
    exactly one tile: an endless run without a visible jump */
 .converting {
   --stripe: color-mix(in srgb, var(--primary) 35%, transparent);
-  background-color: var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 50%, transparent);
   background-image: linear-gradient(
     45deg,
     var(--stripe) 25%,
