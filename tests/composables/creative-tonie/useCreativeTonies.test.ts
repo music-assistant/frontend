@@ -149,6 +149,124 @@ describe("useCreativeTonies", () => {
     expect(state.draft.value?.tonie).toBe("h1/t2");
   });
 
+  it("saves only once the queued edits are in, and takes no edits meanwhile", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b"]);
+    const move = deferred<CreativeTonieDraft>();
+    sendCommand
+      .mockReturnValueOnce(move.promise)
+      .mockResolvedValueOnce(draftOf("h1/t1", 3, ["b", "a"]));
+
+    const moving = state.updateDraft([entry("b"), entry("a")]);
+    const saving = state.saveDraft();
+    await Promise.resolve();
+
+    expect(state.submitting.value).toBe("h1/t1");
+    // an edit while the save is on its way is not taken
+    await state.updateDraft([entry("a"), entry("b")]);
+    expect(state.draft.value?.entries.map((e) => e.key)).toEqual(["b", "a"]);
+    expect(sendCommand.mock.calls.map((call) => call[0])).toEqual([
+      "creative_tonie/draft/update",
+    ]);
+
+    move.resolve(draftOf("h1/t1", 2, ["b", "a"]));
+    await Promise.all([moving, saving]);
+    expect(sendCommand.mock.calls.map((call) => call[0])).toEqual([
+      "creative_tonie/draft/update",
+      "creative_tonie/save",
+    ]);
+    expect(state.submitting.value).toBeNull();
+  });
+
+  it("drops the queued edits when the draft is discarded", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b"]);
+    const move = deferred<CreativeTonieDraft>();
+    sendCommand
+      .mockReturnValueOnce(move.promise)
+      .mockResolvedValueOnce(draftOf("h1/t1", 4, ["a", "b"]));
+
+    const moves = [
+      state.updateDraft([entry("b"), entry("a")]),
+      state.updateDraft([entry("a"), entry("b")]),
+    ];
+    // the first edit is on its way, the second one still queued
+    await Promise.resolve();
+    const discarding = state.discardDraft();
+    move.resolve(draftOf("h1/t1", 2, ["b", "a"]));
+    await Promise.all([...moves, discarding]);
+
+    expect(sendCommand.mock.calls.map((call) => call[0])).toEqual([
+      "creative_tonie/draft/update",
+      "creative_tonie/draft/discard",
+    ]);
+    expect(state.draft.value?.version).toBe(4);
+  });
+
+  it("still sends the queued edits of a tonie the user has left", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b", "c"]);
+    const first = deferred<CreativeTonieDraft>();
+    sendCommand
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(draftOf("h1/t2", 1, ["z"]))
+      .mockResolvedValueOnce(draftOf("h1/t1", 3, ["b", "c", "a"]));
+
+    const moves = [
+      state.updateDraft([entry("b"), entry("a"), entry("c")]),
+      state.updateDraft([entry("b"), entry("c"), entry("a")]),
+    ];
+    await Promise.resolve();
+    await state.selectTonie("h1/t2");
+    first.resolve(draftOf("h1/t1", 2, ["b", "a", "c"]));
+    await Promise.all(moves);
+
+    const updates = sendCommand.mock.calls.filter(
+      (call) => call[0] === "creative_tonie/draft/update",
+    );
+    expect(updates.map((call) => call[1].version)).toEqual([1, 2]);
+    expect(updates[1][1].entries.map((e: { key: string }) => e.key)).toEqual([
+      "b",
+      "c",
+      "a",
+    ]);
+    // the draft shown stays the one of the tonie now selected
+    expect(state.draft.value?.tonie).toBe("h1/t2");
+  });
+
+  it.each([
+    ["save", "saveDraft", "creative_tonie/save"],
+    ["discard", "discardDraft", "creative_tonie/draft/discard"],
+  ] as const)(
+    "drops a slow %s answer for a tonie the user has left",
+    async (_name, action, command) => {
+      const state = await load();
+      state.activeKey.value = "h1/t1";
+      state.draft.value = draftOf("h1/t1", 1, ["a"]);
+      const slow = deferred<CreativeTonieDraft>();
+      sendCommand.mockImplementation((name: string) =>
+        name === command
+          ? slow.promise
+          : Promise.resolve(draftOf("h1/t2", 1, ["z"])),
+      );
+
+      const submitting = state[action]();
+      await vi.waitFor(() =>
+        expect(sendCommand).toHaveBeenCalledWith(command, {
+          tonie_key: "h1/t1",
+        }),
+      );
+      await state.selectTonie("h1/t2");
+      slow.resolve(draftOf("h1/t1", 2, ["a"]));
+      await submitting;
+
+      expect(state.draft.value?.tonie).toBe("h1/t2");
+    },
+  );
+
   it("loads the tonies for the menu once and follows the events after that", async () => {
     const state = await load();
     sendCommand.mockResolvedValue({

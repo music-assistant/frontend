@@ -49,6 +49,7 @@
         class="max-md:h-[65vh] max-md:flex-none"
         :tonie="activeTonie"
         :draft="draft"
+        :submitting="!!activeKey && submitting === activeKey"
         @update="updateDraft"
         @tempo="setTempo"
         @discard="discardDraft"
@@ -77,6 +78,7 @@ const {
   activeTonie,
   draft,
   loading,
+  submitting,
   loadTonies,
   selectTonie,
   updateDraft,

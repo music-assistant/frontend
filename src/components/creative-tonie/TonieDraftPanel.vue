@@ -139,6 +139,8 @@ const SECONDS_PER_MINUTE = 60;
 const props = defineProps<{
   tonie: CreativeTonie | undefined;
   draft: CreativeTonieDraft | null;
+  // a save or discard of this tonie is on its way to the server
+  submitting: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -166,7 +168,12 @@ const convertingSeconds = computed(() =>
 const fits = computed(() =>
   props.tonie ? draftFits(entries.value, props.tonie, tempo.value) : true,
 );
-const busy = computed(() => isSaving(props.tonie));
+const busy = computed(
+  () =>
+    props.submitting ||
+    isSaving(props.tonie) ||
+    ["queued", "running"].includes(props.draft?.job?.state ?? ""),
+);
 
 const capacityText = computed(() =>
   $t("providers.creative_tonie.draft.capacity", [
