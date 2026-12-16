@@ -34,7 +34,8 @@ export async function creativeTonieMenuItem(
   ) {
     return undefined;
   }
-  const { tonies, followTonies, addToDraft, selectTonie } = useCreativeTonies();
+  const { tonies, activeKey, followTonies, addToDraft, selectTonie } =
+    useCreativeTonies();
   try {
     // loaded once, then kept current by the events of the plugin
     await followTonies();
@@ -52,7 +53,8 @@ export async function creativeTonieMenuItem(
       text: tonie.name,
       action: async () => {
         await addToDraft(uris, { tonieKey: tonie.key });
-        await selectTonie(tonie.key);
+        // the draft of the selected tonie came with the answer
+        if (activeKey.value !== tonie.key) await selectTonie(tonie.key);
         await router.push({ name: "creative-tonies" });
       },
     })),

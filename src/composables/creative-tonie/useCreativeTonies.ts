@@ -16,6 +16,8 @@ const tonies = ref<CreativeTonie[]>([]);
 const activeKey = ref<string | null>(null);
 const draft = ref<CreativeTonieDraft | null>(null);
 const loading = ref(false);
+// the music sources whose tracks the user can add: their own files
+const sources = ref<string[]>([]);
 // the tonie whose save or discard is on its way to the server: no edits meanwhile
 const submitting = ref<string | null>(null);
 
@@ -41,6 +43,13 @@ const updatedVersions = new Map<string, number>();
 // the entries added while the queue runs, by tonie: an edit made before they
 // showed keeps them
 const addedEntries = new Map<string, CreativeTonieDraftEntry[]>();
+// counts the answers of edits, additions, saves and discards, by tonie: a draft
+// fetched before one of them came in is older than the one shown
+const draftAnswers = new Map<string, number>();
+
+function answered(tonieKey: string): void {
+  draftAnswers.set(tonieKey, (draftAnswers.get(tonieKey) ?? 0) + 1);
+}
 
 /** Run `send` after the requests queued before it. */
 function enqueue<T>(send: () => Promise<T>): Promise<T> {
@@ -59,8 +68,12 @@ function enqueue<T>(send: () => Promise<T>): Promise<T> {
   return sent;
 }
 
-async function fetchTonies(refresh = false): Promise<void> {
-  loading.value = true;
+/**
+ * Load the tonies. A quiet load (after an event of the server) leaves the
+ * refresh button alone.
+ */
+async function fetchTonies(refresh = false, quiet = false): Promise<void> {
+  if (!quiet) loading.value = true;
   try {
     const result = await api.sendCommand<CreativeTonieList>(
       "creative_tonie/tonies",
@@ -68,10 +81,15 @@ async function fetchTonies(refresh = false): Promise<void> {
       { suppressGlobalError: viewers === 0 },
     );
     tonies.value = result.tonies;
+    sources.value = result.sources;
     const known = result.tonies.some((t) => t.key === activeKey.value);
-    if (!known) activeKey.value = result.active;
+    if (!known) {
+      // the selected tonie is gone: its draft goes with it
+      draft.value = null;
+      activeKey.value = result.active;
+    }
   } finally {
-    loading.value = false;
+    if (!quiet) loading.value = false;
   }
 }
 
@@ -101,11 +119,14 @@ async function selectTonie(key: string): Promise<void> {
     draft.value = null;
     activeKey.value = key;
   }
+  const seen = draftAnswers.get(key) ?? 0;
   const result = await fetchDraft(key);
   // a slower answer for a tonie the user has left since is dropped, and so is
-  // one that would undo edits still on their way to the server
+  // one that would undo edits still on their way to the server or one older
+  // than the answer to an edit
   const editing = pendingUpdates > 0 && draft.value?.tonie === key;
-  if (activeKey.value === key && !editing) draft.value = result;
+  const outdated = (draftAnswers.get(key) ?? 0) !== seen;
+  if (activeKey.value === key && !editing && !outdated) draft.value = result;
 }
 
 function fetchDraft(key: string): Promise<CreativeTonieDraft> {
@@ -125,7 +146,13 @@ function updateDraft(
 ): Promise<void> {
   const current = draft.value;
   if (!current || submitting.value === current.tonie) return Promise.resolve();
-  draft.value = { ...current, entries, tempo: tempo ?? current.tempo };
+  // changed until the server tells whether it is back to the tonie as it is
+  draft.value = {
+    ...current,
+    entries,
+    tempo: tempo ?? current.tempo,
+    dirty: true,
+  };
   const update: QueuedUpdate = {
     tonieKey: current.tonie,
     version: current.version,
@@ -172,6 +199,7 @@ async function sendUpdate(update: QueuedUpdate): Promise<void> {
       },
     );
     updatedVersions.set(tonieKey, result.version);
+    answered(tonieKey);
     if (draft.value?.tonie !== tonieKey) return;
     // the draft already shows the updates still queued: only the version is taken
     draft.value =
@@ -179,10 +207,17 @@ async function sendUpdate(update: QueuedUpdate): Promise<void> {
         ? result
         : { ...draft.value, version: result.version };
   } catch {
-    // the draft changed elsewhere in the meantime: show what the server has
+    // the draft changed elsewhere in the meantime (the error shows already):
+    // show what the server has, which also replaces the edits made meanwhile
     updateRound += 1;
-    const result = await fetchDraft(tonieKey);
-    if (activeKey.value === tonieKey) draft.value = result;
+    try {
+      const result = await fetchDraft(tonieKey);
+      if (activeKey.value === tonieKey) draft.value = result;
+    } catch {
+      // the connection is gone; its error shows already
+    } finally {
+      updateRound += 1;
+    }
   }
 }
 
@@ -206,6 +241,7 @@ async function addToDraft(
       draft.value = {
         ...shown,
         version: result.version,
+        dirty: true,
         entries: [...shown.entries, ...newEntries(result)],
       };
     }
@@ -232,6 +268,7 @@ async function sendAdd(
     { uris, tonie_key: tonieKey },
   );
   updatedVersions.set(result.tonie, result.version);
+  answered(result.tonie);
   addedEntries.set(result.tonie, [
     ...(addedEntries.get(result.tonie) ?? []),
     ...newEntries(result),
@@ -259,23 +296,42 @@ async function discardDraft(): Promise<void> {
   toast.success($t("providers.creative_tonie.toast.discarded"));
 }
 
-/** Save the draft of the selected tonie as shown, once the queued edits are in. */
+/**
+ * Save the draft of the selected tonie as shown, once the queued edits are in.
+ * When one of them was refused, the draft shown is the server's again and
+ * nothing is saved.
+ */
 async function saveDraft(): Promise<void> {
   const key = activeKey.value;
   if (!key) return;
-  await submit(key, "creative_tonie/save");
-  toast.success($t("providers.creative_tonie.toast.saving"));
+  const round = updateRound;
+  const saved = await submit(key, "creative_tonie/save", () => {
+    return round === updateRound;
+  });
+  if (saved) toast.success($t("providers.creative_tonie.toast.saving"));
+  else toast.warning($t("providers.creative_tonie.toast.not_saved"));
 }
 
-async function submit(key: string, command: string): Promise<void> {
+/**
+ * Send a save or discard once the queued requests are in, unless `go` says no
+ * then. Returns whether it was sent.
+ */
+async function submit(
+  key: string,
+  command: string,
+  go: () => boolean = () => true,
+): Promise<boolean> {
   submitting.value = key;
   try {
     await updates;
+    if (!go()) return false;
     const result = await api.sendCommand<CreativeTonieDraft>(command, {
       tonie_key: key,
     });
+    answered(key);
     // a slow answer for a tonie the user has left since is dropped
     if (activeKey.value === key) draft.value = result;
+    return true;
   } finally {
     submitting.value = null;
   }
@@ -284,8 +340,17 @@ async function submit(key: string, command: string): Promise<void> {
 function onProviderEvent(event: { data?: unknown }): void {
   const data = event.data as CreativeTonieEvent | undefined;
   if (data?.event !== "updated") return;
-  const reload = viewers > 0 ? loadTonies() : fetchTonies();
-  void reload.catch(() => undefined);
+  void reloadQuietly(data.tonie).catch(() => undefined);
+}
+
+/** Take in a change the server announced, without the refresh button spinning. */
+async function reloadQuietly(tonieKey: string | undefined): Promise<void> {
+  await fetchTonies(false, true);
+  // the draft only when the view shows that tonie
+  const key = activeKey.value;
+  if (viewers > 0 && key && (!tonieKey || tonieKey === key)) {
+    await selectTonie(key);
+  }
 }
 
 function subscribe(): void {
@@ -317,6 +382,7 @@ export function useCreativeTonies() {
     activeTonie,
     draft,
     loading,
+    sources,
     submitting,
     loadTonies,
     followTonies,

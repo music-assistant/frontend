@@ -11,9 +11,10 @@ const { sendCommand, subscribe } = vi.hoisted(() => ({
 
 vi.mock("@/plugins/api", () => ({ default: { sendCommand, subscribe } }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
-vi.mock("vue-sonner", () => ({
+const { toast } = vi.hoisted(() => ({
   toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }));
+vi.mock("vue-sonner", () => ({ toast }));
 
 type Module = typeof import("@/composables/creative-tonie/useCreativeTonies");
 
@@ -60,7 +61,22 @@ describe("useCreativeTonies", () => {
   beforeEach(() => {
     sendCommand.mockReset();
     subscribe.mockClear();
+    vi.clearAllMocks();
   });
+
+  function tonieList(...keys: string[]) {
+    return {
+      active: keys[0] ?? null,
+      tonies: keys.map((key) => ({ key, name: key })),
+      sources: ["local"],
+    };
+  }
+
+  function eventHandler(): (event: { data: unknown }) => void {
+    return (subscribe.mock.calls[0] as unknown[])[1] as (event: {
+      data: unknown;
+    }) => void;
+  }
 
   it("sends quick edits one after the other, each on the latest version", async () => {
     const state = await load();
@@ -375,5 +391,129 @@ describe("useCreativeTonies", () => {
     await state.followTonies();
 
     expect(sendCommand).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not save when a queued edit was refused, and says so", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b"]);
+    sendCommand
+      .mockRejectedValueOnce(new Error("changed in the meantime"))
+      .mockResolvedValueOnce(draftOf("h1/t1", 5, ["a", "b", "x"]));
+
+    void state.updateDraft([entry("b"), entry("a")]);
+    await state.saveDraft();
+
+    expect(sendCommand.mock.calls.map((call) => call[0])).toEqual([
+      "creative_tonie/draft/update",
+      "creative_tonie/draft",
+    ]);
+    expect(toast.warning).toHaveBeenCalledWith(
+      "providers.creative_tonie.toast.not_saved",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("drops the edits made while the draft of the server is fetched after a refusal", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b"]);
+    const fetched = deferred<CreativeTonieDraft>();
+    sendCommand
+      .mockRejectedValueOnce(new Error("changed in the meantime"))
+      .mockReturnValueOnce(fetched.promise);
+
+    const refused = state.updateDraft([entry("b"), entry("a")]);
+    await vi.waitFor(() => expect(sendCommand).toHaveBeenCalledTimes(2));
+    const meanwhile = state.updateDraft([entry("a"), entry("b")]);
+    fetched.resolve(draftOf("h1/t1", 5, ["a", "b", "x"]));
+    await Promise.all([refused, meanwhile]);
+
+    // the edit made on the old draft is not sent on top of the new one
+    expect(sendCommand).toHaveBeenCalledTimes(2);
+    expect(state.draft.value?.version).toBe(5);
+  });
+
+  it("settles a refused edit also when the draft can not be fetched", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b"]);
+    sendCommand
+      .mockRejectedValueOnce(new Error("changed in the meantime"))
+      .mockRejectedValueOnce(new Error("connection lost"));
+
+    await expect(
+      state.updateDraft([entry("b"), entry("a")]),
+    ).resolves.toBeUndefined();
+  });
+
+  it("shows an edit as a change at once", async () => {
+    const state = await load();
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b"]);
+    sendCommand.mockReturnValueOnce(deferred<CreativeTonieDraft>().promise);
+
+    void state.updateDraft([entry("b"), entry("a")]);
+
+    expect(state.draft.value?.dirty).toBe(true);
+  });
+
+  it("drops a draft fetched before the answer to an edit", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a", "b"]);
+    const fetched = deferred<CreativeTonieDraft>();
+    const updated = deferred<CreativeTonieDraft>();
+    sendCommand
+      .mockReturnValueOnce(fetched.promise)
+      .mockReturnValueOnce(updated.promise);
+
+    const selecting = state.selectTonie("h1/t1");
+    const move = state.updateDraft([entry("b"), entry("a")]);
+    updated.resolve(draftOf("h1/t1", 2, ["b", "a"]));
+    await move;
+    fetched.resolve(draftOf("h1/t1", 1, ["a", "b"]));
+    await selecting;
+
+    expect(state.draft.value?.version).toBe(2);
+  });
+
+  it("drops the draft of a tonie that is gone", async () => {
+    const state = await load();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a"]);
+    sendCommand
+      .mockResolvedValueOnce(tonieList("h1/t2"))
+      .mockResolvedValueOnce(draftOf("h1/t2", 1, ["z"]));
+
+    await state.loadTonies();
+
+    expect(state.activeKey.value).toBe("h1/t2");
+    expect(state.draft.value?.tonie).toBe("h1/t2");
+    expect(state.sources.value).toEqual(["local"]);
+  });
+
+  it("follows an event quietly, and the draft only for the tonie shown", async () => {
+    const state = await load();
+    const stop = state.watchServer();
+    state.activeKey.value = "h1/t1";
+    state.draft.value = draftOf("h1/t1", 1, ["a"]);
+    const list = deferred<ReturnType<typeof tonieList>>();
+    sendCommand.mockReturnValueOnce(list.promise);
+
+    eventHandler()({ data: { event: "updated", tonie: "h1/t2" } });
+    expect(state.loading.value).toBe(false);
+    list.resolve(tonieList("h1/t1", "h1/t2"));
+    await vi.waitFor(() => expect(state.tonies.value).toHaveLength(2));
+    await Promise.resolve();
+    expect(sendCommand.mock.calls.map((call) => call[0])).toEqual([
+      "creative_tonie/tonies",
+    ]);
+
+    sendCommand
+      .mockResolvedValueOnce(tonieList("h1/t1", "h1/t2"))
+      .mockResolvedValueOnce(draftOf("h1/t1", 2, ["a", "b"]));
+    eventHandler()({ data: { event: "updated", tonie: "h1/t1" } });
+    await vi.waitFor(() => expect(state.draft.value?.version).toBe(2));
+    stop();
   });
 });

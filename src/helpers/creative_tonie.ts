@@ -6,10 +6,6 @@ import type {
 // the plugin is single instance, so the server uses its domain as instance id
 export const CREATIVE_TONIE_DOMAIN = "creative_tonie";
 
-// the music sources whose tracks can go on a tonie: the user's own files, the
-// same rule the server applies (audio of a streaming service is never exported)
-export const OWN_FILE_DOMAINS: readonly string[] = ["filesystem_local"];
-
 /**
  * Return the entries with the ones of `keys` moved one place up (`delta` -1)
  * or down (`delta` 1). Each selected entry swaps with the unselected one next

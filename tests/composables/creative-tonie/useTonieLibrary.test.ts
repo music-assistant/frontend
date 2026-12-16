@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { effectScope, type EffectScope } from "vue";
+import { effectScope, ref, type EffectScope } from "vue";
 
 const { api } = vi.hoisted(() => ({
   api: {
     providers: {
       local: { domain: "filesystem_local", instance_id: "local" },
+      builtin: { domain: "builtin", instance_id: "builtin" },
     } as Record<string, { domain: string; instance_id: string }>,
     getLibraryAlbums: vi.fn(),
     getLibraryArtists: vi.fn(),
@@ -44,8 +45,12 @@ function item(itemId: string, mediaType: string, ...instances: string[]) {
 describe("useTonieLibrary", () => {
   let scope: EffectScope;
 
+  // the instances of the own files, as the server tells
+  const sources = ref(["local"]);
+
   beforeEach(() => {
     vi.clearAllMocks();
+    sources.value = ["local"];
     scope = effectScope();
   });
 
@@ -53,7 +58,7 @@ describe("useTonieLibrary", () => {
 
   it("asks only the user's own file sources for albums", async () => {
     api.getLibraryAlbums.mockResolvedValue(albums(0, 3));
-    const library = scope.run(() => useTonieLibrary())!;
+    const library = scope.run(() => useTonieLibrary(sources))!;
 
     await vi.waitFor(() => expect(library.items.value).toHaveLength(3));
     expect(api.getLibraryAlbums.mock.calls[0][7]).toEqual(["local"]);
@@ -62,7 +67,7 @@ describe("useTonieLibrary", () => {
 
   it("loads the next page once, however often more is asked for", async () => {
     api.getLibraryAlbums.mockResolvedValueOnce(albums(0, PAGE_SIZE));
-    const library = scope.run(() => useTonieLibrary())!;
+    const library = scope.run(() => useTonieLibrary(sources))!;
     await vi.waitFor(() => expect(library.hasMore.value).toBe(true));
     api.getLibraryAlbums.mockResolvedValueOnce(albums(PAGE_SIZE, 10));
 
@@ -74,13 +79,16 @@ describe("useTonieLibrary", () => {
     expect(library.loadingMore.value).toBe(false);
   });
 
-  it("asks only the user's own file sources for playlists", async () => {
+  it("asks the own file sources and Music Assistant for playlists", async () => {
     api.getLibraryPlaylists.mockResolvedValue([]);
-    const library = scope.run(() => useTonieLibrary())!;
+    const library = scope.run(() => useTonieLibrary(sources))!;
     library.kind.value = "playlist";
 
     await vi.waitFor(() => expect(api.getLibraryPlaylists).toHaveBeenCalled());
-    expect(api.getLibraryPlaylists.mock.calls[0][6]).toEqual(["local"]);
+    expect(api.getLibraryPlaylists.mock.calls[0][6]).toEqual([
+      "local",
+      "builtin",
+    ]);
   });
 
   it.each([
@@ -96,7 +104,7 @@ describe("useTonieLibrary", () => {
         item("both", childType, "spotify", "local"),
         item("streamed", childType, "spotify"),
       ]);
-      const library = scope.run(() => useTonieLibrary())!;
+      const library = scope.run(() => useTonieLibrary(sources))!;
       await vi.waitFor(() => expect(library.loading.value).toBe(false));
 
       library.open(item("parent", parentType, "local") as never);
@@ -116,12 +124,27 @@ describe("useTonieLibrary", () => {
     const gone = item("gone", "track", "local");
     gone.provider_mappings[0].available = false;
     api.getAlbumTracks.mockResolvedValue([item("own", "track", "local"), gone]);
-    const library = scope.run(() => useTonieLibrary())!;
+    const library = scope.run(() => useTonieLibrary(sources))!;
 
     library.open(item("parent", "album", "local") as never);
 
     await vi.waitFor(() =>
       expect(library.items.value.map((i) => i.item_id)).toEqual(["own"]),
     );
+  });
+
+  it("stays inside an album when the same sources come again", async () => {
+    api.getLibraryAlbums.mockResolvedValue([]);
+    api.getAlbumTracks.mockResolvedValue([item("own", "track", "local")]);
+    const library = scope.run(() => useTonieLibrary(sources))!;
+    library.open(item("parent", "album", "local") as never);
+    await vi.waitFor(() => expect(library.items.value).toHaveLength(1));
+
+    sources.value = ["local"];
+    await Promise.resolve();
+    expect(library.parent.value?.item_id).toBe("parent");
+
+    sources.value = ["local", "nas"];
+    await vi.waitFor(() => expect(library.parent.value).toBeNull());
   });
 });

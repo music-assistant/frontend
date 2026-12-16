@@ -2241,6 +2241,7 @@
                 "skipped": "Left out {0} track(s) that are not in your own music files",
                 "discarded": "Changes discarded",
                 "saving": "Saving started",
+      "not_saved": "Not saved: the draft changed elsewhere in the meantime. Check it and save again.",
                 "refreshed": "Creative Tonies reloaded",
                 "unavailable": "The Creative Tonie plugin is not enabled."
             },

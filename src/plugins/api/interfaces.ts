@@ -2721,6 +2721,8 @@ export interface CreativeTonieList {
   // the last used tonie, which the context menu adds to by default
   active: string | null;
   tonies: CreativeTonie[];
+  // the music sources whose tracks the user can add: their own files
+  sources: string[];
 }
 
 /** One chapter of a draft: one already on the tonie, or a track to upload on saving. */

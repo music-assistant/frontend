@@ -1,4 +1,3 @@
-import { OWN_FILE_DOMAINS } from "@/helpers/creative_tonie";
 import api from "@/plugins/api";
 import {
   MediaType,
@@ -8,7 +7,7 @@ import {
   type ProviderMapping,
   type Track,
 } from "@/plugins/api/interfaces";
-import { computed, onScopeDispose, ref, watch } from "vue";
+import { computed, onScopeDispose, ref, watch, type Ref } from "vue";
 
 const PAGE_SIZE = 100;
 const SEARCH_DELAY_MS = 300;
@@ -19,8 +18,11 @@ export type LibraryItem = Album | Artist | Playlist | Track;
 /**
  * The left panel of the Creative Tonie view: the user's library, limited to
  * their own files, and what is inside an album, playlist or artist.
+ *
+ * @param sources The instances of the user's own files, as the server tells:
+ *   only their items can go on a tonie.
  */
-export function useTonieLibrary() {
+export function useTonieLibrary(sources: Readonly<Ref<string[]>>) {
   const kind = ref<LibraryKind>("album");
   const search = ref("");
   const parent = ref<LibraryItem | null>(null);
@@ -31,17 +33,18 @@ export function useTonieLibrary() {
   let request = 0;
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-  // the instances of the user's own files: only their items can go on a tonie
-  const ownSources = computed(() =>
-    Object.values(api.providers)
-      .filter((provider) => OWN_FILE_DOMAINS.includes(provider.domain))
+  // the playlists made in Music Assistant can hold own files as well
+  const playlistSources = computed(() => [
+    ...sources.value,
+    ...Object.values(api.providers)
+      .filter((provider) => provider.domain === "builtin")
       .map((provider) => provider.instance_id),
-  );
+  ]);
 
   async function fetchPage(offset: number): Promise<LibraryItem[]> {
     const query = search.value || undefined;
-    const sources = ownSources.value;
-    if (!sources.length) return [];
+    const own = sources.value;
+    if (!own.length) return [];
     switch (kind.value) {
       case "album":
         return api.getLibraryAlbums(
@@ -52,7 +55,7 @@ export function useTonieLibrary() {
           undefined,
           undefined,
           undefined,
-          sources,
+          own,
         );
       case "artist":
         return api.getLibraryArtists(
@@ -63,7 +66,7 @@ export function useTonieLibrary() {
           undefined,
           undefined,
           undefined,
-          sources,
+          own,
         );
       case "track":
         return api.getLibraryTracks(
@@ -73,7 +76,7 @@ export function useTonieLibrary() {
           offset,
           undefined,
           undefined,
-          sources,
+          own,
         );
       case "playlist":
         return api.getLibraryPlaylists(
@@ -83,7 +86,7 @@ export function useTonieLibrary() {
           offset,
           undefined,
           undefined,
-          sources,
+          playlistSources.value,
         );
     }
   }
@@ -92,8 +95,7 @@ export function useTonieLibrary() {
   function isOwn(item: { provider_mappings: ProviderMapping[] }): boolean {
     return item.provider_mappings.some(
       (mapping) =>
-        mapping.available &&
-        ownSources.value.includes(mapping.provider_instance),
+        mapping.available && sources.value.includes(mapping.provider_instance),
     );
   }
 
@@ -157,17 +159,18 @@ export function useTonieLibrary() {
     parent.value = item;
   }
 
-  watch([kind, ownSources], () => {
-    parent.value = null;
-    void reload();
-  });
+  /** Go back to the list of the kind; a change of `parent` reloads by itself. */
+  function backToList(): void {
+    if (parent.value) parent.value = null;
+    else void reload();
+  }
+
+  // the sources as text: a new list with the same sources changes nothing
+  watch([kind, () => sources.value.join("\n")], backToList);
   watch(parent, () => void reload());
   watch(search, () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      parent.value = null;
-      void reload();
-    }, SEARCH_DELAY_MS);
+    searchTimer = setTimeout(backToList, SEARCH_DELAY_MS);
   });
 
   onScopeDispose(() => clearTimeout(searchTimer));

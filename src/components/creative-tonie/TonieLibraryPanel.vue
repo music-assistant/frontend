@@ -114,6 +114,7 @@ import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCreativeTonies } from "@/composables/creative-tonie/useCreativeTonies";
 import {
   useTonieLibrary,
   type LibraryItem,
@@ -144,7 +145,7 @@ const {
   hasMore,
   loadMore,
   open,
-} = useTonieLibrary();
+} = useTonieLibrary(useCreativeTonies().sources);
 
 const pathLabel = computed(() =>
   parent.value
