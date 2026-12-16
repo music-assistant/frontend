@@ -558,6 +558,8 @@ export enum EventType {
   DSP_PRESETS_UPDATED = "dsp_presets_updated",
   DSP_IRS_UPDATED = "dsp_irs_updated",
   AUTH_SESSION = "auth_session",
+  // the profile, preferences or player access of a user changed; object_id is the user id
+  USER_UPDATED = "user_updated",
   PROVIDER_EVENT = "provider_event",
   DASHBOARD_SESSIONS_UPDATED = "dashboard_sessions_updated",
   DASHBOARD_SHOW = "dashboard_show",

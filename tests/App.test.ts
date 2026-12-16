@@ -22,7 +22,6 @@ import { toast } from "vue-sonner";
 import { role } from "./fixtures/role";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "./fixtures/scopes";
 import { user } from "./fixtures/user";
-import { store } from "@/plugins/store";
 
 const {
   apiMock,
@@ -37,8 +36,8 @@ const {
   mockProxyEnsureReady,
   mockProxySetTransport,
   mockPruneStaleProviderFilters,
+  mockRefreshCurrentUser,
   mockRememberCurrentRemoteConnection,
-  mockRunAfterPreferenceWrites,
   mockTrackLiveSources,
   mockOnboardingOpen,
   onboardingPaused,
@@ -123,8 +122,8 @@ const {
     mockProxyEnsureReady: vi.fn(),
     mockProxySetTransport: vi.fn(),
     mockPruneStaleProviderFilters: vi.fn(),
+    mockRefreshCurrentUser: vi.fn(),
     mockRememberCurrentRemoteConnection: vi.fn(),
-    mockRunAfterPreferenceWrites: vi.fn(),
     mockTrackLiveSources: vi.fn(),
     mockOnboardingOpen: vi.fn(),
     // whether the admin paused the setup, which a reconnect leaves paused
@@ -200,7 +199,7 @@ vi.mock("@/helpers/connection_identity", () => ({
 
 vi.mock("@/composables/userPreferences", () => ({
   pruneStaleProviderFilters: mockPruneStaleProviderFilters,
-  runAfterPreferenceWrites: mockRunAfterPreferenceWrites,
+  refreshCurrentUser: mockRefreshCurrentUser,
   useUserPreferences: () => ({
     setPreference: mockSetPreference,
   }),
@@ -387,11 +386,7 @@ describe("App initialization", () => {
     mockProxyEnsureReady.mockResolvedValue(undefined);
     mockProxySetTransport.mockResolvedValue(undefined);
     mockPruneStaleProviderFilters.mockResolvedValue(undefined);
-    // the real one gives whatever it is handed its turn among the preference
-    // writes; here there are none to wait for
-    mockRunAfterPreferenceWrites.mockImplementation(
-      async (task: () => Promise<unknown>) => await task(),
-    );
+    mockRefreshCurrentUser.mockResolvedValue(true);
     apiMock.getRoles.mockResolvedValue([]);
     haStateMock.isSubscribed = false;
     haStateMock.kioskModeEnabled = false;
@@ -482,7 +477,7 @@ describe("App initialization", () => {
       expect(mockInitializeWebPlayerModeSync).toHaveBeenCalledOnce();
       expect(mockRouterPush).toHaveBeenCalledWith("/guest");
 
-      await signalProvidersUpdated();
+      await signalEvent(EventType.PROVIDERS_UPDATED);
       expect(apiMock.getProviderConfigs).not.toHaveBeenCalled();
       expect(mockPruneStaleProviderFilters).not.toHaveBeenCalled();
     },
@@ -779,110 +774,45 @@ describe("App initialization", () => {
     expectStartupDataRequestedBeforeReveal();
   });
 
-  it("takes the server's copy of the user when the provider set changes", async () => {
+  it("refreshes the user before pruning when the provider set changes", async () => {
     wrapper = await mountApp();
-    apiMock.getCurrentUserInfo.mockClear();
-    const cleaned = user({
-      preferences: { "sidebar.shortcuts": ["library://album/1"] },
-    });
-    // the prune reads store.currentUser, so record what it would have written back
-    let prunedShortcuts: unknown;
-    mockPruneStaleProviderFilters.mockImplementation(async () => {
-      prunedShortcuts = store.currentUser?.preferences?.["sidebar.shortcuts"];
-    });
-    apiMock.getCurrentUserInfo.mockResolvedValue(cleaned);
-
-    await signalProvidersUpdated();
-
-    expect(apiMock.getCurrentUserInfo).toHaveBeenCalledOnce();
-    expect(store.currentUser).toBe(cleaned);
-    // the refetch has to land first, or the prune writes the old shortcuts back
-    expect(prunedShortcuts).toEqual(["library://album/1"]);
-  });
-
-  it("refreshes the user in its turn among the preference writes", async () => {
-    wrapper = await mountApp();
-    apiMock.getCurrentUserInfo.mockClear();
     mockPruneStaleProviderFilters.mockClear();
-    mockRunAfterPreferenceWrites.mockClear();
-    const turn = createDeferred();
-    mockRunAfterPreferenceWrites.mockImplementationOnce(
-      async (task: () => Promise<unknown>) => {
-        await turn.promise;
-        return await task();
-      },
-    );
+    const refresh = createDeferred<boolean>();
+    mockRefreshCurrentUser.mockReturnValueOnce(refresh.promise);
 
-    const updated = signalProvidersUpdated();
+    const updated = signalEvent(EventType.PROVIDERS_UPDATED);
     await flushPromises();
 
-    // a refresh that overtook a write on its way out would put the preferences
-    // back as they were before it, and the prune would send that on
-    expect(apiMock.getCurrentUserInfo).not.toHaveBeenCalled();
+    // the server rewrites the sidebar shortcuts when a provider is removed, so a
+    // prune before the refresh is in would write the old ones back
+    expect(mockRefreshCurrentUser).toHaveBeenCalledOnce();
     expect(mockPruneStaleProviderFilters).not.toHaveBeenCalled();
 
-    turn.resolve();
+    refresh.resolve(true);
     await updated;
 
-    expect(mockRunAfterPreferenceWrites).toHaveBeenCalledOnce();
-    expect(apiMock.getCurrentUserInfo).toHaveBeenCalledOnce();
-    // and the prune takes a turn of its own, after the refresh is in
     expect(mockPruneStaleProviderFilters).toHaveBeenCalledOnce();
   });
 
-  it("leaves an account that was signed in since the event alone", async () => {
-    wrapper = await mountApp();
-    apiMock.getCurrentUserInfo.mockClear();
-    mockPruneStaleProviderFilters.mockClear();
-    const turn = createDeferred();
-    mockRunAfterPreferenceWrites.mockImplementationOnce(
-      async (task: () => Promise<unknown>) => {
-        await turn.promise;
-        return await task();
-      },
-    );
-
-    const updated = signalProvidersUpdated();
-    // somebody else is signed in before the refresh gets its turn
-    const alex = user({ user_id: "alex-id", username: "alex" });
-    storeMock.currentUser = alex;
-    turn.resolve();
-    await updated;
-
-    // the event was about an account nobody is signed in as any more
-    expect(apiMock.getCurrentUserInfo).not.toHaveBeenCalled();
-    expect(storeMock.currentUser).toBe(alex);
-    expect(mockPruneStaleProviderFilters).not.toHaveBeenCalled();
-  });
-
-  it("leaves a copy of the user that came back for another account alone", async () => {
+  it("leaves the filters alone when the user could not be refreshed", async () => {
     wrapper = await mountApp();
     mockPruneStaleProviderFilters.mockClear();
-    authManagerMock.setCurrentUser.mockClear();
-    const signedIn = storeMock.currentUser;
-    apiMock.getCurrentUserInfo.mockResolvedValue(
-      user({ user_id: "alex-id", username: "alex" }),
-    );
+    mockRefreshCurrentUser.mockResolvedValueOnce(false);
 
-    await signalProvidersUpdated();
-
-    // a copy the server sent for somebody else is nobody's to be handed here
-    expect(storeMock.currentUser).toBe(signedIn);
-    expect(authManagerMock.setCurrentUser).not.toHaveBeenCalled();
-    expect(mockPruneStaleProviderFilters).not.toHaveBeenCalled();
-  });
-
-  it("leaves preferences alone when the user cannot be fetched", async () => {
-    wrapper = await mountApp();
-    mockPruneStaleProviderFilters.mockClear();
-    const stale = store.currentUser;
-    apiMock.getCurrentUserInfo.mockResolvedValue(null);
-
-    await signalProvidersUpdated();
+    await signalEvent(EventType.PROVIDERS_UPDATED);
 
     // pruning saves the whole preference set, so it must not run against the old copy
     expect(mockPruneStaleProviderFilters).not.toHaveBeenCalled();
-    expect(store.currentUser).toBe(stale);
+  });
+
+  it("refreshes the user when the server says it changed", async () => {
+    wrapper = await mountApp();
+    mockPruneStaleProviderFilters.mockClear();
+
+    await signalEvent(EventType.USER_UPDATED);
+
+    expect(mockRefreshCurrentUser).toHaveBeenCalledOnce();
+    expect(mockPruneStaleProviderFilters).not.toHaveBeenCalled();
   });
 
   it("waits for the startup data before revealing the main app", async () => {
@@ -1502,7 +1432,7 @@ async function mountApp() {
   await flushPromises();
   expect(apiMock.state.value).toBe("initialized");
   expect(mockInitializeWebPlayerModeSync).toHaveBeenCalledOnce();
-  expect(apiMock.subscribe).toHaveBeenCalledTimes(2);
+  expect(apiMock.subscribe).toHaveBeenCalledTimes(3);
   return mounted;
 }
 
@@ -1524,9 +1454,9 @@ function mountAppWithoutSettling() {
   return wrapper;
 }
 
-async function signalProvidersUpdated() {
+async function signalEvent(eventType: EventType) {
   const callbacks = apiMock.subscribe.mock.calls
-    .filter(([event]) => event === EventType.PROVIDERS_UPDATED)
+    .filter(([event]) => event === eventType)
     .map(([, callback]) => callback as () => void | Promise<void>);
   expect(callbacks).toHaveLength(1);
   await Promise.all(callbacks.map((callback) => callback()));

@@ -179,11 +179,12 @@ export const getGroupedWithLabel = function (
 };
 
 /**
- * Check if the player may be shown to the user.
+ * Check if the player may be shown to the user as a playback target.
  *
- * Set allowGroupChilds to also include players that are synced to or part of a
- * group, allowNeedsSetup to include players that still need to be set up, and
- * allowSources to include capture-only audio input devices.
+ * Players that cannot play audio, such as lights, screens and controllers, are
+ * never shown. Set allowGroupChilds to also include players that are synced to
+ * or part of a group, allowNeedsSetup to include players that still need to be
+ * set up, and allowSources to include capture-only audio input devices.
  */
 export const playerVisible = function (
   player: Player,
@@ -193,9 +194,15 @@ export const playerVisible = function (
 ): boolean {
   // perform some basic checks if we may use/show the player
   if (!player.enabled) return false;
-  // A capture-only device renders nothing: list it only where it is presented
-  // as an audio input (opt-in via allowSources), never among playback targets.
-  if (player.type === PlayerType.SOURCE && !allowSources) return false;
+  // Only players that can play audio are playback targets. A capture-only
+  // device renders nothing: list it only where it is presented as an audio
+  // input (opt-in via allowSources).
+  if (
+    !canPlayAudio(player) &&
+    !(player.type === PlayerType.SOURCE && allowSources)
+  ) {
+    return false;
+  }
   if (getGroupedWithPlayerId(player) && !allowGroupChilds) return false;
   // A player that needs setup is serialized as unavailable. Only surface it
   // (dimmed, with a "Setup required" affordance) where a click launches its
@@ -264,8 +271,8 @@ export const getPlayerSetupReason = function (
 /**
  * Check if the player may become the active playback target.
  *
- * Capture-only audio inputs are listed for discoverability but never render
- * audio, so they can never be selected.
+ * Only players that can play audio can be selected: lights, screens, controllers
+ * and capture-only audio inputs never render audio.
  */
 export const isSelectablePlayer = function (
   player: Player | null | undefined,
@@ -274,7 +281,7 @@ export const isSelectablePlayer = function (
     player?.enabled &&
     player.available &&
     !player.needs_setup &&
-    player.type !== PlayerType.SOURCE,
+    canPlayAudio(player),
   );
 };
 
