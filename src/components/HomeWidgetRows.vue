@@ -1008,11 +1008,14 @@ const loadGenres = async () => {
 
 // Asked only for a shown statistics row that has no known play yet. The server
 // returns no points for a user without plays; a failure leaves the state as is.
+let checkingHasPlays = false;
 const loadHasPlays = async (): Promise<void> => {
-  if (hasPlays.value || !statisticsRowShown.value) return;
+  if (hasPlays.value || checkingHasPlays || !statisticsRowShown.value) return;
+  checkingHasPlays = true;
   const plays = await api
     .getPlaysOverTime("all_time", "month")
     .catch(() => undefined);
+  checkingHasPlays = false;
   if (plays !== undefined) hasPlays.value = plays.length > 0;
 };
 watch(statisticsRowShown, () => loadHasPlays());
@@ -1132,8 +1135,9 @@ onMounted(async () => {
     return;
   }
 
-  loadHasPlays();
-  await loadRecommendationRows();
+  // the plays check gates the page as well, so the statistics row never shows
+  // first and then goes
+  await Promise.all([loadRecommendationRows(), loadHasPlays()]);
   if (unmounted) return;
   loading.value = false;
 
