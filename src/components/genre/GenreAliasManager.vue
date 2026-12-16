@@ -16,15 +16,7 @@
             ? 'cursor-pointer hover:bg-foreground/[0.04]'
             : ''
         "
-        :role="
-          canPromoteAlias(alias) && !operationInProgress ? 'button' : undefined
-        "
-        :tabindex="
-          canPromoteAlias(alias) && !operationInProgress ? 0 : undefined
-        "
         @click="handleAliasClick(alias)"
-        @keydown.enter.self.prevent="handleAliasClick(alias)"
-        @keydown.space.self.prevent="handleAliasClick(alias)"
       >
         <Route :size="20" class="shrink-0" />
         <ItemContent class="min-w-0 gap-0 px-1 pe-2.5">
@@ -38,6 +30,7 @@
             variant="ghost"
             size="icon-sm"
             :title="$t('promote_alias')"
+            :aria-label="$t('promote_alias')"
             :disabled="operationInProgress"
             @click.stop="confirmPromoteAlias(alias)"
           >
@@ -47,6 +40,7 @@
             variant="ghost"
             size="icon-sm"
             :title="$t('remove_alias')"
+            :aria-label="$t('remove_alias')"
             :disabled="operationInProgress"
             @click.stop="confirmRemoveAlias(alias)"
           >

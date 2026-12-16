@@ -2,7 +2,6 @@
 <template>
   <Item
     v-hold="onHold"
-    role="button"
     tabindex="0"
     class="list-item-main min-h-16 cursor-pointer flex-nowrap gap-0 rounded border-0 p-[7px] pe-0 hover:bg-foreground/[0.04]"
     :aria-busy="resolving || undefined"
@@ -161,7 +160,7 @@
       </ItemTitle>
 
       <!-- subtitle -->
-      <div class="subtitle text-muted-foreground text-sm leading-5">
+      <div class="subtitle text-muted-foreground text-sm leading-5 *:truncate">
         <!-- album track view: only show collaborating artist(s), if any -->
         <template v-if="albumTrackView">
           <div v-if="collabArtists" class="ma-line-clamp-1">

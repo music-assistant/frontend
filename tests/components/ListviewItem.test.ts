@@ -158,6 +158,27 @@ describe("ListviewItem interactions", () => {
     expect(handleMediaItemClick).toHaveBeenCalledOnce();
     expect(handleMenuBtnClick).not.toHaveBeenCalled();
   });
+
+  it("keeps keyboard activation without hiding the row's nested controls", async () => {
+    const wrapper = mountRow(album());
+    const row = wrapper.get('[data-slot="item"]');
+    const menuButton = wrapper.get('button[aria-label^="more_options"]');
+
+    expect(row.attributes("role")).toBeUndefined();
+    expect(row.attributes("tabindex")).toBe("0");
+    // Let the generated click pass Vue's event-listener timestamp guard.
+    vi.advanceTimersByTime(1);
+    await row.trigger("keydown", { key: "Enter" });
+    expect(handleMediaItemClick).toHaveBeenCalledOnce();
+
+    vi.clearAllMocks();
+    await menuButton.trigger("keydown", { key: "Enter" });
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+    await menuButton.trigger("click");
+    expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
 });
 
 describe("ListviewItem for a release that is not in the library", () => {
