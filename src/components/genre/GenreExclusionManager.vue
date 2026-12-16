@@ -12,28 +12,40 @@
     <v-divider />
     <div v-if="sectionExpanded" :class="bodyPadding">
       <v-list>
-        <ListItem
+        <Item
           v-for="genre in exclusions"
           :key="genre.item_id"
-          show-menu-btn
-          :menu-button-label="`${$t('more_options')}: ${genre.name}`"
-          @menu.stop="(evt) => onMenu(evt, genre)"
+          v-hold="(evt: Event) => onHold(evt, genre)"
+          class="min-h-12 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
+          @touchstart.passive="onTouchStart"
+          @click.capture="swallowClickAfterHold"
+          @contextmenu.stop.prevent="onMenu($event, genre)"
         >
-          <template #prepend>
-            <div
-              style="
-                width: 30px;
-                margin-left: 10px;
-                margin-right: 10px;
-                display: flex;
-                align-items: center;
-              "
+          <div
+            style="
+              width: 30px;
+              margin-left: 10px;
+              margin-right: 10px;
+              display: flex;
+              align-items: center;
+            "
+          >
+            <GenreIcon class="size-[30px]" />
+          </div>
+          <ItemContent class="min-w-0 gap-0 px-1 pe-2.5">
+            <ItemTitle class="w-full font-normal">{{ genre.name }}</ItemTitle>
+          </ItemContent>
+          <ItemActions class="gap-0">
+            <Button
+              variant="ghost-icon"
+              class="size-10 rounded-full opacity-60 hover:opacity-100"
+              :aria-label="`${$t('more_options')}: ${genre.name}`"
+              @click.stop="onMenu($event, genre)"
             >
-              <GenreIcon class="size-[30px]" />
-            </div>
-          </template>
-          <template #title>{{ genre.name }}</template>
-        </ListItem>
+              <EllipsisVertical class="size-6" />
+            </Button>
+          </ItemActions>
+        </Item>
       </v-list>
     </div>
   </section>
@@ -41,15 +53,24 @@
 
 <script setup lang="ts">
 import GenreIcon from "@/components/icons/GenreIcon.vue";
-import ListItem from "@/components/ListItem.vue";
 import Toolbar, { ToolBarMenuItem } from "@/components/Toolbar.vue";
+import { Button } from "@/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemTitle,
+} from "@/components/ui/item";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
-import { getEventPosition } from "@/composables/useHoldToOpenMenu";
+import {
+  getEventPosition,
+  useHoldToOpenMenu,
+} from "@/composables/useHoldToOpenMenu";
 import { api } from "@/plugins/api";
 import { Genre, MediaType, Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { eventbus } from "@/plugins/eventbus";
-import { ChevronDown, ChevronUp } from "@lucide/vue";
+import { ChevronDown, ChevronUp, EllipsisVertical } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -125,6 +146,9 @@ const onMenu = (evt: Event, genre: Genre) => {
     posY: y,
   });
 };
+
+const { onHold, onTouchStart, swallowClickAfterHold } =
+  useHoldToOpenMenu<[Genre]>(onMenu);
 
 const toggleSection = () => {
   sectionExpanded.value = !sectionExpanded.value;

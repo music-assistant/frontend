@@ -7,17 +7,32 @@
     />
     <v-divider />
     <v-list v-if="aliasSectionExpanded" :class="bodyPadding">
-      <ListItem
+      <Item
         v-for="alias in aliases"
         :key="alias"
-        :link="canPromoteAlias(alias) && !operationInProgress"
+        class="min-h-12 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
+        :class="
+          canPromoteAlias(alias) && !operationInProgress
+            ? 'cursor-pointer hover:bg-foreground/[0.04]'
+            : ''
+        "
+        :role="
+          canPromoteAlias(alias) && !operationInProgress ? 'button' : undefined
+        "
+        :tabindex="
+          canPromoteAlias(alias) && !operationInProgress ? 0 : undefined
+        "
         @click="handleAliasClick(alias)"
+        @keydown.enter.self.prevent="handleAliasClick(alias)"
+        @keydown.space.self.prevent="handleAliasClick(alias)"
       >
-        <template #prepend>
-          <Route :size="20" />
-        </template>
-        <template #title>{{ formatAliasName(alias) }}</template>
-        <template #append>
+        <Route :size="20" class="shrink-0" />
+        <ItemContent class="min-w-0 gap-0 px-1 pe-2.5">
+          <ItemTitle class="w-full font-normal">{{
+            formatAliasName(alias)
+          }}</ItemTitle>
+        </ItemContent>
+        <ItemActions class="gap-0">
           <Button
             v-if="canPromoteAlias(alias)"
             variant="ghost"
@@ -37,8 +52,8 @@
           >
             <Trash2 class="size-5" />
           </Button>
-        </template>
-      </ListItem>
+        </ItemActions>
+      </Item>
     </v-list>
   </section>
 
@@ -74,9 +89,14 @@ import CreateAliasDialog from "@/components/genre/CreateAliasDialog.vue";
 import LinkAliasDialog from "@/components/genre/LinkAliasDialog.vue";
 import PromoteAliasDialog from "@/components/genre/PromoteAliasDialog.vue";
 import RemoveAliasDialog from "@/components/genre/RemoveAliasDialog.vue";
-import ListItem from "@/components/ListItem.vue";
 import Toolbar, { ToolBarMenuItem } from "@/components/Toolbar.vue";
 import { Button } from "@/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemTitle,
+} from "@/components/ui/item";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
 import { mappedAliases } from "@/helpers/genre";
 import { formatAliasName } from "@/helpers/utils";

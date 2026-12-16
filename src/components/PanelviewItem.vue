@@ -66,12 +66,14 @@
             :item="item"
           />
           <v-spacer />
-          <MAButton
-            variant="list"
-            icon="mdi-dots-vertical"
+          <Button
+            variant="ghost-icon"
+            class="size-10 rounded-full opacity-60 hover:opacity-100"
             :aria-label="menuButtonLabel"
             @click.stop="onMenu"
-          />
+          >
+            <EllipsisVertical class="size-6" />
+          </Button>
         </div>
       </div>
     </template>
@@ -79,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import MAButton from "@/components/Button.vue";
+import { Button } from "@/components/ui/button";
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import FavouriteButton from "@/components/FavoriteButton.vue";
 import ExplicitIcon from "@/components/icons/ExplicitIcon.vue";
@@ -97,6 +99,7 @@ import {
 import { authManager } from "@/plugins/auth";
 import { getBreakpointValue } from "@/plugins/breakpoint";
 import { $t } from "@/plugins/i18n";
+import { EllipsisVertical } from "@lucide/vue";
 import { computed } from "vue";
 import { iconHiRes } from "./QualityDetailsBtn.vue";
 
