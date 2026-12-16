@@ -1012,9 +1012,10 @@ let checkingHasPlays = false;
 const loadHasPlays = async (): Promise<void> => {
   if (hasPlays.value || checkingHasPlays || !statisticsRowShown.value) return;
   checkingHasPlays = true;
-  const plays = await api
-    .getPlaysOverTime("all_time", "month")
-    .catch(() => undefined);
+  const plays = await api.getPlaysOverTime("all_time", "month").catch((err) => {
+    console.error("Failed to check play history:", err);
+    return undefined;
+  });
   checkingHasPlays = false;
   if (plays !== undefined) hasPlays.value = plays.length > 0;
 };
