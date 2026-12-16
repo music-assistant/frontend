@@ -13,7 +13,7 @@
 
     <!-- the font size is the one stage scale: every dashboard size is in em of it; 16:9 makes both terms equal -->
     <div
-      class="relative box-border flex h-full flex-col gap-[1.1em] px-[2.7em] py-[1.6em] text-[length:max(0.8rem,min(1.5vw,2.667vh))] max-md:overflow-y-auto max-md:*:flex-none"
+      class="relative box-border flex h-full flex-col gap-[1.1em] px-[2.7em] py-[1.6em] text-[length:max(0.8rem,min(1.5vw,2.667vh))] max-md:overflow-y-auto max-md:*:flex-none [@media(max-height:480px)]:overflow-y-auto [@media(max-height:480px)]:*:flex-none"
     >
       <MusicQuizConnectionBanners :degraded="isConnectionDegraded" />
 
