@@ -389,6 +389,7 @@ interface DiscoverSnapshot {
   recentlyPlayed: ItemMapping[];
   rowItemsMap: Map<string, MediaItemTypeOrItemMapping[]>;
   genres: Genre[];
+  hasPlays: boolean | undefined;
   scrollPos: number;
 }
 let prevState: DiscoverSnapshot | undefined;
@@ -422,6 +423,7 @@ import {
 import ViewAllLink from "@/components/ViewAllLink.vue";
 import {
   isRecommendationRowVisible,
+  isStatisticsRowVisible,
   rowIdsNeedingItems,
 } from "@/components/discover/utils/rowItems";
 import {
@@ -488,6 +490,8 @@ const recommendations = ref<RecommendationFolder[]>([]);
 const rowItemsMap = ref(new Map<string, MediaItemTypeOrItemMapping[]>());
 const recentlyPlayed = ref<ItemMapping[]>([]);
 const genres = ref<Genre[]>([]);
+// whether the current user has any play at all; undefined = not known yet
+const hasPlays = ref<boolean>();
 
 const tilesPerView = computed(() => {
   const isPhone = getBreakpointValue({ breakpoint: "bp1", condition: "lt" });
@@ -835,7 +839,9 @@ const displayedRows = computed(() =>
           props.editMode,
           rowHasActiveFilter(row),
         )
-      : props.editMode || !row.hidden,
+      : row.kind === "statistics"
+        ? isStatisticsRowVisible(row, hasPlays.value, props.editMode)
+        : props.editMode || !row.hidden,
   ),
 );
 
@@ -870,6 +876,10 @@ const shownRecRowIds = computed(
         .filter((r) => r.kind === "recommendation" && !r.hidden)
         .map((r) => r.id),
     ),
+);
+
+const statisticsRowShown = computed(() =>
+  allRows.value.some((row) => row.kind === "statistics" && !row.hidden),
 );
 
 const toggleRow = (row: DiscoverRow) => {
@@ -996,6 +1006,17 @@ const loadGenres = async () => {
     .slice(0, 8);
 };
 
+// Asked only for a shown statistics row that has no known play yet. The server
+// returns no points for a user without plays; a failure leaves the state as is.
+const loadHasPlays = async (): Promise<void> => {
+  if (hasPlays.value || !statisticsRowShown.value) return;
+  const plays = await api
+    .getPlaysOverTime("all_time", "month")
+    .catch(() => undefined);
+  if (plays !== undefined) hasPlays.value = plays.length > 0;
+};
+watch(statisticsRowShown, () => loadHasPlays());
+
 let unmounted = false;
 let refreshRecommendationsTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -1058,6 +1079,8 @@ const unsubscribePlaylog = api.subscribe(
         items.filter((item) => item.uri !== uri),
       );
     }
+    // ask the server: not every media type counts as a play in statistics
+    if (update?.fully_played) loadHasPlays();
     scheduleRecommendationRefresh();
   },
 );
@@ -1089,6 +1112,8 @@ onMounted(async () => {
     recentlyPlayed.value = snapshot.recentlyPlayed;
     rowItemsMap.value = snapshot.rowItemsMap;
     genres.value = snapshot.genres;
+    hasPlays.value = snapshot.hasPlays;
+    loadHasPlays();
     resolveHeroPicks();
     loading.value = false;
     nextTick(() => {
@@ -1107,6 +1132,7 @@ onMounted(async () => {
     return;
   }
 
+  loadHasPlays();
   await loadRecommendationRows();
   if (unmounted) return;
   loading.value = false;
@@ -1129,6 +1155,7 @@ onBeforeUnmount(() => {
     recentlyPlayed: recentlyPlayed.value,
     rowItemsMap: rowItemsMap.value,
     genres: genres.value,
+    hasPlays: hasPlays.value,
     scrollPos: el?.scrollTop ?? 0,
   };
 });
