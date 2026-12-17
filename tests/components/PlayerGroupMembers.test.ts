@@ -605,6 +605,52 @@ describe("PlayerGroupMembers", () => {
     expect(store.activePlayerId).toBe(child.player_id);
   });
 
+  it("sends a pending addition before taking the playing leader out", async () => {
+    vi.useFakeTimers();
+    const child = createPlayer({
+      player_id: "child",
+      name: "Office",
+    });
+    const candidate = createPlayer({
+      player_id: "candidate",
+      name: "Bedroom",
+    });
+    const parent = createPlayer({
+      playback_state: PlaybackState.PLAYING,
+      active_source: "parent",
+      can_group_with: [candidate.player_id],
+      group_members: ["parent", child.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+      [candidate.player_id]: candidate,
+    };
+    api.queues = {
+      [parent.player_id]: playerQueue({
+        queue_id: parent.player_id,
+        state: PlaybackState.PLAYING,
+      }),
+    };
+    const wrapper = mountGroupMembers(parent, [parent, child]);
+
+    await wrapper.get('[aria-label="Bedroom"]').trigger("click");
+    await wrapper.get('[aria-label="Kitchen"]').trigger("click");
+
+    expect(api.playerCommandSetMembers).toHaveBeenNthCalledWith(
+      1,
+      parent.player_id,
+      [candidate.player_id],
+      undefined,
+    );
+    expect(api.playerCommandSetMembers).toHaveBeenNthCalledWith(
+      2,
+      parent.player_id,
+      undefined,
+      [parent.player_id],
+    );
+  });
+
   it("selects the remaining member when the selected player leaves its group", async () => {
     vi.useFakeTimers();
     const child = createPlayer({

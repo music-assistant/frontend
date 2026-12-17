@@ -27,7 +27,6 @@ const { apiMock, callbacks, storeMock, unsubscribe } = vi.hoisted(() => ({
   callbacks: [] as CallableFunction[],
   storeMock: {
     activePlayerId: undefined as string | undefined,
-    companionPlayerId: undefined as string | undefined,
   },
   unsubscribe: vi.fn(),
 }));
@@ -106,7 +105,6 @@ describe("player group playback", () => {
       return unsubscribe;
     });
     storeMock.activePlayerId = undefined;
-    storeMock.companionPlayerId = undefined;
   });
 
   it.each<[string, PlayerChange]>([

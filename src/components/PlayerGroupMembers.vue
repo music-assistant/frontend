@@ -170,8 +170,10 @@ function updateGroupMember(playerId: string, selected: boolean) {
   applyGroupMemberUpdate(playerId, selected);
 }
 
-// sent at once, as a selected leader passes the selection on right away
+// sent at once, as a selected leader passes the selection on right away, and
+// after what is pending: the server leaves out what the same command adds
 function removeLeader() {
+  flushPendingMemberUpdate();
   applyGroupMemberUpdate(props.player.player_id, false);
   flushPendingMemberUpdate();
 }
