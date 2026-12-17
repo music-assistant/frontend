@@ -155,7 +155,7 @@ describe("useVisualizerCanvasEngine relay", () => {
 
       covered.value = true;
       await nextTick();
-      holdNextEngine();
+      const finishReplacement = holdNextEngine();
       covered.value = false;
       await flushPromises();
       const newerRelay = relayInstances.at(-1)!;
@@ -165,6 +165,16 @@ describe("useVisualizerCanvasEngine relay", () => {
 
       expect(reportedFailure()).toBe(false);
       expect(newerRelay.close).not.toHaveBeenCalled();
+
+      finishReplacement(null);
+      await flushPromises();
+      expect(reportedFailure()).toBe(true);
+      expect(newerRelay.close).toHaveBeenCalledOnce();
+      covered.value = true;
+      await nextTick();
+      covered.value = false;
+      await flushPromises();
+      expect(connectCalls()).toBe(3);
     });
 
     it("leaves the newer relay alone when a teardown lands during the preset load", async () => {
@@ -195,7 +205,7 @@ describe("useVisualizerCanvasEngine relay", () => {
       const relay = relayInstances.at(-1)!;
 
       // The rebuild's own engine is still on its way when the first lands.
-      holdNextEngine();
+      const finishReplacement = holdNextEngine();
       rebuildForQuality();
       await flushPromises();
       const stale = fakeEngine();
@@ -205,6 +215,12 @@ describe("useVisualizerCanvasEngine relay", () => {
       expect(stale.destroy).toHaveBeenCalled();
       expect(reportedFailure()).toBe(false);
       expect(relay.close).not.toHaveBeenCalled();
+      finishReplacement(fakeEngine());
+      await flushPromises();
+      expect(reportVisualizerCapability).toHaveBeenCalledWith(
+        "butterchurn",
+        "test",
+      );
     });
   });
 });

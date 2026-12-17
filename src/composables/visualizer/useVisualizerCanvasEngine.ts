@@ -94,9 +94,7 @@ export function useVisualizerCanvasEngine(
     relay.connect();
   };
 
-  // Resolves with the request's id: once it no longer matches engineRequestId,
-  // a teardown or newer request owns the engine and relay.
-  const createEngine = async (): Promise<number | undefined> => {
+  const createEngine = async (): Promise<void> => {
     if (!options.canvas.value) return;
     // Rapid quality changes must not leave two butterchurn instances (and two
     // rAF loops) on one canvas: only the newest request keeps its engine.
@@ -116,10 +114,19 @@ export function useVisualizerCanvasEngine(
     }
     if (requestId !== engineRequestId) {
       created?.destroy();
-      return requestId;
+      return;
     }
     engine = created;
-    if (!engine) return requestId;
+    if (!engine) {
+      console.warn(
+        `[visualizer] ${ENGINE_FAILED_REASON}, falling back to gradient`,
+      );
+      void reportVisualizerCapability("none", undefined, ENGINE_FAILED_REASON);
+      relay?.close();
+      relay = null;
+      initialized = false;
+      return;
+    }
     // Started up paused: nothing on screen to wind down.
     if (options.paused() && pauseTimer === null) {
       engine.setPaused(true, false);
@@ -127,34 +134,15 @@ export function useVisualizerCanvasEngine(
     }
     options.applyPalette();
     await options.applyPreset(0);
-    return requestId;
+    if (requestId !== engineRequestId) return;
+    void reportVisualizerCapability("butterchurn", engine.renderer);
   };
 
   const initialize = async () => {
     if (initialized || !options.canvas.value) return;
     initialized = true;
     connectRelay();
-    const requestId = await createEngine();
-    if (requestId !== engineRequestId) return;
-    if (engine) {
-      // A player resolving while the engine's chunk downloads is handled by
-      // the playerId watcher below; initialized is already true then.
-      // Fleet data: cast receivers and TVs have no reachable console, so this
-      // is where their support becomes visible.
-      void reportVisualizerCapability("butterchurn", engine.renderer);
-      return;
-    }
-    // Init failure: leave the layer transparent, but say why to the server
-    // first, for displays with no reachable console. Unsupported browsers and
-    // remote sessions never mount the canvas; useVisualizer reports those.
-    console.warn(
-      `[visualizer] ${ENGINE_FAILED_REASON}, falling back to gradient`,
-    );
-    void reportVisualizerCapability("none", undefined, ENGINE_FAILED_REASON);
-    relay?.close();
-    relay = null;
-    // Let the mount/uncover/resize paths retry from scratch, relay included.
-    initialized = false;
+    await createEngine();
   };
 
   // A canvas hidden behind a dialog transition (or briefly laid out at zero)
