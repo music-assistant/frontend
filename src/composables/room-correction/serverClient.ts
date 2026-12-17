@@ -121,6 +121,13 @@ export const serverClient = {
         if (event.data.player_id === playerId) callback(event.data);
       },
     ),
+  subscribeCalibrations: (
+    callback: (calibrations: RoomCorrectionCalibration[]) => void,
+  ) =>
+    api.subscribe(
+      EventType.ROOM_CORRECTION_CALIBRATIONS_UPDATED,
+      (event: { data: RoomCorrectionCalibration[] }) => callback(event.data),
+    ),
   listCalibrations: () =>
     api.sendCommand<RoomCorrectionCalibration[]>(
       "room_correction/calibration/list",

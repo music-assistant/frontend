@@ -66,7 +66,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from "vue";
+import { computed, onScopeDispose, ref, useTemplateRef, watch } from "vue";
 import { AudioLines, Trash2, Upload } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,6 +77,7 @@ import type {
   RoomCorrectionCalibration,
   RoomCorrectionSession,
 } from "@/composables/room-correction/types";
+import { serverClient } from "@/composables/room-correction/serverClient";
 import { useCalibrations } from "@/composables/room-correction/useCalibrations";
 import type { SessionRun } from "@/composables/room-correction/useRoomCorrectionSession";
 import { api, ConnectionState } from "@/plugins/api";
@@ -92,6 +93,10 @@ const NONE = "";
 
 const { calibrations, adding, picking, load, pick, add, remove } =
   useCalibrations(() => props.session, props.run);
+// another device can add or delete a file
+onScopeDispose(
+  serverClient.subscribeCalibrations((list) => (calibrations.value = list)),
+);
 void load();
 // files added or deleted while the connection was down are missing
 watch(

@@ -10,6 +10,10 @@ const OTHER = { calibration_id: "cal-2", name: "other.txt" };
 
 const { client } = vi.hoisted(() => ({
   client: {
+    subscribeCalibrations: vi.fn(
+      (_update: (list: { calibration_id: string; name: string }[]) => void) =>
+        () => {},
+    ),
     listCalibrations: vi.fn(async () => [] as (typeof CALIBRATION)[]),
     removeCalibration: vi.fn(),
     setCalibration: vi.fn(),
@@ -71,5 +75,21 @@ describe("RcCalibration", () => {
     await flushPromises();
 
     expect(wrapper.find("select").element.value).toBe("cal-1");
+  });
+
+  it("lists a file another device added and stops listening when closed", async () => {
+    const stop = vi.fn();
+    client.subscribeCalibrations.mockReturnValueOnce(stop);
+    const wrapper = mountCard();
+    await flushPromises();
+
+    const update = client.subscribeCalibrations.mock.calls.at(-1)![0];
+    update([OTHER, CALIBRATION]);
+    await flushPromises();
+    const names = wrapper.findAll("option").map((option) => option.text());
+    expect(names).toContain("other.txt");
+
+    wrapper.unmount();
+    expect(stop).toHaveBeenCalledOnce();
   });
 });
