@@ -4303,7 +4303,7 @@
             },
             "discard": "Discard",
             "discard_title": "Discard this measurement?",
-            "discard_text": "You have to measure again to get it back, and any kept recordings are lost.",
+            "discard_text": "You have to measure again to get it back. Any kept recordings stay on your server for up to 7 days.",
             "save": "Save",
             "applied_title": "Room correction is on",
             "applied_text": "Measure again when you move the speakers or the furniture.",
@@ -4396,7 +4396,7 @@
         "continue_anyway": "Continue anyway",
         "leave": {
             "title": "Stop measuring?",
-            "text": "If you leave now, the measurement stops on every device, any kept recordings are lost and you have to start again.",
+            "text": "If you leave now, the measurement stops on every device and you have to start again. Any kept recordings stay on your server for up to 7 days.",
             "stop": "Stop measuring"
         },
         "speakers": {
@@ -4476,9 +4476,9 @@
             "measuring_other": "Measuring on another device",
             "stop": "Stop measuring",
             "stop_title": "Stop the measurement?",
-            "stop_text": "The measurement on your phone ends, and its spots and any kept recordings are lost.",
-            "stop_text_mic": "The measurement in the desktop app ends, and its spots and any kept recordings are lost.",
-            "stop_text_other": "The measurement on the other device ends, and its spots and any kept recordings are lost."
+            "stop_text": "The measurement on your phone ends and its spots are lost. Any kept recordings stay on your server for up to 7 days.",
+            "stop_text_mic": "The measurement in the desktop app ends and its spots are lost. Any kept recordings stay on your server for up to 7 days.",
+            "stop_text_other": "The measurement on the other device ends and its spots are lost. Any kept recordings stay on your server for up to 7 days."
         },
         "unsaved": {
             "title": "Unsaved measurement",
@@ -4489,7 +4489,7 @@
             "continue": "Continue",
             "discard": "Discard",
             "discard_title_adjust": "Discard the changes?",
-            "discard_text": "Its result and any kept recordings are lost. The room correction stays as it is.",
+            "discard_text": "Its result is lost. The room correction stays as it is. Any kept recordings stay on your server for up to 7 days.",
             "discarded": "Measurement discarded",
             "discarded_adjust": "Adjustment discarded",
             "discard_text_adjust": "The saved correction stays as it is.",
