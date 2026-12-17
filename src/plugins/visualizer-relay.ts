@@ -131,28 +131,6 @@ export async function reportVisualizerCapability(
   }
 }
 
-/**
- * Whether the plugin is configured to show the visualizer on dashboard screens.
- *
- * Cast dashboards run as the dashboard viewer, which has no user preferences and
- * no way to set any, so this server-side setting decides for them. Dashboards
- * only; a normal session falls back to off.
- */
-export async function visualizerShownOnDashboards(): Promise<boolean> {
-  if (!visualizerProviderAvailable()) return false;
-  try {
-    const config = await api.sendCommand<Record<string, boolean>>(
-      "milkdrop_visualizer/config",
-      undefined,
-      { suppressGlobalError: true },
-    );
-    return config?.show_on_dashboards === true;
-  } catch (error) {
-    console.warn("[visualizer] could not read the plugin config:", error);
-    return false;
-  }
-}
-
 export class VisualizerRelayClient {
   readonly scheduler = new FrameScheduler();
   private clock = new ClockSync();

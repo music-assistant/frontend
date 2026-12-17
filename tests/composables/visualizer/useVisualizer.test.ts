@@ -1,10 +1,8 @@
 /**
  * Tests for the visualizer's per-player preferences and their defaults, plus
- * the enabled-state fallback: a session with no stored preference (a cast
- * dashboard viewer has none and cannot set any) follows the plugin's
- * show_on_dashboards setting, while an explicit preference always wins.
- * Dashboard viewers that cannot render also report their (negative)
- * capability, since nothing else on such a display would.
+ * the dashboard viewer, which follows the casting user's switch for its
+ * dashboard type instead. Dashboard viewers that cannot render also report
+ * their (negative) capability, since nothing else on such a display would.
  */
 import {
   useVisualizer,
@@ -22,12 +20,15 @@ const relayMocks = vi.hoisted(() => ({
   reportVisualizerCapability: vi.fn(async () => {}),
   visualizerCanRender: vi.fn(() => true),
   visualizerProviderAvailable: vi.fn(() => true),
-  visualizerShownOnDashboards: vi.fn(async () => true),
 }));
 vi.mock("@/plugins/visualizer-relay", () => relayMocks);
 
 const authMocks = vi.hoisted(() => ({
-  authManager: { isDashboardViewer: vi.fn(() => false) },
+  authManager: {
+    isDashboardViewer: vi.fn(() => false),
+    // what the expert mode default asks; not an admin here
+    hasScope: vi.fn(() => false),
+  },
 }));
 vi.mock("@/plugins/auth", () => authMocks);
 
@@ -143,34 +144,21 @@ describe("blur and opacity defaults", () => {
   });
 });
 
-describe("visualizer dashboard default", () => {
+describe("visualizer enabled state", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     storeMock.store.currentUser = { preferences: {} };
     authMocks.authManager.isDashboardViewer.mockReturnValue(false);
-    relayMocks.visualizerShownOnDashboards.mockResolvedValue(true);
   });
 
-  // show_on_dashboards describes cast displays, not the user's own screens, so
-  // a regular session neither reads it nor follows it.
+  // the dashboard switches describe cast displays, not the user's own screens
   it("leaves a regular session off when no preference is stored", async () => {
     const { useVisualizer, visualizerEnabledForPlayer } =
       await importComposable();
-    const { visualizerEnabledPref } = useVisualizer();
+    const { visualizerEnabledPref } = useVisualizer(undefined, "party");
     await flushPromises();
-    expect(relayMocks.visualizerShownOnDashboards).not.toHaveBeenCalled();
     expect(visualizerEnabledPref.value).toBe(false);
     expect(visualizerEnabledForPlayer()).toBe(false);
-  });
-
-  it("follows the plugin setting on a dashboard viewer", async () => {
-    authMocks.authManager.isDashboardViewer.mockReturnValue(true);
-    const { useVisualizer, visualizerEnabledForPlayer } =
-      await importComposable();
-    const { visualizerEnabledPref } = useVisualizer();
-    await flushPromises();
-    expect(visualizerEnabledPref.value).toBe(true);
-    expect(visualizerEnabledForPlayer()).toBe(true);
   });
 
   it("lets an explicit global preference win over the default", async () => {
@@ -243,7 +231,6 @@ describe("viewer preferences", () => {
     vi.clearAllMocks();
     storeMock.store.currentUser = { preferences: {} };
     authMocks.authManager.isDashboardViewer.mockReturnValue(true);
-    relayMocks.visualizerShownOnDashboards.mockResolvedValue(false);
     apiMocks.sendCommand.mockResolvedValue({});
     apiMocks.state.value = "authenticated";
     // A fresh ref, so watchers left over from earlier tests stop seeing changes
@@ -307,12 +294,10 @@ describe("viewer preferences", () => {
     expect(visualizerPreference("visualizer_preset", "").value).toBe("");
     await flushPromises();
     expect(apiMocks.sendCommand).not.toHaveBeenCalled();
-    expect(relayMocks.visualizerShownOnDashboards).not.toHaveBeenCalled();
 
     useVisualizer();
     await flushPromises();
     expect(apiMocks.sendCommand).toHaveBeenCalledTimes(1);
-    expect(relayMocks.visualizerShownOnDashboards).toHaveBeenCalledTimes(1);
   });
 
   it("waits for the connection before fetching", async () => {
@@ -335,22 +320,20 @@ describe("viewer preferences", () => {
     );
   });
 
-  it("ignores the owner's global toggle but honors their per-player override", async () => {
-    // The owner turned the visualizer off on their own screens; the display
-    // they deliberately cast to follows show_on_dashboards instead.
+  it("follows the switch of its dashboard type, not the player toggles", async () => {
     apiMocks.sendCommand.mockResolvedValue({
-      visualizer_enabled: false,
-      "visualizer_enabled.p2": false,
+      visualizer_enabled: true,
+      "visualizer_enabled.p1": true,
+      "dashboard.now_playing.show_visualizer": true,
+      "dashboard.party.show_visualizer": false,
     });
-    relayMocks.visualizerShownOnDashboards.mockResolvedValue(true);
-    const { useVisualizer, visualizerEnabledForPlayer } =
-      await importComposable();
-    useVisualizer();
+    const { useVisualizer } = await importComposable();
+    const party = useVisualizer("p1", "party");
+    const nowPlaying = useVisualizer("p1", "now_playing");
     await flushPromises();
 
-    expect(visualizerEnabledForPlayer("p1")).toBe(true);
-    // an explicit per-player choice for the shown player still wins
-    expect(visualizerEnabledForPlayer("p2")).toBe(false);
+    expect(party.visualizerEnabledPref.value).toBe(false);
+    expect(nowPlaying.visualizerEnabledPref.value).toBe(true);
   });
 
   it("refetches with the new key when a re-cast replaces the route query", async () => {
@@ -406,13 +389,42 @@ describe("viewer preferences", () => {
     expect(visualizerPresetPref.value).toBe("newer pick");
   });
 
-  it("falls back to the plugin default when no session owner is known", async () => {
+  it("stays off when no session owner is known", async () => {
     apiMocks.sendCommand.mockResolvedValue({});
-    relayMocks.visualizerShownOnDashboards.mockResolvedValue(true);
-    const { useVisualizer, visualizerEnabledForPlayer } =
-      await importComposable();
-    useVisualizer();
+    const { useVisualizer } = await importComposable();
+    const { visualizerEnabledPref } = useVisualizer("p1", "party");
     await flushPromises();
-    expect(visualizerEnabledForPlayer()).toBe(true);
+    expect(visualizerEnabledPref.value).toBe(false);
+  });
+
+  it("drops the previous cast's choices and late answer on a re-cast", async () => {
+    const resolvers: ((value: Record<string, unknown>) => void)[] = [];
+    apiMocks.sendCommand.mockImplementation(
+      () =>
+        new Promise<Record<string, unknown>>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const { useVisualizer } = await importComposable();
+    const { visualizerPresetPref } = useVisualizer();
+    await flushPromises();
+    resolvers[0]({ visualizer_preset: "first cast" });
+    await flushPromises();
+    apiMocks.subscribe.mock.calls[0][1]();
+    await flushPromises();
+    expect(resolvers).toHaveLength(2);
+
+    viewerQuery({ dashboard_id: "chromecast_abc", viewer_key: "new-key" });
+    await flushPromises();
+    // nothing of the previous cast shows while the new one loads
+    expect(visualizerPresetPref.value).toBe("");
+
+    resolvers[1]({ visualizer_preset: "previous cast, late" });
+    await flushPromises();
+    expect(visualizerPresetPref.value).toBe("");
+
+    resolvers[2]({ visualizer_preset: "new cast" });
+    await flushPromises();
+    expect(visualizerPresetPref.value).toBe("new cast");
   });
 });

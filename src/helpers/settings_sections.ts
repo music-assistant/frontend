@@ -15,6 +15,7 @@ import type { SetupFlowDialogEvent } from "@/plugins/eventbus";
 import {
   AudioWaveform,
   Blocks,
+  Cast,
   CirclePlay,
   CloudCog,
   FileCode,
@@ -331,6 +332,18 @@ export const SECTION_PAGES: readonly SettingsMenuPage[] = [
     route: { name: "profiletapandplay" },
     // a role that may not play has nothing to choose here
     requiresScope: Scope.QUEUES_CONTROL,
+  },
+  {
+    key: "dashboards",
+    parent: "profile",
+    icon: Cast,
+    color: "indigo",
+    // plain text until the strings have translation keys; $t shows it as is
+    label: "Dashboards",
+    description: "What your casts show, on every display",
+    route: { name: "profiledashboards" },
+    // only a role that may cast a dashboard has one to set up
+    requiresScope: Scope.USERS_INVITE,
   },
   {
     key: "device",

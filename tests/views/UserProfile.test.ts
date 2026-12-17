@@ -40,7 +40,7 @@ describe("UserProfile", () => {
     ]);
   });
 
-  it("leads to the interface, Tap & play, this device and the security pages", () => {
+  it("leads to the interface, Tap & play, dashboards, this device and the security pages", () => {
     const rows = profileRows();
 
     expect(
@@ -62,6 +62,12 @@ describe("UserProfile", () => {
         label: "auth.profile_pages.tap_and_play",
         description: "auth.profile_pages.tap_and_play_description",
         to: { name: "profiletapandplay" },
+      },
+      {
+        key: "dashboards",
+        label: "Dashboards",
+        description: "What your casts show, on every display",
+        to: { name: "profiledashboards" },
       },
       {
         key: "device",

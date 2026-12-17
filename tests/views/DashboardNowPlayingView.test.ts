@@ -1,8 +1,9 @@
 import { api } from "@/plugins/api";
 import type { Player } from "@/plugins/api/interfaces";
 import DashboardNowPlayingView from "@/views/DashboardNowPlayingView.vue";
-import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toValue, type MaybeRefOrGetter } from "vue";
 
 const { authMock, routeMock, routerMock, storeMock } = vi.hoisted(() => ({
   authMock: {
@@ -60,6 +61,22 @@ vi.mock("@/plugins/api", async () => {
 vi.mock("@/plugins/store", () => ({
   store: storeMock,
 }));
+
+// what the view asks the shared waveform for
+const waveformOptions = vi.hoisted(() => ({
+  show: undefined as MaybeRefOrGetter<boolean> | undefined,
+}));
+vi.mock("@/composables/useActiveTrackWaveform", async () => {
+  const { ref } = await import("vue");
+  return {
+    useActiveTrackWaveform: (options?: {
+      show?: MaybeRefOrGetter<boolean>;
+    }) => {
+      waveformOptions.show = options?.show;
+      return { waveformBins: ref(null) };
+    },
+  };
+});
 
 vi.mock("vue-router", () => ({
   useRoute: () => routeMock,
@@ -132,6 +149,32 @@ describe("DashboardNowPlayingView", () => {
     routeMock.query = { player: "absorbed" };
     mountView();
     expect(storeMock.activePlayerId).toBe("kitchen");
+  });
+
+  // the first viewer test of the file: it starts the preference sync, which
+  // reads this query only once as the mocked route is not reactive
+  it("shows the waveform as the casting user chose for Now Playing", async () => {
+    authMock.isDashboardViewer = () => true;
+    routerMock.currentRoute.value.query = {
+      dashboard_id: "cast_1",
+      viewer_key: "key",
+    };
+    vi.mocked(api.sendCommand).mockResolvedValue({
+      "dashboard.now_playing.show_waveform": false,
+    });
+    try {
+      mountView();
+      await flushPromises();
+      expect(toValue(waveformOptions.show)).toBe(false);
+    } finally {
+      routerMock.currentRoute.value.query = {};
+      vi.mocked(api.sendCommand).mockResolvedValue({});
+    }
+  });
+
+  it("shows the waveform until a choice is made", () => {
+    mountView();
+    expect(toValue(waveformOptions.show)).toBe(true);
   });
 
   it("shows a fallback message when no player is active", () => {

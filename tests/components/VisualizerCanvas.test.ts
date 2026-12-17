@@ -37,7 +37,6 @@ vi.mock("@/plugins/visualizer-relay", () => ({
   reportVisualizerCapability: vi.fn(async () => {}),
   visualizerCanRender: () => true,
   visualizerProviderAvailable: () => true,
-  visualizerShownOnDashboards: vi.fn(async () => true),
 }));
 
 vi.mock("@/plugins/auth", () => ({

@@ -553,7 +553,7 @@ const {
   visualizerAvailable,
   visualizerActive,
   toggleVisualizer,
-} = useVisualizer(() => store.activePlayer?.player_id);
+} = useVisualizer(() => store.activePlayer?.player_id, "party");
 
 // The track cards show the queue's position, so their play state comes from
 // the queue too.
