@@ -37,6 +37,7 @@
             :initial-album-items="loadedAlbumItems"
             :initial-excluded-artist-items="loadedExcludedArtistItems"
             :initial-excluded-album-items="loadedExcludedAlbumItems"
+            :initial-source-playlist-dynamics="loadedSourcePlaylistDynamics"
             lock-type
             @track-count-update="onTrackCountUpdate"
           />
@@ -133,6 +134,7 @@ const loadedArtistItems = ref<{ id: number; name: string }[]>([]);
 const loadedAlbumItems = ref<{ id: number; name: string }[]>([]);
 const loadedExcludedArtistItems = ref<{ id: number; name: string }[]>([]);
 const loadedExcludedAlbumItems = ref<{ id: number; name: string }[]>([]);
+const loadedSourcePlaylistDynamics = ref<Record<string, boolean>>({});
 
 function resetDialogState() {
   loading.value = false;
@@ -146,9 +148,54 @@ function resetDialogState() {
   loadedAlbumItems.value = [];
   loadedExcludedArtistItems.value = [];
   loadedExcludedAlbumItems.value = [];
+  loadedSourcePlaylistDynamics.value = {};
 }
 
+async function loadSourcePlaylistDynamics(
+  uris: string[],
+): Promise<Record<string, boolean>> {
+  const sources = uris.flatMap((uri) => {
+    const match = /^([^:]+)(?::\/\/playlist\/|:playlist:)(.+)$/.exec(uri);
+    return match ? [{ uri, provider: match[1], itemId: match[2] }] : [];
+  });
+  const result: Record<string, boolean> = {};
+  const pageSize = 500;
+  for (let offset = 0; sources.length; offset += pageSize) {
+    const playlists = await api.getLibraryPlaylists(
+      undefined,
+      undefined,
+      pageSize,
+      offset,
+    );
+    for (const playlist of playlists) {
+      for (let i = sources.length - 1; i >= 0; i--) {
+        const source = sources[i];
+        if (
+          (source.provider === "library" &&
+            source.itemId === playlist.item_id) ||
+          playlist.provider_mappings.some(
+            (mapping) =>
+              mapping.item_id === source.itemId &&
+              (mapping.provider_instance === source.provider ||
+                mapping.provider_domain === source.provider),
+          )
+        ) {
+          result[source.uri] = playlist.is_dynamic;
+          sources.splice(i, 1);
+        }
+      }
+    }
+    if (playlists.length < pageSize) break;
+  }
+  if (sources.length) {
+    throw new Error($t("items_load_failed"));
+  }
+  return result;
+}
+
+let loadRequest = 0;
 watch(showDialog, async (open) => {
+  const request = ++loadRequest;
   if (open) {
     loading.value = true;
     name.value = props.playlist.name;
@@ -157,11 +204,18 @@ watch(showDialog, async (open) => {
     loadedAlbumItems.value = [];
     loadedExcludedArtistItems.value = [];
     loadedExcludedAlbumItems.value = [];
+    loadedSourcePlaylistDynamics.value = {};
 
     try {
       const fetchedRules = await api.getSmartPlaylistRules(props.dbPlaylistId);
+      if (request !== loadRequest) return;
 
       if (fetchedRules) {
+        const dynamics = await loadSourcePlaylistDynamics(
+          fetchedRules.source_uris ?? [],
+        );
+        if (request !== loadRequest) return;
+        loadedSourcePlaylistDynamics.value = dynamics;
         await Promise.all([
           ...fetchedRules.artist_ids.map(async (id) => {
             const nameFromRules = fetchedRules.artist_names?.[id];
@@ -216,10 +270,14 @@ watch(showDialog, async (open) => {
             }
           }),
         ]);
+        if (request !== loadRequest) return;
         loadedRules.value = fetchedRules;
       }
-    } catch {
+    } catch (e) {
+      if (request !== loadRequest) return;
       loadedRules.value = null;
+      toast.error(String(e));
+      showDialog.value = false;
     }
     loading.value = false;
   } else {
@@ -251,16 +309,20 @@ async function doSave() {
   }
   isSaving.value = true;
   try {
-    if (nameDirty.value) {
-      await api.updatePlaylist(
-        props.dbPlaylistId,
-        { ...props.playlist, name: trimmedName },
-        true,
-      );
-    }
+    let updatedPlaylist = props.playlist;
     if (rulesForm.value!.hasChanges) {
       const finalRules = rulesForm.value!.getFinalRules();
       await api.updateSmartPlaylistRules(props.dbPlaylistId, finalRules);
+      if (nameDirty.value) {
+        updatedPlaylist = await api.getPlaylist(props.dbPlaylistId, "library");
+      }
+    }
+    if (nameDirty.value) {
+      await api.updatePlaylist(
+        props.dbPlaylistId,
+        { ...updatedPlaylist, name: trimmedName },
+        true,
+      );
     }
     toast.success($t("smart_playlist.edited", { name: trimmedName }));
     showDialog.value = false;

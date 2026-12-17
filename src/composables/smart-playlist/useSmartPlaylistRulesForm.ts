@@ -87,6 +87,7 @@ export interface SmartPlaylistRulesFormInit {
   initialAlbumItems?: RuleValue[];
   initialExcludedArtistItems?: RuleValue[];
   initialExcludedAlbumItems?: RuleValue[];
+  initialSourcePlaylistDynamics?: Record<string, boolean>;
 }
 
 export type TrackCountUpdateHandler = (
@@ -452,7 +453,14 @@ export function useSmartPlaylistRulesForm(
           ? uri.split("://")[1]?.split("/")[0]
           : uri.split(":")[1];
         const kind = type === "album" || type === "playlist" ? type : "track";
-        return { uri, kind };
+        return {
+          uri,
+          kind,
+          isDynamic:
+            kind === "playlist"
+              ? props.initialSourcePlaylistDynamics?.[uri]
+              : undefined,
+        };
       });
       mode.value = isSeed
         ? "seed"

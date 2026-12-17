@@ -22,12 +22,18 @@ vi.mock("@/composables/smart-playlist/useSmartPlaylistGenres", () => ({
 
 enableAutoUnmount(afterEach);
 
-function createForm(initialRules?: SmartPlaylistRules) {
+function createForm(
+  initialRules?: SmartPlaylistRules,
+  initialSourcePlaylistDynamics?: Record<string, boolean>,
+) {
   let form!: ReturnType<typeof useSmartPlaylistRulesForm>;
   mount(
     defineComponent({
       setup() {
-        form = useSmartPlaylistRulesForm({ initialRules }, vi.fn());
+        form = useSmartPlaylistRulesForm(
+          { initialRules, initialSourcePlaylistDynamics },
+          vi.fn(),
+        );
         return () => null;
       },
     }),
@@ -164,6 +170,7 @@ describe("selected smart playlist sources", () => {
       name: "Dynamic",
       isDynamic: true,
     });
+
     expect(form.validate()).toEqual([]);
     form.preserveSourceOrder.value = true;
     expect(form.validate()).toHaveLength(1);
@@ -175,6 +182,19 @@ describe("selected smart playlist sources", () => {
       name: "Track",
     });
     expect(form.validate()).toEqual([]);
+  });
+
+  it("validates a restored dynamic playlist before enabling source order", async () => {
+    const uri = "library://playlist/1";
+    const form = createForm(
+      { ...baseRules, source_uris: [uri] },
+      { [uri]: true },
+    );
+    await flushPromises();
+    expect(form.validate()).toEqual([]);
+    form.preserveSourceOrder.value = true;
+    expect(form.validate()).toHaveLength(1);
+    expect(form.seedInvalid.value).toBe(true);
   });
 
   it("uses library filters without requiring a similar-tracks provider", () => {
