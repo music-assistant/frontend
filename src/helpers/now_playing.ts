@@ -3,8 +3,8 @@
 import { useCommandCenter } from "@/composables/useCommandCenter";
 import { openExternalItem } from "@/helpers/open_external_item";
 import api from "@/plugins/api";
-import { isExternalItem } from "@/plugins/api/helpers";
-import { MediaType } from "@/plugins/api/interfaces";
+import { isExternalItem, resolvePlayerQueue } from "@/plugins/api/helpers";
+import { MediaType, type Player } from "@/plugins/api/interfaces";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 
@@ -17,19 +17,26 @@ const DETAILS_MEDIA_TYPES = new Set<MediaType>([
   MediaType.PODCAST_EPISODE,
 ]);
 
+/** Opens the detail page of the item the active player is playing. */
+export const openCurrentTrackDetails = function () {
+  return openPlayerTrackDetails(store.activePlayer);
+};
+
 /**
- * Opens the detail page of the track, audiobook or episode that is playing.
+ * Opens the detail page of the track, audiobook or episode the player is
+ * playing.
  *
  * A track the library does not hold - a radio stream, or a provider item played
  * straight through - is looked up by name first, and falls back to the command
  * center when the library has nothing matching it.
  */
-export const openCurrentTrackDetails = async function () {
-  const currentMedia = store.activePlayer?.current_media;
+export const openPlayerTrackDetails = async function (player?: Player) {
+  const currentMedia = player?.current_media;
   if (!currentMedia) return;
 
   // Try to get the item from the full media item (for library items)
-  const mediaItem = store.curQueueItem?.media_item;
+  const queue = resolvePlayerQueue(player);
+  const mediaItem = queue?.active ? queue.current_item?.media_item : undefined;
 
   if (mediaItem && DETAILS_MEDIA_TYPES.has(mediaItem.media_type)) {
     // Navigate directly to the detail page

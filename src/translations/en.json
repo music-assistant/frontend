@@ -1624,6 +1624,8 @@
         "join": "Join",
         "move_here": "Move here",
         "move_playback_here": "Move playback here",
+        "select_player": "Switch to {player}",
+        "show_details": "Show details of {title}",
         "hide": "Hide",
         "hidden": "Hidden",
         "hidden_description": "Turn it back on in the player list, under Display options.",

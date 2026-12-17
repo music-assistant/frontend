@@ -34,12 +34,40 @@
     >
       <NowPlayingBadge :show-badge="false" />
     </div>
-    <i18n-t :keypath="textKey" tag="p" scope="global" class="min-w-0 truncate">
+    <!-- clipped rather than hidden, so the margin leaves room for the focus ring
+         of the player name and title; spans rather than buttons, so the line
+         still truncates as text -->
+    <i18n-t
+      :keypath="textKey"
+      tag="p"
+      scope="global"
+      class="min-w-0 overflow-clip text-ellipsis whitespace-nowrap [overflow-clip-margin:4px]"
+    >
       <template #player>
-        <span class="text-foreground font-medium">{{ sourceName }}</span>
+        <span
+          role="button"
+          tabindex="0"
+          :class="LINK_CLASSES"
+          :aria-label="$t('move_or_join.select_player', { player: sourceName })"
+          @click="selectSource"
+          @keydown.enter.prevent="selectSource"
+          @keydown.space.prevent
+          @keyup.space.prevent="selectSource"
+          >{{ sourceName }}</span
+        >
       </template>
       <template #title>
-        <span class="text-foreground font-medium">{{ title }}</span>
+        <span
+          role="button"
+          tabindex="0"
+          :class="LINK_CLASSES"
+          :aria-label="$t('move_or_join.show_details', { title })"
+          @click="openSourceTrackDetails"
+          @keydown.enter.prevent="openSourceTrackDetails"
+          @keydown.space.prevent
+          @keyup.space.prevent="openSourceTrackDetails"
+          >{{ title }}</span
+        >
       </template>
       <template #artist>{{ artist }}</template>
     </i18n-t>
@@ -103,8 +131,18 @@ const OFFER_HEIGHT_PROPERTY = "--player-bar-offer-height";
 // how much of the tint the background keeps from left to right, over the bar
 const TINT_START_PERCENT = 85;
 const TINT_END_PERCENT = 35;
+const LINK_CLASSES =
+  "text-foreground cursor-pointer font-medium hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--v-theme-primary))]";
 
-const { source, canJoin, join, moveHere, dismiss } = useMoveOrJoinOffer();
+const {
+  source,
+  canJoin,
+  join,
+  moveHere,
+  selectSource,
+  openSourceTrackDetails,
+  dismiss,
+} = useMoveOrJoinOffer();
 
 const offer = useTemplateRef<HTMLElement>("offer");
 const { height: offerHeight } = useElementSize(offer, undefined, {
