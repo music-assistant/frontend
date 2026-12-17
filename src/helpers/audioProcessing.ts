@@ -276,7 +276,6 @@ export function areDspFilterEqual(left: DSPFilter, right: DSPFilter): boolean {
     left.type === DSPFilterType.LOUDNESS &&
     right.type === DSPFilterType.LOUDNESS
   ) {
-    // the boost is no setting: only the playback details carry it
     return left.reference_volume === right.reference_volume;
   }
   return false;

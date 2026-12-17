@@ -58,8 +58,9 @@ describe("DSPLoudness", () => {
             {
               player_ids: ["player-1"],
               dsp: {
-                filters: [{ ...loudness, bass_db: bass }],
-              } as AudioOutputDetails["dsp"],
+                filters: [],
+                loudness_bass_db: bass,
+              } as unknown as AudioOutputDetails["dsp"],
             },
           ],
         },
