@@ -26,7 +26,7 @@ async function mountAliases() {
           template:
             "<button @click=\"$emit('title-clicked')\">Aliases</button>",
         },
-        VList: { template: "<div><slot /></div>" },
+        VList: { template: '<div role="list"><slot /></div>' },
         VDivider: true,
         LinkAliasDialog: true,
         CreateAliasDialog: true,
@@ -43,7 +43,8 @@ it("offers promotion through its own button without making the row a button", as
   const wrapper = await mountAliases();
   const row = wrapper.get('[data-slot="item"]');
 
-  expect(row.attributes("role")).toBeUndefined();
+  expect(row.attributes("role")).toBe("listitem");
+  expect(wrapper.get('[role="list"]').element.contains(row.element)).toBe(true);
   expect(row.attributes("tabindex")).toBeUndefined();
   await wrapper.get('button[aria-label="promote_alias"]').trigger("click");
   expect(wrapper.getComponent(PromoteAliasDialog).props()).toMatchObject({

@@ -16,6 +16,7 @@
           v-for="genre in exclusions"
           :key="genre.item_id"
           v-hold="(evt: Event) => onHold(evt, genre)"
+          role="listitem"
           class="min-h-12 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
           @touchstart.passive="onTouchStart"
           @click.capture="swallowClickAfterHold"
@@ -33,7 +34,7 @@
             <GenreIcon class="size-[30px]" />
           </div>
           <ItemContent class="ms-8 min-w-0 gap-0 px-1 pe-2.5">
-            <ItemTitle class="block w-full truncate text-base font-normal">
+            <ItemTitle class="block w-full truncate">
               {{ genre.name }}
             </ItemTitle>
           </ItemContent>
