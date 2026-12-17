@@ -120,16 +120,14 @@ describe("dspFilterPosition", () => {
     expect(dspFilterPosition([peq(-2)], peq(-2), 1)).toBeUndefined();
   });
 
-  it("finds loudness by its reference volume, not the boost it plays", () => {
+  it("finds loudness by its reference volume", () => {
     const loudness = (referenceVolume: number): DSPFilter => ({
       type: DSPFilterType.LOUDNESS,
       enabled: true,
       reference_volume: referenceVolume,
     });
-    const playing = { ...loudness(40), bass_db: 3.5 };
-
-    expect(dspFilterPosition([peq(-2), loudness(40)], playing, 0)).toBe(1);
-    expect(dspFilterPosition([loudness(55)], playing, 0)).toBeUndefined();
+    expect(dspFilterPosition([peq(-2), loudness(40)], loudness(40), 0)).toBe(1);
+    expect(dspFilterPosition([loudness(55)], loudness(40), 0)).toBeUndefined();
   });
 });
 

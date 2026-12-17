@@ -155,8 +155,6 @@ export interface LoudnessFilter extends DSPFilterBase {
   // volume (1-100) at which loudness adds no bass, null until loudness is switched on and the
   // server sets it from the player's volume
   reference_volume: number | null;
-  // bass boost in dB at the player's current volume, set only in the playback details
-  bass_db?: number | null;
 }
 
 // Union type for all possible filters
@@ -1561,6 +1559,9 @@ export interface AudioDSPDetails {
   output_gain: number;
   // cleared when the user changes DSP settings manually
   preset_id: string | null;
+  // the bass loudness adds at the player's current volume, null when no loudness plays; the
+  // loudness filter itself is left out of the filters
+  loudness_bass_db: number | null;
 }
 
 export interface AudioOutputDetails {

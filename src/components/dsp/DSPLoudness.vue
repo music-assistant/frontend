@@ -50,11 +50,7 @@ import { computed } from "vue";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/helpers/audioProcessing";
 import { api } from "@/plugins/api";
-import {
-  DSPFilterType,
-  type LoudnessFilter,
-  PlaybackState,
-} from "@/plugins/api/interfaces";
+import { type LoudnessFilter, PlaybackState } from "@/plugins/api/interfaces";
 import { $t, i18n } from "@/plugins/i18n";
 import DSPHelp from "./DSPHelp.vue";
 import DSPSlider from "./DSPSlider.vue";
@@ -83,11 +79,7 @@ const bassDb = computed(() => {
   const output = [...queueOutputs, ...sourceOutputs].find((item) =>
     item.player_ids.includes(props.playerId),
   );
-  const playing = output?.dsp.filters.find(
-    (filter): filter is LoudnessFilter =>
-      filter.type === DSPFilterType.LOUDNESS,
-  );
-  return playing?.bass_db ?? null;
+  return output?.dsp.loudness_bass_db ?? null;
 });
 const nowLine = computed(() => {
   if (bassDb.value === null) return null;
