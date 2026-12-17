@@ -89,6 +89,33 @@ describe("useSeasonalWrap", () => {
     },
   );
 
+  it("is not loading again on a later request", async () => {
+    api.getSeasonalWrap
+      .mockResolvedValueOnce(null)
+      .mockReturnValueOnce(new Promise(() => {}));
+    const useSeasonalWrap = await freshComposable();
+    const { loading, load } = useSeasonalWrap();
+    await load();
+
+    void load();
+
+    expect(loading.value).toBe(false);
+  });
+
+  it("is loading again for the first request of another user", async () => {
+    api.getSeasonalWrap
+      .mockResolvedValueOnce(null)
+      .mockReturnValueOnce(new Promise(() => {}));
+    const useSeasonalWrap = await freshComposable();
+    const { loading, load } = useSeasonalWrap();
+    await load();
+
+    store.currentUser = { user_id: "ben" };
+    void load();
+
+    expect(loading.value).toBe(true);
+  });
+
   it("asks nothing of a user who may not read the library", async () => {
     auth.hasScope.mockReturnValue(false);
     const useSeasonalWrap = await freshComposable();
