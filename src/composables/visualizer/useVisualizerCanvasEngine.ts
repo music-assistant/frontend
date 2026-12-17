@@ -94,7 +94,9 @@ export function useVisualizerCanvasEngine(
     relay.connect();
   };
 
-  const createEngine = async () => {
+  // Resolves with the request's id: once it no longer matches engineRequestId,
+  // a teardown or newer request owns the engine and relay.
+  const createEngine = async (): Promise<number | undefined> => {
     if (!options.canvas.value) return;
     // Rapid quality changes must not leave two butterchurn instances (and two
     // rAF loops) on one canvas: only the newest request keeps its engine.
@@ -114,10 +116,10 @@ export function useVisualizerCanvasEngine(
     }
     if (requestId !== engineRequestId) {
       created?.destroy();
-      return;
+      return requestId;
     }
     engine = created;
-    if (!engine) return;
+    if (!engine) return requestId;
     // Started up paused: nothing on screen to wind down.
     if (options.paused() && pauseTimer === null) {
       engine.setPaused(true, false);
@@ -125,13 +127,15 @@ export function useVisualizerCanvasEngine(
     }
     options.applyPalette();
     await options.applyPreset(0);
+    return requestId;
   };
 
   const initialize = async () => {
     if (initialized || !options.canvas.value) return;
     initialized = true;
     connectRelay();
-    await createEngine();
+    const requestId = await createEngine();
+    if (requestId !== engineRequestId) return;
     if (engine) {
       // A player resolving while the engine's chunk downloads is handled by
       // the playerId watcher below; initialized is already true then.

@@ -1,13 +1,22 @@
 /**
  * A covered canvas holds no engine and no relay; following the viewed player
- * must not quietly bring the relay back until the canvas is uncovered.
+ * must not quietly bring the relay back until the canvas is uncovered. An
+ * engine start that a teardown or rebuild overtook must leave the newer state
+ * alone.
  */
 import { useVisualizerCanvasEngine } from "@/composables/visualizer/useVisualizerCanvasEngine";
-import { flushPromises, mount } from "@vue/test-utils";
+import {
+  createVisualizerEngine,
+  type VisualizerEngine,
+} from "@/composables/visualizer/useVisualizerEngine";
+import { reportVisualizerCapability } from "@/plugins/visualizer-relay";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick, ref } from "vue";
 
-const relayInstances = vi.hoisted(() => [] as { connect: () => void }[]);
+const relayInstances = vi.hoisted(
+  () => [] as { connect: () => void; close: () => void }[],
+);
 
 vi.mock("@/plugins/visualizer-relay", () => ({
   VisualizerRelayClient: class {
@@ -49,12 +58,16 @@ const connectCalls = () =>
     0,
   );
 
+// A host left mounted by a failed test would still follow the shared refs.
+enableAutoUnmount(afterEach);
+
 describe("useVisualizerCanvasEngine relay", () => {
   const covered = ref(false);
   const playerId = ref("p1");
 
   beforeEach(() => {
     relayInstances.length = 0;
+    vi.clearAllMocks();
     covered.value = false;
     playerId.value = "p1";
     vi.stubGlobal(
@@ -70,7 +83,11 @@ describe("useVisualizerCanvasEngine relay", () => {
     vi.unstubAllGlobals();
   });
 
-  const mountHost = async () => {
+  let rebuildForQuality: () => void = () => {};
+
+  const mountHost = async (
+    applyPreset: () => Promise<void> = async () => {},
+  ) => {
     const Host = defineComponent({
       setup() {
         const canvas = ref(document.createElement("canvas"));
@@ -78,26 +95,25 @@ describe("useVisualizerCanvasEngine relay", () => {
           clientWidth: { value: 100 },
           clientHeight: { value: 100 },
         });
-        useVisualizerCanvasEngine({
+        ({ rebuildForQuality } = useVisualizerCanvasEngine({
           canvas,
           playerId: () => playerId.value,
           covered: () => covered.value,
           quality: () => "medium",
-          applyPreset: async () => {},
+          applyPreset,
           applyPalette: () => {},
           paused: () => false,
           onDownbeat: () => {},
-        });
+        }));
         return () => null;
       },
     });
-    const wrapper = mount(Host);
+    mount(Host);
     await flushPromises();
-    return wrapper;
   };
 
   it("does not reconnect the relay for a player switch while covered", async () => {
-    const wrapper = await mountHost();
+    await mountHost();
     expect(connectCalls()).toBe(1);
 
     covered.value = true;
@@ -109,6 +125,86 @@ describe("useVisualizerCanvasEngine relay", () => {
     covered.value = false;
     await flushPromises();
     expect(connectCalls()).toBe(2);
-    wrapper.unmount();
+  });
+
+  describe("stale engine start", () => {
+    const fakeEngine = () =>
+      ({
+        destroy: vi.fn(),
+        setPaused: vi.fn(),
+        renderer: "test",
+      }) as unknown as VisualizerEngine;
+
+    // The next engine start stays pending until the returned resolver runs.
+    const holdNextEngine = () => {
+      let resolve!: (engine: VisualizerEngine | null) => void;
+      vi.mocked(createVisualizerEngine).mockImplementationOnce(
+        () => new Promise((r) => (resolve = r)),
+      );
+      return (engine: VisualizerEngine | null) => resolve(engine);
+    };
+
+    const reportedFailure = () =>
+      vi
+        .mocked(reportVisualizerCapability)
+        .mock.calls.some(([kind]) => kind === "none");
+
+    it("leaves the newer relay alone when a covered start finishes late", async () => {
+      const finishFirst = holdNextEngine();
+      await mountHost();
+
+      covered.value = true;
+      await nextTick();
+      holdNextEngine();
+      covered.value = false;
+      await flushPromises();
+      const newerRelay = relayInstances.at(-1)!;
+
+      finishFirst(null);
+      await flushPromises();
+
+      expect(reportedFailure()).toBe(false);
+      expect(newerRelay.close).not.toHaveBeenCalled();
+    });
+
+    it("leaves the newer relay alone when a teardown lands during the preset load", async () => {
+      let finishPreset!: () => void;
+      const applyPreset = vi
+        .fn<() => Promise<void>>()
+        .mockImplementationOnce(() => new Promise((r) => (finishPreset = r)))
+        .mockResolvedValue(undefined);
+      await mountHost(applyPreset);
+
+      covered.value = true;
+      await nextTick();
+      holdNextEngine();
+      covered.value = false;
+      await flushPromises();
+      const newerRelay = relayInstances.at(-1)!;
+
+      finishPreset();
+      await flushPromises();
+
+      expect(reportedFailure()).toBe(false);
+      expect(newerRelay.close).not.toHaveBeenCalled();
+    });
+
+    it("does not report a failure for a start a quality rebuild overtook", async () => {
+      const finishFirst = holdNextEngine();
+      await mountHost();
+      const relay = relayInstances.at(-1)!;
+
+      // The rebuild's own engine is still on its way when the first lands.
+      holdNextEngine();
+      rebuildForQuality();
+      await flushPromises();
+      const stale = fakeEngine();
+      finishFirst(stale);
+      await flushPromises();
+
+      expect(stale.destroy).toHaveBeenCalled();
+      expect(reportedFailure()).toBe(false);
+      expect(relay.close).not.toHaveBeenCalled();
+    });
   });
 });
