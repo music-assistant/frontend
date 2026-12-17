@@ -1,19 +1,29 @@
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
+  addSubwoofer,
+  canTroubleshootPlayer,
+  createMultiChannelPlayer,
   getOutputMenuItems,
   getPlayerSettingsMenuItems,
+  getPlayerSettingsSections,
   getSetupRequiredPlayerMenuItems,
+  isPlayerBeingRemoved,
   mergePlayer,
   removeUnavailablePlayers,
   renamePlayer,
   setPlayerEnabled,
 } from "@/helpers/player_settings_actions";
+import { openLinkInNewTab } from "@/helpers/utils";
 import {
+  ChannelLayout,
+  ConfigEntryType,
   PlayerType,
   ProtocolRole,
   ProviderFeature,
   ProviderType,
   Scope,
+  SpeakerChannel,
+  type ConfigEntry,
   type OutputProtocol,
   type Player,
   type PlayerOption,
@@ -37,12 +47,15 @@ const {
   toastMock,
 } = vi.hoisted(() => ({
   apiMock: {
+    addMultiChannelSpeaker: vi.fn(),
+    createMultiChannelPlayer: vi.fn(),
     getProvider: vi.fn(),
     getPlayerConfig: vi.fn(),
     getProviderManifest: vi.fn(),
     mergePlayers: vi.fn(),
     players: {} as Record<string, unknown>,
     queues: {} as Record<string, unknown>,
+    removeMultiChannelSpeaker: vi.fn(),
     removePlayer: vi.fn(),
     removeUnavailablePlayers: vi.fn(),
     savePlayerConfig: vi.fn(),
@@ -113,6 +126,20 @@ vi.mock("vue-sonner", () => ({
   toast: toastMock,
 }));
 
+// the layouts of the Sendspin provider, as the server lists them
+const LAYOUTS = {
+  [ChannelLayout.STEREO]: [
+    SpeakerChannel.FRONT_LEFT,
+    SpeakerChannel.FRONT_RIGHT,
+  ],
+  [ChannelLayout.LAYOUT_2_1]: [
+    SpeakerChannel.FRONT_LEFT,
+    SpeakerChannel.FRONT_RIGHT,
+    SpeakerChannel.LFE,
+  ],
+  [ChannelLayout.LAYOUT_1_1]: [SpeakerChannel.FRONT_CENTER, SpeakerChannel.LFE],
+};
+
 const SECTION_LABELS = [
   "open_player_settings",
   "open_queue_settings",
@@ -173,13 +200,55 @@ describe("getPlayerSettingsMenuItems sections", () => {
   it("leaves out the DSP section for a group player", () => {
     registerPlayer({ type: PlayerType.GROUP });
 
+    expect(sectionLabels()).toContain("open_queue_settings");
     expect(sectionLabels()).not.toContain("open_dsp_settings");
   });
+
+  it.each([PlayerType.VISUALIZER, PlayerType.SOURCE, PlayerType.LIGHT])(
+    "leaves out the queue and DSP sections for a %s player, which plays no audio",
+    (type) => {
+      registerPlayer({ type });
+
+      expect(sectionLabels()).not.toContain("open_queue_settings");
+      expect(sectionLabels()).not.toContain("open_dsp_settings");
+    },
+  );
 
   it("leaves out the options section for a player exposing none", () => {
     registerPlayer({ options: [] });
 
     expect(sectionLabels()).not.toContain("player_options.open");
+  });
+});
+
+describe("getPlayerSettingsSections", () => {
+  it.each([
+    [PlayerType.PLAYER, { queue: true, dsp: true }],
+    [PlayerType.MULTI_CHANNEL, { queue: true, dsp: true }],
+    [PlayerType.GROUP, { queue: true, dsp: false }],
+    [PlayerType.VISUALIZER, { queue: false, dsp: false }],
+    [PlayerType.DISPLAY, { queue: false, dsp: false }],
+    [PlayerType.LIGHT, { queue: false, dsp: false }],
+    [PlayerType.SOURCE, { queue: false, dsp: false }],
+    [PlayerType.CONTROLLER, { queue: false, dsp: false }],
+  ])(
+    "offers a %s player the queue and DSP sections that apply to it",
+    (type, expected) => {
+      // every player has a queue on the server, whatever its type
+      registerPlayer({ type });
+
+      expect(getPlayerSettingsSections("kitchen")).toMatchObject(expected);
+    },
+  );
+
+  it("offers neither while the player is not there", () => {
+    apiMock.players = {};
+    apiMock.queues = {};
+
+    expect(getPlayerSettingsSections("kitchen")).toMatchObject({
+      queue: false,
+      dsp: false,
+    });
   });
 });
 
@@ -288,6 +357,63 @@ describe("getPlayerSettingsMenuItems actions", () => {
     expect(toastMock.error).not.toHaveBeenCalled();
   });
 
+  it("hides a player that is shown", async () => {
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.hide_in_ui",
+    ).action?.();
+    await flushPromises();
+
+    expect(apiMock.savePlayerConfig).toHaveBeenCalledWith("kitchen", {
+      hide_in_ui: true,
+    });
+    expect(toastMock.success).toHaveBeenCalledWith("settings.player_saved");
+  });
+
+  it("shows a player that is hidden", async () => {
+    registerPlayer({ hide_in_ui: true });
+    const menuItems = getPlayerSettingsMenuItems(playerConfig());
+
+    expect(visibleLabels(menuItems)).not.toContain("settings.hide_in_ui");
+    menuItem(menuItems, "settings.show_in_ui").action?.();
+    await flushPromises();
+
+    expect(apiMock.savePlayerConfig).toHaveBeenCalledWith("kitchen", {
+      hide_in_ui: false,
+    });
+  });
+
+  it("reports nothing saved when hiding a player fails", async () => {
+    apiMock.savePlayerConfig.mockRejectedValueOnce(new Error("failed"));
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.hide_in_ui",
+    ).action?.();
+    await flushPromises();
+
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it("does not offer to show an audio input, which is always hidden", () => {
+    registerPlayer({ type: PlayerType.SOURCE, hide_in_ui: true });
+
+    const labels = visibleLabels(getPlayerSettingsMenuItems(playerConfig()));
+
+    expect(labels).not.toContain("settings.show_in_ui");
+    expect(labels).not.toContain("settings.hide_in_ui");
+  });
+
+  it("does not offer to hide a disabled player, which shows nowhere", () => {
+    apiMock.players = {};
+
+    const labels = visibleLabels(
+      getPlayerSettingsMenuItems(playerConfig({ enabled: false })),
+    );
+
+    expect(labels).not.toContain("settings.hide_in_ui");
+  });
+
   it("offers deletion whatever the provider advertises", () => {
     apiMock.getProvider.mockReturnValue(
       providerInstance({ supported_features: [] }),
@@ -317,6 +443,24 @@ describe("getPlayerSettingsMenuItems actions", () => {
       expect(setPreference).toHaveBeenCalledWith("activePlayerId", null);
     },
   );
+
+  it("does not hand the player bar to a member of a group", async () => {
+    registerPlayer();
+    apiMock.players = {
+      ...apiMock.players,
+      attic: player({ player_id: "attic", active_group: "downstairs" }),
+      office: player({ player_id: "office" }),
+    };
+    storeMock.activePlayerId = "kitchen";
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.disable",
+    ).action?.();
+    await confirmation().onConfirm();
+
+    expect(storeMock.activePlayerId).toBe("office");
+  });
 
   it("forgets the remembered player when it leaves", async () => {
     storeMock.activePlayerId = "kitchen";
@@ -519,6 +663,23 @@ describe("getPlayerSettingsMenuItems provider settings", () => {
 
   it("links an admin to the settings of the player provider", () => {
     expect(offersProviderSettings()).toBe(true);
+  });
+
+  it("names the player provider on the link to its documentation", () => {
+    const docs = "https://music-assistant.io/player-support/chromecast/";
+    apiMock.getProviderManifest.mockReturnValue(
+      providerManifest({ documentation: docs }),
+    );
+
+    const entry = menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.provider_documentation",
+    );
+    entry.action?.();
+
+    expect(entry.labelArgs).toEqual({ name: "Chromecast" });
+    expect(entry.disabled).toBe(false);
+    expect(openLinkInNewTab).toHaveBeenCalledWith(docs);
   });
 
   it.each([
@@ -752,6 +913,74 @@ describe("getPlayerSettingsMenuItems merging", () => {
   });
 });
 
+describe("getPlayerSettingsMenuItems troubleshooting", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    registerPlayer();
+    apiMock.getProvider.mockReturnValue(providerInstance());
+    apiMock.getProviderManifest.mockReturnValue(providerManifest());
+  });
+
+  const offersTroubleshooter = (config = playerConfig()) =>
+    visibleLabels(getPlayerSettingsMenuItems(config)).includes(
+      "settings.troubleshoot",
+    );
+
+  it("opens the troubleshooter of the player", () => {
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.troubleshoot",
+    ).action?.();
+
+    expect(emitEvent).toHaveBeenCalledExactlyOnceWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      playerId: "kitchen",
+    });
+  });
+
+  it("offers it on the menu of the players list too", () => {
+    expect(
+      visibleLabels(
+        getPlayerSettingsMenuItems(playerConfig(), { includeSections: true }),
+      ),
+    ).toContain("settings.troubleshoot");
+  });
+
+  it("does not offer it for a disabled player", () => {
+    registerPlayer({ enabled: false });
+
+    expect(offersTroubleshooter(playerConfig({ enabled: false }))).toBe(false);
+  });
+
+  it("does not offer it while the player is not there", () => {
+    apiMock.players = {};
+
+    expect(offersTroubleshooter()).toBe(false);
+  });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "offers it for a %s player",
+    (type) => {
+      registerPlayer({ type });
+      const config = playerConfig({ player_type: type });
+
+      expect(canTroubleshootPlayer(config)).toBe(true);
+      expect(offersTroubleshooter(config)).toBe(true);
+    },
+  );
+
+  it.each([PlayerType.VISUALIZER, PlayerType.LIGHT, PlayerType.SOURCE])(
+    "does not offer it for a %s player, which plays no audio",
+    (type) => {
+      registerPlayer({ type });
+      const config = playerConfig({ player_type: type });
+
+      expect(canTroubleshootPlayer(config)).toBe(false);
+      expect(offersTroubleshooter(config)).toBe(false);
+    },
+  );
+});
+
 describe("getOutputMenuItems", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -856,6 +1085,602 @@ describe("getOutputMenuItems", () => {
     expect(toastMock.error).not.toHaveBeenCalled();
     expect(toastMock.success).not.toHaveBeenCalled();
   });
+});
+
+describe("getOutputMenuItems multi-channel player", () => {
+  const sendspin = (): PlayerProtocolInfo => ({
+    ...protocol("sendspin"),
+    protocol_id: "studio-left-client",
+    role: ProtocolRole.NATIVE,
+  });
+  const native = () =>
+    output("sendspin", { output_protocol_id: "native", is_native: true });
+  // the server lists this player as a candidate speaker on Sendspin
+  const multiChannelCandidates = { sendspin: ["studio-right", "kitchen"] };
+  const multiChannelLayouts = { sendspin: LAYOUTS };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    registerPlayer({ protocols: [sendspin()], output_protocols: [native()] });
+    apiMock.getProvider.mockImplementation((instanceId: string) =>
+      providerInstance({
+        domain: instanceId,
+        instance_id: instanceId,
+        supported_features:
+          instanceId === "sendspin"
+            ? [ProviderFeature.CREATE_MULTI_CHANNEL_PLAYER]
+            : [],
+      }),
+    );
+    apiMock.getProviderManifest.mockImplementation((domain: string) =>
+      providerManifest({ domain, name: domain }),
+    );
+  });
+
+  it("offers it on an output of a provider that combines speakers", () => {
+    const onMultiChannelCreated = vi.fn();
+
+    menuItem(
+      getOutputMenuItems(playerConfig(), native(), {
+        multiChannelCandidates,
+        multiChannelLayouts,
+        onMultiChannelCreated,
+      }),
+      "settings.multi_channel.make",
+    ).action?.();
+
+    expect(emitEvent).toHaveBeenCalledWith("multiChannelPlayerDialog", {
+      playerId: "kitchen",
+      playerName: "Kitchen",
+      protocol: sendspin(),
+      layouts: LAYOUTS,
+      onCreated: onMultiChannelCreated,
+    });
+  });
+
+  it("offers it after splitting off, on a player with more than one output", () => {
+    registerPlayer({
+      protocols: [sendspin(), protocol("airplay")],
+      output_protocols: [native(), output("airplay")],
+    });
+
+    expect(
+      visibleLabels(
+        getOutputMenuItems(playerConfig(), native(), {
+          multiChannelCandidates,
+          multiChannelLayouts,
+        }),
+      ),
+    ).toEqual(["settings.split_off_output", "settings.multi_channel.make"]);
+    // AirPlay can not combine speakers
+    expect(
+      visibleLabels(
+        getOutputMenuItems(playerConfig(), output("airplay"), {
+          multiChannelCandidates: { airplay: ["kitchen"] },
+          multiChannelLayouts: { airplay: LAYOUTS },
+        }),
+      ),
+    ).toEqual(["settings.split_off_output"]);
+  });
+
+  it("offers nothing for a player the server does not list", () => {
+    expect(
+      getOutputMenuItems(playerConfig(), native(), {
+        multiChannelCandidates: { sendspin: ["studio-right"] },
+        multiChannelLayouts,
+      }),
+    ).toEqual([]);
+    // before the list is there
+    expect(getOutputMenuItems(playerConfig(), native())).toEqual([]);
+  });
+
+  it("offers nothing while the server lists no layouts for the provider", () => {
+    expect(
+      getOutputMenuItems(playerConfig(), native(), { multiChannelCandidates }),
+    ).toEqual([]);
+    expect(
+      getOutputMenuItems(playerConfig(), native(), {
+        multiChannelCandidates,
+        multiChannelLayouts: { sendspin: {} },
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("getPlayerSettingsMenuItems taking a multi-channel player apart", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    storeMock.activePlayerId = undefined;
+    registerPlayer({ type: PlayerType.MULTI_CHANNEL });
+    apiMock.getProvider.mockReturnValue(
+      providerInstance({
+        supported_features: [ProviderFeature.CREATE_MULTI_CHANNEL_PLAYER],
+      }),
+    );
+    apiMock.getProviderManifest.mockReturnValue(providerManifest());
+  });
+
+  it("takes apart a player its provider combined, rather than deleting or merging it", () => {
+    const labels = visibleLabels(getPlayerSettingsMenuItems(playerConfig()));
+
+    expect(labels).toContain("settings.multi_channel.take_apart");
+    expect(labels).not.toContain("settings.delete");
+    expect(labels).not.toContain("settings.merge_player");
+  });
+
+  it("deletes and merges a player that is no multi-channel player, or that came that way", () => {
+    expect(visibleLabels(getPlayerSettingsMenuItems(playerConfig()))).toContain(
+      "settings.multi_channel.take_apart",
+    );
+
+    registerPlayer({ type: PlayerType.PLAYER });
+    let labels = visibleLabels(getPlayerSettingsMenuItems(playerConfig()));
+    expect(labels).toEqual(
+      expect.arrayContaining(["settings.delete", "settings.merge_player"]),
+    );
+    expect(labels).not.toContain("settings.multi_channel.take_apart");
+
+    // a set the device delivers (a Sonos pair) is not one the provider can combine
+    registerPlayer({ type: PlayerType.MULTI_CHANNEL });
+    apiMock.getProvider.mockReturnValue(providerInstance());
+    labels = visibleLabels(getPlayerSettingsMenuItems(playerConfig()));
+    expect(labels).toEqual(
+      expect.arrayContaining(["settings.delete", "settings.merge_player"]),
+    );
+    expect(labels).not.toContain("settings.multi_channel.take_apart");
+  });
+
+  it("takes apart a disabled set as well, which has no live state", () => {
+    apiMock.players = {};
+    const disabledSet = playerConfig({
+      enabled: false,
+      player_type: PlayerType.MULTI_CHANNEL,
+    });
+
+    let labels = visibleLabels(getPlayerSettingsMenuItems(disabledSet));
+    expect(labels).toContain("settings.multi_channel.take_apart");
+    expect(labels).not.toContain("settings.delete");
+    expect(labels).not.toContain("settings.merge_player");
+
+    // a disabled set the device delivers keeps what it has
+    apiMock.getProvider.mockReturnValue(providerInstance());
+    labels = visibleLabels(getPlayerSettingsMenuItems(disabledSet));
+    expect(labels).toEqual(
+      expect.arrayContaining(["settings.delete", "settings.merge_player"]),
+    );
+    expect(labels).not.toContain("settings.multi_channel.take_apart");
+  });
+
+  it("removes the player after asking and reports it taken apart", async () => {
+    const onDeleted = vi.fn();
+    apiMock.removePlayer.mockResolvedValue(undefined);
+    storeMock.activePlayerId = "kitchen";
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig(), { onDeleted }),
+      "settings.multi_channel.take_apart",
+    ).action?.();
+
+    expect(apiMock.removePlayer).not.toHaveBeenCalled();
+    await confirmation().onConfirm();
+    expect(apiMock.removePlayer).toHaveBeenCalledWith("kitchen");
+    expect(onDeleted).toHaveBeenCalledOnce();
+    expect(toastMock.success).toHaveBeenCalledOnce();
+    expect(setPreference).toHaveBeenCalledWith("activePlayerId", null);
+  });
+
+  it("keeps the player when the server refuses to take it apart", async () => {
+    const onDeleted = vi.fn();
+    apiMock.removePlayer.mockRejectedValueOnce(new Error("Refused"));
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig(), { onDeleted }),
+      "settings.multi_channel.take_apart",
+    ).action?.();
+    await confirmation().onConfirm();
+
+    expect(onDeleted).not.toHaveBeenCalled();
+    // the api layer reports the server's reason, so this must not toast a second time
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () => {
+  const ADD = "settings.multi_channel.add_subwoofer";
+  const REMOVE = "settings.multi_channel.remove_subwoofer";
+  // the layouts of the provider of the set, as the server lists them
+  const multiChannelLayouts = { "chromecast--1": LAYOUTS };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiMock.getProvider.mockReturnValue(
+      providerInstance({
+        supported_features: [ProviderFeature.CREATE_MULTI_CHANNEL_PLAYER],
+      }),
+    );
+    apiMock.getProviderManifest.mockReturnValue(providerManifest());
+  });
+
+  it.each([
+    [ChannelLayout.STEREO, [ADD]],
+    [ChannelLayout.LAYOUT_2_1, [REMOVE]],
+    // without its subwoofer a speaker is no set: taking it apart is the way
+    [ChannelLayout.LAYOUT_1_1, []],
+    [ChannelLayout.UNKNOWN, []],
+  ])("offers for a %s set: %j", (layout, offered) => {
+    registerPlayer({ type: PlayerType.MULTI_CHANNEL, channel_layout: layout });
+
+    const labels = visibleLabels(
+      getPlayerSettingsMenuItems(playerConfig(), { multiChannelLayouts }),
+    );
+
+    expect(labels.filter((label) => label === ADD || label === REMOVE)).toEqual(
+      offered,
+    );
+  });
+
+  it("offers neither without the layouts of the provider", () => {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.STEREO,
+    });
+
+    expect(
+      visibleLabels(getPlayerSettingsMenuItems(playerConfig())),
+    ).not.toContain(ADD);
+    // a provider that offers no layout with a subwoofer
+    expect(
+      visibleLabels(
+        getPlayerSettingsMenuItems(playerConfig(), {
+          multiChannelLayouts: {
+            "chromecast--1": { stereo: LAYOUTS.stereo },
+          },
+        }),
+      ),
+    ).not.toContain(ADD);
+  });
+
+  it("offers neither for a set the device delivers, or one without live state", () => {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.STEREO,
+    });
+    apiMock.getProvider.mockReturnValue(providerInstance());
+    let labels = visibleLabels(
+      getPlayerSettingsMenuItems(playerConfig(), { multiChannelLayouts }),
+    );
+    expect(labels).not.toContain(ADD);
+
+    apiMock.getProvider.mockReturnValue(
+      providerInstance({
+        supported_features: [ProviderFeature.CREATE_MULTI_CHANNEL_PLAYER],
+      }),
+    );
+    apiMock.players = {};
+    labels = visibleLabels(
+      getPlayerSettingsMenuItems(
+        playerConfig({
+          enabled: false,
+          player_type: PlayerType.MULTI_CHANNEL,
+        }),
+        { multiChannelLayouts },
+      ),
+    );
+    expect(labels).not.toContain(ADD);
+    expect(labels).not.toContain(REMOVE);
+  });
+
+  it("opens the dialog to pick a subwoofer for the set", () => {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.STEREO,
+    });
+    const onSpeakersChanged = vi.fn();
+
+    menuItem(
+      getPlayerSettingsMenuItems(
+        playerConfig({ provider: "sendspin--1", name: "Studio" }),
+        { multiChannelLayouts: { "sendspin--1": LAYOUTS }, onSpeakersChanged },
+      ),
+      ADD,
+    ).action?.();
+
+    expect(emitEvent).toHaveBeenCalledWith("multiChannelSubwooferDialog", {
+      playerId: "kitchen",
+      playerName: "Studio",
+      provider: "sendspin--1",
+      onAdded: onSpeakersChanged,
+    });
+  });
+
+  it("removes the subwoofer by its number after asking, and reports it", async () => {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.LAYOUT_2_1,
+    });
+    apiMock.getPlayerConfig.mockResolvedValue(
+      playerConfig({
+        values: Object.fromEntries(
+          [
+            ...speakerEntries(1, "Studio left", "front_left"),
+            ...speakerEntries(2, "Studio sub", "lfe"),
+            ...speakerEntries(3, "Studio right", "front_right"),
+          ].map((entry) => [entry.key, entry]),
+        ),
+      }),
+    );
+    apiMock.removeMultiChannelSpeaker.mockResolvedValue(undefined);
+    const onSpeakersChanged = vi.fn();
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig(), {
+        multiChannelLayouts,
+        onSpeakersChanged,
+      }),
+      REMOVE,
+    ).action?.();
+    await flushPromises();
+
+    // the stored config, not the form, says which speaker is the subwoofer
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledWith("kitchen");
+    expect(apiMock.removeMultiChannelSpeaker).not.toHaveBeenCalled();
+    await confirmation().onConfirm();
+
+    expect(apiMock.removeMultiChannelSpeaker).toHaveBeenCalledWith(
+      "kitchen",
+      2,
+    );
+    expect(onSpeakersChanged).toHaveBeenCalledOnce();
+    expect(toastMock.success).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the subwoofer when the server refuses to remove it", async () => {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.LAYOUT_2_1,
+    });
+    apiMock.getPlayerConfig.mockResolvedValue(
+      playerConfig({
+        values: Object.fromEntries(
+          speakerEntries(1, "Studio sub", "lfe").map((entry) => [
+            entry.key,
+            entry,
+          ]),
+        ),
+      }),
+    );
+    apiMock.removeMultiChannelSpeaker.mockRejectedValueOnce(
+      new Error("Take the player apart instead."),
+    );
+    const onSpeakersChanged = vi.fn();
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig(), {
+        multiChannelLayouts,
+        onSpeakersChanged,
+      }),
+      REMOVE,
+    ).action?.();
+    await flushPromises();
+    await confirmation().onConfirm();
+
+    expect(onSpeakersChanged).not.toHaveBeenCalled();
+    // the api layer reports the server's reason, so this must not toast a second time
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  function speakerEntries(
+    number: number,
+    name: string,
+    channel: string,
+  ): ConfigEntry[] {
+    const entry = (key: string, overrides: Partial<ConfigEntry>) =>
+      ({
+        key,
+        type: ConfigEntryType.STRING,
+        label: key,
+        default_value: null,
+        required: false,
+        options: [],
+        ...overrides,
+      }) as ConfigEntry;
+    return [
+      entry(`speaker_${number}_state`, {
+        type: ConfigEntryType.LABEL,
+        default_value: "online",
+      }),
+      entry(`speaker_${number}_display_name`, {
+        type: ConfigEntryType.LABEL,
+        value: name,
+      }),
+      entry(`speaker_${number}_channel_setting`, { value: channel }),
+    ];
+  }
+});
+
+describe("addSubwoofer", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    storeMock.activePlayerId = undefined;
+  });
+
+  it("adds the speaker on the subwoofer channel and hands the set its player bar", async () => {
+    apiMock.addMultiChannelSpeaker.mockResolvedValue(undefined);
+    storeMock.activePlayerId = "studio-sub";
+
+    expect(await addSubwoofer("studio", "Studio", "studio-sub")).toBe(true);
+
+    expect(apiMock.addMultiChannelSpeaker).toHaveBeenCalledWith(
+      "studio",
+      "studio-sub",
+      SpeakerChannel.LFE,
+    );
+    expect(storeMock.activePlayerId).toBe("studio");
+    expect(setPreference).toHaveBeenCalledWith("activePlayerId", "studio");
+    expect(toastMock.success).toHaveBeenCalledOnce();
+  });
+
+  it("says the speaker did not join when the server refuses, and leaves its reason to the api", async () => {
+    apiMock.addMultiChannelSpeaker.mockRejectedValueOnce(
+      new Error("Studio sub is not available"),
+    );
+    storeMock.activePlayerId = "studio-sub";
+
+    expect(await addSubwoofer("studio", "Studio", "studio-sub")).toBe(false);
+
+    expect(storeMock.activePlayerId).toBe("studio-sub");
+    expect(toastMock.success).not.toHaveBeenCalled();
+    expect(toastMock.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("createMultiChannelPlayer", () => {
+  const members = {
+    "studio-left": SpeakerChannel.FRONT_LEFT,
+    "studio-right": SpeakerChannel.FRONT_RIGHT,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    storeMock.activePlayerId = undefined;
+  });
+
+  it("returns the new player and hands it the player bar of a speaker", async () => {
+    const studio = player({
+      player_id: "studio",
+      type: PlayerType.MULTI_CHANNEL,
+    });
+    apiMock.createMultiChannelPlayer.mockResolvedValue(studio);
+    storeMock.activePlayerId = "studio-right";
+
+    expect(await createMultiChannelPlayer("sendspin", "Studio", members)).toBe(
+      studio,
+    );
+
+    expect(apiMock.createMultiChannelPlayer).toHaveBeenCalledWith(
+      "sendspin",
+      "Studio",
+      members,
+    );
+    expect(storeMock.activePlayerId).toBe("studio");
+    expect(setPreference).toHaveBeenCalledWith("activePlayerId", "studio");
+    expect(toastMock.success).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the player bar on a player that is no speaker of it", async () => {
+    apiMock.createMultiChannelPlayer.mockResolvedValue(
+      player({ player_id: "studio" }),
+    );
+    storeMock.activePlayerId = "office";
+
+    await createMultiChannelPlayer("sendspin", "Studio", members);
+
+    expect(storeMock.activePlayerId).toBe("office");
+    expect(setPreference).not.toHaveBeenCalled();
+  });
+
+  it("returns nothing when the server refuses, and leaves its reason to the api", async () => {
+    apiMock.createMultiChannelPlayer.mockRejectedValueOnce(
+      new Error("Studio right is not available"),
+    );
+    storeMock.activePlayerId = "studio-right";
+
+    expect(
+      await createMultiChannelPlayer("sendspin", "Studio", members),
+    ).toBeUndefined();
+
+    expect(storeMock.activePlayerId).toBe("studio-right");
+    expect(toastMock.success).not.toHaveBeenCalled();
+    expect(toastMock.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("isPlayerBeingRemoved", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    registerPlayer({ type: PlayerType.MULTI_CHANNEL });
+    apiMock.getProvider.mockReturnValue(
+      providerInstance({
+        supported_features: [ProviderFeature.CREATE_MULTI_CHANNEL_PLAYER],
+      }),
+    );
+    apiMock.getProviderManifest.mockReturnValue(providerManifest());
+  });
+
+  it.each([
+    [
+      "combining speakers",
+      ["studio-left", "studio-right"],
+      () => apiMock.createMultiChannelPlayer,
+      () =>
+        createMultiChannelPlayer("sendspin", "Studio", {
+          "studio-left": SpeakerChannel.FRONT_LEFT,
+          "studio-right": SpeakerChannel.FRONT_RIGHT,
+        }),
+    ],
+    [
+      "merging a player",
+      ["kitchen"],
+      () => apiMock.mergePlayers,
+      () => mergePlayer("kitchen", "office"),
+    ],
+    [
+      "taking a set apart",
+      ["kitchen"],
+      () => apiMock.removePlayer,
+      async () => {
+        menuItem(
+          getPlayerSettingsMenuItems(playerConfig()),
+          "settings.multi_channel.take_apart",
+        ).action?.();
+        await confirmation().onConfirm();
+      },
+    ],
+    [
+      "deleting a player",
+      ["kitchen"],
+      () => apiMock.removePlayer,
+      async () => {
+        registerPlayer();
+        menuItem(
+          getPlayerSettingsMenuItems(playerConfig()),
+          "settings.delete",
+        ).action?.();
+        await confirmation().onConfirm();
+      },
+    ],
+  ])(
+    "holds the players while %s is on its way, done or not",
+    async (_, playerIds, command, run) => {
+      for (const outcome of ["done", "refused"]) {
+        let finish: () => void = () => undefined;
+        command().mockReturnValueOnce(
+          new Promise((resolve, reject) => {
+            finish = () =>
+              outcome === "done"
+                ? resolve({ player_id: "studio" })
+                : reject(new Error("Refused"));
+          }),
+        );
+        emitEvent.mockClear();
+
+        const running = run();
+        await Promise.resolve();
+        expect(playerIds.map(isPlayerBeingRemoved)).toEqual(
+          playerIds.map(() => true),
+        );
+        expect(isPlayerBeingRemoved("office")).toBe(false);
+
+        finish();
+        await running;
+        expect(playerIds.map(isPlayerBeingRemoved)).toEqual(
+          playerIds.map(() => false),
+        );
+      }
+    },
+  );
 });
 
 describe("mergePlayer", () => {

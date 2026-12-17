@@ -1,11 +1,17 @@
 import {
   getListedPlayerConfigs,
+  getPlayerConfigPage,
   getPlayerName,
   getPlayerSetupLabel,
+  isGroupSettingsEntry,
   playerBelongsToProviders,
 } from "@/helpers/player_config";
 import type { MusicAssistantApi } from "@/plugins/api";
-import { type Player, ProviderType } from "@/plugins/api/interfaces";
+import {
+  type Player,
+  PlayerType,
+  ProviderType,
+} from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { outputProtocol } from "../../tests/fixtures/outputProtocol";
 import { playerConfig } from "../../tests/fixtures/playerConfig";
@@ -136,6 +142,99 @@ describe("playerBelongsToProviders", () => {
       playerBelongsToProviders(playerConfig({ provider: "chromecast--1" }), [
         "chromecast--1",
       ]),
+    ).toBe(false);
+  });
+});
+
+describe("getPlayerConfigPage", () => {
+  it.each([
+    ["protocol_general", "outputs"],
+    ["protocol_airplay", "outputs"],
+    ["player_controls", "controls"],
+    ["generic", "player"],
+    ["announcements", "player"],
+    ["audio_sources", "player"],
+  ])("shows an entry of category %s on the %s page", (category, page) => {
+    expect(getPlayerConfigPage({ category }, { type: PlayerType.PLAYER })).toBe(
+      page,
+    );
+  });
+
+  it.each([
+    ["protocol_general", "player"],
+    ["protocol_sync_group", "player"],
+    ["player_controls", "controls"],
+    ["generic", "player"],
+  ])(
+    "shows an entry of category %s of a group on the %s page",
+    (category, page) => {
+      expect(
+        getPlayerConfigPage({ category }, { type: PlayerType.GROUP }),
+      ).toBe(page);
+    },
+  );
+});
+
+describe("isGroupSettingsEntry", () => {
+  const nativeOutput = outputProtocol({
+    output_protocol_id: "native",
+    is_native: true,
+    protocol_domain: "sync_group",
+  });
+
+  it("takes the entries of the native output of a group as its own settings", () => {
+    expect(
+      isGroupSettingsEntry(
+        { category: "protocol_sync_group" },
+        { type: PlayerType.GROUP, output_protocols: [nativeOutput] },
+      ),
+    ).toBe(true);
+  });
+
+  it.each(["protocol_general", "protocol_airplay", "generic"])(
+    "leaves an entry of category %s of a group alone",
+    (category) => {
+      expect(
+        isGroupSettingsEntry(
+          { category },
+          {
+            type: PlayerType.GROUP,
+            output_protocols: [nativeOutput, outputProtocol()],
+          },
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it("leaves the native output of a group of a device ecosystem alone", () => {
+    expect(
+      isGroupSettingsEntry(
+        { category: "protocol_chromecast" },
+        {
+          type: PlayerType.GROUP,
+          output_protocols: [
+            outputProtocol({
+              is_native: true,
+              output_protocol_id: "native",
+              protocol_domain: "chromecast",
+            }),
+          ],
+        },
+      ),
+    ).toBe(false);
+  });
+
+  it("leaves the native output of a player that is no group alone", () => {
+    expect(
+      isGroupSettingsEntry(
+        { category: "protocol_airplay" },
+        {
+          type: PlayerType.PLAYER,
+          output_protocols: [
+            outputProtocol({ is_native: true, output_protocol_id: "native" }),
+          ],
+        },
+      ),
     ).toBe(false);
   });
 });

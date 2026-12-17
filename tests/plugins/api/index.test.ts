@@ -90,6 +90,7 @@ const SERVER_INFO: ServerInfoMessage = {
   external_url: null,
   has_remote_access: false,
   unsupported_install: false,
+  unsupported_cpu: false,
 };
 
 class TestTransport extends BaseTransport {
@@ -1115,6 +1116,24 @@ describe("MusicAssistantApi error handling", () => {
     );
     expect(transport.lastCommand.args).toBeUndefined();
 
+    transport.receive({
+      message_id: transport.lastCommand.message_id!,
+      result: candidates,
+      partial: false,
+    });
+    await expect(result).resolves.toEqual(candidates);
+  });
+
+  it("opts into guest recipients for source sharing", async () => {
+    const candidates = [
+      userSummary({ user_id: "party-guest", username: "party_guest" }),
+    ];
+    const result = api.getShareCandidates(true);
+
+    expect(transport.lastCommand.command).toBe(
+      "config/providers/share_candidates",
+    );
+    expect(transport.lastCommand.args).toEqual({ include_guests: true });
     transport.receive({
       message_id: transport.lastCommand.message_id!,
       result: candidates,

@@ -81,4 +81,19 @@ const props = defineProps<ToasterProps>();
   background: var(--error-text);
   color: var(--error-bg);
 }
+
+/*
+ * A toast without a type takes its colors from the app's theme. Its close
+ * button follows them too, so the cross stays readable in the dark theme.
+ */
+[data-sonner-toast][data-styled="true"][data-type="default"]
+  [data-close-button] {
+  border-color: var(--normal-border);
+  color: var(--normal-text);
+}
+[data-sonner-toast][data-styled="true"][data-type="default"]:hover
+  [data-close-button]:hover {
+  background: var(--accent);
+  border-color: var(--normal-border);
+}
 </style>

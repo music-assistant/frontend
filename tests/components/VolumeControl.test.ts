@@ -5,6 +5,7 @@ import {
   PlaybackState,
   type Player,
   PlayerFeature,
+  type PlayerQueue,
   PlayerType,
 } from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
@@ -14,6 +15,7 @@ vi.mock("@/plugins/api", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   const api = reactive({
     players: {} as Record<string, Player>,
+    queues: {} as Record<string, PlayerQueue>,
     getPlayer: vi.fn<MusicAssistantApi["getPlayer"]>(),
     playerCommandSetMembers: vi.fn<
       MusicAssistantApi["playerCommandSetMembers"]
@@ -21,15 +23,6 @@ vi.mock("@/plugins/api", async () => {
   });
   return { api, default: api };
 });
-
-vi.mock("@/helpers/players", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/helpers/players")>()),
-  groupMemberPickerVisible: () => true,
-}));
-
-vi.mock("@/helpers/player_group_playback", () => ({
-  requestGroupPlaybackConfirmation: () => false,
-}));
 
 vi.mock("@/layouts/default/PlayerOSD/PlayerVolume.vue", () => ({
   default: {

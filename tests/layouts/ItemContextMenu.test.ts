@@ -1,14 +1,20 @@
+import { SHOW_GROUPED_PLAYERS_PREFERENCE } from "@/composables/useOrderedPlayers";
 import ItemContextMenu from "@/layouts/default/ItemContextMenu.vue";
+import type { Player, User } from "@/plugins/api/interfaces";
 import type { ContextMenuDialogEvent } from "@/plugins/eventbus";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { markRaw, nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
+import { user } from "../fixtures/user";
 
-const { eventHandlers, storeMock } = vi.hoisted(() => ({
+const { apiMock, eventHandlers, storeMock } = vi.hoisted(() => ({
+  apiMock: { players: {} as Record<string, Player> },
   eventHandlers: new Map<string, (event: ContextMenuDialogEvent) => void>(),
   storeMock: {
     activePlayer: undefined,
     activePlayerId: undefined,
+    currentUser: undefined as User | undefined,
     dialogActive: false,
     showPlayersMenu: true,
   },
@@ -34,9 +40,7 @@ vi.mock("@/plugins/auth", () => ({
 }));
 
 vi.mock("@/plugins/api", () => ({
-  default: {
-    players: {},
-  },
+  default: apiMock,
 }));
 
 vi.mock("@/helpers/icon", () => ({
@@ -44,8 +48,14 @@ vi.mock("@/helpers/icon", () => ({
   PLAYER_ICON_FALLBACK: "speaker",
 }));
 
+// only the rule for grouped players matters to the player submenu here
 vi.mock("@/helpers/players", () => ({
-  playerVisible: () => true,
+  getGroupedWithLabel: (candidate: Player) =>
+    candidate.synced_to ? `Grouped with ${candidate.synced_to}` : undefined,
+  getPlayerDisplayName: (candidate: Player) => candidate.name,
+  getPlayerIcon: () => undefined,
+  playerVisible: (candidate: Player, allowGroupChilds = false) =>
+    allowGroupChilds || !candidate.synced_to,
 }));
 
 const passthroughStub = { template: "<div><slot /></div>" };
@@ -74,9 +84,48 @@ describe("ItemContextMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     eventHandlers.clear();
+    storeMock.currentUser = undefined;
     storeMock.dialogActive = false;
     storeMock.showPlayersMenu = true;
+    apiMock.players = {};
   });
+
+  it.each([
+    [undefined, [["Kitchen"]]],
+    [true, [["Attic", "Grouped with kitchen"], ["Kitchen"]]],
+  ])(
+    "lists grouped players to play on as the user chose (%s)",
+    async (showGroupedPlayers, expectedEntries) => {
+      apiMock.players = {
+        kitchen: player({ player_id: "kitchen", name: "Kitchen" }),
+        attic: player({
+          player_id: "attic",
+          name: "Attic",
+          synced_to: "kitchen",
+        }),
+      };
+      storeMock.currentUser = user({
+        preferences:
+          showGroupedPlayers === undefined
+            ? {}
+            : { [SHOW_GROUPED_PLAYERS_PREFERENCE]: showGroupedPlayers },
+      });
+      const wrapper = mountContextMenu();
+      eventHandlers.get("contextmenu")?.({
+        items: [],
+        posX: 10,
+        posY: 20,
+        showPlayMenuHeader: true,
+      });
+      await nextTick();
+
+      const playerEntries = wrapper
+        .findAll("span.flex-col")
+        .map((entry) => entry.findAll("span").map((line) => line.text()));
+      expect(playerEntries).toEqual(expectedEntries);
+      wrapper.unmount();
+    },
+  );
 
   it("closes on an outside pointer without closing PlayerSelect in the same event", async () => {
     const wrapper = mountContextMenu();
@@ -133,6 +182,76 @@ describe("ItemContextMenu", () => {
     expect(storeMock.dialogActive).toBe(true);
 
     selectContent.remove();
+    wrapper.unmount();
+  });
+
+  // the menu can open under a held right button or long-press finger; a menu
+  // item selects on a pointerup that is not default-prevented
+  it("ignores the release of the press that opened it, not a later one", async () => {
+    const wrapper = mountContextMenu();
+    eventHandlers.get("contextmenu")?.({
+      items: [{ label: "exclude_genre" }],
+      posX: 10,
+      posY: 20,
+    });
+    await nextTick();
+    await nextTick();
+    // the menu is not attached, so the presses go where the document sees them
+    const menu = document.body;
+    const release = () => {
+      const event = new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+      });
+      menu.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(release()).toBe(true);
+    menu.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    expect(release()).toBe(false);
+    wrapper.unmount();
+  });
+
+  // the same, through reka's own menu item: what the stubs above stand in for
+  it("does not pick the item under the press that opened the real menu", async () => {
+    const action = vi.fn();
+    const wrapper = mount(ItemContextMenu, {
+      attachTo: document.body,
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: { PlayerIcon: passthroughStub },
+      },
+    });
+    eventHandlers.get("contextmenu")?.({
+      items: [{ label: "exclude_genre", action }],
+      posX: 10,
+      posY: 20,
+    });
+    await flushPromises();
+    const item = document.querySelector<HTMLElement>("[role=menuitem]")!;
+    // reka reads currentTarget after a tick; a browser runs that tick while
+    // the event is still dispatching, jsdom only once it has finished
+    const pointer = (type: string) => {
+      const event = new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerType: "mouse",
+      });
+      Object.defineProperty(event, "currentTarget", { value: item });
+      item.dispatchEvent(event);
+    };
+
+    pointer("pointerup");
+    await flushPromises();
+    expect(action).not.toHaveBeenCalled();
+
+    // a fresh press then picks it, which reka finishes with the click
+    pointer("pointerdown");
+    pointer("pointerup");
+    item.click();
+    await flushPromises();
+    expect(action).toHaveBeenCalledTimes(1);
     wrapper.unmount();
   });
 
@@ -227,6 +346,36 @@ describe("ItemContextMenu", () => {
     expect(lines[2].element.parentElement!.getAttribute("disabled")).toBe(
       "true",
     );
+    wrapper.unmount();
+  });
+
+  it("shows the subtitle of a submenu entry as a smaller line below its label", async () => {
+    const wrapper = mountContextMenu();
+    eventHandlers.get("contextmenu")?.({
+      items: [
+        {
+          label: "select_source",
+          subItems: [
+            { label: "den-line-in", text: "Line In", subtitle: "Den" },
+            { label: "queue", text: "Queue" },
+          ],
+        },
+      ],
+      posX: 10,
+      posY: 20,
+    });
+    await nextTick();
+    await nextTick();
+
+    const subtitle = wrapper.get("span.text-muted-foreground");
+    expect(subtitle.text()).toBe("Den");
+    expect(subtitle.classes()).toEqual(
+      expect.arrayContaining(["text-xs", "truncate"]),
+    );
+    const entry = subtitle.element.parentElement!;
+    expect(entry.firstElementChild!.textContent).toBe("Line In");
+    expect(entry.classList).toContain("flex-col");
+    expect(wrapper.findAll("span.text-muted-foreground")).toHaveLength(1);
     wrapper.unmount();
   });
 

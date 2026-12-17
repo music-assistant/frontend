@@ -1,8 +1,10 @@
 <template>
   <div>
     <div class="d-flex align-center ga-3 px-4 pt-4">
-      <div class="dynamic-badge d-flex align-center justify-center rounded-lg">
-        <v-icon icon="mdi-shuffle-variant" size="22" color="primary" />
+      <div
+        class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary"
+      >
+        <Shuffle :size="22" aria-hidden="true" />
       </div>
       <div>
         <div class="text-h6">
@@ -86,6 +88,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
+import { canEditPlaylistContents } from "@/helpers/playlist_access";
 import { api } from "@/plugins/api";
 import { itemIsAvailable } from "@/plugins/api/helpers";
 import {
@@ -101,7 +104,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
-import { Music2, SlidersHorizontal } from "@lucide/vue";
+import { Music2, Shuffle, SlidersHorizontal } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 
 export interface Props {
@@ -123,7 +126,16 @@ const isFiniteStation = computed(
     (props.itemDetails as Radio).is_endless === false,
 );
 // editing the rules of a smart playlist changes the library
-const canEditRules = computed(() => authManager.hasScope(Scope.LIBRARY_WRITE));
+const canEditRules = computed(
+  () =>
+    isPlaylist.value &&
+    authManager.hasScope(Scope.LIBRARY_WRITE) &&
+    canEditPlaylistContents(
+      props.itemDetails as Playlist,
+      store.currentUser,
+      authManager.hasScope(Scope.LIBRARY_MANAGE),
+    ),
+);
 
 const loading = ref(true);
 const tracks = ref<(Track | Radio | PodcastEpisode | Audiobook)[]>([]);
@@ -167,13 +179,6 @@ watch(
 </script>
 
 <style scoped>
-.dynamic-badge {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  background: rgba(var(--v-theme-primary), 0.12);
-}
-
 .col-2 {
   width: 50%;
   max-width: 50%;

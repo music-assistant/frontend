@@ -2,7 +2,7 @@
   <Badge
     v-bind="linkAttrs"
     variant="secondary"
-    class="protocol-chip h-5 bg-muted px-1.5 text-[10px] tracking-[0.3px] uppercase no-underline [a&]:hover:bg-muted"
+    class="protocol-chip h-5 px-1.5 text-[11px] leading-none no-underline"
     :class="{ 'opacity-40': !protocol.available }"
   >
     <ProviderIcon
@@ -11,7 +11,12 @@
       class="protocol-chip__icon [&:empty]:w-0"
     />
     {{ label }}
-    <ExternalLink v-if="documentationUrl" aria-hidden="true" />
+    <!-- a phone has no room for it -->
+    <ExternalLink
+      v-if="documentationUrl"
+      class="max-sm:hidden"
+      aria-hidden="true"
+    />
   </Badge>
 </template>
 
@@ -67,10 +72,6 @@ const linkAttrs = computed(() => {
 </script>
 
 <style scoped>
-/* the badge fills with --muted rather than the variant's identical --secondary:
-   vuetify's runtime theme stylesheet also defines .bg-secondary and, being
-   injected after the bundle, wins the !important tie and turns the chip teal */
-
 /* a plain rule, so the !important dimming of an unavailable chip still wins */
 .protocol-chip[href]:hover {
   opacity: 0.85;

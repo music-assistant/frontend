@@ -1,8 +1,11 @@
+import { Select, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEscapeBack } from "@/composables/useEscapeBack";
 import { store } from "@/plugins/store";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { h, ref } from "vue";
+import { h, ref, type VNode } from "vue";
+import { createVuetify } from "vuetify";
+import { VAutocomplete, VSelect } from "vuetify/components";
 
 vi.mock("@/plugins/store", () => ({
   store: {
@@ -41,6 +44,28 @@ function harness(enabled = () => true) {
     },
   };
   return { back, component, wrapper: mount(component) };
+}
+/** Mounts `field` on the page and presses Escape on what then has focus. */
+function escapeFrom(field: () => VNode, focusSelector: string) {
+  const back = vi.fn();
+  mount(
+    {
+      setup() {
+        useEscapeBack(back);
+        return field;
+      },
+    },
+    { attachTo: document.body, global: { plugins: [createVuetify()] } },
+  );
+  const focused = document.querySelector<HTMLElement>(focusSelector)!;
+  focused.focus();
+  expect(document.activeElement).toBe(focused);
+  // no list is open, so only the field itself can claim Escape
+  expect(document.querySelector('.v-overlay--active, [role="listbox"]')).toBe(
+    null,
+  );
+  escape(focused);
+  return back;
 }
 
 describe("useEscapeBack", () => {
@@ -83,12 +108,40 @@ describe("useEscapeBack", () => {
     expect(back).not.toHaveBeenCalled();
   });
 
+  it("goes back from a select whose list is closed, as after picking from it", () => {
+    const back = escapeFrom(
+      () => h(VSelect, { items: ["A", "B"], modelValue: "B" }),
+      ".v-select input",
+    );
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  it("goes back from a reka select whose list is closed", () => {
+    const back = escapeFrom(
+      () =>
+        h(Select, { modelValue: "b" }, () =>
+          h(SelectTrigger, () => h(SelectValue)),
+        ),
+      '[data-slot="select-trigger"]',
+    );
+    expect(back).toHaveBeenCalledOnce();
+  });
+
+  it("leaves Escape to an autocomplete, which takes typing", () => {
+    const back = escapeFrom(
+      () => h(VAutocomplete, { items: ["A", "B"] }),
+      ".v-autocomplete input",
+    );
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it.each([
     'role="dialog"',
     'role="alertdialog"',
     'role="menu"',
     'role="listbox"',
     'data-slot="popover-content" data-state="open"',
+    'data-slot="tooltip-content" data-state="delayed-open"',
     'class="v-overlay--active"',
   ])(
     "protects active overlay %s, including synchronous dismissal",

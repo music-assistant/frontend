@@ -24,7 +24,7 @@
       }"
     >
       <ol
-        class="flex"
+        class="flex list-none"
         :class="
           horizontal
             ? 'w-max min-w-full flex-row items-stretch gap-2'
@@ -84,7 +84,7 @@
               data-testid="timeline-selected-boundary"
               class="w-full max-w-xl"
             >
-              <slot name="selected-boundary"></slot>
+              <slot name="selected-boundary" />
             </div>
           </li>
           <li

@@ -5,8 +5,9 @@
     role="timer"
     :aria-label="label"
   >
+    <!-- transform instead of -rotate-90: older Cast receivers lack the rotate property -->
     <svg
-      class="-rotate-90"
+      class="[transform:rotate(-90deg)]"
       :width="size"
       :height="size"
       viewBox="0 0 100 100"
@@ -44,12 +45,12 @@
 </template>
 
 <script setup lang="ts">
+import { MUSIC_QUIZ_URGENT_FRACTION } from "@/composables/music-quiz/useMusicQuizAnswerDeadline";
 import { computed } from "vue";
 
 const RADIUS = 45;
 const STROKE_WIDTH = 8;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const URGENT_THRESHOLD = 0.25;
 
 const props = withDefaults(
   defineProps<{
@@ -65,6 +66,6 @@ const clampedFraction = computed(() =>
 );
 const dashOffset = computed(() => CIRCUMFERENCE * (1 - clampedFraction.value));
 const isUrgent = computed(
-  () => props.fraction !== null && props.fraction <= URGENT_THRESHOLD,
+  () => props.fraction !== null && props.fraction <= MUSIC_QUIZ_URGENT_FRACTION,
 );
 </script>

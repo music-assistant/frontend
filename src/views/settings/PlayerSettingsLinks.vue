@@ -1,44 +1,23 @@
 <template>
-  <div
-    v-if="links.length"
-    class="bg-card overflow-hidden rounded-xl border shadow-sm"
-  >
-    <RouterLink
-      v-for="link in links"
-      :key="link.key"
-      :to="link.to"
-      :data-testid="`player-settings-link-${link.key}`"
-      class="hover:bg-accent/50 focus-visible:ring-ring flex items-center gap-4 border-b px-6 py-4 no-underline transition-colors last:border-b-0 focus-visible:ring-2 focus-visible:outline-none"
-    >
-      <component :is="link.icon" class="text-primary size-5 shrink-0" />
-      <div class="min-w-0 flex-1">
-        <div class="text-foreground text-sm font-medium">{{ link.label }}</div>
-        <div class="text-muted-foreground truncate text-sm">
-          {{ link.description }}
-        </div>
-      </div>
-      <span v-if="link.state" class="text-muted-foreground text-sm">
-        {{ link.state }}
-      </span>
-      <ChevronRight class="text-muted-foreground size-4 shrink-0" />
-    </RouterLink>
-  </div>
+  <SettingsLinkRows :rows="links" test-id-prefix="player-settings" />
 </template>
 
 <script setup lang="ts">
+import SettingsLinkRows, {
+  type SettingsRow,
+} from "@/components/settings/SettingsLinkRows.vue";
 import { getPlayerSettingsSections } from "@/helpers/player_settings_actions";
 import { api } from "@/plugins/api";
 import { DSPConfig, EventType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import {
   AudioLines,
-  ChevronRight,
-  ListMusic,
+  Cast,
+  CirclePlay,
   SlidersHorizontal,
+  Volume2,
 } from "@lucide/vue";
-import type { Component } from "vue";
 import { computed, markRaw, onBeforeUnmount, ref, watch } from "vue";
-import { RouterLink } from "vue-router";
 
 /**
  * The settings screens that belong to a player but live on their own page: each row
@@ -46,16 +25,11 @@ import { RouterLink } from "vue-router";
  */
 const props = defineProps<{
   playerId: string;
+  /** The output settings have an entry to show on their page. */
+  hasOutputs: boolean;
+  /** The player controls have an entry to show on their page. */
+  hasControls: boolean;
 }>();
-
-interface SettingsLink {
-  key: string;
-  to: string;
-  icon: Component;
-  label: string;
-  description: string;
-  state?: string;
-}
 
 // global refs
 const dspEnabled = ref(false);
@@ -85,14 +59,14 @@ watch(
 
 // computed properties
 const links = computed(() => {
-  const items: SettingsLink[] = [];
+  const items: SettingsRow[] = [];
   if (sections.value.queue) {
     items.push({
       key: "queue",
       // a queue is identified by the player id of the player owning it
       to: `/settings/editqueue/${props.playerId}`,
-      icon: markRaw(ListMusic),
-      label: $t("settings.queue_settings"),
+      icon: markRaw(CirclePlay),
+      label: $t("settings.playback.title"),
       description: $t("settings.queue_settings_description"),
     });
   }
@@ -113,6 +87,24 @@ const links = computed(() => {
       icon: markRaw(SlidersHorizontal),
       label: $t("settings.category.options"),
       description: $t("settings.player_options_description"),
+    });
+  }
+  if (props.hasOutputs) {
+    items.push({
+      key: "outputs",
+      to: `/settings/editplayer/${props.playerId}/outputs`,
+      icon: markRaw(Cast),
+      label: $t("settings.category.protocol_settings"),
+      description: $t("settings.output_protocols_description"),
+    });
+  }
+  if (props.hasControls) {
+    items.push({
+      key: "controls",
+      to: `/settings/editplayer/${props.playerId}/controls`,
+      icon: markRaw(Volume2),
+      label: $t("settings.category.player_controls"),
+      description: $t("settings.player_controls_description"),
     });
   }
   return items;

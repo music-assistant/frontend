@@ -6,19 +6,19 @@ import {
   PlaybackState,
   type Player,
   PlayerFeature,
+  type PlayerQueue,
   PlayerType,
 } from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
+import { playerQueue } from "../fixtures/playerQueue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { requestGroupPlaybackConfirmation } = vi.hoisted(() => ({
-  requestGroupPlaybackConfirmation: vi.fn(),
-}));
 
 vi.mock("@/plugins/api", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   const api = reactive({
     players: {} as Record<string, Player>,
+    queues: {} as Record<string, PlayerQueue>,
     getPlayer: vi.fn<MusicAssistantApi["getPlayer"]>(),
     playerCommandSetMembers: vi.fn<
       MusicAssistantApi["playerCommandSetMembers"]
@@ -26,15 +26,6 @@ vi.mock("@/plugins/api", async () => {
   });
   return { api, default: api };
 });
-
-vi.mock("@/helpers/players", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/helpers/players")>()),
-  groupMemberPickerVisible: () => true,
-}));
-
-vi.mock("@/helpers/player_group_playback", () => ({
-  requestGroupPlaybackConfirmation,
-}));
 
 const CheckboxStub = {
   props: ["modelValue"],
@@ -145,7 +136,8 @@ describe("PlayerGroupMembers", () => {
     vi.clearAllMocks();
     vi.useRealTimers();
     api.players = {};
-    requestGroupPlaybackConfirmation.mockReturnValue(false);
+    api.queues = {};
+    store.activePlayerId = undefined;
   });
 
   it("uses aligned icon slots and prominent checkboxes", () => {
@@ -235,6 +227,34 @@ describe("PlayerGroupMembers", () => {
         .findAll(".player-group-section > p")
         .map((section) => section.text()),
     ).toEqual(["screens"]);
+  });
+
+  it("lists a controller under controllers", () => {
+    const speaker = createPlayer({
+      player_id: "speaker",
+      name: "Office",
+    });
+    const remote = createPlayer({
+      player_id: "remote",
+      name: "Kitchen remote",
+      type: PlayerType.CONTROLLER,
+    });
+    const parent = createPlayer({
+      can_group_with: [speaker.player_id, remote.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [speaker.player_id]: speaker,
+      [remote.player_id]: remote,
+    };
+
+    const wrapper = mountGroupMembers(parent, []);
+
+    expect(
+      wrapper
+        .findAll(".player-group-section > p")
+        .map((section) => section.text()),
+    ).toEqual(["players", "controllers"]);
   });
 
   it("keeps only screens when filtering on screens", () => {
@@ -423,6 +443,49 @@ describe("PlayerGroupMembers", () => {
     );
   });
 
+  it("lists a hidden member so it can be removed, but offers no hidden player", async () => {
+    vi.useFakeTimers();
+    const hiddenMember = createPlayer({
+      player_id: "office",
+      name: "Office",
+      hide_in_ui: true,
+      private: true,
+    });
+    const hiddenPlayer = createPlayer({
+      player_id: "bedroom",
+      name: "Bedroom",
+      hide_in_ui: true,
+    });
+    const parent = createPlayer({
+      can_group_with: [hiddenMember.player_id, hiddenPlayer.player_id],
+      group_members: ["parent", hiddenMember.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [hiddenMember.player_id]: hiddenMember,
+      [hiddenPlayer.player_id]: hiddenPlayer,
+    };
+
+    const wrapper = mountGroupMembers(parent, [parent, hiddenMember], {
+      groupHeading: "Players in group",
+    });
+
+    expect(
+      wrapper
+        .findAll(".member-checkbox")
+        .map((checkbox) => checkbox.attributes("aria-label")),
+    ).toEqual(["Kitchen", "Office"]);
+
+    await wrapper.get('[aria-label="Office"]').trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
+      parent.player_id,
+      undefined,
+      [hiddenMember.player_id],
+    );
+  });
+
   it("optimistically joins a player and sends the grouped update", async () => {
     vi.useFakeTimers();
     const candidate = createPlayer({
@@ -507,42 +570,194 @@ describe("PlayerGroupMembers", () => {
     );
   });
 
-  it("waits for a choice before removing the playing leader", async () => {
+  it("removes the playing leader without asking", async () => {
     vi.useFakeTimers();
-    let keepPlaying: (() => void) | undefined;
-    requestGroupPlaybackConfirmation.mockImplementation(
-      (_player, _change, onKeepPlaying) => {
-        keepPlaying = onKeepPlaying;
-        return true;
-      },
-    );
     const child = createPlayer({
       player_id: "child",
       name: "Office",
     });
     const parent = createPlayer({
       playback_state: PlaybackState.PLAYING,
+      active_source: "parent",
       group_members: ["parent", child.player_id],
     });
     api.players = {
       [parent.player_id]: parent,
       [child.player_id]: child,
     };
+    api.queues = {
+      [parent.player_id]: playerQueue({
+        queue_id: parent.player_id,
+        state: PlaybackState.PLAYING,
+      }),
+    };
+    store.activePlayerId = parent.player_id;
     const wrapper = mountGroupMembers(parent, [parent, child]);
 
     await wrapper.get('[aria-label="Kitchen"]').trigger("click");
 
-    expect(requestGroupPlaybackConfirmation).toHaveBeenCalledWith(
-      parent,
-      "remove",
-      expect.any(Function),
-    );
-    expect(parent.group_members).toEqual(["parent", child.player_id]);
-    expect(api.playerCommandSetMembers).not.toHaveBeenCalled();
-
-    keepPlaying?.();
     expect(parent.group_members).toEqual([child.player_id]);
-    await vi.advanceTimersByTimeAsync(500);
+    expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
+      parent.player_id,
+      undefined,
+      [parent.player_id],
+    );
+    expect(store.activePlayerId).toBe(child.player_id);
+  });
+
+  it("waits for a pending addition before taking the playing leader out", async () => {
+    vi.useFakeTimers();
+    let finishAddition = () => {};
+    vi.mocked(api.playerCommandSetMembers).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishAddition = resolve;
+        }),
+    );
+    const child = createPlayer({
+      player_id: "child",
+      name: "Office",
+    });
+    const candidate = createPlayer({
+      player_id: "candidate",
+      name: "Bedroom",
+    });
+    const parent = createPlayer({
+      playback_state: PlaybackState.PLAYING,
+      active_source: "parent",
+      can_group_with: [candidate.player_id],
+      group_members: ["parent", child.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+      [candidate.player_id]: candidate,
+    };
+    api.queues = {
+      [parent.player_id]: playerQueue({
+        queue_id: parent.player_id,
+        state: PlaybackState.PLAYING,
+      }),
+    };
+    const wrapper = mountGroupMembers(parent, [parent, child]);
+
+    await wrapper.get('[aria-label="Bedroom"]').trigger("click");
+    await wrapper.get('[aria-label="Kitchen"]').trigger("click");
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(1);
+    expect(api.playerCommandSetMembers).toHaveBeenLastCalledWith(
+      parent.player_id,
+      [candidate.player_id],
+      undefined,
+    );
+
+    finishAddition();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(2);
+    expect(api.playerCommandSetMembers).toHaveBeenLastCalledWith(
+      parent.player_id,
+      undefined,
+      [parent.player_id],
+    );
+  });
+
+  it("waits for an addition of a picker that has closed since", async () => {
+    vi.useFakeTimers();
+    let finishAddition = () => {};
+    vi.mocked(api.playerCommandSetMembers).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishAddition = resolve;
+        }),
+    );
+    const child = createPlayer({
+      player_id: "child",
+      name: "Office",
+    });
+    const candidate = createPlayer({
+      player_id: "candidate",
+      name: "Bedroom",
+    });
+    const parent = createPlayer({
+      can_group_with: [candidate.player_id],
+      group_members: ["parent", child.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+      [candidate.player_id]: candidate,
+    };
+    const closedPicker = mountGroupMembers(parent, [parent, child]);
+    await closedPicker.get('[aria-label="Bedroom"]').trigger("click");
+    closedPicker.unmount();
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(1);
+
+    const reopenedPicker = mountGroupMembers(parent, [
+      parent,
+      child,
+      candidate,
+    ]);
+    await reopenedPicker.get('[aria-label="Kitchen"]').trigger("click");
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(1);
+
+    finishAddition();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(2);
+    expect(api.playerCommandSetMembers).toHaveBeenLastCalledWith(
+      parent.player_id,
+      undefined,
+      [parent.player_id],
+    );
+  });
+
+  it("selects the remaining member when the selected player leaves its group", async () => {
+    vi.useFakeTimers();
+    const child = createPlayer({
+      player_id: "child",
+      name: "Office",
+    });
+    const parent = createPlayer({
+      group_members: ["parent", child.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+    };
+    store.activePlayerId = parent.player_id;
+    const wrapper = mountGroupMembers(parent, [parent, child]);
+
+    await wrapper.get('[aria-label="Kitchen"]').trigger("click");
+
+    expect(store.activePlayerId).toBe(child.player_id);
+    expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
+      parent.player_id,
+      undefined,
+      [parent.player_id],
+    );
+  });
+
+  it("keeps another selected player when a player leaves its group", async () => {
+    vi.useFakeTimers();
+    const child = createPlayer({
+      player_id: "child",
+      name: "Office",
+    });
+    const parent = createPlayer({
+      group_members: ["parent", child.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+    };
+    store.activePlayerId = "bedroom";
+    const wrapper = mountGroupMembers(parent, [parent, child]);
+
+    await wrapper.get('[aria-label="Kitchen"]').trigger("click");
+
+    expect(store.activePlayerId).toBe("bedroom");
     expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
       parent.player_id,
       undefined,

@@ -9,7 +9,7 @@
           {{ $t("providers.music_quiz.end_game_confirm") }}
         </AlertDialogDescription>
       </AlertDialogHeader>
-      <AlertDialogFooter class="flex-row justify-end">
+      <AlertDialogFooter>
         <AlertDialogCancel>{{ $t("cancel") }}</AlertDialogCancel>
         <Button
           variant="destructive"

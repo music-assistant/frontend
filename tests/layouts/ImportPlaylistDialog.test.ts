@@ -54,14 +54,6 @@ const radioGroupStub = {
   template: "<div><slot /></div>",
 };
 
-const checkboxStub = {
-  name: "CheckboxStub",
-  props: ["checked", "id"],
-  emits: ["update:checked"],
-  template:
-    '<input type="checkbox" :id="id" :checked="checked" @change="$emit(\'update:checked\', !checked)" />',
-};
-
 const passthrough = { template: "<div><slot /></div>" };
 
 function mountDialog(): VueWrapper {
@@ -74,7 +66,6 @@ function mountDialog(): VueWrapper {
         DialogTitle: passthrough,
         DialogDescription: passthrough,
         DialogFooter: passthrough,
-        Checkbox: checkboxStub,
         RadioGroup: radioGroupStub,
         RadioGroupItem: true,
       },
@@ -91,7 +82,13 @@ function radioGroup(wrapper: VueWrapper) {
 }
 
 function providerCheckbox(wrapper: VueWrapper, instanceId: string) {
-  return wrapper.get<HTMLInputElement>(`#provider-${instanceId}`);
+  return wrapper.get(`#provider-${instanceId}`);
+}
+
+function isChecked(wrapper: VueWrapper, instanceId: string) {
+  return (
+    providerCheckbox(wrapper, instanceId).attributes("aria-checked") === "true"
+  );
 }
 
 function importButton(wrapper: VueWrapper) {
@@ -124,8 +121,8 @@ describe("ImportPlaylistDialog", () => {
     expect(radioGroup(wrapper).props("modelValue")).toBe(
       PlaylistMatchPolicy.SAME_RECORDING,
     );
-    expect(providerCheckbox(wrapper, "spotify--1").element.checked).toBe(true);
-    expect(providerCheckbox(wrapper, "tidal--1").element.checked).toBe(true);
+    expect(isChecked(wrapper, "spotify--1")).toBe(true);
+    expect(isChecked(wrapper, "tidal--1")).toBe(true);
   });
 
   it("hides the match policy picker when no providers are available", async () => {
@@ -142,7 +139,7 @@ describe("ImportPlaylistDialog", () => {
     open();
     await wrapper.vm.$nextTick();
 
-    await providerCheckbox(wrapper, "tidal--1").trigger("change");
+    await providerCheckbox(wrapper, "tidal--1").trigger("click");
     await radioGroup(wrapper).vm.$emit(
       "update:modelValue",
       PlaylistMatchPolicy.BEST_EFFORT,
@@ -154,7 +151,7 @@ describe("ImportPlaylistDialog", () => {
     expect(radioGroup(wrapper).props("modelValue")).toBe(
       PlaylistMatchPolicy.SAME_RECORDING,
     );
-    expect(providerCheckbox(wrapper, "tidal--1").element.checked).toBe(true);
+    expect(isChecked(wrapper, "tidal--1")).toBe(true);
   });
 
   it("sends undefined match_providers when every provider stays selected, and the chosen policy", async () => {
@@ -181,7 +178,7 @@ describe("ImportPlaylistDialog", () => {
     open();
     await wrapper.vm.$nextTick();
 
-    await providerCheckbox(wrapper, "tidal--1").trigger("change");
+    await providerCheckbox(wrapper, "tidal--1").trigger("click");
     await importButton(wrapper).trigger("click");
 
     expect(apiMock.importPlaylist).toHaveBeenCalledWith(

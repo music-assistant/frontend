@@ -37,9 +37,8 @@
 <script setup lang="ts">
 import InvitationShareActions from "@/components/InvitationShareActions.vue";
 import { Card, CardContent } from "@/components/ui/card";
-import { renderQrCode } from "@/helpers/qr";
+import { useMusicQuizJoinQr } from "@/composables/music-quiz/useMusicQuizJoinQr";
 import { $t } from "@/plugins/i18n";
-import { ref, watch } from "vue";
 
 const props = withDefaults(
   defineProps<{
@@ -52,21 +51,8 @@ const props = withDefaults(
   { size: 220, caption: undefined, hideShareActions: false },
 );
 
-const qrCanvas = ref<HTMLCanvasElement | null>(null);
-const qrError = ref(false);
-
-async function renderQr() {
-  if (!qrCanvas.value || !props.joinLink) return;
-  try {
-    await renderQrCode(qrCanvas.value, props.joinLink, props.size);
-    qrError.value = false;
-  } catch (err) {
-    console.error("Could not render Music Quiz join QR", err);
-    qrError.value = true;
-  }
-}
-
-watch([qrCanvas, () => props.joinLink, () => props.size], () => renderQr(), {
-  immediate: true,
-});
+const { qrCanvas, qrError } = useMusicQuizJoinQr(
+  () => props.joinLink,
+  () => props.size,
+);
 </script>

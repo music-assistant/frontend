@@ -87,4 +87,22 @@ describe("EditorialShelf", () => {
       behavior: "smooth",
     });
   });
+
+  it("names the source on the View all link when given one", () => {
+    const wrapper = mount(EditorialShelf, {
+      props: {
+        title: "Trending",
+        viewAllTo: { name: "browse" },
+        viewAllSource: "Tune-In Radio [2]",
+      },
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: { RouterLink: { template: "<a><slot /></a>" } },
+      },
+    });
+
+    expect(wrapper.get(".view-all-link").attributes("aria-label")).toBe(
+      "View all Trending from Tune-In Radio [2]",
+    );
+  });
 });

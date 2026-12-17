@@ -25,6 +25,7 @@
           v-model="selectedProviderStages"
           :title="$t('settings.stage.label')"
           :options="providerStageOptions"
+          align="end"
         />
       </div>
 
@@ -56,8 +57,15 @@
                 >
                   {{ provider.name }}
                 </button>
-                <ProviderStageBadge :stage="provider.stage" />
+                <ProviderStageTag :stage="provider.stage" />
               </ItemTitle>
+              <p
+                v-if="provider.depends_on"
+                class="text-muted-foreground text-xs"
+                data-testid="provider-needs"
+              >
+                {{ getDependencyHint(provider) }}
+              </p>
               <ItemDescription>{{ provider.description }}</ItemDescription>
               <ProviderMaintainerMarker
                 v-if="
@@ -93,7 +101,7 @@
 import FacetedFilter from "@/components/FacetedFilter.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
-import ProviderStageBadge from "@/components/settings/providers/ProviderStageBadge.vue";
+import ProviderStageTag from "@/components/settings/providers/ProviderStageTag.vue";
 import {
   Dialog,
   DialogContent,
@@ -118,7 +126,7 @@ import {
 } from "@/components/ui/item";
 import { SearchInput } from "@/components/ui/search-input";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
-import { startAddProvider } from "@/helpers/provider_add";
+import { getDependencyHint, startAddProvider } from "@/helpers/provider_add";
 import {
   ADDABLE_PROVIDER_STAGES,
   buildCatalogEntries,
@@ -153,6 +161,10 @@ const props = defineProps<{
   multiInstanceOnly?: boolean;
   // only offer providers that members may set up themselves
   selfServiceOnly?: boolean;
+  // only offer the plugins that let an app play to Music Assistant
+  audioSourceOnly?: boolean;
+  // only offer the plugins that bring AI or speech
+  aiServiceOnly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -172,15 +184,17 @@ const activeTypeFilter = computed(
 );
 
 const dialogTitle = computed(() =>
-  match(activeTypeFilter.value)
-    .with(ProviderType.MUSIC, () => $t("settings.add_music_provider"))
-    .with(ProviderType.PLAYER, () => $t("settings.add_player_provider"))
-    .with(ProviderType.METADATA, () => $t("settings.add_metadata_provider"))
-    .with(ProviderType.PLUGIN, () => $t("settings.add_plugin_provider"))
-    .with(ProviderType.AUDIO_ANALYSIS, () =>
-      $t("settings.add_audio_analysis_provider"),
-    )
-    .otherwise(() => $t("settings.add_new")),
+  props.aiServiceOnly
+    ? $t("settings.ai.add_service")
+    : match(activeTypeFilter.value)
+        .with(ProviderType.MUSIC, () => $t("settings.add_music_provider"))
+        .with(ProviderType.PLAYER, () => $t("settings.add_player_provider"))
+        .with(ProviderType.METADATA, () => $t("settings.add_metadata_provider"))
+        .with(ProviderType.PLUGIN, () => $t("settings.add_plugin_provider"))
+        .with(ProviderType.AUDIO_ANALYSIS, () =>
+          $t("settings.add_audio_analysis_provider"),
+        )
+        .otherwise(() => $t("settings.add_new")),
 );
 
 const providerStageOptions = computed(() =>
@@ -199,6 +213,8 @@ const availableProviders = computed(() =>
       {
         multiInstanceOnly: props.multiInstanceOnly,
         selfServiceOnly: props.selfServiceOnly,
+        audioSourceOnly: props.audioSourceOnly,
+        aiServiceOnly: props.aiServiceOnly,
       },
     ).filter((entry) => entry.canAdd),
     popularDomains.value,
@@ -228,7 +244,7 @@ const loadItems = async function () {
 };
 
 const addProvider = function (provider: ProviderManifest) {
-  startAddProvider(provider, close);
+  void startAddProvider(provider, close);
 };
 
 const handleOpenChange = (open: boolean) => {

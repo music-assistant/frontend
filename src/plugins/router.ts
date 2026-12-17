@@ -1,3 +1,4 @@
+import type { InterfaceSettingsPage } from "@/composables/useInterfaceSettings";
 import {
   AUDIOBOOK_ARTIST_LISTING_ROUTE,
   AUDIOBOOK_ARTIST_ROUTE,
@@ -6,6 +7,8 @@ import { getDashboardViewerNavigationRedirect } from "@/helpers/dashboard_viewer
 import { getGuestNavigationRedirect } from "@/helpers/guest_access";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
 import { returnedByHistory } from "@/helpers/navigation";
+import { AI_DOMAIN, type SettingsPageId } from "@/helpers/settings_pages";
+import { providerListRoute } from "@/helpers/settings_sections";
 import { parseStatisticsPeriod } from "@/helpers/statistics_period";
 import { $t } from "@/plugins/i18n";
 import { nextTick, watch } from "vue";
@@ -17,7 +20,7 @@ import {
 } from "vue-router";
 import { toast } from "vue-sonner";
 import { api, ConnectionState } from "./api";
-import { Scope } from "./api/interfaces";
+import { ProviderType, Scope } from "./api/interfaces";
 import { authManager } from "./auth";
 import { createHAHistory, isInHAAppPanel } from "./homeassistant_history";
 import { store } from "./store";
@@ -35,6 +38,27 @@ const paramsAndQueryProps = (route: {
   params: Record<string, string | string[]>;
   query: Record<string, string | (string | null)[] | null | undefined>;
 }) => ({ ...route.params, ...route.query });
+
+// the earlier addresses of the settings pages, which links and bookmarks may
+// still use, with the routes of the pages
+const MOVED_SETTINGS_PAGES: Readonly<Record<string, string>> = {
+  library: "librarysettings",
+  genremanagement: "genremanagement",
+  metadata: "metadataproviders",
+  "music/metadata/settings": "metadataproviders",
+  "audio-analysis": "audioanalysisproviders",
+  "music/audio-analysis/status": "audioanalysisproviders",
+  playback: "playbacksettings",
+  network: "networksettings",
+  "remote-access": "remoteaccesssettings",
+  storage: "storagesettings",
+  "home-assistant": "homeassistantsettings",
+  tasks: "backgroundtasks",
+  "tasks/settings": "backgroundtasks",
+  "system/tasks/settings": "backgroundtasks",
+  diagnostics: "diagnostics",
+  [`editcore/${AI_DOMAIN}`]: "aisettings",
+};
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -192,6 +216,17 @@ export const routes: RouteRecordRaw[] = [
                 ? { users: route.query.users.split(",") }
                 : {},
         }),
+      },
+      {
+        path: "/share",
+        name: "share",
+        component: () =>
+          import(/* webpackChunkName: "share" */ "@/views/ShareView.vue"),
+        props: (route) => ({
+          payload:
+            typeof route.query.payload === "string" ? route.query.payload : "",
+        }),
+        meta: { requiresScope: Scope.LIBRARY_READ },
       },
       {
         path: "/ai-radio",
@@ -493,6 +528,14 @@ export const routes: RouteRecordRaw[] = [
         ],
       },
       {
+        path: "/live-sources",
+        name: "livesources",
+        component: () =>
+          import(
+            /* webpackChunkName: "livesources" */ "@/views/LiveSources.vue"
+          ),
+      },
+      {
         path: "/genres",
         children: [
           {
@@ -544,16 +587,89 @@ export const routes: RouteRecordRaw[] = [
             props: true,
           },
           {
-            path: "providers",
-            name: "providersettings",
+            path: "profile/interface",
+            name: "profileinterface",
             component: () =>
               import(
-                /* webpackChunkName: "providersettings" */ "@/views/settings/Providers.vue"
+                /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
               ),
-            props: true,
+            props: { page: "interface" satisfies InterfaceSettingsPage },
+          },
+          {
+            path: "profile/tap-and-play",
+            name: "profiletapandplay",
+            component: () =>
+              import(
+                /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
+              ),
+            props: { page: "tap_and_play" satisfies InterfaceSettingsPage },
+            meta: { requiresScope: Scope.QUEUES_CONTROL },
+          },
+          {
+            path: "profile/device",
+            name: "profiledevice",
+            component: () =>
+              import(
+                /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
+              ),
+            props: { page: "device" satisfies InterfaceSettingsPage },
+          },
+          {
+            path: "profile/security",
+            name: "profilesecurity",
+            component: () =>
+              import(
+                /* webpackChunkName: "profilesecurity" */ "@/views/profile/SecuritySettings.vue"
+              ),
+          },
+          {
+            path: "music",
+            name: "musicsettings",
+            component: () =>
+              import(
+                /* webpackChunkName: "musicsettings" */ "@/views/settings/MusicSettings.vue"
+              ),
             // whoever may read the source settings opens the page; a member
             // manages the sources it owns from it
             meta: { requiresScope: Scope.CONFIG_PROVIDERS_READ },
+          },
+          {
+            path: "music/library",
+            name: "librarysettings",
+            component: () =>
+              import(
+                /* webpackChunkName: "settingspageform" */ "@/views/settings/SettingsPageFormView.vue"
+              ),
+            props: { page: "library" satisfies SettingsPageId },
+            meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
+          },
+          {
+            path: "music/genres",
+            name: "genremanagement",
+            component: () =>
+              import(
+                /* webpackChunkName: "genremanagement" */ "@/views/settings/GenreManagement.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.LIBRARY_MANAGE },
+          },
+          {
+            path: "music/metadata",
+            name: "metadataproviders",
+            component: () =>
+              import(
+                /* webpackChunkName: "metadatasettings" */ "@/views/settings/MetadataSettings.vue"
+              ),
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
+          },
+          {
+            path: "music/audio-analysis",
+            name: "audioanalysisproviders",
+            component: () =>
+              import(
+                /* webpackChunkName: "audioanalysissettings" */ "@/views/settings/AudioAnalysis.vue"
+              ),
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
           },
           {
             path: "marketplace",
@@ -564,17 +680,6 @@ export const routes: RouteRecordRaw[] = [
               ),
             // the Marketplace adds; whoever may not add anything has no use for it
             meta: { requiresScope: Scope.CONFIG_PROVIDERS_OWN },
-          },
-          {
-            path: "storage",
-            name: "storagesettings",
-            component: () =>
-              import(
-                /* webpackChunkName: "storagesettings" */ "@/views/settings/StorageSettings.vue"
-              ),
-            props: true,
-            // managing the storage is admin work; members pick folders in the picker
-            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
           },
           {
             path: "players",
@@ -588,6 +693,55 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
           },
           {
+            path: "players/playback",
+            name: "playbacksettings",
+            component: () =>
+              import(
+                /* webpackChunkName: "settingspageform" */ "@/views/settings/SettingsPageFormView.vue"
+              ),
+            props: { page: "playback" satisfies SettingsPageId },
+            meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
+          },
+          {
+            path: "players/play-and-queue",
+            name: "playandqueuesettings",
+            component: () =>
+              import(
+                /* webpackChunkName: "settingspageform" */ "@/views/settings/SettingsPageFormView.vue"
+              ),
+            props: { page: "play_and_queue" satisfies SettingsPageId },
+            meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
+          },
+          {
+            path: "players/support",
+            name: "playerproviders",
+            component: () =>
+              import(
+                /* webpackChunkName: "providerlistsettings" */ "@/views/settings/ProviderListSettings.vue"
+              ),
+            props: { type: ProviderType.PLAYER },
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
+          },
+          {
+            path: "plugins",
+            name: "pluginproviders",
+            component: () =>
+              import(
+                /* webpackChunkName: "providerlistsettings" */ "@/views/settings/ProviderListSettings.vue"
+              ),
+            props: { type: ProviderType.PLUGIN },
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
+          },
+          {
+            path: "ai",
+            name: "aisettings",
+            component: () =>
+              import(
+                /* webpackChunkName: "aisettings" */ "@/views/settings/AISettings.vue"
+              ),
+            meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
+          },
+          {
             path: "system",
             name: "systemsettings",
             component: () =>
@@ -599,17 +753,17 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
           },
           {
-            path: "audio-analysis",
-            name: "audioanalysissettings",
+            path: "system/network",
+            name: "networksettings",
             component: () =>
               import(
-                /* webpackChunkName: "audioanalysissettings" */ "@/views/settings/AudioAnalysis.vue"
+                /* webpackChunkName: "networksettings" */ "@/views/settings/NetworkSettings.vue"
               ),
             props: true,
-            meta: { requiresScope: Scope.SYSTEM_MANAGE },
+            meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
           },
           {
-            path: "remote-access",
+            path: "system/network/remote-access",
             name: "remoteaccesssettings",
             component: () =>
               import(
@@ -619,13 +773,45 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.SYSTEM_MANAGE },
           },
           {
-            path: "frontend",
-            name: "frontendsettings",
+            path: "system/storage",
+            name: "storagesettings",
             component: () =>
               import(
-                /* webpackChunkName: "frontendsettings" */ "@/views/settings/FrontendConfig.vue"
+                /* webpackChunkName: "storagesettings" */ "@/views/settings/StorageSettings.vue"
               ),
             props: true,
+            // managing the storage is admin work; members pick folders in the picker
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
+          },
+          {
+            path: "system/home-assistant",
+            name: "homeassistantsettings",
+            component: () =>
+              import(
+                /* webpackChunkName: "homeassistantsettings" */ "@/views/settings/HomeAssistantSettings.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
+          },
+          {
+            path: "system/tasks",
+            name: "backgroundtasks",
+            component: () =>
+              import(
+                /* webpackChunkName: "backgroundtasks" */ "@/views/settings/BackgroundTasks.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.SYSTEM_READ },
+          },
+          {
+            path: "system/diagnostics",
+            name: "diagnostics",
+            component: () =>
+              import(
+                /* webpackChunkName: "diagnostics" */ "@/views/settings/Diagnostics.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.SYSTEM_MANAGE },
           },
           {
             path: "users",
@@ -647,36 +833,6 @@ export const routes: RouteRecordRaw[] = [
             props: true,
           },
           {
-            path: "diagnostics",
-            name: "diagnostics",
-            component: () =>
-              import(
-                /* webpackChunkName: "diagnostics" */ "@/views/settings/Diagnostics.vue"
-              ),
-            props: true,
-            meta: { requiresScope: Scope.SYSTEM_MANAGE },
-          },
-          {
-            path: "tasks",
-            name: "backgroundtasks",
-            component: () =>
-              import(
-                /* webpackChunkName: "backgroundtasks" */ "@/views/settings/BackgroundTasks.vue"
-              ),
-            props: true,
-            meta: { requiresScope: Scope.SYSTEM_READ },
-          },
-          {
-            path: "genremanagement",
-            name: "genremanagement",
-            component: () =>
-              import(
-                /* webpackChunkName: "genremanagement" */ "@/views/settings/GenreManagement.vue"
-              ),
-            props: true,
-            meta: { requiresScope: Scope.LIBRARY_MANAGE },
-          },
-          {
             path: "editprovider/:instanceId",
             name: "editprovider",
             component: () =>
@@ -686,6 +842,16 @@ export const routes: RouteRecordRaw[] = [
             props: true,
             // members reach the options of the music sources they own from here too
             meta: { requiresScope: Scope.CONFIG_PROVIDERS_OWN },
+          },
+          {
+            path: "sendspin/sync",
+            name: "sendspin-sync",
+            component: () =>
+              import(
+                /* webpackChunkName: "sendspin-sync" */ "@/views/SendspinSyncView.vue"
+              ),
+            // the server refuses the calibration commands below this scope
+            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
           },
           {
             path: "editplayer/:playerId",
@@ -718,6 +884,26 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
           },
           {
+            path: "editplayer/:playerId/outputs",
+            name: "editplayeroutputs",
+            component: () =>
+              import(
+                /* webpackChunkName: "editplayer" */ "@/views/settings/EditPlayerOutputs.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
+          },
+          {
+            path: "editplayer/:playerId/controls",
+            name: "editplayercontrols",
+            component: () =>
+              import(
+                /* webpackChunkName: "editplayer" */ "@/views/settings/EditPlayerControls.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
+          },
+          {
             path: "editqueue/:queueId",
             name: "editqueue",
             component: () =>
@@ -737,16 +923,19 @@ export const routes: RouteRecordRaw[] = [
             props: true,
             meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
           },
+          // the provider lists shared an earlier address, by the type in its
+          // query, which their own pages leave out
           {
-            path: "addgroup/:provider",
-            name: "addgroup",
-            component: () =>
-              import(
-                /* webpackChunkName: "addgroup" */ "@/views/settings/AddPlayerGroup.vue"
-              ),
-            props: true,
-            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
+            path: "providers",
+            redirect: (to) => ({
+              ...providerListRoute(String(to.query.types ?? "").split(",")[0]),
+              query: {},
+            }),
           },
+          ...Object.entries(MOVED_SETTINGS_PAGES).map(([path, name]) => ({
+            path,
+            redirect: { name },
+          })),
         ],
       },
       {
@@ -776,6 +965,12 @@ router.onError((error, to) => {
   // Check if this is a chunk loading error
   const isChunkLoadError =
     error.message.includes("Failed to fetch dynamically imported module") ||
+    // Firefox and Safari word the same failure differently
+    error.message.includes("error loading dynamically imported module") ||
+    error.message.includes("Importing a module script failed") ||
+    // Vite reports a missing stylesheet of the chunk with this message
+    // before the browser tries the chunk itself
+    error.message.includes("Unable to preload CSS") ||
     error.message.includes("Loading chunk") ||
     error.message.includes("Loading CSS chunk") ||
     (error.name === "TypeError" && error.message.includes("fetch"));

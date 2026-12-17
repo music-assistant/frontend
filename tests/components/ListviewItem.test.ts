@@ -1,11 +1,13 @@
 /**
  * The row's own looks for an item that is not in the library: the muted
- * treatment (instead of the unavailable one), its artwork kept, a subtitle that
+ * treatment (instead of the unavailable one) until a music service is known to
+ * have it, its artwork kept, a subtitle that
  * says where a release stands, and a play button only for what the server says
  * can be played. Also the subtitle of a slim album mapping and of a podcast
  * episode.
  */
 import ListviewItem from "@/components/ListviewItem.vue";
+import { handleMenuBtnClick } from "@/helpers/media_item_actions";
 import {
   AlbumType,
   MediaType,
@@ -13,11 +15,14 @@ import {
   type ItemMapping,
   type MediaItemType,
 } from "@/plugins/api/interfaces";
+import { api } from "@/plugins/api";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
+import { providerInstance } from "../fixtures/providerInstance";
+import { providerMapping } from "../fixtures/providerMapping";
 import { track } from "../fixtures/track";
 
 vi.mock("@/plugins/api", () => {
@@ -73,6 +78,45 @@ function mountRow(item: MediaItemType, isAvailable = true) {
   });
 }
 
+it("opens a folder menu at the long-press position", () => {
+  const folder = {
+    item_id: "albums",
+    provider: "filesystem",
+    name: "Albums",
+    version: "",
+    uri: "filesystem://folder/albums",
+    external_ids: [],
+    is_playable: false,
+    media_type: MediaType.FOLDER as const,
+    path: "filesystem://albums",
+    image: null,
+  };
+  const wrapper = mountRow(folder);
+  const event = new TouchEvent("touchstart", {
+    touches: [
+      new Touch({
+        identifier: 0,
+        target: wrapper.element,
+        clientX: 90,
+        clientY: 240,
+      }),
+    ],
+  });
+
+  wrapper.getComponent({ name: "ListItem" }).vm.$emit("menu", event);
+
+  expect(handleMenuBtnClick).toHaveBeenCalledExactlyOnceWith(
+    folder,
+    90,
+    240,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    undefined,
+  );
+});
+
 describe("ListviewItem for a release that is not in the library", () => {
   it("mutes the row instead of greying it out", () => {
     const wrapper = mountRow(release(), false);
@@ -80,6 +124,27 @@ describe("ListviewItem for a release that is not in the library", () => {
 
     expect(row.classes()).toContain("not-in-library");
     expect(row.classes()).not.toContain("unavailable");
+  });
+
+  describe("once a music service is known to have it", () => {
+    beforeEach(() => {
+      api.providers["test_provider--1"] = providerInstance();
+    });
+
+    afterEach(() => {
+      delete api.providers["test_provider--1"];
+    });
+
+    it("shows the row in colour, still as not in the library", () => {
+      const wrapper = mountRow(
+        release({ provider_mappings: [providerMapping()], year: 1994 }),
+      );
+      const row = wrapper.getComponent({ name: "ListItem" });
+
+      expect(row.classes()).not.toContain("not-in-library");
+      expect(row.classes()).not.toContain("unavailable");
+      expect(wrapper.get(".subtitle").text()).toBe("not_in_library • 1994");
+    });
   });
 
   // an unavailable row is handed no item at all, which blanks its artwork

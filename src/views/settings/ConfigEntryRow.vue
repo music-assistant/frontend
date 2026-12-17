@@ -1,9 +1,13 @@
 <template>
   <div
-    class="config-entry"
+    class="config-entry group/entry mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
     :class="{
-      'config-entry-advanced': confEntry.advanced,
+      'opacity-90': confEntry.advanced,
       'config-entry-hass-picker': isHassControlPickerEntry(confEntry),
+      // the label runs on over the help column (its button and the gap before
+      // it), which sits by the control below it
+      '[&_[data-field-label]]:-me-11': helpBelowLabel,
+      'flex-wrap': fixedReason,
     }"
   >
     <ConfigEntryField
@@ -11,6 +15,8 @@
       :show-password-values="showPasswordValues"
       :disabled="disabled"
       :provider-domain="providerDomain"
+      :clearable="clearable"
+      :hint-id="fixedReason ? hintId : undefined"
       @toggle-password="emit('toggle-password')"
       @update:value="emit('update:value', $event)"
       @action="emit('action')"
@@ -19,64 +25,76 @@
           emit('set-entry-value', key, value, label)
       "
     />
-    <v-chip
-      v-if="confEntry.advanced"
-      size="x-small"
-      color="grey"
-      variant="outlined"
-      class="advanced-badge"
+    <!-- every control row keeps the help column, so the controls of a form end on one line -->
+    <div
+      v-if="hasControl || advancedInAside || hasDescription || hasHelpLink"
+      class="flex shrink-0 items-center gap-2"
+      :class="asideOffset"
     >
-      {{ $t("settings.advanced") }}
-    </v-chip>
-    <!-- a description shows in a popover beside the field; a lone docs link has
-         nothing to show inline, so it just opens -->
-    <Popover v-if="hasDescription">
-      <PopoverTrigger as-child>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          class="help-btn"
-          :aria-label="$t('tooltip.help')"
+      <AdvancedTag v-if="advancedInAside" always />
+      <!-- a description shows in a popover beside the field; a lone docs link has
+           nothing to show inline, so it just opens -->
+      <Popover v-if="hasDescription">
+        <PopoverTrigger as-child>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            class="opacity-60 transition-opacity hover:opacity-100"
+            :aria-label="$t('tooltip.help')"
+          >
+            <HelpCircle class="size-5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          :collision-padding="8"
+          class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto text-sm"
         >
-          <HelpCircle class="size-5" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        :collision-padding="8"
-        class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto text-sm"
+          <MarkdownText :text="confEntry.description" />
+          <a
+            v-if="hasHelpLink"
+            :href="helpLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-primary self-start underline underline-offset-2"
+          >
+            {{ $t("read_more") }}
+          </a>
+        </PopoverContent>
+      </Popover>
+      <Button
+        v-else-if="hasHelpLink"
+        as="a"
+        :href="helpLink"
+        target="_blank"
+        rel="noopener noreferrer"
+        variant="ghost"
+        size="icon"
+        class="opacity-60 transition-opacity hover:opacity-100"
+        :aria-label="$t('tooltip.help')"
       >
-        <MarkdownText :text="confEntry.description" />
-        <a
-          v-if="hasHelpLink"
-          :href="helpLink"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-primary self-start underline underline-offset-2"
-        >
-          {{ $t("read_more") }}
-        </a>
-      </PopoverContent>
-    </Popover>
-    <Button
-      v-else-if="hasHelpLink"
-      as="a"
-      :href="helpLink"
-      target="_blank"
-      rel="noopener noreferrer"
-      variant="ghost"
-      size="icon"
-      class="help-btn"
-      :aria-label="$t('tooltip.help')"
+        <HelpCircle class="size-5" />
+      </Button>
+      <span
+        v-else-if="hasControl"
+        class="size-9 shrink-0"
+        aria-hidden="true"
+      ></span>
+    </div>
+    <!-- a line of its own below the field, so the help button stays level with the control -->
+    <p
+      v-if="fixedReason"
+      :id="hintId"
+      class="text-muted-foreground -mt-2 mb-0 basis-full text-[10px]"
     >
-      <HelpCircle class="size-5" />
-    </Button>
+      {{ fixedReason }}
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import MarkdownText from "@/components/MarkdownText.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -84,22 +102,47 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
 import { HelpCircle } from "@lucide/vue";
 import {
   ConfigEntryUI,
   isHassControlPickerEntry,
 } from "@/helpers/config_entry_ui";
+import {
+  configFieldKind,
+  type ConfigFieldKind,
+  CONTROLLESS_KINDS,
+  fixedChoiceReason,
+  showsLabelText,
+} from "@/helpers/config_field";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import ConfigEntryField from "./ConfigEntryField.vue";
+import AdvancedTag from "./fields/AdvancedTag.vue";
 
-const props = defineProps<{
-  confEntry: ConfigEntryUI;
-  showPasswordValues: boolean;
-  disabled: boolean;
-  providerDomain?: string;
-}>();
+// the kinds of field that have their label on a line above the control
+const LABEL_ABOVE_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
+  "select",
+  "text",
+  "secret",
+  "number",
+  "string_list",
+  "text_area",
+  "icon",
+]);
+
+const props = withDefaults(
+  defineProps<{
+    confEntry: ConfigEntryUI;
+    showPasswordValues: boolean;
+    disabled: boolean;
+    providerDomain?: string;
+    // false leaves out the clear button of a dropdown, for a value that must stay set
+    clearable?: boolean;
+  }>(),
+  { providerDomain: undefined, clearable: true },
+);
 
 const emit = defineEmits<{
   (e: "update:value", value: ConfigValueType): void;
@@ -120,79 +163,53 @@ const hasDescription = computed(() => !!props.confEntry.description?.trim());
 // docs host on beta builds, matching how provider doc links are opened
 const helpLink = computed(() => getExternalLinkUrl(props.confEntry.help_link));
 const hasHelpLink = computed(() => !!helpLink.value);
+
+const kind = computed(() =>
+  configFieldKind(props.confEntry, props.providerDomain),
+);
+const hasControl = computed(() => !CONTROLLESS_KINDS.has(kind.value));
+
+// why a dropdown with no other choice holds its value
+const fixedReason = computed(() =>
+  kind.value === "select" ? fixedChoiceReason(props.confEntry) : undefined,
+);
+const hintId = useId();
+
+// a field that writes its label out has the Advanced tag beside that label,
+// which leaves the width of the row to the control, and an action has it right
+// after its button; any other field has it beside the control
+const advancedInLabel = computed(
+  () =>
+    !!props.confEntry.advanced &&
+    (showsLabelText(props.confEntry, kind.value) || kind.value === "action"),
+);
+const advancedInAside = computed(
+  () => !!props.confEntry.advanced && !advancedInLabel.value,
+);
+provideAdvancedLabel(advancedInLabel);
+
+const helpBelowLabel = computed(() => LABEL_ABOVE_KINDS.has(kind.value));
+
+// lines the tag and help button up with the control
+const asideOffset = computed(() => {
+  if (helpBelowLabel.value) {
+    // level with where the control ends, whatever number of lines the label
+    // above it takes: the control ends the field, but for the padding of the
+    // field and, once its value is invalid, the line that says why
+    return "self-end mb-[0.25rem] group-has-[[aria-invalid=true]]/entry:mb-[2rem]";
+  }
+  switch (kind.value) {
+    case "boolean":
+      return "self-center";
+    case "action":
+      // the button's own margin plus half of what it is taller than the help button
+      return "mt-2";
+    case "slider":
+      // level with the slider row under the label, which has the padding of a
+      // labelled field on a wider screen
+      return "self-end md:mb-[0.25rem]";
+    default:
+      return "mt-0";
+  }
+});
 </script>
-
-<style scoped>
-.config-entry {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.config-entry:has(+ .config-entry-hass-picker) {
-  margin-bottom: 12px;
-}
-
-.config-entry:has(+ .config-entry-hass-picker)
-  :deep(.v-input__details:not(:has(.v-messages__message))) {
-  display: none;
-}
-
-.config-entry-hass-picker {
-  margin-top: -8px;
-  margin-bottom: 16px;
-}
-
-.config-entry:last-child {
-  margin-bottom: 0;
-}
-
-/* Add extra top margin for entries that follow a checkbox (which is shorter) */
-.config-entry:has(.v-checkbox) + .config-entry:has(.v-text-field),
-.config-entry:has(.v-checkbox) + .config-entry:has(.v-select),
-.config-entry:has(.v-checkbox) + .config-entry:has(.v-slider),
-.config-entry:has(.v-checkbox) + .config-entry:has(.v-combobox) {
-  margin-top: 16px;
-}
-
-/* Advanced entry styling */
-.config-entry-advanced {
-  opacity: 0.9;
-}
-
-/* Advanced badge */
-.advanced-badge {
-  margin-left: 8px;
-  margin-top: 8px;
-  flex-shrink: 0;
-  height: 20px;
-}
-
-/* Help button */
-.help-btn {
-  flex-shrink: 0;
-  margin-top: 8px;
-  opacity: 0.6;
-  transition: opacity 0.2s ease;
-  height: 36px;
-}
-
-.help-btn:hover {
-  opacity: 1;
-}
-
-@media (min-width: 601px) {
-  .config-entry:has(.config-slider-wrapper) .help-btn {
-    margin-top: 0;
-    align-self: center;
-  }
-}
-
-@media (max-width: 600px) {
-  .config-entry:has(.config-slider-wrapper) .help-btn {
-    align-self: flex-start;
-    margin-top: 0;
-  }
-}
-</style>

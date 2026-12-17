@@ -15,7 +15,7 @@
         @update:model-value="(v) => emit('change-field', v as RuleField)"
       >
         <SelectTrigger
-          class="h-7 w-[110px] shrink-0 text-xs font-medium border-0 bg-transparent px-2 shadow-none hover:bg-accent"
+          class="h-7 min-w-0 flex-1 text-xs font-medium border-0 bg-transparent px-2 shadow-none hover:bg-accent sm:w-[110px] sm:flex-none"
         >
           <SelectValue />
         </SelectTrigger>
@@ -44,7 +44,7 @@
       >
         <SelectTrigger
           :class="[
-            'h-7 w-[110px] shrink-0 text-xs border-0 bg-transparent px-2 shadow-none',
+            'h-7 min-w-0 flex-1 text-xs border-0 bg-transparent px-2 shadow-none sm:w-[110px] sm:flex-none',
             hasFixedOperator ? 'cursor-default opacity-70' : 'hover:bg-accent',
           ]"
         >
@@ -192,7 +192,7 @@
           :model-value="rule.lastPlayedBeforeUnit || 'days'"
           @update:model-value="(v) => handleLastPlayedUnitChange(v)"
         >
-          <SelectTrigger class="h-7 w-[90px] text-xs">
+          <SelectTrigger class="w-[90px] text-xs data-[size=default]:h-7">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

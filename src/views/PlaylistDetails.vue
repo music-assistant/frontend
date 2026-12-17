@@ -9,7 +9,7 @@
       :tracks-sort-field="tracksListing?.[0]?.sortField"
       :tracks-sort-direction="tracksListing?.[0]?.sortDirection"
       :has-rules="!!smartRules"
-      :can-edit-rules="!!smartRules && canEditLibrary"
+      :can-edit-rules="canEditRules"
       :can-share="canShare"
       @edit-rows="rowsEditorOpen = true"
       @show-rules="showRulesDialog = true"
@@ -31,7 +31,7 @@
           <ItemsListing
             v-else
             ref="tracksListing"
-            class="px-4 pt-3 max-md:px-1 max-md:pt-2 [&>.v-divider]:hidden"
+            class="md:px-4 md:pt-3 max-md:px-1 max-md:pt-2 [&>.v-divider]:hidden"
             itemtype="playlisttracks"
             :parent-item="itemDetails"
             :show-provider="false"
@@ -126,10 +126,8 @@ import DetailTextRow from "@/components/details/DetailTextRow.vue";
 import RowsEditor from "@/components/details/RowsEditor.vue";
 import DynamicItemSample from "@/components/DynamicItemSample.vue";
 import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
-import {
-  playlistBackdrop,
-  playlistDuration,
-} from "@/components/playlist/playlistData";
+import { playlistDuration } from "@/components/playlist/playlistData";
+import { heroBackdrop } from "@/helpers/hero_backdrop";
 import PlaylistFeaturedArtists from "@/components/playlist/PlaylistFeaturedArtists.vue";
 import PlaylistHero from "@/components/playlist/PlaylistHero.vue";
 import {
@@ -149,6 +147,7 @@ import {
 import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
 import { usePlaylistTracks } from "@/composables/usePlaylistTracks";
 import {
+  canEditPlaylistContents,
   canReorderPlaylistItems,
   canSharePlaylist,
 } from "@/helpers/playlist_access";
@@ -204,6 +203,19 @@ const canShare = computed(
     ),
 );
 
+// the rules are the contents of a smart playlist
+const canEditRules = computed(
+  () =>
+    !!smartRules.value &&
+    canEditLibrary.value &&
+    itemDetails.value !== undefined &&
+    canEditPlaylistContents(
+      itemDetails.value,
+      store.currentUser,
+      authManager.hasScope(Scope.LIBRARY_MANAGE),
+    ),
+);
+
 const canReorder = computed(
   () =>
     canEditLibrary.value &&
@@ -232,7 +244,7 @@ const visibleRows = computed(() => {
 
 const backdrop = computed(() =>
   itemDetails.value
-    ? playlistBackdrop(itemDetails.value)
+    ? heroBackdrop(itemDetails.value)
     : { url: undefined, blurred: false },
 );
 

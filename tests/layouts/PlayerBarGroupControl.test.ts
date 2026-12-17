@@ -1,7 +1,8 @@
 import PlayerBarGroupControl from "@/layouts/default/PlayerOSD/PlayerBarGroupControl.vue";
 import { api } from "@/plugins/api";
-import type { Player } from "@/plugins/api/interfaces";
+import { type Player, PlayerType } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
+import { player } from "../fixtures/player";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,7 +30,6 @@ vi.mock("@/helpers/players", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/helpers/players")>()),
   canEditPlayerGroup: () => true,
   getPlayerGroupMemberCount: () => groupSize.value,
-  groupMemberPickerVisible: () => true,
 }));
 
 // the mock's active player is a plain field the tests set
@@ -45,15 +45,7 @@ function mountGroupButton(props: { floating?: boolean } = {}) {
 }
 
 function groupPlayer(playerId: string, overrides: Partial<Player> = {}) {
-  return {
-    player_id: playerId,
-    name: playerId,
-    type: "player",
-    available: true,
-    group_members: [],
-    output_protocols: [],
-    ...overrides,
-  } as unknown as Player;
+  return player({ player_id: playerId, name: playerId, ...overrides });
 }
 
 describe("PlayerBarGroupControl", () => {
@@ -144,6 +136,98 @@ describe("PlayerBarGroupControl", () => {
     expect(trigger.get(".player-bar-action-label").text()).toBe(
       "1 player_type.player",
     );
+  });
+
+  it("offers the players and each other kind of player that can be picked", () => {
+    const kitchen = groupPlayer("kitchen", {
+      can_group_with: ["lamp", "remote"],
+    });
+    const lamp = groupPlayer("lamp", { type: PlayerType.LIGHT });
+    const remote = groupPlayer("remote", { type: PlayerType.CONTROLLER });
+    api.players = { kitchen, lamp, remote };
+    storeMock.activePlayer = kitchen;
+
+    wrapper = mount(PlayerBarGroupControl, {
+      global: {
+        stubs: {
+          PlayerGroupPanel: true,
+          PopoverContent: { template: "<div><slot /></div>" },
+          Teleport: true,
+        },
+      },
+    });
+
+    expect(
+      wrapper
+        .getComponent({ name: "PlayerGroupPanel" })
+        .props("filterOptions")
+        .map(({ key }: { key: string }) => key),
+    ).toEqual(["players", "lights", "controllers"]);
+  });
+
+  it("offers a hidden player only while it is a member", () => {
+    const kitchen = groupPlayer("kitchen", {
+      can_group_with: ["lamp", "remote"],
+      group_members: ["kitchen", "lamp"],
+    });
+    const lamp = groupPlayer("lamp", {
+      type: PlayerType.LIGHT,
+      hide_in_ui: true,
+      private: true,
+    });
+    const remote = groupPlayer("remote", {
+      type: PlayerType.CONTROLLER,
+      hide_in_ui: true,
+    });
+    api.players = { kitchen, lamp, remote };
+    storeMock.activePlayer = kitchen;
+
+    wrapper = mount(PlayerBarGroupControl, {
+      global: {
+        stubs: {
+          PlayerGroupPanel: true,
+          PopoverContent: { template: "<div><slot /></div>" },
+          Teleport: true,
+        },
+      },
+    });
+
+    const panel = wrapper.getComponent({ name: "PlayerGroupPanel" });
+    expect(
+      panel.props("filterOptions").map(({ key }: { key: string }) => key),
+    ).toEqual(["players", "lights"]);
+    expect(
+      panel.props("members").map((member: Player) => member.player_id),
+    ).toEqual(["kitchen", "lamp"]);
+  });
+
+  it("offers the section of a member that is offline", () => {
+    const kitchen = groupPlayer("kitchen", {
+      group_members: ["kitchen", "screen"],
+    });
+    const screen = groupPlayer("screen", {
+      type: PlayerType.DISPLAY,
+      available: false,
+    });
+    api.players = { kitchen, screen };
+    storeMock.activePlayer = kitchen;
+
+    wrapper = mount(PlayerBarGroupControl, {
+      global: {
+        stubs: {
+          PlayerGroupPanel: true,
+          PopoverContent: { template: "<div><slot /></div>" },
+          Teleport: true,
+        },
+      },
+    });
+
+    expect(
+      wrapper
+        .getComponent({ name: "PlayerGroupPanel" })
+        .props("filterOptions")
+        .map(({ key }: { key: string }) => key),
+    ).toEqual(["players", "screens"]);
   });
 
   it("hands the panel the members that are offline", async () => {

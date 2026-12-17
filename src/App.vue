@@ -1,5 +1,10 @@
 <template>
-  <Toaster rich-colors close-button />
+  <!-- the fullscreen player covers the bars, so toasts keep to the bottom there -->
+  <Toaster
+    rich-colors
+    close-button
+    :class="store.showFullscreenPlayer ? undefined : 'toaster--above-bars'"
+  />
 
   <!-- Only the public web app can reach a server older than this frontend supports -->
   <ServerOutdated v-if="api.serverOutdated" />
@@ -52,6 +57,7 @@ import HomeAssistantMenuButton from "@/components/HomeAssistantMenuButton.vue";
 import ServerOutdated from "@/components/ServerOutdated.vue";
 import { Toaster } from "@/components/ui/sonner";
 import { loadRoles } from "@/composables/roles";
+import { trackLiveSources } from "@/composables/useLiveSources";
 import { useReconnectGrace } from "@/composables/useReconnectGrace";
 import { initGlobalShortcutsSync } from "@/composables/useShortcuts";
 import { useThemePreference } from "@/composables/useThemePreference";
@@ -79,7 +85,7 @@ import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
 import { getDeviceName } from "@/plugins/api/helpers";
 import authManager from "@/plugins/auth";
-import { i18n, resolveLocale } from "@/plugins/i18n";
+import { canonicalizeLocale, i18n, resolveLocale } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -88,7 +94,7 @@ import SendspinPlayer from "./components/SendspinPlayer.vue";
 import PlayerBrowserMediaControls from "./layouts/default/PlayerOSD/PlayerBrowserMediaControls.vue";
 import {
   pruneStaleProviderFilters,
-  runAfterPreferenceWrites,
+  refreshCurrentUser,
 } from "./composables/userPreferences";
 import { initializeCompanionIntegration } from "./plugins/companion";
 import {
@@ -116,6 +122,7 @@ import {
   useFirstRunSetup,
 } from "@/composables/useFirstRunSetup";
 import { useOnboarding } from "@/composables/useOnboarding";
+import { offerOnboardingSurvey } from "@/composables/useOnboardingSurvey";
 
 const router = useRouter();
 // the wizard for a fresh install and the welcome for a new member both open as
@@ -420,6 +427,7 @@ const completeInitialization = async () => {
     store.libraryPodcastsCount = await api.getLibraryPodcastsCount();
     store.libraryAudiobooksCount = await api.getLibraryAudiobooksCount();
     store.libraryGenresCount = await api.getLibraryGenresCount();
+    trackLiveSources();
   } else if (isDashboardViewer) {
     console.debug("[App] Dashboard viewer - fetching player/queue state only");
     // Dashboards render live player/queue state, which regular guests don't need
@@ -455,6 +463,8 @@ const completeInitialization = async () => {
     // the app once; everyone else finds the welcome again in the settings,
     // whenever they want it
     openOnboarding();
+  } else {
+    offerOnboardingSurvey();
   }
   // Don't push to any route here - let the router handle navigation naturally
   // from the URL hash. The router config already redirects "/" to "/discover"
@@ -551,6 +561,21 @@ onMounted(async () => {
         }
       }
     },
+  );
+
+  // the theme follows its preference as soon as that changes
+  watch(
+    () => store.currentUser?.preferences?.theme,
+    () => setTheme(),
+  );
+
+  // screen readers pick their voice from the document language
+  watch(
+    () => i18n.global.locale.value,
+    (locale) => {
+      document.documentElement.lang = canonicalizeLocale(locale as string);
+    },
+    { immediate: true },
   );
 
   // Push UI locale changes to the server so server-provided strings (config labels, media/folder
@@ -665,38 +690,18 @@ onMounted(async () => {
     }
     // The server rewrites the sidebar shortcuts held on the user when a provider is removed.
     // Refresh before pruning, which saves preferences and would write the old set back.
-    // The refresh takes its turn among the preference writes: it waits for the ones on
-    // their way out and holds up the ones after it until it is in, so nothing is pruned
-    // or written from a snapshot older than the last write.
-    // It is about the account the event arrived for, as the prune below is about the one
-    // that started it: a copy fetched for a session that has since been signed out of
-    // must not land on whoever is signed in now.
     // Without a fresh user there is nothing safe to prune against, so leave it for next time.
-    const userId = store.currentUser?.user_id;
-    const refreshed = await runAfterPreferenceWrites(async () => {
-      if (store.currentUser?.user_id !== userId) {
-        return false;
-      }
-      const userInfo = await api.getCurrentUserInfo();
-      if (!userInfo) {
-        return false;
-      }
-      if (
-        store.currentUser?.user_id !== userId ||
-        userInfo.user_id !== userId
-      ) {
-        return false;
-      }
-      authManager.setCurrentUser(userInfo);
-      store.currentUser = userInfo;
-      return true;
-    });
+    const refreshed = await refreshCurrentUser();
     if (!refreshed) {
       return;
     }
     // the prune takes a turn of its own, so it is never started from inside one
     await pruneStaleProviderFilters();
   });
+
+  // every save sends the whole preference set, so a copy another tab or device of
+  // this user has since changed would write that change off again
+  api.subscribe(EventType.USER_UPDATED, () => refreshCurrentUser());
 });
 
 onUnmounted(() => {

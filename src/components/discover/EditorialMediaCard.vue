@@ -7,7 +7,7 @@
     :aria-busy="resolving || undefined"
     :class="{
       'ed-card--unavailable': !isAvailable && !notInLibrary,
-      'ed-card--not-in-library': notInLibrary,
+      'ed-card--not-in-library': unmatched,
       'ed-card--fluid': fluid,
       'ed-card--disabled': disabled,
       'ed-card--round': round,
@@ -67,7 +67,7 @@
         <Check v-if="playedState === 'fully_played'" :size="16" />
         <ClockFading v-else :size="16" />
       </span>
-      <slot name="art-overlay"></slot>
+      <slot name="art-overlay" />
       <ArtworkSpinner v-if="resolving" spinner-class="size-8" />
       <div
         v-if="showCheckboxes"
@@ -104,7 +104,7 @@
       </span>
     </div>
 
-    <slot name="actions"></slot>
+    <slot name="actions" />
   </div>
 </template>
 
@@ -114,6 +114,7 @@ import {
   itemArtwork,
   placeholderArtwork,
   placeholderBackground,
+  usesGenreIconTreatment,
 } from "@/components/discover/editorialArtwork";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
@@ -134,6 +135,7 @@ import {
   getListItemProviderIconDomain,
   getProviderRootDomain,
   isExternalItem,
+  isUnmatchedExternalItem,
 } from "@/plugins/api/helpers";
 import {
   type Album,
@@ -206,11 +208,15 @@ const art = computed(() =>
   artFailed.value ? placeholderArtwork(props.item) : resolvedArt.value,
 );
 
-const isGenre = computed(() => props.item.media_type === MediaType.GENRE);
+// genres get the white-icon-over-banner treatment, unless the user uploaded
+// a custom image, which is real cover art and renders as-is
+const isGenre = computed(() => usesGenreIconTreatment(props.item));
 
-// an item known only by an external id: muted rather than shown as
-// unavailable, since it can be opened and added to the library
+// an item known only by an external id: not shown as unavailable, since it
+// can be opened and added to the library
 const notInLibrary = computed(() => isExternalItem(props.item));
+// muted while none of the user's music services is known to have it
+const unmatched = computed(() => isUnmatchedExternalItem(props.item));
 
 const { isResolving } = useResolvingItems();
 const resolving = computed(() => isResolving(props.item.uri));
@@ -386,7 +392,7 @@ const onMenu = (e: MouseEvent) => {
 .ed-card--unavailable {
   opacity: 0.3;
 }
-/* a release that is not in the library: muted artwork, readable title */
+/* a release not found on a music service yet: muted artwork, readable title */
 .ed-card--not-in-library .ed-card__art {
   opacity: 0.55;
   filter: grayscale(1);

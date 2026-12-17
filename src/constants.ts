@@ -14,3 +14,6 @@ export const DEVICE_SETTING_KEYS = new Set([
   "mobile_sidebar_side",
   "ha_kiosk_mode",
 ]);
+
+// the domain of the Sendspin provider, whose settings offer speaker sync
+export const SENDSPIN_DOMAIN = "sendspin";

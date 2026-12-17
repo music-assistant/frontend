@@ -13,9 +13,9 @@
     <Button
       class="w-full max-w-sm"
       size="lg"
-      :disabled="busy || state.you.ready"
+      :disabled="busy || isReady"
       data-testid="guess-the-song-ready"
-      @click="emit('ready')"
+      @click="markReady"
     >
       <Check class="size-4" />
       {{ readyLabel }}
@@ -33,7 +33,10 @@ import GuessTheSongReveal from "@/components/music-quiz/game-types/guess-the-son
 import type {
   MusicQuizGuessTheSongPersonalizedState,
   MusicQuizGuessTheSongRound,
+  MusicQuizTitleRevealPersonalizedState,
+  MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { useMusicQuizOptimisticReady } from "@/composables/music-quiz/useMusicQuizOptimisticReady";
 import { copyToClipboard, getMediaImageUrl } from "@/helpers/utils";
 import { $t } from "@/plugins/i18n";
 import { Check } from "@lucide/vue";
@@ -43,17 +46,34 @@ import { toast } from "vue-sonner";
 const props =
   defineProps<
     MusicQuizPlayerGameAdapterProps<
-      MusicQuizGuessTheSongPersonalizedState,
-      MusicQuizGuessTheSongRound
+      | MusicQuizGuessTheSongPersonalizedState
+      | MusicQuizTitleRevealPersonalizedState,
+      MusicQuizGuessTheSongRound | MusicQuizTitleRevealRound
     >
   >();
 const emit = defineEmits<MusicQuizPlayerGameAdapterEmits>();
 
-const readyLabel = computed(() =>
-  props.state.you.ready
-    ? $t("providers.music_quiz.waiting_for_next")
-    : $t("providers.music_quiz.ready"),
+const { isReady, markReady } = useMusicQuizOptimisticReady({
+  ready: () => props.state.you.ready,
+  busy: () => props.busy,
+  roundIndex: () => props.currentRound.round_index,
+  onReady: () => emit("ready"),
+});
+
+const isFinalRound = computed(
+  () => props.currentRound.round_index + 1 >= props.state.round_count,
 );
+
+const readyLabel = computed(() => {
+  if (isReady.value) {
+    return isFinalRound.value
+      ? $t("providers.music_quiz.waiting_for_final_results")
+      : $t("providers.music_quiz.waiting_for_next");
+  }
+  return isFinalRound.value
+    ? $t("providers.music_quiz.ready_for_final_results")
+    : $t("providers.music_quiz.ready");
+});
 const currentRoundImageUrl = computed(() =>
   getMediaImageUrl(props.currentRound.image_url ?? ""),
 );

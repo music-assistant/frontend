@@ -1,17 +1,26 @@
 <script setup lang="ts">
 import { cn } from "@/lib/utils";
+import type { PrimitiveProps } from "reka-ui";
+import { Primitive } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 
-const props = defineProps<{
+interface Props extends PrimitiveProps {
   class?: HTMLAttributes["class"];
-}>();
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  as: "h3",
+  class: undefined,
+});
 </script>
 
 <template>
-  <h3
+  <Primitive
     data-slot="card-title"
-    :class="cn('leading-none font-semibold', props.class)"
+    :as="as"
+    :as-child="asChild"
+    :class="cn('text-lg leading-none font-semibold', props.class)"
   >
-    <slot></slot>
-  </h3>
+    <slot />
+  </Primitive>
 </template>
