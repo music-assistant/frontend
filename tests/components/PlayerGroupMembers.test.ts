@@ -662,6 +662,57 @@ describe("PlayerGroupMembers", () => {
     );
   });
 
+  it("waits for an addition of a picker that has closed since", async () => {
+    vi.useFakeTimers();
+    let finishAddition = () => {};
+    vi.mocked(api.playerCommandSetMembers).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishAddition = resolve;
+        }),
+    );
+    const child = createPlayer({
+      player_id: "child",
+      name: "Office",
+    });
+    const candidate = createPlayer({
+      player_id: "candidate",
+      name: "Bedroom",
+    });
+    const parent = createPlayer({
+      can_group_with: [candidate.player_id],
+      group_members: ["parent", child.player_id],
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+      [candidate.player_id]: candidate,
+    };
+    const closedPicker = mountGroupMembers(parent, [parent, child]);
+    await closedPicker.get('[aria-label="Bedroom"]').trigger("click");
+    closedPicker.unmount();
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(1);
+
+    const reopenedPicker = mountGroupMembers(parent, [
+      parent,
+      child,
+      candidate,
+    ]);
+    await reopenedPicker.get('[aria-label="Kitchen"]').trigger("click");
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(1);
+
+    finishAddition();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(2);
+    expect(api.playerCommandSetMembers).toHaveBeenLastCalledWith(
+      parent.player_id,
+      undefined,
+      [parent.player_id],
+    );
+  });
+
   it("selects the remaining member when the selected player leaves its group", async () => {
     vi.useFakeTimers();
     const child = createPlayer({

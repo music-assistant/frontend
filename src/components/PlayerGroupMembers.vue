@@ -24,6 +24,12 @@
   </div>
 </template>
 
+<script lang="ts">
+// by group, and shared by every picker: one that opens again waits for what
+// the picker before it sent
+const memberUpdatesInFlight = new Map<string, Promise<void>>();
+</script>
+
 <script setup lang="ts">
 import PlayerGroupMemberRow from "@/components/PlayerGroupMemberRow.vue";
 import { Separator } from "@/components/ui/separator";
@@ -67,7 +73,6 @@ const props = withDefaults(
 const playersToAdd = ref<string[]>([]);
 const playersToRemove = ref<string[]>([]);
 let timeoutId: ReturnType<typeof setTimeout> | undefined;
-let memberUpdateInFlight: Promise<void> | undefined;
 
 onUnmounted(flushPendingMemberUpdate);
 
@@ -237,12 +242,13 @@ function sendMemberUpdate() {
       )
       .catch(restorePlayer);
   // one at a time: the server may apply two updates that overlap in either order
-  const sent = memberUpdateInFlight
-    ? memberUpdateInFlight.then(send, send)
-    : send();
-  memberUpdateInFlight = sent;
+  const inFlight = memberUpdatesInFlight.get(targetPlayerId);
+  const sent = inFlight ? inFlight.then(send, send) : send();
+  memberUpdatesInFlight.set(targetPlayerId, sent);
   void sent.finally(() => {
-    if (memberUpdateInFlight === sent) memberUpdateInFlight = undefined;
+    if (memberUpdatesInFlight.get(targetPlayerId) === sent) {
+      memberUpdatesInFlight.delete(targetPlayerId);
+    }
   });
 }
 
