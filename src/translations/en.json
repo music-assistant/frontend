@@ -3431,6 +3431,7 @@
     "statistics_wrap_headline_kind": "Three months of listening",
     "statistics_wrap_hours": "About {count} hour | About {count} hours",
     "statistics_wrap_days_listened": "You listened on {count} of these {days} days.",
+    "statistics_wrap_top_track_kind": "Your most played track",
     "statistics_wrap_carousel": "carousel",
     "statistics_wrap_slide": "slide",
     "statistics_wrap_slide_position": "{index} of {count}",
