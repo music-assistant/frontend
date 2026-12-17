@@ -32,7 +32,7 @@ import VisualizerMenuControl from "@/layouts/default/PlayerOSD/VisualizerMenuCon
 import ShuffleOffIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/ShuffleOffIcon.vue";
 import {
   ArrowRightFromLine,
-  AudioWaveform,
+  AudioLines,
   CircleX,
   Droplet,
   Import,
@@ -212,7 +212,7 @@ export const getPlayerMenuItems = (
       action: () => {
         openOverlayDialog(playerQueue.queue_id);
       },
-      icon: markRaw(AudioWaveform),
+      icon: markRaw(AudioLines),
       selected: playerQueue.overlay_enabled,
     });
   }

@@ -20,6 +20,7 @@ import {
   Scope,
 } from "@/plugins/api/interfaces";
 import { getLucideIcon } from "@/helpers/icon";
+import { AudioWaveform } from "@lucide/vue";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playerQueue } from "../fixtures/playerQueue";
@@ -33,6 +34,7 @@ const {
   hasScope,
   hostsRef,
   openAnnouncementDialog,
+  overlayAvailableRef,
   queueDjStatusRef,
   togglePlayerPower,
   routerPush,
@@ -45,6 +47,7 @@ const {
   hasScope: vi.fn<(scope: Scope) => boolean>(),
   hostsRef: { value: [] as AIRadioHost[] },
   openAnnouncementDialog: vi.fn(),
+  overlayAvailableRef: { value: false },
   queueDjStatusRef: { value: {} as AIRadioQueueDJStatus },
   togglePlayerPower: vi.fn(),
   routerPush: vi.fn(),
@@ -121,7 +124,7 @@ vi.mock("@/composables/useAnnouncement", () => ({
 vi.mock("@/composables/useAudioOverlay", () => ({
   useAudioOverlay: () => ({
     openOverlayDialog: vi.fn(),
-    overlayAvailable: { value: false },
+    overlayAvailable: overlayAvailableRef,
   }),
 }));
 
@@ -779,6 +782,26 @@ describe("getPlayerMenuItems select source", () => {
       )?.subItems ?? []
     );
   }
+});
+
+describe("audio overlay menu entry", () => {
+  afterEach(() => {
+    overlayAvailableRef.value = false;
+  });
+
+  it("uses a different icon from the waveform preference", () => {
+    overlayAvailableRef.value = true;
+    const item = getPlayerMenuItems(makePlayer(), makeQueue(), {
+      context: "queue",
+    }).find((entry) => entry.label === "audio_overlay");
+    const overlay = mount(MenuItemIcon, { props: { icon: item?.icon } });
+    const waveform = mount(MenuItemIcon, { props: { icon: AudioWaveform } });
+
+    expect(overlay.find("svg").exists()).toBe(true);
+    expect(overlay.html()).not.toBe(waveform.html());
+    overlay.unmount();
+    waveform.unmount();
+  });
 });
 
 describe("visualizer menu entry", () => {
