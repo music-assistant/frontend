@@ -30,7 +30,8 @@ export function dashboardPreference<T>(
     if (authManager.isDashboardViewer()) {
       return (viewerPreferences.value[key] as T | undefined) ?? fallback;
     }
-    return ownPreference.value;
+    // A reset stores null, which means the default here as well.
+    return ownPreference.value ?? fallback;
   });
 }
 

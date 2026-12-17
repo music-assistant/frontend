@@ -22,6 +22,7 @@ const { authMock, routeMock, routerMock, storeMock } = vi.hoisted(() => ({
     showFullscreenPlayer: false,
     activePlayerId: undefined as string | undefined,
     enabledPlugins: new Set<string>(),
+    currentUser: null as { preferences: Record<string, unknown> } | null,
     activePlayer: undefined as
       | {
           icon?: string | null;
@@ -175,6 +176,18 @@ describe("DashboardNowPlayingView", () => {
   it("shows the waveform until a choice is made", () => {
     mountView();
     expect(toValue(waveformOptions.show)).toBe(true);
+  });
+
+  it("shows the waveform again once the choice is reset", () => {
+    storeMock.currentUser = {
+      preferences: { "dashboard.now_playing.show_waveform": null },
+    };
+    try {
+      mountView();
+      expect(toValue(waveformOptions.show)).toBe(true);
+    } finally {
+      storeMock.currentUser = null;
+    }
   });
 
   it("shows a fallback message when no player is active", () => {
