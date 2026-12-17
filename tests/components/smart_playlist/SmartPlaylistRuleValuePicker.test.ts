@@ -291,6 +291,9 @@ describe("SmartPlaylistRuleValuePicker", () => {
       "filesystem_local--music://",
       undefined,
       { suppressGlobalError: true },
+      undefined,
+      500,
+      0,
     );
     expect(content.textContent).not.toContain("..");
 
@@ -317,6 +320,27 @@ describe("SmartPlaylistRuleValuePicker", () => {
     await flushPromises();
 
     expect(toast.error).toHaveBeenCalledWith("Could not open the folder");
+  });
+
+  it("loads the next page even when the first page contains no folders", async () => {
+    browse
+      .mockResolvedValueOnce(
+        Array.from({ length: 500 }, (_, i) => folder("..", `parent-${i}`)),
+      )
+      .mockResolvedValueOnce([
+        folder("Later", "filesystem_local--music://Later"),
+      ]);
+    const content = await openPopover(mountPicker("folder"));
+    rows(content)[0].click();
+    await flushPromises();
+    expect(content.textContent).not.toContain("Later");
+    [...rows(content)]
+      .find((button) => button.textContent?.includes("Load more"))!
+      .click();
+    await flushPromises();
+    expect(browse.mock.lastCall?.slice(4, 6)).toEqual([500, 500]);
+    expect(content.textContent).toContain("Later");
+    expect(content.textContent).not.toContain("Load more");
   });
 
   it("drops the spinner when going back while a folder loads", async () => {
