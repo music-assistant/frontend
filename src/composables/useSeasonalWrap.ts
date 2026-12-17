@@ -16,6 +16,7 @@ import { computed, ref, shallowRef, watch } from "vue";
 // module level, so the dialog opens from anywhere
 const wrap = shallowRef<StatisticsSeasonalWrap | null>(null);
 const open = ref(false);
+const loading = ref(false);
 // a wrap is one user's own, so it is dropped when another user signs in on this page
 let owner: string | undefined;
 // the dialog only shows with a wrap, so it closes when the wrap held is dropped
@@ -61,10 +62,13 @@ async function load(): Promise<void> {
   const user = store.currentUser?.user_id;
   if (user !== owner) wrap.value = null;
   owner = user;
+  loading.value = true;
   try {
     wrap.value = await api.getSeasonalWrap();
   } catch {
     // an extra, so a failure stays quiet: the wrap held is kept and the next connection asks again
+  } finally {
+    loading.value = false;
   }
 }
 
@@ -74,10 +78,11 @@ async function load(): Promise<void> {
  * `load` asks the server for the signed-in user's wrap while connected, if
  * the user may read the library; otherwise it does nothing. A failed request
  * keeps the wrap already held. `wrap` is null when the user has none or none
- * could be loaded yet. `months` names the wrap's months ("Dec to Feb"),
+ * could be loaded yet. `loading` is true while a request for the wrap is
+ * under way. `months` names the wrap's months ("Dec to Feb"),
  * `hours` its listening time ("About 94 hours") and `artwork` holds the
  * covers of its top tracks, the first being the wrap's own.
  */
 export function useSeasonalWrap() {
-  return { wrap, open, months, hours, artwork, load };
+  return { wrap, open, loading, months, hours, artwork, load };
 }

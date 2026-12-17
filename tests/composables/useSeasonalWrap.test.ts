@@ -1,4 +1,4 @@
-import { Scope } from "@/plugins/api/interfaces";
+import { Scope, type StatisticsSeasonalWrap } from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import { seasonalWrap, topTrack } from "../fixtures/seasonalWrap";
@@ -70,6 +70,24 @@ describe("useSeasonalWrap", () => {
     expect(api.getSeasonalWrap).toHaveBeenCalledTimes(2);
     expect(wrap.value).toBe(held);
   });
+
+  it.each(["succeeds", "fails"])(
+    "is loading until the request %s",
+    async (outcome) => {
+      const request = Promise.withResolvers<StatisticsSeasonalWrap | null>();
+      api.getSeasonalWrap.mockReturnValue(request.promise);
+      const useSeasonalWrap = await freshComposable();
+      const { loading, load } = useSeasonalWrap();
+
+      const loaded = load();
+      expect(loading.value).toBe(true);
+
+      if (outcome === "succeeds") request.resolve(seasonalWrap());
+      else request.reject(new Error("connection lost"));
+      await loaded;
+      expect(loading.value).toBe(false);
+    },
+  );
 
   it("asks nothing of a user who may not read the library", async () => {
     auth.hasScope.mockReturnValue(false);

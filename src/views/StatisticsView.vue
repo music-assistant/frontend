@@ -45,6 +45,12 @@
       </header>
 
       <SeasonalWrapBanner v-if="wrap" :wrap="wrap" />
+      <!-- holds the banner's place, so the cards do not move when it arrives -->
+      <Skeleton
+        v-else-if="wrapLoading"
+        class="min-h-[104px] rounded-2xl border md:min-h-28"
+        data-testid="seasonal-wrap-placeholder"
+      />
 
       <StatisticsHeroCard
         :points="data.playsOverTime"
@@ -134,6 +140,7 @@ import StatisticsTopItemsTable from "@/components/statistics/StatisticsTopItemsT
 import StatisticsUserSelect from "@/components/statistics/StatisticsUserSelect.vue";
 import SeasonalWrapBanner from "@/components/statistics/wrap/SeasonalWrapBanner.vue";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useEscapeBack } from "@/composables/useEscapeBack";
 import { useSeasonalWrap } from "@/composables/useSeasonalWrap";
 import { useStatistics, useStatisticsUsers } from "@/composables/useStatistics";
@@ -256,7 +263,7 @@ const {
   ],
 });
 // the wrap is the signed-in user's own, whichever users are shown
-const { wrap } = useSeasonalWrap();
+const { wrap, loading: wrapLoading } = useSeasonalWrap();
 const loading = computed(() => statisticsLoading.value || !usersReady.value);
 
 const totalPlays = computed(
