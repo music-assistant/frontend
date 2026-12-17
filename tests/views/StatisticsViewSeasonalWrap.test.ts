@@ -1,5 +1,8 @@
 import type { StatisticsData } from "@/composables/useStatistics";
-import type { StatisticsUsers } from "@/plugins/api/interfaces";
+import type {
+  StatisticsSeasonalWrap,
+  StatisticsUsers,
+} from "@/plugins/api/interfaces";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import {
   afterEach,
@@ -66,12 +69,12 @@ beforeEach(() => {
 });
 
 // the wrap is module state, so every test starts a fresh one;
-// loadWrap stands in for the dialog, which loads it once connected
+// loadWrap stands in for the dialog, which starts loading it once connected
 async function mountView(users: StatisticsUsers = {}, loadWrap = true) {
   vi.resetModules();
   if (loadWrap) {
     const { useSeasonalWrap } = await import("@/composables/useSeasonalWrap");
-    await useSeasonalWrap().load();
+    void useSeasonalWrap().load();
   }
   const { default: StatisticsView } =
     await import("@/views/StatisticsView.vue");
@@ -99,8 +102,27 @@ async function mountView(users: StatisticsUsers = {}, loadWrap = true) {
   });
 }
 
-const findBanner = (wrapper: Awaited<ReturnType<typeof mountView>>) =>
+type ViewWrapper = Awaited<ReturnType<typeof mountView>>;
+const findBanner = (wrapper: ViewWrapper) =>
   wrapper.find('[data-testid="seasonal-wrap-banner"]');
+const findPlaceholder = (wrapper: ViewWrapper) =>
+  wrapper.find('[data-testid="seasonal-wrap-placeholder"]');
+// what sits between the header and the hero card, if anything
+const betweenHeaderAndHero = (wrapper: ViewWrapper) => {
+  const hero = wrapper.get('[data-testid="hero"]').element;
+  const previous = hero.previousElementSibling;
+  if (previous?.tagName === "HEADER") return null;
+  expect(previous?.previousElementSibling?.tagName).toBe("HEADER");
+  return previous;
+};
+
+async function mountWhileLoading() {
+  const request = Promise.withResolvers<StatisticsSeasonalWrap | null>();
+  api.getSeasonalWrap.mockReturnValue(request.promise);
+  const wrapper = await mountView();
+  await flushPromises();
+  return { wrapper, answer: request.resolve };
+}
 
 describe("StatisticsView with a seasonal wrap", () => {
   it.each<{ users: StatisticsUsers }>([
@@ -131,16 +153,42 @@ describe("StatisticsView with a seasonal wrap", () => {
     expect(findBanner(wrapper).exists()).toBe(false);
   });
 
-  it("neither requests the wrap nor holds a place for it", async () => {
-    const wrapper = await mountView({}, false);
+  it("never requests the wrap itself", async () => {
+    await mountView({}, false);
     await flushPromises();
 
     expect(api.getSeasonalWrap).not.toHaveBeenCalled();
-    // nothing sits between the header and the hero card
-    expect(
-      wrapper.get('[data-testid="hero"]').element.previousElementSibling
-        ?.tagName,
-    ).toBe("HEADER");
+  });
+
+  it("holds the banner's place while the wrap loads, without holding back the cards", async () => {
+    const { wrapper } = await mountWhileLoading();
+
+    expect(betweenHeaderAndHero(wrapper)).toBe(
+      findPlaceholder(wrapper).element,
+    );
+    expect(wrapper.get('[data-testid="hero"]').attributes("data-loading")).toBe(
+      "false",
+    );
+  });
+
+  it("drops the placeholder when the user has no wrap", async () => {
+    const { wrapper, answer } = await mountWhileLoading();
+
+    answer(null);
+    await flushPromises();
+
+    expect(findPlaceholder(wrapper).exists()).toBe(false);
+    expect(betweenHeaderAndHero(wrapper)).toBeNull();
+  });
+
+  it("puts the banner in the placeholder's place", async () => {
+    const { wrapper, answer } = await mountWhileLoading();
+
+    answer(seasonalWrap());
+    await flushPromises();
+
+    expect(findPlaceholder(wrapper).exists()).toBe(false);
+    expect(betweenHeaderAndHero(wrapper)).toBe(findBanner(wrapper).element);
   });
 
   it("shows no banner and no error when the request fails", async () => {
