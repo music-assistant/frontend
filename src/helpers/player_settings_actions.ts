@@ -17,6 +17,7 @@ import { getPlayerName } from "@/helpers/player_config";
 import { getSplittableProtocols } from "@/helpers/player_merge";
 import { getPlayerSetupMenuItem } from "@/helpers/player_menu_items";
 import {
+  canHidePlayer,
   canPlayAudio,
   getGroupedWithPlayerId,
   isSelectablePlayer,
@@ -46,6 +47,8 @@ import {
   CircleOff,
   CirclePlay,
   Cog,
+  Eye,
+  EyeOff,
   Group,
   Merge,
   Pencil,
@@ -60,6 +63,9 @@ import {
 } from "@lucide/vue";
 import { markRaw } from "vue";
 import { toast } from "vue-sonner";
+
+// the key of the setting that hides a player in the user interface
+const CONF_HIDE_IN_UI = "hide_in_ui";
 
 // the players a command of this app is removing right now, such as the speakers that go
 // up in a new multi-channel player
@@ -120,7 +126,7 @@ export const getPlayerSettingsSections = (playerId: string) => {
 
 /**
  * Menu entries acting on a player: its settings sections, renaming, (re)configuring,
- * troubleshooting it, merging it into another player, enabling and removing it.
+ * troubleshooting it, merging it into another player, hiding, enabling and removing it.
  */
 export const getPlayerSettingsMenuItems = (
   config: PlayerConfig,
@@ -215,6 +221,12 @@ export const getPlayerSettingsMenuItems = (
         }),
       icon: markRaw(Merge),
       hide: config.player_type === PlayerType.GROUP || composedSet,
+    },
+    {
+      label: player?.hide_in_ui ? "settings.show_in_ui" : "settings.hide_in_ui",
+      action: () => void setPlayerHidden(playerId, !player?.hide_in_ui),
+      icon: markRaw(player?.hide_in_ui ? Eye : EyeOff),
+      hide: !canHidePlayer(player),
     },
     {
       label: config.enabled ? "settings.disable" : "settings.enable",
@@ -522,6 +534,19 @@ export const setPlayerEnabled = async (
   } catch {
     // a failed command is already reported by the api layer
     return false;
+  }
+};
+
+/** Hide a player in the user interface, or show it again. */
+const setPlayerHidden = async (
+  playerId: string,
+  hidden: boolean,
+): Promise<void> => {
+  try {
+    await api.savePlayerConfig(playerId, { [CONF_HIDE_IN_UI]: hidden });
+    toast.success($t("settings.player_saved"));
+  } catch {
+    // a failed command is already reported by the api layer
   }
 };
 

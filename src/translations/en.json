@@ -179,6 +179,8 @@
         "documentation": "Documentation",
         "enable": "Enable",
         "enable_player": "Enable this player",
+        "hide_in_ui": "Hide in the user interface",
+        "show_in_ui": "Show in the user interface",
         "invalid_input": "The input is invalid",
         "action_cannot_be_undone": "This cannot be undone.",
         "clear_value": "Clear {0}",
@@ -187,6 +189,7 @@
         "hide_password": "Hide password",
         "metadataproviders": "Metadata sources",
         "player_disabled": "This player is disabled",
+        "player_hidden": "This player is hidden in the user interface",
         "player_name": "Custom player name",
         "player_details": {
             "id": "Player ID",
@@ -1631,15 +1634,6 @@
     },
     "power_on_player": "Power on",
     "power_off_player": "Power off",
-    "player_group_playback": {
-        "title": "Group playback",
-        "remove_message": "Playback is active on {0}. Removing this player from the group will move the playback session to the remaining players.",
-        "power_off_message": "Playback is active on {0}. Powering it off will move the playback session to the remaining players.",
-        "keep_playing": "Keep playing",
-        "stop_and_ungroup": "Stop and ungroup",
-        "remove_message_this_device": "Playback is active on this device. Removing it from the group will move the playback session to the remaining players.",
-        "power_off_message_this_device": "Playback is active on this device. Powering it off will move the playback session to the remaining players."
-    },
     "stream_held": {
         "title": "Play here instead?",
         "message": "{0} is already playing on {1}. It can only play on one player at a time.",

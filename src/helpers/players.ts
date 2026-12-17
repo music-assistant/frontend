@@ -335,6 +335,14 @@ export const groupSettingsMemberVisible = function (player: Player): boolean {
 };
 
 /**
+ * Check if hiding the player is up to the user. An audio input is always
+ * hidden.
+ */
+export const canHidePlayer = function (player?: Player): boolean {
+  return !!player && player.type !== PlayerType.SOURCE;
+};
+
+/**
  * Check if the player is shown in the quick group controls.
  *
  * A member is always shown, so it can be removed. A hidden player is not

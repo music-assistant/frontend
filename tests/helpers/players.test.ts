@@ -1,6 +1,7 @@
 import {
   canBeGroupMember,
   canEditPlayerGroup,
+  canHidePlayer,
   getAppProtocolName,
   getGroupedWithLabel,
   getGroupedWithPlayerId,
@@ -634,6 +635,23 @@ describe("groupControlsMemberVisible", () => {
     webPlayer.player_id = player.player_id;
 
     expect(groupControlsMemberVisible(player, false)).toBe(true);
+  });
+});
+
+describe("canHidePlayer", () => {
+  it("leaves hiding a speaker or a light to the user", () => {
+    expect(canHidePlayer(createPlayer())).toBe(true);
+    expect(canHidePlayer(createPlayer({ type: PlayerType.LIGHT }))).toBe(true);
+  });
+
+  it("offers no choice for an audio input, which is always hidden", () => {
+    expect(canHidePlayer(createPlayer({ type: PlayerType.SOURCE }))).toBe(
+      false,
+    );
+  });
+
+  it("offers no choice for a player the server does not know", () => {
+    expect(canHidePlayer(undefined)).toBe(false);
   });
 });
 
