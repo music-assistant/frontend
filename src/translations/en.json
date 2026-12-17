@@ -179,6 +179,8 @@
         "documentation": "Documentation",
         "enable": "Enable",
         "enable_player": "Enable this player",
+        "hide_in_ui": "Hide in the user interface",
+        "show_in_ui": "Show in the user interface",
         "invalid_input": "The input is invalid",
         "action_cannot_be_undone": "This cannot be undone.",
         "clear_value": "Clear {0}",
@@ -187,6 +189,7 @@
         "hide_password": "Hide password",
         "metadataproviders": "Metadata sources",
         "player_disabled": "This player is disabled",
+        "player_hidden": "This player is hidden in the user interface",
         "player_name": "Custom player name",
         "player_details": {
             "id": "Player ID",
