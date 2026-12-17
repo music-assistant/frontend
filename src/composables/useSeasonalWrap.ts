@@ -6,6 +6,7 @@ import api, { ConnectionState } from "@/plugins/api";
 import {
   ImageType,
   Scope,
+  type ItemMapping,
   type StatisticsSeasonalWrap,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -29,6 +30,10 @@ watch(wrap, (value) => {
 // large enough for the biggest cover the wrap shows, and one size so each image loads once
 const ARTWORK_SIZE = 512;
 
+/** The artwork url the wrap shows for an item, undefined when it has none. */
+export const wrapArtworkUrl = (item: ItemMapping) =>
+  getImageThumbForItem(item, ImageType.THUMB, ARTWORK_SIZE);
+
 const locale = useCanonicalLocale();
 const months = computed(() =>
   wrap.value
@@ -51,9 +56,7 @@ const hours = computed(() => {
 const artwork = computed(() => [
   ...new Set(
     (wrap.value?.top_tracks ?? [])
-      .map((entry) =>
-        getImageThumbForItem(entry.item, ImageType.THUMB, ARTWORK_SIZE),
-      )
+      .map((entry) => wrapArtworkUrl(entry.item))
       .filter((url): url is string => !!url),
   ),
 ]);

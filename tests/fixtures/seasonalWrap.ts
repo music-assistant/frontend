@@ -33,6 +33,29 @@ export function topTrack(
   return { item, play_count: plays, artists: [] };
 }
 
+/** An artist ranking entry with a picture at `https://img.example/<picture>.jpg`, or none. */
+export function topArtist(
+  name: string,
+  plays: number,
+  minutes: number,
+  picture?: string,
+): StatisticsTopItemResult {
+  const item: ItemMapping = itemMapping({
+    item_id: name,
+    name,
+    media_type: MediaType.ARTIST,
+    image: picture
+      ? {
+          type: ImageType.THUMB,
+          path: `https://img.example/${picture}.jpg`,
+          provider: "library",
+          remotely_accessible: true,
+        }
+      : null,
+  });
+  return { item, play_count: plays, listening_seconds: minutes * 60 };
+}
+
 /** The summary of a wrap whose tracks have no known length, so without listening time. */
 export const untimedSummary = () => ({
   ...seasonalWrap().summary,
@@ -61,7 +84,13 @@ export function seasonalWrap(
     days_listened: 79,
     longest_streak: 23,
     busiest_day: { timestamp: "2027-01-15", value: 61 },
-    top_artists: [],
+    top_artists: [
+      topArtist("Jazzy Bazz", 268, 812, "jazzy"),
+      topArtist("Joe Satriani", 141, 598, "joe"),
+      topArtist("Nekfeu", 118, 402),
+      topArtist("Laylow", 97, 321, "laylow"),
+      topArtist("Dire Straits", 84, 396, "dire"),
+    ],
     top_tracks: [
       topTrack("Hello", 41, "hello"),
       topTrack("Sun & Moon", 37, "sun"),

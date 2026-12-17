@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { playsLabel } from "./statistics_labels";
+import { minutesLabel, playsLabel } from "./statistics_labels";
 
 describe("playsLabel", () => {
   it.each([
@@ -8,5 +8,11 @@ describe("playsLabel", () => {
     [1612, "de-DE", "1.612 plays"],
   ])("counts %i in the grouping of %s", (count, locale, label) => {
     expect(playsLabel(count, locale)).toBe(label);
+  });
+});
+
+describe("minutesLabel", () => {
+  it("rounds the listening time to whole minutes", () => {
+    expect(minutesLabel(48_729, "en-GB")).toBe("812 min");
   });
 });

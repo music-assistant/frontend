@@ -5,6 +5,7 @@
     <DialogContent
       class="block h-[min(84dvh,45rem)] overflow-hidden bg-black p-0 text-white select-none motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 rounded-[var(--radius-lg)] border-[1px] max-sm:rounded-none max-sm:border-0 sm:max-w-[560px] [&>[data-slot=dialog-close]]:text-white [&>[data-slot=dialog-close]]:z-10 [&>[data-slot=dialog-close]]:opacity-100 max-sm:[&>[data-slot=dialog-close]]:top-[calc(12px+var(--device-inset-top))] max-sm:[&>[data-slot=dialog-close]]:right-[calc(4px+var(--device-inset-right))] max-sm:[&>[data-slot=dialog-close]]:mt-0 max-sm:[&>[data-slot=dialog-close]]:flex max-sm:[&>[data-slot=dialog-close]]:size-10 max-sm:[&>[data-slot=dialog-close]]:items-center max-sm:[&>[data-slot=dialog-close]]:justify-center"
       data-testid="seasonal-wrap-dialog"
+      @open-auto-focus="focusSlides"
       @keydown="onKeydown"
     >
       <DialogTitle class="sr-only">{{ title }}</DialogTitle>
@@ -14,7 +15,8 @@
 
       <div
         ref="slidesElement"
-        class="absolute inset-0"
+        class="absolute inset-0 outline-none"
+        tabindex="-1"
         role="region"
         :aria-roledescription="$t('statistics_wrap_carousel')"
         :aria-label="title"
@@ -41,32 +43,30 @@
         </section>
       </div>
 
-      <template v-if="slides.length > 1">
-        <Button
-          v-for="button in navButtons"
-          :key="button.label"
-          variant="ghost-icon"
-          size="icon"
-          :class="
-            cn(
-              'absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/35 text-white hover:bg-black/45 hover:text-white aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-black/35 max-sm:hidden',
-              button.class,
-            )
-          "
-          :aria-label="button.label"
-          :aria-disabled="button.disabled"
-          @click="button.go"
-        >
-          <component :is="button.icon" aria-hidden="true" />
-        </Button>
-        <SlideDots
-          class="absolute inset-x-0 bottom-3.5 z-10 justify-center max-sm:bottom-[calc(22px+var(--device-inset-bottom))]"
-          variant="on-dark"
-          :model-value="index"
-          :labels="dotLabels"
-          @update:model-value="goTo"
-        />
-      </template>
+      <Button
+        v-for="button in navButtons"
+        :key="button.label"
+        variant="ghost-icon"
+        size="icon"
+        :class="
+          cn(
+            'absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/35 text-white hover:bg-black/45 hover:text-white aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-black/35 max-sm:hidden',
+            button.class,
+          )
+        "
+        :aria-label="button.label"
+        :aria-disabled="button.disabled"
+        @click="button.go"
+      >
+        <component :is="button.icon" aria-hidden="true" />
+      </Button>
+      <SlideDots
+        class="absolute inset-x-0 bottom-3.5 z-10 justify-center max-sm:bottom-[calc(22px+var(--device-inset-bottom))]"
+        variant="on-dark"
+        :model-value="index"
+        :labels="dotLabels"
+        @update:model-value="goTo"
+      />
 
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {{ announcement }}
@@ -107,11 +107,22 @@ const title = computed(() =>
 );
 const slides = computed(() => wrapSlides(months.value));
 
+const slidesElement = useTemplateRef<HTMLElement>("slidesElement");
 const { index, isFirst, isLast, goTo, next, previous, onKeydown } =
-  useSlideNavigation(
-    () => slides.value.length,
-    useTemplateRef<HTMLElement>("slidesElement"),
-  );
+  useSlideNavigation(() => slides.value.length, slidesElement);
+
+// the dialog opens with the focus on the slides, not on the disabled Previous arrow
+const focusSlides = (event: Event) => {
+  event.preventDefault();
+  slidesElement.value?.focus();
+};
+
+// the slide going inert would drop the focus out of the dialog, so the slides take it first
+watch(index, () => {
+  if (slidesElement.value?.contains(document.activeElement)) {
+    slidesElement.value.focus();
+  }
+});
 
 // every opening starts at the first slide; the flag keeps the global shortcuts
 // (search, play/pause) away while the wrap covers the page
