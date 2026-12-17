@@ -338,8 +338,7 @@
                 "now": "Loudness adds {bass} dB of bass now.",
                 "now_none": "Loudness adds no bass now.",
                 "no_volume": "This speaker does not report its volume, so loudness adds no bass.",
-                "help": "Bass is lifted when you listen below this volume.",
-                "quieter_hint": "With loudness on, your music plays quieter. That leaves room for the added bass. Turn the volume up if you like."
+                "help": "Bass is lifted when you listen below this volume. With loudness on, your music plays quieter. That leaves room for the added bass. Turn the volume up if you like."
             },
             "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
             "reset_confirm": "This replaces your filters with the default ones and turns DSP off.",
