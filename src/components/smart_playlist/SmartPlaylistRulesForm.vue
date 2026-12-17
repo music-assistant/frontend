@@ -129,7 +129,9 @@ const orderCheckboxId = useId();
 
 const modeIcon = computed(
   () =>
-    ({ library: Library, seed: Sparkles, sources: ListChecks })[form.mode.value],
+    ({ library: Library, seed: Sparkles, sources: ListChecks })[
+      form.mode.value
+    ],
 );
 const modeLabel = computed(() => $t(`smart_playlist.type_${form.mode.value}`));
 
