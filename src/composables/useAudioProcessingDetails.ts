@@ -372,11 +372,12 @@ function buildProcessingStages(
     serverAltersAudio = true;
   }
   const reportedCrossfadeMode = processing?.crossfade_mode;
-  // Keep source attribution and a voice-over the server applied; otherwise show
-  // the queue's current intent.
+  // Keep source attribution, voice-over, and level-triggered crossfade the
+  // server applied; otherwise show the queue's current intent.
   const crossfadeMode =
     reportedCrossfadeMode === CrossfadeMode.SOURCE ||
-    reportedCrossfadeMode === CrossfadeMode.VOICE_OVER
+    reportedCrossfadeMode === CrossfadeMode.VOICE_OVER ||
+    reportedCrossfadeMode === CrossfadeMode.LEVEL_CROSSFADE
       ? reportedCrossfadeMode
       : (crossfadeIntent ?? reportedCrossfadeMode);
   serverAltersAudio ||= crossfadeAppliedByServer(reportedCrossfadeMode);
@@ -1335,6 +1336,8 @@ function crossfadeModeLabel(
   switch (mode) {
     case CrossfadeMode.SMART_CROSSFADE:
       return translate("streamdetails.audio_processing.crossfade_mode.smart");
+    case CrossfadeMode.LEVEL_CROSSFADE:
+      return translate("streamdetails.audio_processing.crossfade_mode.level");
     case CrossfadeMode.STANDARD_CROSSFADE:
       return translate(
         "streamdetails.audio_processing.crossfade_mode.standard",

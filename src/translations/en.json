@@ -1774,6 +1774,7 @@
             },
             "crossfade_mode": {
                 "smart": "Smart",
+                "level": "Level-triggered",
                 "standard": "Standard",
                 "voice_over": "Voice-over, music ducked under it",
                 "disabled": "Disabled",
