@@ -27,7 +27,7 @@
       @click="emit('update:modelValue', 'sources')"
     >
       <div :class="headerClass('sources')">
-        <ListMusic class="h-4 w-4" />
+        <ListChecks class="h-4 w-4" />
         <span class="text-sm font-semibold">
           {{ $t("smart_playlist.type_sources") }}
         </span>
@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import type { SmartPlaylistMode } from "@/composables/smart-playlist/useSmartPlaylistRulesForm";
 import { $t } from "@/plugins/i18n";
-import { Check, Library, ListMusic, Sparkles } from "@lucide/vue";
+import { Check, Library, ListChecks, Sparkles } from "@lucide/vue";
 
 const props = defineProps<{
   modelValue: SmartPlaylistMode;
