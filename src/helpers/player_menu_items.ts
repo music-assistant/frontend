@@ -40,6 +40,7 @@ import {
   Megaphone,
   Music2,
   Power,
+  RefreshCw,
   Repeat,
   Settings,
   Shuffle,
@@ -75,7 +76,7 @@ export const getPlayerSetupMenuItem = (
         playerId: player.player_id,
       });
     },
-    icon: markRaw(Settings),
+    icon: markRaw(RefreshCw),
   };
 };
 
