@@ -57,7 +57,7 @@
         class="m-0 flex gap-7 sm:col-start-2 sm:row-start-1 sm:flex-col sm:self-end sm:gap-5"
       >
         <div v-for="stat in stats" :key="stat.label">
-          <dt class="text-xs leading-4 text-white/70">{{ stat.label }}</dt>
+          <dt class="text-xs leading-4 text-white/80">{{ stat.label }}</dt>
           <dd
             class="m-0 mt-0.5 text-[22px] leading-7 font-bold whitespace-nowrap tabular-nums sm:text-[32px] sm:leading-[38px]"
           >
