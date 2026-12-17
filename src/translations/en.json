@@ -1863,6 +1863,8 @@
             "interface_description": "Preferences that follow your account on every device",
             "tap_and_play": "Tap & play",
             "tap_and_play_description": "What clicking an item does",
+            "dashboards": "Dashboards",
+            "dashboards_description": "What your casts show, on every display",
             "device": "This device",
             "device_description": "Settings that only apply on this device",
             "security": "Security",

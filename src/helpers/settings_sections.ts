@@ -338,9 +338,8 @@ export const SECTION_PAGES: readonly SettingsMenuPage[] = [
     parent: "profile",
     icon: Cast,
     color: "indigo",
-    // plain text until the strings have translation keys; $t shows it as is
-    label: "Dashboards",
-    description: "What your casts show, on every display",
+    label: "auth.profile_pages.dashboards",
+    description: "auth.profile_pages.dashboards_description",
     route: { name: "profiledashboards" },
     // only a role that may cast a dashboard has one to set up
     requiresScope: Scope.USERS_INVITE,

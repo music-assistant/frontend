@@ -65,8 +65,8 @@ describe("UserProfile", () => {
       },
       {
         key: "dashboards",
-        label: "Dashboards",
-        description: "What your casts show, on every display",
+        label: "auth.profile_pages.dashboards",
+        description: "auth.profile_pages.dashboards_description",
         to: { name: "profiledashboards" },
       },
       {

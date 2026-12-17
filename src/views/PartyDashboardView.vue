@@ -88,7 +88,7 @@
           <!-- Visualizer toggle; also available in fullscreen, where the
                party screen normally runs -->
           <Button
-            v-if="visualizerAvailable"
+            v-if="visualizerAvailable && !authManager.isDashboardViewer()"
             variant="ghost-icon"
             size="icon-sm"
             :aria-label="$t('visualizer.toggle')"
