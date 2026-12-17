@@ -1,8 +1,4 @@
-import {
-  getPlayerDisplayName,
-  isBuiltinPlayer,
-  isSelectablePlayer,
-} from "@/helpers/players";
+import { isSelectablePlayer } from "@/helpers/players";
 import api from "@/plugins/api";
 import { resolvePlayerQueue } from "@/plugins/api/helpers";
 import {
@@ -11,50 +7,40 @@ import {
   PlaybackState,
   PlayerType,
 } from "@/plugins/api/interfaces";
-import { eventbus, type PlayerGroupPlaybackChange } from "@/plugins/eventbus";
 import { store } from "@/plugins/store";
 
 const PLAYBACK_TRANSFER_TIMEOUT = 10_000;
 
-type PlayerAction = () => void | Promise<void>;
-
-export function requestGroupPlaybackConfirmation(
-  player: Player,
-  change: PlayerGroupPlaybackChange,
-  onKeepPlaying: PlayerAction,
-): boolean {
-  if (!canTransferGroupPlayback(player)) return false;
-
-  eventbus.emit("playerGroupPlaybackDialog", {
-    change,
-    playerName: getPlayerDisplayName(player),
-    isThisDevice: isBuiltinPlayer(player),
-    onKeepPlaying: () => keepPlaying(player.player_id, onKeepPlaying),
-    onStopAndUngroup: () =>
-      stopAndUngroup(player.player_id, change === "power_off"),
-  });
-  return true;
-}
-
-export function togglePlayerPower(player: Player): void | Promise<void> {
+export async function togglePlayerPower(player: Player): Promise<void> {
   if (player.powered !== true) {
     return api.playerCommandPower(player.player_id, true);
   }
-  if (
-    requestGroupPlaybackConfirmation(player, "power_off", () =>
-      api.playerCommandPower(player.player_id, false),
-    )
-  ) {
-    return;
+  const stopFollowing = canTransferGroupPlayback(player)
+    ? followPlaybackTransfer(player)
+    : undefined;
+  try {
+    await api.playerCommandPower(player.player_id, false);
+  } catch (error) {
+    stopFollowing?.();
+    throw error;
   }
-  return api.playerCommandPower(player.player_id, false);
 }
 
 /**
- * Hand the selection from a player that leaves the group it leads to the first
- * other member that can be selected, when that player is the selected one.
+ * Pass the selection on from a player that leaves the group it leads, when that
+ * player is the selected one. It goes to a member that stays, and on to the
+ * member the server hands the music to.
  */
-export function selectRemainingGroupMember(player: Player): void {
+export function passSelectionToRemainingMembers(player: Player): void {
+  if (canTransferGroupPlayback(player)) {
+    followPlaybackTransfer(player);
+    return;
+  }
+  selectRemainingGroupMember(player);
+}
+
+// the first other member that can be selected takes over the selection
+function selectRemainingGroupMember(player: Player): void {
   if (
     store.activePlayerId !== player.player_id ||
     player.type === PlayerType.GROUP ||
@@ -79,31 +65,6 @@ function canTransferGroupPlayback(player: Player): boolean {
     queue.state !== PlaybackState.IDLE &&
     getAvailableGroupMembers(player).length > 0
   );
-}
-
-async function keepPlaying(
-  playerId: string,
-  onKeepPlaying: PlayerAction,
-): Promise<void> {
-  const player = api.players[playerId];
-  const stopFollowing = player ? followPlaybackTransfer(player) : undefined;
-  try {
-    await onKeepPlaying();
-  } catch (error) {
-    stopFollowing?.();
-    throw error;
-  }
-}
-
-async function stopAndUngroup(
-  playerId: string,
-  powerOff: boolean,
-): Promise<void> {
-  const player = api.players[playerId];
-  const memberIds = new Set([playerId, ...(player?.group_members ?? [])]);
-  if (player && !powerOff) selectRemainingGroupMember(player);
-  await api.playerCommandSetMembers(playerId, undefined, Array.from(memberIds));
-  if (powerOff) await api.playerCommandPower(playerId, false);
 }
 
 function followPlaybackTransfer(previousLeader: Player): () => void {

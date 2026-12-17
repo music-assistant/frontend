@@ -24,6 +24,12 @@
   </div>
 </template>
 
+<script lang="ts">
+// by group, and shared by every picker: one that opens again waits for what
+// the picker before it sent
+const memberUpdatesInFlight = new Map<string, Promise<void>>();
+</script>
+
 <script setup lang="ts">
 import PlayerGroupMemberRow from "@/components/PlayerGroupMemberRow.vue";
 import { Separator } from "@/components/ui/separator";
@@ -31,10 +37,7 @@ import {
   canAddGroupMember,
   type PlayerGroupFilter,
 } from "@/helpers/player_group";
-import {
-  requestGroupPlaybackConfirmation,
-  selectRemainingGroupMember,
-} from "@/helpers/player_group_playback";
+import { passSelectionToRemainingMembers } from "@/helpers/player_group_playback";
 import { playerSectionOf, playerSections } from "@/helpers/player_sections";
 import { getPlayerDisplayName } from "@/helpers/players";
 import { api } from "@/plugins/api";
@@ -166,21 +169,17 @@ function sortPlayers(players: Player[]) {
 
 function updateGroupMember(playerId: string, selected: boolean) {
   if (!selected && playerId === props.player.player_id) {
-    if (
-      requestGroupPlaybackConfirmation(props.player, "remove", removeLeader)
-    ) {
-      flushPendingMemberUpdate();
-      return;
-    }
-    selectRemainingGroupMember(props.player);
+    passSelectionToRemainingMembers(props.player);
     removeLeader();
     return;
   }
   applyGroupMemberUpdate(playerId, selected);
 }
 
-// sent at once, as a selected leader passes the selection on right away
+// sent at once, as a selected leader passes the selection on right away, and
+// apart from what is pending: the server leaves out what the same command adds
 function removeLeader() {
+  flushPendingMemberUpdate();
   applyGroupMemberUpdate(props.player.player_id, false);
   flushPendingMemberUpdate();
 }
@@ -227,19 +226,30 @@ function scheduleMemberUpdate() {
 }
 
 function sendMemberUpdate() {
+  const targetPlayerId = props.player.player_id;
   const playerIdsToAdd = [...playersToAdd.value];
   const playerIdsToRemove = [...playersToRemove.value];
   playersToAdd.value = [];
   playersToRemove.value = [];
   timeoutId = undefined;
 
-  api
-    .playerCommandSetMembers(
-      props.player.player_id,
-      playerIdsToAdd.length ? playerIdsToAdd : undefined,
-      playerIdsToRemove.length ? playerIdsToRemove : undefined,
-    )
-    .catch(restorePlayer);
+  const send = () =>
+    api
+      .playerCommandSetMembers(
+        targetPlayerId,
+        playerIdsToAdd.length ? playerIdsToAdd : undefined,
+        playerIdsToRemove.length ? playerIdsToRemove : undefined,
+      )
+      .catch(restorePlayer);
+  // one at a time: the server may apply two updates that overlap in either order
+  const inFlight = memberUpdatesInFlight.get(targetPlayerId);
+  const sent = inFlight ? inFlight.then(send, send) : send();
+  memberUpdatesInFlight.set(targetPlayerId, sent);
+  void sent.finally(() => {
+    if (memberUpdatesInFlight.get(targetPlayerId) === sent) {
+      memberUpdatesInFlight.delete(targetPlayerId);
+    }
+  });
 }
 
 function flushPendingMemberUpdate() {

@@ -1,6 +1,5 @@
 import {
-  requestGroupPlaybackConfirmation,
-  selectRemainingGroupMember,
+  passSelectionToRemainingMembers,
   togglePlayerPower,
 } from "@/helpers/player_group_playback";
 import type { MusicAssistantApi } from "@/plugins/api";
@@ -11,14 +10,10 @@ import {
   type PlayerQueue,
   PlayerType,
 } from "@/plugins/api/interfaces";
-import {
-  eventbus,
-  type PlayerGroupPlaybackDialogEvent,
-} from "@/plugins/eventbus";
 import { player } from "../fixtures/player";
 import { playerQueue } from "../fixtures/playerQueue";
 import { queueItem } from "../fixtures/queueItem";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { apiMock, callbacks, storeMock, unsubscribe } = vi.hoisted(() => ({
   apiMock: {
@@ -32,7 +27,6 @@ const { apiMock, callbacks, storeMock, unsubscribe } = vi.hoisted(() => ({
   callbacks: [] as CallableFunction[],
   storeMock: {
     activePlayerId: undefined as string | undefined,
-    companionPlayerId: undefined as string | undefined,
   },
   unsubscribe: vi.fn(),
 }));
@@ -90,10 +84,13 @@ function addGroupMember(leader: Player, playerId: string): Player {
   return member;
 }
 
-let dialogEvent: PlayerGroupPlaybackDialogEvent | undefined;
-const captureDialog = (event: PlayerGroupPlaybackDialogEvent) => {
-  dialogEvent = event;
-};
+type PlayerChange = (leader: Player, child: Player) => void;
+
+// the selection moves at once, the first look for the new leader comes right after
+async function leaveGroup(leader: Player) {
+  passSelectionToRemainingMembers(leader);
+  await Promise.resolve();
+}
 
 describe("player group playback", () => {
   beforeEach(() => {
@@ -108,75 +105,50 @@ describe("player group playback", () => {
       return unsubscribe;
     });
     storeMock.activePlayerId = undefined;
-    storeMock.companionPlayerId = undefined;
-    dialogEvent = undefined;
-    eventbus.on("playerGroupPlaybackDialog", captureDialog);
   });
 
-  afterEach(() => {
-    eventbus.off("playerGroupPlaybackDialog", captureDialog);
-  });
+  it.each<[string, PlayerChange]>([
+    [
+      "its queue is idle",
+      (leader) => {
+        apiMock.queues[leader.player_id].state = PlaybackState.IDLE;
+      },
+    ],
+    [
+      "no other member is available",
+      (_leader, child) => {
+        child.available = false;
+      },
+    ],
+    [
+      "it is synced to another player",
+      (leader) => {
+        leader.synced_to = "other";
+      },
+    ],
+    [
+      "it is a group player",
+      (leader) => {
+        leader.type = PlayerType.GROUP;
+      },
+    ],
+  ])("does not wait for a new leader when %s", (_case, change) => {
+    const { child, leader } = setActiveGroup();
+    storeMock.activePlayerId = leader.player_id;
+    change(leader, child);
 
-  it.each([PlaybackState.PLAYING, PlaybackState.PAUSED])(
-    "asks what to do with an active %s queue",
-    (state) => {
-      const { leader } = setActiveGroup(state);
+    passSelectionToRemainingMembers(leader);
 
-      expect(requestGroupPlaybackConfirmation(leader, "remove", vi.fn())).toBe(
-        true,
-      );
-      expect(dialogEvent).toMatchObject({
-        change: "remove",
-        playerName: leader.name,
-        isThisDevice: false,
-      });
-    },
-  );
-
-  it("tells the dialog when the player is this device", () => {
-    const { leader } = setActiveGroup();
-    storeMock.companionPlayerId = leader.player_id;
-
-    expect(requestGroupPlaybackConfirmation(leader, "remove", vi.fn())).toBe(
-      true,
-    );
-    expect(dialogEvent).toMatchObject({ isThisDevice: true });
-  });
-
-  it("does not ask when the server cannot transfer playback", () => {
-    const { child, leader } = setActiveGroup(PlaybackState.IDLE);
-    expect(requestGroupPlaybackConfirmation(leader, "remove", vi.fn())).toBe(
-      false,
-    );
-
-    apiMock.queues[leader.player_id].state = PlaybackState.PLAYING;
-    child.available = false;
-    expect(requestGroupPlaybackConfirmation(leader, "remove", vi.fn())).toBe(
-      false,
-    );
-
-    child.available = true;
-    leader.synced_to = "other";
-    expect(requestGroupPlaybackConfirmation(leader, "remove", vi.fn())).toBe(
-      false,
-    );
-
-    leader.synced_to = null;
-    leader.type = PlayerType.GROUP;
-    expect(requestGroupPlaybackConfirmation(leader, "remove", vi.fn())).toBe(
-      false,
-    );
+    expect(apiMock.subscribe_multi).not.toHaveBeenCalled();
   });
 
   it("follows the leader reported by the server", async () => {
     const { child, leader } = setActiveGroup();
-    const keepPlaying = vi.fn();
     storeMock.activePlayerId = leader.player_id;
-    requestGroupPlaybackConfirmation(leader, "remove", keepPlaying);
 
-    await dialogEvent?.onKeepPlaying();
-    expect(keepPlaying).toHaveBeenCalledOnce();
+    passSelectionToRemainingMembers(leader);
     expect(storeMock.activePlayerId).toBe(child.player_id);
+    await Promise.resolve();
     expect(apiMock.subscribe_multi).toHaveBeenCalledWith(
       [EventType.PLAYER_UPDATED, EventType.QUEUE_UPDATED],
       expect.any(Function),
@@ -199,25 +171,11 @@ describe("player group playback", () => {
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
-  it("selects the remaining member as soon as playback is kept", async () => {
-    const { child, leader } = setActiveGroup();
-    const removeLeader = vi.fn();
-    storeMock.activePlayerId = leader.player_id;
-    requestGroupPlaybackConfirmation(leader, "remove", removeLeader);
-
-    const keepingPlayback = dialogEvent?.onKeepPlaying();
-
-    expect(storeMock.activePlayerId).toBe(child.player_id);
-    expect(removeLeader).toHaveBeenCalledOnce();
-    await keepingPlayback;
-  });
-
   it("moves on to the member the server hands the queue to", async () => {
     const { child, leader } = setActiveGroup();
     const livingRoom = addGroupMember(leader, "living_room");
     storeMock.activePlayerId = leader.player_id;
-    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
-    await dialogEvent?.onKeepPlaying();
+    await leaveGroup(leader);
     expect(storeMock.activePlayerId).toBe(child.player_id);
 
     livingRoom.synced_to = null;
@@ -240,9 +198,8 @@ describe("player group playback", () => {
     const { child, leader } = setActiveGroup();
     apiMock.queues[leader.player_id].current_item = null;
     storeMock.activePlayerId = leader.player_id;
-    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
 
-    await dialogEvent?.onKeepPlaying();
+    await leaveGroup(leader);
 
     expect(storeMock.activePlayerId).toBe(child.player_id);
     expect(apiMock.subscribe_multi).not.toHaveBeenCalled();
@@ -251,8 +208,7 @@ describe("player group playback", () => {
   it("follows a paused queue to the leader that received it", async () => {
     const { child, leader } = setActiveGroup(PlaybackState.PAUSED);
     storeMock.activePlayerId = leader.player_id;
-    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
-    await dialogEvent?.onKeepPlaying();
+    await leaveGroup(leader);
 
     child.synced_to = null;
     apiMock.queues[leader.player_id] = playerQueue({
@@ -279,8 +235,7 @@ describe("player group playback", () => {
     async (_case, currentItem) => {
       const { child, leader } = setActiveGroup();
       storeMock.activePlayerId = leader.player_id;
-      requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
-      await dialogEvent?.onKeepPlaying();
+      await leaveGroup(leader);
 
       child.synced_to = null;
       child.active_source = child.player_id;
@@ -300,8 +255,7 @@ describe("player group playback", () => {
   it("does not override a newer player selection", async () => {
     const { child, leader } = setActiveGroup();
     storeMock.activePlayerId = leader.player_id;
-    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
-    await dialogEvent?.onKeepPlaying();
+    await leaveGroup(leader);
 
     storeMock.activePlayerId = "bedroom";
     child.synced_to = null;
@@ -315,8 +269,7 @@ describe("player group playback", () => {
   it("does not override the previous leader when it is selected again", async () => {
     const { child, leader } = setActiveGroup();
     storeMock.activePlayerId = leader.player_id;
-    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
-    await dialogEvent?.onKeepPlaying();
+    await leaveGroup(leader);
 
     storeMock.activePlayerId = leader.player_id;
     child.synced_to = null;
@@ -332,94 +285,52 @@ describe("player group playback", () => {
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
-  it("stops playback by removing every group member", async () => {
+  it("leaves the selection of another player alone", async () => {
     const { leader } = setActiveGroup();
-    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
+    storeMock.activePlayerId = "bedroom";
 
-    await dialogEvent?.onStopAndUngroup();
+    await leaveGroup(leader);
 
-    expect(apiMock.playerCommandSetMembers).toHaveBeenCalledWith(
-      leader.player_id,
-      undefined,
-      ["leader", "child"],
-    );
-    expect(apiMock.playerCommandPower).not.toHaveBeenCalled();
+    expect(storeMock.activePlayerId).toBe("bedroom");
+    expect(apiMock.subscribe_multi).not.toHaveBeenCalled();
   });
 
-  it("selects the remaining member when stopping and ungrouping", async () => {
+  it("powers off a playing leader without asking", async () => {
     const { child, leader } = setActiveGroup();
     storeMock.activePlayerId = leader.player_id;
-    requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
 
-    const stopping = dialogEvent?.onStopAndUngroup();
+    await togglePlayerPower(leader);
 
-    expect(storeMock.activePlayerId).toBe(child.player_id);
-    await stopping;
-    expect(apiMock.playerCommandSetMembers).toHaveBeenCalledWith(
-      leader.player_id,
-      undefined,
-      ["leader", "child"],
-    );
-  });
-
-  it.each([
-    ["keeping playback", "onKeepPlaying"],
-    ["stopping", "onStopAndUngroup"],
-  ] as const)(
-    "leaves the selection of another player alone when %s",
-    async (_case, choice) => {
-      const { leader } = setActiveGroup();
-      storeMock.activePlayerId = "bedroom";
-      requestGroupPlaybackConfirmation(leader, "remove", vi.fn());
-
-      await dialogEvent?.[choice]();
-
-      expect(storeMock.activePlayerId).toBe("bedroom");
-      expect(apiMock.subscribe_multi).not.toHaveBeenCalled();
-    },
-  );
-
-  it("ungroups before powering off the leader", async () => {
-    const { leader } = setActiveGroup();
-    togglePlayerPower(leader);
-
-    expect(dialogEvent?.change).toBe("power_off");
-    expect(apiMock.playerCommandPower).not.toHaveBeenCalled();
-
-    await dialogEvent?.onStopAndUngroup();
-
-    expect(apiMock.playerCommandSetMembers).toHaveBeenCalledBefore(
-      apiMock.playerCommandPower,
-    );
     expect(apiMock.playerCommandPower).toHaveBeenCalledWith(
       leader.player_id,
       false,
     );
+    expect(apiMock.playerCommandSetMembers).not.toHaveBeenCalled();
+    expect(storeMock.activePlayerId).toBe(child.player_id);
+    expect(apiMock.subscribe_multi).toHaveBeenCalledOnce();
   });
 
-  it("keeps the selection when stopping to power off", async () => {
+  it("stops waiting for a new leader when powering off fails", async () => {
     const { leader } = setActiveGroup();
     storeMock.activePlayerId = leader.player_id;
-    togglePlayerPower(leader);
+    apiMock.playerCommandPower.mockRejectedValue(new Error("unreachable"));
 
-    await dialogEvent?.onStopAndUngroup();
+    await expect(togglePlayerPower(leader)).rejects.toThrow("unreachable");
 
-    expect(storeMock.activePlayerId).toBe(leader.player_id);
-    expect(apiMock.playerCommandPower).toHaveBeenCalledWith(
-      leader.player_id,
-      false,
-    );
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it("changes power directly when no playback transfer is possible", async () => {
     const { leader } = setActiveGroup(PlaybackState.IDLE);
+    storeMock.activePlayerId = leader.player_id;
 
     await togglePlayerPower(leader);
     expect(apiMock.playerCommandPower).toHaveBeenCalledWith(
       leader.player_id,
       false,
     );
-    expect(dialogEvent).toBeUndefined();
+    expect(storeMock.activePlayerId).toBe(leader.player_id);
+    expect(apiMock.subscribe_multi).not.toHaveBeenCalled();
 
     leader.powered = false;
     await togglePlayerPower(leader);
@@ -430,17 +341,17 @@ describe("player group playback", () => {
   });
 
   it("selects the first other member that can be selected", () => {
-    const { child, leader } = setActiveGroup();
+    const { child, leader } = setActiveGroup(PlaybackState.IDLE);
     const livingRoom = addGroupMember(leader, "living_room");
     child.type = PlayerType.DISPLAY;
     livingRoom.available = false;
     storeMock.activePlayerId = leader.player_id;
 
-    selectRemainingGroupMember(leader);
+    passSelectionToRemainingMembers(leader);
     expect(storeMock.activePlayerId).toBe(leader.player_id);
 
     livingRoom.available = true;
-    selectRemainingGroupMember(leader);
+    passSelectionToRemainingMembers(leader);
     expect(storeMock.activePlayerId).toBe(livingRoom.player_id);
   });
 
@@ -449,12 +360,12 @@ describe("player group playback", () => {
     storeMock.activePlayerId = leader.player_id;
 
     leader.type = PlayerType.GROUP;
-    selectRemainingGroupMember(leader);
+    passSelectionToRemainingMembers(leader);
     expect(storeMock.activePlayerId).toBe(leader.player_id);
 
     leader.type = PlayerType.PLAYER;
     leader.synced_to = "other";
-    selectRemainingGroupMember(leader);
+    passSelectionToRemainingMembers(leader);
     expect(storeMock.activePlayerId).toBe(leader.player_id);
   });
 });
