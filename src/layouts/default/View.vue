@@ -40,6 +40,7 @@
           <multi-channel-player-dialog />
           <multi-channel-subwoofer-dialog />
           <add-group-dialog />
+          <seasonal-wrap-dialog />
           <item-context-menu />
           <command-center />
           <!-- kept last so they portal after the other dialogs, which share
@@ -75,6 +76,7 @@ import AppSidebar from "@/components/navigation/AppSidebar.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
+import SeasonalWrapDialog from "@/components/statistics/wrap/SeasonalWrapDialog.vue";
 import StreamHeldDialog from "@/components/StreamHeldDialog.vue";
 import TourOverlay from "@/components/tour/TourOverlay.vue";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
