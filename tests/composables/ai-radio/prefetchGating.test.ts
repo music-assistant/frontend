@@ -2,8 +2,12 @@ import { flushPromises } from "@vue/test-utils";
 import { reactive } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProviderInstance } from "@/plugins/api/interfaces";
-import { EventType, ProviderType, Scope } from "@/plugins/api/interfaces";
-import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../../fixtures/scopes";
+import { EventType, ProviderType } from "@/plugins/api/interfaces";
+import {
+  BUILTIN_ROLE_SCOPES,
+  PLAIN_CUSTOM_ROLE_SCOPES,
+  scopeChecker,
+} from "../../fixtures/scopes";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
@@ -96,7 +100,7 @@ describe("ai_radio prefetch gating", () => {
     vi.resetModules();
     const { sendCommand } = await mockApiAndAuth(
       null,
-      BUILTIN_ROLE_SCOPES.guest,
+      PLAIN_CUSTOM_ROLE_SCOPES,
     );
 
     await importComposables();
@@ -110,9 +114,7 @@ describe("ai_radio prefetch gating", () => {
     vi.resetModules();
     const { sendCommand, subscribe } = await mockApiAndAuth(
       null,
-      BUILTIN_ROLE_SCOPES.guest.filter(
-        (scope) => scope !== Scope.QUEUES_CONTROL,
-      ),
+      BUILTIN_ROLE_SCOPES.guest,
     );
 
     await importComposables();
@@ -148,7 +150,7 @@ describe("ai_radio prefetch gating", () => {
     vi.resetModules();
     const { sendCommand, emitProviderEvent } = await mockApiAndAuth(
       null,
-      BUILTIN_ROLE_SCOPES.guest,
+      PLAIN_CUSTOM_ROLE_SCOPES,
     );
     await importComposables();
     sendCommand.mockClear();
@@ -168,7 +170,7 @@ describe("ai_radio prefetch gating", () => {
     vi.resetModules();
     const { sendCommand, emitProviderEvent } = await mockApiAndAuth(
       null,
-      BUILTIN_ROLE_SCOPES.guest,
+      PLAIN_CUSTOM_ROLE_SCOPES,
     );
     sendCommand.mockRejectedValueOnce(new Error("command not registered yet"));
     await importComposables();

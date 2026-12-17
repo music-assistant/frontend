@@ -29,7 +29,7 @@
       :size="14"
       aria-hidden="true"
     />
-    <span v-if="!iconOnly" class="truncate">
+    <span class="truncate">
       {{ nowPlayingSource.label }}
     </span>
   </Badge>
@@ -42,11 +42,6 @@ import { useProviderIcon } from "@/composables/useProviderIcon";
 import { AudioLines } from "@lucide/vue";
 
 interface Props {
-  /**
-   * Show only the provider or fallback icon. The name stays in the tooltip and
-   * accessible label.
-   */
-  iconOnly?: boolean;
   /**
    * Drop the pill background, border and horizontal padding so the badge
    * lines up with the text around it, for surfaces with a background of

@@ -3,6 +3,10 @@ import type { MusicQuizHintTextPlayer } from "@/composables/music-quiz/useMusicQ
 import {
   countHiddenHintLetters,
   getHintTextSolvers,
+  getMusicQuizHintSpeedLabel,
+  getMusicQuizHintSpeedOptions,
+  getMusicQuizTypoToleranceLabel,
+  getMusicQuizTypoToleranceOptions,
   splitHintTextMask,
 } from "./music_quiz_hint_text";
 
@@ -59,5 +63,19 @@ describe("getHintTextSolvers", () => {
     ]);
 
     expect(solvers.map((item) => item.name)).toEqual(["Alice", "Bob"]);
+  });
+});
+
+describe("hint speed and typo tolerance labels", () => {
+  it("returns the label the setup offers for the value", () => {
+    expect(getMusicQuizHintSpeedLabel("fast")).toBe(
+      getMusicQuizHintSpeedOptions().find((option) => option.value === "fast")
+        ?.label,
+    );
+    expect(getMusicQuizTypoToleranceLabel("strict")).toBe(
+      getMusicQuizTypoToleranceOptions().find(
+        (option) => option.value === "strict",
+      )?.label,
+    );
   });
 });

@@ -94,3 +94,21 @@ export function getMusicQuizTypoToleranceOptions(): {
     },
   ];
 }
+
+/** The label the setup shows for a hint speed. */
+export function getMusicQuizHintSpeedLabel(value: MusicQuizHintSpeed): string {
+  return (
+    getMusicQuizHintSpeedOptions().find((option) => option.value === value)
+      ?.label ?? ""
+  );
+}
+
+/** The label the setup shows for a typo tolerance. */
+export function getMusicQuizTypoToleranceLabel(
+  value: MusicQuizTypoTolerance,
+): string {
+  return (
+    getMusicQuizTypoToleranceOptions().find((option) => option.value === value)
+      ?.label ?? ""
+  );
+}

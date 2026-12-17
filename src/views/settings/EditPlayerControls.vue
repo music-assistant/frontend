@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <SettingsHeaderCard
       :icon="Volume2"
       :title="$t('settings.category.player_controls')"

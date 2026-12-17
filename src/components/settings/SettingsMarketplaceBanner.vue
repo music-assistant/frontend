@@ -5,7 +5,7 @@
     data-testid="settings-marketplace-banner"
   >
     <Card
-      class="flex-row items-center gap-4 rounded-(--radius-xl) card-hover px-5 py-5 max-md:gap-3 max-md:px-4 max-md:py-4"
+      class="flex-row items-start gap-4 rounded-(--radius-xl) card-hover p-5 max-md:gap-3 max-md:p-4"
     >
       <SettingsIcon
         :icon="section.icon"
@@ -13,31 +13,38 @@
         class="size-12 max-md:size-10"
       />
       <div class="min-w-0 flex-1">
-        <h3 class="m-0 text-lg leading-snug font-semibold max-md:text-base">
-          {{ t(section.label) }}
-        </h3>
+        <div class="flex items-center gap-3">
+          <h3
+            class="m-0 min-w-0 flex-1 text-lg leading-snug font-semibold max-md:text-base"
+          >
+            {{ t(section.label) }}
+          </h3>
+          <!-- the negative margin centres the chevron on the title line
+               without making that line taller -->
+          <span
+            class="-my-1.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary max-md:-my-1 max-md:size-7"
+          >
+            <ChevronRight class="size-5" aria-hidden="true" />
+          </span>
+        </div>
         <p class="m-0 mt-0.5 text-sm leading-normal text-muted-foreground">
           {{ t(section.description) }}
         </p>
       </div>
-      <!-- the whole banner is the link, so this only looks like a button -->
-      <span :class="buttonVariants({ size: 'sm' })">
-        {{ t("browse") }}
-      </span>
     </Card>
   </RouterLink>
 </template>
 
 <script setup lang="ts">
 import SettingsIcon from "@/components/settings/SettingsIcon.vue";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { SettingsMenuPage } from "@/helpers/settings_sections";
+import { ChevronRight } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 
 /**
- * The Marketplace as a banner across the settings page, inviting to browse it.
+ * The Marketplace as a banner across the settings page.
  */
 defineProps<{
   section: SettingsMenuPage;

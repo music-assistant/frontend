@@ -1,7 +1,18 @@
 import { ref } from "vue";
 
+import {
+  CLICK_ACTION_PREFERENCES,
+  ClickAction,
+  userClickAction,
+} from "@/composables/clickActions";
 import { setUserPreferences } from "@/composables/userPreferences";
-import { DEVICE_SETTING_KEYS } from "@/constants";
+import {
+  DASHBOARD_SHOW_VISUALIZER,
+  DASHBOARD_SHOW_VISUALIZER_DEFAULT,
+  DASHBOARD_SHOW_WAVEFORM,
+  DASHBOARD_SHOW_WAVEFORM_DEFAULT,
+  DEVICE_SETTING_KEYS,
+} from "@/constants";
 import {
   BROWSER_MEDIA_CONTROLS,
   BrowserMediaControlsMode,
@@ -26,31 +37,44 @@ import { eventbus } from "@/plugins/eventbus";
 import { getKioskModePreference } from "@/plugins/homeassistant";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
+import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 
 /**
- * Where an interface setting is kept: on the account, following the user to
- * every device, or on this device only.
+ * A page of the interface settings, by its key in the settings menu: the
+ * preferences that follow the user to every device, what clicking an item does,
+ * what the dashboards the user casts show, or the settings of this device only.
  */
-export type InterfaceSettingsStorage = "account" | "device";
+export type InterfaceSettingsPage =
+  "interface" | "tap_and_play" | "dashboards" | "device";
 
-// The volume slider reads these as computed refs, so saving one takes effect
-// immediately and a reload would achieve nothing.
+// the section of the Tap & play page that holds what clicking an item does
+export const CLICK_ACTIONS_CATEGORY = "tap";
+
+const PAGE_ENTRIES: Record<InterfaceSettingsPage, () => ConfigEntry[]> = {
+  interface: buildAccountEntries,
+  tap_and_play: buildClickActionEntries,
+  dashboards: buildDashboardEntries,
+  device: buildDeviceEntries,
+};
+
+// The volume slider, the click actions and the dashboards read these
+// reactively, so saving one takes effect immediately and a reload would achieve
+// nothing.
 const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
   "volume_slider_mode",
   "volume_haptics",
+  ...CLICK_ACTION_PREFERENCES.map(({ key }) => key),
+  DASHBOARD_SHOW_WAVEFORM,
+  ...Object.values(DASHBOARD_SHOW_VISUALIZER),
 ]);
 
 /**
- * The interface settings kept on the account or on this device, as entries for
- * the settings form, and how to store them: the preferences on the account, and
- * the settings of this device in its local storage.
+ * The interface settings of a page, as entries for the settings form, and how
+ * to store them: the preferences on the account, and the settings of this
+ * device in its local storage.
  */
-export function useInterfaceSettings(storage: InterfaceSettingsStorage) {
-  const entries = ref<ConfigEntry[]>(
-    localizeEntries(
-      storage === "device" ? buildDeviceEntries() : buildAccountEntries(),
-    ),
-  );
+export function useInterfaceSettings(page: InterfaceSettingsPage) {
+  const entries = ref<ConfigEntry[]>(localizeEntries(PAGE_ENTRIES[page]()));
 
   // The form hands back every entry on save, not just the edited ones, so the
   // values it submits are compared against these to tell a real change from a
@@ -76,16 +100,18 @@ export function useInterfaceSettings(storage: InterfaceSettingsStorage) {
       // Action-only entries carry no persistable value
       if (entry.type === ConfigEntryType.ACTION) continue;
 
+      // an entry left as it was is not written: a default that is only
+      // derived, like the waveform's from the expert mode, or a choice nobody
+      // made yet, like the web player's, must not turn into a choice by way of
+      // an unrelated save
+      const serialized = serializeValue(values[key]);
+      if (serialized === initialValues[key]) continue;
+
       if (DEVICE_SETTING_KEYS.has(key)) {
         // Save to localStorage (per-device settings)
         const value = values[key];
         saveDeviceSetting(key, value != null ? value.toString() : null);
       } else {
-        // an entry left as it was is not written: a default that is only
-        // derived, like the waveform's from the expert mode, must not turn
-        // into a choice on the account by way of an unrelated save
-        const serialized = serializeValue(values[key]);
-        if (serialized === initialValues[key]) continue;
         // Save to backend via user preferences; the caller reports a write
         // the server did not take, so the api's own error stays out of it
         const stored = await setUserPreferences(
@@ -93,10 +119,10 @@ export function useInterfaceSettings(storage: InterfaceSettingsStorage) {
           { suppressGlobalError: true },
         );
         if (!stored) throw new Error(`Could not save the preference ${key}`);
-        // the form stays on screen, so the next save compares against this
-        initialValues[key] = serialized;
         if (!RELOAD_EXEMPT_PREFERENCE_KEYS.has(key)) hasPerUserChanges = true;
       }
+      // the form stays on screen, so the next save compares against this
+      initialValues[key] = serialized;
     }
     return hasPerUserChanges;
   };
@@ -130,7 +156,8 @@ function serializeValue(value: ConfigValueType | undefined): string {
   return JSON.stringify(value ?? null);
 }
 
-// the preferences saved to the account, which follow the user to every device
+// the preferences of the Interface page, saved to the account so they follow the
+// user to every device
 function buildAccountEntries(): ConfigEntry[] {
   return [
     {
@@ -225,6 +252,79 @@ function buildAccountEntries(): ConfigEntry[] {
   ];
 }
 
+// what clicking an item does, chosen per media type
+function buildClickActionEntries(): ConfigEntry[] {
+  return CLICK_ACTION_PREFERENCES.map((preference) => ({
+    key: preference.key,
+    type: ConfigEntryType.STRING,
+    label: preference.key,
+    default_value: preference.defaultAction,
+    required: false,
+    options: Object.values(ClickAction).map((action) => ({
+      title: action,
+      value: action,
+    })),
+    multi_value: false,
+    expanded_options: true,
+    category: CLICK_ACTIONS_CATEGORY,
+    value: userClickAction(preference),
+  }));
+}
+
+// what the dashboards the user casts show, on every display they cast to
+function buildDashboardEntries(): ConfigEntry[] {
+  // the visualizer switches mean nothing without the MilkDrop plugin; hiding
+  // them also hides the Party group, which holds nothing else
+  const noVisualizer = !visualizerProviderAvailable();
+  const dashboardSwitch = (
+    key: string,
+    defaultValue: boolean,
+    label: string,
+    category: string,
+    categoryLabel: string,
+    hidden = false,
+  ): ConfigEntry => ({
+    key,
+    type: ConfigEntryType.BOOLEAN,
+    label,
+    default_value: defaultValue,
+    required: false,
+    options: [],
+    multi_value: false,
+    category,
+    category_label: categoryLabel,
+    hidden,
+    value:
+      (store.currentUser?.preferences?.[key] as boolean | undefined) ??
+      defaultValue,
+  });
+  return [
+    dashboardSwitch(
+      DASHBOARD_SHOW_WAVEFORM,
+      DASHBOARD_SHOW_WAVEFORM_DEFAULT,
+      $t("settings.show_waveform.label"),
+      "now_playing",
+      $t("now_playing"),
+    ),
+    dashboardSwitch(
+      DASHBOARD_SHOW_VISUALIZER.now_playing,
+      DASHBOARD_SHOW_VISUALIZER_DEFAULT,
+      $t("settings.visualizer_enabled.label"),
+      "now_playing",
+      $t("now_playing"),
+      noVisualizer,
+    ),
+    dashboardSwitch(
+      DASHBOARD_SHOW_VISUALIZER.party,
+      DASHBOARD_SHOW_VISUALIZER_DEFAULT,
+      $t("settings.visualizer_enabled.label"),
+      "party",
+      $t("party_mode"),
+      noVisualizer,
+    ),
+  ];
+}
+
 // the settings of this browser; each key is listed in DEVICE_SETTING_KEYS
 function buildDeviceEntries(): ConfigEntry[] {
   const configEntries: ConfigEntry[] = [
@@ -302,13 +402,12 @@ function buildDeviceEntries(): ConfigEntry[] {
       key: "web_player_enabled",
       type: ConfigEntryType.BOOLEAN,
       label: "web_player_enabled",
-      default_value: true,
+      default_value: false,
       required: false,
       options: [],
       category: "web_player",
       value:
-        localStorage.getItem("frontend.settings.web_player_enabled") !==
-        "false",
+        localStorage.getItem("frontend.settings.web_player_enabled") === "true",
     });
   }
   return configEntries;
@@ -327,7 +426,7 @@ function localizeEntries(configEntries: ConfigEntry[]): ConfigEntry[] {
       // get category_label resolved server-side); EditConfig just reads category_label.
       entry.category_label = $t(
         `settings.category.${entry.category}`,
-        entry.category,
+        entry.category_label ?? entry.category,
       );
     }
     const desc = $t(`settings.${entry.key}.description`);

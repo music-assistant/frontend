@@ -54,6 +54,10 @@
     </PopoverTrigger>
     <PopoverContent
       class="w-[220px] p-0"
+      :class="{
+        'md:w-(--reka-popover-trigger-width) md:min-w-[220px]':
+          matchTriggerWidth,
+      }"
       :align="align ?? 'start'"
       @open-auto-focus="preventOnScreenKeyboardOnOpen"
     >
@@ -164,11 +168,14 @@ const props = defineProps<{
    * with the end, or it slides away under the pointer.
    */
   align?: "start" | "end";
+  /** Opens the menu as wide as its trigger on desktop (at least 220px), for a full-width field. */
+  matchTriggerWidth?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: TValue[]): void;
   (e: "toggle", id: string, active: boolean): void;
+  (e: "update:open", open: boolean): void;
 }>();
 
 // a list this short is quicker to scan than to search - and on a touch device
@@ -224,6 +231,7 @@ const toggleControlId = (toggleId: string) => `${idPrefix}-${toggleId}`;
 // user last saw
 const onOpenChange = (open: boolean) => {
   if (open) search.value = "";
+  emit("update:open", open);
 };
 </script>
 

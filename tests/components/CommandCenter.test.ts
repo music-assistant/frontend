@@ -146,8 +146,10 @@ vi.mock("@/composables/useLiveSources", async () => {
 });
 
 vi.mock("@/helpers/players", () => ({
+  getGroupedWithLabel: (player: Player) =>
+    player.synced_to ? `Grouped with ${player.synced_to}` : undefined,
   getPlayerDisplayName: (player: Player) => player.name,
-  getPlayerName: (player: Player) => player.name,
+  getSyncedPlayerCount: () => 0,
 }));
 
 vi.mock("@/composables/useOrderedPlayers", async () => {
@@ -1713,6 +1715,24 @@ describe("CommandCenter", () => {
     await itemByText(wrapper, "Kitchen").trigger("click");
     expect(state.storeMock.activePlayerId).toBe("p1");
     expect(wrapper.find('[data-testid="command-center"]').exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it("marks a player that is grouped with another one", async () => {
+    state.players = [
+      makePlayer("p1", "Kitchen"),
+      { ...makePlayer("p2", "Kitchen shelf"), synced_to: "p1" },
+    ];
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+
+    await typeQuery(wrapper, "kitch");
+    const rows = wrapper
+      .findAll('[data-testid="palette-item"]')
+      .map((row) => row.text());
+    expect(rows).toEqual(["Kitchen", "Kitchen shelfGrouped with p1"]);
 
     wrapper.unmount();
   });

@@ -10,6 +10,8 @@ export interface ContextMenuItem {
   label: string;
   // shown as it is in place of the label, for text that arrives ready to show
   text?: string;
+  // a smaller second line below the label of a submenu entry, shown as it is
+  subtitle?: string;
   // positional for a `{0}` message, named for a `{name}` one
   labelArgs?: Array<string | number> | Record<string, string | number>;
   action?: () => void;

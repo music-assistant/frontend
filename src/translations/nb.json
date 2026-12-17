@@ -81,7 +81,6 @@
     "search": "Søk",
     "settings": {
         "add_new": "Legg til",
-        "configure": "Konfigurer",
         "delete": "Slett",
         "disable": "Deaktiver",
         "documentation": "Dokumentasjon",
@@ -116,7 +115,6 @@
         "add_group_player": "Legg til gruppespiller",
         "group_members": "Gruppemedlemmer",
         "default": "standard",
-        "provider_depends_on_confirm": "Før du kan sette opp {0}, må du ha konfigurert {1} -leverandøren. Vil du gjøre det nå?",
         "theme": {
             "label": "Tema",
             "options": {
@@ -157,10 +155,6 @@
                 "lv_LV": "Latvisk",
                 "bg_BG": "Bulgarsk"
             }
-        },
-        "dynamic_members": {
-            "label": "Dynamiske gruppemedlemmer",
-            "description": "Tillat spillere å bli med i eller forlate gruppen dynamisk. Gruppespilleren beholder alltid køen."
         },
         "dsp": {
             "disabled_message": "DSP er for øyeblikket avslått. Aktiver den ved hjelp av bryteren ovenfor",
@@ -264,14 +258,6 @@
                 }
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "Du kan konfigurere DSP for hver enkelt spiller."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "Denne gruppetypen støtter ikke DSP ved avspilling til flere enheter."
-        },
-        "add_group_player_desc_universal": "Ved å opprette en universell spillergruppe kan du gruppere spillere fra forskjellige leverandører\/økosystemer sammen. \n Dette vil sende den samme lyden til alle spillere i gruppen (men lyden er ikke synkronisert).",
-        "playerprovider": "Spillerleverandør",
         "stage": {
             "options": {
                 "stable": "Stabil",
@@ -322,7 +308,7 @@
         "remote_access_description": "Sikker tilgang til Music Assistant fra hvor som helst",
         "remote_access_feature_encrypted": "Ende-til-ende-kryptering – dataene dine forblir private",
         "remote_access_mode_basic": "Kjører i grunnleggende modus",
-        "remote_access_upgrade_to_optimized": "Oppgrader til Home Assistant Cloud",
+        "remote_access_upgrade_to_optimized": "Oppgrader til Home Assistant Link",
         "remote_access_status": "Status for fjerntilgang",
         "remote_access_enabled": "Fjerntilgang er aktivert",
         "remote_access_disabled": "Fjerntilgang er deaktivert",
@@ -905,9 +891,7 @@
     "link_to_genre_success": "Vellykket knyttet til sjanger",
     "link_to_genre_failed": "Kunne ikke knytte til sjanger",
     "player_options": {
-        "open": "Åpne spillerinnstillinger",
-        "settable": "Justerbare spillerinnstillinger for spiller {0}",
-        "read_only": "Skrivebeskyttede spilleinstillinger for spiller {0}"
+        "open": "Åpne spillerinnstillinger"
     },
     "select_sound_mode": "Velg lydmodus",
     "refresh": "Oppdater",
@@ -967,7 +951,6 @@
             "phase_waiting_for_players": "Venter på at spillere skal bli med",
             "players": "Spillere",
             "players_count": "{0} spiller(e)",
-            "rounds_count": "{0} runde(r)",
             "round_label": "Runde",
             "enter_name": "Skriv inn navnet ditt",
             "join": "Delta i quizen",
@@ -977,7 +960,6 @@
             "answer_was": "Svaret var",
             "correct": "Korrekt!",
             "incorrect": "Feil",
-            "no_answer_submitted": "Ingen svar sendt inn",
             "ready": "Klar for neste runde",
             "playlist": "Spilleliste",
             "track_count": "{0} spor",
@@ -1006,7 +988,6 @@
             "timeline_revealed": "Ny",
             "timeline_place_before": "Plasser før {0}: {1}",
             "timeline_place_after": "Plasser etter {0}: {1}",
-            "timeline_choose_position": "Hvor hører denne sangen hjemme?",
             "timeline_bonus_off": "Av",
             "timeline_bonus_free_text": "Fritekst",
             "timeline_bonus_multiple_choice": "Flervalg",
@@ -1034,8 +1015,6 @@
             "waiting_for_game_start": "Venter på at spillet skal starte…",
             "next_round_countdown": "Neste runde · {0}",
             "finish_quiz_countdown": "Fullfør quizen · {0}",
-            "reveal_audio_on": "På",
-            "reveal_audio_off": "Av",
             "playback": "Avspilling",
             "playback_venue": "Sted",
             "playback_venue_help": "Spill av musikk på én spiller.",
@@ -1363,7 +1342,6 @@
         "60": "1 time",
         "120": "2 timer"
     },
-    "autoplay_dynamic_title": "Autoavspilling er aktiv",
     "audio_overlay_sound": "Lyd",
     "audio_overlay_select_sound": "Velg en lyd",
     "audio_overlay_volume": "Volum",

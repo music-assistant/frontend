@@ -20,7 +20,7 @@
           v-model="search"
           clearable
           autocomplete="off"
-          class="ml-auto w-40 shrink-0 sm:w-64"
+          class="ml-auto max-w-40 min-w-24 flex-1 sm:max-w-64"
           :placeholder="$t('search')"
           :aria-label="$t('search')"
         />

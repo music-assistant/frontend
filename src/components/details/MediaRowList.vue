@@ -50,11 +50,27 @@
               >
             </span>
             <span class="media-rows__subtitle">
-              <slot name="subtitle" :item="item">{{ subtitle(item) }}</slot>
+              <span
+                v-if="sourceInSubtitle"
+                class="me-1 inline-flex items-center gap-1 align-bottom min-[769px]:hidden"
+              >
+                <ProviderIcon
+                  :domain="getProviderIconDomain(item)"
+                  :size="12"
+                />
+                {{ sourceName(item) }}
+              </span>
+              <span :class="{ [SOURCE_SEPARATOR_CLASS]: sourceInSubtitle }">
+                <slot name="subtitle" :item="item">{{ subtitle(item) }}</slot>
+              </span>
             </span>
           </span>
           <ExplicitBadge v-if="isExplicit(item)" class="media-rows__explicit" />
-          <span v-if="showSource || $slots.tag" class="media-rows__tag">
+          <span
+            v-if="showSource || $slots.tag"
+            class="media-rows__tag"
+            :class="{ 'max-[769px]:hidden': sourceInSubtitle }"
+          >
             <slot name="tag" :item="item">
               <ProviderIcon :domain="getProviderIconDomain(item)" :size="12" />
               {{ sourceName(item) }}
@@ -73,6 +89,7 @@
           />
           <RowPlayButton
             v-if="canPlay(item)"
+            :item="item"
             :label="playLabel(item)"
             :disabled="playActionInProgress"
             @click="(e: MouseEvent) => onPlayClick(e, item)"
@@ -152,7 +169,7 @@ export interface Props {
   parentItem?: MediaItemType;
   // a heart button per row, for the items that can be favorites
   showFavorite?: boolean;
-  // where each item comes from, as a pill after its text
+  // where each item comes from, as a pill after its text (in the subtitle on a phone)
   showSource?: boolean;
   skeletonCount?: number;
 }
@@ -167,7 +184,7 @@ const props = withDefaults(defineProps<Props>(), {
   skeletonCount: 3,
 });
 
-defineSlots<{
+const slots = defineSlots<{
   // the second line of a row; defaults to the artists, else the release info
   subtitle?: (props: { item: RowItem }) => unknown;
   // the pill after the text, in place of the source `showSource` renders
@@ -177,6 +194,12 @@ defineSlots<{
 const emit = defineEmits<{
   (e: "edit-rows"): void;
 }>();
+
+// the dot between the source and the subtitle text, left out when there is no text
+const SOURCE_SEPARATOR_CLASS =
+  "max-[769px]:before:content-['·_'] max-[769px]:empty:hidden";
+
+const sourceInSubtitle = computed(() => props.showSource && !slots.tag);
 
 const shownItems = computed(() =>
   props.limit ? props.items?.slice(0, props.limit) : props.items,
@@ -277,6 +300,7 @@ function itemDuration(item: RowItem): number | undefined {
   margin: 0 -8px;
 }
 .media-rows__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -286,8 +310,14 @@ function itemDuration(item: RowItem): number | undefined {
   cursor: pointer;
   min-width: 0;
 }
-.media-rows__row + .media-rows__row {
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+/* the divider spans the text, not the hover area that reaches past it */
+.media-rows__row + .media-rows__row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 8px;
+  height: 1px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
 }
 .media-rows__row:hover {
   background: rgba(var(--v-theme-on-surface), 0.05);
@@ -385,6 +415,9 @@ function itemDuration(item: RowItem): number | undefined {
     padding: 0;
     border-radius: 0;
   }
+  .media-rows__row + .media-rows__row::before {
+    inset-inline: 0;
+  }
   .media-rows__row:hover {
     background: none;
   }
@@ -395,7 +428,8 @@ function itemDuration(item: RowItem): number | undefined {
     font-size: 12px;
   }
   /* the tag, name and duration do not all fit a 390px row */
-  .media-rows__row:has(.media-rows__tag) .media-rows__duration {
+  .media-rows__row:has(.media-rows__tag:not(.max-\[769px\]\:hidden))
+    .media-rows__duration {
     display: none;
   }
 }

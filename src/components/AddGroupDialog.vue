@@ -102,6 +102,12 @@
                 />
               </div>
             </section>
+            <FieldDescription
+              v-if="speakerCanBeMissing"
+              data-testid="add-group-missing-speaker"
+            >
+              {{ $t("settings.add_group.missing_speaker") }}
+            </FieldDescription>
             <FieldError
               v-if="membersInvalid"
               :errors="[$t('settings.add_group.members_required')]"
@@ -175,6 +181,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { useAddGroupForm } from "@/composables/settings/players/useAddGroupForm";
+import { groupSyncsMembers } from "@/helpers/player_group";
 import { playerSections } from "@/helpers/player_sections";
 import { type AddGroupDialogEvent, eventbus } from "@/plugins/eventbus";
 import { store } from "@/plugins/store";
@@ -214,6 +221,13 @@ const {
 
 const sections = computed(() =>
   playerSections(candidates.value, (player) => player.type),
+);
+// a speaker that plays in another group is not always among the speakers that sync
+const speakerCanBeMissing = computed(
+  () =>
+    kind.value !== undefined &&
+    groupSyncsMembers(kind.value.domain) &&
+    candidates.value.length > 0,
 );
 
 watch(open, (value) => {

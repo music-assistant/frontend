@@ -106,14 +106,15 @@ import {
   PLAYER_BAR_POPOUT_GAP,
   playerBarEndAnchor,
 } from "@/helpers/player_bar";
-import type { PlayerGroupFilter } from "@/helpers/player_group";
+import {
+  canAddGroupMember,
+  type PlayerGroupFilter,
+} from "@/helpers/player_group";
 import { PLAYER_SECTIONS, playerSectionOf } from "@/helpers/player_sections";
 import {
-  canBeGroupMember,
   canEditPlayerGroup,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
-  groupMemberPickerVisible,
 } from "@/helpers/players";
 import { api } from "@/plugins/api";
 import { type Player, PlayerType } from "@/plugins/api/interfaces";
@@ -175,19 +176,13 @@ const groupMembers = computed(() => {
 });
 
 const groupCandidates = computed(() => {
-  if (!player.value) return [];
-  const memberIds = new Set(player.value.group_members);
+  const current = player.value;
+  if (!current) return [];
+  const memberIds = new Set(current.group_members);
   return Object.values(api.players).filter(
     (candidate) =>
-      candidate.available &&
-      groupMemberPickerVisible(candidate) &&
-      canBeGroupMember(candidate) &&
-      candidate.type !== PlayerType.GROUP &&
-      (!candidate.active_group ||
-        candidate.active_group === player.value?.player_id) &&
-      (memberIds.has(candidate.player_id) ||
-        (candidate.player_id !== player.value?.player_id &&
-          player.value?.can_group_with.includes(candidate.player_id))),
+      memberIds.has(candidate.player_id) ||
+      canAddGroupMember(current, candidate),
   );
 });
 

@@ -110,16 +110,23 @@ export const getPlayerIcon = function (
  */
 export const getPlayerName = function (player: Player, truncate = 26) {
   if (!player) return "";
-  const availableChildPlayers = player.group_members.filter(
-    (x) => api.players[x]?.available && x != player.player_id,
-  );
+  const syncedCount = getSyncedPlayerCount(player);
   const name = getPlayerDisplayName(player);
-  if (player.type != PlayerType.GROUP && availableChildPlayers.length) {
-    return `${truncateString(name, truncate - 3)} +${
-      availableChildPlayers.length
-    }`;
+  if (syncedCount) {
+    return `${truncateString(name, truncate - 3)} +${syncedCount}`;
   }
   return truncateString(name, truncate);
+};
+
+/**
+ * Return the number of other available players synced to the player, or 0
+ * for a group player.
+ */
+export const getSyncedPlayerCount = function (player: Player) {
+  if (player.type == PlayerType.GROUP) return 0;
+  return player.group_members.filter(
+    (x) => api.players[x]?.available && x != player.player_id,
+  ).length;
 };
 
 /**
@@ -148,11 +155,36 @@ export const isPlayerActive = function (player: Player): boolean {
 };
 
 /**
- * Check if the player may be shown to the user.
+ * Return the id of the player or group player this player plays along with:
+ * the group player it is a member of, or else the player it is synced to.
+ */
+export const getGroupedWithPlayerId = function (
+  player: Pick<Player, "active_group" | "synced_to">,
+): string | undefined {
+  return player.active_group || player.synced_to || undefined;
+};
+
+/**
+ * Return "Grouped with <name>" for a player that plays along with a group player
+ * or another player, or undefined when it does not or that player is unknown.
+ */
+export const getGroupedWithLabel = function (
+  player: Pick<Player, "active_group" | "synced_to">,
+): string | undefined {
+  const groupedWithId = getGroupedWithPlayerId(player);
+  const groupedWith = groupedWithId ? api.players[groupedWithId] : undefined;
+  return groupedWith
+    ? $t("grouped_with", { name: getPlayerDisplayName(groupedWith) })
+    : undefined;
+};
+
+/**
+ * Check if the player may be shown to the user as a playback target.
  *
- * Set allowGroupChilds to also include players that are synced to or part of a
- * group, allowNeedsSetup to include players that still need to be set up, and
- * allowSources to include capture-only audio input devices.
+ * Players that cannot play audio, such as lights, screens and controllers, are
+ * never shown. Set allowGroupChilds to also include players that are synced to
+ * or part of a group, allowNeedsSetup to include players that still need to be
+ * set up, and allowSources to include capture-only audio input devices.
  */
 export const playerVisible = function (
   player: Player,
@@ -162,13 +194,16 @@ export const playerVisible = function (
 ): boolean {
   // perform some basic checks if we may use/show the player
   if (!player.enabled) return false;
-  // A capture-only device renders nothing: list it only where it is presented
-  // as an audio input (opt-in via allowSources), never among playback targets.
-  if (player.type === PlayerType.SOURCE && !allowSources) return false;
-  if (player.synced_to && !allowGroupChilds) {
+  // Only players that can play audio are playback targets. A capture-only
+  // device renders nothing: list it only where it is presented as an audio
+  // input (opt-in via allowSources).
+  if (
+    !canPlayAudio(player) &&
+    !(player.type === PlayerType.SOURCE && allowSources)
+  ) {
     return false;
   }
-  if (player.active_group && !allowGroupChilds) return false;
+  if (getGroupedWithPlayerId(player) && !allowGroupChilds) return false;
   // A player that needs setup is serialized as unavailable. Only surface it
   // (dimmed, with a "Setup required" affordance) where a click launches its
   // setup flow (opt-in via allowNeedsSetup); elsewhere a click would select or
@@ -236,8 +271,8 @@ export const getPlayerSetupReason = function (
 /**
  * Check if the player may become the active playback target.
  *
- * Capture-only audio inputs are listed for discoverability but never render
- * audio, so they can never be selected.
+ * Only players that can play audio can be selected: lights, screens, controllers
+ * and capture-only audio inputs never render audio.
  */
 export const isSelectablePlayer = function (
   player: Player | null | undefined,
@@ -246,7 +281,7 @@ export const isSelectablePlayer = function (
     player?.enabled &&
     player.available &&
     !player.needs_setup &&
-    player.type !== PlayerType.SOURCE,
+    canPlayAudio(player),
   );
 };
 
@@ -289,14 +324,35 @@ export const getSourceLabel = function (
 };
 
 /**
- * Check if the player may be offered as a group member.
+ * Check if the player may be offered as a member in the group settings.
  *
- * Hiding a player only removes it from the main listings, so it stays pickable
- * here. Private players are the exception, because they belong to someone
- * else's device or to the server itself: those only show up once unhidden.
+ * The settings list hidden players, so a hidden player stays pickable there.
+ * Private players are the exception, because they belong to someone else's
+ * device or to the server itself: those only show up once unhidden.
  */
-export const groupMemberPickerVisible = function (player: Player): boolean {
+export const groupSettingsMemberVisible = function (player: Player): boolean {
   return isBuiltinPlayer(player) || !(player.hide_in_ui && player.private);
+};
+
+/**
+ * Check if hiding the player is up to the user. An audio input is always
+ * hidden.
+ */
+export const canHidePlayer = function (player?: Player): boolean {
+  return !!player && player.type !== PlayerType.SOURCE;
+};
+
+/**
+ * Check if the player is shown in the quick group controls.
+ *
+ * A member is always shown, so it can be removed. A hidden player is not
+ * offered to add, except the player of this device.
+ */
+export const groupControlsMemberVisible = function (
+  player: Player,
+  isMember: boolean,
+): boolean {
+  return isMember || isBuiltinPlayer(player) || !player.hide_in_ui;
 };
 
 /**
@@ -336,13 +392,23 @@ export const isSpeakerPlayer = function (player?: Player): boolean {
 };
 
 /**
+ * Whether the player can play audio: a speaker, a set of speakers or a group of players.
+ */
+export const canPlayAudio = function (player?: Player): boolean {
+  return isSpeakerPlayer(player) || player?.type === PlayerType.GROUP;
+};
+
+// the space after the dot does not break, so a wrapped line never ends on the dot
+export const LABEL_SEPARATOR = " \u00b7\u00a0";
+
+/**
  * The type of a player as text, with the layout of its speakers when it has one.
  */
 export const getPlayerTypeLabel = function (player: Player): string {
   const typeLabel = $t(`player_type.${player.type}`);
   const layout = player.channel_layout;
   if (!layout || layout === ChannelLayout.UNKNOWN) return typeLabel;
-  return `${typeLabel} · ${getChannelLayoutLabel(layout)}`;
+  return `${typeLabel}${LABEL_SEPARATOR}${getChannelLayoutLabel(layout)}`;
 };
 
 /**

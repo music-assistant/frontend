@@ -37,6 +37,24 @@ export function getLiveSourceIcon(source: PlayerSource): Component {
 export type ProviderNameResolver = (providerId: string) => string | undefined;
 
 /**
+ * The current name of the player a source belongs to, to show below the
+ * source's own name; undefined for a source of no player the app knows, or of
+ * a device that is only an input.
+ *
+ * @param source - The source, from a player's source list or the list of live sources.
+ * @param players - The players the app knows, by id.
+ */
+export function getSourceOwnerName(
+  source: PlayerSource,
+  players: Readonly<Record<string, Player>>,
+): string | undefined {
+  const owner = source.owner_player_id
+    ? players[source.owner_player_id]
+    : undefined;
+  return owner && owner.type !== PlayerType.SOURCE ? owner.name : undefined;
+}
+
+/**
  * The line below the name of a live source, which tells where it comes from:
  * the current name of the player it belongs to, or else the name of its
  * provider, such as for a device that is only an input or a source of no player.
@@ -50,10 +68,8 @@ export function getLiveSourceSubtitle(
   players: Readonly<Record<string, Player>>,
   providerName: ProviderNameResolver,
 ): string | undefined {
-  const owner = source.owner_player_id
-    ? players[source.owner_player_id]
-    : undefined;
-  if (owner && owner.type !== PlayerType.SOURCE) return owner.name;
+  const ownerName = getSourceOwnerName(source, players);
+  if (ownerName !== undefined) return ownerName;
   const providerId = sourceProviderId(source.id);
   return providerId ? providerName(providerId) : undefined;
 }

@@ -1,5 +1,7 @@
 <template>
-  <div class="flex flex-col gap-6 p-6 pb-40">
+  <div
+    class="flex flex-col gap-6 p-6 pb-40 max-md:gap-5 max-md:px-3 max-md:pt-4"
+  >
     <SettingsPageHeader page="storage" />
     <section class="space-y-3" data-testid="storage-music-locations">
       <div class="flex flex-wrap items-center justify-between gap-2">

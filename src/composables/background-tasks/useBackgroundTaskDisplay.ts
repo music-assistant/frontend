@@ -1,4 +1,7 @@
-import { formatBackgroundTaskScheduleLabel } from "@/helpers/backgroundTaskSchedule";
+import {
+  formatBackgroundTaskScheduleLabel,
+  type TranslateFn,
+} from "@/helpers/backgroundTaskSchedule";
 import { type BackgroundTask, TaskStatus } from "@/plugins/api/interfaces";
 import {
   AlertTriangle,
@@ -167,7 +170,7 @@ export const formatBackgroundTaskDate = (
 
 export const formatBackgroundTaskSchedule = (
   schedule: BackgroundTask["schedule"] | undefined,
-  t: (key: string, args?: unknown[]) => string,
+  t: TranslateFn,
 ) => {
   if (!schedule) return "";
   return formatBackgroundTaskScheduleLabel(schedule, t);
@@ -175,7 +178,7 @@ export const formatBackgroundTaskSchedule = (
 
 export const formatBackgroundTaskFailureSummary = (
   task: BackgroundTask,
-  t: (key: string, args?: unknown[]) => string,
+  t: TranslateFn,
 ) => {
   if (!task.failure_count) return "";
   if (task.failure_count === 1 && task.failure_messages.length) {
@@ -198,10 +201,7 @@ export const formatBackgroundTaskFailureSummary = (
   ]);
 };
 
-const getTaskSummary = (
-  task: BackgroundTask,
-  t: (key: string, args?: unknown[]) => string,
-) => {
+const getTaskSummary = (task: BackgroundTask, t: TranslateFn) => {
   const parts: string[] = [];
 
   const schedule = formatBackgroundTaskSchedule(task.schedule, t);

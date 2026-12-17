@@ -1,3 +1,6 @@
+import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextDashboardAnswer.vue";
+import MultipleChoiceDashboardAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardAnswer.vue";
+import MultipleChoiceDashboardReveal from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardReveal.vue";
 import { MUSIC_QUIZ_ANSWER_TYPES } from "@/components/music-quiz/answer_types";
 import {
   DEFAULT_MUSIC_QUIZ_GAME_TYPE,
@@ -416,6 +419,30 @@ describe("Music Quiz registries", () => {
     expect(trivia && isMusicQuizGameAvailable(trivia, ["trivia"])).toBe(true);
   });
 
+  it("gives each answer type its TV dashboard adapters", () => {
+    const adapters = Object.fromEntries(
+      MUSIC_QUIZ_ANSWER_TYPES.map(({ id, adapters }) => [
+        id,
+        {
+          dashboard: adapters.dashboard,
+          dashboardReveal: adapters.dashboardReveal,
+        },
+      ]),
+    );
+
+    expect(adapters).toEqual({
+      multiple_choice: {
+        dashboard: MultipleChoiceDashboardAnswer,
+        dashboardReveal: MultipleChoiceDashboardReveal,
+      },
+      timeline: { dashboard: undefined, dashboardReveal: undefined },
+      hint_text: {
+        dashboard: HintTextDashboardAnswer,
+        dashboardReveal: undefined,
+      },
+    });
+  });
+
   it("declares an answering prompt only where the game renders none itself", () => {
     const prompts = Object.fromEntries(
       MUSIC_QUIZ_GAME_TYPES.map((game) => [game.id, game.answeringPromptKey]),
@@ -425,6 +452,7 @@ describe("Music Quiz registries", () => {
       guess_the_song: "providers.music_quiz.name_that_track",
       music_timeline: undefined,
       trivia: undefined,
+      title_reveal: "providers.music_quiz.name_that_track",
     });
   });
 
@@ -439,12 +467,6 @@ describe("Music Quiz registries", () => {
           state: fixture.playerState,
           currentRound: fixture.currentRound,
           busy: false,
-        },
-      }),
-      shallowMount(game.adapters.hostPanel, {
-        props: {
-          state: fixture.hostState,
-          currentRound: fixture.currentRound,
         },
       }),
       shallowMount(game.adapters.host, {

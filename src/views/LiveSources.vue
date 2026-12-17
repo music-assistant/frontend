@@ -26,7 +26,7 @@
     <Separator />
 
     <div
-      class="p-2.5"
+      class="flex flex-1 flex-col p-2.5"
       :class="{ 'bg-background dark:bg-transparent': viewMode !== 'list' }"
     >
       <Empty v-if="!player" class="border-none">

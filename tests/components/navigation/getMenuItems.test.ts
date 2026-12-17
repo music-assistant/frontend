@@ -6,8 +6,6 @@ const { apiMock, storeMock, mockSetUserPreference } = vi.hoisted(() => ({
   storeMock: {
     currentUser: null as { preferences?: Record<string, unknown> } | null,
     enabledPlugins: new Set<string>(),
-    libraryAudiobooksCount: 1,
-    libraryPodcastsCount: 1,
     hasLiveSources: false,
   },
   mockSetUserPreference: vi.fn(),
@@ -81,8 +79,6 @@ describe("getMenuItems (sidebar.menu preference)", () => {
       },
     );
     storeMock.enabledPlugins = new Set<string>();
-    storeMock.libraryAudiobooksCount = 1;
-    storeMock.libraryPodcastsCount = 1;
     storeMock.hasLiveSources = false;
     apiMock.players = {};
     storeMock.currentUser = { preferences: {} };

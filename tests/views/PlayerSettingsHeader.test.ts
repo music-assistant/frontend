@@ -54,14 +54,16 @@ describe("PlayerSettingsHeader", () => {
   it("sums up the device and the kind of player on one line", () => {
     const wrapper = mountHeader();
 
-    expect(summary(wrapper)).toBe("Acme / Cast Speaker · player_type.player");
+    expect(summary(wrapper)).toBe(
+      "Acme / Cast Speaker ·\u00a0player_type.player",
+    );
   });
 
   it("leaves out the parts of the device that are unknown", () => {
     const wrapper = mountHeader({
       player: player({ manufacturer: "", model: "Cast Speaker" }),
     });
-    expect(summary(wrapper)).toBe("Cast Speaker · player_type.player");
+    expect(summary(wrapper)).toBe("Cast Speaker ·\u00a0player_type.player");
 
     const bare = mountHeader({
       player: player({ manufacturer: "", model: "" }),
@@ -186,6 +188,38 @@ describe("PlayerSettingsHeader", () => {
     ).toBe("https://beta.music-assistant.io/settings/individual-player/");
   });
 
+  it("hides the setup, troubleshoot and documentation actions on a phone, whose page menu offers them", () => {
+    const wrapper = mountHeader({ canTroubleshoot: true });
+
+    const footer = wrapper.get('[data-testid="player-documentation"]').element
+      .parentElement!;
+    expect(
+      footer.contains(wrapper.get('[data-testid="player-setup"]').element),
+    ).toBe(true);
+    expect(
+      footer.contains(
+        wrapper.get('[data-testid="player-troubleshoot"]').element,
+      ),
+    ).toBe(true);
+    expect(footer.classList).toContain("max-sm:hidden");
+  });
+
+  it("asks for the troubleshooter of a player that can be troubleshot", async () => {
+    const wrapper = mountHeader({ canTroubleshoot: true });
+
+    await wrapper.get('[data-testid="player-troubleshoot"]').trigger("click");
+
+    expect(wrapper.emitted("troubleshoot")).toHaveLength(1);
+  });
+
+  it("offers no troubleshooter for a player that can not be troubleshot", () => {
+    const wrapper = mountHeader();
+
+    expect(wrapper.find('[data-testid="player-troubleshoot"]').exists()).toBe(
+      false,
+    );
+  });
+
   it("asks to rename the player", async () => {
     const wrapper = mountHeader();
 
@@ -243,6 +277,7 @@ function mountHeader(
   props: {
     player?: Player;
     setupLabel?: "configure_player" | "reconfigure_player";
+    canTroubleshoot?: boolean;
   } = {},
 ) {
   // a prop given as undefined stays undefined, one left out gets its default
@@ -252,6 +287,7 @@ function mountHeader(
       player: "player" in props ? props.player : player(),
       setupLabel:
         "setupLabel" in props ? props.setupLabel : "reconfigure_player",
+      canTroubleshoot: props.canTroubleshoot,
     },
     global: {
       mocks: {

@@ -164,6 +164,27 @@ describe("CatalogBannerCard", () => {
     );
   });
 
+  it("puts the tags on the banner, clear of the action on its corner", () => {
+    const tags = "<span data-testid='tag'>Beta</span>";
+
+    const alone = mountCard({}, { tags }).get(
+      "[data-testid='catalog-card-tags']",
+    );
+    expect(alone.find("[data-testid='tag']").exists()).toBe(true);
+    expect(alone.classes()).toContain("right-2.5");
+
+    const besideAction = mountCard({}, { tags, corner: "<button />" });
+    expect(
+      besideAction.get("[data-testid='catalog-card-tags']").classes(),
+    ).toContain("right-11");
+  });
+
+  it("leaves out the tags when it is given none", () => {
+    expect(mountCard().find("[data-testid='catalog-card-tags']").exists()).toBe(
+      false,
+    );
+  });
+
   it("leaves out the subtitle when it is given none", () => {
     expect(
       mountCard().find("[data-testid='catalog-card-subtitle']").exists(),

@@ -13,7 +13,7 @@
       as-child
       variant="ghost"
       size="icon-sm"
-      class="text-muted-foreground no-underline"
+      class="text-muted-foreground"
       :title="$t('settings.home_assistant.remote_access_details')"
     >
       <RouterLink

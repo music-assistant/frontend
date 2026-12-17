@@ -17,12 +17,7 @@
       :aria-invalid="error ? true : undefined"
       @update:model-value="onUpdate"
     >
-      <TagsInputItem
-        v-for="item of items"
-        :key="item"
-        :value="item"
-        class="bg-muted"
-      >
+      <TagsInputItem v-for="item of items" :key="item" :value="item">
         <TagsInputItemText />
         <TagsInputItemDelete
           v-if="!disabled"

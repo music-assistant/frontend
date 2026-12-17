@@ -1,6 +1,6 @@
 import { ChannelLayout, Player, PlayerType } from "@/plugins/api/interfaces";
 import { describe, expect, it } from "vitest";
-import { getPlayerTypeLabel, isSpeakerPlayer } from "./players";
+import { canPlayAudio, getPlayerTypeLabel, isSpeakerPlayer } from "./players";
 
 const player = (type: PlayerType, channel_layout?: ChannelLayout | null) =>
   ({ type, channel_layout }) as Player;
@@ -15,6 +15,28 @@ describe("isSpeakerPlayer", () => {
     expect(isSpeakerPlayer(player(PlayerType.GROUP))).toBe(false);
     expect(isSpeakerPlayer(player(PlayerType.DISPLAY))).toBe(false);
     expect(isSpeakerPlayer(undefined)).toBe(false);
+  });
+});
+
+describe("canPlayAudio", () => {
+  it("holds for a speaker, a set of speakers and a group player", () => {
+    expect(canPlayAudio(player(PlayerType.PLAYER))).toBe(true);
+    expect(canPlayAudio(player(PlayerType.MULTI_CHANNEL))).toBe(true);
+    expect(canPlayAudio(player(PlayerType.GROUP))).toBe(true);
+  });
+
+  it.each([
+    PlayerType.VISUALIZER,
+    PlayerType.DISPLAY,
+    PlayerType.LIGHT,
+    PlayerType.SOURCE,
+    PlayerType.CONTROLLER,
+  ])("does not hold for a %s player", (type) => {
+    expect(canPlayAudio(player(type))).toBe(false);
+  });
+
+  it("does not hold for no player", () => {
+    expect(canPlayAudio(undefined)).toBe(false);
   });
 });
 
@@ -34,21 +56,21 @@ describe("getPlayerTypeLabel", () => {
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.STEREO),
       ),
-    ).toBe("Multi-channel · Stereo pair");
+    ).toBe("Multi-channel ·\u00a0Stereo pair");
     expect(
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_2_1),
       ),
-    ).toBe("Multi-channel · Stereo pair with subwoofer");
+    ).toBe("Multi-channel ·\u00a0Stereo pair with subwoofer");
     expect(
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_1_1),
       ),
-    ).toBe("Multi-channel · Speaker with subwoofer");
+    ).toBe("Multi-channel ·\u00a0Speaker with subwoofer");
     expect(
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_5_1),
       ),
-    ).toBe("Multi-channel · 5.1");
+    ).toBe("Multi-channel ·\u00a05.1");
   });
 });

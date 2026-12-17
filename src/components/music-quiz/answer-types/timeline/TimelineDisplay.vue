@@ -24,7 +24,7 @@
       }"
     >
       <ol
-        class="flex"
+        class="flex list-none"
         :class="
           horizontal
             ? 'w-max min-w-full flex-row items-stretch gap-2'

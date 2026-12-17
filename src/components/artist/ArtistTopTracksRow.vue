@@ -31,7 +31,7 @@
       <div class="artist-top-tracks__grid">
         <template v-if="shownTracks">
           <div
-            v-for="(track, index) in shownTracks"
+            v-for="track in shownTracks"
             :key="track.uri"
             v-hold="(e: Event) => onTrackHold(e, track)"
             class="artist-top-tracks__track group"
@@ -50,20 +50,13 @@
             @contextmenu.prevent="(e: MouseEvent) => onTrackMenu(e, track)"
             @touchstart.passive="onTrackTouchStart"
           >
-            <span class="artist-top-tracks__index">
-              <Play
-                v-if="isNowPlaying(track)"
-                :size="15"
-                fill="currentColor"
-                :stroke-width="0"
-              />
-              <template v-else>{{ index + 1 }}</template>
-            </span>
             <span class="artist-top-tracks__art relative">
               <MediaItemThumb
                 :item="track"
                 :size="40"
-                :class="{ 'opacity-55 grayscale': isExternalItem(track) }"
+                :class="{
+                  'opacity-55 grayscale': isUnmatchedExternalItem(track),
+                }"
               />
               <ArtworkSpinner
                 v-if="isResolving(track.uri)"
@@ -97,6 +90,7 @@
             }}</span>
             <RowPlayButton
               v-if="canPlay(track)"
+              :item="track"
               :label="playLabel(track)"
               :disabled="playActionInProgress"
               @click="(e: MouseEvent) => onPlayClick(e, track)"
@@ -162,11 +156,15 @@ import {
   type ItemMapping,
   type Track,
 } from "@/plugins/api/interfaces";
-import { isExternalItem, itemIsAvailable } from "@/plugins/api/helpers";
+import {
+  isExternalItem,
+  isUnmatchedExternalItem,
+  itemIsAvailable,
+} from "@/plugins/api/helpers";
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
-import { EllipsisVertical, Play } from "@lucide/vue";
+import { EllipsisVertical } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
 
@@ -334,20 +332,6 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
 }
 .artist-top-tracks__track--playing {
   background: rgba(var(--v-theme-on-surface), 0.08);
-}
-.artist-top-tracks__index {
-  width: 18px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-  font-variant-numeric: tabular-nums;
-}
-.artist-top-tracks__track--playing .artist-top-tracks__index {
-  color: rgb(var(--v-theme-primary));
-  justify-content: center;
 }
 .artist-top-tracks__art {
   width: 40px;

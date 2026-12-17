@@ -1,3 +1,4 @@
+import { useUserPreferences } from "@/composables/userPreferences";
 import {
   isBuiltinPlayer,
   isPlayerActive,
@@ -8,6 +9,9 @@ import { PlaybackState, type Player } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
 import { computed, type MaybeRefOrGetter, toValue } from "vue";
 
+export const SHOW_GROUPED_PLAYERS_PREFERENCE =
+  "playerSelect.showGroupedPlayers";
+
 interface OrderedPlayersOptions {
   allowNeedsSetup?: MaybeRefOrGetter<boolean>;
   allowSources?: boolean;
@@ -16,19 +20,52 @@ interface OrderedPlayersOptions {
   includePausedAsActive?: boolean;
 }
 
+/**
+ * Whether the user lists players that are synced to another player or are a
+ * member of an active group player.
+ */
+export function useShowGroupedPlayers() {
+  return useUserPreferences().getPreference<boolean>(
+    SHOW_GROUPED_PLAYERS_PREFERENCE,
+    false,
+  );
+}
+
 export function useOrderedPlayers(opts?: OrderedPlayersOptions) {
+  const showGroupedPlayers = useShowGroupedPlayers();
   return computed(() =>
     Object.values(api.players)
       .filter((player) =>
         playerVisible(
           player,
-          false,
+          showGroupedPlayers.value,
           toValue(opts?.allowNeedsSetup ?? false),
           opts?.allowSources ?? false,
         ),
       )
       .sort((left, right) => comparePlayers(left, right, opts)),
   );
+}
+
+export type PlayerSection = "active" | "idle";
+
+// the priorities below the players kept on top of the list
+const PLAYER_SECTION_BY_PRIORITY: Partial<Record<number, PlayerSection>> = {
+  2: "active",
+  3: "idle",
+};
+
+/**
+ * Return the section of the ordered players the player is listed in while
+ * active players come first: "active" or "idle", or undefined for a player that
+ * is listed on top of both and when active players do not come first.
+ */
+export function getPlayerSection(
+  player: Player,
+  opts?: OrderedPlayersOptions,
+): PlayerSection | undefined {
+  if (!toValue(opts?.activePlayersFirst ?? true)) return undefined;
+  return PLAYER_SECTION_BY_PRIORITY[getPlayerPriority(player, opts)];
 }
 
 function comparePlayers(

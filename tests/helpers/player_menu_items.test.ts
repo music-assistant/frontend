@@ -1,3 +1,4 @@
+import MenuItemIcon from "@/components/MenuItemIcon.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import api from "@/plugins/api";
 import {
@@ -19,7 +20,9 @@ import {
   Scope,
 } from "@/plugins/api/interfaces";
 import { getLucideIcon } from "@/helpers/icon";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AudioWaveform } from "@lucide/vue";
+import { mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playerQueue } from "../fixtures/playerQueue";
 import { playerSource } from "../fixtures/playerSource";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
@@ -31,6 +34,7 @@ const {
   hasScope,
   hostsRef,
   openAnnouncementDialog,
+  overlayAvailableRef,
   queueDjStatusRef,
   togglePlayerPower,
   routerPush,
@@ -43,6 +47,7 @@ const {
   hasScope: vi.fn<(scope: Scope) => boolean>(),
   hostsRef: { value: [] as AIRadioHost[] },
   openAnnouncementDialog: vi.fn(),
+  overlayAvailableRef: { value: false },
   queueDjStatusRef: { value: {} as AIRadioQueueDJStatus },
   togglePlayerPower: vi.fn(),
   routerPush: vi.fn(),
@@ -119,7 +124,7 @@ vi.mock("@/composables/useAnnouncement", () => ({
 vi.mock("@/composables/useAudioOverlay", () => ({
   useAudioOverlay: () => ({
     openOverlayDialog: vi.fn(),
-    overlayAvailable: { value: false },
+    overlayAvailable: overlayAvailableRef,
   }),
 }));
 
@@ -337,6 +342,19 @@ describe("getPlayerMenuItems settings shortcuts", () => {
       openSettingsItem(menuItems)?.subItems?.map((item) => item.label),
     ).toEqual(["settings.queue_settings", "settings.player_settings"]);
   });
+
+  it.each([PlayerType.VISUALIZER, PlayerType.LIGHT])(
+    "leaves out the DSP settings for a %s player, which plays no audio",
+    (type) => {
+      const menuItems = getPlayerMenuItems(makePlayer({ type }), undefined, {
+        context: "queue",
+      });
+
+      expect(
+        openSettingsItem(menuItems)?.subItems?.map((item) => item.label),
+      ).toEqual(["settings.player_settings"]);
+    },
+  );
 
   it("leaves out the queue settings while playing from another source", () => {
     const menuItems = getPlayerMenuItems(makePlayer(), undefined, {
@@ -673,6 +691,10 @@ describe("getPlayerMenuItems ai dj", () => {
 });
 
 describe("getPlayerMenuItems select source", () => {
+  afterEach(() => {
+    api.players = {};
+  });
+
   it("names the protocol an app from outside plays on", () => {
     const player = makePlayer({
       source_list: [
@@ -693,14 +715,92 @@ describe("getPlayerMenuItems select source", () => {
       ],
     });
 
-    const selectSource = getPlayerMenuItems(player, undefined, {
-      context: "player",
-    }).find((item) => item.label === "select_source");
-
-    expect(selectSource?.subItems?.map((item) => item.label)).toEqual([
+    expect(sourceEntries(player).map((item) => item.text)).toEqual([
       "Queue",
       "YouTube • Chromecast",
     ]);
+  });
+
+  it("names the player a source belongs to below its name", () => {
+    api.players = {
+      den: makePlayer({ player_id: "den", name: "Den" }),
+    } as unknown as typeof api.players;
+    const player = makePlayer({
+      source_list: [
+        playerSource({ id: "kitchen", name: "Queue", passive: false }),
+        playerSource({
+          id: "den-line-in",
+          name: "Line In",
+          passive: false,
+          owner_player_id: "den",
+        }),
+      ],
+    });
+
+    expect(
+      sourceEntries(player).map(({ text, subtitle }) => ({ text, subtitle })),
+    ).toEqual([
+      { text: "Line In", subtitle: "Den" },
+      { text: "Queue", subtitle: undefined },
+    ]);
+  });
+
+  it("tells apart sources that share a name, sorted by their player", () => {
+    api.players = {
+      den: makePlayer({ player_id: "den", name: "Den" }),
+      attic: makePlayer({ player_id: "attic", name: "Attic" }),
+    } as unknown as typeof api.players;
+    const lineIn = (owner: string) =>
+      playerSource({
+        id: `${owner}-line-in`,
+        name: "Line In",
+        passive: false,
+        owner_player_id: owner,
+      });
+    const player = makePlayer({
+      source_list: [
+        playerSource({ id: "kitchen", name: "Queue", passive: false }),
+        lineIn("den"),
+        lineIn("attic"),
+      ],
+    });
+
+    const entries = sourceEntries(player);
+    expect(entries.map(({ text, subtitle }) => [text, subtitle])).toEqual([
+      ["Line In", "Attic"],
+      ["Line In", "Den"],
+      ["Queue", undefined],
+    ]);
+    // the menu renders an entry per label, so each must be unique
+    expect(new Set(entries.map((item) => item.label)).size).toBe(3);
+  });
+
+  function sourceEntries(player: Player): ContextMenuItem[] {
+    return (
+      getPlayerMenuItems(player, undefined, { context: "player" }).find(
+        (item) => item.label === "select_source",
+      )?.subItems ?? []
+    );
+  }
+});
+
+describe("audio overlay menu entry", () => {
+  afterEach(() => {
+    overlayAvailableRef.value = false;
+  });
+
+  it("uses a different icon from the waveform preference", () => {
+    overlayAvailableRef.value = true;
+    const item = getPlayerMenuItems(makePlayer(), makeQueue(), {
+      context: "queue",
+    }).find((entry) => entry.label === "audio_overlay");
+    const overlay = mount(MenuItemIcon, { props: { icon: item?.icon } });
+    const waveform = mount(MenuItemIcon, { props: { icon: AudioWaveform } });
+
+    expect(overlay.find("svg").exists()).toBe(true);
+    expect(overlay.html()).not.toBe(waveform.html());
+    overlay.unmount();
+    waveform.unmount();
   });
 });
 
@@ -766,6 +866,27 @@ describe("shuffle and repeat", () => {
       (item) => item.label === label,
     );
   }
+
+  it("renders distinct SVG actions for enabling and disabling shuffle", () => {
+    const enableItem = entry(
+      makePlayer(),
+      "shuffle_enable",
+      makeQueue({ shuffle_enabled: false }),
+    );
+    const disableItem = entry(
+      makePlayer(),
+      "shuffle_disable",
+      makeQueue({ shuffle_enabled: true }),
+    );
+    const enable = mount(MenuItemIcon, { props: { icon: enableItem?.icon } });
+    const disable = mount(MenuItemIcon, { props: { icon: disableItem?.icon } });
+
+    expect(enable.find("svg").exists()).toBe(true);
+    expect(disable.find("svg").exists()).toBe(true);
+    expect(enable.html()).not.toBe(disable.html());
+    enable.unmount();
+    disable.unmount();
+  });
 
   // the queue is a source like any other, listed under the player's own id, so
   // the command names it and the server refuses it once something else has

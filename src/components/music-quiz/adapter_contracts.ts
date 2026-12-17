@@ -1,7 +1,6 @@
 import type {
   MusicQuizAnswerSubmissionMap,
   MusicQuizAnswerType,
-  MusicQuizCreateRequest,
   MusicQuizRoundBase,
   MusicQuizSupportedHostState,
   MusicQuizSupportedPersonalizedState,
@@ -12,17 +11,7 @@ import type { MusicQuizLeaderboardRow } from "@/components/music-quiz/MusicQuizL
 import type { VNode } from "vue";
 
 export interface MusicQuizSetupAdapterProps {
-  busy: boolean;
   includeSimilarMusic: boolean;
-  sharedConfigValid?: boolean;
-}
-
-export interface MusicQuizSetupAdapterEmits {
-  create: [request: MusicQuizCreateRequest];
-}
-
-export interface MusicQuizSetupAdapterSlots {
-  "before-sources": () => VNode[];
 }
 
 export interface MusicQuizPlayerGameAdapterProps<
@@ -37,14 +26,6 @@ export interface MusicQuizPlayerGameAdapterProps<
 
 export interface MusicQuizPlayerGameAdapterEmits {
   ready: [];
-}
-
-export interface MusicQuizHostPanelGameAdapterProps<
-  TState extends MusicQuizSupportedHostState = MusicQuizSupportedHostState,
-  TRound extends MusicQuizRoundBase = MusicQuizSupportedRound,
-> {
-  state: TState;
-  currentRound: TRound | null;
 }
 
 export interface MusicQuizHostGameAdapterProps<
@@ -63,6 +44,15 @@ export interface MusicQuizPresentGameAdapterProps<
 > {
   state: TState;
   currentRound: TRound;
+}
+
+// The game's hero on the TV dashboard, rendered while answering and at the reveal.
+export interface MusicQuizDashboardGameAdapterProps<
+  TState extends MusicQuizSupportedPublicState = MusicQuizSupportedPublicState,
+  TRound extends MusicQuizRoundBase = MusicQuizSupportedRound,
+> extends MusicQuizPresentGameAdapterProps<TState, TRound> {
+  /** The game's answering prompt (a translation key), when it has one. */
+  answeringPromptKey?: string;
 }
 
 export interface MusicQuizPresentBodyAdapterProps<

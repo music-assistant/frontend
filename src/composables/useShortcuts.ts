@@ -6,6 +6,7 @@ import {
 } from "@/helpers/favorites";
 import { embeddedProviderDomains } from "@/helpers/provider_domain";
 import { api } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import type {
   Album,
   Artist,
@@ -41,6 +42,8 @@ const SUPPORTED_TYPES = new Set([
 ]);
 
 const PREF_KEY = "sidebar.shortcuts";
+// the server's MediaNotFoundError
+const MEDIA_NOT_FOUND_ERROR_CODE = 2;
 export const MAX_SHORTCUTS = 50;
 
 interface ParsedShortcutUri {
@@ -359,8 +362,14 @@ export function useShortcuts() {
           // Item explicitly gone (null / unsupported type) — prune.
           prunedUris.push(uri);
         }
+      } else if (
+        result.reason instanceof ApiCommandError &&
+        result.reason.error_code === MEDIA_NOT_FOUND_ERROR_CODE
+      ) {
+        // Gone on the server without a delete event that matched this pin.
+        prunedUris.push(uri);
       }
-      // rejected = network/transport error — keep URI pinned, don't prune.
+      // other rejections (provider unavailable, transport) — keep URI pinned.
     });
 
     resolvedItems.value = results;

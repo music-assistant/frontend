@@ -1,4 +1,6 @@
 import {
+  PlaybackState,
+  type Player,
   PlayerFeature,
   PlayerType,
   ProviderFeature,
@@ -9,6 +11,7 @@ import { player } from "../../tests/fixtures/player";
 import { providerInstance } from "../../tests/fixtures/providerInstance";
 import { providerManifest } from "../../tests/fixtures/providerManifest";
 import {
+  canAddGroupMember,
   getGroupKinds,
   getGroupMemberCandidates,
   isPlayerGroupFilter,
@@ -32,6 +35,54 @@ describe("isPlayerGroupFilter", () => {
     for (const value of ["group", "", undefined, null, 1]) {
       expect(isPlayerGroupFilter(value)).toBe(false);
     }
+  });
+});
+
+describe("canAddGroupMember", () => {
+  const livingRoom = (overrides: Partial<Player> = {}) =>
+    player({
+      player_id: "living_room",
+      can_group_with: ["kitchen"],
+      ...overrides,
+    });
+  const kitchen = (overrides: Partial<Player> = {}) =>
+    player({ player_id: "kitchen", ...overrides });
+
+  it("takes a player the other one can group with", () => {
+    expect(canAddGroupMember(livingRoom(), kitchen())).toBe(true);
+  });
+
+  it("needs a player that can take members", () => {
+    const fixed = livingRoom({ supported_features: [] });
+
+    expect(canAddGroupMember(fixed, kitchen())).toBe(false);
+  });
+
+  it("leaves out the player itself and a player it cannot group with", () => {
+    const grouping = livingRoom({ can_group_with: ["living_room", "kitchen"] });
+
+    expect(canAddGroupMember(grouping, grouping)).toBe(false);
+    expect(canAddGroupMember(grouping, player({ player_id: "attic" }))).toBe(
+      false,
+    );
+  });
+
+  it.each<Partial<Player>>([
+    { available: false },
+    { hide_in_ui: true },
+    { type: PlayerType.GROUP },
+    { type: PlayerType.SOURCE },
+  ])("leaves out a player with %o", (overrides) => {
+    expect(canAddGroupMember(livingRoom(), kitchen(overrides))).toBe(false);
+  });
+
+  it("leaves out a player that plays in another group", () => {
+    expect(
+      canAddGroupMember(livingRoom(), kitchen({ active_group: "upstairs" })),
+    ).toBe(false);
+    expect(
+      canAddGroupMember(livingRoom(), kitchen({ active_group: "living_room" })),
+    ).toBe(true);
   });
 });
 
@@ -181,6 +232,19 @@ describe("getGroupMemberCandidates", () => {
     ]);
   });
 
+  it("offers a hidden player, since the settings list hidden players", () => {
+    const porch = player({
+      player_id: "porch",
+      name: "Porch",
+      hide_in_ui: true,
+    });
+    expect(
+      names(
+        getGroupMemberCandidates({ ...players, porch }, "universal_group", []),
+      ),
+    ).toContain("Porch");
+  });
+
   it("offers only players that sync to any other group", () => {
     expect(names(getGroupMemberCandidates(players, "sync_group", []))).toEqual([
       "Attic",
@@ -195,6 +259,33 @@ describe("getGroupMemberCandidates", () => {
     expect(
       names(getGroupMemberCandidates(players, "sync_group", ["kitchen"])),
     ).toEqual(["Bedroom", "Kitchen", "Living room"]);
+  });
+
+  it("offers the same players whichever member is picked first while one leads a playing group", () => {
+    // Speaker leads a playing group with Amp, so Lights does not list Speaker
+    const playing = Object.fromEntries(
+      [
+        player({
+          player_id: "speaker",
+          name: "Speaker",
+          playback_state: PlaybackState.PLAYING,
+          group_members: ["speaker", "amp"],
+          can_group_with: ["amp", "lights"],
+        }),
+        player({ player_id: "amp", name: "Amp", synced_to: "speaker" }),
+        player({
+          player_id: "lights",
+          name: "Lights",
+          can_group_with: ["amp"],
+        }),
+      ].map((item) => [item.player_id, item]),
+    );
+
+    for (const first of ["speaker", "amp", "lights"]) {
+      expect(
+        names(getGroupMemberCandidates(playing, "sync_group", [first])),
+      ).toEqual(["Amp", "Lights", "Speaker"]);
+    }
   });
 
   it("offers a player that syncs without the feature to set members to no group that syncs", () => {

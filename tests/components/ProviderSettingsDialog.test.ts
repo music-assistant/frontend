@@ -1,5 +1,11 @@
 import ProviderSettingsDialog from "@/components/settings/providers/ProviderSettingsDialog.vue";
-import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { ConfigEntryType, type ConfigEntry } from "@/plugins/api/interfaces";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  mount,
+  shallowMount,
+} from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 
@@ -24,6 +30,12 @@ vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
 vi.mock("vue-sonner", () => ({ toast: toastMock }));
+
+// the real form asks for the router, which a dialog outside a page has no need of
+vi.mock("vue-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue-router")>()),
+  useRouter: () => ({}),
+}));
 
 const INSTANCE_ID = "airplay_receiver--1";
 
@@ -72,6 +84,69 @@ function mountDialog(open = true) {
 
 function form(wrapper: ReturnType<typeof mountDialog>) {
   return wrapper.findComponent(EditConfigStub);
+}
+
+// with the real form, so what it keeps, guards and saves can be read
+function mountWithForm() {
+  return shallowMount(ProviderSettingsDialog, {
+    props: { instanceId: INSTANCE_ID, open: true },
+    global: {
+      renderStubDefaultSlot: true,
+      mocks: { $t: (key: string) => key },
+      stubs: { EditConfig: false },
+    },
+  });
+}
+
+/** Settings with entries that wait for a save, next to one that applies at once. */
+function mixedConfig() {
+  return {
+    instance_id: INSTANCE_ID,
+    domain: "airplay_receiver",
+    enabled: true,
+    values: {
+      log_level: stringEntry("log_level", "GLOBAL"),
+      friendly_name: stringEntry("friendly_name", "Living room"),
+      connected_players: {
+        ...stringEntry("connected_players", []),
+        multi_value: true,
+        immediate_apply: true,
+      },
+    },
+  };
+}
+
+function stringEntry(key: string, value: ConfigEntry["value"]): ConfigEntry {
+  return {
+    category: "generic",
+    default_value: null,
+    key,
+    label: key,
+    options: [],
+    required: false,
+    type: ConfigEntryType.STRING,
+    value,
+  };
+}
+
+// what a user changing the field of an entry leaves behind
+function editRow(
+  wrapper: ReturnType<typeof mountWithForm>,
+  key: string,
+  value: ConfigEntry["value"],
+) {
+  wrapper
+    .findAllComponents({ name: "ConfigEntryRow" })
+    .find((row) => (row.props("confEntry") as ConfigEntry).key === key)!
+    .vm.$emit("update:value", value);
+}
+
+function formValue(wrapper: ReturnType<typeof mountWithForm>, key: string) {
+  return (
+    wrapper
+      .findComponent({ name: "EditConfig" })
+      .props("configEntries") as ConfigEntry[]
+  ).find((entry) => entry.key === key)?.value;
 }
 
 enableAutoUnmount(afterEach);
@@ -151,6 +226,44 @@ describe("ProviderSettingsDialog", () => {
     // the form keeps its edits to try again with
     expect(saveFailedMock).toHaveBeenCalledOnce();
     expect(wrapper.emitted("update:open")).toBeUndefined();
+  });
+
+  it("keeps the other changes when one applies at once, and saves them", async () => {
+    const stored = mixedConfig();
+    stored.values.friendly_name.value = "changed on the server";
+    stored.values.connected_players.value = ["player-a"];
+    apiMock.getProviderConfig.mockResolvedValue(mixedConfig());
+    apiMock.saveProviderConfig.mockResolvedValue(stored);
+    const wrapper = mountWithForm();
+    await flushPromises();
+
+    editRow(wrapper, "log_level", "DEBUG");
+    editRow(wrapper, "connected_players", ["player-a"]);
+    await flushPromises();
+
+    expect(apiMock.saveProviderConfig).toHaveBeenCalledExactlyOnceWith(
+      "airplay_receiver",
+      { connected_players: ["player-a"] },
+      INSTANCE_ID,
+    );
+    expect(formValue(wrapper, "log_level")).toBe("DEBUG");
+    expect(formValue(wrapper, "friendly_name")).toBe("changed on the server");
+    expect(formValue(wrapper, "connected_players")).toEqual(["player-a"]);
+
+    await wrapper.find('[data-testid="config-save"]').trigger("click");
+    await flushPromises();
+
+    expect(apiMock.saveProviderConfig).toHaveBeenLastCalledWith(
+      "airplay_receiver",
+      {
+        log_level: "DEBUG",
+        friendly_name: "changed on the server",
+        connected_players: ["player-a"],
+        enabled: true,
+      },
+      INSTANCE_ID,
+      { suppressGlobalError: true },
+    );
   });
 
   it("closes and says why when the settings could not be loaded", async () => {

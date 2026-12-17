@@ -90,6 +90,7 @@ const SERVER_INFO: ServerInfoMessage = {
   external_url: null,
   has_remote_access: false,
   unsupported_install: false,
+  unsupported_cpu: false,
 };
 
 class TestTransport extends BaseTransport {

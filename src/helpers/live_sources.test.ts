@@ -18,6 +18,7 @@ import {
   getLiveSourceIcon,
   getLiveSourceSubtitle,
   getSelectableInputs,
+  getSourceOwnerName,
   hasSelectableInput,
   liveSourcesAvailable,
   matchLiveSources,
@@ -61,6 +62,31 @@ const liveSource = (overrides: Partial<PlayerSource> = {}) =>
 
 const input = (id: string, name: string) =>
   playerSource({ id, name, passive: false, is_input: true });
+
+describe("getSourceOwnerName", () => {
+  const ownedInput = (owner: string | null) => ({
+    ...input("line_in", "Line-in"),
+    owner_player_id: owner,
+  });
+
+  it("names the player a source belongs to", () => {
+    expect(getSourceOwnerName(ownedInput("den"), PLAYERS)).toBe("Den");
+  });
+
+  it("names nothing for a source of no player", () => {
+    expect(getSourceOwnerName(ownedInput(null), PLAYERS)).toBeUndefined();
+  });
+
+  it("names nothing for a device that is only an input", () => {
+    expect(
+      getSourceOwnerName(ownedInput("record_player"), PLAYERS),
+    ).toBeUndefined();
+  });
+
+  it("names nothing for a player the app does not know", () => {
+    expect(getSourceOwnerName(ownedInput("gone"), PLAYERS)).toBeUndefined();
+  });
+});
 
 describe("getLiveSourceSubtitle", () => {
   it("names the player a source belongs to", () => {

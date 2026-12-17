@@ -186,8 +186,15 @@ let modeSyncInitialized = false;
 let modeSyncInitializationPromise: Promise<void> | null = null;
 let pendingModeApplication = Promise.resolve();
 
+// Whether this browser was chosen to play audio, or null while nobody chose.
+function readWebPlayerEnabled(): boolean | null {
+  const stored = readDeviceSetting(WEB_PLAYER_ENABLED);
+  return stored === null ? null : stored === "true";
+}
+
 function resolvePreferredMode(
   browserControlsMode: BrowserMediaControlsMode,
+  webPlayerEnabled: boolean | null,
 ): WebPlayerMode {
   // This route explicitly disables the web player
   const routeDisablesWebPlayer = router.currentRoute.value.matched.some(
@@ -216,7 +223,6 @@ function resolvePreferredMode(
     return WebPlayerMode.SENDSPIN_ONLY;
   }
 
-  const webPlayerEnabled = readDeviceSetting(WEB_PLAYER_ENABLED) !== "false";
   if (webPlayerEnabled) {
     return browserControlsMode === BrowserMediaControlsMode.DISABLED
       ? WebPlayerMode.SENDSPIN_ONLY
@@ -232,7 +238,8 @@ function queueModeApplication(): Promise<void> {
   pendingModeApplication = pendingModeApplication.then(async () => {
     const browserControlsMode = getBrowserMediaControlsMode();
     webPlayer.browserControlsMode = browserControlsMode;
-    const mode = resolvePreferredMode(browserControlsMode);
+    webPlayer.enabled = readWebPlayerEnabled();
+    const mode = resolvePreferredMode(browserControlsMode, webPlayer.enabled);
     if (mode !== webPlayer.mode || mode !== webPlayer.tabMode) {
       await webPlayer.setMode(mode);
     }
@@ -310,6 +317,8 @@ async function canTakeControl(): Promise<boolean> {
 
 export const webPlayer = reactive({
   browserControlsMode: BrowserMediaControlsMode.WEB_PLAYER,
+  // Whether this browser may play audio, null while the user has not chosen yet
+  enabled: readWebPlayerEnabled(),
   // This is target mode shared across all tabs
   mode: WebPlayerMode.DISABLED,
   // This is the true mode of this tab.
@@ -323,6 +332,9 @@ export const webPlayer = reactive({
   player_id: null as string | null,
   // Monotonic identity for player recreation, including same-ID sessions.
   player_generation: 0,
+  // True once this tab's player has connected and can play listen-in audio,
+  // so listen buttons can wait for it instead of failing.
+  audio_ready: false,
   // If the user interacted with the frontend, required to avoid autoplay restrictions
   interacted: false,
   // Timestamp from when the last update was sent
@@ -403,8 +415,13 @@ export const webPlayer = reactive({
         api.subscribe(
           EventType.PLAYER_REMOVED,
           () => {
-            // Player removed server-side: silently fall back to controls only.
+            // Player removed server-side (its provider reloaded, or it was
+            // deleted): silently fall back to controls only. The tab that
+            // played then re-applies its mode, which brings the player back
+            // when this browser still wants one.
+            const ownedPlayback = isPlaybackMode(this.tabMode);
             this.setTabMode(WebPlayerMode.CONTROLS_ONLY, true);
+            if (ownedPlayback) void queueModeApplication();
           },
           this.player_id,
         ),
