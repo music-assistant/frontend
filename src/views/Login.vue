@@ -2166,7 +2166,7 @@ const onQrScannerError = (error: Error) => {
 // Watch for connection state changes from App.vue
 watch(
   () => api.state.value,
-  (connectionState) => {
+  (connectionState, previousState) => {
     // An ended guest session is terminal until the guest rejoins or leaves:
     // connection churn must not replace the explanation with a sign-in form.
     if (step.value === "guest-ended") return;
@@ -2201,7 +2201,8 @@ watch(
     } else if (
       (connectionState === ConnectionState.CONNECTED ||
         connectionState === ConnectionState.AUTHENTICATED) &&
-      step.value === "auto-connect"
+      step.value === "auto-connect" &&
+      previousState === undefined
     ) {
       // Mounted into a reconnect already in flight: show what a mount at RECONNECTING would.
       step.value = "reconnecting";
