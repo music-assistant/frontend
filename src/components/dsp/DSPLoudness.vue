@@ -13,11 +13,13 @@
         decimals: 0,
       }"
     />
-    <div v-else class="flex items-center gap-4 p-4">
-      <span class="min-w-[100px] pl-2 text-muted-foreground">
-        {{ $t("settings.dsp.loudness.reference_volume") }}
-      </span>
-      <span>{{ $t("settings.dsp.loudness.automatic") }}</span>
+    <div v-else class="@container p-4">
+      <div class="flex items-center gap-4">
+        <span class="min-w-[100px] text-muted-foreground @xl:pl-2">
+          {{ $t("settings.dsp.loudness.reference_volume") }}
+        </span>
+        <span>{{ $t("settings.dsp.loudness.automatic") }}</span>
+      </div>
     </div>
     <div class="grid gap-3 px-4 pb-4">
       <Button
@@ -40,7 +42,6 @@
       </p>
     </div>
     <DSPHelp :text="$t('settings.dsp.loudness.help')" />
-    <DSPHelp :text="$t('settings.dsp.loudness.quieter_hint')" />
   </div>
 </template>
 
