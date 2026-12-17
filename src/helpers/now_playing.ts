@@ -1,5 +1,5 @@
-// shared navigation for the item the active player is playing, so the player
-// bar and the full screen player land in the same place
+// shared navigation for the item a player is playing, so the player bar, the
+// full screen player and the move or join offer land in the same place
 import { useCommandCenter } from "@/composables/useCommandCenter";
 import { openExternalItem } from "@/helpers/open_external_item";
 import api from "@/plugins/api";

@@ -34,14 +34,13 @@
     >
       <NowPlayingBadge :show-badge="false" />
     </div>
-    <!-- clipped rather than hidden, so the margin leaves room for the focus ring
-         of the player name and title; spans rather than buttons, so the line
-         still truncates as text -->
+    <!-- spans, not buttons, so the line truncates as text; padded for their
+         focus ring, clipped so a focused one cannot scroll the line -->
     <i18n-t
       :keypath="textKey"
       tag="p"
       scope="global"
-      class="min-w-0 overflow-clip text-ellipsis whitespace-nowrap [overflow-clip-margin:4px]"
+      class="-m-1 min-w-0 overflow-clip p-1 text-ellipsis whitespace-nowrap"
     >
       <template #player>
         <span
@@ -132,7 +131,7 @@ const OFFER_HEIGHT_PROPERTY = "--player-bar-offer-height";
 const TINT_START_PERCENT = 85;
 const TINT_END_PERCENT = 35;
 const LINK_CLASSES =
-  "text-foreground cursor-pointer font-medium hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--v-theme-primary))]";
+  "text-foreground focus-visible:ring-ring/50 cursor-pointer rounded-sm font-medium outline-none hover:underline focus-visible:ring-[3px]";
 
 const {
   source,

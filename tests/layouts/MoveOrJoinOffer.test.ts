@@ -316,6 +316,18 @@ describe("MoveOrJoinOffer", () => {
     },
   );
 
+  it.each([
+    ["keydown", "Enter"],
+    ["keyup", " "],
+  ])("selects the source on %s of %j on its name", async (event, key) => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+
+    await link(wrapper, "Switch to Living room").trigger(event, { key });
+
+    expect(store.activePlayerId).toBe("living_room");
+  });
+
   it("opens the details of what the source plays on a click on the title", async () => {
     setUp({ title: "Harbor Lights" });
     const wrapper = mountOffer();
