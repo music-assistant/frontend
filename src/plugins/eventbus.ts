@@ -68,17 +68,6 @@ export type DeleteConfirmationDialogEvent = {
   onConfirm: () => void | Promise<void>;
 };
 
-export type PlayerGroupPlaybackChange = "remove" | "power_off";
-
-export type PlayerGroupPlaybackDialogEvent = {
-  change: PlayerGroupPlaybackChange;
-  playerName: string;
-  // the player is the built-in player of this device
-  isThisDevice: boolean;
-  onKeepPlaying: () => void | Promise<void>;
-  onStopAndUngroup: () => void | Promise<void>;
-};
-
 // Playback was refused because another player is playing from the only stream of a
 // provider, such as a Spotify account
 export type StreamHeldDialogEvent = {
@@ -207,7 +196,6 @@ export type Events = {
   mergeGenreDialog: MergeGenreDialogEvent;
   deleteGenreDialog: DeleteGenreDialogEvent;
   deleteConfirmationDialog: DeleteConfirmationDialogEvent;
-  playerGroupPlaybackDialog: PlayerGroupPlaybackDialogEvent;
   streamHeldDialog: StreamHeldDialogEvent;
   linkGenreDialog: LinkGenreDialogEvent;
   genreImageDialog: GenreImageDialogEvent;

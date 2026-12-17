@@ -1,5 +1,9 @@
 import type { MusicAssistantApi } from "@/plugins/api";
-import type { Player, PlayerConfig } from "@/plugins/api/interfaces";
+import {
+  type Player,
+  type PlayerConfig,
+  PlayerType,
+} from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -94,5 +98,50 @@ describe("SettingsPlayerRow", () => {
     expect(statusIcons(wrapper)[0].attributes("aria-label")).toBe(
       "This player is not (yet) available",
     );
+  });
+
+  it("marks a player that is hidden in the user interface", () => {
+    apiMock.players = {
+      kitchen: {
+        player_id: "kitchen",
+        available: true,
+        hide_in_ui: true,
+        output_protocols: [],
+      },
+    };
+    const wrapper = mountRow();
+
+    expect(
+      wrapper.get('[data-testid="player-hidden"]').attributes("aria-label"),
+    ).toBe("This player is hidden in the user interface");
+  });
+
+  it("does not mark a player that is shown", () => {
+    apiMock.players = {
+      kitchen: {
+        player_id: "kitchen",
+        available: true,
+        hide_in_ui: false,
+        output_protocols: [],
+      },
+    };
+    const wrapper = mountRow();
+
+    expect(wrapper.find('[data-testid="player-hidden"]').exists()).toBe(false);
+  });
+
+  it("does not mark an audio input, which is always hidden", () => {
+    apiMock.players = {
+      kitchen: {
+        player_id: "kitchen",
+        type: PlayerType.SOURCE,
+        available: true,
+        hide_in_ui: true,
+        output_protocols: [],
+      },
+    };
+    const wrapper = mountRow();
+
+    expect(wrapper.find('[data-testid="player-hidden"]').exists()).toBe(false);
   });
 });
