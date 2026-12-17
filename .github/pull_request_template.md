@@ -18,7 +18,7 @@ behaviour, so the two can be reviewed and released together.
 ## Types of changes
 
 <!--
-Tick exactly one box below. CI (.github/workflows/pr-labels.yaml) derives
+Tick exactly one type box below. CI (.github/workflows/pr-labels.yaml) derives
 the label from the ticked box and applies it automatically; the
 release-notes generator uses that same label to slot this change
 into the next release notes.
@@ -32,6 +32,13 @@ into the next release notes.
 - [ ] Maintenance / chore — `maintenance`
 - [ ] CI / workflow change — `ci`
 - [ ] Dependencies bump — `dependencies`
+
+<!--
+Optional, on top of the box above. Tick it when users would want to
+read about this change in the release blog post.
+-->
+
+- [ ] Worth a mention in the release blog post — `noteworthy-change`
 
 ## Checklist
 

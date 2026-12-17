@@ -401,4 +401,152 @@ describe("who maintains a provider", () => {
       "https://github.com/music-assistant/support/issues/new?template=1_bug_report.yml&labels=triage%2CSpotify+Connect&title=Spotify+Connect%3A+",
     );
   });
+
+  describe("with a problem to report", () => {
+    const prefill = {
+      summary: "A pause or stop between tracks",
+      version: "2.10.0b5",
+      details: "Device: Google Nest Mini\nFlow mode: on",
+    };
+
+    it("prefills the problem report with the summary, the version and the details", () => {
+      const url = new URL(
+        getProviderHelpUrl(
+          providerManifest({ domain: "chromecast", name: "Chromecast" }),
+          undefined,
+          prefill,
+        ),
+      );
+
+      expect(`${url.origin}${url.pathname}`).toBe(
+        "https://github.com/music-assistant/support/issues/new",
+      );
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        template: "1_bug_report.yml",
+        labels: "triage,chromecast",
+        title: "Chromecast: A pause or stop between tracks",
+        version: "2.10.0b5",
+        additional: "Device: Google Nest Mini\nFlow mode: on",
+      });
+    });
+
+    it("prefills what happened and the AI analysis when there are any", () => {
+      const url = new URL(
+        getProviderHelpUrl(
+          providerManifest({ domain: "chromecast", name: "Chromecast" }),
+          undefined,
+          {
+            ...prefill,
+            description: "It stops after every track",
+            aiAnalysis: "Flow mode is off.",
+          },
+        ),
+      );
+
+      expect(url.searchParams.get("what_happened")).toBe(
+        "It stops after every track",
+      );
+      expect(url.searchParams.get("ai_analysis")).toBe("Flow mode is off.");
+    });
+
+    it("leaves out what happened and the AI analysis when they are empty", () => {
+      const url = new URL(
+        getProviderHelpUrl(undefined, undefined, {
+          ...prefill,
+          description: "",
+          aiAnalysis: "",
+        }),
+      );
+
+      expect(url.searchParams.has("what_happened")).toBe(false);
+      expect(url.searchParams.has("ai_analysis")).toBe(false);
+    });
+
+    it("shortens the AI analysis first to keep the link short enough for GitHub", () => {
+      // text in another script takes several characters per letter in a link
+      const description = "Воспроизведение останавливается. ".repeat(20);
+      const link = getProviderHelpUrl(undefined, undefined, {
+        ...prefill,
+        description,
+        aiAnalysis: "Анализ. ".repeat(1000),
+      });
+      const url = new URL(link);
+
+      expect(link.length).toBeLessThanOrEqual(8000);
+      expect(url.searchParams.get("ai_analysis")).toMatch(/^Анализ\. .*…$/);
+      expect(url.searchParams.get("what_happened")).toBe(description);
+      expect(url.searchParams.get("additional")).toBe(prefill.details);
+    });
+
+    it("shortens what happened once the AI analysis is left out", () => {
+      const link = getProviderHelpUrl(undefined, undefined, {
+        ...prefill,
+        description: "停止".repeat(2000),
+        aiAnalysis: "分析".repeat(2000),
+      });
+      const url = new URL(link);
+
+      expect(link.length).toBeLessThanOrEqual(8000);
+      expect(url.searchParams.has("ai_analysis")).toBe(false);
+      expect(url.searchParams.get("what_happened")).toMatch(/^(停止)+停?…$/);
+    });
+
+    it("leaves the title to the reporter without a summary", () => {
+      const url = new URL(
+        getProviderHelpUrl(
+          providerManifest({ domain: "chromecast", name: "Chromecast" }),
+          undefined,
+          { ...prefill, summary: "" },
+        ),
+      );
+
+      expect(url.searchParams.get("title")).toBe("Chromecast: ");
+    });
+
+    it("sends the report to the maintainer's support link, without a prefill", () => {
+      expect(
+        getProviderHelpUrl(
+          providerManifest({
+            domain: "spotify",
+            support_url: "https://github.com/jane/spotify/issues",
+          }),
+          undefined,
+          prefill,
+        ),
+      ).toBe("https://github.com/jane/spotify/issues");
+    });
+
+    it("sends the report for one from the community catalog to its issues, without a prefill", () => {
+      expect(
+        getProviderHelpUrl(
+          providerManifest({ domain: "radio" }),
+          "https://github.com/jane/radio",
+          prefill,
+        ),
+      ).toBe("https://github.com/jane/radio/issues");
+    });
+
+    it("reports a problem about no provider with the summary as its title and only the triage label", () => {
+      const url = new URL(getProviderHelpUrl(undefined, undefined, prefill));
+
+      expect(`${url.origin}${url.pathname}`).toBe(
+        "https://github.com/music-assistant/support/issues/new",
+      );
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        template: "1_bug_report.yml",
+        labels: "triage",
+        title: "A pause or stop between tracks",
+        version: "2.10.0b5",
+        additional: "Device: Google Nest Mini\nFlow mode: on",
+      });
+    });
+
+    it("leaves the title of a report about no provider to the reporter without a summary", () => {
+      const url = new URL(
+        getProviderHelpUrl(undefined, undefined, { ...prefill, summary: "" }),
+      );
+
+      expect(url.searchParams.get("title")).toBe("");
+    });
+  });
 });

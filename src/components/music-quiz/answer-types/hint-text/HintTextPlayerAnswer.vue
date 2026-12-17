@@ -57,6 +57,7 @@
         <Button
           type="submit"
           size="lg"
+          :variant="sendHurry ? 'warning' : 'default'"
           :disabled="!canSubmit"
           data-testid="hint-text-submit"
         >
@@ -64,6 +65,16 @@
           {{ $t("providers.music_quiz.title_reveal_submit_guess") }}
         </Button>
       </div>
+      <!-- Kept mounted so screen readers announce the hint; empty, it cancels the form gap. -->
+      <p
+        class="text-foreground text-sm font-medium empty:-mt-2"
+        role="status"
+        data-testid="hint-text-send-hurry"
+      >
+        <template v-if="sendHurry">
+          {{ $t("providers.music_quiz.title_reveal_send_hurry") }}
+        </template>
+      </p>
       <p
         v-if="showAttemptsLeft"
         class="text-muted-foreground text-sm"
@@ -98,7 +109,7 @@
         <span class="min-w-0 flex-1 truncate line-through">{{
           item.text
         }}</span>
-        <Badge v-if="item.close" variant="secondary">
+        <Badge v-if="item.close">
           {{ $t("providers.music_quiz.title_reveal_close") }}
         </Badge>
       </li>
@@ -107,22 +118,22 @@
     <HintTextProgress :statuses="roundPlayerStatuses" />
   </template>
 
-  <template v-else-if="state.phase === 'reveal'">
-    <p
-      v-if="!canAnswerRound"
-      class="text-muted-foreground text-center"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.waiting_for_next") }}
-    </p>
-    <p
-      v-else-if="!state.you.solved"
-      class="text-destructive text-center font-semibold"
-      role="status"
-    >
-      {{ $t("providers.music_quiz.title_reveal_not_solved") }}
-    </p>
-  </template>
+  <!-- Otherwise the round result banner above says how the round went. -->
+  <p
+    v-else-if="state.phase === 'reveal' && !canAnswerRound"
+    class="text-muted-foreground text-center"
+    role="status"
+  >
+    {{ $t("providers.music_quiz.waiting_for_next") }}
+  </p>
+  <p
+    v-else-if="state.phase === 'reveal' && unsentGuess"
+    class="text-muted-foreground text-center"
+    role="status"
+    data-testid="hint-text-not-sent"
+  >
+    {{ $t("providers.music_quiz.title_reveal_not_sent") }}
+  </p>
 </template>
 
 <script setup lang="ts">
@@ -138,6 +149,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useMusicQuizAnswerDeadline } from "@/composables/music-quiz/useMusicQuizAnswerDeadline";
 import type {
   MusicQuizTitleRevealPersonalizedState,
   MusicQuizTitleRevealRound,
@@ -149,6 +161,7 @@ import { PartyPopper, Send, Trophy, X } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 
 const ATTEMPTS_LEFT_WARNING_THRESHOLD = 5;
+const SEND_WARNING_SECONDS = 5;
 
 const props =
   defineProps<
@@ -190,6 +203,24 @@ const attemptsLeftLabel = computed(() =>
 const canSubmit = computed(
   () =>
     !props.busy && !!guess.value.trim() && props.state.you.attempts_left !== 0,
+);
+const { remainingSeconds } = useMusicQuizAnswerDeadline({
+  active: () => props.state.phase === "answering",
+  deadline: () => props.currentRound.deadline,
+  duration: () => props.state.answer_duration,
+});
+// the server only scores sent guesses, so typed text is lost when time runs out
+const unsentGuess = computed(
+  () =>
+    !props.state.you.solved &&
+    props.state.you.attempts_left !== 0 &&
+    !!guess.value.trim(),
+);
+const sendHurry = computed(
+  () =>
+    unsentGuess.value &&
+    remainingSeconds.value !== null &&
+    remainingSeconds.value <= SEND_WARNING_SECONDS,
 );
 // newest first, so the latest feedback sits right below the input
 const wrongGuesses = computed(() =>

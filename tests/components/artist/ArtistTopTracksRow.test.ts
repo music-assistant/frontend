@@ -1,13 +1,17 @@
 /**
  * A top track the server knows only by an external id has no provider
  * mappings yet: it keeps its play button, since the server looks it up when it
- * is played, and is muted like a discography release.
+ * is played, and is muted like a discography release until a music service is
+ * known to have it.
  */
 import ArtistTopTracksRow from "@/components/artist/ArtistTopTracksRow.vue";
+import { api } from "@/plugins/api";
 import type { Track } from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { artist } from "../../fixtures/artist";
+import { providerInstance } from "../../fixtures/providerInstance";
+import { providerMapping } from "../../fixtures/providerMapping";
 import { track } from "../../fixtures/track";
 
 vi.mock("@/plugins/api", () => {
@@ -61,6 +65,10 @@ function mountRow(tracks: Track[]) {
 }
 
 describe("ArtistTopTracksRow for a track that is not in the library", () => {
+  afterEach(() => {
+    delete api.providers["test_provider--1"];
+  });
+
   it("offers its play button", () => {
     const wrapper = mountRow([topTrack, unavailableTrack]);
     const labels = wrapper
@@ -81,5 +89,16 @@ describe("ArtistTopTracksRow for a track that is not in the library", () => {
       expect.arrayContaining(["opacity-55", "grayscale"]),
     );
     expect(otherThumb.classes()).not.toContain("grayscale");
+  });
+
+  it("shows its artwork in colour once a music service is known to have it", () => {
+    api.providers["test_provider--1"] = providerInstance();
+    const wrapper = mountRow([
+      { ...topTrack, provider_mappings: [providerMapping()] },
+    ]);
+
+    expect(
+      wrapper.getComponent({ name: "MediaItemThumb" }).classes(),
+    ).not.toContain("grayscale");
   });
 });

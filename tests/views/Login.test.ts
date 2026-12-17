@@ -64,6 +64,7 @@ vi.mock("@/plugins/api", async () => {
       AUTHENTICATED: "authenticated",
       AUTHENTICATING: "authenticating",
       AUTH_REQUIRED: "auth_required",
+      CONNECTED: "connected",
       DISCONNECTED: "disconnected",
       FAILED: "failed",
       RECONNECTING: "reconnecting",
@@ -905,6 +906,36 @@ describe("connection state changes", () => {
     await flushPromises();
     expect(wrapper.text()).not.toContain("Reconnecting");
     expect(wrapper.text()).toContain("Connect");
+    wrapper.unmount();
+  });
+
+  it("does not call the first Home Assistant connection a reconnect", async () => {
+    setLocation("hassio_ingress/server/");
+    mockHostedFrontend();
+    mocks.serverInfo.value = {
+      homeassistant_addon: true,
+      server_id: "server-id",
+    };
+    mocks.getCurrentUserInfo.mockReturnValue(new Promise(() => {}));
+    const wrapper = mountLogin();
+    await flushPromises();
+
+    mocks.apiState.value = "connected";
+
+    await flushPromises();
+    expect(wrapper.text()).toContain("Authenticating...");
+    expect(wrapper.text()).not.toContain("Reconnecting");
+    wrapper.unmount();
+  });
+
+  it("shows the reconnecting screen when mounted into a live connection", async () => {
+    mockStandaloneFrontend();
+    mocks.apiState.value = "connected";
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(wrapper.text()).toContain("Reconnecting");
     wrapper.unmount();
   });
 

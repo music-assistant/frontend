@@ -140,6 +140,27 @@ export const getProviderIconDomain = function (
   return item.provider;
 };
 
+/** A music service an item is mapped to. */
+export interface MappedService {
+  domain: string;
+  name: string;
+  // the first web page for the item on the service, absent when none of its
+  // mappings has one (a local file's link is its path, which a browser
+  // cannot open)
+  url?: string;
+}
+
+// mirrors isWebUrl, which cannot be imported here: @/helpers/utils pulls in
+// browser-only modules
+const isWebPage = (url: string | null): url is string => {
+  if (!url) return false;
+  try {
+    return ["http:", "https:"].includes(new URL(url).protocol);
+  } catch {
+    return false;
+  }
+};
+
 /**
  * The music services an item is mapped to, named after the service itself.
  *
@@ -149,19 +170,26 @@ export const getProviderIconDomain = function (
  */
 export function mappedServices(item: {
   provider_mappings: ProviderMapping[];
-}): Array<{ domain: string; name: string }> {
-  const seen = new Set<string>();
-  const services: Array<{ domain: string; name: string }> = [];
+}): MappedService[] {
+  const services = new Map<string, MappedService>();
   for (const mapping of item.provider_mappings) {
-    if (seen.has(mapping.provider_domain)) continue;
+    const url = isWebPage(mapping.url) ? mapping.url : undefined;
+    const known = services.get(mapping.provider_domain);
+    if (known) {
+      known.url ??= url;
+      continue;
+    }
     const name =
       api.getProviderManifest(mapping.provider_domain)?.name ||
       api.getProvider(mapping.provider_instance)?.name;
     if (!name) continue;
-    seen.add(mapping.provider_domain);
-    services.push({ domain: mapping.provider_domain, name });
+    services.set(mapping.provider_domain, {
+      domain: mapping.provider_domain,
+      name,
+      url,
+    });
   }
-  return services;
+  return [...services.values()];
 }
 
 /**
@@ -215,11 +243,11 @@ export const getProviderRootDomain = function (
 export const EXTERNAL_PROVIDER = "external";
 
 /**
- * Whether the item is known only by an external id, so not found yet in the
- * library or on one of the user's music services.
+ * Whether the item is known only by an external id, so not in the library.
  *
  * The server looks such an item up when it is opened, played or added to the
- * library. Its is_playable flag tells whether it can be played as it is.
+ * library. Its is_playable flag tells whether it can be played as it is, and
+ * its provider mappings name the user's music services known to have it.
  */
 export const isExternalItem = function (
   item: MediaItemType | ItemMapping,
@@ -248,16 +276,14 @@ export const itemIsAvailable = function (
   return false;
 };
 
-export const getSourceName = function (player: Player) {
-  const source_id = player.active_source || "";
-  // source id is a queue id
-  if (source_id in api.queues) return api.queues[source_id].display_name;
-  for (const source of player.source_list) {
-    if (source_id == source.id) {
-      return source.name;
-    }
-  }
-  return source_id;
+/**
+ * Whether the item is known only by an external id and none of the user's
+ * music services is known to have it.
+ */
+export const isUnmatchedExternalItem = function (
+  item: MediaItemType | ItemMapping,
+): boolean {
+  return isExternalItem(item) && !itemIsAvailable(item);
 };
 
 /**

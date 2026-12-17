@@ -147,10 +147,11 @@
             v-if="
               row.kind === 'recommendation' &&
               row.folder?.type === RecommendationFolderType.TIMELINE &&
-              rowItemsMap.get(row.id) !== undefined
+              (rowItemsMap.get(row.id)?.length ?? 0) > 0
             "
             :title="row.folder.name"
-            :view-all-to="editMode ? undefined : rowBrowseRoute(row.folder)"
+            :view-all-to="rowViewAllTo(row)"
+            :view-all-source="rowViewAllSource(row.folder)"
             :provider="folderProvider(row.folder)"
             :items="rowItemsMap.get(row.id) ?? []"
             :dimmed="editMode && row.hidden"
@@ -177,11 +178,12 @@
             </template>
           </EditorialTimeline>
 
-          <!-- Recommendation shelf (including timeline loading state) -->
+          <!-- Recommendation shelf (including a timeline row while it loads or when it is empty) -->
           <EditorialShelf
             v-else-if="row.kind === 'recommendation' && row.folder"
             :title="row.folder.name"
-            :view-all-to="editMode ? undefined : rowBrowseRoute(row.folder)"
+            :view-all-to="rowViewAllTo(row)"
+            :view-all-source="rowViewAllSource(row.folder)"
             :subtitle="row.folder.subtitle"
             :provider="folderProvider(row.folder)"
             :dimmed="editMode && row.hidden"
@@ -259,6 +261,16 @@
               "
             >
               <p class="ed-shelf__empty">{{ $t("no_content_filter") }}</p>
+            </template>
+            <!-- edit mode still lists an empty row, which Discover itself leaves out -->
+            <template
+              v-else-if="
+                editMode && (rowItemsMap.get(row.id)?.length ?? 0) === 0
+              "
+            >
+              <p class="ed-shelf__empty">
+                {{ $t("discover_row_empty_hidden") }}
+              </p>
             </template>
             <template v-else>
               <EditorialMediaCard
@@ -377,6 +389,7 @@ interface DiscoverSnapshot {
   recentlyPlayed: ItemMapping[];
   rowItemsMap: Map<string, MediaItemTypeOrItemMapping[]>;
   genres: Genre[];
+  hasPlays: boolean | undefined;
   scrollPos: number;
 }
 let prevState: DiscoverSnapshot | undefined;
@@ -402,10 +415,15 @@ import {
   setDiscoverRowHidden,
   setDiscoverRowsOrder,
 } from "@/components/discover/utils/discoverRows";
-import { rowBrowseRoute } from "@/components/discover/utils/rowBrowse";
+import {
+  rowTitleIsShared,
+  rowViewAllRoute,
+  type RowFilters,
+} from "@/components/discover/utils/rowBrowse";
 import ViewAllLink from "@/components/ViewAllLink.vue";
 import {
   isRecommendationRowVisible,
+  isStatisticsRowVisible,
   rowIdsNeedingItems,
 } from "@/components/discover/utils/rowItems";
 import {
@@ -451,7 +469,7 @@ import {
   ref,
   watch,
 } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, type RouteLocationRaw } from "vue-router";
 
 // the chart library loads with the statistics row, not with Discover
 const StatisticsTeaserRow = defineAsyncComponent(
@@ -472,6 +490,8 @@ const recommendations = ref<RecommendationFolder[]>([]);
 const rowItemsMap = ref(new Map<string, MediaItemTypeOrItemMapping[]>());
 const recentlyPlayed = ref<ItemMapping[]>([]);
 const genres = ref<Genre[]>([]);
+// whether the current user has any play at all; undefined = not known yet
+const hasPlays = ref<boolean>();
 
 const tilesPerView = computed(() => {
   const isPhone = getBreakpointValue({ breakpoint: "bp1", condition: "lt" });
@@ -608,6 +628,17 @@ const filterMenuTitle = (row: DiscoverRow): string =>
 const rowHasFilterMenu = (row: DiscoverRow): boolean =>
   row.folder !== undefined &&
   (rowSupportsProviderFilter(row.folder) || rowSupportsHidePlayed(row.folder));
+
+// The filters a row's items are fetched with, which its "View all" keeps.
+const rowFilters = (
+  folder: RecommendationFolder,
+  rowId: string,
+): RowFilters => ({
+  providers: rowSupportsProviderFilter(folder)
+    ? providerFilterParamForRow(rowId)
+    : undefined,
+  hidePlayed: rowHidesPlayed(folder, rowId),
+});
 
 // Whether a row currently has an active filter -- used to keep the row (and
 // its filter control) visible even if that filter empties its results.
@@ -808,9 +839,33 @@ const displayedRows = computed(() =>
           props.editMode,
           rowHasActiveFilter(row),
         )
-      : props.editMode || !row.hidden,
+      : row.kind === "statistics"
+        ? isStatisticsRowVisible(row, hasPlays.value, props.editMode)
+        : props.editMode || !row.hidden,
   ),
 );
+
+const rowViewAllTo = (row: DiscoverRow): RouteLocationRaw | undefined =>
+  row.folder
+    ? rowViewAllRoute(
+        row.folder,
+        rowItemsMap.value.get(row.id),
+        rowFilters(row.folder, row.id),
+        props.editMode,
+      )
+    : undefined;
+
+const displayedFolders = computed(() =>
+  displayedRows.value.flatMap((row) => (row.folder ? [row.folder] : [])),
+);
+
+// Where a row's items come from, named on its "View all" link for screen
+// readers when another row shares its title, like "Trending" of two radio
+// sources.
+const rowViewAllSource = (folder: RecommendationFolder): string | undefined =>
+  rowTitleIsShared(folder, displayedFolders.value)
+    ? api.getProviderName(folder.provider)
+    : undefined;
 
 // The recommendation rows currently visible to the user (not hidden). The Top
 // Picks hero draws only from these, so an opted-out row never feeds it.
@@ -821,6 +876,10 @@ const shownRecRowIds = computed(
         .filter((r) => r.kind === "recommendation" && !r.hidden)
         .map((r) => r.id),
     ),
+);
+
+const statisticsRowShown = computed(() =>
+  allRows.value.some((row) => row.kind === "statistics" && !row.hidden),
 );
 
 const toggleRow = (row: DiscoverRow) => {
@@ -887,15 +946,13 @@ const fetchRowItems = async (ids: string[]): Promise<void> => {
       if (!folder) return;
       const generation = (rowFetchGeneration.get(id) ?? 0) + 1;
       rowFetchGeneration.set(id, generation);
-      const providers = rowSupportsProviderFilter(folder)
-        ? providerFilterParamForRow(id)
-        : undefined;
+      const { providers, hidePlayed } = rowFilters(folder, id);
       const items = await api
         .getRecommendationItems(
           folder.provider,
           folder.item_id,
           providers,
-          rowHidesPlayed(folder, id),
+          hidePlayed,
         )
         .catch((err) => {
           console.error(
@@ -948,6 +1005,21 @@ const loadGenres = async () => {
     .sort((a, b) => total(b.item_id) - total(a.item_id))
     .slice(0, 8);
 };
+
+// Asked only for a shown statistics row that has no known play yet. The server
+// returns no points for a user without plays; a failure leaves the state as is.
+let checkingHasPlays = false;
+const loadHasPlays = async (): Promise<void> => {
+  if (hasPlays.value || checkingHasPlays || !statisticsRowShown.value) return;
+  checkingHasPlays = true;
+  const plays = await api.getPlaysOverTime("all_time", "month").catch((err) => {
+    console.error("Failed to check play history:", err);
+    return undefined;
+  });
+  checkingHasPlays = false;
+  if (plays !== undefined) hasPlays.value = plays.length > 0;
+};
+watch(statisticsRowShown, () => loadHasPlays());
 
 let unmounted = false;
 let refreshRecommendationsTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1011,6 +1083,8 @@ const unsubscribePlaylog = api.subscribe(
         items.filter((item) => item.uri !== uri),
       );
     }
+    // ask the server: not every media type counts as a play in statistics
+    if (update?.fully_played) loadHasPlays();
     scheduleRecommendationRefresh();
   },
 );
@@ -1042,6 +1116,8 @@ onMounted(async () => {
     recentlyPlayed.value = snapshot.recentlyPlayed;
     rowItemsMap.value = snapshot.rowItemsMap;
     genres.value = snapshot.genres;
+    hasPlays.value = snapshot.hasPlays;
+    loadHasPlays();
     resolveHeroPicks();
     loading.value = false;
     nextTick(() => {
@@ -1060,7 +1136,9 @@ onMounted(async () => {
     return;
   }
 
-  await loadRecommendationRows();
+  // the plays check gates the page as well, so the statistics row never shows
+  // first and then goes
+  await Promise.all([loadRecommendationRows(), loadHasPlays()]);
   if (unmounted) return;
   loading.value = false;
 
@@ -1082,6 +1160,7 @@ onBeforeUnmount(() => {
     recentlyPlayed: recentlyPlayed.value,
     rowItemsMap: rowItemsMap.value,
     genres: genres.value,
+    hasPlays: hasPlays.value,
     scrollPos: el?.scrollTop ?? 0,
   };
 });

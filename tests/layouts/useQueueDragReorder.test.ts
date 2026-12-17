@@ -18,7 +18,7 @@ vi.mock("@/plugins/api", () => ({
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
 
 const ITEM_HEIGHT = 60;
-// the "Up next" divider and the queue mode banner above the first up-next item
+// the "Up next" divider above the first up-next item
 const LEAD_HEIGHT = 72;
 const FIRST_UP_NEXT = 1;
 const DRAGGED = 3;

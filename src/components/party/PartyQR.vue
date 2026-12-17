@@ -295,7 +295,6 @@ async function generateQRCode() {
 }
 
 .qr-actions :deep([data-slot="button"]) {
-  border-color: var(--qr-color);
   background: rgba(127, 127, 127, 0.12);
   color: var(--qr-color);
 }

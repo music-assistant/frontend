@@ -54,6 +54,14 @@
             <ProviderMaintainerMarker v-if="community" variant="icon" />
           </div>
           <p
+            v-if="dependencyHint"
+            :class="LINE_CLASS"
+            class="text-muted-foreground"
+            data-testid="provider-dependency"
+          >
+            {{ dependencyHint }}
+          </p>
+          <p
             v-if="isError"
             :class="LINE_CLASS"
             class="text-destructive"
@@ -145,6 +153,7 @@
     :removable="removable"
     :syncing="syncing"
     :description="description"
+    :dependency-hint="dependencyHint"
     :labels="labels"
     :access-summary="accessSummary"
     :status-variant="statusVariant"
@@ -192,7 +201,9 @@ import { Item } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { useCatalogIcon } from "@/composables/settings/catalog/useCatalogIcon";
 import { useHoldToOpenMenu } from "@/composables/useHoldToOpenMenu";
+import { getDependencyHint } from "@/helpers/provider_add";
 import { getShownLabels, type ProviderLabel } from "@/helpers/provider_labels";
+import { api } from "@/plugins/api";
 import type { ProviderConfig } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { Ban, MoreVertical, RefreshCw, TriangleAlert } from "@lucide/vue";
@@ -260,6 +271,12 @@ const { src: iconSrc, onDark } = useCatalogIcon(
 );
 
 const menuLabel = computed(() => `${$t("more_options")}: ${props.name}`);
+
+// a provider that needs another one says which, also once it is set up
+const dependencyHint = computed(() => {
+  const manifest = api.providerManifests[props.config.domain];
+  return manifest ? getDependencyHint(manifest) : "";
+});
 
 const offersShown = computed(
   () => getShownLabels(props.labels ?? []).length > 0,

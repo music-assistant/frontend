@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { role } from "../../tests/fixtures/role";
 import {
   assignableRoles,
+  CUSTOM_ROLE_BASE_SCOPES,
   customRoleScopes,
   extraPermissions,
   GRANTABLE_SCOPES,
-  GUEST_SCOPES,
   isImpliedScope,
   neededByLabelKey,
   roleDisplayName,
@@ -29,19 +29,26 @@ const admin = role({
 const member = role({
   role_id: UserRole.USER,
   name: "User",
-  scopes: [...GUEST_SCOPES, Scope.LIBRARY_WRITE],
+  scopes: [...CUSTOM_ROLE_BASE_SCOPES, Scope.LIBRARY_WRITE],
   builtin: true,
 });
+// the guest role only reads players and queues
 const guest = role({
   role_id: UserRole.GUEST,
   name: "Guest",
-  scopes: [...GUEST_SCOPES],
+  scopes: [
+    Scope.LIBRARY_READ,
+    Scope.PLAYERS_READ,
+    Scope.QUEUES_READ,
+    Scope.PROVIDERS_READ,
+    Scope.CONFIG_PLAYERS_READ,
+  ],
   builtin: true,
 });
 const service = role({
   role_id: UserRole.SERVICE,
   name: "Service",
-  scopes: [...GUEST_SCOPES, Scope.USERS_IMPERSONATE],
+  scopes: [...CUSTOM_ROLE_BASE_SCOPES, Scope.USERS_IMPERSONATE],
   builtin: true,
 });
 const kids = role({ role_id: "kids-id", name: "Kids" });
@@ -115,16 +122,18 @@ describe("GRANTABLE_SCOPES", () => {
     expect(GRANTABLE_SCOPES).not.toContain(scope);
   });
 
-  it("offers none of the guest scopes, which a custom role always holds", () => {
+  it("offers none of the base scopes, which a custom role always holds", () => {
     expect(
-      GRANTABLE_SCOPES.filter((scope) => GUEST_SCOPES.includes(scope)),
+      GRANTABLE_SCOPES.filter((scope) =>
+        CUSTOM_ROLE_BASE_SCOPES.includes(scope),
+      ),
     ).toEqual([]);
   });
 });
 
 describe("customRoleScopes", () => {
-  it("always holds the guest scopes", () => {
-    expect(customRoleScopes([])).toEqual([...GUEST_SCOPES].sort());
+  it("always holds the base scopes", () => {
+    expect(customRoleScopes([])).toEqual([...CUSTOM_ROLE_BASE_SCOPES].sort());
   });
 
   it.each([
@@ -151,10 +160,10 @@ describe("customRoleScopes", () => {
 });
 
 describe("toggleScope", () => {
-  const guestScopes = customRoleScopes([]);
+  const baseScopes = customRoleScopes([]);
 
   it("turns a scope on along with the scope it needs", () => {
-    const scopes = toggleScope(guestScopes, Scope.CONFIG_PROVIDERS_OWN, true);
+    const scopes = toggleScope(baseScopes, Scope.CONFIG_PROVIDERS_OWN, true);
 
     expect(scopes).toEqual(
       customRoleScopes([
@@ -165,13 +174,13 @@ describe("toggleScope", () => {
   });
 
   it("turns a scope off", () => {
-    const scopes = toggleScope(guestScopes, Scope.USERS_READ, true);
+    const scopes = toggleScope(baseScopes, Scope.USERS_READ, true);
 
-    expect(toggleScope(scopes, Scope.USERS_READ, false)).toEqual(guestScopes);
+    expect(toggleScope(scopes, Scope.USERS_READ, false)).toEqual(baseScopes);
   });
 
   it("keeps a scope on while another scope needs it", () => {
-    const scopes = toggleScope(guestScopes, Scope.CONFIG_PROVIDERS_OWN, true);
+    const scopes = toggleScope(baseScopes, Scope.CONFIG_PROVIDERS_OWN, true);
 
     expect(isImpliedScope(scopes, Scope.CONFIG_PROVIDERS_READ)).toBe(true);
     expect(toggleScope(scopes, Scope.CONFIG_PROVIDERS_READ, false)).toEqual(
@@ -181,7 +190,7 @@ describe("toggleScope", () => {
 
   it("leaves the needed scope on, and free, when the scope needing it goes", () => {
     const scopes = toggleScope(
-      toggleScope(guestScopes, Scope.CONFIG_PROVIDERS_OWN, true),
+      toggleScope(baseScopes, Scope.CONFIG_PROVIDERS_OWN, true),
       Scope.CONFIG_PROVIDERS_OWN,
       false,
     );
@@ -190,9 +199,9 @@ describe("toggleScope", () => {
     expect(isImpliedScope(scopes, Scope.CONFIG_PROVIDERS_READ)).toBe(false);
   });
 
-  it("never turns a guest scope off", () => {
-    expect(toggleScope(guestScopes, Scope.LIBRARY_READ, false)).toEqual(
-      guestScopes,
+  it("never turns a base scope off", () => {
+    expect(toggleScope(baseScopes, Scope.LIBRARY_READ, false)).toEqual(
+      baseScopes,
     );
   });
 });
@@ -216,8 +225,10 @@ describe("roleTemplateScopes", () => {
     );
   });
 
-  it("starts a copy of the guest role from the guest scopes", () => {
-    expect(roleTemplateScopes(guest)).toEqual([...GUEST_SCOPES].sort());
+  it("starts a copy of the guest role from the base scopes", () => {
+    expect(roleTemplateScopes(guest)).toEqual(
+      [...CUSTOM_ROLE_BASE_SCOPES].sort(),
+    );
   });
 });
 
@@ -243,7 +254,7 @@ describe("extraPermissions", () => {
   it("lists what a builtin role holds beyond what a custom role can get", () => {
     expect(
       extraPermissions([
-        ...GUEST_SCOPES,
+        ...CUSTOM_ROLE_BASE_SCOPES,
         Scope.CONFIG_PLAYERS_WRITE,
         Scope.USERS_READ,
         Scope.USERS_IMPERSONATE,

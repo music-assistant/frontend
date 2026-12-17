@@ -161,7 +161,11 @@ describe("SystemConfig", () => {
 async function mountPage() {
   const wrapper = mount(SystemConfig, {
     global: {
-      stubs: { RouterLink: RouterLinkStub, UnsupportedInstallBanner: true },
+      stubs: {
+        RouterLink: RouterLinkStub,
+        UnsupportedInstallBanner: true,
+        UnsupportedCpuBanner: true,
+      },
     },
   });
   await flushPromises();

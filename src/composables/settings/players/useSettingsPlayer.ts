@@ -1,5 +1,6 @@
 import { getPlayerName } from "@/helpers/player_config";
 import {
+  canHidePlayer,
   getPlayerSetupReason,
   isBuiltinPlayer,
   isPlayerUnavailable,
@@ -15,6 +16,10 @@ export function useSettingsPlayer(playerConfig: Ref<PlayerConfig>) {
   const isUnavailable = computed(() => isPlayerUnavailable(player.value));
   const isThisDevice = computed(
     () => player.value !== undefined && isBuiltinPlayer(player.value),
+  );
+  // hidden in the user interface; an audio input, which always is, does not count
+  const isHidden = computed(
+    () => canHidePlayer(player.value) && player.value.hide_in_ui,
   );
   const needsSetup = computed(
     () => playerConfig.value.enabled && (player.value?.needs_setup ?? false),
@@ -39,6 +44,7 @@ export function useSettingsPlayer(playerConfig: Ref<PlayerConfig>) {
     playerName,
     isUnavailable,
     isThisDevice,
+    isHidden,
     needsSetup,
     setupReason,
     providerName,

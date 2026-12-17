@@ -71,6 +71,28 @@ describe("RoleDetailsDialog", () => {
     ).toBe(true);
   });
 
+  it("shows only what the guest role may do, which leaves out playing and the queue", () => {
+    const wrapper = mountDialog(
+      role({
+        role_id: UserRole.GUEST,
+        scopes: [
+          Scope.LIBRARY_READ,
+          Scope.PLAYERS_READ,
+          Scope.QUEUES_READ,
+          Scope.PROVIDERS_READ,
+          Scope.CONFIG_PLAYERS_READ,
+        ],
+      }),
+    );
+
+    expect(wrapper.text()).toContain("auth.permissions.browse_library");
+    expect(wrapper.text()).toContain(
+      "auth.permissions.see_sources_and_players",
+    );
+    expect(wrapper.text()).not.toContain("auth.permissions.play_music");
+    expect(wrapper.text()).not.toContain("auth.permissions.change_queue");
+  });
+
   it("shows no permission list for the admin role, which may do everything", () => {
     const wrapper = mountDialog(
       role({ role_id: UserRole.ADMIN, scopes: [Scope.ALL] }),

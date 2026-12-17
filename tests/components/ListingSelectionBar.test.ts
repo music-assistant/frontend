@@ -1,11 +1,13 @@
 import ListingSelectionBar from "@/components/ListingSelectionBar.vue";
-import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 enableAutoUnmount(afterEach);
 
 /** Mounts the bar open, with the count a plural message was asked for shown. */
-function mountBar(props: Partial<{ count: number; allSelected: boolean }>) {
+function mountBar(
+  props: Partial<{ count: number; allSelected: boolean; area: HTMLElement }>,
+) {
   return mount(ListingSelectionBar, {
     props: { open: true, count: 3, allSelected: false, ...props },
     global: {
@@ -69,5 +71,26 @@ describe("ListingSelectionBar", () => {
 
     expect(() => button(wrapper, "select_all")).toThrow();
     expect(button(wrapper, "actions").exists()).toBe(true);
+  });
+
+  it("spans the window without an area and centres over the area it is given", async () => {
+    const own = mountBar({});
+    expect(own.get(".fixed").attributes("style")).toContain("left: 0px");
+    expect(own.get(".fixed").attributes("style")).toContain("right: 0px");
+
+    const area = document.createElement("section");
+    document.body.appendChild(area);
+    vi.spyOn(area, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 256, y: 0, width: 600, height: 400 }),
+    );
+    const listed = mountBar({ area });
+    await flushPromises();
+
+    const style = listed.get(".fixed").attributes("style");
+    expect(style).toContain("left: 256px");
+    expect(style).toContain(
+      `right: ${document.documentElement.clientWidth - 856}px`,
+    );
+    area.remove();
   });
 });

@@ -15,7 +15,7 @@
             (evt: Event) => onHold(evt, providerMapping.provider_instance)
           "
           size="sm"
-          class="gap-7 rounded-(--radius-lg) border-0 px-2"
+          class="gap-3 rounded-(--radius-lg) border-0 px-2 md:gap-7"
           :class="{
             'pointer-events-none opacity-50':
               !isMappingAvailable(providerMapping),
@@ -37,7 +37,7 @@
             <ProviderIcon
               :domain="providerMapping.provider_domain"
               :size="30"
-              class="mx-[10px]"
+              class="md:mx-[10px]"
             />
           </ItemMedia>
           <ItemContent class="min-w-0 gap-0.5">
@@ -128,11 +128,11 @@
           v-if="itemDetails.provider == 'library'"
           v-hold="(evt: Event) => openMappingMenu(evt, LIBRARY_INSTANCE)"
           size="sm"
-          class="gap-7 rounded-(--radius-lg) border-0 px-2"
+          class="gap-3 rounded-(--radius-lg) border-0 px-2 md:gap-7"
           @click.right.prevent="openMappingMenu($event, LIBRARY_INSTANCE)"
         >
           <ItemMedia>
-            <ProviderIcon domain="library" :size="30" class="mx-[10px]" />
+            <ProviderIcon domain="library" :size="30" class="md:mx-[10px]" />
           </ItemMedia>
           <ItemContent class="min-w-0 gap-0.5">
             <ItemTitle class="text-base">

@@ -40,16 +40,16 @@ describe("MusicQuizLeaderboard", () => {
     });
 
     expect(wrapper.get('[data-slot="card"]').classes()).toEqual(
-      expect.arrayContaining(["gap-2", "py-2"]),
+      expect.arrayContaining(["gap-4", "py-4"]),
     );
     expect(wrapper.get('[data-slot="card-header"]').classes()).toContain(
-      "px-3",
+      "px-4",
     );
     expect(wrapper.get('[data-slot="card-title"]').classes()).toContain(
       "text-sm",
     );
     expect(wrapper.get('[data-slot="card-content"]').classes()).toEqual(
-      expect.arrayContaining(["max-h-56", "overflow-y-auto", "px-2"]),
+      expect.arrayContaining(["max-h-56", "overflow-y-auto", "px-4"]),
     );
 
     const renderedRows = wrapper.findAll("li");
@@ -112,6 +112,54 @@ describe("MusicQuizLeaderboard", () => {
     const wrapper = mount(MusicQuizLeaderboard, { props: { rows } });
 
     expect(wrapper.get('[data-slot="card-title"]').text()).toContain("(2)");
+  });
+
+  it("leaves out ranks and scores when asked to", () => {
+    const wrapper = mount(MusicQuizLeaderboard, {
+      props: { rows, hideScores: true },
+    });
+
+    const renderedRows = wrapper.findAll("li");
+    expect(renderedRows).toHaveLength(2);
+    expect(renderedRows[0].get("span.min-w-0.flex-1").text()).toBe("Leader");
+    expect(renderedRows[0].text()).not.toContain("20");
+    expect(renderedRows[0].text()).not.toContain("+10");
+    expect(renderedRows[0].find("strong").exists()).toBe(false);
+    expect(renderedRows[0].find("span.tabular-nums").exists()).toBe(false);
+  });
+
+  it("marks who is ready only when asked to", () => {
+    const readyRows = [{ ...rows[0], ready: true }, rows[1]];
+    const wrapper = mount(MusicQuizLeaderboard, {
+      props: { rows: readyRows, showReady: true, roundIndex: 0 },
+    });
+
+    expect(
+      wrapper
+        .findAll('[data-testid="leaderboard-ready"]')
+        .map((tick) => tick.text()),
+    ).toEqual([
+      "providers.music_quiz.player_ready",
+      "providers.music_quiz.player_not_ready",
+    ]);
+
+    const withoutReady = mount(MusicQuizLeaderboard, {
+      props: { rows: readyRows },
+    });
+    expect(
+      withoutReady.find('[data-testid="leaderboard-ready"]').exists(),
+    ).toBe(false);
+  });
+
+  it("leaves the ready mark off a player who joins after this round", () => {
+    const lateJoiner = { ...rows[1], active_from_round: 1 };
+    const wrapper = mount(MusicQuizLeaderboard, {
+      props: { rows: [rows[0], lateJoiner], showReady: true, roundIndex: 0 },
+    });
+
+    expect(wrapper.findAll('[data-testid="leaderboard-ready"]')).toHaveLength(
+      1,
+    );
   });
 
   it("drops the list entirely when nobody has joined", () => {

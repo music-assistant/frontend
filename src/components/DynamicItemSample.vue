@@ -88,6 +88,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
+import { canEditPlaylistContents } from "@/helpers/playlist_access";
 import { api } from "@/plugins/api";
 import { itemIsAvailable } from "@/plugins/api/helpers";
 import {
@@ -125,7 +126,16 @@ const isFiniteStation = computed(
     (props.itemDetails as Radio).is_endless === false,
 );
 // editing the rules of a smart playlist changes the library
-const canEditRules = computed(() => authManager.hasScope(Scope.LIBRARY_WRITE));
+const canEditRules = computed(
+  () =>
+    isPlaylist.value &&
+    authManager.hasScope(Scope.LIBRARY_WRITE) &&
+    canEditPlaylistContents(
+      props.itemDetails as Playlist,
+      store.currentUser,
+      authManager.hasScope(Scope.LIBRARY_MANAGE),
+    ),
+);
 
 const loading = ref(true);
 const tracks = ref<(Track | Radio | PodcastEpisode | Audiobook)[]>([]);

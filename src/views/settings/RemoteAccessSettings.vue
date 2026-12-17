@@ -4,9 +4,9 @@
     <div v-if="loading" class="loading-wrapper">
       <v-progress-circular indeterminate size="64" color="primary" />
     </div>
-    <div v-else-if="remoteAccessInfo">
-      <v-card class="hero-card mb-6" elevation="0" rounded="lg">
-        <v-card-item class="hero-content">
+    <div v-else-if="remoteAccessInfo" class="flex flex-col gap-6">
+      <Card>
+        <CardContent>
           <p class="hero-description">
             {{ $t("settings.remote_access_explanation_intro") }}
           </p>
@@ -32,36 +32,34 @@
               </span>
             </div>
           </div>
-        </v-card-item>
-      </v-card>
+        </CardContent>
+      </Card>
 
-      <v-card class="status-card mb-6" elevation="0" rounded="lg">
-        <v-card-item class="status-header">
-          <div class="d-flex align-center justify-space-between w-100">
-            <div>
-              <v-card-title class="status-title">
-                {{ $t("settings.remote_access_status") }}
-              </v-card-title>
-              <div class="status-text">
-                {{
-                  remoteAccessInfo.enabled
-                    ? $t("settings.remote_access_enabled")
-                    : $t("settings.remote_access_disabled")
-                }}
-              </div>
-            </div>
+      <Card>
+        <CardHeader :class="{ 'border-b': remoteAccessInfo.enabled }">
+          <CardTitle>{{ $t("settings.remote_access_status") }}</CardTitle>
+          <div class="status-text">
+            {{
+              remoteAccessInfo.enabled
+                ? $t("settings.remote_access_enabled")
+                : $t("settings.remote_access_disabled")
+            }}
+          </div>
+          <CardAction class="self-center">
             <v-switch
               :model-value="remoteAccessInfo.enabled"
               :loading="switching"
               :disabled="switching"
               color="primary"
               hide-details
-              class="status-switch"
               @update:model-value="toggleRemoteAccess"
             />
-          </div>
-        </v-card-item>
-        <v-card-text v-if="remoteAccessInfo.enabled" class="status-badges">
+          </CardAction>
+        </CardHeader>
+        <CardContent
+          v-if="remoteAccessInfo.enabled"
+          class="flex flex-wrap gap-3"
+        >
           <v-chip
             :color="remoteAccessInfo.connected ? 'success' : 'warning'"
             size="default"
@@ -75,7 +73,7 @@
             }}
           </v-chip>
           <v-chip
-            :color="remoteAccessInfo.using_ha_cloud ? 'success' : 'default'"
+            :color="remoteAccessInfo.using_ha_cloud ? 'success' : undefined"
             size="default"
             variant="outlined"
             class="status-chip"
@@ -86,55 +84,50 @@
                 : $t("settings.remote_access_mode_basic")
             }}
           </v-chip>
-        </v-card-text>
-      </v-card>
+        </CardContent>
+      </Card>
 
-      <v-card
-        v-if="remoteAccessInfo.enabled && !remoteAccessInfo.using_ha_cloud"
-        class="upgrade-card mb-6"
-        elevation="0"
-        rounded="lg"
-      >
-        <v-card-item class="upgrade-content">
+      <Card v-if="remoteAccessInfo.enabled && !remoteAccessInfo.using_ha_cloud">
+        <CardContent class="flex flex-col items-center text-center">
           <v-icon size="60" color="primary" class="upgrade-icon">
             mdi-cloud-alert
           </v-icon>
-          <v-card-title class="upgrade-title">
+          <CardTitle class="mb-3">
             {{ $t("settings.remote_access_mode_basic") }}
-          </v-card-title>
+          </CardTitle>
           <p class="upgrade-description">
             {{ $t("settings.remote_access_mode_basic_description") }}
           </p>
-          <v-btn
-            color="primary"
-            variant="elevated"
-            size="large"
-            class="upgrade-button"
-            href="https://www.nabucasa.com"
-            target="_blank"
+          <Button
+            as-child
+            size="lg"
+            class="mt-2 h-auto max-w-full py-2 whitespace-normal"
           >
-            {{ $t("settings.remote_access_upgrade_to_optimized") }}
-            <v-icon end>mdi-open-in-new</v-icon>
-          </v-btn>
-        </v-card-item>
-      </v-card>
+            <a
+              href="https://www.nabucasa.com/link/"
+              target="_blank"
+              rel="noopener"
+              class="no-underline"
+            >
+              {{ $t("settings.remote_access_upgrade_to_optimized") }}
+              <ExternalLink class="size-4" aria-hidden="true" />
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
 
       <!-- Two-card layout for ID and QR code -->
       <div
         v-if="remoteAccessInfo?.enabled && remoteAccessInfo.remote_id"
-        class="remote-id-grid mb-6"
+        class="remote-id-grid"
       >
         <!-- Text ID Card -->
-        <v-card class="remote-id-card" elevation="0" rounded="lg">
-          <v-card-item class="remote-id-header">
-            <v-icon size="28" color="primary" class="mr-2"
-              >mdi-identifier</v-icon
-            >
-            <v-card-title class="remote-id-title">
-              {{ $t("settings.remote_access_your_id") }}
-            </v-card-title>
-          </v-card-item>
-          <v-card-text class="remote-id-content">
+        <Card>
+          <CardHeader class="flex items-center gap-2">
+            <v-icon size="28" color="primary">mdi-identifier</v-icon>
+            <CardTitle>{{ $t("settings.remote_access_your_id") }}</CardTitle>
+          </CardHeader>
+          <CardContent>
             <p class="remote-id-explanation">
               {{ $t("settings.remote_access_id_explanation") }}
             </p>
@@ -155,18 +148,16 @@
                 @click="copyRemoteId"
               />
             </div>
-          </v-card-text>
-        </v-card>
+          </CardContent>
+        </Card>
 
         <!-- QR Code Card -->
-        <v-card class="remote-id-card" elevation="0" rounded="lg">
-          <v-card-item class="remote-id-header">
-            <v-icon size="28" color="primary" class="mr-2">mdi-qrcode</v-icon>
-            <v-card-title class="remote-id-title">
-              {{ $t("settings.remote_access_qr_code") }}
-            </v-card-title>
-          </v-card-item>
-          <v-card-text class="remote-id-content">
+        <Card>
+          <CardHeader class="flex items-center gap-2">
+            <v-icon size="28" color="primary">mdi-qrcode</v-icon>
+            <CardTitle>{{ $t("settings.remote_access_qr_code") }}</CardTitle>
+          </CardHeader>
+          <CardContent>
             <p class="remote-id-explanation">
               {{ $t("settings.remote_access_qr_code_description") }}
             </p>
@@ -184,55 +175,48 @@
                 color="primary"
               />
             </div>
-          </v-card-text>
-        </v-card>
+          </CardContent>
+        </Card>
       </div>
 
-      <v-card
-        v-if="remoteAccessInfo?.enabled && remoteAccessInfo.remote_id"
-        class="usage-card mb-6"
-        elevation="0"
-        rounded="lg"
-      >
-        <v-card-text class="usage-content">
-          <div>
-            <div class="usage-title">
-              {{ $t("settings.remote_access_how_to_use") }}
+      <Card v-if="remoteAccessInfo?.enabled && remoteAccessInfo.remote_id">
+        <CardHeader>
+          <CardTitle>{{ $t("settings.remote_access_how_to_use") }}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div class="steps-list">
+            <div class="step-item">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                {{ $t("settings.remote_access_step_1") }}
+                <v-btn
+                  color="primary"
+                  variant="text"
+                  size="small"
+                  href="https://app.music-assistant.io"
+                  target="_blank"
+                  class="step-link"
+                >
+                  app.music-assistant.io
+                  <v-icon end size="small">mdi-open-in-new</v-icon>
+                </v-btn>
+              </div>
             </div>
-            <div class="steps-list">
-              <div class="step-item">
-                <div class="step-number">1</div>
-                <div class="step-content">
-                  {{ $t("settings.remote_access_step_1") }}
-                  <v-btn
-                    color="primary"
-                    variant="text"
-                    size="small"
-                    href="https://app.music-assistant.io"
-                    target="_blank"
-                    class="step-link"
-                  >
-                    app.music-assistant.io
-                    <v-icon end size="small">mdi-open-in-new</v-icon>
-                  </v-btn>
-                </div>
+            <div class="step-item">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                {{ $t("settings.remote_access_step_2") }}
               </div>
-              <div class="step-item">
-                <div class="step-number">2</div>
-                <div class="step-content">
-                  {{ $t("settings.remote_access_step_2") }}
-                </div>
-              </div>
-              <div class="step-item">
-                <div class="step-number">3</div>
-                <div class="step-content">
-                  {{ $t("settings.remote_access_step_3") }}
-                </div>
+            </div>
+            <div class="step-item">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                {{ $t("settings.remote_access_step_3") }}
               </div>
             </div>
           </div>
-        </v-card-text>
-      </v-card>
+        </CardContent>
+      </Card>
 
       <!-- Technical Details -->
       <v-expansion-panels
@@ -339,10 +323,19 @@
 import remoteAccessDiagram from "@/assets/remote-access-diagram.svg";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { copyToClipboard } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type { RemoteAccessInfo } from "@/plugins/api/interfaces";
+import { ExternalLink } from "@lucide/vue";
 import QRCode from "qrcode";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -482,16 +475,6 @@ watch(
   min-height: 400px;
 }
 
-.hero-card {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-}
-
-.hero-content {
-  padding: 32px;
-  position: relative;
-  z-index: 1;
-}
-
 .hero-description {
   font-size: 1rem;
   line-height: 1.6;
@@ -518,61 +501,18 @@ watch(
   color: rgb(var(--v-theme-primary));
 }
 
-.status-card {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-}
-
-.status-header {
-  padding: 24px;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-}
-
-.status-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
 .status-text {
   font-size: 1rem;
   color: rgba(var(--v-theme-on-surface), 0.7);
-}
-
-.status-switch {
-  flex-shrink: 0;
-}
-
-.status-badges {
-  padding: 20px 24px;
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 
 .status-chip {
   font-weight: 500;
 }
 
-.upgrade-card {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-}
-
-.upgrade-content {
-  padding: 32px;
-  text-align: center;
-  position: relative;
-  z-index: 1;
-}
-
 .upgrade-icon {
   margin-bottom: 16px;
   color: rgb(var(--v-theme-primary));
-}
-
-.upgrade-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin-bottom: 12px;
 }
 
 .upgrade-description {
@@ -581,12 +521,6 @@ watch(
   color: rgba(var(--v-theme-on-surface), 0.8);
   margin-bottom: 24px;
   max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.upgrade-button {
-  margin-top: 8px;
 }
 
 .remote-id-grid {
@@ -595,38 +529,11 @@ watch(
   gap: 16px;
 }
 
-.remote-id-card {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-}
-
-.remote-id-header {
-  padding: 20px 20px 0 20px;
-  display: flex;
-  align-items: center;
-}
-
-.remote-id-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.remote-id-content {
-  padding: 20px;
-}
-
 .remote-id-explanation {
   font-size: 0.9rem;
   color: rgba(var(--v-theme-on-surface), 0.7);
   margin-bottom: 16px;
   line-height: 1.5;
-}
-
-.usage-card {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-}
-
-.usage-content {
-  padding: 20px;
 }
 
 .remote-id-display-wrapper {
@@ -652,13 +559,6 @@ watch(
   background: white;
   padding: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.usage-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin-bottom: 20px;
-  color: rgb(var(--v-theme-on-surface));
 }
 
 .steps-list {
@@ -785,23 +685,8 @@ watch(
 }
 
 @media (max-width: 960px) {
-  .hero-content {
-    padding: 24px;
-  }
-
   .feature-grid {
     grid-template-columns: 1fr;
-  }
-
-  .status-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .status-switch {
-    width: 100%;
-    justify-content: flex-start;
   }
 
   .step-item {

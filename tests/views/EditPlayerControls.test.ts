@@ -48,7 +48,11 @@ const { apiMock, editConfigDiscardMock, isPlayerBeingRemoved, routerMock } =
 const EditConfigStub = {
   name: "EditConfig",
   props: ["configEntries", "disabled"],
-  methods: { discardChanges: editConfigDiscardMock },
+  methods: {
+    discardChanges: editConfigDiscardMock,
+    // a form without edits shows what the server stores
+    mergeStoredEntries: (stored: Record<string, ConfigEntry>) => stored,
+  },
   template: "<div />",
 };
 

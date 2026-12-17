@@ -1,5 +1,8 @@
+import MenuItemIcon from "@/components/MenuItemIcon.vue";
 import { getQueueItemMenuItems } from "@/helpers/queue_item_menu_items";
 import type { PlayerQueue } from "@/plugins/api/interfaces";
+import { mount } from "@vue/test-utils";
+import { h } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { playerQueue } from "../fixtures/playerQueue";
 import { providerMapping } from "../fixtures/providerMapping";
@@ -68,6 +71,21 @@ describe("getQueueItemMenuItems", () => {
       "queue_delete",
       "show_info",
     ]);
+  });
+
+  it("renders queue actions as SVG icons without Vuetify", () => {
+    const items = getQueueItemMenuItems(queueItem({ media_item: track() }), 3);
+    const wrapper = mount({
+      render: () =>
+        h(
+          "div",
+          items.map((item) => h(MenuItemIcon, { icon: item.icon })),
+        ),
+    });
+
+    expect(wrapper.findAll("svg")).toHaveLength(items.length);
+    expect(wrapper.find(".v-icon").exists()).toBe(false);
+    wrapper.unmount();
   });
 
   it("adds the existing share preview action for a supported queue track", () => {

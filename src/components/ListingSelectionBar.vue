@@ -4,7 +4,8 @@
          backdrops (997) and the mobile scrim (999), so they cover it when open.
          It floats 16px above whatever covers the bottom of the screen. -->
     <div
-      class="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-obscured-height,0px)+16px)] z-[996] flex justify-center px-4"
+      class="pointer-events-none fixed bottom-[calc(var(--bottom-obscured-height,0px)+16px)] z-[996] flex justify-center px-4"
+      :style="insetStyle"
     >
       <Transition
         enter-active-class="animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none"
@@ -59,13 +60,36 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
 import { X } from "@lucide/vue";
-import { reactive, watchEffect } from "vue";
+import { useElementBounding, useWindowSize } from "@vueuse/core";
+import { computed, reactive, watch, watchEffect } from "vue";
 
 const props = defineProps<{
   open: boolean;
   count: number;
   allSelected: boolean;
+  // the list the bar is centred over; the whole window without it
+  area?: HTMLElement | null;
 }>();
+
+// tracked only while open, and read as it opens so the bar shows in place;
+// the last bounds stay for the leave animation
+const areaBounds = useElementBounding(() => (props.open ? props.area : null), {
+  windowScroll: false,
+  reset: false,
+});
+watch(
+  () => props.open,
+  (open) => open && areaBounds.update(),
+);
+const { width: windowWidth } = useWindowSize({ includeScrollbar: false });
+const insetStyle = computed(() =>
+  props.area
+    ? {
+        left: `${areaBounds.left.value}px`,
+        right: `${windowWidth.value - areaBounds.right.value}px`,
+      }
+    : { left: "0px", right: "0px" },
+);
 
 // space between the bar and the menu opening above it
 const MENU_GAP = 8;

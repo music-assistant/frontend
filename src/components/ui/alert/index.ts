@@ -14,8 +14,9 @@ export const alertVariants = cva(
         destructive:
           "text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90",
         info: "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400",
+        // the text mixes the warning colour with the foreground, so it stays readable on its tint
         warning:
-          "border-yellow-500/40 bg-yellow-500/10 text-yellow-700 dark:border-yellow-500/40 dark:bg-yellow-500/15 dark:text-yellow-400",
+          "bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_45%)] data-[slot=alert]:border-warning/40 dark:bg-warning/15",
       },
     },
     defaultVariants: {

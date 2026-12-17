@@ -2,8 +2,39 @@ import { describe, expect, it } from "vitest";
 import {
   browseLevelTitle,
   browsePathLevels,
+  browsePathWithoutFilters,
   parentBrowsePath,
 } from "./browse_path";
+
+describe("browsePathWithoutFilters", () => {
+  it("drops the filters of a Discover row", () => {
+    expect(
+      browsePathWithoutFilters(
+        "discover://recs/recently_added_albums?providers=a,b&hide_played=true",
+      ),
+    ).toBe("discover://recs/recently_added_albums");
+  });
+
+  it("keeps a question mark that is part of the row id", () => {
+    expect(browsePathWithoutFilters("discover://ytm--x/New to you?")).toBe(
+      "discover://ytm--x/New to you?",
+    );
+    expect(
+      browsePathWithoutFilters(
+        "discover://ytm--x/New to you??hide_played=true",
+      ),
+    ).toBe("discover://ytm--x/New to you?");
+    expect(browsePathWithoutFilters("discover://ytm--x/Why?mix=1")).toBe(
+      "discover://ytm--x/Why?mix=1",
+    );
+  });
+
+  it("keeps any other path as it is", () => {
+    expect(browsePathWithoutFilters("fs--abc://What?/Rock")).toBe(
+      "fs--abc://What?/Rock",
+    );
+  });
+});
 
 describe("parentBrowsePath", () => {
   it("goes up one folder", () => {
@@ -27,6 +58,12 @@ describe("parentBrowsePath for Discover", () => {
     expect(parentBrowsePath("discover://ytmusic--abc/mixes/for you")).toBe(
       "discover://ytmusic--abc",
     );
+  });
+
+  it("goes from a filtered row to its provider", () => {
+    expect(
+      parentBrowsePath("discover://recs/latest_episodes?hide_played=true"),
+    ).toBe("discover://recs");
   });
 
   it("goes from a provider level to the scheme", () => {

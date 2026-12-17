@@ -1,9 +1,9 @@
 import { useConfigAction } from "@/composables/useConfigAction";
 import { getPlayerActionProvider } from "@/helpers/action_result";
-import { mergeConfigEntries } from "@/helpers/config_entry_ui";
 import { isPlayerBeingRemoved } from "@/helpers/player_settings_actions";
 import { api } from "@/plugins/api";
 import {
+  type ConfigEntry,
   type ConfigValueType,
   type EventMessage,
   EventType,
@@ -16,6 +16,9 @@ import { toast } from "vue-sonner";
 /** What the settings pages of a player ask of the form that shows its config. */
 export interface PlayerConfigForm {
   discardChanges: () => void;
+  mergeStoredEntries: (
+    stored: Record<string, ConfigEntry>,
+  ) => Record<string, ConfigEntry>;
   saveFailed: () => void;
 }
 
@@ -134,8 +137,10 @@ export function usePlayerConfig(
     api
       .savePlayerConfig(playerId()!, values)
       .then((updatedConfig) => {
+        // a refresh asked before this save landed may answer with the value it replaced
+        configRefreshRequestId++;
         // the other values the user changed are still waiting for a save
-        applyPlayerConfig(updatedConfig, Object.keys(values));
+        applyPlayerConfig(updatedConfig);
       })
       .finally(() => {
         loading.value = false;
@@ -217,18 +222,14 @@ export function usePlayerConfig(
     }
   }
 
-  function applyPlayerConfig(
-    updatedConfig: PlayerConfig,
-    saved: string[] = [],
-  ) {
+  function applyPlayerConfig(updatedConfig: PlayerConfig) {
     if (!config.value) return;
     config.value = {
       ...updatedConfig,
-      values: mergeConfigEntries(
-        config.value.values,
+      // the edits that wait for a save stay; without a form there are none
+      values:
+        form.value?.mergeStoredEntries(updatedConfig.values) ??
         updatedConfig.values,
-        saved,
-      ),
     };
   }
 

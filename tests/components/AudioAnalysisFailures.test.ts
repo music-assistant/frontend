@@ -9,6 +9,7 @@ const { apiMock } = vi.hoisted(() => ({
     providers: {},
     sendCommand: vi.fn(),
     getTrack: vi.fn(),
+    getProviderName: (id: string) => id,
   },
 }));
 

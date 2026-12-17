@@ -76,6 +76,8 @@ const EditConfigStub = {
   ],
   methods: {
     discardChanges: editConfigDiscardMock,
+    // a form without edits shows what the server stores
+    mergeStoredEntries: (stored: Record<string, ConfigEntry>) => stored,
     saveFailed: editConfigSaveFailedMock,
   },
   template: "<div />",
@@ -319,7 +321,7 @@ describe("EditPlayerOutputs", () => {
 
   it("keeps the channels swapped but not saved when an output delay applies at once", async () => {
     apiMock.getPlayerConfig.mockResolvedValue(stereoPairConfig());
-    const wrapper = await mountPage();
+    const wrapper = await mountPage({ realForm: true });
     const editConfig = wrapper.findComponent({ name: "EditConfig" });
     // the form holds the swap as a draft, and saves the delay at once
     formEntry(editConfig, "speaker_1_channel_setting").value = "front_right";

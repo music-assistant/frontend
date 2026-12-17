@@ -321,7 +321,7 @@ const selectTab = (tab: CatalogTab) => {
 // shown each time
 const addEntry = (entry: CatalogEntry, onStart?: () => void) => {
   if (!entry.community) {
-    startAddProvider(entry.manifest, onStart);
+    void startAddProvider(entry.manifest, onStart);
     return;
   }
   pendingAdd.value = { entry, onStart };
@@ -340,6 +340,6 @@ const continueAdd = async () => {
   const manifest = needsInstall(entry)
     ? await community.install(entry.community)
     : entry.manifest;
-  if (manifest) startAddProvider(manifest, onStart);
+  if (manifest) await startAddProvider(manifest, onStart);
 };
 </script>

@@ -107,40 +107,9 @@
       </Tooltip>
     </TooltipProvider>
 
-    <!-- dynamic mode: autoplay is implicitly on and the queue refills itself
-         from its sources. Non-interactive indicator; the tooltip names the
-         seeds it is based on. -->
-    <TooltipProvider v-if="dynamicModeActive" :delay-duration="200">
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            as="span"
-            variant="overlay"
-            :size="showLabel ? 'default' : 'icon-sm'"
-            class="cursor-default"
-            data-active="true"
-            :aria-label="$t('autoplay')"
-          >
-            <AutoplayIcon active />
-            <span v-if="showLabel">{{ $t("autoplay") }}</span>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" class="z-[10001] max-w-[240px]">
-          <p class="font-medium">{{ $t("autoplay_dynamic_title") }}</p>
-          <p class="mt-1 opacity-80">
-            {{
-              seedNames
-                ? `${$t("autoplay_dynamic_lead")} ${seedNames}`
-                : $t("autoplay_dynamic_desc")
-            }}
-          </p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-
     <!-- autoplay: direct toggle (icon turns primary while enabled). Hidden while
          dynamic mode is active or for infinite streams (autoplay is moot there). -->
-    <AutoplayRepeatLockButton
+    <UnavailableControlButton
       v-if="autoplayApplicable && queue && repeatLocked"
       :aria-label="$t('autoplay')"
       aria-checked="false"
@@ -157,7 +126,7 @@
     >
       <AutoplayIcon />
       <span v-if="showLabel">{{ $t("autoplay") }}</span>
-    </AutoplayRepeatLockButton>
+    </UnavailableControlButton>
     <TooltipProvider
       v-else-if="autoplayApplicable && queue"
       :delay-duration="200"
@@ -189,8 +158,28 @@
       </Tooltip>
     </TooltipProvider>
 
+    <!-- crossfade: greyed out with the reason while the playback method of the
+         player can not crossfade -->
+    <UnavailableControlButton
+      v-if="showCrossfade && queue && !crossfadeAvailable"
+      :aria-label="$t('crossfade')"
+      aria-checked="false"
+      aria-disabled="true"
+      role="switch"
+      :class="[
+        buttonVariants({
+          variant: 'overlay',
+          size: showLabel ? 'default' : 'icon-sm',
+        }),
+        'text-overlay-foreground/50 cursor-help',
+      ]"
+      :description="crossfadeUnavailableReason"
+    >
+      <CrossfadeIcon />
+      <span v-if="showLabel">{{ $t("crossfade") }}</span>
+    </UnavailableControlButton>
     <!-- crossfade: direct toggle (icon turns primary while enabled) -->
-    <TooltipProvider v-if="showCrossfade && queue" :delay-duration="200">
+    <TooltipProvider v-else-if="showCrossfade && queue" :delay-duration="200">
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
@@ -263,7 +252,7 @@ import {
 } from "@/components/ui/tooltip";
 import AutoplayIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/AutoplayIcon.vue";
 import CrossfadeIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/CrossfadeIcon.vue";
-import AutoplayRepeatLockButton from "@/layouts/default/PlayerOSD/AutoplayRepeatLockButton.vue";
+import UnavailableControlButton from "@/layouts/default/PlayerOSD/UnavailableControlButton.vue";
 import { useQueueModes } from "@/layouts/default/PlayerOSD/useQueueModes";
 import { useActiveAudioPath } from "@/composables/useActiveAudioPath";
 import { useAudioOverlay } from "@/composables/useAudioOverlay";
@@ -272,7 +261,7 @@ import {
   isQueueInfiniteStream,
   queueSourceCrossfadeProvider,
 } from "@/plugins/api/helpers";
-import { MediaType } from "@/plugins/api/interfaces";
+import { MediaType, PlayerType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { AudioLines, Captions, Link2, MicVocal, Unlink2 } from "@lucide/vue";
@@ -326,25 +315,14 @@ const lyricsTooltip = computed(() => {
 
 const { hasActiveAudioPath } = useActiveAudioPath();
 
-// Shared dynamic/autoplay state (also used by the queue mode banner).
+// Shared autoplay state (also used by the queue list).
 const {
   queue,
-  sources,
-  dynamicModeActive,
   autoplayEnabled,
   repeatLocked,
   autoplayApplicable,
   setAutoplay,
 } = useQueueModes();
-
-// Source (seed) names for the dynamic-mode tooltip (plain text — the tooltip
-// can't host links, so the banner is where they're clickable).
-const seedNames = computed(() =>
-  sources.value
-    .map((source) => source.name)
-    .filter(Boolean)
-    .join(", "),
-);
 
 // Phones get icon-only 32px controls so the row fits; desktop matches the
 // 36px hero buttons with their labels.
@@ -389,6 +367,19 @@ const showCrossfade = computed(() => {
   if (!q || !q.active) return false;
   if (isQueueInfiniteStream(q)) return false;
   return "crossfade_enabled" in q;
+});
+
+// a missing value (older server) counts as available
+const crossfadeAvailable = computed(
+  () => queue.value?.crossfade_available !== false,
+);
+
+// a sync group crossfades with the playback method of the player that leads it
+const crossfadeUnavailableReason = computed(() => {
+  const queueId = queue.value?.queue_id;
+  return queueId && api.players[queueId]?.type === PlayerType.GROUP
+    ? $t("crossfade_unavailable_group")
+    : $t("crossfade_unavailable");
 });
 
 const toggleCrossfade = () => {

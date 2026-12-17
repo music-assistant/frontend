@@ -19,6 +19,7 @@ import {
   isKnownOwner,
   isSameOwner,
   LOG_LEVEL_KEY,
+  LOG_LEVELS_CATEGORY,
   PLAYER_QUEUES_DOMAIN,
   PLAYERS_DOMAIN,
   providerOwner,
@@ -26,6 +27,7 @@ import {
   providerPageEntries,
   providerSettingsPageId,
   SETTINGS_PAGES,
+  settingsPageColumnCategories,
   settingsPageProviderDomain,
   settingsPageTitlesSections,
   sourceIncludesEntry,
@@ -205,9 +207,9 @@ describe("the page of each setting", () => {
   );
 
   it.each([
-    ["click_actions", "tap_and_play"],
-    ["default_enqueue_option", "tap_and_play"],
-    ["items_to_select", "tap_and_play"],
+    ["click_actions", "play_and_queue"],
+    ["default_enqueue_option", "play_and_queue"],
+    ["items_to_select", "play_and_queue"],
     ["smart_shuffle", "playback"],
     ["autoplay", "playback"],
     ["crossfade", "playback"],
@@ -416,6 +418,26 @@ describe("settingsPageTitlesSections", () => {
       expect(settingsPageTitlesSections(pageId)).toBe(false);
     },
   );
+});
+
+describe("settingsPageColumnCategories", () => {
+  it("sets the log levels of the diagnostics page in columns", () => {
+    expect(settingsPageColumnCategories("diagnostics")).toEqual([
+      LOG_LEVELS_CATEGORY,
+    ]);
+  });
+
+  it("sets every section of the play and queue page in columns", () => {
+    expect(settingsPageColumnCategories("play_and_queue")).toEqual([
+      "click_actions",
+      "default_enqueue_option",
+      "items_to_select",
+    ]);
+  });
+
+  it("leaves every section of a page without any in a single column", () => {
+    expect(settingsPageColumnCategories("playback")).toEqual([]);
+  });
 });
 
 describe("canEditSettingsPage", () => {

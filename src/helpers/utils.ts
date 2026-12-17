@@ -362,6 +362,10 @@ const imageProviderIsAvailable = function (provider: string) {
  */
 const imageIsUsable = function (img: MediaItemImage) {
   if (img.remotely_accessible) return true;
+  // the provider list only holds the music sources this user may see, so an
+  // image of another user's private source is missing from it, while the
+  // server still serves that image through its proxy
+  if (img.proxy_id && !api.getProvider(img.provider)) return true;
   return imageProviderIsAvailable(img.provider);
 };
 

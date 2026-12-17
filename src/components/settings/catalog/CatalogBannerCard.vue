@@ -57,6 +57,15 @@
             </h3>
             <slot name="badges" />
           </div>
+          <!-- drawn on the banner, yet read out after the name -->
+          <div
+            v-if="$slots.tags"
+            class="pointer-events-none absolute top-0 left-[72px] flex h-10 items-center justify-end gap-1.5"
+            :class="$slots.corner ? 'right-11' : 'right-2.5'"
+            data-testid="catalog-card-tags"
+          >
+            <slot name="tags" />
+          </div>
           <p
             v-if="$slots.subtitle"
             class="m-0 mt-0.5 truncate text-xs text-muted-foreground"
@@ -113,6 +122,8 @@ defineSlots<{
   name?(): unknown;
   // beside the name
   badges?(): unknown;
+  // on the banner, at its end
+  tags?(): unknown;
   // under the name
   subtitle?(): unknown;
   default?(): unknown;

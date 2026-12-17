@@ -1,7 +1,11 @@
 import QueueListItem from "@/layouts/default/PlayerOSD/QueueListItem.vue";
 import TouchEvents from "@/plugins/touchEvents";
+import { $t } from "@/plugins/i18n";
 import type { QueueItem } from "@/plugins/api/interfaces";
+import { queueItem } from "../fixtures/queueItem";
+import { track } from "../fixtures/track";
 import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
 import {
   afterEach,
   beforeAll,
@@ -46,9 +50,9 @@ function touchStart(target: Element): Event {
   return evt;
 }
 
-function mountItem() {
+function mountItem(queueItemProp: QueueItem = item) {
   return mount(QueueListItem, {
-    props: { item, state: "upcoming" },
+    props: { item: queueItemProp, state: "upcoming" },
     global: {
       plugins: [TouchEvents],
       stubs: {
@@ -104,5 +108,48 @@ describe("QueueListItem long-press", () => {
     await wrapper.find(".qitem__grip").trigger("contextmenu");
 
     expect(wrapper.emitted("menu")).toBeUndefined();
+  });
+});
+
+describe("QueueListItem buffered info", () => {
+  it("shows the explanation when the info icon is tapped", async () => {
+    const wrapper = mount(QueueListItem, {
+      attachTo: document.body,
+      props: { item, state: "buffered" },
+      global: {
+        plugins: [TouchEvents],
+        stubs: { MediaItemThumb: true, MarqueeText: true, MiniEqualizer: true },
+      },
+    });
+
+    await wrapper.get("[data-info-trigger]").trigger("click");
+    await nextTick();
+
+    const content = document.body.querySelector(
+      '[data-slot="popover-content"]',
+    );
+    expect(content?.textContent).toContain($t("queue_buffered_explanation"));
+    expect(wrapper.emitted("click")).toBeUndefined();
+    wrapper.unmount();
+  });
+});
+
+describe("QueueListItem title", () => {
+  it("shows the track version after the name", () => {
+    const wrapper = mountItem(
+      queueItem({
+        media_item: track({ name: "Some song", version: "Live" }),
+      }),
+    );
+
+    expect(wrapper.find(".qitem__title").text()).toBe("Some song (Live)");
+  });
+
+  it("shows only the name when the track has no version", () => {
+    const wrapper = mountItem(
+      queueItem({ media_item: track({ name: "Some song" }) }),
+    );
+
+    expect(wrapper.find(".qitem__title").text()).toBe("Some song");
   });
 });

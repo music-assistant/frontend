@@ -27,8 +27,11 @@
           data-testid="catalog-installed-card"
           :data-domain="item.config.domain"
         >
-          <template v-if="!item.config.enabled" #badges>
-            <Badge variant="outline" class="h-5 rounded-md px-1.5 text-[11px]">
+          <template v-if="!item.config.enabled" #tags>
+            <Badge
+              variant="outline"
+              class="h-5 rounded-md border-transparent bg-card px-1.5 text-[11px] leading-none shadow-sm"
+            >
               {{ $t("settings.provider_status_disabled") }}
             </Badge>
           </template>

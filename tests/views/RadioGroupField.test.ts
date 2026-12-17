@@ -113,6 +113,21 @@ describe("RadioGroupField", () => {
   });
 
   it.each([
+    [1, ["grid-cols-1"]],
+    [2, ["grid-cols-2"]],
+    [3, ["grid-cols-2", "@md:grid-cols-3"]],
+    [4, ["grid-cols-2", "@md:grid-cols-4"]],
+  ])("fills the row with %i side by side options", (count, columns) => {
+    mountField("music", SHORT_OPTIONS.slice(0, count));
+
+    const classes = wrapper!.get('[role="group"]').classes();
+    expect(classes).toEqual(expect.arrayContaining(columns));
+    expect(classes.filter((name) => name.includes("grid-cols-"))).toHaveLength(
+      columns.length,
+    );
+  });
+
+  it.each([
     ["a description", { description: "Your own recordings." }],
     ["a disabled reason", { disabled: true, disabled_reason: "Not here." }],
   ])("keeps the options stacked when one carries %s", (_label, extra) => {

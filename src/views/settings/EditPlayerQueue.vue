@@ -1,5 +1,5 @@
 <template>
-  <section class="p-4">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <SettingsHeaderCard
       :icon="CirclePlay"
       :title="$t('settings.playback.title')"
@@ -10,14 +10,14 @@
 
     <!-- Global queue settings hint -->
     <div
-      class="border-primary/20 bg-primary/5 mb-4 flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3"
+      class="border-primary/20 bg-primary/5 flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3 max-md:mb-4 md:mb-6"
     >
       <Info class="text-primary size-5 shrink-0" />
-      <p class="text-muted-foreground m-0 flex-1 text-sm">
+      <p class="text-muted-foreground m-0 grow basis-48 text-sm">
         {{ $t("settings.queue_global_settings_hint") }}
       </p>
       <Button as-child variant="outline" size="sm">
-        <RouterLink :to="settingsPageRoute('playback')" class="no-underline">
+        <RouterLink :to="settingsPageRoute('playback')">
           {{ $t("settings.queue_global_settings_link") }}
         </RouterLink>
       </Button>
@@ -50,7 +50,6 @@ import { api } from "@/plugins/api";
 import { ConfigValueType, PlayerQueueConfig } from "@/plugins/api/interfaces";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { mergeConfigEntries } from "@/helpers/config_entry_ui";
 import { goBack } from "@/helpers/navigation";
 import { settingsPageRoute } from "@/helpers/settings_sections";
 import { getExternalLinkUrl } from "@/helpers/utils";
@@ -126,12 +125,10 @@ const onImmediateApply = async function (
   await api
     .savePlayerQueueConfig(props.queueId!, values)
     .then((updatedConfig) => {
-      // the other values the user changed are still waiting for a save
-      config.value!.values = mergeConfigEntries(
-        config.value!.values,
-        updatedConfig.values,
-        Object.keys(values),
-      );
+      // the edits that wait for a save stay; without a form there are none
+      config.value!.values =
+        editConfig.value?.mergeStoredEntries(updatedConfig.values) ??
+        updatedConfig.values;
     })
     // the api reports the failure itself
     .catch(() => {});

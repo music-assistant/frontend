@@ -304,6 +304,7 @@ describe("Diagnostics saving its settings", () => {
           ProtocolConfigSection: true,
           SettingsPageHeader: true,
           UnsupportedInstallBanner: true,
+          UnsupportedCpuBanner: true,
         },
       },
     });

@@ -1,5 +1,5 @@
 import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
@@ -10,7 +10,12 @@ import {
   type ConfigEntryUIType,
   type InjectedConfigEntry,
 } from "@/helpers/config_entry_ui";
+import {
+  eventbus,
+  type DeleteConfirmationDialogEvent,
+} from "@/plugins/eventbus";
 import ConfigEntryField from "@/views/settings/ConfigEntryField.vue";
+import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
 
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
@@ -57,6 +62,14 @@ const INTERACTIVE_ENTRIES: [string, ConfigEntryUI, string?][] = [
   [
     "a number input without a range",
     entry({ key: "port", type: ConfigEntryType.INTEGER, value: 8095 }),
+  ],
+  [
+    "a text area",
+    entry({
+      key: "description",
+      type: ConfigEntryType.STRING,
+      format: "multiline",
+    }),
   ],
   [
     "a multi-value combobox",
@@ -269,6 +282,64 @@ describe("ConfigEntryField", () => {
     expect(controlStates(mountField(confEntry))).toEqual([true]);
   });
 
+  it("shows the value of a read_only dropdown without a default marker", () => {
+    const wrapper = mountField(
+      entry({
+        key: "content_type",
+        type: ConfigEntryType.STRING,
+        read_only: true,
+        options: [
+          { title: "Music", value: "music" },
+          { title: "Podcasts", value: "podcasts" },
+        ],
+        default_value: "music",
+        value: "music",
+      }),
+    );
+
+    expect(wrapper.get(DROPDOWN).text()).toContain("Music");
+    expect(wrapper.text()).not.toContain("settings.default");
+  });
+
+  it("shows a dropdown with no other choice as its fixed value", () => {
+    const wrapper = mountField(playbackMethodEntry("continuous"));
+
+    expect(wrapper.get(DROPDOWN).text()).toContain("Continuous stream");
+    expect(wrapper.text()).not.toContain("settings.default");
+    expect(wrapper.find(CLEAR_BUTTON).exists()).toBe(false);
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
+  });
+
+  it("shows the default of a dropdown with no other choice while it is unset", () => {
+    const wrapper = mountField({
+      ...playbackMethodEntry("continuous"),
+      value: null,
+    });
+
+    expect(wrapper.get(DROPDOWN).text()).toContain("Continuous stream");
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([true]));
+  });
+
+  it("keeps a dropdown holding a value its options no longer allow open to a change", () => {
+    const wrapper = mountField(playbackMethodEntry("track_by_track"));
+
+    expect(wrapper.find(CLEAR_BUTTON).exists()).toBe(true);
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
+  });
+
+  it("keeps a player control with one usable option open to a change", () => {
+    const wrapper = mountField(volumeControlEntry());
+
+    expect(wrapper.text()).toContain("settings.default");
+    expect(new Set(controlStates(wrapper))).toEqual(new Set([false]));
+  });
+
+  it("keeps the only enabled option button of an expanded_options entry pressable", () => {
+    const wrapper = mountField({ ...expandedOptionsEntry(), value: "flac" });
+
+    expect(controlStates(wrapper)).toEqual([false, true]);
+  });
+
   it("renders a pairing code entry as one box per code character", () => {
     const wrapper = mountField(pairingCodeEntry());
 
@@ -321,6 +392,22 @@ describe("ConfigEntryField", () => {
     expect(wrapper.find("input.pairing-code-fallback").exists()).toBe(true);
   });
 
+  it("moves the slider of a ranged entry in the step the entry sets", () => {
+    const wrapper = mountField(
+      entry({
+        key: "min_score",
+        type: ConfigEntryType.FLOAT,
+        range: [0, 1],
+        step: 0.01,
+        value: 0.85,
+      }),
+    );
+
+    expect(
+      wrapper.get<HTMLInputElement>('[data-slot="input"]').element.value,
+    ).toBe("0.85");
+  });
+
   it("disables a read_only ranged entry while the form itself is enabled", () => {
     const confEntry = {
       ...rangedEntry(ConfigEntryType.INTEGER),
@@ -368,6 +455,24 @@ describe("ConfigEntryField", () => {
     await wrapper.get("input").setValue("");
 
     expect(wrapper.emitted("update:value")).toEqual([[""]]);
+  });
+
+  it("takes text of more than one line in a text area", async () => {
+    const wrapper = mountField(
+      entry({
+        key: "troubleshoot_description",
+        type: ConfigEntryType.STRING,
+        format: "multiline",
+        required: true,
+      }),
+    );
+
+    await wrapper.get("textarea").setValue("It stops.\nEvery track.");
+
+    expect(wrapper.find("input").exists()).toBe(false);
+    expect(wrapper.emitted("update:value")).toEqual([
+      ["It stops.\nEvery track."],
+    ]);
   });
 
   it("stores a typed number as a number", async () => {
@@ -432,6 +537,73 @@ describe("ConfigEntryField", () => {
     await wrapper.get(CLEAR_BUTTON).trigger("click");
 
     expect(wrapper.emitted("update:value")).toEqual([[null]]);
+  });
+
+  it("runs an action on click", async () => {
+    const wrapper = mountField(
+      entry({ key: "clear_cache", type: ConfigEntryType.ACTION }),
+    );
+
+    await wrapper.get("button").trigger("click");
+
+    expect(wrapper.emitted("action")).toHaveLength(1);
+  });
+
+  describe("a destructive action", () => {
+    const confirmations: DeleteConfirmationDialogEvent[] = [];
+    const onConfirmation = (evt: DeleteConfirmationDialogEvent) =>
+      confirmations.push(evt);
+
+    beforeEach(() => {
+      confirmations.length = 0;
+      eventbus.on("deleteConfirmationDialog", onConfirmation);
+    });
+
+    afterEach(() => {
+      eventbus.off("deleteConfirmationDialog", onConfirmation);
+    });
+
+    const destructiveEntry = (description?: string) =>
+      entry({
+        key: "reset_db",
+        type: ConfigEntryType.ACTION,
+        label: "Reset library database",
+        action_label: "Reset",
+        description,
+        destructive: true,
+      });
+
+    it("asks for confirmation instead of running at once", async () => {
+      const wrapper = mountField(destructiveEntry("Removes all items."));
+
+      await wrapper.get("button").trigger("click");
+
+      expect(wrapper.emitted("action")).toBeUndefined();
+      expect(confirmations).toEqual([
+        expect.objectContaining({
+          title: "Reset library database",
+          message: "Removes all items.",
+          confirmLabel: "Reset",
+        }),
+      ]);
+    });
+
+    it("runs once confirmed", async () => {
+      const wrapper = mountField(destructiveEntry());
+
+      await wrapper.get("button").trigger("click");
+      await confirmations[0].onConfirm();
+
+      expect(wrapper.emitted("action")).toHaveLength(1);
+    });
+
+    it("falls back to a generic message without a description", async () => {
+      const wrapper = mountField(destructiveEntry());
+
+      await wrapper.get("button").trigger("click");
+
+      expect(confirmations[0].message).toBe("settings.action_cannot_be_undone");
+    });
   });
 
   it("shows the default again after an emptied required field is left", async () => {
@@ -508,6 +680,76 @@ describe("ConfigEntryField", () => {
   });
 });
 
+// the row decides where the tag goes, so mount the field inside a real row
+describe("ConfigEntryField advanced action", () => {
+  const TAG = "[data-testid='config-entry-advanced']";
+  const mountActionRow = (advanced: boolean) =>
+    mount(ConfigEntryRow, {
+      props: {
+        confEntry: entry({
+          key: "authenticate",
+          type: ConfigEntryType.ACTION,
+          action: "authenticate",
+          advanced,
+        }),
+        showPasswordValues: false,
+        disabled: false,
+      },
+      global: { plugins: [vuetify] },
+    });
+
+  it("shows the tag of an advanced action right after its button", () => {
+    const wrapper = mountActionRow(true);
+
+    expect(wrapper.findAll(TAG)).toHaveLength(1);
+    expect(wrapper.get(TAG).element.previousElementSibling?.tagName).toBe(
+      "BUTTON",
+    );
+  });
+
+  it("shows no tag beside an action that is not advanced", () => {
+    expect(mountActionRow(false).find(TAG).exists()).toBe(false);
+  });
+});
+
+// the row shows the reason on a line of its own, so mount the field inside a real row
+describe("ConfigEntryField fixed reason", () => {
+  const HINT = "p[id]";
+  const mountRow = (value: string) =>
+    mount(ConfigEntryRow, {
+      props: {
+        confEntry: playbackMethodEntry(value),
+        showPasswordValues: false,
+        disabled: false,
+      },
+      global: { plugins: [vuetify] },
+    });
+
+  it("tells below a dropdown with no other choice why it is fixed", () => {
+    const wrapper = mountRow("continuous");
+    const hint = wrapper.get(HINT);
+
+    expect(hint.text()).toBe("This player cannot be handed its next track.");
+    // after the field and its help column, on a line of its own
+    expect(hint.element.previousElementSibling).not.toBe(
+      wrapper.get(DROPDOWN).element,
+    );
+    expect(wrapper.get("button[role=combobox]").attributes()).toHaveProperty(
+      "aria-describedby",
+      hint.attributes("id"),
+    );
+  });
+
+  it("gives no reason for a dropdown that can still be changed", () => {
+    const wrapper = mountRow("track_by_track");
+
+    expect(wrapper.find(HINT).exists()).toBe(false);
+    expect(
+      wrapper.get("button[role=combobox]").attributes("aria-describedby"),
+    ).toBeUndefined();
+  });
+});
+
 function entry(
   overrides: Partial<InjectedConfigEntry> & {
     key: string;
@@ -554,6 +796,45 @@ function expandedOptionsEntry(): ConfigEntryUI {
         disabled_reason: "Not supported by this player.",
       },
     ],
+  });
+}
+
+// a player that can only play a continuous stream
+function playbackMethodEntry(value: string): ConfigEntryUI {
+  return entry({
+    key: "playback_method",
+    type: ConfigEntryType.STRING,
+    options: [
+      {
+        title: "Track by track",
+        value: "track_by_track",
+        disabled: true,
+        disabled_reason: "This player cannot be handed its next track.",
+      },
+      { title: "Continuous stream", value: "continuous" },
+    ],
+    default_value: "continuous",
+    value,
+  });
+}
+
+// a player without volume control of its own
+function volumeControlEntry(): ConfigEntryUI {
+  return entry({
+    key: "volume_control",
+    type: ConfigEntryType.STRING,
+    category: "player_controls",
+    options: [
+      {
+        title: "Native volume control",
+        value: "native",
+        disabled: true,
+        disabled_reason: "This player has no volume control of its own.",
+      },
+      { title: "No volume control", value: "none" },
+    ],
+    default_value: "none",
+    value: "none",
   });
 }
 

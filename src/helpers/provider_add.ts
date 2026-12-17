@@ -1,3 +1,5 @@
+import { buildCatalogEntries } from "@/helpers/provider_catalog";
+import { managesAllSources } from "@/helpers/provider_permissions";
 import { api } from "@/plugins/api";
 import type { ProviderManifest } from "@/plugins/api/interfaces";
 import { eventbus, type SetupFlowEndedCallback } from "@/plugins/eventbus";
@@ -5,7 +7,7 @@ import { $t } from "@/plugins/i18n";
 
 /**
  * Start adding a provider: its setup flow, or, while the provider it depends on
- * is not set up, the offer to set that one up first.
+ * is not set up, the setup flow of that one, which then continues into its own.
  *
  * @param manifest - The manifest of the provider to add.
  * @param onStart - Called right before a setup flow opens, for a caller that
@@ -13,38 +15,65 @@ import { $t } from "@/plugins/i18n";
  * @param onFlowEnded - Called when the setup flow of the provider itself ends,
  *   not that of the provider it depends on.
  */
-export function startAddProvider(
+export async function startAddProvider(
   manifest: ProviderManifest,
   onStart?: () => void,
   onFlowEnded?: SetupFlowEndedCallback,
 ) {
   const dependsOn = manifest.depends_on;
-  if (dependsOn && !api.getProvider(dependsOn)) {
-    // the provider it depends on has to be set up first, so offer that flow
-    // instead of this one
-    const dependencyName = api.getProviderName(dependsOn);
-    eventbus.emit("deleteConfirmationDialog", {
-      title: $t("settings.setup_flow.setup_title", [dependencyName]),
-      message: $t("settings.provider_depends_on_confirm", [
-        manifest.name,
-        dependencyName,
-      ]),
-      confirmLabel: $t("settings.start_setup"),
-      destructive: false,
-      onConfirm: () => {
-        onStart?.();
-        eventbus.emit("setupFlowDialog", {
-          kind: "provider",
-          domain: dependsOn,
-        });
-      },
-    });
-    return;
+  let setUpFirst = false;
+  if (dependsOn) {
+    try {
+      // the server refuses the provider until an enabled config of the one it
+      // depends on exists, whether that one runs or not
+      const configs = await api.getProviderConfigs(undefined, dependsOn);
+      setUpFirst = !configs.some((config) => config.enabled);
+    } catch {
+      // the api reports the failure itself
+      return;
+    }
   }
   onStart?.();
-  eventbus.emit("setupFlowDialog", {
-    kind: "provider",
-    domain: manifest.domain,
-    onFlowEnded,
-  });
+  eventbus.emit(
+    "setupFlowDialog",
+    dependsOn && setUpFirst
+      ? {
+          kind: "provider",
+          domain: dependsOn,
+          continueWith: { domain: manifest.domain, onFlowEnded },
+        }
+      : { kind: "provider", domain: manifest.domain, onFlowEnded },
+  );
+}
+
+/**
+ * The providers that depend on the given one and can still be added, by name:
+ * those not set up yet and those that allow more than one. Only a user who
+ * manages every provider adds them, so for anyone else there are none.
+ *
+ * @param domain - The domain of the provider they depend on.
+ */
+export async function getAddableDependents(
+  domain: string,
+): Promise<ProviderManifest[]> {
+  const dependents = Object.values(api.providerManifests).filter(
+    (manifest) => manifest.depends_on === domain,
+  );
+  if (!dependents.length || !managesAllSources()) return [];
+  const configs = await api.getProviderConfigs();
+  return buildCatalogEntries(dependents, configs)
+    .filter((entry) => entry.canAdd)
+    .map((entry) => entry.manifest);
+}
+
+/**
+ * What a provider says about the provider it depends on, such as "Needs Plex";
+ * empty for one that depends on none.
+ *
+ * @param manifest - The manifest of the provider.
+ */
+export function getDependencyHint(manifest: ProviderManifest): string {
+  return manifest.depends_on
+    ? $t("settings.provider_needs", [api.getProviderName(manifest.depends_on)])
+    : "";
 }

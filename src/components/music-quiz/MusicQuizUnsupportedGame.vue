@@ -6,7 +6,9 @@
       >
         <TriangleAlert class="size-6" aria-hidden="true" />
       </span>
-      <CardTitle>{{ $t("providers.music_quiz.unsupported_title") }}</CardTitle>
+      <CardTitle as="h2">{{
+        $t("providers.music_quiz.unsupported_title")
+      }}</CardTitle>
       <CardDescription>
         {{ $t("providers.music_quiz.unsupported_description") }}
       </CardDescription>

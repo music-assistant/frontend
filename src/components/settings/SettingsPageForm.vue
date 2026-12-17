@@ -9,6 +9,7 @@
       :disabled="false"
       :provider-domain="settingsPageProviderDomain(page)"
       :keep-section-headings="settingsPageTitlesSections(page)"
+      :column-categories="settingsPageColumnCategories(page)"
       :flat="flat"
       :inline-save="inlineSave"
       @submit="onSubmit"
@@ -50,6 +51,7 @@ import { useSettingsPage } from "@/composables/settings/useSettingsPage";
 import { useSettingsPageMenu } from "@/composables/useSettingsPageMenu";
 import type { SettingsField } from "@/helpers/settings_form";
 import {
+  settingsPageColumnCategories,
   settingsPageProviderDomain,
   settingsPageTitlesSections,
   type SettingsPageId,

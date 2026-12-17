@@ -608,7 +608,7 @@ const getPriority = (task: BackgroundTask) => {
   align-items: flex-start;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 768px) {
   .tasks-header {
     flex-direction: column;
     align-items: stretch;

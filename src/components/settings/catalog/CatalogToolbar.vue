@@ -23,6 +23,7 @@
         v-model="stages"
         :title="$t('settings.stage.label')"
         :options="stageOptions"
+        align="end"
       />
     </div>
   </div>

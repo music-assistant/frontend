@@ -6,11 +6,11 @@
       </FieldLegend>
       <ul class="flex flex-col gap-3 text-sm">
         <li
-          v-for="key in ALWAYS_ALLOWED_PERMISSION_KEYS"
-          :key="key"
+          v-for="permission in alwaysAllowed"
+          :key="permission.scope"
           class="flex items-center justify-between gap-4"
         >
-          {{ $t(key) }}
+          {{ $t(permission.labelKey) }}
           <Check class="text-primary size-4 shrink-0" aria-hidden="true" />
         </li>
       </ul>
@@ -82,7 +82,7 @@ import {
 } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import {
-  ALWAYS_ALLOWED_PERMISSION_KEYS,
+  ALWAYS_ALLOWED_PERMISSIONS,
   extraPermissions,
   isImpliedScope,
   neededByLabelKey,
@@ -103,6 +103,13 @@ const emit = defineEmits<{
 }>();
 
 const idPrefix = useId();
+
+// a custom role holds all of them, a builtin role such as the guest role may not
+const alwaysAllowed = computed(() =>
+  ALWAYS_ALLOWED_PERMISSIONS.filter((permission) =>
+    props.scopes.includes(permission.scope),
+  ),
+);
 
 // what a builtin role may do beyond the permissions a custom role can get
 const extras = computed(() => extraPermissions(props.scopes));

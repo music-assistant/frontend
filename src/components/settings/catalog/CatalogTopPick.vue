@@ -81,31 +81,14 @@
             {{ $t("settings.catalog.dont_suggest") }}
           </Button>
         </div>
-        <div v-if="picks.length > 1" class="-ml-1.5 flex">
-          <button
-            v-for="(pick, index) in picks"
-            :key="pick.entry.manifest.domain"
-            type="button"
-            class="group flex size-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            :aria-label="
-              $t('settings.catalog.show_pick', {
-                name: pick.entry.manifest.name,
-              })
-            "
-            :aria-current="index === shownIndex"
-            data-testid="catalog-top-pick-dot"
-            @click="selected = index"
-          >
-            <span
-              class="h-1.5 rounded-full transition-all"
-              :class="
-                index === shownIndex
-                  ? 'w-5 bg-primary'
-                  : 'w-1.5 bg-muted-foreground/40 group-hover:bg-muted-foreground/70'
-              "
-            ></span>
-          </button>
-        </div>
+        <SlideDots
+          v-if="picks.length > 1"
+          class="-ml-1.5"
+          :model-value="shownIndex"
+          :labels="dotLabels"
+          data-testid="catalog-top-pick-dots"
+          @update:model-value="selected = $event"
+        />
       </div>
       <CatalogArt
         :color="color"
@@ -128,6 +111,7 @@ import CatalogIconTile from "@/components/settings/catalog/CatalogIconTile.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SlideDots } from "@/components/ui/slide-dots";
 import { useCatalogArt } from "@/composables/settings/catalog/useCatalogArt";
 import { useCatalogEntryDetails } from "@/composables/settings/catalog/useCatalogEntryDetails";
 import {
@@ -166,6 +150,11 @@ const shown = computed<CatalogSuggestion | undefined>(
   () => props.picks[shownIndex.value],
 );
 const current = computed(() => shown.value?.entry);
+const dotLabels = computed(() =>
+  props.picks.map((pick) =>
+    $t("settings.catalog.show_pick", { name: pick.entry.manifest.name }),
+  ),
+);
 
 // why it is picked, when that is more than being popular
 const reasonText = computed(() => {

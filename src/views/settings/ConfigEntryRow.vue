@@ -1,9 +1,13 @@
 <template>
   <div
-    class="config-entry mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
+    class="config-entry group/entry mb-4 flex items-start gap-2 last:mb-0 has-[+.config-entry-hass-picker]:mb-2"
     :class="{
       'opacity-90': confEntry.advanced,
       'config-entry-hass-picker': isHassControlPickerEntry(confEntry),
+      // the label runs on over the help column (its button and the gap before
+      // it), which sits by the control below it
+      '[&_[data-field-label]]:-me-11': helpBelowLabel,
+      'flex-wrap': fixedReason,
     }"
   >
     <ConfigEntryField
@@ -12,6 +16,7 @@
       :disabled="disabled"
       :provider-domain="providerDomain"
       :clearable="clearable"
+      :hint-id="fixedReason ? hintId : undefined"
       @toggle-password="emit('toggle-password')"
       @update:value="emit('update:value', $event)"
       @action="emit('action')"
@@ -20,18 +25,13 @@
           emit('set-entry-value', key, value, label)
       "
     />
+    <!-- every control row keeps the help column, so the controls of a form end on one line -->
     <div
-      v-if="confEntry.advanced || hasDescription || hasHelpLink"
+      v-if="hasControl || advancedInAside || hasDescription || hasHelpLink"
       class="flex shrink-0 items-center gap-2"
       :class="asideOffset"
     >
-      <Badge
-        v-if="confEntry.advanced"
-        variant="outline"
-        class="text-muted-foreground font-normal"
-      >
-        {{ $t("settings.advanced") }}
-      </Badge>
+      <AdvancedTag v-if="advancedInAside" always />
       <!-- a description shows in a popover beside the field; a lone docs link has
            nothing to show inline, so it just opens -->
       <Popover v-if="hasDescription">
@@ -76,30 +76,61 @@
       >
         <HelpCircle class="size-5" />
       </Button>
+      <span
+        v-else-if="hasControl"
+        class="size-9 shrink-0"
+        aria-hidden="true"
+      ></span>
     </div>
+    <!-- a line of its own below the field, so the help button stays level with the control -->
+    <p
+      v-if="fixedReason"
+      :id="hintId"
+      class="text-muted-foreground -mt-2 mb-0 basis-full text-[10px]"
+    >
+      {{ fixedReason }}
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import MarkdownText from "@/components/MarkdownText.vue";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
 import { HelpCircle } from "@lucide/vue";
 import {
   ConfigEntryUI,
   isHassControlPickerEntry,
 } from "@/helpers/config_entry_ui";
-import { configFieldKind } from "@/helpers/config_field";
+import {
+  configFieldKind,
+  type ConfigFieldKind,
+  CONTROLLESS_KINDS,
+  fixedChoiceReason,
+  showsLabelText,
+} from "@/helpers/config_field";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import ConfigEntryField from "./ConfigEntryField.vue";
+import AdvancedTag from "./fields/AdvancedTag.vue";
+
+// the kinds of field that have their label on a line above the control
+const LABEL_ABOVE_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
+  "select",
+  "text",
+  "secret",
+  "number",
+  "string_list",
+  "text_area",
+  "icon",
+]);
 
 const props = withDefaults(
   defineProps<{
@@ -133,23 +164,50 @@ const hasDescription = computed(() => !!props.confEntry.description?.trim());
 const helpLink = computed(() => getExternalLinkUrl(props.confEntry.help_link));
 const hasHelpLink = computed(() => !!helpLink.value);
 
-// lines the badge and help button up with the control: a labelled field has its
-// label above the control
+const kind = computed(() =>
+  configFieldKind(props.confEntry, props.providerDomain),
+);
+const hasControl = computed(() => !CONTROLLESS_KINDS.has(kind.value));
+
+// why a dropdown with no other choice holds its value
+const fixedReason = computed(() =>
+  kind.value === "select" ? fixedChoiceReason(props.confEntry) : undefined,
+);
+const hintId = useId();
+
+// a field that writes its label out has the Advanced tag beside that label,
+// which leaves the width of the row to the control, and an action has it right
+// after its button; any other field has it beside the control
+const advancedInLabel = computed(
+  () =>
+    !!props.confEntry.advanced &&
+    (showsLabelText(props.confEntry, kind.value) || kind.value === "action"),
+);
+const advancedInAside = computed(
+  () => !!props.confEntry.advanced && !advancedInLabel.value,
+);
+provideAdvancedLabel(advancedInLabel);
+
+const helpBelowLabel = computed(() => LABEL_ABOVE_KINDS.has(kind.value));
+
+// lines the tag and help button up with the control
 const asideOffset = computed(() => {
-  switch (configFieldKind(props.confEntry, props.providerDomain)) {
-    case "select":
-    case "text":
-    case "secret":
-    case "number":
-    case "string_list":
-      return props.confEntry.label === "" ? "mt-1" : "mt-8";
+  if (helpBelowLabel.value) {
+    // level with where the control ends, whatever number of lines the label
+    // above it takes: the control ends the field, but for the padding of the
+    // field and, once its value is invalid, the line that says why
+    return "self-end mb-[0.25rem] group-has-[[aria-invalid=true]]/entry:mb-[2rem]";
+  }
+  switch (kind.value) {
     case "boolean":
-      return "mt-0.5";
+      return "self-center";
     case "action":
       // the button's own margin plus half of what it is taller than the help button
-      return "mt-[15px]";
+      return "mt-2";
     case "slider":
-      return "min-[601px]:self-center";
+      // level with the slider row under the label, which has the padding of a
+      // labelled field on a wider screen
+      return "self-end md:mb-[0.25rem]";
     default:
       return "mt-0";
   }

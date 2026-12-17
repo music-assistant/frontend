@@ -2,12 +2,12 @@ import { reactive } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MediaType,
-  type PlayerMedia,
   Player,
   PlayerQueue,
   ProtocolRole,
   type ProviderManifest,
 } from "@/plugins/api/interfaces";
+import { playerMedia } from "../fixtures/playerMedia";
 import { playerSource } from "../fixtures/playerSource";
 
 const storeMock = reactive({
@@ -31,24 +31,6 @@ function player(overrides: Partial<Player> = {}): Player {
     protocols: [],
     ...overrides,
   } as Player;
-}
-
-function playerMedia(overrides: Partial<PlayerMedia> = {}): PlayerMedia {
-  return {
-    uri: "test://media",
-    media_type: MediaType.TRACK,
-    title: null,
-    artist: null,
-    album: null,
-    image_url: null,
-    palette: null,
-    duration: null,
-    source_id: null,
-    elapsed_time: null,
-    elapsed_time_last_updated: null,
-    queue_item_id: null,
-    ...overrides,
-  };
 }
 
 beforeEach(() => {

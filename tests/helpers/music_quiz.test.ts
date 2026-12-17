@@ -2,6 +2,7 @@ import {
   clearStoredMusicQuizPlayerId,
   getStoredMusicQuizPlayerId,
   getStoredMusicQuizPlayerName,
+  hasMusicQuizWinner,
   hasSeenMusicQuizLanding,
   isNoActiveGameError,
   isUnknownPlayerError,
@@ -11,6 +12,17 @@ import {
 } from "@/helpers/music_quiz";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+describe("hasMusicQuizWinner", () => {
+  it("needs a top score above zero", () => {
+    expect(hasMusicQuizWinner([{ score: 3 }, { score: 0 }])).toBe(true);
+    expect(hasMusicQuizWinner([{ score: 0 }, { score: 0 }])).toBe(false);
+  });
+
+  it("has no winner without players", () => {
+    expect(hasMusicQuizWinner([])).toBe(false);
+  });
+});
 
 describe("Music Quiz error detection", () => {
   it("detects the no-game error regardless of the locale of the details", () => {

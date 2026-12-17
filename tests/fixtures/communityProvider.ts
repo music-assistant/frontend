@@ -35,6 +35,8 @@ export function communityProvider(
     failed_version: null,
     added: "2026-10-01T00:00:00Z",
     released: "2026-11-02T00:00:00Z",
+    release_url: null,
+    release_notes: null,
     reason: null,
     reason_url: null,
     error: null,

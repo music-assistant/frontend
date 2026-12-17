@@ -42,8 +42,7 @@ export function selectorsSetting(
   return [...(styles.sheet?.cssRules ?? [])]
     .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
     .filter((rule) => rule.style.getPropertyValue(property) !== "")
-    .flatMap((rule) => rule.selectorText.split(","))
-    .map((selector) => selector.trim())
+    .flatMap((rule) => splitSelectorList(rule.selectorText))
     .filter((selector) => element.matches(selector));
 }
 
@@ -79,4 +78,26 @@ export function rank(selector: string) {
       .replace(/:where\([^)]*\)/g, "")
       .match(/\.[\w-]+|\[[^\]]+\]|:[\w-]+/g) ?? []
   ).length;
+}
+
+/**
+ * The selectors of a selector list, split only on its own commas: not on one
+ * inside a pseudo-class such as :is(), or escaped in a class name.
+ */
+function splitSelectorList(list: string) {
+  const selectors: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < list.length; index++) {
+    const char = list[index];
+    if (char === "\\") index++;
+    else if (char === "(") depth++;
+    else if (char === ")") depth--;
+    else if (char === "," && depth === 0) {
+      selectors.push(list.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  selectors.push(list.slice(start).trim());
+  return selectors;
 }
