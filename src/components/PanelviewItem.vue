@@ -68,7 +68,7 @@
           <v-spacer />
           <Button
             variant="ghost-icon"
-            class="size-10 rounded-full opacity-60 hover:opacity-100"
+            class="size-9 rounded-full opacity-60 hover:opacity-100"
             :aria-label="menuButtonLabel"
             @click.stop="onMenu"
           >

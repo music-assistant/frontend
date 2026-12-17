@@ -19,8 +19,8 @@
         @click="handleAliasClick(alias)"
       >
         <Route :size="20" class="shrink-0" />
-        <ItemContent class="min-w-0 gap-0 px-1 pe-2.5">
-          <ItemTitle class="w-full font-normal">{{
+        <ItemContent class="ms-8 min-w-0 gap-0 px-1 pe-2.5">
+          <ItemTitle class="block w-full truncate text-base font-normal">{{
             formatAliasName(alias)
           }}</ItemTitle>
         </ItemContent>

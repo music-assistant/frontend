@@ -150,7 +150,7 @@
     <!-- title -->
     <ItemContent class="min-w-0 gap-0 px-1 pe-2.5">
       <!-- also names the selection checkbox -->
-      <ItemTitle :id="titleId" class="block w-full leading-5">
+      <ItemTitle :id="titleId" class="block w-full truncate leading-5">
         <ListviewItemTitle
           :display-name="displayName"
           :item="item"
@@ -160,7 +160,7 @@
       </ItemTitle>
 
       <!-- subtitle -->
-      <div class="subtitle text-muted-foreground text-sm leading-5 *:truncate">
+      <div class="subtitle text-muted-foreground text-sm leading-5">
         <!-- album track view: only show collaborating artist(s), if any -->
         <template v-if="albumTrackView">
           <div v-if="collabArtists" class="ma-line-clamp-1">
@@ -333,7 +333,7 @@
       <Button
         v-if="showMenu"
         variant="ghost-icon"
-        class="size-10 rounded-full opacity-60 hover:opacity-100"
+        class="relative size-12 rounded-full opacity-60 hover:opacity-100"
         :aria-label="menuButtonLabel"
         @click.stop="onMenu"
       >

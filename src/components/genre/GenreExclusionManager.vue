@@ -32,13 +32,15 @@
           >
             <GenreIcon class="size-[30px]" />
           </div>
-          <ItemContent class="min-w-0 gap-0 px-1 pe-2.5">
-            <ItemTitle class="w-full font-normal">{{ genre.name }}</ItemTitle>
+          <ItemContent class="ms-8 min-w-0 gap-0 px-1 pe-2.5">
+            <ItemTitle class="block w-full truncate text-base font-normal">
+              {{ genre.name }}
+            </ItemTitle>
           </ItemContent>
           <ItemActions class="gap-0">
             <Button
               variant="ghost-icon"
-              class="size-10 rounded-full opacity-60 hover:opacity-100"
+              class="size-12 rounded-full opacity-60 hover:opacity-100"
               :aria-label="`${$t('more_options')}: ${genre.name}`"
               @click.stop="onMenu($event, genre)"
             >
