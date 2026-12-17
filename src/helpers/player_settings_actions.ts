@@ -376,7 +376,7 @@ export const getSetupRequiredPlayerMenuItems = (
         store.showPlayersMenu = false;
         router.push(`/settings/editplayer/${playerId}`);
       },
-      icon: "mdi-cog-outline",
+      icon: markRaw(Settings),
     },
     {
       label: "settings.disable",

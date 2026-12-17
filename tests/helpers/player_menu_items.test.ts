@@ -1,3 +1,4 @@
+import MenuItemIcon from "@/components/MenuItemIcon.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import api from "@/plugins/api";
 import {
@@ -19,6 +20,8 @@ import {
   Scope,
 } from "@/plugins/api/interfaces";
 import { getLucideIcon } from "@/helpers/icon";
+import { AudioWaveform } from "@lucide/vue";
+import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playerQueue } from "../fixtures/playerQueue";
 import { playerSource } from "../fixtures/playerSource";
@@ -31,6 +34,7 @@ const {
   hasScope,
   hostsRef,
   openAnnouncementDialog,
+  overlayAvailableRef,
   queueDjStatusRef,
   togglePlayerPower,
   routerPush,
@@ -43,6 +47,7 @@ const {
   hasScope: vi.fn<(scope: Scope) => boolean>(),
   hostsRef: { value: [] as AIRadioHost[] },
   openAnnouncementDialog: vi.fn(),
+  overlayAvailableRef: { value: false },
   queueDjStatusRef: { value: {} as AIRadioQueueDJStatus },
   togglePlayerPower: vi.fn(),
   routerPush: vi.fn(),
@@ -119,7 +124,7 @@ vi.mock("@/composables/useAnnouncement", () => ({
 vi.mock("@/composables/useAudioOverlay", () => ({
   useAudioOverlay: () => ({
     openOverlayDialog: vi.fn(),
-    overlayAvailable: { value: false },
+    overlayAvailable: overlayAvailableRef,
   }),
 }));
 
@@ -779,6 +784,26 @@ describe("getPlayerMenuItems select source", () => {
   }
 });
 
+describe("audio overlay menu entry", () => {
+  afterEach(() => {
+    overlayAvailableRef.value = false;
+  });
+
+  it("uses a different icon from the waveform preference", () => {
+    overlayAvailableRef.value = true;
+    const item = getPlayerMenuItems(makePlayer(), makeQueue(), {
+      context: "queue",
+    }).find((entry) => entry.label === "audio_overlay");
+    const overlay = mount(MenuItemIcon, { props: { icon: item?.icon } });
+    const waveform = mount(MenuItemIcon, { props: { icon: AudioWaveform } });
+
+    expect(overlay.find("svg").exists()).toBe(true);
+    expect(overlay.html()).not.toBe(waveform.html());
+    overlay.unmount();
+    waveform.unmount();
+  });
+});
+
 describe("visualizer menu entry", () => {
   const VISUALIZER_LABEL = "settings.visualizer_enabled.label";
 
@@ -841,6 +866,27 @@ describe("shuffle and repeat", () => {
       (item) => item.label === label,
     );
   }
+
+  it("renders distinct SVG actions for enabling and disabling shuffle", () => {
+    const enableItem = entry(
+      makePlayer(),
+      "shuffle_enable",
+      makeQueue({ shuffle_enabled: false }),
+    );
+    const disableItem = entry(
+      makePlayer(),
+      "shuffle_disable",
+      makeQueue({ shuffle_enabled: true }),
+    );
+    const enable = mount(MenuItemIcon, { props: { icon: enableItem?.icon } });
+    const disable = mount(MenuItemIcon, { props: { icon: disableItem?.icon } });
+
+    expect(enable.find("svg").exists()).toBe(true);
+    expect(disable.find("svg").exists()).toBe(true);
+    expect(enable.html()).not.toBe(disable.html());
+    enable.unmount();
+    disable.unmount();
+  });
 
   // the queue is a source like any other, listed under the player's own id, so
   // the command names it and the server refuses it once something else has
