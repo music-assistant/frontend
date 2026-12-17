@@ -93,7 +93,7 @@ import {
 } from "@/composables/smart-playlist/useSmartPlaylistRulesForm";
 import type { SmartPlaylistRules } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { Library, ListMusic, Sparkles } from "@lucide/vue";
+import { Library, ListChecks, Sparkles } from "@lucide/vue";
 import { computed, useId } from "vue";
 import SmartPlaylistRulesList from "./SmartPlaylistRulesList.vue";
 import SmartPlaylistItemsSection from "./SmartPlaylistItemsSection.vue";
@@ -129,7 +129,7 @@ const orderCheckboxId = useId();
 
 const modeIcon = computed(
   () =>
-    ({ library: Library, seed: Sparkles, sources: ListMusic })[form.mode.value],
+    ({ library: Library, seed: Sparkles, sources: ListChecks })[form.mode.value],
 );
 const modeLabel = computed(() => $t(`smart_playlist.type_${form.mode.value}`));
 

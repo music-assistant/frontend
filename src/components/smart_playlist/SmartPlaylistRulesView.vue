@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-4">
     <div class="flex items-center gap-2">
       <component
-        :is="isSeed ? Sparkles : isSources ? ListMusic : Library"
+        :is="isSeed ? Sparkles : isSources ? ListChecks : Library"
         class="h-4 w-4 text-primary"
       />
       <span class="text-sm font-medium">
@@ -106,7 +106,7 @@ import { Badge } from "@/components/ui/badge";
 import { folderName } from "@/composables/smart-playlist/useSmartPlaylistRulesForm";
 import type { SmartPlaylistRules } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { Ban, Library, ListMusic, Sparkles } from "@lucide/vue";
+import { Ban, Library, ListChecks, Sparkles } from "@lucide/vue";
 import { computed, type Component } from "vue";
 import { fieldIcon } from "./fieldIcon";
 
