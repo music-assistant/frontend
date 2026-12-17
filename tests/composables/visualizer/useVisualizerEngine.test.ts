@@ -319,6 +319,16 @@ describe("createVisualizerEngine frame rate cap", () => {
     vi.restoreAllMocks();
   });
 
+  // Count renders over one second of ticks at the given panel rate.
+  const rendersOverOneSecond = (hz: number) => {
+    const before = renderedSamples.length;
+    for (let i = 0; i < hz; i++) {
+      tick();
+      advance(1000 / hz);
+    }
+    return renderedSamples.length - before;
+  };
+
   it("renders every other tick of a 60 Hz display", () => {
     const expected = [true, false, true, false, true, false];
     const rendered: boolean[] = [];
@@ -332,20 +342,53 @@ describe("createVisualizerEngine frame rate cap", () => {
     expect(rendered).toEqual(expected);
   });
 
-  it("renders on the first tick after the page is shown again", () => {
+  it.each([60, 75, 120])("holds the cap on a %i Hz display", (hz) => {
+    expect(rendersOverOneSecond(hz)).toBe(MAX_FPS);
+  });
+
+  it("holds the cap across a hide shorter than the interval", () => {
     tick();
     expect(renderedSamples).toHaveLength(1);
 
     visibility = "hidden";
+    advance(DISPLAY_FRAME_MS);
+    tick();
+    visibility = "visible";
     advance(DISPLAY_FRAME_MS / 2);
     tick();
     expect(renderedSamples).toHaveLength(1);
 
-    // still inside the cap's interval, but the hidden tick reset it
-    visibility = "visible";
     advance(DISPLAY_FRAME_MS / 2);
     tick();
     expect(renderedSamples).toHaveLength(2);
+  });
+
+  it("renders on the first tick after a long hide, then at the cap", () => {
+    tick();
+    visibility = "hidden";
+    for (let i = 0; i < 30; i++) {
+      advance(DISPLAY_FRAME_MS);
+      tick();
+    }
+    expect(renderedSamples).toHaveLength(1);
+
+    visibility = "visible";
+    advance(DISPLAY_FRAME_MS);
+    expect(rendersOverOneSecond(60)).toBe(MAX_FPS);
+  });
+
+  it("does not burst to catch up after a long frame", () => {
+    tick();
+    advance(500);
+    const rendered: boolean[] = [];
+    for (let i = 0; i < 4; i++) {
+      const before = renderedSamples.length;
+      tick();
+      rendered.push(renderedSamples.length > before);
+      advance(DISPLAY_FRAME_MS);
+    }
+
+    expect(rendered).toEqual([true, false, true, false]);
   });
 });
 

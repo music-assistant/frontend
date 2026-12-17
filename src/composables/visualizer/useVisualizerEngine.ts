@@ -22,9 +22,9 @@ const ZERO_LEVEL = 0x80;
 const SILENCE = new Uint8Array(N_SAMPLES).fill(ZERO_LEVEL);
 const STARVATION_MS = 300;
 const PRESET_BLEND_SEC = 2.7;
-// rAF fires on the panel's tick grid; admitting a little early keeps a cap
-// that is not a whole divisor of the panel rate from skipping a tick too many
-const PACING_SLACK = 0.75;
+// rAF timestamps sit on the panel's tick grid give or take rounding; this
+// keeps a tick that lands exactly on a deadline from reading as early
+const PACING_TOLERANCE_MS = 2;
 // The waveform is ramped down to silence over DECAY_MS before the loop halts,
 // and back up over ATTACK_MS on resume. Exported so the layer fades in step.
 export const DECAY_MS = 1500;
@@ -239,7 +239,6 @@ export async function createVisualizerEngine(
   const stopLoop = () => {
     if (rafHandle !== null) cancelAnimationFrame(rafHandle);
     rafHandle = null;
-    lastRenderAt = 0;
   };
 
   // Nothing redraws while the loop is halted, so whatever invalidated the
@@ -272,18 +271,27 @@ export async function createVisualizerEngine(
   };
 
   const maxFps = options?.maxFps ?? 0;
-  const pacingGateMs = maxFps ? (1000 / maxFps) * PACING_SLACK : 0;
-  let lastRenderAt = 0;
+  const frameIntervalMs = maxFps ? 1000 / maxFps : 0;
+  let nextRenderAt = 0;
 
-  const renderLoop = () => {
+  // Deadlines step a whole interval from the previous deadline, not from the
+  // tick that met it, so the average holds at the cap on any panel rate.
+  const frameDue = (frameTime: number): boolean => {
+    if (!frameIntervalMs) return true;
+    if (frameTime < nextRenderAt - PACING_TOLERANCE_MS) return false;
+    nextRenderAt += frameIntervalMs;
+    // A whole interval behind (hidden, halted or a long frame): start over
+    // from here rather than render the missed frames back to back.
+    if (nextRenderAt <= frameTime) nextRenderAt = frameTime + frameIntervalMs;
+    return true;
+  };
+
+  const renderLoop = (frameTime: number) => {
     if (destroyed) return;
     rafHandle = requestAnimationFrame(renderLoop);
-    if (document.visibilityState !== "visible") {
-      lastRenderAt = 0;
-      return;
-    }
+    if (document.visibilityState !== "visible") return;
+    if (!frameDue(frameTime)) return;
     const now = performance.now();
-    if (lastRenderAt && now - lastRenderAt < pacingGateMs) return;
 
     const gain = currentGain();
     if (paused && gain <= 0) {
@@ -303,7 +311,6 @@ export async function createVisualizerEngine(
       }
     }
     renderFrame(applyGain(lastFrame, gain));
-    lastRenderAt = now;
   };
 
   const resizeObserver = new ResizeObserver(() => {
