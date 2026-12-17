@@ -600,8 +600,11 @@ import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import vuetify from "@/plugins/vuetify";
 import {
+  AudioWaveform,
+  BookOpen,
   ChevronDownIcon,
   EllipsisVerticalIcon,
+  Gauge,
   InfinityIcon,
 } from "@lucide/vue";
 import Color from "color";
@@ -1382,7 +1385,7 @@ const openQueueMenu = function (evt: Event) {
       action: () => {
         playbackSpeedDialogOpen.value = true;
       },
-      icon: "mdi-speedometer",
+      icon: markRaw(Gauge),
     });
   }
   // The waveform toggle slots in above the visualizer popout entry (which
@@ -1392,7 +1395,7 @@ const openQueueMenu = function (evt: Event) {
     action: () => {
       void setPreference("show_waveform", !showWaveformPref.value);
     },
-    icon: "mdi-waveform",
+    icon: markRaw(AudioWaveform),
     selected: showWaveformPref.value,
     close_on_click: false,
   };
@@ -1404,7 +1407,7 @@ const openQueueMenu = function (evt: Event) {
         !showChapterProgress.value,
       );
     },
-    icon: "mdi-book-open-page-variant-outline",
+    icon: markRaw(BookOpen),
     selected: showChapterProgress.value,
     close_on_click: false,
   };
