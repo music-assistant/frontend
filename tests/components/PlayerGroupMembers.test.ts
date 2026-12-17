@@ -6,20 +6,19 @@ import {
   PlaybackState,
   type Player,
   PlayerFeature,
+  type PlayerQueue,
   PlayerType,
 } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
+import { playerQueue } from "../fixtures/playerQueue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { requestGroupPlaybackConfirmation } = vi.hoisted(() => ({
-  requestGroupPlaybackConfirmation: vi.fn(),
-}));
 
 vi.mock("@/plugins/api", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   const api = reactive({
     players: {} as Record<string, Player>,
+    queues: {} as Record<string, PlayerQueue>,
     getPlayer: vi.fn<MusicAssistantApi["getPlayer"]>(),
     playerCommandSetMembers: vi.fn<
       MusicAssistantApi["playerCommandSetMembers"]
@@ -27,11 +26,6 @@ vi.mock("@/plugins/api", async () => {
   });
   return { api, default: api };
 });
-
-vi.mock("@/helpers/player_group_playback", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/helpers/player_group_playback")>()),
-  requestGroupPlaybackConfirmation,
-}));
 
 const CheckboxStub = {
   props: ["modelValue"],
@@ -142,8 +136,8 @@ describe("PlayerGroupMembers", () => {
     vi.clearAllMocks();
     vi.useRealTimers();
     api.players = {};
+    api.queues = {};
     store.activePlayerId = undefined;
-    requestGroupPlaybackConfirmation.mockReturnValue(false);
   });
 
   it("uses aligned icon slots and prominent checkboxes", () => {
@@ -576,46 +570,39 @@ describe("PlayerGroupMembers", () => {
     );
   });
 
-  it("waits for a choice before removing the playing leader", async () => {
+  it("removes the playing leader without asking", async () => {
     vi.useFakeTimers();
-    let keepPlaying: (() => void) | undefined;
-    requestGroupPlaybackConfirmation.mockImplementation(
-      (_player, _change, onKeepPlaying) => {
-        keepPlaying = onKeepPlaying;
-        return true;
-      },
-    );
     const child = createPlayer({
       player_id: "child",
       name: "Office",
     });
     const parent = createPlayer({
       playback_state: PlaybackState.PLAYING,
+      active_source: "parent",
       group_members: ["parent", child.player_id],
     });
     api.players = {
       [parent.player_id]: parent,
       [child.player_id]: child,
     };
+    api.queues = {
+      [parent.player_id]: playerQueue({
+        queue_id: parent.player_id,
+        state: PlaybackState.PLAYING,
+      }),
+    };
+    store.activePlayerId = parent.player_id;
     const wrapper = mountGroupMembers(parent, [parent, child]);
 
     await wrapper.get('[aria-label="Kitchen"]').trigger("click");
 
-    expect(requestGroupPlaybackConfirmation).toHaveBeenCalledWith(
-      parent,
-      "remove",
-      expect.any(Function),
-    );
-    expect(parent.group_members).toEqual(["parent", child.player_id]);
-    expect(api.playerCommandSetMembers).not.toHaveBeenCalled();
-
-    keepPlaying?.();
     expect(parent.group_members).toEqual([child.player_id]);
     expect(api.playerCommandSetMembers).toHaveBeenCalledWith(
       parent.player_id,
       undefined,
       [parent.player_id],
     );
+    expect(store.activePlayerId).toBe(child.player_id);
   });
 
   it("selects the remaining member when the selected player leaves its group", async () => {

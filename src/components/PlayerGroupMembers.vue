@@ -31,10 +31,7 @@ import {
   canAddGroupMember,
   type PlayerGroupFilter,
 } from "@/helpers/player_group";
-import {
-  requestGroupPlaybackConfirmation,
-  selectRemainingGroupMember,
-} from "@/helpers/player_group_playback";
+import { passSelectionToRemainingMembers } from "@/helpers/player_group_playback";
 import { playerSectionOf, playerSections } from "@/helpers/player_sections";
 import { getPlayerDisplayName } from "@/helpers/players";
 import { api } from "@/plugins/api";
@@ -166,13 +163,7 @@ function sortPlayers(players: Player[]) {
 
 function updateGroupMember(playerId: string, selected: boolean) {
   if (!selected && playerId === props.player.player_id) {
-    if (
-      requestGroupPlaybackConfirmation(props.player, "remove", removeLeader)
-    ) {
-      flushPendingMemberUpdate();
-      return;
-    }
-    selectRemainingGroupMember(props.player);
+    passSelectionToRemainingMembers(props.player);
     removeLeader();
     return;
   }
