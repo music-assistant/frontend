@@ -67,6 +67,7 @@ const props = withDefaults(
 const playersToAdd = ref<string[]>([]);
 const playersToRemove = ref<string[]>([]);
 let timeoutId: ReturnType<typeof setTimeout> | undefined;
+let memberUpdateInFlight: Promise<void> | undefined;
 
 onUnmounted(flushPendingMemberUpdate);
 
@@ -171,7 +172,7 @@ function updateGroupMember(playerId: string, selected: boolean) {
 }
 
 // sent at once, as a selected leader passes the selection on right away, and
-// after what is pending: the server leaves out what the same command adds
+// apart from what is pending: the server leaves out what the same command adds
 function removeLeader() {
   flushPendingMemberUpdate();
   applyGroupMemberUpdate(props.player.player_id, false);
@@ -220,19 +221,29 @@ function scheduleMemberUpdate() {
 }
 
 function sendMemberUpdate() {
+  const targetPlayerId = props.player.player_id;
   const playerIdsToAdd = [...playersToAdd.value];
   const playerIdsToRemove = [...playersToRemove.value];
   playersToAdd.value = [];
   playersToRemove.value = [];
   timeoutId = undefined;
 
-  api
-    .playerCommandSetMembers(
-      props.player.player_id,
-      playerIdsToAdd.length ? playerIdsToAdd : undefined,
-      playerIdsToRemove.length ? playerIdsToRemove : undefined,
-    )
-    .catch(restorePlayer);
+  const send = () =>
+    api
+      .playerCommandSetMembers(
+        targetPlayerId,
+        playerIdsToAdd.length ? playerIdsToAdd : undefined,
+        playerIdsToRemove.length ? playerIdsToRemove : undefined,
+      )
+      .catch(restorePlayer);
+  // one at a time: the server may apply two updates that overlap in either order
+  const sent = memberUpdateInFlight
+    ? memberUpdateInFlight.then(send, send)
+    : send();
+  memberUpdateInFlight = sent;
+  void sent.finally(() => {
+    if (memberUpdateInFlight === sent) memberUpdateInFlight = undefined;
+  });
 }
 
 function flushPendingMemberUpdate() {

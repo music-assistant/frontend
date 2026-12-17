@@ -605,8 +605,15 @@ describe("PlayerGroupMembers", () => {
     expect(store.activePlayerId).toBe(child.player_id);
   });
 
-  it("sends a pending addition before taking the playing leader out", async () => {
+  it("waits for a pending addition before taking the playing leader out", async () => {
     vi.useFakeTimers();
+    let finishAddition = () => {};
+    vi.mocked(api.playerCommandSetMembers).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishAddition = resolve;
+        }),
+    );
     const child = createPlayer({
       player_id: "child",
       name: "Office",
@@ -637,14 +644,18 @@ describe("PlayerGroupMembers", () => {
     await wrapper.get('[aria-label="Bedroom"]').trigger("click");
     await wrapper.get('[aria-label="Kitchen"]').trigger("click");
 
-    expect(api.playerCommandSetMembers).toHaveBeenNthCalledWith(
-      1,
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(1);
+    expect(api.playerCommandSetMembers).toHaveBeenLastCalledWith(
       parent.player_id,
       [candidate.player_id],
       undefined,
     );
-    expect(api.playerCommandSetMembers).toHaveBeenNthCalledWith(
-      2,
+
+    finishAddition();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(api.playerCommandSetMembers).toHaveBeenCalledTimes(2);
+    expect(api.playerCommandSetMembers).toHaveBeenLastCalledWith(
       parent.player_id,
       undefined,
       [parent.player_id],
