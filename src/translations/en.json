@@ -4176,6 +4176,7 @@
             "running": "Running",
             "ok": "OK",
             "failed": "Not OK",
+            "not_checked": "Not checked",
             "compensated": "OK, volume changes corrected",
             "running_note": "Some speakers take a few seconds to start playing.",
             "continue_anyway_note": "If you continue anyway, the result may be less accurate.",

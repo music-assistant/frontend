@@ -196,6 +196,7 @@ export interface RoomCorrectionChecks {
   // only while the quiet check records
   quiet_live: RoomCorrectionQuietLive | null;
   level: RoomCorrectionLevelCheck | null;
+  // also null after the level check when it could not check the microphone's gain control
   self_test: RoomCorrectionSelfTest | null;
 }
 

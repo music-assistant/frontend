@@ -35,6 +35,10 @@
           v-else-if="row.status === 'failed'"
           class="size-4 text-warning"
         />
+        <CircleMinus
+          v-else-if="row.status === 'not_checked'"
+          class="size-4 text-muted-foreground"
+        />
         <Circle v-else class="size-4 text-muted-foreground" />
         <span class="flex-1 font-medium">{{ row.label }}</span>
         <span class="text-right text-muted-foreground">{{ row.detail }}</span>
@@ -101,6 +105,7 @@ import {
   Circle,
   CircleAlert,
   CircleCheck,
+  CircleMinus,
   Lightbulb,
   RotateCcw,
 } from "@lucide/vue";
@@ -133,7 +138,7 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
-type CheckStatus = "pending" | "running" | "ok" | "failed";
+type CheckStatus = "pending" | "running" | "ok" | "failed" | "not_checked";
 type CheckName = "quiet" | "level" | "self_test";
 const CHECK_ORDER: CheckName[] = ["quiet", "level", "self_test"];
 
@@ -157,6 +162,8 @@ const quietLive = computed(() => props.session.checks.quiet_live ?? null);
 function checkStatus(key: CheckName): CheckStatus {
   const check = props.session.checks[key];
   if (check) return check.ok ? "ok" : "failed";
+  // the level step leaves the self test out when it could not check gain control
+  if (key === "self_test" && props.session.checks.level) return "not_checked";
   const firstOpen = CHECK_ORDER.find((name) => !props.session.checks[name]);
   return props.session.state === "phone_check" && firstOpen === key
     ? "running"
