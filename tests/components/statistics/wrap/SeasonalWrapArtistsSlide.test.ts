@@ -1,3 +1,4 @@
+import ArtistIcon from "@/components/icons/ArtistIcon.vue";
 import SeasonalWrapArtistsSlide from "@/components/statistics/wrap/SeasonalWrapArtistsSlide.vue";
 import type { StatisticsSeasonalWrap } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
@@ -49,7 +50,7 @@ describe("SeasonalWrapArtistsSlide", () => {
     ]);
   });
 
-  it("lists only the artists a short ranking has, with a placeholder for a missing picture", () => {
+  it("lists only the artists a short ranking has, with the artist icon for a missing picture", () => {
     const wrapper = mountSlide({
       top_artists: [
         topArtist("Jazzy Bazz", 268, 812, "jazzy"),
@@ -62,9 +63,7 @@ describe("SeasonalWrapArtistsSlide", () => {
     ]);
     const row = wrapper.find("li");
     expect(row.find("img").exists()).toBe(false);
-    expect(
-      row.find('[data-testid="seasonal-wrap-artwork-placeholder"]').exists(),
-    ).toBe(true);
+    expect(row.findComponent(ArtistIcon).exists()).toBe(true);
   });
 
   it("leaves the listening time out when the server reports none", () => {
