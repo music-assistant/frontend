@@ -511,36 +511,6 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     }
   });
 
-  it("links the gain rows to their own DSP stages", () => {
-    const display = buildDisplay({
-      outputs: [
-        audioOutputDetails({
-          player_ids: ["airplay-kitchen"],
-          dsp: audioDSPDetails({
-            state: DSPState.ENABLED,
-            input_gain: -3,
-            output_gain: 2,
-          }),
-          output_format: makeFormat(),
-        }),
-      ],
-    });
-    const linkOf = (key: string) =>
-      display.outputPaths[0].stages.find((stage) => stage.key === key)?.link
-        ?.to;
-
-    expect(linkOf("dsp-input-gain-0")).toEqual({
-      name: "editplayerdsp",
-      params: { playerId: "kitchen" },
-      query: { stage: "input" },
-    });
-    expect(linkOf("dsp-output-gain-0")).toEqual({
-      name: "editplayerdsp",
-      params: { playerId: "kitchen" },
-      query: { stage: "output" },
-    });
-  });
-
   describe("a filter row's link", () => {
     const peq = (preamp: number): DSPFilter => ({
       type: DSPFilterType.PARAMETRIC_EQ,
@@ -1094,7 +1064,10 @@ describe("buildAudioProcessingDetailsDisplay", () => {
           player_ids: ["kitchen"],
           output_format: makeFormat(),
           fidelity: audioFidelity({ bit_perfect: false }),
-          dsp: audioDSPDetails({ state: DSPState.ENABLED, output_gain: -3 }),
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            filters: [{ type: DSPFilterType.GAIN, enabled: true, gain: -3 }],
+          }),
         }),
       ],
     });
@@ -1127,8 +1100,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
           player_ids: ["kitchen"],
           dsp: audioDSPDetails({
             state: DSPState.ENABLED,
-            input_gain: -1.5,
-            output_gain: 2.25,
+            filters: [{ type: DSPFilterType.GAIN, enabled: true, gain: -1.5 }],
           }),
           output_format: makeFormat({ sample_rate: 44100 }),
         }),
@@ -1144,8 +1116,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       "Measured loudness: -12.5 LUFS",
     );
     expect(english.processingStages[1].title).toBe("Playback speed: 1.25x");
-    expect(english.outputPaths[0].stages[1].title).toBe("Input Gain (-1.5 dB)");
-    expect(english.outputPaths[0].stages[2].title).toBe("Output Gain (2.3 dB)");
+    expect(english.outputPaths[0].stages[1].title).toBe("Gain (-1.5 dB)");
 
     dependencies.locale = "de-DE";
     const german = buildDisplay(chain, format);
@@ -1157,8 +1128,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       "Measured loudness: -12,5 LUFS",
     );
     expect(german.processingStages[1].title).toBe("Playback speed: 1,25x");
-    expect(german.outputPaths[0].stages[1].title).toBe("Input Gain (-1,5 dB)");
-    expect(german.outputPaths[0].stages[2].title).toBe("Output Gain (2,3 dB)");
+    expect(german.outputPaths[0].stages[1].title).toBe("Gain (-1,5 dB)");
   });
 
   it.each([

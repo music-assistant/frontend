@@ -152,11 +152,9 @@ describe("AudioProcessingDetails", () => {
         "overlay",
         "dsp-state-0",
         "dsp-preset-0",
-        "dsp-input-gain-0",
         "dsp-filter-0-0",
         "dsp-filter-0-1",
         "dsp-filter-0-2",
-        "dsp-output-gain-0",
         "output-format-0",
         "source-channel-0",
       ]),
@@ -198,11 +196,9 @@ describe("AudioProcessingDetails", () => {
     ).toEqual([
       "dsp-state-0",
       "dsp-preset-0",
-      "dsp-input-gain-0",
       "dsp-filter-0-0",
       "dsp-filter-0-1",
       "dsp-filter-0-2",
-      "dsp-output-gain-0",
       "source-channel-0",
       "output-format-0",
       "destination",
@@ -1063,7 +1059,6 @@ function makeFullChain(): AudioProcessingChain {
         dsp: audioDSPDetails({
           state: DSPState.ENABLED,
           preset_id: "preset-1",
-          input_gain: -1,
           filters: [
             {
               type: DSPFilterType.TONE_CONTROL,
@@ -1083,7 +1078,6 @@ function makeFullChain(): AudioProcessingChain {
               balance: -25,
             },
           ],
-          output_gain: 2,
         }),
         source_channel: AudioChannel.FL,
         output_format: makeFormat({

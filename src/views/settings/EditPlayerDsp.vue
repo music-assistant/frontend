@@ -124,7 +124,10 @@
         </div>
 
         <!-- Filter Settings Panel -->
-        <div v-if="selectedStage != null" class="min-w-0 flex-1">
+        <div
+          v-if="selectedStage != null && dsp.filters[selectedStage]"
+          class="min-w-0 flex-1"
+        >
           <!-- Toolbar of the selected item -->
           <div
             class="flex min-h-12 items-center gap-1 border-b bg-muted px-2 py-1.5"
@@ -133,11 +136,7 @@
               {{ stageTitle(selectedStage) }}
             </h3>
             <Button
-              v-if="
-                typeof selectedStage === 'number' &&
-                !mobileLayout &&
-                selectedStage > 0
-              "
+              v-if="!mobileLayout && selectedStage > 0"
               variant="ghost"
               size="icon-sm"
               :aria-label="$t('settings.dsp.move_up')"
@@ -146,11 +145,7 @@
               <ArrowUp />
             </Button>
             <Button
-              v-if="
-                typeof selectedStage === 'number' &&
-                !mobileLayout &&
-                selectedStage < dsp.filters.length - 1
-              "
+              v-if="!mobileLayout && selectedStage < dsp.filters.length - 1"
               variant="ghost"
               size="icon-sm"
               :aria-label="$t('settings.dsp.move_down')"
@@ -160,14 +155,12 @@
             </Button>
 
             <Switch
-              v-if="typeof selectedStage === 'number'"
               v-model="dsp.filters[selectedStage].enabled"
               :aria-label="selectedFilterToggleLabel"
               :title="selectedFilterToggleLabel"
               class="mx-2"
             />
             <Button
-              v-if="typeof selectedStage === 'number'"
               variant="ghost"
               size="icon-sm"
               :aria-label="$t('settings.dsp.delete_filter')"
@@ -177,20 +170,8 @@
             </Button>
           </div>
 
-          <!-- Settings of the Input stage -->
-          <div v-if="selectedStage === 'input'" class="bg-muted">
-            <DSPSlider v-model="dsp.input_gain" type="gain" />
-            <DSPHelp :text="$t('settings.dsp.input_gain_help')" />
-          </div>
-
-          <!-- Settings of the Output stage -->
-          <div v-else-if="selectedStage === 'output'" class="bg-muted">
-            <DSPSlider v-model="dsp.output_gain" type="gain" />
-            <DSPHelp :text="$t('settings.dsp.output_gain_help')" />
-          </div>
-
           <!-- Settings of the selected DSP Filter -->
-          <div v-else class="bg-muted">
+          <div class="bg-muted">
             <DSPParametricEQ
               v-if="
                 dsp.filters[selectedStage].type === DSPFilterType.PARAMETRIC_EQ
@@ -432,7 +413,7 @@ import {
   areDSPSettingsEqual,
   DSP_STAGE_QUERY_KEY,
   dspFilterTypeLabel,
-  type DSPStage,
+  newFilterIndex,
   parseDSPStage,
   sanitizeDSPPresetConfig,
 } from "@/helpers/audioProcessing";
@@ -450,7 +431,7 @@ const props = defineProps<{
 
 const dsp = ref<DSPConfig>();
 const { getPresetName, presets: dspPresets } = useDSPPresets();
-const selectedStage = ref<DSPStage | null>(null);
+const selectedStage = ref<number | null>(null);
 const showAddFilterDialog = ref(false);
 const showSavePresetDialog = ref(false);
 const newFilterType = ref(DSPFilterType.PARAMETRIC_EQ);
@@ -514,13 +495,13 @@ const selectedPresetLabel = computed(() => {
 });
 
 // Methods
-const selectStage = (index: DSPStage) => {
+const selectStage = (index: number) => {
   selectedStage.value = index;
 };
 
-const stageTitle = (index: DSPStage) => {
-  if (index === "input") return t("settings.dsp.input");
-  if (index === "output") return t("settings.dsp.output");
+const defaultStage = () => (mobileLayout.value ? null : 0);
+
+const stageTitle = (index: number) => {
   const filter = dsp.value?.filters[index];
   return filter ? dspFilterTypeLabel(filter) : "";
 };
@@ -623,9 +604,10 @@ const addFilter = () => {
       return;
   }
 
-  dsp.value.filters.push(filter);
+  const index = newFilterIndex(dsp.value.filters);
+  dsp.value.filters.splice(index, 0, filter);
   showAddFilterDialog.value = false;
-  selectStage(dsp.value.filters.length - 1); // Select the newly added filter
+  selectStage(index); // Select the newly added filter
 };
 
 const moveFilter = (index: number, direction: "up" | "down") => {
@@ -646,8 +628,17 @@ const moveFilter = (index: number, direction: "up" | "down") => {
 };
 
 const removeFilter = (index: number) => {
-  if (selectedStage.value === index) selectedStage.value = "input";
-  dsp.value?.filters.splice(index, 1);
+  if (!dsp.value) return;
+  dsp.value.filters.splice(index, 1);
+  const selected = selectedStage.value;
+  if (selected === null || selected < index) return;
+  if (selected > index) {
+    selectedStage.value = selected - 1;
+  } else if (mobileLayout.value || dsp.value.filters.length === 0) {
+    selectedStage.value = null;
+  } else {
+    selectedStage.value = Math.min(index, dsp.value.filters.length - 1);
+  }
 };
 
 const loadPreset = async (preset: DSPConfigPreset) => {
@@ -663,7 +654,7 @@ const loadPreset = async (preset: DSPConfigPreset) => {
   saveTimeout = null;
   scheduledManualSave = undefined;
   localConfigGeneration += 1;
-  selectedStage.value = "input";
+  selectedStage.value = defaultStage();
   const applyContext = {
     canceledManualSave,
     generation: localConfigGeneration,
@@ -731,12 +722,15 @@ const resetToDefaults = () => {
       // the same config the server hands out for a player without DSP settings
       dsp.value = {
         enabled: false,
-        filters: [],
+        filters: [
+          { enabled: true, type: DSPFilterType.GAIN, gain: 0 },
+          { enabled: true, type: DSPFilterType.SAFETY_LIMITER, ceiling: -2.0 },
+        ],
         input_gain: 0,
         output_gain: 0,
         preset_id: null,
       };
-      selectedStage.value = mobileLayout.value ? null : "input";
+      selectedStage.value = defaultStage();
     },
   });
 };
@@ -756,7 +750,7 @@ watch(
   mobileLayout,
   (isMobile) => {
     if (!isMobile && selectedStage.value === null) {
-      selectStage("input");
+      selectStage(0);
     }
   },
   { immediate: true },
@@ -765,7 +759,7 @@ const playerName = computed(() => api.players[props.playerId!]?.name ?? "");
 // the docs of a beta server live on the beta site
 const documentationUrl = computed(() => getExternalLinkUrl(DSP_DOCS_URL));
 const selectedFilterToggleLabel = computed(() => {
-  if (typeof selectedStage.value !== "number") {
+  if (selectedStage.value === null) {
     return t("settings.enable");
   }
   return stageTitle(selectedStage.value);
@@ -780,7 +774,7 @@ watch(
     localConfigGeneration += 1;
     const loadRequestId = ++playerLoadRequestId;
     clearServerDSPConfig();
-    selectedStage.value = mobileLayout.value ? null : "input";
+    selectedStage.value = defaultStage();
     // Don't overwrite the config for the newly selected player
     if (val) {
       unsubPlayerDSP = api.subscribe(

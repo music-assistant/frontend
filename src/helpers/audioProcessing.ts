@@ -70,6 +70,13 @@ export function sanitizeDSPPresetConfig(config: DSPConfig): DSPConfig {
   };
 }
 
+/** Where a new filter goes: ahead of a Safety Limiter that ends the list. */
+export function newFilterIndex(filters: DSPFilter[]): number {
+  return filters.at(-1)?.type === DSPFilterType.SAFETY_LIMITER
+    ? filters.length - 1
+    : filters.length;
+}
+
 export function areDSPConfigsEqual(left: DSPConfig, right: DSPConfig): boolean {
   return (
     left.enabled === right.enabled &&
@@ -84,19 +91,11 @@ export function areDSPSettingsEqual(
   left: DSPConfig,
   right: DSPConfig,
 ): boolean {
-  return (
-    left.input_gain === right.input_gain &&
-    left.output_gain === right.output_gain &&
-    areDspFiltersEqual(left.filters, right.filters)
-  );
+  return areDspFiltersEqual(left.filters, right.filters);
 }
 
 // The address query that opens the DSP settings page on a stage.
 export const DSP_STAGE_QUERY_KEY = "stage";
-
-// A stage of the DSP settings page: the input gain, a filter's position or
-// the output gain.
-export type DSPStage = "input" | "output" | number;
 
 /**
  * The position in a DSP config of a filter shown in the signal path, matched
@@ -122,7 +121,7 @@ export function dspFilterPosition(
 }
 
 /**
- * The stage an address query names, when the DSP config has it.
+ * The filter position an address query names, when the DSP config has it.
  *
  * :param value: The query value.
  * :param filterCount: The number of filters in the DSP config.
@@ -130,8 +129,7 @@ export function dspFilterPosition(
 export function parseDSPStage(
   value: unknown,
   filterCount: number,
-): DSPStage | undefined {
-  if (value === "input" || value === "output") return value;
+): number | undefined {
   if (typeof value !== "string" || !/^\d+$/.test(value)) return undefined;
   const position = Number(value);
   return position < filterCount ? position : undefined;
