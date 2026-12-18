@@ -1184,6 +1184,10 @@
             "label": "EQ bars visualizer",
             "description": "Show an EQ bars visualizer behind the fullscreen player that reacts to the music. Each player can override this from its fullscreen menu."
         },
+        "show_visualizer": {
+            "label": "Visualizer",
+            "description": "Show the enabled visualizer behind this dashboard when music plays."
+        },
         "eq_bars_description": "On/off and presentation settings for the EQ bars music visualizer",
         "visualizer_blur": {
             "label": "Visualizer blur",
@@ -3708,7 +3712,7 @@
         "title": "MilkDrop",
         "enabled": "Enabled",
         "preset_random": "Random preset",
-        "toggle": "Toggle the MilkDrop visualizer",
+        "toggle": "Toggle the visualizer",
         "preset_random_favorites": "Random from favorites",
         "toggle_favorite": "Favorite this preset",
         "provider_missing": "The MilkDrop Visualizer plugin isn't available. Check it under Settings › Plugins to use the visualizer.",

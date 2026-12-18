@@ -311,7 +311,7 @@ function buildDashboardEntries(): ConfigEntry[] {
     dashboardSwitch(
       DASHBOARD_SHOW_VISUALIZER.now_playing,
       DASHBOARD_SHOW_VISUALIZER_DEFAULT,
-      $t("settings.visualizer_enabled.label"),
+      $t("settings.show_visualizer.label"),
       "now_playing",
       $t("now_playing"),
       noVisualizer,
@@ -319,7 +319,7 @@ function buildDashboardEntries(): ConfigEntry[] {
     dashboardSwitch(
       DASHBOARD_SHOW_VISUALIZER.party,
       DASHBOARD_SHOW_VISUALIZER_DEFAULT,
-      $t("settings.visualizer_enabled.label"),
+      $t("settings.show_visualizer.label"),
       "party",
       $t("party_mode"),
       noVisualizer,

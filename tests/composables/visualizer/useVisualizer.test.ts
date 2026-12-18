@@ -298,6 +298,54 @@ describe("eq bars enabled state", () => {
     expect(visualizerActive.value).toBe(false);
   });
 
+  it("resolves to eq_bars when it is the only visualizer plugin", async () => {
+    const { useVisualizer } = await importComposable();
+    relayFlags.available.value = false;
+    const { activeVisualizerType, activeTypeEnabled } = useVisualizer("p1");
+    await flushPromises();
+    expect(activeVisualizerType.value).toBe("eq_bars");
+    // unfilled: the MilkDrop preference (on for expert users) must not
+    // leak through as the EQ bars button state
+    expect(activeTypeEnabled.value).toBe(false);
+    storeMock.store.currentUser.preferences["expert_mode"] = true;
+    expect(activeTypeEnabled.value).toBe(false);
+  });
+
+  it("lets the dashboard switch alone enable EQ bars on an EQ-bars-only server", async () => {
+    authMocks.authManager.isDashboardViewer.mockReturnValue(true);
+    apiMocks.state.value = "authenticated";
+    routerMock.currentRoute.value = {
+      path: "/party",
+      query: { dashboard_id: "d1", viewer_key: "k" },
+    };
+    apiMocks.sendCommand.mockResolvedValue({
+      "dashboard.party.show_visualizer": true,
+    });
+    relayFlags.available.value = false;
+
+    const { useVisualizer } = await importComposable();
+    const { eqBarsEnabledPref } = useVisualizer("p1", "party");
+    await flushPromises();
+    expect(eqBarsEnabledPref.value).toBe(true);
+  });
+
+  it("still needs the casting user's EQ bars switch on a MilkDrop server", async () => {
+    authMocks.authManager.isDashboardViewer.mockReturnValue(true);
+    apiMocks.state.value = "authenticated";
+    routerMock.currentRoute.value = {
+      path: "/party",
+      query: { dashboard_id: "d1", viewer_key: "k" },
+    };
+    apiMocks.sendCommand.mockResolvedValue({
+      "dashboard.party.show_visualizer": true,
+    });
+
+    const { useVisualizer } = await importComposable();
+    const { eqBarsEnabledPref } = useVisualizer("p1", "party");
+    await flushPromises();
+    expect(eqBarsEnabledPref.value).toBe(false);
+  });
+
   it("makes the two toggles mutually exclusive", async () => {
     const { toggleVisualizerForPlayer, toggleEqBarsForPlayer } =
       await importComposable();

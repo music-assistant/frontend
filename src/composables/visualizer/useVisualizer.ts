@@ -195,16 +195,6 @@ export function useVisualizer(
   // A cast dashboard resolves the casting user's global EQ bars switch; the
   // per-dashboard switch still gates whether any visualizer shows at all.
   const eqBarsDashboardPref = dashboardPreference("eq_bars_enabled", false);
-  const visualizerEnabledPref = computed(() =>
-    dashboardSwitch && authManager.isDashboardViewer()
-      ? dashboardSwitch.value
-      : visualizerEnabledForPlayer(toValue(playerId)),
-  );
-  const eqBarsEnabledPref = computed(() =>
-    dashboardSwitch && authManager.isDashboardViewer()
-      ? dashboardSwitch.value && eqBarsDashboardPref.value
-      : eqBarsEnabledForPlayer(toValue(playerId)),
-  );
 
   // Each visualizer type exists when its server plugin is loaded.
   const milkdropAvailable = computed(() => visualizerProviderAvailable());
@@ -213,10 +203,30 @@ export function useVisualizer(
     () => milkdropAvailable.value || eqBarsAvailable.value,
   );
 
-  // The enabled type, falling back to MilkDrop when the EQ bars plugin is
-  // gone (the preference may outlive the plugin being disabled).
+  const visualizerEnabledPref = computed(() =>
+    dashboardSwitch && authManager.isDashboardViewer()
+      ? dashboardSwitch.value
+      : visualizerEnabledForPlayer(toValue(playerId)),
+  );
+  // On a cast dashboard, the casting user's global switch also gates EQ bars
+  // — except on a server with only the EQ bars plugin, where the per-player
+  // toggles may be the user's only switches: the dashboard switch alone then
+  // turns the bars on.
+  const eqBarsEnabledPref = computed(() =>
+    dashboardSwitch && authManager.isDashboardViewer()
+      ? dashboardSwitch.value &&
+        (eqBarsDashboardPref.value || !milkdropAvailable.value)
+      : eqBarsEnabledForPlayer(toValue(playerId)),
+  );
+
+  // The enabled type: EQ bars when switched on, or when it is the only
+  // visualizer the server has; MilkDrop otherwise (the preference may
+  // outlive the plugin being disabled).
   const activeVisualizerType = computed<VisualizerType>(() =>
-    eqBarsEnabledPref.value && eqBarsAvailable.value ? "eq_bars" : "milkdrop",
+    (eqBarsEnabledPref.value || !milkdropAvailable.value) &&
+    eqBarsAvailable.value
+      ? "eq_bars"
+      : "milkdrop",
   );
 
   // Whether this session can draw the active type: MilkDrop needs WebGL2,
@@ -254,9 +264,9 @@ export function useVisualizer(
     toggleEqBarsForPlayer(toValue(playerId));
   };
   // Single-toggle affordances (like the party dashboard button) act on the
-  // active type; with only the EQ bars plugin loaded, that is the toggle.
+  // active type; on an EQ-bars-only server that is already EQ bars.
   const toggleActiveVisualizer = () => {
-    if (activeVisualizerType.value === "eq_bars" || !milkdropAvailable.value) {
+    if (activeVisualizerType.value === "eq_bars") {
       toggleEqBars();
     } else {
       toggleVisualizer();
