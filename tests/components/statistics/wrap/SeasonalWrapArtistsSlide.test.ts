@@ -67,6 +67,27 @@ describe("SeasonalWrapArtistsSlide", () => {
     ).toBe(true);
   });
 
+  it("leaves the listening time out when the server reports none", () => {
+    const wrapper = mountSlide({
+      top_artists: [
+        {
+          ...topArtist("Jazzy Bazz", 268, 812, "jazzy"),
+          listening_seconds: null,
+        },
+        {
+          ...topArtist("Joe Satriani", 141, 598),
+          listening_seconds: undefined,
+        },
+      ],
+    });
+
+    expect(wrapper.text()).toContain("268 plays");
+    expect(wrapper.text()).not.toContain("·");
+    expect(rows(wrapper)).toEqual([
+      ["2", "Joe Satriani", "", "141", "141 plays"],
+    ]);
+  });
+
   it("falls back to the placeholder for a picture that fails to load, until it gets another", async () => {
     const wrapper = mountSlide();
     const placeholder = () =>
