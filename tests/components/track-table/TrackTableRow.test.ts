@@ -1,7 +1,9 @@
 import TrackTableRow from "@/components/track-table/TrackTableRow.vue";
 import { handleMediaItemClick } from "@/helpers/media_item_actions";
+import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { track } from "../../fixtures/track";
 
 vi.mock("@/plugins/api", () => {
@@ -68,4 +70,32 @@ describe("TrackTableRow click", () => {
       expect(handleMediaItemClick).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("TrackTableRow of the item menu", () => {
+  afterEach(() => {
+    store.contextMenuItemUri = undefined;
+  });
+
+  it("stays marked, also under the pointer, while its item's menu is in use", async () => {
+    const wrapper = mountRow(false);
+    expect(wrapper.classes()).toContain("hover:bg-accent");
+
+    store.contextMenuItemUri = item.uri;
+    await nextTick();
+
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining(["bg-primary/10", "hover:bg-primary/15"]),
+    );
+    expect(wrapper.classes()).not.toContain("hover:bg-accent");
+  });
+
+  it("leaves the row of another item alone", async () => {
+    const wrapper = mountRow(false);
+
+    store.contextMenuItemUri = "library://track/other";
+    await nextTick();
+
+    expect(wrapper.classes()).not.toContain("bg-primary/10");
+  });
 });

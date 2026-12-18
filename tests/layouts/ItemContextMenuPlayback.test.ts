@@ -124,6 +124,14 @@ describe("showPlayMenuForMediaItem", () => {
     expect(emittedItems()).toHaveLength(5);
   });
 
+  it("names the item the menu is for, so its row stays marked", async () => {
+    const single = track();
+    await showPlayMenuForMediaItem(single);
+    await showPlayMenuForMediaItem([track(), track({ item_id: "2" })]);
+
+    expect(emittedMenus.map((x) => x.itemUri)).toEqual([single.uri, undefined]);
+  });
+
   it("offers to play an episode on to the latest one of its podcast", async () => {
     const episode = podcastEpisode({ item_id: "ep1" });
     const show = podcast({ item_id: "pod1" });
