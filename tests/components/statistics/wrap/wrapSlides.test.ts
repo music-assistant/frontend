@@ -3,11 +3,12 @@ import SeasonalWrapHeadlineSlide from "@/components/statistics/wrap/SeasonalWrap
 import SeasonalWrapTracksSlide from "@/components/statistics/wrap/SeasonalWrapTracksSlide.vue";
 import { wrapSlides } from "@/components/statistics/wrap/wrapSlides";
 import { describe, expect, it } from "vitest";
+import { seasonalWrap } from "../../../fixtures/seasonalWrap";
 
 describe("wrapSlides", () => {
   it("puts the headline first, then the top artists and the top tracks", () => {
     expect(
-      wrapSlides("Dec to Feb").map(({ title, component }) => ({
+      wrapSlides(seasonalWrap(), "Dec to Feb").map(({ title, component }) => ({
         title,
         component,
       })),
