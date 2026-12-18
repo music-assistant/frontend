@@ -7,14 +7,9 @@
     <div v-else-if="!displayLines.length" class="lyrics-empty">
       {{ $t("no_lyrics_available") }}
     </div>
-    <!-- Synced lyrics: always mounted when timestamps exist so DOM is ready for transition -->
-    <div
-      v-else-if="hasTimestamps"
-      ref="syncedContainerRef"
-      class="synced-container"
-    >
+    <div v-else-if="hasTimestamps" class="relative h-full min-h-0">
       <Transition name="intro-fade">
-        <div v-if="beforeFirstLyric" class="lyrics-intro">
+        <div v-if="showIntro" class="lyrics-intro pointer-events-none">
           <div class="song-title" :style="{ color: textColor }">
             {{ props.mediaItem?.name }}
           </div>
@@ -25,62 +20,90 @@
         </div>
       </Transition>
       <div
-        :class="['synced-content', { 'read-as-prose': isTranscript }]"
-        :style="{
-          transform: `translateY(${contentTranslateY}px)`,
-          transition: contentTransitionEnabled ? undefined : 'none',
-        }"
+        ref="viewport"
+        :key="props.mediaItem?.item_id"
+        data-no-panel-drag
+        class="h-full scroll-pt-[10%] scroll-pb-[calc(10%+3.25rem)] overscroll-contain [scrollbar-width:none]"
+        :tabindex="interactive && !canSeek ? 0 : -1"
+        :class="[
+          interactive ? 'overflow-y-auto lyrics-fade' : 'overflow-y-hidden',
+          {
+            '[--lyrics-footer:3.25rem] [clip-path:inset(0_0_var(--lyrics-footer))]':
+              browsing && !isTranscript,
+          },
+        ]"
+        @wheel.passive="interactive && browse()"
+        @touchmove.passive="interactive && browse()"
+        @scroll="interactive && onScroll()"
+        @scrollend="onScrollEnd"
+        @keydown="interactive && onKeydown($event)"
       >
+        <div :style="{ height: `${anchor * 100}%` }"></div>
         <div
-          v-for="(line, index) in displayLines"
-          :key="index"
-          :ref="(el) => setLineRef(el as HTMLElement | null, index)"
-          :class="[
-            'lyrics-line',
-            {
-              active: activeLyricIndex === index,
-              'lyrics-line--far':
-                activeLyricIndex >= 0 &&
-                (index === activeLyricIndex + 2 ||
-                  index === activeLyricIndex - 1),
-              'lyrics-line--hidden':
-                activeLyricIndex >= 0
-                  ? index < activeLyricIndex - 1 || index > activeLyricIndex + 2
-                  : index > 2,
-            },
-          ]"
+          ref="content"
+          class="synced-content flow-root"
+          :class="isTranscript ? 'read-as-prose' : 'text-center'"
         >
-          <!-- Lyric text -->
-          <template v-if="!line.isBreak">
-            {{ line.text }}
-          </template>
-          <!-- Musical break notes -->
-          <template v-else>
-            <span
-              v-for="n in NOTE_COUNT"
-              :key="n"
-              class="break-note"
-              :class="{
-                'break-note--filled':
-                  activeLyricIndex === index && n <= filledNoteCount,
-                'break-note--filling':
-                  activeLyricIndex === index && n === filledNoteCount + 1,
-              }"
-              :style="
-                activeLyricIndex === index && n === filledNoteCount + 1
-                  ? {
-                      backgroundImage: `linear-gradient(to right, ${textColor} ${currentNoteFillPercent}%, ${unsungNoteColor} ${currentNoteFillPercent}%)`,
-                      backgroundClip: 'text',
-                      '-webkit-background-clip': 'text',
-                      '-webkit-text-fill-color': 'transparent',
-                    }
-                  : undefined
-              "
-              >&#9835;</span
+          <div
+            v-for="(line, index) in displayLines"
+            :key="index"
+            class="lyrics-line has-[:focus-visible]:opacity-100"
+            :class="lineClass(index)"
+          >
+            <!-- Lyric text -->
+            <button
+              v-if="!line.isBreak && canSeek"
+              type="button"
+              class="w-full cursor-pointer [text-align:inherit]"
+              :tabindex="index === tabStop ? 0 : -1"
+              @focus="onLineFocus($event, index)"
+              @blur="onLineBlur"
+              @click="seek(index)"
             >
-          </template>
+              {{ line.text }}
+            </button>
+            <template v-else-if="!line.isBreak">
+              {{ line.text }}
+            </template>
+            <!-- Musical break notes -->
+            <template v-else>
+              <span
+                v-for="n in NOTE_COUNT"
+                :key="n"
+                class="break-note"
+                :class="{
+                  'break-note--filled':
+                    activeLyricIndex === index && n <= filledNoteCount,
+                  'break-note--filling':
+                    activeLyricIndex === index && n === filledNoteCount + 1,
+                }"
+                :style="
+                  activeLyricIndex === index && n === filledNoteCount + 1
+                    ? {
+                        backgroundImage: `linear-gradient(to right, ${textColor} ${currentNoteFillPercent}%, ${unsungNoteColor} ${currentNoteFillPercent}%)`,
+                        backgroundClip: 'text',
+                        '-webkit-background-clip': 'text',
+                        '-webkit-text-fill-color': 'transparent',
+                      }
+                    : undefined
+                "
+                >&#9835;</span
+              >
+            </template>
+          </div>
         </div>
+        <div :style="{ height: `${(1 - anchor) * 100}%` }"></div>
       </div>
+      <Button
+        v-if="browsing && !isTranscript"
+        variant="overlay"
+        class="absolute bottom-2 left-1/2 h-11 -translate-x-1/2 rounded-full bg-black/75 px-4 text-white shadow-md backdrop-blur-md hover:bg-black/90"
+        data-no-panel-drag
+        @click="resumeFollowing"
+      >
+        <LocateFixed aria-hidden="true" />
+        {{ $t("back_to_current_lyric") }}
+      </Button>
     </div>
     <!-- Non-synced lyrics: simple scrollable list (hidden in karaoke mode) -->
     <ScrollArea
@@ -101,8 +124,11 @@
 </template>
 
 <script setup lang="ts">
+import { LocateFixed } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
+import { useLyricsScroll } from "@/composables/lyrics/useLyricsScroll";
 import { parseLrcLine } from "@/helpers/lrcParser";
 import {
   MediaType,
@@ -112,7 +138,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import Color from "color";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, ref, toRef, watch } from "vue";
 
 interface DisplayLine {
   time: number;
@@ -133,7 +159,11 @@ interface Props {
   highlightAhead?: boolean;
   offset?: number;
   syncDisabled?: boolean;
+  interactive?: boolean;
+  canSeek?: boolean;
 }
+
+const emit = defineEmits<{ seek: [position: number] }>();
 
 const props = withDefaults(defineProps<Props>(), {
   mediaItem: undefined,
@@ -173,25 +203,10 @@ const unsungNoteColor = computed(() => {
 // Core state
 const displayLines = ref<DisplayLine[]>([]);
 const loading = ref(false);
-const activeLyricIndex = ref(-1);
-const syncedContainerRef = ref<HTMLElement | null>(null);
-const lineRefs = new Map<number, HTMLElement>();
-
-// Transform-based positioning
-const contentTranslateY = ref(0);
-const contentTransitionEnabled = ref(false);
 
 const effectivePosition = computed(() =>
   props.position === undefined ? undefined : props.position + props.offset,
 );
-
-const setLineRef = (el: HTMLElement | null, index: number) => {
-  if (el) {
-    lineRefs.set(index, el);
-  } else {
-    lineRefs.delete(index);
-  }
-};
 
 const beforeFirstLyric = computed(() => {
   // The intro card announces a song about to start, which a transcript is not.
@@ -414,88 +429,77 @@ const findActiveLineIndex = (positionMs: number): number => {
   return index;
 };
 
-const computeTranslateY = (index: number) => {
-  const el = lineRefs.get(index);
-  const container = syncedContainerRef.value;
-  if (!el || !container) return;
+const activeLyricIndex = computed(() => {
+  if (
+    props.syncDisabled ||
+    effectivePosition.value === undefined ||
+    !hasTimestamps.value
+  )
+    return -1;
+  return findActiveLineIndex(
+    Math.round((effectivePosition.value + highlightLeadTime.value) * 1000),
+  );
+});
 
-  const containerHeight = container.clientHeight;
-  const anchorY = containerHeight * (props.anticipation > 0 ? 0.5 : 0.35);
-  const lineTop = el.offsetTop;
-  const lineHeight = el.offsetHeight;
+const anchor = computed(() => (props.anticipation > 0 ? 0.5 : 0.35));
+const {
+  viewport,
+  content,
+  browsing,
+  browse,
+  resumeFollowing,
+  resetScroll,
+  onKeydown,
+  onLineFocus,
+  onLineBlur,
+  focusedLine,
+  onScroll,
+  onScrollEnd,
+  seekTarget,
+  seekTo,
+} = useLyricsScroll(activeLyricIndex, anchor, toRef(props, "syncDisabled"));
+const showIntro = computed(
+  () => beforeFirstLyric.value && !browsing.value && activeLyricIndex.value < 0,
+);
 
-  contentTranslateY.value = anchorY - lineTop - lineHeight / 2;
-};
+const hiddenLine = "pointer-events-none opacity-0";
+
+function lineClass(index: number) {
+  if (showIntro.value) return hiddenLine;
+  if (index === activeLyricIndex.value) return "active";
+  if (browsing.value || props.syncDisabled || index === seekTarget.value) {
+    return "opacity-70 duration-150 [@media(hover:hover)]:has-[button:hover]:opacity-85";
+  }
+  const distance = index - Math.max(0, activeLyricIndex.value);
+  if (distance < -1 || distance > 2) return hiddenLine;
+  return [
+    "[@media(hover:hover)]:has-[button:hover]:opacity-100",
+    { "opacity-15": distance === -1 || distance === 2 },
+  ];
+}
+
+const tabStop = computed(() => {
+  if (focusedLine.value !== undefined) return focusedLine.value;
+  // A musical break is always followed by a lyric.
+  const index = Math.max(0, activeLyricIndex.value);
+  return displayLines.value[index]?.isBreak ? index + 1 : index;
+});
+
+function seek(index: number) {
+  seekTo(index);
+  const time = displayLines.value[index].time;
+  emit("seek", Math.max(0, Math.round(time - props.offset)));
+}
 
 // Watch for lyrics data changes
 watch(
   [() => props.mediaItem?.item_id, () => props.lyrics, () => props.lrcLyrics],
   () => {
-    activeLyricIndex.value = -1;
-    contentTranslateY.value = 99999;
-    contentTransitionEnabled.value = false;
-    lineRefs.clear();
+    resetScroll();
     fetchLyrics();
-    nextTick(() => {
-      const firstEl = lineRefs.get(0);
-      const container = syncedContainerRef.value;
-      if (firstEl && container) {
-        contentTranslateY.value =
-          container.clientHeight - firstEl.offsetTop + 40;
-      }
-    });
   },
   { immediate: true },
 );
-
-// Main sync: just find the active index and reposition.
-watch(effectivePosition, (newPosition: number | undefined) => {
-  if (
-    newPosition === undefined ||
-    !displayLines.value.length ||
-    !hasTimestamps.value ||
-    props.syncDisabled
-  ) {
-    return;
-  }
-
-  // Shift position forward by the lead time so the CSS transition
-  // is fully complete exactly when the line's timestamp arrives.
-  const highlightPositionMs = Math.round(
-    (newPosition + highlightLeadTime.value) * 1000,
-  );
-  const newActiveIndex = findActiveLineIndex(highlightPositionMs);
-
-  if (newActiveIndex !== activeLyricIndex.value) {
-    if (newActiveIndex >= 0) {
-      contentTransitionEnabled.value = true;
-      activeLyricIndex.value = newActiveIndex;
-      nextTick(() => computeTranslateY(newActiveIndex));
-    } else {
-      // Rewound before the first lyric — scroll content back out of view
-      activeLyricIndex.value = -1;
-      contentTransitionEnabled.value = true;
-      const firstEl = lineRefs.get(0);
-      const container = syncedContainerRef.value;
-      if (firstEl && container) {
-        contentTranslateY.value =
-          container.clientHeight - firstEl.offsetTop + 40;
-      }
-    }
-  }
-});
-
-// When the intro screen dismisses, slide content to the first line.
-watch(beforeFirstLyric, (isBefore) => {
-  if (!isBefore && displayLines.value.length) {
-    contentTransitionEnabled.value = true;
-    nextTick(() => computeTranslateY(0));
-  }
-});
-
-onBeforeUnmount(() => {
-  lineRefs.clear();
-});
 </script>
 
 <style scoped>
@@ -546,20 +550,6 @@ onBeforeUnmount(() => {
   font-style: italic;
 }
 
-/* Synced lyrics: fixed anchor with transform-based positioning */
-.synced-container {
-  height: 100%;
-  width: 100%;
-  overflow: hidden;
-  position: relative;
-}
-
-.synced-content {
-  text-align: center;
-  will-change: transform;
-  transition: transform v-bind(transitionDuration) ease;
-}
-
 /* Non-synced static lyrics */
 .static-lyrics {
   display: flex;
@@ -582,12 +572,14 @@ onBeforeUnmount(() => {
   transition: opacity v-bind(transitionDuration) ease;
 }
 
-.lyrics-line.lyrics-line--far {
-  opacity: 0.15;
-}
-
-.lyrics-line.lyrics-line--hidden {
-  opacity: 0;
+.lyrics-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 8%,
+    black calc(90% - var(--lyrics-footer, 0px)),
+    transparent calc(100% - var(--lyrics-footer, 0px))
+  );
 }
 
 .lyrics-line.active {

@@ -3557,6 +3557,8 @@
     "lyrics_show": "Show lyrics for this track",
     "lyrics_hide": "Hide lyrics for this track",
     "lyrics_loading": "Lyrics are being fetched...",
+    "back_to_current_lyric": "Back to current lyric",
+    "playback_seek_failed": "Could not change playback position",
     "show_audio_chain_details": "Show audio pipeline details",
     "all_genres": "All {count} genres",
     "genres_of_item": "Every genre of {name}",
