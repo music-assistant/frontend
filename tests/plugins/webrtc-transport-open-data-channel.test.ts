@@ -72,6 +72,20 @@ describe("WebRTCTransport.openDataChannel", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("leaves an error after opening to the caller's close handler", async () => {
+    const { transport, channel } = makeTransport();
+
+    const opening = transport.openDataChannel("http_proxy");
+    channel.open();
+    const opened = await opening;
+    const onclose = vi.fn();
+    opened!.onclose = onclose;
+    channel.onerror?.(new Event("error"));
+    channel.close();
+
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
   it("closes a channel that never opens and rejects after the timeout", async () => {
     vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => {});

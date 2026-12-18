@@ -896,10 +896,11 @@ export class WebRTCTransport extends BaseTransport {
 
     // Wait for the channel to open
     return new Promise((resolve, reject) => {
-      // Callers attach their own close handler once the channel is open.
+      // Callers attach their own close and error handlers once the channel is open.
       const stopWaiting = () => {
         clearTimeout(timeout);
         channel.onclose = null;
+        channel.onerror = null;
       };
       const timeout = setTimeout(() => {
         stopWaiting();
