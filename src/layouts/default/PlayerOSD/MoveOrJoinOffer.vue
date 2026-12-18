@@ -46,7 +46,7 @@
         <span
           role="button"
           tabindex="0"
-          :class="LINK_CLASSES"
+          :class="EMPHASIS_LINK_CLASSES"
           :aria-label="$t('move_or_join.select_player', { player: sourceName })"
           @click="selectSource"
           @keydown.enter.prevent="selectSource"
@@ -59,7 +59,7 @@
         <span
           role="button"
           tabindex="0"
-          :class="LINK_CLASSES"
+          :class="EMPHASIS_LINK_CLASSES"
           :aria-label="$t('move_or_join.show_details', { title })"
           @click="openSourceTrackDetails"
           @keydown.enter.prevent="openSourceTrackDetails"
@@ -68,7 +68,19 @@
           >{{ title }}</span
         >
       </template>
-      <template #artist>{{ artist }}</template>
+      <template #artist>
+        <span
+          role="button"
+          tabindex="0"
+          :class="LINK_CLASSES"
+          :aria-label="$t('move_or_join.show_artist', { artist })"
+          @click="openSourceArtistDetails"
+          @keydown.enter.prevent="openSourceArtistDetails"
+          @keydown.space.prevent
+          @keyup.space.prevent="openSourceArtistDetails"
+          >{{ artist }}</span
+        >
+      </template>
     </i18n-t>
     <div class="ml-auto flex shrink-0 items-center gap-1.5">
       <Button
@@ -131,7 +143,8 @@ const OFFER_HEIGHT_PROPERTY = "--player-bar-offer-height";
 const TINT_START_PERCENT = 85;
 const TINT_END_PERCENT = 35;
 const LINK_CLASSES =
-  "text-foreground focus-visible:ring-ring/50 cursor-pointer rounded-sm font-medium outline-none hover:underline focus-visible:ring-[3px]";
+  "focus-visible:ring-ring/50 cursor-pointer rounded-sm outline-none hover:underline focus-visible:ring-[3px]";
+const EMPHASIS_LINK_CLASSES = `${LINK_CLASSES} text-foreground font-medium`;
 
 const {
   source,
@@ -140,6 +153,7 @@ const {
   moveHere,
   selectSource,
   openSourceTrackDetails,
+  openSourceArtistDetails,
   dismiss,
 } = useMoveOrJoinOffer();
 

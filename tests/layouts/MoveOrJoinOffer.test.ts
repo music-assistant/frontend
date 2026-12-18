@@ -1,4 +1,7 @@
-import { openPlayerTrackDetails } from "@/helpers/now_playing";
+import {
+  openPlayerArtistDetails,
+  openPlayerTrackDetails,
+} from "@/helpers/now_playing";
 import MoveOrJoinOffer from "@/layouts/default/PlayerOSD/MoveOrJoinOffer.vue";
 import { api } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
@@ -56,6 +59,7 @@ vi.mock("@/plugins/store", async () => {
 
 vi.mock("@/helpers/now_playing", () => ({
   openPlayerTrackDetails: vi.fn(),
+  openPlayerArtistDetails: vi.fn(),
 }));
 
 vi.mock("@/plugins/web_player", () => ({
@@ -335,6 +339,17 @@ describe("MoveOrJoinOffer", () => {
     await link(wrapper, "Show details of Harbor Lights").trigger("click");
 
     expect(openPlayerTrackDetails).toHaveBeenCalledWith(
+      api.players.living_room,
+    );
+  });
+
+  it("opens the artist of what the source plays on a click on the artist", async () => {
+    setUp({ title: "Harbor Lights", artist: "Nova Bay" });
+    const wrapper = mountOffer();
+
+    await link(wrapper, "View artist Nova Bay").trigger("click");
+
+    expect(openPlayerArtistDetails).toHaveBeenCalledWith(
       api.players.living_room,
     );
   });

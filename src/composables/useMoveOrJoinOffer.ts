@@ -4,7 +4,10 @@ import {
   saveDeviceSetting,
 } from "@/helpers/device_settings";
 import { canMoveMusicTo, getMoveOrJoinSource } from "@/helpers/move_or_join";
-import { openPlayerTrackDetails } from "@/helpers/now_playing";
+import {
+  openPlayerArtistDetails,
+  openPlayerTrackDetails,
+} from "@/helpers/now_playing";
 import { canAddGroupMember } from "@/helpers/player_group";
 import { transferQueue } from "@/helpers/queue_transfer";
 import { unlockAudioFor } from "@/helpers/web_player_audio";
@@ -115,6 +118,11 @@ export function useMoveOrJoinOffer() {
     void openPlayerTrackDetails(source.value);
   }
 
+  /** Open the detail page of the artist the source plays. */
+  function openSourceArtistDetails() {
+    void openPlayerArtistDetails(source.value);
+  }
+
   /**
    * Hide the offer until another player is selected, with a way to stop
    * offering it at all.
@@ -146,6 +154,7 @@ export function useMoveOrJoinOffer() {
     moveHere,
     selectSource,
     openSourceTrackDetails,
+    openSourceArtistDetails,
     dismiss,
   };
 }
