@@ -31,7 +31,7 @@ describe("SeasonalWrapTasteSlide", () => {
 
     expect(wrapper.find("h2").text()).toBe("Techno");
     expect(wrapper.findAll("h2")).toHaveLength(1);
-    expect(wrapper.text()).toContain("43% of your plays with a genre");
+    expect(wrapper.text()).toContain("43% of your genre mix");
     const legend = wrapper.findAll("li").map((entry) =>
       entry
         .findAll("span")

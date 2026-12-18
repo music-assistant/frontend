@@ -7,6 +7,7 @@
     >
       <div class="flex min-h-0 w-full flex-1 items-end justify-center">
         <span
+          v-if="stub || column.value > 0"
           class="block min-h-[3px] w-full max-w-7 rounded-[3px] sm:max-w-9"
           :class="column.highlighted ? WRAP_HIGHLIGHT_CLASS : barClass"
           :data-highlighted="column.highlighted || undefined"

@@ -85,6 +85,27 @@ describe("SeasonalWrapListenSlide", () => {
     expect(highlighted).toEqual(["15"]);
   });
 
+  it("draws no bar for a weekday without plays, while a time block without plays keeps a stub", () => {
+    const wrapper = mountSlide();
+    const [hours, weekdays] = wrapper.findAll('[role="img"]');
+    const bars = (chart: typeof hours) =>
+      chart
+        .findAll(":scope > div")
+        .map((column) => column.find(":scope > div > span").exists());
+
+    expect(bars(hours)).toEqual(Array(8).fill(true));
+    // no plays on Tuesday and Thursday
+    expect(bars(weekdays)).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+    ]);
+  });
+
   it("shows the busiest day, the longest streak, the busiest weekday and the peak hour", () => {
     const wrapper = mountSlide();
 
