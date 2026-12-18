@@ -74,12 +74,13 @@ function relayUrl(playerQuery?: string): string {
   return `${wsScheme}://${host}/milkdrop_visualizer${query}`;
 }
 
-/**
- * Whether the MilkDrop Visualizer server plugin is loaded and available.
- */
 // Set when the server refused the relay channel; cleared by the next API session.
 const relayRefused = ref(false);
 let stopRefusalReset: WatchStopHandle | null = null;
+
+/**
+ * Whether the MilkDrop Visualizer server plugin is loaded and available.
+ */
 export function visualizerProviderAvailable(): boolean {
   return store.enabledPlugins.has("milkdrop_visualizer");
 }
