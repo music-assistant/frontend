@@ -51,9 +51,8 @@ import {
   visualizerProviderAvailable,
 } from "@/plugins/visualizer-relay";
 
-/** The visualizers the frontend can render, selectable via preference. */
+/** The visualizers the frontend can render, each with its own enable switch. */
 export type VisualizerType = "milkdrop" | "eq_bars";
-export const VISUALIZER_TYPE_DEFAULT: VisualizerType = "milkdrop";
 
 const REMOTE_CONNECTION_REASON = "relay unreachable over a remote connection";
 const UNSUPPORTED_REASON = "WebGL2 or WebAssembly unavailable in this browser";
@@ -99,9 +98,9 @@ export function visualizerPreference<T>(
 }
 
 /**
- * Whether the visualizer is on for this player (standalone: also usable from
- * plain functions like the player menu builder). Reads reactive store state,
- * so it stays reactive when called inside a computed.
+ * Whether the MilkDrop visualizer is on for this player (standalone: also
+ * usable from plain functions like the player menu builder). Reads reactive
+ * store state, so it stays reactive when called inside a computed.
  */
 export function visualizerEnabledForPlayer(playerId?: string): boolean {
   const prefs = store.currentUser?.preferences;
@@ -116,11 +115,49 @@ export function visualizerEnabledForPlayer(playerId?: string): boolean {
   return expertModeSetting("visualizer_enabled");
 }
 
+/**
+ * Whether the EQ bars visualizer is on for this player. Same preference model
+ * as visualizerEnabledForPlayer, keyed on `eq_bars_enabled`.
+ */
+export function eqBarsEnabledForPlayer(playerId?: string): boolean {
+  const prefs = store.currentUser?.preferences;
+  if (playerId) {
+    const playerIds = [playerId, ...(api.players[playerId]?.legacy_ids ?? [])];
+    for (const id of playerIds) {
+      const override = prefs?.[`eq_bars_enabled.${id}`];
+      if (override !== undefined) return Boolean(override);
+    }
+  }
+  return expertModeSetting("eq_bars_enabled");
+}
+
+// Both visualizers draw in the same layer, so enabling one disables the
+// other for that player; EQ bars additionally wins at read time, so an
+// inconsistent pair of preferences can never paint both canvases.
 export function toggleVisualizerForPlayer(playerId?: string): void {
   const key = playerId
     ? `visualizer_enabled.${playerId}`
     : "visualizer_enabled";
-  void setUserPreference(key, !visualizerEnabledForPlayer(playerId));
+  const enabling = !visualizerEnabledForPlayer(playerId);
+  void setUserPreference(key, enabling);
+  if (enabling) {
+    void setUserPreference(
+      playerId ? `eq_bars_enabled.${playerId}` : "eq_bars_enabled",
+      false,
+    );
+  }
+}
+
+export function toggleEqBarsForPlayer(playerId?: string): void {
+  const key = playerId ? `eq_bars_enabled.${playerId}` : "eq_bars_enabled";
+  const enabling = !eqBarsEnabledForPlayer(playerId);
+  void setUserPreference(key, enabling);
+  if (enabling) {
+    void setUserPreference(
+      playerId ? `visualizer_enabled.${playerId}` : "visualizer_enabled",
+      false,
+    );
+  }
 }
 
 /**
@@ -136,10 +173,6 @@ export function useVisualizer(
   // canvas reads any preference.
   useDashboardPreferences();
   startCapabilityWatch();
-  const visualizerTypePref = visualizerPreference<VisualizerType>(
-    "visualizer_type",
-    VISUALIZER_TYPE_DEFAULT,
-  );
   const visualizerPresetPref = visualizerPreference("visualizer_preset", "");
   const visualizerBlurPref = visualizerPreference(
     "visualizer_blur",
@@ -156,10 +189,18 @@ export function useVisualizer(
       DASHBOARD_SHOW_VISUALIZER[dashboard],
       DASHBOARD_SHOW_VISUALIZER_DEFAULT,
     );
+  // A cast dashboard resolves the casting user's global EQ bars switch; the
+  // per-dashboard switch still gates whether any visualizer shows at all.
+  const eqBarsDashboardPref = dashboardPreference("eq_bars_enabled", false);
   const visualizerEnabledPref = computed(() =>
     dashboardSwitch && authManager.isDashboardViewer()
       ? dashboardSwitch.value
       : visualizerEnabledForPlayer(toValue(playerId)),
+  );
+  const eqBarsEnabledPref = computed(() =>
+    dashboardSwitch && authManager.isDashboardViewer()
+      ? dashboardSwitch.value && eqBarsDashboardPref.value
+      : eqBarsEnabledForPlayer(toValue(playerId)),
   );
 
   // Each visualizer type exists when its server plugin is loaded.
@@ -169,12 +210,10 @@ export function useVisualizer(
     () => milkdropAvailable.value || eqBarsAvailable.value,
   );
 
-  // The selected type, falling back to MilkDrop when its plugin is gone (the
-  // preference may outlive the plugin being disabled).
+  // The enabled type, falling back to MilkDrop when the EQ bars plugin is
+  // gone (the preference may outlive the plugin being disabled).
   const activeVisualizerType = computed<VisualizerType>(() =>
-    visualizerTypePref.value === "eq_bars" && eqBarsAvailable.value
-      ? "eq_bars"
-      : "milkdrop",
+    eqBarsEnabledPref.value && eqBarsAvailable.value ? "eq_bars" : "milkdrop",
   );
 
   // Whether this session can draw the active type: MilkDrop needs WebGL2,
@@ -184,24 +223,37 @@ export function useVisualizer(
       ? eqBarsCanRender()
       : visualizerCanRender(),
   );
+  const activeTypeEnabled = computed(() =>
+    activeVisualizerType.value === "eq_bars"
+      ? eqBarsEnabledPref.value
+      : visualizerEnabledPref.value,
+  );
+  const activeTypeAvailable = computed(() =>
+    activeVisualizerType.value === "eq_bars"
+      ? eqBarsAvailable.value
+      : milkdropAvailable.value,
+  );
 
   // "On" also requires that this session can actually draw it: applying the
   // dark-palette / album-art-swap styling while the canvas stays transparent
   // (no WebGL2, or a remote session) would break the plain-background fallback.
   const visualizerActive = computed(
     () =>
-      visualizerEnabledPref.value &&
-      visualizerAvailable.value &&
+      activeTypeEnabled.value &&
+      activeTypeAvailable.value &&
       activeTypeCanRender.value,
   );
 
   const toggleVisualizer = () => {
     toggleVisualizerForPlayer(toValue(playerId));
   };
+  const toggleEqBars = () => {
+    toggleEqBarsForPlayer(toValue(playerId));
+  };
 
   return {
     visualizerEnabledPref,
-    visualizerTypePref,
+    eqBarsEnabledPref,
     visualizerPresetPref,
     visualizerBlurPref,
     visualizerOpacityPref,
@@ -211,5 +263,6 @@ export function useVisualizer(
     activeVisualizerType,
     visualizerActive,
     toggleVisualizer,
+    toggleEqBars,
   };
 }

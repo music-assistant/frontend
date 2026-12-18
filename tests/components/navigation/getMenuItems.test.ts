@@ -93,6 +93,7 @@ describe("getMenuItems (sidebar.menu preference)", () => {
       "music_quiz",
       "ai_radio",
       "milkdrop_visualizer",
+      "ma_eq_bars",
     ]);
     storeMock.hasLiveSources = true;
 
@@ -109,6 +110,7 @@ describe("getMenuItems (sidebar.menu preference)", () => {
       "music_quiz",
       "ai_radio",
       "milkdrop_visualizer",
+      "ma_eq_bars",
     ]);
 
     const pluginIds = getMenuItems()
@@ -120,6 +122,7 @@ describe("getMenuItems (sidebar.menu preference)", () => {
       "music_quiz",
       "ai_radio",
       "milkdrop_visualizer",
+      "ma_eq_bars",
     ]);
   });
 

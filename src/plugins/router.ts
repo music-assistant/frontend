@@ -287,10 +287,39 @@ export const routes: RouteRecordRaw[] = [
               );
             });
           }
-          if (
-            !store.enabledPlugins.has("milkdrop_visualizer") &&
-            !store.enabledPlugins.has("ma_eq_bars")
-          ) {
+          if (!store.enabledPlugins.has("milkdrop_visualizer")) {
+            return { name: "discover" };
+          }
+        },
+      },
+      {
+        path: "/eq-bars",
+        name: "eq-bars",
+        component: () =>
+          import(
+            /* webpackChunkName: "eqbarssettings" */ "@/views/settings/EqBarsConfig.vue"
+          ),
+        beforeEnter: async () => {
+          if (api.state.value !== ConnectionState.INITIALIZED) {
+            await new Promise<void>((resolve) => {
+              const timeout = setTimeout(() => {
+                unwatch();
+                resolve();
+              }, 10000);
+              const unwatch = watch(
+                () => api.state.value,
+                (newState) => {
+                  if (newState === ConnectionState.INITIALIZED) {
+                    clearTimeout(timeout);
+                    unwatch();
+                    resolve();
+                  }
+                },
+                { immediate: true },
+              );
+            });
+          }
+          if (!store.enabledPlugins.has("ma_eq_bars")) {
             return { name: "discover" };
           }
         },

@@ -1572,7 +1572,7 @@ onBeforeUnmount(() => {
   position: relative;
 }
 
-.fullscreen-player-card > :not(.visualizer-layer) {
+.fullscreen-player-card > :not(.visualizer-layer):not(.eqbars-layer) {
   position: relative;
   z-index: 1;
 }

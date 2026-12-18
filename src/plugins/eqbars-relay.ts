@@ -12,8 +12,8 @@
  * - server -> client: {"type":"bands","payload":{"ts_us":int,"levels":[0..1 x N]}}
  * - server -> client: {"type":"stream/clear"} / {"type":"stream/end"} / {"type":"error","message":...}
  * - server -> client: {"type":"auth_ok"} after a successful auth handshake
- * - server -> client: {"type":"server/time","ts_us":int} in reply to client/time
- * - client -> server: {"type":"auth","token":...} / {"type":"client/time"} / {"type":"client/goodbye"}
+ * - server -> client: {"type":"server/time","payload":{"client_transmitted":int,"server_received":int,"server_transmitted":int}} in reply to client/time
+ * - client -> server: {"type":"auth","token":...} / {"type":"client/time","payload":{"client_transmitted":int}} / {"type":"client/goodbye"}
  */
 
 import { BandScheduler } from "@/helpers/eqbars/bandScheduler";
@@ -190,18 +190,23 @@ export class EqBarsRelayClient {
         if (this.ws) this.startTimeSync(this.ws);
         return;
       case "server/time": {
-        if (!payload || !Number.isFinite(payload.ts_us as number)) {
+        // A missing/non-numeric field would produce a NaN sample, which
+        // ClockSync's lowest-delay compare can keep as "best" for the whole
+        // sliding window — stalling sync for minutes.
+        if (
+          !payload ||
+          !Number.isFinite(payload.client_transmitted as number) ||
+          !Number.isFinite(payload.server_received as number) ||
+          !Number.isFinite(payload.server_transmitted as number)
+        ) {
           console.warn("[eqbars] ignoring malformed time sync payload");
           return;
         }
-        const sentUs = this.lastPingSentUs;
-        if (sentUs === null) return;
-        // NTP-style sample with zero server processing time (t2 = t3).
         this.clock.addSample(
           computeTimeSample(
-            sentUs,
-            payload.ts_us as number,
-            payload.ts_us as number,
+            payload.client_transmitted as number,
+            payload.server_received as number,
+            payload.server_transmitted as number,
             this.clientNowUs(),
           ),
         );
@@ -261,14 +266,16 @@ export class EqBarsRelayClient {
     }
   }
 
-  private lastPingSentUs: number | null = null;
-
   private startTimeSync(ws: WebSocket): void {
     let burst = 0;
     const sendPing = () => {
       if (ws.readyState !== WebSocket.OPEN) return;
-      this.lastPingSentUs = this.clientNowUs();
-      ws.send(JSON.stringify({ type: "client/time" }));
+      ws.send(
+        JSON.stringify({
+          type: "client/time",
+          payload: { client_transmitted: this.clientNowUs() },
+        }),
+      );
     };
     this.timeSyncTimer = window.setInterval(() => {
       sendPing();

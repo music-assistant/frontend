@@ -8,6 +8,7 @@ import { authManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
 import {
   AudioLines,
+  AudioWaveform,
   BookAudio,
   Compass,
   Disc3,
@@ -220,9 +221,16 @@ const MENU_ITEM_REGISTRY: MenuItemDefinition[] = [
     path: "/visualizer",
     isLibraryNode: false,
     group: "plugins",
-    available: () =>
-      store.enabledPlugins.has("milkdrop_visualizer") ||
-      store.enabledPlugins.has("ma_eq_bars"),
+    available: () => store.enabledPlugins.has("milkdrop_visualizer"),
+  },
+  {
+    id: "ma_eq_bars",
+    label: "eq_bars.title",
+    icon: AudioWaveform,
+    path: "/eq-bars",
+    isLibraryNode: false,
+    group: "plugins",
+    available: () => store.enabledPlugins.has("ma_eq_bars"),
   },
   {
     id: "settings",

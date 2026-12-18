@@ -229,7 +229,7 @@ const backgroundGradient = computed(() => {
 /* Lift content above the visualizer layer (z-index 0). Tailwind's utilities
    carry !important (src/styles/style.css), so the close button's own
    `absolute`/`z-2` utilities still win over this. */
-.now-playing-view > *:not(.visualizer-layer) {
+.now-playing-view > *:not(.visualizer-layer):not(.eqbars-layer) {
   position: relative;
   z-index: 1;
 }

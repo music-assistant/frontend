@@ -1180,6 +1180,11 @@
             "label": "MilkDrop visualizer",
             "description": "Show a MilkDrop visualizer behind the fullscreen player that reacts to the music. Each player can override this from its fullscreen menu."
         },
+        "eq_bars_enabled": {
+            "label": "EQ bars visualizer",
+            "description": "Show an EQ bars visualizer behind the fullscreen player that reacts to the music. Each player can override this from its fullscreen menu."
+        },
+        "eq_bars_description": "On/off and presentation settings for the EQ bars music visualizer",
         "visualizer_blur": {
             "label": "Visualizer blur",
             "description": "Softens the visualizer for a calmer background. 0 disables blur."
@@ -3700,14 +3705,8 @@
     },
     "mark_played_partial_failure": "Could not update {0} episode(s)",
     "visualizer": {
-        "title": "Visualizer",
+        "title": "MilkDrop",
         "enabled": "Enabled",
-        "type": "Visualizer type",
-        "type_description": "Which visualizer to show while music plays.",
-        "type_options": {
-            "milkdrop": "MilkDrop",
-            "eq_bars": "EQ bars"
-        },
         "preset_random": "Random preset",
         "toggle": "Toggle the MilkDrop visualizer",
         "preset_random_favorites": "Random from favorites",
@@ -3745,6 +3744,11 @@
         "credits": "Credits",
         "credits_butterchurn": "Rendering powered by Butterchurn by Jordan Berg (MIT license), the WebGL implementation of MilkDrop 2.",
         "credits_milkdrop": "MilkDrop was originally created by Ryan Geiss as a visualizer for Winamp. Presets are the work of the MilkDrop preset community, bundled via butterchurn-presets."
+    },
+    "eq_bars": {
+        "title": "EQ bars",
+        "enabled": "Enabled",
+        "provider_missing": "The EQ bars visualizer plugin isn't available. Check it under Settings › Plugins to use the visualizer."
     },
     "menu": "Menu",
     "main_navigation": "Main",

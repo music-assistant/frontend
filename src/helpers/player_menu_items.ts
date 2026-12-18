@@ -27,12 +27,18 @@ import { resolveActiveSourceId } from "@/composables/activeSource";
 import { useAnnouncement } from "@/composables/useAnnouncement";
 import { useAudioOverlay } from "@/composables/useAudioOverlay";
 import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
-import { visualizerEnabledForPlayer } from "@/composables/visualizer/useVisualizer";
+import { eqBarsProviderAvailable } from "@/plugins/eqbars-relay";
+import {
+  eqBarsEnabledForPlayer,
+  visualizerEnabledForPlayer,
+} from "@/composables/visualizer/useVisualizer";
 import VisualizerMenuControl from "@/layouts/default/PlayerOSD/VisualizerMenuControl.vue";
+import EqBarsMenuControl from "@/layouts/default/PlayerOSD/EqBarsMenuControl.vue";
 import ShuffleOffIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/ShuffleOffIcon.vue";
 import {
   ArrowRightFromLine,
   AudioLines,
+  AudioWaveform,
   CircleX,
   Droplet,
   Import,
@@ -410,6 +416,23 @@ export const getPlayerMenuItems = (
         }),
       ),
       subComponent: markRaw(VisualizerMenuControl),
+      componentProps: { playerId: player.player_id },
+    });
+  }
+
+  // EQ bars visualizer popout (both menus), next to the MilkDrop entry; the
+  // waveform fills while enabled for this player
+  if (eqBarsProviderAvailable()) {
+    menuItems.push({
+      label: "eq_bars.title",
+      icon: markRaw(() =>
+        h(AudioWaveform, {
+          fill: eqBarsEnabledForPlayer(player.player_id)
+            ? "currentColor"
+            : "none",
+        }),
+      ),
+      subComponent: markRaw(EqBarsMenuControl),
       componentProps: { playerId: player.player_id },
     });
   }
