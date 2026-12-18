@@ -219,6 +219,7 @@
           <div v-if="showLyrics" class="lyrics-wrapper">
             <LyricsViewer
               :media-item="store.curQueueItem?.media_item"
+              :radio-song="currentRadioSong"
               :position="lyricsElapsedTime"
               :stream-details="store.curQueueItem?.streamdetails"
               :text-color="sliderColor"
@@ -578,9 +579,11 @@ import {
   useBookmarks,
 } from "@/composables/useBookmarks";
 import {
+  hasRadioSongTiming,
   resolveActiveElapsedTime,
   resolveQueueElapsedTime,
 } from "@/helpers/activeElapsedTime";
+import { radioSong } from "@/helpers/radio_song";
 import {
   chaptersFitBookmarks,
   groupBookmarksByChapter,
@@ -767,11 +770,18 @@ const isEpisode = computed(
 const isTrack = computed(
   () => store.curQueueItem?.media_item?.media_type === MediaType.TRACK,
 );
+const currentRadioSong = computed(() => {
+  const media = store.activePlayer?.current_media;
+  const song = radioSong(store.curQueueItem?.media_item, media);
+  if (!song || !media?.duration || !hasRadioSongTiming()) return undefined;
+  return { ...song, duration: media.duration };
+});
 // An episode the provider already marked as having no transcript is skipped
 // outright; null means the provider cannot tell, so we still ask.
 const hasReadableText = computed(
   () =>
     isTrack.value ||
+    !!currentRadioSong.value ||
     (isEpisode.value &&
       store.curQueueItem?.media_item?.metadata?.has_transcript !== false),
 );
@@ -800,8 +810,6 @@ const lyricsState = computed<
   "available" | "loading" | "unavailable-song" | "none"
 >(() => {
   if (!store.curQueueItem) return "none";
-  // only tracks have lyrics and only podcast episodes have a transcript, so the
-  // button is hidden for anything else
   if (!hasReadableText.value) return "none";
   if (lyricsLoading.value) return "loading";
   if (hasLyrics.value) return "available";
@@ -974,11 +982,12 @@ const fetchLyrics = async () => {
     return;
   }
 
-  const track = mediaItem as Track;
+  const song = currentRadioSong.value;
+  const track = isTrack.value ? (mediaItem as Track) : undefined;
 
   // Check if lyrics are already in metadata
-  const existingPlain = track.metadata.lyrics?.trim() || null;
-  const existingSynced = track.metadata.lrc_lyrics?.trim() || null;
+  const existingPlain = track?.metadata.lyrics?.trim() || null;
+  const existingSynced = track?.metadata.lrc_lyrics?.trim() || null;
 
   if (existingPlain || existingSynced) {
     currentLyrics.value = { plain: existingPlain, synced: existingSynced };
@@ -988,13 +997,15 @@ const fetchLyrics = async () => {
 
   // Fetch lyrics from API
   try {
-    const [lyrics, lrcLyrics] = await api.getTrackLyrics(track);
+    const [lyrics, lrcLyrics] = song
+      ? await api.getRadioSongLyrics(song, song.duration)
+      : await api.getTrackLyrics(track!);
     // a newer track change started while awaiting; this result is stale
     if (generation !== lyricsLoadGeneration) return;
     currentLyrics.value = { plain: lyrics, synced: lrcLyrics };
 
     // Also update the media item's metadata for future reference
-    if (lyrics || lrcLyrics) {
+    if (track && (lyrics || lrcLyrics)) {
       track.metadata = {
         ...track.metadata,
         ...(lyrics && { lyrics }),
@@ -1014,9 +1025,14 @@ const fetchLyrics = async () => {
 // an episode starts or ends.
 let offsetForEpisode = false;
 
-// Watch for track changes and handle lyrics
+// The queue item stays the same when the station starts another song.
 watch(
-  () => store.curQueueItem?.queue_item_id,
+  [
+    () => store.curQueueItem?.queue_item_id,
+    () => currentRadioSong.value?.title,
+    () => currentRadioSong.value?.artist,
+    () => currentRadioSong.value?.duration,
+  ],
   () => {
     if (isEpisode.value || offsetForEpisode) resetLyricsOffset();
     offsetForEpisode = isEpisode.value;
