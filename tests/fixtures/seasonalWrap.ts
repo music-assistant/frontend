@@ -91,9 +91,31 @@ export function seasonalWrap(
       topTrack("Opal", 33, "opal"),
       topTrack("Bloom", 30, "bloom"),
     ],
-    genres: [{ name: "Techno", value: 400 }],
-    decades: [{ name: "2020s", value: 900 }],
-    listening_activity: [],
+    genres: [
+      { name: "Techno", value: 400 },
+      { name: "House", value: 220 },
+      { name: "Ambient", value: 120 },
+      { name: "Jazz", value: 80 },
+      { name: "Rock", value: 60 },
+      { name: "Pop", value: 40 },
+    ],
+    // newest first, as the server sends them
+    decades: [
+      { name: "2020s", value: 900 },
+      { name: "2010s", value: 300 },
+      { name: "1990s", value: 120 },
+      { name: "1980s", value: 40 },
+    ],
+    // mostly Friday and Sunday afternoons
+    listening_activity: [
+      { weekday: 0, hour: 8, value: 40 },
+      { weekday: 2, hour: 13, value: 60 },
+      { weekday: 4, hour: 16, value: 120 },
+      { weekday: 4, hour: 17, value: 90 },
+      { weekday: 5, hour: 22, value: 30 },
+      { weekday: 6, hour: 15, value: 80 },
+      { weekday: 6, hour: 16, value: 150 },
+    ],
     ...overrides,
   };
 }

@@ -51,6 +51,18 @@
         >
           {{ daysLabel }}
         </p>
+        <Badge
+          v-if="comparison"
+          variant="outline"
+          class="mt-3 max-w-full gap-1.5 border-[1px] border-white/25 bg-black/40 px-2.5 py-[3px] leading-4 text-white"
+        >
+          <component
+            :is="comparison.icon"
+            v-if="comparison.icon"
+            aria-hidden="true"
+          />
+          <span class="min-w-0 truncate">{{ comparison.label }}</span>
+        </Badge>
       </div>
 
       <dl
@@ -71,13 +83,18 @@
 
 <script setup lang="ts">
 import SeasonalWrapScene from "@/components/statistics/wrap/SeasonalWrapScene.vue";
+import { Badge } from "@/components/ui/badge";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import { useSeasonalWrap } from "@/composables/useSeasonalWrap";
 import { formatCount } from "@/helpers/statistics_format";
-import { wrapDays } from "@/helpers/statistics_wrap";
+import {
+  listeningChange,
+  wrapDays,
+  wrapMonths,
+} from "@/helpers/statistics_wrap";
 import type { StatisticsSeasonalWrap } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { Calendar, Disc3 } from "@lucide/vue";
+import { Calendar, Disc3, TrendingDown, TrendingUp } from "@lucide/vue";
 import { computed } from "vue";
 
 const props = defineProps<{
@@ -104,5 +121,28 @@ const stats = computed(() => {
     { label: $t("tracks"), value: unique_tracks },
     { label: $t("artists"), value: unique_artists },
   ].map((stat) => ({ ...stat, value: formatCount(stat.value, locale.value) }));
+});
+// listening time against the three months before, when the history covers them
+const comparison = computed(() => {
+  const previous = props.wrap.previous_summary;
+  if (!previous) return undefined;
+  const change = listeningChange(props.wrap.summary, previous);
+  if (change === undefined) return undefined;
+  const months = $t("statistics_wrap_months", {
+    ...wrapMonths(previous, locale.value),
+  });
+  if (change === 0) {
+    return { label: $t("statistics_wrap_same_as", { months }) };
+  }
+  const percent = formatCount(Math.abs(change), locale.value);
+  return change > 0
+    ? {
+        icon: TrendingUp,
+        label: $t("statistics_wrap_more_than", { percent, months }),
+      }
+    : {
+        icon: TrendingDown,
+        label: $t("statistics_wrap_less_than", { percent, months }),
+      };
 });
 </script>
