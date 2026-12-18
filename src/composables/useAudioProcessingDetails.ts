@@ -24,7 +24,9 @@ import {
   dspFilterIcon,
   dspFilterPosition,
   dspFilterText,
+  formatNumber,
   LOSSLESS_CODECS,
+  loudnessInsertIndex,
 } from "@/helpers/audioProcessing";
 import { expertMode } from "@/helpers/expert_mode";
 import { getPlayerDisplayName } from "@/helpers/players";
@@ -42,6 +44,7 @@ import {
   CrossfadeMode,
   type DSPConfig,
   type DSPFilter,
+  type LoudnessFilter,
   DSPFilterType,
   DSPState,
   type ItemMapping,
@@ -441,12 +444,13 @@ function buildOutputDisplay(
       link: dspLink,
     });
   }
+  const filterStages: AudioProcessingDisplayStage[] = [];
   for (const [filterIndex, filter] of dsp.filters.entries()) {
     const irName =
       filter.type === DSPFilterType.CONVOLUTION
         ? getIRName(filter.ir_id)
         : undefined;
-    stages.push({
+    filterStages.push({
       key: `dsp-filter-${index}-${filterIndex}`,
       icon: dspFilterIcon(filter),
       title: dspFilterStageTitle(filter, translate, dependencies.locale),
@@ -454,6 +458,20 @@ function buildOutputDisplay(
       link: dspFilterLink(dspPlayerId, dsp.filters, filterIndex, dependencies),
     });
   }
+  if (dsp.loudness_bass_db !== null) {
+    // the details leave loudness out of the filters, so it goes where it is added by default
+    filterStages.splice(loudnessInsertIndex(dsp.filters), 0, {
+      key: `dsp-loudness-${index}`,
+      icon: dspFilterIcon(LOUDNESS_STAGE_FILTER),
+      title: loudnessStageTitle(
+        dsp.loudness_bass_db,
+        translate,
+        dependencies.locale,
+      ),
+      link: dspLoudnessLink(dspPlayerId, dependencies),
+    });
+  }
+  stages.push(...filterStages);
 
   if (output.source_channel) {
     // ALL marks the fold-down of both source channels, so there is no single
@@ -546,6 +564,30 @@ function dspSettingsRoute(playerId: string, stage?: number): RouteLocationRaw {
     ...(stage === undefined
       ? {}
       : { query: { [DSP_STAGE_QUERY_KEY]: String(stage) } }),
+  };
+}
+
+// Opens the player's loudness filter; without one the page opens as it otherwise does.
+function dspLoudnessLink(
+  playerId: string | undefined,
+  dependencies: AudioProcessingDetailsDependencies,
+): AudioProcessingStageLink | undefined {
+  if (!playerId) return undefined;
+  const link = dspSettingsLink(playerId, dependencies)!;
+  return {
+    ...link,
+    resolve: async () => {
+      // the page loads the config again and reports a failure itself
+      const config = await dependencies
+        .loadDSPConfig(playerId)
+        .catch(() => undefined);
+      const position = config?.filters.findIndex(
+        (filter) => filter.type === DSPFilterType.LOUDNESS,
+      );
+      return position === undefined || position === -1
+        ? link.to
+        : dspSettingsRoute(playerId, position);
+    },
   };
 }
 
@@ -942,18 +984,41 @@ function dspFilterStageTitle(
   return dspFilterText(filter);
 }
 
+// stands in for the loudness filter the details leave out, to pick its icon
+const LOUDNESS_STAGE_FILTER: LoudnessFilter = {
+  type: DSPFilterType.LOUDNESS,
+  enabled: true,
+  reference_volume: null,
+};
+
+function loudnessStageTitle(
+  bassDb: number,
+  translate: Translate,
+  locale: string,
+): string {
+  return bassDb > 0
+    ? translate("streamdetails.audio_processing.loudness", [
+        formatNumber(bassDb, 1, locale),
+      ])
+    : translate("streamdetails.audio_processing.loudness_none");
+}
+
 function shouldShowDSPState(dsp: AudioDSPDetails): boolean {
   return dsp.state !== DSPState.DISABLED || hasDSPConfiguration(dsp);
 }
 
 function hasDSPConfiguration(dsp: AudioDSPDetails): boolean {
-  return Boolean(dsp.preset_id || dsp.filters.length);
+  return Boolean(
+    dsp.preset_id || dsp.filters.length || dsp.loudness_bass_db !== null,
+  );
 }
 
 function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
   return Boolean(
     dsp.state === DSPState.ENABLED &&
-    (dsp.preset_id || dsp.filters.some((filter) => filter.enabled !== false)),
+    (dsp.preset_id ||
+      dsp.loudness_bass_db !== null ||
+      dsp.filters.some((filter) => filter.enabled !== false)),
   );
 }
 
@@ -1365,14 +1430,4 @@ function sourceChannelLabel(channel: string, translate: Translate): string {
     default:
       return translate("streamdetails.audio_processing.unknown");
   }
-}
-
-function formatNumber(
-  value: number,
-  maximumFractionDigits: number,
-  locale: string,
-): string {
-  return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
-    maximumFractionDigits,
-  }).format(value);
 }

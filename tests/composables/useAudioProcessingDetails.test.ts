@@ -581,6 +581,36 @@ describe("buildAudioProcessingDetailsDisplay", () => {
 
       expect(await link.resolve?.()).toEqual(dspPage());
     });
+
+    it("opens the loudness filter the signal path leaves out", async () => {
+      vi.mocked(dependencies.loadDSPConfig).mockResolvedValue({
+        enabled: true,
+        filters: [
+          peq(-2),
+          { type: DSPFilterType.LOUDNESS, enabled: true, reference_volume: 40 },
+        ],
+        input_gain: 0,
+        output_gain: 0,
+      });
+      const display = buildDisplay({
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["airplay-kitchen"],
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              filters: [peq(-2)],
+              loudness_bass_db: 3,
+            }),
+            output_format: makeFormat(),
+          }),
+        ],
+      });
+      const link = display.outputPaths[0].stages.find(
+        (stage) => stage.key === "dsp-loudness-0",
+      )!.link!;
+
+      expect(await link.resolve?.()).toEqual(dspPage("1"));
+    });
   });
 
   it("does not link the DSP rows of an output to several speakers", () => {
@@ -1077,6 +1107,65 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     expect(headroom.details).toContain(
       "Floating-point headroom is available for: DSP.",
     );
+  });
+
+  it.each([
+    [4.5, "Loudness: +4.5 dB bass"],
+    [0, "Loudness: no added bass"],
+  ])(
+    "shows the boost loudness plays at %d dB ahead of the limiter",
+    (bass, title) => {
+      const display = buildDisplay({
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["kitchen"],
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              filters: [
+                { type: DSPFilterType.GAIN, enabled: true, gain: -3 },
+                {
+                  type: DSPFilterType.SAFETY_LIMITER,
+                  enabled: true,
+                  ceiling: -2,
+                },
+              ],
+              loudness_bass_db: bass,
+            }),
+          }),
+        ],
+      });
+
+      const keys = display.outputPaths[0].stages.map((item) => item.key);
+      expect(keys.slice(1, 4)).toEqual([
+        "dsp-filter-0-0",
+        "dsp-loudness-0",
+        "dsp-filter-0-1",
+      ]);
+      const stage = display.outputPaths[0].stages.find(
+        (item) => item.key === "dsp-loudness-0",
+      );
+      expect(stage?.title).toBe(title);
+    },
+  );
+
+  it("shows no loudness when none plays", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            filters: [{ type: DSPFilterType.GAIN, enabled: true, gain: -3 }],
+          }),
+        }),
+      ],
+    });
+
+    expect(
+      display.outputPaths[0].stages.some((item) =>
+        item.key.startsWith("dsp-loudness"),
+      ),
+    ).toBe(false);
   });
 
   it("formats every numeric detail with the supplied locale", () => {
