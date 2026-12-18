@@ -3,8 +3,10 @@ import { localSeconds, seasonalWrap } from "../../tests/fixtures/seasonalWrap";
 import {
   approximateHours,
   listeningChange,
+  wrapDateRange,
   wrapDays,
   wrapMonths,
+  wrapYear,
 } from "./statistics_wrap";
 
 // a time zone away from UTC, where a local midnight falls on another UTC day
@@ -32,6 +34,26 @@ describe("wrapMonths", () => {
       first: "Dez",
       last: "Feb",
     });
+  });
+});
+
+describe("wrapDateRange", () => {
+  // the dash is set between thin spaces in some versions of the locale data
+  const range = (locale: string) =>
+    wrapDateRange(winter(), locale).replace(/\s/g, " ");
+
+  it("runs from the first to the last day, across the turn of the year", () => {
+    expect(range("en-GB")).toBe("1 Dec 2026 – 28 Feb 2027");
+  });
+
+  it("writes them in the given language", () => {
+    expect(range("de-DE")).toBe("1. Dez. 2026 – 28. Feb. 2027");
+  });
+});
+
+describe("wrapYear", () => {
+  it("is the year of the last month", () => {
+    expect(wrapYear(winter())).toBe(2027);
   });
 });
 

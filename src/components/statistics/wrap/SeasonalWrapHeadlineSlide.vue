@@ -5,32 +5,9 @@
     <div
       class="grid min-h-0 flex-1 grid-rows-[minmax(0,264px)_auto_auto] content-end-safe gap-[26px] sm:grid-cols-[auto_minmax(0,1fr)] sm:grid-rows-[minmax(auto,296px)_auto] sm:content-center-safe sm:gap-x-10 sm:gap-y-[22px]"
     >
-      <div
-        class="relative aspect-square h-full overflow-hidden rounded-lg bg-muted text-muted-foreground shadow-[0_8px_24px_rgb(0_0_0/0.35)] sm:col-start-1 sm:row-start-1"
-        aria-hidden="true"
-      >
-        <div
-          v-if="artwork.length >= MOSAIC_TILES"
-          class="grid size-full grid-cols-2"
-        >
-          <img
-            v-for="url in artwork.slice(0, MOSAIC_TILES)"
-            :key="url"
-            :src="url"
-            alt=""
-            draggable="false"
-            class="size-full object-cover"
-          />
-        </div>
-        <img
-          v-else-if="artwork.length"
-          :src="artwork[0]"
-          alt=""
-          draggable="false"
-          class="size-full object-cover"
-        />
-        <Disc3 v-else class="absolute inset-0 m-auto size-12" />
-      </div>
+      <SeasonalWrapMosaic
+        class="aspect-square h-full shadow-[0_8px_24px_rgb(0_0_0/0.35)] sm:col-start-1 sm:row-start-1"
+      />
 
       <div
         class="flex min-w-0 flex-col items-start sm:col-span-2 sm:row-start-2"
@@ -82,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import SeasonalWrapMosaic from "@/components/statistics/wrap/SeasonalWrapMosaic.vue";
 import SeasonalWrapScene from "@/components/statistics/wrap/SeasonalWrapScene.vue";
 import { Badge } from "@/components/ui/badge";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
@@ -94,7 +72,7 @@ import {
 } from "@/helpers/statistics_wrap";
 import type { StatisticsSeasonalWrap } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { Calendar, Disc3, TrendingDown, TrendingUp } from "@lucide/vue";
+import { Calendar, TrendingDown, TrendingUp } from "@lucide/vue";
 import { computed } from "vue";
 
 const props = defineProps<{
@@ -102,8 +80,6 @@ const props = defineProps<{
   // the label above the slide, which also names it to a screen reader
   title: string;
 }>();
-
-const MOSAIC_TILES = 4;
 
 const { hours, artwork } = useSeasonalWrap();
 const locale = useCanonicalLocale();

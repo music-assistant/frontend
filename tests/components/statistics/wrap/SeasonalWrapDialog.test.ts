@@ -116,7 +116,7 @@ describe("SeasonalWrapDialog", () => {
     ]);
   });
 
-  it("shows the dots and both arrows for its five slides and labels its close button", async () => {
+  it("shows the dots and both arrows for its six slides and labels its close button", async () => {
     const { dialog } = await openDialog();
 
     expect(dialog.querySelector('[data-slot="slide-dots"]')).not.toBeNull();
@@ -128,7 +128,7 @@ describe("SeasonalWrapDialog", () => {
       dialog.querySelector('[data-slot="dialog-close"]')?.textContent,
     ).toContain("Close");
     expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain(
-      "Slide 1 of 5: Your Dec to Feb wrap",
+      "Slide 1 of 6: Your Dec to Feb wrap",
     );
   });
 
@@ -139,7 +139,7 @@ describe("SeasonalWrapDialog", () => {
     const { dialog } = await openDialog();
 
     expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain(
-      "Slide 1 of 4: Your Dec to Feb wrap",
+      "Slide 1 of 5: Your Dec to Feb wrap",
     );
     expect(dialog.textContent).toContain("Top tracks");
     expect(dialog.textContent).not.toContain("Top artists");
