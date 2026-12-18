@@ -3784,8 +3784,8 @@
         "finish_failed": "Could not finish. Please try again.",
         "needs_attention": "Needs attention",
         "still_to_do": "Still to do",
-        "spotify_connect_hint": "In Spotify Connect's settings, choose the speakers you want to use. Then open Spotify's device picker and select one of those speakers.",
-        "airplay_receiver_hint": "In AirPlay Receiver's settings, choose the speakers you want to use. Then open the AirPlay audio picker on your Apple device and select the receiver for your speaker.",
+        "spotify_connect_hint": "Open Spotify's device picker and select one of the speakers you chose.",
+        "airplay_receiver_hint": "Open the AirPlay audio picker on your Apple device and select the receiver for one of the speakers you chose.",
         "players_count": "{count} player | {count} players",
         "music_sources_count": "{count} music source | {count} music sources",
         "plugins_count": "{count} plugin | {count} plugins",
@@ -3871,7 +3871,7 @@
             "plugins": {
                 "title": "Add plugins",
                 "phone_apps_title": "Connect your music apps",
-                "phone_apps_instructions": "Add Spotify Connect or the AirPlay receiver, then select it to choose the speakers it plays on.",
+                "phone_apps_instructions": "Add Spotify Connect or the AirPlay receiver and choose the speakers it plays on. Select it again to change them.",
                 "connect": "Connect a music app",
                 "features": {
                     "apps": "Keep choosing music in the apps you know",
