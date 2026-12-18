@@ -101,7 +101,8 @@ describe("SeasonalWrapDialog", () => {
   it("puts the artwork of the top tracks in the mosaic and the first behind the slide", async () => {
     const { dialog } = await openDialog();
 
-    const sources = [...dialog.querySelectorAll("img")].map((image) =>
+    const headline = dialog.querySelector("section")!;
+    const sources = [...headline.querySelectorAll("img")].map((image) =>
       image.getAttribute("src"),
     );
     expect(sources).toEqual([
@@ -113,17 +114,33 @@ describe("SeasonalWrapDialog", () => {
     ]);
   });
 
-  it("shows no dots or arrows for a single slide, but labels its close button", async () => {
+  it("shows the dots and both arrows for its three slides and labels its close button", async () => {
     const { dialog } = await openDialog();
 
-    expect(dialog.querySelector('[data-slot="slide-dots"]')).toBeNull();
-    expect(dialog.querySelector('[aria-label="Next slide"]')).toBeNull();
+    expect(dialog.querySelector('[data-slot="slide-dots"]')).not.toBeNull();
+    expect(
+      dialog.querySelector('[aria-label="Previous slide"]'),
+    ).not.toBeNull();
+    expect(dialog.querySelector('[aria-label="Next slide"]')).not.toBeNull();
     expect(
       dialog.querySelector('[data-slot="dialog-close"]')?.textContent,
     ).toContain("Close");
     expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain(
-      "Slide 1 of 1: Your Dec to Feb wrap",
+      "Slide 1 of 3: Your Dec to Feb wrap",
     );
+  });
+
+  it("leaves out the top artists slide when the wrap has no top artists", async () => {
+    api.getSeasonalWrap.mockResolvedValueOnce(
+      seasonalWrap({ top_artists: [] }),
+    );
+    const { dialog } = await openDialog();
+
+    expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain(
+      "Slide 1 of 2: Your Dec to Feb wrap",
+    );
+    expect(dialog.textContent).toContain("Top tracks");
+    expect(dialog.textContent).not.toContain("Top artists");
   });
 
   it("drops the slide transitions for reduced motion", async () => {
