@@ -1,6 +1,7 @@
 import SeasonalWrapArtistsSlide from "@/components/statistics/wrap/SeasonalWrapArtistsSlide.vue";
 import SeasonalWrapHeadlineSlide from "@/components/statistics/wrap/SeasonalWrapHeadlineSlide.vue";
 import SeasonalWrapListenSlide from "@/components/statistics/wrap/SeasonalWrapListenSlide.vue";
+import SeasonalWrapOutroSlide from "@/components/statistics/wrap/SeasonalWrapOutroSlide.vue";
 import SeasonalWrapTasteSlide from "@/components/statistics/wrap/SeasonalWrapTasteSlide.vue";
 import SeasonalWrapTracksSlide from "@/components/statistics/wrap/SeasonalWrapTracksSlide.vue";
 import type { StatisticsSeasonalWrap } from "@/plugins/api/interfaces";
@@ -48,6 +49,11 @@ export function wrapSlides(
       id: "taste",
       title: $t("statistics_wrap_taste"),
       component: SeasonalWrapTasteSlide,
+    },
+    {
+      id: "outro",
+      title: $t("statistics_wrap_in_short", { months }),
+      component: SeasonalWrapOutroSlide,
     },
   ];
   const empty: string[] = [];
