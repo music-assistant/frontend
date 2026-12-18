@@ -29,6 +29,7 @@ vi.mock("@/composables/visualizer/useVisualizerEngine", () => ({
 
 import {
   VisualizerRelayClient,
+  visualizerCanRender,
   type RelayState,
 } from "@/plugins/visualizer-relay";
 import { flushPromises } from "@vue/test-utils";
@@ -146,12 +147,15 @@ describe("VisualizerRelayClient over a remote connection", () => {
 
       expect(states.at(-1)).toBe("closed");
       expect(apiMock.openDataChannel).toHaveBeenCalledTimes(1);
+      // views drop the canvas and its styling
+      expect(visualizerCanRender()).toBe(false);
 
       apiMock.state.value = "reconnecting";
       await flushPromises();
       apiMock.state.value = "initialized";
       await flushPromises();
 
+      expect(visualizerCanRender()).toBe(true);
       expect(apiMock.openDataChannel).toHaveBeenCalledTimes(2);
     },
   );

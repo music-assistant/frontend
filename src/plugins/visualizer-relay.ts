@@ -9,7 +9,7 @@
  * and exposes a pull API for the render loop.
  */
 
-import { watch, type WatchStopHandle } from "vue";
+import { ref, watch, type WatchStopHandle } from "vue";
 import { parseVisualizerBinary } from "@/helpers/visualizer/binaryFrames";
 import { FrameScheduler } from "@/helpers/visualizer/frameScheduler";
 import { ClockSync, computeTimeSample } from "@/helpers/visualizer/timeSync";
@@ -65,14 +65,6 @@ export interface VisualizerRelayCallbacks {
   onColor?: (palette: ColorPalette) => void;
 }
 
-// Not crypto.randomUUID, which needs a secure context (https).
-function channelId(): string {
-  return Array.from(
-    crypto.getRandomValues(new Uint8Array(CHANNEL_ID_BYTES)),
-    (byte) => byte.toString(16).padStart(2, "0"),
-  ).join("");
-}
-
 function relayUrl(playerQuery?: string): string {
   const baseUrl = api.baseUrl;
   if (!baseUrl) return "";
@@ -85,6 +77,9 @@ function relayUrl(playerQuery?: string): string {
 /**
  * Whether the MilkDrop Visualizer server plugin is loaded and available.
  */
+// Set when the server refused the relay channel; cleared by the next API session.
+const relayRefused = ref(false);
+let stopRefusalReset: WatchStopHandle | null = null;
 export function visualizerProviderAvailable(): boolean {
   return store.enabledPlugins.has("milkdrop_visualizer");
 }
@@ -92,12 +87,13 @@ export function visualizerProviderAvailable(): boolean {
 /**
  * Whether this session can actually render the visualizer.
  *
- * The plugin being available is not enough: the canvas needs WebGL2. Views gate
- * their "visualizer is on" state on this so the dark-palette / album-art-swap
- * styling is never applied over a canvas that stays transparent.
+ * The plugin being available is not enough: the canvas needs WebGL2, and the
+ * server must accept the relay channel of a remote session. Views gate their
+ * "visualizer is on" state on this so the dark-palette / album-art-swap styling
+ * is never applied over a canvas that stays transparent.
  */
 export function visualizerCanRender(): boolean {
-  return isVisualizerSupported();
+  return isVisualizerSupported() && !relayRefused.value;
 }
 
 // The dashboard id the server put in the launched url. Reports carry it so a
@@ -303,10 +299,12 @@ export class VisualizerRelayClient {
     };
   }
 
-  // Retrying on the same session only gets refused again; the next one retries.
+  // Retrying on the same session only gets refused again.
   private refused(): void {
     console.warn("[visualizer] relay channel refused");
     this.setState("closed");
+    // views drop the canvas and its styling until the next session
+    markRelayRefused();
   }
 
   // Every new API session gets a fresh channel: one from an earlier session is
@@ -501,4 +499,26 @@ export class VisualizerRelayClient {
       this.reconnectTimer = null;
     }
   }
+}
+
+// Not crypto.randomUUID, which needs a secure context (https).
+function channelId(): string {
+  return Array.from(
+    crypto.getRandomValues(new Uint8Array(CHANNEL_ID_BYTES)),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+function markRelayRefused(): void {
+  relayRefused.value = true;
+  if (stopRefusalReset) return;
+  stopRefusalReset = watch(
+    () => api.state.value,
+    (state, previous) => {
+      if (state !== ConnectionState.INITIALIZED || previous === state) return;
+      stopRefusalReset?.();
+      stopRefusalReset = null;
+      relayRefused.value = false;
+    },
+  );
 }
