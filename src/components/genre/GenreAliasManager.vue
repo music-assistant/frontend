@@ -11,7 +11,7 @@
         v-for="alias in aliases"
         :key="alias"
         role="listitem"
-        class="min-h-12 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
+        class="min-h-10 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
         :class="
           canPromoteAlias(alias) && !operationInProgress
             ? 'cursor-pointer hover:bg-foreground/[0.04]'
@@ -20,7 +20,7 @@
         @click="handleAliasClick(alias)"
       >
         <Route :size="20" class="shrink-0" />
-        <ItemContent class="ms-8 min-w-0 gap-0 px-1 pe-2.5">
+        <ItemContent class="ms-8 min-w-0 gap-0 ps-1 pe-2.5">
           <ItemTitle class="block w-full truncate">{{
             formatAliasName(alias)
           }}</ItemTitle>

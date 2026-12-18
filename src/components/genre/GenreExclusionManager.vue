@@ -17,7 +17,7 @@
           :key="genre.item_id"
           v-hold="(evt: Event) => onHold(evt, genre)"
           role="listitem"
-          class="min-h-12 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
+          class="min-h-10 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
           @touchstart.passive="onTouchStart"
           @click.capture="swallowClickAfterHold"
           @contextmenu.stop.prevent="onMenu($event, genre)"
@@ -33,7 +33,7 @@
           >
             <GenreIcon class="size-[30px]" />
           </div>
-          <ItemContent class="ms-8 min-w-0 gap-0 px-1 pe-2.5">
+          <ItemContent class="ms-8 min-w-0 gap-0 ps-1 pe-2.5">
             <ItemTitle class="block w-full truncate">
               {{ genre.name }}
             </ItemTitle>

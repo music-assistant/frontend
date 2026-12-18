@@ -3,7 +3,7 @@
   <Item
     v-hold="onHold"
     tabindex="0"
-    class="list-item-main min-h-16 cursor-pointer flex-nowrap gap-0 rounded border-0 p-[7px] pe-0 hover:bg-foreground/[0.04]"
+    class="list-item-main min-h-10 cursor-pointer flex-nowrap gap-0 rounded border-0 p-[7px] pe-0 hover:bg-foreground/[0.04]"
     :aria-busy="resolving || undefined"
     :class="{
       unavailable: !isAvailable && !notInLibrary,
@@ -148,7 +148,7 @@
     </div>
 
     <!-- title -->
-    <ItemContent class="min-w-0 gap-0 px-1 pe-2.5">
+    <ItemContent class="min-w-0 gap-0 ps-1 pe-2.5">
       <!-- also names the selection checkbox -->
       <ItemTitle :id="titleId" class="block w-full truncate leading-5">
         <ListviewItemTitle
