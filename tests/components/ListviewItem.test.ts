@@ -20,7 +20,9 @@ import {
   type MediaItemType,
 } from "@/plugins/api/interfaces";
 import { api } from "@/plugins/api";
+import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
 import {
   afterAll,
   afterEach,
@@ -178,6 +180,35 @@ describe("ListviewItem interactions", () => {
     expect(handleMenuBtnClick).toHaveBeenCalledOnce();
     expect(handleMediaItemClick).not.toHaveBeenCalled();
     wrapper.unmount();
+  });
+});
+
+describe("ListviewItem of the item menu", () => {
+  afterEach(() => {
+    store.contextMenuItemUri = undefined;
+  });
+
+  it("stays marked, also under the pointer, while its item's menu is in use", async () => {
+    const item = track();
+    const wrapper = mountRow(item);
+    expect(wrapper.classes()).toContain("hover:bg-foreground/[0.04]");
+
+    store.contextMenuItemUri = item.uri;
+    await nextTick();
+
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining(["bg-primary/10", "hover:bg-primary/15"]),
+    );
+    expect(wrapper.classes()).not.toContain("hover:bg-foreground/[0.04]");
+  });
+
+  it("leaves the row of another item alone", async () => {
+    const wrapper = mountRow(track());
+
+    store.contextMenuItemUri = "library://track/other";
+    await nextTick();
+
+    expect(wrapper.classes()).not.toContain("bg-primary/10");
   });
 });
 

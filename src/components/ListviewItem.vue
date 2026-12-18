@@ -9,6 +9,7 @@
       unavailable: !isAvailable && !notInLibrary,
       'not-in-library': unmatched,
       'album-track-row': albumTrackView,
+      'bg-primary/10 hover:bg-primary/15': isMenuItem,
     }"
     @touchstart.passive="onTouchStart"
     @click.capture="swallowClickAfterHold"
@@ -394,6 +395,7 @@ import {
 import { authManager } from "@/plugins/auth";
 import { getBreakpointValue } from "@/plugins/breakpoint";
 import { $t } from "@/plugins/i18n";
+import { store } from "@/plugins/store";
 import { useMediaQuery } from "@vueuse/core";
 import { Check, ClockFading, EllipsisVertical, Play } from "@lucide/vue";
 import { computed, useId } from "vue";
@@ -466,6 +468,10 @@ const compProps = withDefaults(defineProps<Props>(), {
 const notInLibrary = computed(() => isExternalItem(compProps.item));
 // muted while none of the user's music services is known to have it
 const unmatched = computed(() => isUnmatchedExternalItem(compProps.item));
+// the item of the open item menu, or the one used last, keeps the user's place
+const isMenuItem = computed(
+  () => store.contextMenuItemUri === compProps.item.uri,
+);
 
 const { isResolving } = useResolvingItems();
 const resolving = computed(() => isResolving(compProps.item.uri));
