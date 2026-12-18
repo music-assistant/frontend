@@ -26,8 +26,7 @@
         <p
           class="m-0 mt-1.5 text-[15px] leading-[22px] text-white/85 tabular-nums sm:text-base sm:leading-6"
         >
-          {{ playsLabel(top.play_count, locale) }} ·
-          {{ minutesLabel(top.listening_seconds ?? 0, locale) }}
+          {{ topLine }}
         </p>
       </div>
       <SeasonalWrapRankedList
@@ -35,7 +34,9 @@
         class="mt-2.5 sm:col-span-2 sm:mt-0"
       >
         <template #subtitle="{ entry }">
-          {{ minutesLabel(entry.listening_seconds ?? 0, locale) }}
+          <template v-if="entry.listening_seconds != null">
+            {{ minutesLabel(entry.listening_seconds, locale) }}
+          </template>
         </template>
       </SeasonalWrapRankedList>
     </div>
@@ -62,4 +63,9 @@ const props = defineProps<{
 
 const locale = useCanonicalLocale();
 const top = computed(() => props.wrap.top_artists[0]);
+const topLine = computed(() => {
+  const plays = playsLabel(top.value.play_count, locale.value);
+  if (top.value.listening_seconds == null) return plays;
+  return `${plays} · ${minutesLabel(top.value.listening_seconds, locale.value)}`;
+});
 </script>
