@@ -333,6 +333,7 @@
         },
         "dsp": {
             "enable": "Enable DSP",
+            "applying": "Applying",
             "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
             "reset_confirm": "This replaces your filters with the default ones and turns DSP off.",
             "filter": {
