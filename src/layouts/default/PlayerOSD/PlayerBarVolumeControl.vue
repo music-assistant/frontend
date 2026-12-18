@@ -1,5 +1,33 @@
 <template>
-  <Teleport to="body">
+  <div
+    v-if="isStepOnly"
+    data-player-step-volume
+    class="player-bar-volume-step-controls player-bar-volume-button flex h-20 w-16 items-center justify-center"
+  >
+    <Button
+      data-player-volume-down
+      type="button"
+      variant="ghost"
+      class="player-control-button player-bar-volume-step h-full w-1/2 rounded-none p-0"
+      :disabled="disabled"
+      :aria-label="$t('tooltip.volume_down')"
+      @click="stepVolume(false)"
+    >
+      <v-icon icon="mdi-volume-minus" size="small" />
+    </Button>
+    <Button
+      data-player-volume-up
+      type="button"
+      variant="ghost"
+      class="player-control-button player-bar-volume-step h-full w-1/2 rounded-none p-0"
+      :disabled="disabled"
+      :aria-label="$t('tooltip.volume_up')"
+      @click="stepVolume(true)"
+    >
+      <v-icon icon="mdi-volume-plus" size="small" />
+    </Button>
+  </div>
+  <Teleport v-if="!isStepOnly" to="body">
     <Transition
       enter-active-class="transition-opacity duration-200"
       enter-from-class="opacity-0"
@@ -17,7 +45,7 @@
     </Transition>
   </Teleport>
 
-  <Popover :open="open" @update:open="handleOpenChange">
+  <Popover v-if="!isStepOnly" :open="open" @update:open="handleOpenChange">
     <PopoverAnchor :reference="playerBarEndAnchor" />
     <PopoverTrigger as-child>
       <Button
@@ -27,7 +55,11 @@
         :data-active="open"
         :data-suppress-hover="suppressHover"
         :disabled="disabled"
-        :aria-label="`${$t('audio_overlay_volume')}: ${displayVolume}%`"
+        :aria-label="
+          hasAbsoluteVolume
+            ? `${$t('audio_overlay_volume')}: ${displayVolume}%`
+            : $t('audio_overlay_volume')
+        "
         @pointerenter="onPointerEnter"
         @wheel="adjustVolume"
       >
@@ -42,7 +74,9 @@
         <span
           class="player-bar-action-label w-10 overflow-visible text-center tabular-nums"
         >
-          {{ displayVolume }}%
+          {{
+            hasAbsoluteVolume ? `${displayVolume}%` : $t("audio_overlay_volume")
+          }}
         </span>
       </Button>
     </PopoverTrigger>
@@ -94,13 +128,21 @@ const { suppressHover, onPointerEnter } = usePopoutTriggerHover(
 );
 
 const grouped = computed(() => isPlayerGrouped(props.player));
-const displayVolume = computed(() =>
-  Math.round(
-    grouped.value
-      ? (props.player.group_volume ?? 0)
-      : (props.player.volume_level ?? 0),
-  ),
+const hasAbsoluteVolume = computed(() =>
+  props.player.supported_features.includes(PlayerFeature.VOLUME_SET),
 );
+const isStepOnly = computed(
+  () =>
+    !grouped.value &&
+    !hasAbsoluteVolume.value &&
+    props.player.supported_features.includes(PlayerFeature.VOLUME_STEP),
+);
+const displayVolume = computed(() => {
+  const volume = grouped.value
+    ? props.player.group_volume
+    : props.player.volume_level;
+  return volume === null ? 0 : Math.round(volume);
+});
 const muted = computed(() =>
   grouped.value
     ? props.player.group_volume_muted === true
@@ -117,8 +159,18 @@ const disabled = computed(
   () =>
     !props.player.available ||
     props.player.powered === false ||
-    !props.player.supported_features.includes(PlayerFeature.VOLUME_SET),
+    (!hasAbsoluteVolume.value &&
+      !props.player.supported_features.includes(PlayerFeature.VOLUME_STEP)),
 );
+function stepVolume(increase: boolean) {
+  if (disabled.value) return;
+  if (increase) {
+    api.playerCommandVolumeUp(props.player.player_id);
+  } else {
+    api.playerCommandVolumeDown(props.player.player_id);
+  }
+}
+
 function handleOpenChange(value: boolean) {
   open.value = value;
 }

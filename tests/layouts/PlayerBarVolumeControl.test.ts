@@ -168,6 +168,10 @@ function mountControl(player: Player) {
         PopoverContent: passthroughStub,
         PopoverTrigger: PopoverTriggerStub,
         Separator: passthroughStub,
+        VIcon: {
+          props: ["icon"],
+          template: `<span :data-mdi-icon="icon" />`,
+        },
         Teleport: true,
       },
     },
@@ -191,6 +195,32 @@ function mountWithPopover(player: Player) {
 enableAutoUnmount(afterEach);
 
 describe("PlayerBarVolumeControl", () => {
+  it("uses direct speaker volume buttons for step-only players", async () => {
+    const player = createPlayer({
+      supported_features: [PlayerFeature.VOLUME_STEP],
+      volume_level: null,
+    });
+    const wrapper = mountControl(player);
+
+    expect(wrapper.find("[data-player-volume-trigger]").exists()).toBe(false);
+    expect(wrapper.find("[data-player-panel]").exists()).toBe(false);
+    const down = wrapper.get("[data-player-volume-down]");
+    const up = wrapper.get("[data-player-volume-up]");
+    expect(down.attributes("aria-label")).toBe("tooltip.volume_down");
+    expect(down.get("[data-mdi-icon]").attributes("data-mdi-icon")).toBe(
+      "mdi-volume-minus",
+    );
+    expect(up.attributes("aria-label")).toBe("tooltip.volume_up");
+    expect(up.get("[data-mdi-icon]").attributes("data-mdi-icon")).toBe(
+      "mdi-volume-plus",
+    );
+
+    await down.trigger("click");
+    expect(api.playerCommandVolumeDown).toHaveBeenCalledWith(player.player_id);
+    await up.trigger("click");
+    expect(api.playerCommandVolumeUp).toHaveBeenCalledWith(player.player_id);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useRealTimers();
@@ -343,6 +373,22 @@ describe("PlayerBarVolumeControl", () => {
     // rendering them outside it would silently leave the list unscrollable
     expect(scroller.classes()).toContain("overflow-y-auto");
     expect(scroller.findAll(".player-volume")).toHaveLength(3);
+  });
+
+  it("keeps step-only volume buttons enabled without displaying a level", () => {
+    const player = createPlayer({
+      supported_features: [PlayerFeature.VOLUME_STEP],
+      volume_level: null,
+    });
+    const wrapper = mountControl(player);
+
+    expect(
+      wrapper.get("[data-player-volume-down]").attributes("disabled"),
+    ).toBeUndefined();
+    expect(
+      wrapper.get("[data-player-volume-up]").attributes("disabled"),
+    ).toBeUndefined();
+    expect(wrapper.text()).not.toContain("%");
   });
 
   it("keeps every volume label centered without clipping", () => {
