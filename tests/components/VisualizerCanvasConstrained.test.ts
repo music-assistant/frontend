@@ -222,7 +222,7 @@ describe("VisualizerCanvas on a cast dashboard", () => {
     ]);
   });
 
-  it("stays idle over a remote connection", async () => {
+  it("starts over a remote connection", async () => {
     api.isRemoteConnection.value = true;
     try {
       await mountCanvas();
@@ -230,7 +230,7 @@ describe("VisualizerCanvas on a cast dashboard", () => {
       api.isRemoteConnection.value = false;
     }
 
-    expect(createVisualizerEngine).not.toHaveBeenCalled();
+    expect(createVisualizerEngine).toHaveBeenCalled();
   });
 
   it("reports why it shows nothing when the engine fails to start", async () => {

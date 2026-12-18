@@ -47,12 +47,10 @@ import {
   visualizerProviderAvailable,
 } from "@/plugins/visualizer-relay";
 
-const REMOTE_CONNECTION_REASON = "relay unreachable over a remote connection";
 const UNSUPPORTED_REASON = "WebGL2 or WebAssembly unavailable in this browser";
 
 // Why this session never mounts a canvas, or null when it can render.
 function unrenderableReason(): string | null {
-  if (api.isRemoteConnection.value) return REMOTE_CONNECTION_REASON;
   return isVisualizerSupported() ? null : UNSUPPORTED_REASON;
 }
 
@@ -155,7 +153,7 @@ export function useVisualizer(
 
   // "On" also requires that this session can actually draw it: applying the
   // dark-palette / album-art-swap styling while the canvas stays transparent
-  // (no WebGL2, or a remote session) would break the plain-background fallback.
+  // (no WebGL2) would break the plain-background fallback.
   const visualizerActive = computed(
     () =>
       visualizerEnabledPref.value &&
