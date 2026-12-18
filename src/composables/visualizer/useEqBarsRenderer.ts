@@ -24,6 +24,9 @@ const PEAK_HOLD_FRACTION = 0.04;
 const PEAK_FALL_PER_SEC = 0.35;
 // Wind-down time when playback pauses, matching the MilkDrop layer fade.
 const WIND_DOWN_MS = 1500;
+// Gamma on incoming levels: quiet content sits at ~0.05 amplitude, and a
+// sub-1 exponent lifts it to a visible height while loud content still peaks.
+const LEVEL_GAMMA = 0.6;
 const DEFAULT_BARS = 32;
 // Cap the drawing buffer so a 4K TV does not allocate a giant canvas.
 const MAX_BUFFER_PIXELS = 2560;
@@ -92,7 +95,10 @@ export function useEqBarsRenderer(options: EqBarsRendererOptions) {
     const starved = nowMs - lastFrameAt > STARVATION_MS;
 
     for (let i = 0; i < bands; i++) {
-      const target = !starved && levels && i < levels.length ? levels[i] : 0;
+      const target =
+        !starved && levels && i < levels.length
+          ? Math.pow(levels[i], LEVEL_GAMMA)
+          : 0;
       const rate = target > displayed[i] ? ATTACK : DECAY;
       displayed[i] += (target - displayed[i]) * rate;
       if (displayed[i] > peaks[i]) {
