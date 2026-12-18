@@ -1,3 +1,7 @@
+import {
+  openPlayerArtistDetails,
+  openPlayerTrackDetails,
+} from "@/helpers/now_playing";
 import MoveOrJoinOffer from "@/layouts/default/PlayerOSD/MoveOrJoinOffer.vue";
 import { api } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
@@ -52,6 +56,11 @@ vi.mock("@/plugins/store", async () => {
     }),
   };
 });
+
+vi.mock("@/helpers/now_playing", () => ({
+  openPlayerTrackDetails: vi.fn(),
+  openPlayerArtistDetails: vi.fn(),
+}));
 
 vi.mock("@/plugins/web_player", () => ({
   webPlayer: webPlayerMock,
@@ -118,6 +127,10 @@ function mountOffer(floating = false) {
 
 function button(wrapper: ReturnType<typeof mountOffer>, label: string) {
   return wrapper.findAll("button").find((b) => b.text() === label);
+}
+
+function link(wrapper: ReturnType<typeof mountOffer>, label: string) {
+  return wrapper.get(`[role="button"][aria-label="${label}"]`);
 }
 
 function toastAction(options: Parameters<typeof toast>[1]) {
@@ -293,5 +306,51 @@ describe("MoveOrJoinOffer", () => {
 
     expect(setPreference).toHaveBeenLastCalledWith(OFFER_PREFERENCE, true);
     expect(wrapper.find("p").exists()).toBe(true);
+  });
+
+  it.each([false, true])(
+    "selects the source on a click on its name, floating %s",
+    async (floating) => {
+      setUp({ title: "Harbor Lights" });
+      const wrapper = mountOffer(floating);
+
+      await link(wrapper, "Switch to Living room").trigger("click");
+
+      expect(store.activePlayerId).toBe("living_room");
+    },
+  );
+
+  it.each([
+    ["keydown", "Enter"],
+    ["keyup", " "],
+  ])("selects the source on %s of %j on its name", async (event, key) => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+
+    await link(wrapper, "Switch to Living room").trigger(event, { key });
+
+    expect(store.activePlayerId).toBe("living_room");
+  });
+
+  it("opens the details of what the source plays on a click on the title", async () => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+
+    await link(wrapper, "Show details of Harbor Lights").trigger("click");
+
+    expect(openPlayerTrackDetails).toHaveBeenCalledWith(
+      api.players.living_room,
+    );
+  });
+
+  it("opens the artist of what the source plays on a click on the artist", async () => {
+    setUp({ title: "Harbor Lights", artist: "Nova Bay" });
+    const wrapper = mountOffer();
+
+    await link(wrapper, "View artist Nova Bay").trigger("click");
+
+    expect(openPlayerArtistDetails).toHaveBeenCalledWith(
+      api.players.living_room,
+    );
   });
 });
