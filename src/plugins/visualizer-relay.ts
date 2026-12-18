@@ -5,27 +5,27 @@
  * audio the server already decodes for the player's playback and streams
  * timestamped waveform (and beat) frames over a plain WebSocket. This client
  * keeps a clock sync against the server, buffers frames in a FrameScheduler,
- * and exposes a pull API for the render loop.
+ * and exposes a pull API for the render loop. Connection plumbing (auth,
+ * time sync, reconnect) lives in TimedRelayClient.
  */
 
 import { parseVisualizerBinary } from "@/helpers/visualizer/binaryFrames";
 import { FrameScheduler } from "@/helpers/visualizer/frameScheduler";
-import { ClockSync, computeTimeSample } from "@/helpers/visualizer/timeSync";
 import { isVisualizerSupported } from "@/composables/visualizer/useVisualizerEngine";
 import api from "@/plugins/api";
 import { authManager } from "@/plugins/auth";
+import {
+  TimedRelayClient,
+  type RelayMessage,
+  type RelayState,
+  type TimedRelayCallbacks,
+} from "@/plugins/relay-client";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 
 const N_SAMPLES = 1024; // matches butterchurn's fixed internal buffers
-const RECONNECT_DELAY_MS = 3000;
-const TIME_SYNC_BURST = 8;
-const TIME_SYNC_BURST_INTERVAL_MS = 250;
-const TIME_SYNC_INTERVAL_MS = 5000;
-// Close code the relay uses to reject authentication (mirrors the Sendspin proxy).
-const AUTH_FAILED_CODE = 4001;
 
-export type RelayState = "connecting" | "streaming" | "waiting" | "closed";
+export type { RelayState };
 
 // color@v1 fields (see aiosendspin.models.color.SessionUpdateColor).
 const COLOR_PALETTE_FIELDS = [
@@ -47,20 +47,10 @@ const isRgbTuple = (value: unknown): value is [number, number, number] =>
   value.length === 3 &&
   value.every((channel) => Number.isFinite(channel));
 
-export interface VisualizerRelayCallbacks {
-  onState?: (state: RelayState) => void;
+export interface VisualizerRelayCallbacks extends TimedRelayCallbacks {
   onDownbeat?: (timestampUs: number) => void;
   // Fired with the full merged palette, not just what changed.
   onColor?: (palette: ColorPalette) => void;
-}
-
-function relayUrl(playerQuery?: string): string {
-  const baseUrl = api.baseUrl;
-  if (!baseUrl) return "";
-  const wsScheme = baseUrl.startsWith("https") ? "wss" : "ws";
-  const host = baseUrl.replace(/^https?:\/\//, "");
-  const query = playerQuery ? `?player=${encodeURIComponent(playerQuery)}` : "";
-  return `${wsScheme}://${host}/milkdrop_visualizer${query}`;
 }
 
 /**
@@ -131,26 +121,23 @@ export async function reportVisualizerCapability(
   }
 }
 
-export class VisualizerRelayClient {
+export class VisualizerRelayClient extends TimedRelayClient {
   readonly scheduler = new FrameScheduler();
-  private clock = new ClockSync();
-  private ws: WebSocket | null = null;
-  private closed = false;
-  private reconnectTimer: number | null = null;
-  private timeSyncTimer: number | null = null;
   private beatTimers = new Set<number>();
   private pendingBeats: number[] = [];
-  private state: RelayState = "connecting";
   private colorPalette: ColorPalette = {};
 
-  constructor(
-    private readonly callbacks: VisualizerRelayCallbacks = {},
-    private readonly playerQuery?: string,
-  ) {}
+  constructor(callbacks: VisualizerRelayCallbacks = {}, playerQuery?: string) {
+    super(callbacks, playerQuery, {
+      route: "milkdrop_visualizer",
+      logTag: "[visualizer]",
+      binary: true,
+      goodbyePayload: { reason: "user_request" },
+    });
+  }
 
-  connect(): void {
-    this.closed = false;
-    this.openSocket();
+  private get visualizerCallbacks(): VisualizerRelayCallbacks {
+    return this.callbacks as VisualizerRelayCallbacks;
   }
 
   /**
@@ -164,150 +151,46 @@ export class VisualizerRelayClient {
     return this.scheduler.pickAt(serverNowUs)?.samples ?? null;
   }
 
-  close(): void {
-    this.closed = true;
-    this.clearTimers();
+  protected resetConnectionState(): void {
     this.clearBeatTimers();
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(
-        JSON.stringify({
-          type: "client/goodbye",
-          payload: { reason: "user_request" },
-        }),
-      );
-    }
-    this.ws?.close();
-    this.ws = null;
     this.scheduler.clear();
-    this.setState("closed");
+    // No onColor: the canvas keeps its palette across a reconnect on purpose.
+    this.colorPalette = {};
   }
 
-  private clientNowUs(): number {
-    return Math.round(performance.now() * 1000);
-  }
-
-  private setState(state: RelayState): void {
-    if (state === this.state) return;
-    this.state = state;
-    this.callbacks.onState?.(state);
-  }
-
-  private openSocket(): void {
-    const url = relayUrl(this.playerQuery);
-    if (!url) {
-      this.scheduleReconnect();
-      return;
-    }
-    this.setState("connecting");
-    const ws = new WebSocket(url);
-    ws.binaryType = "arraybuffer";
-    this.ws = ws;
-
-    ws.onopen = () => {
-      // Ingress sessions are authenticated by Home Assistant via headers;
-      // everything else must send the session token first and wait for
-      // auth_ok before the relay will serve frames.
-      if (store.isIngressSession) {
-        this.startTimeSync(ws);
-        return;
+  protected handleMessage(message: RelayMessage): void {
+    const payload = message.payload;
+    if (
+      message.type === "color" &&
+      typeof payload === "object" &&
+      payload !== null &&
+      !Array.isArray(payload)
+    ) {
+      // Merge known fields only; the payload is unvalidated wire data, so it
+      // has to be an object before `in` may be used on it at all, and a
+      // malformed value becomes null so onColor honours the palette type.
+      const merged: ColorPalette = { ...this.colorPalette };
+      for (const field of COLOR_PALETTE_FIELDS) {
+        if (!(field in payload)) continue;
+        const value = payload[field];
+        merged[field] = isRgbTuple(value) ? value : null;
       }
-      ws.send(JSON.stringify({ type: "auth", token: authManager.getToken() }));
-    };
-    ws.onmessage = (event) => this.handleMessage(event);
-    ws.onclose = (event) => {
-      this.clearTimers();
-      this.clearBeatTimers();
-      this.clock.clear();
+      this.colorPalette = merged;
+      this.visualizerCallbacks.onColor?.(merged);
+    } else if (message.type === "stream/start") {
+      this.setState("streaming");
+    } else if (
+      message.type === "stream/clear" ||
+      message.type === "stream/end"
+    ) {
+      // Color is not reset here: stream/clear also fires on a plain seek.
       this.scheduler.clear();
-      // No onColor: the canvas keeps its palette across a reconnect on purpose.
-      this.colorPalette = {};
-      if (this.closed) return;
-      if (event.code === AUTH_FAILED_CODE) {
-        console.warn("[visualizer] relay authentication rejected");
-        this.closed = true;
-        this.setState("closed");
-        return;
-      }
-      this.setState("waiting");
-      this.scheduleReconnect();
-    };
+      this.clearBeatTimers();
+    }
   }
 
-  private handleMessage(event: MessageEvent): void {
-    if (typeof event.data === "string") {
-      let message: {
-        type?: string;
-        message?: string;
-        payload?: Record<string, unknown>;
-      };
-      try {
-        message = JSON.parse(event.data);
-      } catch {
-        console.warn("[visualizer] ignoring malformed relay message");
-        return;
-      }
-      if (message.type === "auth_ok") {
-        if (this.ws) this.startTimeSync(this.ws);
-      } else if (
-        message.type === "color" &&
-        typeof message.payload === "object" &&
-        message.payload !== null &&
-        !Array.isArray(message.payload)
-      ) {
-        // Merge known fields only; the payload is unvalidated wire data, so it
-        // has to be an object before `in` may be used on it at all, and a
-        // malformed value becomes null so onColor honours the palette type.
-        const payload = message.payload as Record<string, unknown>;
-        const merged: ColorPalette = { ...this.colorPalette };
-        for (const field of COLOR_PALETTE_FIELDS) {
-          if (!(field in payload)) continue;
-          const value = payload[field];
-          merged[field] = isRgbTuple(value) ? value : null;
-        }
-        this.colorPalette = merged;
-        this.callbacks.onColor?.(merged);
-      } else if (message.type === "server/time" && message.payload) {
-        const p = message.payload as Record<string, number>;
-        // A missing/non-numeric field would produce a NaN sample, which
-        // ClockSync's lowest-delay compare can keep as "best" for the whole
-        // sliding window — stalling sync for minutes.
-        if (
-          !Number.isFinite(p.client_transmitted) ||
-          !Number.isFinite(p.server_received) ||
-          !Number.isFinite(p.server_transmitted)
-        ) {
-          console.warn("[visualizer] ignoring malformed time sync payload");
-          return;
-        }
-        this.clock.addSample(
-          computeTimeSample(
-            p.client_transmitted,
-            p.server_received,
-            p.server_transmitted,
-            this.clientNowUs(),
-          ),
-        );
-        if (this.pendingBeats.length > 0) {
-          const pending = this.pendingBeats;
-          this.pendingBeats = [];
-          for (const ts of pending) this.scheduleDownbeat(ts);
-        }
-      } else if (message.type === "stream/start") {
-        this.setState("streaming");
-      } else if (
-        message.type === "stream/clear" ||
-        message.type === "stream/end"
-      ) {
-        // Color is not reset here: stream/clear also fires on a plain seek.
-        this.scheduler.clear();
-        this.clearBeatTimers();
-      } else if (message.type === "error") {
-        console.warn("[visualizer] relay error:", message.message);
-        this.setState("waiting");
-      }
-      return;
-    }
-    const frame = parseVisualizerBinary(event.data as ArrayBuffer, N_SAMPLES);
+  protected handleBinary(data: unknown): void {
+    const frame = parseVisualizerBinary(data as ArrayBuffer, N_SAMPLES);
     if (!frame) return;
     if (frame.kind === "waveform") {
       this.scheduler.push({
@@ -320,35 +203,20 @@ export class VisualizerRelayClient {
     }
   }
 
-  private startTimeSync(ws: WebSocket): void {
-    let burst = 0;
-    const sendPing = () => {
-      if (ws.readyState !== WebSocket.OPEN) return;
-      ws.send(
-        JSON.stringify({
-          type: "client/time",
-          payload: { client_transmitted: this.clientNowUs() },
-        }),
-      );
-    };
-    this.timeSyncTimer = window.setInterval(() => {
-      sendPing();
-      burst += 1;
-      if (burst >= TIME_SYNC_BURST && this.timeSyncTimer !== null) {
-        clearInterval(this.timeSyncTimer);
-        this.timeSyncTimer = window.setInterval(
-          sendPing,
-          TIME_SYNC_INTERVAL_MS,
-        );
-      }
-    }, TIME_SYNC_BURST_INTERVAL_MS);
+  protected onTimeSample(): void {
+    // Beat schedules often arrive before the first time-sync sample; flush
+    // what was held once the clock is available.
+    if (this.pendingBeats.length === 0) return;
+    const pending = this.pendingBeats;
+    this.pendingBeats = [];
+    for (const ts of pending) this.scheduleDownbeat(ts);
   }
 
   // Beat frames carry SCHEDULED timestamps (the server pushes a whole
   // track's beat schedule ahead of time); fire the callback at each beat's
   // translated local time, not on arrival.
   private scheduleDownbeat(timestampUs: number): void {
-    if (!this.callbacks.onDownbeat) return;
+    if (!this.visualizerCallbacks.onDownbeat) return;
     const offset = this.clock.offsetUs;
     if (offset === null) {
       // Schedule bursts often arrive before the first time-sync sample;
@@ -361,7 +229,7 @@ export class VisualizerRelayClient {
     const timer = window.setTimeout(
       () => {
         this.beatTimers.delete(timer);
-        this.callbacks.onDownbeat?.(timestampUs);
+        this.visualizerCallbacks.onDownbeat?.(timestampUs);
       },
       Math.max(0, delayMs),
     );
@@ -372,24 +240,5 @@ export class VisualizerRelayClient {
     for (const timer of this.beatTimers) clearTimeout(timer);
     this.beatTimers.clear();
     this.pendingBeats = [];
-  }
-
-  private scheduleReconnect(): void {
-    if (this.closed || this.reconnectTimer !== null) return;
-    this.reconnectTimer = window.setTimeout(() => {
-      this.reconnectTimer = null;
-      if (!this.closed) this.openSocket();
-    }, RECONNECT_DELAY_MS);
-  }
-
-  private clearTimers(): void {
-    if (this.timeSyncTimer !== null) {
-      clearInterval(this.timeSyncTimer);
-      this.timeSyncTimer = null;
-    }
-    if (this.reconnectTimer !== null) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
   }
 }

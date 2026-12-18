@@ -279,6 +279,29 @@ describe("eq bars enabled state", () => {
     expect(eqBarsEnabledForPlayer("p2")).toBe(true);
   });
 
+  it("lets a per-player choice of either type win over the global defaults", async () => {
+    const { eqBarsEnabledForPlayer, visualizerEnabledForPlayer } =
+      await importComposable();
+    const prefs = storeMock.store.currentUser.preferences;
+
+    // player pinned to MilkDrop: enabling EQ bars globally must not steal it
+    prefs["visualizer_enabled.p1"] = true;
+    prefs["eq_bars_enabled"] = true;
+    expect(eqBarsEnabledForPlayer("p1")).toBe(false);
+    expect(visualizerEnabledForPlayer("p1")).toBe(true);
+
+    // player pinned to EQ bars: the global MilkDrop default must not claim it
+    delete prefs["visualizer_enabled.p1"];
+    prefs["eq_bars_enabled.p1"] = true;
+    expect(visualizerEnabledForPlayer("p1")).toBe(false);
+    expect(eqBarsEnabledForPlayer("p1")).toBe(true);
+
+    // a player whose visualizer is off per-player stays off for the other type
+    prefs["visualizer_enabled.p1"] = false;
+    delete prefs["eq_bars_enabled.p1"];
+    expect(eqBarsEnabledForPlayer("p1")).toBe(false);
+  });
+
   it("selects eq_bars only while enabled and the plugin is loaded", async () => {
     const { useVisualizer } = await importComposable();
     const { activeVisualizerType, visualizerActive } = useVisualizer("p1");

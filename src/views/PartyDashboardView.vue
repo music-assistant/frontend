@@ -1,6 +1,8 @@
 <template>
   <div class="party-view" :style="gradientBackgroundStyle">
-    <!-- Visualizer takes over the backdrop when enabled -->
+    <!-- Visualizer takes over the backdrop when enabled. Only MilkDrop paints
+         an opaque backdrop; EQ bars draws thin bars over the album art or
+         gradient, which must stay mounted for the overlaid text to read. -->
     <VisualizerCanvas
       v-if="visualizerActive && activeVisualizerType === 'milkdrop'"
       :preset="visualizerPresetPref"
@@ -10,19 +12,21 @@
       covered-when-fullscreen
       :force-dark-palette="useLightChrome"
     />
-    <EqBarsCanvas
-      v-else-if="visualizerActive"
-      :blur="visualizerBlurPref"
-      :opacity="visualizerOpacityPref"
-      :player-id="store.activePlayer?.player_id"
-      covered-when-fullscreen
-    />
-    <!-- Blurred album art background: separate element so the browser can cache the texture -->
-    <div
-      v-else-if="useAlbumArtBackground && albumArtUrl"
-      class="background-image"
-      :style="{ backgroundImage: `url(${albumArtUrl})` }"
-    ></div>
+    <template v-else>
+      <!-- Blurred album art background: separate element so the browser can cache the texture -->
+      <div
+        v-if="useAlbumArtBackground && albumArtUrl"
+        class="background-image"
+        :style="{ backgroundImage: `url(${albumArtUrl})` }"
+      ></div>
+      <EqBarsCanvas
+        v-if="visualizerActive"
+        :blur="visualizerBlurPref"
+        :opacity="visualizerOpacityPref"
+        :player-id="store.activePlayer?.player_id"
+        covered-when-fullscreen
+      />
+    </template>
     <!-- Access Error -->
     <div v-if="accessError" class="party-content access-error-content">
       <div class="access-error">

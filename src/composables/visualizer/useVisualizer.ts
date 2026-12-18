@@ -110,6 +110,9 @@ export function visualizerEnabledForPlayer(playerId?: string): boolean {
     for (const id of playerIds) {
       const override = prefs?.[`visualizer_enabled.${id}`];
       if (override !== undefined) return Boolean(override);
+      // an explicit per-player choice of EQ bars beats the global MilkDrop
+      // default: that player picked its visualizer already
+      if (prefs?.[`eq_bars_enabled.${id}`] !== undefined) return false;
     }
   }
   return expertModeSetting("visualizer_enabled");
@@ -129,6 +132,9 @@ export function eqBarsEnabledForPlayer(playerId?: string): boolean {
     for (const id of playerIds) {
       const override = prefs?.[`eq_bars_enabled.${id}`];
       if (override !== undefined) return Boolean(override);
+      // an explicit per-player choice of MilkDrop beats the global EQ bars
+      // default: that player picked its visualizer already
+      if (prefs?.[`visualizer_enabled.${id}`] !== undefined) return false;
     }
   }
   return Boolean(prefs?.["eq_bars_enabled"]);
