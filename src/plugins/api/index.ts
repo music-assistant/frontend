@@ -40,6 +40,7 @@ import {
   type StatisticsHeatmapPoint,
   type StatisticsListeningTimeItem,
   type StatisticsPeriod,
+  type StatisticsSeasonalWrap,
   type StatisticsTimeSeriesPoint,
   type Genre,
   type MassEvent,
@@ -2262,6 +2263,10 @@ export class MusicAssistantApi {
     users?: StatisticsUsers,
   ): Promise<StatisticsDistributionItem[]> {
     return this.statisticsApi.getDecadeDistribution(period, limit, users);
+  }
+
+  public async getSeasonalWrap(): Promise<StatisticsSeasonalWrap | null> {
+    return this.statisticsApi.getSeasonalWrap();
   }
 
   /**

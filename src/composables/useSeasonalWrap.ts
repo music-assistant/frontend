@@ -1,0 +1,94 @@
+import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
+import { formatCount } from "@/helpers/statistics_format";
+import { approximateHours, wrapMonths } from "@/helpers/statistics_wrap";
+import { getImageThumbForItem } from "@/helpers/utils";
+import api, { ConnectionState } from "@/plugins/api";
+import {
+  ImageType,
+  Scope,
+  type StatisticsSeasonalWrap,
+} from "@/plugins/api/interfaces";
+import { authManager } from "@/plugins/auth";
+import { $t } from "@/plugins/i18n";
+import { store } from "@/plugins/store";
+import { computed, ref, shallowRef, watch } from "vue";
+
+// module level, so the dialog opens from anywhere
+const wrap = shallowRef<StatisticsSeasonalWrap | null>(null);
+const open = ref(false);
+const loading = ref(false);
+// a wrap is one user's own, so it is dropped when another user signs in on this page
+let owner: string | undefined;
+// whether a request for the owner's wrap has finished, after which reconnects load quietly
+let loaded = false;
+// the dialog only shows with a wrap, so it closes when the wrap held is dropped
+watch(wrap, (value) => {
+  if (!value) open.value = false;
+});
+
+// large enough for the biggest cover the wrap shows, and one size so each image loads once
+const ARTWORK_SIZE = 512;
+
+const locale = useCanonicalLocale();
+const months = computed(() =>
+  wrap.value
+    ? $t("statistics_wrap_months", {
+        ...wrapMonths(wrap.value.summary, locale.value),
+      })
+    : "",
+);
+const hours = computed(() => {
+  if (!wrap.value) return "";
+  const count = approximateHours(wrap.value.summary.total_listening_seconds);
+  return $t("statistics_wrap_hours", count, {
+    named: { count: formatCount(count, locale.value) },
+  });
+});
+// the covers of the top tracks, each once, as several tracks can share an album
+const artwork = computed(() => [
+  ...new Set(
+    (wrap.value?.top_tracks ?? [])
+      .map((entry) =>
+        getImageThumbForItem(entry.item, ImageType.THUMB, ARTWORK_SIZE),
+      )
+      .filter((url): url is string => !!url),
+  ),
+]);
+
+async function load(): Promise<void> {
+  if (
+    api.state.value !== ConnectionState.INITIALIZED ||
+    !authManager.hasScope(Scope.LIBRARY_READ)
+  )
+    return;
+  const user = store.currentUser?.user_id;
+  if (user !== owner) {
+    wrap.value = null;
+    loaded = false;
+  }
+  owner = user;
+  loading.value = !loaded;
+  try {
+    wrap.value = await api.getSeasonalWrap();
+  } catch {
+    // an extra, so a failure stays quiet: the wrap held is kept and the next connection asks again
+  } finally {
+    loading.value = false;
+    loaded = true;
+  }
+}
+
+/**
+ * The current user's seasonal wrap and whether its dialog is open.
+ *
+ * `load` asks the server for the signed-in user's wrap while connected, if
+ * the user may read the library; otherwise it does nothing. A failed request
+ * keeps the wrap already held. `wrap` is null when the user has none or none
+ * could be loaded yet. `loading` is true while the first request for the
+ * signed-in user's wrap is under way. `months` names the wrap's months ("Dec to Feb"),
+ * `hours` its listening time ("About 94 hours") and `artwork` holds the
+ * covers of its top tracks, the first being the wrap's own.
+ */
+export function useSeasonalWrap() {
+  return { wrap, open, loading, months, hours, artwork, load };
+}

@@ -1267,6 +1267,44 @@ export interface StatisticsUsers {
 export interface StatisticsTopItemResult {
   item: ItemMapping;
   play_count: number;
+  // estimated, set by the commands that report it
+  listening_seconds?: number | null;
+  // a track's artists, set by the commands that include them
+  artists?: ItemMapping[] | null;
+}
+
+/** Completed track plays, listening time and unique counts of a period. */
+export interface StatisticsListeningSummary {
+  // the ISO date of the period's first day
+  period: string;
+  // Unix seconds, the end exclusive
+  period_start: number;
+  period_end: number;
+  total_listening_seconds: number;
+  total_plays: number;
+  unique_tracks: number;
+  unique_albums: number;
+  unique_artists: number;
+  top_genre?: string | null;
+}
+
+/** A recap of the current user's listening over the last three whole months. */
+export interface StatisticsSeasonalWrap {
+  // its period identifies the wrap
+  summary: StatisticsListeningSummary;
+  days_listened: number;
+  longest_streak: number;
+  busiest_day: StatisticsTimeSeriesPoint;
+  top_artists: StatisticsTopItemResult[];
+  top_tracks: StatisticsTopItemResult[];
+  genres: StatisticsDistributionItem[];
+  decades: StatisticsDistributionItem[];
+  listening_activity: StatisticsHeatmapPoint[];
+  // the three months before, only when the history covers them
+  previous_summary?: StatisticsListeningSummary | null;
+  // only when the history reaches back far enough to tell
+  new_artists?: number | null;
+  top_new_artist?: StatisticsTopItemResult | null;
 }
 
 export interface StatisticsDistributionItem {
