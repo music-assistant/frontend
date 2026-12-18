@@ -146,6 +146,19 @@ describe("SeasonalWrapDialog", () => {
     );
   });
 
+  it("leaves out the top artists slide when the wrap has no top artists", async () => {
+    api.getSeasonalWrap.mockResolvedValueOnce(
+      seasonalWrap({ top_artists: [] }),
+    );
+    const { dialog } = await openDialog();
+
+    expect(dialog.querySelector('[aria-live="polite"]')?.textContent).toContain(
+      "Slide 1 of 2: Your Dec to Feb wrap",
+    );
+    expect(dialog.textContent).toContain("Top tracks");
+    expect(dialog.textContent).not.toContain("Top artists");
+  });
+
   it("drops the slide transitions for reduced motion", async () => {
     const { dialog } = await openDialog();
 

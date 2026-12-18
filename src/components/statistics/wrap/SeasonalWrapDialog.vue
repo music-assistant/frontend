@@ -105,7 +105,9 @@ watch(() => api.state.value, load, { immediate: true });
 const title = computed(() =>
   $t("statistics_wrap_title", { months: months.value }),
 );
-const slides = computed(() => wrapSlides(months.value));
+const slides = computed(() =>
+  wrap.value ? wrapSlides(wrap.value, months.value) : [],
+);
 
 const slidesElement = useTemplateRef<HTMLElement>("slidesElement");
 const { index, isFirst, isLast, goTo, next, previous, onKeydown } =

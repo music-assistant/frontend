@@ -1,6 +1,7 @@
 import SeasonalWrapArtistsSlide from "@/components/statistics/wrap/SeasonalWrapArtistsSlide.vue";
 import SeasonalWrapHeadlineSlide from "@/components/statistics/wrap/SeasonalWrapHeadlineSlide.vue";
 import SeasonalWrapTracksSlide from "@/components/statistics/wrap/SeasonalWrapTracksSlide.vue";
+import type { StatisticsSeasonalWrap } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import type { Component } from "vue";
 
@@ -12,9 +13,15 @@ export interface WrapSlide {
   component: Component;
 }
 
-/** The slides of the seasonal wrap dialog in their order, for a wrap named by its months. */
-export function wrapSlides(months: string): WrapSlide[] {
-  return [
+/**
+ * The slides of the seasonal wrap dialog in their order, for a wrap named by its months.
+ * The top artists slide is left out when the wrap has none.
+ */
+export function wrapSlides(
+  wrap: StatisticsSeasonalWrap,
+  months: string,
+): WrapSlide[] {
+  const slides: WrapSlide[] = [
     {
       id: "headline",
       title: $t("statistics_wrap_title", { months }),
@@ -31,4 +38,7 @@ export function wrapSlides(months: string): WrapSlide[] {
       component: SeasonalWrapTracksSlide,
     },
   ];
+  return wrap.top_artists.length
+    ? slides
+    : slides.filter((slide) => slide.id !== "top-artists");
 }
