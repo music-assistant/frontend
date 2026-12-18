@@ -6,13 +6,17 @@ import {
   DSPFilterType,
   type LoudnessFilter,
 } from "@/plugins/api/interfaces";
+import {
+  audioDSPDetails,
+  audioOutputDetails,
+} from "../../fixtures/audioProcessing";
 
 const apiMock = vi.hoisted(() => ({
   players: {} as Record<
     string,
     {
       volume_level: number | null;
-      active_source_audio?: { outputs: Partial<AudioOutputDetails>[] };
+      active_source_audio?: { outputs: AudioOutputDetails[] };
     }
   >,
   queues: {},
@@ -55,13 +59,10 @@ describe("DSPLoudness", () => {
         volume_level: 25,
         active_source_audio: {
           outputs: [
-            {
+            audioOutputDetails({
               player_ids: ["player-1"],
-              dsp: {
-                filters: [],
-                loudness_bass_db: bass,
-              } as unknown as AudioOutputDetails["dsp"],
-            },
+              dsp: audioDSPDetails({ loudness_bass_db: bass }),
+            }),
           ],
         },
       },
