@@ -896,26 +896,43 @@ export class WebRTCTransport extends BaseTransport {
 
     // Wait for the channel to open
     return new Promise((resolve, reject) => {
+      // Callers attach their own close and error handlers once the channel is open.
+      const stopWaiting = () => {
+        clearTimeout(timeout);
+        channel.onclose = null;
+        channel.onerror = null;
+      };
       const timeout = setTimeout(() => {
+        stopWaiting();
         console.warn(`[WebRTCTransport] ${label} DataChannel open timeout`);
+        channel.close();
         reject(new Error(`${label} DataChannel open timeout`));
       }, 10000);
 
+      // The server refuses a label it does not route by closing the channel before it opens.
+      channel.onclose = () => {
+        stopWaiting();
+        console.warn(
+          `[WebRTCTransport] ${label} DataChannel closed before opening`,
+        );
+        resolve(null);
+      };
+
       channel.onopen = () => {
-        clearTimeout(timeout);
+        stopWaiting();
         console.debug(`[WebRTCTransport] ${label} DataChannel opened`);
         resolve(channel);
       };
 
       channel.onerror = (event) => {
-        clearTimeout(timeout);
+        stopWaiting();
         console.error(`[WebRTCTransport] ${label} DataChannel error:`, event);
         reject(new Error(`${label} DataChannel error`));
       };
 
       // If channel is already open (unlikely but possible), resolve immediately
       if (channel.readyState === "open") {
-        clearTimeout(timeout);
+        stopWaiting();
         resolve(channel);
       }
     });

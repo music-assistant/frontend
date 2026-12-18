@@ -14,7 +14,6 @@ import {
 } from "@/composables/visualizer/useVisualizerEngine";
 import { currentVisualizerPreset } from "@/composables/visualizer/state";
 import { TV_MAX_FPS, TV_PROFILE } from "@/helpers/visualizer/quality";
-import api from "@/plugins/api";
 import { authManager } from "@/plugins/auth";
 import {
   type ColorPalette,
@@ -171,9 +170,6 @@ export function useVisualizerCanvasEngine(
 
   const initializeWhenSized = () => {
     if (initialized) return;
-    // Remote (WebRTC) sessions cannot reach the relay route; starting up would
-    // only produce an endless connect/retry loop.
-    if (api.isRemoteConnection.value) return;
     runWhenSized(() => void initialize());
   };
 
