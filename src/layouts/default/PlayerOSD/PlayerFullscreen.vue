@@ -224,6 +224,8 @@
               :text-color="sliderColor"
               :lyrics="currentLyrics.plain"
               :lrc-lyrics="currentLyrics.synced"
+              :word-lyrics="currentLyrics.words"
+              :accurate-time="accurateTime"
               :offset="lyricsOffset"
               :sync-disabled="isEpisode && !transcriptSyncEnabled"
             />
@@ -529,6 +531,7 @@ import PlayerName from "@/components/PlayerName.vue";
 import VisualizerCanvas from "@/components/VisualizerCanvas.vue";
 import { Button } from "@/components/ui/button";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
+import { useWordLyricsClock } from "@/composables/lyrics/useWordLyricsClock";
 import { useLyricsOffset } from "@/composables/lyrics/useLyricsOffset";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
 import { useCommandCenter } from "@/composables/useCommandCenter";
@@ -591,6 +594,7 @@ import api from "@/plugins/api";
 import { isExternalItem } from "@/plugins/api/helpers";
 import {
   MediaItemChapter,
+  MediaItemLyrics,
   MediaType,
   PlaybackState,
   Track,
@@ -777,9 +781,14 @@ const hasReadableText = computed(
 );
 
 // Local reactive state for lyrics
-const currentLyrics = ref<{ plain: string | null; synced: string | null }>({
+const currentLyrics = ref<{
+  plain: string | null;
+  synced: string | null;
+  words: MediaItemLyrics[] | null;
+}>({
   plain: null,
   synced: null,
+  words: null,
 });
 
 const hasLyrics = computed(() => {
@@ -787,7 +796,8 @@ const hasLyrics = computed(() => {
   const synced = currentLyrics.value.synced;
   return (
     (!!plain && plain.trim().length > 0) ||
-    (!!synced && synced.trim().length > 0)
+    (!!synced && synced.trim().length > 0) ||
+    !!currentLyrics.value.words?.length
   );
 });
 
@@ -846,7 +856,15 @@ const toggleLyrics = () => {
 const lyricsVisible = computed(
   () => store.showFullscreenPlayer && showLyrics.value,
 );
-const { elapsedTime: lyricsElapsedTime } = useLyricsElapsedTime(lyricsVisible);
+// The player clock is only used when the music carries word timings; line-level
+// lyrics keep the queue clock they have always used.
+const { accurateTime, usePlayerClock } = useWordLyricsClock(
+  computed(() => currentLyrics.value.words),
+);
+const { elapsedTime: lyricsElapsedTime } = useLyricsElapsedTime(
+  lyricsVisible,
+  usePlayerClock,
+);
 
 // If the panel was opened optimistically while lyrics were still loading but
 // the track turns out to have none, close it again so we don't show an empty
@@ -941,7 +959,7 @@ let lyricsLoadGeneration = 0;
 const fetchLyrics = async () => {
   const generation = ++lyricsLoadGeneration;
   // Clear lyrics immediately
-  currentLyrics.value = { plain: null, synced: null };
+  currentLyrics.value = { plain: null, synced: null, words: null };
 
   const mediaItem = store.curQueueItem?.media_item;
 
@@ -964,6 +982,7 @@ const fetchLyrics = async () => {
       currentLyrics.value = {
         plain: text,
         synced: cues?.length ? cuesToLrc(cues) : null,
+        words: null,
       };
     } catch (error) {
       if (generation !== lyricsLoadGeneration) return;
@@ -979,26 +998,36 @@ const fetchLyrics = async () => {
   // Check if lyrics are already in metadata
   const existingPlain = track.metadata.lyrics?.trim() || null;
   const existingSynced = track.metadata.lrc_lyrics?.trim() || null;
+  const existingWords = track.metadata.word_lyrics ?? null;
 
-  if (existingPlain || existingSynced) {
-    currentLyrics.value = { plain: existingPlain, synced: existingSynced };
+  if (existingPlain || existingSynced || existingWords?.length) {
+    currentLyrics.value = {
+      plain: existingPlain,
+      synced: existingSynced,
+      words: existingWords,
+    };
     lyricsLoading.value = false;
     return;
   }
 
   // Fetch lyrics from API
   try {
-    const [lyrics, lrcLyrics] = await api.getTrackLyrics(track);
+    const [lyrics, lrcLyrics, wordLyrics] = await api.getTrackLyrics(track);
     // a newer track change started while awaiting; this result is stale
     if (generation !== lyricsLoadGeneration) return;
-    currentLyrics.value = { plain: lyrics, synced: lrcLyrics };
+    currentLyrics.value = {
+      plain: lyrics,
+      synced: lrcLyrics,
+      words: wordLyrics,
+    };
 
     // Also update the media item's metadata for future reference
-    if (lyrics || lrcLyrics) {
+    if (lyrics || lrcLyrics || wordLyrics?.length) {
       track.metadata = {
         ...track.metadata,
         ...(lyrics && { lyrics }),
         ...(lrcLyrics && { lrc_lyrics: lrcLyrics }),
+        ...(wordLyrics?.length && { word_lyrics: wordLyrics }),
       };
     }
   } catch (error) {
