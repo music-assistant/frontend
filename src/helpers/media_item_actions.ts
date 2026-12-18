@@ -28,7 +28,7 @@ import { toast } from "vue-sonner";
 const PLAY_ACTION_PLAY_TRACK = "play_track";
 
 /**
- * Handle a click on the play button of a media item.
+ * Handle a click on the play button of a media item, or of several played together.
  *
  * posX/posY anchor the play menu, which is shown instead of playing directly
  * when there is no usable active player or when forceMenu is set. sortBy is the
@@ -38,7 +38,7 @@ const PLAY_ACTION_PLAY_TRACK = "play_track";
  * are shown in, so an album or playlist played from its page plays that way.
  */
 export const handlePlayBtnClick = async function (
-  item: MediaItemTypeOrItemMapping,
+  item: MediaItemTypeOrItemMapping | MediaItemTypeOrItemMapping[],
   posX: number,
   posY: number,
   parentItem?: MediaItemType,
@@ -62,6 +62,7 @@ export const handlePlayBtnClick = async function (
   // we show the play menu for the item once (if playerTip has not been dismissed)
   if (!forceMenu && store.activePlayer?.available) {
     if (
+      !Array.isArray(item) &&
       item.media_type == MediaType.TRACK &&
       (parentItem?.media_type == MediaType.PLAYLIST ||
         parentItem?.media_type == MediaType.ALBUM) &&

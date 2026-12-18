@@ -23,6 +23,27 @@ export function wrapMonths(
   };
 }
 
+/** The first and the last day of a wrap, such as 1 Dec 2026 – 28 Feb 2027. */
+export function wrapDateRange(
+  summary: StatisticsListeningSummary,
+  locale: string,
+): string {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return formatter.formatRange(
+    new Date(summary.period_start * MS_PER_SECOND),
+    new Date(summary.period_end * MS_PER_SECOND - 1),
+  );
+}
+
+/** The year a wrap ends in. */
+export function wrapYear(summary: StatisticsListeningSummary): number {
+  return new Date(summary.period_end * MS_PER_SECOND - 1).getFullYear();
+}
+
 /** The number of days a wrap covers. */
 export function wrapDays(summary: StatisticsListeningSummary): number {
   // rounded, as a daylight saving change makes one day an hour shorter or longer
