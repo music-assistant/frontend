@@ -3450,7 +3450,7 @@
     "statistics_wrap_streak_days": "{count} day | {count} days",
     "statistics_wrap_busiest_weekday": "Busiest weekday",
     "statistics_wrap_taste": "Your taste",
-    "statistics_wrap_genre_share": "{share}% of your plays with a genre",
+    "statistics_wrap_genre_share": "{share}% of your genre mix",
     "statistics_wrap_new_artists": "{count} new artist: {name} | {count} new artists, led by {name}",
     "no_statistics_data": "No listening history yet",
     "top_picks_for_you": "Top Picks for You",
