@@ -2689,6 +2689,79 @@ export type AIRadioEventName =
   | "sections_updated"
   | "queue_dj_updated";
 
+// Creative Tonie interfaces
+
+/** The state of saving the draft of a Creative Tonie to the Tonie Cloud. */
+export interface CreativeTonieJob {
+  state: "queued" | "running" | "done" | "failed";
+  // the title being uploaded, or "chapters" while the chapters are set
+  step: string;
+  done: number;
+  total: number;
+  error: string | null;
+}
+
+/** A Creative Tonie of the account. */
+export interface CreativeTonie {
+  // "<household>/<id>"
+  key: string;
+  name: string;
+  image: string | null;
+  seconds_present: number;
+  seconds_max: number;
+  // the part of seconds_present the cloud is still converting
+  seconds_converting: number;
+  chapters_max: number;
+  transcoding: boolean;
+  // the draft has changes that are not saved yet
+  dirty: boolean;
+  job: CreativeTonieJob | null;
+}
+
+/** What the creative_tonie/tonies command answers. */
+export interface CreativeTonieList {
+  // the last used tonie, which the context menu adds to by default
+  active: string | null;
+  tonies: CreativeTonie[];
+  // the music sources whose tracks the user can add: their own files
+  sources: string[];
+}
+
+/** One chapter of a draft: one already on the tonie, or a track to upload on saving. */
+export interface CreativeTonieDraftEntry {
+  key: string;
+  type: "chapter" | "new";
+  title: string;
+  sub: string;
+  seconds: number;
+  image: string | null;
+  transcoding: boolean;
+  id?: string;
+  uri?: string;
+}
+
+/** The chapters a Creative Tonie should have, as edited before saving. */
+export interface CreativeTonieDraft {
+  tonie: string;
+  version: number;
+  dirty: boolean;
+  // how much faster the new tracks are played (pitch kept), 1 is normal
+  tempo: number;
+  max_tempo: number;
+  entries: CreativeTonieDraftEntry[];
+  job: CreativeTonieJob | null;
+  // only in the answer of creative_tonie/draft/add
+  added?: number;
+  // tracks left out because they are not in the user's own files
+  skipped?: number;
+}
+
+/** The PROVIDER_EVENT payload of the creative_tonie plugin: refetch that tonie. */
+export interface CreativeTonieEvent {
+  event: "updated";
+  tonie: string;
+}
+
 // Sendspin Sync interfaces
 
 export interface CalibrationPlayer {

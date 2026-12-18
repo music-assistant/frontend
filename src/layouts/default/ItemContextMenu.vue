@@ -401,6 +401,7 @@ import {
 } from "@/helpers/players";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
 import { showActionResult } from "@/helpers/action_result";
+import { creativeTonieMenuItem } from "@/composables/creative-tonie/creativeTonieMenuItem";
 import {
   getProviderMenuItems,
   type ProviderMenuChoice,
@@ -739,6 +740,9 @@ export const getContextMenuItems = async function (
       icon: Sparkles,
     });
   }
+
+  const creativeTonieItem = await creativeTonieMenuItem(items);
+  if (creativeTonieItem) contextMenuItems.push(creativeTonieItem);
 
   // browse folder
   if (

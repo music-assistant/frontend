@@ -92,6 +92,7 @@ describe("getMenuItems (sidebar.menu preference)", () => {
       "party",
       "music_quiz",
       "ai_radio",
+      "creative_tonie",
       "milkdrop_visualizer",
     ]);
     storeMock.hasLiveSources = true;
@@ -108,6 +109,7 @@ describe("getMenuItems (sidebar.menu preference)", () => {
       "party",
       "music_quiz",
       "ai_radio",
+      "creative_tonie",
       "milkdrop_visualizer",
     ]);
 
@@ -119,6 +121,7 @@ describe("getMenuItems (sidebar.menu preference)", () => {
       "party",
       "music_quiz",
       "ai_radio",
+      "creative_tonie",
       "milkdrop_visualizer",
     ]);
   });
@@ -255,6 +258,7 @@ describe("getMenuItems (sidebar.menu preference)", () => {
       "party",
       "music_quiz",
       "ai_radio",
+      "creative_tonie",
       "milkdrop_visualizer",
     ]);
 

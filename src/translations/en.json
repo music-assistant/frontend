@@ -2181,6 +2181,77 @@
     "genre_exclusions": "Genre Exclusions",
     "remove_genre_exclusion": "Remove exclusion",
     "providers": {
+        "creative_tonie": {
+            "selection": {
+                "all": "Select all",
+                "count": "{0} selected",
+                "hint": "Click selects, Ctrl adds, Shift selects a range"
+            },
+            "tempo": {
+                "label": "Tempo of new tracks",
+                "normal": "normal",
+                "faster": "+{0} % faster",
+                "fit": "Fits at +{0} %",
+                "too_long": "Too long, even at +{0} %"
+            },
+            "title": "Creative Tonies",
+            "subtitle": "Put tracks of your own music files on your Creative Tonies. Changes stay in a draft until you save.",
+            "refresh": "Reload from the Tonie Cloud",
+            "card": {
+                "converting": "being converted by the Tonie Cloud",
+                "usage": "{0} of {1} min",
+                "saving": "saving",
+                "failed": "failed",
+                "changed": "changed"
+            },
+            "library": {
+                "title": "Library",
+                "album": "Albums",
+                "playlist": "Playlists",
+                "artist": "Artists",
+                "track": "Tracks",
+                "search": "Search your library",
+                "add": "Add {0} to the tonie",
+                "add_all": "Add all",
+                "empty": "Nothing here",
+                "more": "Load more",
+                "own_files_only": "Only your own music files"
+            },
+            "draft": {
+                "capacity": "{0} of {1} min · {2} of {3} chapters",
+                "new": "new",
+                "transcoding": "converting",
+                "empty": "No chapters yet. Add tracks from the library.",
+                "discard": "Discard",
+                "save": "Save",
+                "select": "Select {0}",
+                "move_up": "Move up",
+                "move_down": "Move down",
+                "rename": "Rename",
+                "rename_title": "Rename chapter",
+                "remove": "Remove"
+            },
+            "status": {
+                "queued": "Waiting to save…",
+                "chapters": "Setting the chapters…",
+                "uploading": "Uploading {0} of {1}: {2}",
+                "failed": "Saving failed: {0}",
+                "saved": "Saved",
+                "changed": "Not saved yet · {0} new"
+            },
+            "toast": {
+                "added": "Added {0} track(s) to the draft of {1}",
+                "skipped": "Left out {0} track(s) that are not in your own music files",
+                "discarded": "Changes discarded",
+                "saving": "Saving started",
+      "not_saved": "Not saved: the draft changed elsewhere in the meantime. Check it and save again.",
+                "refreshed": "Creative Tonies reloaded",
+                "unavailable": "The Creative Tonie plugin is not enabled."
+            },
+            "context": {
+                "add": "Add to Creative Tonie"
+            }
+        },
         "party": {
             "guest_page": {
                 "add_available": "Add Available",

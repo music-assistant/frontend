@@ -261,6 +261,41 @@ export const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: "/creative-tonies",
+        name: "creative-tonies",
+        component: () =>
+          import(
+            /* webpackChunkName: "creative-tonies" */ "@/views/CreativeTonieView.vue"
+          ),
+        meta: { requiresScope: Scope.LIBRARY_WRITE },
+        beforeEnter: async () => {
+          if (api.state.value !== ConnectionState.INITIALIZED) {
+            // Wait for the connection, but never block navigation forever.
+            await new Promise<void>((resolve) => {
+              const timeout = setTimeout(() => {
+                unwatch();
+                resolve();
+              }, 10000);
+              const unwatch = watch(
+                () => api.state.value,
+                (newState) => {
+                  if (newState === ConnectionState.INITIALIZED) {
+                    clearTimeout(timeout);
+                    unwatch();
+                    resolve();
+                  }
+                },
+                { immediate: true },
+              );
+            });
+          }
+          if (!store.enabledPlugins.has("creative_tonie")) {
+            toast.error($t("providers.creative_tonie.toast.unavailable"));
+            return { name: "discover" };
+          }
+        },
+      },
+      {
         path: "/visualizer",
         name: "visualizer",
         component: () =>

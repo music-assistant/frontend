@@ -24,6 +24,7 @@ const { apiMock, emittedMenus, storeMock } = vi.hoisted(() => ({
   storeMock: {
     activePlayer: undefined,
     activePlayerId: undefined,
+    enabledPlugins: new Set<string>(),
   },
 }));
 

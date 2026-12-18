@@ -22,6 +22,7 @@ import {
   Search,
   Settings,
   Sparkles,
+  ToyBrick,
 } from "@lucide/vue";
 import { Component } from "vue";
 
@@ -212,6 +213,17 @@ const MENU_ITEM_REGISTRY: MenuItemDefinition[] = [
     isLibraryNode: false,
     group: "plugins",
     available: () => store.enabledPlugins.has("ai_radio"),
+  },
+  {
+    id: "creative_tonie",
+    label: "providers.creative_tonie.title",
+    icon: ToyBrick,
+    path: "/creative-tonies",
+    isLibraryNode: false,
+    group: "plugins",
+    available: () =>
+      store.enabledPlugins.has("creative_tonie") &&
+      authManager.hasScope(Scope.LIBRARY_WRITE),
   },
   {
     id: "milkdrop_visualizer",
