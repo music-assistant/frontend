@@ -186,7 +186,7 @@
               :style="`font-size: ${subTitleFontSize};${
                 store.activePlayer.current_media.artist ? 'cursor:pointer;' : ''
               }`"
-              @click="onArtistClick"
+              @click="openCurrentArtistDetails"
             >
               <MarqueeText :sync="playerMarqueeSync">
                 {{ store.activePlayer.current_media.artist || " " }}
@@ -540,7 +540,10 @@ import { useVisualizer } from "@/composables/visualizer/useVisualizer";
 import { playbackSpeedSupported } from "@/helpers/elapsed";
 import { expertModeSetting } from "@/helpers/expert_mode";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
-import { openCurrentTrackDetails } from "@/helpers/now_playing";
+import {
+  openCurrentArtistDetails,
+  openCurrentTrackDetails,
+} from "@/helpers/now_playing";
 import { openExternalItem } from "@/helpers/open_external_item";
 import { getPlayerMenuItems } from "@/helpers/player_menu_items";
 import {
@@ -1218,89 +1221,6 @@ const onAlbumClick = async function () {
       : currentMedia.album || "";
     store.showFullscreenPlayer = false;
     openCommandCenter({ query: searchTerm });
-  }
-};
-
-const onArtistClick = async function () {
-  const currentMedia = store.activePlayer?.current_media;
-  if (!currentMedia?.artist) return;
-
-  // Try to get the artist from the full media item (for library items)
-  const mediaItem = store.curQueueItem?.media_item;
-
-  if (mediaItem && "podcast" in mediaItem) {
-    store.showFullscreenPlayer = false;
-    if (isExternalItem(mediaItem.podcast)) {
-      return openExternalItem(mediaItem.podcast);
-    }
-    router.push({
-      name: "podcast",
-      params: {
-        itemId: mediaItem.podcast.item_id,
-        provider: mediaItem.podcast.provider,
-      },
-    });
-  } else if (
-    mediaItem &&
-    "artists" in mediaItem &&
-    mediaItem.artists &&
-    mediaItem.artists.length > 0
-  ) {
-    // Navigate directly to artist detail page
-    store.showFullscreenPlayer = false;
-    if (isExternalItem(mediaItem.artists[0])) {
-      return openExternalItem(mediaItem.artists[0]);
-    }
-    router.push({
-      name: "artist",
-      params: {
-        itemId: mediaItem.artists[0].item_id,
-        provider: mediaItem.artists[0].provider,
-      },
-    });
-  } else {
-    // Radio or non-library item - try to find in library first
-    try {
-      const results = await api.getLibraryArtists(
-        undefined, // favorite
-        currentMedia.artist, // search
-        5, // limit
-        undefined,
-        undefined,
-        undefined,
-        undefined, // genre_ids
-      );
-
-      if (results.length > 0) {
-        // Try to find exact match by name
-        let bestMatch = results[0];
-
-        const exactMatch = results.find(
-          (artist) =>
-            artist.name.toLowerCase() === currentMedia.artist!.toLowerCase(),
-        );
-        if (exactMatch) {
-          bestMatch = exactMatch;
-        }
-
-        // Found in library! Navigate to it
-        store.showFullscreenPlayer = false;
-        router.push({
-          name: "artist",
-          params: {
-            itemId: bestMatch.item_id,
-            provider: bestMatch.provider,
-          },
-        });
-        return;
-      }
-    } catch (error) {
-      console.error("Error searching library for artist:", error);
-    }
-
-    // Not found in library - fall back to the command center
-    store.showFullscreenPlayer = false;
-    openCommandCenter({ query: currentMedia.artist });
   }
 };
 

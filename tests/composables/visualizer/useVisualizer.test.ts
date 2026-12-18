@@ -196,7 +196,7 @@ describe("visualizer enabled state", () => {
     );
   });
 
-  it("reports why a remote dashboard viewer shows no visualizer", async () => {
+  it("reports no remote-specific reason for a remote dashboard viewer", async () => {
     authMocks.authManager.isDashboardViewer.mockReturnValue(true);
     apiMocks.isRemoteConnection.value = true;
     try {
@@ -206,10 +206,11 @@ describe("visualizer enabled state", () => {
     } finally {
       apiMocks.isRemoteConnection.value = false;
     }
+    // jsdom has no WebGL2, so that is the only reason left to report
     expect(relayMocks.reportVisualizerCapability).toHaveBeenCalledWith(
       "none",
       undefined,
-      "relay unreachable over a remote connection",
+      "WebGL2 or WebAssembly unavailable in this browser",
     );
   });
 
