@@ -28,6 +28,8 @@ export type ContextMenuDialogEvent = {
   posX?: number;
   posY?: number;
   showPlayMenuHeader?: boolean;
+  // the single media item the menu is for
+  itemUri?: string;
 };
 
 export type CreatePlaylistEvent = {
