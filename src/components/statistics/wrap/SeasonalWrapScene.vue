@@ -1,6 +1,6 @@
 <template>
   <div class="absolute inset-0 overflow-hidden">
-    <SeasonalWrapBackdrop :image="image" />
+    <SeasonalWrapBackdrop :image="image" :variant="backdrop" />
     <!-- the content slides in from the side it comes from -->
     <div
       class="relative flex h-full flex-col gap-[22px] transition-transform duration-200 group-data-[position=after]/slide:translate-x-4 group-data-[position=before]/slide:-translate-x-4 motion-reduce:transition-none max-sm:pt-[calc(24px+var(--device-inset-top))] max-sm:pr-[calc(20px+var(--device-inset-right))] max-sm:pb-[calc(76px+var(--device-inset-bottom))] max-sm:pl-[calc(20px+var(--device-inset-left))] sm:px-14 sm:pt-6 sm:pb-14"
@@ -28,8 +28,9 @@ import SeasonalWrapBackdrop from "@/components/statistics/wrap/SeasonalWrapBackd
 import type { Component } from "vue";
 
 defineProps<{
-  // the artwork blurred behind the scene
+  // the artwork blurred behind the scene, and how strongly it is darkened
   image?: string;
+  backdrop?: "default" | "strong";
   // the lucide icon and the label above the scene
   icon: Component;
   eyebrow: string;

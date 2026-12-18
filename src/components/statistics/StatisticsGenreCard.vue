@@ -19,7 +19,7 @@
     >
       <span
         v-for="(segment, index) in segments"
-        :key="segment.isOther ? OTHER_KEY : segment.name"
+        :key="segmentKey(segment)"
         :class="['h-full', segmentClass(segment, index)]"
         :style="{ flex: `${segment.value} 1 0` }"
       ></span>
@@ -30,7 +30,7 @@
     >
       <li
         v-for="(segment, index) in segments"
-        :key="segment.isOther ? OTHER_KEY : segment.name"
+        :key="segmentKey(segment)"
         class="flex min-w-0 items-center gap-2 text-[13px]"
       >
         <span
@@ -39,7 +39,9 @@
             segmentClass(segment, index),
           ]"
         ></span>
-        <span class="min-w-0 flex-1 truncate">{{ segmentName(segment) }}</span>
+        <span class="min-w-0 flex-1 truncate">{{
+          segmentName(segment, $t("statistics_genre_other"))
+        }}</span>
         <span class="text-muted-foreground tabular-nums">
           {{ segment.share }}%
         </span>
@@ -52,6 +54,9 @@
 import StatisticsCard from "@/components/statistics/StatisticsCard.vue";
 import StatisticsLibraryInfo from "@/components/statistics/StatisticsLibraryInfo.vue";
 import {
+  segmentKey,
+  segmentName,
+  shareList,
   shareSegments,
   type ShareSegment,
 } from "@/helpers/statistics_rankings";
@@ -65,7 +70,6 @@ const props = defineProps<{
   error?: boolean;
 }>();
 
-const OTHER_KEY = "__other__";
 // named genres from strongest to faintest; the rest is grey
 const SEGMENT_CLASSES = [
   "bg-primary",
@@ -81,14 +85,14 @@ const segmentClass = (segment: ShareSegment, index: number): string =>
   segment.isOther
     ? OTHER_SEGMENT_CLASS
     : SEGMENT_CLASSES[index % SEGMENT_CLASSES.length];
-const segmentName = (segment: ShareSegment): string =>
-  segment.isOther ? $t("statistics_genre_other") : segment.name;
-
 const accessibleLabel = computed(() =>
   $t("statistics_genres_accessible", {
-    values: segments.value
-      .map((segment) => `${segmentName(segment)} ${segment.share}%`)
-      .join(", "),
+    values: shareList(
+      segments.value.map((segment) => ({
+        name: segmentName(segment, $t("statistics_genre_other")),
+        value: segment.value,
+      })),
+    ),
   }),
 );
 </script>
