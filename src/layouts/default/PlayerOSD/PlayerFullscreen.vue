@@ -16,12 +16,22 @@
       :style="[{ background: backgroundColor }, overlayVars]"
     >
       <VisualizerCanvas
-        v-if="store.showFullscreenPlayer && visualizerActive"
+        v-if="
+          store.showFullscreenPlayer &&
+          visualizerActive &&
+          activeVisualizerType === 'milkdrop'
+        "
         :preset="visualizerPresetPref"
         :blur="visualizerBlurPref"
         :opacity="visualizerOpacityPref"
         :player-id="store.activePlayer?.player_id"
         :force-dark-palette="visualizerOpacityPref > 50"
+      />
+      <EqBarsCanvas
+        v-else-if="store.showFullscreenPlayer && visualizerActive"
+        :blur="visualizerBlurPref"
+        :opacity="visualizerOpacityPref"
+        :player-id="store.activePlayer?.player_id"
       />
       <PanelDragHandle
         v-if="store.mobileLayout"
@@ -526,6 +536,7 @@ import MarqueeText from "@/components/MarqueeText.vue";
 import PanelDragHandle from "@/components/PanelDragHandle.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
 import PlayerName from "@/components/PlayerName.vue";
+import EqBarsCanvas from "@/components/EqBarsCanvas.vue";
 import VisualizerCanvas from "@/components/VisualizerCanvas.vue";
 import { Button } from "@/components/ui/button";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
@@ -1038,6 +1049,7 @@ watch(
 const { waveformBins: waveformData } = useActiveTrackWaveform();
 const {
   visualizerPresetPref,
+  activeVisualizerType,
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerActive,

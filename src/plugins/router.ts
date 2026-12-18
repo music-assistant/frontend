@@ -287,7 +287,10 @@ export const routes: RouteRecordRaw[] = [
               );
             });
           }
-          if (!store.enabledPlugins.has("milkdrop_visualizer")) {
+          if (
+            !store.enabledPlugins.has("milkdrop_visualizer") &&
+            !store.enabledPlugins.has("ma_eq_bars")
+          ) {
             return { name: "discover" };
           }
         },

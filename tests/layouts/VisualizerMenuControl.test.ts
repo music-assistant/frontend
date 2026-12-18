@@ -36,7 +36,9 @@ vi.mock("@/helpers/visualizer/presetLibrary", async (importOriginal) => ({
   listPresetNames: vi.fn(async () => ["kept", "other"]),
 }));
 
-vi.mock("@/plugins/store", () => ({ store: { activePlayer: undefined } }));
+vi.mock("@/plugins/store", () => ({
+  store: { activePlayer: undefined, enabledPlugins: new Set<string>() },
+}));
 
 async function mountMenu() {
   const wrapper = mount(VisualizerMenuControl, {

@@ -17,6 +17,31 @@
         @update:model-value="toggleVisualizer"
       />
     </div>
+    <div
+      v-if="milkdropAvailable && eqBarsAvailable"
+      class="visualizer-menu__row"
+    >
+      <AudioWaveform :size="20" class="visualizer-menu__icon" />
+      <span class="visualizer-menu__label">{{ $t("visualizer.type") }}</span>
+      <Select
+        :model-value="typePref"
+        @update:model-value="
+          (v: unknown) => setPreference('visualizer_type', String(v))
+        "
+      >
+        <SelectTrigger class="h-8 w-36" :aria-label="$t('visualizer.type')">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="milkdrop">
+            {{ $t("visualizer.type_options.milkdrop") }}
+          </SelectItem>
+          <SelectItem value="eq_bars">
+            {{ $t("visualizer.type_options.eq_bars") }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
     <VisualizerMenuSliderRow
       :icon="Focus"
       :value="blurPref"
@@ -127,6 +152,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import {
+  AudioWaveform,
   Check,
   ChevronDown,
   Contrast,
@@ -140,6 +166,13 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useUserPreferences } from "@/composables/userPreferences";
 import {
@@ -155,7 +188,9 @@ import {
   listPresetNames,
 } from "@/helpers/visualizer/presetLibrary";
 import { $t } from "@/plugins/i18n";
+import { eqBarsProviderAvailable } from "@/plugins/eqbars-relay";
 import { store } from "@/plugins/store";
+import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 import VisualizerMenuSliderRow from "./VisualizerMenuSliderRow.vue";
 
 // Sentinels so the random modes can't collide with real preset names.
@@ -171,6 +206,9 @@ const { getPreference, setPreference } = useUserPreferences();
 const { visualizerEnabledPref: enabledPref, toggleVisualizer } = useVisualizer(
   () => props.playerId || store.activePlayer?.player_id,
 );
+const typePref = getPreference<string>("visualizer_type", "milkdrop");
+const milkdropAvailable = computed(() => visualizerProviderAvailable());
+const eqBarsAvailable = computed(() => eqBarsProviderAvailable());
 const presetPref = getPreference("visualizer_preset", "");
 const blurPref = getPreference("visualizer_blur", VISUALIZER_BLUR_DEFAULT);
 const paletteRampPref = getPreference(

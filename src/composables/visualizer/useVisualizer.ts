@@ -40,12 +40,20 @@ import {
 import { expertModeSetting } from "@/helpers/expert_mode";
 import { api } from "@/plugins/api";
 import { authManager } from "@/plugins/auth";
+import {
+  eqBarsCanRender,
+  eqBarsProviderAvailable,
+} from "@/plugins/eqbars-relay";
 import { store } from "@/plugins/store";
 import {
   reportVisualizerCapability,
   visualizerCanRender,
   visualizerProviderAvailable,
 } from "@/plugins/visualizer-relay";
+
+/** The visualizers the frontend can render, selectable via preference. */
+export type VisualizerType = "milkdrop" | "eq_bars";
+export const VISUALIZER_TYPE_DEFAULT: VisualizerType = "milkdrop";
 
 const REMOTE_CONNECTION_REASON = "relay unreachable over a remote connection";
 const UNSUPPORTED_REASON = "WebGL2 or WebAssembly unavailable in this browser";
@@ -128,6 +136,10 @@ export function useVisualizer(
   // canvas reads any preference.
   useDashboardPreferences();
   startCapabilityWatch();
+  const visualizerTypePref = visualizerPreference<VisualizerType>(
+    "visualizer_type",
+    VISUALIZER_TYPE_DEFAULT,
+  );
   const visualizerPresetPref = visualizerPreference("visualizer_preset", "");
   const visualizerBlurPref = visualizerPreference(
     "visualizer_blur",
@@ -150,8 +162,28 @@ export function useVisualizer(
       : visualizerEnabledForPlayer(toValue(playerId)),
   );
 
-  // The visualizer only exists when the milkdrop_visualizer server plugin is loaded.
-  const visualizerAvailable = computed(() => visualizerProviderAvailable());
+  // Each visualizer type exists when its server plugin is loaded.
+  const milkdropAvailable = computed(() => visualizerProviderAvailable());
+  const eqBarsAvailable = computed(() => eqBarsProviderAvailable());
+  const visualizerAvailable = computed(
+    () => milkdropAvailable.value || eqBarsAvailable.value,
+  );
+
+  // The selected type, falling back to MilkDrop when its plugin is gone (the
+  // preference may outlive the plugin being disabled).
+  const activeVisualizerType = computed<VisualizerType>(() =>
+    visualizerTypePref.value === "eq_bars" && eqBarsAvailable.value
+      ? "eq_bars"
+      : "milkdrop",
+  );
+
+  // Whether this session can draw the active type: MilkDrop needs WebGL2,
+  // EQ bars only a 2D canvas; both are unreachable over a remote connection.
+  const activeTypeCanRender = computed(() =>
+    activeVisualizerType.value === "eq_bars"
+      ? eqBarsCanRender()
+      : visualizerCanRender(),
+  );
 
   // "On" also requires that this session can actually draw it: applying the
   // dark-palette / album-art-swap styling while the canvas stays transparent
@@ -160,7 +192,7 @@ export function useVisualizer(
     () =>
       visualizerEnabledPref.value &&
       visualizerAvailable.value &&
-      visualizerCanRender(),
+      activeTypeCanRender.value,
   );
 
   const toggleVisualizer = () => {
@@ -169,10 +201,14 @@ export function useVisualizer(
 
   return {
     visualizerEnabledPref,
+    visualizerTypePref,
     visualizerPresetPref,
     visualizerBlurPref,
     visualizerOpacityPref,
+    milkdropAvailable,
+    eqBarsAvailable,
     visualizerAvailable,
+    activeVisualizerType,
     visualizerActive,
     toggleVisualizer,
   };

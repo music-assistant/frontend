@@ -18,8 +18,15 @@
       <X class="size-5" />
     </Button>
     <VisualizerCanvas
-      v-if="visualizerActive"
+      v-if="visualizerActive && activeVisualizerType === 'milkdrop'"
       :preset="visualizerPresetPref"
+      :blur="visualizerBlurPref"
+      :opacity="visualizerOpacityPref"
+      :player-id="store.activePlayer?.player_id"
+      covered-when-fullscreen
+    />
+    <EqBarsCanvas
+      v-else-if="visualizerActive"
       :blur="visualizerBlurPref"
       :opacity="visualizerOpacityPref"
       :player-id="store.activePlayer?.player_id"
@@ -76,6 +83,7 @@
 
 <script setup lang="ts">
 import MarqueeText from "@/components/MarqueeText.vue";
+import EqBarsCanvas from "@/components/EqBarsCanvas.vue";
 import VisualizerCanvas from "@/components/VisualizerCanvas.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
 import { Button } from "@/components/ui/button";
@@ -175,6 +183,7 @@ const artworkUrl = computed(
 
 const {
   visualizerPresetPref,
+  activeVisualizerType,
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerActive,

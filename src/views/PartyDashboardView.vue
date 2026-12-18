@@ -1,14 +1,21 @@
 <template>
   <div class="party-view" :style="gradientBackgroundStyle">
-    <!-- MilkDrop visualizer takes over the backdrop when enabled -->
+    <!-- Visualizer takes over the backdrop when enabled -->
     <VisualizerCanvas
-      v-if="visualizerActive"
+      v-if="visualizerActive && activeVisualizerType === 'milkdrop'"
       :preset="visualizerPresetPref"
       :blur="visualizerBlurPref"
       :opacity="visualizerOpacityPref"
       :player-id="store.activePlayer?.player_id"
       covered-when-fullscreen
       :force-dark-palette="useLightChrome"
+    />
+    <EqBarsCanvas
+      v-else-if="visualizerActive"
+      :blur="visualizerBlurPref"
+      :opacity="visualizerOpacityPref"
+      :player-id="store.activePlayer?.player_id"
+      covered-when-fullscreen
     />
     <!-- Blurred album art background: separate element so the browser can cache the texture -->
     <div
@@ -335,6 +342,7 @@
 import ShowDashboardButton from "@/components/ShowDashboardButton.vue";
 import LyricsViewer from "@/components/LyricsViewer.vue";
 import PartyQR from "@/components/party/PartyQR.vue";
+import EqBarsCanvas from "@/components/EqBarsCanvas.vue";
 import VisualizerCanvas from "@/components/VisualizerCanvas.vue";
 import PartyTrackCard from "@/components/party/PartyTrackCard.vue";
 import {
@@ -548,6 +556,7 @@ const useAlbumArtBackground = computed(() => true);
 const {
   visualizerEnabledPref,
   visualizerPresetPref,
+  activeVisualizerType,
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerAvailable,

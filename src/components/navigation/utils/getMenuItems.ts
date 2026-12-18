@@ -220,7 +220,9 @@ const MENU_ITEM_REGISTRY: MenuItemDefinition[] = [
     path: "/visualizer",
     isLibraryNode: false,
     group: "plugins",
-    available: () => store.enabledPlugins.has("milkdrop_visualizer"),
+    available: () =>
+      store.enabledPlugins.has("milkdrop_visualizer") ||
+      store.enabledPlugins.has("ma_eq_bars"),
   },
   {
     id: "settings",

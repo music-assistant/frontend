@@ -3700,8 +3700,14 @@
     },
     "mark_played_partial_failure": "Could not update {0} episode(s)",
     "visualizer": {
-        "title": "MilkDrop",
+        "title": "Visualizer",
         "enabled": "Enabled",
+        "type": "Visualizer type",
+        "type_description": "Which visualizer to show while music plays.",
+        "type_options": {
+            "milkdrop": "MilkDrop",
+            "eq_bars": "EQ bars"
+        },
         "preset_random": "Random preset",
         "toggle": "Toggle the MilkDrop visualizer",
         "preset_random_favorites": "Random from favorites",

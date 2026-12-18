@@ -58,6 +58,40 @@
         </div>
 
         <div
+          v-if="milkdropAvailable && eqBarsAvailable"
+          class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+        >
+          <div class="min-w-0">
+            <div class="font-medium">{{ $t("visualizer.type") }}</div>
+            <div class="text-sm text-muted-foreground">
+              {{ $t("visualizer.type_description") }}
+            </div>
+          </div>
+          <Select
+            :model-value="visualizerTypePref"
+            @update:model-value="
+              (v: unknown) => setPref('visualizer_type', String(v))
+            "
+          >
+            <SelectTrigger
+              class="w-full shrink-0 sm:w-56"
+              :aria-label="$t('visualizer.type')"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="type in VISUALIZER_TYPES"
+                :key="type"
+                :value="type"
+              >
+                {{ $t(`visualizer.type_options.${type}`) }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div
           class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
         >
           <div class="min-w-0">
@@ -338,11 +372,13 @@ import {
   QUALITY_PROFILES,
 } from "@/helpers/visualizer/quality";
 import { $t } from "@/plugins/i18n";
+import { eqBarsProviderAvailable } from "@/plugins/eqbars-relay";
 import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 import VisualizerSliderRow from "./VisualizerSliderRow.vue";
 
 const QUALITY_TIERS = Object.keys(QUALITY_PROFILES);
 const PRESET_MODES = ["random", "random_favorites", "fixed"];
+const VISUALIZER_TYPES = ["milkdrop", "eq_bars"] as const;
 
 const { getPreference, setPreference } = useUserPreferences();
 const enabledPref = computed(() => expertModeSetting("visualizer_enabled"));
@@ -372,7 +408,12 @@ const beatSwitchPref = getPreference("visualizer_beat_switch", false);
 const beatDwellPref = getPreference("visualizer_beat_dwell", 30);
 const favoritesPref = getPreference<string[]>("visualizer_favorites", []);
 
-const providerAvailable = computed(() => visualizerProviderAvailable());
+const milkdropAvailable = computed(() => visualizerProviderAvailable());
+const providerAvailable = computed(
+  () => milkdropAvailable.value || eqBarsProviderAvailable(),
+);
+const eqBarsAvailable = computed(() => eqBarsProviderAvailable());
+const visualizerTypePref = getPreference<string>("visualizer_type", "milkdrop");
 const presetNames = ref<string[]>([]);
 
 onMounted(async () => {
