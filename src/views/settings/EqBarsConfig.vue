@@ -99,12 +99,12 @@ import {
   VISUALIZER_BLUR_DEFAULT,
   VISUALIZER_OPACITY_DEFAULT,
 } from "@/composables/visualizer/state";
-import { expertModeSetting } from "@/helpers/expert_mode";
+import { eqBarsEnabledForPlayer } from "@/composables/visualizer/useVisualizer";
 import { eqBarsProviderAvailable } from "@/plugins/eqbars-relay";
 import VisualizerSliderRow from "./VisualizerSliderRow.vue";
 
 const { getPreference, setPreference } = useUserPreferences();
-const enabledPref = computed(() => expertModeSetting("eq_bars_enabled"));
+const enabledPref = computed(() => eqBarsEnabledForPlayer());
 const opacityPref = getPreference(
   "visualizer_opacity",
   VISUALIZER_OPACITY_DEFAULT,

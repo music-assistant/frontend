@@ -4,14 +4,18 @@
   follow the theme colors, so there is no palette or preset control here.
 -->
 <template>
-  <div class="eqbars-menu" @pointerdown.stop @click.stop>
-    <div class="eqbars-menu__row">
+  <div
+    class="flex min-w-[260px] flex-col gap-2 px-2 py-1.5 text-sm"
+    @pointerdown.stop
+    @click.stop
+  >
+    <div class="flex items-center gap-3">
       <AudioWaveform
         :size="20"
-        class="eqbars-menu__icon"
+        class="shrink-0"
         :fill="enabledPref ? 'currentColor' : 'none'"
       />
-      <span class="eqbars-menu__label">{{ $t("eq_bars.enabled") }}</span>
+      <span class="flex-1">{{ $t("eq_bars.enabled") }}</span>
       <Switch :model-value="enabledPref" @update:model-value="toggleEqBars" />
     </div>
     <VisualizerMenuSliderRow
@@ -64,29 +68,3 @@ const opacityPref = getPreference(
   VISUALIZER_OPACITY_DEFAULT,
 );
 </script>
-
-<style scoped>
-.eqbars-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 6px 8px;
-  font-size: 0.875rem;
-  min-width: 260px;
-  min-height: 0;
-}
-
-.eqbars-menu__row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.eqbars-menu__icon {
-  flex: 0 0 auto;
-}
-
-.eqbars-menu__label {
-  flex: 1 1 auto;
-}
-</style>

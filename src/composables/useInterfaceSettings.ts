@@ -36,6 +36,7 @@ import { companionMode } from "@/plugins/companion";
 import { eventbus } from "@/plugins/eventbus";
 import { getKioskModePreference } from "@/plugins/homeassistant";
 import { $t } from "@/plugins/i18n";
+import { eqBarsProviderAvailable } from "@/plugins/eqbars-relay";
 import { store } from "@/plugins/store";
 import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 
@@ -273,9 +274,10 @@ function buildClickActionEntries(): ConfigEntry[] {
 
 // what the dashboards the user casts show, on every display they cast to
 function buildDashboardEntries(): ConfigEntry[] {
-  // the visualizer switches mean nothing without the MilkDrop plugin; hiding
+  // the visualizer switches mean nothing without a visualizer plugin; hiding
   // them also hides the Party group, which holds nothing else
-  const noVisualizer = !visualizerProviderAvailable();
+  const noVisualizer =
+    !visualizerProviderAvailable() && !eqBarsProviderAvailable();
   const dashboardSwitch = (
     key: string,
     defaultValue: boolean,

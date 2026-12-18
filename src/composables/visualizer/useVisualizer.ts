@@ -117,7 +117,10 @@ export function visualizerEnabledForPlayer(playerId?: string): boolean {
 
 /**
  * Whether the EQ bars visualizer is on for this player. Same preference model
- * as visualizerEnabledForPlayer, keyed on `eq_bars_enabled`.
+ * as visualizerEnabledForPlayer, keyed on `eq_bars_enabled`, except the
+ * default stays off regardless of expert mode: EQ bars wins at read time, so
+ * an expert-mode default would silently replace MilkDrop the moment the
+ * plugin loads.
  */
 export function eqBarsEnabledForPlayer(playerId?: string): boolean {
   const prefs = store.currentUser?.preferences;
@@ -128,7 +131,7 @@ export function eqBarsEnabledForPlayer(playerId?: string): boolean {
       if (override !== undefined) return Boolean(override);
     }
   }
-  return expertModeSetting("eq_bars_enabled");
+  return Boolean(prefs?.["eq_bars_enabled"]);
 }
 
 // Both visualizers draw in the same layer, so enabling one disables the
@@ -250,6 +253,15 @@ export function useVisualizer(
   const toggleEqBars = () => {
     toggleEqBarsForPlayer(toValue(playerId));
   };
+  // Single-toggle affordances (like the party dashboard button) act on the
+  // active type; with only the EQ bars plugin loaded, that is the toggle.
+  const toggleActiveVisualizer = () => {
+    if (activeVisualizerType.value === "eq_bars" || !milkdropAvailable.value) {
+      toggleEqBars();
+    } else {
+      toggleVisualizer();
+    }
+  };
 
   return {
     visualizerEnabledPref,
@@ -261,8 +273,10 @@ export function useVisualizer(
     eqBarsAvailable,
     visualizerAvailable,
     activeVisualizerType,
+    activeTypeEnabled,
     visualizerActive,
     toggleVisualizer,
     toggleEqBars,
+    toggleActiveVisualizer,
   };
 }

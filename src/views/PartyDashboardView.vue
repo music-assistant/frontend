@@ -99,11 +99,11 @@
             variant="ghost-icon"
             size="icon-sm"
             :aria-label="$t('visualizer.toggle')"
-            @click="toggleVisualizer"
+            @click="toggleActiveVisualizer"
           >
             <Droplet
               class="size-[13px]"
-              :fill="visualizerEnabledPref ? 'currentColor' : 'none'"
+              :fill="activeTypeEnabled ? 'currentColor' : 'none'"
             />
           </Button>
 
@@ -554,14 +554,14 @@ onBeforeUnmount(() => {
 const useAlbumArtBackground = computed(() => true);
 
 const {
-  visualizerEnabledPref,
   visualizerPresetPref,
   activeVisualizerType,
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerAvailable,
+  activeTypeEnabled,
   visualizerActive,
-  toggleVisualizer,
+  toggleActiveVisualizer,
 } = useVisualizer(() => store.activePlayer?.player_id, "party");
 
 // The track cards show the queue's position, so their play state comes from

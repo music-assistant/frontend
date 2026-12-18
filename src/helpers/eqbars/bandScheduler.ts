@@ -50,7 +50,9 @@ export class BandScheduler {
 
   /**
    * Return the newest frame at or before `serverNowUs` and drop everything
-   * older than it. Returns null when no frame is due yet.
+   * up to and including it, so a repeated call returns null until a newer
+   * frame arrives. Returns null when no frame is due yet; callers use that
+   * to tell a stalled stream apart from an unchanged one.
    */
   pickAt(serverNowUs: number): ScheduledBands | null {
     let picked: ScheduledBands | null = null;
@@ -62,7 +64,7 @@ export class BandScheduler {
       picked = this.frames[index];
       index += 1;
     }
-    if (index > 1) this.frames.splice(0, index - 1);
+    if (index > 0) this.frames.splice(0, index);
     return picked;
   }
 

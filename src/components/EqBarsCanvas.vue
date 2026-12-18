@@ -9,16 +9,26 @@
   underneath stays visible. Pausing or stopping the player winds the bars down
   and suspends the render loop.
 -->
+<!-- the eqbars-layer marker class is how the host views exclude this layer
+     from their "every direct child sits above the visualizer" rule -->
 <template>
-  <div class="eqbars-layer" aria-hidden="true" :style="layerStyle">
-    <div class="eqbars-layer__stack">
+  <div
+    class="eqbars-layer pointer-events-none absolute inset-0 z-0 overflow-hidden"
+    aria-hidden="true"
+    :style="layerStyle"
+  >
+    <div class="absolute inset-0">
       <canvas
         ref="canvasRef"
-        class="eqbars-layer__canvas"
+        class="block h-full w-full object-cover"
         :style="canvasStyle"
       ></canvas>
     </div>
-    <div v-if="streaming" class="eqbars-layer__scrim" :style="scrimStyle"></div>
+    <div
+      v-if="streaming"
+      class="absolute inset-0 bg-black/25"
+      :style="scrimStyle"
+    ></div>
   </div>
 </template>
 
@@ -117,31 +127,3 @@ const layerStyle = computed(() => ({
     : `opacity ${ATTACK_MS}ms ease-in`,
 }));
 </script>
-
-<style scoped>
-.eqbars-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.eqbars-layer__stack {
-  position: absolute;
-  inset: 0;
-}
-
-.eqbars-layer__canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-}
-
-.eqbars-layer__scrim {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.25);
-}
-</style>

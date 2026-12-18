@@ -48,6 +48,7 @@ export function useEqBarsRenderer(options: EqBarsRendererOptions) {
   let themeObserver: MutationObserver | null = null;
   let displayed: number[] = [];
   let peaks: number[] = [];
+  let lastLevels: number[] | null = null;
   let lastFrameAt = 0;
   let windDownStart: number | null = null;
   let running = false;
@@ -90,14 +91,20 @@ export function useEqBarsRenderer(options: EqBarsRendererOptions) {
     if (!canvas || !ctx) return;
     const bands = displayed.length || DEFAULT_BARS;
     ensureBarArrays(bands);
+    // pickAt consumes frames, so most ticks return null; draw holds the last
+    // levels while the stream stays fresh, and starved winds the bars down
+    // once no new frame has arrived for STARVATION_MS.
     const levels = relay?.currentLevels() ?? null;
-    if (levels) lastFrameAt = nowMs;
+    if (levels) {
+      lastLevels = levels;
+      lastFrameAt = nowMs;
+    }
     const starved = nowMs - lastFrameAt > STARVATION_MS;
 
     for (let i = 0; i < bands; i++) {
       const target =
-        !starved && levels && i < levels.length
-          ? Math.pow(levels[i], LEVEL_GAMMA)
+        !starved && lastLevels && i < lastLevels.length
+          ? Math.pow(lastLevels[i], LEVEL_GAMMA)
           : 0;
       const rate = target > displayed[i] ? ATTACK : DECAY;
       displayed[i] += (target - displayed[i]) * rate;
@@ -186,7 +193,18 @@ export function useEqBarsRenderer(options: EqBarsRendererOptions) {
     faded.value = false;
     displayed = [];
     peaks = [];
+    lastLevels = null;
+    lastFrameAt = 0;
   };
+
+  // The wind-down stops the rAF loop; resume must restart it or the bars stay
+  // invisible until the view remounts. start() is a no-op while running.
+  watch(
+    () => options.paused(),
+    (isPaused) => {
+      if (!isPaused && relay) start();
+    },
+  );
 
   // (Re)connect when the host view resolves a (different) player; an empty id
   // means no player yet, so no relay connection is made until there is one.

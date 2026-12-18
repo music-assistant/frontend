@@ -14,14 +14,31 @@ import {
 } from "@/composables/visualizer/state";
 import { flushPromises } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { reactive, ref } from "vue";
 
 const relayMocks = vi.hoisted(() => ({
   reportVisualizerCapability: vi.fn(async () => {}),
-  visualizerCanRender: vi.fn(() => true),
-  visualizerProviderAvailable: vi.fn(() => true),
 }));
-vi.mock("@/plugins/visualizer-relay", () => relayMocks);
+// availability and capability read through refs, so a mid-test change
+// invalidates the composable's computeds the way the real reactive store does
+const relayFlags = await vi.hoisted(async () => {
+  const { ref } = await import("vue");
+  return { available: ref(true), canRender: ref(true) };
+});
+vi.mock("@/plugins/visualizer-relay", () => ({
+  reportVisualizerCapability: relayMocks.reportVisualizerCapability,
+  visualizerCanRender: () => relayFlags.canRender.value,
+  visualizerProviderAvailable: () => relayFlags.available.value,
+}));
+
+const eqBarsFlags = await vi.hoisted(async () => {
+  const { ref } = await import("vue");
+  return { available: ref(true), canRender: ref(true) };
+});
+vi.mock("@/plugins/eqbars-relay", () => ({
+  eqBarsCanRender: () => eqBarsFlags.canRender.value,
+  eqBarsProviderAvailable: () => eqBarsFlags.available.value,
+}));
 
 const authMocks = vi.hoisted(() => ({
   authManager: {
@@ -37,8 +54,11 @@ const storeMock = vi.hoisted(() => ({
 }));
 vi.mock("@/plugins/store", () => storeMock);
 
+const preferenceMocks = vi.hoisted(() => ({
+  setUserPreference: vi.fn(async () => {}),
+}));
 vi.mock("@/composables/userPreferences", () => ({
-  setUserPreference: vi.fn(),
+  setUserPreference: preferenceMocks.setUserPreference,
   useUserPreferences: () => ({
     getPreference: (_key: string, fallback: unknown) => ref(fallback),
   }),
@@ -218,6 +238,125 @@ describe("visualizer enabled state", () => {
     useVisualizer();
     await flushPromises();
     expect(relayMocks.reportVisualizerCapability).not.toHaveBeenCalled();
+  });
+});
+
+describe("eq bars enabled state", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // reactive, the way the real store is: computeds must see pref writes
+    storeMock.store.currentUser = reactive({
+      preferences: {} as Record<string, unknown>,
+    });
+    authMocks.authManager.isDashboardViewer.mockReturnValue(false);
+    eqBarsFlags.available.value = true;
+    eqBarsFlags.canRender.value = true;
+    relayFlags.available.value = true;
+    relayFlags.canRender.value = true;
+  });
+
+  it("stays off in expert mode until the preference is set", async () => {
+    // EQ bars wins at read time, so following the expert mode default would
+    // silently replace MilkDrop the moment the plugin loads.
+    const { useVisualizer, eqBarsEnabledForPlayer } = await importComposable();
+    const { eqBarsEnabledPref } = useVisualizer("p1");
+    await flushPromises();
+
+    storeMock.store.currentUser.preferences["expert_mode"] = true;
+    expect(eqBarsEnabledForPlayer("p1")).toBe(false);
+    expect(eqBarsEnabledPref.value).toBe(false);
+
+    storeMock.store.currentUser.preferences["eq_bars_enabled"] = true;
+    expect(eqBarsEnabledForPlayer("p1")).toBe(true);
+    expect(eqBarsEnabledPref.value).toBe(true);
+  });
+
+  it("lets a per-player preference override the global switch", async () => {
+    const { eqBarsEnabledForPlayer } = await importComposable();
+    storeMock.store.currentUser.preferences["eq_bars_enabled"] = true;
+    storeMock.store.currentUser.preferences["eq_bars_enabled.p1"] = false;
+    expect(eqBarsEnabledForPlayer("p1")).toBe(false);
+    expect(eqBarsEnabledForPlayer("p2")).toBe(true);
+  });
+
+  it("selects eq_bars only while enabled and the plugin is loaded", async () => {
+    const { useVisualizer } = await importComposable();
+    const { activeVisualizerType, visualizerActive } = useVisualizer("p1");
+    await flushPromises();
+    expect(activeVisualizerType.value).toBe("milkdrop");
+
+    storeMock.store.currentUser.preferences["eq_bars_enabled"] = true;
+    expect(activeVisualizerType.value).toBe("eq_bars");
+    expect(visualizerActive.value).toBe(true);
+
+    // the preference may outlive the plugin: fall back to MilkDrop
+    eqBarsFlags.available.value = false;
+    expect(activeVisualizerType.value).toBe("milkdrop");
+
+    eqBarsFlags.available.value = true;
+    eqBarsFlags.canRender.value = false;
+    expect(visualizerActive.value).toBe(false);
+  });
+
+  it("makes the two toggles mutually exclusive", async () => {
+    const { toggleVisualizerForPlayer, toggleEqBarsForPlayer } =
+      await importComposable();
+
+    toggleEqBarsForPlayer("p1");
+    expect(preferenceMocks.setUserPreference).toHaveBeenCalledWith(
+      "eq_bars_enabled.p1",
+      true,
+    );
+    expect(preferenceMocks.setUserPreference).toHaveBeenCalledWith(
+      "visualizer_enabled.p1",
+      false,
+    );
+
+    preferenceMocks.setUserPreference.mockClear();
+    storeMock.store.currentUser.preferences["eq_bars_enabled.p1"] = true;
+    toggleVisualizerForPlayer("p1");
+    expect(preferenceMocks.setUserPreference).toHaveBeenCalledWith(
+      "visualizer_enabled.p1",
+      true,
+    );
+    expect(preferenceMocks.setUserPreference).toHaveBeenCalledWith(
+      "eq_bars_enabled.p1",
+      false,
+    );
+  });
+
+  it("toggles the active type, defaulting to what the server can render", async () => {
+    const { useVisualizer } = await importComposable();
+    const { toggleActiveVisualizer } = useVisualizer("p1");
+    await flushPromises();
+
+    // only the EQ bars plugin loaded: the toggle drives eq_bars, not a
+    // MilkDrop that cannot render
+    relayFlags.available.value = false;
+    toggleActiveVisualizer();
+    expect(preferenceMocks.setUserPreference).toHaveBeenCalledWith(
+      "eq_bars_enabled.p1",
+      true,
+    );
+
+    // with EQ bars enabled it is the active type; the toggle turns it off
+    preferenceMocks.setUserPreference.mockClear();
+    storeMock.store.currentUser.preferences["eq_bars_enabled.p1"] = true;
+    toggleActiveVisualizer();
+    expect(preferenceMocks.setUserPreference).toHaveBeenCalledWith(
+      "eq_bars_enabled.p1",
+      false,
+    );
+
+    // a MilkDrop-capable server with both off toggles MilkDrop
+    preferenceMocks.setUserPreference.mockClear();
+    storeMock.store.currentUser.preferences["eq_bars_enabled.p1"] = false;
+    relayFlags.available.value = true;
+    toggleActiveVisualizer();
+    expect(preferenceMocks.setUserPreference).toHaveBeenCalledWith(
+      "visualizer_enabled.p1",
+      true,
+    );
   });
 });
 
