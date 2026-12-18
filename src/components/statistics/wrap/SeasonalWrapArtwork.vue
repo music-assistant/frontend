@@ -13,7 +13,7 @@
       @error="failed = true"
     />
     <component
-      :is="isArtist ? User : Disc3"
+      :is="getMediaTypeIcon(item.media_type)"
       v-else
       class="absolute inset-0 m-auto size-[45%] max-h-12 max-w-12"
       aria-hidden="true"
@@ -25,8 +25,8 @@
 
 <script setup lang="ts">
 import { wrapArtworkUrl } from "@/composables/useSeasonalWrap";
+import { getMediaTypeIcon } from "@/helpers/media_type_icon";
 import { MediaType, type ItemMapping } from "@/plugins/api/interfaces";
-import { Disc3, User } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 
 // an artist's picture is round, any other artwork square; the slot sits on top of it
