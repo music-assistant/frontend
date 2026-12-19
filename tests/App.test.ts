@@ -41,6 +41,7 @@ const {
   mockTrackLiveSources,
   mockOnboardingOpen,
   mockOfferSeasonalWrap,
+  onboardingActive,
   onboardingPaused,
   mockRouterPush,
   mockRouterReplace,
@@ -128,6 +129,8 @@ const {
     mockTrackLiveSources: vi.fn(),
     mockOnboardingOpen: vi.fn(),
     mockOfferSeasonalWrap: vi.fn(),
+    // whether the wizard or the welcome is on screen
+    onboardingActive: { value: false },
     // whether the admin paused the setup, which a reconnect leaves paused
     onboardingPaused: { value: false },
     mockRouterPush: vi.fn(),
@@ -223,6 +226,7 @@ vi.mock("@/composables/useOnboarding", () => ({
   useOnboarding: () => ({
     open: mockOnboardingOpen,
     paused: onboardingPaused,
+    active: onboardingActive,
   }),
 }));
 
@@ -351,6 +355,7 @@ describe("App initialization", () => {
     vi.resetModules();
     guestType.value = null;
     onboardingPaused.value = false;
+    onboardingActive.value = false;
     i18nMock.global.locale.value = "en";
     apiMock.state.value = "authenticated";
     apiMock.isRemoteConnection.value = false;
@@ -749,6 +754,13 @@ describe("App initialization", () => {
         () => {
           asSettledMember();
           authManagerMock.isDashboardViewer.mockReturnValue(true);
+        },
+      ],
+      [
+        "while the wizard or the welcome is open again from the settings",
+        () => {
+          asSettledMember();
+          onboardingActive.value = true;
         },
       ],
     ])("does not offer the seasonal wrap %s", async (_case, arrange) => {
