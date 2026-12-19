@@ -65,6 +65,10 @@ function mountView() {
       mocks: {
         $t: (key: string) => key,
       },
+      stubs: {
+        RemoteAccessSharing: false,
+        RemoteAccessStatus: false,
+      },
       renderStubDefaultSlot: true,
     },
   });
@@ -207,6 +211,44 @@ describe("RemoteAccessSettings controls", () => {
     expect(copyToClipboard).toHaveBeenCalledWith("ABCDEFGH-12345-67890-1234AB");
     expect(toastMock.success).toHaveBeenCalledWith(
       "settings.remote_access_id_copied",
+    );
+    wrapper.unmount();
+  });
+
+  it("updates the sharing cards when polling returns a different ID", async () => {
+    const newId = "ijklmnop12345678901234cd";
+    apiMock.getRemoteAccessInfo
+      .mockResolvedValueOnce(remoteAccessInfo())
+      .mockResolvedValueOnce({ ...remoteAccessInfo(), remote_id: newId });
+    vi.mocked(copyToClipboard).mockResolvedValueOnce(true);
+    const wrapper = mountView();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(5000);
+    await flushPromises();
+
+    expect(qrMock.toDataURL).toHaveBeenLastCalledWith(
+      `https://app.music-assistant.io/?remote_id=${newId}`,
+      expect.objectContaining({ width: 200 }),
+    );
+    await wrapper
+      .get('[aria-label="settings.remote_access_copy_id"]')
+      .trigger("click");
+    await flushPromises();
+    expect(copyToClipboard).toHaveBeenCalledWith("IJKLMNOP-12345-67890-1234CD");
+    wrapper.unmount();
+  });
+
+  it("reports a failed attempt to copy the ID", async () => {
+    vi.mocked(copyToClipboard).mockResolvedValueOnce(false);
+    const wrapper = mountView();
+    await flushPromises();
+
+    await wrapper
+      .get('[aria-label="settings.remote_access_copy_id"]')
+      .trigger("click");
+    await flushPromises();
+    expect(toastMock.error).toHaveBeenCalledWith(
+      "settings.remote_access_error_copy",
     );
     wrapper.unmount();
   });
