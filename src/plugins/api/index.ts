@@ -1422,6 +1422,24 @@ export class MusicAssistantApi {
     });
   }
 
+  public getSmartPlaylistEditRules(
+    db_playlist_id: string | number,
+  ): Promise<SmartPlaylistRules> {
+    return this.sendCommand("smart_playlists/get_edit_rules", {
+      playlist_id: db_playlist_id,
+    });
+  }
+
+  public cleanSmartPlaylistMissingSources(
+    db_playlist_id: string | number,
+    replacement_rules: SmartPlaylistRules,
+  ): Promise<void> {
+    return this.sendCommand("smart_playlists/clean_missing_sources", {
+      playlist_id: db_playlist_id,
+      replacement_rules,
+    });
+  }
+
   public updateSmartPlaylistRules(
     db_playlist_id: string | number,
     rules: SmartPlaylistRules,

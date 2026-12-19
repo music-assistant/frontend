@@ -82,6 +82,14 @@
             {{ emptyStateText }}
           </p>
         </div>
+        <Button
+          v-if="source === 'folder' && folderHasMore && !isSearching"
+          variant="ghost"
+          size="sm"
+          @click.stop="loadFolderPage()"
+        >
+          {{ $t("load_more_items") }}
+        </Button>
       </div>
     </PopoverContent>
   </Popover>
@@ -154,6 +162,9 @@ const isRemote = computed(
 // null lists the filesystem music sources, otherwise the browse path of the open folder
 const folderPath = ref<string | null>(null);
 const folderOptions = ref<Option[]>([]);
+const folderHasMore = ref(false);
+const folderOffset = ref(0);
+const FOLDER_PAGE_SIZE = 500;
 const currentFolder = computed(() =>
   folderPath.value === null ? null : folderValue(folderPath.value),
 );
@@ -244,12 +255,15 @@ function openParent(path: string) {
 let folderRequest = 0;
 
 async function openFolder(path: string | null) {
-  const request = ++folderRequest;
+  ++folderRequest;
   folderPath.value = path;
+  folderOptions.value = [];
+  folderHasMore.value = false;
+  folderOffset.value = 0;
+  isSearching.value = false;
   query.value = "";
   if (path === null) {
     // drops the spinner of a folder still loading, its result is ignored
-    isSearching.value = false;
     folderOptions.value = Object.values(api.providers)
       .filter(
         (p) =>
@@ -261,22 +275,37 @@ async function openFolder(path: string | null) {
       .map((p) => ({ id: 0, name: p.name, path: `${p.instance_id}://` }));
     return;
   }
+  await loadFolderPage();
+}
+
+async function loadFolderPage() {
+  const path = folderPath.value;
+  if (path === null || isSearching.value) return;
+  const request = ++folderRequest;
   isSearching.value = true;
   try {
     // the failure is reported below, so keep the global error toast quiet
-    const items = await api.browse(path, undefined, {
-      suppressGlobalError: true,
-    });
+    const items = await api.browse(
+      path,
+      undefined,
+      { suppressGlobalError: true },
+      undefined,
+      FOLDER_PAGE_SIZE,
+      folderOffset.value,
+    );
     if (request !== folderRequest) return;
-    folderOptions.value = items
-      .filter(
-        (i): i is BrowseFolder =>
-          i.media_type === MediaType.FOLDER && i.name !== "..",
-      )
-      .map((i) => ({ id: 0, name: i.name, path: i.path }));
+    folderOptions.value.push(
+      ...items
+        .filter(
+          (i): i is BrowseFolder =>
+            i.media_type === MediaType.FOLDER && i.name !== "..",
+        )
+        .map((i) => ({ id: 0, name: i.name, path: i.path })),
+    );
+    folderOffset.value += items.length;
+    folderHasMore.value = items.length === FOLDER_PAGE_SIZE;
   } catch {
     if (request !== folderRequest) return;
-    folderOptions.value = [];
     toast.error($t("settings.folder_picker.browse_failed"));
   } finally {
     if (request === folderRequest) isSearching.value = false;

@@ -33,10 +33,12 @@
           <SmartPlaylistRulesForm
             ref="rulesForm"
             :initial-rules="loadedRules"
+            :initial-source-mode="initialSourceMode"
             :initial-artist-items="loadedArtistItems"
             :initial-album-items="loadedAlbumItems"
             :initial-excluded-artist-items="loadedExcludedArtistItems"
             :initial-excluded-album-items="loadedExcludedAlbumItems"
+            :initial-source-playlist-dynamics="loadedSourcePlaylistDynamics"
             lock-type
             @track-count-update="onTrackCountUpdate"
           />
@@ -48,6 +50,18 @@
           :matching-track-count="matchingTrackCount"
           :matching-duration="matchingDuration"
         />
+        <div v-if="rulesForm?.mode === 'sources'" class="flex flex-col gap-2">
+          <p class="text-xs text-muted-foreground">
+            {{ $t("smart_playlist.cleanup_sources_hint") }}
+          </p>
+          <Button
+            variant="outline"
+            :disabled="isSaving"
+            @click="cleanMissingSources"
+          >
+            {{ $t("smart_playlist.cleanup_sources") }}
+          </Button>
+        </div>
       </div>
 
       <DialogFooter>
@@ -85,7 +99,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { canManagePlaylist } from "@/helpers/playlist_access";
-import api from "@/plugins/api";
+import api, { ApiCommandError } from "@/plugins/api";
 import {
   type Playlist,
   Scope,
@@ -129,10 +143,12 @@ const isCountingTracks = ref(false);
 const rulesForm = ref<InstanceType<typeof SmartPlaylistRulesForm>>();
 
 const loadedRules = ref<SmartPlaylistRules | null>(null);
+const initialSourceMode = ref(false);
 const loadedArtistItems = ref<{ id: number; name: string }[]>([]);
 const loadedAlbumItems = ref<{ id: number; name: string }[]>([]);
 const loadedExcludedArtistItems = ref<{ id: number; name: string }[]>([]);
 const loadedExcludedAlbumItems = ref<{ id: number; name: string }[]>([]);
+const loadedSourcePlaylistDynamics = ref<Record<string, boolean>>({});
 
 function resetDialogState() {
   loading.value = false;
@@ -142,26 +158,88 @@ function resetDialogState() {
   matchingDuration.value = null;
   isCountingTracks.value = false;
   loadedRules.value = null;
+  initialSourceMode.value = false;
   loadedArtistItems.value = [];
   loadedAlbumItems.value = [];
   loadedExcludedArtistItems.value = [];
   loadedExcludedAlbumItems.value = [];
+  loadedSourcePlaylistDynamics.value = {};
 }
 
+async function loadSourcePlaylistDynamics(
+  uris: string[],
+): Promise<Record<string, boolean>> {
+  const sources = uris.flatMap((uri) => {
+    const match = /^([^:]+)(?::\/\/playlist\/|:playlist:)(.+)$/.exec(uri);
+    return match ? [{ uri, provider: match[1], itemId: match[2] }] : [];
+  });
+  const result: Record<string, boolean> = {};
+  const pageSize = 500;
+  for (let offset = 0; sources.length; offset += pageSize) {
+    const playlists = await api.getLibraryPlaylists(
+      undefined,
+      undefined,
+      pageSize,
+      offset,
+    );
+    for (const playlist of playlists) {
+      for (let i = sources.length - 1; i >= 0; i--) {
+        const source = sources[i];
+        if (
+          (source.provider === "library" &&
+            source.itemId === playlist.item_id) ||
+          playlist.provider_mappings.some(
+            (mapping) =>
+              mapping.item_id === source.itemId &&
+              (mapping.provider_instance === source.provider ||
+                mapping.provider_domain === source.provider),
+          )
+        ) {
+          result[source.uri] = playlist.is_dynamic;
+          sources.splice(i, 1);
+        }
+      }
+    }
+    if (playlists.length < pageSize) break;
+  }
+  return result;
+}
+
+let loadRequest = 0;
 watch(showDialog, async (open) => {
+  const request = ++loadRequest;
   if (open) {
     loading.value = true;
     name.value = props.playlist.name;
     loadedRules.value = null;
+    initialSourceMode.value = false;
     loadedArtistItems.value = [];
     loadedAlbumItems.value = [];
     loadedExcludedArtistItems.value = [];
     loadedExcludedAlbumItems.value = [];
+    loadedSourcePlaylistDynamics.value = {};
 
     try {
-      const fetchedRules = await api.getSmartPlaylistRules(props.dbPlaylistId);
+      let fetchedRules: SmartPlaylistRules | null;
+      let sourceMode = false;
+      try {
+        fetchedRules = await api.getSmartPlaylistRules(props.dbPlaylistId);
+      } catch (error) {
+        if (!(error instanceof ApiCommandError) || error.error_code !== 22) {
+          throw error;
+        }
+        fetchedRules = await api.getSmartPlaylistEditRules(props.dbPlaylistId);
+        sourceMode = true;
+      }
+      if (request !== loadRequest) return;
+      initialSourceMode.value = sourceMode;
 
       if (fetchedRules) {
+        const dynamics = await loadSourcePlaylistDynamics(
+          fetchedRules.source_uris ?? [],
+        );
+        if (request !== loadRequest) return;
+        loadedSourcePlaylistDynamics.value = dynamics;
         await Promise.all([
           ...fetchedRules.artist_ids.map(async (id) => {
             const nameFromRules = fetchedRules.artist_names?.[id];
@@ -216,10 +294,14 @@ watch(showDialog, async (open) => {
             }
           }),
         ]);
+        if (request !== loadRequest) return;
         loadedRules.value = fetchedRules;
       }
-    } catch {
+    } catch (e) {
+      if (request !== loadRequest) return;
       loadedRules.value = null;
+      toast.error(String(e));
+      showDialog.value = false;
     }
     loading.value = false;
   } else {
@@ -237,12 +319,32 @@ function onTrackCountUpdate(
   isCountingTracks.value = counting;
 }
 
+async function cleanMissingSources() {
+  if (isSaving.value || !rulesForm.value) return;
+  isSaving.value = true;
+  try {
+    await api.cleanSmartPlaylistMissingSources(
+      props.dbPlaylistId,
+      rulesForm.value.getFinalRules(),
+    );
+    toast.success($t("smart_playlist.cleanup_sources_done"));
+    showDialog.value = false;
+    emit("saved");
+  } catch (error) {
+    toast.error(String(error));
+  } finally {
+    isSaving.value = false;
+  }
+}
+
 async function doSave() {
   if (isSaving.value) return;
-  const errors = rulesForm.value!.validate();
-  if (errors.length) {
-    toast.error(errors[0]);
-    return;
+  if (rulesForm.value!.hasChanges) {
+    const errors = rulesForm.value!.validate();
+    if (errors.length) {
+      toast.error(errors[0]);
+      return;
+    }
   }
   const trimmedName = name.value.trim();
   if (!trimmedName) {
@@ -251,16 +353,20 @@ async function doSave() {
   }
   isSaving.value = true;
   try {
-    if (nameDirty.value) {
-      await api.updatePlaylist(
-        props.dbPlaylistId,
-        { ...props.playlist, name: trimmedName },
-        true,
-      );
-    }
+    let updatedPlaylist = props.playlist;
     if (rulesForm.value!.hasChanges) {
       const finalRules = rulesForm.value!.getFinalRules();
       await api.updateSmartPlaylistRules(props.dbPlaylistId, finalRules);
+      if (nameDirty.value) {
+        updatedPlaylist = await api.getPlaylist(props.dbPlaylistId, "library");
+      }
+    }
+    if (nameDirty.value) {
+      await api.updatePlaylist(
+        props.dbPlaylistId,
+        { ...updatedPlaylist, name: trimmedName },
+        true,
+      );
     }
     toast.success($t("smart_playlist.edited", { name: trimmedName }));
     showDialog.value = false;
