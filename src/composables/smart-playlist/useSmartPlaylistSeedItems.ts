@@ -191,14 +191,20 @@ export function useSmartPlaylistSeedItems(
   }
 
   function loadSeedsFromUris(
-    uris: { uri: string; kind: SeedKind; isDynamic?: boolean }[],
+    uris: {
+      uri: string;
+      kind: SeedKind;
+      isDynamic?: boolean;
+      subtitle?: string;
+    }[],
     names: Record<string, string> | undefined,
   ) {
-    seeds.value = uris.map(({ uri, kind, isDynamic }) => ({
+    seeds.value = uris.map(({ uri, kind, isDynamic, subtitle }) => ({
       uri,
       kind,
       name: names?.[uri] ?? uri,
       ...(isDynamic === undefined ? {} : { isDynamic }),
+      ...(subtitle === undefined ? {} : { subtitle }),
     }));
   }
 
