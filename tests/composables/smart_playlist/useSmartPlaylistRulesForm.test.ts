@@ -25,13 +25,14 @@ enableAutoUnmount(afterEach);
 function createForm(
   initialRules?: SmartPlaylistRules,
   initialSourcePlaylistDynamics?: Record<string, boolean>,
+  initialSourceMode?: boolean,
 ) {
   let form!: ReturnType<typeof useSmartPlaylistRulesForm>;
   mount(
     defineComponent({
       setup() {
         form = useSmartPlaylistRulesForm(
-          { initialRules, initialSourcePlaylistDynamics },
+          { initialRules, initialSourcePlaylistDynamics, initialSourceMode },
           vi.fn(),
         );
         return () => null;
@@ -123,6 +124,15 @@ describe("smart playlist favorite rules", () => {
 });
 
 describe("selected smart playlist sources", () => {
+  it("keeps source mode when no selected sources are visible", async () => {
+    const form = createForm(baseRules, undefined, true);
+    await flushPromises();
+    expect(form.mode.value).toBe("sources");
+    expect(form.validate()).toContain(
+      "Choose at least one track, album, playlist or folder.",
+    );
+  });
+
   it("round-trips a folder-only source and validates it", async () => {
     const form = createForm({
       ...baseRules,
@@ -195,6 +205,31 @@ describe("selected smart playlist sources", () => {
     form.preserveSourceOrder.value = true;
     expect(form.validate()).toHaveLength(1);
     expect(form.seedInvalid.value).toBe(true);
+  });
+
+  it("allows removing an unavailable playlist before saving ordered sources", async () => {
+    const uri = "library://playlist/1";
+    const form = createForm({
+      ...baseRules,
+      source_uris: [uri, "library://track/2"],
+      preserve_source_order: true,
+    });
+    await flushPromises();
+    expect(form.sourceItems.seeds.value).toEqual([
+      expect.objectContaining({
+        uri,
+        kind: "playlist",
+        subtitle: "Unavailable",
+      }),
+      expect.objectContaining({ uri: "library://track/2", kind: "track" }),
+    ]);
+    expect(form.validate()).toHaveLength(1);
+    form.preserveSourceOrder.value = false;
+    expect(form.validate()).toEqual([]);
+    form.preserveSourceOrder.value = true;
+    form.sourceItems.removeSeed(uri);
+    expect(form.validate()).toEqual([]);
+    expect(form.getFinalRules().source_uris).toEqual(["library://track/2"]);
   });
 
   it("uses library filters without requiring a similar-tracks provider", () => {

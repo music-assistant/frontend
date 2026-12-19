@@ -33,6 +33,7 @@
           <SmartPlaylistRulesForm
             ref="rulesForm"
             :initial-rules="loadedRules"
+            :initial-source-mode="initialSourceMode"
             :initial-artist-items="loadedArtistItems"
             :initial-album-items="loadedAlbumItems"
             :initial-excluded-artist-items="loadedExcludedArtistItems"
@@ -49,6 +50,18 @@
           :matching-track-count="matchingTrackCount"
           :matching-duration="matchingDuration"
         />
+        <div v-if="rulesForm?.mode === 'sources'" class="flex flex-col gap-2">
+          <p class="text-xs text-muted-foreground">
+            {{ $t("smart_playlist.cleanup_sources_hint") }}
+          </p>
+          <Button
+            variant="outline"
+            :disabled="isSaving"
+            @click="cleanMissingSources"
+          >
+            {{ $t("smart_playlist.cleanup_sources") }}
+          </Button>
+        </div>
       </div>
 
       <DialogFooter>
@@ -86,7 +99,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { canManagePlaylist } from "@/helpers/playlist_access";
-import api from "@/plugins/api";
+import api, { ApiCommandError } from "@/plugins/api";
 import {
   type Playlist,
   Scope,
@@ -130,6 +143,7 @@ const isCountingTracks = ref(false);
 const rulesForm = ref<InstanceType<typeof SmartPlaylistRulesForm>>();
 
 const loadedRules = ref<SmartPlaylistRules | null>(null);
+const initialSourceMode = ref(false);
 const loadedArtistItems = ref<{ id: number; name: string }[]>([]);
 const loadedAlbumItems = ref<{ id: number; name: string }[]>([]);
 const loadedExcludedArtistItems = ref<{ id: number; name: string }[]>([]);
@@ -144,6 +158,7 @@ function resetDialogState() {
   matchingDuration.value = null;
   isCountingTracks.value = false;
   loadedRules.value = null;
+  initialSourceMode.value = false;
   loadedArtistItems.value = [];
   loadedAlbumItems.value = [];
   loadedExcludedArtistItems.value = [];
@@ -187,9 +202,6 @@ async function loadSourcePlaylistDynamics(
     }
     if (playlists.length < pageSize) break;
   }
-  if (sources.length) {
-    throw new Error($t("items_load_failed"));
-  }
   return result;
 }
 
@@ -200,6 +212,7 @@ watch(showDialog, async (open) => {
     loading.value = true;
     name.value = props.playlist.name;
     loadedRules.value = null;
+    initialSourceMode.value = false;
     loadedArtistItems.value = [];
     loadedAlbumItems.value = [];
     loadedExcludedArtistItems.value = [];
@@ -207,8 +220,19 @@ watch(showDialog, async (open) => {
     loadedSourcePlaylistDynamics.value = {};
 
     try {
-      const fetchedRules = await api.getSmartPlaylistRules(props.dbPlaylistId);
+      let fetchedRules: SmartPlaylistRules | null;
+      let sourceMode = false;
+      try {
+        fetchedRules = await api.getSmartPlaylistRules(props.dbPlaylistId);
+      } catch (error) {
+        if (!(error instanceof ApiCommandError) || error.error_code !== 22) {
+          throw error;
+        }
+        fetchedRules = await api.getSmartPlaylistEditRules(props.dbPlaylistId);
+        sourceMode = true;
+      }
       if (request !== loadRequest) return;
+      initialSourceMode.value = sourceMode;
 
       if (fetchedRules) {
         const dynamics = await loadSourcePlaylistDynamics(
@@ -295,12 +319,32 @@ function onTrackCountUpdate(
   isCountingTracks.value = counting;
 }
 
+async function cleanMissingSources() {
+  if (isSaving.value || !rulesForm.value) return;
+  isSaving.value = true;
+  try {
+    await api.cleanSmartPlaylistMissingSources(
+      props.dbPlaylistId,
+      rulesForm.value.getFinalRules(),
+    );
+    toast.success($t("smart_playlist.cleanup_sources_done"));
+    showDialog.value = false;
+    emit("saved");
+  } catch (error) {
+    toast.error(String(error));
+  } finally {
+    isSaving.value = false;
+  }
+}
+
 async function doSave() {
   if (isSaving.value) return;
-  const errors = rulesForm.value!.validate();
-  if (errors.length) {
-    toast.error(errors[0]);
-    return;
+  if (rulesForm.value!.hasChanges) {
+    const errors = rulesForm.value!.validate();
+    if (errors.length) {
+      toast.error(errors[0]);
+      return;
+    }
   }
   const trimmedName = name.value.trim();
   if (!trimmedName) {

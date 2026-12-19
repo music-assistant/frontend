@@ -83,6 +83,7 @@ export interface RuleRow {
 
 export interface SmartPlaylistRulesFormInit {
   initialRules?: SmartPlaylistRules | null;
+  initialSourceMode?: boolean;
   initialArtistItems?: RuleValue[];
   initialAlbumItems?: RuleValue[];
   initialExcludedArtistItems?: RuleValue[];
@@ -446,9 +447,12 @@ export function useSmartPlaylistRulesForm(
         })),
       ];
       const isSeed = seedEntries.length > 0;
-      const sourceEntries: { uri: string; kind: SeedKind }[] = (
-        initial.source_uris ?? []
-      ).map((uri) => {
+      const sourceEntries: {
+        uri: string;
+        kind: SeedKind;
+        isDynamic?: boolean;
+        subtitle?: string;
+      }[] = (initial.source_uris ?? []).map((uri) => {
         const type = uri.includes("://")
           ? uri.split("://")[1]?.split("/")[0]
           : uri.split(":")[1];
@@ -460,11 +464,18 @@ export function useSmartPlaylistRulesForm(
             kind === "playlist"
               ? props.initialSourcePlaylistDynamics?.[uri]
               : undefined,
+          subtitle:
+            kind === "playlist" &&
+            props.initialSourcePlaylistDynamics?.[uri] === undefined
+              ? $t("smart_playlist.source_unavailable")
+              : undefined,
         };
       });
       mode.value = isSeed
         ? "seed"
-        : sourceEntries.length || initial.source_folder_paths?.length
+        : props.initialSourceMode ||
+            sourceEntries.length ||
+            initial.source_folder_paths?.length
           ? "sources"
           : "library";
       logic.value = initial.logic ?? "AND";
@@ -707,6 +718,15 @@ export function useSmartPlaylistRulesForm(
       ) {
         seedInvalid.value = true;
         errors.push($t("smart_playlist.source_order_dynamic_error"));
+      }
+      if (
+        preserveSourceOrder.value &&
+        sourceItems.seeds.value.some(
+          (item) => item.kind === "playlist" && item.isDynamic === undefined,
+        )
+      ) {
+        seedInvalid.value = true;
+        errors.push($t("smart_playlist.source_order_unavailable_error"));
       }
     } else if (mode.value === "seed") {
       if (!seedItems.hasSeed.value) {

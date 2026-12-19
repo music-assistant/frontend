@@ -105,6 +105,7 @@ type Props = SmartPlaylistRulesFormInit & {
 
 const props = withDefaults(defineProps<Props>(), {
   initialRules: null,
+  initialSourceMode: false,
   initialArtistItems: () => [],
   initialAlbumItems: () => [],
   initialExcludedArtistItems: () => [],

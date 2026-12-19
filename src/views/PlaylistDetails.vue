@@ -110,7 +110,7 @@
       </DialogContent>
     </Dialog>
     <EditSmartPlaylistDialog
-      v-if="smartRules && itemDetails"
+      v-if="canEditRules && itemDetails"
       v-model:open="showEditDialog"
       :db-playlist-id="props.itemId"
       :playlist="itemDetails"
@@ -206,9 +206,11 @@ const canShare = computed(
 // the rules are the contents of a smart playlist
 const canEditRules = computed(
   () =>
-    !!smartRules.value &&
     canEditLibrary.value &&
     itemDetails.value !== undefined &&
+    itemDetails.value.provider_mappings.some(
+      (mapping) => mapping.provider_domain === "smart_playlist",
+    ) &&
     canEditPlaylistContents(
       itemDetails.value,
       store.currentUser,
