@@ -123,6 +123,7 @@ import {
 } from "@/composables/useFirstRunSetup";
 import { useOnboarding } from "@/composables/useOnboarding";
 import { offerOnboardingSurvey } from "@/composables/useOnboardingSurvey";
+import { offerSeasonalWrap } from "@/composables/useSeasonalWrap";
 
 const router = useRouter();
 // the wizard for a fresh install and the welcome for a new member both open as
@@ -465,6 +466,7 @@ const completeInitialization = async () => {
     openOnboarding();
   } else {
     offerOnboardingSurvey();
+    offerSeasonalWrap();
   }
   // Don't push to any route here - let the router handle navigation naturally
   // from the URL hash. The router config already redirects "/" to "/discover"
