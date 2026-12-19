@@ -1,4 +1,5 @@
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
+import { setUserPreference } from "@/composables/userPreferences";
 import { formatCount } from "@/helpers/statistics_format";
 import { approximateHours, wrapMonths } from "@/helpers/statistics_wrap";
 import { getImageThumbForItem } from "@/helpers/utils";
@@ -22,9 +23,22 @@ const loading = ref(false);
 let owner: string | undefined;
 // whether a request for the owner's wrap has finished, after which reconnects load quietly
 let loaded = false;
+// whether the next request that finishes may open the dialog by itself
+let offered = false;
 // the dialog only shows with a wrap, so it closes when the wrap held is dropped
 watch(wrap, (value) => {
   if (!value) open.value = false;
+});
+
+// user preference holding the period of the last wrap the user closed
+const WRAP_SEEN_PREFERENCE = "statistics.wrapSeen";
+const seenPeriod = () => store.currentUser?.preferences?.[WRAP_SEEN_PREFERENCE];
+
+// closing the dialog, however it was opened, marks the wrap held as seen
+watch(open, (isOpen) => {
+  const period = wrap.value?.summary.period;
+  if (isOpen || !period || seenPeriod() === period) return;
+  void setUserPreference(WRAP_SEEN_PREFERENCE, period);
 });
 
 // large enough for the biggest cover the wrap shows, and one size so each image loads once
@@ -61,6 +75,15 @@ const artwork = computed(() => [
   ),
 ]);
 
+/**
+ * Let the dialog open by itself after the next request for the wrap, if the
+ * user has not closed that wrap before and neither the fullscreen player nor
+ * a frameless (kiosk) view is shown. Only that request may open it.
+ */
+export function offerSeasonalWrap(): void {
+  offered = true;
+}
+
 async function load(): Promise<void> {
   if (
     api.state.value !== ConnectionState.INITIALIZED ||
@@ -76,9 +99,19 @@ async function load(): Promise<void> {
   loading.value = !loaded;
   try {
     wrap.value = await api.getSeasonalWrap();
+    // the fullscreen player and a kiosk view keep the screen
+    if (
+      offered &&
+      wrap.value &&
+      wrap.value.summary.period !== seenPeriod() &&
+      !store.showFullscreenPlayer &&
+      !store.frameless
+    )
+      open.value = true;
   } catch {
     // an extra, so a failure stays quiet: the wrap held is kept and the next connection asks again
   } finally {
+    offered = false;
     loading.value = false;
     loaded = true;
   }
@@ -94,6 +127,7 @@ async function load(): Promise<void> {
  * signed-in user's wrap is under way. `months` names the wrap's months ("Dec to Feb"),
  * `hours` its listening time ("About 94 hours"), empty when that is unknown, and
  * `artwork` holds the covers of its top tracks, the first being the wrap's own.
+ * Closing the dialog marks the wrap held as seen, so `offerSeasonalWrap` leaves it closed.
  */
 export function useSeasonalWrap() {
   return { wrap, open, loading, months, hours, artwork, load };
