@@ -254,9 +254,13 @@ import {
 import {
   getPlayerSection,
   type PlayerSection,
+  SHOW_ACTIVE_PLAYERS_FIRST_PREFERENCE,
   SHOW_GROUPED_PLAYERS_PREFERENCE,
+  SHOW_SELECTED_PLAYER_FIRST_PREFERENCE,
   useOrderedPlayers,
+  useShowActivePlayersFirst,
   useShowGroupedPlayers,
+  useShowSelectedPlayerFirst,
 } from "@/composables/useOrderedPlayers";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { useWebPlayerPrompt } from "@/composables/useWebPlayerPrompt";
@@ -302,8 +306,8 @@ const SEARCH_PLAYER_THRESHOLD = 10;
 const BUILTIN_PLAYER_PREFERENCE = "<builtinplayer>";
 const PLAYER_SELECT_PREFERENCES = {
   showVolumeForActivePlayersOnly: "playerSelect.showVolumeForActivePlayersOnly",
-  showSelectedPlayerFirst: "playerSelect.showSelectedPlayerFirst",
-  showActivePlayersFirst: "playerSelect.showActivePlayersFirst",
+  showSelectedPlayerFirst: SHOW_SELECTED_PLAYER_FIRST_PREFERENCE,
+  showActivePlayersFirst: SHOW_ACTIVE_PLAYERS_FIRST_PREFERENCE,
   showGroupMemberNames: "playerSelect.showGroupMemberNames",
   showGroupedPlayers: SHOW_GROUPED_PLAYERS_PREFERENCE,
   offerMoveOrJoin: OFFER_MOVE_OR_JOIN_PREFERENCE,
@@ -322,14 +326,8 @@ const showVolumeForActivePlayersOnly = getPreference<boolean>(
   PLAYER_SELECT_PREFERENCES.showVolumeForActivePlayersOnly,
   true,
 );
-const showSelectedPlayerFirst = getPreference<boolean>(
-  PLAYER_SELECT_PREFERENCES.showSelectedPlayerFirst,
-  true,
-);
-const showActivePlayersFirst = getPreference<boolean>(
-  PLAYER_SELECT_PREFERENCES.showActivePlayersFirst,
-  true,
-);
+const showSelectedPlayerFirst = useShowSelectedPlayerFirst();
+const showActivePlayersFirst = useShowActivePlayersFirst();
 const showGroupMemberNames = getPreference<boolean>(
   PLAYER_SELECT_PREFERENCES.showGroupMemberNames,
   true,

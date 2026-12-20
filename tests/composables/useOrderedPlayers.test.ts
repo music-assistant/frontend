@@ -1,7 +1,11 @@
 import {
   getPlayerSection,
+  SHOW_ACTIVE_PLAYERS_FIRST_PREFERENCE,
   SHOW_GROUPED_PLAYERS_PREFERENCE,
+  SHOW_SELECTED_PLAYER_FIRST_PREFERENCE,
   useOrderedPlayers,
+  useShowActivePlayersFirst,
+  useShowSelectedPlayerFirst,
 } from "@/composables/useOrderedPlayers";
 import {
   PlaybackState,
@@ -55,6 +59,7 @@ describe("useOrderedPlayers", () => {
         hide_in_ui: true,
       }),
     };
+    storeMock.activePlayerId = undefined;
     storeMock.currentUser = user();
   });
 
@@ -68,6 +73,39 @@ describe("useOrderedPlayers", () => {
     });
 
     expect(listedNames()).toEqual(["Attic", "Kitchen", "Study"]);
+  });
+
+  it("keeps the order when another player is selected and the selected player does not come first", () => {
+    apiMock.players.attic = player({ player_id: "attic", name: "Attic" });
+    const ordered = useOrderedPlayers({ selectedPlayerFirst: false });
+
+    storeMock.activePlayerId = "kitchen";
+    const names = ordered.value.map((listed) => listed.name);
+
+    expect(names).toEqual(["Attic", "Kitchen"]);
+  });
+});
+
+describe("player order preferences", () => {
+  beforeEach(() => {
+    storeMock.currentUser = user();
+  });
+
+  it("puts the selected and active players first by default", () => {
+    expect(useShowSelectedPlayerFirst().value).toBe(true);
+    expect(useShowActivePlayersFirst().value).toBe(true);
+  });
+
+  it("follows the user's choices", () => {
+    storeMock.currentUser = user({
+      preferences: {
+        [SHOW_SELECTED_PLAYER_FIRST_PREFERENCE]: false,
+        [SHOW_ACTIVE_PLAYERS_FIRST_PREFERENCE]: false,
+      },
+    });
+
+    expect(useShowSelectedPlayerFirst().value).toBe(false);
+    expect(useShowActivePlayersFirst().value).toBe(false);
   });
 });
 
