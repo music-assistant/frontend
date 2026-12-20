@@ -2232,6 +2232,19 @@ export class MusicAssistantApi {
     return this.statisticsApi.getPlaysOverTime(period, granularity, users);
   }
 
+  /** Seconds of audiobook and podcast listening per bucket. */
+  public async getListeningTimeOverTime(
+    period: StatisticsPeriod = "week",
+    granularity: StatisticsGranularity = "day",
+    users?: StatisticsUsers,
+  ): Promise<StatisticsTimeSeriesPoint[]> {
+    return this.statisticsApi.getListeningTimeOverTime(
+      period,
+      granularity,
+      users,
+    );
+  }
+
   public async getListeningActivity(
     period: StatisticsPeriod = "week",
     users?: StatisticsUsers,

@@ -9,6 +9,7 @@ import {
   type TopItemsMediaType,
 } from "@/composables/useStatistics";
 import { ConnectionState } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import {
   EventType,
   MediaType,
@@ -30,6 +31,7 @@ const { api, unsubscribe, toastError } = vi.hoisted(() => ({
     getPlaysOverTime: vi.fn(),
     getListeningActivity: vi.fn(),
     getListeningTime: vi.fn(),
+    getListeningTimeOverTime: vi.fn(),
     getGenreDistribution: vi.fn(),
     getDecadeDistribution: vi.fn(),
     getAllUsers: vi.fn(),
@@ -60,6 +62,13 @@ const ALL_SECTIONS: StatisticsSection[] = [
   "listeningTime",
   "genreDistribution",
   "decadeDistribution",
+];
+const LISTENING_SECTIONS: StatisticsSection[] = [
+  "audiobookListeningOverTime",
+  "audiobookListeningTime",
+  "podcastListeningTime",
+  "authorListeningTime",
+  "narratorListeningTime",
 ];
 
 const scopes: EffectScope[] = [];
@@ -139,6 +148,7 @@ describe("useStatistics", () => {
       api.getPlaysOverTime,
       api.getListeningActivity,
       api.getListeningTime,
+      api.getListeningTimeOverTime,
       api.getGenreDistribution,
       api.getDecadeDistribution,
     ]) {
@@ -196,6 +206,46 @@ describe("useStatistics", () => {
       expect(api.getDecadeDistribution).toHaveBeenCalledWith("week", 10, sent);
       expect(statistics.loading.value).toBe(false);
       expect(statistics.failed.value.size).toBe(0);
+    },
+  );
+
+  it("loads the audiobook and podcast listening time of the period", async () => {
+    const users = { users: ["alice"] };
+    setupStatistics(LISTENING_SECTIONS, true, undefined, users);
+    await flushPromises();
+
+    expect(api.getListeningTimeOverTime).toHaveBeenCalledExactlyOnceWith(
+      "week",
+      "day",
+      users,
+    );
+    expect(api.getListeningTime.mock.calls).toEqual(
+      ["audiobook", "podcast", "author", "narrator"].map((groupBy) => [
+        "week",
+        groupBy,
+        10,
+        users,
+      ]),
+    );
+  });
+
+  it.each([
+    { error: new ApiCommandError("unknown command", 12), failed: [] },
+    { error: new ApiCommandError("unknown group_by", 3), failed: [] },
+    { error: new Error("offline"), failed: LISTENING_SECTIONS },
+  ])(
+    "leaves listening time empty without an error only on a server without it ($error.message)",
+    async ({ error, failed }) => {
+      api.getListeningTimeOverTime.mockRejectedValue(error);
+      api.getListeningTime.mockRejectedValue(error);
+      const statistics = setupStatistics(LISTENING_SECTIONS);
+      await flushPromises();
+      statistics.period.value = "month";
+      await flushPromises();
+
+      expect([...statistics.failed.value]).toEqual(failed);
+      expect(statistics.data.value.audiobookListeningOverTime).toEqual([]);
+      expect(toastError).toHaveBeenCalledTimes(failed.length ? 1 : 0);
     },
   );
 

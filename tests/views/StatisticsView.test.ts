@@ -1,3 +1,4 @@
+import StatisticsAudiobooksSection from "@/components/statistics/StatisticsAudiobooksSection.vue";
 import StatisticsPeriodSelect from "@/components/statistics/StatisticsPeriodSelect.vue";
 import StatisticsLibraryInfo from "@/components/statistics/StatisticsLibraryInfo.vue";
 import StatisticsUserSelect from "@/components/statistics/StatisticsUserSelect.vue";
@@ -106,6 +107,11 @@ const emptyData = (): StatisticsData => ({
   listeningTime: [],
   genreDistribution: [],
   decadeDistribution: [],
+  audiobookListeningOverTime: [],
+  audiobookListeningTime: [],
+  podcastListeningTime: [],
+  authorListeningTime: [],
+  narratorListeningTime: [],
 });
 
 beforeEach(() => {
@@ -216,7 +222,7 @@ describe("StatisticsView", () => {
 
     const options = useStatistics.mock.calls[0][0];
     expect(options.period.value).toBe("month");
-    expect(options.sections).toHaveLength(7);
+    expect(options.sections).toHaveLength(12);
   });
 
   it("shows the empty state of each section when nothing was played", () => {
@@ -264,6 +270,35 @@ describe("StatisticsView", () => {
     expect(rows[1].find('[role="img"]').attributes("aria-label")).toBe(
       "25% of the plays of number one",
     );
+  });
+
+  it("shows audiobook and podcast listening time only to those who listened", async () => {
+    const wrapper = mountView();
+    expect(wrapper.text()).not.toContain("Audiobooks and podcasts");
+
+    statistics.data.value = {
+      ...emptyData(),
+      audiobookListeningOverTime: [
+        { timestamp: "2026-10-13", value: 5400 },
+        { timestamp: "2026-10-14", value: 1800 },
+      ],
+      audiobookListeningTime: [{ name: "Dune", minutes: 95 }],
+      podcastListeningTime: [{ name: "The Daily", minutes: 25 }],
+      authorListeningTime: [{ name: "Frank Herbert", minutes: 95 }],
+      narratorListeningTime: [{ name: "Scott Brick", minutes: 95 }],
+    };
+    await flushPromises();
+    const section = wrapper.findComponent(StatisticsAudiobooksSection);
+
+    expect(section.text()).toContain("Audiobooks and podcasts");
+    expect(section.text()).toContain("2 h 0 min");
+    expect(section.text()).toContain("Dune1 h 35 min");
+    expect(section.text()).toContain("The Daily25 min");
+    expect(section.text()).toContain("Frank Herbert");
+    section.getComponent(Tabs).vm.$emit("update:modelValue", "narrator");
+    await flushPromises();
+    expect(section.text()).toContain("Scott Brick");
+    expect(section.text()).not.toContain("Frank Herbert");
   });
 
   it("keeps a new period in the url", async () => {
