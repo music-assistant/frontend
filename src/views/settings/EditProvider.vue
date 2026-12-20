@@ -3,7 +3,7 @@
     <div v-if="config && providerManifest">
       <PlayerStatusBanner
         v-if="!config.enabled"
-        class="min-h-16 items-center max-md:mb-4 max-md:min-h-[84px] md:mb-6 [&_[data-slot=alert-description]>span]:basis-0"
+        class="max-md:mb-4 md:mb-6"
         :message="$t('settings.provider_disabled')"
         :action-label="
           canToggleSource(config) ? $t('settings.enable') : undefined
