@@ -7,6 +7,7 @@ import {
   Folder,
   Heart,
   History,
+  ListMusic,
   Mic2,
   Tags,
   Timer,
@@ -20,6 +21,7 @@ export function fieldIcon(field: RuleField): Component {
     .with("artist", () => Mic2)
     .with("album", () => Disc3)
     .with("album_type", () => Disc3)
+    .with("playlist", () => ListMusic)
     .with("folder", () => Folder)
     .with("favorite", () => Heart)
     .with("year", () => CalendarRange)

@@ -165,6 +165,7 @@ function fieldLabel(field: RuleField): string {
     .with("album_type", () => $t("album_type_label"))
     .with("artist", () => $t("artist"))
     .with("album", () => $t("album"))
+    .with("playlist", () => $t("playlist"))
     .with("folder", () => $t("smart_playlist.field_folder"))
     .with("favorite", () => $t("smart_playlist.field_favorite"))
     .with("explicit", () => $t("smart_playlist.field_explicit"))

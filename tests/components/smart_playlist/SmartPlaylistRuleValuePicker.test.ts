@@ -10,6 +10,8 @@ import {
   type BrowseFolder,
 } from "@/plugins/api/interfaces";
 import { artist } from "../../fixtures/artist";
+import { playlist } from "../../fixtures/playlist";
+import { providerMapping } from "../../fixtures/providerMapping";
 import {
   enableAutoUnmount,
   flushPromises,
@@ -22,6 +24,7 @@ import { toast } from "vue-sonner";
 vi.mock("@/plugins/api", () => ({
   default: {
     getLibraryArtists: vi.fn(async () => []),
+    getLibraryPlaylists: vi.fn(async () => []),
     browse: vi.fn(async () => []),
     providers: {
       "filesystem_local--music": {
@@ -71,14 +74,22 @@ const ARTISTS = [
 
 const getLibraryArtists = vi.mocked(api.getLibraryArtists);
 const browse = vi.mocked(api.browse);
+const getLibraryPlaylists = vi.mocked(api.getLibraryPlaylists);
 
-const mountPicker = (source: "genre" | "artist" | "folder" = "genre") =>
+const mountPicker = (
+  source: "genre" | "artist" | "folder" | "playlist" = "genre",
+) =>
   mount(SmartPlaylistRuleValuePicker, {
     props: {
       source,
       selectedIds: [],
       preloadedOptions: source === "genre" ? GENRES : [],
-      addLabel: source === "genre" ? "Genre" : "Artist",
+      addLabel:
+        source === "genre"
+          ? "Genre"
+          : source === "artist"
+            ? "Artist"
+            : "Playlist",
     },
     attachTo: document.body,
   });
@@ -163,6 +174,8 @@ describe("SmartPlaylistRuleValuePicker", () => {
     document.body.innerHTML = "";
     getLibraryArtists.mockReset();
     getLibraryArtists.mockResolvedValue([]);
+    getLibraryPlaylists.mockReset();
+    getLibraryPlaylists.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -249,6 +262,44 @@ describe("SmartPlaylistRuleValuePicker", () => {
     expect(rows(reopened)).toHaveLength(0);
     expect(isSpinning(reopened)).toBe(false);
     expect(reopened.textContent).toContain("Type at least 2 characters");
+  });
+
+  it("searches library playlists for the playlist source", async () => {
+    getLibraryPlaylists.mockResolvedValueOnce([
+      playlist({ item_id: "17", name: "Exclude List" }),
+    ]);
+
+    const content = await openPopover(mountPicker("playlist"));
+    await typeSearch(content, "exclude");
+
+    await vi.waitFor(() => expect(getLibraryPlaylists).toHaveBeenCalled());
+    expect(getLibraryPlaylists).toHaveBeenCalledWith(undefined, "exclude", 20);
+    await vi.waitFor(() => expect(rows(content)).toHaveLength(1));
+    expect(rows(content)[0].textContent).toContain("Exclude List");
+  });
+
+  it("leaves smart playlists out of the playlist results", async () => {
+    getLibraryPlaylists.mockResolvedValueOnce([
+      playlist({ item_id: "17", name: "Road trip" }),
+      playlist({
+        item_id: "18",
+        name: "Smart road mix",
+        provider_mappings: [
+          providerMapping({
+            item_id: "uuid-1",
+            provider_domain: "smart_playlist",
+            provider_instance: "smart_playlist--abc",
+          }),
+        ],
+      }),
+    ]);
+
+    const content = await openPopover(mountPicker("playlist"));
+    await typeSearch(content, "road");
+
+    await vi.waitFor(() => expect(rows(content)).toHaveLength(1));
+    expect(rows(content)[0].textContent).toContain("Road trip");
+    expect(content.textContent).not.toContain("Smart road mix");
   });
 
   it("drops a running remote search when it reopens", async () => {
