@@ -61,7 +61,7 @@
     <div
       v-if="loading || enabling"
       data-testid="loading-overlay"
-      class="fixed inset-0 z-[2000] flex items-center justify-center bg-black/[0.565]"
+      class="fixed inset-0 z-[2100] flex items-center justify-center bg-black/[0.565]"
     >
       <Spinner class="text-primary size-16" />
     </div>

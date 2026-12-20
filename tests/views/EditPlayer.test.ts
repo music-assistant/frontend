@@ -16,6 +16,7 @@ import {
 } from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
+import globalCss from "@/styles/global.css?inline";
 import EditConfig from "@/views/settings/EditConfig.vue";
 import EditPlayer from "@/views/settings/EditPlayer.vue";
 import PlayerSettingsHeader from "@/views/settings/PlayerSettingsHeader.vue";
@@ -333,6 +334,34 @@ describe("EditPlayer", () => {
     expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
       false,
     );
+  });
+
+  it("places the loading overlay above the mobile player bar and navigation", async () => {
+    const pending = Promise.withResolvers<PlayerConfig>();
+    apiMock.savePlayerConfig.mockReturnValueOnce(pending.promise);
+    const wrapper = await mountPlayerPage();
+    wrapper.findComponent({ name: "EditConfig" }).vm.$emit("submit", {});
+    await wrapper.vm.$nextTick();
+
+    const overlay = wrapper.get('[data-testid="loading-overlay"]');
+    const overlayZIndex = Number(
+      overlay
+        .classes()
+        .join(" ")
+        .match(/z-\[(\d+)\]/)?.[1],
+    );
+    for (const bar of [
+      "mobile bottom navigation",
+      "floating mobile player bar",
+    ]) {
+      const barZIndex = Number(
+        globalCss.match(new RegExp(`^\\s*(\\d+)\\s+${bar}`, "m"))?.[1],
+      );
+      expect(barZIndex).toBeGreaterThan(0);
+      expect(overlayZIndex).toBeGreaterThan(barZIndex);
+    }
+    pending.resolve(playerConfig());
+    await flushPromises();
   });
 
   it("leaves whether advanced settings show to the user's choice in the form", async () => {
