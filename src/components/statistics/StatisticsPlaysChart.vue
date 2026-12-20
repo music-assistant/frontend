@@ -62,8 +62,10 @@ const props = withDefaults(
     valueLabel?: string;
     // for the accessible summary
     title?: string;
+    // a value with its unit, for the accessible summary
+    formatValue?: (value: number) => string;
   }>(),
-  { valueLabel: undefined, title: undefined },
+  { valueLabel: undefined, title: undefined, formatValue: String },
 );
 
 // the 8 days of the rolling week, so each of them gets a label
@@ -106,7 +108,7 @@ const accessibleLabel = computed(() =>
     title: props.title ?? $t("statistics_plays_over_time"),
     values: props.data
       .filter((datum) => datum.plays > 0)
-      .map((datum) => `${datum.label}: ${datum.plays}`)
+      .map((datum) => `${datum.label}: ${props.formatValue(datum.plays)}`)
       .join(", "),
   }),
 );

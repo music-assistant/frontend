@@ -23,9 +23,10 @@
       <StatisticsPlaysChart
         :data="chartData"
         :value-label="
-          $t(inMinutes ? 'statistics_minutes_label' : 'statistics_hours_label')
+          $t(inHours ? 'statistics_hours_label' : 'statistics_minutes_label')
         "
         :title="$t('statistics_listening_time_over_time')"
+        :format-value="formatChartValue"
       />
     </StatisticsCard>
     <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -132,26 +133,27 @@ const totalSeconds = computed(() =>
     0,
   ),
 );
-// shown only to those who listened to audiobooks or podcasts in the period
+// shown only to those who listened to audiobooks or podcasts in the period,
+// for at least a minute
 const visible = computed(
   () =>
     !props.loading &&
-    (totalSeconds.value > 0 ||
+    (totalSeconds.value >= 60 ||
       SECTIONS.some((section) => props.failed.has(section))),
 );
 const totalLabel = computed(() =>
   formatListeningDuration(totalSeconds.value / 60, locale.value),
 );
-// the hours of today are at most an hour each
-const inMinutes = computed(() => props.period === "today");
+// the months of all time would run into thousands of minutes
+const inHours = computed(() => props.period === "all_time");
 // a week of days reads best as weekday names
 const preferWeekday = computed(() => props.period === "week");
 const chartData = computed<PlaysChartDatum[]>(() =>
   props.data.audiobookListeningOverTime.map((point) => ({
     // whole minutes, or hours to a tenth
-    plays: inMinutes.value
-      ? Math.round(point.value / 60)
-      : Math.round(point.value / 360) / 10,
+    plays: inHours.value
+      ? Math.round(point.value / 360) / 10
+      : Math.round(point.value / 60),
     label: formatBucketLabel(point.timestamp, locale.value),
     axisLabel: formatBucketAxisLabel(
       point.timestamp,
@@ -160,4 +162,6 @@ const chartData = computed<PlaysChartDatum[]>(() =>
     ),
   })),
 );
+const formatChartValue = (value: number) =>
+  formatListeningDuration(inHours.value ? value * 60 : value, locale.value);
 </script>

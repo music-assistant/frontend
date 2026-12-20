@@ -93,7 +93,11 @@ const BAR_CLASSES = [
 const locale = useCanonicalLocale();
 const rows = computed<TimeRankingRow[]>(() => {
   const longest = props.listeningTime[0]?.minutes ?? 0;
-  return props.listeningTime.map((entry, index) => ({
+  // a few seconds would read as 0 min
+  const listened = props.listeningTime.filter(
+    (entry) => Math.round(entry.minutes) > 0,
+  );
+  return listened.map((entry, index) => ({
     key: entry.item?.uri ?? entry.name,
     name: entry.name,
     durationLabel: formatListeningDuration(entry.minutes, locale.value),
