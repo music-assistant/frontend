@@ -2,7 +2,7 @@
   <Accordion
     type="single"
     collapsible
-    class="mb-6 rounded-lg border bg-card px-6"
+    class="mb-6 rounded-xl border bg-card px-6 shadow-sm"
   >
     <AccordionItem value="technical-details" class="border-0">
       <AccordionTrigger class="items-center gap-2 py-4 hover:no-underline">
