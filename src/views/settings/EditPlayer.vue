@@ -58,18 +58,18 @@
       @immediate-apply="onImmediateApply"
     />
 
-    <v-overlay
-      :model-value="loading || enabling"
-      scrim="true"
-      persistent
-      style="display: flex; align-items: center; justify-content: center"
+    <div
+      v-if="loading || enabling"
+      data-testid="loading-overlay"
+      class="fixed inset-0 z-[2000] flex items-center justify-center bg-background/80"
     >
-      <v-progress-circular indeterminate size="64" color="primary" />
-    </v-overlay>
+      <Spinner class="size-16" />
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { Spinner } from "@/components/ui/spinner";
 import { computed, markRaw, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useMediaQuery } from "@vueuse/core";

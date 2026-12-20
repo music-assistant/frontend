@@ -316,6 +316,25 @@ describe("EditPlayer", () => {
     expect(values.enabled).toBe(true);
   });
 
+  it("shows loading until a player settings save finishes", async () => {
+    const pending = Promise.withResolvers<PlayerConfig>();
+    apiMock.savePlayerConfig.mockReturnValueOnce(pending.promise);
+    const wrapper = await mountPlayerPage();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+      false,
+    );
+
+    wrapper.findComponent({ name: "EditConfig" }).vm.$emit("submit", {});
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(true);
+
+    pending.resolve(playerConfig());
+    await flushPromises();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+      false,
+    );
+  });
+
   it("leaves whether advanced settings show to the user's choice in the form", async () => {
     const wrapper = await mountPlayerPage();
 
@@ -472,6 +491,31 @@ describe("EditPlayer", () => {
     // the api toasts a refused save itself
     expect(toastMock.error).not.toHaveBeenCalled();
   });
+
+  it.each(["success", "failure"])(
+    "shows loading while enabling a player and clears it on %s",
+    async (result) => {
+      const pending = Promise.withResolvers<PlayerConfig>();
+      apiMock.getPlayerConfig.mockResolvedValue(
+        playerConfig({ enabled: false }),
+      );
+      apiMock.savePlayerConfig.mockReturnValueOnce(pending.promise);
+      const wrapper = await mountPlayerPage();
+
+      disabledBanner(wrapper).vm.$emit("action");
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+        true,
+      );
+
+      if (result === "success") pending.resolve(playerConfig());
+      else pending.reject(new Error("Enable failed"));
+      await flushPromises();
+      expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+        false,
+      );
+    },
+  );
 
   it("opens the shared player menu from the kebab", async () => {
     const wrapper = await mountPlayerPage();
