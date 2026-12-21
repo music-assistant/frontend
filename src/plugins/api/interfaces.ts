@@ -2607,7 +2607,7 @@ export interface AIRadioSection {
 
 export interface AIRadioOptionalGuards {
   min_gap_songs?: number;
-  max_per_60min?: number;
+  min_gap_minutes?: number;
   require_placeholders_present?: string[];
 }
 
