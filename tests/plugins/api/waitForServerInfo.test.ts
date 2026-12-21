@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EventType, type ServerInfoMessage } from "./interfaces";
-import { MusicAssistantApi } from "./index";
+import { EventType, type ServerInfoMessage } from "@/plugins/api/interfaces";
+import { MusicAssistantApi } from "@/plugins/api";
 
 const serverInfo = { server_id: "server-id" } as ServerInfoMessage;
 
