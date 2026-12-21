@@ -873,6 +873,98 @@ describe("EditPlayerDsp filter removal", () => {
   });
 });
 
+describe("EditPlayerDsp empty filter list", () => {
+  const noFilters = () => makeConfig({ filters: [] });
+
+  it("keeps the filter list on a phone layout after loading with no filters on desktop", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(noFilters());
+    const wrapper = await mountEditor();
+
+    store.forceMobileLayout = true;
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("keeps the filter list on a phone layout after the last filter is removed on desktop", async () => {
+    const wrapper = await mountEditor();
+    await deleteOpenFilter(wrapper);
+
+    store.forceMobileLayout = true;
+    await nextTick();
+    store.forceMobileLayout = false;
+    await nextTick();
+    store.forceMobileLayout = true;
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("keeps the filter list on a phone layout after a preset with no filters loads", async () => {
+    apiMock.applyDSPPreset.mockResolvedValue(
+      makeConfig({ filters: [], preset_id: "preset-1" }),
+    );
+    const wrapper = await mountEditor();
+    await wrapper.get(".preset-item").trigger("click");
+    await flushPromises();
+
+    store.forceMobileLayout = true;
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("keeps the filter list on a phone layout after another device removes every filter", async () => {
+    const wrapper = await mountEditor();
+    emitPlayerDSPUpdate(noFilters());
+    await nextTick();
+
+    store.forceMobileLayout = true;
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("opens the last filter when another device shortens the list past the open one", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          ...makeConfig().filters,
+          { type: DSPFilterType.GAIN, enabled: true, gain: -2 },
+        ],
+      }),
+    );
+    routeMock.route!.query = { stage: "1" };
+    const wrapper = await mountEditor();
+    expect(stageHeading(wrapper)).toBe("Gain");
+
+    emitPlayerDSPUpdate(makeConfig());
+    await nextTick();
+
+    expect(stageHeading(wrapper)).toBe("Tone Control");
+  });
+
+  it("returns to the filter list on a phone when another device removes the open filter", async () => {
+    store.forceMobileLayout = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          ...makeConfig().filters,
+          { type: DSPFilterType.GAIN, enabled: true, gain: -2 },
+        ],
+      }),
+    );
+    routeMock.route!.query = { stage: "1" };
+    const wrapper = await mountEditor();
+    expect(stageHeading(wrapper)).toBe("Gain");
+
+    emitPlayerDSPUpdate(makeConfig());
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+});
+
 describe("EditPlayerDsp stage link", () => {
   beforeEach(() => {
     apiMock.getDSPConfig.mockResolvedValue(

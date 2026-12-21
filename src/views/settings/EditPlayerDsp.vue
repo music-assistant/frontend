@@ -499,8 +499,6 @@ const selectStage = (index: number) => {
   selectedStage.value = index;
 };
 
-const defaultStage = () => (mobileLayout.value ? null : 0);
-
 const stageTitle = (index: number) => {
   const filter = dsp.value?.filters[index];
   return filter ? dspFilterTypeLabel(filter) : "";
@@ -654,7 +652,7 @@ const loadPreset = async (preset: DSPConfigPreset) => {
   saveTimeout = null;
   scheduledManualSave = undefined;
   localConfigGeneration += 1;
-  selectedStage.value = defaultStage();
+  selectedStage.value = null;
   const applyContext = {
     canceledManualSave,
     generation: localConfigGeneration,
@@ -730,7 +728,7 @@ const resetToDefaults = () => {
         output_gain: 0,
         preset_id: null,
       };
-      selectedStage.value = defaultStage();
+      selectedStage.value = null;
     },
   });
 };
@@ -746,11 +744,17 @@ const removePreset = (presetId?: string | null) => {
 
 // Watchers
 
+// The selection only ever points at a filter that is there. The desktop
+// layout opens the first filter when none is open, while a phone layout
+// shows the list instead.
 watch(
-  mobileLayout,
-  (isMobile) => {
-    if (!isMobile && selectedStage.value === null) {
-      selectStage(0);
+  [mobileLayout, () => dsp.value?.filters.length ?? 0, selectedStage],
+  ([isMobile, filterCount, selected]) => {
+    if (selected !== null && selected >= filterCount) {
+      selectedStage.value =
+        isMobile || filterCount === 0 ? null : filterCount - 1;
+    } else if (!isMobile && selected === null && filterCount > 0) {
+      selectedStage.value = 0;
     }
   },
   { immediate: true },
@@ -774,7 +778,7 @@ watch(
     localConfigGeneration += 1;
     const loadRequestId = ++playerLoadRequestId;
     clearServerDSPConfig();
-    selectedStage.value = defaultStage();
+    selectedStage.value = null;
     // Don't overwrite the config for the newly selected player
     if (val) {
       unsubPlayerDSP = api.subscribe(
