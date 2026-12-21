@@ -1,5 +1,6 @@
 import {
   getMusicQuizRoundAnnouncement,
+  getMusicQuizRoundResultText,
   getMusicQuizRoundSummary,
 } from "@/helpers/music_quiz_round_result";
 import { describe, expect, it, vi } from "vitest";
@@ -70,5 +71,15 @@ describe("getMusicQuizRoundAnnouncement", () => {
     ).toBe(
       "providers.music_quiz.result_not_this_time providers.music_quiz.result_points:250 providers.music_quiz.incorrect Placement +0 providers.music_quiz.correct Artist +250",
     );
+  });
+});
+
+describe("getMusicQuizRoundResultText", () => {
+  it.each([
+    [{ correct: 0, total: 4 }, "providers.music_quiz.strip_round_result_none"],
+    [{ correct: 4, total: 4 }, "providers.music_quiz.strip_round_result_all"],
+    [{ correct: 2, total: 4 }, "providers.music_quiz.strip_round_result:2,4"],
+  ])("describes %o", (result, text) => {
+    expect(getMusicQuizRoundResultText(result)).toBe(text);
   });
 });

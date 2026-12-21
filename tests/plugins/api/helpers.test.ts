@@ -34,6 +34,7 @@ import {
   isAudioSource,
   isExternalItem,
   isQueueInfiniteStream,
+  isUnmatchedExternalItem,
   queueSourceCrossfadeProvider,
   resolvePlayerQueue,
   waitForApiInitialization,
@@ -56,6 +57,7 @@ import { album } from "../../fixtures/album";
 import { itemMapping } from "../../fixtures/itemMapping";
 import { playerQueue } from "../../fixtures/playerQueue";
 import { playlist } from "../../fixtures/playlist";
+import { providerInstance } from "../../fixtures/providerInstance";
 import { providerMapping } from "../../fixtures/providerMapping";
 import { queueItem } from "../../fixtures/queueItem";
 import { track } from "../../fixtures/track";
@@ -105,6 +107,44 @@ describe("isExternalItem", () => {
   it("is false for items of the library and of a music service", () => {
     expect(isExternalItem(album({ provider: "library" }))).toBe(false);
     expect(isExternalItem(track({ provider: "spotify" }))).toBe(false);
+  });
+});
+
+describe("isUnmatchedExternalItem", () => {
+  const release = (mappings: ProviderMapping[] = []) =>
+    album({
+      item_id: "musicbrainz_releasegroupid:rg-1",
+      provider: "external",
+      provider_mappings: mappings,
+    });
+
+  beforeEach(() => {
+    api.providers["test_provider--1"] = providerInstance();
+  });
+
+  afterEach(() => {
+    delete api.providers["test_provider--1"];
+  });
+
+  it("is true for an external item no music service is known to have", () => {
+    expect(isUnmatchedExternalItem(release())).toBe(true);
+    expect(
+      isUnmatchedExternalItem(release([providerMapping({ available: false })])),
+    ).toBe(true);
+  });
+
+  it("is false for an external item one of the user's services has", () => {
+    expect(isUnmatchedExternalItem(release([providerMapping()]))).toBe(false);
+  });
+
+  it("is true while that service is unavailable", () => {
+    api.providers["test_provider--1"] = providerInstance({ available: false });
+
+    expect(isUnmatchedExternalItem(release([providerMapping()]))).toBe(true);
+  });
+
+  it("is false for items of the library and of a music service", () => {
+    expect(isUnmatchedExternalItem(album({ provider: "library" }))).toBe(false);
   });
 });
 

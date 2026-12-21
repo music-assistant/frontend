@@ -94,7 +94,7 @@ import SendspinPlayer from "./components/SendspinPlayer.vue";
 import PlayerBrowserMediaControls from "./layouts/default/PlayerOSD/PlayerBrowserMediaControls.vue";
 import {
   pruneStaleProviderFilters,
-  runAfterPreferenceWrites,
+  refreshCurrentUser,
 } from "./composables/userPreferences";
 import { initializeCompanionIntegration } from "./plugins/companion";
 import {
@@ -449,9 +449,14 @@ const completeInitialization = async () => {
   } else if (isGuestAccessSession) {
     router.push("/guest");
   } else if (isDashboardViewer) {
+    // A re-cast to a session that is still authenticated never reaches the login
+    // flow, so the url it was launched with is what re-pins it; the stored path
+    // only covers a plain reload, whose url no longer carries one.
     const pinnedPath = sanitizeDashboardViewerPath(
-      sessionStorage.getItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY),
+      urlParams.get("path") ??
+        sessionStorage.getItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY),
     );
+    sessionStorage.setItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY, pinnedPath);
     router.replace(pinnedPath);
   } else if (shouldOpenWelcome()) {
     // someone who has just been given an account of their own is welcomed into
@@ -685,38 +690,18 @@ onMounted(async () => {
     }
     // The server rewrites the sidebar shortcuts held on the user when a provider is removed.
     // Refresh before pruning, which saves preferences and would write the old set back.
-    // The refresh takes its turn among the preference writes: it waits for the ones on
-    // their way out and holds up the ones after it until it is in, so nothing is pruned
-    // or written from a snapshot older than the last write.
-    // It is about the account the event arrived for, as the prune below is about the one
-    // that started it: a copy fetched for a session that has since been signed out of
-    // must not land on whoever is signed in now.
     // Without a fresh user there is nothing safe to prune against, so leave it for next time.
-    const userId = store.currentUser?.user_id;
-    const refreshed = await runAfterPreferenceWrites(async () => {
-      if (store.currentUser?.user_id !== userId) {
-        return false;
-      }
-      const userInfo = await api.getCurrentUserInfo();
-      if (!userInfo) {
-        return false;
-      }
-      if (
-        store.currentUser?.user_id !== userId ||
-        userInfo.user_id !== userId
-      ) {
-        return false;
-      }
-      authManager.setCurrentUser(userInfo);
-      store.currentUser = userInfo;
-      return true;
-    });
+    const refreshed = await refreshCurrentUser();
     if (!refreshed) {
       return;
     }
     // the prune takes a turn of its own, so it is never started from inside one
     await pruneStaleProviderFilters();
   });
+
+  // every save sends the whole preference set, so a copy another tab or device of
+  // this user has since changed would write that change off again
+  api.subscribe(EventType.USER_UPDATED, () => refreshCurrentUser());
 });
 
 onUnmounted(() => {

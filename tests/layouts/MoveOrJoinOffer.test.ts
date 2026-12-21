@@ -1,3 +1,7 @@
+import {
+  openPlayerArtistDetails,
+  openPlayerTrackDetails,
+} from "@/helpers/now_playing";
 import MoveOrJoinOffer from "@/layouts/default/PlayerOSD/MoveOrJoinOffer.vue";
 import { api } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
@@ -53,6 +57,11 @@ vi.mock("@/plugins/store", async () => {
   };
 });
 
+vi.mock("@/helpers/now_playing", () => ({
+  openPlayerTrackDetails: vi.fn(),
+  openPlayerArtistDetails: vi.fn(),
+}));
+
 vi.mock("@/plugins/web_player", () => ({
   webPlayer: webPlayerMock,
   isPlaybackMode: (mode: string) => mode === "sendspin",
@@ -61,7 +70,7 @@ vi.mock("@/plugins/web_player", () => ({
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
 vi.mock("vue-sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
 vi.mock("@/composables/userPreferences", async () => {
@@ -120,6 +129,23 @@ function button(wrapper: ReturnType<typeof mountOffer>, label: string) {
   return wrapper.findAll("button").find((b) => b.text() === label);
 }
 
+function link(wrapper: ReturnType<typeof mountOffer>, label: string) {
+  return wrapper.get(`[role="button"][aria-label="${label}"]`);
+}
+
+function toastAction(options: Parameters<typeof toast>[1]) {
+  const action = options?.action;
+  if (!action || !("onClick" in action)) throw new Error("no toast action");
+  return action;
+}
+
+async function selectAnotherPlayerAndBack() {
+  store.activePlayerId = "living_room";
+  await flushPromises();
+  store.activePlayerId = "kitchen";
+  await flushPromises();
+}
+
 beforeEach(() => {
   preferences.values[OFFER_PREFERENCE] = true;
   webPlayerMock.player_id = null;
@@ -150,13 +176,11 @@ describe("MoveOrJoinOffer", () => {
     setUp({ title: "Harbor Lights" });
     const joinable = mountOffer();
     expect(button(joinable, "Join")).toBeDefined();
-    expect(joinable.findAll("span.w-px")).toHaveLength(1);
     joinable.unmount();
 
     setUp({ title: "Harbor Lights" }, { can_group_with: [] });
     const notJoinable = mountOffer();
     expect(button(notJoinable, "Join")).toBeUndefined();
-    expect(notJoinable.findAll("span.w-px")).toHaveLength(0);
     expect(button(notJoinable, "Move here")).toBeDefined();
   });
 
@@ -243,22 +267,90 @@ describe("MoveOrJoinOffer", () => {
     expect(store.activePlayerId).toBe("kitchen");
   });
 
-  it("turns the offer off on close, and back on with Undo", async () => {
+  it("hides the offer on close until another player is selected", async () => {
     setUp({ title: "Harbor Lights" });
     const wrapper = mountOffer();
 
     await wrapper.get('button[aria-label="Hide"]').trigger("click");
 
-    expect(setPreference).toHaveBeenCalledWith(OFFER_PREFERENCE, false);
     expect(wrapper.find("p").exists()).toBe(false);
-    const action = vi.mocked(toast.success).mock.calls[0][1]?.action;
-    if (!action || !("onClick" in action)) throw new Error("no Undo action");
-    expect(action.label).toBe("move_or_join.undo");
+    expect(setPreference).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith("move_or_join.hidden_for_now", {
+      description: "move_or_join.hidden_for_now_description",
+      action: expect.objectContaining({
+        label: "move_or_join.dont_show_again",
+      }),
+    });
 
-    action.onClick(new MouseEvent("click"));
+    await selectAnotherPlayerAndBack();
+
+    expect(wrapper.find("p").exists()).toBe(true);
+  });
+
+  it("turns the offer off with Don't show again, and back on with Undo", async () => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+    await wrapper.get('button[aria-label="Hide"]').trigger("click");
+
+    toastAction(vi.mocked(toast).mock.calls[0][1]).onClick(
+      new MouseEvent("click"),
+    );
+    await flushPromises();
+
+    expect(setPreference).toHaveBeenCalledWith(OFFER_PREFERENCE, false);
+    const undo = toastAction(vi.mocked(toast.success).mock.calls[0][1]);
+    expect(undo.label).toBe("move_or_join.undo");
+
+    undo.onClick(new MouseEvent("click"));
     await flushPromises();
 
     expect(setPreference).toHaveBeenLastCalledWith(OFFER_PREFERENCE, true);
     expect(wrapper.find("p").exists()).toBe(true);
+  });
+
+  it.each([false, true])(
+    "selects the source on a click on its name, floating %s",
+    async (floating) => {
+      setUp({ title: "Harbor Lights" });
+      const wrapper = mountOffer(floating);
+
+      await link(wrapper, "Switch to Living room").trigger("click");
+
+      expect(store.activePlayerId).toBe("living_room");
+    },
+  );
+
+  it.each([
+    ["keydown", "Enter"],
+    ["keyup", " "],
+  ])("selects the source on %s of %j on its name", async (event, key) => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+
+    await link(wrapper, "Switch to Living room").trigger(event, { key });
+
+    expect(store.activePlayerId).toBe("living_room");
+  });
+
+  it("opens the details of what the source plays on a click on the title", async () => {
+    setUp({ title: "Harbor Lights" });
+    const wrapper = mountOffer();
+
+    await link(wrapper, "Show details of Harbor Lights").trigger("click");
+
+    expect(openPlayerTrackDetails).toHaveBeenCalledWith(
+      api.players.living_room,
+    );
+  });
+
+  it("opens the artist of what the source plays on a click on the artist", async () => {
+    setUp({ title: "Harbor Lights", artist: "Nova Bay" });
+    const wrapper = mountOffer();
+
+    await link(wrapper, "View artist Nova Bay").trigger("click");
+
+    expect(openPlayerArtistDetails).toHaveBeenCalledWith(
+      api.players.living_room,
+    );
   });
 });

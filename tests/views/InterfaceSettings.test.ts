@@ -25,6 +25,7 @@ const {
   apiMock: { players: {}, providers: {}, serverInfo: { value: undefined } },
   storeMock: {
     isIngressSession: false,
+    enabledPlugins: new Set<string>(),
     roleScopes: {} as Record<string, string[]>,
     currentUser: {
       user_id: "user",
@@ -141,7 +142,7 @@ async function submitAll(
 }
 
 describe("InterfaceSettings", () => {
-  it.each(["interface", "tap_and_play", "device"] as const)(
+  it.each(["interface", "tap_and_play", "dashboards", "device"] as const)(
     "heads the %s page with its header",
     (page) => {
       const wrapper = mountSettings(page);
@@ -155,6 +156,7 @@ describe("InterfaceSettings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     storeMock.isIngressSession = false;
+    storeMock.enabledPlugins = new Set(["milkdrop_visualizer"]);
     storeMock.roleScopes = { [UserRole.ADMIN]: [Scope.ALL] };
     storeMock.currentUser.role = UserRole.USER;
     storeMock.currentUser.preferences = {};
@@ -214,6 +216,43 @@ describe("InterfaceSettings", () => {
     expect(keys.filter((key) => DEVICE_SETTING_KEYS.has(key))).toEqual([]);
     // a single section, which the form leaves unheaded as the page names it
     expect(new Set(entries.map(({ category }) => category)).size).toBe(1);
+  });
+
+  it("holds the dashboard switches, with the waveform on and the visualizers off until set", () => {
+    const entries = entriesOf(mountSettings("dashboards"));
+
+    expect(
+      entries.map(({ key, category, value, hidden }) => [
+        key,
+        category,
+        value,
+        hidden,
+      ]),
+    ).toEqual([
+      ["dashboard.now_playing.show_waveform", "now_playing", true, false],
+      ["dashboard.now_playing.show_visualizer", "now_playing", false, false],
+      ["dashboard.party.show_visualizer", "party", false, false],
+    ]);
+  });
+
+  it("hides the visualizer switches, and so the Party group, without MilkDrop", () => {
+    storeMock.enabledPlugins = new Set();
+    const visible = entriesOf(mountSettings("dashboards"))
+      .filter(({ hidden }) => !hidden)
+      .map(({ key }) => key);
+
+    expect(visible).toEqual(["dashboard.now_playing.show_waveform"]);
+  });
+
+  it("stores a dashboard switch on the account, without a reload", async () => {
+    const wrapper = mountSettings("dashboards");
+    await submitAll(wrapper, { "dashboard.party.show_visualizer": true });
+
+    expect(setUserPreferences).toHaveBeenCalledExactlyOnceWith(
+      { "dashboard.party.show_visualizer": true },
+      { suppressGlobalError: true },
+    );
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it("holds the settings of this device, and every one of them", () => {

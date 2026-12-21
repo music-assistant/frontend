@@ -88,7 +88,7 @@
           <!-- Visualizer toggle; also available in fullscreen, where the
                party screen normally runs -->
           <Button
-            v-if="visualizerAvailable"
+            v-if="visualizerAvailable && !authManager.isDashboardViewer()"
             variant="ghost-icon"
             size="icon-sm"
             :aria-label="$t('visualizer.toggle')"
@@ -553,7 +553,7 @@ const {
   visualizerAvailable,
   visualizerActive,
   toggleVisualizer,
-} = useVisualizer(() => store.activePlayer?.player_id);
+} = useVisualizer(() => store.activePlayer?.player_id, "party");
 
 // The track cards show the queue's position, so their play state comes from
 // the queue too.

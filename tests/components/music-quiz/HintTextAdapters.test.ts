@@ -1,7 +1,9 @@
 import HintTextArtistBonus from "@/components/music-quiz/answer-types/hint-text/HintTextArtistBonus.vue";
+import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextDashboardAnswer.vue";
 import HintTextMask from "@/components/music-quiz/answer-types/hint-text/HintTextMask.vue";
 import HintTextPlayerAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPlayerAnswer.vue";
 import HintTextPresentAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPresentAnswer.vue";
+import MusicQuizDashboardPlayerRail from "@/components/music-quiz/dashboard/MusicQuizDashboardPlayerRail.vue";
 import MusicQuizHostControlStrip from "@/components/music-quiz/MusicQuizHostControlStrip.vue";
 import type {
   MusicQuizTitleRevealHostState,
@@ -246,6 +248,31 @@ describe("hint-text adapters", () => {
     expect(wrapper.find("[data-testid='hint-text-mask']").exists()).toBe(true);
     expect(wrapper.text()).toContain("1 / 2");
     expect(wrapper.text()).not.toContain("Hey Jude");
+    wrapper.unmount();
+  });
+
+  it("shows the mask, the hints and who guessed first on the TV dashboard", () => {
+    const { you: _you, ...publicState } = playerState();
+    const wrapper = mount(HintTextDashboardAnswer, {
+      props: {
+        state: {
+          ...publicState,
+          players: [...publicState.players].reverse(),
+        },
+        currentRound,
+      },
+    });
+
+    expect(wrapper.find("[data-testid='hint-text-mask']").exists()).toBe(true);
+    expect(wrapper.text()).toContain(
+      "providers.music_quiz.title_reveal_hints_progress:1,4",
+    );
+    const rail = wrapper.getComponent(MusicQuizDashboardPlayerRail);
+    expect(rail.props("players")).toEqual([
+      { name: "Alice", done: true },
+      { name: "Player", done: false },
+    ]);
+    expect(rail.text()).toContain("providers.music_quiz.dashboard_guessed");
     wrapper.unmount();
   });
 

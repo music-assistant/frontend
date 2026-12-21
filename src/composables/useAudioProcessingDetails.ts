@@ -190,6 +190,7 @@ const LOSSLESS_COMPRESSED_CODECS = new Set<string>([
   ContentType.TAK,
   ContentType.TRUEHD,
   ContentType.WAVPACK,
+  ContentType.WMALOSSLESS,
 ]);
 // the levels of the server's playback quality setting
 type PlaybackQuality =

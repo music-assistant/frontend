@@ -46,6 +46,15 @@ export interface MusicQuizPresentGameAdapterProps<
   currentRound: TRound;
 }
 
+// The game's hero on the TV dashboard, rendered while answering and at the reveal.
+export interface MusicQuizDashboardGameAdapterProps<
+  TState extends MusicQuizSupportedPublicState = MusicQuizSupportedPublicState,
+  TRound extends MusicQuizRoundBase = MusicQuizSupportedRound,
+> extends MusicQuizPresentGameAdapterProps<TState, TRound> {
+  /** The game's answering prompt (a translation key), when it has one. */
+  answeringPromptKey?: string;
+}
+
 export interface MusicQuizPresentBodyAdapterProps<
   TState extends MusicQuizSupportedPublicState = MusicQuizSupportedPublicState,
   TRound extends MusicQuizRoundBase = MusicQuizSupportedRound,

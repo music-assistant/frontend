@@ -29,7 +29,24 @@ import { useAudioOverlay } from "@/composables/useAudioOverlay";
 import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 import { visualizerEnabledForPlayer } from "@/composables/visualizer/useVisualizer";
 import VisualizerMenuControl from "@/layouts/default/PlayerOSD/VisualizerMenuControl.vue";
-import { ArrowRightFromLine, Droplet, Megaphone, Sparkles } from "@lucide/vue";
+import ShuffleOffIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/ShuffleOffIcon.vue";
+import {
+  ArrowRightFromLine,
+  AudioLines,
+  CircleX,
+  Droplet,
+  Import,
+  ListPlus,
+  Megaphone,
+  Music2,
+  Power,
+  RefreshCw,
+  Repeat,
+  Settings,
+  Shuffle,
+  Sparkles,
+  Square,
+} from "@lucide/vue";
 import { h, markRaw } from "vue";
 import { useHosts } from "@/composables/ai-radio/useHosts";
 import { authManager } from "@/plugins/auth";
@@ -59,7 +76,7 @@ export const getPlayerSetupMenuItem = (
         playerId: player.player_id,
       });
     },
-    icon: "mdi-cog-refresh-outline",
+    icon: markRaw(RefreshCw),
   };
 };
 
@@ -93,7 +110,7 @@ export const getPlayerMenuItems = (
       action: () => {
         return togglePlayerPower(player);
       },
-      icon: "mdi-power",
+      icon: markRaw(Power),
     });
   }
 
@@ -108,7 +125,7 @@ export const getPlayerMenuItems = (
       action: () => {
         api.playerCommandStop(player.player_id);
       },
-      icon: "mdi-stop",
+      icon: markRaw(Square),
     });
   }
 
@@ -152,7 +169,7 @@ export const getPlayerMenuItems = (
           : orderableQueue!.shuffle_enabled === true;
         api.playerCommandShuffle(player.player_id, !enabled, commandSourceId);
       },
-      icon: shuffleEnabled ? "mdi-shuffle-disabled" : "mdi-shuffle",
+      icon: markRaw(shuffleEnabled ? ShuffleOffIcon : Shuffle),
     });
   }
 
@@ -180,7 +197,7 @@ export const getPlayerMenuItems = (
         },
         selected: repeatMode == mode,
       })),
-      icon: "mdi-repeat",
+      icon: markRaw(Repeat),
     });
   }
 
@@ -195,7 +212,7 @@ export const getPlayerMenuItems = (
       action: () => {
         openOverlayDialog(playerQueue.queue_id);
       },
-      icon: "mdi-waveform",
+      icon: markRaw(AudioLines),
       selected: playerQueue.overlay_enabled,
     });
   }
@@ -255,7 +272,7 @@ export const getPlayerMenuItems = (
       action: () => {
         api.queueCommandClear(playerQueue!.queue_id);
       },
-      icon: "mdi-cancel",
+      icon: markRaw(CircleX),
     });
   }
 
@@ -275,7 +292,7 @@ export const getPlayerMenuItems = (
           queueId: playerQueue!.queue_id,
         });
       },
-      icon: "mdi-playlist-plus",
+      icon: markRaw(ListPlus),
     });
   }
 
@@ -287,7 +304,7 @@ export const getPlayerMenuItems = (
     menuItems.push({
       label: "select_source",
       labelArgs: [],
-      icon: "mdi-import",
+      icon: markRaw(Import),
       // sources of different players may share a name: the id keeps each entry
       // unique and the line with the owning player tells them apart
       subItems: selectableSources
@@ -360,7 +377,7 @@ export const getPlayerMenuItems = (
     menuItems.push({
       label: "select_sound_mode",
       labelArgs: [],
-      icon: "mdi-music-note-eighth",
+      icon: markRaw(Music2),
       subItems: selectableSoundModes
         .map((s) => {
           return {
@@ -410,7 +427,7 @@ export const getPlayerMenuItems = (
         label: "open_settings",
         labelArgs: [],
         action: openSettings(`/settings/editplayer/${player.player_id}`),
-        icon: "mdi-cog-outline",
+        icon: markRaw(Settings),
       });
     } else {
       const subItems: ContextMenuItem[] = [];
@@ -436,7 +453,7 @@ export const getPlayerMenuItems = (
       menuItems.push({
         label: "open_settings",
         labelArgs: [],
-        icon: "mdi-cog-outline",
+        icon: markRaw(Settings),
         subItems,
       });
     }

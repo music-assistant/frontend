@@ -197,7 +197,7 @@
                 "add_band_channel": "Band hinzufügen (nur {channel})",
                 "band_channel": "Band {index} (nur {channel})",
                 "show_multichannel_controls": "Mehrkanalsteuerung aktivieren",
-                "edited_channel": "EQ-Antwort für diesen Kanal\/diese Kanäle aufzeichnen",
+                "edited_channel": "Zeige den Frequenzgang des Equalizers für diesen Kanal an.",
                 "channel": "Das Band wird angewendet auf",
                 "per_channel_preamp": "Zusätzlicher Pegel für Vorverstärker für {channel}",
                 "disable_multichannel_controls": "Mehrkanalsteuerung deaktivieren",
@@ -282,7 +282,7 @@
                 }
             },
             "convolution": {
-                "help": "Bei der Faltung wird eine aufgezeichnete Impulsantwort auf das Audiosignal angewendet – dies dient zur Raum- oder Lautsprecherkorrektur sowie zur Kopfhörersimulation. Die Verstärkung sollte negativ oder null sein, da eine Impulsantwort die Gesamtlautstärke verändert.",
+                "help": "Verändert den Klang mithilfe einer aufgezeichneten Impulsantwort, beispielsweise um einen Raum oder einen Lautsprecher zu korrigieren oder um Kopfhörer zu simulieren. Halte die Verstärkung auf null oder darunter, da eine Impulsantwort den Klang lauter machen kann.",
                 "impulse_response": "Impulsantwort",
                 "none": "Keine ausgewählt",
                 "missing": "Impulsantwort nicht verfügbar",
@@ -361,7 +361,7 @@
         },
         "force_mobile_layout": {
             "label": "Mobiles Layout erzwingen",
-            "description": "Erzwingt das mobile Layout (mit der Menünavigation am unteren Rand), auch auf größeren Bildschirmen."
+            "description": "Verwende auch auf größeren Bildschirmen das mobile Layout mit dem Navigationsmenü am unteren Rand."
         },
         "players_description": "Deine Wiedergabegeräte, Beleuchtung, Bildschirme und Audioeingänge sowie deren Funktionsweise",
         "profile_description": "Dein Konto, dein Passwort, deine Sitzungen und deine Einstellungen für die Benutzeroberfläche",
@@ -410,7 +410,7 @@
         "remote_access": "Fernzugriff",
         "remote_access_description": "Sicherer Zugriff auf Music Assistant von überall",
         "remote_access_explanation_intro": "Mit Remote Access kannst du dich von überall auf der Welt sicher mit deinem Music Assistant-Server verbinden.",
-        "remote_access_explanation_ha_cloud": "Für ein optimales Nutzungserlebnis und höchste Zuverlässigkeit ist ein Home Assistant Link-Abonnement erforderlich.",
+        "remote_access_explanation_ha_cloud": "Funktioniert auch ohne Abonnement. Ein Home Assistant Link-Abonnement sorgt für mehr Zuverlässigkeit.",
         "remote_access_feature_webrtc": "Basierend auf der WebRTC-Technologie für Peer-to-Peer-Verbindungen",
         "remote_access_feature_encrypted": "Ende-zu-Ende verschlüsselt – deine Daten bleiben privat",
         "remote_access_feature_no_port_forwarding": "Keine Portweiterleitung oder VPN benötigt",
@@ -479,16 +479,16 @@
         },
         "enable_browser_controls": {
             "label": "Mediensteuerelemente des Browsers",
-            "description": "Die Wiedergabe über Music Assistant soll für die Mediensteuerung des Browsers und des Betriebssystems zugänglich sein, beispielsweise über Medientasten und Steuerelemente auf dem Sperrbildschirm. Geräteereignisse wie Telefonanrufe, der Ruhemodus oder das Schließen des Laptopdeckels können das gesteuerte Wiedergabegerät unterbrechen.",
+            "description": "Ermöglicht die Steuerung von Music Assistant über die Medientasten und die Bedienelemente auf dem Sperrbildschirm deines Geräts. Das Wiedergabegerät wird möglicherweise angehalten, wenn das Gerät in den Ruhemodus wechselt oder ein Anruf eingeht.",
             "options": {
                 "active_player": "Jedes aktiv ausgewählte Wiedergabegerät",
                 "web_player": "Nur integrierter Web-Player",
                 "disabled": "Deaktiviert"
             },
             "option_descriptions": {
-                "active_player": "Steuere das aktuell in Music Assistant ausgewählte Wiedergabegerät, einschließlich der Lautsprecher an anderen Orten in deinem Zuhause.",
-                "web_player": "Steuere nur auf diesem Gerät die Audiowiedergabe über den integrierten Web-Player.",
-                "disabled": "Die Wiedergabe über Music Assistant darf nicht den Steuerelementen des Browsers oder des Betriebssystems unterliegen."
+                "active_player": "Steuert das von dir im Music Assistant ausgewählte Wiedergabegerät, einschließlich der Lautsprecher an anderen Orten in deinem Zuhause.",
+                "web_player": "Steuert ausschließlich den integrierten Web-Player auf diesem Gerät.",
+                "disabled": "Die Medientasten und die Bedienelemente auf dem Sperrbildschirm haben keine Funktion für Music Assistant."
             }
         },
         "settings_saved": "Einstellungen erfolgreich gespeichert",
@@ -498,7 +498,7 @@
         "advanced": "Erweitert",
         "mobile_sidebar_side": {
             "label": "Mobile Seitenleiste",
-            "description": "Auf welcher Seite sich das Navigationsmenü (die Navigationsseite) auf Mobilgeräten öffnet. Standardmäßig ist es links.",
+            "description": "Von welcher Seite aus das Navigationsmenü auf Mobilgeräten geöffnet wird. Die Standardeinstellung ist links.",
             "options": {
                 "left": "Links",
                 "right": "Rechts"
@@ -657,7 +657,7 @@
         "visualizer_description": "Einstellungen, Voreinstellungen und Favoriten für den MilkDrop-Musikvisualizer",
         "visualizer_enabled": {
             "label": "MilkDrop-Visualizer",
-            "description": "Im Hintergrund des Vollbildplayers wird ein MilkDrop-Visualizer angezeigt, der live auf die Musik reagiert. Jedes Wiedergabegerät kann dies über sein Vollbildmenü deaktivieren. Die Wellenform wird aus dem Sendspin-Stream abgerufen und steht daher nur Wiedergabegeräten mit Sendspin-Ausgang zur Verfügung."
+            "description": "Zeige hinter dem Vollbild-Player einen MilkDrop-Visualizer an, der auf die Musik reagiert. Jedes Wiedergabegerät kann diese Einstellung über sein Vollbild-Menü überschreiben."
         },
         "visualizer_blur": {
             "label": "Visualizer-Unschärfe",
@@ -747,7 +747,7 @@
             },
             "shared_playback_hints": {
                 "never": "Andere können dieses Konto einsehen, aber niemals davon wiedergeben.",
-                "without_own": "Wird für Nutzer abgespielt, die weder über ein Konto bei diesem Dienst verfügen noch ein Konto haben, das namentlich mit ihnen verknüpft ist.",
+                "without_own": "Wird für Nutzer abgespielt, die kein eigenes Konto für diesen Dienst haben und denen auch kein Konto namentlich zugewiesen wurde.",
                 "when_busy": "Wird auch für Nutzer abgespielt, deren eigenes Konto gerade belegt oder nicht verfügbar ist."
             }
         },
@@ -1007,7 +1007,11 @@
                 "dismiss": "Zurückweisen",
                 "new_title": "Neu im Community-Katalog",
                 "updated_title": "Kürzlich aktualisiert",
-                "new_badge": "Neu"
+                "new_badge": "Neu",
+                "whats_new": "Was ist neu",
+                "whats_new_named": "Was ist neu im Update von {name}",
+                "whats_new_title": "Was ist neu in {name} {version}",
+                "release_notes_link": "Vollständige Versionshinweise auf GitHub"
             },
             "search": "Den Marktplatz durchsuchen",
             "search_results": "Suchergebnisse",
@@ -1234,7 +1238,7 @@
         "troubleshoot_description": "Hilfe bei Problemen mit einem Wiedergabegerät, einer Musikquelle oder einem Plugin, das nicht wie vorgesehen funktioniert",
         "provider_needs": "Benötigt {0}",
         "unsupported_cpu_title": "Nicht unterstützte CPU",
-        "unsupported_cpu_description": "Die CPU dieses Servers unterstützt den x86-64-v2-Befehlssatz nicht, den Music Assistant 2.12 und höher benötigen. Wenn der Server in einer virtuellen Maschine läuft (z.B. auf Proxmox), ändere den CPU-Typ der virtuellen Maschine auf „host“ oder auf „x86-64-v2“ oder neuer. Auf einem physischen Rechner muss die Hardware vor dem Update auf 2.12 ausgetauscht werden.",
+        "unsupported_cpu_description": "Die CPU dieses Servers ist zu alt für Music Assistant 2.12 und höher, da diese Versionen Unterstützung für x86-64-v2 erfordern. Wenn der Server in einer virtuellen Maschine läuft (z. B. auf Proxmox), ändere den CPU-Typ der virtuellen Maschine auf „host“ oder auf „x86-64-v2“ oder neuer. Auf einem physischen Rechner muss die Hardware vor dem Update auf 2.12 ausgetauscht werden.",
         "click_action_artist": {
             "label": "Auf einen Interpreten klicken",
             "options": {
@@ -2355,7 +2359,22 @@
             "timeline_lock_in_hurry": "Sichere dir deinen Platz, bevor die Zeit abläuft!",
             "timeline_not_locked_in": "Dein Platz war nicht reserviert, deshalb zählte er nicht.",
             "title_reveal_send_hurry": "Schick uns deinen Tipp, bevor die Zeit abläuft",
-            "title_reveal_not_sent": "Dein letzter Tipp wurde nicht gesendet, daher wurde er nicht gewertet."
+            "title_reveal_not_sent": "Dein letzter Tipp wurde nicht gesendet, daher wurde er nicht gewertet.",
+            "dashboard_scan_to_join": "Scannen, um beizutreten",
+            "dashboard_step_scan": "Scannen",
+            "dashboard_step_name": "Wähle einen Namen",
+            "dashboard_step_play": "Spiele auf deinem Handy",
+            "dashboard_join_anytime": "Du kannst jederzeit beitreten",
+            "dashboard_answer_on_phone": "Beantworte auf deinem Handy",
+            "dashboard_answered": "beantwortet",
+            "dashboard_guessed": "geraten",
+            "dashboard_time_left": "Verbleibende Zeit",
+            "dashboard_next_round": "Nächste Runde",
+            "dashboard_final_results": "Endergebnisse",
+            "dashboard_picked_by": "Ausgewählt von {0}",
+            "dashboard_rank_up": "{0} hoch",
+            "dashboard_rank_down": "{0} nach unten",
+            "dashboard_rank_same": "Derselbe Ort"
         },
         "ai_radio": {
             "title": "KI-Radio",
@@ -3162,11 +3181,14 @@
         "rename_player": "Wiedergabegerät umbenennen",
         "rename_player_description": "Gib einen neuen Namen für dieses Wiedergabegerät ein.",
         "show_active_players_first": "Aktive Wiedergabegeräte zuerst anzeigen",
-        "show_grouped_players": "Gruppenmitglieder anzeigen",
+        "show_grouped_players": "Namen der Gruppenmitglieder anzeigen",
         "show_selected_player_first": "Das ausgewählten Wiedergabegeräte zuerst anzeigen",
         "web_player_decline": "Nein danke",
         "web_player_failed": "Das Wiedergabegerät konnte auf diesem Gerät nicht gestartet werden",
-        "web_player_prompt": "Verwende diesen Browser als Wiedergabegerät."
+        "web_player_prompt": "Verwende diesen Browser als Wiedergabegerät.",
+        "list_grouped_players": "Gruppierte Wiedergabegeräte anzeigen",
+        "active_players": "Aktiv",
+        "idle_players": "Inaktiv"
     },
     "mark_played_partial_failure": "Die {0} Folge(n) konnten nicht aktualisiert werden",
     "visualizer": {
@@ -3639,7 +3661,7 @@
             },
             "player_select": {
                 "title": "Wähle ein Wiedergabegerät aus",
-                "description": "Wähle aus, wo die Musik abgespielt werden soll. Wähle ein Wiedergabegerät aus und drücke auf „Play“."
+                "description": "Jedes Wiedergabegerät hat seine eigene Musik. Wähle das Wiedergabegerät aus, das du steuern möchtest; die Musik auf den anderen Wiedergabegeräten läuft weiter. Um die Musik mitzunehmen, wähle ein anderes Wiedergabegerät aus und klicke auf Hierher verschieben."
             },
             "player_group": {
                 "title": "Wiedergabegeräte gruppieren",
@@ -3980,7 +4002,25 @@
     "autoplay_off_queue_end": "Die automatische Wiedergabe ist deaktiviert: Die Wiedergabe wird beendet, sobald die Wiedergabeliste zu Ende ist.",
     "autoplay_on_queue_end": "Die automatische Wiedergabe läuft weiter, auch nachdem deine Wiedergabeliste zu Ende ist.",
     "queue_playing_from": "Abspielen von",
-    "queue_playing_from_more": "+{0}",
     "endless_mix_of": "Endloser Mix von",
-    "endless_mix_queue_end": "Endloser Mix: Während der Wiedergabe kommen immer mehr Titel hinzu."
+    "endless_mix_queue_end": "Endloser Mix: Während der Wiedergabe kommen immer mehr Titel hinzu.",
+    "grouped_with": "Gruppiert mit {name}",
+    "nothing_playing": "Keine Wiedergabe",
+    "move_or_join": {
+        "offer": "Angebot, Musik zu verschieben oder hinzuzufügen",
+        "is_playing": "{player} spielt ab",
+        "is_playing_title": "{player} spielt {title} ab",
+        "is_playing_title_artist": "{player} spielt {title} · {artist} ab",
+        "join": "Verbinden",
+        "move_here": "Hierher ziehen",
+        "hide": "Ausblenden",
+        "hidden": "Versteckt",
+        "hidden_description": "Aktiviere diese Option erneut in der Wiedergabegeräte-Liste unter Anzeigeoptionen.",
+        "undo": "Rückgängig",
+        "move_playback_here": "Wiedergabe hierher verschieben",
+        "hidden_for_now": "Derzeit ausgeblendet",
+        "hidden_for_now_description": "Beim nächsten Spielerwechsel wieder dabei sein.",
+        "dont_show_again": "Nicht erneut anzeigen"
+    },
+    "add_podcast_url": "Podcast über URL hinzufügen"
 }

@@ -1,6 +1,7 @@
 import {
   canBeGroupMember,
   canEditPlayerGroup,
+  canHidePlayer,
   getAppProtocolName,
   getGroupedWithLabel,
   getGroupedWithPlayerId,
@@ -460,6 +461,25 @@ describe("playerVisible", () => {
     expect(playerVisible(player, false, false, true)).toBe(true);
   });
 
+  it.each([
+    PlayerType.LIGHT,
+    PlayerType.DISPLAY,
+    PlayerType.VISUALIZER,
+    PlayerType.CONTROLLER,
+  ])("never lists an un-hidden %s player", (type) => {
+    const player = createPlayer({ type, hide_in_ui: false });
+
+    expect(playerVisible(player)).toBe(false);
+    expect(playerVisible(player, true, true, true)).toBe(false);
+  });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "lists a %s player",
+    (type) => {
+      expect(playerVisible(createPlayer({ type }))).toBe(true);
+    },
+  );
+
   it("lists a hidden audio input only while it needs setup", () => {
     const player = createPlayer({
       type: PlayerType.SOURCE,
@@ -618,6 +638,23 @@ describe("groupControlsMemberVisible", () => {
   });
 });
 
+describe("canHidePlayer", () => {
+  it("leaves hiding a speaker or a light to the user", () => {
+    expect(canHidePlayer(createPlayer())).toBe(true);
+    expect(canHidePlayer(createPlayer({ type: PlayerType.LIGHT }))).toBe(true);
+  });
+
+  it("offers no choice for an audio input, which is always hidden", () => {
+    expect(canHidePlayer(createPlayer({ type: PlayerType.SOURCE }))).toBe(
+      false,
+    );
+  });
+
+  it("offers no choice for a player the server does not know", () => {
+    expect(canHidePlayer(undefined)).toBe(false);
+  });
+});
+
 describe("canBeGroupMember", () => {
   it("offers a regular player", () => {
     expect(canBeGroupMember(createPlayer())).toBe(true);
@@ -661,6 +698,22 @@ describe("isSelectablePlayer", () => {
       false,
     );
   });
+
+  it.each([
+    PlayerType.LIGHT,
+    PlayerType.DISPLAY,
+    PlayerType.VISUALIZER,
+    PlayerType.CONTROLLER,
+  ])("rejects a %s player, even a fully set up one", (type) => {
+    expect(isSelectablePlayer(createPlayer({ type }))).toBe(false);
+  });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "accepts a %s player",
+    (type) => {
+      expect(isSelectablePlayer(createPlayer({ type }))).toBe(true);
+    },
+  );
 
   it("rejects a player that still needs setup", () => {
     expect(

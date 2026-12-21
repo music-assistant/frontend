@@ -1,3 +1,4 @@
+import type { MusicQuizRoundResultCount } from "@/composables/music-quiz/useMusicQuiz";
 import { $t } from "@/plugins/i18n";
 
 export interface MusicQuizRoundResult {
@@ -69,4 +70,15 @@ export function getMusicQuizRoundAnnouncement(
         })
       : [];
   return [summary.title, summary.detail, ...outcomes].filter(Boolean).join(" ");
+}
+
+/** How many players got the round right, as one line for the whole room. */
+export function getMusicQuizRoundResultText({
+  correct,
+  total,
+}: MusicQuizRoundResultCount): string {
+  if (correct === 0) return $t("providers.music_quiz.strip_round_result_none");
+  if (correct === total)
+    return $t("providers.music_quiz.strip_round_result_all");
+  return $t("providers.music_quiz.strip_round_result", [correct, total]);
 }

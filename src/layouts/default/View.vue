@@ -34,7 +34,6 @@
           <delete-genre-dialog />
           <link-genre-dialog />
           <genre-image-dialog />
-          <player-group-playback-dialog />
           <setup-flow-dialog />
           <player-rename-dialog />
           <player-merge-dialog />
@@ -75,7 +74,6 @@ import MultiChannelSubwooferDialog from "@/components/MultiChannelSubwooferDialo
 import AppSidebar from "@/components/navigation/AppSidebar.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
-import PlayerGroupPlaybackDialog from "@/components/PlayerGroupPlaybackDialog.vue";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
 import StreamHeldDialog from "@/components/StreamHeldDialog.vue";
 import TourOverlay from "@/components/tour/TourOverlay.vue";
