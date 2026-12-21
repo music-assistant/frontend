@@ -14,10 +14,7 @@
         }}</CardDescription>
       </CardHeader>
       <CardContent class="p-0">
-        <GenreTable
-          :version="tableVersion"
-          @data-changed="onTableDataChanged"
-        />
+        <GenreTable :version="tableVersion" />
       </CardContent>
     </Card>
 
@@ -97,7 +94,6 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { api } from "@/plugins/api";
-import { store } from "@/plugins/store";
 
 const { t } = useI18n();
 
@@ -157,9 +153,5 @@ const fullRestore = async () => {
   } finally {
     fullRestoreInProgress.value = false;
   }
-};
-
-const onTableDataChanged = async () => {
-  store.libraryGenresCount = await api.getLibraryGenresCount();
 };
 </script>

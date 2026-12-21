@@ -739,12 +739,6 @@ export class MusicAssistantApi {
     return this.sendCommand("music/audiobooks/count", { favorite_only });
   }
 
-  public getLibraryGenresCount(
-    favorite_only: boolean = false,
-  ): Promise<number> {
-    return this.sendCommand("music/genres/count", { favorite_only });
-  }
-
   public getGenreMediaCounts(
     genre_ids: string[],
   ): Promise<Record<string, Record<string, number>>> {

@@ -63,7 +63,6 @@ const {
       vi.fn<MusicAssistantApi["getLibraryArtistsCount"]>(),
     getLibraryAudiobooksCount:
       vi.fn<MusicAssistantApi["getLibraryAudiobooksCount"]>(),
-    getLibraryGenresCount: vi.fn<MusicAssistantApi["getLibraryGenresCount"]>(),
     getLibraryPlaylistsCount:
       vi.fn<MusicAssistantApi["getLibraryPlaylistsCount"]>(),
     getLibraryPodcastsCount:
@@ -371,18 +370,6 @@ describe("App initialization", () => {
     apiMock.fetchProviders.mockResolvedValue(undefined);
     apiMock.initialize.mockResolvedValue(undefined);
     apiMock.setLocale.mockResolvedValue(undefined);
-    for (const method of [
-      apiMock.getLibraryAlbumsCount,
-      apiMock.getLibraryArtistsCount,
-      apiMock.getLibraryAudiobooksCount,
-      apiMock.getLibraryGenresCount,
-      apiMock.getLibraryPlaylistsCount,
-      apiMock.getLibraryPodcastsCount,
-      apiMock.getLibraryRadiosCount,
-      apiMock.getLibraryTracksCount,
-    ]) {
-      method.mockResolvedValue(1);
-    }
     mockInitializeWebPlayerModeSync.mockResolvedValue(undefined);
     mockProxyEnsureReady.mockResolvedValue(undefined);
     mockProxySetTransport.mockResolvedValue(undefined);
@@ -477,6 +464,7 @@ describe("App initialization", () => {
       expect(apiMock.fetchProviderManifests).toHaveBeenCalledOnce();
       expect(apiMock.fetchProviders).toHaveBeenCalledOnce();
       expectLibraryCountsNotCalled();
+      expect(mockTrackLiveSources).not.toHaveBeenCalled();
       expect(webPlayerMock.setBaseUrl).toHaveBeenCalledWith(apiMock.baseUrl);
       expect(mockInitializeWebPlayerModeSync).toHaveBeenCalledOnce();
       expect(mockRouterPush).toHaveBeenCalledWith("/guest");
@@ -798,7 +786,8 @@ describe("App initialization", () => {
     expect(apiMock.fetchProviderManifests).not.toHaveBeenCalled();
     expect(apiMock.fetchProviders).not.toHaveBeenCalled();
     expect(mockPruneStaleProviderFilters).toHaveBeenCalledOnce();
-    expectLibraryCountsCalled();
+    expectLibraryCountsNotCalled();
+    expect(mockTrackLiveSources).toHaveBeenCalledOnce();
     expect(mockInitializeWebPlayerModeSync).toHaveBeenCalledOnce();
     expectStartupDataRequestedBeforeReveal();
   });
@@ -852,6 +841,7 @@ describe("App initialization", () => {
     await flushPromises();
     expect(apiMock.fetchState).toHaveBeenCalledOnce();
     expectLibraryCountsNotCalled();
+    expect(mockTrackLiveSources).not.toHaveBeenCalled();
     // The server state is still in flight: revealing the app here would
     // render it with an unknown set of enabled plugins.
     expect(apiMock.state.value).not.toBe("initialized");
@@ -1547,47 +1537,17 @@ function expectLibraryCountsNotCalled() {
   expect(apiMock.getLibraryAlbumsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryArtistsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryAudiobooksCount).not.toHaveBeenCalled();
-  expect(apiMock.getLibraryGenresCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryPlaylistsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryPodcastsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryRadiosCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryTracksCount).not.toHaveBeenCalled();
-  expect(mockTrackLiveSources).not.toHaveBeenCalled();
 }
 
-function expectLibraryCountsCalled() {
-  expect(apiMock.getLibraryAlbumsCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryArtistsCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryAudiobooksCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryGenresCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryPlaylistsCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryPodcastsCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryRadiosCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryTracksCount).toHaveBeenCalledOnce();
-  expect(mockTrackLiveSources).toHaveBeenCalledOnce();
-}
-
-/**
- * Assert that every startup request is made before the app reveals itself,
- * which it does right after marking the connection initialized.
- */
 function expectStartupDataRequestedBeforeReveal() {
   expect(mockInitializeWebPlayerModeSync).toHaveBeenCalledOnce();
-  const [revealed] = mockInitializeWebPlayerModeSync.mock.invocationCallOrder;
-  for (const method of [
-    apiMock.fetchState,
-    apiMock.getLibraryAlbumsCount,
-    apiMock.getLibraryArtistsCount,
-    apiMock.getLibraryAudiobooksCount,
-    apiMock.getLibraryGenresCount,
-    apiMock.getLibraryPlaylistsCount,
-    apiMock.getLibraryPodcastsCount,
-    apiMock.getLibraryRadiosCount,
-    apiMock.getLibraryTracksCount,
-  ]) {
-    expect(method).toHaveBeenCalled();
-    expect(Math.max(...method.mock.invocationCallOrder)).toBeLessThan(revealed);
-  }
+  expect(apiMock.fetchState).toHaveBeenCalledBefore(
+    mockInitializeWebPlayerModeSync,
+  );
 }
 
 /**

@@ -400,14 +400,6 @@ const completeInitialization = async (signedInUser?: User) => {
     await api.fetchState();
     // Drop persisted filters for providers that are no longer installed.
     await pruneStaleProviderFilters();
-    store.libraryArtistsCount = await api.getLibraryArtistsCount();
-    store.libraryAlbumsCount = await api.getLibraryAlbumsCount();
-    store.libraryPlaylistsCount = await api.getLibraryPlaylistsCount();
-    store.libraryRadiosCount = await api.getLibraryRadiosCount();
-    store.libraryTracksCount = await api.getLibraryTracksCount();
-    store.libraryPodcastsCount = await api.getLibraryPodcastsCount();
-    store.libraryAudiobooksCount = await api.getLibraryAudiobooksCount();
-    store.libraryGenresCount = await api.getLibraryGenresCount();
     trackLiveSources();
   } else if (isDashboardViewer) {
     console.debug("[App] Dashboard viewer - fetching player/queue state only");

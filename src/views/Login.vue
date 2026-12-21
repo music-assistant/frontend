@@ -472,6 +472,7 @@ import { remoteConnectionManager } from "@/plugins/remote";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { until } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { QrcodeStream } from "vue-qrcode-reader";
 import { useRouter } from "vue-router";
@@ -1683,21 +1684,8 @@ const autoConnect = async () => {
   step.value = "select-mode";
 };
 
-/**
- * Wait for API to be connected
- */
-const waitForApiConnection = async (
-  timeoutMs: number = 10000,
-): Promise<boolean> => {
-  const startTime = Date.now();
-  while (Date.now() - startTime < timeoutMs) {
-    if (api.serverInfo.value) {
-      return true;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return false;
-};
+const waitForApiConnection = async (timeout = 10000): Promise<boolean> =>
+  Boolean(await until(api.serverInfo).toBeTruthy({ timeout }));
 
 /**
  * Set remote ID from a full string (e.g., from localStorage)
