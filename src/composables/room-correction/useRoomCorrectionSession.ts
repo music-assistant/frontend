@@ -6,6 +6,7 @@ import {
   commandErrorMessage,
   ENDED_STATES,
   isUnsavedResult,
+  withKeptRecordings,
   unlessGone,
 } from "@/helpers/room_correction";
 import api, { ConnectionLostError, ConnectionState } from "@/plugins/api";
@@ -321,7 +322,7 @@ export async function confirmReplace(existingId: string, replace: () => void) {
   else if (existing && isUnsavedResult(existing)) text = "unsaved.replace_text";
   eventbus.emit("deleteConfirmationDialog", {
     title: $t("room_correction.running.replace_title"),
-    message: $t(`room_correction.${text}`),
+    message: withKeptRecordings($t(`room_correction.${text}`), existing),
     confirmLabel: $t("room_correction.running.replace"),
     onConfirm: replace,
   });

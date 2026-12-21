@@ -353,6 +353,8 @@ export interface RoomCorrectionSession {
   measurement_seconds_left: number | null;
   capture: RoomCorrectionCapture | null;
   calibration: RoomCorrectionCalibration | null;
+  // started with keep_recordings: the server keeps its recordings for a while after it ends unsaved
+  recordings_kept: boolean;
   checks: RoomCorrectionChecks;
   // the issues of the latest step
   issues: RoomCorrectionIssue[];

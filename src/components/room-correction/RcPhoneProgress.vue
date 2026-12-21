@@ -42,6 +42,7 @@ import type { RoomCorrectionSession } from "@/composables/room-correction/types"
 import {
   commandErrorCode,
   commandErrorMessage,
+  withKeptRecordings,
 } from "@/helpers/room_correction";
 import { deviceSuffix } from "@/helpers/room_correction_measuring";
 import { eventbus } from "@/plugins/eventbus";
@@ -77,7 +78,10 @@ const suffix = computed(() => deviceSuffix(props.session));
 function confirmStop() {
   eventbus.emit("deleteConfirmationDialog", {
     title: $t("room_correction.phone.stop_title"),
-    message: $t(`room_correction.phone.stop_text${suffix.value}`),
+    message: withKeptRecordings(
+      $t(`room_correction.phone.stop_text${suffix.value}`),
+      props.session,
+    ),
     confirmLabel: $t("room_correction.phone.stop"),
     onConfirm: stop,
   });

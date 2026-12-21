@@ -12,6 +12,7 @@ import {
   errorMessage,
   formatFrequency,
   profileDetails,
+  withKeptRecordings,
   unlessGone,
 } from "./room_correction";
 
@@ -166,5 +167,17 @@ describe("profileDetails", () => {
     });
 
     expect(details.split(" · ")).toHaveLength(1);
+  });
+});
+
+describe("withKeptRecordings", () => {
+  it("adds that kept recordings stay only for a session that keeps them", () => {
+    expect(withKeptRecordings("It ends.", { recordings_kept: false })).toBe(
+      "It ends.",
+    );
+    expect(withKeptRecordings("It ends.", null)).toBe("It ends.");
+    expect(withKeptRecordings("It ends.", { recordings_kept: true })).toBe(
+      "It ends. Any kept recordings stay on your server for up to 7 days.",
+    );
   });
 });

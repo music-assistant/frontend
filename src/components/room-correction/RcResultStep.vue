@@ -139,7 +139,10 @@ import {
   useResultScreen,
   type ResultScreen,
 } from "@/composables/room-correction/useResultScreen";
-import { designOptionKeys } from "@/helpers/room_correction";
+import {
+  designOptionKeys,
+  withKeptRecordings,
+} from "@/helpers/room_correction";
 import { api } from "@/plugins/api";
 import { PlaybackState } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
@@ -336,7 +339,10 @@ function confirmReset() {
 function confirmDiscard() {
   eventbus.emit("deleteConfirmationDialog", {
     title: $t("room_correction.result.discard_title"),
-    message: $t("room_correction.result.discard_text"),
+    message: withKeptRecordings(
+      $t("room_correction.result.discard_text"),
+      props.session,
+    ),
     confirmLabel: $t("room_correction.result.discard"),
     onConfirm: () => emit("discard"),
   });

@@ -4,6 +4,7 @@ import {
   commandErrorMessage,
   ENDED_STATES,
   unlessGone,
+  withKeptRecordings,
 } from "@/helpers/room_correction";
 import { api, ConnectionState } from "@/plugins/api";
 import { eventbus } from "@/plugins/eventbus";
@@ -70,7 +71,10 @@ export function useRunningSession(playerId: () => string) {
 
 /** Asks before dropping a player's unsaved result or unsaved changes, then drops them. */
 export function confirmDiscard(
-  session: Pick<RoomCorrectionSession, "session_id" | "profile_id">,
+  session: Pick<
+    RoomCorrectionSession,
+    "session_id" | "profile_id" | "recordings_kept"
+  >,
   discarded?: () => void,
 ) {
   eventbus.emit("deleteConfirmationDialog", {
@@ -79,10 +83,13 @@ export function confirmDiscard(
         ? "room_correction.unsaved.discard_title_adjust"
         : "room_correction.result.discard_title",
     ),
-    message: $t(
-      session.profile_id
-        ? "room_correction.unsaved.discard_text_adjust"
-        : "room_correction.unsaved.discard_text",
+    message: withKeptRecordings(
+      $t(
+        session.profile_id
+          ? "room_correction.unsaved.discard_text_adjust"
+          : "room_correction.unsaved.discard_text",
+      ),
+      session,
     ),
     confirmLabel: $t("room_correction.unsaved.discard"),
     onConfirm: async () => {

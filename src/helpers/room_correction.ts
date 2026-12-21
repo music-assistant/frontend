@@ -70,6 +70,16 @@ export function commandErrorMessage(err: unknown): string {
   return code && hasText(key) ? $t(key) : err.message;
 }
 
+/** Adds to a text about a session that ends unsaved that its kept recordings stay, if it keeps any. */
+export function withKeptRecordings(
+  text: string,
+  session: Pick<RoomCorrectionSession, "recordings_kept"> | null | undefined,
+): string {
+  return session?.recordings_kept
+    ? $t("room_correction.kept_recordings_stay", { text })
+    : text;
+}
+
 /** Whether a session holds the result of a measurement that is not saved yet. */
 export function isUnsavedResult(
   session: Pick<RoomCorrectionSession, "state" | "profile_id">,

@@ -4303,7 +4303,7 @@
             },
             "discard": "Discard",
             "discard_title": "Discard this measurement?",
-            "discard_text": "You have to measure again to get it back. Any kept recordings stay on your server for up to 7 days.",
+            "discard_text": "You have to measure again to get it back.",
             "save": "Save",
             "applied_title": "Room correction is on",
             "applied_text": "Measure again when you move the speakers or the furniture.",
@@ -4383,6 +4383,7 @@
             "idle_closed_adjust": "Adjusting closed after 30 minutes without activity.",
             "unknown": "Something went wrong. Try again."
         },
+        "kept_recordings_stay": "{text} Any kept recordings stay on your server for up to 7 days.",
         "stopped_title": "Measurement stopped",
         "stopped_title_adjust": "Adjusting stopped",
         "stopped_elsewhere": "Stopped on another device.",
@@ -4396,7 +4397,7 @@
         "continue_anyway": "Continue anyway",
         "leave": {
             "title": "Stop measuring?",
-            "text": "If you leave now, the measurement stops on every device and you have to start again. Any kept recordings stay on your server for up to 7 days.",
+            "text": "If you leave now, the measurement stops on every device and you have to start again.",
             "stop": "Stop measuring"
         },
         "speakers": {
@@ -4476,9 +4477,9 @@
             "measuring_other": "Measuring on another device",
             "stop": "Stop measuring",
             "stop_title": "Stop the measurement?",
-            "stop_text": "The measurement on your phone ends and its spots are lost. Any kept recordings stay on your server for up to 7 days.",
-            "stop_text_mic": "The measurement in the desktop app ends and its spots are lost. Any kept recordings stay on your server for up to 7 days.",
-            "stop_text_other": "The measurement on the other device ends and its spots are lost. Any kept recordings stay on your server for up to 7 days."
+            "stop_text": "The measurement on your phone ends and its spots are lost.",
+            "stop_text_mic": "The measurement in the desktop app ends and its spots are lost.",
+            "stop_text_other": "The measurement on the other device ends and its spots are lost."
         },
         "unsaved": {
             "title": "Unsaved measurement",
@@ -4489,7 +4490,7 @@
             "continue": "Continue",
             "discard": "Discard",
             "discard_title_adjust": "Discard the changes?",
-            "discard_text": "Its result is lost. The room correction stays as it is. Any kept recordings stay on your server for up to 7 days.",
+            "discard_text": "Its result is lost. The room correction stays as it is.",
             "discarded": "Measurement discarded",
             "discarded_adjust": "Adjustment discarded",
             "discard_text_adjust": "The saved correction stays as it is.",

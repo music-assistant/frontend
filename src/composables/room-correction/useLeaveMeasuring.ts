@@ -1,5 +1,6 @@
 import type { RoomCorrectionState } from "@/composables/room-correction/types";
 import type { useRoomCorrectionSession } from "@/composables/room-correction/useRoomCorrectionSession";
+import { withKeptRecordings } from "@/helpers/room_correction";
 import { deviceSuffix } from "@/helpers/room_correction_measuring";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
@@ -103,10 +104,13 @@ export function useLeaveMeasuring(
       title: $t(
         `room_correction.${other ? "phone.stop_title" : "leave.title"}`,
       ),
-      message: $t(
-        other
-          ? `room_correction.phone.stop_text${deviceSuffix(session.value)}`
-          : "room_correction.leave.text",
+      message: withKeptRecordings(
+        $t(
+          other
+            ? `room_correction.phone.stop_text${deviceSuffix(session.value)}`
+            : "room_correction.leave.text",
+        ),
+        session.value,
       ),
       confirmLabel: $t("room_correction.leave.stop"),
       onConfirm: async () => {
