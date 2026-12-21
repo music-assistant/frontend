@@ -78,9 +78,11 @@ describe("About", () => {
     expect(wrapper.find("v-icon").exists()).toBe(false);
   });
 
-  it("tells a library that is still being counted from an empty one", async () => {
+  it("shows each count independently while others are pending or failed", async () => {
     const artistsCount = Promise.withResolvers<number>();
     apiMock.getLibraryArtistsCount.mockReturnValueOnce(artistsCount.promise);
+    apiMock.getLibraryAlbumsCount.mockRejectedValueOnce(new Error("offline"));
+    apiMock.getLibraryRadiosCount.mockResolvedValueOnce(42);
     const wrapper = shallowMount(About, {
       global: {
         mocks: { $t: (key: string) => key },
@@ -89,16 +91,18 @@ describe("About", () => {
     });
     await flushPromises();
 
-    const artists = () =>
+    const count = (key: string) =>
       wrapper
         .findAll("item-stub")
-        .find((item) => item.text().includes("settings.artists_in_library"))!
+        .find((item) => item.text().includes(`settings.${key}_in_library`))!
         .find("span")
         .text();
-    expect(artists()).toBe("—");
+    expect(count("artists")).toBe("—");
+    expect(count("albums")).toBe("—");
+    expect(count("radio")).toBe("42");
 
     artistsCount.resolve(0);
     await flushPromises();
-    expect(artists()).toBe("0");
+    expect(count("artists")).toBe("0");
   });
 });

@@ -9,7 +9,7 @@ function deferred<T>() {
 
 describe("useListingTotal", () => {
   it("shows a count once it comes back", async () => {
-    const { total, loadTotal } = useListingTotal(128);
+    const { total, loadTotal } = useListingTotal();
 
     await loadTotal(Promise.resolve(12));
 
@@ -17,7 +17,8 @@ describe("useListingTotal", () => {
   });
 
   it("shows no count while a new one is on its way", () => {
-    const { total, loadTotal } = useListingTotal(128);
+    const { total, setTotal, loadTotal } = useListingTotal();
+    setTotal(128);
 
     void loadTotal(deferred<number>().promise);
 
@@ -25,7 +26,8 @@ describe("useListingTotal", () => {
   });
 
   it("drops a count that comes back after the filters were cleared", async () => {
-    const { total, setTotal, loadTotal } = useListingTotal(128);
+    const { total, setTotal, loadTotal } = useListingTotal();
+    setTotal(128);
     const favorites = deferred<number>();
 
     const pending = loadTotal(favorites.promise);
@@ -37,7 +39,8 @@ describe("useListingTotal", () => {
   });
 
   it("leaves the count unknown when it cannot be loaded", async () => {
-    const { total, loadTotal } = useListingTotal(128);
+    const { total, setTotal, loadTotal } = useListingTotal();
+    setTotal(128);
 
     await loadTotal(Promise.reject(new Error("offline")));
 

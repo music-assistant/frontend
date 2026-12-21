@@ -63,7 +63,6 @@ const {
       vi.fn<MusicAssistantApi["getLibraryArtistsCount"]>(),
     getLibraryAudiobooksCount:
       vi.fn<MusicAssistantApi["getLibraryAudiobooksCount"]>(),
-    getLibraryGenresCount: vi.fn<MusicAssistantApi["getLibraryGenresCount"]>(),
     getLibraryPlaylistsCount:
       vi.fn<MusicAssistantApi["getLibraryPlaylistsCount"]>(),
     getLibraryPodcastsCount:
@@ -1482,7 +1481,6 @@ function expectLibraryCountsNotCalled() {
   expect(apiMock.getLibraryAlbumsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryArtistsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryAudiobooksCount).not.toHaveBeenCalled();
-  expect(apiMock.getLibraryGenresCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryPlaylistsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryPodcastsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryRadiosCount).not.toHaveBeenCalled();

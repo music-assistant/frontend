@@ -5,8 +5,8 @@ import { ref } from "vue";
  * so one still on its way when the filters changed is dropped rather than
  * shown beside the new results.
  */
-export function useListingTotal(initial?: number) {
-  const total = ref<number | undefined>(initial);
+export function useListingTotal() {
+  const total = ref<number | undefined>();
   let latest = 0;
 
   function setTotal(value: number | undefined) {

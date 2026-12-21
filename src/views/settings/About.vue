@@ -418,6 +418,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
+import { useListingTotal } from "@/composables/useListingTotal";
 import { useServerTime } from "@/composables/useServerTime";
 import { settingsPageRoute } from "@/helpers/settings_sections";
 import { api } from "@/plugins/api";
@@ -434,7 +435,7 @@ import {
   Pencil,
   ScrollText,
 } from "@lucide/vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, reactive } from "vue";
 import { useRouter } from "vue-router";
 
 // Above this, the offset is a real misconfiguration on one of the two machines rather
@@ -446,12 +447,13 @@ const router = useRouter();
 
 const { offsetSeconds: clockOffsetSeconds } = useServerTime();
 
-// a count that has not arrived yet shows as unknown, not as zero
-const libraryCounts = ref<
-  Partial<
-    Record<"artists" | "albums" | "tracks" | "playlists" | "radios", number>
-  >
->({});
+const libraryCounts = reactive({
+  artists: useLibraryCount(() => api.getLibraryArtistsCount()),
+  albums: useLibraryCount(() => api.getLibraryAlbumsCount()),
+  tracks: useLibraryCount(() => api.getLibraryTracksCount()),
+  playlists: useLibraryCount(() => api.getLibraryPlaylistsCount()),
+  radios: useLibraryCount(() => api.getLibraryRadiosCount()),
+});
 
 const canEditServerConfig = computed(() =>
   authManager.hasScope(Scope.CONFIG_CORE_WRITE),
@@ -500,13 +502,11 @@ const apiDocsUrl = computed(() => {
 const formatCount = (count: number | undefined): string =>
   count === undefined ? "—" : count.toLocaleString();
 
-onMounted(async () => {
-  libraryCounts.value.artists = await api.getLibraryArtistsCount();
-  libraryCounts.value.albums = await api.getLibraryAlbumsCount();
-  libraryCounts.value.tracks = await api.getLibraryTracksCount();
-  libraryCounts.value.playlists = await api.getLibraryPlaylistsCount();
-  libraryCounts.value.radios = await api.getLibraryRadiosCount();
-});
+function useLibraryCount(load: () => Promise<number>) {
+  const { total, loadTotal } = useListingTotal();
+  onMounted(() => loadTotal(load()));
+  return total;
+}
 </script>
 
 <style scoped>
