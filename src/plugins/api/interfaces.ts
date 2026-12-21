@@ -1366,6 +1366,8 @@ export interface AudioSource extends MediaItem {
   can_next_previous: boolean;
   exclusive: boolean;
   allow_external_trigger: boolean;
+  // the player the source belongs to; null for a source of no player
+  owner_player_id: string | null;
 }
 
 export interface Audiobook extends MediaItem {
