@@ -114,10 +114,10 @@ describe("Discover first load", () => {
     const wrapper = mountRows();
     await flushPromises();
     expect(wrapper.find(".ed-loading").exists()).toBe(false);
-    expect(wrapper.find(".stats").exists()).toBe(false);
+    expect(wrapper.get(".stats").attributes("pending")).toBe("true");
 
     answerPlays([{ count: 1 }]);
     await flushPromises();
-    expect(wrapper.find(".stats").exists()).toBe(true);
+    expect(wrapper.get(".stats").attributes("pending")).toBe("false");
   });
 });

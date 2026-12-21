@@ -333,6 +333,7 @@
             class="ed-section"
             :class="{ 'ed-dimmed': editMode && row.hidden }"
             :active="!row.hidden"
+            :pending="initialPlaysCheck && !row.hidden"
           >
             <template #edit-controls>
               <div v-if="editMode" class="ed-edit-controls">
@@ -492,7 +493,7 @@ const recentlyPlayed = ref<ItemMapping[]>([]);
 const genres = ref<Genre[]>([]);
 // whether the current user has any play at all; undefined = not known yet
 const hasPlays = ref<boolean>();
-const checkingHasPlays = ref(false);
+const initialPlaysCheck = ref(true);
 
 const tilesPerView = computed(() => {
   const isPhone = getBreakpointValue({ breakpoint: "bp1", condition: "lt" });
@@ -841,11 +842,7 @@ const displayedRows = computed(() =>
           rowHasActiveFilter(row),
         )
       : row.kind === "statistics"
-        ? isStatisticsRowVisible(
-            row,
-            checkingHasPlays.value ? false : hasPlays.value,
-            props.editMode,
-          )
+        ? isStatisticsRowVisible(row, hasPlays.value, props.editMode)
         : props.editMode || !row.hidden,
   ),
 );
@@ -1022,15 +1019,16 @@ const loadGenres = async () => {
 
 // Asked only for a shown statistics row that has no known play yet. The server
 // returns no points for a user without plays; a failure leaves the state as is.
+let checkingHasPlays = false;
 const loadHasPlays = async (): Promise<void> => {
-  if (hasPlays.value || checkingHasPlays.value || !statisticsRowShown.value)
-    return;
-  checkingHasPlays.value = true;
+  if (hasPlays.value || checkingHasPlays || !statisticsRowShown.value) return;
+  checkingHasPlays = true;
   const plays = await api.getPlaysOverTime("all_time", "month").catch((err) => {
     console.error("Failed to check play history:", err);
     return undefined;
   });
-  checkingHasPlays.value = false;
+  checkingHasPlays = false;
+  initialPlaysCheck.value = false;
   if (plays !== undefined) hasPlays.value = plays.length > 0;
 };
 watch(statisticsRowShown, () => loadHasPlays());
@@ -1131,6 +1129,7 @@ onMounted(async () => {
     rowItemsMap.value = snapshot.rowItemsMap;
     genres.value = snapshot.genres;
     hasPlays.value = snapshot.hasPlays;
+    initialPlaysCheck.value = false;
     loadHasPlays();
     resolveHeroPicks();
     loading.value = false;
