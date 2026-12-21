@@ -166,7 +166,12 @@ export type DSPFilter =
 export interface DSPConfig {
   enabled: boolean;
   filters: DSPFilter[];
+  // deprecated: replaced by a Gain filter at the start of the filters, no longer applied
+  // TODO: remove after the 2.13 release
   input_gain: number;
+  // deprecated: replaced by a Gain filter at the end of the filters, ahead of a last Safety
+  // Limiter, no longer applied
+  // TODO: remove after the 2.13 release
   output_gain: number;
   preset_id?: string | null;
 }
@@ -1534,8 +1539,13 @@ export interface AudioQueueProcessing {
 
 export interface AudioDSPDetails {
   state: DSPState;
+  // deprecated: always 0, the input gain is a Gain filter at the start of the filters
+  // TODO: remove after the 2.13 release
   input_gain: number;
   filters: DSPFilter[];
+  // deprecated: always 0, the output gain is a Gain filter at the end of the filters, ahead of
+  // a last Safety Limiter
+  // TODO: remove after the 2.13 release
   output_gain: number;
   // cleared when the user changes DSP settings manually
   preset_id: string | null;

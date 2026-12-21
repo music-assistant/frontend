@@ -1,4 +1,4 @@
-import { flushPromises, shallowMount } from "@vue/test-utils";
+import { config, flushPromises, shallowMount } from "@vue/test-utils";
 import { nextTick, reactive, type Ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -10,6 +10,7 @@ import { DSPFilterType, EventType } from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import EditPlayerDsp from "@/views/settings/EditPlayerDsp.vue";
 import SettingsHeaderCard from "@/views/settings/SettingsHeaderCard.vue";
+import { store } from "@/plugins/store";
 import {
   eventbus,
   type DeleteConfirmationDialogEvent,
@@ -78,8 +79,9 @@ const SwitchStub = {
 };
 const PipelineStub = {
   name: "DSPPipeline",
-  emits: ["onSelect"],
-  template: '<button class="select-filter" @click="$emit(\'onSelect\', 0)" />',
+  emits: ["onSelect", "onDeleteFilter"],
+  template:
+    '<div><button class="select-filter" @click="$emit(\'onSelect\', 0)" /><button class="delete-first-filter" @click="$emit(\'onDeleteFilter\', 0)" /></div>',
 };
 const ToneControlStub = {
   name: "DSPToneControl",
@@ -120,6 +122,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  store.forceMobileLayout = undefined;
+  config.global.renderStubDefaultSlot = false;
 });
 
 describe("EditPlayerDsp preset identity", () => {
@@ -244,29 +248,6 @@ describe("EditPlayerDsp preset identity", () => {
       expect.objectContaining({
         enabled: true,
         preset_id: "preset-1",
-      }),
-    );
-  });
-
-  it("clears preset identity immediately on a top-level manual edit", async () => {
-    apiMock.getDSPConfig.mockResolvedValue(
-      makeConfig({ preset_id: "preset-1" }),
-    );
-    const wrapper = await mountEditor();
-
-    expect(selectedPresetBadge(wrapper)).toBe("Preset: Living room");
-    wrapper
-      .findAllComponents({ name: "DSPSlider" })[0]
-      .vm.$emit("update:modelValue", -3);
-    await nextTick();
-
-    expect(selectedPresetBadge(wrapper)).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(2100);
-    expect(apiMock.saveDSPConfig).toHaveBeenCalledWith(
-      "player-1",
-      expect.objectContaining({
-        input_gain: -3,
-        preset_id: null,
       }),
     );
   });
@@ -736,7 +717,7 @@ describe("EditPlayerDsp page header", () => {
     });
   });
 
-  it("resets the player to an empty, switched off DSP after confirming", async () => {
+  it("resets the player to the default filters, switched off, after confirming", async () => {
     vi.spyOn(eventbus, "emit");
     const wrapper = await mountEditor();
 
@@ -750,7 +731,10 @@ describe("EditPlayerDsp page header", () => {
 
     expect(apiMock.saveDSPConfig).toHaveBeenLastCalledWith("player-1", {
       enabled: false,
-      filters: [],
+      filters: [
+        { enabled: true, type: DSPFilterType.GAIN, gain: 0 },
+        { enabled: true, type: DSPFilterType.SAFETY_LIMITER, ceiling: -2.0 },
+      ],
       input_gain: 0,
       output_gain: 0,
       preset_id: null,
@@ -805,12 +789,199 @@ describe("EditPlayerDsp switched off", () => {
   });
 });
 
-describe("EditPlayerDsp stage link", () => {
-  it("opens the stage the link asks for and drops it from the address", async () => {
-    routeMock.route!.query = { stage: "output" };
+describe("EditPlayerDsp add filter", () => {
+  it("adds a filter ahead of a Safety Limiter that ends the list", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          { type: DSPFilterType.GAIN, enabled: true, gain: 0 },
+          { type: DSPFilterType.SAFETY_LIMITER, enabled: true, ceiling: -2 },
+        ],
+      }),
+    );
     const wrapper = await mountEditor();
 
-    expect(stageHeading(wrapper)).toBe("settings.dsp.output");
+    await addButton(wrapper).trigger("click");
+    await vi.advanceTimersByTimeAsync(2100);
+
+    expect(
+      apiMock.saveDSPConfig.mock.lastCall?.[1].filters.map(
+        (filter) => filter.type,
+      ),
+    ).toEqual([
+      DSPFilterType.GAIN,
+      DSPFilterType.PARAMETRIC_EQ,
+      DSPFilterType.SAFETY_LIMITER,
+    ]);
+    expect(stageHeading(wrapper)).toBe("Parametric EQ");
+  });
+});
+
+describe("EditPlayerDsp filter removal", () => {
+  beforeEach(() => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          ...makeConfig().filters,
+          { type: DSPFilterType.GAIN, enabled: true, gain: -2 },
+          { type: DSPFilterType.BALANCE, enabled: true, balance: 10 },
+        ],
+      }),
+    );
+  });
+
+  it("keeps the open filter open when a filter above it is removed", async () => {
+    routeMock.route!.query = { stage: "2" };
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".delete-first-filter").trigger("click");
+    await nextTick();
+
+    expect(stageHeading(wrapper)).toBe("Balance");
+  });
+
+  it("opens the nearest filter when the open one is removed", async () => {
+    routeMock.route!.query = { stage: "2" };
+    const wrapper = await mountEditor();
+
+    await deleteOpenFilter(wrapper);
+
+    expect(stageHeading(wrapper)).toBe("Gain");
+  });
+
+  it("returns to the filter list on a phone when the open filter is removed", async () => {
+    store.forceMobileLayout = true;
+    routeMock.route!.query = { stage: "1" };
+    const wrapper = await mountEditor();
+    expect(stageHeading(wrapper)).toBe("Gain");
+
+    await deleteOpenFilter(wrapper);
+
+    expect(wrapper.find("h3").exists()).toBe(false);
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("shows no filter settings once the last filter is removed", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(makeConfig());
+    const wrapper = await mountEditor();
+    expect(stageHeading(wrapper)).toBe("Tone Control");
+
+    await deleteOpenFilter(wrapper);
+
+    expect(wrapper.find("h3").exists()).toBe(false);
+  });
+});
+
+describe("EditPlayerDsp empty filter list", () => {
+  const noFilters = () => makeConfig({ filters: [] });
+
+  it("keeps the filter list on a phone layout after loading with no filters on desktop", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(noFilters());
+    const wrapper = await mountEditor();
+
+    store.forceMobileLayout = true;
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("keeps the filter list on a phone layout after the last filter is removed on desktop", async () => {
+    const wrapper = await mountEditor();
+    await deleteOpenFilter(wrapper);
+
+    store.forceMobileLayout = true;
+    await nextTick();
+    store.forceMobileLayout = false;
+    await nextTick();
+    store.forceMobileLayout = true;
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("keeps the filter list on a phone layout after a preset with no filters loads", async () => {
+    apiMock.applyDSPPreset.mockResolvedValue(
+      makeConfig({ filters: [], preset_id: "preset-1" }),
+    );
+    const wrapper = await mountEditor();
+    await wrapper.get(".preset-item").trigger("click");
+    await flushPromises();
+
+    store.forceMobileLayout = true;
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("keeps the filter list on a phone layout after another device removes every filter", async () => {
+    const wrapper = await mountEditor();
+    emitPlayerDSPUpdate(noFilters());
+    await nextTick();
+
+    store.forceMobileLayout = true;
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+
+  it("opens the last filter when another device shortens the list past the open one", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          ...makeConfig().filters,
+          { type: DSPFilterType.GAIN, enabled: true, gain: -2 },
+        ],
+      }),
+    );
+    routeMock.route!.query = { stage: "1" };
+    const wrapper = await mountEditor();
+    expect(stageHeading(wrapper)).toBe("Gain");
+
+    emitPlayerDSPUpdate(makeConfig());
+    await nextTick();
+
+    expect(stageHeading(wrapper)).toBe("Tone Control");
+  });
+
+  it("returns to the filter list on a phone when another device removes the open filter", async () => {
+    store.forceMobileLayout = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          ...makeConfig().filters,
+          { type: DSPFilterType.GAIN, enabled: true, gain: -2 },
+        ],
+      }),
+    );
+    routeMock.route!.query = { stage: "1" };
+    const wrapper = await mountEditor();
+    expect(stageHeading(wrapper)).toBe("Gain");
+
+    emitPlayerDSPUpdate(makeConfig());
+    await nextTick();
+
+    expect(wrapper.find(".select-filter").exists()).toBe(true);
+  });
+});
+
+describe("EditPlayerDsp stage link", () => {
+  beforeEach(() => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          ...makeConfig().filters,
+          { type: DSPFilterType.GAIN, enabled: true, gain: -2 },
+        ],
+      }),
+    );
+  });
+
+  it("opens the stage the link asks for and drops it from the address", async () => {
+    routeMock.route!.query = { stage: "1" };
+    const wrapper = await mountEditor();
+
+    expect(stageHeading(wrapper)).toBe("Gain");
     expect(routeMock.route!.query).toEqual({});
   });
 
@@ -818,12 +989,12 @@ describe("EditPlayerDsp stage link", () => {
     const wrapper = await mountEditor();
 
     routeMock.route!.params = { playerId: "player-2" };
-    routeMock.route!.query = { stage: "output" };
+    routeMock.route!.query = { stage: "1" };
     await nextTick();
     await wrapper.setProps({ playerId: "player-2" });
     await flushPromises();
 
-    expect(stageHeading(wrapper)).toBe("settings.dsp.output");
+    expect(stageHeading(wrapper)).toBe("Gain");
     expect(routeMock.route!.query).toEqual({});
   });
 });
@@ -872,6 +1043,23 @@ function selectedPresetBadge(
 ): string | undefined {
   const badge = wrapper.find('[data-testid="selected-dsp-preset"]');
   return badge.exists() ? badge.text() : undefined;
+}
+
+function addButton(wrapper: Awaited<ReturnType<typeof mountEditor>>) {
+  const button = wrapper
+    .findAll("button")
+    .find((item) => item.text() === "settings.dsp.filter.add");
+  if (!button) throw new Error("Add filter button not found");
+  return button;
+}
+
+async function deleteOpenFilter(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+): Promise<void> {
+  await wrapper
+    .get('[aria-label="settings.dsp.delete_filter"]')
+    .trigger("click");
+  await nextTick();
 }
 
 function stageHeading(
