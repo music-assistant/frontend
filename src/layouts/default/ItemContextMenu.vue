@@ -247,6 +247,7 @@ onMounted(() => {
     posX.value = evt.posX || 0;
     posY.value = evt.posY || 0;
     showPlayMenuHeader.value = evt.showPlayMenuHeader || false;
+    store.contextMenuItemUri = evt.itemUri;
     nextTick(() => {
       if (!show.value) {
         dialogActiveBeforeOpen = store.dialogActive;
@@ -265,6 +266,7 @@ onMounted(() => {
   document.addEventListener("pointerdown", closeOnOutsidePointer, true);
   document.addEventListener("pointerdown", endOpeningPress, true);
   document.addEventListener("pointerup", ignoreOpeningRelease, true);
+  document.addEventListener("click", releaseMenuItem, true);
 });
 
 onBeforeUnmount(() => {
@@ -274,10 +276,16 @@ onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
   document.removeEventListener("pointerdown", endOpeningPress, true);
   document.removeEventListener("pointerup", ignoreOpeningRelease, true);
+  document.removeEventListener("click", releaseMenuItem, true);
 });
 
 function endOpeningPress() {
   pressOpenedMenu = false;
+}
+
+// clicks in the open menu (picking an action) keep the item marked
+function releaseMenuItem() {
+  if (!show.value) store.contextMenuItemUri = undefined;
 }
 
 // a menu item skips its selection when its pointerup is default-prevented
@@ -557,6 +565,7 @@ export const showContextMenuForMediaItem = async function (
     posX: posX,
     posY: posY,
     showPlayMenuHeader: showPlayMenuHeader && withPlayMenu,
+    itemUri: mediaItems.length == 1 ? mediaItems[0].uri : undefined,
   });
 };
 
@@ -637,6 +646,7 @@ export const showPlayMenuForMediaItem = async function (
     posX: posX,
     posY: posY,
     showPlayMenuHeader: true,
+    itemUri: mediaItems.length == 1 ? mediaItems[0].uri : undefined,
   });
 };
 

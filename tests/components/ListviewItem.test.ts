@@ -7,7 +7,11 @@
  * episode.
  */
 import ListviewItem from "@/components/ListviewItem.vue";
-import { handleMenuBtnClick } from "@/helpers/media_item_actions";
+import {
+  handleMediaItemClick,
+  handleMenuBtnClick,
+} from "@/helpers/media_item_actions";
+import TouchEvents from "@/plugins/touchEvents";
 import {
   AlbumType,
   MediaType,
@@ -16,8 +20,19 @@ import {
   type MediaItemType,
 } from "@/plugins/api/interfaces";
 import { api } from "@/plugins/api";
+import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
@@ -44,15 +59,6 @@ vi.mock("@/plugins/breakpoint", () => ({ getBreakpointValue: () => false }));
 
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
-// the vuetify list row and the title carry their own looks; the row's classes
-// land on the stub, so both the class and the subtitle can be read off it
-vi.mock("@/components/ListItem.vue", () => ({
-  default: {
-    name: "ListItem",
-    template:
-      '<div><span class="subtitle"><slot name="subtitle" /></span><slot name="prepend" /></div>',
-  },
-}));
 vi.mock("@/components/ListviewItemTitle.vue", () => ({
   default: { name: "ListviewItemTitle", props: ["item"], template: "<span />" },
 }));
@@ -74,11 +80,17 @@ const release = (overrides: Partial<Album> = {}) =>
 function mountRow(item: MediaItemType, isAvailable = true) {
   return mount(ListviewItem, {
     props: { item, isSelected: false, isAvailable },
-    global: { mocks: { $t: (key: string) => key } },
+    global: {
+      plugins: [TouchEvents],
+      mocks: {
+        $t: (key: string) => key,
+        $vuetify: { display: { mobile: false } },
+      },
+    },
   });
 }
 
-it("opens a folder menu at the long-press position", () => {
+it("opens a folder menu at the context-menu position", async () => {
   const folder = {
     item_id: "albums",
     provider: "filesystem",
@@ -92,18 +104,7 @@ it("opens a folder menu at the long-press position", () => {
     image: null,
   };
   const wrapper = mountRow(folder);
-  const event = new TouchEvent("touchstart", {
-    touches: [
-      new Touch({
-        identifier: 0,
-        target: wrapper.element,
-        clientX: 90,
-        clientY: 240,
-      }),
-    ],
-  });
-
-  wrapper.getComponent({ name: "ListItem" }).vm.$emit("menu", event);
+  await wrapper.trigger("contextmenu", { clientX: 90, clientY: 240 });
 
   expect(handleMenuBtnClick).toHaveBeenCalledExactlyOnceWith(
     folder,
@@ -117,10 +118,104 @@ it("opens a folder menu at the long-press position", () => {
   );
 });
 
+describe("ListviewItem interactions", () => {
+  beforeAll(() => {
+    (window as unknown as { ontouchstart: null }).ontouchstart = null;
+  });
+  afterAll(() => {
+    delete (window as unknown as { ontouchstart?: null }).ontouchstart;
+  });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("opens the menu on long-press without activating the row", async () => {
+    const wrapper = mountRow(album());
+    const row = wrapper.get('[data-slot="item"]');
+    const event = new Event("touchstart", { bubbles: true, cancelable: true });
+    const touch = { clientX: 90, clientY: 240, target: row.element };
+    Object.assign(event, { touches: [touch], changedTouches: [touch] });
+    row.element.dispatchEvent(event);
+    vi.advanceTimersByTime(600);
+    await row.trigger("click");
+
+    expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+  });
+
+  it("opens the menu button without activating the row", async () => {
+    const wrapper = mountRow(album());
+    await wrapper.get('button[aria-label^="more_options"]').trigger("click");
+
+    expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+  });
+
+  it("activates the row on a normal click", async () => {
+    const wrapper = mountRow(album());
+    await wrapper.get('[data-slot="item"]').trigger("click");
+
+    expect(handleMediaItemClick).toHaveBeenCalledOnce();
+    expect(handleMenuBtnClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps keyboard activation without hiding the row's nested controls", async () => {
+    const wrapper = mountRow(album());
+    const row = wrapper.get('[data-slot="item"]');
+    const menuButton = wrapper.get('button[aria-label^="more_options"]');
+
+    expect(row.attributes("role")).toBeUndefined();
+    expect(row.attributes("tabindex")).toBe("0");
+    // Let the generated click pass Vue's event-listener timestamp guard.
+    vi.advanceTimersByTime(1);
+    await row.trigger("keydown", { key: "Enter" });
+    expect(handleMediaItemClick).toHaveBeenCalledOnce();
+
+    vi.clearAllMocks();
+    await menuButton.trigger("keydown", { key: "Enter" });
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+    await menuButton.trigger("click");
+    expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+});
+
+describe("ListviewItem of the item menu", () => {
+  afterEach(() => {
+    store.contextMenuItemUri = undefined;
+  });
+
+  it("stays marked, also under the pointer, while its item's menu is in use", async () => {
+    const item = track();
+    const wrapper = mountRow(item);
+    expect(wrapper.classes()).toContain("hover:bg-foreground/[0.04]");
+
+    store.contextMenuItemUri = item.uri;
+    await nextTick();
+
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining(["bg-primary/10", "hover:bg-primary/15"]),
+    );
+    expect(wrapper.classes()).not.toContain("hover:bg-foreground/[0.04]");
+  });
+
+  it("leaves the row of another item alone", async () => {
+    const wrapper = mountRow(track());
+
+    store.contextMenuItemUri = "library://track/other";
+    await nextTick();
+
+    expect(wrapper.classes()).not.toContain("bg-primary/10");
+  });
+});
+
 describe("ListviewItem for a release that is not in the library", () => {
   it("mutes the row instead of greying it out", () => {
     const wrapper = mountRow(release(), false);
-    const row = wrapper.getComponent({ name: "ListItem" });
+    const row = wrapper.get('[data-slot="item"]');
 
     expect(row.classes()).toContain("not-in-library");
     expect(row.classes()).not.toContain("unavailable");
@@ -139,7 +234,7 @@ describe("ListviewItem for a release that is not in the library", () => {
       const wrapper = mountRow(
         release({ provider_mappings: [providerMapping()], year: 1994 }),
       );
-      const row = wrapper.getComponent({ name: "ListItem" });
+      const row = wrapper.get('[data-slot="item"]');
 
       expect(row.classes()).not.toContain("not-in-library");
       expect(row.classes()).not.toContain("unavailable");
@@ -206,11 +301,15 @@ describe("ListviewItem for a track that is not in the library", () => {
     const wrapper = mount(ListviewItem, {
       props: { item: topTrack, isSelected: false, isAvailable: false },
       global: {
-        mocks: { $t: (key: string) => key },
+        mocks: {
+          $t: (key: string) => key,
+          $vuetify: { display: { mobile: false } },
+        },
+        plugins: [TouchEvents],
         stubs: { VItemGroup: true, VItem: true },
       },
     });
-    const row = wrapper.getComponent({ name: "ListItem" });
+    const row = wrapper.get('[data-slot="item"]');
 
     expect(row.classes()).toContain("not-in-library");
     expect(row.classes()).not.toContain("unavailable");

@@ -351,6 +351,7 @@ export enum ContentType {
   WMA = "wma", // Windows Media Audio
   WMAV2 = "wmav2", // Windows Media Audio v2
   WMAPRO = "wmapro", // Windows Media Audio Professional
+  WMALOSSLESS = "wmalossless", // Windows Media Audio Lossless
   WAVPACK = "wavpack", // WavPack lossless
   TAK = "tak", // Tom's Lossless Audio Kompressor
   APE = "ape", // Monkey's Audio
@@ -2606,7 +2607,7 @@ export interface AIRadioSection {
 
 export interface AIRadioOptionalGuards {
   min_gap_songs?: number;
-  max_per_60min?: number;
+  min_gap_minutes?: number;
   require_placeholders_present?: string[];
 }
 

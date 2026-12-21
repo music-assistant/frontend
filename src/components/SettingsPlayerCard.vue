@@ -69,12 +69,15 @@
           :protocol="protocol"
         />
       </div>
-      <PlayerStatusIcon
-        :enabled="playerConfig.enabled"
-        :unavailable="isUnavailable"
-        :reason="setupReason"
-        class="size-4"
-      />
+      <div class="flex shrink-0 items-center gap-1.5">
+        <PlayerHiddenIcon v-if="isHidden" class="size-4" />
+        <PlayerStatusIcon
+          :enabled="playerConfig.enabled"
+          :unavailable="isUnavailable"
+          :reason="setupReason"
+          class="size-4"
+        />
+      </div>
     </div>
   </Card>
 </template>
@@ -83,6 +86,7 @@
 import PlayerDeviceBadge from "@/components/PlayerDeviceBadge.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
 import PlayerSetupWarning from "@/components/PlayerSetupWarning.vue";
+import PlayerHiddenIcon from "@/components/settings/players/PlayerHiddenIcon.vue";
 import PlayerStatusIcon from "@/components/settings/players/PlayerStatusIcon.vue";
 import ProtocolChip from "@/components/ProtocolChip.vue";
 import { Button } from "@/components/ui/button";
@@ -109,6 +113,7 @@ const {
   playerName,
   isUnavailable,
   isThisDevice,
+  isHidden,
   needsSetup,
   setupReason,
   providerName,

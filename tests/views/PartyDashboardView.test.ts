@@ -66,13 +66,17 @@ vi.mock("@/plugins/api", () => {
   return { default: api, api };
 });
 
-const { hasScope } = vi.hoisted(() => ({
+const { hasScope, isDashboardViewer } = vi.hoisted(() => ({
+  isDashboardViewer: vi.fn(() => false),
   hasScope: vi.fn<(scope: Scope) => boolean>(),
 }));
 
 // Pulled in transitively via @/helpers/utils; mocked so their module-load side effects (AuthManager reading localStorage) don't leak into this test.
 vi.mock("@/plugins/router", () => ({ default: {} }));
-vi.mock("@/plugins/auth", () => ({ authManager: { hasScope }, default: {} }));
+vi.mock("@/plugins/auth", () => ({
+  authManager: { hasScope, isDashboardViewer },
+  default: {},
+}));
 
 vi.mock("vue-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -98,7 +102,7 @@ vi.mock("@/composables/visualizer/useVisualizer", async () => {
       visualizerPresetPref: ref(""),
       visualizerBlurPref: ref(0),
       visualizerOpacityPref: ref(1),
-      visualizerAvailable: ref(false),
+      visualizerAvailable: ref(true),
       visualizerActive: ref(false),
       toggleVisualizer: vi.fn(),
     }),
@@ -157,6 +161,22 @@ async function mountView() {
   await flushPromises();
   return view;
 }
+
+it.each([true, false])(
+  "only offers the visualizer toggle on the host (cast viewer: %s)",
+  async (viewer) => {
+    isDashboardViewer.mockReturnValue(viewer);
+    const view = await mountView();
+    try {
+      expect(view.find('[aria-label="visualizer.toggle"]').exists()).toBe(
+        !viewer,
+      );
+    } finally {
+      view.unmount();
+      isDashboardViewer.mockReset();
+    }
+  },
+);
 
 const ENTER_FULLSCREEN = '[aria-label="tooltip.enter_fullscreen"]';
 const EXIT_FULLSCREEN = '[aria-label="tooltip.exit_fullscreen"]';

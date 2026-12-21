@@ -192,6 +192,27 @@ describe("AddToPlaylistDialog adding a queue", () => {
   });
 });
 
+describe("AddToPlaylistDialog with a large library", () => {
+  it("offers a playlist beyond the first page of the library", async () => {
+    // the server sends 500 rows unless asked otherwise
+    const serverDefaultLimit = 500;
+    const library = [
+      ...Array.from({ length: serverDefaultLimit }, (_, index) =>
+        playlist({ item_id: `ro-${index}`, is_editable: false }),
+      ),
+      targetPlaylist("501", "Road trip", ""),
+    ];
+    apiMock.getLibraryPlaylists.mockImplementation(
+      async (_favorite, _search, limit = serverDefaultLimit, offset = 0) =>
+        library.slice(offset, offset + limit),
+    );
+
+    const wrapper = await openSheet();
+
+    expect(rowTitles(wrapper)).toEqual(["Road trip", "new_playlist"]);
+  });
+});
+
 describe("AddToPlaylistDialog search", () => {
   beforeEach(() => {
     apiMock.getLibraryPlaylists.mockResolvedValue([

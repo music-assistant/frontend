@@ -52,9 +52,11 @@
                 'group-hover:hidden group-focus-visible:hidden': playable,
               }"
             >
+              <!-- a block, as an inline icon sits on the text baseline, above the centre -->
               <AudioLines
                 v-if="isPlaying(row.chapter)"
                 :size="18"
+                class="block"
                 aria-hidden="true"
                 data-testid="chapter-playing"
               />

@@ -80,8 +80,13 @@ import VisualizerCanvas from "@/components/VisualizerCanvas.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
 import { Button } from "@/components/ui/button";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
+import { useDashboardPreferences } from "@/composables/useDashboardPreferences";
 import { useEscapeBack } from "@/composables/useEscapeBack";
 import { useVisualizer } from "@/composables/visualizer/useVisualizer";
+import {
+  DASHBOARD_SHOW_WAVEFORM,
+  DASHBOARD_SHOW_WAVEFORM_DEFAULT,
+} from "@/constants";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
 import { getPlayerDisplayName, resolvePlayer } from "@/helpers/players";
 import {
@@ -153,10 +158,15 @@ onUnmounted(() => {
 // Synced marquee scrolling for the title/artist, same as the fullscreen player.
 const marqueeSync = new MarqueeTextSync();
 
-// The dashboard has no settings of its own, so it shows the waveform whatever
-// the signed-in account's setting says.
+// Profile → Dashboards decides, not the waveform setting of the ordinary UI;
+// without the waveform the timeline is a plain progress bar.
+const { dashboardPreference } = useDashboardPreferences();
+const showWaveform = dashboardPreference(
+  DASHBOARD_SHOW_WAVEFORM,
+  DASHBOARD_SHOW_WAVEFORM_DEFAULT,
+);
 const { waveformBins: waveformData } = useActiveTrackWaveform({
-  ignorePreference: true,
+  show: showWaveform,
 });
 
 const artworkUrl = computed(
@@ -168,7 +178,7 @@ const {
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerActive,
-} = useVisualizer(() => store.activePlayer?.player_id);
+} = useVisualizer(() => store.activePlayer?.player_id, "now_playing");
 
 const colorMode = useColorMode();
 const isDark = computed(() => colorMode.value === "dark");

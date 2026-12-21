@@ -642,7 +642,7 @@ describe("Catalog", () => {
       await mountCatalog();
       const first = topPick()!.getAttribute("data-domain");
       const dots = topPick()!.querySelectorAll<HTMLElement>(
-        "[data-testid='catalog-top-pick-dot']",
+        "[data-testid='catalog-top-pick-dots'] button",
       );
       expect(dots).toHaveLength(2);
       expect(dots[0].getAttribute("aria-current")).toBe("true");
@@ -668,7 +668,7 @@ describe("Catalog", () => {
 
       topPick()!
         .querySelectorAll<HTMLElement>(
-          "[data-testid='catalog-top-pick-dot']",
+          "[data-testid='catalog-top-pick-dots'] button",
         )[1]
         .click();
       await flushPromises();
@@ -1528,7 +1528,9 @@ describe("Catalog suggestions from the server", () => {
     await mountCatalog();
 
     const shown = [
-      ...topPick()!.querySelectorAll("[data-testid='catalog-top-pick-dot']"),
+      ...topPick()!.querySelectorAll(
+        "[data-testid='catalog-top-pick-dots'] button",
+      ),
     ].map((dot) =>
       dot
         .getAttribute("aria-label")!
