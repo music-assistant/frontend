@@ -24,7 +24,6 @@ import {
   dspFilterIcon,
   dspFilterPosition,
   dspFilterText,
-  type DSPStage,
   LOSSLESS_CODECS,
 } from "@/helpers/audioProcessing";
 import { expertMode } from "@/helpers/expert_mode";
@@ -190,6 +189,7 @@ const LOSSLESS_COMPRESSED_CODECS = new Set<string>([
   ContentType.TAK,
   ContentType.TRUEHD,
   ContentType.WAVPACK,
+  ContentType.WMALOSSLESS,
 ]);
 // the levels of the server's playback quality setting
 type PlaybackQuality =
@@ -442,16 +442,6 @@ function buildOutputDisplay(
       link: dspLink,
     });
   }
-  if (dsp.input_gain) {
-    stages.push({
-      key: `dsp-input-gain-${index}`,
-      icon: Gauge,
-      title: translate("streamdetails.input_gain", [
-        formatNumber(dsp.input_gain, 1, dependencies.locale),
-      ]),
-      link: dspSettingsLink(dspPlayerId, dependencies, "input"),
-    });
-  }
   for (const [filterIndex, filter] of dsp.filters.entries()) {
     const irName =
       filter.type === DSPFilterType.CONVOLUTION
@@ -460,19 +450,9 @@ function buildOutputDisplay(
     stages.push({
       key: `dsp-filter-${index}-${filterIndex}`,
       icon: dspFilterIcon(filter),
-      title: dspFilterText(filter),
+      title: dspFilterStageTitle(filter, translate, dependencies.locale),
       subtitleParts: irName ? [irName] : undefined,
       link: dspFilterLink(dspPlayerId, dsp.filters, filterIndex, dependencies),
-    });
-  }
-  if (dsp.output_gain) {
-    stages.push({
-      key: `dsp-output-gain-${index}`,
-      icon: Gauge,
-      title: translate("streamdetails.output_gain", [
-        formatNumber(dsp.output_gain, 1, dependencies.locale),
-      ]),
-      link: dspSettingsLink(dspPlayerId, dependencies, "output"),
     });
   }
 
@@ -552,19 +532,15 @@ function dspSettingsPlayerId(
 function dspSettingsLink(
   playerId: string | undefined,
   dependencies: AudioProcessingDetailsDependencies,
-  stage?: DSPStage,
 ): AudioProcessingStageLink | undefined {
   if (!playerId) return undefined;
   return {
-    to: dspSettingsRoute(playerId, stage),
+    to: dspSettingsRoute(playerId),
     label: dependencies.translate("open_dsp_settings"),
   };
 }
 
-function dspSettingsRoute(
-  playerId: string,
-  stage?: DSPStage,
-): RouteLocationRaw {
+function dspSettingsRoute(playerId: string, stage?: number): RouteLocationRaw {
   return {
     name: "editplayerdsp",
     params: { playerId },
@@ -954,23 +930,31 @@ function outputFidelityDetail(
   return translate("streamdetails.audio_processing.bit_perfect_unknown_detail");
 }
 
+function dspFilterStageTitle(
+  filter: DSPFilter,
+  translate: Translate,
+  locale: string,
+): string {
+  if (filter.type === DSPFilterType.GAIN) {
+    return translate("streamdetails.gain", [
+      formatNumber(filter.gain, 1, locale),
+    ]);
+  }
+  return dspFilterText(filter);
+}
+
 function shouldShowDSPState(dsp: AudioDSPDetails): boolean {
   return dsp.state !== DSPState.DISABLED || hasDSPConfiguration(dsp);
 }
 
 function hasDSPConfiguration(dsp: AudioDSPDetails): boolean {
-  return Boolean(
-    dsp.preset_id || dsp.input_gain || dsp.output_gain || dsp.filters.length,
-  );
+  return Boolean(dsp.preset_id || dsp.filters.length);
 }
 
 function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
   return Boolean(
     dsp.state === DSPState.ENABLED &&
-    (dsp.preset_id ||
-      dsp.input_gain ||
-      dsp.output_gain ||
-      dsp.filters.some((filter) => filter.enabled !== false)),
+    (dsp.preset_id || dsp.filters.some((filter) => filter.enabled !== false)),
   );
 }
 

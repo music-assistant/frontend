@@ -334,9 +334,7 @@
         "dsp": {
             "enable": "Enable DSP",
             "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
-            "reset_confirm": "This removes all filters and turns DSP off for this player.",
-            "input": "Input",
-            "output": "Output",
+            "reset_confirm": "This replaces your filters with the default ones and turns DSP off.",
             "filter": {
                 "add": "Add Filter",
                 "type": "Filter Type"
@@ -423,8 +421,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Set the concert pitch so A is tuned to 432 Hz"
             },
-            "input_gain_help": "Sets the level going into the pipeline. Lower it to leave headroom for filters that boost.",
-            "output_gain_help": "Adjusts the level leaving the pipeline, after every filter has been applied. Player volume is applied later.",
             "gain": {
                 "help": "Raises or lowers the level of everything passing through this point in the pipeline."
             },
@@ -1703,8 +1699,7 @@
         "output_header": "Output",
         "eq_band_count": "{0} bands",
         "eq_band_count_singular": "1 band",
-        "input_gain": "Input Gain ({0} dB)",
-        "output_gain": "Output Gain ({0} dB)",
+        "gain": "Gain ({0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Codec: {0}",

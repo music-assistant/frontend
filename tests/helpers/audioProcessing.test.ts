@@ -4,6 +4,7 @@ import {
   areDSPConfigsEqual,
   areDSPSettingsEqual,
   dspFilterPosition,
+  newFilterIndex,
   parseDSPStage,
   sanitizeDSPPresetConfig,
 } from "@/helpers/audioProcessing";
@@ -83,8 +84,6 @@ describe("sanitizeDSPPresetConfig", () => {
 
       expect(areDSPSettingsEqual(left, right)).toBe(true);
       expect(areDSPConfigsEqual(left, right)).toBe(false);
-      right.input_gain = -3;
-      expect(areDSPSettingsEqual(left, right)).toBe(false);
     });
   });
 });
@@ -121,12 +120,23 @@ describe("dspFilterPosition", () => {
   });
 });
 
+describe("newFilterIndex", () => {
+  it("places a filter ahead of a Safety Limiter only when it ends the list", () => {
+    const gain = { type: DSPFilterType.GAIN, enabled: true, gain: 0 } as const;
+    const limiter = {
+      type: DSPFilterType.SAFETY_LIMITER,
+      enabled: true,
+      ceiling: -2,
+    } as const;
+
+    expect(newFilterIndex([gain, limiter])).toBe(1);
+    expect(newFilterIndex([limiter, gain])).toBe(2);
+    expect(newFilterIndex([])).toBe(0);
+  });
+});
+
 describe("parseDSPStage", () => {
-  it.each([
-    ["input", "input"],
-    ["output", "output"],
-    ["1", 1],
-  ])("reads %s", (value, expected) => {
+  it.each([["1", 1]])("reads %s", (value, expected) => {
     expect(parseDSPStage(value, 2)).toBe(expected);
   });
 

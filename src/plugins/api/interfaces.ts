@@ -166,7 +166,12 @@ export type DSPFilter =
 export interface DSPConfig {
   enabled: boolean;
   filters: DSPFilter[];
+  // deprecated: replaced by a Gain filter at the start of the filters, no longer applied
+  // TODO: remove after the 2.13 release
   input_gain: number;
+  // deprecated: replaced by a Gain filter at the end of the filters, ahead of a last Safety
+  // Limiter, no longer applied
+  // TODO: remove after the 2.13 release
   output_gain: number;
   preset_id?: string | null;
 }
@@ -351,6 +356,7 @@ export enum ContentType {
   WMA = "wma", // Windows Media Audio
   WMAV2 = "wmav2", // Windows Media Audio v2
   WMAPRO = "wmapro", // Windows Media Audio Professional
+  WMALOSSLESS = "wmalossless", // Windows Media Audio Lossless
   WAVPACK = "wavpack", // WavPack lossless
   TAK = "tak", // Tom's Lossless Audio Kompressor
   APE = "ape", // Monkey's Audio
@@ -1366,6 +1372,8 @@ export interface AudioSource extends MediaItem {
   can_next_previous: boolean;
   exclusive: boolean;
   allow_external_trigger: boolean;
+  // the player the source belongs to; null for a source of no player
+  owner_player_id: string | null;
 }
 
 export interface Audiobook extends MediaItem {
@@ -1531,8 +1539,13 @@ export interface AudioQueueProcessing {
 
 export interface AudioDSPDetails {
   state: DSPState;
+  // deprecated: always 0, the input gain is a Gain filter at the start of the filters
+  // TODO: remove after the 2.13 release
   input_gain: number;
   filters: DSPFilter[];
+  // deprecated: always 0, the output gain is a Gain filter at the end of the filters, ahead of
+  // a last Safety Limiter
+  // TODO: remove after the 2.13 release
   output_gain: number;
   // cleared when the user changes DSP settings manually
   preset_id: string | null;
@@ -2610,7 +2623,7 @@ export interface AIRadioSection {
 
 export interface AIRadioOptionalGuards {
   min_gap_songs?: number;
-  max_per_60min?: number;
+  min_gap_minutes?: number;
   require_placeholders_present?: string[];
 }
 
