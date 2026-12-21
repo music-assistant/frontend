@@ -202,7 +202,6 @@ const buildOptionalGuards = (
 ): AIRadioOptionalGuards => ({
   min_gap_songs: minGapSongs,
   min_gap_minutes: minGapMinutes,
-  max_per_60min: 0,
   require_placeholders_present: detectRequiredPlaceholders(prompt),
 });
 
@@ -440,16 +439,9 @@ const decompileSectionOrder = (
     const { section: sectionId, chance = 0, guards } = item.OPTIONAL;
     const minGap = guards?.min_gap_songs || 0;
     const minGapMinutes = guards?.min_gap_minutes || 0;
-    const maxPer60 = guards?.max_per_60min || 0;
     let plays: PlaysRule;
     if (minGapMinutes > 0 && Math.abs(chance - 1) < 1e-6) {
       plays = { kind: "every_n_min", n: minGapMinutes };
-    } else if (maxPer60 > 0 && Math.abs(chance - 1) < 1e-6) {
-      // Legacy shape: a host saved with max_per_60min instead of min_gap_minutes.
-      plays = {
-        kind: "every_n_min",
-        n: Math.max(1, Math.round(60 / maxPer60)),
-      };
     } else if (
       minGap > 1 &&
       Math.abs(chance - Math.min(1, 2 / minGap)) < 1e-6

@@ -217,39 +217,16 @@ describe("every_n_min round-trip", () => {
     });
   });
 
-  it("compiles to min_gap_minutes and leaves max_per_60min unused", () => {
+  it("compiles to a min_gap_minutes guard", () => {
     const { host } = compileTimed(120);
     const between = host.section_order.find((r) => r.when === "between_songs");
-    expect(between?.flow[0]).toMatchObject({
-      OPTIONAL: {
-        chance: 1,
-        guards: { min_gap_minutes: 120, max_per_60min: 0 },
-      },
-    });
-  });
-
-  it("reads a host saved with max_per_60min as every 60/max minutes", () => {
-    const { host, sections } = compileTimed(120);
-    const saved = makeHost({
-      section_ids: host.section_ids,
-      section_order: [
-        {
-          when: "between_songs",
-          flow: [
-            {
-              OPTIONAL: {
-                section: "rick_news",
-                chance: 1,
-                guards: { min_gap_songs: 0, max_per_60min: 2 },
-              },
-            },
-          ],
-        },
-      ],
-    });
-    expect(decompileHost(saved, sections).segments[0].plays).toEqual({
-      kind: "every_n_min",
-      n: 30,
+    const item = between?.flow[0];
+    expect(
+      item && "OPTIONAL" in item ? item.OPTIONAL.guards : undefined,
+    ).toEqual({
+      min_gap_songs: 0,
+      min_gap_minutes: 120,
+      require_placeholders_present: [],
     });
   });
 });
