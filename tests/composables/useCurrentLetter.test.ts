@@ -16,7 +16,7 @@ function rect(top: number, height: number) {
 
 // a scroller whose rows sit at their index times the row height, minus the
 // scroll position
-function setup() {
+function setup(barTop = 0) {
   const scrollTop = ref(0);
   const scroller = {
     getBoundingClientRect: () => rect(0, SCROLLER_HEIGHT),
@@ -38,7 +38,13 @@ function setup() {
   const letter = scope.run(() =>
     useCurrentLetter({
       scroller: () => scroller,
-      bar: () => undefined,
+      bar: () =>
+        barTop
+          ? ({
+              getBoundingClientRect: () =>
+                rect(barTop, SCROLLER_HEIGHT - barTop),
+            } as HTMLElement)
+          : undefined,
       rowElement,
       baseOffset: ref(0),
       topIndex,
@@ -46,9 +52,9 @@ function setup() {
       entries,
     }),
   )!;
-  // scroll so this row is at the top of the screen, a share of it scrolled past
+  // Align the row with the visible top, a share of it scrolled past.
   const scrollTo = async (row: number, past = 0) => {
-    scrollTop.value = (row + past) * ROW_HEIGHT;
+    scrollTop.value = (row + past) * ROW_HEIGHT - barTop;
     topIndex.value = row;
     await nextTick();
   };
@@ -70,6 +76,14 @@ describe("useCurrentLetter", () => {
   it("keeps the jumped letter lit while its row stays in place", async () => {
     const { currentLetter, markJump, scrollTo } = setup();
     // the jump to "B" lands with part of the last "A" row still at the top
+    markJump(10);
+    await scrollTo(9, 0.5);
+
+    expect(currentLetter.value).toBe("B");
+  });
+
+  it("keeps the jumped letter highlighted below the sticky toolbar", async () => {
+    const { currentLetter, markJump, scrollTo } = setup(56);
     markJump(10);
     await scrollTo(9, 0.5);
 

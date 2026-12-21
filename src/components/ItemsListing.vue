@@ -2956,7 +2956,9 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
   }
 
   /* Page-wide scroll padding would also move the pinned search field on focus. */
-  .library-listing :deep([data-listing-index]) {
+  .library-listing :deep([data-listing-index]),
+  .library-listing :deep([data-reorder-index]),
+  .library-listing :deep([data-reorder-slot]) {
     scroll-margin-top: calc(
       var(--listing-inset, 0px) + 56px + var(--search-height, 0px)
     );
