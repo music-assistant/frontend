@@ -6,7 +6,7 @@ import {
   rowsToOptions,
   uniqueHostName,
 } from "./ai_radio";
-import type { HostDraft } from "./ai_radio";
+import type { HostDraft, ShowSegment } from "./ai_radio";
 import type { AIRadioHost } from "@/plugins/api/interfaces";
 import { describe, expect, it, vi } from "vitest";
 
@@ -193,6 +193,64 @@ describe("options field round-trip", () => {
   it("carries a host's options through decompileHost", () => {
     const draft = decompileHost(makeHost({ options: { speed: 0.9 } }), []);
     expect(draft.options).toEqual({ speed: 0.9 });
+  });
+});
+
+describe("every_n_min round-trip", () => {
+  const timedSegment = (n: number): ShowSegment => ({
+    id: "news",
+    name: "News",
+    prompt: "Read the news.",
+    webSearch: "disabled",
+    allowPost: false,
+    maxChars: 500,
+    plays: { kind: "every_n_min", n },
+  });
+  const compileTimed = (n: number) =>
+    compileHost(makeDraft({ segments: [timedSegment(n)] }));
+
+  it.each([45, 120, 180])("keeps a gap of %i minutes", (n) => {
+    const { host, sections } = compileTimed(n);
+    expect(decompileHost(host, sections).segments[0].plays).toEqual({
+      kind: "every_n_min",
+      n,
+    });
+  });
+
+  it("compiles to min_gap_minutes and leaves max_per_60min unused", () => {
+    const { host } = compileTimed(120);
+    const between = host.section_order.find((r) => r.when === "between_songs");
+    expect(between?.flow[0]).toMatchObject({
+      OPTIONAL: {
+        chance: 1,
+        guards: { min_gap_minutes: 120, max_per_60min: 0 },
+      },
+    });
+  });
+
+  it("reads a host saved with max_per_60min as every 60/max minutes", () => {
+    const { host, sections } = compileTimed(120);
+    const saved = makeHost({
+      section_ids: host.section_ids,
+      section_order: [
+        {
+          when: "between_songs",
+          flow: [
+            {
+              OPTIONAL: {
+                section: "rick_news",
+                chance: 1,
+                guards: { min_gap_songs: 0, max_per_60min: 2 },
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(decompileHost(saved, sections).segments[0].plays).toEqual({
+      kind: "every_n_min",
+      n: 30,
+    });
   });
 });
 
