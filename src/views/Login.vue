@@ -990,7 +990,7 @@ function getStoredRemoteId(): string | null {
   );
 }
 
-function connectRemote(remoteId: string): Promise<ITransport> {
+function connectRemote(remoteId: string): Promise<ITransport | null> {
   return hasGuestConnectionContext()
     ? remoteConnectionManager.connectRemote(remoteId, { remember: false })
     : remoteConnectionManager.connectRemote(remoteId);
@@ -1186,6 +1186,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
 
         // Connection established, emit connected event
         emit("connected", transport);
@@ -1235,6 +1236,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
         emit("connected", transport);
 
         if (await waitForApiConnection(15000)) {
@@ -1438,6 +1440,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(storedRemoteId);
+        if (!transport) return;
         emit("connected", transport);
 
         if (await waitForApiConnection(15000)) {
@@ -1490,6 +1493,7 @@ const autoConnect = async () => {
       try {
         const cleanRemoteId = remoteIdToConnect.trim().toUpperCase();
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
 
         emit("connected", transport);
 
@@ -1653,6 +1657,7 @@ const autoConnect = async () => {
     try {
       const cleanRemoteId = storedRemoteId.trim().toUpperCase();
       const transport = await connectRemote(cleanRemoteId);
+      if (!transport) return;
 
       emit("connected", transport);
 
@@ -1805,6 +1810,7 @@ const connectToRemote = async () => {
     );
 
     const transport = await connectRemote(cleanRemoteId);
+    if (!transport) return;
 
     connectionStatusMessage.value = t(
       "login.establishing_secure",
@@ -2022,7 +2028,12 @@ const completeExternalLogin = async (result: ExternalLoginResult) => {
         "login.connecting_remote",
         "Connecting to remote server...",
       );
-      emit("connected", await connectRemote(remoteId));
+      const transport = await connectRemote(remoteId);
+      if (!transport) {
+        isAuthenticating.value = false;
+        return;
+      }
+      emit("connected", transport);
       if (!(await waitForApiConnection())) {
         throw new Error("Failed to establish API connection");
       }
