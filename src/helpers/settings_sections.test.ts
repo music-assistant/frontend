@@ -203,13 +203,20 @@ describe("sectionPages", () => {
     ]);
   });
 
-  it("leads a role that may play from the profile to Tap & play as well", () => {
+  it("shows Tap & play and Dashboards in a member's profile", () => {
     expect(pageKeys("profile", BUILTIN_ROLE_SCOPES.user)).toEqual([
       "interface",
       "tap_and_play",
+      "dashboards",
       "device",
       "security",
     ]);
+  });
+
+  it("keeps Dashboards out of a playback-only profile", () => {
+    expect(pageKeys("profile", [Scope.QUEUES_CONTROL])).not.toContain(
+      "dashboards",
+    );
   });
 
   it("leads a member nowhere from its music sources", () => {

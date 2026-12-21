@@ -7,6 +7,11 @@ import { ref } from "vue";
 import api from "@/plugins/api";
 import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
+import {
+  type ChannelSocket,
+  SOCKET_OPEN,
+  wrapDataChannel,
+} from "@/plugins/remote/data-channel-socket";
 import { store } from "@/plugins/store";
 
 // The server ends a clip once it reaches this length; stopping first keeps the
@@ -21,9 +26,6 @@ const REJECTED_CODE = 4001;
 const FRAME_MS = 20;
 // Label of the data channel the server bridges to /live_announcement.
 const DATA_CHANNEL_LABEL = "live_announcement";
-// WebSocket readyState values; the data channel wrapper reports the same ones.
-const SOCKET_OPEN = 1;
-const SOCKET_CLOSED = 3;
 
 const PROCESSOR_NAME = "live-announcement-recorder";
 
@@ -82,16 +84,6 @@ interface Capture {
   worklet: AudioWorkletNode;
 }
 
-/** The part of the WebSocket interface the announcement protocol talks to. */
-interface LiveAnnouncementSocket {
-  readonly readyState: number;
-  send(data: string | ArrayBuffer): void;
-  close(): void;
-  onopen: ((event: Event) => void) | null;
-  onmessage: ((event: MessageEvent) => void) | null;
-  onclose: ((event: CloseEvent) => void) | null;
-}
-
 /**
  * Whether this session can speak a live announcement.
  */
@@ -116,7 +108,7 @@ export function useLiveAnnouncement(callbacks: LiveAnnouncementCallbacks) {
   const elapsedSeconds = ref(0);
 
   let capture: Capture | null = null;
-  let socket: LiveAnnouncementSocket | null = null;
+  let socket: ChannelSocket | null = null;
   // audio recorded before the server accepted the clip, flushed on "started"
   let pendingFrames: ArrayBuffer[] = [];
   let accepting = false;
@@ -170,7 +162,7 @@ export function useLiveAnnouncement(callbacks: LiveAnnouncementCallbacks) {
       START_TIMEOUT_MS,
     );
 
-    let connection: LiveAnnouncementSocket;
+    let connection: ChannelSocket;
     try {
       connection = await openConnection();
     } catch {
@@ -266,7 +258,7 @@ export function useLiveAnnouncement(callbacks: LiveAnnouncementCallbacks) {
   }
 
   function attachSocket(
-    connection: LiveAnnouncementSocket,
+    connection: ChannelSocket,
     playerId: string,
     preAnnounce: boolean,
     sampleRate: number,
@@ -418,7 +410,7 @@ function closeCapture(capture: Capture): void {
  * Open the transport a clip is streamed over: a data channel through the
  * remote (WebRTC) connection, the webserver's endpoint on every other session.
  */
-async function openConnection(): Promise<LiveAnnouncementSocket> {
+async function openConnection(): Promise<ChannelSocket> {
   if (api.isRemoteConnection.value) {
     const channel = await api.openDataChannel(DATA_CHANNEL_LABEL);
     if (!channel) throw new Error("no live announcement data channel");
@@ -428,35 +420,6 @@ async function openConnection(): Promise<LiveAnnouncementSocket> {
   if (!url) throw new Error("no live announcement endpoint");
   // throws on mixed content: an https page cannot open a ws:// socket
   return new WebSocket(url);
-}
-
-/**
- * Presents a data channel as the socket the announcement protocol talks to.
- */
-function wrapDataChannel(channel: RTCDataChannel): LiveAnnouncementSocket {
-  const socket: LiveAnnouncementSocket = {
-    send: (data: string | ArrayBuffer) => {
-      if (channel.readyState !== "open") return;
-      // send() overloads take one type each, so the union has to be narrowed
-      if (typeof data === "string") channel.send(data);
-      else channel.send(data);
-    },
-    close: () => channel.close(),
-    get readyState() {
-      // the channel is handed over open, so it is either still open or gone
-      return channel.readyState === "open" ? SOCKET_OPEN : SOCKET_CLOSED;
-    },
-    onopen: null,
-    onmessage: null,
-    onclose: null,
-  };
-
-  channel.onmessage = (event) => socket.onmessage?.(event);
-  // a channel that drops or errors ends the clip the same way a closed socket does
-  channel.onclose = () => socket.onclose?.(new CloseEvent("close"));
-  channel.onerror = () => socket.onclose?.(new CloseEvent("error"));
-
-  return socket;
 }
 
 function socketUrl(): string {

@@ -119,6 +119,14 @@ describe("showContextMenuForMediaItem hydration", () => {
     );
   });
 
+  it("names the item the row holds, not the looked-up one", async () => {
+    apiMock.getItem.mockResolvedValue(resolved);
+
+    await showContextMenuForMediaItem(reference);
+
+    expect(emittedMenus[0].itemUri).toBe(reference.uri);
+  });
+
   it("does not look up items that carry no play state", async () => {
     await showContextMenuForMediaItem({
       ...reference,

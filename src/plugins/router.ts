@@ -606,6 +606,16 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.QUEUES_CONTROL },
           },
           {
+            path: "profile/dashboards",
+            name: "profiledashboards",
+            component: () =>
+              import(
+                /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
+              ),
+            props: { page: "dashboards" satisfies InterfaceSettingsPage },
+            meta: { requiresScope: Scope.USERS_INVITE },
+          },
+          {
             path: "profile/device",
             name: "profiledevice",
             component: () =>

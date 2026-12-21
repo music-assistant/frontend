@@ -59,6 +59,7 @@ export class SignalingClient {
   > = new Map();
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private intentionalClose = false;
+  private connectAttempt: Promise<void> | null = null;
   private currentRemoteId: string | null = null;
   private currentSessionId: string | null = null;
 
@@ -85,11 +86,15 @@ export class SignalingClient {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       return;
     }
+    // Callers that arrive while the socket is opening share that attempt.
+    if (this.connectAttempt) {
+      return this.connectAttempt;
+    }
 
     this.intentionalClose = false;
     this.setState(SignalingState.CONNECTING);
 
-    return new Promise((resolve, reject) => {
+    const attempt = new Promise<void>((resolve, reject) => {
       try {
         this.ws = new WebSocket(this.config.serverUrl);
 
@@ -124,6 +129,14 @@ export class SignalingClient {
         reject(error);
       }
     });
+    this.connectAttempt = attempt;
+    try {
+      await attempt;
+    } finally {
+      if (this.connectAttempt === attempt) {
+        this.connectAttempt = null;
+      }
+    }
   }
 
   /**
@@ -137,6 +150,7 @@ export class SignalingClient {
       this.ws.close();
       this.ws = null;
     }
+    this.connectAttempt = null;
     this.currentRemoteId = null;
     this.currentSessionId = null;
     this.setState(SignalingState.DISCONNECTED);

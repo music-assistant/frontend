@@ -396,8 +396,8 @@ export class MusicAssistantApi {
   }
 
   /**
-   * Authenticate with username and password
-   * Returns the auth token on success
+   * Sign in with a password. Store the returned token and user before
+   * publishing AUTHENTICATED.
    */
   public async loginWithCredentials(
     username: string,
@@ -420,26 +420,22 @@ export class MusicAssistantApi {
       device_name: deviceName || getDeviceName(),
     });
 
+    // Server may return 'access_token' or 'token'
+    const token = result.access_token || result.token;
+
     // Check if login failed
-    if (result.success === false || result.error) {
+    if (result.success === false || result.error || !token) {
       // Login failed - require authentication again
       this.state.value = ConnectionState.AUTH_REQUIRED;
       throw new Error(result.error || "Invalid credentials");
     }
 
-    // Server may return 'access_token' or 'token'
-    const token = result.access_token || result.token;
-
-    if (token) {
-      await this.sendCommand("auth", { token });
-      this.state.value = ConnectionState.AUTHENTICATED;
-    }
-
-    return { token: token || "", user: result.user! };
+    const { user } = await this.authenticateWithToken(token, deviceName);
+    return { token, user };
   }
 
   /**
-   * Authenticate with an existing token
+   * Sign in with a token. Store the verified user before publishing AUTHENTICATED.
    */
   public async authenticateWithToken(
     token: string,
@@ -449,16 +445,10 @@ export class MusicAssistantApi {
     this.state.value = ConnectionState.AUTHENTICATING;
 
     try {
-      const result = await this.sendCommand<{ user: User }>("auth", {
+      return await this.sendCommand<{ user: User }>("auth", {
         token,
         device_name: deviceName || getDeviceName(),
       });
-
-      if (result.user) {
-        this.state.value = ConnectionState.AUTHENTICATED;
-      }
-
-      return result;
     } catch (error) {
       // a dropped connection says nothing about the token; leave the
       // reconnect flow intact so re-auth runs again after reconnect
@@ -747,12 +737,6 @@ export class MusicAssistantApi {
     favorite_only: boolean = false,
   ): Promise<number> {
     return this.sendCommand("music/audiobooks/count", { favorite_only });
-  }
-
-  public getLibraryGenresCount(
-    favorite_only: boolean = false,
-  ): Promise<number> {
-    return this.sendCommand("music/genres/count", { favorite_only });
   }
 
   public getGenreMediaCounts(

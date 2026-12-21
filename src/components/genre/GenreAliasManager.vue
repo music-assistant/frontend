@@ -7,22 +7,31 @@
     />
     <v-divider />
     <v-list v-if="aliasSectionExpanded" :class="bodyPadding">
-      <ListItem
+      <Item
         v-for="alias in aliases"
         :key="alias"
-        :link="canPromoteAlias(alias) && !operationInProgress"
+        role="listitem"
+        class="min-h-10 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
+        :class="
+          canPromoteAlias(alias) && !operationInProgress
+            ? 'cursor-pointer hover:bg-foreground/[0.04]'
+            : ''
+        "
         @click="handleAliasClick(alias)"
       >
-        <template #prepend>
-          <Route :size="20" />
-        </template>
-        <template #title>{{ formatAliasName(alias) }}</template>
-        <template #append>
+        <Route :size="20" class="shrink-0" />
+        <ItemContent class="ms-8 min-w-0 gap-0 ps-1 pe-2.5">
+          <ItemTitle class="block w-full truncate">{{
+            formatAliasName(alias)
+          }}</ItemTitle>
+        </ItemContent>
+        <ItemActions class="gap-0">
           <Button
             v-if="canPromoteAlias(alias)"
             variant="ghost"
             size="icon-sm"
             :title="$t('promote_alias')"
+            :aria-label="$t('promote_alias')"
             :disabled="operationInProgress"
             @click.stop="confirmPromoteAlias(alias)"
           >
@@ -32,13 +41,14 @@
             variant="ghost"
             size="icon-sm"
             :title="$t('remove_alias')"
+            :aria-label="$t('remove_alias')"
             :disabled="operationInProgress"
             @click.stop="confirmRemoveAlias(alias)"
           >
             <Trash2 class="size-5" />
           </Button>
-        </template>
-      </ListItem>
+        </ItemActions>
+      </Item>
     </v-list>
   </section>
 
@@ -74,9 +84,14 @@ import CreateAliasDialog from "@/components/genre/CreateAliasDialog.vue";
 import LinkAliasDialog from "@/components/genre/LinkAliasDialog.vue";
 import PromoteAliasDialog from "@/components/genre/PromoteAliasDialog.vue";
 import RemoveAliasDialog from "@/components/genre/RemoveAliasDialog.vue";
-import ListItem from "@/components/ListItem.vue";
 import Toolbar, { ToolBarMenuItem } from "@/components/Toolbar.vue";
 import { Button } from "@/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemTitle,
+} from "@/components/ui/item";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
 import { mappedAliases } from "@/helpers/genre";
 import { formatAliasName } from "@/helpers/utils";
