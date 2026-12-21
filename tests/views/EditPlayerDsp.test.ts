@@ -369,6 +369,52 @@ describe("EditPlayerDsp preset identity", () => {
     expect(applying(wrapper)).toBe(false);
   });
 
+  it("keeps showing a later change as applying when an earlier save fails", async () => {
+    const saves: ((error: Error) => void)[] = [];
+    apiMock.saveDSPConfig.mockImplementation(
+      () =>
+        new Promise<DSPConfig>((_, reject) => {
+          saves.push(reject);
+        }),
+    );
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".dsp-switch").trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+    await wrapper.get(".dsp-switch").trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(saves).toHaveLength(2);
+
+    saves[0](new Error("Save failed"));
+    await flushPromises();
+    expect(applying(wrapper)).toBe(true);
+
+    saves[1](new Error("Save failed"));
+    await flushPromises();
+    expect(applying(wrapper)).toBe(false);
+  });
+
+  it("keeps showing a change as applying when an earlier preset load fails", async () => {
+    let rejectApply!: (error: Error) => void;
+    apiMock.applyDSPPreset.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        rejectApply = reject;
+      }),
+    );
+    apiMock.saveDSPConfig.mockReturnValueOnce(new Promise(() => {}));
+    const wrapper = await mountEditor();
+
+    await wrapper.get(".preset-item").trigger("click");
+    await nextTick();
+    await wrapper.get(".dsp-switch").trigger("click");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(apiMock.saveDSPConfig).toHaveBeenCalled();
+
+    rejectApply(new Error("Apply failed"));
+    await flushPromises();
+    expect(applying(wrapper)).toBe(true);
+  });
+
   it("stops showing a change as applying after 20 seconds without word", async () => {
     const wrapper = await mountEditor();
 

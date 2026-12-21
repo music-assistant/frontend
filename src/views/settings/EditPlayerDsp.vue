@@ -684,7 +684,7 @@ const loadPreset = async (preset: DSPConfigPreset) => {
   };
   pendingPresetApply = applyContext;
   activePresetApplies.set(applyContext.requestId, applyContext);
-  markChanged();
+  const change = markChanged();
   try {
     const config = await api.applyDSPPreset(
       applyContext.playerId,
@@ -694,7 +694,7 @@ const loadPreset = async (preset: DSPConfigPreset) => {
       setServerDSPConfig(config, applyContext.playerId);
     }
   } catch {
-    if (applyContext.playerId === props.playerId) markFailed();
+    if (applyContext.playerId === props.playerId) markFailed(change);
     const isCurrentApply = isCurrentPresetApply(applyContext);
     if (
       applyContext.canceledManualSave &&
@@ -984,12 +984,15 @@ async function saveManualDSPConfig(
     return;
   }
   pendingManualSaves.push(saveContext);
-  if (saveContext.playerId === props.playerId) markChanged();
+  const change =
+    saveContext.playerId === props.playerId ? markChanged() : undefined;
   try {
     await api.saveDSPConfig(saveContext.playerId, saveContext.config);
   } catch {
     // The API already surfaced the command failure.
-    if (saveContext.playerId === props.playerId) markFailed();
+    if (change !== undefined && saveContext.playerId === props.playerId) {
+      markFailed(change);
+    }
   } finally {
     const index = pendingManualSaves.findIndex(
       (pending) => pending.requestId === saveContext.requestId,

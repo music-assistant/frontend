@@ -9,6 +9,8 @@ const APPLIED_TIMEOUT_MS = 20_000;
 export function useDSPApplying(playerId: () => string | undefined) {
   const applying = ref(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // counts every change, so a failed save can tell whether a later one is still applying
+  let latestChange = 0;
 
   const endIn = (milliseconds: number) => {
     clearTimeout(timer);
@@ -17,6 +19,7 @@ export function useDSPApplying(playerId: () => string | undefined) {
   const markChanged = () => {
     applying.value = true;
     endIn(APPLIED_TIMEOUT_MS);
+    return ++latestChange;
   };
   const reset = () => {
     clearTimeout(timer);
@@ -43,5 +46,10 @@ export function useDSPApplying(playerId: () => string | undefined) {
   );
   onScopeDispose(reset);
 
-  return { applying: readonly(applying), markChanged, markFailed: reset };
+  /** Ends applying after the save of `change` failed, unless a later change came since. */
+  const markFailed = (change: number) => {
+    if (change === latestChange) reset();
+  };
+
+  return { applying: readonly(applying), markChanged, markFailed };
 }
