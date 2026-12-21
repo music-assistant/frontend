@@ -46,12 +46,10 @@ describe("useListingTotal", () => {
 
   it("keeps a newer count when an older one fails", async () => {
     const { total, loadTotal } = useListingTotal();
-    let fail!: (error: Error) => void;
-    const older = new Promise<number>((_, reject) => (fail = reject));
-
-    const olderDone = loadTotal(older);
+    const older = Promise.withResolvers<number>();
+    const olderDone = loadTotal(older.promise);
     await loadTotal(Promise.resolve(5));
-    fail(new Error("offline"));
+    older.reject(new Error("offline"));
     await olderDone;
 
     expect(total.value).toBe(5);

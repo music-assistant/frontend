@@ -26,7 +26,6 @@ const { apiMock } = vi.hoisted(() => ({
     getLibraryTracksCount: vi.fn(async () => 0),
     getLibraryPlaylistsCount: vi.fn(async () => 0),
     getLibraryRadiosCount: vi.fn(async () => 0),
-    getLibraryGenresCount: vi.fn(async () => 0),
   },
 }));
 
@@ -80,10 +79,8 @@ describe("About", () => {
   });
 
   it("tells a library that is still being counted from an empty one", async () => {
-    let countArtists!: (count: number) => void;
-    apiMock.getLibraryArtistsCount.mockReturnValueOnce(
-      new Promise<number>((resolve) => (countArtists = resolve)),
-    );
+    const artistsCount = Promise.withResolvers<number>();
+    apiMock.getLibraryArtistsCount.mockReturnValueOnce(artistsCount.promise);
     const wrapper = shallowMount(About, {
       global: {
         mocks: { $t: (key: string) => key },
@@ -100,7 +97,7 @@ describe("About", () => {
         .text();
     expect(artists()).toBe("—");
 
-    countArtists(0);
+    artistsCount.resolve(0);
     await flushPromises();
     expect(artists()).toBe("0");
   });
