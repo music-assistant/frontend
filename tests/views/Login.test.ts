@@ -78,6 +78,13 @@ vi.mock("@/plugins/api", async () => {
       serverInfo: mocks.serverInfo,
       startAuthorization: mocks.startAuthorization,
       state: mocks.apiState,
+      // the real wait resolves on the ServerInfo event, which no test here sends
+      waitForServerInfo: (timeoutMs: number) =>
+        mocks.serverInfo.value
+          ? Promise.resolve(true)
+          : new Promise<boolean>((resolve) =>
+              setTimeout(() => resolve(false), timeoutMs),
+            ),
     },
   };
 });

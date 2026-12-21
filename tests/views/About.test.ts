@@ -78,4 +78,30 @@ describe("About", () => {
     }
     expect(wrapper.find("v-icon").exists()).toBe(false);
   });
+
+  it("tells a library that is still being counted from an empty one", async () => {
+    let countArtists!: (count: number) => void;
+    apiMock.getLibraryArtistsCount.mockReturnValueOnce(
+      new Promise<number>((resolve) => (countArtists = resolve)),
+    );
+    const wrapper = shallowMount(About, {
+      global: {
+        mocks: { $t: (key: string) => key },
+        renderStubDefaultSlot: true,
+      },
+    });
+    await flushPromises();
+
+    const artists = () =>
+      wrapper
+        .findAll("item-stub")
+        .find((item) => item.text().includes("settings.artists_in_library"))!
+        .find("span")
+        .text();
+    expect(artists()).toBe("—");
+
+    countArtists(0);
+    await flushPromises();
+    expect(artists()).toBe("0");
+  });
 });

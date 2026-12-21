@@ -36,6 +36,27 @@ describe("useListingTotal", () => {
     expect(total.value).toBe(128);
   });
 
+  it("leaves the count unknown when it cannot be loaded", async () => {
+    const { total, loadTotal } = useListingTotal(128);
+
+    await loadTotal(Promise.reject(new Error("offline")));
+
+    expect(total.value).toBeUndefined();
+  });
+
+  it("keeps a newer count when an older one fails", async () => {
+    const { total, loadTotal } = useListingTotal();
+    let fail!: (error: Error) => void;
+    const older = new Promise<number>((_, reject) => (fail = reject));
+
+    const olderDone = loadTotal(older);
+    await loadTotal(Promise.resolve(5));
+    fail(new Error("offline"));
+    await olderDone;
+
+    expect(total.value).toBe(5);
+  });
+
   it("keeps the latest of two counts on their way", async () => {
     const { total, loadTotal } = useListingTotal();
     const first = deferred<number>();

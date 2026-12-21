@@ -1679,20 +1679,10 @@ const autoConnect = async () => {
 };
 
 /**
- * Wait for API to be connected
+ * Wait for the server to be connected and ready for sign-in.
  */
-const waitForApiConnection = async (
-  timeoutMs: number = 10000,
-): Promise<boolean> => {
-  const startTime = Date.now();
-  while (Date.now() - startTime < timeoutMs) {
-    if (api.serverInfo.value) {
-      return true;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return false;
-};
+const waitForApiConnection = (timeoutMs: number = 10000): Promise<boolean> =>
+  api.waitForServerInfo(timeoutMs);
 
 /**
  * Set remote ID from a full string (e.g., from localStorage)

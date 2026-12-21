@@ -159,7 +159,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryArtistsCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.artists) }}
             </span>
           </ItemContent>
         </Item>
@@ -170,7 +170,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryAlbumsCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.albums) }}
             </span>
           </ItemContent>
         </Item>
@@ -181,7 +181,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryTracksCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.tracks) }}
             </span>
           </ItemContent>
         </Item>
@@ -192,7 +192,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryPlaylistsCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.playlists) }}
             </span>
           </ItemContent>
         </Item>
@@ -203,7 +203,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryRadiosCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.radios) }}
             </span>
           </ItemContent>
         </Item>
@@ -423,7 +423,6 @@ import { settingsPageRoute } from "@/helpers/settings_sections";
 import { api } from "@/plugins/api";
 import { Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
-import { store } from "@/plugins/store";
 import {
   Braces,
   Bug,
@@ -435,7 +434,7 @@ import {
   Pencil,
   ScrollText,
 } from "@lucide/vue";
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 // Above this, the offset is a real misconfiguration on one of the two machines rather
@@ -446,6 +445,13 @@ const LARGE_CLOCK_OFFSET_SECONDS = 10;
 const router = useRouter();
 
 const { offsetSeconds: clockOffsetSeconds } = useServerTime();
+
+// a count that has not arrived yet shows as unknown, not as zero
+const libraryCounts = ref<
+  Partial<
+    Record<"artists" | "albums" | "tracks" | "playlists" | "radios", number>
+  >
+>({});
 
 const canEditServerConfig = computed(() =>
   authManager.hasScope(Scope.CONFIG_CORE_WRITE),
@@ -491,14 +497,15 @@ const apiDocsUrl = computed(() => {
   return `${baseUrl}/api-docs`;
 });
 
+const formatCount = (count: number | undefined): string =>
+  count === undefined ? "—" : count.toLocaleString();
+
 onMounted(async () => {
-  // Refresh/read the library counts
-  store.libraryArtistsCount = await api.getLibraryArtistsCount();
-  store.libraryAlbumsCount = await api.getLibraryAlbumsCount();
-  store.libraryTracksCount = await api.getLibraryTracksCount();
-  store.libraryPlaylistsCount = await api.getLibraryPlaylistsCount();
-  store.libraryRadiosCount = await api.getLibraryRadiosCount();
-  store.libraryGenresCount = await api.getLibraryGenresCount();
+  libraryCounts.value.artists = await api.getLibraryArtistsCount();
+  libraryCounts.value.albums = await api.getLibraryAlbumsCount();
+  libraryCounts.value.tracks = await api.getLibraryTracksCount();
+  libraryCounts.value.playlists = await api.getLibraryPlaylistsCount();
+  libraryCounts.value.radios = await api.getLibraryRadiosCount();
 });
 </script>
 

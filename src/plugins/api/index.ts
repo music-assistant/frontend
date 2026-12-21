@@ -336,7 +336,9 @@ export class MusicAssistantApi {
     await transport.connect();
 
     // Wait for initial ServerInfo message
-    await this.waitForServerInfo();
+    if (!(await this.waitForServerInfo(30000))) {
+      throw new Error("Timeout waiting for ServerInfo");
+    }
   }
 
   /**
@@ -371,33 +373,25 @@ export class MusicAssistantApi {
   }
 
   /**
-   * Wait for ServerInfo message with timeout
+   * Wait until the server has sent its ServerInfo on this connection.
+   * Resolves true once it is there, or false when it has not arrived in time.
    */
-  private waitForServerInfo(timeoutMs: number = 30000): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        reject(new Error("Timeout waiting for ServerInfo"));
-      }, timeoutMs);
-
-      // Check if already have server info
-      if (this.serverInfo.value) {
-        clearTimeout(timeout);
-        resolve();
-        return;
-      }
-
-      // Listen for server info via event
-      const unsubscribe = this.subscribe(EventType.CONNECTED, () => {
+  public waitForServerInfo(timeoutMs: number): Promise<boolean> {
+    if (this.serverInfo.value) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const done = (received: boolean) => {
         clearTimeout(timeout);
         unsubscribe();
-        resolve();
-      });
+        resolve(received);
+      };
+      const timeout = setTimeout(() => done(false), timeoutMs);
+      const unsubscribe = this.subscribe(EventType.CONNECTED, () => done(true));
     });
   }
 
   /**
-   * Authenticate with username and password
-   * Returns the auth token on success
+   * Sign in with a password. Store the returned token and user before
+   * publishing AUTHENTICATED.
    */
   public async loginWithCredentials(
     username: string,
@@ -420,26 +414,22 @@ export class MusicAssistantApi {
       device_name: deviceName || getDeviceName(),
     });
 
+    // Server may return 'access_token' or 'token'
+    const token = result.access_token || result.token;
+
     // Check if login failed
-    if (result.success === false || result.error) {
+    if (result.success === false || result.error || !token) {
       // Login failed - require authentication again
       this.state.value = ConnectionState.AUTH_REQUIRED;
       throw new Error(result.error || "Invalid credentials");
     }
 
-    // Server may return 'access_token' or 'token'
-    const token = result.access_token || result.token;
-
-    if (token) {
-      await this.sendCommand("auth", { token });
-      this.state.value = ConnectionState.AUTHENTICATED;
-    }
-
-    return { token: token || "", user: result.user! };
+    const { user } = await this.sendCommand<{ user: User }>("auth", { token });
+    return { token, user };
   }
 
   /**
-   * Authenticate with an existing token
+   * Sign in with a token. Store the verified user before publishing AUTHENTICATED.
    */
   public async authenticateWithToken(
     token: string,
@@ -449,16 +439,10 @@ export class MusicAssistantApi {
     this.state.value = ConnectionState.AUTHENTICATING;
 
     try {
-      const result = await this.sendCommand<{ user: User }>("auth", {
+      return await this.sendCommand<{ user: User }>("auth", {
         token,
         device_name: deviceName || getDeviceName(),
       });
-
-      if (result.user) {
-        this.state.value = ConnectionState.AUTHENTICATED;
-      }
-
-      return result;
     } catch (error) {
       // a dropped connection says nothing about the token; leave the
       // reconnect flow intact so re-auth runs again after reconnect
@@ -4062,8 +4046,9 @@ export class MusicAssistantApi {
    * Signal an event to all registered listeners.
    */
   public signalEvent(evt: MassEvent) {
-    // signal event to all listeners
-    for (const listener of this.eventCallbacks) {
+    // A callback can unsubscribe while the event is being delivered.
+    const listeners = this.eventCallbacks.slice();
+    for (const listener of listeners) {
       if (listener[0] === EventType.ALL || listener[0] === evt.event) {
         if (listener[1] == "*" || listener[1] === evt.object_id) {
           listener[2](evt);

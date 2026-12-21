@@ -18,7 +18,8 @@ export function useListingTotal(initial?: number) {
     const current = ++latest;
     // the old count belongs to the old filters: nothing beats a wrong number
     total.value = undefined;
-    const value = await request;
+    // a failed count stays unknown: the api already reports the error
+    const value = await request.catch(() => undefined);
     if (current === latest) total.value = value;
   }
 

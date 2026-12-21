@@ -16,7 +16,7 @@ import { saveDeviceSetting } from "@/helpers/device_settings";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
-import { nextTick, reactive } from "vue";
+import { nextTick, reactive, watch } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "vue-sonner";
 import { role } from "./fixtures/role";
@@ -58,6 +58,7 @@ const {
       vi.fn<MusicAssistantApi["fetchProviderManifests"]>(),
     fetchProviders: vi.fn<MusicAssistantApi["fetchProviders"]>(),
     getCurrentUserInfo: vi.fn<MusicAssistantApi["getCurrentUserInfo"]>(),
+    loginWithCredentials: vi.fn<MusicAssistantApi["loginWithCredentials"]>(),
     getLibraryAlbumsCount: vi.fn<MusicAssistantApi["getLibraryAlbumsCount"]>(),
     getLibraryArtistsCount:
       vi.fn<MusicAssistantApi["getLibraryArtistsCount"]>(),
@@ -356,6 +357,9 @@ describe("App initialization", () => {
       status: "running",
     };
     apiMock.authenticateWithToken.mockResolvedValue({ user: user() });
+    authManagerMock.setCurrentUser.mockImplementation((currentUser) => {
+      storeMock.currentUser = currentUser;
+    });
     apiMock.setLocale.mockResolvedValue(undefined);
     apiMock.subscribe.mockReturnValue(() => {});
     apiMock.getCurrentUserInfo.mockResolvedValue(
@@ -370,18 +374,6 @@ describe("App initialization", () => {
     apiMock.fetchProviders.mockResolvedValue(undefined);
     apiMock.initialize.mockResolvedValue(undefined);
     apiMock.setLocale.mockResolvedValue(undefined);
-    for (const method of [
-      apiMock.getLibraryAlbumsCount,
-      apiMock.getLibraryArtistsCount,
-      apiMock.getLibraryAudiobooksCount,
-      apiMock.getLibraryGenresCount,
-      apiMock.getLibraryPlaylistsCount,
-      apiMock.getLibraryPodcastsCount,
-      apiMock.getLibraryRadiosCount,
-      apiMock.getLibraryTracksCount,
-    ]) {
-      method.mockResolvedValue(1);
-    }
     mockInitializeWebPlayerModeSync.mockResolvedValue(undefined);
     mockProxyEnsureReady.mockResolvedValue(undefined);
     mockProxySetTransport.mockResolvedValue(undefined);
@@ -794,7 +786,9 @@ describe("App initialization", () => {
     expect(apiMock.fetchProviderManifests).not.toHaveBeenCalled();
     expect(apiMock.fetchProviders).not.toHaveBeenCalled();
     expect(mockPruneStaleProviderFilters).toHaveBeenCalledOnce();
-    expectLibraryCountsCalled();
+    // each library page asks for its own count
+    expectNoLibraryCounts();
+    expect(mockTrackLiveSources).toHaveBeenCalledOnce();
     expect(mockInitializeWebPlayerModeSync).toHaveBeenCalledOnce();
     expectStartupDataRequestedBeforeReveal();
   });
@@ -1043,6 +1037,83 @@ describe("App initialization", () => {
       "regular-token",
       "local:http://music-assistant.test",
     );
+  });
+
+  describe("signing in", () => {
+    const signedInUser = user({
+      role: UserRole.USER,
+      user_id: "signed-in-id",
+      username: "signed-in",
+    });
+
+    beforeEach(() => {
+      apiMock.state.value = "auth_required";
+    });
+
+    it("starts with the user the token sign-in verified", async () => {
+      wrapper = mountAppWithoutSettling();
+      const atAuthenticated: unknown[] = [];
+      const stop = watch(
+        () => apiMock.state.value,
+        (state) => {
+          if (state !== "authenticated") return;
+          atAuthenticated.push(
+            authManagerMock.setToken.mock.calls.length,
+            storeMock.currentUser,
+          );
+        },
+        { flush: "sync" },
+      );
+
+      wrapper.findComponent({ name: "Login" }).vm.$emit("authenticated", {
+        token: "regular-token",
+        user: signedInUser,
+      });
+      await flushPromises();
+
+      stop();
+      // token and user are in place before anything reacts to the sign-in
+      expect(atAuthenticated).toEqual([1, signedInUser]);
+      expect(apiMock.getCurrentUserInfo).not.toHaveBeenCalled();
+      expect(apiMock.state.value).toBe("initialized");
+    });
+
+    it("starts with the user a password sign-in verified", async () => {
+      apiMock.loginWithCredentials.mockResolvedValue({
+        token: "password-token",
+        user: signedInUser,
+      });
+      wrapper = mountAppWithoutSettling();
+
+      wrapper.findComponent({ name: "Login" }).vm.$emit("authenticated", {
+        username: "signed-in",
+        password: "secret",
+      });
+      await flushPromises();
+
+      expect(authManagerMock.setToken).toHaveBeenCalledWith(
+        "password-token",
+        "local:http://music-assistant.test",
+      );
+      expect(storeMock.currentUser).toBe(signedInUser);
+      expect(apiMock.getCurrentUserInfo).not.toHaveBeenCalled();
+      expect(apiMock.state.value).toBe("initialized");
+    });
+
+    it("starts an ingress session with the user Login looked up", async () => {
+      storeMock.isIngressSession = true;
+      wrapper = mountAppWithoutSettling();
+
+      wrapper
+        .findComponent({ name: "Login" })
+        .vm.$emit("authenticated", { user: signedInUser });
+      await flushPromises();
+
+      expect(authManagerMock.setToken).not.toHaveBeenCalled();
+      expect(storeMock.currentUser).toBe(signedInUser);
+      expect(apiMock.getCurrentUserInfo).not.toHaveBeenCalled();
+      expect(apiMock.state.value).toBe("initialized");
+    });
   });
 
   it("clears proxy mode before connecting to a local server", async () => {
@@ -1342,6 +1413,33 @@ describe("App initialization", () => {
     expect(apiMock.requireAuthentication).not.toHaveBeenCalled();
   });
 
+  it("looks the user up once when an ingress session reconnects", async () => {
+    storeMock.isIngressSession = true;
+    wrapper = await mountApp();
+    apiMock.getCurrentUserInfo.mockClear();
+    apiMock.fetchState.mockClear();
+
+    await startReconnect();
+    await flushPromises();
+
+    expect(apiMock.getCurrentUserInfo).toHaveBeenCalledOnce();
+    expect(apiMock.fetchState).toHaveBeenCalledOnce();
+    expect(apiMock.state.value).toBe("initialized");
+  });
+
+  it("starts a token reconnect with the user the server verified", async () => {
+    wrapper = await mountApp();
+    apiMock.getCurrentUserInfo.mockClear();
+    const reconnectedUser = user({ user_id: "user-id", username: "renamed" });
+    apiMock.authenticateWithToken.mockResolvedValue({ user: reconnectedUser });
+
+    await reconnectAndInitialize();
+
+    expect(apiMock.getCurrentUserInfo).not.toHaveBeenCalled();
+    expect(storeMock.currentUser).toBe(reconnectedUser);
+    expect(apiMock.state.value).toBe("initialized");
+  });
+
   it("asks for authentication when an ingress reconnect finds no user", async () => {
     storeMock.isIngressSession = true;
     wrapper = await mountApp();
@@ -1412,14 +1510,12 @@ async function reconnect() {
 }
 
 /**
- * Drive the connection through a reconnect that accepts the token, and have the
- * app initialize again the way the real api lets it once it authenticated.
+ * Drive the connection through a reconnect that accepts the token, after which
+ * the app initializes again.
  */
 async function reconnectAndInitialize() {
   authManagerMock.getToken.mockReturnValue("regular-token");
   await reconnect();
-  apiMock.state.value = "authenticated";
-  await flushPromises();
 }
 
 /**
@@ -1488,6 +1584,11 @@ async function signalEvent(eventType: EventType) {
 }
 
 function expectLibraryCountsNotCalled() {
+  expectNoLibraryCounts();
+  expect(mockTrackLiveSources).not.toHaveBeenCalled();
+}
+
+function expectNoLibraryCounts() {
   expect(apiMock.getLibraryAlbumsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryArtistsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryAudiobooksCount).not.toHaveBeenCalled();
@@ -1496,19 +1597,6 @@ function expectLibraryCountsNotCalled() {
   expect(apiMock.getLibraryPodcastsCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryRadiosCount).not.toHaveBeenCalled();
   expect(apiMock.getLibraryTracksCount).not.toHaveBeenCalled();
-  expect(mockTrackLiveSources).not.toHaveBeenCalled();
-}
-
-function expectLibraryCountsCalled() {
-  expect(apiMock.getLibraryAlbumsCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryArtistsCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryAudiobooksCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryGenresCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryPlaylistsCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryPodcastsCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryRadiosCount).toHaveBeenCalledOnce();
-  expect(apiMock.getLibraryTracksCount).toHaveBeenCalledOnce();
-  expect(mockTrackLiveSources).toHaveBeenCalledOnce();
 }
 
 /**
@@ -1518,20 +1606,10 @@ function expectLibraryCountsCalled() {
 function expectStartupDataRequestedBeforeReveal() {
   expect(mockInitializeWebPlayerModeSync).toHaveBeenCalledOnce();
   const [revealed] = mockInitializeWebPlayerModeSync.mock.invocationCallOrder;
-  for (const method of [
-    apiMock.fetchState,
-    apiMock.getLibraryAlbumsCount,
-    apiMock.getLibraryArtistsCount,
-    apiMock.getLibraryAudiobooksCount,
-    apiMock.getLibraryGenresCount,
-    apiMock.getLibraryPlaylistsCount,
-    apiMock.getLibraryPodcastsCount,
-    apiMock.getLibraryRadiosCount,
-    apiMock.getLibraryTracksCount,
-  ]) {
-    expect(method).toHaveBeenCalled();
-    expect(Math.max(...method.mock.invocationCallOrder)).toBeLessThan(revealed);
-  }
+  expect(apiMock.fetchState).toHaveBeenCalled();
+  expect(Math.max(...apiMock.fetchState.mock.invocationCallOrder)).toBeLessThan(
+    revealed,
+  );
 }
 
 /**
