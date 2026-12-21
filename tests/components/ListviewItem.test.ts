@@ -3,8 +3,8 @@
  * treatment (instead of the unavailable one) until a music service is known to
  * have it, its artwork kept, a subtitle that
  * says where a release stands, and a play button only for what the server says
- * can be played. Also the subtitle of a slim album mapping and of a podcast
- * episode.
+ * can be played. Also the subtitle of a slim album mapping, of a podcast
+ * episode and of a live source.
  */
 import ListviewItem from "@/components/ListviewItem.vue";
 import {
@@ -35,6 +35,8 @@ import {
 } from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
+import { audioSource } from "../fixtures/audioSource";
+import { player } from "../fixtures/player";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
 import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
@@ -355,5 +357,27 @@ describe("ListviewItem for a podcast episode", () => {
     const wrapper = mountRow(podcastEpisode());
 
     expect(wrapper.get(".subtitle").text()).toBe("");
+  });
+});
+
+describe("ListviewItem for a live source", () => {
+  beforeEach(() => {
+    api.players = { linein_wohnen: player({ name: "linein_wohnen" }) };
+  });
+
+  afterEach(() => {
+    api.players = {};
+  });
+
+  it("shows the player it belongs to", () => {
+    const wrapper = mountRow(
+      audioSource({
+        provider: "sendspin--z",
+        name: "Line-in",
+        owner_player_id: "linein_wohnen",
+      }),
+    );
+
+    expect(wrapper.get(".subtitle").text()).toBe("linein_wohnen");
   });
 });

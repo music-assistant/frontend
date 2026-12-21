@@ -118,6 +118,7 @@ import {
 } from "@/components/discover/editorialArtwork";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import { audioSourceSubtitle } from "@/composables/useLiveSources";
 import { useProviderIcon } from "@/composables/useProviderIcon";
 import { useResolvingItems } from "@/composables/useResolvingItems";
 import {
@@ -134,6 +135,7 @@ import {
 import {
   getListItemProviderIconDomain,
   getProviderRootDomain,
+  isAudioSource,
   isExternalItem,
   isUnmatchedExternalItem,
 } from "@/plugins/api/helpers";
@@ -291,6 +293,10 @@ const subtitle = computed(() => {
   // inside its own podcast the podcast name would only repeat on every episode
   if (it.podcast?.name && props.parentItem?.media_type !== MediaType.PODCAST)
     return it.podcast.name;
+  if (isAudioSource(props.item)) {
+    const liveSourceSubtitle = audioSourceSubtitle(props.item);
+    if (liveSourceSubtitle) return liveSourceSubtitle;
+  }
   return t(props.item.media_type);
 });
 
