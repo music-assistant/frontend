@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   TrendingDown,
   TrendingUp,
+  Volume1,
   Waves,
 } from "@lucide/vue";
 import {
@@ -26,6 +27,7 @@ import {
   type DSPFilter,
   type GainFilter,
   type HighLowPassFilter,
+  type LoudnessFilter,
   type SafetyLimiterFilter,
   type ParametricEQBand,
   type ParametricEQFilter,
@@ -76,6 +78,23 @@ export function newFilterIndex(filters: DSPFilter[]): number {
   return filters.at(-1)?.type === DSPFilterType.SAFETY_LIMITER
     ? filters.length - 1
     : filters.length;
+}
+
+export function loudnessFilter(config: DSPConfig): LoudnessFilter | undefined {
+  return config.filters.find(
+    (filter): filter is LoudnessFilter =>
+      filter.type === DSPFilterType.LOUDNESS,
+  );
+}
+
+/** Where a new loudness filter goes: ahead of the first Safety Limiter or Compressor. */
+export function loudnessInsertIndex(filters: DSPFilter[]): number {
+  const index = filters.findIndex(
+    (filter) =>
+      filter.type === DSPFilterType.SAFETY_LIMITER ||
+      filter.type === DSPFilterType.COMPRESSOR,
+  );
+  return index === -1 ? filters.length : index;
 }
 
 export function areDSPConfigsEqual(left: DSPConfig, right: DSPConfig): boolean {
@@ -159,6 +178,7 @@ const filterIcons: Partial<Record<DSPFilterType, Component>> = {
   [DSPFilterType.SAFETY_LIMITER]: ArrowDownToLine,
   [DSPFilterType.COMPRESSOR]: ChevronsDownUp,
   [DSPFilterType.CONVOLUTION]: Waves,
+  [DSPFilterType.LOUDNESS]: Volume1,
 };
 
 export function dspFilterIcon(filter: DSPFilter): Component {
@@ -251,6 +271,12 @@ export function areDspFilterEqual(left: DSPFilter, right: DSPFilter): boolean {
     right.type === DSPFilterType.CROSSFEED
   ) {
     return areCrossfeedFiltersEqual(left, right);
+  }
+  if (
+    left.type === DSPFilterType.LOUDNESS &&
+    right.type === DSPFilterType.LOUDNESS
+  ) {
+    return left.reference_volume === right.reference_volume;
   }
   return false;
 }
@@ -380,4 +406,14 @@ function areNumberRecordsEqual(
 ): boolean {
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   return [...keys].every((key) => left[key] === right[key]);
+}
+
+export function formatNumber(
+  value: number,
+  maximumFractionDigits: number,
+  locale: string,
+): string {
+  return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
+    maximumFractionDigits,
+  }).format(value);
 }
