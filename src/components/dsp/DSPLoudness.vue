@@ -63,7 +63,9 @@ const currentVolume = computed(
 );
 const referenceVolume = computed({
   get: () => loudness.value.reference_volume ?? 0,
-  set: (volume: number) => (loudness.value.reference_volume = volume),
+  // the server takes a whole volume, and the field shows no decimals
+  set: (volume: number) =>
+    (loudness.value.reference_volume = Math.round(volume)),
 });
 const bassDb = computed(() => {
   // a stopped queue keeps the stream details of its last stream

@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { reactive } from "vue";
 import DSPLoudness from "@/components/dsp/DSPLoudness.vue";
 import {
   type AudioOutputDetails,
@@ -30,9 +31,9 @@ const loudness: LoudnessFilter = {
   reference_volume: 40,
 };
 
-function mountLoudness() {
+function mountLoudness(modelValue = structuredClone(loudness)) {
   return mount(DSPLoudness, {
-    props: { playerId: "player-1", modelValue: structuredClone(loudness) },
+    props: { playerId: "player-1", modelValue },
   });
 }
 
@@ -79,5 +80,31 @@ describe("DSPLoudness", () => {
     expect(
       mountLoudness().find("[data-testid='loudness-no-volume']").exists(),
     ).toBe(true);
+  });
+
+  it("keeps the reference volume while a typed number is not complete", async () => {
+    const filter = reactive(structuredClone(loudness));
+    const input = mountLoudness(filter).get("input[type='number']");
+    await input.trigger("focus");
+
+    // a browser reports "" for "40." until the next digit is typed
+    for (const value of ["4", "40", "", "40.7"]) {
+      await input.setValue(value);
+      if (value === "") expect(filter.reference_volume).toBe(40);
+    }
+
+    expect(filter.reference_volume).toBe(41);
+    expect((input.element as HTMLInputElement).value).toBe("41");
+  });
+
+  it("stores a pasted reference volume as the whole number it shows", async () => {
+    const filter = reactive(structuredClone(loudness));
+    const input = mountLoudness(filter).get("input[type='number']");
+
+    await input.setValue("40.7");
+    await input.trigger("blur");
+
+    expect(filter.reference_volume).toBe(41);
+    expect((input.element as HTMLInputElement).value).toBe("41");
   });
 });
