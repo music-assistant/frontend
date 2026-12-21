@@ -238,36 +238,16 @@ const handleRemoteAuthenticated = async (credentials: {
   user?: User;
 }) => {
   try {
-    let user = credentials.user;
-
-    if (credentials.user && !credentials.token && !credentials.username) {
-      // Ingress mode: user is already authenticated by the server
-      authManager.setCurrentUser(credentials.user);
-      api.state.value = ConnectionState.AUTHENTICATED;
-    } else if (credentials.token && credentials.user) {
-      authManager.setToken(
-        credentials.token,
-        getCurrentAuthConnectionIdentity(),
-      );
-      authManager.setCurrentUser(credentials.user);
-    } else if (credentials.username && credentials.password) {
-      const result = await api.loginWithCredentials(
+    let { user, token } = credentials;
+    if (credentials.username && credentials.password) {
+      ({ user, token } = await api.loginWithCredentials(
         credentials.username,
         credentials.password,
         getDeviceName(),
-      );
-      authManager.setToken(result.token, getCurrentAuthConnectionIdentity());
-      user = result.user;
-      if (user) {
-        authManager.setCurrentUser(user);
-      }
-    } else {
-      throw new Error("Invalid authentication credentials");
+      ));
     }
-
-    if (user) {
-      store.currentUser = user;
-    }
+    if (!user) throw new Error("Invalid authentication credentials");
+    if (token) authManager.setToken(token, getCurrentAuthConnectionIdentity());
 
     // Update remote connection manager
     if (
@@ -279,6 +259,7 @@ const handleRemoteAuthenticated = async (credentials: {
     remoteConnectionManager.setAuthenticated(
       api.serverInfo.value?.server_id || undefined,
     );
+    publishAuthenticated(user);
   } catch (error) {
     console.error("[App] Authentication failed:", error);
     if (loginComponent.value) {
@@ -336,7 +317,7 @@ async function migrateLocalStorageToUserPreferences() {
   }
 }
 
-const completeInitialization = async () => {
+const completeInitialization = async (signedInUser?: User) => {
   // Read the onboarding request before anything can return early: the server's
   // setup flow appends ?onboard=true, and dropping it right away keeps a reload
   // from sending the user back into the wizard.
@@ -375,13 +356,13 @@ const completeInitialization = async () => {
     });
   }
 
-  const userInfo = await api.getCurrentUserInfo();
+  // A session already authenticated at mount has no sign-in result here.
+  const userInfo = signedInUser ?? (await api.getCurrentUserInfo());
   if (!userInfo) {
     console.error("[App] No user info received");
     return;
   }
-  authManager.setCurrentUser(userInfo);
-  store.currentUser = userInfo;
+  if (!signedInUser) authManager.setCurrentUser(userInfo);
   store.serverInfo = serverInfo;
   // the roles, with the scopes each grants for the parts of the ui gated on one
   await loadRoles();
@@ -636,8 +617,7 @@ onMounted(async () => {
           try {
             const user = await api.getCurrentUserInfo();
             if (user) {
-              authManager.setCurrentUser(user);
-              api.state.value = ConnectionState.AUTHENTICATED;
+              publishAuthenticated(user);
             } else {
               api.requireAuthentication();
             }
@@ -653,7 +633,7 @@ onMounted(async () => {
             try {
               const result = await api.authenticateWithToken(storedToken);
               if (result.user) {
-                authManager.setCurrentUser(result.user);
+                publishAuthenticated(result.user);
               }
             } catch (error) {
               console.error(
@@ -671,7 +651,7 @@ onMounted(async () => {
       }
 
       if (newState === ConnectionState.AUTHENTICATED) {
-        await completeInitialization();
+        await completeInitialization(store.currentUser);
       }
     },
   );
@@ -710,6 +690,12 @@ onUnmounted(() => {
 
 function applyForceMobileLayout() {
   store.forceMobileLayout = readDeviceSetting(FORCE_MOBILE_LAYOUT) === "true";
+}
+
+/** Publish the verified user before the authentication watcher runs. */
+function publishAuthenticated(user: User) {
+  authManager.setCurrentUser(user);
+  api.state.value = ConnectionState.AUTHENTICATED;
 }
 
 function getCurrentAuthConnectionIdentity() {

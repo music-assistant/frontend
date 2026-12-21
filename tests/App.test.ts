@@ -16,7 +16,7 @@ import { saveDeviceSetting } from "@/helpers/device_settings";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
-import { nextTick, reactive } from "vue";
+import { nextTick, reactive, watch } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "vue-sonner";
 import { role } from "./fixtures/role";
@@ -73,6 +73,7 @@ const {
     getProviderConfigs: vi.fn<MusicAssistantApi["getProviderConfigs"]>(),
     getRoles: vi.fn<MusicAssistantApi["getRoles"]>(),
     initialize: vi.fn<MusicAssistantApi["initialize"]>(),
+    loginWithCredentials: vi.fn<MusicAssistantApi["loginWithCredentials"]>(),
     isRemoteConnection: { value: false },
     requireAuthentication: vi.fn<MusicAssistantApi["requireAuthentication"]>(),
     serverOutdated: false,
@@ -403,6 +404,9 @@ describe("App initialization", () => {
     vi.stubGlobal("localStorage", createStorage());
     vi.stubGlobal("sessionStorage", createStorage());
     authManagerMock.getToken.mockReturnValue(null);
+    authManagerMock.setCurrentUser.mockImplementation((currentUser) => {
+      storeMock.currentUser = currentUser;
+    });
     authManagerMock.guestSessionKind.mockImplementation(() => guestType.value);
     authManagerMock.isDashboardViewer.mockReturnValue(false);
     authManagerMock.isGuestAccessSession.mockImplementation(
@@ -1045,6 +1049,59 @@ describe("App initialization", () => {
     );
   });
 
+  const signedInUser = user({
+    role: UserRole.USER,
+    user_id: "signed-in-id",
+    username: "signed-in",
+  });
+
+  it.each([
+    {
+      signIn: "token",
+      credentials: { token: "regular-token", user: signedInUser },
+      tokensSet: 1,
+    },
+    {
+      signIn: "password",
+      credentials: { username: "signed-in", password: "secret" },
+      tokensSet: 1,
+    },
+    { signIn: "ingress", credentials: { user: signedInUser }, tokensSet: 0 },
+  ])(
+    "starts with the user the $signIn sign-in verified",
+    async ({ credentials, tokensSet }) => {
+      apiMock.state.value = "auth_required";
+      apiMock.loginWithCredentials.mockResolvedValue({
+        token: "password-token",
+        user: signedInUser,
+      });
+      wrapper = mountAppWithoutSettling();
+      const atAuthenticated: unknown[] = [];
+      const stop = watch(
+        () => apiMock.state.value,
+        (state) => {
+          if (state !== "authenticated") return;
+          atAuthenticated.push(
+            authManagerMock.setToken.mock.calls.length,
+            storeMock.currentUser,
+          );
+        },
+        { flush: "sync" },
+      );
+
+      wrapper
+        .findComponent({ name: "Login" })
+        .vm.$emit("authenticated", credentials);
+      await flushPromises();
+      stop();
+
+      // token and user are in place before anything reacts to the sign-in
+      expect(atAuthenticated).toEqual([tokensSet, signedInUser]);
+      expect(apiMock.getCurrentUserInfo).not.toHaveBeenCalled();
+      expect(apiMock.state.value).toBe("initialized");
+    },
+  );
+
   it("clears proxy mode before connecting to a local server", async () => {
     apiMock.state.value = "disconnected";
     wrapper = mountAppWithoutSettling();
@@ -1177,10 +1234,6 @@ describe("App initialization", () => {
     beforeEach(() => {
       reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
       apiMock.getRoles.mockResolvedValue(listedRoles(ROLE_SCOPES));
-      // like the real one, which a reconnect calls before initializing again
-      authManagerMock.setCurrentUser.mockImplementation((currentUser) => {
-        storeMock.currentUser = currentUser;
-      });
     });
 
     afterEach(() => {
@@ -1217,7 +1270,6 @@ describe("App initialization", () => {
           username: "regular-user",
         });
         apiMock.authenticateWithToken.mockResolvedValue({ user: changedUser });
-        apiMock.getCurrentUserInfo.mockResolvedValue(changedUser);
         apiMock.getRoles.mockResolvedValue(listedRoles(roleScopes));
 
         await reconnectAndInitialize();
@@ -1231,6 +1283,7 @@ describe("App initialization", () => {
     it("keeps the app running when a reconnect finds the same scopes", async () => {
       wrapper = await mountApp();
       apiMock.fetchState.mockClear();
+      apiMock.getCurrentUserInfo.mockClear();
       // the same scopes, listed in another order
       apiMock.getRoles.mockResolvedValue(
         listedRoles({
@@ -1242,6 +1295,8 @@ describe("App initialization", () => {
       await reconnectAndInitialize();
 
       expect(reload).not.toHaveBeenCalled();
+      // the reconnect starts with the user the token sign-in verified
+      expect(apiMock.getCurrentUserInfo).not.toHaveBeenCalled();
       expect(apiMock.fetchState).toHaveBeenCalledOnce();
       expect(apiMock.state.value).toBe("initialized");
     });
@@ -1254,6 +1309,7 @@ describe("App initialization", () => {
       wrapper = await mountApp();
 
       expect(reload).not.toHaveBeenCalled();
+      expect(storeMock.currentUser?.role).toBe(UserRole.USER);
     });
   });
 
@@ -1332,12 +1388,14 @@ describe("App initialization", () => {
       user_id: "ingress-user",
       username: "ingress-user",
     });
+    apiMock.getCurrentUserInfo.mockClear();
     apiMock.getCurrentUserInfo.mockResolvedValue(ingressUser);
 
     await startReconnect();
 
     await flushPromises();
-    expect(authManagerMock.setCurrentUser).toHaveBeenCalledWith(ingressUser);
+    expect(storeMock.currentUser).toBe(ingressUser);
+    expect(apiMock.getCurrentUserInfo).toHaveBeenCalledOnce();
     expect(apiMock.authenticateWithToken).not.toHaveBeenCalled();
     expect(apiMock.requireAuthentication).not.toHaveBeenCalled();
   });
@@ -1412,14 +1470,12 @@ async function reconnect() {
 }
 
 /**
- * Drive the connection through a reconnect that accepts the token, and have the
- * app initialize again the way the real api lets it once it authenticated.
+ * Drive the connection through a reconnect that accepts the token, after which
+ * the app initializes again.
  */
 async function reconnectAndInitialize() {
   authManagerMock.getToken.mockReturnValue("regular-token");
   await reconnect();
-  apiMock.state.value = "authenticated";
-  await flushPromises();
 }
 
 /**
