@@ -25,9 +25,11 @@ const bridge = vi.hoisted(() => {
   };
 });
 
-vi.mock("./http-proxy", () => ({ httpProxyBridge: bridge.httpProxyBridge }));
+vi.mock("@/plugins/remote/http-proxy", () => ({
+  httpProxyBridge: bridge.httpProxyBridge,
+}));
 
-import { remoteConnectionManager } from "./connection-manager";
+import { remoteConnectionManager } from "@/plugins/remote/connection-manager";
 
 class FakeSocket {
   static readonly CONNECTING = 0;
