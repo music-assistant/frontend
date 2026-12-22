@@ -1,7 +1,7 @@
 name: Bot relay
 
-# Tells music-assistant/pr-triage that a pull request was opened or got new commits, so Bot-MArley's gate looks for new
-# heads now and not at the next hourly run. It sends an event type and nothing else: pr-triage reads the PR itself.
+# Tells music-assistant/ai-agents that a pull request was opened or got new commits, so Bot-MArley's gate looks for new
+# heads now and not at the next hourly run. It sends an event type and nothing else: ai-agents reads the PR itself.
 
 on:  # yamllint disable-line rule:truthy
   workflow_run:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Create a token for pr-triage
+      - name: Create a token for ai-agents
         id: token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
@@ -35,10 +35,10 @@ jobs:
           client-id: ${{ secrets.MUSIC_ASSISTANT_BOT_CLIENT_ID }}
           private-key: ${{ secrets.MUSIC_ASSISTANT_BOT_PRIVATE_KEY }}
           owner: music-assistant
-          repositories: pr-triage
+          repositories: ai-agents
           permission-contents: write
 
       - name: Wake the gate
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
-        run: gh api -X POST repos/music-assistant/pr-triage/dispatches -f event_type=bot-push
+        run: gh api -X POST repos/music-assistant/ai-agents/dispatches -f event_type=bot-push
