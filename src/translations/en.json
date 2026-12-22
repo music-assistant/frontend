@@ -132,8 +132,10 @@
     "channel_layout": {
         "stereo": "Stereo pair",
         "speaker_with_subwoofer": "Speaker with subwoofer",
-        "stereo_with_subwoofer": "Stereo pair with subwoofer",
-        "stereo_and_subwoofer": "Stereo with subwoofer"
+        "stereo_with_subwoofer": "Stereo pair with subwoofer"
+    },
+    "player_channel_layout": {
+        "stereo_with_subwoofer": "Stereo with subwoofer"
     },
     "players": "Players",
     "players_need_setup": "A new device was discovered that needs to be set up | {count} new devices were discovered that need to be set up",

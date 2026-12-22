@@ -47,7 +47,7 @@ const CHANNEL_LAYOUT_LABELS: Partial<Record<ChannelLayout, string>> = {
 // a subwoofer
 const PLAYER_CHANNEL_LAYOUT_LABELS: Partial<Record<ChannelLayout, string>> = {
   ...CHANNEL_LAYOUT_LABELS,
-  [ChannelLayout.LAYOUT_2_1]: "channel_layout.stereo_and_subwoofer",
+  [ChannelLayout.LAYOUT_2_1]: "player_channel_layout.stereo_with_subwoofer",
 };
 
 /**
