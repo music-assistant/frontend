@@ -2,11 +2,13 @@ import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
 import { ref, watch, type Ref } from "vue";
 
 const FOLLOW_DELAY_MS = 5000;
+const SEEK_TOLERANCE_SECONDS = 1;
 
 export function useLyricsScroll(
   index: Ref<number>,
   anchor: Ref<number>,
   disabled: Ref<boolean>,
+  position: Ref<number | undefined>,
 ) {
   const viewport = ref<HTMLElement>();
   const content = ref<HTMLElement>();
@@ -15,7 +17,7 @@ export function useLyricsScroll(
   let following = false;
   let touching = false;
   const seekTarget = ref<number>();
-  let seekLast = -1;
+  let requestedPosition: number;
 
   function follow(behavior: ScrollBehavior = "smooth") {
     if (seekTarget.value !== undefined) return;
@@ -73,9 +75,9 @@ export function useLyricsScroll(
     following = false;
   }
 
-  function seekTo(target: number, last: number) {
-    seekLast = last;
-    if (index.value >= target && index.value <= last) {
+  function seekTo(target: number, seconds: number) {
+    requestedPosition = seconds;
+    if (position.value === seconds) {
       resumeFollowing();
     } else {
       // Keep the selected line visible until the player reports the seek.
@@ -126,15 +128,20 @@ export function useLyricsScroll(
   }
 
   watch(
-    index,
-    (current) => {
+    [index, position],
+    ([current, seconds], [previous, previousSeconds]) => {
+      if (seekTarget.value === undefined) {
+        if (current !== previous) follow();
+        return;
+      }
+      // A delayed report can land on the next line or leave the index unchanged.
       if (
-        seekTarget.value !== undefined &&
-        current >= seekTarget.value &&
-        current <= seekLast
+        seconds !== undefined &&
+        seconds !== previousSeconds &&
+        seconds >= requestedPosition &&
+        seconds <= requestedPosition + SEEK_TOLERANCE_SECONDS
       )
-        resetScroll();
-      follow();
+        resumeFollowing();
     },
     { flush: "post" },
   );

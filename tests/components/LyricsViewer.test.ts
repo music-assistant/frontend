@@ -97,6 +97,24 @@ it("keeps the clicked line in view until the player confirms the seek", async ()
   wrapper.unmount();
 });
 
+it("waits for a backward seek even when the highlighted line stays the same", async () => {
+  const wrapper = mount(LyricsViewer, {
+    props: {
+      ...props,
+      position: 13,
+      lrcLyrics: "[00:00]Intro\n[00:04.60]First\n[00:05.60]Second\n[00:18]Last",
+    },
+  });
+  await wrapper.get(".lyrics-fade").trigger("wheel");
+  await wrapper.findAll(".lyrics-line button")[1].trigger("click");
+  expect(wrapper.emitted("seek")).toEqual([[5]]);
+  await wrapper.setProps({ position: 13.1 });
+  expect(wrapper.find("[data-slot=button]").exists()).toBe(true);
+  await wrapper.setProps({ position: 5.1 });
+  expect(wrapper.find("[data-slot=button]").exists()).toBe(false);
+  wrapper.unmount();
+});
+
 it("keeps following when the player reports back a little after the seek", async () => {
   vi.useFakeTimers();
   const wrapper = mount(LyricsViewer, {

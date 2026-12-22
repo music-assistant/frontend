@@ -483,7 +483,12 @@ const {
   onTouchEnd,
   seekTarget,
   seekTo,
-} = useLyricsScroll(activeLyricIndex, anchor, toRef(props, "syncDisabled"));
+} = useLyricsScroll(
+  activeLyricIndex,
+  anchor,
+  toRef(props, "syncDisabled"),
+  toRef(props, "position"),
+);
 watch([seekTarget, selectedIndex], ([pending, selected]) => {
   if (pending === undefined && selected === undefined)
     selectedCue.value = undefined;
@@ -534,9 +539,7 @@ function seek(index: number) {
     start: Math.min(time, landing),
     end: transition > Math.max(time, landing) ? transition : next,
   };
-  // The player may already be a little further when it reports back.
-  const latest = (landing + highlightLeadTime.value + 1) * 1000;
-  seekTo(index, Math.max(index, findActiveLineIndex(Math.round(latest))));
+  seekTo(index, position);
   emit("seek", position);
 }
 
