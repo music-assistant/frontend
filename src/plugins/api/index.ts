@@ -1416,10 +1416,13 @@ export class MusicAssistantApi {
 
   public getSmartPlaylistRules(
     db_playlist_id: string | number,
+    suppressGlobalError = false,
   ): Promise<SmartPlaylistRules | null> {
-    return this.sendCommand("smart_playlists/get_rules", {
-      playlist_id: db_playlist_id,
-    });
+    return this.sendCommand(
+      "smart_playlists/get_rules",
+      { playlist_id: db_playlist_id },
+      suppressGlobalError ? { suppressGlobalError: true } : undefined,
+    );
   }
 
   public getSmartPlaylistEditRules(
