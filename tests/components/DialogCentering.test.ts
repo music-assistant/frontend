@@ -28,7 +28,7 @@ describe.each([
   it("centres by layout instead of a half-size translate", async () => {
     const element = await renderOpen(root, content, slot);
 
-    expect(element.className).not.toMatch(/translate-[xy]-\[-50%\]/);
+    expect(element.className).not.toMatch(/translate/);
     expect(element.classList).toContain("inset-0");
     expect(element.classList).toContain("m-auto");
     expect(element.classList).toContain("h-fit");
