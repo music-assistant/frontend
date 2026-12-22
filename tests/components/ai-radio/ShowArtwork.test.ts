@@ -1,14 +1,10 @@
 import ShowArtwork from "@/components/ai-radio/ShowArtwork.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
-import {
-  ImageType,
-  MediaType,
-  type MediaItemImage,
-  type Playlist,
-} from "@/plugins/api/interfaces";
+import { ImageType, type MediaItemImage } from "@/plugins/api/interfaces";
 import { Sparkles } from "@lucide/vue";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import { playlist } from "../../fixtures/playlist";
 
 vi.mock("@/plugins/api", () => {
   const api = { baseUrl: "http://ma.local" };
@@ -42,14 +38,16 @@ describe("ShowArtwork", () => {
   });
 
   it("shows the AI Radio icon when the show's playlist has no artwork", () => {
-    const wrapper = renderArtwork({ playlist: playlist([]) });
+    const wrapper = renderArtwork({ playlist: playlist() });
 
     expect(wrapper.findComponent(Sparkles).exists()).toBe(true);
     expect(wrapper.findComponent(MediaItemThumb).exists()).toBe(false);
   });
 
   it("shows the playlist's artwork when it has some", () => {
-    const wrapper = renderArtwork({ playlist: playlist([coverImage]) });
+    const wrapper = renderArtwork({
+      playlist: playlist({ metadata: { images: [coverImage] } }),
+    });
 
     expect(wrapper.findComponent(MediaItemThumb).exists()).toBe(true);
     expect(wrapper.findComponent(Sparkles).exists()).toBe(false);
@@ -58,7 +56,7 @@ describe("ShowArtwork", () => {
   it("prefers the uploaded picture over the playlist's artwork", () => {
     const wrapper = renderArtwork({
       image: uploadedImage,
-      playlist: playlist([coverImage]),
+      playlist: playlist({ metadata: { images: [coverImage] } }),
     });
 
     expect(wrapper.get("img").attributes("src")).toBe(
@@ -68,13 +66,3 @@ describe("ShowArtwork", () => {
     expect(wrapper.findComponent(Sparkles).exists()).toBe(false);
   });
 });
-
-function playlist(images: MediaItemImage[]): Playlist {
-  return {
-    item_id: "42",
-    provider: "library",
-    name: "Pirate songs",
-    media_type: MediaType.PLAYLIST,
-    metadata: { images },
-  } as unknown as Playlist;
-}
