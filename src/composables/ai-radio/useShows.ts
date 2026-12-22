@@ -159,6 +159,31 @@ async function deleteShow(stationId: string): Promise<void> {
   }
 }
 
+/** Uploads a picture for a saved show; the data may be a base64 data-URL. */
+async function setShowImage(
+  stationId: string,
+  data: string,
+): Promise<AIRadioStation> {
+  const updated = await api.sendCommand<AIRadioStation>(
+    "ai_radio/stations/set_image",
+    { station_id: stationId, data },
+    // the server explains why an upload is rejected (size, format);
+    // the caller shows that message inline instead of a toast
+    { suppressGlobalError: true },
+  );
+  await loadShows();
+  return updated;
+}
+
+async function removeShowImage(stationId: string): Promise<AIRadioStation> {
+  const updated = await api.sendCommand<AIRadioStation>(
+    "ai_radio/stations/remove_image",
+    { station_id: stationId },
+  );
+  await loadShows();
+  return updated;
+}
+
 function refreshDjStatus(
   suppressGlobalError = false,
 ): Promise<AIRadioQueueDJStatus> {
@@ -300,6 +325,8 @@ export function useShows() {
     getShow,
     saveShow,
     deleteShow,
+    setShowImage,
+    removeShowImage,
     refreshDjStatus,
     onAirQueueId,
     onAirQueueIds,

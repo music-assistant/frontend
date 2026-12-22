@@ -2970,6 +2970,8 @@
                 "save": "Save show",
                 "advanced": "Advanced",
                 "basics_title": "Basics",
+                "picture_label": "Picture",
+                "picture_help": "Shown for this show and while the host talks. Without one, the playlist cover is used.",
                 "segments_title": "Segments",
                 "segments_empty": "No segments yet — add one to get started.",
                 "add_segment": "Add segment",

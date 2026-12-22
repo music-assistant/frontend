@@ -1,5 +1,5 @@
+import ShowArtwork from "@/components/ai-radio/ShowArtwork.vue";
 import ShowCard from "@/components/ai-radio/ShowCard.vue";
-import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import { DropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { showUri, useShows } from "@/composables/ai-radio/useShows";
 import api, { type MusicAssistantApi } from "@/plugins/api";
@@ -12,7 +12,6 @@ import {
   type Playlist,
   type Scope,
 } from "@/plugins/api/interfaces";
-import { Sparkles } from "@lucide/vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../../fixtures/scopes";
@@ -234,41 +233,26 @@ describe("ShowCard artwork", () => {
     useShows().playlists.value = [];
   });
 
-  it("shows the AI Radio icon while the show's playlist is unknown", () => {
-    const wrapper = renderCard();
+  it("hands the show's picture and playlist to its artwork", () => {
+    const pirateSongs = playlist([]);
+    useShows().playlists.value = [pirateSongs];
+    const image = uploadedImage();
+    const wrapper = renderCard({ image });
 
-    expect(
-      wrapper.get(".show-card__fallback").findComponent(Sparkles).exists(),
-    ).toBe(true);
-  });
-
-  it("shows the AI Radio icon when the show's playlist has no artwork", () => {
-    useShows().playlists.value = [playlist([])];
-    const wrapper = renderCard();
-
-    expect(
-      wrapper.get(".show-card__fallback").findComponent(Sparkles).exists(),
-    ).toBe(true);
-    expect(wrapper.findComponent(MediaItemThumb).exists()).toBe(false);
-  });
-
-  it("shows the playlist's artwork when it has some", () => {
-    useShows().playlists.value = [
-      playlist([
-        {
-          type: ImageType.THUMB,
-          path: "https://example.com/cover.jpg",
-          provider: "library",
-          remotely_accessible: true,
-        },
-      ]),
-    ];
-    const wrapper = renderCard();
-
-    expect(wrapper.findComponent(MediaItemThumb).exists()).toBe(true);
-    expect(wrapper.find(".show-card__fallback").exists()).toBe(false);
+    const artwork = wrapper.findComponent(ShowArtwork);
+    expect(artwork.props("image")).toEqual(image);
+    expect(artwork.props("playlist")).toEqual(pirateSongs);
   });
 });
+
+function uploadedImage(): MediaItemImage {
+  return {
+    type: ImageType.THUMB,
+    path: "custom_images/ai_radio.party_host_pirates.png",
+    provider: "builtin",
+    remotely_accessible: false,
+  };
+}
 
 function playlist(images: MediaItemImage[]): Playlist {
   return {

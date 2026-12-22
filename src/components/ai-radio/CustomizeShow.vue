@@ -55,6 +55,14 @@
             <Input id="customize-show-name" v-model="draft.basics.name" />
           </div>
 
+          <ShowPictureField
+            v-model:image="showImage"
+            :station-id="stationId"
+            :show-name="draft.basics.name"
+            :playlist="selectedPlaylist"
+            class="md:col-span-2"
+          />
+
           <div class="flex flex-col gap-1.5">
             <Label>{{ $t("providers.ai_radio.create.playlist_label") }}</Label>
             <AiRadioPlaylistPicker v-model="playlistSelection" />
@@ -172,6 +180,7 @@ import AiRadioPlaylistPicker, {
   type PlaylistSelection,
 } from "@/components/ai-radio/AiRadioPlaylistPicker.vue";
 import FieldLabel from "@/components/ai-radio/FieldLabel.vue";
+import ShowPictureField from "@/components/ai-radio/ShowPictureField.vue";
 import {
   Accordion,
   AccordionContent,
@@ -209,6 +218,7 @@ import {
   type ShowDraft,
 } from "@/helpers/ai_radio";
 import { getPlayerDisplayName } from "@/helpers/players";
+import type { MediaItemImage } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import { ArrowLeft } from "@lucide/vue";
@@ -235,6 +245,7 @@ const loading = ref(true);
 const loadError = ref("");
 const saving = ref(false);
 const draft = ref<ShowDraft | null>(null);
+const showImage = ref<MediaItemImage>();
 let originalSnapshot = "";
 
 const dirty = computed(
@@ -259,6 +270,15 @@ const playlistSelection = computed<PlaylistSelection | undefined>({
     draft.value.basics.sourcePlaylistProvider = value.provider;
   },
 });
+
+const selectedPlaylist = computed(() =>
+  draft.value
+    ? playlistFor(
+        draft.value.basics.sourcePlaylistProvider,
+        draft.value.basics.sourcePlaylistId,
+      )
+    : undefined,
+);
 
 const hostSelectValue = computed({
   get: () => draft.value?.hostId || "",
@@ -327,6 +347,7 @@ onMounted(async () => {
     // edited elsewhere would otherwise show up stale in the picker.
     await loadHosts();
     const station = await getShow(props.stationId);
+    showImage.value = station.image;
     const decompiled = decompileStation(station);
     draft.value = { basics: decompiled.basics, hostId: decompiled.hostId };
     originalSnapshot = JSON.stringify(draft.value);
