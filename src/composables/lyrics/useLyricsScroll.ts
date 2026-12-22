@@ -13,7 +13,9 @@ export function useLyricsScroll(
   const browsing = ref(false);
   const focusedLine = ref<number>();
   let following = false;
+  let touching = false;
   const seekTarget = ref<number>();
+  let seekLast = -1;
 
   function follow(behavior: ScrollBehavior = "smooth") {
     if (seekTarget.value !== undefined) return;
@@ -42,8 +44,25 @@ export function useLyricsScroll(
     following = false;
     seekTarget.value = undefined;
     browsing.value = true;
-    if (focusedLine.value === undefined) start();
-    else stop();
+    scheduleFollow();
+  }
+
+  function scheduleFollow() {
+    if (touching || focusedLine.value !== undefined) stop();
+    else start();
+  }
+
+  function onTouchStart() {
+    touching = true;
+    if (browsing.value) scheduleFollow();
+  }
+
+  function onTouchEnd(event: TouchEvent) {
+    const lyrics = event.currentTarget as Node;
+    touching = Array.from(event.touches).some((touch) =>
+      lyrics.contains(touch.target as Node),
+    );
+    if (browsing.value) scheduleFollow();
   }
 
   function onScroll() {
@@ -54,8 +73,9 @@ export function useLyricsScroll(
     following = false;
   }
 
-  function seekTo(target: number) {
-    if (target === index.value) {
+  function seekTo(target: number, last: number) {
+    seekLast = last;
+    if (index.value >= target && index.value <= last) {
       resumeFollowing();
     } else {
       // Keep the selected line visible until the player reports the seek.
@@ -79,7 +99,7 @@ export function useLyricsScroll(
   function onLineBlur() {
     if (focusedLine.value === undefined) return;
     focusedLine.value = undefined;
-    if (browsing.value) start();
+    if (browsing.value) scheduleFollow();
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -108,7 +128,12 @@ export function useLyricsScroll(
   watch(
     index,
     (current) => {
-      if (current === seekTarget.value) resetScroll();
+      if (
+        seekTarget.value !== undefined &&
+        current >= seekTarget.value &&
+        current <= seekLast
+      )
+        resetScroll();
       follow();
     },
     { flush: "post" },
@@ -128,6 +153,8 @@ export function useLyricsScroll(
     focusedLine,
     onScroll,
     onScrollEnd,
+    onTouchStart,
+    onTouchEnd,
     seekTarget,
     seekTo,
   };

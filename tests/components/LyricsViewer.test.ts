@@ -97,6 +97,64 @@ it("keeps the clicked line in view until the player confirms the seek", async ()
   wrapper.unmount();
 });
 
+it("keeps following when the player reports back a little after the seek", async () => {
+  vi.useFakeTimers();
+  const wrapper = mount(LyricsViewer, {
+    props: { ...props, lrcLyrics: "[00:00]A\n[00:04.60]B\n[00:05.60]C" },
+  });
+  const viewport = wrapper.get(".synced-content").element.parentElement!;
+  const scroll = vi.spyOn(viewport, "scrollTo");
+  const [, clicked, next] = wrapper.findAll(".lyrics-line");
+  vi.spyOn(next.element, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 150, 100, 40),
+  );
+  await clicked.get("button").trigger("click");
+  expect(wrapper.emitted("seek")).toEqual([[5]]);
+  await wrapper.setProps({ position: 5.2 });
+  expect(next.classes()).toContain("active");
+  expect(scroll).toHaveBeenCalledWith({ top: 170, behavior: "smooth" });
+  wrapper.unmount();
+});
+
+it("resumes following while another finger rests outside the lyrics", async () => {
+  vi.useFakeTimers();
+  const wrapper = mount(LyricsViewer, { props });
+  const viewport = wrapper.get(".synced-content").element.parentElement!;
+  const scroll = vi.spyOn(viewport, "scrollTo");
+  const first = wrapper.findAll(".lyrics-line")[0].element;
+  vi.spyOn(first, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 150, 100, 40),
+  );
+  viewport.dispatchEvent(new TouchEvent("touchstart"));
+  viewport.dispatchEvent(new TouchEvent("touchmove"));
+  const outside = { identifier: 1, target: document.body } as unknown as Touch;
+  viewport.dispatchEvent(new TouchEvent("touchend", { touches: [outside] }));
+  await vi.advanceTimersByTimeAsync(5100);
+  expect(scroll).toHaveBeenCalledWith({ top: 170, behavior: "smooth" });
+  wrapper.unmount();
+});
+
+it("does not resume following while a finger rests on the lyrics", async () => {
+  vi.useFakeTimers();
+  const wrapper = mount(LyricsViewer, { props });
+  const viewport = wrapper.get(".synced-content").element.parentElement!;
+  const scroll = vi.spyOn(viewport, "scrollTo");
+  const first = wrapper.findAll(".lyrics-line")[0].element;
+  vi.spyOn(first, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 150, 100, 40),
+  );
+  viewport.dispatchEvent(new TouchEvent("touchstart"));
+  viewport.dispatchEvent(new TouchEvent("touchmove"));
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(scroll).not.toHaveBeenCalled();
+  viewport.dispatchEvent(new TouchEvent("touchend"));
+  await vi.advanceTimersByTimeAsync(4900);
+  expect(scroll).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(scroll).toHaveBeenCalledWith({ top: 170, behavior: "smooth" });
+  wrapper.unmount();
+});
+
 it("follows the latest line only after scrolling has stopped for five seconds", async () => {
   vi.useFakeTimers();
   const wrapper = mount(LyricsViewer, { props });
