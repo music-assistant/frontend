@@ -14,6 +14,13 @@ const CHANNEL_OPTIONS = [
   { title: "Left", value: "front_left" },
   { title: "Right", value: "front_right" },
 ];
+// the choices of a stereo speaker with a subwoofer, as the server titles them
+const STEREO = "front_left||front_right";
+const STEREO_SPEAKER_OPTIONS = [
+  { title: "Left + right", value: STEREO },
+  { title: "Center", value: "front_center" },
+  { title: "Subwoofer", value: "lfe" },
+];
 
 describe("MultiChannelSpeakers", () => {
   it("shows a row per speaker with its channel, name and state", () => {
@@ -137,6 +144,40 @@ describe("MultiChannelSpeakers", () => {
       40,
     ]);
   });
+
+  it("lets a stereo speaker play the center alone, or swap with the subwoofer", async () => {
+    const speakers = [
+      speaker(1, "Studio", STEREO, true, STEREO_SPEAKER_OPTIONS),
+      speaker(2, "Studio sub", "lfe", true, [
+        STEREO_SPEAKER_OPTIONS[0],
+        STEREO_SPEAKER_OPTIONS[2],
+      ]),
+    ];
+    const wrapper = mountSpeakers(speakers);
+    await wrapper.get('[data-slot="accordion-trigger"]').trigger("click");
+
+    expect(rows(wrapper).map(([channel]) => channel)).toEqual([
+      "Left + right",
+      "Subwoofer",
+    ]);
+    // no other speaker plays the center, so only this one changes
+    entryRow(wrapper, "speaker_1_channel_setting").vm.$emit(
+      "update:value",
+      "front_center",
+    );
+    expect(wrapper.emitted("update:value")).toEqual([
+      [speakers[0].channel, "front_center"],
+    ]);
+
+    entryRow(wrapper, "speaker_1_channel_setting").vm.$emit(
+      "update:value",
+      "lfe",
+    );
+    expect(wrapper.emitted("update:value")!.slice(1)).toEqual([
+      [speakers[0].channel, "lfe"],
+      [speakers[1].channel, STEREO],
+    ]);
+  });
 });
 
 function mountSpeakers(speakers: MultiChannelSpeaker[]) {
@@ -180,12 +221,13 @@ function speaker(
   name: string,
   channel: string,
   online: boolean,
+  options = CHANNEL_OPTIONS,
 ): MultiChannelSpeaker {
   // the server makes the channel stored the default of the entry
   const channelEntry = entry(`speaker_${number}_channel_setting`, {
     value: channel,
     default_value: channel,
-    options: CHANNEL_OPTIONS,
+    options,
   });
   return {
     number,
