@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "DSP ist deaktiviert, daher werden diese Filter nicht angewendet. Aktiviere oben die Option DSP aktivieren, um sie zu nutzen.",
-            "input": "Eingang",
-            "output": "Ausgabe",
             "filter": {
                 "add": "Filter Hinzufügen",
                 "type": "Filter Typ"
@@ -197,7 +195,7 @@
                 "add_band_channel": "Band hinzufügen (nur {channel})",
                 "band_channel": "Band {index} (nur {channel})",
                 "show_multichannel_controls": "Mehrkanalsteuerung aktivieren",
-                "edited_channel": "Zeige den Frequenzgang des Equalizers für diesen Kanal an.",
+                "edited_channel": "Zeige den Frequenzgang des Equalizers für diesen Kanal an",
                 "channel": "Das Band wird angewendet auf",
                 "per_channel_preamp": "Zusätzlicher Pegel für Vorverstärker für {channel}",
                 "disable_multichannel_controls": "Mehrkanalsteuerung deaktivieren",
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Stelle die Konzertstimmung so ein, dass A auf 432 Hz gestimmt ist"
             },
-            "input_gain_help": "Stellt den Pegel am Eingang der Pipeline ein. Verringere ihn, um Spielraum für Filter zu lassen, die den Pegel anheben.",
-            "output_gain_help": "Passt den Pegel am Ausgang der Pipeline an, nachdem alle Filter angewendet wurden. Die Wiedergabegeräte-Lautstärke wird später angewendet.",
             "gain": {
                 "help": "Erhöht oder verringert den Pegel aller Signale, die diesen Punkt in der Pipeline passieren."
             },
@@ -345,7 +341,7 @@
                 }
             },
             "enable": "DSP aktivieren",
-            "reset_confirm": "Dadurch werden alle Filter entfernt und DSP für dieses Wiedergabegerät deaktiviert."
+            "reset_confirm": "Dadurch werden deine Filter durch die Standardfilter ersetzt und DSP deaktiviert."
         },
         "providers_total": "{count} Gesamt | {count} Gesamt",
         "stage": {
@@ -436,11 +432,11 @@
         "remote_access_signaling_server": "Signalisierungsserver",
         "remote_access_protocol": "Verbindungsprotokoll",
         "remote_access_encryption": "Verschlüsselung",
-        "remote_access_error_loading": "Die Fernzugriffsinformationen konnten nicht geladen werden.",
+        "remote_access_error_loading": "Die Fernzugriffsinformationen konnten nicht geladen werden",
         "remote_access_error_toggle": "Fernzugriff konnte nicht umgeschaltet werden",
-        "remote_access_error_copy": "Remote ID konnte nicht kopiert werden.",
-        "remote_access_enabled_success": "Fernzugriff wurde aktiviert.",
-        "remote_access_disabled_success": "Fernzugriff wurde deaktiviert.",
+        "remote_access_error_copy": "Remote ID konnte nicht kopiert werden",
+        "remote_access_enabled_success": "Fernzugriff wurde aktiviert",
+        "remote_access_disabled_success": "Fernzugriff wurde deaktiviert",
         "remote_access_signaling_server_description": "Signalisierungsserver in der Cloud, gehostet von der Open Home Foundation.",
         "remote_access_protocol_basic": "WebRTC mit öffentlichen STUN-Servern (funktioniert möglicherweise nicht in komplexen Netzwerkkonfigurationen).",
         "remote_access_protocol_optimized": "WebRTC mit optimierten STUN\/TURN-Servern von Home Assistant Link (funktioniert in allen Netzwerkkonfigurationen).",
@@ -674,7 +670,7 @@
         "delete_player_title": "{0} löschen?",
         "delete_player_confirmation": "Dieses Wiedergabegerät wird aus Music Assistant entfernt. Seine Einstellungen gehen dabei verloren, und es kann nur durch eine erneute Einrichtung wiederhergestellt werden.",
         "queue_settings_description": "Überblendung, Lautstärkenormalisierung und automatische Wiedergabe für dieses Wiedergabegerät",
-        "dsp_description": "Filter und Verstärkung werden auf alles angewendet, was dieses Wiedergabegerät abspielt.",
+        "dsp_description": "Filter und Verstärkung werden auf alles angewendet, was dieses Wiedergabegerät abspielt",
         "player_options_description": "Optionen und Lesarten, die das Wiedergabegerät selbst bietet",
         "volume_slider_mode": {
             "label": "Verhalten des Lautstärkereglers",
@@ -738,7 +734,7 @@
             "updated": "Zugriff aktualisiert",
             "share_title": "{name} teilen",
             "nobody": "Niemand kann diese Quelle nutzen",
-            "section_description": "Wem gehört diese Musikquelle und wer darf sie sonst noch nutzen?",
+            "section_description": "Wem diese Musikquelle gehört und wer sie sonst noch nutzen darf",
             "shared_playback": "Wiedergabe durch andere",
             "shared_playback_options": {
                 "never": "Nur der Eigentümer",
@@ -1065,7 +1061,7 @@
         },
         "library": {
             "title": "Mediatheks-Einstellungen",
-            "description": "Welche Quelle spielt einen Titel ab und sorgt für die Pflege der Mediathek?",
+            "description": "Welche Quelle einen Titel abspielt und für die Pflege der Mediathek sorgt",
             "source_selection": "Quellenauswahl",
             "maintenance": "Mediathekspflege"
         },
@@ -1094,7 +1090,7 @@
             "ai_description": "KI-Aufgaben und Stimmen aus Home Assistant",
             "ai_none": "Keine",
             "players_choose": "Auswählen",
-            "sign_in_new_users": "Home Assistant-Benutzer, die noch kein Konto haben, erhalten eines, wenn sie sich zum ersten Mal anmelden.",
+            "sign_in_new_users": "Home Assistant-Benutzer, die noch kein Konto haben, erhalten eines, wenn sie sich zum ersten Mal anmelden",
             "remote_access_details": "Remote-ID und QR-Code"
         },
         "music": "Musik",
@@ -1189,7 +1185,7 @@
         "audio_analysis_description": "Analysefortschritt, fehlgeschlagene Titel, Analysemodule und Einstellungen",
         "audio_analysis_modules": "Analysemodule",
         "metadata_settings_description": "Sprache, Online-Abfragen, Genres und der Cache für Bildmaterial",
-        "audio_analysis_settings_description": "Wie viele Titel werden gleichzeitig analysiert?",
+        "audio_analysis_settings_description": "Wie viele Titel gleichzeitig analysiert werden",
         "audio_analysis_coverage": {
             "up_to_date": "Aktuell",
             "waiting": "{count} wartender Titel | {count} wartende Titel"
@@ -1197,7 +1193,7 @@
         "provider_columns": {
             "name": "Name",
             "offers": "Angebote",
-            "access": "Wer kann es nutzen?"
+            "access": "Wer es nutzen kann"
         },
         "clear_value": "{0} löschen",
         "remove_value": "Entferne {0}",
@@ -1238,7 +1234,7 @@
         "troubleshoot_description": "Hilfe bei Problemen mit einem Wiedergabegerät, einer Musikquelle oder einem Plugin, das nicht wie vorgesehen funktioniert",
         "provider_needs": "Benötigt {0}",
         "unsupported_cpu_title": "Nicht unterstützte CPU",
-        "unsupported_cpu_description": "Die CPU dieses Servers ist zu alt für Music Assistant 2.12 und höher, da diese Versionen Unterstützung für x86-64-v2 erfordern. Wenn der Server in einer virtuellen Maschine läuft (z. B. auf Proxmox), ändere den CPU-Typ der virtuellen Maschine auf „host“ oder auf „x86-64-v2“ oder neuer. Auf einem physischen Rechner muss die Hardware vor dem Update auf 2.12 ausgetauscht werden.",
+        "unsupported_cpu_description": "Die CPU dieses Servers ist zu alt für Music Assistant 2.12 und höher, da diese Versionen Unterstützung für x86-64-v2 erfordern. Wenn der Server in einer virtuellen Maschine läuft (z.B. auf Proxmox), ändere den CPU-Typ der virtuellen Maschine auf „host“ oder auf „x86-64-v2“ oder neuer. Auf einem physischen Rechner muss die Hardware vor dem Update auf 2.12 ausgetauscht werden.",
         "click_action_artist": {
             "label": "Auf einen Interpreten klicken",
             "options": {
@@ -1291,7 +1287,10 @@
         "play_and_queue": {
             "title": "Abspielen & in die Warteschlange stellen",
             "description": "Was beim Spielen eines Elements in die Warteschlange gestellt wird"
-        }
+        },
+        "hide_in_ui": "In der Benutzeroberfläche ausblenden",
+        "show_in_ui": "In der Benutzeroberfläche anzeigen",
+        "player_hidden": "Dieses Wiedergabegerät ist in der Benutzeroberfläche ausgeblendet"
     },
     "show_info": "Zeige Informationen",
     "show_select_boxes": "Auswahlboxen einblenden",
@@ -1513,8 +1512,6 @@
         "output_header": "Ausgabe",
         "eq_band_count": "{0} Bänder",
         "eq_band_count_singular": "1 Band",
-        "input_gain": "Eingangsverstärkung ({0} dB)",
-        "output_gain": "Ausgabepegel({0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Codec: {0}",
@@ -1624,7 +1621,8 @@
         },
         "processing_header": "Verarbeitung",
         "more_info_for": "Weitere Informationen über {item}",
-        "open_played_from": "{0} öffnen"
+        "open_played_from": "{0} öffnen",
+        "gain": "Verstärkung ({0} dB)"
     },
     "select_source": "Quelle auswählen",
     "play_replace_next": "Nächstes abspielen (Warteschlange leeren)",
@@ -1659,7 +1657,7 @@
         "passwords_must_match": "Die Passwörter müssen übereinstimmen",
         "login_failed": "Login fehlgeschlagen. Überprüfe deine Anmeldedaten.",
         "login_error": "Bei der Anmeldung ist ein Fehler aufgetreten",
-        "setup_subtitle": "Los gehts!",
+        "setup_subtitle": "Los gehts",
         "create_admin_account": "Erstelle dein Administratorkonto",
         "setup_description": "Erstelle dir dein Administratorkonto, um Music Assistant zu verwalten. Dieses Konto hat vollen Zugriff auf alle Einstellungen und Funktionen.",
         "create_account": "Konto erstellen",
@@ -1719,7 +1717,7 @@
         "user_disable_failed": "Benutzer konnte nicht deaktiviert werden",
         "user_enabled": "Benutzer erfolgreich aktiviert",
         "user_enable_failed": "Benutzer konnte nicht aktiviert werden",
-        "password_optional_hint": "Lass dieses Feld leer, um das aktuelle Passwort beizubehalten.",
+        "password_optional_hint": "Lass dieses Feld leer, um das aktuelle Passwort beizubehalten",
         "confirm_disable_user": "Bist du sicher, dass du diesen Benutzer deaktivieren möchtest?",
         "confirm_delete_user": "Bist du sicher, dass du diesen Benutzer löschen möchtest? Diese Aktion kann nicht rückgängig gemacht werden.",
         "delete_user": "Benutzer löschen",
@@ -1767,7 +1765,7 @@
         "role_deleted": "Rolle erfolgreich gelöscht",
         "role_delete_failed": "Das Löschen der Rolle ist fehlgeschlagen",
         "roles_load_failed": "Das Laden der Rollen ist fehlgeschlagen",
-        "role_in_use_hint": "Weise dem Benutzer eine andere Rolle zu, bevor du ihn löschst.",
+        "role_in_use_hint": "Weise dem Benutzer eine andere Rolle zu, bevor du ihn löschst",
         "permissions": {
             "always": "Immer erlaubt",
             "also": "Ebenfalls erlaubt",
@@ -1803,7 +1801,9 @@
             "security": "Sicherheit",
             "security_description": "Passwort, aktive Sitzungen und Zugriffstoken",
             "tap_and_play": "Tippen & abspielen",
-            "tap_and_play_description": "Was passiert, wenn man auf ein Element klickt"
+            "tap_and_play_description": "Was passiert, wenn man auf ein Element klickt",
+            "dashboards": "Dashboards",
+            "dashboards_description": "Was deine Übertragungen zeigen – auf jedem Display"
         },
         "edit_profile": "Profil bearbeiten"
     },
@@ -2049,7 +2049,7 @@
             "share_failed": "Die Einladung konnte nicht geteilt werden",
             "share_invitation": "Einladung teilen",
             "share_named_title": "Verbinden {0}",
-            "share_title": "Mach mit bei der Music Assistant Party!",
+            "share_title": "Mach mit bei der Music Assistant Party",
             "skip_votes": "{0}\/{1} überspringen"
         },
         "music_quiz": {
@@ -2185,7 +2185,7 @@
             "game_type_trivia": "Musik-Trivia",
             "game_type_trivia_description": "Beantworte KI-generierte Musikfragen basierend auf deiner ausgewählten Mediathek.",
             "phase_answer_revealed": "Die Antwort ist enthüllt!",
-            "error_load_game_types": "Die verfügbaren Quiztypen konnten nicht geladen werden.",
+            "error_load_game_types": "Die verfügbaren Quiztypen konnten nicht geladen werden",
             "game_ended_wait": "Bitte den Spielleiter, ein neues Spiel zu starten, wenn alle bereit sind.",
             "ready_for_final_results": "Bereit für die Endergebnisse",
             "waiting_for_final_results": "Warten auf die Endergebnisse…",
@@ -2356,7 +2356,7 @@
             "strip_round_result_none": "Diesmal hat es niemand richtig erkannt",
             "your_answer": "Deine Antwort",
             "finale_other_players": "Andere Wiedergabegeräte",
-            "timeline_lock_in_hurry": "Sichere dir deinen Platz, bevor die Zeit abläuft!",
+            "timeline_lock_in_hurry": "Sichere dir deinen Platz, bevor die Zeit abläuft",
             "timeline_not_locked_in": "Dein Platz war nicht reserviert, deshalb zählte er nicht.",
             "title_reveal_send_hurry": "Schick uns deinen Tipp, bevor die Zeit abläuft",
             "title_reveal_not_sent": "Dein letzter Tipp wurde nicht gesendet, daher wurde er nicht gewertet.",
@@ -2763,7 +2763,7 @@
                             "description": "Die Messwerte deuten auf eine Taktabweichung von {0} ppm hin, was weit über den {1} ppm eines echten Geräts hinausgeht. Versuche es noch einmal ohne deinen langsamsten Lautsprecher oder mit einem anderen Gerät."
                         },
                         "unmeasured": {
-                            "title": "Ein Lautsprecher war nicht zu hören.",
+                            "title": "Ein Lautsprecher war nicht zu hören",
                             "description": "Von {0} war nichts zu hören. Drehe die Lautstärke höher oder gehe näher heran und messe es dann erneut."
                         },
                         "short_bracket": {
@@ -2931,7 +2931,7 @@
         "report_title": "Aufgabenbericht",
         "settings": {
             "title": "Aufgabeneinstellungen",
-            "description": "Wie viele Aufgaben werden gleichzeitig ausgeführt?"
+            "description": "Wie viele Aufgaben gleichzeitig ausgeführt werden"
         }
     },
     "not_found_headline": "Oh, diese Seite gehört nicht zur Setlist.",
@@ -3221,7 +3221,7 @@
         "beat_dwell": "Mindestzeit zwischen den Schaltvorgängen",
         "beat_dwell_description": "Wie lange ein Preset auf dem Bildschirm angezeigt wird, bevor es durch einen Downbeat ersetzt werden kann.",
         "favorites": "Lieblingsvoreinstellungen",
-        "no_favorites": "Noch keine Favoriten. Markiere die aktuelle Voreinstellung im Vollbildplayer mit einem Stern.",
+        "no_favorites": "Noch keine Favoriten. Markiere die aktuelle Voreinstellung im Vollbild-Player mit einem Stern.",
         "remove_favorite": "Favoriten entfernen",
         "credits": "Credits",
         "credits_butterchurn": "Die Darstellung erfolgt mithilfe von „Butterchurn“ von Jordan Berg (MIT-Lizenz), der WebGL-Implementierung von MilkDrop 2.",
@@ -3292,15 +3292,6 @@
         "collapse": "Seitenleiste ausblenden"
     },
     "loading_short": "Wird geladen",
-    "player_group_playback": {
-        "title": "Gruppenwiedergabe",
-        "remove_message": "Die Wiedergabe ist aktiv. {0} Wenn dieses Wiedergabegerät aus der Gruppe entfernt wird, wird die Wiedergabesitzung auf die verbleibenden Wiedergabegeräte verschoben.",
-        "power_off_message": "Die Wiedergabe ist aktiv. {0} Durch Ausschalten des Geräts wird die Wiedergabesitzung auf die verbleibenden Wiedergabegeräte übertragen.",
-        "keep_playing": "Weiter abspielen",
-        "stop_and_ungroup": "Stoppen und Gruppierung aufheben",
-        "remove_message_this_device": "Die Wiedergabe ist auf diesem Gerät aktiv. Wenn du es aus der Gruppe entfernst, wird die Wiedergabe auf die verbleibenden Wiedergabegeräte verschoben.",
-        "power_off_message_this_device": "Die Wiedergabe ist auf diesem Gerät aktiv. Wenn du es ausschaltest, wird die Wiedergabe auf die verbleibenden Wiedergabegeräte verschoben."
-    },
     "play_shuffled": "Gemischt abspielen",
     "players_in_group": "Wiedergabegeräte in Gruppe",
     "audio_overlay_custom_sounds": "Benutzerdefinierte Sounds",
@@ -3431,7 +3422,7 @@
                 "title": "Plugins hinzufügen",
                 "phone_apps_title": "Verbinde deine Musik-Apps",
                 "connect": "Verbinde eine Musik-App",
-                "phone_apps_instructions": "Füge Spotify Connect oder den AirPlay-Empfänger hinzu und wähle ihn anschließend aus, um die Lautsprecher festzulegen, über die die Wiedergabe erfolgen soll.",
+                "phone_apps_instructions": "Füge Spotify Connect oder den AirPlay-Empfänger hinzu und wähle die Lautsprecher aus, auf denen die Wiedergabe erfolgen soll. Wähle ihn erneut aus, um die Lautsprecher zu ändern.",
                 "features": {
                     "apps": "Wähle weiterhin Musik in den Apps aus, die du kennst",
                     "spotify_connect": "Mit Spotify Connect von Spotify abspielen",
@@ -3469,7 +3460,7 @@
                 }
             },
             "all_set": {
-                "title": "Alles ist bereit.",
+                "title": "Alles ist bereit",
                 "description": "Das war's schon. Du kannst all das später in den Einstellungen ändern."
             },
             "own_sources": {
@@ -3593,8 +3584,8 @@
         "dismiss": "Zurückweisen",
         "music_sources_count": "{count} Musikquelle | {count} Musikquellen",
         "plugins_count": "{count} Plugin | {count} Plugins",
-        "spotify_connect_hint": "Wähle in den Einstellungen von Spotify Connect die gewünschten Lautsprecher aus. Öffne anschließend die Geräteauswahl von Spotify und wähle einen dieser Lautsprecher aus.",
-        "airplay_receiver_hint": "Wähle in den Einstellungen des AirPlay-Empfängers die gewünschten Lautsprecher aus. Öffne anschließend die AirPlay-Audioauswahl auf deinem Apple-Gerät und wähle den Empfänger für deinen Lautsprecher aus.",
+        "spotify_connect_hint": "Öffne die Geräteauswahl von Spotify und wähle einen der von dir ausgewählten Lautsprecher aus.",
+        "airplay_receiver_hint": "Öffne die AirPlay-Audioauswahl auf deinem Apple-Gerät und wähle den Empfänger für einen der von dir ausgewählten Lautsprecher aus.",
         "show_all": "Alle {count} anzeigen",
         "survey_title": "Wir würden uns sehr über deine Meinung freuen",
         "survey_description": "Du nutzt Music Assistant nun schon seit einiger Zeit. Hilf uns, die App zu verbessern – mit unserer anonymen, nur zwei Minuten dauernden Umfrage.",
@@ -3863,7 +3854,7 @@
     "statistics_highlight_artist": "Top-Interpret",
     "statistics_highlight_album": "Top-Album",
     "edit_rows_subtitle_radio": "Gilt für jede Radioseite",
-    "statistics_subtitle_other_users": "Was wurde auf Music Assistant abgespielt?",
+    "statistics_subtitle_other_users": "Was auf Music Assistant abgespielt wurde",
     "statistics_users": "Benutzer",
     "statistics_users_me": "Nur ich",
     "statistics_users_all": "Alle Benutzer",
@@ -4020,7 +4011,10 @@
         "move_playback_here": "Wiedergabe hierher verschieben",
         "hidden_for_now": "Derzeit ausgeblendet",
         "hidden_for_now_description": "Beim nächsten Spielerwechsel wieder dabei sein.",
-        "dont_show_again": "Nicht erneut anzeigen"
+        "dont_show_again": "Nicht erneut anzeigen",
+        "select_player": "Wechseln zu {player}",
+        "show_details": "Details anzeigen zu {title}",
+        "show_artist": "Interpret {artist} ansehen"
     },
     "add_podcast_url": "Podcast über URL hinzufügen"
 }

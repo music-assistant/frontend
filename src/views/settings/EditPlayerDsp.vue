@@ -18,6 +18,14 @@
           <Label for="dsp-enabled" class="cursor-pointer">
             {{ $t("settings.dsp.enable") }}
           </Label>
+          <span
+            data-testid="dsp-applying"
+            class="flex items-center gap-1.5 text-sm text-muted-foreground"
+            :class="{ invisible: !applying }"
+          >
+            <Spinner class="size-3.5" aria-hidden="true" />
+            {{ $t("settings.dsp.applying") }}
+          </span>
         </div>
         <div class="flex min-w-0 items-center gap-2">
           <Badge
@@ -117,14 +125,17 @@
             :dsp="dsp"
             :selected="selectedStage"
             @on-select="selectStage"
-            @on-add-filter="showAddFilterDialog = true"
+            @on-add-filter="openAddFilterDialog"
             @on-move-filter="(d) => moveFilter(d.index, d.direction)"
             @on-delete-filter="removeFilter"
           />
         </div>
 
         <!-- Filter Settings Panel -->
-        <div v-if="selectedStage != null" class="min-w-0 flex-1">
+        <div
+          v-if="selectedStage != null && dsp.filters[selectedStage]"
+          class="min-w-0 flex-1"
+        >
           <!-- Toolbar of the selected item -->
           <div
             class="flex min-h-12 items-center gap-1 border-b bg-muted px-2 py-1.5"
@@ -133,11 +144,7 @@
               {{ stageTitle(selectedStage) }}
             </h3>
             <Button
-              v-if="
-                typeof selectedStage === 'number' &&
-                !mobileLayout &&
-                selectedStage > 0
-              "
+              v-if="!mobileLayout && selectedStage > 0"
               variant="ghost"
               size="icon-sm"
               :aria-label="$t('settings.dsp.move_up')"
@@ -146,11 +153,7 @@
               <ArrowUp />
             </Button>
             <Button
-              v-if="
-                typeof selectedStage === 'number' &&
-                !mobileLayout &&
-                selectedStage < dsp.filters.length - 1
-              "
+              v-if="!mobileLayout && selectedStage < dsp.filters.length - 1"
               variant="ghost"
               size="icon-sm"
               :aria-label="$t('settings.dsp.move_down')"
@@ -160,14 +163,12 @@
             </Button>
 
             <Switch
-              v-if="typeof selectedStage === 'number'"
               v-model="dsp.filters[selectedStage].enabled"
               :aria-label="selectedFilterToggleLabel"
               :title="selectedFilterToggleLabel"
               class="mx-2"
             />
             <Button
-              v-if="typeof selectedStage === 'number'"
               variant="ghost"
               size="icon-sm"
               :aria-label="$t('settings.dsp.delete_filter')"
@@ -177,20 +178,8 @@
             </Button>
           </div>
 
-          <!-- Settings of the Input stage -->
-          <div v-if="selectedStage === 'input'" class="bg-muted">
-            <DSPSlider v-model="dsp.input_gain" type="gain" />
-            <DSPHelp :text="$t('settings.dsp.input_gain_help')" />
-          </div>
-
-          <!-- Settings of the Output stage -->
-          <div v-else-if="selectedStage === 'output'" class="bg-muted">
-            <DSPSlider v-model="dsp.output_gain" type="gain" />
-            <DSPHelp :text="$t('settings.dsp.output_gain_help')" />
-          </div>
-
           <!-- Settings of the selected DSP Filter -->
-          <div v-else class="bg-muted">
+          <div class="bg-muted">
             <DSPParametricEQ
               v-if="
                 dsp.filters[selectedStage].type === DSPFilterType.PARAMETRIC_EQ
@@ -272,6 +261,14 @@
               "
               v-model="dsp.filters[selectedStage] as CrossfeedFilter"
             />
+            <DSPLoudness
+              v-else-if="
+                playerId &&
+                dsp.filters[selectedStage].type === DSPFilterType.LOUDNESS
+              "
+              v-model="dsp.filters[selectedStage] as LoudnessFilter"
+              :player-id="playerId"
+            />
           </div>
         </div>
       </div>
@@ -328,8 +325,15 @@
                 v-for="filterType in filterTypes"
                 :key="filterType.value"
                 :value="filterType.value"
+                :disabled="filterType.added"
               >
-                {{ filterType.title }}
+                {{
+                  filterType.added
+                    ? $t("settings.dsp.filter.already_added", [
+                        filterType.title,
+                      ])
+                    : filterType.title
+                }}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -348,7 +352,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, toRaw, watch, onBeforeUnmount } from "vue";
+import { ref, computed, shallowRef, toRaw, watch, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { api } from "@/plugins/api";
@@ -371,6 +375,7 @@ import {
   type SafetyLimiterFilter,
   type CompressorFilter,
   type HighLowPassFilter,
+  type LoudnessFilter,
   HighLowPassMode,
   EventType,
 } from "@/plugins/api/interfaces";
@@ -389,6 +394,7 @@ import DSPCrossfeed from "@/components/dsp/DSPCrossfeed.vue";
 import { COMPRESSOR_PRESETS } from "@/components/dsp/compressorPresets";
 import { DEFAULT_HIGH_PASS_FREQUENCY } from "@/components/dsp/highLowPass";
 import DSPHelp from "@/components/dsp/DSPHelp.vue";
+import DSPLoudness from "@/components/dsp/DSPLoudness.vue";
 import {
   ArrowDown,
   ArrowUp,
@@ -424,15 +430,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useDSPPresets } from "@/composables/useDSPPresets";
+import { useDSPApplying } from "@/composables/useDSPApplying";
 import { useSettingsPageBack } from "@/composables/useSettingsPageBack";
 import {
   areDSPConfigsEqual,
   areDSPSettingsEqual,
   DSP_STAGE_QUERY_KEY,
   dspFilterTypeLabel,
-  type DSPStage,
+  loudnessFilter,
+  loudnessInsertIndex,
+  newFilterIndex,
   parseDSPStage,
   sanitizeDSPPresetConfig,
 } from "@/helpers/audioProcessing";
@@ -449,8 +459,13 @@ const props = defineProps<{
 }>();
 
 const dsp = ref<DSPConfig>();
+const {
+  applying: changeApplying,
+  markChanged,
+  markFailed,
+} = useDSPApplying(() => props.playerId);
 const { getPresetName, presets: dspPresets } = useDSPPresets();
-const selectedStage = ref<DSPStage | null>(null);
+const selectedStage = ref<number | null>(null);
 const showAddFilterDialog = ref(false);
 const showSavePresetDialog = ref(false);
 const newFilterType = ref(DSPFilterType.PARAMETRIC_EQ);
@@ -474,6 +489,8 @@ let playerLoadRequestId = 0;
 let manualSaveRequestId = 0;
 let playerOperationVersion = 0;
 let saveTimeout: ReturnType<typeof setTimeout> | null = null;
+// a drag sends its newest value this often
+const SAVE_INTERVAL_MS = 500;
 interface ManualSaveContext {
   config: DSPConfig;
   generation: number;
@@ -481,7 +498,10 @@ interface ManualSaveContext {
   requestId: number;
 }
 const pendingManualSaves: ManualSaveContext[] = [];
-let scheduledManualSave: ManualSaveContext | undefined;
+const scheduledManualSave = shallowRef<ManualSaveContext>();
+const applying = computed(
+  () => scheduledManualSave.value !== undefined || changeApplying.value,
+);
 interface PresetApplyContext {
   canceledManualSave?: ManualSaveContext;
   generation: number;
@@ -497,14 +517,26 @@ let pendingPresetApply: PresetApplyContext | undefined;
 
 let unsubPlayerDSP: (() => void) | undefined = undefined;
 
-const filterTypes = Object.values(DSPFilterType)
-  .map((value) => {
-    return {
-      value: value,
+const filterTypes = computed(() =>
+  Object.values(DSPFilterType)
+    .map((value) => ({
+      value,
       title: t(`settings.dsp.types.${value}`),
-    };
-  })
-  .sort((a, b) => a.title.localeCompare(b.title));
+      // the server allows one loudness filter per list
+      added:
+        value === DSPFilterType.LOUDNESS &&
+        !!dsp.value &&
+        !!loudnessFilter(dsp.value),
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title)),
+);
+const openAddFilterDialog = () => {
+  const types = filterTypes.value;
+  if (types.find((type) => type.value === newFilterType.value)?.added) {
+    newFilterType.value = types.find((type) => !type.added)!.value;
+  }
+  showAddFilterDialog.value = true;
+};
 const selectedPresetLabel = computed(() => {
   const presetId = dsp.value?.preset_id;
   if (!presetId) return undefined;
@@ -514,13 +546,11 @@ const selectedPresetLabel = computed(() => {
 });
 
 // Methods
-const selectStage = (index: DSPStage) => {
+const selectStage = (index: number) => {
   selectedStage.value = index;
 };
 
-const stageTitle = (index: DSPStage) => {
-  if (index === "input") return t("settings.dsp.input");
-  if (index === "output") return t("settings.dsp.output");
+const stageTitle = (index: number) => {
   const filter = dsp.value?.filters[index];
   return filter ? dspFilterTypeLabel(filter) : "";
 };
@@ -619,13 +649,25 @@ const addFilter = () => {
         soundstage: 0.5,
       };
       break;
+    case DSPFilterType.LOUDNESS:
+      // the server sets the reference volume at the first save that plays loudness
+      filter = {
+        enabled: true,
+        type: DSPFilterType.LOUDNESS,
+        reference_volume: null,
+      };
+      break;
     default:
       return;
   }
 
-  dsp.value.filters.push(filter);
+  const index =
+    filter.type === DSPFilterType.LOUDNESS
+      ? loudnessInsertIndex(dsp.value.filters)
+      : newFilterIndex(dsp.value.filters);
+  dsp.value.filters.splice(index, 0, filter);
   showAddFilterDialog.value = false;
-  selectStage(dsp.value.filters.length - 1); // Select the newly added filter
+  selectStage(index); // Select the newly added filter
 };
 
 const moveFilter = (index: number, direction: "up" | "down") => {
@@ -646,8 +688,17 @@ const moveFilter = (index: number, direction: "up" | "down") => {
 };
 
 const removeFilter = (index: number) => {
-  if (selectedStage.value === index) selectedStage.value = "input";
-  dsp.value?.filters.splice(index, 1);
+  if (!dsp.value) return;
+  dsp.value.filters.splice(index, 1);
+  const selected = selectedStage.value;
+  if (selected === null || selected < index) return;
+  if (selected > index) {
+    selectedStage.value = selected - 1;
+  } else if (mobileLayout.value || dsp.value.filters.length === 0) {
+    selectedStage.value = null;
+  } else {
+    selectedStage.value = Math.min(index, dsp.value.filters.length - 1);
+  }
 };
 
 const loadPreset = async (preset: DSPConfigPreset) => {
@@ -658,12 +709,12 @@ const loadPreset = async (preset: DSPConfigPreset) => {
     isLatestPlayerOperation(pendingPresetApply)
       ? pendingPresetApply.canceledManualSave
       : undefined;
-  const canceledManualSave = scheduledManualSave ?? carriedManualSave;
+  const canceledManualSave = scheduledManualSave.value ?? carriedManualSave;
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = null;
-  scheduledManualSave = undefined;
+  scheduledManualSave.value = undefined;
   localConfigGeneration += 1;
-  selectedStage.value = "input";
+  selectedStage.value = null;
   const applyContext = {
     canceledManualSave,
     generation: localConfigGeneration,
@@ -675,6 +726,7 @@ const loadPreset = async (preset: DSPConfigPreset) => {
   };
   pendingPresetApply = applyContext;
   activePresetApplies.set(applyContext.requestId, applyContext);
+  const change = markChanged();
   try {
     const config = await api.applyDSPPreset(
       applyContext.playerId,
@@ -684,13 +736,14 @@ const loadPreset = async (preset: DSPConfigPreset) => {
       setServerDSPConfig(config, applyContext.playerId);
     }
   } catch {
+    if (applyContext.playerId === props.playerId) markFailed(change);
     const isCurrentApply = isCurrentPresetApply(applyContext);
     if (
       applyContext.canceledManualSave &&
       isLatestPlayerOperation(applyContext)
     ) {
       if (isCurrentApply && dsp.value) {
-        debouncedSave(dsp.value);
+        scheduleSave(dsp.value);
       } else {
         void saveManualDSPConfig(applyContext.canceledManualSave, false);
       }
@@ -731,12 +784,15 @@ const resetToDefaults = () => {
       // the same config the server hands out for a player without DSP settings
       dsp.value = {
         enabled: false,
-        filters: [],
+        filters: [
+          { enabled: true, type: DSPFilterType.GAIN, gain: 0 },
+          { enabled: true, type: DSPFilterType.SAFETY_LIMITER, ceiling: -2.0 },
+        ],
         input_gain: 0,
         output_gain: 0,
         preset_id: null,
       };
-      selectedStage.value = mobileLayout.value ? null : "input";
+      selectedStage.value = null;
     },
   });
 };
@@ -752,11 +808,17 @@ const removePreset = (presetId?: string | null) => {
 
 // Watchers
 
+// The selection only ever points at a filter that is there. The desktop
+// layout opens the first filter when none is open, while a phone layout
+// shows the list instead.
 watch(
-  mobileLayout,
-  (isMobile) => {
-    if (!isMobile && selectedStage.value === null) {
-      selectStage("input");
+  [mobileLayout, () => dsp.value?.filters.length ?? 0, selectedStage],
+  ([isMobile, filterCount, selected]) => {
+    if (selected !== null && selected >= filterCount) {
+      selectedStage.value =
+        isMobile || filterCount === 0 ? null : filterCount - 1;
+    } else if (!isMobile && selected === null && filterCount > 0) {
+      selectedStage.value = 0;
     }
   },
   { immediate: true },
@@ -765,7 +827,7 @@ const playerName = computed(() => api.players[props.playerId!]?.name ?? "");
 // the docs of a beta server live on the beta site
 const documentationUrl = computed(() => getExternalLinkUrl(DSP_DOCS_URL));
 const selectedFilterToggleLabel = computed(() => {
-  if (typeof selectedStage.value !== "number") {
+  if (selectedStage.value === null) {
     return t("settings.enable");
   }
   return stageTitle(selectedStage.value);
@@ -780,7 +842,7 @@ watch(
     localConfigGeneration += 1;
     const loadRequestId = ++playerLoadRequestId;
     clearServerDSPConfig();
-    selectedStage.value = mobileLayout.value ? null : "input";
+    selectedStage.value = null;
     // Don't overwrite the config for the newly selected player
     if (val) {
       unsubPlayerDSP = api.subscribe(
@@ -835,25 +897,21 @@ onBeforeUnmount(() => {
   pendingPresetApply = undefined;
 });
 
-// Debounced save, to prevent too many requests, but still be responsive
-const debouncedSave = (newVal: DSPConfig) => {
+const scheduleSave = (newVal: DSPConfig) => {
   const playerId = props.playerId;
   if (!playerId) return;
-  if (saveTimeout) clearTimeout(saveTimeout);
-  const saveContext = {
+  scheduledManualSave.value = {
     config: structuredClone(toRaw(newVal)),
     generation: localConfigGeneration,
     playerId,
     requestId: ++manualSaveRequestId,
   };
-  scheduledManualSave = saveContext;
-  saveTimeout = setTimeout(() => {
+  saveTimeout ??= setTimeout(() => {
     saveTimeout = null;
-    if (scheduledManualSave?.requestId === saveContext.requestId) {
-      scheduledManualSave = undefined;
-      void saveManualDSPConfig(saveContext);
-    }
-  }, 2000);
+    const saveContext = scheduledManualSave.value;
+    scheduledManualSave.value = undefined;
+    if (saveContext) void saveManualDSPConfig(saveContext);
+  }, SAVE_INTERVAL_MS);
 };
 
 watch(
@@ -863,7 +921,7 @@ watch(
       // Skip resending, since we just got the config
       if (saveTimeout) clearTimeout(saveTimeout);
       saveTimeout = null;
-      scheduledManualSave = undefined;
+      scheduledManualSave.value = undefined;
       updatedFromServer = false;
       return;
     }
@@ -877,7 +935,7 @@ watch(
       ) {
         newVal.preset_id = null;
       }
-      debouncedSave(newVal);
+      scheduleSave(newVal);
     }
   },
   { deep: true },
@@ -968,8 +1026,15 @@ async function saveManualDSPConfig(
     return;
   }
   pendingManualSaves.push(saveContext);
+  const change =
+    saveContext.playerId === props.playerId ? markChanged() : undefined;
   try {
     await api.saveDSPConfig(saveContext.playerId, saveContext.config);
+  } catch {
+    // The API already surfaced the command failure.
+    if (change !== undefined && saveContext.playerId === props.playerId) {
+      markFailed(change);
+    }
   } finally {
     const index = pendingManualSaves.findIndex(
       (pending) => pending.requestId === saveContext.requestId,
@@ -985,17 +1050,30 @@ function takeMatchingManualSave(
   const index = pendingManualSaves.findIndex(
     (pending) =>
       pending.playerId === playerId &&
-      areDSPConfigsEqual(pending.config, config),
+      areDSPConfigsEqual(asStoredByServer(pending.config, config), config),
   );
   if (index === -1) return undefined;
   return pendingManualSaves.splice(index, 1)[0];
 }
 
+// a save fills a missing loudness reference volume
+function asStoredByServer(sent: DSPConfig, stored: DSPConfig): DSPConfig {
+  const filledVolume = loudnessFilter(stored)?.reference_volume ?? null;
+  return {
+    ...sent,
+    filters: sent.filters.map((filter) =>
+      filter.type === DSPFilterType.LOUDNESS && filter.reference_volume === null
+        ? { ...filter, reference_volume: filledVolume }
+        : filter,
+    ),
+  };
+}
+
 function flushScheduledManualSave(): void {
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = null;
-  const saveContext = scheduledManualSave;
-  scheduledManualSave = undefined;
+  const saveContext = scheduledManualSave.value;
+  scheduledManualSave.value = undefined;
   if (saveContext) {
     void saveManualDSPConfig(saveContext, false);
   }

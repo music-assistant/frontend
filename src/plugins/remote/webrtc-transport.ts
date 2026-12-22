@@ -193,6 +193,13 @@ export class WebRTCTransport extends BaseTransport {
     }
   }
 
+  /** Open the signaling socket without requesting a session until connect(). */
+  openSignaling(): void {
+    this.signaling.connect().catch(() => {
+      this.signaling.disconnect();
+    });
+  }
+
   disconnect(): void {
     this.intentionalClose = true;
     this.clearReconnectTimer();

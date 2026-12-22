@@ -48,7 +48,6 @@ import {
   SortField,
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { store } from "@/plugins/store";
 import { BookAudio } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
@@ -57,9 +56,7 @@ defineOptions({
 });
 
 const updateAvailable = ref(false);
-const { total, setTotal, loadTotal } = useListingTotal(
-  store.libraryAudiobooksCount,
-);
+const { total, setTotal, loadTotal } = useListingTotal();
 const supportedArtistTypes = ref<ArtistType[]>([]);
 
 const loadItems = async function (params: LoadDataParams) {
@@ -129,10 +126,6 @@ const setTotals = async function (
         artistType,
       ),
     );
-    return;
-  }
-  if (!params.favoritesOnly) {
-    setTotal(store.libraryAudiobooksCount);
     return;
   }
   await loadTotal(api.getLibraryAudiobooksCount(params.favoritesOnly || false));

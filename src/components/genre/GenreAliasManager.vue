@@ -93,6 +93,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
+import { useGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
 import { mappedAliases } from "@/helpers/genre";
 import { formatAliasName } from "@/helpers/utils";
@@ -129,8 +130,13 @@ const showPromoteDialog = ref(false);
 const aliasToRemove = ref<string | null>(null);
 const aliasToPromote = ref<string | null>(null);
 
+const genreTagsAsIs = useGenreTagsAsIs();
+
 const canPromoteAlias = (alias: string): boolean => {
-  return !props.existingGenreNames.has(alias.toLowerCase());
+  return (
+    genreTagsAsIs.value === false &&
+    !props.existingGenreNames.has(alias.toLowerCase())
+  );
 };
 
 const aliases = computed(() =>
@@ -142,20 +148,24 @@ const mappedAliasesTitle = computed(
 );
 
 const aliasToolbarMenuItems = computed<ToolBarMenuItem[]>(() => [
-  {
-    label: "link_alias",
-    icon: Link,
-    action: () => {
-      showLinkDialog.value = true;
-    },
-  },
-  {
-    label: "add_alias",
-    icon: Plus,
-    action: () => {
-      showCreateDialog.value = true;
-    },
-  },
+  ...(genreTagsAsIs.value !== false
+    ? []
+    : [
+        {
+          label: "link_alias",
+          icon: Link,
+          action: () => {
+            showLinkDialog.value = true;
+          },
+        },
+        {
+          label: "add_alias",
+          icon: Plus,
+          action: () => {
+            showCreateDialog.value = true;
+          },
+        },
+      ]),
   {
     label: "tooltip.collapse_expand",
     icon: aliasSectionExpanded.value ? ChevronUp : ChevronDown,
