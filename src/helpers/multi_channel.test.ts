@@ -7,6 +7,7 @@ import {
   getChannelSwap,
   getCombiningProviders,
   getComposableProtocol,
+  getLayoutChannelLabelKey,
   getSpeakerField,
   getSubwoofer,
   groupSpeakerEntries,
@@ -179,6 +180,48 @@ describe("assignChannelSpeaker", () => {
     const speakers = assignChannelSpeaker({ [FRONT_LEFT]: "a" }, LFE, "a");
     expect(speakers[FRONT_LEFT]).toBeUndefined();
     expect(speakers[LFE]).toBe("a");
+  });
+});
+
+describe("getLayoutChannelLabelKey", () => {
+  const { FRONT_CENTER, FRONT_LEFT, FRONT_RIGHT, LFE } = SpeakerChannel;
+
+  it("names the only speaker beside a subwoofer a speaker", () => {
+    expect(getLayoutChannelLabelKey([FRONT_CENTER, LFE], FRONT_CENTER)).toBe(
+      "settings.multi_channel.main_speaker",
+    );
+    expect(getLayoutChannelLabelKey([FRONT_CENTER, LFE], LFE)).toBe(
+      "settings.multi_channel.channels.lfe",
+    );
+  });
+
+  it("names every channel of the other layouts", () => {
+    expect(
+      [FRONT_LEFT, FRONT_RIGHT].map((channel) =>
+        getLayoutChannelLabelKey([FRONT_LEFT, FRONT_RIGHT], channel),
+      ),
+    ).toEqual([
+      "settings.multi_channel.channels.front_left",
+      "settings.multi_channel.channels.front_right",
+    ]);
+    expect(
+      [FRONT_LEFT, FRONT_RIGHT, LFE].map((channel) =>
+        getLayoutChannelLabelKey([FRONT_LEFT, FRONT_RIGHT, LFE], channel),
+      ),
+    ).toEqual([
+      "settings.multi_channel.channels.front_left",
+      "settings.multi_channel.channels.front_right",
+      "settings.multi_channel.channels.lfe",
+    ]);
+  });
+
+  it("names the center of a layout with more speakers a channel", () => {
+    expect(
+      getLayoutChannelLabelKey(
+        [FRONT_LEFT, FRONT_RIGHT, FRONT_CENTER, LFE],
+        FRONT_CENTER,
+      ),
+    ).toBe("settings.multi_channel.channels.front_center");
   });
 });
 
