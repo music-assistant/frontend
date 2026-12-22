@@ -429,6 +429,26 @@ const findActiveLineIndex = (positionMs: number): number => {
   return index;
 };
 
+interface SelectedCue {
+  index: number;
+  start: number;
+  end: number;
+}
+
+const selectedCue = ref<SelectedCue>();
+const selectedIndex = computed(() => {
+  const cue = selectedCue.value;
+  const position = effectivePosition.value;
+  if (
+    cue &&
+    position !== undefined &&
+    position >= cue.start &&
+    position < cue.end
+  )
+    return cue.index;
+  return undefined;
+});
+
 const activeLyricIndex = computed(() => {
   if (
     props.syncDisabled ||
@@ -436,6 +456,7 @@ const activeLyricIndex = computed(() => {
     !hasTimestamps.value
   )
     return -1;
+  if (selectedIndex.value !== undefined) return selectedIndex.value;
   return findActiveLineIndex(
     Math.round((effectivePosition.value + highlightLeadTime.value) * 1000),
   );
@@ -458,6 +479,10 @@ const {
   seekTarget,
   seekTo,
 } = useLyricsScroll(activeLyricIndex, anchor, toRef(props, "syncDisabled"));
+watch([seekTarget, selectedIndex], ([pending, selected]) => {
+  if (pending === undefined && selected === undefined)
+    selectedCue.value = undefined;
+});
 const showIntro = computed(
   () => beforeFirstLyric.value && !browsing.value && activeLyricIndex.value < 0,
 );
@@ -486,15 +511,33 @@ const tabStop = computed(() => {
 });
 
 function seek(index: number) {
-  seekTo(index);
   const time = displayLines.value[index].time;
-  emit("seek", Math.max(0, Math.round(time - props.offset)));
+  const next =
+    displayLines.value.find((line) => line.time > time)?.time ?? Infinity;
+  // The player seeks in whole seconds. Never round into the next cue.
+  const requested = time - props.offset;
+  const rounded = Math.round(requested);
+  const position = Math.max(
+    0,
+    rounded + props.offset >= next ? Math.floor(requested) : rounded,
+  );
+  // Prefer the clicked line over simultaneous lyrics and early highlighting.
+  const landing = position + props.offset;
+  const transition = next - highlightLeadTime.value;
+  selectedCue.value = {
+    index,
+    start: Math.min(time, landing),
+    end: transition > Math.max(time, landing) ? transition : next,
+  };
+  seekTo(index);
+  emit("seek", position);
 }
 
 // Watch for lyrics data changes
 watch(
   [() => props.mediaItem?.item_id, () => props.lyrics, () => props.lrcLyrics],
   () => {
+    selectedCue.value = undefined;
     resetScroll();
     fetchLyrics();
   },

@@ -53,6 +53,31 @@ it("seeks to the line's playback time including the sync correction", async () =
   wrapper.unmount();
 });
 
+it.each(["11.40", "10.60"])(
+  "resumes following the selected line when the next timestamp is %s",
+  async (nextTime) => {
+    const wrapper = mount(LyricsViewer, {
+      props: {
+        ...props,
+        lrcLyrics: `[00:00]Intro\n[00:10.60]First\n[00:${nextTime}]Second\n[00:14]Last`,
+      },
+    });
+    await wrapper.get(".lyrics-fade").trigger("wheel");
+    await wrapper.findAll(".lyrics-line button")[1].trigger("click");
+    const [[position]] = wrapper.emitted<[number]>("seek")!;
+    await wrapper.setProps({ position });
+    expect(wrapper.get(".active").text()).toBe("First");
+    expect(wrapper.find("[data-slot=button]").exists()).toBe(false);
+    await wrapper.setProps({ position: 12 });
+    expect(wrapper.get(".active").text()).toBe(
+      nextTime === "11.40" ? "Second" : "First",
+    );
+    await wrapper.setProps({ position: 14 });
+    expect(wrapper.get(".active").text()).toBe("Last");
+    wrapper.unmount();
+  },
+);
+
 it("keeps the clicked line in view until the player confirms the seek", async () => {
   const wrapper = mount(LyricsViewer, { props: { ...props, position: 6 } });
   const lines = wrapper.findAll(".lyrics-line");
