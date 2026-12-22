@@ -19,7 +19,7 @@
     <template v-if="item" #actions>
       <DetailHeroPlayButton :item="item" />
       <DetailHeroButton
-        v-if="canManageGenre"
+        v-if="canManageGenre && genreTagsAsIs === false"
         :icon="Merge"
         :label="$t('merge_into')"
         @click="mergeGenre"
@@ -42,6 +42,7 @@ import DetailHeroFavorite from "@/components/details/DetailHeroFavorite.vue";
 import DetailHeroPlayButton from "@/components/details/DetailHeroPlayButton.vue";
 import DetailHeroSourceBadge from "@/components/details/DetailHeroSourceBadge.vue";
 import DetailHeroTitle from "@/components/details/DetailHeroTitle.vue";
+import { useGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { heroBackdrop } from "@/helpers/hero_backdrop";
 import { Scope, type Genre } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -62,6 +63,8 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: "edit-rows"): void;
 }>();
+
+const genreTagsAsIs = useGenreTagsAsIs();
 
 const canManageGenre = computed(
   () =>
