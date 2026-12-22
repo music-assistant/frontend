@@ -9,6 +9,13 @@ export enum AudioChannel {
   ALL = "ALL",
   FL = "FL",
   FR = "FR",
+  FC = "FC",
+  LFE = "LFE",
+  BL = "BL",
+  BR = "BR",
+  SL = "SL",
+  SR = "SR",
+  UNKNOWN = "unknown",
 }
 
 export enum DSPFilterType {
@@ -24,6 +31,8 @@ export enum DSPFilterType {
   STEREO_WIDTH = "stereo_width",
   CROSSFEED = "crossfeed",
   LOUDNESS = "loudness",
+  DELAY = "delay",
+  BASS_MANAGEMENT = "bass_management",
 }
 
 export enum HighLowPassMode {
@@ -115,6 +124,7 @@ export interface HighLowPassFilter extends DSPFilterBase {
   mode: HighLowPassMode;
   frequency: number;
   slope: HighLowPassSlope;
+  channel?: AudioChannel;
 }
 
 // Applies a stored impulse response to the audio. `ir_id` references an entry
@@ -125,6 +135,21 @@ export interface ConvolutionFilter extends DSPFilterBase {
   type: DSPFilterType.CONVOLUTION;
   ir_id: string;
   gain: number;
+  per_channel_irs?: Partial<Record<AudioChannel, string>>;
+}
+
+// Distance from the listener to each speaker, in metres. The nearest speaker
+// is delayed by 0.
+export interface DelayFilter extends DSPFilterBase {
+  type: DSPFilterType.DELAY;
+  distances: Partial<Record<AudioChannel, number>>;
+}
+
+// High-pass the full-range speakers, sum that bass onto LFE, then low-pass LFE.
+export interface BassManagementFilter extends DSPFilterBase {
+  type: DSPFilterType.BASS_MANAGEMENT;
+  frequency: number;
+  lfe_gain: number;
 }
 
 // Metadata of a stored impulse response. Everything but `name` is probed from
@@ -170,7 +195,9 @@ export type DSPFilter =
   | ConvolutionFilter
   | StereoWidthFilter
   | CrossfeedFilter
-  | LoudnessFilter;
+  | LoudnessFilter
+  | DelayFilter
+  | BassManagementFilter;
 
 // Main DSP chain configuration
 export interface DSPConfig {

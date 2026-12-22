@@ -6,10 +6,15 @@ import type {
   DSPConfigPreset,
   DSPFilter,
   GainFilter,
+  ParametricEQFilter,
   PlayerConfig,
   ToneControlFilter,
 } from "@/plugins/api/interfaces";
-import { DSPFilterType, EventType } from "@/plugins/api/interfaces";
+import {
+  AudioChannel,
+  DSPFilterType,
+  EventType,
+} from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import EditPlayerDsp from "@/views/settings/EditPlayerDsp.vue";
 import SettingsHeaderCard from "@/views/settings/SettingsHeaderCard.vue";
@@ -27,12 +32,21 @@ const apiMock = vi.hoisted(() => ({
   applyDSPPreset: vi.fn<MusicAssistantApi["applyDSPPreset"]>(),
   getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
   getPlayerConfig: vi.fn<MusicAssistantApi["getPlayerConfig"]>(),
+  getPlayerConfigValue: vi.fn<MusicAssistantApi["getPlayerConfigValue"]>(),
   listeners: [] as {
     event: EventType;
     objectId: string;
     callback: (event: { data: unknown }) => void;
   }[],
-  players: { "player-1": {} },
+  players: { "player-1": {} } as Record<
+    string,
+    {
+      active_output_protocol?: string;
+      channel_layout?: string;
+      group_members?: string[];
+      name?: string;
+    }
+  >,
   removeDSPPreset: vi.fn<MusicAssistantApi["removeDSPPreset"]>(),
   saveDSPConfig: vi.fn<MusicAssistantApi["saveDSPConfig"]>(),
   saveDSPPreset: vi.fn<MusicAssistantApi["saveDSPPreset"]>(),
@@ -116,6 +130,7 @@ beforeEach(() => {
   apiMock.getPlayerConfig.mockResolvedValue(
     makePlayerConfig({ output_channels: "stereo" }),
   );
+  apiMock.getPlayerConfigValue.mockResolvedValue("off");
   apiMock.applyDSPPreset.mockResolvedValue(
     makeConfig({ preset_id: "preset-1" }),
   );
@@ -1056,6 +1071,170 @@ describe("EditPlayerDsp multi-channel note", () => {
   });
 });
 
+describe("EditPlayerDsp layout", () => {
+  it("passes 4.0 speakers to the equaliser and leaves centre out", async () => {
+    apiMock.getPlayerConfigValue.mockResolvedValue("4.0");
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [peqFilter()],
+      }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(peqLayout(wrapper)).toEqual([
+      AudioChannel.ALL,
+      AudioChannel.FL,
+      AudioChannel.FR,
+      AudioChannel.BL,
+      AudioChannel.BR,
+    ]);
+    expect(peqLayout(wrapper)).not.toContain(AudioChannel.FC);
+  });
+
+  it("passes 5.1 speakers to convolution after the layout report", async () => {
+    apiMock.getPlayerConfigValue.mockResolvedValue("5.1");
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          {
+            type: DSPFilterType.CONVOLUTION,
+            enabled: true,
+            ir_id: "",
+            gain: 0,
+            per_channel_irs: {},
+          },
+        ],
+      }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(
+      wrapper.getComponent({ name: "DSPConvolution" }).props("layoutChannels"),
+    ).toContain(AudioChannel.FC);
+    expect(
+      wrapper.getComponent({ name: "DSPConvolution" }).props("layoutChannels"),
+    ).toContain(AudioChannel.LFE);
+  });
+
+  it("reads a combined set channel_layout when surround_output is absent", async () => {
+    apiMock.getPlayerConfigValue.mockRejectedValue(new Error("missing"));
+    apiMock.players["player-1"] = { channel_layout: "5.1" };
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [peqFilter()],
+      }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(peqLayout(wrapper)).toContain(AudioChannel.FC);
+    expect(peqLayout(wrapper)).toContain(AudioChannel.LFE);
+  });
+
+  it("keeps the new player config when the previous layout fetch returns late", async () => {
+    let resolvePlayer1Layout!: (layout: string) => void;
+    apiMock.players["player-2"] = {};
+    apiMock.getDSPConfig.mockImplementation((playerId: string) =>
+      Promise.resolve(
+        makeConfig({
+          preset_id: playerId === "player-1" ? "preset-1" : null,
+          filters: [peqFilter()],
+        }),
+      ),
+    );
+    apiMock.getPlayerConfigValue.mockImplementation((playerId: string) => {
+      if (playerId === "player-1") {
+        return new Promise((resolve) => {
+          resolvePlayer1Layout = resolve;
+        });
+      }
+      return Promise.resolve("off");
+    });
+
+    const wrapper = shallowMount(EditPlayerDsp, {
+      props: { playerId: "player-1" },
+      global: {
+        mocks: { $t: translate },
+        stubs: editorStubs(),
+      },
+    });
+    await flushPromises();
+
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    await wrapper.setProps({ playerId: "player-2" });
+    await flushPromises();
+    await nextTick();
+
+    resolvePlayer1Layout("5.1");
+    await flushPromises();
+    await nextTick();
+
+    expect(selectedPresetBadge(wrapper)).toBeUndefined();
+    expect(peqLayout(wrapper)).toEqual([
+      AudioChannel.ALL,
+      AudioChannel.FL,
+      AudioChannel.FR,
+    ]);
+  });
+
+  it("keeps a DSP event that arrives while the layout is still loading", async () => {
+    let resolveLayout!: (layout: string) => void;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        preset_id: "preset-1",
+        filters: [peqFilter()],
+      }),
+    );
+    apiMock.getPlayerConfigValue.mockReturnValue(
+      new Promise((resolve) => {
+        resolveLayout = resolve;
+      }),
+    );
+
+    const wrapper = shallowMount(EditPlayerDsp, {
+      props: { playerId: "player-1" },
+      global: {
+        mocks: { $t: translate },
+        stubs: editorStubs(),
+      },
+    });
+    await flushPromises();
+
+    emitPlayerDSPUpdate(
+      makeConfig({
+        preset_id: null,
+        filters: [peqFilter()],
+      }),
+    );
+    resolveLayout("4.0");
+    await flushPromises();
+    await nextTick();
+
+    expect(selectedPresetBadge(wrapper)).toBeUndefined();
+    expect(peqLayout(wrapper)).toContain(AudioChannel.BL);
+  });
+
+  it("refreshes the menus when surround_output changes", async () => {
+    apiMock.getPlayerConfigValue.mockResolvedValue("off");
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [peqFilter()],
+      }),
+    );
+    const wrapper = await mountEditor();
+    expect(peqLayout(wrapper)).not.toContain(AudioChannel.BL);
+
+    apiMock.getPlayerConfigValue.mockResolvedValue("4.0");
+    emitEvent(EventType.PLAYER_CONFIG_UPDATED, {});
+    await flushPromises();
+    await nextTick();
+
+    expect(peqLayout(wrapper)).toContain(AudioChannel.BL);
+    expect(peqLayout(wrapper)).not.toContain(AudioChannel.FC);
+  });
+});
+
 describe("EditPlayerDsp add filter", () => {
   it("adds a filter ahead of a Safety Limiter that ends the list", async () => {
     config.global.renderStubDefaultSlot = true;
@@ -1330,6 +1509,25 @@ function confirmationRequest() {
   return calls.find(([event]) => event === "deleteConfirmationDialog")?.[1];
 }
 
+function editorStubs() {
+  return {
+    Badge: { template: "<span><slot /></span>" },
+    Button: { template: "<button><slot /></button>" },
+    Card: { template: "<div><slot /></div>" },
+    DropdownMenu: { template: "<div><slot /></div>" },
+    DropdownMenuContent: { template: "<div><slot /></div>" },
+    DropdownMenuItem: {
+      template: '<button class="preset-item"><slot /></button>',
+    },
+    DropdownMenuTrigger: { template: "<div><slot /></div>" },
+    DSPParametricEQ: true,
+    DSPPipeline: PipelineStub,
+    DSPSlider: true,
+    DSPToneControl: ToneControlStub,
+    Switch: SwitchStub,
+  };
+}
+
 async function mountEditor() {
   const wrapper = shallowMount(EditPlayerDsp, {
     props: { playerId: "player-1" },
@@ -1337,27 +1535,30 @@ async function mountEditor() {
       mocks: {
         $t: translate,
       },
-      stubs: {
-        Badge: { template: "<span><slot /></span>" },
-        Button: { template: "<button><slot /></button>" },
-        Card: { template: "<div><slot /></div>" },
-        DropdownMenu: { template: "<div><slot /></div>" },
-        DropdownMenuContent: { template: "<div><slot /></div>" },
-        DropdownMenuItem: {
-          template: '<button class="preset-item"><slot /></button>',
-        },
-        DropdownMenuTrigger: { template: "<div><slot /></div>" },
-        DSPParametricEQ: true,
-        DSPPipeline: PipelineStub,
-        DSPSlider: true,
-        DSPToneControl: ToneControlStub,
-        Switch: SwitchStub,
-      },
+      stubs: editorStubs(),
     },
   });
   await flushPromises();
   await nextTick();
   return wrapper;
+}
+
+function peqFilter(): ParametricEQFilter {
+  return {
+    type: DSPFilterType.PARAMETRIC_EQ,
+    enabled: true,
+    preamp: 0,
+    per_channel_preamp: {},
+    bands: [],
+  };
+}
+
+function peqLayout(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+): AudioChannel[] {
+  return wrapper
+    .getComponent({ name: "DSPParametricEQ" })
+    .props("layoutChannels") as AudioChannel[];
 }
 
 function selectedPresetBadge(

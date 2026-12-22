@@ -2,7 +2,11 @@
   <div>
     <div class="px-4 pb-0 pt-2">
       <Label class="mb-1.5 block text-muted-foreground">
-        {{ $t("settings.dsp.convolution.impulse_response") }}
+        {{
+          speakers.length > 2
+            ? $t("settings.dsp.convolution.stereo_stream")
+            : $t("settings.dsp.convolution.impulse_response")
+        }}
       </Label>
       <div class="@container flex items-center gap-2">
         <Select
@@ -43,6 +47,42 @@
       </div>
     </div>
 
+    <div v-if="speakers.length > 2" class="px-4 pb-0 pt-2">
+      <Label class="mb-1.5 block text-muted-foreground">
+        {{ $t("settings.dsp.convolution.speaker_responses") }}
+      </Label>
+      <div v-for="channel in speakers" :key="channel" class="mb-3 grid gap-1">
+        <Label class="text-muted-foreground">
+          {{ $t(`settings.dsp.channels.${channel}`) }}
+        </Label>
+        <Select
+          :model-value="channelIR(channel)"
+          @update:model-value="(val) => setChannelIR(channel, val as string)"
+        >
+          <SelectTrigger class="w-full min-w-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="item in irItemsFor(channel)"
+              :key="item.value"
+              :value="item.value"
+            >
+              <div class="flex flex-col">
+                <span>{{ item.title }}</span>
+                <span
+                  v-if="item.subtitle"
+                  class="text-xs text-muted-foreground"
+                >
+                  {{ item.subtitle }}
+                </span>
+              </div>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+
     <DSPSlider v-model="gain" type="gain" />
 
     <DSPHelp :text="$t('settings.dsp.convolution.help')" />
@@ -60,9 +100,10 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { Library } from "@lucide/vue";
-import type {
-  ConvolutionFilter,
-  DSPIRMetadata,
+import {
+  AudioChannel,
+  type ConvolutionFilter,
+  type DSPIRMetadata,
 } from "@/plugins/api/interfaces";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -74,6 +115,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDSPIRs } from "@/composables/useDSPIRs";
+import { channelsIncludingStored } from "@/helpers/dspChannels";
 import { dspIRDetailText } from "@/helpers/dspIR";
 import DSPHelp from "./DSPHelp.vue";
 import DSPSlider from "./DSPSlider.vue";
@@ -81,7 +123,36 @@ import DSPIRManager from "./DSPIRManager.vue";
 
 const { t } = useI18n();
 
+const props = withDefaults(
+  defineProps<{
+    layoutChannels?: AudioChannel[];
+  }>(),
+  {
+    layoutChannels: () => [AudioChannel.ALL, AudioChannel.FL, AudioChannel.FR],
+  },
+);
+
 const filter = defineModel<ConvolutionFilter>({ required: true });
+
+const layoutSpeakers = computed(() =>
+  props.layoutChannels.filter(
+    (channel) =>
+      channel !== AudioChannel.ALL && channel !== AudioChannel.UNKNOWN,
+  ),
+);
+
+const speakers = computed(() => {
+  // Stereo keeps the single ir_id picker. A stored surround assignment is
+  // listed only once the layout already has more than the front pair.
+  if (layoutSpeakers.value.length <= 2) return layoutSpeakers.value;
+  return channelsIncludingStored(
+    layoutSpeakers.value,
+    Object.keys(filter.value.per_channel_irs ?? {}) as AudioChannel[],
+  ).filter(
+    (channel) =>
+      channel !== AudioChannel.ALL && channel !== AudioChannel.UNKNOWN,
+  );
+});
 
 const { addIR, irs, refresh } = useDSPIRs();
 const showManager = ref(false);
@@ -128,6 +199,29 @@ const selectedIRId = computed({
   },
 });
 
+const channelIR = (channel: AudioChannel) =>
+  filter.value.per_channel_irs?.[channel] || NONE_VALUE;
+
+const setChannelIR = (channel: AudioChannel, value: string) => {
+  filter.value.per_channel_irs = {
+    ...filter.value.per_channel_irs,
+    [channel]: value === NONE_VALUE ? "" : (value ?? ""),
+  };
+};
+
+const irItemsFor = (channel: AudioChannel) => {
+  const items = [...irItems.value];
+  const irId = filter.value.per_channel_irs?.[channel];
+  if (irId && !irs.value.some((ir) => ir.ir_id === irId)) {
+    items.push({
+      value: irId,
+      title: t("settings.dsp.convolution.missing"),
+      subtitle: undefined,
+    });
+  }
+  return items;
+};
+
 const gain = computed({
   get: () => filter.value.gain,
   set: (value: number) => {
@@ -150,5 +244,14 @@ const onRemoved = (irId: string) => {
   // The server blanks the reference server-side; mirror it locally so the
   // editor doesn't hold a dangling id until the update event lands.
   if (filter.value.ir_id === irId) filter.value.ir_id = "";
+  if (filter.value.per_channel_irs) {
+    for (const [channel, assigned] of Object.entries(
+      filter.value.per_channel_irs,
+    )) {
+      if (assigned === irId) {
+        filter.value.per_channel_irs[channel as AudioChannel] = "";
+      }
+    }
+  }
 };
 </script>

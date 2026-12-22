@@ -185,6 +185,7 @@
                 dsp.filters[selectedStage].type === DSPFilterType.PARAMETRIC_EQ
               "
               v-model="dsp.filters[selectedStage] as ParametricEQFilter"
+              :layout-channels="layoutChannels"
             />
             <DSPToneControl
               v-else-if="
@@ -242,12 +243,28 @@
                 dsp.filters[selectedStage].type === DSPFilterType.HIGH_LOW_PASS
               "
               v-model="dsp.filters[selectedStage] as HighLowPassFilter"
+              :layout-channels="layoutChannels"
             />
             <DSPConvolution
               v-else-if="
                 dsp.filters[selectedStage].type === DSPFilterType.CONVOLUTION
               "
               v-model="dsp.filters[selectedStage] as ConvolutionFilter"
+              :layout-channels="layoutChannels"
+            />
+            <DSPDelay
+              v-else-if="
+                dsp.filters[selectedStage].type === DSPFilterType.DELAY
+              "
+              v-model="dsp.filters[selectedStage] as DelayFilter"
+              :layout-channels="layoutChannels"
+            />
+            <DSPBassManagement
+              v-else-if="
+                dsp.filters[selectedStage].type ===
+                DSPFilterType.BASS_MANAGEMENT
+              "
+              v-model="dsp.filters[selectedStage] as BassManagementFilter"
             />
             <DSPStereoWidth
               v-else-if="
@@ -341,7 +358,7 @@
                 v-for="filterType in filterTypes"
                 :key="filterType.value"
                 :value="filterType.value"
-                :disabled="filterType.added"
+                :disabled="filterType.added || filterType.disabled"
               >
                 {{
                   filterType.added
@@ -392,9 +409,13 @@ import {
   type CompressorFilter,
   type HighLowPassFilter,
   type LoudnessFilter,
+  type DelayFilter,
+  type BassManagementFilter,
   HighLowPassMode,
   EventType,
+  AudioChannel,
 } from "@/plugins/api/interfaces";
+import { channelsForLayout, layoutHasLfe } from "@/helpers/dspChannels";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import DSPPipeline from "@/components/dsp/DSPPipeline.vue";
 import DSPSlider from "@/components/dsp/DSPSlider.vue";
@@ -411,6 +432,8 @@ import { COMPRESSOR_PRESETS } from "@/components/dsp/compressorPresets";
 import { DEFAULT_HIGH_PASS_FREQUENCY } from "@/components/dsp/highLowPass";
 import DSPHelp from "@/components/dsp/DSPHelp.vue";
 import DSPLoudness from "@/components/dsp/DSPLoudness.vue";
+import DSPDelay from "@/components/dsp/DSPDelay.vue";
+import DSPBassManagement from "@/components/dsp/DSPBassManagement.vue";
 import {
   ArrowDown,
   ArrowUp,
@@ -484,6 +507,8 @@ const props = defineProps<{
 }>();
 
 const dsp = ref<DSPConfig>();
+const surroundOutput = ref("off");
+const layoutChannels = computed(() => channelsForLayout(surroundOutput.value));
 const {
   applying: changeApplying,
   markChanged,
@@ -543,6 +568,8 @@ const latestPlayerOperationVersions = new Map<string, number>();
 let pendingPresetApply: PresetApplyContext | undefined;
 
 let unsubPlayerDSP: (() => void) | undefined = undefined;
+let unsubPlayerConfig: (() => void) | undefined = undefined;
+let unsubPlayerUpdated: (() => void) | undefined = undefined;
 
 const filterTypes = computed(() =>
   Object.values(DSPFilterType)
@@ -554,13 +581,21 @@ const filterTypes = computed(() =>
         value === DSPFilterType.LOUDNESS &&
         !!dsp.value &&
         !!loudnessFilter(dsp.value),
+      disabled:
+        value === DSPFilterType.BASS_MANAGEMENT &&
+        !layoutHasLfe(surroundOutput.value),
     }))
     .sort((a, b) => a.title.localeCompare(b.title)),
 );
 const openAddFilterDialog = () => {
   const types = filterTypes.value;
-  if (types.find((type) => type.value === newFilterType.value)?.added) {
-    newFilterType.value = types.find((type) => !type.added)!.value;
+  if (
+    types.find((type) => type.value === newFilterType.value)?.added ||
+    types.find((type) => type.value === newFilterType.value)?.disabled
+  ) {
+    newFilterType.value = types.find(
+      (type) => !type.added && !type.disabled,
+    )!.value;
   }
   showAddFilterDialog.value = true;
 };
@@ -586,6 +621,13 @@ const addFilter = () => {
   if (!dsp.value) return;
 
   let filter: DSPFilter;
+
+  if (
+    newFilterType.value === DSPFilterType.BASS_MANAGEMENT &&
+    !layoutHasLfe(surroundOutput.value)
+  ) {
+    return;
+  }
 
   switch (newFilterType.value) {
     case DSPFilterType.PARAMETRIC_EQ:
@@ -649,6 +691,7 @@ const addFilter = () => {
         mode: HighLowPassMode.HIGH_PASS,
         frequency: DEFAULT_HIGH_PASS_FREQUENCY,
         slope: 12,
+        channel: AudioChannel.ALL,
       };
       break;
     case DSPFilterType.CONVOLUTION:
@@ -659,6 +702,22 @@ const addFilter = () => {
         type: DSPFilterType.CONVOLUTION,
         ir_id: "",
         gain: 0,
+        per_channel_irs: {},
+      };
+      break;
+    case DSPFilterType.DELAY:
+      filter = {
+        enabled: true,
+        type: DSPFilterType.DELAY,
+        distances: {},
+      };
+      break;
+    case DSPFilterType.BASS_MANAGEMENT:
+      filter = {
+        enabled: true,
+        type: DSPFilterType.BASS_MANAGEMENT,
+        frequency: 80,
+        lfe_gain: 0,
       };
       break;
     case DSPFilterType.STEREO_WIDTH:
@@ -864,11 +923,14 @@ watch(
   () => props.playerId,
   async (val) => {
     if (unsubPlayerDSP) unsubPlayerDSP();
+    if (unsubPlayerConfig) unsubPlayerConfig();
+    if (unsubPlayerUpdated) unsubPlayerUpdated();
     flushScheduledManualSave();
     pendingPresetApply = undefined;
     localConfigGeneration += 1;
     const loadRequestId = ++playerLoadRequestId;
     clearServerDSPConfig();
+    surroundOutput.value = "off";
     selectedStage.value = null;
     // Don't overwrite the config for the newly selected player
     if (val) {
@@ -890,8 +952,32 @@ watch(
         },
         val,
       );
+      unsubPlayerConfig = api.subscribe(
+        EventType.PLAYER_CONFIG_UPDATED,
+        () => {
+          if (props.playerId !== val) return;
+          void refreshPlayerLayout(val);
+        },
+        val,
+      );
+      unsubPlayerUpdated = api.subscribe(
+        EventType.PLAYER_UPDATED,
+        () => {
+          if (props.playerId !== val) return;
+          void refreshPlayerLayout(val);
+        },
+        val,
+      );
       const config = await api.getDSPConfig(val);
-      if (loadRequestId !== playerLoadRequestId || props.playerId !== val) {
+      if (props.playerId !== val) {
+        return;
+      }
+      await refreshPlayerLayout(val);
+      if (props.playerId !== val) {
+        return;
+      }
+      // A DSP event during the layout fetch already wrote a newer config.
+      if (loadRequestId !== playerLoadRequestId) {
         return;
       }
       setServerDSPConfig(config, val);
@@ -936,11 +1022,30 @@ watch(
 
 onBeforeUnmount(() => {
   if (unsubPlayerDSP) unsubPlayerDSP();
+  if (unsubPlayerConfig) unsubPlayerConfig();
+  if (unsubPlayerUpdated) unsubPlayerUpdated();
   flushScheduledManualSave();
   localConfigGeneration += 1;
   playerLoadRequestId += 1;
   pendingPresetApply = undefined;
 });
+
+async function readPlayerLayout(playerId: string): Promise<string> {
+  try {
+    const layout = await api.getPlayerConfigValue(playerId, "surround_output");
+    if (typeof layout === "string" && layout) return layout;
+  } catch {
+    // Stereo-only players and combined sets have no surround_output key.
+  }
+  const channelLayout = api.players[playerId]?.channel_layout;
+  return typeof channelLayout === "string" ? channelLayout : "off";
+}
+
+async function refreshPlayerLayout(playerId: string): Promise<void> {
+  const layout = await readPlayerLayout(playerId);
+  if (props.playerId !== playerId) return;
+  surroundOutput.value = layout;
+}
 
 const scheduleSave = (newVal: DSPConfig) => {
   const playerId = props.playerId;

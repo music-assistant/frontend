@@ -407,16 +407,30 @@
                 "safety_limiter": "Safety Limiter",
                 "compressor": "Compressor",
                 "high_low_pass": "High\/Low-pass",
-                "loudness": "Loudness"
+                "loudness": "Loudness",
+                "delay": "Distance",
+                "bass_management": "Bass management"
             },
             "channels": {
                 "ALL": "All",
                 "FL": "Left",
-                "FR": "Right"
+                "FR": "Right",
+                "FC": "Centre",
+                "LFE": "Subwoofer",
+                "BL": "Back left",
+                "BR": "Back right",
+                "SL": "Side left",
+                "SR": "Side right"
             },
             "channels_compact": {
                 "FL": "L",
-                "FR": "R"
+                "FR": "R",
+                "FC": "C",
+                "LFE": "LFE",
+                "BL": "BL",
+                "BR": "BR",
+                "SL": "SL",
+                "SR": "SR"
             },
             "presets": {
                 "load": "Load DSP preset",
@@ -463,6 +477,8 @@
             "convolution": {
                 "help": "Reshapes the sound using a recorded impulse response, for example to correct a room or speaker, or to simulate headphones. Keep the gain at zero or lower, because an impulse response can make the sound louder.",
                 "impulse_response": "Impulse Response",
+                "stereo_stream": "Stereo stream",
+                "speaker_responses": "Speaker impulse responses",
                 "none": "None selected",
                 "missing": "Unavailable impulse response",
                 "manage_irs": "Manage IR Files",
@@ -521,7 +537,16 @@
                     "12": "Gentle",
                     "24": "Medium",
                     "48": "Steep"
-                }
+                },
+                "channel": "This filter will be applied to"
+            },
+            "delay": {
+                "help": "Stores the distance from the listener to each speaker. Playback delays the nearer speakers so the sound from every speaker arrives together."
+            },
+            "bass_management": {
+                "help": "Takes bass below the crossover from the full-range speakers and adds it to the subwoofer. Leave this off when a speaker set already splits bass.",
+                "frequency": "Crossover",
+                "lfe_gain": "Subwoofer gain"
             }
         },
         "providers_total": "{count} total | {count} total",

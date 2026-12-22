@@ -85,26 +85,82 @@
       </div>
     </div>
 
+    <div v-if="channelTypes.length > 1" class="hlp-group">
+      <Label class="hlp-label">
+        {{ $t("settings.dsp.high_low_pass.channel") }}
+      </Label>
+      <div class="px-4 pb-4">
+        <Select
+          :model-value="filter.channel ?? AudioChannel.ALL"
+          @update:model-value="
+            (value) => (filter.channel = value as AudioChannel)
+          "
+        >
+          <SelectTrigger class="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="channel in channelTypes"
+              :key="channel.value"
+              :value="channel.value"
+            >
+              {{ channel.title }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+
     <DSPHelp :text="$t('settings.dsp.high_low_pass.help')" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import {
+  AudioChannel,
   HighLowPassFilter,
   HighLowPassMode,
   HighLowPassSlope,
 } from "@/plugins/api/interfaces";
+import { $t } from "@/plugins/i18n";
 import DSPHelp from "./DSPHelp.vue";
 import DSPSlider from "./DSPSlider.vue";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   HIGH_LOW_PASS_SLOPES,
   DEFAULT_HIGH_PASS_FREQUENCY,
   DEFAULT_LOW_PASS_FREQUENCY,
 } from "./highLowPass";
+import { channelsIncludingStored } from "@/helpers/dspChannels";
+
+const props = withDefaults(
+  defineProps<{
+    layoutChannels?: AudioChannel[];
+  }>(),
+  {
+    layoutChannels: () => [AudioChannel.ALL, AudioChannel.FL, AudioChannel.FR],
+  },
+);
 
 const filter = defineModel<HighLowPassFilter>({ required: true });
+
+const channelTypes = computed(() =>
+  channelsIncludingStored(props.layoutChannels, [filter.value.channel])
+    .filter((channel) => channel !== AudioChannel.UNKNOWN)
+    .map((channel) => ({
+      title: $t(`settings.dsp.channels.${channel}`),
+      value: channel,
+    })),
+);
 
 const modes = [HighLowPassMode.HIGH_PASS, HighLowPassMode.LOW_PASS];
 const slopes = HIGH_LOW_PASS_SLOPES;

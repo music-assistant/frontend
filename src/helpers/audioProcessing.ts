@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   TrendingDown,
   TrendingUp,
+  Timer,
   Volume1,
   Waves,
 } from "@lucide/vue";
@@ -28,6 +29,8 @@ import {
   type GainFilter,
   type HighLowPassFilter,
   type LoudnessFilter,
+  type DelayFilter,
+  type BassManagementFilter,
   type SafetyLimiterFilter,
   type ParametricEQBand,
   type ParametricEQFilter,
@@ -179,6 +182,8 @@ const filterIcons: Partial<Record<DSPFilterType, Component>> = {
   [DSPFilterType.COMPRESSOR]: ChevronsDownUp,
   [DSPFilterType.CONVOLUTION]: Waves,
   [DSPFilterType.LOUDNESS]: Volume1,
+  [DSPFilterType.DELAY]: Timer,
+  [DSPFilterType.BASS_MANAGEMENT]: AudioWaveform,
 };
 
 export function dspFilterIcon(filter: DSPFilter): Component {
@@ -278,6 +283,15 @@ export function areDspFilterEqual(left: DSPFilter, right: DSPFilter): boolean {
   ) {
     return left.reference_volume === right.reference_volume;
   }
+  if (left.type === DSPFilterType.DELAY && right.type === DSPFilterType.DELAY) {
+    return areDelayFiltersEqual(left, right);
+  }
+  if (
+    left.type === DSPFilterType.BASS_MANAGEMENT &&
+    right.type === DSPFilterType.BASS_MANAGEMENT
+  ) {
+    return areBassManagementFiltersEqual(left, right);
+  }
   return false;
 }
 
@@ -321,7 +335,25 @@ function areConvolutionFiltersEqual(
   left: ConvolutionFilter,
   right: ConvolutionFilter,
 ): boolean {
-  return left.ir_id === right.ir_id && left.gain === right.gain;
+  return (
+    left.ir_id === right.ir_id &&
+    left.gain === right.gain &&
+    areStringRecordsEqual(
+      left.per_channel_irs ?? {},
+      right.per_channel_irs ?? {},
+    )
+  );
+}
+
+function areDelayFiltersEqual(left: DelayFilter, right: DelayFilter): boolean {
+  return areNumberRecordsEqual(left.distances ?? {}, right.distances ?? {});
+}
+
+function areBassManagementFiltersEqual(
+  left: BassManagementFilter,
+  right: BassManagementFilter,
+): boolean {
+  return left.frequency === right.frequency && left.lfe_gain === right.lfe_gain;
 }
 
 function areBalanceFiltersEqual(
@@ -366,7 +398,8 @@ function areHighLowPassFiltersEqual(
   return (
     left.mode === right.mode &&
     left.frequency === right.frequency &&
-    left.slope === right.slope
+    left.slope === right.slope &&
+    (left.channel ?? "ALL") === (right.channel ?? "ALL")
   );
 }
 
@@ -403,6 +436,14 @@ function areParametricEqBandsEqual(
 function areNumberRecordsEqual(
   left: Record<string, number | undefined>,
   right: Record<string, number | undefined>,
+): boolean {
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  return [...keys].every((key) => left[key] === right[key]);
+}
+
+function areStringRecordsEqual(
+  left: Record<string, string | undefined>,
+  right: Record<string, string | undefined>,
 ): boolean {
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   return [...keys].every((key) => left[key] === right[key]);
