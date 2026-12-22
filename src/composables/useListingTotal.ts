@@ -5,8 +5,8 @@ import { ref } from "vue";
  * so one still on its way when the filters changed is dropped rather than
  * shown beside the new results.
  */
-export function useListingTotal(initial?: number) {
-  const total = ref<number | undefined>(initial);
+export function useListingTotal() {
+  const total = ref<number | undefined>();
   let latest = 0;
 
   function setTotal(value: number | undefined) {
@@ -18,7 +18,8 @@ export function useListingTotal(initial?: number) {
     const current = ++latest;
     // the old count belongs to the old filters: nothing beats a wrong number
     total.value = undefined;
-    const value = await request;
+    // a failed count stays unknown: the api already reports the error
+    const value = await request.catch(() => undefined);
     if (current === latest) total.value = value;
   }
 

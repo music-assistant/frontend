@@ -26,7 +26,6 @@ const { apiMock } = vi.hoisted(() => ({
     getLibraryTracksCount: vi.fn(async () => 0),
     getLibraryPlaylistsCount: vi.fn(async () => 0),
     getLibraryRadiosCount: vi.fn(async () => 0),
-    getLibraryGenresCount: vi.fn(async () => 0),
   },
 }));
 
@@ -77,5 +76,33 @@ describe("About", () => {
       expect(wrapper.findComponent(icon).exists()).toBe(true);
     }
     expect(wrapper.find("v-icon").exists()).toBe(false);
+  });
+
+  it("shows each count independently while others are pending or failed", async () => {
+    const artistsCount = Promise.withResolvers<number>();
+    apiMock.getLibraryArtistsCount.mockReturnValueOnce(artistsCount.promise);
+    apiMock.getLibraryAlbumsCount.mockRejectedValueOnce(new Error("offline"));
+    apiMock.getLibraryRadiosCount.mockResolvedValueOnce(42);
+    const wrapper = shallowMount(About, {
+      global: {
+        mocks: { $t: (key: string) => key },
+        renderStubDefaultSlot: true,
+      },
+    });
+    await flushPromises();
+
+    const count = (key: string) =>
+      wrapper
+        .findAll("item-stub")
+        .find((item) => item.text().includes(`settings.${key}_in_library`))!
+        .find("span")
+        .text();
+    expect(count("artists")).toBe("—");
+    expect(count("albums")).toBe("—");
+    expect(count("radio")).toBe("42");
+
+    artistsCount.resolve(0);
+    await flushPromises();
+    expect(count("artists")).toBe("0");
   });
 });

@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "A DSP ki van kapcsolva, ezért ezek a szűrők nincsenek alkalmazva. Kapcsolja be a fenti „DSP engedélyezése” lehetőséget a használatukhoz.",
-            "input": "Bemenet",
-            "output": "Kimenet",
             "filter": {
                 "add": "Szűrő hozzáadása",
                 "type": "Szűrő típusa"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "A koncerthangolás beállítása úgy, hogy az A hang 432 Hz-re legyen hangolva"
             },
-            "input_gain_help": "Beállítja a feldolgozási láncba belépő jelszintet. Csökkentse, hogy legyen tartalék az erősítő szűrőknek.",
-            "output_gain_help": "Beállítja a feldolgozási láncból kilépő jelszintet, miután minden szűrő érvényesült. A lejátszó hangereje ezután kerül alkalmazásra.",
             "gain": {
                 "help": "Megemeli vagy csökkenti a feldolgozási lánc ezen pontján áthaladó teljes jel szintjét."
             },
@@ -1506,8 +1502,6 @@
         "output_header": "Kimenet",
         "eq_band_count": "{0} sáv",
         "eq_band_count_singular": "1 sáv",
-        "input_gain": "Bemeneti erősítés ({0} dB)",
-        "output_gain": "Kimeneti erősítés ({0} dB)",
         "file_info": {
             "container": "Tároló: {0}",
             "codec": "Kodek: {0}",
@@ -3235,15 +3229,6 @@
         "collapse": "Oldalsáv összecsukása"
     },
     "loading_short": "Betöltés",
-    "player_group_playback": {
-        "title": "Csoportos lejátszás",
-        "remove_message": "A lejátszás aktív ezen: {0}. Ha eltávolítja ezt a lejátszót a csoportból, a lejátszási munkamenet átkerül a megmaradt lejátszókra.",
-        "power_off_message": "A lejátszás aktív ezen: {0}. Kikapcsolása esetén a lejátszási munkamenet átkerül a megmaradt lejátszókra.",
-        "keep_playing": "Lejátszás folytatása",
-        "stop_and_ungroup": "Leállítás és csoport szétbontása",
-        "remove_message_this_device": "Ezen az eszközön lejátszás van folyamatban. Ha eltávolítja a csoportból, a lejátszási munkamenet átkerül a megmaradt lejátszókra.",
-        "power_off_message_this_device": "Ezen az eszközön lejátszás van folyamatban. Ha kikapcsolja, a lejátszási munkamenet átkerül a megmaradt lejátszókra."
-    },
     "play_shuffled": "Lejátszás kevert sorrendben",
     "players_in_group": "Lejátszók a csoportban",
     "audio_overlay_custom_sounds": "Egyéni hangok",

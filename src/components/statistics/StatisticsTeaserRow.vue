@@ -76,13 +76,14 @@ import { itemIsAvailable } from "@/plugins/api/helpers";
 import type { ItemMapping, StatisticsPeriod } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
 import { ChevronRight } from "@lucide/vue";
-import { computed, ref, toRef, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { $t } from "@/plugins/i18n";
 
 const props = defineProps<{
   // false while the row is hidden, so nothing is requested for it
   active: boolean;
+  pending?: boolean;
 }>();
 
 const PERIOD_PREFERENCE_KEY = "discover.statisticsPeriod";
@@ -93,12 +94,17 @@ const period = ref<StatisticsPeriod>(
   ),
 );
 watch(period, (value) => void setUserPreference(PERIOD_PREFERENCE_KEY, value));
-const { data, failed, loading } = useStatistics({
-  active: toRef(props, "active"),
+const {
+  data,
+  failed,
+  loading: fetching,
+} = useStatistics({
+  active: computed(() => props.active && !props.pending),
   period,
   sections: ["playsOverTime", "topArtists", "topAlbums", "topTracks"],
   topItemsLimit: 1,
 });
+const loading = computed(() => props.pending || fetching.value);
 
 interface Highlight {
   section: Extract<StatisticsSection, "topArtists" | "topAlbums" | "topTracks">;

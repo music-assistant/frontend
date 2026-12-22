@@ -155,8 +155,6 @@
         },
         "dsp": {
             "disabled_message": "„DSP“ је тренутно онемогућен. Омогућите га помоћу прекидача изнад.",
-            "input": "Улаз",
-            "output": "Излаз",
             "filter": {
                 "add": "Додај филтер",
                 "type": "Тип филтера"
@@ -644,8 +642,6 @@
         "output_header": "Излаз",
         "eq_band_count": "{0} опсеге(а)",
         "eq_band_count_singular": "1 опсег",
-        "input_gain": "Улазно појачање ({0} dB)",
-        "output_gain": "Излазно појачање ({0} dB)",
         "file_info": {
             "container": "Контејнер: {0}",
             "codec": "Кодек: {0}",

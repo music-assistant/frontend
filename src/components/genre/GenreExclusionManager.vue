@@ -9,14 +9,13 @@
       :menu-items="toolbarMenuItems"
       @title-clicked="toggleSection"
     />
-    <v-divider />
+    <Separator class="genre-management-separator" />
     <div v-if="sectionExpanded" :class="bodyPadding">
-      <v-list>
+      <ItemGroup>
         <Item
           v-for="genre in exclusions"
           :key="genre.item_id"
           v-hold="(evt: Event) => onHold(evt, genre)"
-          role="listitem"
           class="min-h-10 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
           @touchstart.passive="onTouchStart"
           @click.capture="swallowClickAfterHold"
@@ -49,7 +48,7 @@
             </Button>
           </ItemActions>
         </Item>
-      </v-list>
+      </ItemGroup>
     </div>
   </section>
 </template>
@@ -62,8 +61,10 @@ import {
   Item,
   ItemActions,
   ItemContent,
+  ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
 import {
   getEventPosition,

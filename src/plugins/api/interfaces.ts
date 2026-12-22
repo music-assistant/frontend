@@ -23,6 +23,7 @@ export enum DSPFilterType {
   CONVOLUTION = "convolution",
   STEREO_WIDTH = "stereo_width",
   CROSSFEED = "crossfeed",
+  LOUDNESS = "loudness",
 }
 
 export enum HighLowPassMode {
@@ -148,6 +149,14 @@ export interface CrossfeedFilter extends DSPFilterBase {
   soundstage: number;
 }
 
+// Adds bass as the player's volume drops, at most one per list
+export interface LoudnessFilter extends DSPFilterBase {
+  type: DSPFilterType.LOUDNESS;
+  // volume (1-100) at which loudness adds no bass, null until loudness is switched on and the
+  // server sets it from the player's volume
+  reference_volume: number | null;
+}
+
 // Union type for all possible filters
 export type DSPFilter =
   | ParametricEQFilter
@@ -160,13 +169,19 @@ export type DSPFilter =
   | HighLowPassFilter
   | ConvolutionFilter
   | StereoWidthFilter
-  | CrossfeedFilter;
+  | CrossfeedFilter
+  | LoudnessFilter;
 
 // Main DSP chain configuration
 export interface DSPConfig {
   enabled: boolean;
   filters: DSPFilter[];
+  // deprecated: replaced by a Gain filter at the start of the filters, no longer applied
+  // TODO: remove after the 2.13 release
   input_gain: number;
+  // deprecated: replaced by a Gain filter at the end of the filters, ahead of a last Safety
+  // Limiter, no longer applied
+  // TODO: remove after the 2.13 release
   output_gain: number;
   preset_id?: string | null;
 }
@@ -555,6 +570,9 @@ export enum EventType {
   MUSIC_SYNC_COMPLETED = "music_sync_completed",
   PLAYER_CONFIG_UPDATED = "player_config_updated",
   PLAYER_DSP_CONFIG_UPDATED = "player_dsp_config_updated",
+  // the DSP config a user saved for a player is heard: object_id is the id of that player, data
+  // the seconds (float) from the event until the listener hears it
+  PLAYER_DSP_APPLIED = "player_dsp_applied",
   PLAYER_OPTIONS_UPDATED = "player_options_updated",
   DSP_PRESETS_UPDATED = "dsp_presets_updated",
   DSP_IRS_UPDATED = "dsp_irs_updated",
@@ -1367,6 +1385,8 @@ export interface AudioSource extends MediaItem {
   can_next_previous: boolean;
   exclusive: boolean;
   allow_external_trigger: boolean;
+  // the player the source belongs to; null for a source of no player
+  owner_player_id: string | null;
 }
 
 export interface Audiobook extends MediaItem {
@@ -1532,11 +1552,19 @@ export interface AudioQueueProcessing {
 
 export interface AudioDSPDetails {
   state: DSPState;
+  // deprecated: always 0, the input gain is a Gain filter at the start of the filters
+  // TODO: remove after the 2.13 release
   input_gain: number;
   filters: DSPFilter[];
+  // deprecated: always 0, the output gain is a Gain filter at the end of the filters, ahead of
+  // a last Safety Limiter
+  // TODO: remove after the 2.13 release
   output_gain: number;
   // cleared when the user changes DSP settings manually
   preset_id: string | null;
+  // the bass loudness adds at the player's current volume, null when no loudness plays; the
+  // loudness filter itself is left out of the filters
+  loudness_bass_db: number | null;
 }
 
 export interface AudioOutputDetails {
@@ -2607,7 +2635,7 @@ export interface AIRadioSection {
 
 export interface AIRadioOptionalGuards {
   min_gap_songs?: number;
-  max_per_60min?: number;
+  min_gap_minutes?: number;
   require_placeholders_present?: string[];
 }
 
