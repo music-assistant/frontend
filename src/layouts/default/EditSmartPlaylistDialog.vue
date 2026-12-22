@@ -198,7 +198,9 @@ watch(showDialog, async (open) => {
         ) {
           throw error;
         }
-        fetchedRules = await api.getSmartPlaylistEditRules(props.dbPlaylistId);
+        fetchedRules = await api.getSmartPlaylistEditRules(props.dbPlaylistId, {
+          suppressGlobalError: true,
+        });
         sourceMode = true;
       }
       if (request !== loadRequest) return;
@@ -209,15 +211,22 @@ watch(showDialog, async (open) => {
           const match = /^([^:]+)(?::\/\/playlist\/|:playlist:)(.+)$/.exec(uri);
           return match ? [{ uri, provider: match[1], itemId: match[2] }] : [];
         });
-        const playlists = await Promise.all(
+        const playlists = await Promise.allSettled(
           sources.map(({ itemId, provider }) =>
-            api.getLibraryItem(MediaType.PLAYLIST, itemId, provider),
+            api.getLibraryItem(MediaType.PLAYLIST, itemId, provider, {
+              suppressGlobalError: true,
+            }),
           ),
         );
         if (request !== loadRequest) return;
         loadedSourcePlaylistDynamics.value = Object.fromEntries(
           sources.flatMap(({ uri }, index) => {
-            const playlist = playlists[index];
+            const result = playlists[index];
+            if (result.status === "rejected") {
+              toast.error(String(result.reason));
+              return [];
+            }
+            const playlist = result.value;
             return playlist?.media_type === MediaType.PLAYLIST &&
               "is_dynamic" in playlist &&
               typeof playlist.is_dynamic === "boolean"
@@ -311,6 +320,7 @@ async function cleanMissingSources() {
     await api.cleanSmartPlaylistMissingSources(
       props.dbPlaylistId,
       rulesForm.value.getFinalRules(),
+      { suppressGlobalError: true },
     );
     toast.success($t("smart_playlist.cleanup_sources_done"));
     showDialog.value = false;
