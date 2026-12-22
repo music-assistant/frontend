@@ -85,6 +85,7 @@
           :session="session"
           :message="sessionErrorMessage"
           :recordings-stay="recordingsStay"
+          :can-try-again="canTryAgain"
           @close="emit('close')"
           @try-again="tryAgain"
         />
@@ -125,6 +126,7 @@
           :inputs="capture.inputs.value"
           :starting="capture.starting.value"
           :mic-error="capture.error.value"
+          :disconnected="micDisconnected"
           :run="run"
           :busy="busy"
           @use-computer="capture.start"
@@ -323,6 +325,18 @@ watch(
     }
   },
   { flush: "sync" },
+);
+
+// a browser cannot record, so it follows a measurement but starts none
+const canTryAgain = computed(
+  () => capture.inputs.value !== null || !!props.editProfileId,
+);
+// a step that lost its microphone says so with the session's error
+const micDisconnected = computed(
+  () =>
+    session.value?.capture?.connected === false &&
+    session.value.error !== "capture_lost" &&
+    !switchingMic.value,
 );
 
 // an adjusted correction that is off stays off when it is saved

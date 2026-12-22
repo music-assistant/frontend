@@ -82,7 +82,7 @@ export function micSuffix(
 
 /** Translation key suffix of the texts that name the device which measures. */
 export function deviceSuffix(
-  session: Pick<RoomCorrectionSession, "capture"> | null,
+  session?: Pick<RoomCorrectionSession, "capture"> | null,
 ): string {
   // until a microphone connects nothing tells which device it is
   return session?.capture ? micSuffix(session) : "_other";

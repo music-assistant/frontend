@@ -14,6 +14,12 @@
         {{ $t("room_correction.mic.lost") }}
       </AlertDescription>
     </Alert>
+    <Alert v-else-if="disconnected" variant="warning">
+      <TriangleAlert />
+      <AlertDescription>
+        {{ $t("room_correction.mic.disconnected") }}
+      </AlertDescription>
+    </Alert>
     <div class="grid gap-3 md:grid-cols-2">
       <RcComputerCapture
         v-if="inputs"
@@ -32,18 +38,24 @@
           <div class="grid gap-1">
             <h3 class="font-medium">{{ $t("room_correction.mic.phone") }}</h3>
             <p class="text-sm text-muted-foreground">
-              {{ $t("room_correction.mic.phone_description") }}
+              {{
+                onPhone
+                  ? $t("room_correction.mic.this_phone_description")
+                  : $t("room_correction.mic.phone_description")
+              }}
             </p>
           </div>
         </div>
         <RcPhoneHandover
           :session-id="session.session_id"
+          :on-this-phone="onPhone"
           class="justify-self-center"
         />
       </section>
     </div>
+    <!-- the file describes a microphone connected to a computer, which a browser cannot offer -->
     <RcCalibration
-      v-if="takesCalibration(session)"
+      v-if="inputs && takesCalibration(session)"
       :session="session"
       :run="run"
     />
@@ -86,6 +98,7 @@ import type { RoomCorrectionSession } from "@/composables/room-correction/types"
 import type { SessionRun } from "@/composables/room-correction/useRoomCorrectionSession";
 import { takesCalibration } from "@/helpers/room_correction_measuring";
 import type { AudioInput } from "@/plugins/companion";
+import { store } from "@/plugins/store";
 import RcActions from "./RcActions.vue";
 import RcCalibration from "./RcCalibration.vue";
 import RcComputerCapture from "./RcComputerCapture.vue";
@@ -97,6 +110,8 @@ const props = defineProps<{
   inputs: AudioInput[] | null;
   starting: boolean;
   micError: string | null;
+  // the microphone went away without this client stopping it
+  disconnected: boolean;
   run: SessionRun;
   busy: boolean;
 }>();
@@ -109,4 +124,6 @@ const emit = defineEmits<{
 
 // this computer connects nothing until the user picks a microphone
 const pickHere = computed(() => !!props.inputs?.length && !props.starting);
+// a phone cannot scan the code on its own screen
+const onPhone = computed(() => store.deviceType === "phone");
 </script>

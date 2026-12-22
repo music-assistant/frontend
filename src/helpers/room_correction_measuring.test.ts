@@ -7,6 +7,7 @@ import type {
 import { AudioChannel } from "@/plugins/api/interfaces";
 import { roomCorrectionSession } from "../../tests/fixtures/roomCorrection";
 import {
+  deviceSuffix,
   hasRecorded,
   issueMessage,
   measuringScreen,
@@ -315,5 +316,22 @@ describe("hasRecorded", () => {
     expect(hasRecorded({ ...fresh, session_id: "session-2" }, noise)).toBe(
       false,
     );
+  });
+});
+
+describe("deviceSuffix", () => {
+  it.each([
+    ["no microphone yet", null, "_other"],
+    ["a phone", "android", ""],
+    ["the desktop app", "desktop", "_mic"],
+  ] as const)("names the device of %s", (_, platform, suffix) => {
+    const capture = platform && {
+      connected: true,
+      platform,
+      model: "",
+      level_dbfs: null,
+    };
+
+    expect(deviceSuffix({ capture })).toBe(suffix);
   });
 });
