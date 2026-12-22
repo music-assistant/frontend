@@ -101,6 +101,7 @@ import { Label } from "@/components/ui/label";
 import { canManagePlaylist } from "@/helpers/playlist_access";
 import api, { ApiCommandError } from "@/plugins/api";
 import {
+  MediaType,
   type Playlist,
   Scope,
   type SmartPlaylistRules,
@@ -118,6 +119,8 @@ const props = defineProps<Props>();
 const emit = defineEmits<{ (e: "saved"): void }>();
 
 const showDialog = defineModel<boolean>("open", { default: false });
+
+const INSUFFICIENT_PERMISSIONS_ERROR_CODE = 22;
 
 const loading = ref(false);
 const isSaving = ref(false);
@@ -166,45 +169,6 @@ function resetDialogState() {
   loadedSourcePlaylistDynamics.value = {};
 }
 
-async function loadSourcePlaylistDynamics(
-  uris: string[],
-): Promise<Record<string, boolean>> {
-  const sources = uris.flatMap((uri) => {
-    const match = /^([^:]+)(?::\/\/playlist\/|:playlist:)(.+)$/.exec(uri);
-    return match ? [{ uri, provider: match[1], itemId: match[2] }] : [];
-  });
-  const result: Record<string, boolean> = {};
-  const pageSize = 500;
-  for (let offset = 0; sources.length; offset += pageSize) {
-    const playlists = await api.getLibraryPlaylists(
-      undefined,
-      undefined,
-      pageSize,
-      offset,
-    );
-    for (const playlist of playlists) {
-      for (let i = sources.length - 1; i >= 0; i--) {
-        const source = sources[i];
-        if (
-          (source.provider === "library" &&
-            source.itemId === playlist.item_id) ||
-          playlist.provider_mappings.some(
-            (mapping) =>
-              mapping.item_id === source.itemId &&
-              (mapping.provider_instance === source.provider ||
-                mapping.provider_domain === source.provider),
-          )
-        ) {
-          result[source.uri] = playlist.is_dynamic;
-          sources.splice(i, 1);
-        }
-      }
-    }
-    if (playlists.length < pageSize) break;
-  }
-  return result;
-}
-
 let loadRequest = 0;
 watch(showDialog, async (open) => {
   const request = ++loadRequest;
@@ -223,9 +187,15 @@ watch(showDialog, async (open) => {
       let fetchedRules: SmartPlaylistRules | null;
       let sourceMode = false;
       try {
-        fetchedRules = await api.getSmartPlaylistRules(props.dbPlaylistId);
+        fetchedRules = await api.getSmartPlaylistRules(
+          props.dbPlaylistId,
+          true,
+        );
       } catch (error) {
-        if (!(error instanceof ApiCommandError) || error.error_code !== 22) {
+        if (
+          !(error instanceof ApiCommandError) ||
+          error.error_code !== INSUFFICIENT_PERMISSIONS_ERROR_CODE
+        ) {
           throw error;
         }
         fetchedRules = await api.getSmartPlaylistEditRules(props.dbPlaylistId);
@@ -235,11 +205,26 @@ watch(showDialog, async (open) => {
       initialSourceMode.value = sourceMode;
 
       if (fetchedRules) {
-        const dynamics = await loadSourcePlaylistDynamics(
-          fetchedRules.source_uris ?? [],
+        const sources = (fetchedRules.source_uris ?? []).flatMap((uri) => {
+          const match = /^([^:]+)(?::\/\/playlist\/|:playlist:)(.+)$/.exec(uri);
+          return match ? [{ uri, provider: match[1], itemId: match[2] }] : [];
+        });
+        const playlists = await Promise.all(
+          sources.map(({ itemId, provider }) =>
+            api.getLibraryItem(MediaType.PLAYLIST, itemId, provider),
+          ),
         );
         if (request !== loadRequest) return;
-        loadedSourcePlaylistDynamics.value = dynamics;
+        loadedSourcePlaylistDynamics.value = Object.fromEntries(
+          sources.flatMap(({ uri }, index) => {
+            const playlist = playlists[index];
+            return playlist?.media_type === MediaType.PLAYLIST &&
+              "is_dynamic" in playlist &&
+              typeof playlist.is_dynamic === "boolean"
+              ? [[uri, playlist.is_dynamic]]
+              : [];
+          }),
+        );
         await Promise.all([
           ...fetchedRules.artist_ids.map(async (id) => {
             const nameFromRules = fetchedRules.artist_names?.[id];

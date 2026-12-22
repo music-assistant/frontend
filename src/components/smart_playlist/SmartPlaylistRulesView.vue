@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <component
         :is="isSeed ? Sparkles : isSources ? ListChecks : Library"
         class="h-4 w-4 text-primary"
@@ -14,7 +14,11 @@
               : $t("smart_playlist.type_library")
         }}
       </span>
-      <Badge v-if="isSources && rules.preserve_source_order" variant="outline">
+      <Badge
+        v-if="isSources && rules.preserve_source_order"
+        variant="outline"
+        class="max-w-full whitespace-normal"
+      >
         {{ $t("smart_playlist.preserve_source_order") }}
       </Badge>
     </div>
