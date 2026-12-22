@@ -1,6 +1,6 @@
 <template>
-  <div class="space-y-6 p-6">
-    <GenreManagementHeader />
+  <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
+    <SettingsPageHeader page="genres" />
 
     <!-- Genre Library Administration -->
     <Card>
@@ -14,10 +14,7 @@
         }}</CardDescription>
       </CardHeader>
       <CardContent class="p-0">
-        <GenreTable
-          :version="tableVersion"
-          @data-changed="onTableDataChanged"
-        />
+        <GenreTable :version="tableVersion" />
       </CardContent>
     </Card>
 
@@ -84,10 +81,10 @@ import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 
-import GenreManagementHeader from "@/components/genre/GenreManagementHeader.vue";
 import GenreRestoreDialogs from "@/components/genre/GenreRestoreDialogs.vue";
 import GenreRestorePanel from "@/components/genre/GenreRestorePanel.vue";
 import GenreTable from "@/components/genre/GenreTable.vue";
+import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import {
   Card,
   CardContent,
@@ -97,7 +94,6 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { api } from "@/plugins/api";
-import { store } from "@/plugins/store";
 
 const { t } = useI18n();
 
@@ -157,9 +153,5 @@ const fullRestore = async () => {
   } finally {
     fullRestoreInProgress.value = false;
   }
-};
-
-const onTableDataChanged = async () => {
-  store.libraryGenresCount = await api.getLibraryGenresCount();
 };
 </script>

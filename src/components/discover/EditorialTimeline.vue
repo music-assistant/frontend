@@ -1,13 +1,15 @@
 <template>
   <EditorialShelf
     :title="title"
+    :view-all-to="viewAllTo"
+    :view-all-source="viewAllSource"
     :provider="provider"
     :dimmed="dimmed"
     :tiles-per-view="tilesPerView"
     :gap="gap"
   >
     <template #actions>
-      <slot name="actions"></slot>
+      <slot name="actions" />
     </template>
 
     <EditorialMediaCard
@@ -31,6 +33,7 @@
 
 <script setup lang="ts">
 import { computed, type Component } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 import type {
   Artist,
   MediaItemTypeOrItemMapping,
@@ -49,6 +52,8 @@ const props = defineProps<{
   tilesPerView?: number;
   maxDays?: number;
   gap?: number;
+  viewAllTo?: RouteLocationRaw;
+  viewAllSource?: string;
 }>();
 
 const MAX_DAYS = computed(() => props.maxDays ?? 15);

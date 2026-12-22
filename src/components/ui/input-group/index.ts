@@ -11,7 +11,7 @@ export { default as InputGroupText } from "./InputGroupText.vue";
 export { default as InputGroupTextarea } from "./InputGroupTextarea.vue";
 
 export const inputGroupAddonVariants = cva(
-  "text-muted-foreground flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium select-none [&>svg:not([class*='size-'])]:size-4 [&>kbd]:rounded-[calc(var(--radius)-5px)] group-data-[disabled=true]/input-group:opacity-50",
+  "text-muted-foreground flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium select-none [&>svg:not([class*='size-'])]:size-4 [&>kbd]:rounded-[calc(var(--radius)-5px)] group-has-[[data-slot=input-group-control]:disabled]/input-group:cursor-not-allowed",
   {
     variants: {
       align: {
@@ -33,8 +33,9 @@ export const inputGroupAddonVariants = cva(
 
 export type InputGroupVariants = VariantProps<typeof inputGroupAddonVariants>;
 
+// the group fades as a whole while its control is disabled, a disabled button included
 export const inputGroupButtonVariants = cva(
-  "text-sm shadow-none flex gap-2 items-center",
+  "text-sm shadow-none flex gap-2 items-center group-has-[[data-slot=input-group-control]:disabled]/input-group:disabled:opacity-100",
   {
     variants: {
       size: {

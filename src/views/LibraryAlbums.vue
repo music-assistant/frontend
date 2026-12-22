@@ -19,11 +19,16 @@
     :total="total"
     :show-album-type-filter="true"
     :show-provider-filter="true"
-  />
+  >
+    <template #empty>
+      <LibraryEmptyState :media-type="MediaType.ALBUM" />
+    </template>
+  </ItemsListing>
 </template>
 
 <script setup lang="ts">
 import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
+import LibraryEmptyState from "@/components/LibraryEmptyState.vue";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
 import { useListingTotal } from "@/composables/useListingTotal";
 import api from "@/plugins/api";
@@ -33,7 +38,6 @@ import {
   ListingType,
   MediaType,
 } from "@/plugins/api/interfaces";
-import { store } from "@/plugins/store";
 import { Disc3 } from "@lucide/vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 
@@ -42,9 +46,7 @@ defineOptions({
 });
 
 const updateAvailable = ref<boolean>(false);
-const { total, setTotal, loadTotal } = useListingTotal(
-  store.libraryAlbumsCount,
-);
+const { total, setTotal, loadTotal } = useListingTotal();
 
 onMounted(() => {
   // signal if/when items get added within this library
@@ -98,10 +100,6 @@ const loadLetterIndex = function (params: LoadDataParams) {
 };
 
 const setTotals = async function (params: LoadDataParams) {
-  if (!params.favoritesOnly && !params.albumType && !params.provider) {
-    setTotal(store.libraryAlbumsCount);
-    return;
-  }
   // When provider filter is active, we can't get accurate count from the count endpoint
   // The total will be determined by the actual results returned
   if (params.provider && params.provider.length > 0) {

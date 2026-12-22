@@ -7,14 +7,14 @@ import {
 } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  CatalogRecommendationReason,
+  ProviderOffering,
   ProviderStage,
   ProviderTier,
   ProviderType,
 } from "@/plugins/api/interfaces";
-import {
-  eventbus,
-  type DeleteConfirmationDialogEvent,
-} from "@/plugins/eventbus";
+import { eventbus } from "@/plugins/eventbus";
+import { providerConfig } from "../fixtures/providerConfig";
 import { providerManifest } from "../fixtures/providerManifest";
 
 const { apiMock, i18nMock, routeMock, storeMock } = vi.hoisted(() => ({
@@ -22,6 +22,7 @@ const { apiMock, i18nMock, routeMock, storeMock } = vi.hoisted(() => ({
     providerManifests: {} as Record<string, unknown>,
     providers: {},
     getProviderConfigs: vi.fn(),
+    getCatalogRecommendations: vi.fn(),
     getProvider: vi.fn(),
     getProviderName: vi.fn(),
   },
@@ -68,41 +69,69 @@ beforeEach(() => {
   storeMock.isTouchscreen = false;
   storeMock.dialogActive = false;
   apiMock.getProviderConfigs.mockResolvedValue([]);
+  apiMock.getCatalogRecommendations.mockResolvedValue([]);
   apiMock.providerManifests = {
     spotify: providerManifest({ domain: "spotify", name: "Spotify" }),
   };
   document.body.innerHTML = "";
 });
 
+const PLUGIN_MANIFESTS = {
+  party: providerManifest({
+    domain: "party",
+    name: "Party",
+    type: ProviderType.PLUGIN,
+  }),
+  spotify_connect: providerManifest({
+    domain: "spotify_connect",
+    name: "Spotify Connect",
+    type: ProviderType.PLUGIN,
+    stage: ProviderStage.BETA,
+  }),
+  airplay_receiver: providerManifest({
+    domain: "airplay_receiver",
+    name: "AirPlay Receiver",
+    type: ProviderType.PLUGIN,
+    stage: ProviderStage.ALPHA,
+  }),
+  spotify: providerManifest({ domain: "spotify", name: "Spotify" }),
+};
+
 describe("AddProviderDialog", () => {
-  it("prioritizes app receivers without hiding other plugins", async () => {
-    apiMock.providerManifests = {
-      party: providerManifest({
-        domain: "party",
-        name: "Party",
-        type: ProviderType.PLUGIN,
-      }),
-      spotify_connect: providerManifest({
-        domain: "spotify_connect",
-        name: "Spotify Connect",
-        type: ProviderType.PLUGIN,
-        stage: ProviderStage.BETA,
-      }),
-      airplay_receiver: providerManifest({
-        domain: "airplay_receiver",
-        name: "AirPlay Receiver",
-        type: ProviderType.PLUGIN,
-        stage: ProviderStage.ALPHA,
-      }),
-      spotify: providerManifest({ domain: "spotify", name: "Spotify" }),
-    };
+  it("lists the providers by name when the server suggests nothing", async () => {
+    apiMock.providerManifests = PLUGIN_MANIFESTS;
+    apiMock.getCatalogRecommendations.mockRejectedValue(new Error("refused"));
     routeMock.query = { types: ProviderType.PLUGIN };
 
     await openDialog();
 
     expect(providerNames()).toEqual([
-      "Spotify Connect",
       "AirPlay Receiver",
+      "Party",
+      "Spotify Connect",
+    ]);
+  });
+
+  it("lists the providers the server calls popular first, in its order, without hiding the others", async () => {
+    apiMock.getCatalogRecommendations.mockResolvedValue([
+      { domain: "party", reason: CatalogRecommendationReason.DISCOVERED },
+      {
+        domain: "airplay_receiver",
+        reason: CatalogRecommendationReason.POPULAR,
+      },
+      {
+        domain: "spotify_connect",
+        reason: CatalogRecommendationReason.POPULAR,
+      },
+    ]);
+    apiMock.providerManifests = PLUGIN_MANIFESTS;
+    routeMock.query = { types: ProviderType.PLUGIN };
+
+    await openDialog();
+
+    expect(providerNames()).toEqual([
+      "AirPlay Receiver",
+      "Spotify Connect",
       "Party",
     ]);
   });
@@ -176,7 +205,7 @@ describe("AddProviderDialog", () => {
 
     // nothing on screen would explain a list that stays filtered
     expect(document.querySelector("faceted-filter-stub")).toBeNull();
-    expect(providerNames()).toEqual(["Spotify", "SoundCloud"]);
+    expect(providerNames()).toEqual(["SoundCloud", "Spotify"]);
   });
 
   it("starts the setup flow once when the provider name is activated", async () => {
@@ -207,9 +236,9 @@ describe("AddProviderDialog", () => {
 
     await openDialog();
 
-    expect(document.querySelector("[data-slot='badge']")?.textContent).toBe(
-      "settings.stage.options.unmaintained",
-    );
+    expect(
+      document.querySelector("[data-slot='badge']")?.textContent?.trim(),
+    ).toBe("settings.stage.options.unmaintained");
   });
 
   it("omits a deprecated provider from the list", async () => {
@@ -369,6 +398,34 @@ describe("AddProviderDialog", () => {
     expect(providerNames()).toEqual(["Spotify"]);
   });
 
+  it("offers only the plugins that bring AI or speech when restricted", async () => {
+    apiMock.providerManifests = {
+      ...PLUGIN_MANIFESTS,
+      openai_compatible: providerManifest({
+        domain: "openai_compatible",
+        name: "OpenAI Compatible",
+        type: ProviderType.PLUGIN,
+        provides: [ProviderOffering.AI],
+      }),
+      openai_tts: providerManifest({
+        domain: "openai_tts",
+        name: "OpenAI TTS",
+        type: ProviderType.PLUGIN,
+        provides: [ProviderOffering.TTS],
+      }),
+    };
+
+    await openDialog({
+      providerType: ProviderType.PLUGIN,
+      aiServiceOnly: true,
+    });
+
+    expect(
+      document.querySelector("[data-slot='dialog-title']")?.textContent,
+    ).toBe("settings.ai.add_service");
+    expect(providerNames()).toEqual(["OpenAI Compatible", "OpenAI TTS"]);
+  });
+
   it("does not fetch the provider configs while hidden", async () => {
     const wrapper = mount(AddProviderDialog, {
       props: { show: false },
@@ -402,6 +459,7 @@ describe("AddProviderDialog provider dependencies", () => {
         depends_on: "spotify",
       }),
     };
+    // not running, which says nothing about whether it is set up
     apiMock.getProvider.mockReturnValue(undefined);
     apiMock.getProviderName.mockReturnValue("Spotify");
     nativeConfirm.mockReset();
@@ -416,29 +474,55 @@ describe("AddProviderDialog provider dependencies", () => {
     vi.mocked(eventbus.emit).mockRestore();
   });
 
-  it("offers the setup flow of the provider this one needs", async () => {
+  it("says under its name which provider it needs", async () => {
+    await openDialog();
+
+    expect(
+      document.querySelector("[data-testid='provider-needs']")?.textContent,
+    ).toContain("settings.provider_needs");
+    expect(i18nMock.t).toHaveBeenCalledWith("settings.provider_needs", [
+      "Spotify",
+    ]);
+  });
+
+  it("sets up the provider it needs first, then continues with this one", async () => {
     const wrapper = await openDialog();
 
     document
       .querySelector<HTMLElement>("[data-testid='provider-row']")
       ?.click();
     await flushPromises();
-    const request = emitted("deleteConfirmationDialog") as
-      DeleteConfirmationDialogEvent | undefined;
 
     expect(nativeConfirm).not.toHaveBeenCalled();
-    expect(request?.message).toBe("settings.provider_depends_on_confirm");
-    // setting up another provider destroys nothing
-    expect(request?.destructive).toBe(false);
-    expect(emitted("setupFlowDialog")).toBeUndefined();
-
-    request?.onConfirm();
-
+    expect(emitted("deleteConfirmationDialog")).toBeUndefined();
+    expect(apiMock.getProviderConfigs).toHaveBeenCalledWith(
+      undefined,
+      "spotify",
+    );
     expect(emitted("setupFlowDialog")).toEqual({
       kind: "provider",
       domain: "spotify",
+      continueWith: { domain: "spotify_connect" },
     });
     expect(wrapper.emitted("update:show")?.at(-1)).toEqual([false]);
+  });
+
+  it("does not set up again a provider it needs that is set up but not running", async () => {
+    apiMock.getProviderConfigs.mockImplementation(
+      async (_type?: ProviderType, domain?: string) =>
+        domain === "spotify" ? [providerConfig({ domain: "spotify" })] : [],
+    );
+    await openDialog();
+
+    document
+      .querySelector<HTMLElement>("[data-testid='provider-row']")
+      ?.click();
+    await flushPromises();
+
+    expect(emitted("setupFlowDialog")).toEqual({
+      kind: "provider",
+      domain: "spotify_connect",
+    });
   });
 });
 
@@ -466,6 +550,7 @@ async function openDialog(
     providerType?: ProviderType;
     multiInstanceOnly?: boolean;
     selfServiceOnly?: boolean;
+    aiServiceOnly?: boolean;
   } = {},
 ): Promise<VueWrapper> {
   const wrapper = mount(AddProviderDialog, {

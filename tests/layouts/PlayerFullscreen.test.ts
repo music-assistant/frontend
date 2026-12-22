@@ -1,6 +1,8 @@
 import { EMPTY_COLOR_PALETTE } from "@/helpers/utils";
 import BookmarkDialog from "@/components/BookmarkDialog.vue";
 import LyricsViewer from "@/components/LyricsViewer.vue";
+import MenuItemIcon from "@/components/MenuItemIcon.vue";
+import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import { useLyricsOffset } from "@/composables/lyrics/useLyricsOffset";
 import PlayerFullscreen from "@/layouts/default/PlayerOSD/PlayerFullscreen.vue";
 import QueueBookmarkRow from "@/layouts/default/PlayerOSD/QueueBookmarkRow.vue";
@@ -13,9 +15,22 @@ import {
   PlaybackState,
   ProviderFeature,
 } from "@/plugins/api/interfaces";
-import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import {
+  flushPromises,
+  mount,
+  shallowMount,
+  type VueWrapper,
+} from "@vue/test-utils";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
+import { h, nextTick } from "vue";
 import { toast } from "vue-sonner";
 import { providerInstance } from "../fixtures/providerInstance";
 
@@ -25,6 +40,7 @@ import { providerInstance } from "../fixtures/providerInstance";
 vi.mock("@/plugins/api", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   const api = reactive({
+    players: {},
     queues: {},
     queueElapsedTime: {},
     // the menu's ai dj entry derives availability from the provider list
@@ -62,7 +78,10 @@ vi.mock("@/plugins/auth", async () => {
   const { BUILTIN_ROLE_SCOPES, scopeChecker } =
     await import("../fixtures/scopes");
   return {
-    authManager: { hasScope: vi.fn(scopeChecker(BUILTIN_ROLE_SCOPES.user)) },
+    authManager: {
+      hasScope: vi.fn(scopeChecker(BUILTIN_ROLE_SCOPES.user)),
+      isDashboardViewer: () => false,
+    },
   };
 });
 
@@ -96,6 +115,8 @@ vi.mock("@/layouts/default/PlayerOSD/useFullscreenQueue", async () => {
       }),
       totalItems: computed(() => (store.curQueueItem ? 1 : 0)),
       upNextCount: computed(() => 0),
+      hasAutoplayItems: computed(() => false),
+      playingFrom: computed(() => []),
       queueEnded: computed(() => false),
       totalSize: computed(() => 0),
       measureRow: vi.fn(),
@@ -261,6 +282,7 @@ async function seedPlayingQueue(): Promise<void> {
     playback_state: PlaybackState.PLAYING,
     current_media: {
       media_type: MediaType.AUDIOBOOK,
+      title: "Book",
       queue_item_id: "item-1",
     },
   };
@@ -335,12 +357,12 @@ describe("PlayerFullscreen chapter queue", () => {
     vi.useRealTimers();
   });
 
-  async function mountChapterQueue(): Promise<VueWrapper> {
+  async function mountChapterQueue(showQueueItems = true): Promise<VueWrapper> {
     await seedPlayingQueue();
     const { store } = await import("@/plugins/store");
     const testStore = store as unknown as TestStore;
     testStore.showFullscreenPlayer = true;
-    testStore.showQueueItems = true;
+    testStore.showQueueItems = showQueueItems;
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
@@ -350,6 +372,11 @@ describe("PlayerFullscreen chapter queue", () => {
           "v-card": { template: "<div><slot /></div>" },
           // rendered, so its chapter and bookmark rows can be checked here
           QueueChapterList: false,
+          "v-card-title": { template: '<div class="title"><slot /></div>' },
+          "v-card-subtitle": {
+            template: '<div class="subtitle"><slot /></div>',
+          },
+          MarqueeText: { template: "<span><slot /></span>" },
         },
       },
     });
@@ -373,6 +400,16 @@ describe("PlayerFullscreen chapter queue", () => {
     expect(
       fullscreen.findAll(".queue-chapter")[0].attributes("aria-current"),
     ).toBeUndefined();
+  });
+
+  it("titles the playing chapter above the book with the queue hidden", async () => {
+    const fullscreen = await mountChapterQueue(false);
+    expect(fullscreen.get(".title").text()).toBe("First");
+    expect(fullscreen.get(".subtitle").text()).toBe("Book");
+
+    await vi.advanceTimersByTimeAsync(51_000);
+    await nextTick();
+    expect(fullscreen.get(".title").text()).toBe("Second");
   });
 
   it("seeks to a chapter start without reloading the media", async () => {
@@ -459,16 +496,16 @@ describe("PlayerFullscreen chapter queue", () => {
             : [
                 x.findComponent(QueueBookmarkRow).props("bookmark").name,
                 x.findComponent(QueueBookmarkRow).props("inChapter"),
-                x.findComponent(QueueBookmarkRow).props("time"),
+                x.findComponent(QueueBookmarkRow).props("bookmark").start,
               ],
         ),
       ).toEqual([
         // with the position it takes, and the bookmarks within their chapter
         ["add_bookmark", "00:10"],
-        ["First", "01:00"],
+        ["First", "00:00"],
         ["In the first", true, 30],
         ["Second", "01:00"],
-        ["In the second", true, 30],
+        ["In the second", true, 90],
       ]);
       const bookmarkRows = fullscreen.findAllComponents(QueueBookmarkRow);
       // edits where the provider takes them, or Music Assistant keeps them
@@ -545,7 +582,7 @@ describe("PlayerFullscreen chapter queue", () => {
     expect(
       fullscreen
         .findAllComponents(QueueBookmarkRow)
-        .map((x) => [x.props("inChapter"), x.props("time")]),
+        .map((x) => [x.props("inChapter"), x.props("bookmark").start]),
     ).toEqual([[false, 90]]);
     // the position it takes, in the whole book as well
     await vi.advanceTimersByTimeAsync(60_000);
@@ -894,11 +931,11 @@ describe("PlayerFullscreen overflow menu", () => {
     // the bus is typed per event, so the payload only takes a shape here
     const calls = emit.mock.calls as unknown as [
       string,
-      { items: { label: string }[] },
+      { items: ContextMenuItem[] },
     ][];
     const call = calls.find(([event]) => event === "contextmenu");
     if (!call) throw new Error("the overflow button opened no menu");
-    return call[1].items.map((item) => item.label);
+    return call[1].items;
   }
 
   // the playback speed is a per-item setting, so it only belongs to the
@@ -908,9 +945,27 @@ describe("PlayerFullscreen overflow menu", () => {
     { mediaType: MediaType.PODCAST_EPISODE, offered: true },
     { mediaType: MediaType.TRACK, offered: false },
   ])("offers the playback speed for $mediaType: $offered", async (testCase) => {
-    const labels = await openOverflowMenu(testCase.mediaType);
+    const labels = (await openOverflowMenu(testCase.mediaType)).map(
+      (item) => item.label,
+    );
 
     expect(labels.includes("change_playback_speed")).toBe(testCase.offered);
+  });
+
+  it("renders the overflow action icons without Vuetify", async () => {
+    const items = await openOverflowMenu(MediaType.AUDIOBOOK);
+    const icons = items.filter((item) => item.icon);
+    const rendered = mount({
+      render: () =>
+        h(
+          "div",
+          icons.map((item) => h(MenuItemIcon, { icon: item.icon })),
+        ),
+    });
+
+    expect(rendered.findAll("svg")).toHaveLength(icons.length);
+    expect(rendered.find(".v-icon").exists()).toBe(false);
+    rendered.unmount();
   });
 });
 
@@ -1073,5 +1128,32 @@ describe("PlayerFullscreen source badge", () => {
     const fullscreen = await mountDetails();
 
     expect(fullscreen.get(".title").text()).toBe("Kitchen");
+  });
+});
+
+describe("PlayerFullscreen Escape key", () => {
+  const pressEscape = (target: HTMLElement) =>
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+  it("closes the player, except when pressed inside an open menu or popover", async () => {
+    const { store } = await import("@/plugins/store");
+    const testStore = store as unknown as TestStore;
+    wrapper = shallowMount(PlayerFullscreen, {
+      props: { colorPalette: EMPTY_COLOR_PALETTE },
+    });
+    testStore.showFullscreenPlayer = true;
+    await nextTick();
+
+    const menu = document.body.appendChild(document.createElement("div"));
+    onTestFinished(() => menu.remove());
+    menu.setAttribute("data-dismissable-layer", "");
+
+    pressEscape(menu);
+    expect(testStore.showFullscreenPlayer).toBe(true);
+
+    pressEscape(document.body);
+    expect(testStore.showFullscreenPlayer).toBe(false);
   });
 });

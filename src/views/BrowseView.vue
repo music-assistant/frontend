@@ -13,7 +13,7 @@
       library-toolbar
       :show-count="false"
       :load-paged-data="loadItems"
-      :path="path"
+      :path="listingPath"
       :allow-key-hooks="true"
       :icon="Folder"
     >
@@ -56,7 +56,12 @@ import ToolbarHeading, {
   type ToolbarHeadingItem,
 } from "@/components/ToolbarHeading.vue";
 import { Button } from "@/components/ui/button";
-import { parentBrowsePath } from "@/helpers/browse_path";
+import {
+  browseLevelTitle,
+  browsePathLevels,
+  browsePathWithoutFilters,
+  parentBrowsePath,
+} from "@/helpers/browse_path";
 import api from "@/plugins/api";
 import {
   ListingType,
@@ -79,34 +84,26 @@ const currentFolder = ref<BrowseFolder>();
 
 const isRoot = computed(() => !props.path || props.path === "root");
 
+// a Discover row keeps one set of listing settings, whatever its filters
+const listingPath = computed(() =>
+  props.path ? browsePathWithoutFilters(props.path) : props.path,
+);
+
 const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
   const path = props.path;
   if (isRoot.value || !path) return [];
 
-  // a browse path reads as "<provider>://<folder>/<folder>", where the provider
-  // prefix is a level of its own that lists that provider's top-level folders
-  const [providerPart, folderPart] = path.includes("://")
-    ? path.split("://")
-    : ["", path];
-  const prefix = providerPart ? `${providerPart}://` : "";
-  const folders = folderPart.split("/").filter((folder) => folder.length > 0);
-
-  const items: ToolbarHeadingItem[] = [];
-  if (providerPart) {
-    items.push({
-      title: api.getProviderName(providerPart),
-      disabled: folders.length === 0,
-      to: browseRoute(prefix),
-    });
-  }
-  folders.forEach((folder, index) => {
-    items.push({
-      title: folder,
-      disabled: index === folders.length - 1,
-      to: browseRoute(prefix + folders.slice(0, index + 1).join("/")),
-    });
-  });
-  return items;
+  const names = {
+    discover: t("discover"),
+    folderName,
+    providerName: (providerId: string) => api.getProviderName(providerId),
+  };
+  const levels = browsePathLevels(path);
+  return levels.map((level, index) => ({
+    title: browseLevelTitle(level, names),
+    disabled: index === levels.length - 1,
+    to: browseRoute(level.path),
+  }));
 });
 
 watch(
@@ -116,7 +113,10 @@ watch(
     hasOnlyFolders.value = false;
     if (isRoot.value || !path) return;
     // opened without passing through the parent listing (a reload or a link)
-    const folder = knownFolders.get(path) ?? (await findInParentListing(path));
+    // a filtered Discover row is listed under its path without the filters
+    const folderPath = browsePathWithoutFilters(path);
+    const folder =
+      knownFolders.get(folderPath) ?? (await findInParentListing(folderPath));
     // the user may have moved on while the parent listing loaded
     if (path === props.path) currentFolder.value = folder;
   },
@@ -146,6 +146,13 @@ const loadItems = async function (params: LoadDataParams) {
       : hasOnlyFolders.value && pageHasOnlyFolders;
   return items;
 };
+
+// the name of a folder listed so far; reads the current folder reactively so
+// the breadcrumbs pick up its name once a deep link has looked it up
+const folderName = (path: string): string | undefined =>
+  currentFolder.value?.path === path
+    ? currentFolder.value.name
+    : knownFolders.get(path)?.name;
 
 const browseRoute = (path: string) => ({
   name: "browse",

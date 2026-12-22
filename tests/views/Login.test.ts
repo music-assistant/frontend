@@ -58,12 +58,14 @@ vi.mock("@/plugins/api", async () => {
   // assignments to a plain { value } would never reach the watcher.
   const { ref } = await vi.importActual<typeof import("vue")>("vue");
   mocks.apiState = ref(mocks.apiState.value);
+  mocks.serverInfo = ref(mocks.serverInfo.value);
   return {
     ConnectionLostError: class ConnectionLostError extends Error {},
     ConnectionState: {
       AUTHENTICATED: "authenticated",
       AUTHENTICATING: "authenticating",
       AUTH_REQUIRED: "auth_required",
+      CONNECTED: "connected",
       DISCONNECTED: "disconnected",
       FAILED: "failed",
       RECONNECTING: "reconnecting",
@@ -647,6 +649,21 @@ describe("guest join login", () => {
     expect(mocks.routerReplace).toHaveBeenCalledWith({ name: "guest" });
   });
 
+  it("signs in as soon as server info arrives without advancing the clock", async () => {
+    vi.useFakeTimers();
+    setLocation("?remote=1");
+    mocks.getStoredRemoteId.mockReturnValue("ABCDEFGH1234512345ABCDEFGH");
+    mocks.getToken.mockReturnValue("stored-token");
+    const info = mocks.serverInfo.value;
+    mocks.serverInfo.value = null;
+    mountLogin();
+    await flushPromises();
+    expect(mocks.authenticateWithToken).not.toHaveBeenCalled();
+    mocks.serverInfo.value = info;
+    await flushPromises();
+    expect(mocks.authenticateWithToken).toHaveBeenCalledWith("stored-token");
+  });
+
   it("keeps a pending remote join through an API recovery timeout", async () => {
     const remoteId = "ABCDEFGH1234512345ABCDEFGH";
     setLocation("?remote=1");
@@ -905,6 +922,36 @@ describe("connection state changes", () => {
     await flushPromises();
     expect(wrapper.text()).not.toContain("Reconnecting");
     expect(wrapper.text()).toContain("Connect");
+    wrapper.unmount();
+  });
+
+  it("does not call the first Home Assistant connection a reconnect", async () => {
+    setLocation("hassio_ingress/server/");
+    mockHostedFrontend();
+    mocks.serverInfo.value = {
+      homeassistant_addon: true,
+      server_id: "server-id",
+    };
+    mocks.getCurrentUserInfo.mockReturnValue(new Promise(() => {}));
+    const wrapper = mountLogin();
+    await flushPromises();
+
+    mocks.apiState.value = "connected";
+
+    await flushPromises();
+    expect(wrapper.text()).toContain("Authenticating...");
+    expect(wrapper.text()).not.toContain("Reconnecting");
+    wrapper.unmount();
+  });
+
+  it("shows the reconnecting screen when mounted into a live connection", async () => {
+    mockStandaloneFrontend();
+    mocks.apiState.value = "connected";
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(wrapper.text()).toContain("Reconnecting");
     wrapper.unmount();
   });
 

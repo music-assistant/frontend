@@ -1,5 +1,10 @@
 <template>
-  <Toaster rich-colors close-button />
+  <!-- the fullscreen player covers the bars, so toasts keep to the bottom there -->
+  <Toaster
+    rich-colors
+    close-button
+    :class="store.showFullscreenPlayer ? undefined : 'toaster--above-bars'"
+  />
 
   <!-- Only the public web app can reach a server older than this frontend supports -->
   <ServerOutdated v-if="api.serverOutdated" />
@@ -52,6 +57,7 @@ import HomeAssistantMenuButton from "@/components/HomeAssistantMenuButton.vue";
 import ServerOutdated from "@/components/ServerOutdated.vue";
 import { Toaster } from "@/components/ui/sonner";
 import { loadRoles } from "@/composables/roles";
+import { trackLiveSources } from "@/composables/useLiveSources";
 import { useReconnectGrace } from "@/composables/useReconnectGrace";
 import { initGlobalShortcutsSync } from "@/composables/useShortcuts";
 import { useThemePreference } from "@/composables/useThemePreference";
@@ -79,7 +85,7 @@ import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
 import { getDeviceName } from "@/plugins/api/helpers";
 import authManager from "@/plugins/auth";
-import { i18n, resolveLocale } from "@/plugins/i18n";
+import { canonicalizeLocale, i18n, resolveLocale } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -88,7 +94,7 @@ import SendspinPlayer from "./components/SendspinPlayer.vue";
 import PlayerBrowserMediaControls from "./layouts/default/PlayerOSD/PlayerBrowserMediaControls.vue";
 import {
   pruneStaleProviderFilters,
-  runAfterPreferenceWrites,
+  refreshCurrentUser,
 } from "./composables/userPreferences";
 import { initializeCompanionIntegration } from "./plugins/companion";
 import {
@@ -116,6 +122,7 @@ import {
   useFirstRunSetup,
 } from "@/composables/useFirstRunSetup";
 import { useOnboarding } from "@/composables/useOnboarding";
+import { offerOnboardingSurvey } from "@/composables/useOnboardingSurvey";
 
 const router = useRouter();
 // the wizard for a fresh install and the welcome for a new member both open as
@@ -231,36 +238,16 @@ const handleRemoteAuthenticated = async (credentials: {
   user?: User;
 }) => {
   try {
-    let user = credentials.user;
-
-    if (credentials.user && !credentials.token && !credentials.username) {
-      // Ingress mode: user is already authenticated by the server
-      authManager.setCurrentUser(credentials.user);
-      api.state.value = ConnectionState.AUTHENTICATED;
-    } else if (credentials.token && credentials.user) {
-      authManager.setToken(
-        credentials.token,
-        getCurrentAuthConnectionIdentity(),
-      );
-      authManager.setCurrentUser(credentials.user);
-    } else if (credentials.username && credentials.password) {
-      const result = await api.loginWithCredentials(
+    let { user, token } = credentials;
+    if (credentials.username && credentials.password) {
+      ({ user, token } = await api.loginWithCredentials(
         credentials.username,
         credentials.password,
         getDeviceName(),
-      );
-      authManager.setToken(result.token, getCurrentAuthConnectionIdentity());
-      user = result.user;
-      if (user) {
-        authManager.setCurrentUser(user);
-      }
-    } else {
-      throw new Error("Invalid authentication credentials");
+      ));
     }
-
-    if (user) {
-      store.currentUser = user;
-    }
+    if (!user) throw new Error("Invalid authentication credentials");
+    if (token) authManager.setToken(token, getCurrentAuthConnectionIdentity());
 
     // Update remote connection manager
     if (
@@ -272,6 +259,7 @@ const handleRemoteAuthenticated = async (credentials: {
     remoteConnectionManager.setAuthenticated(
       api.serverInfo.value?.server_id || undefined,
     );
+    publishAuthenticated(user);
   } catch (error) {
     console.error("[App] Authentication failed:", error);
     if (loginComponent.value) {
@@ -329,7 +317,7 @@ async function migrateLocalStorageToUserPreferences() {
   }
 }
 
-const completeInitialization = async () => {
+const completeInitialization = async (signedInUser?: User) => {
   // Read the onboarding request before anything can return early: the server's
   // setup flow appends ?onboard=true, and dropping it right away keeps a reload
   // from sending the user back into the wizard.
@@ -368,13 +356,13 @@ const completeInitialization = async () => {
     });
   }
 
-  const userInfo = await api.getCurrentUserInfo();
+  // A session already authenticated at mount has no sign-in result here.
+  const userInfo = signedInUser ?? (await api.getCurrentUserInfo());
   if (!userInfo) {
     console.error("[App] No user info received");
     return;
   }
-  authManager.setCurrentUser(userInfo);
-  store.currentUser = userInfo;
+  if (!signedInUser) authManager.setCurrentUser(userInfo);
   store.serverInfo = serverInfo;
   // the roles, with the scopes each grants for the parts of the ui gated on one
   await loadRoles();
@@ -412,14 +400,7 @@ const completeInitialization = async () => {
     await api.fetchState();
     // Drop persisted filters for providers that are no longer installed.
     await pruneStaleProviderFilters();
-    store.libraryArtistsCount = await api.getLibraryArtistsCount();
-    store.libraryAlbumsCount = await api.getLibraryAlbumsCount();
-    store.libraryPlaylistsCount = await api.getLibraryPlaylistsCount();
-    store.libraryRadiosCount = await api.getLibraryRadiosCount();
-    store.libraryTracksCount = await api.getLibraryTracksCount();
-    store.libraryPodcastsCount = await api.getLibraryPodcastsCount();
-    store.libraryAudiobooksCount = await api.getLibraryAudiobooksCount();
-    store.libraryGenresCount = await api.getLibraryGenresCount();
+    trackLiveSources();
   } else if (isDashboardViewer) {
     console.debug("[App] Dashboard viewer - fetching player/queue state only");
     // Dashboards render live player/queue state, which regular guests don't need
@@ -441,15 +422,22 @@ const completeInitialization = async () => {
   } else if (isGuestAccessSession) {
     router.push("/guest");
   } else if (isDashboardViewer) {
+    // A re-cast to a session that is still authenticated never reaches the login
+    // flow, so the url it was launched with is what re-pins it; the stored path
+    // only covers a plain reload, whose url no longer carries one.
     const pinnedPath = sanitizeDashboardViewerPath(
-      sessionStorage.getItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY),
+      urlParams.get("path") ??
+        sessionStorage.getItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY),
     );
+    sessionStorage.setItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY, pinnedPath);
     router.replace(pinnedPath);
   } else if (shouldOpenWelcome()) {
     // someone who has just been given an account of their own is welcomed into
     // the app once; everyone else finds the welcome again in the settings,
     // whenever they want it
     openOnboarding();
+  } else {
+    offerOnboardingSurvey();
   }
   // Don't push to any route here - let the router handle navigation naturally
   // from the URL hash. The router config already redirects "/" to "/discover"
@@ -548,6 +536,21 @@ onMounted(async () => {
     },
   );
 
+  // the theme follows its preference as soon as that changes
+  watch(
+    () => store.currentUser?.preferences?.theme,
+    () => setTheme(),
+  );
+
+  // screen readers pick their voice from the document language
+  watch(
+    () => i18n.global.locale.value,
+    (locale) => {
+      document.documentElement.lang = canonicalizeLocale(locale as string);
+    },
+    { immediate: true },
+  );
+
   // Push UI locale changes to the server so server-provided strings (config labels, media/folder
   // names, provider descriptions) re-localize. Initial/reconnect locale is sent from the api on
   // ServerInfo; this catches later changes (language preference applied, manual switch).
@@ -606,8 +609,7 @@ onMounted(async () => {
           try {
             const user = await api.getCurrentUserInfo();
             if (user) {
-              authManager.setCurrentUser(user);
-              api.state.value = ConnectionState.AUTHENTICATED;
+              publishAuthenticated(user);
             } else {
               api.requireAuthentication();
             }
@@ -623,7 +625,7 @@ onMounted(async () => {
             try {
               const result = await api.authenticateWithToken(storedToken);
               if (result.user) {
-                authManager.setCurrentUser(result.user);
+                publishAuthenticated(result.user);
               }
             } catch (error) {
               console.error(
@@ -641,7 +643,7 @@ onMounted(async () => {
       }
 
       if (newState === ConnectionState.AUTHENTICATED) {
-        await completeInitialization();
+        await completeInitialization(store.currentUser);
       }
     },
   );
@@ -660,38 +662,18 @@ onMounted(async () => {
     }
     // The server rewrites the sidebar shortcuts held on the user when a provider is removed.
     // Refresh before pruning, which saves preferences and would write the old set back.
-    // The refresh takes its turn among the preference writes: it waits for the ones on
-    // their way out and holds up the ones after it until it is in, so nothing is pruned
-    // or written from a snapshot older than the last write.
-    // It is about the account the event arrived for, as the prune below is about the one
-    // that started it: a copy fetched for a session that has since been signed out of
-    // must not land on whoever is signed in now.
     // Without a fresh user there is nothing safe to prune against, so leave it for next time.
-    const userId = store.currentUser?.user_id;
-    const refreshed = await runAfterPreferenceWrites(async () => {
-      if (store.currentUser?.user_id !== userId) {
-        return false;
-      }
-      const userInfo = await api.getCurrentUserInfo();
-      if (!userInfo) {
-        return false;
-      }
-      if (
-        store.currentUser?.user_id !== userId ||
-        userInfo.user_id !== userId
-      ) {
-        return false;
-      }
-      authManager.setCurrentUser(userInfo);
-      store.currentUser = userInfo;
-      return true;
-    });
+    const refreshed = await refreshCurrentUser();
     if (!refreshed) {
       return;
     }
     // the prune takes a turn of its own, so it is never started from inside one
     await pruneStaleProviderFilters();
   });
+
+  // every save sends the whole preference set, so a copy another tab or device of
+  // this user has since changed would write that change off again
+  api.subscribe(EventType.USER_UPDATED, () => refreshCurrentUser());
 });
 
 onUnmounted(() => {
@@ -700,6 +682,12 @@ onUnmounted(() => {
 
 function applyForceMobileLayout() {
   store.forceMobileLayout = readDeviceSetting(FORCE_MOBILE_LAYOUT) === "true";
+}
+
+/** Publish the verified user before the authentication watcher runs. */
+function publishAuthenticated(user: User) {
+  authManager.setCurrentUser(user);
+  api.state.value = ConnectionState.AUTHENTICATED;
 }
 
 function getCurrentAuthConnectionIdentity() {

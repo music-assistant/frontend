@@ -125,8 +125,8 @@
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <!-- bg-secondary paints Vuetify's own teal, so the pill takes the
-                 muted surface instead -->
+              <!-- bg-muted, because Vuetify's .bg-secondary forces its own text
+                 colour over text-muted-foreground -->
               <Badge
                 v-if="!isPhone && row.hidden"
                 variant="secondary"

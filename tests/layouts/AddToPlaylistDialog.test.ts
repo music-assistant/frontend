@@ -1,29 +1,43 @@
 /**
  * Creating a playlist from the add-to-playlist sheet asks for its name in the
- * app's own dialog, and adds the selected items to what it creates.
+ * app's own dialog, and adds the selected items, or a whole queue, to what it
+ * creates.
  */
 import AddToPlaylistDialog from "@/layouts/default/AddToPlaylistDialog.vue";
-import { MediaType, ProviderFeature } from "@/plugins/api/interfaces";
-import { eventbus } from "@/plugins/eventbus";
+import {
+  MediaType,
+  ProviderFeature,
+  ProviderSharing,
+  type User,
+} from "@/plugins/api/interfaces";
+import { eventbus, type PlaylistDialogEvent } from "@/plugins/eventbus";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playlist } from "../fixtures/playlist";
 import { providerMapping } from "../fixtures/providerMapping";
+import { queueItem } from "../fixtures/queueItem";
 import { track } from "../fixtures/track";
+import { user } from "../fixtures/user";
 
-const { apiMock, storeMock } = vi.hoisted(() => ({
+const { apiMock, authMock, storeMock } = vi.hoisted(() => ({
   apiMock: {
     providers: {} as Record<string, unknown>,
     addPlaylistTracks: vi.fn(),
     createPlaylist: vi.fn(),
     getLibraryPlaylists: vi.fn(),
     getProvider: vi.fn(),
+    getPlayerQueueItems: vi.fn(),
+    queueCommandAddToPlaylist: vi.fn(),
   },
-  storeMock: { dialogActive: false, currentUser: undefined },
+  authMock: { hasScope: vi.fn(() => true) },
+  storeMock: {
+    dialogActive: false,
+    currentUser: undefined as User | undefined,
+  },
 }));
 
 vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
-vi.mock("@/plugins/auth", () => ({ authManager: { hasScope: () => true } }));
+vi.mock("@/plugins/auth", () => ({ authManager: authMock }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
 vi.mock("@/components/MediaItemThumb.vue", () => ({
@@ -51,6 +65,8 @@ enableAutoUnmount(afterEach);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  authMock.hasScope.mockReturnValue(true);
+  storeMock.currentUser = undefined;
   apiMock.providers = { "builtin--1": builtin };
   apiMock.getLibraryPlaylists.mockResolvedValue([]);
   apiMock.getProvider.mockReturnValue(builtin);
@@ -108,6 +124,95 @@ describe("AddToPlaylistDialog creating a playlist", () => {
   });
 });
 
+describe("AddToPlaylistDialog adding a queue", () => {
+  const queueEvent = { items: [], queueId: "queue-1" };
+
+  beforeEach(() => {
+    apiMock.getPlayerQueueItems.mockResolvedValue([
+      queueItem({ media_item: track({ item_id: "7" }) }),
+    ]);
+  });
+
+  it("adds the whole queue to the picked playlist", async () => {
+    apiMock.getLibraryPlaylists.mockResolvedValue([
+      targetPlaylist("5", "Road trip", "Alice"),
+    ]);
+    const wrapper = await openSheet(queueEvent);
+
+    // the queue's first item decides which playlists can take it
+    expect(apiMock.getPlayerQueueItems).toHaveBeenCalledWith("queue-1", 1, 0);
+    expect(wrapper.text()).toContain("add_queue_to_playlist");
+    expect(rowTitles(wrapper)).toEqual(["Road trip", "new_playlist"]);
+
+    await wrapper.get(".playlist-list button").trigger("click");
+
+    expect(apiMock.queueCommandAddToPlaylist).toHaveBeenCalledWith(
+      "queue-1",
+      "5",
+    );
+    expect(apiMock.addPlaylistTracks).not.toHaveBeenCalled();
+    expect(wrapper.find(".playlist-sheet").exists()).toBe(false);
+  });
+
+  it("adds the whole queue to a new playlist", async () => {
+    const wrapper = await openSheet(queueEvent);
+
+    await wrapper.get(".playlist-list button").trigger("click");
+    await wrapper.get(".name-dialog input").setValue("Road trip");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(apiMock.createPlaylist).toHaveBeenCalledWith(
+      "Road trip",
+      "builtin--1",
+      [MediaType.TRACK],
+    );
+    expect(apiMock.queueCommandAddToPlaylist).toHaveBeenCalledWith(
+      "queue-1",
+      "42",
+    );
+    expect(apiMock.addPlaylistTracks).not.toHaveBeenCalled();
+  });
+
+  it("adds items again after it was opened for a queue", async () => {
+    apiMock.getLibraryPlaylists.mockResolvedValue([
+      targetPlaylist("5", "Road trip", "Alice"),
+    ]);
+    const wrapper = await openSheet(queueEvent);
+
+    eventbus.emit("playlistdialog", { items: [track({ item_id: "1" })] });
+    await flushPromises();
+    await wrapper.get(".playlist-list button").trigger("click");
+
+    expect(wrapper.text()).not.toContain("add_queue_to_playlist");
+    expect(apiMock.addPlaylistTracks).toHaveBeenCalledWith("5", [
+      "library://track/1",
+    ]);
+    expect(apiMock.queueCommandAddToPlaylist).not.toHaveBeenCalled();
+  });
+});
+
+describe("AddToPlaylistDialog with a large library", () => {
+  it("offers a playlist beyond the first page of the library", async () => {
+    // the server sends 500 rows unless asked otherwise
+    const serverDefaultLimit = 500;
+    const library = [
+      ...Array.from({ length: serverDefaultLimit }, (_, index) =>
+        playlist({ item_id: `ro-${index}`, is_editable: false }),
+      ),
+      targetPlaylist("501", "Road trip", ""),
+    ];
+    apiMock.getLibraryPlaylists.mockImplementation(
+      async (_favorite, _search, limit = serverDefaultLimit, offset = 0) =>
+        library.slice(offset, offset + limit),
+    );
+
+    const wrapper = await openSheet();
+
+    expect(rowTitles(wrapper)).toEqual(["Road trip", "new_playlist"]);
+  });
+});
+
 describe("AddToPlaylistDialog search", () => {
   beforeEach(() => {
     apiMock.getLibraryPlaylists.mockResolvedValue([
@@ -148,6 +253,60 @@ describe("AddToPlaylistDialog search", () => {
   });
 });
 
+describe("AddToPlaylistDialog for a member who does not manage the library", () => {
+  beforeEach(() => {
+    authMock.hasScope.mockReturnValue(false);
+    storeMock.currentUser = user({ user_id: "member" });
+    apiMock.providers = {
+      "builtin--1": builtin,
+      "spotify--1": {
+        instance_id: "spotify--1",
+        domain: "spotify",
+        name: "Spotify",
+        available: true,
+        is_streaming_provider: true,
+        supported_features: [ProviderFeature.PLAYLIST_TRACKS_EDIT],
+      },
+    };
+  });
+
+  it("lists the playlists without a record and the member's own", async () => {
+    // a library listing sends summaries, which leave out the access key of a
+    // playlist without a record instead of sending null
+    const streaming = playlist({
+      item_id: "1",
+      name: "Streaming mix",
+      is_editable: true,
+      provider_mappings: [
+        providerMapping({
+          provider_domain: "spotify",
+          provider_instance: "spotify--1",
+        }),
+      ],
+    });
+    delete streaming.access;
+    const recordFor = (owner: string) => ({
+      owner,
+      sharing: ProviderSharing.PRIVATE,
+      shared_users: [],
+      collaborative: false,
+    });
+    apiMock.getLibraryPlaylists.mockResolvedValue([
+      streaming,
+      { ...targetPlaylist("2", "Mine", ""), access: recordFor("member") },
+      { ...targetPlaylist("3", "Not mine", ""), access: recordFor("other") },
+    ]);
+
+    const wrapper = await openSheet();
+
+    expect(rowTitles(wrapper)).toEqual([
+      "Streaming mix",
+      "Mine",
+      "new_playlist",
+    ]);
+  });
+});
+
 const passthroughStub = { template: "<div><slot /></div>" };
 // the real dialog and sheet only mount their content while they are open, so
 // the stubs do too
@@ -157,7 +316,9 @@ const openOnlyStub = (className: string) => ({
   template: `<div v-if="open" class="${className}"><slot /></div>`,
 });
 
-async function openSheet() {
+async function openSheet(
+  event: PlaylistDialogEvent = { items: [track({ item_id: "1" })] },
+) {
   const wrapper = mount(AddToPlaylistDialog, {
     global: {
       mocks: { $t: (key: string) => key },
@@ -190,7 +351,7 @@ async function openSheet() {
       },
     },
   });
-  eventbus.emit("playlistdialog", { items: [track({ item_id: "1" })] });
+  eventbus.emit("playlistdialog", event);
   await flushPromises();
   return wrapper;
 }

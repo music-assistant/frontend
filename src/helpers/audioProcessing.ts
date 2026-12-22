@@ -12,9 +12,11 @@ import {
   SlidersHorizontal,
   TrendingDown,
   TrendingUp,
+  Volume1,
   Waves,
 } from "@lucide/vue";
 import {
+  ContentType,
   DSPFilterType,
   HighLowPassMode,
   type BalanceFilter,
@@ -25,6 +27,7 @@ import {
   type DSPFilter,
   type GainFilter,
   type HighLowPassFilter,
+  type LoudnessFilter,
   type SafetyLimiterFilter,
   type ParametricEQBand,
   type ParametricEQFilter,
@@ -33,11 +36,65 @@ import {
   type TransposeFilter,
 } from "@/plugins/api/interfaces";
 
+// the codecs the server counts as lossless (ContentType.is_lossless there)
+export const LOSSLESS_CODECS = new Set<string>([
+  ContentType.FLAC,
+  ContentType.ALAC,
+  ContentType.WAV,
+  ContentType.AIFF,
+  ContentType.DSF,
+  ContentType.WAVPACK,
+  ContentType.WMALOSSLESS,
+  ContentType.TAK,
+  ContentType.APE,
+  ContentType.TRUEHD,
+  ContentType.RA_144,
+  ContentType.PCM,
+  ContentType.PCM_S16LE,
+  ContentType.PCM_S24LE,
+  ContentType.PCM_S32LE,
+  ContentType.PCM_F32LE,
+  ContentType.PCM_F64LE,
+  ContentType.PCM_S16BE,
+  ContentType.PCM_S24BE,
+  ContentType.PCM_S32BE,
+  ContentType.PCM_BLURAY,
+  ContentType.PCM_DVD,
+  ContentType.DSD_LSBF,
+  ContentType.DSD_MSBF,
+  ContentType.DSD_LSBF_PLANAR,
+  ContentType.DSD_MSBF_PLANAR,
+]);
+
 export function sanitizeDSPPresetConfig(config: DSPConfig): DSPConfig {
   return {
     ...structuredClone(toRaw(config)),
     preset_id: null,
   };
+}
+
+/** Where a new filter goes: ahead of a Safety Limiter that ends the list. */
+export function newFilterIndex(filters: DSPFilter[]): number {
+  return filters.at(-1)?.type === DSPFilterType.SAFETY_LIMITER
+    ? filters.length - 1
+    : filters.length;
+}
+
+export function loudnessFilter(config: DSPConfig): LoudnessFilter | undefined {
+  return config.filters.find(
+    (filter): filter is LoudnessFilter =>
+      filter.type === DSPFilterType.LOUDNESS,
+  );
+}
+
+/** Where a new loudness filter goes: ahead of the first Safety Limiter or Compressor. */
+export function loudnessInsertIndex(filters: DSPFilter[]): number {
+  const index = filters.findIndex(
+    (filter) =>
+      filter.type === DSPFilterType.SAFETY_LIMITER ||
+      filter.type === DSPFilterType.COMPRESSOR,
+  );
+  return index === -1 ? filters.length : index;
 }
 
 export function areDSPConfigsEqual(left: DSPConfig, right: DSPConfig): boolean {
@@ -54,19 +111,11 @@ export function areDSPSettingsEqual(
   left: DSPConfig,
   right: DSPConfig,
 ): boolean {
-  return (
-    left.input_gain === right.input_gain &&
-    left.output_gain === right.output_gain &&
-    areDspFiltersEqual(left.filters, right.filters)
-  );
+  return areDspFiltersEqual(left.filters, right.filters);
 }
 
 // The address query that opens the DSP settings page on a stage.
 export const DSP_STAGE_QUERY_KEY = "stage";
-
-// A stage of the DSP settings page: the input gain, a filter's position or
-// the output gain.
-export type DSPStage = "input" | "output" | number;
 
 /**
  * The position in a DSP config of a filter shown in the signal path, matched
@@ -92,7 +141,7 @@ export function dspFilterPosition(
 }
 
 /**
- * The stage an address query names, when the DSP config has it.
+ * The filter position an address query names, when the DSP config has it.
  *
  * :param value: The query value.
  * :param filterCount: The number of filters in the DSP config.
@@ -100,8 +149,7 @@ export function dspFilterPosition(
 export function parseDSPStage(
   value: unknown,
   filterCount: number,
-): DSPStage | undefined {
-  if (value === "input" || value === "output") return value;
+): number | undefined {
   if (typeof value !== "string" || !/^\d+$/.test(value)) return undefined;
   const position = Number(value);
   return position < filterCount ? position : undefined;
@@ -130,6 +178,7 @@ const filterIcons: Partial<Record<DSPFilterType, Component>> = {
   [DSPFilterType.SAFETY_LIMITER]: ArrowDownToLine,
   [DSPFilterType.COMPRESSOR]: ChevronsDownUp,
   [DSPFilterType.CONVOLUTION]: Waves,
+  [DSPFilterType.LOUDNESS]: Volume1,
 };
 
 export function dspFilterIcon(filter: DSPFilter): Component {
@@ -222,6 +271,12 @@ export function areDspFilterEqual(left: DSPFilter, right: DSPFilter): boolean {
     right.type === DSPFilterType.CROSSFEED
   ) {
     return areCrossfeedFiltersEqual(left, right);
+  }
+  if (
+    left.type === DSPFilterType.LOUDNESS &&
+    right.type === DSPFilterType.LOUDNESS
+  ) {
+    return left.reference_volume === right.reference_volume;
   }
   return false;
 }
@@ -351,4 +406,14 @@ function areNumberRecordsEqual(
 ): boolean {
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   return [...keys].every((key) => left[key] === right[key]);
+}
+
+export function formatNumber(
+  value: number,
+  maximumFractionDigits: number,
+  locale: string,
+): string {
+  return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
+    maximumFractionDigits,
+  }).format(value);
 }

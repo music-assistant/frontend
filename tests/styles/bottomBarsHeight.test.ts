@@ -5,9 +5,11 @@ import css from "@/styles/global.css?inline";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const OVERLAY_HEIGHT = "--player-bar-overlay-height";
+const OFFER_HEIGHT = "--player-bar-offer-height";
 const OVERLAY_MARKER = "data-player-bar-overlay";
 const BAR_HEIGHT = "120px";
-const PLAYER_BAR_HEIGHT = "calc( 104px + env(safe-area-inset-bottom, 0px) )";
+const PLAYER_BAR_HEIGHT =
+  "calc( 104px + 0px + env(safe-area-inset-bottom, 0px) )";
 const NAVIGATION_INSET =
   "max( 12px, calc(env(safe-area-inset-bottom, 0px) * 0.65) )";
 const NAVIGATION_HEIGHT = `calc( 72px + ${NAVIGATION_INSET} )`;
@@ -52,6 +54,7 @@ describe("bottom bars height", () => {
     document.body.innerHTML = "";
     document.documentElement.removeAttribute(OVERLAY_MARKER);
     document.documentElement.style.removeProperty(OVERLAY_HEIGHT);
+    document.documentElement.style.removeProperty(OFFER_HEIGHT);
     document.documentElement.style.removeProperty("--device-inset-bottom");
   });
 
@@ -60,7 +63,15 @@ describe("bottom bars height", () => {
     // always-rendered elements offset from this, so it has to reach them
     document.documentElement.style.setProperty("--device-inset-bottom", "0px");
     expect(offsetFromBars().replace(/\s+/g, " ").trim()).toBe(
-      "calc( 104px + 0px )",
+      "calc( 104px + 0px + 0px )",
+    );
+  });
+
+  it("grows by the offer to move or join music in the desktop layout", () => {
+    document.documentElement.style.setProperty(OFFER_HEIGHT, "28px");
+
+    expect(bottomBarsHeight()).toBe(
+      "calc( 104px + 28px + env(safe-area-inset-bottom, 0px) )",
     );
   });
 

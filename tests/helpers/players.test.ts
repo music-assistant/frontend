@@ -1,15 +1,25 @@
 import {
   canBeGroupMember,
   canEditPlayerGroup,
+  canHidePlayer,
+  getAppProtocolName,
+  getGroupedWithLabel,
+  getGroupedWithPlayerId,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
+  getPlayerIcon,
   getPlayerName,
+  getPlayerSetupReason,
+  getSourceLabel,
+  getSyncedPlayerCount,
   getWebPlayerName,
-  groupMemberPickerVisible,
+  groupControlsMemberVisible,
+  groupSettingsMemberVisible,
   isBuiltinPlayer,
   isPlayerGrouped,
   isSelectablePlayer,
   playerVisible,
+  resolvePlayer,
 } from "@/helpers/players";
 import {
   IdentifierType,
@@ -17,10 +27,15 @@ import {
   PlaybackState,
   type Player,
   PlayerFeature,
+  type PlayerProtocolInfo,
+  type PlayerSource,
   PlayerType,
+  ProtocolRole,
+  type ProviderManifest,
   type User,
   UserRole,
 } from "@/plugins/api/interfaces";
+import { DEVICE_TYPE_ICONS, getLucideIcon } from "@/helpers/icon";
 import { api } from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { webPlayer } from "@/plugins/web_player";
@@ -28,11 +43,15 @@ import { user } from "../fixtures/user";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/api", () => ({
-  api: { players: {} },
+  api: { players: {}, providerManifests: {} },
 }));
 
 vi.mock("@/plugins/store", () => ({
-  store: { companionPlayerId: undefined, currentUser: undefined },
+  store: {
+    companionPlayerId: undefined,
+    currentUser: undefined,
+    deviceType: "phone",
+  },
 }));
 
 vi.mock("@/plugins/web_player", () => ({
@@ -79,6 +98,9 @@ function createPlayer(overrides: Partial<Player> = {}): Player {
     mute_control: "mute",
     needs_setup: false,
     has_setup_flow: false,
+    setup_reason: null,
+    legacy_ids: [],
+    protocols: [],
     playback_state: PlaybackState.IDLE,
     output_protocols: [],
     active_output_protocol: null,
@@ -195,6 +217,28 @@ describe("getPlayerDisplayName", () => {
   });
 });
 
+describe("getPlayerIcon", () => {
+  it("shows the device icon for this device with the default icon", () => {
+    const player = createPlayer();
+    webPlayer.player_id = player.player_id;
+
+    expect(getPlayerIcon(player)).toBe(DEVICE_TYPE_ICONS.phone);
+  });
+
+  it("shows the icon the user picked for this device", () => {
+    const player = createPlayer({ icon: "headphones" });
+    webPlayer.player_id = player.player_id;
+
+    expect(getPlayerIcon(player)).toBe(getLucideIcon("headphones"));
+  });
+
+  it("shows the player icon for a player of another device", () => {
+    expect(getPlayerIcon(createPlayer({ icon: "headphones" }))).toBe(
+      getLucideIcon("headphones"),
+    );
+  });
+});
+
 describe("getPlayerName", () => {
   it("names the built-in player after this device", () => {
     const player = createPlayer({ name: "Marcel's Mac (Chrome)" });
@@ -220,6 +264,42 @@ describe("getPlayerName", () => {
     expect(getPlayerName(createPlayer({ name: "Living room" }), 6)).toBe(
       "Living...",
     );
+  });
+});
+
+describe("getSyncedPlayerCount", () => {
+  it("counts the available players synced to a speaker", () => {
+    api.players = {
+      office: createPlayer({ player_id: "office" }),
+      patio: createPlayer({ player_id: "patio" }),
+    };
+    const player = createPlayer({
+      group_members: ["player", "office", "patio"],
+    });
+
+    expect(getSyncedPlayerCount(player)).toBe(2);
+  });
+
+  it("leaves out synced players that are unavailable", () => {
+    api.players = {
+      office: createPlayer({ player_id: "office" }),
+      patio: createPlayer({ player_id: "patio", available: false }),
+    };
+    const player = createPlayer({
+      group_members: ["player", "office", "patio"],
+    });
+
+    expect(getSyncedPlayerCount(player)).toBe(1);
+  });
+
+  it("is 0 for a group player", () => {
+    api.players = { office: createPlayer({ player_id: "office" }) };
+    const group = createPlayer({
+      type: PlayerType.GROUP,
+      group_members: ["office"],
+    });
+
+    expect(getSyncedPlayerCount(group)).toBe(0);
   });
 });
 
@@ -283,6 +363,41 @@ describe("getWebPlayerName", () => {
   });
 });
 
+describe("getGroupedWithPlayerId", () => {
+  it("prefers the group player over the player it is synced to", () => {
+    expect(
+      getGroupedWithPlayerId(
+        createPlayer({ active_group: "group", synced_to: "leader" }),
+      ),
+    ).toBe("group");
+    expect(getGroupedWithPlayerId(createPlayer({ synced_to: "leader" }))).toBe(
+      "leader",
+    );
+  });
+
+  it("gives nothing for an ungrouped player", () => {
+    expect(getGroupedWithPlayerId(createPlayer())).toBeUndefined();
+  });
+});
+
+describe("getGroupedWithLabel", () => {
+  it("names the player it plays along with", () => {
+    api.players = {
+      leader: createPlayer({ player_id: "leader", name: "Living room" }),
+    };
+
+    expect(getGroupedWithLabel(createPlayer({ synced_to: "leader" }))).toBe(
+      "Grouped with Living room",
+    );
+  });
+
+  it("gives nothing when that player is not known", () => {
+    expect(
+      getGroupedWithLabel(createPlayer({ active_group: "group" })),
+    ).toBeUndefined();
+  });
+});
+
 describe("playerVisible", () => {
   it("hides a disabled player", () => {
     expect(playerVisible(createPlayer({ enabled: false }))).toBe(false);
@@ -333,12 +448,37 @@ describe("playerVisible", () => {
     expect(playerVisible(createPlayer({ hide_in_ui: true }))).toBe(false);
   });
 
+  it("keeps a grouped player that asks to be hidden hidden", () => {
+    const player = createPlayer({ synced_to: "leader", hide_in_ui: true });
+
+    expect(playerVisible(player, true)).toBe(false);
+  });
+
   it("lists an audio input only where sources are opted in", () => {
     const player = createPlayer({ type: PlayerType.SOURCE });
 
     expect(playerVisible(player)).toBe(false);
     expect(playerVisible(player, false, false, true)).toBe(true);
   });
+
+  it.each([
+    PlayerType.LIGHT,
+    PlayerType.DISPLAY,
+    PlayerType.VISUALIZER,
+    PlayerType.CONTROLLER,
+  ])("never lists an un-hidden %s player", (type) => {
+    const player = createPlayer({ type, hide_in_ui: false });
+
+    expect(playerVisible(player)).toBe(false);
+    expect(playerVisible(player, true, true, true)).toBe(false);
+  });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "lists a %s player",
+    (type) => {
+      expect(playerVisible(createPlayer({ type }))).toBe(true);
+    },
+  );
 
   it("lists a hidden audio input only while it needs setup", () => {
     const player = createPlayer({
@@ -391,6 +531,18 @@ describe("playerVisible", () => {
     expect(playerVisible(createPlayer({ player_id: "player" }))).toBe(true);
   });
 
+  it("shows a player that the user filter names by an id it was known under before", () => {
+    // a connected session keeps the filter it signed in with, also after the
+    // server moved it to the player another one was merged into
+    store.currentUser = createAdminUser(["absorbed"]);
+
+    expect(
+      playerVisible(
+        createPlayer({ player_id: "player", legacy_ids: ["absorbed"] }),
+      ),
+    ).toBe(true);
+  });
+
   it("shows all players when the user filter is empty", () => {
     store.currentUser = createAdminUser([]);
 
@@ -406,7 +558,7 @@ describe("playerVisible", () => {
   });
 });
 
-describe("groupMemberPickerVisible", () => {
+describe("groupSettingsMemberVisible", () => {
   it("shows the private web player owned by this browser", () => {
     const player = createPlayer({
       player_id: "local-web-player",
@@ -415,7 +567,7 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = player.player_id;
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
   });
 
   it("shows the private companion player owned by this app", () => {
@@ -426,11 +578,11 @@ describe("groupMemberPickerVisible", () => {
     });
     store.companionPlayerId = player.player_id;
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
   });
 
   it("shows a hidden player, so it can still be grouped", () => {
-    expect(groupMemberPickerVisible(createPlayer({ hide_in_ui: true }))).toBe(
+    expect(groupSettingsMemberVisible(createPlayer({ hide_in_ui: true }))).toBe(
       true,
     );
   });
@@ -443,7 +595,7 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = "local-web-player";
 
-    expect(groupMemberPickerVisible(player)).toBe(false);
+    expect(groupSettingsMemberVisible(player)).toBe(false);
   });
 
   it("shows a private player once its owner unhides it", () => {
@@ -453,7 +605,53 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = "local-web-player";
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
+  });
+});
+
+describe("groupControlsMemberVisible", () => {
+  it("offers a player that is not hidden", () => {
+    expect(groupControlsMemberVisible(createPlayer(), false)).toBe(true);
+  });
+
+  it("does not offer a hidden player to add", () => {
+    expect(
+      groupControlsMemberVisible(createPlayer({ hide_in_ui: true }), false),
+    ).toBe(false);
+  });
+
+  it("shows a hidden member, so it can be removed", () => {
+    const player = createPlayer({ hide_in_ui: true, private: true });
+
+    expect(groupControlsMemberVisible(player, true)).toBe(true);
+  });
+
+  it("offers the hidden player of this device", () => {
+    const player = createPlayer({
+      player_id: "local-web-player",
+      hide_in_ui: true,
+      private: true,
+    });
+    webPlayer.player_id = player.player_id;
+
+    expect(groupControlsMemberVisible(player, false)).toBe(true);
+  });
+});
+
+describe("canHidePlayer", () => {
+  it("leaves hiding a speaker or a light to the user", () => {
+    expect(canHidePlayer(createPlayer())).toBe(true);
+    expect(canHidePlayer(createPlayer({ type: PlayerType.LIGHT }))).toBe(true);
+  });
+
+  it("offers no choice for an audio input, which is always hidden", () => {
+    expect(canHidePlayer(createPlayer({ type: PlayerType.SOURCE }))).toBe(
+      false,
+    );
+  });
+
+  it("offers no choice for a player the server does not know", () => {
+    expect(canHidePlayer(undefined)).toBe(false);
   });
 });
 
@@ -501,6 +699,22 @@ describe("isSelectablePlayer", () => {
     );
   });
 
+  it.each([
+    PlayerType.LIGHT,
+    PlayerType.DISPLAY,
+    PlayerType.VISUALIZER,
+    PlayerType.CONTROLLER,
+  ])("rejects a %s player, even a fully set up one", (type) => {
+    expect(isSelectablePlayer(createPlayer({ type }))).toBe(false);
+  });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "accepts a %s player",
+    (type) => {
+      expect(isSelectablePlayer(createPlayer({ type }))).toBe(true);
+    },
+  );
+
   it("rejects a player that still needs setup", () => {
     expect(
       isSelectablePlayer(createPlayer({ available: false, needs_setup: true })),
@@ -509,6 +723,57 @@ describe("isSelectablePlayer", () => {
 
   it("rejects a missing player", () => {
     expect(isSelectablePlayer(undefined)).toBe(false);
+  });
+});
+
+describe("resolvePlayer", () => {
+  it("finds a player by its own id", () => {
+    const player = createPlayer({ player_id: "kitchen" });
+    api.players = { kitchen: player };
+
+    expect(resolvePlayer("kitchen")).toBe(player);
+  });
+
+  it("finds a player by an id it was known under before", () => {
+    const player = createPlayer({ player_id: "kitchen", legacy_ids: ["old"] });
+    api.players = { kitchen: player };
+
+    expect(resolvePlayer("old")).toBe(player);
+  });
+
+  it("prefers the player that has the id itself", () => {
+    const merged = createPlayer({ player_id: "merged", legacy_ids: ["attic"] });
+    const attic = createPlayer({ player_id: "attic" });
+    api.players = { merged, attic };
+
+    expect(resolvePlayer("attic")).toBe(attic);
+  });
+
+  it("finds nothing for an id no player goes by", () => {
+    api.players = { kitchen: createPlayer({ player_id: "kitchen" }) };
+
+    expect(resolvePlayer("attic")).toBeUndefined();
+  });
+});
+
+describe("getPlayerSetupReason", () => {
+  it.each([
+    ["pairing_required", "Pairing required"],
+    ["password_required", "Password required"],
+    // the same words as any other player that is not available
+    ["provider_not_installed", "This player is not (yet) available"],
+  ])("names the reason %s", (reason, text) => {
+    expect(getPlayerSetupReason(createPlayer({ setup_reason: reason }))).toBe(
+      text,
+    );
+  });
+
+  it("names nothing for a reason it does not know, or none", () => {
+    expect(
+      getPlayerSetupReason(createPlayer({ setup_reason: "something_new" })),
+    ).toBeUndefined();
+    expect(getPlayerSetupReason(createPlayer())).toBeUndefined();
+    expect(getPlayerSetupReason(undefined)).toBeUndefined();
   });
 });
 
@@ -573,5 +838,162 @@ describe("player group controls", () => {
     expect(isPlayerGrouped(createPlayer({ group_members: ["player"] }))).toBe(
       false,
     );
+  });
+});
+
+describe("getAppProtocolName", () => {
+  const ownQueue: PlayerSource = {
+    id: "player",
+    name: "Music Assistant Queue",
+    passive: false,
+    is_input: false,
+    owner_player_id: null,
+    can_play_pause: true,
+    can_seek: true,
+    can_next_previous: true,
+    can_shuffle: true,
+    can_repeat: true,
+    shuffle_enabled: null,
+    repeat_mode: null,
+  };
+
+  function createSource(overrides: Partial<PlayerSource>): PlayerSource {
+    return { ...ownQueue, id: "app", name: "YouTube Music", ...overrides };
+  }
+
+  function createProtocol(
+    overrides: Partial<PlayerProtocolInfo>,
+  ): PlayerProtocolInfo {
+    return {
+      protocol_id: "own",
+      domain: "sonos",
+      provider: "sonos",
+      role: ProtocolRole.NATIVE,
+      available: true,
+      active: false,
+      ...overrides,
+    };
+  }
+
+  const chromecast = createProtocol({
+    protocol_id: "cast",
+    domain: "chromecast",
+    provider: "chromecast",
+    role: ProtocolRole.AUDIO,
+  });
+  const airplay = createProtocol({
+    protocol_id: "airplay",
+    domain: "airplay",
+    provider: "airplay",
+    role: ProtocolRole.AUDIO,
+  });
+
+  function createAppPlayer(overrides: Partial<Player> = {}): Player {
+    return createPlayer({
+      active_source: "app",
+      source_list: [ownQueue, createSource({ passive: true })],
+      protocols: [createProtocol({}), { ...chromecast, active: true }, airplay],
+      ...overrides,
+    });
+  }
+
+  beforeEach(() => {
+    api.providerManifests.chromecast = {
+      name: "Chromecast",
+    } as ProviderManifest;
+    api.providerManifests.airplay = { name: "AirPlay" } as ProviderManifest;
+  });
+
+  afterEach(() => {
+    delete api.providerManifests.chromecast;
+    delete api.providerManifests.airplay;
+  });
+
+  it("names the protocol an app from outside plays on", () => {
+    expect(getAppProtocolName(createAppPlayer())).toBe("Chromecast");
+    expect(
+      getAppProtocolName(createAppPlayer({ active_output_protocol: "native" })),
+    ).toBe("Chromecast");
+  });
+
+  it("names nothing while Music Assistant's own output is active", () => {
+    expect(
+      getAppProtocolName(
+        createAppPlayer({
+          active_output_protocol: "airplay",
+          protocols: [
+            createProtocol({}),
+            chromecast,
+            { ...airplay, active: true },
+          ],
+        }),
+      ),
+    ).toBeUndefined();
+    // the own protocol is marked active for native playback
+    expect(
+      getAppProtocolName(
+        createAppPlayer({
+          active_output_protocol: "native",
+          protocols: [createProtocol({ active: true }), chromecast, airplay],
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it("names nothing while the player plays its own queue", () => {
+    expect(
+      getAppProtocolName(createAppPlayer({ active_source: "player" })),
+    ).toBeUndefined();
+    expect(
+      getAppProtocolName(createAppPlayer({ active_source: null })),
+    ).toBeUndefined();
+  });
+
+  it("names nothing without protocols", () => {
+    expect(getAppProtocolName(createAppPlayer({ protocols: [] }))).toBe(
+      undefined,
+    );
+    // a server that marks no protocol active
+    expect(
+      getAppProtocolName(
+        createAppPlayer({
+          protocols: [createProtocol({}), chromecast, airplay],
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it("names nothing when the source already carries the protocol's name", () => {
+    expect(
+      getAppProtocolName(
+        createAppPlayer({
+          source_list: [
+            ownQueue,
+            createSource({ name: "AirPlay", passive: true }),
+          ],
+          protocols: [
+            createProtocol({}),
+            chromecast,
+            { ...airplay, active: true },
+          ],
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
+  it("never names a protocol by its domain", () => {
+    delete api.providerManifests.chromecast;
+    expect(getAppProtocolName(createAppPlayer())).toBeUndefined();
+  });
+
+  it("labels the active source with the protocol its app plays on", () => {
+    const player = createAppPlayer();
+    expect(getSourceLabel(player, player.source_list[1])).toBe(
+      "YouTube Music • Chromecast",
+    );
+    expect(getSourceLabel(player, ownQueue)).toBe("Music Assistant Queue");
+    expect(
+      getSourceLabel(createAppPlayer({ protocols: [] }), player.source_list[1]),
+    ).toBe("YouTube Music");
   });
 });

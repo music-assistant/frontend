@@ -13,8 +13,8 @@
         : 'bg-background/40 backdrop-blur-md'
     "
     role="img"
-    :aria-label="$t('tooltip.playing_from', [nowPlayingSource.name])"
-    :title="$t('tooltip.playing_from', [nowPlayingSource.name])"
+    :aria-label="$t('tooltip.playing_from', [nowPlayingSource.label])"
+    :title="$t('tooltip.playing_from', [nowPlayingSource.label])"
   >
     <img
       v-if="iconDataUri"
@@ -29,8 +29,8 @@
       :size="14"
       aria-hidden="true"
     />
-    <span v-if="!iconOnly" class="truncate">
-      {{ nowPlayingSource.name }}
+    <span class="truncate">
+      {{ nowPlayingSource.label }}
     </span>
   </Badge>
 </template>
@@ -42,11 +42,6 @@ import { useProviderIcon } from "@/composables/useProviderIcon";
 import { AudioLines } from "@lucide/vue";
 
 interface Props {
-  /**
-   * Show only the provider or fallback icon. The name stays in the tooltip and
-   * accessible label.
-   */
-  iconOnly?: boolean;
   /**
    * Drop the pill background, border and horizontal padding so the badge
    * lines up with the text around it, for surfaces with a background of

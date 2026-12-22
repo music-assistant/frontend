@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
   max-width: 400px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 768px) {
   .filters-container {
     flex-direction: column;
     align-items: stretch;

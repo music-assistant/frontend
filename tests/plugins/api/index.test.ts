@@ -6,6 +6,8 @@ import {
   CoreState,
   type DSPConfig,
   type ErrorResultMessage,
+  EventType,
+  type EventMessage,
   ListingType,
   MediaType,
   type Player,
@@ -24,15 +26,22 @@ import { getIngressClientKey } from "@/helpers/ingress";
 import { eventbus, type StreamHeldDialogEvent } from "@/plugins/eventbus";
 import { BaseTransport, TransportState } from "@/plugins/remote/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { playerQueue } from "../../fixtures/playerQueue";
 import { playlist } from "../../fixtures/playlist";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../../fixtures/scopes";
 import { userSummary } from "../../fixtures/user";
 
-const { hasScope, mockToastError, mockToastInfo } = vi.hoisted(() => ({
-  hasScope: vi.fn<(scope: Scope) => boolean>(),
-  mockToastError: vi.fn(),
-  mockToastInfo: vi.fn(),
-}));
+const { hasScope, mockToastError, mockToastInfo, routerMock, storeMock } =
+  vi.hoisted(() => ({
+    hasScope: vi.fn<(scope: Scope) => boolean>(),
+    mockToastError: vi.fn(),
+    mockToastInfo: vi.fn(),
+    routerMock: {
+      currentRoute: { value: { name: "home" as string } },
+      push: vi.fn(),
+    },
+    storeMock: { showFullscreenPlayer: false },
+  }));
 
 vi.mock("vue-sonner", () => ({
   toast: {
@@ -51,8 +60,9 @@ vi.mock("@/plugins/i18n", () => ({
 }));
 
 vi.mock("@/plugins/store", () => ({
-  store: {},
+  store: storeMock,
 }));
+vi.mock("@/plugins/router", () => ({ default: routerMock }));
 
 vi.mock("@/plugins/auth", () => ({
   authManager: { hasScope },
@@ -80,6 +90,7 @@ const SERVER_INFO: ServerInfoMessage = {
   external_url: null,
   has_remote_access: false,
   unsupported_install: false,
+  unsupported_cpu: false,
 };
 
 class TestTransport extends BaseTransport {
@@ -108,7 +119,11 @@ class TestTransport extends BaseTransport {
   }
 
   receive(
-    message: ServerInfoMessage | SuccessResultMessage | ErrorResultMessage,
+    message:
+      | ServerInfoMessage
+      | SuccessResultMessage
+      | ErrorResultMessage
+      | EventMessage,
   ): void {
     this.emit("message", JSON.stringify(message));
   }
@@ -943,6 +958,31 @@ describe("MusicAssistantApi error handling", () => {
     await expect(request).resolves.toEqual([]);
   });
 
+  it.each([false, true])(
+    "lets getAudiobook opt out of global errors (suppressed: %s)",
+    async (suppressed) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const result = suppressed
+        ? api.getAudiobook("book-1", "library", { suppressGlobalError: true })
+        : api.getAudiobook("book-1", "library");
+      expect(transport.lastCommand.command).toBe(
+        "music/audiobooks/get_audiobook",
+      );
+      expect(transport.lastCommand.args).toEqual({
+        item_id: "book-1",
+        provider_instance_id_or_domain: "library",
+      });
+      const rejection = expect(result).rejects.toMatchObject({
+        message: "Cannot load audiobook",
+      });
+      transport.receive(
+        createErrorResult(transport.lastCommand, "Cannot load audiobook"),
+      );
+      await rejection;
+      expect(mockToastError).toHaveBeenCalledTimes(suppressed ? 0 : 1);
+    },
+  );
+
   it("lets updateUser suppress the global error toast for the caller", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const result = api.updateUser(
@@ -1084,6 +1124,24 @@ describe("MusicAssistantApi error handling", () => {
     await expect(result).resolves.toEqual(candidates);
   });
 
+  it("opts into guest recipients for source sharing", async () => {
+    const candidates = [
+      userSummary({ user_id: "party-guest", username: "party_guest" }),
+    ];
+    const result = api.getShareCandidates(true);
+
+    expect(transport.lastCommand.command).toBe(
+      "config/providers/share_candidates",
+    );
+    expect(transport.lastCommand.args).toEqual({ include_guests: true });
+    transport.receive({
+      message_id: transport.lastCommand.message_id!,
+      result: candidates,
+      partial: false,
+    });
+    await expect(result).resolves.toEqual(candidates);
+  });
+
   it("leaves a failing share candidates lookup to its caller", async () => {
     const consoleError = vi
       .spyOn(console, "error")
@@ -1112,6 +1170,129 @@ describe("MusicAssistantApi error handling", () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
+  it("asks for the provider configs whose provider is not available", () => {
+    void api.getProviderConfigs(undefined, undefined, true);
+
+    expect(transport.lastCommand).toMatchObject({
+      command: "config/providers",
+      args: { include_unavailable: true },
+    });
+  });
+
+  it.each([
+    ["for a player", "player-1", { player_id: "player-1" }],
+    ["without a player", undefined, {}],
+  ])("runs a menu action of a provider %s", (_case, playerId, extra) => {
+    void api.invokeProviderMenuAction(
+      "demo--1",
+      "show_item",
+      "library://track/1",
+      playerId,
+    );
+
+    expect(transport.lastCommand.command).toBe("providers/invoke_menu_action");
+    expect(transport.lastCommand.args).toEqual({
+      instance_id: "demo--1",
+      action_id: "show_item",
+      uri: "library://track/1",
+      ...extra,
+    });
+  });
+
+  it("tells a failing menu action as any failing command", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
+    const result = api.invokeProviderMenuAction(
+      "demo--1",
+      "show_item",
+      "library://track/1",
+    );
+    const rejection = expect(result).rejects.toMatchObject({ message: "Boom" });
+
+    transport.receive(createErrorResult(transport.lastCommand, "Boom"));
+
+    await rejection;
+    expect(mockToastError).toHaveBeenCalledWith("Boom");
+  });
+
+  it("updates one community provider by its domain", () => {
+    void api.updateCommunityProviders("radio");
+
+    expect(transport.lastCommand).toMatchObject({
+      command: "community_catalog/update",
+      args: { domain: "radio" },
+    });
+  });
+
+  it.each<[string, (api: MusicAssistantApi) => Promise<unknown>]>([
+    ["catalog/recommendations", (api) => api.getCatalogRecommendations()],
+    ["community_catalog/providers", (api) => api.getCommunityProviders()],
+    ["community_catalog/refresh", (api) => api.refreshCommunityProviders()],
+    [
+      "community_catalog/install",
+      (api) => api.installCommunityProvider("radio"),
+    ],
+    ["community_catalog/remove", (api) => api.removeCommunityProvider("radio")],
+    ["community_catalog/update", (api) => api.updateCommunityProviders()],
+    [
+      "community_catalog/dismiss_notice",
+      (api) => api.dismissCommunityNotice("radio"),
+    ],
+  ])("leaves a failing %s to its caller", async (command, call) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "debug").mockImplementation(() => {});
+    const result = call(api);
+    const rejection = expect(result).rejects.toMatchObject({ message: "Boom" });
+
+    expect(transport.lastCommand.command).toBe(command);
+    transport.receive(createErrorResult(transport.lastCommand, "Boom"));
+
+    await rejection;
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it("fetches the manifests again when the community catalog changes, dropping what is gone", async () => {
+    api.providerManifests.radio = { domain: "radio" } as never;
+    api.providerManifests.spotify = { domain: "spotify" } as never;
+
+    transport.receive({
+      event: EventType.COMMUNITY_CATALOG_UPDATED,
+      object_id: null,
+      data: null,
+    } as EventMessage);
+
+    expect(transport.lastCommand.command).toBe("providers/manifests");
+    transport.receive({
+      message_id: transport.lastCommand.message_id!,
+      result: [{ domain: "spotify", name: "Spotify" }],
+      partial: false,
+    });
+    await vi.waitFor(() =>
+      expect(Object.keys(api.providerManifests)).toEqual(["spotify"]),
+    );
+    expect(api.providerManifests.spotify.name).toBe("Spotify");
+  });
+
+  it.each([
+    [true, true],
+    [undefined, false],
+  ])(
+    "asks the server to remove unavailable players (dry run %s)",
+    async (dryRun, sent) => {
+      const request = api.removeUnavailablePlayers(dryRun);
+
+      expect(transport.lastCommand.command).toBe("players/remove_unavailable");
+      expect(transport.lastCommand.args).toEqual({ dry_run: sent });
+
+      transport.receive({
+        message_id: transport.lastCommand.message_id!,
+        result: ["kitchen"],
+        partial: false,
+      });
+      await expect(request).resolves.toEqual(["kitchen"]);
+    },
+  );
+
   it("flags a server below the minimum schema version as outdated", () => {
     // before server_info arrives there is nothing to judge yet
     api.serverInfo.value = undefined;
@@ -1128,6 +1309,12 @@ describe("MusicAssistantApi error handling", () => {
       schema_version: MIN_SERVER_SCHEMA_VERSION,
     };
     expect(api.serverOutdated).toBe(false);
+  });
+
+  it("asks a server from before the new player model to update", () => {
+    // the stored player configs the players settings rely on arrived with schema 113
+    api.serverInfo.value = { ...SERVER_INFO, schema_version: 112 };
+    expect(api.serverOutdated).toBe(true);
   });
 
   it("loads the roles the server lists", async () => {
@@ -1253,6 +1440,62 @@ describe("MusicAssistantApi error handling", () => {
       item_id: "artist-1",
       provider_instance_id_or_domain: "library",
       provider_filter: "spotify--abc",
+    });
+  });
+
+  describe("player events", () => {
+    const kitchen = (enabled: boolean) =>
+      ({ player_id: "kitchen", enabled, available: enabled }) as Player;
+
+    beforeEach(() => {
+      transport.receive({
+        event: EventType.PLAYER_ADDED,
+        object_id: "kitchen",
+        data: kitchen(true),
+      });
+      transport.receive({
+        event: EventType.QUEUE_ADDED,
+        object_id: "kitchen",
+        data: playerQueue({ queue_id: "kitchen" }),
+      });
+    });
+
+    it("drops a player once it is disabled, with its queue", () => {
+      transport.receive({
+        event: EventType.PLAYER_UPDATED,
+        object_id: "kitchen",
+        data: kitchen(false),
+      });
+
+      expect(api.players).not.toHaveProperty("kitchen");
+      expect(api.queues).not.toHaveProperty("kitchen");
+      expect(api.queueElapsedTime).not.toHaveProperty("kitchen");
+    });
+
+    it("takes a player back in once it is enabled again", () => {
+      transport.receive({
+        event: EventType.PLAYER_UPDATED,
+        object_id: "kitchen",
+        data: kitchen(false),
+      });
+      transport.receive({
+        event: EventType.PLAYER_ADDED,
+        object_id: "kitchen",
+        data: kitchen(true),
+      });
+
+      expect(api.players.kitchen).toEqual(kitchen(true));
+    });
+
+    it("keeps a player that only became unavailable", () => {
+      transport.receive({
+        event: EventType.PLAYER_UPDATED,
+        object_id: "kitchen",
+        data: { ...kitchen(true), available: false },
+      });
+
+      expect(api.players.kitchen.available).toBe(false);
+      expect(api.queues).toHaveProperty("kitchen");
     });
   });
 
@@ -1666,6 +1909,42 @@ describe("MusicAssistantApi error handling", () => {
     expect(toast.action?.label).toBe("background_tasks.open");
   });
 
+  it("closes the full screen player when the task toast opens the task list", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    storeMock.showFullscreenPlayer = true;
+
+    const toast = await runTaskToast(api, transport);
+    toast.action?.onClick();
+
+    await vi.waitFor(() =>
+      expect(routerMock.push).toHaveBeenCalledWith({ name: "backgroundtasks" }),
+    );
+    expect(storeMock.showFullscreenPlayer).toBe(false);
+  });
+
+  it("adds a queue to a playlist and notifies the background task toast", async () => {
+    const result = api.queueCommandAddToPlaylist("queue-1", "42");
+
+    expect(transport.lastCommand.command).toBe("player_queues/add_to_playlist");
+    expect(transport.lastCommand.args).toEqual({
+      queue_id: "queue-1",
+      db_playlist_id: "42",
+    });
+
+    transport.receive({
+      message_id: transport.lastCommand.message_id!,
+      result: { id: "task-1" },
+      partial: false,
+    });
+    await result;
+    await vi.waitFor(() =>
+      expect(mockToastInfo).toHaveBeenCalledWith(
+        "background_tasks.toast.added",
+        expect.anything(),
+      ),
+    );
+  });
+
   it("leaves the task list out of the task toast for a guest", async () => {
     hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.guest));
 
@@ -1675,14 +1954,18 @@ describe("MusicAssistantApi error handling", () => {
   });
 
   describe("with the auth module gone after a server update", () => {
-    beforeEach(() => {
+    // Importing settles each mock in the hook: that takes a round trip to the
+    // Vitest main process, which must not eat into the toast's wait.
+    beforeEach(async () => {
       vi.doMock("@/plugins/auth", () => {
         throw new TypeError("Failed to fetch dynamically imported module");
       });
+      await expect(import("@/plugins/auth")).rejects.toThrow();
     });
 
-    afterEach(() => {
+    afterEach(async () => {
       vi.doMock("@/plugins/auth", () => ({ authManager: { hasScope } }));
+      await import("@/plugins/auth");
     });
 
     it("still shows the task toast, without the task list", async () => {
@@ -1790,7 +2073,7 @@ function setUrl(url: string) {
 async function runTaskToast(
   api: MusicAssistantApi,
   transport: TestTransport,
-): Promise<{ action?: { label: string } }> {
+): Promise<{ action?: { label: string; onClick: () => void } }> {
   const result = api.runTask("task-1");
   transport.receive({
     message_id: transport.lastCommand.message_id!,

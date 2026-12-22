@@ -16,7 +16,14 @@
         'lg:order-2 lg:justify-center': present && dashboard,
       }"
     >
+      <MusicQuizTimerBar
+        v-if="slimTimer"
+        class="w-full"
+        :fraction="remainingFraction"
+        :label="remainingLabel || '…'"
+      />
       <MusicQuizCountdown
+        v-else
         :size="present ? 150 : 112"
         :fraction="remainingFraction"
         :label="remainingLabel || '…'"
@@ -91,7 +98,7 @@
               >
                 <CircleCheck
                   v-if="result.placementCorrect"
-                  class="size-4 text-green-600 dark:text-green-400"
+                  class="size-4 text-green-700 dark:text-green-400"
                   aria-hidden="true"
                 />
                 <CircleX
@@ -110,7 +117,7 @@
                   class="min-w-0 flex-1 truncate"
                   :class="
                     result.points > 0
-                      ? 'text-green-600 dark:text-green-400'
+                      ? 'text-green-800 dark:text-green-400'
                       : 'text-muted-foreground'
                   "
                 >
@@ -127,9 +134,9 @@
         data-testid="timeline-leaderboard-region"
         class="lg:min-h-0 lg:overflow-hidden"
       >
-        <slot name="leaderboard"></slot>
+        <slot name="leaderboard" />
       </div>
-      <slot v-else-if="!present" name="leaderboard"></slot>
+      <slot v-else-if="!present" name="leaderboard" />
     </div>
   </div>
 </template>
@@ -138,6 +145,7 @@
 import TimelineDisplay from "@/components/music-quiz/answer-types/timeline/TimelineDisplay.vue";
 import TimelineProgress from "@/components/music-quiz/answer-types/timeline/TimelineProgress.vue";
 import MusicQuizCountdown from "@/components/music-quiz/MusicQuizCountdown.vue";
+import MusicQuizTimerBar from "@/components/music-quiz/MusicQuizTimerBar.vue";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type {
   MusicQuizTimelinePublicState,
@@ -156,11 +164,14 @@ const props = withDefaults(
     present?: boolean;
     showTimeline?: boolean;
     dashboard?: boolean;
+    /** The slim bar instead of the big ring (host page). */
+    slimTimer?: boolean;
   }>(),
   {
     present: false,
     showTimeline: true,
     dashboard: false,
+    slimTimer: false,
   },
 );
 defineSlots<{ leaderboard: () => VNode[] }>();

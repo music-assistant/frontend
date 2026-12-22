@@ -11,8 +11,8 @@
         <Speaker />
         {{ $t("settings.dsp.parametric_eq.show_multichannel_controls") }}
       </Button>
-      <!-- Channel selector + collapse button behave as one action-sized unit so
-           they wrap together and stay within the original button's width. -->
+      <!-- Channel selector + collapse button wrap together as one unit, 18rem
+           wide where the row has room and narrower where it has not. -->
       <div
         v-else
         class="eq-channel flex min-w-0 max-w-full shrink basis-72 items-center gap-1"
@@ -81,7 +81,7 @@
     </div>
 
     <!-- Frequency Response Graph -->
-    <div ref="graphContainer" class="graph-container">
+    <div ref="graphContainer" class="graph-container md:min-h-48">
       <canvas ref="canvas" class="frequency-graph"></canvas>
     </div>
 
@@ -274,11 +274,10 @@ const bandTypeToApo: Record<ParametricEQBandType, string> = {
   [ParametricEQBandType.NOTCH]: "NO",
 };
 
-// Actions share one width so they stay aligned however many wrap per row, and
-// override Button's shrink-0 and whitespace-nowrap so they can fit a narrow
-// column instead of spilling out of it.
+// Override Button's shrink-0 and whitespace-nowrap so the actions can fit a
+// narrow column instead of spilling out of it.
 const eqActionClass =
-  "h-auto min-h-9 min-w-0 max-w-full shrink basis-72 whitespace-normal text-[0.8125rem] tracking-[0.02em]";
+  "h-auto min-h-9 min-w-0 max-w-full shrink whitespace-normal text-[0.8125rem] tracking-[0.02em]";
 
 const channelTypes = Object.entries(AudioChannel).map(([key, value]) => ({
   title: $t(`settings.dsp.channels.${key}`),
@@ -560,6 +559,9 @@ interface Viewport {
   padding_tb: number;
 }
 
+const DISABLED_BAND_ALPHA = 0.35;
+const DISABLED_BAND_DASH = [6, 4];
+
 const viewport = ref<Viewport>({
   width: 0,
   height: 0,
@@ -614,6 +616,9 @@ const drawGraph = () => {
       ctx.lineWidth = 2;
     }
     ctx.strokeStyle = color;
+    // Switched-off bands stay visible but faded and dashed
+    ctx.globalAlpha = band.enabled ? 1 : DISABLED_BAND_ALPHA;
+    ctx.setLineDash(band.enabled ? [] : DISABLED_BAND_DASH);
 
     const frequencies = new Float32Array(width);
     for (let x = 0; x < width; x++) {
@@ -651,6 +656,9 @@ const drawGraph = () => {
     ctx.arc(handleX, handleY, 6, 0, 2 * Math.PI);
 
     ctx.fill();
+
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
 
     return { frequencies, magResponse };
   };
@@ -702,23 +710,21 @@ const drawGraph = () => {
 
     // Draw individual filter responses
     peq.value.bands.forEach((band, index) => {
-      if (band.enabled) {
-        const { frequencies, magResponse } = drawBandResponse(band, index, ctx);
+      const { magResponse } = drawBandResponse(band, index, ctx);
+      if (!band.enabled) return;
 
-        // Add band response to appropriate channel(s)
-        if (band.channel === AudioChannel.ALL) {
-          // Add to all channels
-          channels.forEach((ch) => {
-            for (let x = 0; x < width; x++) {
-              channelResponses[ch][x] += 20 * Math.log10(magResponse[x]);
-            }
-          });
-        } else {
-          // Add to specific channel
+      // Add band response to appropriate channel(s)
+      if (band.channel === AudioChannel.ALL) {
+        // Add to all channels
+        channels.forEach((ch) => {
           for (let x = 0; x < width; x++) {
-            channelResponses[band.channel][x] +=
-              20 * Math.log10(magResponse[x]);
+            channelResponses[ch][x] += 20 * Math.log10(magResponse[x]);
           }
+        });
+      } else {
+        // Add to specific channel
+        for (let x = 0; x < width; x++) {
+          channelResponses[band.channel][x] += 20 * Math.log10(magResponse[x]);
         }
       }
     });
@@ -739,15 +745,17 @@ const drawGraph = () => {
     // Draw individual filter responses
     peq.value.bands.forEach((band, index) => {
       if (
-        (band.enabled && band.channel === editedChannel.value) ||
-        band.channel === AudioChannel.ALL
+        band.channel !== editedChannel.value &&
+        band.channel !== AudioChannel.ALL
       ) {
-        const { magResponse } = drawBandResponse(band, index, ctx);
+        return;
+      }
+      const { magResponse } = drawBandResponse(band, index, ctx);
+      if (!band.enabled) return;
 
-        // Add to total response
-        for (let x = 0; x < width; x++) {
-          totalResponse[x] += 20 * Math.log10(magResponse[x]);
-        }
+      // Add to total response
+      for (let x = 0; x < width; x++) {
+        totalResponse[x] += 20 * Math.log10(magResponse[x]);
       }
     });
 

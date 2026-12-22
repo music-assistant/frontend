@@ -31,13 +31,14 @@
       <div class="artist-top-tracks__grid">
         <template v-if="shownTracks">
           <div
-            v-for="(track, index) in shownTracks"
+            v-for="track in shownTracks"
             :key="track.uri"
             v-hold="(e: Event) => onTrackHold(e, track)"
             class="artist-top-tracks__track group"
             :class="{
               'artist-top-tracks__track--playing': isNowPlaying(track),
             }"
+            :aria-busy="isResolving(track.uri) || undefined"
             role="button"
             tabindex="0"
             @click.capture="swallowClickAfterTrackHold"
@@ -49,17 +50,18 @@
             @contextmenu.prevent="(e: MouseEvent) => onTrackMenu(e, track)"
             @touchstart.passive="onTrackTouchStart"
           >
-            <span class="artist-top-tracks__index">
-              <Play
-                v-if="isNowPlaying(track)"
-                :size="15"
-                fill="currentColor"
-                :stroke-width="0"
-              />
-              <template v-else>{{ index + 1 }}</template>
-            </span>
             <span class="artist-top-tracks__art relative">
-              <MediaItemThumb :item="track" :size="40" />
+              <MediaItemThumb
+                :item="track"
+                :size="40"
+                :class="{
+                  'opacity-55 grayscale': isUnmatchedExternalItem(track),
+                }"
+              />
+              <ArtworkSpinner
+                v-if="isResolving(track.uri)"
+                spinner-class="size-4"
+              />
               <RowPlayButton
                 v-if="canPlay(track)"
                 overlay
@@ -88,6 +90,7 @@
             }}</span>
             <RowPlayButton
               v-if="canPlay(track)"
+              :item="track"
               :label="playLabel(track)"
               :disabled="playActionInProgress"
               @click="(e: MouseEvent) => onPlayClick(e, track)"
@@ -125,6 +128,7 @@
 </template>
 
 <script setup lang="ts">
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import DetailSectionTitle from "@/components/details/DetailSectionTitle.vue";
 import ExplicitBadge from "@/components/details/ExplicitBadge.vue";
 import type { RowSource, SourceOption } from "@/components/details/rowRegistry";
@@ -137,6 +141,7 @@ import {
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
 import { usePlayActionInProgress } from "@/composables/usePlayActionInProgress";
+import { useResolvingItems } from "@/composables/useResolvingItems";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -151,11 +156,15 @@ import {
   type ItemMapping,
   type Track,
 } from "@/plugins/api/interfaces";
-import { itemIsAvailable } from "@/plugins/api/helpers";
+import {
+  isExternalItem,
+  isUnmatchedExternalItem,
+  itemIsAvailable,
+} from "@/plugins/api/helpers";
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
-import { EllipsisVertical, Play } from "@lucide/vue";
+import { EllipsisVertical } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
 
@@ -220,8 +229,12 @@ const {
 
 const playActionInProgress = usePlayActionInProgress();
 
-// a track that is not available has nothing to play, whatever its flag says
-const canPlay = (track: Track) => track.is_playable && itemIsAvailable(track);
+const { isResolving } = useResolvingItems();
+
+// a track that is not available has nothing to play, whatever its flag says;
+// an external track is looked up when played
+const canPlay = (track: Track) =>
+  track.is_playable && (itemIsAvailable(track) || isExternalItem(track));
 
 const playLabel = (track: Track) => `${$t("play")} ${track.name}`;
 
@@ -294,7 +307,10 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
 }
 .artist-top-tracks__grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(260px, calc((100% - 32px) / 3)), 1fr)
+  );
   grid-auto-rows: 56px;
   column-gap: 16px;
   min-height: 184px;
@@ -316,20 +332,6 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
 }
 .artist-top-tracks__track--playing {
   background: rgba(var(--v-theme-on-surface), 0.08);
-}
-.artist-top-tracks__index {
-  width: 18px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-  font-variant-numeric: tabular-nums;
-}
-.artist-top-tracks__track--playing .artist-top-tracks__index {
-  color: rgb(var(--v-theme-primary));
-  justify-content: center;
 }
 .artist-top-tracks__art {
   width: 40px;

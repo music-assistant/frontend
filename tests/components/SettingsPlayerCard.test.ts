@@ -122,6 +122,56 @@ describe("SettingsPlayerCard", () => {
     expect(wrapper.classes()).toContain("player-unavailable");
   });
 
+  it("names why a player needs setup in its setup warning", () => {
+    apiMock.players = {
+      kitchen: {
+        player_id: "kitchen",
+        available: false,
+        needs_setup: true,
+        setup_reason: "password_required",
+        output_protocols: [],
+      },
+    };
+    const wrapper = mountCard();
+
+    expect(wrapper.text()).toContain("Password required");
+    expect(wrapper.text()).not.toContain("settings.player_needs_setup");
+  });
+
+  it("calls a player whose provider is not installed not available", () => {
+    apiMock.players = {
+      kitchen: {
+        player_id: "kitchen",
+        available: false,
+        needs_setup: false,
+        setup_reason: "provider_not_installed",
+        output_protocols: [],
+      },
+    };
+    const wrapper = mountCard();
+
+    expect(wrapper.get('[data-testid="player-setup-reason"]').text()).toBe(
+      "This player is not (yet) available",
+    );
+  });
+
+  it("names no reason for a disabled player", () => {
+    apiMock.players = {
+      kitchen: {
+        player_id: "kitchen",
+        available: false,
+        needs_setup: false,
+        setup_reason: "provider_not_installed",
+        output_protocols: [],
+      },
+    };
+    const wrapper = mountCard({ enabled: false });
+
+    expect(wrapper.find('[data-testid="player-setup-reason"]').exists()).toBe(
+      false,
+    );
+  });
+
   it("dims a disabled card even when the player is available", () => {
     apiMock.players = {
       kitchen: {
@@ -134,6 +184,30 @@ describe("SettingsPlayerCard", () => {
     const wrapper = mountCard({ enabled: false });
 
     expect(wrapper.classes()).toContain("player-disabled");
+  });
+
+  it("marks a player that is hidden in the user interface", () => {
+    apiMock.players = {
+      kitchen: {
+        available: true,
+        hide_in_ui: true,
+        output_protocols: [],
+      },
+    };
+    const wrapper = mountCard();
+
+    expect(
+      wrapper.get('[data-testid="player-hidden"]').attributes("aria-label"),
+    ).toBe("This player is hidden in the user interface");
+  });
+
+  it("does not mark a player that is shown", () => {
+    apiMock.players = {
+      kitchen: { available: true, hide_in_ui: false, output_protocols: [] },
+    };
+    const wrapper = mountCard();
+
+    expect(wrapper.find('[data-testid="player-hidden"]').exists()).toBe(false);
   });
 
   it("opens the player from its name, a button the keyboard can reach", async () => {

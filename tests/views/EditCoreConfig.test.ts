@@ -15,7 +15,6 @@ import {
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
 import EditCoreConfig from "@/views/settings/EditCoreConfig.vue";
-import ServerUrlsCard from "@/views/settings/ServerUrlsCard.vue";
 
 const { apiMock, routerMock, toastMock } = vi.hoisted(() => ({
   apiMock: {
@@ -31,19 +30,22 @@ const { apiMock, routerMock, toastMock } = vi.hoisted(() => ({
         has_setup_flow: false,
         name: "Cache",
       },
-      webserver: {
+      radio_tuner: {
         codeowners: [],
         credits: [],
-        description: "Web server",
+        description: "Radio tuner module",
         documentation: undefined,
         has_setup_flow: false,
-        name: "Web server",
+        name: "Radio tuner",
       },
     },
     saveCoreConfig: vi.fn<MusicAssistantApi["saveCoreConfig"]>(),
   },
   routerMock: {
+    back: vi.fn(),
     push: vi.fn(),
+    // the entry before the page, null on a page opened directly
+    options: { history: { state: { back: null as string | null } } },
   },
   toastMock: {
     error: vi.fn(),
@@ -91,6 +93,7 @@ enableAutoUnmount(afterEach);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  routerMock.options.history.state.back = null;
 });
 
 describe("EditCoreConfig", () => {
@@ -272,6 +275,39 @@ describe("EditCoreConfig", () => {
     ]);
   });
 
+  it("keeps the other changes when one applies at once, and shows what the server stores for the rest", async () => {
+    const config = radioTunerConfig();
+    config.values.region = stringEntry("region", "generic");
+    config.values.mode = {
+      ...stringEntry("mode", "generic"),
+      immediate_apply: true,
+    };
+    const stored = structuredClone(config);
+    stored.values.region.value = "changed on the server";
+    stored.values.mode.value = "fm";
+    apiMock.getCoreConfig.mockResolvedValueOnce(structuredClone(config));
+    apiMock.saveCoreConfig.mockResolvedValueOnce(stored);
+    const wrapper = mountWithForm("radio_tuner");
+    await flushPromises();
+
+    editRow(wrapper, "band", "a draft");
+    editRow(wrapper, "mode", "fm");
+    await flushPromises();
+
+    expect(apiMock.saveCoreConfig).toHaveBeenCalledExactlyOnceWith(
+      "radio_tuner",
+      { mode: "fm" },
+    );
+    expect(formValue(wrapper, "band")).toBe("a draft");
+    expect(formValue(wrapper, "region")).toBe("changed on the server");
+    expect(formValue(wrapper, "mode")).toBe("fm");
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(true);
+  });
+
   it("saves the kept values, not the empty ones, on an immediate_apply action", async () => {
     apiMock.getCoreConfig.mockResolvedValueOnce(coreConfig());
     apiMock.invokeCoreConfigAction.mockResolvedValueOnce([
@@ -313,62 +349,59 @@ describe("EditCoreConfig", () => {
     });
   });
 
-  it("shows the URL card on the webserver page only", async () => {
-    apiMock.getCoreConfig.mockResolvedValueOnce(coreConfig());
+  it("leaves the log level to Diagnostics, while saving it as it is", async () => {
+    apiMock.getCoreConfig.mockResolvedValueOnce(radioTunerConfig());
+    apiMock.saveCoreConfig.mockResolvedValueOnce(radioTunerConfig());
 
-    const wrapper = shallowMount(EditCoreConfig, {
-      props: { domain: "cache" },
-      global: { mocks: { $t: (key: string) => key } },
-    });
+    const wrapper = mountWithForm("radio_tuner");
     await flushPromises();
 
-    expect(wrapper.findComponent(ServerUrlsCard).exists()).toBe(false);
-  });
-
-  it("edits the webserver URLs in their own card and saves them with the form", async () => {
-    apiMock.getCoreConfig.mockResolvedValueOnce(webserverConfig());
-    apiMock.saveCoreConfig.mockResolvedValueOnce(webserverConfig());
-
-    const wrapper = mountWithForm("webserver");
-    await flushPromises();
-
-    const card = wrapper.findComponent(ServerUrlsCard);
-    expect(card.props("baseUrl")).toMatchObject({ key: "base_url" });
-    expect(card.props("externalUrl")).toMatchObject({ key: "external_url" });
-    // the card shows them, so the form leaves them out
-    expect(renderedKeys(wrapper)).toEqual(["server_name"]);
-    expect(saveDisabled(wrapper)).toBe(true);
-
-    await card.vm.$emit(
-      "update:value",
-      "external_url",
-      "https://music.example",
-    );
-
-    expect(saveDisabled(wrapper)).toBe(false);
+    expect(renderedKeys(wrapper)).toEqual(["band"]);
 
     await wrapper.find('[data-testid="config-save"]').trigger("click");
     await flushPromises();
 
-    expect(apiMock.saveCoreConfig).toHaveBeenCalledWith("webserver", {
-      server_name: "My server",
-      base_url: "auto",
-      external_url: "https://music.example",
+    expect(apiMock.saveCoreConfig).toHaveBeenCalledWith("radio_tuner", {
+      band: "band value",
+      log_level: "log_level value",
     });
   });
 
+  it("returns to where the user came from after a save", async () => {
+    routerMock.options.history.state.back = "/settings/system";
+    apiMock.getCoreConfig.mockResolvedValueOnce(radioTunerConfig());
+    apiMock.saveCoreConfig.mockResolvedValueOnce(radioTunerConfig());
+
+    const wrapper = mountWithForm("radio_tuner");
+    await flushPromises();
+    await wrapper.find('[data-testid="config-save"]').trigger("click");
+    await flushPromises();
+
+    expect(routerMock.back).toHaveBeenCalledOnce();
+    expect(routerMock.push).not.toHaveBeenCalled();
+  });
+
+  it("returns to the System settings after a save to a page opened directly", async () => {
+    apiMock.getCoreConfig.mockResolvedValueOnce(radioTunerConfig());
+    apiMock.saveCoreConfig.mockResolvedValueOnce(radioTunerConfig());
+
+    const wrapper = mountWithForm("radio_tuner");
+    await flushPromises();
+    await wrapper.find('[data-testid="config-save"]').trigger("click");
+    await flushPromises();
+
+    expect(routerMock.push).toHaveBeenCalledWith({ name: "systemsettings" });
+  });
+
   it("stays on the page when the server refuses the save", async () => {
-    const reason = "The value for Published IP address is not valid.";
-    apiMock.getCoreConfig.mockResolvedValueOnce(webserverConfig());
+    const reason = "The value for Band is not valid.";
+    apiMock.getCoreConfig.mockResolvedValueOnce(radioTunerConfig());
     apiMock.saveCoreConfig.mockRejectedValueOnce(
       new ApiCommandError(reason, 1, reason),
     );
 
-    const wrapper = mountWithForm("webserver");
+    const wrapper = mountWithForm("radio_tuner");
     await flushPromises();
-    await wrapper
-      .findComponent(ServerUrlsCard)
-      .vm.$emit("update:value", "external_url", "https://music.example");
     await wrapper.find('[data-testid="config-save"]').trigger("click");
     await flushPromises();
 
@@ -378,39 +411,38 @@ describe("EditCoreConfig", () => {
     expect(toastMock.error).not.toHaveBeenCalled();
   });
 
-  it("resets the webserver URLs from the header menu too", async () => {
-    apiMock.getCoreConfig.mockResolvedValueOnce(
-      webserverConfig({
-        base_url: "https://ma.lan",
-        external_url: "https://music.example",
-      }),
-    );
+  it("names the module by its manifest when the app has no name for it", async () => {
+    apiMock.getCoreConfig.mockResolvedValueOnce(radioTunerConfig());
 
-    const reset = vi.fn();
-    const wrapper = mountWithForm("webserver", {
-      ServerUrlsCard: {
-        name: "ServerUrlsCard",
-        props: ["baseUrl", "externalUrl"],
-        template: "<div />",
-        methods: { reset },
-      },
-    });
+    const wrapper = mountWithForm("radio_tuner");
     await flushPromises();
 
-    await wrapper
-      .findComponent({ name: "SettingsHeaderCard" })
-      .vm.$emit("resetToDefaults");
+    expect(
+      wrapper.findComponent({ name: "SettingsHeaderCard" }).props("title"),
+    ).toBe("Radio tuner");
+  });
 
-    const card = wrapper.findComponent(ServerUrlsCard);
-    expect(card.props("baseUrl").value).toBe("auto");
-    expect(card.props("externalUrl")?.value).toBeNull();
-    // the card's switches follow the reset values rather than earlier choices
-    expect(reset).toHaveBeenCalledOnce();
+  it("starts with nothing unsaved on the page of another module", async () => {
+    apiMock.getCoreConfig
+      .mockResolvedValueOnce(coreConfig())
+      .mockResolvedValueOnce(radioTunerConfig());
+    const wrapper = mountWithForm("cache");
+    await flushPromises();
+
+    await wrapper.setProps({ domain: "radio_tuner" });
+    await flushPromises();
+
+    expect(renderedKeys(wrapper)).toEqual(["band"]);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
   });
 });
 
 // with the real form, so what it saves and guards can be read
-function mountWithForm(domain: string, stubs: Record<string, object> = {}) {
+function mountWithForm(domain: string) {
   return shallowMount(EditCoreConfig, {
     props: { domain },
     global: {
@@ -423,7 +455,6 @@ function mountWithForm(domain: string, stubs: Record<string, object> = {}) {
           template: "<form><slot /></form>",
           methods: { validate: async () => ({ valid: true }) },
         },
-        ...stubs,
       },
     },
   });
@@ -435,37 +466,47 @@ function renderedKeys(wrapper: ReturnType<typeof mountWithForm>) {
     .map((row) => (row.props("confEntry") as ConfigEntry).key);
 }
 
-function saveDisabled(wrapper: ReturnType<typeof mountWithForm>) {
-  return (
-    wrapper.find('[data-testid="config-save"]').attributes("disabled") ===
-    "true"
-  );
+// what a user changing the field of an entry leaves behind
+function editRow(
+  wrapper: ReturnType<typeof mountWithForm>,
+  key: string,
+  value: string,
+) {
+  wrapper
+    .findAllComponents({ name: "ConfigEntryRow" })
+    .find((row) => (row.props("confEntry") as ConfigEntry).key === key)!
+    .vm.$emit("update:value", value);
 }
 
-function webserverConfig(
-  values: { base_url?: string; external_url?: string | null } = {},
-): CoreConfig {
-  const entry = (
-    key: string,
-    value: string | null,
-    default_value: string | null,
-  ): ConfigEntry => ({
-    category: "generic",
-    default_value,
+function formValue(wrapper: ReturnType<typeof mountWithForm>, key: string) {
+  return (
+    wrapper
+      .findComponent({ name: "EditConfig" })
+      .props("configEntries") as ConfigEntry[]
+  ).find((entry) => entry.key === key)?.value;
+}
+
+function stringEntry(key: string, category: string): ConfigEntry {
+  return {
+    category,
+    default_value: null,
     key,
     label: key,
     options: [],
     required: false,
     type: ConfigEntryType.STRING,
-    value,
-  });
+    value: `${key} value`,
+  };
+}
+
+// a module added on the server that no settings page shows
+function radioTunerConfig(): CoreConfig {
   return {
-    domain: "webserver",
+    domain: "radio_tuner",
     last_error: null,
     values: {
-      server_name: entry("server_name", "My server", ""),
-      base_url: entry("base_url", values.base_url ?? "auto", "auto"),
-      external_url: entry("external_url", values.external_url ?? null, null),
+      band: stringEntry("band", "generic"),
+      log_level: stringEntry("log_level", "generic"),
     },
   };
 }

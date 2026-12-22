@@ -69,6 +69,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       "loadItems",
       "loadPagedData",
       "sortListing",
+      "defaultSortBy",
       "showFavoritesOnlyFilter",
       "requireProviderSelection",
       "libraryFilterOption",
@@ -214,6 +215,36 @@ describe("ArtistListing", () => {
     },
   );
 
+  // a music service hands an artist's releases over newest first
+  it.each(["albums", "singles"])(
+    "opens %s of a music service newest first",
+    async (which) => {
+      const defaultSortBy = listing(await mountListing(which)).props(
+        "defaultSortBy",
+      );
+
+      expect(defaultSortBy(["spotify--abc"])).toBe("release_date:desc");
+      expect(defaultSortBy(["library"])).toBeUndefined();
+    },
+  );
+
+  it("opens the releases of a provider artist newest first", async () => {
+    const defaultSortBy = listing(
+      await mountListing("albums", artist({ provider: "spotify--abc" })),
+    ).props("defaultSortBy");
+
+    expect(defaultSortBy(undefined)).toBe("release_date:desc");
+  });
+
+  it.each(["tracks", "appears_on", "discography"])(
+    "leaves %s on the listing's own default sort",
+    async (which) => {
+      expect(
+        listing(await mountListing(which)).props("defaultSortBy"),
+      ).toBeUndefined();
+    },
+  );
+
   // a provider artist has nothing but its own catalog to show
   it("leaves a provider artist without a source selection", async () => {
     const props = listing(
@@ -282,6 +313,32 @@ describe("ArtistListing", () => {
     expect(props.defaultProvider).toBe("library");
     // a reload of, or a return to, this page must not carry it in again
     expect(mockReplace).toHaveBeenCalledWith({ query: { other: "kept" } });
+  });
+
+  // the artist page's "view all" hands each release listing the source its
+  // shelf shows
+  it("opens the singles listing on a source carried in by the route", async () => {
+    api.providers["spotify--abc"] = {
+      instance_id: "spotify--abc",
+      name: "Spotify",
+      supported_features: [ProviderFeature.ARTIST_ALBUMS],
+    } as ProviderInstance;
+    routeQuery.source = "spotify--abc";
+
+    const props = listing(
+      await mountListing(
+        "singles",
+        artist({
+          provider_mappings: [
+            providerMapping({ provider_instance: "spotify--abc" }),
+          ],
+        }),
+      ),
+    ).props();
+
+    expect(props.providerOverride).toBe("spotify--abc");
+    expect(props.providerFilterOptions).toEqual(["spotify--abc"]);
+    expect(props.defaultProvider).toBe("library");
   });
 
   it("ignores a carried source the listing does not offer", async () => {

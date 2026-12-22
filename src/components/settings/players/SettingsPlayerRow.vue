@@ -35,14 +35,22 @@
       </ItemTitle>
       <PlayerSetupWarning
         v-if="needsSetup"
-        class="self-start"
+        class="max-w-full self-start"
+        :reason="setupReason"
         @setup="emit('setup', playerConfig)"
       />
       <div v-else class="flex min-w-0 items-center gap-2">
         <span class="truncate text-sm text-muted-foreground">
           {{ providerName }}
         </span>
-        <span class="inline-flex flex-wrap gap-1 max-[960px]:hidden">
+        <span
+          v-if="isUnavailable && setupReason"
+          class="truncate text-sm text-muted-foreground"
+          data-testid="player-setup-reason"
+        >
+          · {{ setupReason }}
+        </span>
+        <span v-else class="inline-flex flex-wrap gap-1 max-[960px]:hidden">
           <ProtocolChip
             v-for="protocol in outputProtocols"
             :key="protocol.output_protocol_id"
@@ -52,10 +60,11 @@
       </div>
     </ItemContent>
     <ItemActions class="gap-1">
+      <PlayerHiddenIcon v-if="isHidden" class="size-5" />
       <PlayerStatusIcon
         :enabled="playerConfig.enabled"
-        :needs-setup="needsSetup"
         :unavailable="isUnavailable"
+        :reason="setupReason"
         class="size-5"
       />
       <Button
@@ -75,6 +84,7 @@
 import PlayerDeviceBadge from "@/components/PlayerDeviceBadge.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
 import PlayerSetupWarning from "@/components/PlayerSetupWarning.vue";
+import PlayerHiddenIcon from "@/components/settings/players/PlayerHiddenIcon.vue";
 import PlayerStatusIcon from "@/components/settings/players/PlayerStatusIcon.vue";
 import ProtocolChip from "@/components/ProtocolChip.vue";
 import { Button } from "@/components/ui/button";
@@ -107,7 +117,9 @@ const {
   playerName,
   isUnavailable,
   isThisDevice,
+  isHidden,
   needsSetup,
+  setupReason,
   providerName,
   outputProtocols,
 } = useSettingsPlayer(toRef(props, "playerConfig"));

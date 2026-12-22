@@ -34,6 +34,8 @@ const {
     activePlayer: undefined as
       { playback_state?: PlaybackState; player_id?: string } | undefined,
     curQueueItem: undefined as { media_item: unknown } | undefined,
+    currentUser: undefined as
+      { preferences: Record<string, unknown> } | undefined,
   },
 }));
 
@@ -41,6 +43,8 @@ vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
 
 vi.mock("@/plugins/api/helpers", () => ({
   itemIsAvailable: mockItemIsAvailable,
+  // what the real helper does, which this module-wide mock would otherwise hide
+  isExternalItem: (item: { provider: string }) => item.provider === "external",
 }));
 
 vi.mock("@/helpers/media_item_actions", () => ({
@@ -127,6 +131,7 @@ describe("MediaRowList", () => {
     mockItemIsAvailable.mockReset().mockReturnValue(true);
     storeMock.activePlayer = undefined;
     storeMock.curQueueItem = undefined;
+    storeMock.currentUser = undefined;
   });
 
   it("renders a row per item with its name, artists and duration", () => {
@@ -359,6 +364,8 @@ describe("MediaRowList", () => {
 
   // nothing hovers there, so the row has a play button of its own
   it("puts the play button in the row on a touch screen", async () => {
+    // a tap opens the track here, so it takes the button to play it
+    storeMock.currentUser = { preferences: { click_action_track: "browse" } };
     vi.stubGlobal(
       "matchMedia",
       vi.fn((query: string) => ({

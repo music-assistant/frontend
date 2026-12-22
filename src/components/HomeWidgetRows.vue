@@ -147,9 +147,11 @@
             v-if="
               row.kind === 'recommendation' &&
               row.folder?.type === RecommendationFolderType.TIMELINE &&
-              rowItemsMap.get(row.id) !== undefined
+              (rowItemsMap.get(row.id)?.length ?? 0) > 0
             "
             :title="row.folder.name"
+            :view-all-to="rowViewAllTo(row)"
+            :view-all-source="rowViewAllSource(row.folder)"
             :provider="folderProvider(row.folder)"
             :items="rowItemsMap.get(row.id) ?? []"
             :dimmed="editMode && row.hidden"
@@ -176,19 +178,18 @@
             </template>
           </EditorialTimeline>
 
-          <!-- Recommendation shelf (including timeline loading state) -->
+          <!-- Recommendation shelf (including a timeline row while it loads or when it is empty) -->
           <EditorialShelf
             v-else-if="row.kind === 'recommendation' && row.folder"
             :title="row.folder.name"
+            :view-all-to="rowViewAllTo(row)"
+            :view-all-source="rowViewAllSource(row.folder)"
             :subtitle="row.folder.subtitle"
             :provider="folderProvider(row.folder)"
             :dimmed="editMode && row.hidden"
             :tiles-per-view="tilesPerView"
           >
-            <template
-              v-if="editMode || rowSupportsProviderFilter(row.folder)"
-              #actions
-            >
+            <template v-if="editMode || rowHasFilterMenu(row)" #actions>
               <template v-if="editMode">
                 <button
                   class="ed-drag-handle"
@@ -209,20 +210,29 @@
                 </Button>
               </template>
               <FacetedFilter
-                v-if="rowSupportsProviderFilter(row.folder)"
+                v-if="rowHasFilterMenu(row)"
                 :model-value="getRowHiddenProviders(row.id)"
-                :title="$t('tooltip.hide_provider')"
-                :options="providerFilterOptions"
+                :title="filterMenuTitle(row)"
+                :options="
+                  rowSupportsProviderFilter(row.folder)
+                    ? providerFilterOptions
+                    : []
+                "
+                :toggles="hidePlayedToggles(row)"
                 @update:model-value="
                   (providerIds) =>
                     onRowHiddenProvidersChange(row.id, providerIds)
+                "
+                @toggle="
+                  (_id: string, active: boolean) =>
+                    onRowHidePlayedChange(row.id, active)
                 "
               >
                 <template #trigger>
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    :aria-label="$t('tooltip.hide_provider')"
+                    :aria-label="filterMenuTitle(row)"
                   >
                     <span class="relative inline-flex">
                       <ListFilter />
@@ -252,6 +262,16 @@
             >
               <p class="ed-shelf__empty">{{ $t("no_content_filter") }}</p>
             </template>
+            <!-- edit mode still lists an empty row, which Discover itself leaves out -->
+            <template
+              v-else-if="
+                editMode && (rowItemsMap.get(row.id)?.length ?? 0) === 0
+              "
+            >
+              <p class="ed-shelf__empty">
+                {{ $t("discover_row_empty_hidden") }}
+              </p>
+            </template>
             <template v-else>
               <EditorialMediaCard
                 v-for="item in rowItemsMap.get(row.id) ?? []"
@@ -269,6 +289,11 @@
           >
             <div class="ed-genres__head">
               <h2 class="ed-genres__title">{{ $t("browse_by_genre") }}</h2>
+              <ViewAllLink
+                v-if="!editMode"
+                :to="{ name: 'genres' }"
+                :name="$t('genres')"
+              />
               <div v-if="editMode" class="ed-edit-controls">
                 <button
                   class="ed-drag-handle"
@@ -308,6 +333,7 @@
             class="ed-section"
             :class="{ 'ed-dimmed': editMode && row.hidden }"
             :active="!row.hidden"
+            :pending="initialPlaysCheck && !row.hidden"
           >
             <template #edit-controls>
               <div v-if="editMode" class="ed-edit-controls">
@@ -364,6 +390,7 @@ interface DiscoverSnapshot {
   recentlyPlayed: ItemMapping[];
   rowItemsMap: Map<string, MediaItemTypeOrItemMapping[]>;
   genres: Genre[];
+  hasPlays: boolean | undefined;
   scrollPos: number;
 }
 let prevState: DiscoverSnapshot | undefined;
@@ -390,7 +417,14 @@ import {
   setDiscoverRowsOrder,
 } from "@/components/discover/utils/discoverRows";
 import {
+  rowTitleIsShared,
+  rowViewAllRoute,
+  type RowFilters,
+} from "@/components/discover/utils/rowBrowse";
+import ViewAllLink from "@/components/ViewAllLink.vue";
+import {
   isRecommendationRowVisible,
+  isStatisticsRowVisible,
   rowIdsNeedingItems,
 } from "@/components/discover/utils/rowItems";
 import {
@@ -400,6 +434,11 @@ import {
   rowSupportsProviderFilter,
   setRowHiddenProviders,
 } from "@/components/discover/utils/rowProviderFilter";
+import {
+  rowHidesPlayed,
+  rowSupportsHidePlayed,
+  setRowHidePlayed,
+} from "@/components/discover/utils/rowHidePlayed";
 import FacetedFilter from "@/components/FacetedFilter.vue";
 import PlayerCard from "@/components/PlayerCard.vue";
 import { Button } from "@/components/ui/button";
@@ -431,7 +470,7 @@ import {
   ref,
   watch,
 } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, type RouteLocationRaw } from "vue-router";
 
 // the chart library loads with the statistics row, not with Discover
 const StatisticsTeaserRow = defineAsyncComponent(
@@ -452,6 +491,9 @@ const recommendations = ref<RecommendationFolder[]>([]);
 const rowItemsMap = ref(new Map<string, MediaItemTypeOrItemMapping[]>());
 const recentlyPlayed = ref<ItemMapping[]>([]);
 const genres = ref<Genre[]>([]);
+// whether the current user has any play at all; undefined = not known yet
+const hasPlays = ref<boolean>();
+const initialPlaysCheck = ref(true);
 
 const tilesPerView = computed(() => {
   const isPhone = getBreakpointValue({ breakpoint: "bp1", condition: "lt" });
@@ -542,24 +584,71 @@ const providerFilterParamForRow = (rowId: string): string[] | undefined =>
 
 // Persists the row's hidden-provider choice and re-fetches just that row so
 // its items reflect the new filter. Clears the row's cached items first: the
-// preference (read by rowHasActiveFilter) updates synchronously, but the
-// refetch is async, so leaving the stale, now-mismatched items in place could
-// drop the row (and its filter control) from view for that gap.
-const onRowHiddenProvidersChange = (
+// stale, now-mismatched items could otherwise drop the row (and its filter
+// control) from view while the preference saves and the row reloads. The
+// refetch waits for the save, since the preference only changes once the
+// write gets its turn.
+const onRowHiddenProvidersChange = async (
   rowId: string,
   hiddenProviderIds: string[],
-): void => {
-  setRowHiddenProviders(rowId, hiddenProviderIds);
+): Promise<void> => {
   rowItemsMap.value.delete(rowId);
-  fetchRowItems([rowId]);
+  await setRowHiddenProviders(rowId, hiddenProviderIds);
+  await fetchRowItems([rowId]);
 };
 
-// Whether a row currently has eligible provider(s) hidden -- used to keep the
-// row (and its filter control) visible even if that filter empties its results.
+// Same as the source filter above, for the row's "hide fully played" switch.
+const onRowHidePlayedChange = async (
+  rowId: string,
+  hidePlayed: boolean,
+): Promise<void> => {
+  rowItemsMap.value.delete(rowId);
+  await setRowHidePlayed(rowId, hidePlayed);
+  await fetchRowItems([rowId]);
+};
+
+const HIDE_PLAYED_TOGGLE_ID = "hide_played";
+
+// The row's "hide fully played" switch, or nothing when the row has none.
+const hidePlayedToggles = (row: DiscoverRow) => {
+  if (!row.folder || !rowSupportsHidePlayed(row.folder)) return undefined;
+  return [
+    {
+      id: HIDE_PLAYED_TOGGLE_ID,
+      label: $t("listing_filters.hide_fully_played"),
+      active: rowHidesPlayed(row.folder, row.id),
+    },
+  ];
+};
+
+// a row without the sources list only has the switch to offer
+const filterMenuTitle = (row: DiscoverRow): string =>
+  row.folder && rowSupportsProviderFilter(row.folder)
+    ? $t("tooltip.hide_provider")
+    : $t("listing_filters.title");
+
+const rowHasFilterMenu = (row: DiscoverRow): boolean =>
+  row.folder !== undefined &&
+  (rowSupportsProviderFilter(row.folder) || rowSupportsHidePlayed(row.folder));
+
+// The filters a row's items are fetched with, which its "View all" keeps.
+const rowFilters = (
+  folder: RecommendationFolder,
+  rowId: string,
+): RowFilters => ({
+  providers: rowSupportsProviderFilter(folder)
+    ? providerFilterParamForRow(rowId)
+    : undefined,
+  hidePlayed: rowHidesPlayed(folder, rowId),
+});
+
+// Whether a row currently has an active filter -- used to keep the row (and
+// its filter control) visible even if that filter empties its results.
 const rowHasActiveFilter = (row: DiscoverRow): boolean =>
   row.folder !== undefined &&
-  rowSupportsProviderFilter(row.folder) &&
-  providerFilterParamForRow(row.id) !== undefined;
+  ((rowSupportsProviderFilter(row.folder) &&
+    providerFilterParamForRow(row.id) !== undefined) ||
+    rowHidesPlayed(row.folder, row.id));
 
 // --- Top Picks (Model B): a balanced interleave of items across the rows the
 // user has enabled. Only shown, non-empty recommendation folders feed it, so
@@ -752,9 +841,33 @@ const displayedRows = computed(() =>
           props.editMode,
           rowHasActiveFilter(row),
         )
-      : props.editMode || !row.hidden,
+      : row.kind === "statistics"
+        ? isStatisticsRowVisible(row, hasPlays.value, props.editMode)
+        : props.editMode || !row.hidden,
   ),
 );
+
+const rowViewAllTo = (row: DiscoverRow): RouteLocationRaw | undefined =>
+  row.folder
+    ? rowViewAllRoute(
+        row.folder,
+        rowItemsMap.value.get(row.id),
+        rowFilters(row.folder, row.id),
+        props.editMode,
+      )
+    : undefined;
+
+const displayedFolders = computed(() =>
+  displayedRows.value.flatMap((row) => (row.folder ? [row.folder] : [])),
+);
+
+// Where a row's items come from, named on its "View all" link for screen
+// readers when another row shares its title, like "Trending" of two radio
+// sources.
+const rowViewAllSource = (folder: RecommendationFolder): string | undefined =>
+  rowTitleIsShared(folder, displayedFolders.value)
+    ? api.getProviderName(folder.provider)
+    : undefined;
 
 // The recommendation rows currently visible to the user (not hidden). The Top
 // Picks hero draws only from these, so an opted-out row never feeds it.
@@ -765,6 +878,10 @@ const shownRecRowIds = computed(
         .filter((r) => r.kind === "recommendation" && !r.hidden)
         .map((r) => r.id),
     ),
+);
+
+const statisticsRowShown = computed(() =>
+  allRows.value.some((row) => row.kind === "statistics" && !row.hidden),
 );
 
 const toggleRow = (row: DiscoverRow) => {
@@ -804,17 +921,26 @@ const draggedRow = computed(() =>
 // Fetches the row catalog (every available row; `items` always `[]`) plus the
 // recently-played fallback for the Top Picks hero. Row content itself is
 // fetched separately, per row, into `rowItemsMap`.
-const loadRecommendationRows = async () => {
-  // Preserve the currently shown rows on a (transient) refresh failure instead
-  // of wiping them; log so a recurring failure is visible.
-  const [rows, recent] = await Promise.allSettled([
-    api.getRecommendations(),
-    api.getRecentlyPlayedItems(12),
-  ]);
-  if (rows.status === "fulfilled") recommendations.value = rows.value;
-  else console.error("Failed to load recommendations:", rows.reason);
-  if (recent.status === "fulfilled") recentlyPlayed.value = recent.value;
-  else console.error("Failed to load recently played:", recent.reason);
+const loadRecommendationRows = async (): Promise<void> => {
+  await Promise.all([loadCatalog(), loadRecentlyPlayed()]);
+};
+
+// Preserve the currently shown rows on a (transient) refresh failure instead
+// of wiping them; log so a recurring failure is visible.
+const loadCatalog = async (): Promise<void> => {
+  try {
+    recommendations.value = await api.getRecommendations();
+  } catch (err) {
+    console.error("Failed to load recommendations:", err);
+  }
+};
+
+const loadRecentlyPlayed = async (): Promise<void> => {
+  try {
+    recentlyPlayed.value = await api.getRecentlyPlayedItems(12);
+  } catch (err) {
+    console.error("Failed to load recently played:", err);
+  }
 };
 
 // Guards against a slower, superseded fetch overwriting a newer one for the
@@ -831,11 +957,14 @@ const fetchRowItems = async (ids: string[]): Promise<void> => {
       if (!folder) return;
       const generation = (rowFetchGeneration.get(id) ?? 0) + 1;
       rowFetchGeneration.set(id, generation);
-      const providers = rowSupportsProviderFilter(folder)
-        ? providerFilterParamForRow(id)
-        : undefined;
+      const { providers, hidePlayed } = rowFilters(folder, id);
       const items = await api
-        .getRecommendationItems(folder.provider, folder.item_id, providers)
+        .getRecommendationItems(
+          folder.provider,
+          folder.item_id,
+          providers,
+          hidePlayed,
+        )
         .catch((err) => {
           console.error(
             `Failed to load items for recommendation row ${id}:`,
@@ -887,6 +1016,22 @@ const loadGenres = async () => {
     .sort((a, b) => total(b.item_id) - total(a.item_id))
     .slice(0, 8);
 };
+
+// Asked only for a shown statistics row that has no known play yet. The server
+// returns no points for a user without plays; a failure leaves the state as is.
+let checkingHasPlays = false;
+const loadHasPlays = async (): Promise<void> => {
+  if (hasPlays.value || checkingHasPlays || !statisticsRowShown.value) return;
+  checkingHasPlays = true;
+  const plays = await api.getPlaysOverTime("all_time", "month").catch((err) => {
+    console.error("Failed to check play history:", err);
+    return undefined;
+  });
+  checkingHasPlays = false;
+  initialPlaysCheck.value = false;
+  if (plays !== undefined) hasPlays.value = plays.length > 0;
+};
+watch(statisticsRowShown, () => loadHasPlays());
 
 let unmounted = false;
 let refreshRecommendationsTimer: ReturnType<typeof setTimeout> | undefined;
@@ -950,6 +1095,8 @@ const unsubscribePlaylog = api.subscribe(
         items.filter((item) => item.uri !== uri),
       );
     }
+    // ask the server: not every media type counts as a play in statistics
+    if (update?.fully_played) loadHasPlays();
     scheduleRecommendationRefresh();
   },
 );
@@ -981,6 +1128,9 @@ onMounted(async () => {
     recentlyPlayed.value = snapshot.recentlyPlayed;
     rowItemsMap.value = snapshot.rowItemsMap;
     genres.value = snapshot.genres;
+    hasPlays.value = snapshot.hasPlays;
+    initialPlaysCheck.value = false;
+    loadHasPlays();
     resolveHeroPicks();
     loading.value = false;
     nextTick(() => {
@@ -999,11 +1149,14 @@ onMounted(async () => {
     return;
   }
 
-  await loadRecommendationRows();
+  // Only Top Picks needs the recently played fallback.
+  const recentLoaded = loadRecentlyPlayed();
+  void loadHasPlays();
+  await loadCatalog();
   if (unmounted) return;
   loading.value = false;
 
-  await fetchMissingRowItems();
+  await Promise.all([fetchMissingRowItems(), recentLoaded]);
   if (unmounted) return;
   resolveHeroPicks();
 });
@@ -1021,6 +1174,7 @@ onBeforeUnmount(() => {
     recentlyPlayed: recentlyPlayed.value,
     rowItemsMap: rowItemsMap.value,
     genres: genres.value,
+    hasPlays: hasPlays.value,
     scrollPos: el?.scrollTop ?? 0,
   };
 });

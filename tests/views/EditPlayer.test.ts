@@ -1,39 +1,56 @@
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
-import {
-  isHassControlPickerEntry,
-  type ConfigEntryUI,
-} from "@/helpers/config_entry_ui";
+import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import type { getPlayerSettingsMenuItems as buildPlayerSettingsMenuItems } from "@/helpers/player_settings_actions";
 import {
+  ChannelLayout,
   ConfigEntryType,
   EventType,
   PlayerType,
+  ProtocolRole,
+  ProviderFeature,
   ProviderType,
+  SpeakerChannel,
   type ConfigEntry,
   type PlayerConfig,
   type ProviderInstance,
 } from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
+import EditConfig from "@/views/settings/EditConfig.vue";
 import EditPlayer from "@/views/settings/EditPlayer.vue";
+import PlayerSettingsHeader from "@/views/settings/PlayerSettingsHeader.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import {
   enableAutoUnmount,
   flushPromises,
   shallowMount,
+  type VueWrapper,
 } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  groupSettingsConfig,
+  groupSettingsOutputs,
+  playerSettingsConfig,
+} from "../fixtures/playerSettingsConfig";
 import { providerManifest } from "../fixtures/providerManifest";
 
 const {
   apiMock,
+  canTroubleshootPlayer,
   editConfigDiscardMock,
   editConfigResetMock,
   emitEvent,
   getPlayerSettingsMenuItems,
+  isPlayerBeingRemoved,
+  openLinkInNewTabMock,
   routerMock,
   toastMock,
 } = vi.hoisted(() => ({
   apiMock: {
+    getMultiChannelCandidates:
+      vi.fn<MusicAssistantApi["getMultiChannelCandidates"]>(),
+    getMultiChannelLayouts:
+      vi.fn<MusicAssistantApi["getMultiChannelLayouts"]>(),
     getPlayerConfig: vi.fn<MusicAssistantApi["getPlayerConfig"]>(),
     getProvider: vi.fn<MusicAssistantApi["getProvider"]>(),
     getProviderManifest: vi.fn<MusicAssistantApi["getProviderManifest"]>(),
@@ -48,10 +65,15 @@ const {
   editConfigResetMock: vi.fn(),
   emitEvent: vi.fn(),
   getPlayerSettingsMenuItems: vi.fn<typeof buildPlayerSettingsMenuItems>(),
+  isPlayerBeingRemoved: vi.fn<(playerId: string) => boolean>(),
+  canTroubleshootPlayer: vi.fn<(config: PlayerConfig) => boolean>(),
+  openLinkInNewTabMock: vi.fn<(url: string) => void>(),
   routerMock: {
     back: vi.fn(),
     push: vi.fn(),
     replace: vi.fn(),
+    // no page to go back to, so leaving the page takes the fallback route
+    options: { history: { state: { back: null } } },
   },
   toastMock: {
     error: vi.fn(),
@@ -59,15 +81,7 @@ const {
   },
 }));
 
-const SlotStub = {
-  template: "<div><slot /></div>",
-};
-
 const playerDetailsStubs = {
-  Button: SlotStub,
-  Card: SlotStub,
-  CardContent: SlotStub,
-  CardHeader: SlotStub,
   EditConfig: {
     name: "EditConfig",
     props: [
@@ -78,13 +92,13 @@ const playerDetailsStubs = {
     ],
     methods: {
       discardChanges: editConfigDiscardMock,
+      // a form without edits shows what the server stores
+      mergeStoredEntries: (stored: Record<string, ConfigEntry>) => stored,
       resetToDefaults: editConfigResetMock,
     },
     template: "<div />",
   },
   PlayerSettingsLinks: true,
-  VAlert: SlotStub,
-  VBtn: { template: '<button class="v-btn"><slot /></button>' },
 };
 
 vi.mock("@/plugins/api", () => ({
@@ -105,9 +119,25 @@ vi.mock("@/helpers/player_config", async (importOriginal) => ({
   getPlayerName: (config: PlayerConfig) => config.name ?? config.default_name,
 }));
 
-// the shared menu is covered where it is built
+vi.mock("@/helpers/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/helpers/utils")>()),
+  openLinkInNewTab: openLinkInNewTabMock,
+}));
+
+// the shared menus are covered where they are built
 vi.mock("@/helpers/player_settings_actions", () => ({
+  canTroubleshootPlayer,
   getPlayerSettingsMenuItems,
+  isPlayerBeingRemoved,
+}));
+
+vi.mock("@/plugins/store", () => ({
+  store: {
+    frameless: false,
+    mobileLayout: false,
+    roleScopes: {},
+    currentUser: undefined,
+  },
 }));
 
 vi.mock("vue-sonner", () => ({
@@ -119,7 +149,22 @@ vi.mock("vue-router", async (importOriginal) => {
   return { ...actual, useRouter: () => routerMock };
 });
 
-const CONTROL_KEYS = ["power_control", "volume_control", "mute_control"];
+// the entries of the player itself in the config of a Chromecast
+const PLAYER_KEYS = [
+  "hide_in_ui",
+  "expose_player_to_ha",
+  "play_media_overrides_group",
+  "tts_pre_announce",
+  "pre_announcement_chime_url",
+];
+
+// the layouts of the Sendspin provider, as the server lists them
+const LAYOUTS = {
+  [ChannelLayout.STEREO]: [
+    SpeakerChannel.FRONT_LEFT,
+    SpeakerChannel.FRONT_RIGHT,
+  ],
+};
 
 describe("EditPlayer", () => {
   // the api mock is a module singleton, so a component left mounted keeps
@@ -152,23 +197,123 @@ describe("EditPlayer", () => {
     getPlayerSettingsMenuItems.mockImplementation(() => [
       { label: "settings.delete" },
     ]);
+    isPlayerBeingRemoved.mockReturnValue(false);
+    canTroubleshootPlayer.mockReturnValue(true);
   });
 
-  it("names the player in the header", async () => {
+  it("hands the player to the header", async () => {
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.get("h2").text()).toBe("Kitchen");
+    expect(header(wrapper).props()).toMatchObject({
+      config: expect.objectContaining({
+        player_id: "player-1",
+        name: "Kitchen",
+      }),
+      player: apiMock.players["player-1"],
+    });
   });
 
   it("offers the setup in the header and leaves the advanced toggle to the form", async () => {
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.get('[data-testid="player-setup"]').text()).toContain(
-      "reconfigure_player",
-    );
+    expect(header(wrapper).props("setupLabel")).toBe("reconfigure_player");
     expect(
       wrapper.findComponent({ name: "AdvancedSettingsToggle" }).exists(),
     ).toBe(false);
+  });
+
+  it("leaves the outputs and the player controls to their own pages", async () => {
+    apiMock.getPlayerConfig.mockResolvedValue(
+      playerSettingsConfig({ player_id: "player-1" }),
+    );
+
+    const wrapper = await mountPlayerPage();
+
+    expect(formKeys(wrapper)).toEqual(PLAYER_KEYS);
+    expect(linkProps(wrapper)).toMatchObject({
+      hasOutputs: true,
+      hasControls: true,
+    });
+  });
+
+  it("shows the settings of a group, its members among them, on its own page", async () => {
+    apiMock.getPlayerConfig.mockResolvedValue(
+      groupSettingsConfig({ player_id: "player-1" }),
+    );
+    apiMock.players = {
+      "player-1": {
+        ...playerState(),
+        output_protocols: groupSettingsOutputs(),
+        type: PlayerType.GROUP,
+      },
+    };
+
+    const wrapper = await mountPlayerPage();
+
+    expect(formKeys(wrapper)).toEqual([
+      "sgp_note",
+      "group_members",
+      "dynamic_members",
+      "allowed_members",
+      "hide_in_ui",
+      "expose_player_to_ha",
+      "preferred_output_protocol",
+    ]);
+    // a section of their own rather than the settings of the native output
+    expect(
+      formEntries(wrapper)
+        .slice(0, 4)
+        .map(({ category, category_label }) => ({ category, category_label })),
+    ).toEqual(
+      Array(4).fill({
+        category: "group_members",
+        category_label: "settings.category.group_members",
+      }),
+    );
+    expect(
+      wrapper.findComponent({ name: "EditConfig" }).props("outputProtocols"),
+    ).toEqual(groupSettingsOutputs());
+    expect(linkProps(wrapper)).toMatchObject({
+      hasOutputs: false,
+      hasControls: true,
+    });
+  });
+
+  it("offers no row for a page that would only hold hidden entries", async () => {
+    // a single output whose protocol is away leaves only the preferred output, hidden
+    const config = playerSettingsConfig({ player_id: "player-1" });
+    config.values = Object.fromEntries(
+      Object.entries(config.values).filter(
+        ([key, entry]) =>
+          !entry.category.startsWith("protocol_") ||
+          key === "preferred_output_protocol",
+      ),
+    );
+    config.values.preferred_output_protocol.hidden = true;
+    apiMock.getPlayerConfig.mockResolvedValue(config);
+
+    const wrapper = await mountPlayerPage();
+
+    expect(linkProps(wrapper)).toMatchObject({
+      hasOutputs: false,
+      hasControls: true,
+    });
+  });
+
+  it("saves the entries of this page only, with whether the player is enabled", async () => {
+    apiMock.getPlayerConfig.mockResolvedValue(
+      playerSettingsConfig({ player_id: "player-1" }),
+    );
+    const wrapper = await mountPlayerPage({ realForm: true });
+    const form = wrapper.findComponent(EditConfig);
+
+    await form.vm.submit();
+    await flushPromises();
+
+    const [playerId, values] = apiMock.savePlayerConfig.mock.lastCall!;
+    expect(playerId).toBe("player-1");
+    expect(Object.keys(values)).toEqual([...PLAYER_KEYS, "enabled"]);
+    expect(values.enabled).toBe(true);
   });
 
   it("leaves whether advanced settings show to the user's choice in the form", async () => {
@@ -188,7 +333,7 @@ describe("EditPlayer", () => {
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.find('[data-testid="player-setup"]').exists()).toBe(false);
+    expect(header(wrapper).props("setupLabel")).toBeUndefined();
   });
 
   it("keeps required setup available without an optional setup flow", async () => {
@@ -197,12 +342,10 @@ describe("EditPlayer", () => {
     };
 
     const wrapper = await mountPlayerPage();
-    expect(wrapper.text()).toContain("settings.player_needs_setup");
-    expect(wrapper.get('[data-testid="player-setup"]').text()).toContain(
-      "configure_player",
-    );
+    expect(bannerMessages(wrapper)).toContain("settings.player_needs_setup");
+    expect(header(wrapper).props("setupLabel")).toBe("configure_player");
 
-    await wrapper.get('[data-testid="player-setup"]').trigger("click");
+    header(wrapper).vm.$emit("setup");
 
     expect(emitEvent).toHaveBeenCalledWith("setupFlowDialog", {
       kind: "player",
@@ -210,44 +353,42 @@ describe("EditPlayer", () => {
     });
   });
 
+  it("starts the troubleshooter of the player from the header", async () => {
+    const wrapper = await mountPlayerPage();
+
+    expect(header(wrapper).props("canTroubleshoot")).toBe(true);
+    header(wrapper).vm.$emit("troubleshoot");
+
+    expect(emitEvent).toHaveBeenCalledWith("setupFlowDialog", {
+      kind: "troubleshoot",
+      playerId: "player-1",
+    });
+  });
+
+  it("offers no troubleshooter for a player that can not play", async () => {
+    canTroubleshootPlayer.mockReturnValue(false);
+
+    const wrapper = await mountPlayerPage();
+
+    expect(header(wrapper).props("canTroubleshoot")).toBe(false);
+    header(wrapper).vm.$emit("troubleshoot");
+    expect(emitEvent).not.toHaveBeenCalledWith(
+      "setupFlowDialog",
+      expect.anything(),
+    );
+  });
+
   it("hides setup actions while the player is disabled", async () => {
     apiMock.getPlayerConfig.mockResolvedValue(playerConfig({ enabled: false }));
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.find('[data-testid="player-setup"]').exists()).toBe(false);
-  });
-
-  it("links the player settings documentation", async () => {
-    const wrapper = await mountPlayerPage();
-
-    expect(
-      wrapper.get('[data-testid="player-documentation"]').attributes(),
-    ).toMatchObject({
-      href: "https://music-assistant.io/settings/individual-player/",
-      rel: "noopener noreferrer",
-      target: "_blank",
-    });
-  });
-
-  it("links the beta documentation from a beta server", async () => {
-    apiMock.serverInfo.value = { server_version: "2.9.0b1" };
-
-    const wrapper = await mountPlayerPage();
-
-    expect(
-      wrapper.get('[data-testid="player-documentation"]').attributes("href"),
-    ).toBe("https://beta.music-assistant.io/settings/individual-player/");
-  });
-
-  it("keeps the documentation link without any setup action", async () => {
-    apiMock.getPlayerConfig.mockResolvedValue(playerConfig({ enabled: false }));
-
-    const wrapper = await mountPlayerPage();
-
-    expect(wrapper.find('[data-testid="player-setup"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="player-documentation"]').exists()).toBe(
-      true,
+    expect(header(wrapper).props("setupLabel")).toBeUndefined();
+    // nor does the page start one for a disabled player
+    header(wrapper).vm.$emit("setup");
+    expect(emitEvent).not.toHaveBeenCalledWith(
+      "setupFlowDialog",
+      expect.anything(),
     );
   });
 
@@ -256,16 +397,53 @@ describe("EditPlayer", () => {
 
     const wrapper = await mountPlayerPage();
 
-    expect(wrapper.text()).toContain("settings.player_not_available");
+    expect(bannerMessages(wrapper)).toContain("settings.player_not_available");
+  });
+
+  it("says why the player needs setup", async () => {
+    apiMock.players = {
+      "player-1": playerState({
+        available: false,
+        needsSetup: true,
+        setupReason: "pairing_required",
+      }),
+    };
+
+    const wrapper = await mountPlayerPage();
+
+    expect(bannerMessages(wrapper)).toContain(
+      "settings.setup_reason.pairing_required",
+    );
+    expect(bannerMessages(wrapper)).not.toContain(
+      "settings.player_needs_setup",
+    );
+  });
+
+  it("calls a player whose provider is not installed not available", async () => {
+    apiMock.players = {
+      "player-1": playerState({
+        available: false,
+        setupReason: "provider_not_installed",
+      }),
+    };
+
+    const wrapper = await mountPlayerPage();
+
+    expect(bannerMessages(wrapper)).toContain("settings.player_not_available");
+    expect(bannerMessages(wrapper).join(" ")).not.toContain(
+      "provider_not_installed",
+    );
   });
 
   it("offers to enable a disabled player", async () => {
     apiMock.getPlayerConfig.mockResolvedValue(playerConfig({ enabled: false }));
     apiMock.savePlayerConfig.mockResolvedValueOnce(playerConfig());
     const wrapper = await mountPlayerPage();
-    expect(wrapper.text()).toContain("settings.player_disabled");
+    const banner = disabledBanner(wrapper);
+    expect(banner.props("message")).toBe("settings.player_disabled");
+    expect(banner.props("actionLabel")).toBe("settings.enable_player");
 
-    await wrapper.get(".v-btn").trigger("click");
+    banner.vm.$emit("action");
     await flushPromises();
 
     expect(apiMock.savePlayerConfig).toHaveBeenCalledWith("player-1", {
@@ -284,7 +462,7 @@ describe("EditPlayer", () => {
     );
     const wrapper = await mountPlayerPage();
 
-    await wrapper.get(".v-btn").trigger("click");
+    disabledBanner(wrapper).vm.$emit("action");
     await flushPromises();
 
     expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
@@ -298,9 +476,7 @@ describe("EditPlayer", () => {
   it("opens the shared player menu from the kebab", async () => {
     const wrapper = await mountPlayerPage();
 
-    await wrapper
-      .get('[data-testid="player-menu"]')
-      .trigger("click", { clientX: 10, clientY: 20 });
+    openMenu(wrapper, { clientX: 10, clientY: 20 });
 
     expect(getPlayerSettingsMenuItems).toHaveBeenCalledWith(
       expect.objectContaining({ player_id: "player-1" }),
@@ -316,7 +492,7 @@ describe("EditPlayer", () => {
   it("resets the form from the same menu", async () => {
     const wrapper = await mountPlayerPage();
 
-    await wrapper.get('[data-testid="player-menu"]').trigger("click");
+    openMenu(wrapper);
     resetMenuItem()?.action?.();
 
     expect(editConfigResetMock).toHaveBeenCalledOnce();
@@ -326,14 +502,14 @@ describe("EditPlayer", () => {
     apiMock.getPlayerConfig.mockResolvedValue(playerConfig({ enabled: false }));
     const wrapper = await mountPlayerPage();
 
-    await wrapper.get('[data-testid="player-menu"]').trigger("click");
+    openMenu(wrapper);
 
     expect(resetMenuItem()?.disabled).toBe(true);
   });
 
   it("leaves the settings page once the player is deleted", async () => {
     const wrapper = await mountPlayerPage();
-    await wrapper.get('[data-testid="player-menu"]').trigger("click");
+    openMenu(wrapper);
 
     getPlayerSettingsMenuItems.mock.calls[0][1]!.onDeleted!();
 
@@ -345,10 +521,147 @@ describe("EditPlayer", () => {
     expect(editConfigDiscardMock).toHaveBeenCalled();
   });
 
+  it("hands the layouts the server lists to the page menu", async () => {
+    apiMock.players = {
+      "player-1": {
+        ...playerState(),
+        protocols: [
+          {
+            protocol_id: "client-1",
+            domain: "sendspin",
+            provider: "sendspin",
+            role: ProtocolRole.NATIVE,
+            available: true,
+            active: false,
+          },
+        ],
+      },
+    };
+    apiMock.getProvider.mockReturnValue({
+      ...providerInstance(),
+      supported_features: [ProviderFeature.CREATE_MULTI_CHANNEL_PLAYER],
+    });
+    apiMock.getMultiChannelCandidates.mockResolvedValue(["player-1"]);
+    apiMock.getMultiChannelLayouts.mockResolvedValue(LAYOUTS);
+    const wrapper = await mountPlayerPage();
+
+    openMenu(wrapper);
+
+    // the menu of the page decides from them whether a subwoofer can join or go
+    expect(getPlayerSettingsMenuItems.mock.lastCall?.[1]).toMatchObject({
+      multiChannelLayouts: { sendspin: LAYOUTS },
+    });
+  });
+
+  it("asks no config of a player a command of this app is removing", async () => {
+    await mountPlayerPage();
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledOnce();
+
+    isPlayerBeingRemoved.mockImplementation((id) => id === "player-1");
+    playerConfigUpdated("player-1");
+    await flushPromises();
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledOnce();
+
+    // once the command is done, a change is fetched again
+    isPlayerBeingRemoved.mockReturnValue(false);
+    playerConfigUpdated("player-1");
+    await flushPromises();
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks no config of a player the server removed", async () => {
+    await mountPlayerPage();
+
+    // another player going changes nothing for this page
+    playerRemoved("player-2");
+    playerConfigUpdated("player-1");
+    await flushPromises();
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
+
+    const player = apiMock.players["player-1"];
+    delete apiMock.players["player-1"];
+    playerRemoved("player-1");
+    playerConfigUpdated("player-1");
+    providersUpdated();
+    await flushPromises();
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
+
+    // a player that comes back has a config again
+    apiMock.players["player-1"] = player;
+    playerConfigUpdated("player-1");
+    await flushPromises();
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(3);
+  });
+
+  it("stays quiet when the player goes with its config while that refreshes", async () => {
+    const wrapper = await mountPlayerPage();
+    apiMock.getPlayerConfig.mockImplementationOnce(async () => {
+      // the server removed the player before it answered
+      delete apiMock.players["player-1"];
+      throw new Error("No config found for player id player-1");
+    });
+
+    playerConfigUpdated("player-1");
+    await flushPromises();
+
+    const options = apiMock.getPlayerConfig.mock.lastCall?.[1];
+    expect(
+      (options?.suppressGlobalError as (() => boolean) | undefined)?.(),
+    ).toBe(true);
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(wrapper.findComponent({ name: "EditConfig" }).exists()).toBe(true);
+  });
+
+  it("reports a refresh that fails while the player is still there", async () => {
+    await mountPlayerPage();
+    apiMock.getPlayerConfig.mockRejectedValueOnce(new Error("Server error"));
+
+    playerConfigUpdated("player-1");
+    await flushPromises();
+
+    const options = apiMock.getPlayerConfig.mock.lastCall?.[1];
+    expect(
+      (options?.suppressGlobalError as (() => boolean) | undefined)?.(),
+    ).toBe(false);
+    expect(toastMock.error).toHaveBeenCalledWith("Error: Server error");
+  });
+
+  it("starts the form over from what is stored once a speaker joined or left", async () => {
+    const wrapper = await mountPlayerPage();
+    openMenu(wrapper);
+
+    getPlayerSettingsMenuItems.mock.calls[0][1]!.onSpeakersChanged!();
+    await flushPromises();
+
+    // the server numbers the speakers anew, so pending edits of a speaker go
+    expect(editConfigDiscardMock).toHaveBeenCalledOnce();
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
+    expect(wrapper.findComponent({ name: "EditConfig" }).exists()).toBe(true);
+  });
+
+  it("starts with nothing unsaved on the page of another player", async () => {
+    const otherConfig = playerConfig({ playerId: "player-2" });
+    otherConfig.values.volume_normalization.value = false;
+    apiMock.getPlayerConfig
+      .mockResolvedValueOnce(playerConfig())
+      .mockResolvedValueOnce(otherConfig);
+    apiMock.players["player-2"] = playerState({ playerId: "player-2" });
+    const wrapper = await mountPlayerPage({ realForm: true });
+
+    await wrapper.setProps({ playerId: "player-2" });
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
+  });
+
   it("renames the player from the header", async () => {
     const wrapper = await mountPlayerPage();
 
-    await wrapper.get('[title="settings.player_name"]').trigger("click");
+    header(wrapper).vm.$emit("rename");
 
     expect(emitEvent).toHaveBeenCalledWith("playerRenameDialog", {
       playerId: "player-1",
@@ -358,7 +671,7 @@ describe("EditPlayer", () => {
   });
 
   it("keeps pending edits while the provider list refreshes the config", async () => {
-    const wrapper = await mountPlayerPage();
+    const wrapper = await mountPlayerPage({ realForm: true });
     const editConfig = wrapper.findComponent({ name: "EditConfig" });
     const editedEntry = editConfig
       .props("configEntries")
@@ -377,6 +690,29 @@ describe("EditPlayer", () => {
         .props("configEntries")
         .find((entry: ConfigEntry) => entry.key === "volume_normalization")
         .value,
+    ).toBe(false);
+  });
+
+  it("shows a setting the server stored while the page is open", async () => {
+    const wrapper = await mountPlayerPage({ realForm: true });
+    const stored = playerConfig();
+    stored.values.volume_normalization.value = false;
+    apiMock.getPlayerConfig.mockResolvedValueOnce(stored);
+
+    playerConfigUpdated("player-1");
+    await flushPromises();
+
+    expect(
+      wrapper
+        .findComponent({ name: "EditConfig" })
+        .props("configEntries")
+        .find((entry: ConfigEntry) => entry.key === "volume_normalization")
+        .value,
+    ).toBe(false);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
     ).toBe(false);
   });
 
@@ -421,64 +757,51 @@ describe("EditPlayer", () => {
     expect(editConfig.props("disabled")).toBe(false);
   });
 
-  it("offers the entity picker under every player control entry", async () => {
-    const keys = (await mountEditPlayer()).map((entry) => entry.key);
+  describe("header menu on a phone", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
 
-    for (const controlKey of CONTROL_KEYS) {
-      expect(keys[keys.indexOf(controlKey) + 1]).toBe(
-        `${controlKey}_hass_control_picker`,
+    it("starts with the documentation of the footer, which a phone hides", async () => {
+      onScreen(true);
+      const wrapper = await mountPlayerPage();
+
+      openMenu(wrapper);
+
+      expect(menuLabels()).toEqual([
+        "settings.documentation",
+        "settings.delete",
+        "settings.reset_to_defaults",
+      ]);
+    });
+
+    it("opens the documentation of the player settings", async () => {
+      onScreen(true);
+      const wrapper = await mountPlayerPage();
+
+      openMenu(wrapper);
+      menuItems()
+        .find((item) => item.label === "settings.documentation")
+        ?.action?.();
+
+      expect(openLinkInNewTabMock).toHaveBeenCalledWith(
+        "https://music-assistant.io/settings/individual-player/",
       );
-    }
-  });
+    });
 
-  it("points each picker at the control list that registers its entity", async () => {
-    const entries = await mountEditPlayer();
-    const pickers = entries.filter(isHassControlPickerEntry);
+    it("keeps the documentation out of the menu on a desktop", async () => {
+      onScreen(false);
+      const wrapper = await mountPlayerPage();
 
-    expect(
-      pickers.map((picker) => [
-        picker.target_key,
-        picker.hass_control_key,
-        picker.hass_instance_id,
-      ]),
-    ).toEqual([
-      ["power_control", "power_controls", "hass--1"],
-      ["volume_control", "volume_controls", "hass--1"],
-      ["mute_control", "mute_controls", "hass--1"],
-    ]);
-  });
+      openMenu(wrapper);
 
-  it("leaves the picker out while Home Assistant is unavailable", async () => {
-    apiMock.providers = {
-      "hass--1": { instance_id: "hass--1", domain: "hass", available: false },
-    };
-
-    const entries = await mountEditPlayer();
-
-    expect(entries.some(isHassControlPickerEntry)).toBe(false);
-  });
-
-  it("leaves the picker out without a Home Assistant provider", async () => {
-    apiMock.providers = {};
-
-    const entries = await mountEditPlayer();
-
-    expect(entries.some(isHassControlPickerEntry)).toBe(false);
+      expect(menuLabels()).toEqual([
+        "settings.delete",
+        "settings.reset_to_defaults",
+      ]);
+    });
   });
 });
-
-function controlEntry(key: string): ConfigEntry {
-  return {
-    key,
-    type: ConfigEntryType.STRING,
-    label: key,
-    category: "player_controls",
-    required: false,
-    default_value: "none",
-    value: "none",
-    options: [{ title: "none", value: "none" }],
-  };
-}
 
 function providerInstance(): ProviderInstance {
   return {
@@ -489,6 +812,7 @@ function providerInstance(): ProviderInstance {
     available: true,
     is_streaming_provider: null,
     supported_features: [],
+    supported_artist_types: [],
   };
 }
 
@@ -528,9 +852,6 @@ function playerConfig({
         default_value: 44100,
         value: 44100,
       },
-      ...Object.fromEntries(
-        CONTROL_KEYS.map((key) => [key, controlEntry(key)]),
-      ),
     },
   };
 }
@@ -540,11 +861,13 @@ function playerState({
   hasSetupFlow = true,
   needsSetup = false,
   playerId = "player-1",
+  setupReason = null,
 }: {
   available?: boolean;
   hasSetupFlow?: boolean;
   needsSetup?: boolean;
   playerId?: string;
+  setupReason?: string | null;
 } = {}) {
   return {
     available,
@@ -556,6 +879,8 @@ function playerState({
     options: [],
     output_protocols: [],
     player_id: playerId,
+    protocols: [],
+    setup_reason: setupReason,
     supported_features: [],
     type: PlayerType.PLAYER,
   };
@@ -565,9 +890,35 @@ function playerState({
  * The entry the page adds to the menu it shares with the other player surfaces.
  */
 function resetMenuItem(): ContextMenuItem | undefined {
+  return menuItems().find(
+    (item) => item.label === "settings.reset_to_defaults",
+  );
+}
+
+/**
+ * The entries of the menu the page opened.
+ */
+function menuItems(): ContextMenuItem[] {
   const call = emitEvent.mock.calls.find(([event]) => event === "contextmenu");
-  const items = (call?.[1] as { items: ContextMenuItem[] } | undefined)?.items;
-  return items?.find((item) => item.label === "settings.reset_to_defaults");
+  return (call?.[1] as { items: ContextMenuItem[] } | undefined)?.items ?? [];
+}
+
+function menuLabels(): string[] {
+  return menuItems().map((item) => item.label);
+}
+
+/**
+ * Shows the page on a phone, below Tailwind's sm breakpoint, or on a desktop.
+ */
+function onScreen(phone: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: phone && query === "(width < 40rem)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })),
+  );
 }
 
 /**
@@ -583,6 +934,13 @@ function providersUpdated() {
  * Deliver the config change the server sends when the player is renamed,
  * enabled or disabled elsewhere.
  */
+function playerRemoved(playerId: string) {
+  for (const [eventType, callback] of apiMock.subscribe.mock.calls) {
+    if (eventType === EventType.PLAYER_REMOVED)
+      callback({ object_id: playerId });
+  }
+}
+
 function playerConfigUpdated(playerId: string) {
   for (const [eventType, callback] of apiMock.subscribe.mock.calls) {
     if (eventType === EventType.PLAYER_CONFIG_UPDATED) {
@@ -591,21 +949,60 @@ function playerConfigUpdated(playerId: string) {
   }
 }
 
-async function mountPlayerPage(playerId: string = "player-1") {
+async function mountPlayerPage({ realForm = false } = {}) {
   const wrapper = shallowMount(EditPlayer, {
-    props: { playerId },
+    props: { playerId: "player-1" },
     global: {
       mocks: { $t: (key: string) => key },
-      stubs: playerDetailsStubs,
+      stubs: {
+        ...playerDetailsStubs,
+        EditConfig: realForm ? false : playerDetailsStubs.EditConfig,
+      },
     },
   });
   await flushPromises();
   return wrapper;
 }
 
-async function mountEditPlayer(): Promise<ConfigEntryUI[]> {
-  const wrapper = await mountPlayerPage();
+function header(wrapper: VueWrapper) {
+  return wrapper.findComponent(PlayerSettingsHeader);
+}
+
+function bannerMessages(wrapper: VueWrapper): string[] {
+  return wrapper
+    .findAllComponents(PlayerStatusBanner)
+    .map((banner) => banner.props("message") as string);
+}
+
+function disabledBanner(wrapper: VueWrapper) {
+  return wrapper
+    .findAllComponents(PlayerStatusBanner)
+    .find((banner) => banner.props("message") === "settings.player_disabled")!;
+}
+
+/**
+ * Click the kebab of the header, at the given spot of the screen.
+ */
+function openMenu(wrapper: VueWrapper, init: MouseEventInit = {}) {
+  header(wrapper).vm.$emit("openMenu", new MouseEvent("click", init));
+}
+
+/**
+ * What the page tells its rows of the pages of their own.
+ */
+function linkProps(wrapper: VueWrapper) {
+  return wrapper.findComponent({ name: "PlayerSettingsLinks" }).props();
+}
+
+/**
+ * The keys of the entries the page hands its form, in order.
+ */
+function formEntries(wrapper: VueWrapper): ConfigEntryUI[] {
   return wrapper
     .findComponent({ name: "EditConfig" })
     .props("configEntries") as ConfigEntryUI[];
+}
+
+function formKeys(wrapper: VueWrapper): string[] {
+  return formEntries(wrapper).map((entry) => entry.key);
 }

@@ -1,9 +1,22 @@
 <template>
   <div class="music-quiz-player mx-auto flex w-full max-w-3xl flex-col gap-3">
+    <h1 v-if="gameRemoved || !showLanding" class="sr-only">{{ pageTitle }}</h1>
+    <MusicQuizListenControl
+      v-if="listenInEnabled"
+      ref="listenControlRef"
+      :mode="mode"
+      :labels="listenInLabels"
+      :recheck-events="listenInRecheckEvents"
+      :get-error-message="getMusicQuizErrorMessage"
+    >
+      <MusicQuizVolumeControl v-if="showVolumeControl" />
+    </MusicQuizListenControl>
     <Card v-if="gameRemoved">
       <CardHeader class="justify-items-center text-center" role="status">
         <CircleStop class="text-muted-foreground size-10" aria-hidden="true" />
-        <CardTitle>{{ $t("providers.music_quiz.game_ended") }}</CardTitle>
+        <CardTitle as="h2">{{
+          $t("providers.music_quiz.game_ended")
+        }}</CardTitle>
         <CardDescription>
           {{ $t("providers.music_quiz.game_ended_detail") }}
         </CardDescription>
@@ -27,15 +40,7 @@
     <MusicQuizUnsupportedGame v-else-if="unsupportedGame" />
 
     <template v-else-if="showLanding && resolvedDefinition">
-      <MusicQuizSessionHeader
-        :game="resolvedDefinition.game"
-        :name="landingQuiz?.name"
-        :phase-label="landingPhaseLabel"
-        :round-label="landingRoundLabel"
-        :mode="mode"
-        :listen-in-enabled="listenInEnabled"
-      />
-
+      <!-- The game is named once, in this card. -->
       <Card>
         <CardContent class="flex flex-col items-center gap-2 text-center">
           <span
@@ -47,26 +52,25 @@
               aria-hidden="true"
             />
           </span>
-          <div>
-            <h2 class="text-xl font-bold">
+          <div class="w-full">
+            <p
+              v-if="landingQuiz?.name"
+              class="text-muted-foreground text-sm font-medium"
+            >
               {{ $t(resolvedDefinition.game.labelKey) }}
-            </h2>
+            </p>
+            <h1
+              class="text-xl font-bold wrap-break-word"
+              data-testid="music-quiz-landing-title"
+            >
+              {{ landingQuiz?.name || $t(resolvedDefinition.game.labelKey) }}
+            </h1>
             <p class="text-muted-foreground">
               {{ $t(resolvedDefinition.game.howToPlayDescriptionKey) }}
             </p>
           </div>
         </CardContent>
       </Card>
-
-      <ListenIn
-        v-if="listenInEnabled"
-        ref="listenInRef"
-        domain="music_quiz"
-        :mode="mode"
-        :labels="listenInLabels"
-        :recheck-events="listenInRecheckEvents"
-        :get-error-message="getMusicQuizErrorMessage"
-      />
 
       <Card v-if="!playerId && activeInfo">
         <CardContent>
@@ -97,21 +101,26 @@
     <template v-else-if="activeState && resolvedDefinition">
       <MusicQuizConnectionBanners :degraded="isConnectionDegraded" />
 
-      <MusicQuizSessionHeader
-        :game="resolvedDefinition.game"
-        :name="activeState.name"
-        :phase-label="phaseText"
-        :round-label="roundProgress"
-        :mode="activeState.mode"
-        :listen-in-enabled="listenInEnabled"
-      />
+      <!-- The screen's one live region, mounted for the whole game so every
+           phase change and the round result are announced. -->
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class="text-muted-foreground text-center text-sm"
+        :class="{ 'sr-only': !roundProgress }"
+        data-testid="music-quiz-round-status"
+      >
+        {{ roundStatusText }}
+        <span v-if="roundResultText" class="sr-only">
+          {{ roundResultText }}
+        </span>
+      </p>
 
-      <MusicQuizPlayerHeader
-        :player-name="activeState.you.name"
-        :rank="playerRank"
-        :score="activeState.you.score"
-        :score-delta="playerRoundScoreLabel"
-        :round-results="playerRoundResults"
+      <MusicQuizRoundResultBanner
+        v-if="activeState.phase === 'reveal' && playedThisRound"
+        :results="playerRoundResults"
+        :answered="answeredThisRound"
       />
 
       <MusicQuizPlayerStage
@@ -138,7 +147,7 @@
     <Card v-else>
       <CardHeader class="justify-items-center text-center" role="status">
         <Clock3 class="text-muted-foreground size-10" aria-hidden="true" />
-        <CardTitle>{{ $t("guest.no_quiz_title") }}</CardTitle>
+        <CardTitle as="h2">{{ $t("guest.no_quiz_title") }}</CardTitle>
         <CardDescription>{{ $t("guest.no_quiz_description") }}</CardDescription>
       </CardHeader>
       <CardContent v-if="canReturnToHostPanel" class="flex justify-center">
@@ -156,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import ListenIn, { type ListenInLabels } from "@/components/ListenIn.vue";
+import type { ListenInLabels } from "@/components/ListenIn.vue";
 import MusicQuizAutoStartStatus from "@/components/music-quiz/MusicQuizAutoStartStatus.vue";
 import MusicQuizConnectionBanners from "@/components/music-quiz/MusicQuizConnectionBanners.vue";
 import {
@@ -165,13 +174,12 @@ import {
   supportsMusicQuizListenIn,
 } from "@/components/music-quiz/game_types";
 import MusicQuizJoinForm from "@/components/music-quiz/MusicQuizJoinForm.vue";
+import MusicQuizListenControl from "@/components/music-quiz/MusicQuizListenControl.vue";
 import { type MusicQuizLeaderboardRow } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
-import MusicQuizPlayerHeader, {
-  type MusicQuizRoundResult,
-} from "@/components/music-quiz/MusicQuizPlayerHeader.vue";
 import MusicQuizPlayerStage from "@/components/music-quiz/MusicQuizPlayerStage.vue";
-import MusicQuizSessionHeader from "@/components/music-quiz/MusicQuizSessionHeader.vue";
+import MusicQuizRoundResultBanner from "@/components/music-quiz/MusicQuizRoundResultBanner.vue";
 import MusicQuizUnsupportedGame from "@/components/music-quiz/MusicQuizUnsupportedGame.vue";
+import MusicQuizVolumeControl from "@/components/music-quiz/MusicQuizVolumeControl.vue";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -190,13 +198,18 @@ import {
   getMusicQuizErrorMessage,
   getMusicQuizRoundScoreLabel,
   getMusicQuizWinnerText,
+  hasMusicQuizWinner,
   rankMusicQuizPlayers,
 } from "@/helpers/music_quiz";
+import {
+  getMusicQuizRoundAnnouncement,
+  type MusicQuizRoundResult,
+} from "@/helpers/music_quiz_round_result";
 import api, { ConnectionState } from "@/plugins/api";
 import { EventType } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
-import { webPlayer } from "@/plugins/web_player";
+import { isPlaybackMode, webPlayer } from "@/plugins/web_player";
 import { ArrowLeft, CircleStop, Clock3 } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -219,8 +232,6 @@ const {
   landingSeen,
   currentRound,
 } = player;
-
-const listenInRef = ref<InstanceType<typeof ListenIn> | null>(null);
 
 const resolvedDefinition = computed(() => {
   const activeGame = state.value ?? info.value;
@@ -253,6 +264,14 @@ const listenInEnabled = computed(() => {
     supportsMusicQuizListenIn(definition.game, currentState)
   );
 });
+// the volume control sets the output of this tab's own web player
+const showVolumeControl = computed(
+  () =>
+    listenInEnabled.value &&
+    activeState.value?.mode === "remote" &&
+    isPlaybackMode(webPlayer.tabMode) &&
+    !!webPlayer.player_id,
+);
 const unsupportedGame = computed(() => {
   const activeGame = state.value ?? info.value;
   return !!activeGame && !resolvedDefinition.value;
@@ -269,8 +288,18 @@ const showLanding = computed(
     ((!!activeInfo.value && !playerId.value && !loading.value) ||
       (!!playerId.value && !!activeState.value && !landingSeen.value)),
 );
+const pageTitle = computed(
+  () =>
+    activeState.value?.name ||
+    (resolvedDefinition.value
+      ? $t(resolvedDefinition.value.game.labelKey)
+      : $t("providers.music_quiz.title")),
+);
 const landingQuiz = computed(() => activeState.value ?? activeInfo.value);
-const listenInBusy = computed(() => listenInRef.value?.busy ?? false);
+const listenControlRef = ref<InstanceType<
+  typeof MusicQuizListenControl
+> | null>(null);
+const listenInBusy = computed(() => listenControlRef.value?.busy ?? false);
 
 const { celebrate } = useMusicQuizCelebration();
 
@@ -296,15 +325,6 @@ const rankedPlayers = computed(() =>
   activeState.value ? rankMusicQuizPlayers(activeState.value.players) : [],
 );
 
-const playerRank = computed(() => {
-  const currentState = activeState.value;
-  if (!currentState) return null;
-  return (
-    rankedPlayers.value.find((row) => row.name === currentState.you.name)
-      ?.rank ?? null
-  );
-});
-
 const leaderboardRows = computed<MusicQuizLeaderboardRow[]>(() => {
   const currentState = activeState.value;
   if (!currentState) return [];
@@ -316,25 +336,64 @@ const leaderboardRows = computed<MusicQuizLeaderboardRow[]>(() => {
 
 const winnerText = computed(() => getMusicQuizWinnerText(rankedPlayers.value));
 
-const roundProgress = computed(() => {
-  const currentState = activeState.value;
-  if (!currentState || currentState.phase === "lobby") return "";
-  const label = $t("providers.music_quiz.round_label");
-  if (!currentRound.value) {
-    return `${label} ${currentState.round_count}/${currentState.round_count}`;
-  }
-  return `${label} ${currentRound.value.round_index + 1}/${currentState.round_count}`;
+// Someone who joined mid-round had no question to answer: no right/wrong panel.
+const playedThisRound = computed(() => {
+  const round = activeState.value?.current_round;
+  const you = activeState.value?.you;
+  return !!round && !!you && you.active_from_round <= round.round_index;
 });
 
-const playerRoundScoreLabel = computed(() =>
-  activeState.value
-    ? getMusicQuizRoundScoreLabel(activeState.value, activeState.value.you.name)
-    : "",
-);
+// Title Reveal has no single answer: any guess counts as answering.
+const answeredThisRound = computed(() => {
+  const currentState = activeState.value;
+  if (!currentState) return false;
+  return currentState.answer_type === "hint_text"
+    ? !!currentState.you.guesses?.length
+    : !!currentState.you.answer;
+});
 
 const playerRoundResults = computed<MusicQuizRoundResult[]>(() => {
   const currentState = activeState.value;
   if (!currentState || currentState.phase !== "reveal") return [];
+  // hint-text players have no single locked answer, only whether they solved it
+  if (currentState.answer_type === "hint_text") {
+    const {
+      solved,
+      title_points,
+      first_bonus,
+      artist_bonus,
+      active_from_round,
+    } = currentState.you;
+    if (solved === undefined) return [];
+    // late joiners only play from the next round, so this one is not theirs to fail
+    const round = currentState.current_round;
+    if (!round || active_from_round > round.round_index) return [];
+    const results: MusicQuizRoundResult[] = [
+      {
+        key: "answer",
+        label: $t("providers.music_quiz.round_result_answer"),
+        correct: solved,
+        points: title_points ?? 0,
+      },
+    ];
+    if (first_bonus) {
+      results.push({
+        key: "first",
+        label: $t("providers.music_quiz.title_reveal_first_bonus_result"),
+        correct: true,
+        points: first_bonus,
+      });
+    }
+    if (artist_bonus?.done) {
+      results.push({
+        key: "artist",
+        label: $t("providers.music_quiz.timeline_artist_bonus"),
+        correct: artist_bonus.correct ?? false,
+        points: artist_bonus.points ?? 0,
+      });
+    }
+    return results;
+  }
   const answer = currentState.you.answer;
   if (!answer) return [];
   // "bonuses" is required on timeline answers, unlike the optional bonus_results
@@ -373,30 +432,35 @@ const playerRoundResults = computed<MusicQuizRoundResult[]>(() => {
   ];
 });
 
-const phaseText = computed(() => {
+const roundProgress = computed(() => {
   const currentState = activeState.value;
-  const definition = resolvedDefinition.value;
-  return currentState && definition
-    ? $t(getMusicQuizPhaseLabelKey(definition.game, currentState.phase))
-    : "";
-});
-const infoPhaseText = computed(() => {
-  const currentInfo = activeInfo.value;
-  const definition = resolvedDefinition.value;
-  return currentInfo && definition
-    ? $t(getMusicQuizPhaseLabelKey(definition.game, currentInfo.phase))
-    : "";
+  if (!currentState || currentState.phase === "lobby") return "";
+  const label = $t("providers.music_quiz.round_label");
+  // The finished game has no current round: show the last one.
+  if (!currentRound.value) {
+    return `${label} ${currentState.round_count}/${currentState.round_count}`;
+  }
+  return `${label} ${currentRound.value.round_index + 1}/${currentState.round_count}`;
 });
 
-const landingPhaseLabel = computed(() =>
-  activeState.value ? phaseText.value : infoPhaseText.value,
-);
-const landingRoundLabel = computed(() => {
-  if (activeState.value) return roundProgress.value;
-  const currentInfo = activeInfo.value;
-  return currentInfo
-    ? $t("providers.music_quiz.rounds_count", [currentInfo.round_count])
-    : "";
+const roundStatusText = computed(() => {
+  const currentState = activeState.value;
+  const definition = resolvedDefinition.value;
+  if (!currentState || !definition) return "";
+  const phaseLabel = $t(
+    getMusicQuizPhaseLabelKey(definition.game, currentState.phase),
+  );
+  return [roundProgress.value, phaseLabel].filter(Boolean).join(" · ");
+});
+
+const roundResultText = computed(() => {
+  if (activeState.value?.phase !== "reveal" || !playedThisRound.value) {
+    return "";
+  }
+  return getMusicQuizRoundAnnouncement(
+    playerRoundResults.value,
+    answeredThisRound.value,
+  );
 });
 
 const isConnectionDegraded = computed(
@@ -408,7 +472,9 @@ const isConnectionDegraded = computed(
 watch(
   () => activeState.value?.phase,
   (phase) => {
-    if (phase === "finished") void celebrate();
+    if (phase === "finished" && hasMusicQuizWinner(rankedPlayers.value)) {
+      void celebrate();
+    }
   },
 );
 
@@ -417,14 +483,17 @@ async function handleJoin(name: string) {
   await player.join(name);
   // A join failure leaves no player_id, and the landing stays up to retry.
   if (!playerId.value) return;
-  await listenInRef.value?.requestAutoEnable();
   player.markLandingSeen();
+  // Remote games ask whether to play the music on this phone.
+  await listenControlRef.value?.askAfterJoin(playerId.value);
 }
 
 async function handleContinue() {
   webPlayer.primeAudio();
-  await listenInRef.value?.requestAutoEnable();
   player.markLandingSeen();
+  if (playerId.value) {
+    await listenControlRef.value?.askAfterJoin(playerId.value);
+  }
 }
 
 async function handleSubmitAnswer(submission: MusicQuizAnswerSubmission) {

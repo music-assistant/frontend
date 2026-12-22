@@ -35,9 +35,9 @@
         color="transparent"
       >
         <template #prepend>
-          <!-- on mobile the drag handle is the close affordance -->
+          <!-- kept next to the drag handle: kiosk WebViews can turn a swipe
+               down into a native pull-to-refresh -->
           <Button
-            v-if="!store.mobileLayout"
             variant="ghost"
             size="icon-sm"
             :aria-label="$t('tooltip.close_fullscreen')"
@@ -81,24 +81,24 @@
           >
             <!-- current media image -->
             <v-img
-              v-if="
-                store.activePlayer?.powered != false &&
-                store.activePlayer?.current_media?.image_url
-              "
-              :src="
-                getMediaImageUrl(store.activePlayer.current_media.image_url)
-              "
+              v-if="store.activePlayer?.powered != false && artworkUrl"
+              :src="artworkUrl"
               :alt="$t('tooltip.artwork')"
+              @error="markArtworkFailed"
             />
             <!-- fallback: display player icon in box -->
-            <div v-else class="icon-thumb-large">
+            <div
+              v-else
+              class="icon-thumb-large size-[min(100cqi,100cqh)] flex-none max-h-[400px]"
+            >
               <PlayerIcon
                 :icon="store.activePlayer?.icon"
                 :grouped="
-                  store.activePlayer?.type == PlayerType.PLAYER &&
+                  isSpeakerPlayer(store.activePlayer) &&
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
+                class="size-[min(8rem,60%)]"
               />
             </div>
           </div>
@@ -116,14 +116,17 @@
                   : ""
               }}
             </v-card-title>
-            <!-- current media title -->
+            <!-- the playing chapter, or the media title -->
             <v-card-title
               v-else-if="store.activePlayer?.current_media?.title"
               :style="`font-size: ${titleFontSize};font-weight:600;cursor:pointer;`"
               @click="openCurrentTrackDetails"
             >
               <MarqueeText :sync="playerMarqueeSync">
-                {{ store.activePlayer.current_media.title }}
+                {{
+                  playingChapter?.chapter.name ??
+                  store.activePlayer.current_media.title
+                }}
               </MarqueeText>
             </v-card-title>
             <!-- no player selected message -->
@@ -151,27 +154,26 @@
               {{ $t("off") }}
             </v-card-subtitle>
 
-            <!-- subtitle: album; placeholder when empty so the artwork
-                 above keeps a constant size -->
+            <!-- subtitle: the book or episode under its chapter, else the album;
+                 placeholder when empty so the artwork above keeps a constant size -->
             <v-card-subtitle
-              v-else-if="store.activePlayer?.current_media && showAlbumSubtitle"
+              v-else-if="
+                store.activePlayer?.current_media &&
+                (playingChapter || showAlbumSubtitle)
+              "
               :style="`font-size: ${subTitleFontSize};${
-                albumSubtitle ? 'cursor:pointer;' : ''
+                playingChapter || albumSubtitle ? 'cursor:pointer;' : ''
               }`"
-              @click="onAlbumClick"
+              @click="
+                playingChapter ? openCurrentTrackDetails() : onAlbumClick()
+              "
             >
               <MarqueeText :sync="playerMarqueeSync">
-                {{ albumSubtitle || " " }}
-              </MarqueeText>
-            </v-card-subtitle>
-
-            <!-- subtitle: current chapter, followed by the author line -->
-            <v-card-subtitle
-              v-if="currentChapter"
-              :style="`font-size: ${subTitleFontSize};`"
-            >
-              <MarqueeText :sync="playerMarqueeSync">
-                {{ currentChapter.chapter.name }}
+                {{
+                  playingChapter
+                    ? store.activePlayer.current_media.title
+                    : albumSubtitle || " "
+                }}
               </MarqueeText>
             </v-card-subtitle>
 
@@ -184,7 +186,7 @@
               :style="`font-size: ${subTitleFontSize};${
                 store.activePlayer.current_media.artist ? 'cursor:pointer;' : ''
               }`"
-              @click="onArtistClick"
+              @click="openCurrentArtistDetails"
             >
               <MarqueeText :sync="playerMarqueeSync">
                 {{ store.activePlayer.current_media.artist || " " }}
@@ -202,7 +204,7 @@
               "
               class="caption"
             >
-              {{ $t("queue_empty") }}
+              {{ $t("nothing_playing") }}
             </v-card-subtitle>
           </div>
         </div>
@@ -212,6 +214,7 @@
           v-if="showRightColumn && store.activePlayerQueue"
           class="main-queue-items"
         >
+          <QueueContextBar v-if="!showLyrics" :containers="playingFrom" />
           <!-- Lyrics view -->
           <div v-if="showLyrics" class="lyrics-wrapper">
             <LyricsViewer
@@ -254,12 +257,15 @@
                 :ref="measureRow"
                 :data-index="row.index"
                 class="queue-virt-row"
-                :style="{
-                  transform: `translateY(${row.vItem.start + rowOffset(row.index)}px)`,
-                }"
+                :style="{ transform: `translateY(${row.vItem.start}px)` }"
               >
-                <!-- section divider (Now playing / Up next) -->
+                <!-- section divider (Now playing / Up next / Next: Autoplay) -->
                 <div v-if="row.divider" class="queue-divider">
+                  <InfinityIcon
+                    v-if="row.divider === 'autoplay_next'"
+                    class="-mr-1 size-3.5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                   <span class="queue-divider__label">{{
                     $t(row.divider)
                   }}</span>
@@ -271,49 +277,59 @@
                   </span>
                   <span class="queue-divider__line"></span>
                 </div>
-                <!-- queue mode banner (radio mix / autoplay state) under Up next -->
-                <QueueModeBanner v-if="row.divider === 'up_next'" />
-                <!-- loaded item -->
-                <QueueListItem
-                  v-if="row.item"
-                  :item="row.item"
-                  :state="row.state"
-                  :is-playing="playerActive"
-                  :dragging="draggingIndex === row.index"
-                  :marquee-sync="
-                    row.state === 'playing'
-                      ? playerMarqueeSync
-                      : hoveredMarqueeSync
-                  "
-                  :request-badge-color="requestBadgeColor"
-                  :boost-badge-color="boostBadgeColor"
-                  @menu="(e: Event) => openQueueItemMenu(e, row.index)"
-                  @dragstart="(e: PointerEvent) => startItemDrag(e, row.index)"
-                />
-                <!-- placeholder while the page loads -->
-                <div v-else class="queue-skeleton">
-                  <div class="queue-skeleton__thumb"></div>
-                  <div class="queue-skeleton__lines">
-                    <div class="queue-skeleton__line"></div>
-                    <div
-                      class="queue-skeleton__line queue-skeleton__line--sub"
-                    ></div>
+                <!-- only the item slides aside during a drag, so the divider
+                     above it stays where it is -->
+                <div
+                  class="queue-virt-item"
+                  :class="{ 'opacity-80': row.autoplay }"
+                  :style="{
+                    transform: `translateY(${rowOffset(row.index)}px)`,
+                  }"
+                >
+                  <!-- loaded item -->
+                  <QueueListItem
+                    v-if="row.item"
+                    :item="row.item"
+                    :state="row.state"
+                    :is-playing="playerActive"
+                    :dragging="draggingIndex === row.index"
+                    :marquee-sync="
+                      row.state === 'playing'
+                        ? playerMarqueeSync
+                        : hoveredMarqueeSync
+                    "
+                    :request-badge-color="requestBadgeColor"
+                    :boost-badge-color="boostBadgeColor"
+                    @menu="(e: Event) => openQueueItemMenu(e, row.index)"
+                    @dragstart="
+                      (e: PointerEvent) => startItemDrag(e, row.index)
+                    "
+                  />
+                  <!-- placeholder while the page loads -->
+                  <div v-else class="queue-skeleton">
+                    <div class="queue-skeleton__thumb"></div>
+                    <div class="queue-skeleton__lines">
+                      <div class="queue-skeleton__line"></div>
+                      <div
+                        class="queue-skeleton__line queue-skeleton__line--sub"
+                      ></div>
+                    </div>
                   </div>
                 </div>
+                <!-- fills the queue box below it, up to 18rem: 6.75rem is the divider and playing row above -->
                 <QueueChapterList
                   v-if="
                     row.state === 'playing' &&
                     row.item?.media_item &&
                     (queueChapterGroups.length || canAddBookmark)
                   "
+                  class="max-h-[clamp(8rem,calc(100cqh-6.75rem),18rem)]"
                   :item="row.item"
                   :groups="queueChapterGroups"
-                  :active-position="activeChapterPosition(row.item)"
+                  :active-position="playingChapterPosition"
                   :can-add="canAddBookmark"
                   :position="playingPosition"
-                  @seek="
-                    (target) => chapterClicked(row.item!.media_item!, target)
-                  "
+                  @seek="playingChapterClicked"
                 />
               </div>
               <!-- floating ghost of the dragged item; tracks the pointer -->
@@ -331,6 +347,10 @@
                 />
               </div>
             </div>
+            <QueueAutoplayFooter
+              v-if="totalItems"
+              :has-autoplay-items="hasAutoplayItems"
+            />
           </div>
         </div>
 
@@ -341,21 +361,24 @@
         >
           <div class="main-media-details-image main-media-details-image-alt">
             <v-img
-              v-if="store.activePlayer?.current_media?.image_url"
-              :src="
-                getMediaImageUrl(store.activePlayer.current_media.image_url)
-              "
+              v-if="artworkUrl"
+              :src="artworkUrl"
               :alt="$t('tooltip.artwork')"
+              @error="markArtworkFailed"
             />
             <!-- fallback: display player icon in box -->
-            <div v-else class="icon-thumb-large">
+            <div
+              v-else
+              class="icon-thumb-large size-[min(100cqi,100cqh)] flex-none max-h-[400px]"
+            >
               <PlayerIcon
                 :icon="store.activePlayer?.icon"
                 :grouped="
-                  store.activePlayer?.type == PlayerType.PLAYER &&
+                  isSpeakerPlayer(store.activePlayer) &&
                   !!store.activePlayer?.group_members.length
                 "
                 :size="128"
+                class="size-[min(8rem,60%)]"
               />
             </div>
           </div>
@@ -378,11 +401,7 @@
         <div class="media-controls">
           <div class="media-controls-item favorite-btn-wrapper">
             <!-- no hover box, like the transport buttons beside them -->
-            <FavoriteMenuBtn
-              variant="ghost-icon"
-              style="max-height: 30px; min-height: 0; min-width: 0"
-              icon-class="size-5.5"
-            />
+            <FavoriteMenuBtn variant="ghost-icon" icon-class="size-5.5" />
           </div>
           <!-- side slots keep their width when empty so the row never shifts -->
           <div class="media-controls-item side-slot">
@@ -391,7 +410,6 @@
               v-if="showSkip"
               :player-queue="store.activePlayerQueue"
               direction="back"
-              max-height="45px"
               :size="30"
               :stroke-width="(2 * 28) / 30"
             />
@@ -399,40 +417,40 @@
               v-else-if="$vuetify.display.mdAndUp"
               :player="store.activePlayer"
               :player-queue="store.activePlayerQueue"
-              max-height="30px"
               :size="24"
             />
           </div>
-          <PreviousBtn
-            :player="store.activePlayer"
-            :player-queue="store.activePlayerQueue"
-            class="media-controls-item"
-            max-height="45px"
-            :size="28"
-          />
+          <div
+            class="media-controls-item flex items-center justify-center max-[540px]:min-w-11"
+          >
+            <PreviousBtn
+              :player="store.activePlayer"
+              :player-queue="store.activePlayerQueue"
+              :size="28"
+            />
+          </div>
           <div class="play-btn-wrapper" :style="playBtnStyle">
             <PlayBtn
               :player="store.activePlayer"
               :player-queue="store.activePlayerQueue"
-              class="media-controls-item"
-              :icon="{ staticWidth: '60px', staticHeight: '60px' }"
-              :spinner-size="73"
+              class="media-controls-item size-15 bg-(color:--text-color) dark:bg-(color:--text-color)"
               :size="30"
             />
           </div>
-          <NextBtn
-            :player="store.activePlayer"
-            :player-queue="store.activePlayerQueue"
-            class="media-controls-item"
-            max-height="45px"
-            :size="28"
-          />
+          <div
+            class="media-controls-item flex items-center justify-center max-[540px]:min-w-11"
+          >
+            <NextBtn
+              :player="store.activePlayer"
+              :player-queue="store.activePlayerQueue"
+              :size="28"
+            />
+          </div>
           <div class="media-controls-item side-slot">
             <SkipBtn
               v-if="showSkip"
               :player-queue="store.activePlayerQueue"
               direction="forward"
-              max-height="45px"
               :size="30"
               :stroke-width="(2 * 28) / 30"
             />
@@ -440,16 +458,11 @@
               v-else-if="$vuetify.display.mdAndUp"
               :player="store.activePlayer"
               :player-queue="store.activePlayerQueue"
-              max-height="35px"
               :size="26"
             />
           </div>
           <div class="media-controls-item queue-btn-wrapper">
-            <QueueBtn
-              variant="ghost-icon"
-              style="max-height: 30px; min-height: 0; min-width: 0"
-              :size="22"
-            />
+            <QueueBtn variant="ghost-icon" :size="22" />
           </div>
         </div>
 
@@ -462,7 +475,6 @@
           <PlayerVolume
             :player="store.activePlayer"
             width="100%"
-            :color="sliderColor"
             :allow-wheel="true"
             :prefer-group-volume="true"
           />
@@ -484,6 +496,7 @@
             id="fullscreen-player-select-button"
             variant="overlay"
             size="xs"
+            class="max-w-[calc(100%-32px)]"
             :aria-label="playerSelectLabel"
             :aria-expanded="store.showPlayersMenu"
             aria-haspopup="dialog"
@@ -494,7 +507,10 @@
               :size="20"
               class="mr-1 size-5"
             />
-            {{ store.activePlayer ? getPlayerName(store.activePlayer) : "" }}
+            <PlayerName
+              v-if="store.activePlayer"
+              :player="store.activePlayer"
+            />
           </Button>
         </div>
       </div>
@@ -509,12 +525,14 @@ import LyricsViewer from "@/components/LyricsViewer.vue";
 import MarqueeText from "@/components/MarqueeText.vue";
 import PanelDragHandle from "@/components/PanelDragHandle.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
+import PlayerName from "@/components/PlayerName.vue";
 import VisualizerCanvas from "@/components/VisualizerCanvas.vue";
 import { Button } from "@/components/ui/button";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
 import { useLyricsOffset } from "@/composables/lyrics/useLyricsOffset";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
 import { useCommandCenter } from "@/composables/useCommandCenter";
+import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { setStatusBarColorOverride } from "@/composables/useStatusBarColor";
 import { isDark } from "@/composables/useThemePreference";
 import { useUserPreferences } from "@/composables/userPreferences";
@@ -522,14 +540,18 @@ import { useVisualizer } from "@/composables/visualizer/useVisualizer";
 import { playbackSpeedSupported } from "@/helpers/elapsed";
 import { expertModeSetting } from "@/helpers/expert_mode";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
-import { openCurrentTrackDetails } from "@/helpers/now_playing";
-import { getPlayerMenuItems } from "@/helpers/player_menu_items";
-import { getPlayerDisplayName, getPlayerName } from "@/helpers/players";
 import {
-  ImageColorPalette,
-  formatDuration,
-  getMediaImageUrl,
-} from "@/helpers/utils";
+  openCurrentArtistDetails,
+  openCurrentTrackDetails,
+} from "@/helpers/now_playing";
+import { openExternalItem } from "@/helpers/open_external_item";
+import { getPlayerMenuItems } from "@/helpers/player_menu_items";
+import {
+  getPlayerDisplayName,
+  getPlayerName,
+  isSpeakerPlayer,
+} from "@/helpers/players";
+import { ImageColorPalette, formatDuration } from "@/helpers/utils";
 import LyricsOffsetMenuControl from "@/layouts/default/PlayerOSD/LyricsOffsetMenuControl.vue";
 import PlaybackSpeedDialog from "@/layouts/default/PlayerOSD/PlaybackSpeedDialog.vue";
 import FavoriteMenuBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/FavoriteMenuBtn.vue";
@@ -543,10 +565,12 @@ import NowPlayingSourceBadge from "@/layouts/default/PlayerOSD/NowPlayingSourceB
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
 import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
 import QueueChapterList from "@/layouts/default/PlayerOSD/QueueChapterList.vue";
+import QueueAutoplayFooter from "@/layouts/default/PlayerOSD/QueueAutoplayFooter.vue";
+import QueueContextBar from "@/layouts/default/PlayerOSD/QueueContextBar.vue";
 import QueueListItem from "@/layouts/default/PlayerOSD/QueueListItem.vue";
-import QueueModeBanner from "@/layouts/default/PlayerOSD/QueueModeBanner.vue";
 import { useFullscreenQueue } from "@/layouts/default/PlayerOSD/useFullscreenQueue";
 import { useNowPlayingSource } from "@/composables/nowPlayingSource";
+import { useNowPlayingArtwork } from "@/composables/nowPlayingArtwork";
 import { useSkipControls } from "@/composables/useSkipControls";
 import {
   BOOKMARK_EDIT_FEATURES,
@@ -560,15 +584,15 @@ import {
 import {
   chaptersFitBookmarks,
   groupBookmarksByChapter,
+  isChapteredMediaType,
   resolveCurrentChapter,
 } from "@/helpers/chapters";
 import api from "@/plugins/api";
+import { isExternalItem } from "@/plugins/api/helpers";
 import {
   MediaItemChapter,
   MediaType,
   PlaybackState,
-  PlayerType,
-  QueueItem,
   Track,
   TranscriptCue,
 } from "@/plugins/api/interfaces";
@@ -578,7 +602,14 @@ import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import vuetify from "@/plugins/vuetify";
-import { ChevronDownIcon, EllipsisVerticalIcon } from "@lucide/vue";
+import {
+  AudioWaveform,
+  BookOpen,
+  ChevronDownIcon,
+  EllipsisVerticalIcon,
+  Gauge,
+  InfinityIcon,
+} from "@lucide/vue";
 import Color from "color";
 import { toast } from "vue-sonner";
 import {
@@ -611,6 +642,7 @@ const showAlbumSubtitle = computed(
 );
 
 const { albumSubtitle } = useNowPlayingSource();
+const { artworkUrl, markArtworkFailed } = useNowPlayingArtwork();
 const { getPreference, setPreference } = useUserPreferences();
 const showWaveformPref = computed(() => expertModeSetting("show_waveform"));
 const showChapterProgress = getPreference("audiobook_chapter_progress", true);
@@ -630,15 +662,11 @@ const chapterQueueItem = computed(() => {
   return queueItem;
 });
 
-const currentChapter = computed(() => {
+const playingChapter = computed(() => {
   void nowTick.value;
   const media = store.activePlayer?.current_media;
   const queueItem = chapterQueueItem.value;
-  if (
-    !showChapterProgress.value ||
-    media?.media_type !== MediaType.AUDIOBOOK ||
-    !queueItem
-  ) {
+  if (!isChapteredMediaType(media?.media_type) || !queueItem) {
     return undefined;
   }
   return resolveCurrentChapter(
@@ -647,14 +675,6 @@ const currentChapter = computed(() => {
     media.duration,
   );
 });
-
-const activeChapter = computed(() => currentChapter.value?.chapter);
-
-// the playing chapter of the item, for its chapter list
-const activeChapterPosition = (item: QueueItem) =>
-  item.queue_item_id === chapterQueueItem.value?.queue_item_id
-    ? activeChapter.value?.position
-    : undefined;
 
 const updateChapterTimer = (needed: boolean) => {
   if (needed && chapterTimer === null) {
@@ -678,10 +698,23 @@ const playingPosition = computed(() => {
 const chapterTimerNeeded = computed(
   () =>
     store.showFullscreenPlayer &&
-    store.showQueueItems &&
     store.activePlayer?.playback_state === PlaybackState.PLAYING &&
-    ((!!chapterQueueItem.value && showChapterProgress.value) ||
-      canAddBookmark.value),
+    (!!chapterQueueItem.value ||
+      (store.showQueueItems && canAddBookmark.value)),
+);
+
+const playingChapterClicked = (target: Pick<MediaItemChapter, "start">) => {
+  const media = store.curQueueItem?.media_item;
+  if (media) chapterClicked(media, target);
+};
+
+const playingChapterPosition = computed(
+  () =>
+    resolveCurrentChapter(
+      chapterQueueItem.value?.media_item?.metadata?.chapters,
+      playingPosition.value,
+      store.activePlayer?.current_media?.duration,
+    )?.chapter.position,
 );
 
 watch(chapterTimerNeeded, updateChapterTimer, { immediate: true });
@@ -859,6 +892,8 @@ const {
   virtualRows,
   totalItems,
   upNextCount,
+  hasAutoplayItems,
+  playingFrom,
   queueEnded,
   totalSize,
   measureRow,
@@ -1039,7 +1074,7 @@ const subTitleFontSize = computed(() => {
 const playerSelectLabel = computed(() => {
   const selectPlayer = $t("tooltip.select_player");
   if (!store.activePlayer) return selectPlayer;
-  return `${selectPlayer}: ${getPlayerName(store.activePlayer)}`;
+  return `${selectPlayer}: ${getPlayerName(store.activePlayer, Infinity)}`;
 });
 
 const showExpandedPlayerSelectButton = computed(() => {
@@ -1119,6 +1154,9 @@ const onAlbumClick = async function () {
   if (mediaItem && "album" in mediaItem && mediaItem.album) {
     // Navigate directly to album detail page
     store.showFullscreenPlayer = false;
+    if (isExternalItem(mediaItem.album)) {
+      return openExternalItem(mediaItem.album);
+    }
     router.push({
       name: "album",
       params: {
@@ -1183,74 +1221,6 @@ const onAlbumClick = async function () {
       : currentMedia.album || "";
     store.showFullscreenPlayer = false;
     openCommandCenter({ query: searchTerm });
-  }
-};
-
-const onArtistClick = async function () {
-  const currentMedia = store.activePlayer?.current_media;
-  if (!currentMedia?.artist) return;
-
-  // Try to get the artist from the full media item (for library items)
-  const mediaItem = store.curQueueItem?.media_item;
-
-  if (
-    mediaItem &&
-    "artists" in mediaItem &&
-    mediaItem.artists &&
-    mediaItem.artists.length > 0
-  ) {
-    // Navigate directly to artist detail page
-    store.showFullscreenPlayer = false;
-    router.push({
-      name: "artist",
-      params: {
-        itemId: mediaItem.artists[0].item_id,
-        provider: mediaItem.artists[0].provider,
-      },
-    });
-  } else {
-    // Radio or non-library item - try to find in library first
-    try {
-      const results = await api.getLibraryArtists(
-        undefined, // favorite
-        currentMedia.artist, // search
-        5, // limit
-        undefined,
-        undefined,
-        undefined,
-        undefined, // genre_ids
-      );
-
-      if (results.length > 0) {
-        // Try to find exact match by name
-        let bestMatch = results[0];
-
-        const exactMatch = results.find(
-          (artist) =>
-            artist.name.toLowerCase() === currentMedia.artist!.toLowerCase(),
-        );
-        if (exactMatch) {
-          bestMatch = exactMatch;
-        }
-
-        // Found in library! Navigate to it
-        store.showFullscreenPlayer = false;
-        router.push({
-          name: "artist",
-          params: {
-            itemId: bestMatch.item_id,
-            provider: bestMatch.provider,
-          },
-        });
-        return;
-      }
-    } catch (error) {
-      console.error("Error searching library for artist:", error);
-    }
-
-    // Not found in library - fall back to the command center
-    store.showFullscreenPlayer = false;
-    openCommandCenter({ query: currentMedia.artist });
   }
 };
 
@@ -1322,6 +1292,11 @@ const openQueueMenu = function (evt: Event) {
       hideShuffleRepeat: mdAndUp.value && !showSkip.value,
     },
   );
+  const currentMediaItem = store.curQueueItem?.media_item;
+  if (currentMediaItem) {
+    const sharePreviewItem = useShareLinkPreviewMenuItem(currentMediaItem);
+    if (sharePreviewItem) menuItems.push(sharePreviewItem);
+  }
   // playback speed only means something for spoken-word content, which is also
   // the only content anyone plays at anything but 1x
   if (speedSupported.value) {
@@ -1330,7 +1305,7 @@ const openQueueMenu = function (evt: Event) {
       action: () => {
         playbackSpeedDialogOpen.value = true;
       },
-      icon: "mdi-speedometer",
+      icon: markRaw(Gauge),
     });
   }
   // The waveform toggle slots in above the visualizer popout entry (which
@@ -1340,17 +1315,32 @@ const openQueueMenu = function (evt: Event) {
     action: () => {
       void setPreference("show_waveform", !showWaveformPref.value);
     },
-    icon: "mdi-waveform",
+    icon: markRaw(AudioWaveform),
     selected: showWaveformPref.value,
     close_on_click: false,
   };
+  const chapterProgressItem = {
+    label: "settings.audiobook_chapter_progress.label",
+    action: () => {
+      void setPreference(
+        "audiobook_chapter_progress",
+        !showChapterProgress.value,
+      );
+    },
+    icon: markRaw(BookOpen),
+    selected: showChapterProgress.value,
+    close_on_click: false,
+  };
+  const displayItems = chapterQueueItem.value
+    ? [chapterProgressItem, waveformItem]
+    : [waveformItem];
   const visualizerEntryIndex = menuItems.findIndex(
     (item) => item.label === "settings.visualizer_enabled.label",
   );
   if (visualizerEntryIndex === -1) {
-    menuItems.push(waveformItem);
+    menuItems.push(...displayItems);
   } else {
-    menuItems.splice(visualizerEntryIndex, 0, waveformItem);
+    menuItems.splice(visualizerEntryIndex, 0, ...displayItems);
   }
   // While lyrics/transcript are open, surface the sync-offset stepper at the
   // top of the overflow menu.
@@ -1369,13 +1359,18 @@ const openQueueMenu = function (evt: Event) {
   });
 };
 
+// reka-ui sets this on the content of its open menus, popovers and dialogs
+const OPEN_LAYER = "[data-dismissable-layer]";
+
 // Handle Escape key to close fullscreen player (since persistent disables default behavior)
 const onKeydown = (e: KeyboardEvent) => {
   if (
     e.key === "Escape" &&
     store.showFullscreenPlayer &&
     !store.dialogActive &&
-    !store.showPlayersMenu
+    !store.showPlayersMenu &&
+    // an open menu or popover takes the Escape pressed inside it
+    !(e.target instanceof Element && e.target.closest(OPEN_LAYER))
   ) {
     store.showFullscreenPlayer = false;
   }
@@ -1518,6 +1513,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
 }
 
 .queue-items-scroll-box {
@@ -1529,6 +1525,8 @@ onBeforeUnmount(() => {
   margin-bottom: 24px;
   scroll-behavior: auto;
   overscroll-behavior-y: contain;
+  /* lets the chapter list fill the room under its "Now playing" row (cqh) */
+  container-type: size;
 }
 
 /* Virtual list: a spacer sized to the whole queue, with only the visible rows
@@ -1545,8 +1543,14 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
-/* While dragging, the rows slide smoothly as the landing gap opens/moves. */
-.queue-virt--dragging .queue-virt-row {
+/* Outside a drag nothing may animate, so a slide still running on drop stops
+   at once and the items land in place. */
+.queue-virt-item {
+  transition-property: none;
+}
+
+/* While dragging, the items slide smoothly as the landing gap opens/moves. */
+.queue-virt--dragging .queue-virt-item {
   transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -1853,10 +1857,6 @@ onBeforeUnmount(() => {
 div,
 button {
   color: var(--text-color);
-}
-
-.play-btn-wrapper :deep(.play-btn-icon) {
-  background-color: var(--text-color) !important;
 }
 
 .player-bottom :deep([data-slot="slider-range"]) {

@@ -15,7 +15,7 @@ import {
   stopServerTimeSync,
 } from "@/composables/useServerTime";
 import { $t, i18n } from "../i18n";
-import type { ITransport } from "../remote/transport";
+import { MessageTooLargeError, type ITransport } from "../remote/transport";
 import { WebSocketTransport } from "../remote/websocket-transport";
 import { AccountApi } from "./account";
 import type { CommandOptions } from "./commandOptions";
@@ -30,6 +30,7 @@ import {
   type Artist,
   type AuthToken,
   type BackgroundTask,
+  type ChannelLayout,
   type CommandMessage,
   type ErrorResultMessage,
   type EventMessage,
@@ -46,6 +47,7 @@ import {
   type Player,
   type PlayerOptionValueType,
   type PlayerQueue,
+  type PlayerSource,
   type Playlist,
   type PlaylistAccess,
   type ProviderInstance,
@@ -55,19 +57,24 @@ import {
   type SetupFlowStep,
   type SuccessResultMessage,
   type TaskSchedule,
+  type TroubleshootArea,
   type LetterIndexEntry,
   type Track,
   type SortOptionInfo,
   type User,
   type UserSummary,
+  type AIEngine,
+  type AIEngineUsage,
   AlbumType,
   Audiobook,
   AuthExchangeResult,
   AuthorizationStart,
   AuthProvider,
+  CatalogRecommendation,
   ConfigActionResult,
   ConfigEntry,
   ConfigValueType,
+  CommunityProvider,
   CoreConfig,
   DSPConfig,
   DSPConfigPreset,
@@ -103,12 +110,12 @@ import {
   SortField,
   SmartPlaylistRules,
   SoundEffect,
+  SpeakerChannel,
   StatisticsTopItemResult,
   StatisticsUsers,
   SourceFolder,
   StorageInfo,
   StorageLocation,
-  StreamServerInfo,
   TranscriptCue,
   MediaCollection,
   ArtistType,
@@ -119,7 +126,7 @@ const DEBUG = process.env.NODE_ENV === "development";
 // The oldest server API schema this frontend works with. Only the public web app
 // (app.music-assistant.io) can meet an older server, the bundled frontend always
 // matches its own. Raise it when a change would break the previous stable server.
-export const MIN_SERVER_SCHEMA_VERSION = 105;
+export const MIN_SERVER_SCHEMA_VERSION = 134;
 
 // Server error codes of a missing or rejected sign-in; the login UI reports these itself
 const AUTHENTICATION_REQUIRED_ERROR_CODE = 20;
@@ -389,8 +396,8 @@ export class MusicAssistantApi {
   }
 
   /**
-   * Authenticate with username and password
-   * Returns the auth token on success
+   * Sign in with a password. Store the returned token and user before
+   * publishing AUTHENTICATED.
    */
   public async loginWithCredentials(
     username: string,
@@ -413,26 +420,22 @@ export class MusicAssistantApi {
       device_name: deviceName || getDeviceName(),
     });
 
+    // Server may return 'access_token' or 'token'
+    const token = result.access_token || result.token;
+
     // Check if login failed
-    if (result.success === false || result.error) {
+    if (result.success === false || result.error || !token) {
       // Login failed - require authentication again
       this.state.value = ConnectionState.AUTH_REQUIRED;
       throw new Error(result.error || "Invalid credentials");
     }
 
-    // Server may return 'access_token' or 'token'
-    const token = result.access_token || result.token;
-
-    if (token) {
-      await this.sendCommand("auth", { token });
-      this.state.value = ConnectionState.AUTHENTICATED;
-    }
-
-    return { token: token || "", user: result.user! };
+    const { user } = await this.authenticateWithToken(token, deviceName);
+    return { token, user };
   }
 
   /**
-   * Authenticate with an existing token
+   * Sign in with a token. Store the verified user before publishing AUTHENTICATED.
    */
   public async authenticateWithToken(
     token: string,
@@ -442,16 +445,10 @@ export class MusicAssistantApi {
     this.state.value = ConnectionState.AUTHENTICATING;
 
     try {
-      const result = await this.sendCommand<{ user: User }>("auth", {
+      return await this.sendCommand<{ user: User }>("auth", {
         token,
         device_name: deviceName || getDeviceName(),
       });
-
-      if (result.user) {
-        this.state.value = ConnectionState.AUTHENTICATED;
-      }
-
-      return result;
     } catch (error) {
       // a dropped connection says nothing about the token; leave the
       // reconnect flow intact so re-auth runs again after reconnect
@@ -742,12 +739,6 @@ export class MusicAssistantApi {
     return this.sendCommand("music/audiobooks/count", { favorite_only });
   }
 
-  public getLibraryGenresCount(
-    favorite_only: boolean = false,
-  ): Promise<number> {
-    return this.sendCommand("music/genres/count", { favorite_only });
-  }
-
   public getGenreMediaCounts(
     genre_ids: string[],
   ): Promise<Record<string, Record<string, number>>> {
@@ -974,10 +965,9 @@ export class MusicAssistantApi {
    * Every album, EP and single MusicBrainz credits to a library artist, newest first.
    *
    * Only library artists are supported; the list is empty when MusicBrainz doesn't know
-   * the artist. The releases that are not in the library come back as MusicBrainz items
-   * (provider "musicbrainz", without provider mappings), which the server resolves to a
-   * real album when one is opened or added. `album_types` limits the list to
-   * releases of those types.
+   * the artist. The releases that are not in the library come back as external items
+   * (provider "external", without provider mappings), which the server looks up when one
+   * is opened or added. `album_types` limits the list to releases of those types.
    */
   public getArtistDiscography(
     item_id: string,
@@ -1268,12 +1258,14 @@ export class MusicAssistantApi {
   public removePlaylistTracks(
     db_playlist_id: string | number,
     positions_to_remove: number[],
+    uris?: string[],
   ): Promise<BackgroundTask> {
     return this.sendCommand<BackgroundTask>(
       "music/playlists/remove_playlist_tracks",
       {
         db_playlist_id,
         positions_to_remove,
+        uris,
       },
     ).then((task) => {
       this._notifyBackgroundTaskStarted(task);
@@ -1285,11 +1277,13 @@ export class MusicAssistantApi {
     db_playlist_id: string | number,
     from_position: number,
     to_position: number,
+    uri?: string,
   ): Promise<void> {
     return this.sendCommand("music/playlists/move_playlist_track", {
       db_playlist_id,
       from_position,
       to_position,
+      uri,
     });
   }
 
@@ -1297,11 +1291,13 @@ export class MusicAssistantApi {
     db_playlist_id: string | number,
     positions: number[],
     to_position?: number,
+    uris?: string[],
   ): Promise<void> {
     return this.sendCommand("music/playlists/move_playlist_tracks", {
       db_playlist_id,
       positions,
       to_position,
+      uris,
     });
   }
 
@@ -1347,6 +1343,25 @@ export class MusicAssistantApi {
       match_providers,
       match_policy,
     });
+  }
+
+  public generateShareLink(uri: string): Promise<string> {
+    return this.sendCommand(
+      "share/generate",
+      { uri },
+      { suppressGlobalError: true },
+    );
+  }
+
+  public resolveSharedItem(
+    encoded: string,
+    allow_search = true,
+  ): Promise<MediaItemType | null> {
+    return this.sendCommand(
+      "share/resolve",
+      { encoded, allow_search },
+      { suppressGlobalError: true },
+    );
   }
 
   public migratePlaylist(
@@ -1523,11 +1538,13 @@ export class MusicAssistantApi {
   public getAudiobook(
     item_id: string,
     provider_instance_id_or_domain: string,
+    options?: CommandOptions,
   ): Promise<Audiobook> {
-    return this.sendCommand("music/audiobooks/get_audiobook", {
-      item_id,
-      provider_instance_id_or_domain,
-    });
+    return this.sendCommand(
+      "music/audiobooks/get_audiobook",
+      { item_id, provider_instance_id_or_domain },
+      options,
+    );
   }
 
   public getAudiobookCollection(
@@ -1686,10 +1703,12 @@ export class MusicAssistantApi {
       hide_empty?: boolean | null;
       media_type?: MediaType;
       content_type?: MediaType | "music";
+      summary?: boolean;
       random_seed?: number;
     } = {},
+    options?: CommandOptions,
   ): Promise<Genre[]> {
-    return this.sendCommand("music/genres/library_items", opts);
+    return this.sendCommand("music/genres/library_items", opts, options);
   }
 
   public getGenre(
@@ -1765,6 +1784,20 @@ export class MusicAssistantApi {
       genre_id,
       alias,
     });
+  }
+
+  public setGenreImage(item_id: string | number, data: string): Promise<Genre> {
+    return this.sendCommand(
+      "music/genres/set_image",
+      { item_id, data },
+      // the server explains why an upload is rejected (size, format);
+      // that message is surfaced inline in the dialog instead of a toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  public removeGenreImage(item_id: string | number): Promise<Genre> {
+    return this.sendCommand("music/genres/remove_image", { item_id });
   }
 
   public getGenresForMediaItem(
@@ -1899,6 +1932,7 @@ export class MusicAssistantApi {
     sort_field?: SortField,
     sort_direction?: SortDirection,
     exclude_item_id?: string,
+    force_refresh?: boolean,
   ): Promise<PodcastEpisode[]> {
     return this.sendCommand("music/podcasts/podcast_episodes", {
       item_id,
@@ -1910,6 +1944,7 @@ export class MusicAssistantApi {
       sort_field,
       sort_direction,
       exclude_item_id,
+      force_refresh,
     });
   }
 
@@ -2142,6 +2177,7 @@ export class MusicAssistantApi {
     provider: string,
     item_id: string,
     providers?: string[],
+    hidePlayed?: boolean,
   ): Promise<MediaItemTypeOrItemMapping[]> {
     // Fetches a single recommendation row's items. Per-row timeout/error
     // isolation lives server-side: an unknown id or a failing provider
@@ -2150,12 +2186,14 @@ export class MusicAssistantApi {
     // global error toast.
     // providers: source provider instance ids to include (only rows with
     // supports_provider_filter accept this); omit for the unfiltered row.
+    // hidePlayed: leave out fully played podcast episodes and audiobooks.
     return this.sendCommand(
       "music/recommendations/items",
       {
         provider,
         item_id,
         providers,
+        ...(hidePlayed && { hide_played: true }),
       },
       { suppressGlobalError: true },
     );
@@ -2208,6 +2246,23 @@ export class MusicAssistantApi {
     users?: StatisticsUsers,
   ): Promise<StatisticsDistributionItem[]> {
     return this.statisticsApi.getDecadeDistribution(period, limit, users);
+  }
+
+  /**
+   * The live sources the user can start, each with the player it belongs to.
+   *
+   * @param playerId - The player to start them on, which adds the inputs it can
+   *   switch to; omit for the live sources of all players.
+   */
+  public getLiveSources(
+    playerId?: string,
+    options?: CommandOptions,
+  ): Promise<PlayerSource[]> {
+    return this.sendCommand(
+      "music/live_sources",
+      { player_id: playerId },
+      options,
+    );
   }
 
   public async getSoundEffects(): Promise<SoundEffect[]> {
@@ -2298,6 +2353,20 @@ export class MusicAssistantApi {
     });
   }
 
+  public queueCommandAddToPlaylist(
+    queueId: string,
+    db_playlist_id: string | number,
+  ): Promise<BackgroundTask> {
+    // Add the queue's items to an existing library playlist.
+    return this.sendCommand<BackgroundTask>("player_queues/add_to_playlist", {
+      queue_id: queueId,
+      db_playlist_id,
+    }).then((task) => {
+      this._notifyBackgroundTaskStarted(task);
+      return task;
+    });
+  }
+
   public queueCommandClear(queueId: string) {
     // Clear all items in the queue.
     this.playerQueueCommand(queueId, "clear");
@@ -2316,14 +2385,18 @@ export class MusicAssistantApi {
     queueId: string,
     queue_item_id: string,
     pos_shift = 1,
-  ) {
-    // Move queue item x up/down the queue.
+  ): Promise<void> {
+    // Move queue item x up/down the queue; resolves once the server has moved it.
     // - queue_id: id of the queue to process this request.
     // - queue_item_id: the item_id of the queueitem that needs to be moved.
     // - pos_shift: move item x positions down if positive value
     // - pos_shift: move item x positions up if negative value
     // - pos_shift:  move item to top of queue as next item if 0
-    this.playerQueueCommand(queueId, "move_item", { queue_item_id, pos_shift });
+    return this.sendCommand("player_queues/move_item", {
+      queue_id: queueId,
+      queue_item_id,
+      pos_shift,
+    });
   }
   public queueCommandMoveItemEnd(queueId: string, queue_item_id: string) {
     // Move queue item to the end of the queue.
@@ -2441,23 +2514,6 @@ export class MusicAssistantApi {
       auto_play: autoPlay,
     });
   }
-  public queueCommandSaveAsPlaylist(
-    queueId: string,
-    name: string,
-    options: { showBackgroundTaskToast?: boolean } = {},
-  ): Promise<BackgroundTask> {
-    // Save the current queue items as a new playlist.
-    return this.sendCommand<BackgroundTask>("player_queues/save_as_playlist", {
-      queue_id: queueId,
-      name,
-    }).then((task) => {
-      if (options.showBackgroundTaskToast !== false) {
-        this._notifyBackgroundTaskStarted(task);
-      }
-      return task;
-    });
-  }
-
   // Player related functions/commands
 
   public async getPlayers(): Promise<Player[]> {
@@ -2469,6 +2525,30 @@ export class MusicAssistantApi {
       player_id,
       raise_unavailable: true,
     });
+  }
+
+  /**
+   * Get the track that plays on a player; for a radio station, the song it
+   * names.
+   *
+   * :param player_id: The player to ask about.
+   * :param library_only: Look in the library only, without asking any music
+   *   provider.
+   * :param options: Options for the command, such as keeping the global error
+   *   toast quiet.
+   * :return: The track with the signed-in user's favorite state, or null when
+   *   it can not be told which track plays.
+   */
+  public getCurrentlyPlayingTrack(
+    player_id: string,
+    library_only = false,
+    options?: CommandOptions,
+  ): Promise<Track | null> {
+    return this.sendCommand(
+      "players/currently_playing_track",
+      { player_id, library_only },
+      options,
+    );
   }
 
   public playerCommandPlay(playerId: string): Promise<void> {
@@ -2715,6 +2795,40 @@ export class MusicAssistantApi {
     return this.sendCommand("players/remove", { player_id: playerId });
   }
 
+  /**
+   * Remove every player whose device is gone, and return the ids of those removed.
+   *
+   * @param dry_run Remove nothing, and return the ids of the players it would remove.
+   */
+  public removeUnavailablePlayers(dry_run = false): Promise<string[]> {
+    return this.sendCommand("players/remove_unavailable", { dry_run });
+  }
+
+  /**
+   * Merge a player into another one, when the two turn out to be one device.
+   *
+   * @param playerId The player that goes; its outputs move to the target player.
+   * @param targetPlayer The player that stays.
+   */
+  public mergePlayers(playerId: string, targetPlayer: string): Promise<void> {
+    return this.sendCommand("players/merge", {
+      player_id: playerId,
+      target_player: targetPlayer,
+    });
+  }
+
+  /**
+   * Take an output off its player and give it a player of its own, and return
+   * the id of that new player.
+   *
+   * @param protocolId The protocol_id of the output.
+   */
+  public unlinkProtocol(protocolId: string): Promise<string> {
+    return this.sendCommand("players/unlink_protocol", {
+      protocol_id: protocolId,
+    });
+  }
+
   // Sleep timer related functions/commands
 
   public getSleepTimer(playerId: string): Promise<number | null> {
@@ -2794,12 +2908,104 @@ export class MusicAssistantApi {
     dynamic = false,
   ): Promise<Player> {
     // Create a new Sync playergroup
-    return this.sendCommand("players/create_group_player", {
+    // The dialog shows a refused group itself, so opt out of the global error toast.
+    return this.sendCommand(
+      "players/create_group_player",
+      { provider, name, members, dynamic },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Combine speakers into one new multi-channel player, and return that player.
+   * The output of each speaker on the provider moves into it.
+   *
+   * @param provider The instance id of the provider whose speakers to combine.
+   * @param name The name of the new player.
+   * @param members The channel each speaker plays, by the player id of the speaker.
+   */
+  public createMultiChannelPlayer(
+    provider: string,
+    name: string,
+    members: Record<string, SpeakerChannel>,
+  ): Promise<Player> {
+    return this.sendCommand("players/create_multi_channel_player", {
       provider,
       name,
       members,
-      dynamic,
     });
+  }
+
+  /**
+   * Add a speaker to a multi-channel player, on a channel of its own. The output of the
+   * speaker on the provider of that player moves into it.
+   *
+   * @param playerId The player id of the multi-channel player.
+   * @param speaker The player id of the speaker.
+   * @param channel The channel the speaker plays.
+   */
+  public addMultiChannelSpeaker(
+    playerId: string,
+    speaker: string,
+    channel: SpeakerChannel,
+  ): Promise<void> {
+    return this.sendCommand("players/add_multi_channel_speaker", {
+      player_id: playerId,
+      speaker,
+      channel,
+    });
+  }
+
+  /**
+   * Remove a speaker from a multi-channel player, which comes back as a player of its own.
+   *
+   * @param playerId The player id of the multi-channel player.
+   * @param number The number of the speaker, as its config entries name it (speaker_<number>_*).
+   */
+  public removeMultiChannelSpeaker(
+    playerId: string,
+    number: number,
+  ): Promise<void> {
+    return this.sendCommand("players/remove_multi_channel_speaker", {
+      player_id: playerId,
+      number,
+    });
+  }
+
+  /**
+   * Return the ids of the players whose output on a provider can be a speaker of a new
+   * multi-channel player.
+   *
+   * @param provider The instance id of the provider that combines the speakers.
+   * @param options Options for the command, such as keeping a failure quiet.
+   */
+  public getMultiChannelCandidates(
+    provider: string,
+    options?: CommandOptions,
+  ): Promise<string[]> {
+    return this.sendCommand(
+      "players/multi_channel_candidates",
+      { provider },
+      options,
+    );
+  }
+
+  /**
+   * Return the layouts a provider combines speakers into, each with its channels in order,
+   * by the value of the layout (such as "2.1").
+   *
+   * @param provider The instance id of the provider that combines the speakers.
+   * @param options Options for the command, such as keeping a failure quiet.
+   */
+  public getMultiChannelLayouts(
+    provider: string,
+    options?: CommandOptions,
+  ): Promise<Partial<Record<ChannelLayout, SpeakerChannel[]>>> {
+    return this.sendCommand(
+      "players/multi_channel_layouts",
+      { provider },
+      options,
+    );
   }
 
   public playerCommandGroupSelectSource(
@@ -2845,11 +3051,15 @@ export class MusicAssistantApi {
   public async getProviderConfigs(
     provider_type?: ProviderType,
     provider_domain?: string,
+    include_unavailable?: boolean,
   ): Promise<ProviderConfig[]> {
     // Return all known provider configurations, optionally filtered by ProviderType or domain.
+    // include_unavailable: also return the configurations of providers that are not
+    // available, with status UNAVAILABLE and the reason in last_error.
     return this.sendCommand("config/providers", {
       provider_type,
       provider_domain,
+      include_unavailable,
     });
   }
 
@@ -2878,6 +3088,29 @@ export class MusicAssistantApi {
       instance_id,
       action,
     });
+  }
+
+  public async invokeProviderMenuAction(
+    instance_id: string,
+    action_id: string,
+    uri: string,
+    player_id?: string,
+  ): Promise<ConfigActionResult | null> {
+    // Run a menu action a provider instance declares, for a media item, and
+    // on the given player for an action that requires one. Returns nothing,
+    // or the outcome to show the user.
+    return this.sendCommand("providers/invoke_menu_action", {
+      instance_id,
+      action_id,
+      uri,
+      player_id,
+    });
+  }
+
+  public async openProviderPage(instance_id: string): Promise<string> {
+    // Open the page a provider instance declares in its manifest. Returns a
+    // short-lived address of it, relative to the server's address.
+    return this.sendCommand("providers/open_page", { instance_id });
   }
 
   public async saveProviderConfig(
@@ -2936,18 +3169,90 @@ export class MusicAssistantApi {
         owner: access.owner,
         sharing: access.sharing,
         shared_users: access.shared_users,
+        shared_playback: access.shared_playback,
       },
       { suppressGlobalError: true },
     );
   }
 
-  public getShareCandidates(): Promise<UserSummary[]> {
+  public getShareCandidates(includeGuests = false): Promise<UserSummary[]> {
     // Get the users a music source or playlist can be shared with, the caller
     // included.
-    return this.sendCommand("config/providers/share_candidates", undefined, {
-      // callers show their own error toast; avoid a duplicate global one
+    return this.sendCommand(
+      "config/providers/share_candidates",
+      includeGuests ? { include_guests: true } : undefined,
+      {
+        // callers show their own error toast; avoid a duplicate global one
+        suppressGlobalError: true,
+      },
+    );
+  }
+
+  public getCatalogRecommendations(): Promise<CatalogRecommendation[]> {
+    // What the Marketplace suggests the calling user adds, and why. The page
+    // shows itself without suggestions when this fails, so it reports nothing.
+    return this.sendCommand("catalog/recommendations", undefined, {
       suppressGlobalError: true,
     });
+  }
+
+  // Community catalog related functions (admin only, refused in safe mode)
+  // Callers report a failure themselves, so these opt out of the global error toast.
+
+  public getCommunityProviders(): Promise<CommunityProvider[]> {
+    // Return the installed community providers and, while the community catalog is
+    // switched on, what it offers.
+    return this.sendCommand("community_catalog/providers", undefined, {
+      suppressGlobalError: true,
+    });
+  }
+
+  public refreshCommunityProviders(): Promise<CommunityProvider[]> {
+    // Fetch the community catalog now and return its providers.
+    return this.sendCommand("community_catalog/refresh", undefined, {
+      suppressGlobalError: true,
+    });
+  }
+
+  public installCommunityProvider(domain: string): Promise<CommunityProvider> {
+    // Install a provider of the community catalog. This creates no ProviderConfig:
+    // its manifest is then listed among the provider manifests to add it the usual way.
+    return this.sendCommand(
+      "community_catalog/install",
+      { domain },
+      { suppressGlobalError: true },
+    );
+  }
+
+  public removeCommunityProvider(domain: string): Promise<void> {
+    // Remove an installed community provider; its ProviderConfigs stay.
+    return this.sendCommand(
+      "community_catalog/remove",
+      { domain },
+      { suppressGlobalError: true },
+    );
+  }
+
+  public updateCommunityProviders(
+    domain?: string,
+  ): Promise<CommunityProvider[]> {
+    // Update one installed community provider, or without a domain every one with
+    // an update on offer, and return its providers. By domain this also installs
+    // its failed_version again.
+    return this.sendCommand(
+      "community_catalog/update",
+      { domain },
+      { suppressGlobalError: true },
+    );
+  }
+
+  public dismissCommunityNotice(domain: string): Promise<void> {
+    // Dismiss the notice of an installed community provider.
+    return this.sendCommand(
+      "community_catalog/dismiss_notice",
+      { domain },
+      { suppressGlobalError: true },
+    );
   }
 
   // PlayerConfig related functions
@@ -2967,9 +3272,12 @@ export class MusicAssistantApi {
     });
   }
 
-  public async getPlayerConfig(player_id: string): Promise<PlayerConfig> {
+  public async getPlayerConfig(
+    player_id: string,
+    options?: CommandOptions,
+  ): Promise<PlayerConfig> {
     // Return configuration for a single player.
-    return this.sendCommand("config/players/get", { player_id });
+    return this.sendCommand("config/players/get", { player_id }, options);
   }
 
   public async getPlayerConfigEntries(
@@ -3036,6 +3344,20 @@ export class MusicAssistantApi {
   public setupPlayer(player_id: string): Promise<SetupFlowStep> {
     // Start the setup flow for a player (e.g. pairing).
     return this.sendCommand("config/players/setup", { player_id });
+  }
+
+  public troubleshoot(
+    start: {
+      player_id?: string;
+      instance_id?: string;
+      area?: TroubleshootArea;
+    } = {},
+  ): Promise<SetupFlowStep> {
+    // Start the troubleshooter at a player, a provider instance or an area (at most one);
+    // without any it first asks what the problem is about. It saves what helps, explains
+    // how things stand, hands over with TROUBLESHOOT_RECONFIGURE_STEP_ID or
+    // TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID, or ends on REPORT_ISSUE_STEP_ID when nothing helps.
+    return this.sendCommand("config/troubleshoot", start);
   }
 
   public submitSetupFlow(
@@ -3195,9 +3517,10 @@ export class MusicAssistantApi {
 
   // Core Config related functions
 
-  public async getCoreConfigs(): Promise<CoreConfig[]> {
-    // Return all known core configurations
-    return this.sendCommand("config/core");
+  public async getCoreConfigs(includeValues = false): Promise<CoreConfig[]> {
+    // Return all known core configurations; without includeValues, the configs
+    // carry no entries.
+    return this.sendCommand("config/core", { include_values: includeValues });
   }
 
   public async getCoreConfig(domain: string): Promise<CoreConfig> {
@@ -3246,15 +3569,17 @@ export class MusicAssistantApi {
   public async saveCoreConfig(
     domain: string,
     values: Record<string, ConfigValueType>,
+    options?: CommandOptions,
   ): Promise<CoreConfig> {
     // Save Core controller Config.
     // domain: (mandatory) domain of the core controller.
     // values: the raw values for config entries that need to be stored/updated.
     // action: [optional] action key called from config entries UI.
-    const config = await this.sendCommand<CoreConfig>("config/core/save", {
-      domain,
-      values,
-    });
+    const config = await this.sendCommand<CoreConfig>(
+      "config/core/save",
+      { domain, values },
+      options,
+    );
     this._coreConfigValues.clear();
     return config;
   }
@@ -3384,6 +3709,8 @@ export class MusicAssistantApi {
     // Imported dynamically: router.ts imports this module statically, so a
     // static import here would make the api client and the router directly circular.
     const { default: router } = await import("../router");
+    // the task list would otherwise open underneath the full screen player
+    store.showFullscreenPlayer = false;
     if (router.currentRoute.value.name === "backgroundtasks") {
       return;
     }
@@ -3511,16 +3838,20 @@ export class MusicAssistantApi {
       this.players[player.player_id] = player;
     } else if (msg.event == EventType.PLAYER_UPDATED) {
       const player = msg.data as Player;
-      if (player.player_id in this.players)
+      // a disabled player leaves the server with this last update, and its queue with it
+      if (!player.enabled) this.dropPlayer(player.player_id);
+      else if (player.player_id in this.players)
         Object.assign(this.players[player.player_id], player);
       else this.players[player.player_id] = player;
     } else if (msg.event == EventType.PLAYER_REMOVED) {
-      delete this.players[msg.object_id!];
-      delete this.queues[msg.object_id!];
-      delete this.queueElapsedTime[msg.object_id!];
+      this.dropPlayer(msg.object_id!);
     } else if (msg.event == EventType.CORE_STATE_UPDATED) {
       // Update serverInfo with the new server state
       this.serverInfo.value = msg.data as ServerInfoMessage;
+    } else if (msg.event == EventType.COMMUNITY_CATALOG_UPDATED) {
+      // a community provider was installed, removed or stopped; a failed fetch
+      // shows the global error toast
+      this.fetchProviderManifests().catch(() => {});
     } else if (msg.event == EventType.PROVIDERS_UPDATED) {
       // Clear and repopulate the existing reactive object to preserve reactivity
       Object.keys(this.providers).forEach((key) => delete this.providers[key]);
@@ -3531,6 +3862,13 @@ export class MusicAssistantApi {
     // signal + log all events
     if (DEBUG) console.log("[event]", msg);
     this.signalEvent(msg);
+  }
+
+  /** Forget a player that left the server, and its queue. */
+  private dropPlayer(playerId: string): void {
+    delete this.players[playerId];
+    delete this.queues[playerId];
+    delete this.queueElapsedTime[playerId];
   }
 
   private handleTransportStateChange(state: string): void {
@@ -3875,6 +4213,18 @@ export class MusicAssistantApi {
     return this.accountApi.disableUser(userId);
   }
 
+  // AI methods
+
+  public async getAIEngines(): Promise<AIEngine[]> {
+    // Return the available AI engines of all kinds.
+    return this.sendCommand<AIEngine[]>("ai/engines");
+  }
+
+  public async getAIUsage(): Promise<AIEngineUsage[]> {
+    // Return each engine setting of the core modules and providers, with its engine.
+    return this.sendCommand<AIEngineUsage[]>("ai/usage");
+  }
+
   // Remote Access methods
 
   public async getRemoteAccessInfo(): Promise<RemoteAccessInfo> {
@@ -3889,19 +4239,6 @@ export class MusicAssistantApi {
     return this.sendCommand<RemoteAccessInfo>("remote_access/configure", {
       enabled,
     });
-  }
-
-  // Stream server methods
-
-  public async getStreamServerInfo(
-    options?: CommandOptions,
-  ): Promise<StreamServerInfo> {
-    // Get the address the stream server hands to players
-    return this.sendCommand<StreamServerInfo>(
-      "streams/info",
-      undefined,
-      options,
-    );
   }
 
   // Storage methods
@@ -4056,7 +4393,9 @@ export class MusicAssistantApi {
 
     try {
       this.transport.send(msgStr);
-    } catch {
+    } catch (error) {
+      // an oversized message is not a dropped connection, so let the caller see why
+      if (error instanceof MessageTooLargeError) throw error;
       // transport throws untyped errors; callers filter on ConnectionLostError
       throw new ConnectionLostError();
     }
@@ -4085,6 +4424,11 @@ export class MusicAssistantApi {
     const manifests = await this.sendCommand<ProviderManifest[]>(
       "providers/manifests",
     );
+    // a community provider that was removed or stopped is no longer listed
+    const domains = new Set(manifests.map((prov) => prov.domain));
+    Object.keys(this.providerManifests)
+      .filter((domain) => !domains.has(domain))
+      .forEach((domain) => delete this.providerManifests[domain]);
     for (const prov of manifests) {
       this.providerManifests[prov.domain] = prov;
     }

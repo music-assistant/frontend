@@ -1,10 +1,17 @@
 /**
- * The row's own looks for a release that is not in the library: the muted
- * treatment (instead of the unavailable one), its artwork kept, and a subtitle
- * that says where it stands. Also the subtitle of a slim album mapping and of a
- * podcast episode.
+ * The row's own looks for an item that is not in the library: the muted
+ * treatment (instead of the unavailable one) until a music service is known to
+ * have it, its artwork kept, a subtitle that
+ * says where a release stands, and a play button only for what the server says
+ * can be played. Also the subtitle of a slim album mapping, of a podcast
+ * episode and of a live source.
  */
 import ListviewItem from "@/components/ListviewItem.vue";
+import {
+  handleMediaItemClick,
+  handleMenuBtnClick,
+} from "@/helpers/media_item_actions";
+import TouchEvents from "@/plugins/touchEvents";
 import {
   AlbumType,
   MediaType,
@@ -12,11 +19,28 @@ import {
   type ItemMapping,
   type MediaItemType,
 } from "@/plugins/api/interfaces";
+import { api } from "@/plugins/api";
+import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
+import { audioSource } from "../fixtures/audioSource";
+import { player } from "../fixtures/player";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
+import { providerInstance } from "../fixtures/providerInstance";
+import { providerMapping } from "../fixtures/providerMapping";
+import { track } from "../fixtures/track";
 
 vi.mock("@/plugins/api", () => {
   const api = { providers: {} };
@@ -37,15 +61,6 @@ vi.mock("@/plugins/breakpoint", () => ({ getBreakpointValue: () => false }));
 
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
-// the vuetify list row and the title carry their own looks; the row's classes
-// land on the stub, so both the class and the subtitle can be read off it
-vi.mock("@/components/ListItem.vue", () => ({
-  default: {
-    name: "ListItem",
-    template:
-      '<div><span class="subtitle"><slot name="subtitle" /></span><slot name="prepend" /></div>',
-  },
-}));
 vi.mock("@/components/ListviewItemTitle.vue", () => ({
   default: { name: "ListviewItemTitle", props: ["item"], template: "<span />" },
 }));
@@ -55,9 +70,10 @@ vi.mock("@/components/MediaItemThumb.vue", () => ({
 
 const release = (overrides: Partial<Album> = {}) =>
   album({
-    item_id: "rg-1",
-    provider: "musicbrainz",
+    item_id: "musicbrainz_releasegroupid:rg-1",
+    provider: "external",
     provider_mappings: [],
+    is_playable: false,
     name: "Grace",
     artists: [artist({ name: "Jeff Buckley" })],
     ...overrides,
@@ -66,17 +82,166 @@ const release = (overrides: Partial<Album> = {}) =>
 function mountRow(item: MediaItemType, isAvailable = true) {
   return mount(ListviewItem, {
     props: { item, isSelected: false, isAvailable },
-    global: { mocks: { $t: (key: string) => key } },
+    global: {
+      plugins: [TouchEvents],
+      mocks: {
+        $t: (key: string) => key,
+        $vuetify: { display: { mobile: false } },
+      },
+    },
   });
 }
+
+it("opens a folder menu at the context-menu position", async () => {
+  const folder = {
+    item_id: "albums",
+    provider: "filesystem",
+    name: "Albums",
+    version: "",
+    uri: "filesystem://folder/albums",
+    external_ids: [],
+    is_playable: false,
+    media_type: MediaType.FOLDER as const,
+    path: "filesystem://albums",
+    image: null,
+  };
+  const wrapper = mountRow(folder);
+  await wrapper.trigger("contextmenu", { clientX: 90, clientY: 240 });
+
+  expect(handleMenuBtnClick).toHaveBeenCalledExactlyOnceWith(
+    folder,
+    90,
+    240,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    undefined,
+  );
+});
+
+describe("ListviewItem interactions", () => {
+  beforeAll(() => {
+    (window as unknown as { ontouchstart: null }).ontouchstart = null;
+  });
+  afterAll(() => {
+    delete (window as unknown as { ontouchstart?: null }).ontouchstart;
+  });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("opens the menu on long-press without activating the row", async () => {
+    const wrapper = mountRow(album());
+    const row = wrapper.get('[data-slot="item"]');
+    const event = new Event("touchstart", { bubbles: true, cancelable: true });
+    const touch = { clientX: 90, clientY: 240, target: row.element };
+    Object.assign(event, { touches: [touch], changedTouches: [touch] });
+    row.element.dispatchEvent(event);
+    vi.advanceTimersByTime(600);
+    await row.trigger("click");
+
+    expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+  });
+
+  it("opens the menu button without activating the row", async () => {
+    const wrapper = mountRow(album());
+    await wrapper.get('button[aria-label^="more_options"]').trigger("click");
+
+    expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+  });
+
+  it("activates the row on a normal click", async () => {
+    const wrapper = mountRow(album());
+    await wrapper.get('[data-slot="item"]').trigger("click");
+
+    expect(handleMediaItemClick).toHaveBeenCalledOnce();
+    expect(handleMenuBtnClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps keyboard activation without hiding the row's nested controls", async () => {
+    const wrapper = mountRow(album());
+    const row = wrapper.get('[data-slot="item"]');
+    const menuButton = wrapper.get('button[aria-label^="more_options"]');
+
+    expect(row.attributes("role")).toBeUndefined();
+    expect(row.attributes("tabindex")).toBe("0");
+    // Let the generated click pass Vue's event-listener timestamp guard.
+    vi.advanceTimersByTime(1);
+    await row.trigger("keydown", { key: "Enter" });
+    expect(handleMediaItemClick).toHaveBeenCalledOnce();
+
+    vi.clearAllMocks();
+    await menuButton.trigger("keydown", { key: "Enter" });
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+    await menuButton.trigger("click");
+    expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+});
+
+describe("ListviewItem of the item menu", () => {
+  afterEach(() => {
+    store.contextMenuItemUri = undefined;
+  });
+
+  it("stays marked, also under the pointer, while its item's menu is in use", async () => {
+    const item = track();
+    const wrapper = mountRow(item);
+    expect(wrapper.classes()).toContain("hover:bg-foreground/[0.04]");
+
+    store.contextMenuItemUri = item.uri;
+    await nextTick();
+
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining(["bg-primary/10", "hover:bg-primary/15"]),
+    );
+    expect(wrapper.classes()).not.toContain("hover:bg-foreground/[0.04]");
+  });
+
+  it("leaves the row of another item alone", async () => {
+    const wrapper = mountRow(track());
+
+    store.contextMenuItemUri = "library://track/other";
+    await nextTick();
+
+    expect(wrapper.classes()).not.toContain("bg-primary/10");
+  });
+});
 
 describe("ListviewItem for a release that is not in the library", () => {
   it("mutes the row instead of greying it out", () => {
     const wrapper = mountRow(release(), false);
-    const row = wrapper.getComponent({ name: "ListItem" });
+    const row = wrapper.get('[data-slot="item"]');
 
     expect(row.classes()).toContain("not-in-library");
     expect(row.classes()).not.toContain("unavailable");
+  });
+
+  describe("once a music service is known to have it", () => {
+    beforeEach(() => {
+      api.providers["test_provider--1"] = providerInstance();
+    });
+
+    afterEach(() => {
+      delete api.providers["test_provider--1"];
+    });
+
+    it("shows the row in colour, still as not in the library", () => {
+      const wrapper = mountRow(
+        release({ provider_mappings: [providerMapping()], year: 1994 }),
+      );
+      const row = wrapper.get('[data-slot="item"]');
+
+      expect(row.classes()).not.toContain("not-in-library");
+      expect(row.classes()).not.toContain("unavailable");
+      expect(wrapper.get(".subtitle").text()).toBe("not_in_library • 1994");
+    });
   });
 
   // an unavailable row is handed no item at all, which blanks its artwork
@@ -85,10 +250,10 @@ describe("ListviewItem for a release that is not in the library", () => {
 
     expect(
       wrapper.getComponent({ name: "MediaItemThumb" }).props("item"),
-    ).toMatchObject({ item_id: "rg-1" });
+    ).toMatchObject({ item_id: "musicbrainz_releasegroupid:rg-1" });
   });
 
-  // the play overlay follows availability, not the release's own flag
+  // the server says an external album can not be played as it is
   it("offers no play button", () => {
     const wrapper = mountRow(release(), false);
 
@@ -121,6 +286,36 @@ describe("ListviewItem for a release that is not in the library", () => {
     expect(wrapper.get(".subtitle").text()).toBe(
       "album_type.single • Jeff Buckley • 1994",
     );
+  });
+});
+
+describe("ListviewItem for a track that is not in the library", () => {
+  // a top track known by its recording id, which the server looks up when played
+  const topTrack = track({
+    item_id: "musicbrainz_recordingid:rec-1",
+    provider: "external",
+    provider_mappings: [],
+    name: "Hallelujah",
+  });
+
+  it("is muted like a release and keeps its play button", () => {
+    // a track row shows its artists and album in vuetify's item group
+    const wrapper = mount(ListviewItem, {
+      props: { item: topTrack, isSelected: false, isAvailable: false },
+      global: {
+        mocks: {
+          $t: (key: string) => key,
+          $vuetify: { display: { mobile: false } },
+        },
+        plugins: [TouchEvents],
+        stubs: { VItemGroup: true, VItem: true },
+      },
+    });
+    const row = wrapper.get('[data-slot="item"]');
+
+    expect(row.classes()).toContain("not-in-library");
+    expect(row.classes()).not.toContain("unavailable");
+    expect(wrapper.find(".listitem-play-blue").exists()).toBe(true);
   });
 });
 
@@ -162,5 +357,27 @@ describe("ListviewItem for a podcast episode", () => {
     const wrapper = mountRow(podcastEpisode());
 
     expect(wrapper.get(".subtitle").text()).toBe("");
+  });
+});
+
+describe("ListviewItem for a live source", () => {
+  beforeEach(() => {
+    api.players = { linein_wohnen: player({ name: "linein_wohnen" }) };
+  });
+
+  afterEach(() => {
+    api.players = {};
+  });
+
+  it("shows the player it belongs to", () => {
+    const wrapper = mountRow(
+      audioSource({
+        provider: "sendspin--z",
+        name: "Line-in",
+        owner_player_id: "linein_wohnen",
+      }),
+    );
+
+    expect(wrapper.get(".subtitle").text()).toBe("linein_wohnen");
   });
 });

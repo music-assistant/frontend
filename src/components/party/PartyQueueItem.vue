@@ -26,6 +26,7 @@
       <div class="queue-info">
         <MarqueeText class="queue-name">
           {{ title }}
+          <span v-if="version" class="opacity-60">({{ version }})</span>
         </MarqueeText>
         <MarqueeText class="queue-artist">
           {{ subtitle }}
@@ -119,6 +120,8 @@ const imageUrl = computed(() => {
 const title = computed(() => {
   return props.item.media_item?.name || props.item.name;
 });
+
+const version = computed(() => props.item.media_item?.version);
 
 const subtitle = computed(() => {
   const mediaItem = props.item.media_item;

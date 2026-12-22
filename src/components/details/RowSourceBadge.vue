@@ -34,8 +34,8 @@
     </DropdownMenuContent>
   </DropdownMenu>
 
-  <!-- plain: bg-secondary paints Vuetify's own teal, so the pill takes the muted
-       surface instead (same treatment as the rows editor's hidden badge) -->
+  <!-- plain: bg-muted, because Vuetify's .bg-secondary forces its own text
+       colour over text-muted-foreground -->
   <Badge
     v-else
     as="span"

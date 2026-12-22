@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import { resolveExternalSource } from "@/composables/externalSource";
-import { sourceProviderId } from "@/composables/nowPlayingSource";
+import { sourceProviderId } from "@/helpers/provider_domain";
 import { store } from "@/plugins/store";
 import {
   AudioNormalizationMeasurementSource,
@@ -44,7 +44,9 @@ export function useActiveAudioPath() {
   );
   const queueCrossfadeIntent = computed<CrossfadeMode>(() => {
     const queue = store.activePlayerQueue;
-    if (!queue?.crossfade_enabled) return CrossfadeMode.DISABLED;
+    // a queue keeps crossfade on where its player can not crossfade, and plays without it
+    if (!queue?.crossfade_enabled || queue.crossfade_available === false)
+      return CrossfadeMode.DISABLED;
     return queue.smart_fades_active
       ? CrossfadeMode.SMART_CROSSFADE
       : CrossfadeMode.STANDARD_CROSSFADE;

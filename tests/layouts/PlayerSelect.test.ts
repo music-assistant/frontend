@@ -4,6 +4,7 @@ import {
   playerBarEndAnchor,
 } from "@/helpers/player_bar";
 import { api } from "@/plugins/api";
+import { companionMode } from "@/plugins/companion";
 import {
   IdentifierType,
   PlaybackState,
@@ -16,25 +17,38 @@ import { webPlayer } from "@/plugins/web_player";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
+import { playerQueue } from "../fixtures/playerQueue";
 
-const { emitEvent, getPreference, hasScope, preferenceState, setPreference } =
-  vi.hoisted(() => ({
-    emitEvent: vi.fn(),
-    getPreference: vi.fn(),
-    hasScope: vi.fn((_scope: Scope) => true),
-    preferenceState: {
-      values: {} as Record<string, unknown>,
-      reactiveValues: undefined as Record<string, unknown> | undefined,
-    },
-    setPreference: vi.fn(),
-  }));
+const {
+  emitEvent,
+  getPreference,
+  hasScope,
+  preferenceState,
+  queueCommandTransfer,
+  saveDeviceSetting,
+  setPreference,
+} = vi.hoisted(() => ({
+  emitEvent: vi.fn(),
+  getPreference: vi.fn(),
+  hasScope: vi.fn((_scope: Scope) => true),
+  preferenceState: {
+    values: {} as Record<string, unknown>,
+    reactiveValues: undefined as Record<string, unknown> | undefined,
+  },
+  queueCommandTransfer: vi.fn(),
+  saveDeviceSetting: vi.fn(),
+  setPreference: vi.fn(),
+}));
 
 vi.mock("@/plugins/api", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   const api = reactive({
     players: {} as Record<string, Player>,
+    queues: {},
     // the menu's ai dj entry derives availability from the provider list
     providers: {},
+    queueCommandTransfer,
   });
   return { api, default: api };
 });
@@ -54,6 +68,7 @@ vi.mock("@/plugins/store", async () => {
       ),
       activePlayerId: undefined as string | undefined,
       companionPlayerId: undefined as string | undefined,
+      deviceType: "desktop",
       dialogActive: false,
       isTouchscreen: false,
       mobileLayout: false,
@@ -67,11 +82,23 @@ vi.mock("@/plugins/store", async () => {
 vi.mock("@/plugins/web_player", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   return {
+    WEB_PLAYER_ENABLED: "web_player_enabled",
     webPlayer: reactive({
+      enabled: true as boolean | null,
       player_id: null as string | null,
     }),
   };
 });
+
+vi.mock("@/plugins/companion", async () => {
+  const { ref } = await vi.importActual<typeof import("vue")>("vue");
+  return { companionMode: ref(false) };
+});
+
+vi.mock("@/helpers/device_settings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/helpers/device_settings")>()),
+  saveDeviceSetting,
+}));
 
 vi.mock("@/plugins/eventbus", () => ({
   eventbus: {
@@ -121,11 +148,15 @@ vi.mock("@/composables/userPreferences", async () => {
   };
 });
 
-vi.mock("@/helpers/players", () => ({
+vi.mock("@/helpers/players", async (importOriginal) => ({
+  resolvePlayer: (await importOriginal<typeof import("@/helpers/players")>())
+    .resolvePlayer,
+  getGroupedWithPlayerId: (
+    await importOriginal<typeof import("@/helpers/players")>()
+  ).getGroupedWithPlayerId,
   canEditPlayerGroup: (player: Player) => player.can_group_with.length > 0,
   getPlayerDisplayName: (player: Player) =>
     player.player_id === "builtin" ? "This device" : player.name,
-  groupMemberPickerVisible: () => true,
   isBuiltinPlayer: (player: Player) => player.player_id === "builtin",
   isPlayerActive: (player: Player) =>
     player.playback_state === PlaybackState.PLAYING ||
@@ -139,9 +170,11 @@ vi.mock("@/helpers/players", () => ({
     ),
   playerVisible: (
     player: Player,
-    _allowGroupChilds: boolean,
+    allowGroupChilds: boolean,
     allowNeedsSetup: boolean,
-  ) => !player.needs_setup || allowNeedsSetup,
+  ) =>
+    (allowGroupChilds || !(player.synced_to || player.active_group)) &&
+    (!player.needs_setup || allowNeedsSetup),
 }));
 
 // the real store computes these; on the mock they are plain writable state
@@ -156,7 +189,6 @@ const PlayerCardStub = {
     "showGroupControls",
     "showDisabledGroupControl",
     "showGroupMemberNames",
-    "groupMemberLayout",
     "stackMediaDetails",
     "groupControlExpanded",
     "groupControlsId",
@@ -172,7 +204,6 @@ const PlayerCardStub = {
       :data-member-controls="showMemberControls ? 'true' : 'false'"
       :data-disabled-group-control="showDisabledGroupControl ? 'true' : 'false'"
       :data-group-member-names="showGroupMemberNames ? 'true' : 'false'"
-      :data-group-member-layout="groupMemberLayout"
       :data-stack-media-details="stackMediaDetails ? 'true' : 'false'"
       :data-group-control-expanded="groupControlExpanded ? 'true' : 'false'"
       :data-selected-indicator="showSelectedIndicator ? 'true' : 'false'"
@@ -185,10 +216,15 @@ const PlayerCardStub = {
         @click="$emit('toggle-child-volumes', player)"
       />
       <button
+        v-if="showGroupControls"
         class="member-toggle"
         data-player-group-control
         @click="$emit('toggle-member-controls', player, $event.currentTarget)"
       />
+      <!-- a click the action lets bubble up selects the player -->
+      <div class="play-action" @click="$emit('click', player)">
+        <slot name="play-action" />
+      </div>
     </article>
   `,
 };
@@ -278,6 +314,9 @@ function createPlayer(
     mute_control: "mute",
     needs_setup: false,
     has_setup_flow: false,
+    setup_reason: null,
+    legacy_ids: [],
+    protocols: [],
     output_protocols: [],
     active_output_protocol: null,
     elapsed_time: null,
@@ -313,6 +352,12 @@ function findOpenPanel() {
     expect(panel!.contains(document.activeElement)).toBe(true);
     return panel!;
   });
+}
+
+const WEB_PLAYER_PROMPT = '[data-testid="web-player-prompt"]';
+
+function findWebPlayerPrompt(wrapper: ReturnType<typeof mountPlayerSelect>) {
+  return wrapper.get(WEB_PLAYER_PROMPT);
 }
 
 function setPlayerSelectPreference(key: string, value: boolean | string) {
@@ -390,6 +435,7 @@ describe("PlayerSelect", () => {
       }
     }
     api.players = {};
+    api.queues = {};
     store.activePlayerId = undefined;
     store.companionPlayerId = undefined;
     store.dialogActive = false;
@@ -397,6 +443,8 @@ describe("PlayerSelect", () => {
     store.mobileLayout = false;
     store.showFullscreenPlayer = false;
     store.showPlayersMenu = true;
+    companionMode.value = false;
+    webPlayer.enabled = true;
     webPlayer.player_id = null;
   });
 
@@ -477,6 +525,21 @@ describe("PlayerSelect", () => {
     expect(store.activePlayerId).toBe(remembered.player_id);
   });
 
+  it("selects the player a remembered player was merged into", () => {
+    const kitchen = createPlayer("kitchen", "Kitchen");
+    kitchen.legacy_ids = ["absorbed"];
+    const attic = createPlayer("attic", "Attic", PlaybackState.PLAYING);
+    setActivePlayerPreference("absorbed");
+    api.players = {
+      [attic.player_id]: attic,
+      [kitchen.player_id]: kitchen,
+    };
+
+    mountPlayerSelect();
+
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+  });
+
   it("waits for the built-in player when it is the remembered one", async () => {
     const builtin = createPlayer("builtin", "This device");
     const kitchen = createPlayer("kitchen", "Kitchen", PlaybackState.PLAYING);
@@ -492,6 +555,44 @@ describe("PlayerSelect", () => {
 
     expect(store.activePlayerId).toBe(builtin.player_id);
   });
+
+  it("waits for the companion app's player when it is the remembered one", async () => {
+    const builtin = createPlayer("builtin", "This device");
+    const kitchen = createPlayer("kitchen", "Kitchen");
+    setActivePlayerPreference("<builtinplayer>");
+    companionMode.value = true;
+    webPlayer.enabled = null;
+    api.players = { [kitchen.player_id]: kitchen };
+
+    mountPlayerSelect();
+    expect(store.activePlayerId).toBeUndefined();
+
+    api.players[builtin.player_id] = builtin;
+    store.companionPlayerId = builtin.player_id;
+    await nextTick();
+
+    expect(store.activePlayerId).toBe(builtin.player_id);
+  });
+
+  it.each([null, false])(
+    "settles for another player when the remembered built-in one is not on this device (web player %s)",
+    (enabled) => {
+      const attic = createPlayer("attic", "Attic");
+      const kitchen = createPlayer("kitchen", "Kitchen", PlaybackState.PLAYING);
+      setActivePlayerPreference("<builtinplayer>");
+      webPlayer.enabled = enabled;
+      api.players = {
+        [attic.player_id]: attic,
+        [kitchen.player_id]: kitchen,
+      };
+
+      mountPlayerSelect();
+
+      expect(store.activePlayerId).toBe(kitchen.player_id);
+      // the devices that do have a built-in player keep finding it remembered
+      expect(setPreference).not.toHaveBeenCalled();
+    },
+  );
 
   it("falls back to the built-in player, then a playing one, then any", async () => {
     const attic = createPlayer("attic", "Attic");
@@ -512,6 +613,38 @@ describe("PlayerSelect", () => {
     store.activePlayerId = undefined;
     await nextTick();
     expect(store.activePlayerId).toBe(builtin.player_id);
+  });
+
+  it("never falls back to a player that plays along with another one", () => {
+    const attic = createPlayer("attic", "Attic", PlaybackState.PLAYING);
+    attic.synced_to = "kitchen";
+    const bedroom = createPlayer("bedroom", "Bedroom", PlaybackState.PLAYING);
+    bedroom.active_group = "downstairs";
+    const kitchen = createPlayer("kitchen", "Kitchen", PlaybackState.PLAYING);
+    api.players = {
+      [attic.player_id]: attic,
+      [bedroom.player_id]: bedroom,
+      [kitchen.player_id]: kitchen,
+    };
+
+    mountPlayerSelect();
+
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+  });
+
+  it("selects a remembered player that plays along with another one", () => {
+    setActivePlayerPreference("attic");
+    const attic = createPlayer("attic", "Attic");
+    attic.synced_to = "kitchen";
+    const kitchen = createPlayer("kitchen", "Kitchen", PlaybackState.PLAYING);
+    api.players = {
+      [attic.player_id]: attic,
+      [kitchen.player_id]: kitchen,
+    };
+
+    mountPlayerSelect();
+
+    expect(store.activePlayerId).toBe(attic.player_id);
   });
 
   it("remembers a selected player but not an automatic one", async () => {
@@ -658,7 +791,125 @@ describe("PlayerSelect", () => {
     expect(setPreference).not.toHaveBeenCalled();
   });
 
-  it("moves a newly active player to the front", async () => {
+  it("offers to play on this device ahead of the players until the browser has chosen", () => {
+    webPlayer.enabled = null;
+    api.players = { kitchen: createPlayer("kitchen", "Kitchen") };
+
+    const prompt = findWebPlayerPrompt(mountPlayerSelect());
+
+    expect(prompt.element.previousElementSibling).toBeNull();
+    expect(prompt.element.nextElementSibling?.classList).toContain(
+      "player-card",
+    );
+  });
+
+  it.each([
+    ["it was accepted", () => (webPlayer.enabled = true)],
+    ["it was declined", () => (webPlayer.enabled = false)],
+    [
+      "the companion app plays by itself",
+      () => {
+        webPlayer.enabled = null;
+        companionMode.value = true;
+      },
+    ],
+    [
+      "a dashboard views it",
+      () => {
+        webPlayer.enabled = null;
+        isDashboardViewer = true;
+      },
+    ],
+  ])("does not offer to play on this device when %s", (_reason, arrange) => {
+    arrange();
+    api.players = { kitchen: createPlayer("kitchen", "Kitchen") };
+
+    const wrapper = mountPlayerSelect();
+
+    expect(wrapper.find(WEB_PLAYER_PROMPT).exists()).toBe(false);
+  });
+
+  it("turns on the web player and selects it once it has registered", async () => {
+    const kitchen = createPlayer("kitchen", "Kitchen");
+    const builtin = createPlayer("builtin", "This device");
+    webPlayer.enabled = null;
+    api.players = { [kitchen.player_id]: kitchen };
+    const wrapper = mountPlayerSelect();
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+
+    const [decline, enable] = findWebPlayerPrompt(wrapper).findAll("button");
+    await enable.trigger("click");
+    expect(saveDeviceSetting).toHaveBeenCalledExactlyOnceWith(
+      "web_player_enabled",
+      "true",
+    );
+    // the plugin follows the stored choice
+    webPlayer.enabled = true;
+    await nextTick();
+
+    // busy for as long as the player is on its way
+    expect(enable.find('[role="status"]').exists()).toBe(true);
+    expect(enable.attributes("disabled")).toBeDefined();
+    expect(decline.attributes("disabled")).toBeDefined();
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+
+    api.players[builtin.player_id] = builtin;
+    webPlayer.player_id = builtin.player_id;
+    await nextTick();
+
+    expect(store.activePlayerId).toBe(builtin.player_id);
+    expect(setPreference).toHaveBeenCalledWith(
+      "activePlayerId",
+      "<builtinplayer>",
+    );
+    expect(wrapper.find(WEB_PLAYER_PROMPT).exists()).toBe(false);
+    // the panel stays open, showing the player that joined
+    expect(store.showPlayersMenu).toBe(true);
+  });
+
+  it("keeps a player picked while the web player is on its way", async () => {
+    const kitchen = createPlayer("kitchen", "Kitchen");
+    const attic = createPlayer("attic", "Attic");
+    const builtin = createPlayer("builtin", "This device");
+    webPlayer.enabled = null;
+    api.players = { [kitchen.player_id]: kitchen, [attic.player_id]: attic };
+    const wrapper = mountPlayerSelect();
+    expect(store.activePlayerId).toBe(attic.player_id);
+
+    const [, enable] = findWebPlayerPrompt(wrapper).findAll("button");
+    await enable.trigger("click");
+    webPlayer.enabled = true;
+    await wrapper
+      .get('[data-player-id="kitchen"] .select-player')
+      .trigger("click");
+
+    api.players[builtin.player_id] = builtin;
+    webPlayer.player_id = builtin.player_id;
+    await nextTick();
+
+    expect(store.activePlayerId).toBe(kitchen.player_id);
+    expect(setPreference).not.toHaveBeenCalledWith(
+      "activePlayerId",
+      "<builtinplayer>",
+    );
+  });
+
+  it("stores a decline of playing on this device", async () => {
+    webPlayer.enabled = null;
+    api.players = { kitchen: createPlayer("kitchen", "Kitchen") };
+    const wrapper = mountPlayerSelect();
+
+    const [decline] = findWebPlayerPrompt(wrapper).findAll("button");
+    await decline.trigger("click");
+
+    expect(saveDeviceSetting).toHaveBeenCalledExactlyOnceWith(
+      "web_player_enabled",
+      "false",
+    );
+    expect(store.activePlayerId).toBe("kitchen");
+  });
+
+  it("moves a newly active player to the front the next time the panel opens", async () => {
     const kitchen = createPlayer("kitchen", "Kitchen");
     const office = createPlayer("office", "Office");
     api.players = {
@@ -666,15 +917,65 @@ describe("PlayerSelect", () => {
       [office.player_id]: office,
     };
     const wrapper = mountPlayerSelect();
+    const order = () =>
+      wrapper
+        .findAll(".player-card")
+        .map((card) => card.attributes("data-player-id"));
 
     store.activePlayerId = office.player_id;
+    await nextTick();
+    expect(order()).toEqual(["kitchen", "office"]);
+
+    store.showPlayersMenu = false;
+    await nextTick();
+    store.showPlayersMenu = true;
+    await nextTick();
+    expect(order()).toEqual(["office", "kitchen"]);
+  });
+
+  it("keeps the order while the panel is open", async () => {
+    const kitchen = createPlayer("kitchen", "Kitchen");
+    api.players = {
+      kitchen,
+      office: createPlayer("office", "Office"),
+      attic: createPlayer("attic", "Attic"),
+    };
+    store.activePlayerId = kitchen.player_id;
+    store.showPlayersMenu = false;
+    const wrapper = mountPlayerSelect();
+    const order = () =>
+      wrapper
+        .findAll(".player-card")
+        .map((card) => card.attributes("data-player-id"));
+
+    store.showPlayersMenu = true;
+    await nextTick();
+    expect(order()).toEqual(["kitchen", "attic", "office"]);
+
+    store.activePlayerId = "office";
+    api.players.attic.playback_state = PlaybackState.PLAYING;
+    api.players.bedroom = createPlayer("bedroom", "Bedroom");
+    await nextTick();
+    expect(order()).toEqual(["kitchen", "attic", "office", "bedroom"]);
+  });
+
+  it("applies a changed sort option right away while the panel is open", async () => {
+    const office = createPlayer("office", "Office");
+    api.players = {
+      office,
+      attic: createPlayer("attic", "Attic"),
+    };
+    store.activePlayerId = office.player_id;
+    const wrapper = mountPlayerSelect();
+
+    setPlayerSelectPreference("playerSelect.showSelectedPlayerFirst", false);
     await nextTick();
 
     expect(
       wrapper
         .findAll(".player-card")
         .map((card) => card.attributes("data-player-id")),
-    ).toEqual(["office", "kitchen"]);
+    ).toEqual(["attic", "office"]);
   });
 
   it("shows search only when more than ten players are visible", () => {
@@ -855,9 +1156,6 @@ describe("PlayerSelect", () => {
       wrapper.find(".player-card").attributes("data-group-member-names"),
     ).toBe("true");
     expect(
-      wrapper.find(".player-card").attributes("data-group-member-layout"),
-    ).toBe("subtitle-list");
-    expect(
       wrapper.find(".player-card").attributes("data-stack-media-details"),
     ).toBe("true");
     expect(
@@ -926,6 +1224,7 @@ describe("PlayerSelect", () => {
     await toggles[1].trigger("click");
     await toggles[2].trigger("click");
     await toggles[3].trigger("click");
+    await toggles[4].trigger("click");
 
     expect(setPreference).toHaveBeenCalledWith(
       "playerSelect.showSelectedPlayerFirst",
@@ -942,6 +1241,10 @@ describe("PlayerSelect", () => {
     expect(setPreference).toHaveBeenCalledWith(
       "playerSelect.showVolumeForActivePlayersOnly",
       false,
+    );
+    expect(setPreference).toHaveBeenCalledWith(
+      "playerSelect.showGroupedPlayers",
+      true,
     );
   });
 
@@ -1249,5 +1552,210 @@ describe("PlayerSelect", () => {
     } else {
       Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
     }
+  });
+
+  describe("sections", () => {
+    // the list takes the sections of its players when it opens
+    async function openPlayerSelect() {
+      store.showPlayersMenu = false;
+      const wrapper = mountPlayerSelect();
+      store.showPlayersMenu = true;
+      await nextTick();
+      return wrapper;
+    }
+
+    function listedHeaders(wrapper: ReturnType<typeof mountPlayerSelect>) {
+      return wrapper
+        .findAll("h3")
+        .map((header) => [
+          header.text(),
+          header.element.nextElementSibling?.getAttribute("data-player-id"),
+        ]);
+    }
+
+    function listPlayers(...players: Player[]) {
+      api.players = Object.fromEntries(
+        players.map((listed) => [listed.player_id, listed]),
+      );
+      store.activePlayerId = players[0].player_id;
+    }
+
+    it("puts a header above the first active and the first idle player", async () => {
+      listPlayers(
+        player({
+          player_id: "office",
+          name: "Office",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({
+          player_id: "bedroom",
+          name: "Bedroom",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({
+          player_id: "attic",
+          name: "Attic",
+          playback_state: PlaybackState.PAUSED,
+        }),
+        player({ player_id: "kitchen", name: "Kitchen" }),
+        player({ player_id: "lounge", name: "Lounge" }),
+      );
+
+      expect(listedHeaders(await openPlayerSelect())).toEqual([
+        ["player_select.active_players", "attic"],
+        ["player_select.idle_players", "kitchen"],
+      ]);
+    });
+
+    it("puts grouped players in their section when they get listed while the list is open", async () => {
+      listPlayers(
+        player({
+          player_id: "office",
+          name: "Office",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({
+          player_id: "bedroom",
+          name: "Bedroom",
+          playback_state: PlaybackState.PLAYING,
+          group_members: ["bedroom", "attic"],
+        }),
+        player({
+          player_id: "attic",
+          name: "Attic",
+          playback_state: PlaybackState.PLAYING,
+          synced_to: "bedroom",
+        }),
+        player({ player_id: "kitchen", name: "Kitchen" }),
+      );
+      const wrapper = await openPlayerSelect();
+
+      setPlayerSelectPreference("playerSelect.showGroupedPlayers", true);
+      await nextTick();
+
+      expect(listedHeaders(wrapper)).toEqual([
+        ["player_select.active_players", "attic"],
+        ["player_select.idle_players", "kitchen"],
+      ]);
+    });
+
+    it("leaves the headers out when only one section has players", async () => {
+      listPlayers(
+        player({
+          player_id: "office",
+          name: "Office",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({ player_id: "kitchen", name: "Kitchen" }),
+        player({ player_id: "lounge", name: "Lounge" }),
+      );
+
+      expect(listedHeaders(await openPlayerSelect())).toEqual([]);
+    });
+
+    it("leaves the headers out when active players do not come first", async () => {
+      setPlayerSelectPreference("playerSelect.showActivePlayersFirst", false);
+      listPlayers(
+        player({ player_id: "office", name: "Office" }),
+        player({
+          player_id: "bedroom",
+          name: "Bedroom",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({ player_id: "kitchen", name: "Kitchen" }),
+      );
+
+      expect(listedHeaders(await openPlayerSelect())).toEqual([]);
+    });
+  });
+
+  describe("moving the music", () => {
+    const MOVE_ARROW = 'button[aria-label="move_or_join.move_playback_here"]';
+
+    // the selected Office plays its queue; Kitchen and Lounge are idle
+    function playOnOffice(...players: Player[]) {
+      api.players = Object.fromEntries(
+        [
+          player({
+            player_id: "office",
+            name: "Office",
+            playback_state: PlaybackState.PLAYING,
+          }),
+          player({ player_id: "kitchen", name: "Kitchen" }),
+          player({ player_id: "lounge", name: "Lounge" }),
+          ...players,
+        ].map((listed) => [listed.player_id, listed]),
+      );
+      api.queues = { office: playerQueue({ queue_id: "office", items: 12 }) };
+      store.activePlayerId = "office";
+    }
+
+    function rowControls(wrapper: ReturnType<typeof mountPlayerSelect>) {
+      return Object.fromEntries(
+        wrapper.findAll(".player-card").map((card) => [
+          card.attributes("data-player-id"),
+          {
+            arrow: card.find(MOVE_ARROW).exists(),
+            groupButton: card.find(".member-toggle").exists(),
+          },
+        ]),
+      );
+    }
+
+    it("shows the arrow in place of the group button on idle rows only", () => {
+      setPlayerSelectPreference("playerSelect.showGroupedPlayers", true);
+      playOnOffice(
+        player({
+          player_id: "bedroom",
+          name: "Bedroom",
+          playback_state: PlaybackState.PLAYING,
+        }),
+        player({ player_id: "attic", name: "Attic", synced_to: "bedroom" }),
+      );
+
+      expect(rowControls(mountPlayerSelect())).toEqual({
+        office: { arrow: false, groupButton: true },
+        bedroom: { arrow: false, groupButton: true },
+        attic: { arrow: false, groupButton: true },
+        kitchen: { arrow: true, groupButton: false },
+        lounge: { arrow: true, groupButton: false },
+      });
+    });
+
+    it("moves the music by the arrow and closes the list without selecting the row", async () => {
+      playOnOffice();
+      const wrapper = mountPlayerSelect();
+
+      await wrapper
+        .get(`[data-player-id="kitchen"] ${MOVE_ARROW}`)
+        .trigger("click");
+      await flushPromises();
+
+      expect(queueCommandTransfer).toHaveBeenCalledWith("office", "kitchen");
+      expect(store.activePlayerId).toBe("kitchen");
+      expect(store.showPlayersMenu).toBe(false);
+      const kitchenCard = wrapper
+        .findAllComponents(PlayerCardStub)
+        .find((card) => card.props("player").player_id === "kitchen");
+      expect(kitchenCard?.emitted("click")).toBeUndefined();
+    });
+
+    it("keeps the group button of a row with its member controls open", async () => {
+      playOnOffice();
+      api.queues = {};
+      const wrapper = mountPlayerSelect();
+      await wrapper
+        .get('[data-player-id="kitchen"] .member-toggle')
+        .trigger("click");
+
+      // the selected player starts playing while the list is open
+      api.queues = { office: playerQueue({ queue_id: "office", items: 12 }) };
+      await nextTick();
+
+      expect(rowControls(wrapper)).toMatchObject({
+        kitchen: { arrow: false, groupButton: true },
+        lounge: { arrow: true, groupButton: false },
+      });
+    });
   });
 });

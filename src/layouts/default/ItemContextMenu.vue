@@ -5,12 +5,14 @@
 -->
 <template>
   <DropdownMenu :open="show" :modal="modal" @update:open="onOpenChange">
+    <!-- capped at the room the screen leaves, so a long menu scrolls instead
+         of running off it -->
     <DropdownMenuContent
       data-item-context-menu
       :reference="reference"
       align="end"
       :side-offset="0"
-      class="z-[999999] min-w-[300px] max-w-[350px] max-h-[85vh] overflow-y-auto"
+      class="z-[999999] min-w-[300px] max-w-[min(350px,var(--reka-dropdown-menu-content-available-width))] max-h-[min(85vh,var(--reka-dropdown-menu-content-available-height))] overflow-y-auto"
       @close-auto-focus="onCloseAutoFocus"
     >
       <!-- play menu header -->
@@ -39,7 +41,14 @@
               @select="onSelect($event, player)"
             >
               <MenuItemIcon :icon="player.icon" />
-              <span class="flex-1 truncate min-w-0">{{ player.label }}</span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate">{{ player.label }}</span>
+                <span
+                  v-if="player.subtitle"
+                  class="truncate text-xs text-muted-foreground"
+                  >{{ player.subtitle }}</span
+                >
+              </span>
               <Check v-if="player.selected" class="ml-auto size-4" />
             </DropdownMenuItem>
           </DropdownMenuSubContent>
@@ -94,27 +103,41 @@
               menuItemLabel(menuItem)
             }}</span>
           </DropdownMenuSubTrigger>
+          <!-- capped as the menu itself, so a long entry is cut off on a phone -->
           <DropdownMenuSubContent
             align="start"
             :align-offset="-5"
             :side-offset="6"
-            class="max-h-[70vh] overflow-y-auto"
+            class="max-h-[70vh] max-w-[min(92vw,350px)] overflow-y-auto"
           >
-            <DropdownMenuItem
+            <template
               v-for="subMenuItem of menuItem.subItems.filter((x) => !x.hide)"
               :key="subMenuItem.label"
-              :disabled="subMenuItem.disabled === true"
-              :variant="
-                subMenuItem.color === 'error' ? 'destructive' : 'default'
-              "
-              @select="onSelect($event, subMenuItem)"
             >
-              <MenuItemIcon :icon="subMenuItem.icon" />
-              <span class="flex-1 truncate min-w-0">{{
-                menuItemLabel(subMenuItem)
-              }}</span>
-              <Check v-if="subMenuItem.selected" class="ml-auto size-4" />
-            </DropdownMenuItem>
+              <DropdownMenuItem
+                :disabled="subMenuItem.disabled === true"
+                :variant="
+                  subMenuItem.color === 'error' ? 'destructive' : 'default'
+                "
+                @select="onSelect($event, subMenuItem)"
+              >
+                <MenuItemIcon :icon="subMenuItem.icon" />
+                <span
+                  v-if="subMenuItem.subtitle"
+                  class="flex min-w-0 flex-1 flex-col"
+                >
+                  <span class="truncate">{{ menuItemLabel(subMenuItem) }}</span>
+                  <span class="truncate text-xs text-muted-foreground">{{
+                    subMenuItem.subtitle
+                  }}</span>
+                </span>
+                <span v-else class="flex-1 truncate min-w-0">{{
+                  menuItemLabel(subMenuItem)
+                }}</span>
+                <Check v-if="subMenuItem.selected" class="ml-auto size-4" />
+              </DropdownMenuItem>
+              <DropdownMenuSeparator v-if="subMenuItem.separatorAfter" />
+            </template>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <!-- leaf item -->
@@ -146,9 +169,9 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getLucideIcon, PLAYER_ICON_FALLBACK } from "@/helpers/icon";
-import api from "@/plugins/api";
+import { useShowGroupedPlayers } from "@/composables/useOrderedPlayers";
 import { ContextMenuDialogEvent, eventbus } from "@/plugins/eventbus";
+import api from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { Check } from "@lucide/vue";
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
@@ -159,6 +182,7 @@ const items = ref<ContextMenuItem[]>([]);
 const posX = ref(0);
 const posY = ref(0);
 const showPlayMenuHeader = ref<boolean>(false);
+const showGroupedPlayers = useShowGroupedPlayers();
 
 const visibleItems = computed(() => items.value.filter((x) => !x.hide));
 
@@ -183,7 +207,7 @@ const MenuItemIcon = (props: { icon?: string | Component; size?: number }) => {
 
 const playerSubItems = computed<ContextMenuItem[]>(() => {
   const sortedPlayers = Object.values(api.players)
-    .filter((x) => playerVisible(x))
+    .filter((x) => playerVisible(x, showGroupedPlayers.value))
     .sort((a, b) =>
       getPlayerDisplayName(a).toUpperCase() >
       getPlayerDisplayName(b).toUpperCase()
@@ -192,10 +216,11 @@ const playerSubItems = computed<ContextMenuItem[]>(() => {
     );
   return sortedPlayers.map((player) => ({
     label: getPlayerDisplayName(player),
+    subtitle: getGroupedWithLabel(player),
     action: () => {
       store.activePlayerId = player.player_id;
     },
-    icon: getLucideIcon(player.icon) ?? getLucideIcon(PLAYER_ICON_FALLBACK),
+    icon: getPlayerIcon(player),
     selected: store.activePlayerId == player.player_id,
     close_on_click: false,
   }));
@@ -212,6 +237,9 @@ let dialogActiveBeforeOpen = false;
 // unrelated input that would scroll the page or bring up the on-screen keyboard
 let focusBeforeOpen: HTMLElement | null = null;
 let usingKeyboard = false;
+// the menu can open under the pointer while the right button or a long-press
+// finger is still down; releasing it there must not pick the item beneath
+let pressOpenedMenu = false;
 
 onMounted(() => {
   eventbus.on("contextmenu", async (evt: ContextMenuDialogEvent) => {
@@ -219,6 +247,7 @@ onMounted(() => {
     posX.value = evt.posX || 0;
     posY.value = evt.posY || 0;
     showPlayMenuHeader.value = evt.showPlayMenuHeader || false;
+    store.contextMenuItemUri = evt.itemUri;
     nextTick(() => {
       if (!show.value) {
         dialogActiveBeforeOpen = store.dialogActive;
@@ -229,11 +258,15 @@ onMounted(() => {
       }
       show.value = true;
       store.dialogActive = true;
+      pressOpenedMenu = true;
     });
   });
   document.addEventListener("keydown", markKeyboardInteraction, true);
   document.addEventListener("pointerdown", markPointerInteraction, true);
   document.addEventListener("pointerdown", closeOnOutsidePointer, true);
+  document.addEventListener("pointerdown", endOpeningPress, true);
+  document.addEventListener("pointerup", ignoreOpeningRelease, true);
+  document.addEventListener("click", releaseMenuItem, true);
 });
 
 onBeforeUnmount(() => {
@@ -241,7 +274,26 @@ onBeforeUnmount(() => {
   document.removeEventListener("keydown", markKeyboardInteraction, true);
   document.removeEventListener("pointerdown", markPointerInteraction, true);
   document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
+  document.removeEventListener("pointerdown", endOpeningPress, true);
+  document.removeEventListener("pointerup", ignoreOpeningRelease, true);
+  document.removeEventListener("click", releaseMenuItem, true);
 });
+
+function endOpeningPress() {
+  pressOpenedMenu = false;
+}
+
+// clicks in the open menu (picking an action) keep the item marked
+function releaseMenuItem() {
+  if (!show.value) store.contextMenuItemUri = undefined;
+}
+
+// a menu item skips its selection when its pointerup is default-prevented
+function ignoreOpeningRelease(event: PointerEvent) {
+  if (!pressOpenedMenu) return;
+  pressOpenedMenu = false;
+  if (show.value) event.preventDefault();
+}
 
 const onOpenChange = function (value: boolean) {
   show.value = value;
@@ -331,6 +383,7 @@ import {
   unpinShortcutStandaloneItem,
 } from "@/composables/useShortcuts";
 import { runWithConcurrency } from "@/helpers/concurrency";
+import { expertMode } from "@/helpers/expert_mode";
 import {
   FAVORITABLE_MEDIA_TYPES,
   favoriteState,
@@ -338,9 +391,21 @@ import {
 } from "@/helpers/favorites";
 import { genresShareTaxonomy } from "@/helpers/genreTaxonomy";
 import { backFromMediaDetails } from "@/helpers/navigation";
-import { openMusicBrainzItem } from "@/helpers/open_musicbrainz_item";
-import { getPlayerDisplayName, playerVisible } from "@/helpers/players";
+import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
+import { openExternalItem } from "@/helpers/open_external_item";
+import {
+  getGroupedWithLabel,
+  getPlayerDisplayName,
+  getPlayerIcon,
+  playerVisible,
+} from "@/helpers/players";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
+import { showActionResult } from "@/helpers/action_result";
+import {
+  getProviderMenuItems,
+  type ProviderMenuChoice,
+  type ProviderMenuContext,
+} from "@/helpers/provider_menu_actions";
 import {
   canAddToPlaylist,
   canEditPlaylistItems,
@@ -348,6 +413,8 @@ import {
   canReorderPlaylistItems,
   canSharePlaylist,
 } from "@/helpers/playlist_access";
+import { canSavePlaylistMoves } from "@/composables/usePlaylistTrackReorder";
+import { playlistPosition } from "@/helpers/playlist_reorder";
 import {
   gotoRadio,
   radioActionLabelKey,
@@ -357,8 +424,8 @@ import {
 import {
   getPlaylistMigrationProviders,
   isAudioSource,
+  isExternalItem,
   isItemInLibrary,
-  isMusicBrainzItem,
   itemIsAvailable,
   itemSupportsPlayLog,
   providerSupportsPlaylistMove,
@@ -388,12 +455,6 @@ import { toast } from "vue-sonner";
 
 import GenreIcon from "@/components/icons/GenreIcon.vue";
 import {
-  canSavePlaylistMoves,
-  isPlaylistEditPending,
-  sendPlaylistEdit,
-  untilTaskEnds,
-} from "@/composables/usePlaylistTrackReorder";
-import {
   ArrowDown,
   ArrowDownToLine,
   ArrowRightLeft,
@@ -405,6 +466,7 @@ import {
   Heart,
   History,
   Image,
+  ImagePlus,
   Info,
   LibraryBig,
   Link,
@@ -467,20 +529,19 @@ export const showContextMenuForMediaItem = async function (
 
   const menuTargets = await withFullItemDetails(mediaItems);
 
-  const contextMenuItems = await getContextMenuItems(
-    menuTargets,
-    parentItem,
-    options,
-  );
-
-  let menuItems: ContextMenuItem[] = [];
-
   // the play section, its player header included, is for an item that can be
   // played at all
   const withPlayMenu =
     includePlayMenuItems &&
     menuTargets[0].is_playable &&
-    itemIsAvailable(menuTargets[0]);
+    (itemIsAvailable(menuTargets[0]) || isExternalItem(menuTargets[0]));
+
+  const contextMenuItems = [
+    ...(await getContextMenuItems(menuTargets, parentItem, options)),
+    ...getDeclaredContextMenuItems(menuTargets, withPlayMenu),
+  ];
+
+  let menuItems: ContextMenuItem[] = [];
   if (withPlayMenu) {
     // Play menu items first, then context items
     menuItems = await getPlaybackContextMenuItems(
@@ -504,6 +565,7 @@ export const showContextMenuForMediaItem = async function (
     posX: posX,
     posY: posY,
     showPlayMenuHeader: showPlayMenuHeader && withPlayMenu,
+    itemUri: mediaItems.length == 1 ? mediaItems[0].uri : undefined,
   });
 };
 
@@ -530,10 +592,7 @@ export const showPlayMenuForMediaItem = async function (
     ? item
     : [item];
   if (mediaItems.length == 0) return;
-  // a MusicBrainz release in the selection has nothing to play
-  const playableItems = mediaItems.filter(
-    (x) => x.is_playable && !isMusicBrainzItem(x),
-  );
+  const playableItems = mediaItems.filter((x) => x.is_playable);
   if (playableItems.length == 0) return;
   const firstItem = playableItems[0];
 
@@ -547,16 +606,12 @@ export const showPlayMenuForMediaItem = async function (
   ) {
     playMenuItems.push(playPodcastFromHereMenuItem(firstItem, parentItem));
   }
-  const defaultEnqueueOption = await getDefaultEnqueueOption(firstItem);
   if (isAudioSource(firstItem)) {
-    playMenuItems.push(
-      startAudioSourceMenuItem(playableItems, defaultEnqueueOption),
-    );
+    playMenuItems.push(startAudioSourceMenuItem(playableItems));
   } else {
     playMenuItems.push(
       ...buildEnqueueMenuItems(
         playableItems,
-        defaultEnqueueOption,
         // the order of a single album/playlist's own tracks
         playableItems.length == 1 ? tracksSortBy : undefined,
         playableItems.length == 1 ? tracksSortField : undefined,
@@ -582,6 +637,7 @@ export const showPlayMenuForMediaItem = async function (
       disabled: !store.activePlayer,
     });
   }
+  playMenuItems.push(...providerMenuItems(mediaItems, "player"));
 
   if (playMenuItems.length == 0) playMenuItems = [];
 
@@ -590,6 +646,7 @@ export const showPlayMenuForMediaItem = async function (
     posX: posX,
     posY: posY,
     showPlayMenuHeader: true,
+    itemUri: mediaItems.length == 1 ? mediaItems[0].uri : undefined,
   });
 };
 
@@ -626,16 +683,17 @@ export const getContextMenuItems = async function (
       MediaType.PLAYLIST,
       MediaType.PODCAST,
       MediaType.PODCAST_EPISODE,
+      MediaType.RADIO,
       MediaType.TRACK,
     ].includes(items[0].media_type) &&
-    (itemIsAvailable(items[0]) || isMusicBrainzItem(items[0]))
+    (itemIsAvailable(items[0]) || isExternalItem(items[0]))
   ) {
     contextMenuItems.push({
       label: "show_info",
       labelArgs: [],
       action: () => {
-        if (isMusicBrainzItem(firstItem)) {
-          openMusicBrainzItem(firstItem);
+        if (isExternalItem(firstItem)) {
+          openExternalItem(firstItem);
           return;
         }
         router.push({
@@ -651,6 +709,11 @@ export const getContextMenuItems = async function (
       },
       icon: Info,
     });
+  }
+
+  if (items.length === 1) {
+    const sharePreviewItem = useShareLinkPreviewMenuItem(firstItem);
+    if (sharePreviewItem) contextMenuItems.push(sharePreviewItem);
   }
 
   // creates an AI Radio show from the playlist, which takes config.providers.write
@@ -702,7 +765,7 @@ export const getContextMenuItems = async function (
   // go to artist(s)
   if (
     items.length === 1 &&
-    itemIsAvailable(items[0]) &&
+    (itemIsAvailable(items[0]) || isExternalItem(items[0])) &&
     "artists" in items[0] &&
     (items[0] as Track | Album).artists.length === 1
   ) {
@@ -711,6 +774,10 @@ export const getContextMenuItems = async function (
         label: "goto_artist",
         labelArgs: [artist.name],
         action: () => {
+          if (isExternalItem(artist)) {
+            openExternalItem(artist);
+            return;
+          }
           router.push({
             name: "artist",
             params: {
@@ -725,7 +792,9 @@ export const getContextMenuItems = async function (
   }
   // go to album
   const trackAlbum =
-    items.length === 1 && itemIsAvailable(items[0]) && "album" in items[0]
+    items.length === 1 &&
+    (itemIsAvailable(items[0]) || isExternalItem(items[0])) &&
+    "album" in items[0]
       ? (items[0] as Track).album
       : null;
   if (trackAlbum) {
@@ -733,6 +802,10 @@ export const getContextMenuItems = async function (
       label: "goto_album",
       labelArgs: [trackAlbum.name],
       action: () => {
+        if (isExternalItem(trackAlbum)) {
+          openExternalItem(trackAlbum);
+          return;
+        }
         router.push({
           name: "album",
           params: {
@@ -765,11 +838,11 @@ export const getContextMenuItems = async function (
   // which provider items and item mappings do not carry, so resolve the
   // counterpart the library holds. Library rows are verified too since a
   // row can outlive its item (a list kept open, a cached search result).
-  // A MusicBrainz release is skipped: the server hands back the library album
-  // for a release that is in the library, so this one is outside it.
+  // An external item is skipped: the server hands back the library item for
+  // one that is in the library, so this one is outside it.
   let libraryItem: MediaItemType | undefined;
   if (
-    !isMusicBrainzItem(firstItem) &&
+    !isExternalItem(firstItem) &&
     [
       MediaType.ALBUM,
       MediaType.ARTIST,
@@ -803,11 +876,11 @@ export const getContextMenuItems = async function (
   // Only the first item of a selection is resolved, so a single item acts
   // on its library counterpart while a multi-selection keeps its own
   // identity.
-  // (a MusicBrainz release has no library row to act on)
+  // (an external item has no library row to act on)
   const actionTargets =
     items.length === 1
       ? [resolvedItem]
-      : items.filter((item) => !isMusicBrainzItem(item));
+      : items.filter((item) => !isExternalItem(item));
   // a library row alone is not membership, since the backend also keeps
   // rows for relatives of saved items, so the resolved row is checked too
   const inLibrary =
@@ -829,14 +902,14 @@ export const getContextMenuItems = async function (
       MediaType.RADIO,
       MediaType.TRACK,
     ].includes(resolvedItem.media_type) &&
-    (itemIsAvailable(resolvedItem) || isMusicBrainzItem(resolvedItem))
+    (itemIsAvailable(resolvedItem) || isExternalItem(resolvedItem))
   ) {
     contextMenuItems.push({
       label: "add_library",
       labelArgs: [],
       action: () => {
         for (const item of items) {
-          // a release none of the music services has is refused with a toast
+          // an external item no music service has is refused with a toast
           api.addItemToLibrary(addableItem(item)).catch(() => undefined);
           // optimistically flag the mappings so the derived state re-evaluates
           if ("provider_mappings" in item)
@@ -849,7 +922,7 @@ export const getContextMenuItems = async function (
     });
   }
   // remove from library (a personal playlist only by whoever manages it)
-  const managesSelectedPlaylists = items.every(
+  const managesSelectedPlaylists = actionTargets.every(
     (item) =>
       item.media_type !== MediaType.PLAYLIST ||
       !("access" in item) ||
@@ -919,12 +992,9 @@ export const getContextMenuItems = async function (
       favoriteState(item) === false;
 
     // the actions run on the library copy while the next menu is built from
-    // the item the caller holds, so its state has to follow (a MusicBrainz
-    // release in the selection was not acted on)
+    // the item the caller holds, so its state has to follow
     const markFavorite = (favorite: boolean | null) => {
-      for (const item of items) {
-        if (!isMusicBrainzItem(item)) setFavoriteState(item, favorite);
-      }
+      for (const item of items) setFavoriteState(item, favorite);
     };
 
     if (favoritableItems.length > 0) {
@@ -1068,10 +1138,9 @@ export const getContextMenuItems = async function (
     parentItem.media_type === MediaType.PLAYLIST
   ) {
     const playlist = parentItem as Playlist;
-    // while another edit is pending the listed positions are out of date, and
-    // while reconnecting an edit cannot be sent
-    const canEditOrder = () =>
-      canSavePlaylistMoves() && !isPlaylistEditPending(playlist.item_id);
+    // the server refuses an edit whose positions no longer hold these items
+    const positions = items.map((x) => playlistPosition(x) ?? 0);
+    const uris = items.map((x) => x.uri);
     if (
       (firstItem.media_type === MediaType.TRACK ||
         firstItem.media_type === MediaType.RADIO ||
@@ -1082,19 +1151,14 @@ export const getContextMenuItems = async function (
       contextMenuItems.push({
         label: "remove_playlist",
         labelArgs: [],
-        disabled: !canEditOrder(),
+        disabled: !canSavePlaylistMoves(),
         action: () => {
-          if (!canEditOrder()) return;
-          // the removal runs as a background task; the positions hold until
-          // it is done and read back
-          void sendPlaylistEdit(playlist.item_id, () =>
-            untilTaskEnds(() =>
-              api.removePlaylistTracks(
-                playlist.item_id,
-                items.map((x) => ("position" in x ? x.position : 0) as number),
-              ),
-            ),
-          );
+          if (!canSavePlaylistMoves()) return;
+          api
+            .removePlaylistTracks(playlist.item_id, positions, uris)
+            .catch(() => {
+              // the api already reports the failure to the user
+            });
           // the rows read back after it would select the tracks taking the
           // removed ones' places
           eventbus.emit("clearSelection");
@@ -1104,9 +1168,16 @@ export const getContextMenuItems = async function (
     }
     // move to the playlist's top or bottom; the listing reloads once the
     // playlist reports the change
-    const positions = items.map((x) =>
-      "position" in x && typeof x.position === "number" ? x.position : 0,
-    );
+    const moveTo = (to: number | undefined, done: string) => {
+      if (!canSavePlaylistMoves()) return;
+      api
+        .movePlaylistTracks(playlist.item_id, positions, to, uris)
+        .then(() => toast.success($t(done)))
+        .catch(() => {
+          // the api already reports the failure to the user
+        });
+      eventbus.emit("clearSelection");
+    };
     const atTop = [...new Set(positions)]
       .sort((a, b) => a - b)
       .every((position, index) => position === index + 1);
@@ -1123,32 +1194,16 @@ export const getContextMenuItems = async function (
         contextMenuItems.push({
           label: "playlist_move_to_top",
           labelArgs: [],
-          disabled: !canEditOrder(),
-          action: () => {
-            if (!canEditOrder()) return;
-            void sendPlaylistEdit(playlist.item_id, () =>
-              api.movePlaylistTracks(playlist.item_id, positions, 1),
-            ).then((moved) => {
-              if (moved) toast.success($t("playlist_moved_to_top"));
-            });
-            eventbus.emit("clearSelection");
-          },
+          disabled: !canSavePlaylistMoves(),
+          action: () => moveTo(1, "playlist_moved_to_top"),
           icon: ArrowUpToLine,
         });
       }
       contextMenuItems.push({
         label: "playlist_move_to_bottom",
         labelArgs: [],
-        disabled: !canEditOrder(),
-        action: () => {
-          if (!canEditOrder()) return;
-          void sendPlaylistEdit(playlist.item_id, () =>
-            api.movePlaylistTracks(playlist.item_id, positions),
-          ).then((moved) => {
-            if (moved) toast.success($t("playlist_moved_to_bottom"));
-          });
-          eventbus.emit("clearSelection");
-        },
+        disabled: !canSavePlaylistMoves(),
+        action: () => moveTo(undefined, "playlist_moved_to_bottom"),
         icon: ArrowDownToLine,
       });
     }
@@ -1293,7 +1348,7 @@ export const getContextMenuItems = async function (
     ![MediaType.COLLECTION, MediaType.PODCAST_EPISODE].includes(
       items[0].media_type,
     ) &&
-    !isMusicBrainzItem(items[0]) &&
+    !isExternalItem(items[0]) &&
     ((managesLibrary && items[0] == parentItem) || canFindOnMusicServices)
   ) {
     contextMenuItems.push({
@@ -1365,10 +1420,10 @@ export const getContextMenuItems = async function (
   // share playlist (a Music Assistant playlist the user owns or manages)
   if (
     items.length === 1 &&
-    items[0].media_type === MediaType.PLAYLIST &&
-    "provider_mappings" in items[0]
+    resolvedItem.media_type === MediaType.PLAYLIST &&
+    "provider_mappings" in resolvedItem
   ) {
-    const playlist = items[0] as Playlist;
+    const playlist = resolvedItem as Playlist;
     if (
       canEditLibrary &&
       canSharePlaylist(playlist, store.currentUser, managesLibrary)
@@ -1481,6 +1536,25 @@ export const getContextMenuItems = async function (
       icon: GenreIcon,
     });
   }
+  // change genre image (library managers only, single library genre on its details page)
+  if (
+    items.length === 1 &&
+    items[0] === parentItem &&
+    items[0].media_type === MediaType.GENRE &&
+    items[0].provider === "library" &&
+    managesLibrary
+  ) {
+    contextMenuItems.push({
+      label: "custom_image",
+      labelArgs: [],
+      action: () => {
+        eventbus.emit("genreImageDialog", {
+          genre: items[0] as Genre,
+        });
+      },
+      icon: ImagePlus,
+    });
+  }
   // merge genres (admin only, all items must be library genres of the same taxonomy)
   if (
     items.every(
@@ -1527,6 +1601,22 @@ export const getContextMenuItems = async function (
 };
 
 /**
+ * The submenus the provider instances add to the menu of a single item, one
+ * per instance; they go after the entries of getContextMenuItems. Read in a
+ * computed, they follow the providers and their manifests.
+ *
+ * @param items - The selection the menu is for.
+ * @param withPlayer - Whether the menu offers the ways to play the item and so
+ * also the entries that act on the chosen player.
+ */
+export const getDeclaredContextMenuItems = function (
+  items: MediaItemTypeOrItemMapping[],
+  withPlayer = false,
+): ContextMenuItem[] {
+  return providerMenuItems(items, withPlayer ? "all" : "other");
+};
+
+/**
   Generates playback-related context menu items based on the given media items and their parent.
   This includes "Play now", the "Enqueue options" submenu and "Play from here" (for playlists/albums).
   An AudioSource only gets "Play now": it cannot be queued for later.
@@ -1539,25 +1629,21 @@ export const getPlaybackContextMenuItems = async function (
   sortDirection?: SortDirection,
 ) {
   const playMenuItems: ContextMenuItem[] = [];
-  if (items.length == 0 || !itemIsAvailable(items[0])) {
+  if (
+    items.length == 0 ||
+    (!itemIsAvailable(items[0]) && !isExternalItem(items[0]))
+  ) {
     return playMenuItems;
   }
 
-  // a MusicBrainz release in the selection has nothing to play
-  const playableItems = items.filter(
-    (x) => x.is_playable && !isMusicBrainzItem(x),
-  );
+  const playableItems = items.filter((x) => x.is_playable);
   if (playableItems.length == 0) return playMenuItems;
   const firstItem = playableItems[0];
-
-  const defaultEnqueueOption = await getDefaultEnqueueOption(firstItem);
 
   if (!store.activePlayer) return playMenuItems;
 
   if (isAudioSource(firstItem)) {
-    playMenuItems.push(
-      startAudioSourceMenuItem(playableItems, defaultEnqueueOption),
-    );
+    playMenuItems.push(startAudioSourceMenuItem(playableItems));
     return playMenuItems;
   }
 
@@ -1610,18 +1696,12 @@ export const getPlaybackContextMenuItems = async function (
       playMenuItems.push(playPodcastFromHereMenuItem(firstItem, parentItem));
     }
   }
-  // Default/configured enqueue option at the top (if play from here is not applicable)
-  else if (
-    defaultEnqueueOption === undefined ||
-    [QueueOption.PLAY, QueueOption.REPLACE].includes(defaultEnqueueOption)
-  ) {
+  // play now the server's default way at the top (if play from here is not applicable)
+  else {
     playMenuItems.push({
       label: "play_now",
       action: () => {
-        api.playMedia(
-          playableItems.map((x) => x.uri),
-          defaultEnqueueOption,
-        );
+        api.playMedia(playableItems.map((x) => x.uri));
       },
       icon: PlayCircle,
       labelArgs: [],
@@ -1632,7 +1712,7 @@ export const getPlaybackContextMenuItems = async function (
   // "Enqueue..." submenu with all enqueue options
   playMenuItems.push({
     label: "enqueue",
-    subItems: buildEnqueueMenuItems(items, defaultEnqueueOption),
+    subItems: buildEnqueueMenuItems(playableItems),
     icon: ListMusic,
     labelArgs: [],
   });
@@ -1722,72 +1802,118 @@ export const getPlaybackContextMenuItems = async function (
   return playMenuItems;
 };
 
-// Radio and AudioSource are both live, infinite streams and share a single enqueue
-// default on the server; every other media type has its own config key.
-const LIVE_SOURCE_MEDIA_TYPES = [MediaType.RADIO, MediaType.AUDIO_SOURCE];
-
 /**
- * The configured default enqueue option for the given item's media type, or
- * undefined for a role that may not read it: a play command without an option
- * gets the same default from the server.
- *
- * Only "play" and "replace" are configurable, so either way the item starts
- * playing right away.
+ * The submenus of the provider instances for a selection of one item, with the
+ * entries of the given kind; an entry that acts on a player gets the player
+ * chosen when it is picked. A selection of several items gets none.
  */
-const getDefaultEnqueueOption = async function (
-  item: MediaItemTypeOrItemMapping,
-): Promise<QueueOption | undefined> {
-  // the server's own defaults apply to a role that may not read the core settings
-  if (!authManager.hasScope(Scope.CONFIG_CORE_READ)) {
-    return undefined;
+const providerMenuItems = function (
+  items: MediaItemTypeOrItemMapping[],
+  offer: ProviderMenuContext["offer"],
+): ContextMenuItem[] {
+  const item = items[0];
+  // the server looks an external item up by its uri, as for the app's own actions
+  if (items.length !== 1 || !(itemIsAvailable(item) || isExternalItem(item)))
+    return [];
+  return getProviderMenuItems(
+    item.media_type,
+    {
+      offer,
+      hasPlayer: !!store.activePlayer,
+      providers: Object.values(api.providers),
+      manifests: api.providerManifests,
+      hasScope: (scope) => authManager.hasScope(scope),
+    },
+    (choice) => void runProviderMenuAction(choice, item.uri),
+  );
+};
+
+// an entry that needs a player is disabled without one, since the server
+// refuses it then
+const runProviderMenuAction = async function (
+  choice: ProviderMenuChoice,
+  uri: string,
+) {
+  try {
+    showActionResult(
+      await api.invokeProviderMenuAction(
+        choice.instanceId,
+        choice.actionId,
+        uri,
+        choice.requiresPlayer ? store.activePlayer?.player_id : undefined,
+      ),
+      choice.instanceId,
+    );
+  } catch {
+    // the api reports the failure itself
   }
-  const configKey = LIVE_SOURCE_MEDIA_TYPES.includes(item.media_type)
-    ? "default_enqueue_option_live_sources"
-    : `default_enqueue_option_${item.media_type}`;
-  return (await api.getCoreConfigValue(
-    "player_queues",
-    configKey,
-  )) as QueueOption;
+};
+
+// what the standard experience calls its three ways to start or queue items
+const STANDARD_QUEUE_OPTION_LABELS: Partial<Record<QueueOption, string>> = {
+  [QueueOption.PLAY]: "play_now",
+  [QueueOption.NEXT]: "play_next",
+  [QueueOption.ADD]: "queue_option.add",
 };
 
 /**
- * Menu entries for every way the given items can be started or queued, with the
- * configured default, when known, marked as selected. tracksSortBy orders the
- * tracks of an album or playlist the way its page shows them.
+ * Menu entries for the ways the given items can be started or queued. The expert
+ * gets every way; the standard experience gets three: playing now the server's
+ * default way, playing next and adding to the queue. On a queue that plays a mix,
+ * adding reads as adding to the mix. tracksSortBy orders the tracks of an album or
+ * playlist the way its page shows them.
  */
 const buildEnqueueMenuItems = function (
   items: MediaItemTypeOrItemMapping[],
-  defaultEnqueueOption: QueueOption | undefined,
   tracksSortBy?: string,
   tracksSortField?: SortField,
   tracksSortDirection?: SortDirection,
 ): ContextMenuItem[] {
-  return [
-    QueueOption.PLAY,
-    QueueOption.NEXT,
-    QueueOption.ADD,
-    QueueOption.REPLACE,
-    QueueOption.REPLACE_NEXT,
-  ].map((option) => ({
-    label: $t(`queue_option.${option}`),
-    action: () => {
-      const uris = items.map((x) => x.uri);
-      if (tracksSortField) {
-        api.playMedia(uris, option, {
-          sort_field: tracksSortField,
-          sort_direction: tracksSortDirection,
-        });
-      } else if (tracksSortBy) {
-        api.playMedia(uris, option, { sort_by: tracksSortBy });
-      } else {
-        api.playMedia(uris, option);
-      }
-    },
-    icon: queueOptionIconMap[option],
-    labelArgs: [],
-    disabled: !store.activePlayer,
-    selected: option === defaultEnqueueOption,
-  }));
+  const expert = expertMode();
+  // left unset, playing now follows the server's own default
+  const options: (QueueOption | undefined)[] = expert
+    ? [
+        QueueOption.PLAY,
+        QueueOption.NEXT,
+        QueueOption.ADD,
+        QueueOption.REPLACE,
+        QueueOption.REPLACE_NEXT,
+      ]
+    : [undefined, QueueOption.NEXT, QueueOption.ADD];
+  return options.map((option) => {
+    const shownAs = option ?? QueueOption.PLAY;
+    return {
+      // a getter, so the label follows the player picked under "Play on"
+      get label() {
+        if (
+          shownAs === QueueOption.ADD &&
+          store.activePlayerQueue?.is_dynamic === true
+        ) {
+          return $t("queue_option.add_to_mix");
+        }
+        return $t(
+          (!expert && STANDARD_QUEUE_OPTION_LABELS[shownAs]) ||
+            `queue_option.${shownAs}`,
+        );
+      },
+      action: () => {
+        const uris = items.map((x) => x.uri);
+        if (tracksSortField) {
+          api.playMedia(uris, option, {
+            sort_field: tracksSortField,
+            sort_direction: tracksSortDirection,
+          });
+        } else if (tracksSortBy) {
+          api.playMedia(uris, option, { sort_by: tracksSortBy });
+        } else {
+          api.playMedia(uris, option);
+        }
+      },
+      icon: queueOptionIconMap[shownAs],
+      labelArgs: [],
+      disabled: !store.activePlayer,
+    };
+  });
 };
 
 /**
@@ -1795,20 +1921,15 @@ const buildEnqueueMenuItems = function (
  *
  * An AudioSource hands the player over to a live external source (Spotify Connect,
  * an AirPlay receiver, ...) that never ends, so anything placed behind it in the
- * queue would never be reached: starting it is the only meaningful action. The
- * configured default decides whether the existing queue is kept or replaced.
+ * queue would never be reached: starting it is the only meaningful action.
  */
 const startAudioSourceMenuItem = function (
   items: MediaItemTypeOrItemMapping[],
-  defaultEnqueueOption: QueueOption | undefined,
 ): ContextMenuItem {
   return {
     label: "play_now",
     action: () => {
-      api.playMedia(
-        items.map((x) => x.uri),
-        defaultEnqueueOption,
-      );
+      api.playMedia(items.map((x) => x.uri));
     },
     icon: PlayCircle,
     labelArgs: [],
@@ -1846,8 +1967,8 @@ const playPodcastFromHereMenuItem = function (
 const addableItem = function (
   item: MediaItemTypeOrItemMapping,
 ): string | MediaItemTypeOrItemMapping {
-  // the server resolves a MusicBrainz uri to the album on a music service
-  if (isMusicBrainzItem(item)) return item.uri;
+  // the server looks an external item up by its uri
+  if (isExternalItem(item)) return item.uri;
   if (item.provider !== "library" || !("provider_mappings" in item)) {
     return item;
   }

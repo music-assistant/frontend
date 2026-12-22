@@ -154,12 +154,11 @@
                 class="weekday-option"
               >
                 <Checkbox
-                  :checked="selectedDays.includes(day.value)"
-                  @click.stop="toggleDay(day.value)"
+                  :model-value="selectedDays.includes(day.value)"
+                  :disabled="saving || !task"
+                  @update:model-value="toggleDay(day.value)"
                 />
-                <span @click.stop="toggleDay(day.value)">
-                  {{ day.label }}
-                </span>
+                <span>{{ day.label }}</span>
               </label>
             </div>
           </div>

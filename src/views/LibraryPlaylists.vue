@@ -21,11 +21,16 @@
     :restore-state="true"
     :total="total"
     :show-provider-filter="true"
-  />
+  >
+    <template #empty>
+      <LibraryEmptyState :media-type="MediaType.PLAYLIST" />
+    </template>
+  </ItemsListing>
 </template>
 
 <script setup lang="ts">
 import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
+import LibraryEmptyState from "@/components/LibraryEmptyState.vue";
 import { SMART_PLAYLIST_PROVIDER_DOMAIN } from "@/components/smart_playlist/constants";
 import { ToolBarMenuItem } from "@/components/Toolbar.vue";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
@@ -53,9 +58,7 @@ defineOptions({
 });
 
 const updateAvailable = ref(false);
-const { total, setTotal, loadTotal } = useListingTotal(
-  store.libraryPlaylistsCount,
-);
+const { total, setTotal, loadTotal } = useListingTotal();
 const extraMenuItems = ref<ToolBarMenuItem[]>([]);
 const listingRef = ref<InstanceType<typeof ItemsListing>>();
 
@@ -78,10 +81,6 @@ const loadItems = async function (params: LoadDataParams) {
 };
 
 const setTotals = async function (params: LoadDataParams) {
-  if (!params.favoritesOnly && !params.provider) {
-    setTotal(store.libraryPlaylistsCount);
-    return;
-  }
   // When provider filter is active, we can't get accurate count from the count endpoint
   // The total will be determined by the actual results returned
   if (params.provider && params.provider.length > 0) {
@@ -163,7 +162,7 @@ onMounted(() => {
       ) {
         listingRef.value?.reload?.();
       } else if (
-        (evt.data as Playlist).access !== null &&
+        (evt.data as Playlist).access != null &&
         listingRef.value?.isMissing((evt.data as Playlist).uri)
       ) {
         // the server only announces a playlist to the users who may see it, so

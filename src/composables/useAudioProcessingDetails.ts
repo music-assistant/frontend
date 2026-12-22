@@ -24,8 +24,11 @@ import {
   dspFilterIcon,
   dspFilterPosition,
   dspFilterText,
-  type DSPStage,
+  formatNumber,
+  LOSSLESS_CODECS,
+  loudnessInsertIndex,
 } from "@/helpers/audioProcessing";
+import { expertMode } from "@/helpers/expert_mode";
 import { getPlayerDisplayName } from "@/helpers/players";
 import api from "@/plugins/api";
 import { authManager } from "@/plugins/auth";
@@ -41,6 +44,7 @@ import {
   CrossfadeMode,
   type DSPConfig,
   type DSPFilter,
+  type LoudnessFilter,
   DSPFilterType,
   DSPState,
   type ItemMapping,
@@ -128,6 +132,8 @@ export interface AudioProcessingDetailsDependencies {
   players: Record<string, AudioProcessingDisplayPlayer>;
   // whether the user may open the settings pages the stages link to
   canOpenSettings: boolean;
+  // whether the format steps show their technical details under the title
+  expertMode: boolean;
   loadDSPConfig: (playerId: string) => Promise<DSPConfig>;
 }
 
@@ -176,6 +182,21 @@ const LOSSY_AUDIO_CODECS = new Set<string>([
   ContentType.WMAPRO,
   ContentType.WMAV2,
 ]);
+// the lossless codecs that pack the samples smaller; the other lossless ones
+// carry them as they are
+const LOSSLESS_COMPRESSED_CODECS = new Set<string>([
+  ContentType.ALAC,
+  ContentType.APE,
+  ContentType.FLAC,
+  ContentType.RA_144,
+  ContentType.TAK,
+  ContentType.TRUEHD,
+  ContentType.WAVPACK,
+  ContentType.WMALOSSLESS,
+]);
+// the levels of the server's playback quality setting
+type PlaybackQuality =
+  "lossless_uncompressed" | "lossless_compressed" | "compressed";
 // the items a track can be played from that have a details page, routed by
 // their media type
 const CONTAINER_DETAIL_PAGES = new Set<string>([
@@ -216,6 +237,7 @@ export function useAudioProcessingDetails(
         getPlayerName: getPlayerDisplayName,
         players: api.players,
         canOpenSettings: authManager.hasScope(Scope.CONFIG_PLAYERS_WRITE),
+        expertMode: expertMode(),
         loadDSPConfig: (playerId) => api.getDSPConfig(playerId),
       },
       toValue(crossfadeIntent),
@@ -284,12 +306,7 @@ function buildInputStages(
         : undefined,
       subtitleLink: container ? containerLink(container, translate) : undefined,
     },
-    formatStage(
-      "source-format",
-      streamDetails.audio_format,
-      translate,
-      dependencies.locale,
-    ),
+    formatStage("source-format", streamDetails.audio_format, dependencies),
   ];
 }
 
@@ -428,39 +445,34 @@ function buildOutputDisplay(
       link: dspLink,
     });
   }
-  if (dsp.input_gain) {
-    stages.push({
-      key: `dsp-input-gain-${index}`,
-      icon: Gauge,
-      title: translate("streamdetails.input_gain", [
-        formatNumber(dsp.input_gain, 1, dependencies.locale),
-      ]),
-      link: dspSettingsLink(dspPlayerId, dependencies, "input"),
-    });
-  }
+  const filterStages: AudioProcessingDisplayStage[] = [];
   for (const [filterIndex, filter] of dsp.filters.entries()) {
     const irName =
       filter.type === DSPFilterType.CONVOLUTION
         ? getIRName(filter.ir_id)
         : undefined;
-    stages.push({
+    filterStages.push({
       key: `dsp-filter-${index}-${filterIndex}`,
       icon: dspFilterIcon(filter),
-      title: dspFilterText(filter),
+      title: dspFilterStageTitle(filter, translate, dependencies.locale),
       subtitleParts: irName ? [irName] : undefined,
       link: dspFilterLink(dspPlayerId, dsp.filters, filterIndex, dependencies),
     });
   }
-  if (dsp.output_gain) {
-    stages.push({
-      key: `dsp-output-gain-${index}`,
-      icon: Gauge,
-      title: translate("streamdetails.output_gain", [
-        formatNumber(dsp.output_gain, 1, dependencies.locale),
-      ]),
-      link: dspSettingsLink(dspPlayerId, dependencies, "output"),
+  if (dsp.loudness_bass_db !== null) {
+    // the details leave loudness out of the filters, so it goes where it is added by default
+    filterStages.splice(loudnessInsertIndex(dsp.filters), 0, {
+      key: `dsp-loudness-${index}`,
+      icon: dspFilterIcon(LOUDNESS_STAGE_FILTER),
+      title: loudnessStageTitle(
+        dsp.loudness_bass_db,
+        translate,
+        dependencies.locale,
+      ),
+      link: dspLoudnessLink(dspPlayerId, dependencies),
     });
   }
+  stages.push(...filterStages);
 
   if (output.source_channel) {
     // ALL marks the fold-down of both source channels, so there is no single
@@ -476,7 +488,7 @@ function buildOutputDisplay(
           ]),
     });
   }
-  stages.push(finalOutputStage(output, index, translate, dependencies.locale));
+  stages.push(finalOutputStage(output, index, dependencies));
 
   return {
     key: playerIds.join("|") || `output-${index}`,
@@ -538,25 +550,45 @@ function dspSettingsPlayerId(
 function dspSettingsLink(
   playerId: string | undefined,
   dependencies: AudioProcessingDetailsDependencies,
-  stage?: DSPStage,
 ): AudioProcessingStageLink | undefined {
   if (!playerId) return undefined;
   return {
-    to: dspSettingsRoute(playerId, stage),
+    to: dspSettingsRoute(playerId),
     label: dependencies.translate("open_dsp_settings"),
   };
 }
 
-function dspSettingsRoute(
-  playerId: string,
-  stage?: DSPStage,
-): RouteLocationRaw {
+function dspSettingsRoute(playerId: string, stage?: number): RouteLocationRaw {
   return {
     name: "editplayerdsp",
     params: { playerId },
     ...(stage === undefined
       ? {}
       : { query: { [DSP_STAGE_QUERY_KEY]: String(stage) } }),
+  };
+}
+
+// Opens the player's loudness filter; without one the page opens as it otherwise does.
+function dspLoudnessLink(
+  playerId: string | undefined,
+  dependencies: AudioProcessingDetailsDependencies,
+): AudioProcessingStageLink | undefined {
+  if (!playerId) return undefined;
+  const link = dspSettingsLink(playerId, dependencies)!;
+  return {
+    ...link,
+    resolve: async () => {
+      // the page loads the config again and reports a failure itself
+      const config = await dependencies
+        .loadDSPConfig(playerId)
+        .catch(() => undefined);
+      const position = config?.filters.findIndex(
+        (filter) => filter.type === DSPFilterType.LOUDNESS,
+      );
+      return position === undefined || position === -1
+        ? link.to
+        : dspSettingsRoute(playerId, position);
+    },
   };
 }
 
@@ -833,9 +865,9 @@ function allOutputsAreBitPerfect(chain: AudioProcessingChain): boolean {
 function finalOutputStage(
   output: AudioOutputDetails,
   index: number,
-  translate: Translate,
-  locale: string,
+  dependencies: AudioProcessingDetailsDependencies,
 ): AudioProcessingDisplayStage {
+  const { translate, locale } = dependencies;
   const format = output.output_format;
   const details = format ? audioFormatDetails(format, translate, locale) : [];
   details.push(
@@ -848,12 +880,9 @@ function finalOutputStage(
   return {
     key: `output-format-${index}`,
     icon: FileIcon,
-    title: format
-      ? audioFormatTitle(format, translate)
-      : translate("streamdetails.audio_processing.unknown_format"),
-    subtitleParts: format
-      ? audioFormatTechnicalParts(format, translate, locale)
-      : undefined,
+    ...(format
+      ? formatStageText(format, false, dependencies)
+      : { title: translate("streamdetails.audio_processing.unknown_format") }),
     atomicSubtitleParts: true,
     badge:
       output.fidelity.bit_perfect === true
@@ -866,17 +895,64 @@ function finalOutputStage(
 function formatStage(
   key: string,
   format: AudioFormat,
-  translate: Translate,
-  locale: string,
+  dependencies: AudioProcessingDetailsDependencies,
 ): AudioProcessingDisplayStage {
   return {
     key,
     icon: FileIcon,
-    title: audioFormatTitle(format, translate),
-    subtitleParts: audioFormatTechnicalParts(format, translate, locale),
+    ...formatStageText(format, true, dependencies),
     atomicSubtitleParts: true,
-    details: audioFormatDetails(format, translate, locale),
+    details: audioFormatDetails(
+      format,
+      dependencies.translate,
+      dependencies.locale,
+    ),
   };
+}
+
+/**
+ * The title and subtitle of a format step: the quality level of its codec,
+ * with what tells its quality under it in expert mode. A lossy source is not
+ * called high quality, as it can be a low bit rate stream.
+ */
+function formatStageText(
+  format: AudioFormat,
+  isSource: boolean,
+  dependencies: AudioProcessingDetailsDependencies,
+): Pick<AudioProcessingDisplayStage, "title" | "subtitleParts"> {
+  const { translate, locale } = dependencies;
+  const codecLabel = audioFormatTitle(format, translate);
+  const sampleParts = audioFormatSampleParts(format, translate, locale);
+  const bitRateParts = audioFormatBitRateParts(format, translate, locale);
+  const quality = playbackQualityOf(audioFormatCodec(format));
+  if (!quality) {
+    return {
+      title: codecLabel,
+      subtitleParts: dependencies.expertMode
+        ? [...sampleParts, ...bitRateParts]
+        : undefined,
+    };
+  }
+  const qualityKey =
+    isSource && quality === "compressed" ? "compressed_source" : quality;
+  // a lossy format is as good as its codec and bit rate, a lossless one as its samples
+  const technicalParts =
+    quality === "compressed" ? [codecLabel, ...bitRateParts] : sampleParts;
+  return {
+    title: translate(
+      `streamdetails.audio_processing.playback_quality.${qualityKey}`,
+    ),
+    subtitleParts: dependencies.expertMode ? technicalParts : undefined,
+  };
+}
+
+// undefined for a codec in neither class, such as one that only names a container
+function playbackQualityOf(codec: string): PlaybackQuality | undefined {
+  if (LOSSY_AUDIO_CODECS.has(codec)) return "compressed";
+  if (!LOSSLESS_CODECS.has(codec)) return undefined;
+  return LOSSLESS_COMPRESSED_CODECS.has(codec)
+    ? "lossless_compressed"
+    : "lossless_uncompressed";
 }
 
 function outputFidelityDetail(
@@ -896,13 +972,45 @@ function outputFidelityDetail(
   return translate("streamdetails.audio_processing.bit_perfect_unknown_detail");
 }
 
+function dspFilterStageTitle(
+  filter: DSPFilter,
+  translate: Translate,
+  locale: string,
+): string {
+  if (filter.type === DSPFilterType.GAIN) {
+    return translate("streamdetails.gain", [
+      formatNumber(filter.gain, 1, locale),
+    ]);
+  }
+  return dspFilterText(filter);
+}
+
+// stands in for the loudness filter the details leave out, to pick its icon
+const LOUDNESS_STAGE_FILTER: LoudnessFilter = {
+  type: DSPFilterType.LOUDNESS,
+  enabled: true,
+  reference_volume: null,
+};
+
+function loudnessStageTitle(
+  bassDb: number,
+  translate: Translate,
+  locale: string,
+): string {
+  return bassDb > 0
+    ? translate("streamdetails.audio_processing.loudness", [
+        formatNumber(bassDb, 1, locale),
+      ])
+    : translate("streamdetails.audio_processing.loudness_none");
+}
+
 function shouldShowDSPState(dsp: AudioDSPDetails): boolean {
   return dsp.state !== DSPState.DISABLED || hasDSPConfiguration(dsp);
 }
 
 function hasDSPConfiguration(dsp: AudioDSPDetails): boolean {
   return Boolean(
-    dsp.preset_id || dsp.input_gain || dsp.output_gain || dsp.filters.length,
+    dsp.preset_id || dsp.filters.length || dsp.loudness_bass_db !== null,
   );
 }
 
@@ -910,8 +1018,7 @@ function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
   return Boolean(
     dsp.state === DSPState.ENABLED &&
     (dsp.preset_id ||
-      dsp.input_gain ||
-      dsp.output_gain ||
+      dsp.loudness_bass_db !== null ||
       dsp.filters.some((filter) => filter.enabled !== false)),
   );
 }
@@ -989,7 +1096,7 @@ function audioFormatTitle(format: AudioFormat, translate: Translate): string {
   return contentTypeLabel(audioFormatCodec(format), translate);
 }
 
-function audioFormatTechnicalParts(
+function audioFormatSampleParts(
   format: AudioFormat,
   translate: Translate,
   locale: string,
@@ -1011,14 +1118,22 @@ function audioFormatTechnicalParts(
   if (format.channels > 0) {
     parts.push(audioChannelCountLabel(format.channels, translate));
   }
-  if (format.bit_rate > 0 && !PCM_CONTENT_TYPES.has(codec)) {
-    parts.push(
-      translate("streamdetails.audio_processing.bit_rate", [
-        formatNumber(format.bit_rate, 1, locale),
-      ]),
-    );
-  }
   return parts;
+}
+
+function audioFormatBitRateParts(
+  format: AudioFormat,
+  translate: Translate,
+  locale: string,
+): string[] {
+  if (format.bit_rate <= 0 || PCM_CONTENT_TYPES.has(audioFormatCodec(format))) {
+    return [];
+  }
+  return [
+    translate("streamdetails.audio_processing.bit_rate", [
+      formatNumber(format.bit_rate, 1, locale),
+    ]),
+  ];
 }
 
 function internalFormatPrimaryLabel(
@@ -1128,11 +1243,7 @@ function audioFormatDetails(
   translate: Translate,
   locale: string,
 ): string[] {
-  const details = [
-    translate("streamdetails.file_info.container", [
-      contentTypeLabel(format.content_type, translate),
-    ]),
-  ];
+  const details: string[] = [];
   if (format.codec_type && format.codec_type !== ContentType.UNKNOWN) {
     details.push(
       translate("streamdetails.file_info.codec", [
@@ -1140,6 +1251,11 @@ function audioFormatDetails(
       ]),
     );
   }
+  details.push(
+    translate("streamdetails.file_info.container", [
+      contentTypeLabel(format.content_type, translate),
+    ]),
+  );
   if (format.bit_depth > 0) {
     details.push(
       translate("streamdetails.file_info.bit_depth", [format.bit_depth]),
@@ -1315,14 +1431,4 @@ function sourceChannelLabel(channel: string, translate: Translate): string {
     default:
       return translate("streamdetails.audio_processing.unknown");
   }
-}
-
-function formatNumber(
-  value: number,
-  maximumFractionDigits: number,
-  locale: string,
-): string {
-  return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
-    maximumFractionDigits,
-  }).format(value);
 }

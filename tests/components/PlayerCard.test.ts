@@ -13,8 +13,10 @@ import type { MusicAssistantApi } from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
 
-const { apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
+const { activeSource, apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
+  activeSource: { can_play_pause: true },
   apiMock: {
     players: {} as Record<string, Player>,
     queues: {} as Record<
@@ -38,6 +40,7 @@ const { apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
 
 vi.mock("@/plugins/api", () => ({
   default: apiMock,
+  api: apiMock,
 }));
 
 vi.mock("@/plugins/auth", () => ({
@@ -60,10 +63,9 @@ vi.mock("@/plugins/eventbus", () => ({
 vi.mock("@/composables/activeSource", () => ({
   useActiveSource: () => ({
     activeSource: {
-      value: {
-        can_play_pause: true,
-      },
+      value: activeSource,
     },
+    canRestartSource: { value: false },
   }),
 }));
 
@@ -195,6 +197,9 @@ function createPlayer(overrides: Partial<Player> = {}): Player {
     mute_control: "mute",
     needs_setup: false,
     has_setup_flow: false,
+    setup_reason: null,
+    legacy_ids: [],
+    protocols: [],
     output_protocols: [],
     active_output_protocol: null,
     elapsed_time: null,
@@ -220,10 +225,10 @@ function mountPlayerCard(
     showMemberControls?: boolean;
     showSelectedIndicator?: boolean;
     showGroupMemberNames?: boolean;
-    groupMemberLayout?: "subtitle" | "subtitle-list" | "title-list";
     showVolumeControl?: boolean;
     stackMediaDetails?: boolean;
   } = {},
+  slots: Record<string, string> = {},
 ) {
   return mount(PlayerCard, {
     props: {
@@ -234,6 +239,7 @@ function mountPlayerCard(
       showVolumeControl: true,
       ...props,
     },
+    slots,
     global: {
       directives: {
         hold: () => undefined,
@@ -261,6 +267,7 @@ describe("PlayerCard", () => {
   beforeEach(() => {
     apiMock.players = {};
     apiMock.queues = {};
+    activeSource.can_play_pause = true;
     store.deviceType = "desktop";
     hasScope.mockReturnValue(true);
   });
@@ -279,15 +286,20 @@ describe("PlayerCard", () => {
     const wrapper = mountPlayerCard(
       createPlayer({
         player_id: "active",
+        playback_state: PlaybackState.PLAYING,
       }),
       { showSelectedIndicator: true },
     );
 
     expect(wrapper.classes()).toContain("ring-1");
-    expect(wrapper.classes()).toContain("pt-4");
-    const badge = wrapper.get(".selected-player-badge");
-    expect(badge.text()).toBe("player_tip.selected_player");
-    expect(badge.classes()).toContain("rounded-full");
+    expect(wrapper.classes()).not.toContain("pt-4");
+    expect(wrapper.find(".selected-player-badge").exists()).toBe(false);
+    const indicator = wrapper.get(".selected-player-indicator");
+    expect(indicator.text()).toBe("player_tip.selected");
+    expect(indicator.attributes("variant")).toBe("default");
+    expect(
+      wrapper.find(".player-card-name + .selected-player-indicator").exists(),
+    ).toBe(true);
   });
 
   it("keeps the player details in the selection action name", () => {
@@ -339,6 +351,19 @@ describe("PlayerCard", () => {
     expect(wrapper.find('[aria-label="play"]').attributes("disabled")).toBe("");
   });
 
+  it("names why a player needs setup", () => {
+    const wrapper = mountPlayerCard(
+      createPlayer({
+        available: false,
+        needs_setup: true,
+        setup_reason: "pairing_required",
+      }),
+    );
+
+    expect(wrapper.text()).toContain("Pairing required");
+    expect(wrapper.text()).not.toContain("settings.setup_required");
+  });
+
   it("offers the setup menu for a player that needs setup", async () => {
     vi.clearAllMocks();
     const wrapper = mountPlayerCard(
@@ -369,57 +394,119 @@ describe("PlayerCard", () => {
     expect(emitContextMenu).not.toHaveBeenCalled();
   });
 
-  it("lists every player name in a manual group", () => {
-    const office = createPlayer({
-      player_id: "office",
-      name: "Office",
-    });
-    const patio = createPlayer({
-      player_id: "patio",
-      name: "Patio",
-    });
+  it("names the synced players on one line under the plus count", () => {
+    const playerB = createPlayer({ player_id: "player-b", name: "Player B" });
+    const playerC = createPlayer({ player_id: "player-c", name: "Player C" });
     const offline = createPlayer({
       player_id: "offline",
-      name: "Offline",
+      name: "Player D",
       available: false,
     });
     const parent = createPlayer({
-      group_members: ["office", "player", "patio", "offline"],
+      name: "Player A",
+      group_members: ["player-b", "player", "player-c", "offline"],
+      current_media: createPlayerMedia({ title: "Song", artist: "Artist" }),
     });
     apiMock.players = {
       [parent.player_id]: parent,
-      [office.player_id]: office,
-      [patio.player_id]: patio,
+      [playerB.player_id]: playerB,
+      [playerC.player_id]: playerC,
       [offline.player_id]: offline,
     };
 
-    const mainCard = mountPlayerCard(parent);
-    expect(mainCard.find(".player-card-name").text()).toBe("Kitchen +2");
-    expect(mainCard.find(".player-card-group-members").exists()).toBe(false);
-    mainCard.unmount();
-
     const wrapper = mountPlayerCard(parent, {
       showGroupMemberNames: true,
+      stackMediaDetails: true,
     });
-    const members = wrapper.find(".player-card-group-members");
+    const members = wrapper.get(".player-card-group-members");
 
-    expect(wrapper.find(".player-card-name").text()).toBe("Kitchen +2");
-    expect(members.text()).toBe("Kitchen • Office • Patio");
-    expect(members.classes()).toContain("text-[11px]");
+    expect(wrapper.get(".player-card-name").text()).toBe("Player A +2");
+    expect(members.text()).toBe("Player B • Player C");
+    expect(members.classes()).toEqual(
+      expect.arrayContaining(["truncate", "text-xs", "text-muted-foreground"]),
+    );
+    expect(wrapper.get(".player-select-action").text()).toContain(
+      "Player A. Player B. Player C. Song. Artist",
+    );
+  });
+
+  it("keeps the plus count in the name without the member line", () => {
+    const playerB = createPlayer({ player_id: "player-b", name: "Player B" });
+    const parent = createPlayer({
+      name: "Player A",
+      group_members: ["player", "player-b"],
+    });
+    apiMock.players = {
+      [parent.player_id]: parent,
+      [playerB.player_id]: playerB,
+    };
+
+    const wrapper = mountPlayerCard(parent, { stackMediaDetails: true });
+
+    expect(wrapper.get(".player-card-name").text()).toBe("Player A +1");
+    expect(wrapper.find(".player-card-group-members").exists()).toBe(false);
+  });
+
+  it("names the player a synced player plays along with", () => {
+    const leader = createPlayer({ player_id: "leader", name: "Living room" });
+    const player = createPlayer({ synced_to: "leader" });
+    apiMock.players = {
+      [leader.player_id]: leader,
+      [player.player_id]: player,
+    };
+
+    const wrapper = mountPlayerCard(player);
+    const groupedWith = wrapper.get(".player-card-grouped-with");
+
+    expect(groupedWith.text()).toBe("Grouped with Living room");
+    expect(groupedWith.classes()).toEqual(
+      expect.arrayContaining(["truncate", "text-xs", "text-muted-foreground"]),
+    );
+    expect(wrapper.get(".player-select-action").text()).toContain(
+      "Kitchen. Grouped with Living room",
+    );
+  });
+
+  it("names the group player a member plays along with", () => {
+    const group = createPlayer({
+      player_id: "group",
+      name: "Downstairs",
+      type: PlayerType.GROUP,
+      group_members: ["player"],
+    });
+    const player = createPlayer({ active_group: "group" });
+    apiMock.players = {
+      [group.player_id]: group,
+      [player.player_id]: player,
+    };
+
+    const wrapper = mountPlayerCard(player);
+
+    expect(wrapper.get(".player-card-grouped-with").text()).toBe(
+      "Grouped with Downstairs",
+    );
+  });
+
+  it("leaves out the grouped line for an ungrouped or unknown leader", () => {
     expect(
-      wrapper
-        .find(".player-select-action")
-        .text()
-        .match(/Kitchen/g),
-    ).toHaveLength(1);
+      mountPlayerCard(createPlayer())
+        .find(".player-card-grouped-with")
+        .exists(),
+    ).toBe(false);
+    expect(
+      mountPlayerCard(createPlayer({ synced_to: "unknown" }))
+        .find(".player-card-grouped-with")
+        .exists(),
+    ).toBe(false);
   });
 
   it("names a built-in group member after this device", () => {
     const builtin = createPlayer({
       player_id: "builtin",
-      name: "Marcel's Mac (Chrome)",
+      name: "Web player (Chrome)",
     });
     const parent = createPlayer({
+      name: "Player A",
       group_members: ["player", "builtin"],
     });
     apiMock.players = {
@@ -427,116 +514,12 @@ describe("PlayerCard", () => {
       [builtin.player_id]: builtin,
     };
 
-    const wrapper = mountPlayerCard(parent, {
-      showGroupMemberNames: true,
-      groupMemberLayout: "subtitle-list",
-    });
+    const wrapper = mountPlayerCard(parent, { showGroupMemberNames: true });
 
-    expect(wrapper.find(".player-card-name").text()).toBe("Kitchen");
+    expect(wrapper.find(".player-card-name").text()).toBe("Player A +1");
     expect(wrapper.find(".player-card-group-members").text()).toBe(
       "this_device",
     );
-  });
-
-  it("can render grouped players as separate title lines", () => {
-    const office = createPlayer({
-      player_id: "office",
-      name: "Office",
-    });
-    const patio = createPlayer({
-      player_id: "patio",
-      name: "Patio",
-    });
-    const parent = createPlayer({
-      group_members: ["office", "player", "patio"],
-    });
-    apiMock.players = {
-      [parent.player_id]: parent,
-      [office.player_id]: office,
-      [patio.player_id]: patio,
-    };
-
-    const wrapper = mountPlayerCard(parent, {
-      groupMemberLayout: "title-list",
-      showGroupMemberNames: true,
-    });
-
-    expect(
-      wrapper.findAll(".player-card-name").map((name) => name.text()),
-    ).toEqual(["Kitchen", "Office", "Patio"]);
-    expect(wrapper.find(".player-card-group-members").exists()).toBe(false);
-  });
-
-  it("can render each grouped child on a larger subtitle line", () => {
-    const office = createPlayer({
-      player_id: "office",
-      name: "Office",
-    });
-    const patio = createPlayer({
-      player_id: "patio",
-      name: "Patio",
-    });
-    const parent = createPlayer({
-      group_members: ["office", "player", "patio"],
-    });
-    apiMock.players = {
-      [parent.player_id]: parent,
-      [office.player_id]: office,
-      [patio.player_id]: patio,
-    };
-
-    const wrapper = mountPlayerCard(parent, {
-      groupMemberLayout: "subtitle-list",
-      showGroupMemberNames: true,
-    });
-
-    expect(wrapper.find(".player-card-name").text()).toBe("Kitchen");
-    expect(
-      wrapper.findAll(".player-card-group-member").map((name) => name.text()),
-    ).toEqual(["Office", "Patio"]);
-    expect(wrapper.find(".player-card-group-member").classes()).toContain(
-      "text-xs",
-    );
-  });
-
-  it("expands grouped child names beyond the first two", async () => {
-    const children = Array.from({ length: 5 }, (_, index) =>
-      createPlayer({
-        player_id: `child-${index}`,
-        name: `Child ${index + 1}`,
-      }),
-    );
-    const parent = createPlayer({
-      group_members: ["player", ...children.map((child) => child.player_id)],
-    });
-    apiMock.players = {
-      [parent.player_id]: parent,
-      ...Object.fromEntries(children.map((child) => [child.player_id, child])),
-    };
-    const wrapper = mountPlayerCard(parent, {
-      groupMemberLayout: "subtitle-list",
-      showGroupMemberNames: true,
-    });
-    const visibleNames = () =>
-      wrapper.findAll(".player-card-group-member").map((name) => name.text());
-    const toggle = wrapper.get(".player-card-group-toggle");
-
-    expect(visibleNames()).toEqual(["Child 1", "Child 2"]);
-    expect(toggle.attributes("data-remaining-count")).toBe("3");
-
-    await toggle.trigger("click");
-    expect(visibleNames()).toEqual([
-      "Child 1",
-      "Child 2",
-      "Child 3",
-      "Child 4",
-      "Child 5",
-    ]);
-    expect(toggle.attributes("aria-expanded")).toBe("true");
-    expect(wrapper.emitted("click")).toBeUndefined();
-
-    await toggle.trigger("click");
-    expect(visibleNames()).toEqual(["Child 1", "Child 2"]);
   });
 
   it("names the built-in player after this device, with an icon-only badge", () => {
@@ -585,87 +568,224 @@ describe("PlayerCard", () => {
     expect(badge.classes()).toContain("shadow-none");
   });
 
-  it("shows member names beneath a dedicated group title", () => {
-    const livingRoom = createPlayer({
-      player_id: "living-room",
-      name: "Living room",
-    });
-    const kitchen = createPlayer({
-      player_id: "kitchen",
-      name: "Kitchen",
+  it("lists every member of a group player on one line", () => {
+    const playerB = createPlayer({ player_id: "player-b", name: "Player B" });
+    const playerC = createPlayer({
+      player_id: "player-c",
+      name: "Player C",
+      available: false,
     });
     const group = createPlayer({
-      player_id: "downstairs",
-      name: "Downstairs",
+      player_id: "group-a",
+      name: "Group A",
       type: PlayerType.GROUP,
-      group_members: [livingRoom.player_id, kitchen.player_id],
+      group_members: [playerB.player_id, playerC.player_id, playerB.player_id],
     });
     apiMock.players = {
       [group.player_id]: group,
-      [livingRoom.player_id]: livingRoom,
-      [kitchen.player_id]: kitchen,
+      [playerB.player_id]: playerB,
+      [playerC.player_id]: playerC,
     };
 
     const wrapper = mountPlayerCard(group, {
       showGroupMemberNames: true,
+      stackMediaDetails: true,
     });
-    const members = wrapper.find(".player-card-group-members");
+    const members = wrapper.get(".player-card-group-members");
 
-    expect(wrapper.find(".player-card-name").text()).toBe("Downstairs");
-    expect(members.text()).toBe("Living room • Kitchen");
-    expect(members.classes()).toContain("text-[11px]");
+    expect(wrapper.get(".player-card-name").text()).toBe("Group A");
+    expect(members.text()).toBe("Player B • Player C");
+    expect(members.classes()).toEqual(
+      expect.arrayContaining(["truncate", "text-xs"]),
+    );
   });
 
-  it("stacks player identity above loaded media only when requested", () => {
-    const player = createPlayer({
-      playback_state: PlaybackState.PLAYING,
-      current_media: createPlayerMedia({
-        title: "Hate Me Now",
-        artist: "Nas",
+  it("keeps panel cards to one row with a single media line", () => {
+    const wrapper = mountPlayerCard(
+      createPlayer({
+        playback_state: PlaybackState.PLAYING,
+        current_media: createPlayerMedia({
+          title: "Hate Me Now",
+          artist: "Nas",
+          album: "I Am...",
+          image_url: "https://example.test/cover.jpg",
+        }),
       }),
-    });
-
-    const mainCard = mountPlayerCard(player);
-    expect(mainCard.find(".player-card-main").classes()).not.toContain(
-      "flex-col",
+      { stackMediaDetails: true },
     );
-    expect(mainCard.find(".player-card-actions").classes()).not.toContain(
-      "self-end",
-    );
-    mainCard.unmount();
-
-    const selectorCard = mountPlayerCard(player, {
-      stackMediaDetails: true,
-    });
-    expect(selectorCard.find(".player-card-main").classes()).toContain(
-      "flex-col",
-    );
-    expect(
-      selectorCard.find(".player-card-main > .player-card-title").exists(),
-    ).toBe(true);
-    expect(
-      selectorCard.find(".player-card-media-row .player-card-title").exists(),
-    ).toBe(false);
-    expect(selectorCard.find(".player-card-media-row").text()).toContain(
-      "Hate Me Now",
-    );
-    expect(selectorCard.find(".player-card-actions").classes()).toContain(
-      "self-end",
-    );
-  });
-
-  it("keeps idle selector cards compact", () => {
-    const wrapper = mountPlayerCard(createPlayer(), {
-      stackMediaDetails: true,
-    });
 
     expect(wrapper.find(".player-card-main").classes()).not.toContain(
       "flex-col",
     );
+    const summary = wrapper.get(".player-card-media-summary");
+    expect(summary.text()).toBe("Hate Me Now • Nas • I Am...");
+    expect(summary.element.tagName).toBe("DIV");
+    expect(summary.get("span").classes()).toContain("truncate");
     expect(wrapper.find(".player-card-actions").classes()).not.toContain(
       "self-end",
     );
   });
+
+  it.each([
+    ["idle", createPlayer()],
+    ["powered off", createPlayer({ powered: false })],
+    [
+      "powered off with media",
+      createPlayer({
+        powered: false,
+        current_media: createPlayerMedia({ title: "Hate Me Now" }),
+      }),
+    ],
+  ])("leaves the media line out of %s panel cards", (_state, player) => {
+    const wrapper = mountPlayerCard(player, { stackMediaDetails: true });
+
+    expect(wrapper.find(".player-card-media-summary").exists()).toBe(false);
+    expect(wrapper.find(".player-card-main").classes()).toContain(
+      "items-center",
+    );
+  });
+
+  it.each([
+    ["idle", createPlayer()],
+    [
+      "playing with artwork",
+      createPlayer({
+        playback_state: PlaybackState.PLAYING,
+        current_media: createPlayerMedia({
+          title: "Hate Me Now",
+          artist: "Nas",
+          image_url: "https://example.test/cover.jpg",
+        }),
+      }),
+    ],
+    [
+      "paused with artwork",
+      createPlayer({
+        playback_state: PlaybackState.PAUSED,
+        current_media: createPlayerMedia({
+          title: "Hate Me Now",
+          image_url: "https://example.test/cover.jpg",
+        }),
+      }),
+    ],
+    [
+      "powered off",
+      createPlayer({
+        powered: false,
+        current_media: createPlayerMedia({
+          image_url: "https://example.test/cover.jpg",
+        }),
+      }),
+    ],
+    ["needing setup", createPlayer({ available: false, needs_setup: true })],
+    ["an audio input", createPlayer({ type: PlayerType.SOURCE })],
+  ])(
+    "shows the player icon tile before the name in panel cards when %s",
+    (_state, player) => {
+      const wrapper = mountPlayerCard(player, { stackMediaDetails: true });
+      const [tile, details] = wrapper.get(".player-card-main").element.children;
+
+      expect(tile.querySelector(".player-icon")).not.toBeNull();
+      expect(tile.classList).toContain("size-11");
+      expect(details.firstElementChild?.classList).toContain(
+        "player-card-title",
+      );
+      expect(wrapper.findAll(".player-icon")).toHaveLength(1);
+      expect(wrapper.find("img").exists()).toBe(false);
+      expect(wrapper.get(".player-card-name").text()).toBe("Kitchen");
+    },
+  );
+
+  it("leads the media line of a playing panel card with the equalizer", () => {
+    const wrapper = mountPlayerCard(
+      createPlayer({
+        playback_state: PlaybackState.PLAYING,
+        current_media: createPlayerMedia({ title: "Song" }),
+      }),
+      { stackMediaDetails: true },
+    );
+    const summary = wrapper.get(".player-card-media-summary");
+    const indicator = summary.get(".player-playing-indicator");
+
+    expect(summary.element.firstElementChild).toBe(indicator.element);
+    expect(indicator.attributes("role")).toBe("img");
+    expect(indicator.attributes("aria-label")).toBe("state.playing");
+    expect(indicator.find(".now-playing-icon").exists()).toBe(true);
+    expect(summary.classes()).toContain("text-foreground");
+    expect(summary.classes()).not.toContain("text-muted-foreground");
+    expect(
+      wrapper.find(".player-card-title .player-playing-indicator").exists(),
+    ).toBe(false);
+  });
+
+  it.each([PlaybackState.PAUSED, PlaybackState.IDLE])(
+    "greys out the media line of a panel card that is %s",
+    (playbackState) => {
+      const wrapper = mountPlayerCard(
+        createPlayer({
+          playback_state: playbackState,
+          current_media: createPlayerMedia({ title: "Song" }),
+        }),
+        { stackMediaDetails: true },
+      );
+      const summary = wrapper.get(".player-card-media-summary");
+
+      expect(summary.text()).toBe("Song");
+      expect(summary.find(".player-playing-indicator").exists()).toBe(false);
+      expect(summary.classes()).toContain("text-muted-foreground");
+    },
+  );
+
+  it("shows the equalizer on its own while playing without media", () => {
+    const wrapper = mountPlayerCard(
+      createPlayer({ playback_state: PlaybackState.PLAYING }),
+      { stackMediaDetails: true },
+    );
+    const summary = wrapper.get(".player-card-media-summary");
+
+    expect(summary.text()).toBe("");
+    expect(summary.find(".player-playing-indicator").exists()).toBe(true);
+    expect(summary.find("span").exists()).toBe(false);
+  });
+
+  it("shows neither equalizer nor media line for a powered-off player", () => {
+    const wrapper = mountPlayerCard(
+      createPlayer({
+        powered: false,
+        playback_state: PlaybackState.PLAYING,
+        current_media: createPlayerMedia({ title: "Song" }),
+      }),
+      { stackMediaDetails: true },
+    );
+
+    expect(wrapper.find(".player-card-media-summary").exists()).toBe(false);
+    expect(wrapper.find(".player-playing-indicator").exists()).toBe(false);
+  });
+
+  it.each([
+    [PlaybackState.PLAYING, true],
+    [PlaybackState.PAUSED, false],
+  ])(
+    "leads the media title of an unstacked card with the equalizer only while playing (%s)",
+    (playbackState, hasIndicator) => {
+      const wrapper = mountPlayerCard(
+        createPlayer({
+          playback_state: playbackState,
+          current_media: createPlayerMedia({ title: "Song", artist: "Artist" }),
+        }),
+      );
+      const title = wrapper.get(".player-card-media-summary");
+
+      expect(title.text()).toBe("Song");
+      expect(title.classes()).toContain("font-medium");
+      expect(title.find(".player-playing-indicator").exists()).toBe(
+        hasIndicator,
+      );
+      expect(wrapper.get(".player-card-media-summary + p").text()).toBe(
+        "Artist",
+      );
+    },
+  );
 
   it.each([PlaybackState.PLAYING, PlaybackState.PAUSED])(
     "shows artwork while %s",
@@ -706,6 +826,36 @@ describe("PlayerCard", () => {
     );
 
     expect(wrapper.find('[aria-label="pause"]').exists()).toBe(true);
+  });
+
+  it("puts a filled play-action slot in place of play/pause", () => {
+    const wrapper = mountPlayerCard(
+      player(),
+      {},
+      { "play-action": '<button aria-label="move_here" />' },
+    );
+
+    expect(wrapper.find('[aria-label="move_here"]').exists()).toBe(true);
+    expect(wrapper.find('[aria-label="play"]').exists()).toBe(false);
+  });
+
+  it("keeps the menu as close to the play-action as to play/pause", () => {
+    activeSource.can_play_pause = false;
+    const wrapper = mountPlayerCard(
+      player(),
+      {},
+      { "play-action": '<button aria-label="move_here" />' },
+    );
+
+    expect(
+      wrapper.get('[aria-label="tooltip.more_options"]').classes(),
+    ).toContain("-ml-1");
+  });
+
+  it("keeps play/pause without a play-action slot", () => {
+    const wrapper = mountPlayerCard(player());
+
+    expect(wrapper.find('[aria-label="play"]').exists()).toBe(true);
   });
 
   it("keeps card controls separate from player selection", async () => {

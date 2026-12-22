@@ -22,7 +22,11 @@
     :show-genre-filter="true"
     :show-collapse-collections="true"
     :tool-bar-tabs="artistTabs"
-  />
+  >
+    <template #empty>
+      <LibraryEmptyState :media-type="MediaType.AUDIOBOOK" />
+    </template>
+  </ItemsListing>
 </template>
 
 <script setup lang="ts">
@@ -30,6 +34,7 @@ import ItemsListing, {
   LoadDataParams,
   ToolBarTab,
 } from "@/components/ItemsListing.vue";
+import LibraryEmptyState from "@/components/LibraryEmptyState.vue";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
 import { useListingTotal } from "@/composables/useListingTotal";
 import api from "@/plugins/api";
@@ -43,7 +48,6 @@ import {
   SortField,
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { store } from "@/plugins/store";
 import { BookAudio } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
@@ -52,9 +56,7 @@ defineOptions({
 });
 
 const updateAvailable = ref(false);
-const { total, setTotal, loadTotal } = useListingTotal(
-  store.libraryAudiobooksCount,
-);
+const { total, setTotal, loadTotal } = useListingTotal();
 const supportedArtistTypes = ref<ArtistType[]>([]);
 
 const loadItems = async function (params: LoadDataParams) {
@@ -124,10 +126,6 @@ const setTotals = async function (
         artistType,
       ),
     );
-    return;
-  }
-  if (!params.favoritesOnly) {
-    setTotal(store.libraryAudiobooksCount);
     return;
   }
   await loadTotal(api.getLibraryAudiobooksCount(params.favoritesOnly || false));

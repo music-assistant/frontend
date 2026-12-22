@@ -1,4 +1,4 @@
-import { effectScope, nextTick, reactive, type EffectScope } from "vue";
+import { effectScope, nextTick, reactive, ref, type EffectScope } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MusicAssistantApi } from "@/plugins/api";
 import type { QueueItem } from "@/plugins/api/interfaces";
@@ -23,6 +23,7 @@ vi.mock("@/plugins/api", () => ({
 const storeMock = reactive({
   curQueueItem: null as unknown,
   currentUser: null as unknown,
+  roleScopes: {},
 });
 
 vi.mock("@/plugins/store", () => ({
@@ -386,7 +387,7 @@ describe("useActiveTrackWaveform", () => {
     storeMock.currentUser = null;
 
     const { waveformBins } = addConsumer(await importComposable(), {
-      ignorePreference: true,
+      show: true,
     });
 
     storeMock.curQueueItem = makeQueueItem();
@@ -397,13 +398,33 @@ describe("useActiveTrackWaveform", () => {
     expect(waveformBins.value).toEqual([0.5]);
   });
 
+  it("follows a consumer's own choice as it changes", async () => {
+    mockGetWaveForm.mockResolvedValue([0.5]);
+    storeMock.currentUser = null;
+    const show = ref(false);
+
+    const { waveformBins } = addConsumer(await importComposable(), { show });
+
+    storeMock.curQueueItem = makeQueueItem();
+    await nextTick();
+    await nextTick();
+    expect(mockGetWaveForm).not.toHaveBeenCalled();
+    expect(waveformBins.value).toBeNull();
+
+    show.value = true;
+    await nextTick();
+    await nextTick();
+    expect(mockGetWaveForm).toHaveBeenCalledTimes(1);
+    expect(waveformBins.value).toEqual([0.5]);
+  });
+
   it("goes back to the setting once that consumer is torn down", async () => {
     mockGetWaveForm.mockResolvedValue([0.5]);
     storeMock.currentUser = null;
 
     const useActiveTrackWaveform = await importComposable();
     const forced = addConsumer(useActiveTrackWaveform, {
-      ignorePreference: true,
+      show: true,
     });
     const { waveformBins } = addConsumer(useActiveTrackWaveform);
 
@@ -434,7 +455,7 @@ describe("useActiveTrackWaveform", () => {
 
     const useActiveTrackWaveform = await importComposable();
     const forced = addConsumer(useActiveTrackWaveform, {
-      ignorePreference: true,
+      show: true,
     });
     const following = addConsumer(useActiveTrackWaveform);
 

@@ -3,7 +3,7 @@
     <v-main v-show="showLoginUI" class="login-background">
       <v-container class="fill-height login-container" fluid>
         <v-row align="center" justify="center">
-          <v-col cols="12" sm="10" md="6" lg="5" xl="4">
+          <v-col cols="12" sm="10" class="md:max-w-lg">
             <v-card class="login-card" elevation="12" rounded="xl">
               <!-- Logo -->
               <div class="text-center login-header">
@@ -415,11 +415,7 @@
                 <p
                   class="text-caption text-medium-emphasis d-flex align-center justify-center"
                 >
-                  <img
-                    src="@/assets/open-home-foundation-icon.svg"
-                    alt="Open Home Foundation"
-                    class="ohf-icon"
-                  />
+                  <span class="ohf-icon" aria-hidden="true"></span>
                   <span class="ohf-text"
                     >Music Assistant is a product from the Open Home
                     Foundation</span
@@ -476,6 +472,7 @@ import { remoteConnectionManager } from "@/plugins/remote";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { until } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { QrcodeStream } from "vue-qrcode-reader";
 import { useRouter } from "vue-router";
@@ -994,7 +991,7 @@ function getStoredRemoteId(): string | null {
   );
 }
 
-function connectRemote(remoteId: string): Promise<ITransport> {
+function connectRemote(remoteId: string): Promise<ITransport | null> {
   return hasGuestConnectionContext()
     ? remoteConnectionManager.connectRemote(remoteId, { remember: false })
     : remoteConnectionManager.connectRemote(remoteId);
@@ -1190,6 +1187,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
 
         // Connection established, emit connected event
         emit("connected", transport);
@@ -1239,6 +1237,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
         emit("connected", transport);
 
         if (await waitForApiConnection(15000)) {
@@ -1442,6 +1441,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(storedRemoteId);
+        if (!transport) return;
         emit("connected", transport);
 
         if (await waitForApiConnection(15000)) {
@@ -1494,6 +1494,7 @@ const autoConnect = async () => {
       try {
         const cleanRemoteId = remoteIdToConnect.trim().toUpperCase();
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
 
         emit("connected", transport);
 
@@ -1657,6 +1658,7 @@ const autoConnect = async () => {
     try {
       const cleanRemoteId = storedRemoteId.trim().toUpperCase();
       const transport = await connectRemote(cleanRemoteId);
+      if (!transport) return;
 
       emit("connected", transport);
 
@@ -1682,21 +1684,8 @@ const autoConnect = async () => {
   step.value = "select-mode";
 };
 
-/**
- * Wait for API to be connected
- */
-const waitForApiConnection = async (
-  timeoutMs: number = 10000,
-): Promise<boolean> => {
-  const startTime = Date.now();
-  while (Date.now() - startTime < timeoutMs) {
-    if (api.serverInfo.value) {
-      return true;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return false;
-};
+const waitForApiConnection = async (timeout = 10000): Promise<boolean> =>
+  Boolean(await until(api.serverInfo).toBeTruthy({ timeout }));
 
 /**
  * Set remote ID from a full string (e.g., from localStorage)
@@ -1809,6 +1798,7 @@ const connectToRemote = async () => {
     );
 
     const transport = await connectRemote(cleanRemoteId);
+    if (!transport) return;
 
     connectionStatusMessage.value = t(
       "login.establishing_secure",
@@ -2026,7 +2016,12 @@ const completeExternalLogin = async (result: ExternalLoginResult) => {
         "login.connecting_remote",
         "Connecting to remote server...",
       );
-      emit("connected", await connectRemote(remoteId));
+      const transport = await connectRemote(remoteId);
+      if (!transport) {
+        isAuthenticating.value = false;
+        return;
+      }
+      emit("connected", transport);
       if (!(await waitForApiConnection())) {
         throw new Error("Failed to establish API connection");
       }
@@ -2170,7 +2165,7 @@ const onQrScannerError = (error: Error) => {
 // Watch for connection state changes from App.vue
 watch(
   () => api.state.value,
-  (connectionState) => {
+  (connectionState, previousState) => {
     // An ended guest session is terminal until the guest rejoins or leaves:
     // connection churn must not replace the explanation with a sign-in form.
     if (step.value === "guest-ended") return;
@@ -2205,7 +2200,8 @@ watch(
     } else if (
       (connectionState === ConnectionState.CONNECTED ||
         connectionState === ConnectionState.AUTHENTICATED) &&
-      step.value === "auto-connect"
+      step.value === "auto-connect" &&
+      previousState === undefined
     ) {
       // Mounted into a reconnect already in flight: show what a mount at RECONNECTING would.
       step.value = "reconnecting";
@@ -2428,11 +2424,11 @@ onMounted(() => {
   color: var(--text-secondary) !important;
 }
 
-:deep(.v-field__field) {
+:deep(.v-field) {
   background: var(--input-bg) !important;
 }
 
-:deep(.v-field--focused .v-field__field) {
+:deep(.v-field--focused) {
   background: var(--input-focus-bg) !important;
 }
 
@@ -2454,9 +2450,17 @@ onMounted(() => {
     margin-top: 1rem;
   }
 
+  /* inline flow instead of the d-flex row, so a wrapped line keeps the icon
+     at its start rather than on a line of its own */
   .login-footer .text-caption {
+    display: block !important;
     font-size: 0.6875rem;
-    flex-wrap: wrap;
+    text-wrap: balance;
+  }
+
+  .ohf-icon {
+    display: inline-block;
+    vertical-align: middle;
   }
 }
 
@@ -2472,8 +2476,10 @@ onMounted(() => {
 
 .ohf-icon {
   height: 16px;
-  width: auto;
+  aspect-ratio: 240 / 356;
   flex-shrink: 0;
+  background-color: currentColor;
+  mask: url("@/assets/open-home-foundation-icon.svg") center / contain no-repeat;
 }
 
 @media (max-width: 500px) {

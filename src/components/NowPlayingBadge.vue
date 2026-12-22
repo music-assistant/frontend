@@ -10,10 +10,11 @@
   </span>
   <!-- Now playing icon -->
   <div v-if="showIcon" :style="iconStyle" class="now-playing-icon">
-    <div class="bar"></div>
-    <div class="bar"></div>
-    <div class="bar"></div>
-    <div class="bar"></div>
+    <div
+      v-for="stillHeight in STILL_BAR_HEIGHTS"
+      :key="stillHeight"
+      :class="['bar', REDUCED_MOTION_CLASSES, stillHeight]"
+    ></div>
   </div>
 </template>
 
@@ -33,6 +34,17 @@ const props = withDefaults(defineProps<Props>(), {
   badgeStyle: "",
   iconStyle: "",
 });
+
+const REDUCED_MOTION_CLASSES =
+  "motion-reduce:animate-none motion-reduce:will-change-auto";
+// uneven, so the still icon still reads as playing; transform, as `scale-y-*`
+// would multiply with the base scaleY
+const STILL_BAR_HEIGHTS = [
+  "motion-reduce:[transform:scaleY(0.5)]",
+  "motion-reduce:[transform:scaleY(1)]",
+  "motion-reduce:[transform:scaleY(0.75)]",
+  "motion-reduce:[transform:scaleY(0.35)]",
+];
 </script>
 
 <style>

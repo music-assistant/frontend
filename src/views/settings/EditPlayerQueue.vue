@@ -1,8 +1,8 @@
 <template>
-  <section class="p-4">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <SettingsHeaderCard
-      :icon="SlidersHorizontal"
-      :title="$t('settings.queue_settings')"
+      :icon="CirclePlay"
+      :title="$t('settings.playback.title')"
       :description="queueName"
       :documentation-url="documentationUrl"
       @reset-to-defaults="resetToDefaults"
@@ -10,21 +10,23 @@
 
     <!-- Global queue settings hint -->
     <div
-      class="border-primary/20 bg-primary/5 mb-4 flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3"
+      class="border-primary/20 bg-primary/5 flex flex-wrap items-center gap-4 rounded-xl border px-4 py-3 max-md:mb-4 md:mb-6"
     >
       <Info class="text-primary size-5 shrink-0" />
-      <p class="text-muted-foreground m-0 flex-1 text-sm">
+      <p class="text-muted-foreground m-0 grow basis-48 text-sm">
         {{ $t("settings.queue_global_settings_hint") }}
       </p>
       <Button as-child variant="outline" size="sm">
-        <RouterLink to="/settings/editcore/player_queues" class="no-underline">
+        <RouterLink :to="settingsPageRoute('playback')">
           {{ $t("settings.queue_global_settings_link") }}
         </RouterLink>
       </Button>
     </div>
 
+    <!-- the form compares against the values it first got, so another queue gets a form of its own -->
     <edit-config
       v-if="config"
+      :key="config.queue_id"
       ref="editConfig"
       :config-entries="allConfigEntries"
       :disabled="false"
@@ -49,15 +51,16 @@ import { ConfigValueType, PlayerQueueConfig } from "@/plugins/api/interfaces";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { goBack } from "@/helpers/navigation";
+import { settingsPageRoute } from "@/helpers/settings_sections";
 import { getExternalLinkUrl } from "@/helpers/utils";
-import { Info, SlidersHorizontal } from "@lucide/vue";
+import { CirclePlay, Info } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import EditConfig from "./EditConfig.vue";
 import SettingsHeaderCard from "./SettingsHeaderCard.vue";
 
 const QUEUE_DOCS_URL =
-  "https://music-assistant.io/settings/individual-player/#queue-settings";
+  "https://music-assistant.io/settings/individual-player/#playback-settings";
 
 // global refs
 const router = useRouter();
@@ -122,9 +125,10 @@ const onImmediateApply = async function (
   await api
     .savePlayerQueueConfig(props.queueId!, values)
     .then((updatedConfig) => {
-      for (const [key, entry] of Object.entries(updatedConfig.values)) {
-        config.value!.values[key] = entry;
-      }
+      // the edits that wait for a save stay; without a form there are none
+      config.value!.values =
+        editConfig.value?.mergeStoredEntries(updatedConfig.values) ??
+        updatedConfig.values;
     })
     // the api reports the failure itself
     .catch(() => {});

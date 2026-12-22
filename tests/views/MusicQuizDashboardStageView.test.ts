@@ -1,23 +1,19 @@
 import MusicQuizDashboardStageView from "@/views/MusicQuizDashboardStageView.vue";
 import type { MusicQuizPublicState } from "@/composables/music-quiz/useMusicQuiz";
-import { flushPromises, mount } from "@vue/test-utils";
+import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const {
-  apiMock,
-  dashboardMock,
-  mockCelebrate,
-  mockResolveMusicQuizDefinition,
-} = vi.hoisted(() => ({
-  apiMock: { state: { value: "connected" as string } },
-  dashboardMock: {
-    state: { value: null } as { value: MusicQuizPublicState | null },
-    loading: { value: false },
-  },
-  mockCelebrate: vi.fn(),
-  mockResolveMusicQuizDefinition: vi.fn(),
-}));
+const { apiMock, dashboardMock, mockResolveMusicQuizDefinition } = vi.hoisted(
+  () => ({
+    apiMock: { state: { value: "connected" as string } },
+    dashboardMock: {
+      state: { value: null } as { value: MusicQuizPublicState | null },
+      loading: { value: false },
+    },
+    mockResolveMusicQuizDefinition: vi.fn(),
+  }),
+);
 
 vi.mock("@/plugins/api", async () => {
   // The connection banner re-renders on api.state, so the mock has to carry a
@@ -58,20 +54,13 @@ vi.mock("@/composables/music-quiz/useMusicQuizDashboard", async () => {
   };
 });
 
-vi.mock("@/composables/music-quiz/useMusicQuizCelebration", () => ({
-  useMusicQuizCelebration: () => ({ celebrate: mockCelebrate }),
-}));
-
 vi.mock("@/components/music-quiz/game_types", () => ({
   getMusicQuizPhaseLabelKey: (_game: unknown, phase: string) =>
     `providers.music_quiz.phase_${phase}`,
   resolveMusicQuizDefinition: mockResolveMusicQuizDefinition,
 }));
 
-// Stubbing a component does not stop the view from importing it: MusicQuizQrCard
-// still pulls in the share sheet, so its helpers need mocks too.
 vi.mock("@/helpers/utils", () => ({
-  copyToClipboard: vi.fn(),
   getMediaImageUrl: (url: string) => url,
 }));
 
@@ -79,17 +68,11 @@ vi.mock("@/helpers/qr", () => ({
   renderQrCode: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/helpers/invitation_share", () => ({
-  createInvitationFile: vi.fn(),
-}));
-
-vi.mock("vue-sonner", () => ({
-  toast: { error: vi.fn() },
-}));
-
 vi.mock("@/plugins/i18n", () => ({
-  $t: (key: string, values: unknown[] = []) =>
-    values.length ? `${key}:${String(values[0])}` : key,
+  $t: (key: string, values: unknown = []) =>
+    Array.isArray(values) && values.length
+      ? `${key}:${String(values[0])}`
+      : key,
   canonicalizeLocale: (locale: string) => locale,
   i18n: { global: { locale: { value: "en" } } },
 }));
@@ -97,10 +80,16 @@ vi.mock("@/plugins/i18n", () => ({
 const guessTheSongRound = {
   round_index: 2,
   started_at: 10,
-  deadline: 40,
+  deadline: Date.now() / 1000 + 20,
   auto_advance_at: null,
   question: null,
   suggestions: [{ suggestion_id: "one", label: "One" }],
+};
+
+const roundAdapterProps = {
+  state: Object,
+  currentRound: Object,
+  answeringPromptKey: String,
 };
 
 function lobbyState(
@@ -124,43 +113,45 @@ function lobbyState(
   } as MusicQuizPublicState;
 }
 
-function player(name: string, score: number, answered = false) {
+function player(name: string, score: number, points?: number) {
   return {
     name,
     score,
     ready: false,
-    answered,
+    answered: points !== undefined,
     active_from_round: 0,
-    ...(score > 0
-      ? { last_answer: { suggestion_id: "one", points: score } }
+    ...(points !== undefined
+      ? { last_answer: { suggestion_id: "one", points } }
       : {}),
   };
 }
 
-function createDefinition(
-  overrides: {
-    answeringPromptKey?: string;
-    usesRevealCountdown?: boolean;
-  } = {},
-) {
+function createDefinition(presentBody = false) {
   return {
     game: {
       id: "guess_the_song",
-      answeringPromptKey: overrides.answeringPromptKey,
-      usesRevealCountdown: overrides.usesRevealCountdown ?? false,
+      icon: { template: "<svg />" },
+      answeringPromptKey: "providers.music_quiz.name_that_track",
       adapters: {
-        present: {
-          props: { state: Object, currentRound: Object },
-          template: '<div data-testid="game-adapter" />',
+        dashboard: {
+          props: roundAdapterProps,
+          template:
+            '<div data-testid="game-dashboard" :data-prompt="answeringPromptKey" />',
         },
+        ...(presentBody
+          ? { presentBody: { template: '<div data-testid="present-body" />' } }
+          : {}),
       },
     },
     answer: {
       adapters: {
-        present: {
-          props: { state: Object, currentRound: Object },
-          template:
-            '<div data-testid="answer-adapter"><slot name="leaderboard" /></div>',
+        dashboard: {
+          props: roundAdapterProps,
+          template: '<div data-testid="answer-dashboard" />',
+        },
+        dashboardReveal: {
+          props: roundAdapterProps,
+          template: '<div data-testid="answer-dashboard-reveal" />',
         },
       },
     },
@@ -171,28 +162,17 @@ function mountView() {
   return mount(MusicQuizDashboardStageView, {
     global: {
       stubs: {
-        MusicQuizAutoStartStatus: true,
         MusicQuizConnectionBanners: true,
         MusicQuizPreparingState: true,
-        MusicQuizLeaderboard: {
-          props: ["rows"],
+        MusicQuizDashboardLobby: {
+          props: { joinLink: String },
           template:
-            '<div data-testid="leaderboard" :data-rows="rows.length" />',
+            '<div data-testid="music-quiz-dashboard-lobby" :data-join-link="joinLink" />',
         },
-        MusicQuizPlayerTile: {
-          props: ["name"],
-          template: '<div data-testid="player-tile">{{ name }}</div>',
-        },
-        MusicQuizPodium: {
-          props: ["rows"],
-          template: '<div data-testid="podium" :data-rows="rows.length" />',
-        },
-        MusicQuizQrCard: {
-          // Boolean must be typed explicitly: the untyped array form leaves
-          // the `hide-share-actions` shorthand as the literal string "".
-          props: { joinLink: String, hideShareActions: Boolean },
+        MusicQuizDashboardFinale: {
+          props: { rows: Array, winnerText: String, awards: Array },
           template:
-            '<div data-testid="qr-card" :data-join-link="joinLink" :data-hide-share="String(hideShareActions)" />',
+            '<div data-testid="music-quiz-dashboard-finished" :data-rows="rows.length" :data-awards="awards?.length ?? 0">{{ winnerText }}</div>',
         },
       },
     },
@@ -204,7 +184,6 @@ describe("MusicQuizDashboardStageView", () => {
     apiMock.state.value = "connected";
     dashboardMock.state.value = null;
     dashboardMock.loading.value = false;
-    mockCelebrate.mockReset();
     mockResolveMusicQuizDefinition.mockReset();
     mockResolveMusicQuizDefinition.mockReturnValue(createDefinition());
   });
@@ -242,35 +221,24 @@ describe("MusicQuizDashboardStageView", () => {
     wrapper.unmount();
   });
 
-  it("renders the lobby with a share-free join QR and the joined players", () => {
-    dashboardMock.state.value = lobbyState({
-      players: [player("Bob", 0), player("Alice", 0)],
-    });
+  it("opens the lobby with the quiz name and the join link, without round progress", () => {
+    dashboardMock.state.value = lobbyState();
     const wrapper = mountView();
 
-    const qr = wrapper.get('[data-testid="qr-card"]');
-    expect(qr.attributes("data-join-link")).toBe("http://ma/join");
-    expect(qr.attributes("data-hide-share")).toBe("true");
     expect(
-      wrapper.findAll('[data-testid="player-tile"]').map((tile) => tile.text()),
-    ).toEqual(["Alice", "Bob"]);
+      wrapper
+        .get('[data-testid="music-quiz-dashboard-lobby"]')
+        .attributes("data-join-link"),
+    ).toBe("http://ma/join");
     expect(wrapper.text()).toContain("Friday Quiz");
     expect(wrapper.text()).toContain("providers.music_quiz.phase_lobby");
     expect(
       wrapper.find('[data-testid="music-quiz-dashboard-round"]').exists(),
     ).toBe(false);
-    wrapper.unmount();
-  });
-
-  it("keeps the player grid scrollable so extra players don't clip off-screen", () => {
-    dashboardMock.state.value = lobbyState({
-      players: [player("Bob", 0), player("Alice", 0)],
-    });
-    const wrapper = mountView();
-
+    // the lobby has its own big QR, so the header leaves its late-join one out
     expect(
-      wrapper.get('[data-testid="music-quiz-dashboard-player-grid"]').classes(),
-    ).toContain("overflow-y-auto");
+      wrapper.find('[data-testid="music-quiz-dashboard-late-join"]').exists(),
+    ).toBe(false);
     wrapper.unmount();
   });
 
@@ -284,48 +252,77 @@ describe("MusicQuizDashboardStageView", () => {
     wrapper.unmount();
   });
 
-  it("hides the join QR when the server does not report a join url", () => {
-    dashboardMock.state.value = lobbyState({ join_url: undefined });
+  it("shows the game's hero, the answer area, the timer and the late-join QR while answering", () => {
+    dashboardMock.state.value = lobbyState({
+      phase: "answering",
+      current_round: guessTheSongRound,
+      players: [player("Alice", 100)],
+    });
     const wrapper = mountView();
 
-    expect(wrapper.find('[data-testid="qr-card"]').exists()).toBe(false);
     expect(
-      wrapper.find('[data-testid="music-quiz-dashboard-lobby"]').exists(),
+      wrapper.get('[data-testid="game-dashboard"]').attributes("data-prompt"),
+    ).toBe("providers.music_quiz.name_that_track");
+    expect(wrapper.find('[data-testid="answer-dashboard"]').exists()).toBe(
+      true,
+    );
+    expect(
+      wrapper.find('[data-testid="answer-dashboard-reveal"]').exists(),
+    ).toBe(false);
+    expect(
+      wrapper.find('[data-testid="music-quiz-dashboard-timer-bar"]').exists(),
+    ).toBe(true);
+    expect(
+      wrapper.get('[data-testid="music-quiz-dashboard-clock"]').text(),
+    ).toContain("providers.music_quiz.dashboard_time_left");
+    expect(
+      wrapper.get('[data-testid="music-quiz-dashboard-round"]').text(),
+    ).toBe("providers.music_quiz.round_label 3 / 10");
+    expect(
+      wrapper.find('[data-testid="music-quiz-dashboard-late-join"]').exists(),
     ).toBe(true);
     wrapper.unmount();
   });
 
-  it("shows only the countdown and answer options while answering", () => {
+  it("leaves the late-join QR out on the last round, which nobody can join anymore", () => {
     dashboardMock.state.value = lobbyState({
       phase: "answering",
-      current_round: guessTheSongRound,
-      players: Array.from({ length: 9 }, (_, index) =>
-        player(`P${index}`, 9 - index),
-      ),
+      current_round: { ...guessTheSongRound, round_index: 9 },
     });
-    mockResolveMusicQuizDefinition.mockReturnValue(
-      createDefinition({
-        answeringPromptKey: "providers.music_quiz.name_that_track",
-      }),
-    );
     const wrapper = mountView();
 
-    expect(wrapper.find('[data-testid="game-adapter"]').exists()).toBe(true);
-    const options = wrapper.get('[data-testid="music-quiz-dashboard-options"]');
-    expect(options.text()).toContain("One");
-    // the board and the answered-progress panel wait until the reveal
-    expect(wrapper.find('[data-testid="answer-adapter"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="leaderboard"]').exists()).toBe(false);
     expect(
-      wrapper.get('[data-testid="music-quiz-dashboard-listening"]').text(),
-    ).toBe("providers.music_quiz.name_that_track");
-    expect(
-      wrapper.get('[data-testid="music-quiz-dashboard-round"]').text(),
-    ).toBe("providers.music_quiz.round_label 3 / 10");
+      wrapper.find('[data-testid="music-quiz-dashboard-late-join"]').exists(),
+    ).toBe(false);
     wrapper.unmount();
   });
 
-  it("washes the reveal artwork behind the stage and counts to the next round", () => {
+  it("renders the answer type's dashboard adapter while answering", () => {
+    const definition = createDefinition();
+    mockResolveMusicQuizDefinition.mockReturnValue({
+      ...definition,
+      answer: {
+        adapters: {
+          ...definition.answer.adapters,
+          dashboard: {
+            props: { state: Object, currentRound: Object },
+            template:
+              '<div data-testid="answer-dashboard">{{ currentRound.round_index }}</div>',
+          },
+        },
+      },
+    });
+    dashboardMock.state.value = lobbyState({
+      phase: "answering",
+      current_round: guessTheSongRound,
+    });
+    const wrapper = mountView();
+
+    expect(wrapper.get('[data-testid="answer-dashboard"]').text()).toBe("2");
+    wrapper.unmount();
+  });
+
+  it("washes the reveal artwork behind the stage and ranks the round beside the game", () => {
     dashboardMock.state.value = lobbyState({
       phase: "reveal",
       current_round: {
@@ -334,79 +331,95 @@ describe("MusicQuizDashboardStageView", () => {
         answer_label: "Song - Artist",
         image_url: "http://example.com/art.jpg",
       },
-      players: [player("Alice", 100)],
+      players: [player("Alice", 300, 200), player("Bob", 200, 0)],
     });
     const wrapper = mountView();
 
-    const backdrop = wrapper.get(
-      '[data-testid="music-quiz-dashboard-backdrop"]',
-    );
-    expect(backdrop.attributes("style")).toContain(
-      "http://example.com/art.jpg",
-    );
     expect(
-      wrapper.get('[data-testid="music-quiz-dashboard-next-round"]').text(),
-    ).toContain("providers.music_quiz.next_round_in");
-    expect(
-      wrapper.get('[data-testid="leaderboard"]').attributes("data-rows"),
-    ).toBe("1");
-    // reveal puts the answer/leaderboard column next to the game adapter,
-    // mirroring the host present stage's two-column layout
+      wrapper
+        .get('[data-testid="music-quiz-dashboard-backdrop"]')
+        .attributes("style"),
+    ).toContain("http://example.com/art.jpg");
     const layout = wrapper.get(
       '[data-testid="music-quiz-dashboard-reveal-layout"]',
     );
-    expect(layout.find('[data-testid="game-adapter"]').exists()).toBe(true);
-    expect(layout.find('[data-testid="answer-adapter"]').exists()).toBe(true);
-    expect(layout.classes()).toContain(
-      "lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
+    expect(layout.find('[data-testid="game-dashboard"]').exists()).toBe(true);
+    expect(
+      layout.find('[data-testid="answer-dashboard-reveal"]').exists(),
+    ).toBe(true);
+    // Bob led before this round: Alice moved up past him
+    const rows = layout.findAll('[data-testid="dashboard-leaderboard-row"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].text()).toContain("Alice");
+    expect(rows[0].text()).toContain("+200");
+    expect(rows[0].text()).toContain(
+      "providers.music_quiz.dashboard_rank_up:1",
     );
+    expect(rows[1].text()).toContain("Bob");
+    expect(rows[1].text()).toContain("+0");
+    expect(rows[1].text()).toContain(
+      "providers.music_quiz.dashboard_rank_down:1",
+    );
+    expect(
+      wrapper.get('[data-testid="music-quiz-dashboard-clock"]').text(),
+    ).toContain("providers.music_quiz.dashboard_next_round");
+    expect(
+      wrapper.find('[data-testid="music-quiz-dashboard-timer-bar"]').exists(),
+    ).toBe(false);
     wrapper.unmount();
   });
 
-  it("leaves the reveal countdown to game types that render their own", () => {
-    mockResolveMusicQuizDefinition.mockReturnValue(
-      createDefinition({ usesRevealCountdown: true }),
-    );
+  it("names the fastest player above a game's own layout and keeps its countdown out of the header", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
     dashboardMock.state.value = lobbyState({
       phase: "reveal",
       current_round: {
         ...guessTheSongRound,
         auto_advance_at: Date.now() / 1000 + 8,
+        fastest: { name: "Alice", seconds: 2.5 },
       },
-      players: [player("Alice", 100)],
+      players: [player("Alice", 100, 100)],
     });
     const wrapper = mountView();
 
+    expect(wrapper.find('[data-testid="present-body"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="round-fastest"]').text()).toContain(
+      "providers.music_quiz.stats_round_fastest:Alice",
+    );
     expect(
-      wrapper.find('[data-testid="music-quiz-dashboard-next-round"]').exists(),
+      wrapper.get('[data-testid="music-quiz-dashboard-next-round"]').text(),
+    ).toContain("providers.music_quiz.next_round_in");
+    expect(
+      wrapper.find('[data-testid="music-quiz-dashboard-clock"]').exists(),
     ).toBe(false);
+    expect(wrapper.find('[data-testid="game-dashboard"]').exists()).toBe(false);
     wrapper.unmount();
   });
 
-  it("celebrates the finale with a podium and the winner text", async () => {
+  it("hands the finale the top of the board, the winner and the awards", () => {
     dashboardMock.state.value = lobbyState({
       phase: "finished",
       current_round: { ...guessTheSongRound, image_url: null },
-      players: [player("Alice", 300), player("Bob", 100)],
+      players: Array.from({ length: 10 }, (_, index) =>
+        player(`P${index}`, 1000 - index * 100),
+      ),
+      awards: [{ kind: "most_correct", names: ["P0"], value: 3 }],
     });
     const wrapper = mountView();
-    await flushPromises();
 
-    expect(
-      wrapper.find('[data-testid="music-quiz-dashboard-finished"]').exists(),
-    ).toBe(true);
-    expect(wrapper.get('[data-testid="podium"]').attributes("data-rows")).toBe(
-      "2",
-    );
-    expect(wrapper.text()).toContain("providers.music_quiz.winner_single");
-    expect(mockCelebrate).toHaveBeenCalledOnce();
+    const finale = wrapper.get('[data-testid="music-quiz-dashboard-finished"]');
+    expect(finale.attributes("data-rows")).toBe("8");
+    expect(finale.attributes("data-awards")).toBe("1");
+    expect(finale.text()).toContain("providers.music_quiz.winner_single");
     wrapper.unmount();
   });
 
   it("returns to the waiting screen when the game is removed mid-cast", async () => {
     dashboardMock.state.value = lobbyState();
     const wrapper = mountView();
-    expect(wrapper.find('[data-testid="qr-card"]').exists()).toBe(true);
+    expect(
+      wrapper.find('[data-testid="music-quiz-dashboard-lobby"]').exists(),
+    ).toBe(true);
 
     dashboardMock.state.value = null;
     await nextTick();

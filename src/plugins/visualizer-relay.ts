@@ -3,17 +3,25 @@
  *
  * The relay (provided by the `milkdrop_visualizer` server plugin) taps the
  * audio the server already decodes for the player's playback and streams
- * timestamped waveform (and beat) frames over a plain WebSocket. This client
+ * timestamped waveform (and beat) frames over a plain WebSocket, or over a
+ * data channel the server bridges to it in a remote (WebRTC) session. This client
  * keeps a clock sync against the server, buffers frames in a FrameScheduler,
  * and exposes a pull API for the render loop.
  */
 
+import { ref, watch, type WatchStopHandle } from "vue";
 import { parseVisualizerBinary } from "@/helpers/visualizer/binaryFrames";
 import { FrameScheduler } from "@/helpers/visualizer/frameScheduler";
 import { ClockSync, computeTimeSample } from "@/helpers/visualizer/timeSync";
 import { isVisualizerSupported } from "@/composables/visualizer/useVisualizerEngine";
-import api from "@/plugins/api";
+import api, { ConnectionState } from "@/plugins/api";
 import { authManager } from "@/plugins/auth";
+import {
+  type ChannelSocket,
+  SOCKET_OPEN,
+  wrapDataChannel,
+} from "@/plugins/remote/data-channel-socket";
+import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 
 const N_SAMPLES = 1024; // matches butterchurn's fixed internal buffers
@@ -23,6 +31,10 @@ const TIME_SYNC_BURST_INTERVAL_MS = 250;
 const TIME_SYNC_INTERVAL_MS = 5000;
 // Close code the relay uses to reject authentication (mirrors the Sendspin proxy).
 const AUTH_FAILED_CODE = 4001;
+// The server bridges channels with this label prefix to the relay route; the
+// suffix is unique per open, so a new channel never collides with one closing.
+const CHANNEL_LABEL_PREFIX = "ws:milkdrop_visualizer:";
+const CHANNEL_ID_BYTES = 16;
 
 export type RelayState = "connecting" | "streaming" | "waiting" | "closed";
 
@@ -62,6 +74,10 @@ function relayUrl(playerQuery?: string): string {
   return `${wsScheme}://${host}/milkdrop_visualizer${query}`;
 }
 
+// Set when the server refused the relay channel; cleared by the next API session.
+const relayRefused = ref(false);
+let stopRefusalReset: WatchStopHandle | null = null;
+
 /**
  * Whether the MilkDrop Visualizer server plugin is loaded and available.
  */
@@ -72,20 +88,71 @@ export function visualizerProviderAvailable(): boolean {
 /**
  * Whether this session can actually render the visualizer.
  *
- * The plugin being available is not enough: the canvas needs WebGL2, and a
- * remote (WebRTC) session cannot reach the relay route at all. Views gate their
+ * The plugin being available is not enough: the canvas needs WebGL2, and the
+ * server must accept the relay channel of a remote session. Views gate their
  * "visualizer is on" state on this so the dark-palette / album-art-swap styling
  * is never applied over a canvas that stays transparent.
  */
 export function visualizerCanRender(): boolean {
-  if (api.isRemoteConnection.value) return false;
-  return isVisualizerSupported();
+  return isVisualizerSupported() && !relayRefused.value;
+}
+
+// The dashboard id the server put in the launched url. Reports carry it so a
+// server with several displays can tell whose report it is logging.
+function reportingDashboardId(): string | undefined {
+  const value = router.currentRoute.value.query.dashboard_id;
+  return typeof value === "string" ? value : undefined;
+}
+
+let capabilityReported = false;
+
+/**
+ * Report this display's render capabilities to the server, once per page load.
+ *
+ * Cast and TV receivers vary wildly in graphics support and have no reachable
+ * console; the server logs this report so it is knowable which devices can
+ * render MilkDrop and which cannot. Sent over the main API socket, so a
+ * display that cannot render (and thus never opens a relay connection) still
+ * gets its probe result recorded.
+ *
+ * :param renderer: Which renderer the display ended up with.
+ * :param gpu: What the GL context reports it draws with.
+ * :param error: Why the engine failed to start, if it did.
+ */
+export async function reportVisualizerCapability(
+  renderer: "butterchurn" | "none",
+  gpu?: string,
+  error?: string,
+): Promise<void> {
+  if (capabilityReported || !authManager.isDashboardViewer()) return;
+  capabilityReported = true;
+  try {
+    await api.sendCommand(
+      "milkdrop_visualizer/report_capability",
+      {
+        webgl2: isVisualizerSupported(),
+        renderer,
+        user_agent: navigator.userAgent,
+        gpu,
+        error,
+        dashboard_id: reportingDashboardId(),
+      },
+      // a failing report would otherwise toast on a display nobody can reach
+      { suppressGlobalError: true },
+    );
+  } catch (reportError) {
+    console.warn("[visualizer] could not report capability:", reportError);
+  }
 }
 
 export class VisualizerRelayClient {
   readonly scheduler = new FrameScheduler();
   private clock = new ClockSync();
-  private ws: WebSocket | null = null;
+  private ws: ChannelSocket | null = null;
+  // Invalidates a data channel still opening when its session or client ends.
+  private openAttempt = 0;
+  private authenticated = false;
+  private sessionWatch: WatchStopHandle | null = null;
   private closed = false;
   private reconnectTimer: number | null = null;
   private timeSyncTimer: number | null = null;
@@ -101,6 +168,7 @@ export class VisualizerRelayClient {
 
   connect(): void {
     this.closed = false;
+    if (api.isRemoteConnection.value) this.watchSessions();
     this.openSocket();
   }
 
@@ -117,9 +185,11 @@ export class VisualizerRelayClient {
 
   close(): void {
     this.closed = true;
+    this.openAttempt += 1;
+    this.stopSessionWatch();
     this.clearTimers();
     this.clearBeatTimers();
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+    if (this.ws && this.ws.readyState === SOCKET_OPEN) {
       this.ws.send(
         JSON.stringify({
           type: "client/goodbye",
@@ -144,6 +214,10 @@ export class VisualizerRelayClient {
   }
 
   private openSocket(): void {
+    if (api.isRemoteConnection.value) {
+      void this.openChannel();
+      return;
+    }
     const url = relayUrl(this.playerQuery);
     if (!url) {
       this.scheduleReconnect();
@@ -152,7 +226,7 @@ export class VisualizerRelayClient {
     this.setState("connecting");
     const ws = new WebSocket(url);
     ws.binaryType = "arraybuffer";
-    this.ws = ws;
+    this.attach(ws, false);
 
     ws.onopen = () => {
       // Ingress sessions are authenticated by Home Assistant via headers;
@@ -164,15 +238,50 @@ export class VisualizerRelayClient {
       }
       ws.send(JSON.stringify({ type: "auth", token: authManager.getToken() }));
     };
-    ws.onmessage = (event) => this.handleMessage(event);
-    ws.onclose = (event) => {
-      this.clearTimers();
-      this.clearBeatTimers();
-      this.clock.clear();
-      this.scheduler.clear();
-      // No onColor: the canvas keeps its tint across a reconnect on purpose;
-      // stream/start clears it when the server no longer serves color.
-      this.colorPalette = {};
+  }
+
+  private async openChannel(): Promise<void> {
+    // The server only accepts the channel once the API session has signed in;
+    // the session watch opens it then.
+    if (api.state.value !== ConnectionState.INITIALIZED) {
+      this.setState("waiting");
+      return;
+    }
+    this.setState("connecting");
+    const attempt = ++this.openAttempt;
+    const channel = await api.openDataChannel(
+      `${CHANNEL_LABEL_PREFIX}${channelId()}`,
+    );
+    if (attempt !== this.openAttempt) {
+      // the client closed or a new session started while the channel was opening
+      channel?.close();
+      return;
+    }
+    if (!channel) {
+      this.refused();
+      return;
+    }
+    const socket = wrapDataChannel(channel);
+    this.attach(socket, true);
+    // No URL to carry the player here, so the auth message names it.
+    socket.send(
+      JSON.stringify({
+        type: "auth",
+        token: authManager.getToken(),
+        player: this.playerQuery,
+      }),
+    );
+  }
+
+  private attach(socket: ChannelSocket, overChannel: boolean): void {
+    this.ws = socket;
+    this.authenticated = false;
+    socket.onmessage = (event) => this.handleMessage(event);
+    socket.onclose = (event) => {
+      // a data channel reports an error and then its close
+      if (this.ws !== socket) return;
+      this.ws = null;
+      this.resetStream();
       if (this.closed) return;
       if (event.code === AUTH_FAILED_CODE) {
         console.warn("[visualizer] relay authentication rejected");
@@ -180,9 +289,55 @@ export class VisualizerRelayClient {
         this.setState("closed");
         return;
       }
+      // A data channel carries no close code, so one that closes before
+      // auth_ok was refused (no relay, or authentication failed).
+      if (overChannel && !this.authenticated) {
+        this.refused();
+        return;
+      }
       this.setState("waiting");
       this.scheduleReconnect();
     };
+  }
+
+  // Retrying on the same session only gets refused again.
+  private refused(): void {
+    console.warn("[visualizer] relay channel refused");
+    this.setState("closed");
+    // views drop the canvas and its styling until the next session
+    markRelayRefused();
+  }
+
+  // Every new API session gets a fresh channel: one from an earlier session is
+  // dead, and one refused there may be accepted now.
+  private watchSessions(): void {
+    this.sessionWatch = watch(
+      () => api.state.value,
+      (state, previous) => {
+        if (state !== ConnectionState.INITIALIZED || previous === state) return;
+        if (this.closed) return;
+        this.openAttempt += 1;
+        const stale = this.ws;
+        this.ws = null;
+        stale?.close();
+        this.resetStream();
+        this.openSocket();
+      },
+    );
+  }
+
+  private stopSessionWatch(): void {
+    this.sessionWatch?.();
+    this.sessionWatch = null;
+  }
+
+  private resetStream(): void {
+    this.clearTimers();
+    this.clearBeatTimers();
+    this.clock.clear();
+    this.scheduler.clear();
+    // No onColor: the canvas keeps its palette across a reconnect on purpose.
+    this.colorPalette = {};
   }
 
   private handleMessage(event: MessageEvent): void {
@@ -199,6 +354,7 @@ export class VisualizerRelayClient {
         return;
       }
       if (message.type === "auth_ok") {
+        this.authenticated = true;
         if (this.ws) this.startTimeSync(this.ws);
       } else if (
         message.type === "color" &&
@@ -245,16 +401,6 @@ export class VisualizerRelayClient {
           for (const ts of pending) this.scheduleDownbeat(ts);
         }
       } else if (message.type === "stream/start") {
-        // The server advertises the message types it will serve. Without
-        // "color" (color_tint disabled) no color message will ever replace a
-        // tint kept across a reconnect, so it has to be dropped here.
-        const types = (
-          message.payload as { visualizer?: { types?: unknown } } | undefined
-        )?.visualizer?.types;
-        if (Array.isArray(types) && !types.includes("color")) {
-          this.colorPalette = {};
-          this.callbacks.onColor?.({});
-        }
         this.setState("streaming");
       } else if (
         message.type === "stream/clear" ||
@@ -282,10 +428,10 @@ export class VisualizerRelayClient {
     }
   }
 
-  private startTimeSync(ws: WebSocket): void {
+  private startTimeSync(ws: ChannelSocket): void {
     let burst = 0;
     const sendPing = () => {
-      if (ws.readyState !== WebSocket.OPEN) return;
+      if (ws.readyState !== SOCKET_OPEN) return;
       ws.send(
         JSON.stringify({
           type: "client/time",
@@ -344,17 +490,6 @@ export class VisualizerRelayClient {
     }, RECONNECT_DELAY_MS);
   }
 
-  /**
-   * Tell the server why this viewer cannot render.
-   *
-   * Cast displays and kiosks have no reachable console, so an engine that fails
-   * to start would otherwise be indistinguishable from a broken relay.
-   */
-  reportError(message: string): void {
-    if (this.ws?.readyState !== WebSocket.OPEN) return;
-    this.ws.send(JSON.stringify({ type: "client/error", message }));
-  }
-
   private clearTimers(): void {
     if (this.timeSyncTimer !== null) {
       clearInterval(this.timeSyncTimer);
@@ -365,4 +500,26 @@ export class VisualizerRelayClient {
       this.reconnectTimer = null;
     }
   }
+}
+
+// Not crypto.randomUUID, which needs a secure context (https).
+function channelId(): string {
+  return Array.from(
+    crypto.getRandomValues(new Uint8Array(CHANNEL_ID_BYTES)),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+function markRelayRefused(): void {
+  relayRefused.value = true;
+  if (stopRefusalReset) return;
+  stopRefusalReset = watch(
+    () => api.state.value,
+    (state, previous) => {
+      if (state !== ConnectionState.INITIALIZED || previous === state) return;
+      stopRefusalReset?.();
+      stopRefusalReset = null;
+      relayRefused.value = false;
+    },
+  );
 }

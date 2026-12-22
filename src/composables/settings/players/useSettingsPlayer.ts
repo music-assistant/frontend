@@ -1,5 +1,10 @@
 import { getPlayerName } from "@/helpers/player_config";
-import { isBuiltinPlayer, isPlayerUnavailable } from "@/helpers/players";
+import {
+  canHidePlayer,
+  getPlayerSetupReason,
+  isBuiltinPlayer,
+  isPlayerUnavailable,
+} from "@/helpers/players";
 import { api } from "@/plugins/api";
 import type { PlayerConfig } from "@/plugins/api/interfaces";
 import { computed, type Ref } from "vue";
@@ -12,8 +17,16 @@ export function useSettingsPlayer(playerConfig: Ref<PlayerConfig>) {
   const isThisDevice = computed(
     () => player.value !== undefined && isBuiltinPlayer(player.value),
   );
+  // hidden in the user interface; an audio input, which always is, does not count
+  const isHidden = computed(
+    () => canHidePlayer(player.value) && player.value.hide_in_ui,
+  );
   const needsSetup = computed(
     () => playerConfig.value.enabled && (player.value?.needs_setup ?? false),
+  );
+  // why the player needs setup or can not play, when it says so
+  const setupReason = computed(() =>
+    playerConfig.value.enabled ? getPlayerSetupReason(player.value) : undefined,
   );
   const providerName = computed(() => {
     const deviceInfo = player.value?.device_info;
@@ -31,7 +44,9 @@ export function useSettingsPlayer(playerConfig: Ref<PlayerConfig>) {
     playerName,
     isUnavailable,
     isThisDevice,
+    isHidden,
     needsSetup,
+    setupReason,
     providerName,
     outputProtocols,
   };

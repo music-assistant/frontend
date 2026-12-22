@@ -11,20 +11,31 @@ import {
   getPreset,
   randomPresetName,
 } from "@/helpers/visualizer/presetLibrary";
-import { qualityProfile } from "@/helpers/visualizer/quality";
+import {
+  boundedRenderSize,
+  qualityProfile,
+  type QualityProfile,
+} from "@/helpers/visualizer/quality";
 
 const N_SAMPLES = 1024;
 const ZERO_LEVEL = 0x80;
 const SILENCE = new Uint8Array(N_SAMPLES).fill(ZERO_LEVEL);
 const STARVATION_MS = 300;
 const PRESET_BLEND_SEC = 2.7;
+// rAF timestamps sit on the panel's tick grid give or take rounding; this
+// keeps a tick that lands exactly on a deadline from reading as early
+const PACING_TOLERANCE_MS = 2;
 // The waveform is ramped down to silence over DECAY_MS before the loop halts,
 // and back up over ATTACK_MS on resume. Exported so the layer fades in step.
 export const DECAY_MS = 1500;
 export const ATTACK_MS = 1000;
 
 export interface VisualizerEngine {
-  loadPresetByName(name: string, blendSec?: number): Promise<void>;
+  /**
+   * Load a preset by name, or a random one if it is gone. Resolves with the
+   * loaded name, or "" if none loaded.
+   */
+  loadPresetByName(name: string, blendSec?: number): Promise<string>;
   loadRandomPreset(): Promise<string>;
   /**
    * Suspend the render loop (playback paused/stopped) or resume it.
@@ -32,28 +43,85 @@ export interface VisualizerEngine {
    * @param ramp - ramp the waveform down/up first; false switches on the spot.
    */
   setPaused(paused: boolean, ramp?: boolean): void;
+  /**
+   * Color the preset's own waveform and borders from the artwork palette,
+   * instead of washing the whole frame in a single hue. Transitions over 1.5s.
+   *
+   * :param colors: Four 0-255 rgb triples (waveform, outer border, inner
+   *   border, motion vectors), or null to fade them back to the preset's own
+   *   colors.
+   */
+  setPaletteColors(
+    colors: readonly (readonly [number, number, number])[] | null,
+  ): void;
+  /**
+   * Remap the whole image into a palette ramp, keeping the preset's own
+   * luminance.
+   *
+   * :param colors: Ramp anchors ordered dark to light as 0-255 rgb triples,
+   *   or null to fade the remap out.
+   * :param strength: 0-1 blend strength at the end of the transition.
+   */
+  setPaletteRamp(
+    colors: readonly (readonly [number, number, number])[] | null,
+    strength: number,
+  ): void;
+  // what the GL context reports it is drawing with
+  readonly renderer: string;
   destroy(): void;
 }
 
 /**
- * Whether the browser can run butterchurn (WebGL2 required).
+ * Whether the browser can run butterchurn (WebGL2 and WebAssembly required).
  *
  * Probed once and cached: this runs inside every hosting view's
  * visualizerActive computed, which re-evaluates on each preference write.
  * An uncached probe would spawn a throwaway WebGL2 context per call, and
  * Chrome drops the oldest live context on overflow — the running visualizer.
  */
-let webgl2Supported: boolean | null = null;
+let visualizerSupported: boolean | null = null;
+const UNKNOWN_RENDERER = "unknown";
+let probedRenderer = UNKNOWN_RENDERER;
 
 export function isVisualizerSupported(): boolean {
-  if (webgl2Supported === null) {
+  if (visualizerSupported === null) {
+    let gl: WebGL2RenderingContext | null = null;
     try {
-      webgl2Supported = !!document.createElement("canvas").getContext("webgl2");
+      gl = document.createElement("canvas").getContext("webgl2");
+      visualizerSupported = typeof WebAssembly === "object" && !!gl;
     } catch {
-      webgl2Supported = false;
+      visualizerSupported = false;
+    }
+    // Separately guarded: the unmasked string names the actual driver (a
+    // software rasterizer also reports WebGL2), but a driver that throws on
+    // the query must cost us the string, not the visualizer.
+    if (gl) {
+      try {
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        probedRenderer =
+          String(
+            (info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) ||
+              gl.getParameter(gl.RENDERER),
+          ) || UNKNOWN_RENDERER;
+      } catch {
+        probedRenderer = UNKNOWN_RENDERER;
+      }
     }
   }
-  return webgl2Supported;
+  return visualizerSupported;
+}
+
+/**
+ * What this device reports it draws with.
+ *
+ * Read from the support probe rather than the visualizer's canvas: butterchurn
+ * renders into its own OffscreenCanvas and takes a 2D context on the canvas it
+ * is given, so asking that canvas for a webgl2 context returns null and would
+ * report every display as unknown.
+ */
+export function visualizerRenderer(): string {
+  isVisualizerSupported();
+  return probedRenderer;
 }
 
 // One never-resumed AudioContext satisfies butterchurn's constructor; the
@@ -81,36 +149,50 @@ function resolveButterchurnModule(module: unknown): ButterchurnStatic {
   throw new Error("unexpected butterchurn module shape");
 }
 
+export interface VisualizerEngineOptions {
+  // upper bound on render rate
+  maxFps?: number;
+}
+
 /**
  * Create the engine on a canvas. Returns null when WebGL2 is unavailable.
  *
  * @param canvas - the target canvas element.
  * @param getFrame - returns the waveform frame for "now", or null when none.
- * @param quality - render quality tier; defaults to the "high" profile.
+ * @param quality - a quality profile, or the name of a user-facing tier.
+ * @param options - extra engine options, e.g. a frame rate cap.
  */
 export async function createVisualizerEngine(
   canvas: HTMLCanvasElement,
   getFrame: () => Uint8Array | null,
-  quality?: string,
+  quality?: string | QualityProfile,
+  options?: VisualizerEngineOptions,
 ): Promise<VisualizerEngine | null> {
   if (!isVisualizerSupported()) return null;
   const butterchurn = resolveButterchurnModule(await import("butterchurn"));
   sharedAudioContext ??= new AudioContext();
-  const profile = qualityProfile(quality);
+  const profile =
+    typeof quality === "object" ? quality : qualityProfile(quality);
 
   // Butterchurn's screen pass sets the GL viewport to exactly the width and
   // height it was given (its pixelRatio option only scales internal render
   // textures and defaults to devicePixelRatio, double-scaling if unmanaged).
   // So: size the canvas drawing buffer ourselves, hand butterchurn those
   // same dimensions, and pin its pixelRatio to 1. The quality profile
-  // supplies the dpr cap and render scale (CSS stretches the result).
-  const scale =
-    Math.min(window.devicePixelRatio || 1, profile.maxDpr) *
-    profile.renderScale;
-  const deviceSize = () => ({
-    width: Math.round(canvas.clientWidth * scale),
-    height: Math.round(canvas.clientHeight * scale),
-  });
+  // supplies the dpr cap, render scale, aspect cap and pixel budget (CSS
+  // scales the result up; `object-fit: cover` crops when the aspect was
+  // capped below the element's).
+  const deviceSize = () => {
+    const scale =
+      Math.min(window.devicePixelRatio || 1, profile.maxDpr) *
+      profile.renderScale;
+    return boundedRenderSize(
+      Math.round(canvas.clientWidth * scale),
+      Math.round(canvas.clientHeight * scale),
+      profile,
+    );
+  };
+
   let { width, height } = deviceSize();
   canvas.width = width;
   canvas.height = height;
@@ -125,8 +207,12 @@ export async function createVisualizerEngine(
       meshWidth: profile.meshWidth,
       meshHeight: profile.meshHeight,
       outputFXAA: profile.outputFXAA,
+      // v3 presets ship eel-compiled equations only; never fall back to the JS interpreter
+      onlyUseWASM: true,
     },
   );
+
+  const renderer = visualizerRenderer();
 
   let rafHandle: number | null = null;
   let lastFrame: Uint8Array = SILENCE;
@@ -184,10 +270,29 @@ export async function createVisualizerEngine(
     return scaledFrame;
   };
 
-  const renderLoop = () => {
+  const maxFps = options?.maxFps ?? 0;
+  const frameIntervalMs = maxFps ? 1000 / maxFps : 0;
+  let nextRenderAt = 0;
+
+  // Deadlines step a whole interval from the previous deadline, not from the
+  // tick that met it, so the average holds at the cap on any panel rate.
+  const frameDue = (frameTime: number): boolean => {
+    if (!frameIntervalMs) return true;
+    if (frameTime < nextRenderAt - PACING_TOLERANCE_MS) return false;
+    nextRenderAt += frameIntervalMs;
+    // A whole interval behind (hidden, halted or a long frame): start over
+    // from here rather than render the missed frames back to back.
+    if (nextRenderAt <= frameTime) nextRenderAt = frameTime + frameIntervalMs;
+    return true;
+  };
+
+  const renderLoop = (frameTime: number) => {
     if (destroyed) return;
     rafHandle = requestAnimationFrame(renderLoop);
     if (document.visibilityState !== "visible") return;
+    if (!frameDue(frameTime)) return;
+    const now = performance.now();
+
     const gain = currentGain();
     if (paused && gain <= 0) {
       // Wound down: only halting the loop stops the time-driven motion.
@@ -200,8 +305,8 @@ export async function createVisualizerEngine(
       const frame = getFrame();
       if (frame) {
         lastFrame = frame;
-        lastFrameAt = performance.now();
-      } else if (performance.now() - lastFrameAt > STARVATION_MS) {
+        lastFrameAt = now;
+      } else if (now - lastFrameAt > STARVATION_MS) {
         lastFrame = SILENCE;
       }
     }
@@ -210,12 +315,8 @@ export async function createVisualizerEngine(
 
   const resizeObserver = new ResizeObserver(() => {
     const size = deviceSize();
-    if (
-      !size.width ||
-      !size.height ||
-      (size.width === width && size.height === height)
-    )
-      return;
+    if (!size.width || !size.height) return;
+    if (size.width === width && size.height === height) return;
     width = size.width;
     height = size.height;
     canvas.width = width;
@@ -229,21 +330,30 @@ export async function createVisualizerEngine(
   rafHandle = requestAnimationFrame(renderLoop);
 
   return {
+    renderer,
     async loadPresetByName(name: string, blendSec = PRESET_BLEND_SEC) {
-      const preset = await getPreset(name);
-      if (!preset || destroyed) return;
+      // A stored name can be a preset v3 dropped.
+      let loadedName = name;
+      let preset = await getPreset(name);
+      if (!preset) {
+        loadedName = await randomPresetName();
+        preset = loadedName ? await getPreset(loadedName) : undefined;
+      }
+      if (!preset || destroyed) return "";
       // A halted loop has no frames to blend across.
-      visualizer.loadPreset(preset, rafHandle === null ? 0 : blendSec);
+      const blend = rafHandle === null ? 0 : blendSec;
+      const loaded = await visualizer.loadPreset(preset, blend);
       redrawIfHalted();
+      // Torn down mid-load: nothing of it is on screen.
+      return loaded && !destroyed ? loadedName : "";
     },
     async loadRandomPreset() {
       const name = await randomPresetName();
       const preset = await getPreset(name);
-      if (preset && !destroyed) {
-        visualizer.loadPreset(preset, 0);
-        redrawIfHalted();
-      }
-      return name;
+      if (!preset || destroyed) return "";
+      const loaded = await visualizer.loadPreset(preset, 0);
+      redrawIfHalted();
+      return loaded ? name : "";
     },
     setPaused(value: boolean, ramp = true) {
       if (destroyed || value === paused) return;
@@ -262,10 +372,21 @@ export async function createVisualizerEngine(
       lastFrameAt = 0;
       if (rafHandle === null) rafHandle = requestAnimationFrame(renderLoop);
     },
+    setPaletteColors(colors) {
+      if (destroyed) return;
+      visualizer.setPaletteColors(colors);
+    },
+    setPaletteRamp(colors, strength) {
+      if (destroyed) return;
+      visualizer.setPaletteRamp(colors, strength);
+    },
     destroy() {
       destroyed = true;
       if (rafHandle !== null) cancelAnimationFrame(rafHandle);
       resizeObserver.disconnect();
+      // Every engine holds its own WebGL2 context and rebuilds are routine;
+      // Chrome drops the oldest live context on overflow.
+      visualizer.loseGLContext();
     },
   };
 }

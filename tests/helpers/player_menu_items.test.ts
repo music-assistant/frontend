@@ -1,3 +1,4 @@
+import MenuItemIcon from "@/components/MenuItemIcon.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import api from "@/plugins/api";
 import {
@@ -8,6 +9,7 @@ import {
   PLAYER_CONTROL_NONE,
   PlayerFeature,
   PlayerType,
+  ProtocolRole,
   type AIRadioHost,
   type AIRadioQueueDJStatus,
   type Player,
@@ -17,7 +19,10 @@ import {
   RepeatMode,
   Scope,
 } from "@/plugins/api/interfaces";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getLucideIcon } from "@/helpers/icon";
+import { AudioWaveform } from "@lucide/vue";
+import { mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playerQueue } from "../fixtures/playerQueue";
 import { playerSource } from "../fixtures/playerSource";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
@@ -29,6 +34,7 @@ const {
   hasScope,
   hostsRef,
   openAnnouncementDialog,
+  overlayAvailableRef,
   queueDjStatusRef,
   togglePlayerPower,
   routerPush,
@@ -41,6 +47,7 @@ const {
   hasScope: vi.fn<(scope: Scope) => boolean>(),
   hostsRef: { value: [] as AIRadioHost[] },
   openAnnouncementDialog: vi.fn(),
+  overlayAvailableRef: { value: false },
   queueDjStatusRef: { value: {} as AIRadioQueueDJStatus },
   togglePlayerPower: vi.fn(),
   routerPush: vi.fn(),
@@ -52,12 +59,28 @@ const {
   },
 }));
 
-vi.mock("@/plugins/api", () => ({
-  default: {
+vi.mock("@/plugins/api", () => {
+  const api = {
     players: {},
+    providerManifests: { chromecast: { name: "Chromecast" } },
     playerCommandShuffle: vi.fn(),
     playerCommandRepeat: vi.fn(),
+    queueCommandTransfer: vi.fn(),
+  };
+  return { api, default: api };
+});
+
+const { webPlayerMock } = vi.hoisted(() => ({
+  webPlayerMock: {
+    player_id: "this_browser",
+    tabMode: "sendspin",
+    unlockAudio: vi.fn(() => Promise.resolve(true)),
   },
+}));
+
+vi.mock("@/plugins/web_player", () => ({
+  webPlayer: webPlayerMock,
+  isPlaybackMode: (mode: string) => mode === "sendspin",
 }));
 
 vi.mock("@/plugins/auth", () => ({
@@ -101,7 +124,7 @@ vi.mock("@/composables/useAnnouncement", () => ({
 vi.mock("@/composables/useAudioOverlay", () => ({
   useAudioOverlay: () => ({
     openOverlayDialog: vi.fn(),
-    overlayAvailable: { value: false },
+    overlayAvailable: overlayAvailableRef,
   }),
 }));
 
@@ -320,6 +343,19 @@ describe("getPlayerMenuItems settings shortcuts", () => {
     ).toEqual(["settings.queue_settings", "settings.player_settings"]);
   });
 
+  it.each([PlayerType.VISUALIZER, PlayerType.LIGHT])(
+    "leaves out the DSP settings for a %s player, which plays no audio",
+    (type) => {
+      const menuItems = getPlayerMenuItems(makePlayer({ type }), undefined, {
+        context: "queue",
+      });
+
+      expect(
+        openSettingsItem(menuItems)?.subItems?.map((item) => item.label),
+      ).toEqual(["settings.player_settings"]);
+    },
+  );
+
   it("leaves out the queue settings while playing from another source", () => {
     const menuItems = getPlayerMenuItems(makePlayer(), undefined, {
       context: "queue",
@@ -353,7 +389,7 @@ describe("getPlayerMenuItems settings shortcuts", () => {
   });
 });
 
-describe("getPlayerMenuItems save queue as playlist", () => {
+describe("getPlayerMenuItems add queue to playlist", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -363,14 +399,14 @@ describe("getPlayerMenuItems save queue as playlist", () => {
       context: "queue",
     }).map((item) => item.label);
 
-  it("offers saving the queue to a member", () => {
-    expect(labels()).toContain("save_queue_as_playlist");
+  it("offers adding the queue to a member", () => {
+    expect(labels()).toContain("add_queue_to_playlist");
   });
 
-  it("keeps saving the queue from a role that may not change the library", () => {
+  it("keeps adding the queue from a role that may not change the library", () => {
     hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.guest));
 
-    expect(labels()).not.toContain("save_queue_as_playlist");
+    expect(labels()).not.toContain("add_queue_to_playlist");
   });
 });
 
@@ -654,6 +690,120 @@ describe("getPlayerMenuItems ai dj", () => {
   });
 });
 
+describe("getPlayerMenuItems select source", () => {
+  afterEach(() => {
+    api.players = {};
+  });
+
+  it("names the protocol an app from outside plays on", () => {
+    const player = makePlayer({
+      source_list: [
+        playerSource({ id: "kitchen", name: "Queue", passive: false }),
+        playerSource({ id: "youtube", name: "YouTube" }),
+      ],
+      active_source: "youtube",
+      active_output_protocol: null,
+      protocols: [
+        {
+          protocol_id: "cast-1",
+          domain: "chromecast",
+          provider: "chromecast",
+          role: ProtocolRole.AUDIO,
+          available: true,
+          active: true,
+        },
+      ],
+    });
+
+    expect(sourceEntries(player).map((item) => item.text)).toEqual([
+      "Queue",
+      "YouTube • Chromecast",
+    ]);
+  });
+
+  it("names the player a source belongs to below its name", () => {
+    api.players = {
+      den: makePlayer({ player_id: "den", name: "Den" }),
+    } as unknown as typeof api.players;
+    const player = makePlayer({
+      source_list: [
+        playerSource({ id: "kitchen", name: "Queue", passive: false }),
+        playerSource({
+          id: "den-line-in",
+          name: "Line In",
+          passive: false,
+          owner_player_id: "den",
+        }),
+      ],
+    });
+
+    expect(
+      sourceEntries(player).map(({ text, subtitle }) => ({ text, subtitle })),
+    ).toEqual([
+      { text: "Line In", subtitle: "Den" },
+      { text: "Queue", subtitle: undefined },
+    ]);
+  });
+
+  it("tells apart sources that share a name, sorted by their player", () => {
+    api.players = {
+      den: makePlayer({ player_id: "den", name: "Den" }),
+      attic: makePlayer({ player_id: "attic", name: "Attic" }),
+    } as unknown as typeof api.players;
+    const lineIn = (owner: string) =>
+      playerSource({
+        id: `${owner}-line-in`,
+        name: "Line In",
+        passive: false,
+        owner_player_id: owner,
+      });
+    const player = makePlayer({
+      source_list: [
+        playerSource({ id: "kitchen", name: "Queue", passive: false }),
+        lineIn("den"),
+        lineIn("attic"),
+      ],
+    });
+
+    const entries = sourceEntries(player);
+    expect(entries.map(({ text, subtitle }) => [text, subtitle])).toEqual([
+      ["Line In", "Attic"],
+      ["Line In", "Den"],
+      ["Queue", undefined],
+    ]);
+    // the menu renders an entry per label, so each must be unique
+    expect(new Set(entries.map((item) => item.label)).size).toBe(3);
+  });
+
+  function sourceEntries(player: Player): ContextMenuItem[] {
+    return (
+      getPlayerMenuItems(player, undefined, { context: "player" }).find(
+        (item) => item.label === "select_source",
+      )?.subItems ?? []
+    );
+  }
+});
+
+describe("audio overlay menu entry", () => {
+  afterEach(() => {
+    overlayAvailableRef.value = false;
+  });
+
+  it("uses a different icon from the waveform preference", () => {
+    overlayAvailableRef.value = true;
+    const item = getPlayerMenuItems(makePlayer(), makeQueue(), {
+      context: "queue",
+    }).find((entry) => entry.label === "audio_overlay");
+    const overlay = mount(MenuItemIcon, { props: { icon: item?.icon } });
+    const waveform = mount(MenuItemIcon, { props: { icon: AudioWaveform } });
+
+    expect(overlay.find("svg").exists()).toBe(true);
+    expect(overlay.html()).not.toBe(waveform.html());
+    overlay.unmount();
+    waveform.unmount();
+  });
+});
+
 describe("visualizer menu entry", () => {
   const VISUALIZER_LABEL = "settings.visualizer_enabled.label";
 
@@ -716,6 +866,27 @@ describe("shuffle and repeat", () => {
       (item) => item.label === label,
     );
   }
+
+  it("renders distinct SVG actions for enabling and disabling shuffle", () => {
+    const enableItem = entry(
+      makePlayer(),
+      "shuffle_enable",
+      makeQueue({ shuffle_enabled: false }),
+    );
+    const disableItem = entry(
+      makePlayer(),
+      "shuffle_disable",
+      makeQueue({ shuffle_enabled: true }),
+    );
+    const enable = mount(MenuItemIcon, { props: { icon: enableItem?.icon } });
+    const disable = mount(MenuItemIcon, { props: { icon: disableItem?.icon } });
+
+    expect(enable.find("svg").exists()).toBe(true);
+    expect(disable.find("svg").exists()).toBe(true);
+    expect(enable.html()).not.toBe(disable.html());
+    enable.unmount();
+    disable.unmount();
+  });
 
   // the queue is a source like any other, listed under the player's own id, so
   // the command names it and the server refuses it once something else has
@@ -929,5 +1100,177 @@ describe("shuffle and repeat", () => {
 
     expect(shown).not.toContain("shuffle_enable");
     expect(shown).not.toContain("select_repeat_mode");
+  });
+});
+
+describe("transfer queue", () => {
+  function transferItems(players: Player[]): ContextMenuItem[] {
+    api.players = Object.fromEntries(
+      players.map((p) => [p.player_id, p]),
+    ) as unknown as typeof api.players;
+    const menuItems = getPlayerMenuItems(
+      makePlayer(),
+      makeQueue({ active: true, items: 3 }),
+      { context: "queue" },
+    );
+    return (
+      menuItems.find((item) => item.label === "transfer_queue")?.subItems ?? []
+    );
+  }
+
+  async function targetOf(item: ContextMenuItem): Promise<string> {
+    await Promise.resolve(item.action?.());
+    return vi.mocked(api.queueCommandTransfer).mock.lastCall![1];
+  }
+
+  async function targetsOf(items: ContextMenuItem[]): Promise<string[]> {
+    const ids: string[] = [];
+    for (const item of items) ids.push(await targetOf(item));
+    return ids;
+  }
+
+  function target(overrides: Partial<Player>): Player {
+    return makePlayer({
+      enabled: true,
+      available: true,
+      output_protocols: [],
+      group_members: [],
+      ...overrides,
+    });
+  }
+
+  it("offers this device first even though it is hidden", async () => {
+    const items = transferItems([
+      target({ player_id: "kitchen" }),
+      target({ player_id: "attic", name: "Attic" }),
+      target({ player_id: "this_browser", hide_in_ui: true, private: true }),
+      target({ player_id: "garage", name: "Garage", hide_in_ui: true }),
+    ]);
+
+    expect(await targetsOf(items)).toEqual(["this_browser", "attic"]);
+    expect(items.map((item) => item.separatorAfter)).toEqual([true, false]);
+  });
+
+  it("shows the icon the user picked for this device", async () => {
+    const [device] = transferItems([
+      target({
+        player_id: "this_browser",
+        hide_in_ui: true,
+        private: true,
+        icon: "headphones",
+      }),
+    ]);
+
+    expect(device.icon).toBe(getLucideIcon("headphones"));
+  });
+
+  it("leaves out the separator when this device is the only target", async () => {
+    const items = transferItems([
+      target({ player_id: "this_browser", hide_in_ui: true, private: true }),
+    ]);
+
+    expect(items[0].separatorAfter).toBe(false);
+  });
+
+  it("offers this device while it plays in the source group", async () => {
+    const items = transferItems([
+      target({
+        player_id: "this_browser",
+        hide_in_ui: true,
+        private: true,
+        synced_to: "kitchen",
+      }),
+      target({ player_id: "attic", synced_to: "kitchen" }),
+    ]);
+
+    expect(await targetsOf(items)).toEqual(["this_browser"]);
+  });
+
+  it("unlocks this tab's audio before moving the queue to it", async () => {
+    vi.mocked(api.queueCommandTransfer).mockClear();
+    webPlayerMock.unlockAudio.mockClear();
+    const [device] = transferItems([
+      target({ player_id: "this_browser", hide_in_ui: true, private: true }),
+    ]);
+
+    await Promise.resolve(device.action?.());
+
+    expect(webPlayerMock.unlockAudio).toHaveBeenCalledOnce();
+    expect(api.queueCommandTransfer).toHaveBeenCalledWith(
+      expect.anything(),
+      "this_browser",
+    );
+  });
+
+  it("keeps the queue when this tab cannot play audio", async () => {
+    const { toast } = await import("vue-sonner");
+    vi.mocked(api.queueCommandTransfer).mockClear();
+    webPlayerMock.unlockAudio.mockResolvedValueOnce(false);
+    const [device] = transferItems([
+      target({ player_id: "this_browser", hide_in_ui: true, private: true }),
+    ]);
+
+    await Promise.resolve(device.action?.());
+
+    expect(api.queueCommandTransfer).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalled();
+  });
+
+  it("does not unlock audio when another tab plays for this device", async () => {
+    webPlayerMock.tabMode = "controls_only";
+    webPlayerMock.unlockAudio.mockClear();
+    try {
+      const [device] = transferItems([
+        target({ player_id: "this_browser", hide_in_ui: true, private: true }),
+      ]);
+
+      expect(await targetOf(device)).toBe("this_browser");
+      expect(webPlayerMock.unlockAudio).not.toHaveBeenCalled();
+    } finally {
+      webPlayerMock.tabMode = "sendspin";
+    }
+  });
+
+  it("does not unlock audio for another player", async () => {
+    webPlayerMock.unlockAudio.mockClear();
+    const [attic] = transferItems([target({ player_id: "attic" })]);
+
+    expect(await targetOf(attic)).toBe("attic");
+    expect(webPlayerMock.unlockAudio).not.toHaveBeenCalled();
+  });
+  it("offers this device when it is the synced member the menu shows", async () => {
+    api.players = Object.fromEntries(
+      [
+        target({ player_id: "kitchen" }),
+        target({
+          player_id: "this_browser",
+          hide_in_ui: true,
+          private: true,
+          synced_to: "kitchen",
+        }),
+      ].map((p) => [p.player_id, p]),
+    ) as unknown as typeof api.players;
+    const items =
+      getPlayerMenuItems(
+        target({ player_id: "this_browser", synced_to: "kitchen" }),
+        makeQueue({ queue_id: "kitchen", active: true, items: 3 }),
+        { context: "queue" },
+      ).find((item) => item.label === "transfer_queue")?.subItems ?? [];
+
+    expect(await targetsOf(items)).toEqual(["this_browser"]);
+  });
+
+  it("marks a target that leads a group with its member count", async () => {
+    const [device] = transferItems([
+      target({
+        player_id: "this_browser",
+        hide_in_ui: true,
+        private: true,
+        group_members: ["this_browser", "attic"],
+      }),
+      target({ player_id: "attic", synced_to: "this_browser" }),
+    ]);
+
+    expect(device.label).toMatch(/\+1$/);
   });
 });

@@ -11,20 +11,22 @@
       @open-auto-focus="preventOnScreenKeyboardOnOpen"
     >
       <!-- right padding keeps the search box clear of the sheet's close button -->
-      <SheetHeader class="flex-row items-center gap-3 border-b py-3 pl-4 pr-12">
+      <SheetHeader
+        class="flex-row items-center gap-3 border-b py-1.5 pl-4 pr-12"
+      >
         <ListPlus class="size-5 shrink-0 opacity-80" />
-        <SheetTitle class="truncate">{{ $t("add_playlist") }}</SheetTitle>
+        <SheetTitle class="truncate">{{ $t(title) }}</SheetTitle>
         <SearchInput
           v-model="search"
           clearable
           autocomplete="off"
-          class="ml-auto w-40 shrink-0 sm:w-64"
+          class="ml-auto max-w-40 min-w-24 flex-1 sm:max-w-64"
           :placeholder="$t('search')"
           :aria-label="$t('search')"
         />
       </SheetHeader>
       <SheetDescription class="sr-only">
-        {{ $t("add_playlist") }}
+        {{ $t(title) }}
       </SheetDescription>
 
       <ScrollArea class="h-full max-h-full overflow-hidden flex-1">
@@ -174,6 +176,8 @@ import { store } from "@/plugins/store";
 import { ListPlus } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
+const PLAYLIST_PAGE_SIZE = 500;
+
 const show = ref<boolean>(false);
 const playlists = ref<Playlist[]>([]);
 const createPlaylistProviders = ref<string[]>([]);
@@ -183,6 +187,11 @@ const showNameDialog = ref(false);
 const newPlaylistName = ref("");
 const newPlaylistProvider = ref<ProviderInstance>();
 const search = ref("");
+const queueId = ref<string>();
+
+const title = computed(() =>
+  queueId.value ? "add_queue_to_playlist" : "add_playlist",
+);
 
 const filteredPlaylists = computed(() => {
   const query = search.value.trim().toLowerCase();
@@ -202,8 +211,13 @@ onMounted(() => {
   eventbus.on("playlistdialog", async (evt: PlaylistDialogEvent) => {
     show.value = true;
     search.value = "";
-    selectedItems.value = evt.items;
+    queueId.value = evt.queueId;
     parentItem.value = evt.parentItem;
+    playlists.value = [];
+    createPlaylistProviders.value = [];
+    selectedItems.value = evt.queueId
+      ? await fetchQueueReferenceItem(evt.queueId)
+      : evt.items;
     await fetchPlaylists();
   });
   onBeforeUnmount(() => {
@@ -211,15 +225,17 @@ onMounted(() => {
   });
 });
 
+/** The queue's first item, which decides what playlists it may go into. */
+const fetchQueueReferenceItem = async function (id: string) {
+  const [first] = await api.getPlayerQueueItems(id, 1, 0);
+  return first?.media_item ? [first.media_item] : [];
+};
+
 const fetchPlaylists = async function () {
   // get all (editable) playlists that are suitable as target
   playlists.value = [];
   createPlaylistProviders.value = [];
-  const playlistResults = await api.getLibraryPlaylists(
-    undefined,
-    undefined,
-    undefined,
-  );
+  const playlistResults = await fetchAllLibraryPlaylists();
   const selected = selectedItems.value.length
     ? selectedItems.value[0]
     : undefined;
@@ -333,11 +349,15 @@ const fetchPlaylists = async function () {
   }
 };
 const addToPlaylist = async function (value: MediaItemType) {
-  // add item(s) to playlist
-  api.addPlaylistTracks(
-    value.item_id,
-    selectedItems.value.map((x) => x.uri),
-  );
+  // add the queue or the selected item(s) to the playlist
+  if (queueId.value) {
+    api.queueCommandAddToPlaylist(queueId.value, value.item_id);
+  } else {
+    api.addPlaylistTracks(
+      value.item_id,
+      selectedItems.value.map((x) => x.uri),
+    );
+  }
   close();
 };
 const newPlaylist = function (provId: string) {
@@ -408,6 +428,22 @@ async function createNamedPlaylist(name: string, provider: ProviderInstance) {
     supportedMediaTypes,
   );
   addToPlaylist(playlist);
+}
+
+/** Every library playlist, also beyond the one page a listing returns. */
+async function fetchAllLibraryPlaylists(): Promise<Playlist[]> {
+  const all: Playlist[] = [];
+  let page: Playlist[];
+  do {
+    page = await api.getLibraryPlaylists(
+      undefined,
+      undefined,
+      PLAYLIST_PAGE_SIZE,
+      all.length,
+    );
+    all.push(...page);
+  } while (page.length === PLAYLIST_PAGE_SIZE);
+  return all;
 }
 </script>
 
