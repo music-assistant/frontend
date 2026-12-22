@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "DSP je vypnuté, takže sa tieto filtre neuplatňujú. Ak ich chcete použiť, zapnite vyššie uvedenú možnosť „Zapnúť DSP“.",
-            "input": "Vstup",
-            "output": "Výstup",
             "filter": {
                 "add": "Pridať filter",
                 "type": "Typ filtra"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Nastaviť komorné ladenie tak, aby bolo A naladené na 432 Hz"
             },
-            "input_gain_help": "Nastavuje úroveň na vstupe do reťazca. Znížte ju, aby ste ponechali rezervu pre filtre, ktoré zosilňujú.",
-            "output_gain_help": "Upravuje úroveň na výstupe z reťazca po použití všetkých filtrov. Hlasitosť prehrávača sa uplatní až potom.",
             "gain": {
                 "help": "Zvyšuje alebo znižuje úroveň všetkého, čo prechádza týmto bodom reťazca."
             },
@@ -1262,7 +1258,10 @@
         },
         "play_and_queue": {
             "title": "Prehrať a pridať do poradia"
-        }
+        },
+        "hide_in_ui": "Skryť v používateľskom rozhraní",
+        "show_in_ui": "Zobraziť v používateľskom rozhraní",
+        "player_hidden": "Tento prehrávač je skrytý v používateľskom rozhraní"
     },
     "show_info": "Zobraziť info",
     "show_select_boxes": "Zobraziť políčka výberu",
@@ -1484,8 +1483,6 @@
         "output_header": "Výstup",
         "eq_band_count": "{0} pásiem",
         "eq_band_count_singular": "1 pásmo",
-        "input_gain": "Vstupné zosilnenie ( {0} dB)",
-        "output_gain": "Výstupné zosilnenie ( {0} dB)",
         "file_info": {
             "container": "Kontajner: {0}",
             "codec": "Kodek: {0}",
@@ -1774,7 +1771,8 @@
             "security": "Zabezpečenie",
             "security_description": "Heslo, aktívne relácie a prístupové tokeny",
             "tap_and_play": "Ťuknúť a prehrať",
-            "tap_and_play_description": "Čo sa stane po ťuknutí na položku"
+            "tap_and_play_description": "Čo sa stane po ťuknutí na položku",
+            "dashboards": "Prehľadové panely"
         },
         "edit_profile": "Upraviť profil"
     },
@@ -2442,7 +2440,7 @@
                 "playlist_search": "Hľadať zoznamy skladieb"
             },
             "prereq": {
-                "title": "Je potrebný poskytovateľ AI",
+                "title": "Je potrebný poskytovateľ UI",
                 "description": "AI Radio potrebuje na vytvorenie moderátora poskytovateľa s podporou AI (napr. Home Assistant).",
                 "action": "Prejsť do Nastavenia › Doplnky"
             },
@@ -3052,15 +3050,6 @@
         "collapse": "Zbaliť bočný panel"
     },
     "loading_short": "Načítava sa",
-    "player_group_playback": {
-        "title": "Skupinové prehrávanie",
-        "remove_message": "Na prehrávači {0} práve prebieha prehrávanie. Po odstránení tohto prehrávača zo skupiny sa prehrávanie presunie na zostávajúce prehrávače.",
-        "power_off_message": "Na prehrávači {0} práve prebieha prehrávanie. Po jeho vypnutí sa prehrávanie presunie na zostávajúce prehrávače.",
-        "keep_playing": "Pokračovať v prehrávaní",
-        "stop_and_ungroup": "Zastaviť a zrušiť zoskupenie",
-        "remove_message_this_device": "Na tomto zariadení práve prebieha prehrávanie. Po jeho odstránení zo skupiny sa prehrávanie presunie na zostávajúce prehrávače.",
-        "power_off_message_this_device": "Na tomto zariadení práve prebieha prehrávanie. Po jeho vypnutí sa prehrávanie presunie na zostávajúce prehrávače."
-    },
     "play_shuffled": "Prehrať v náhodnom poradí",
     "players_in_group": "Prehrávače v skupine",
     "audio_overlay_custom_sounds": "Vlastné zvuky",
@@ -3751,11 +3740,17 @@
     "autoplay_on_queue_end": "Automatické prehrávanie pokračuje v prehrávaní aj po skončení vašich skladieb v poradí.",
     "endless_mix_queue_end": "Nekonečný mix: počas prehrávania sa pridávajú ďalšie skladby.",
     "move_or_join": {
+        "move_here": "Presunúť sem",
+        "hide": "Skryť",
+        "hidden": "Skryté",
         "undo": "Späť",
         "move_playback_here": "Presunúť prehrávanie sem",
         "hidden_for_now": "Skryť",
         "hidden_for_now_description": "Vráť sa späť, po zmene prehrávača.",
-        "dont_show_again": "Nezobrazovať znova"
+        "dont_show_again": "Nezobrazovať znova",
+        "select_player": "Prepnúť na {player}",
+        "show_details": "Zobraziť podrobnosti o {title}",
+        "show_artist": "Zobraziť interpreta {artist}"
     },
     "add_podcast_url": "Pridať položku z URL adresy"
 }

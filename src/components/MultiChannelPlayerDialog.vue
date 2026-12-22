@@ -48,7 +48,7 @@
         >
           <template v-for="(channel, index) in channels" :key="channel">
             <span class="text-sm font-medium">
-              {{ $t(`settings.multi_channel.channels.${channel}`) }}
+              {{ $t(getLayoutChannelLabelKey(channels, channel)) }}
             </span>
             <div
               v-if="speakers[channel] === playerId"
@@ -174,6 +174,7 @@ import {
   assignChannelSpeaker,
   changeChannelLayout,
   type ChannelSpeakers,
+  getLayoutChannelLabelKey,
   type MultiChannelLayouts,
   suggestMultiChannelName,
 } from "@/helpers/multi_channel";
