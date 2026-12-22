@@ -49,8 +49,6 @@ async function mountAliases(tagsAsIs = false) {
       mocks: { $t: (key: string) => key },
       stubs: {
         Toolbar: ToolbarStub,
-        VList: { template: '<div role="list"><slot /></div>' },
-        VDivider: true,
         LinkAliasDialog: true,
         CreateAliasDialog: true,
         RemoveAliasDialog: true,
@@ -72,8 +70,9 @@ it("offers promotion through its own button without making the row a button", as
   const wrapper = await mountAliases();
   const row = wrapper.get('[data-slot="item"]');
 
-  expect(row.attributes("role")).toBe("listitem");
-  expect(wrapper.get('[role="list"]').element.contains(row.element)).toBe(true);
+  const listItem = wrapper.get('[role="list"] > [role="listitem"]');
+  expect(listItem.element.contains(row.element)).toBe(true);
+  expect(row.attributes("role")).toBeUndefined();
   expect(row.attributes("tabindex")).toBeUndefined();
   await wrapper.get(PROMOTE).trigger("click");
   expect(wrapper.getComponent(PromoteAliasDialog).props()).toMatchObject({

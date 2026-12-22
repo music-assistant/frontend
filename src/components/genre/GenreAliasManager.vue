@@ -5,12 +5,11 @@
       :menu-items="aliasToolbarMenuItems"
       @title-clicked="toggleAliasSection"
     />
-    <v-divider />
-    <v-list v-if="aliasSectionExpanded" :class="bodyPadding">
+    <Separator class="genre-management-separator" />
+    <ItemGroup v-if="aliasSectionExpanded" :class="bodyPadding">
       <Item
         v-for="alias in aliases"
         :key="alias"
-        role="listitem"
         class="min-h-10 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
         :class="
           canPromoteAlias(alias) && !operationInProgress
@@ -49,7 +48,7 @@
           </Button>
         </ItemActions>
       </Item>
-    </v-list>
+    </ItemGroup>
   </section>
 
   <LinkAliasDialog
@@ -90,8 +89,10 @@ import {
   Item,
   ItemActions,
   ItemContent,
+  ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
 import { useGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
 import { mappedAliases } from "@/helpers/genre";
