@@ -23,6 +23,7 @@ const {
     getLibraryGenres: vi.fn<MusicAssistantApi["getLibraryGenres"]>(),
     getGenreOverviewRows: vi.fn<MusicAssistantApi["getGenreOverviewRows"]>(),
     getGenreTracks: vi.fn<MusicAssistantApi["getGenreTracks"]>(),
+    getLibraryArtists: vi.fn<MusicAssistantApi["getLibraryArtists"]>(),
   },
   storeMock: {
     currentUser: null as { preferences?: Record<string, unknown> } | null,
@@ -110,6 +111,8 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       itemtype: String,
       forcedViewMode: String,
       libraryToolbar: Boolean,
+      showAlbumArtistsOnlyFilter: Boolean,
+      loadPagedData: Function,
     },
     template:
       '<div data-row="listing" :data-itemtype="itemtype" :data-view-mode="forcedViewMode" />',
@@ -166,6 +169,7 @@ describe("GenreDetails row preferences", () => {
       .mockReset()
       .mockResolvedValue([OVERVIEW_FOLDER]);
     apiMock.getGenreTracks.mockReset().mockResolvedValue([]);
+    apiMock.getLibraryArtists.mockReset().mockResolvedValue([]);
   });
 
   it.each(["list", "panel"])(
@@ -200,6 +204,26 @@ describe("GenreDetails row preferences", () => {
     expect(listings.every((listing) => listing.props("libraryToolbar"))).toBe(
       true,
     );
+  });
+
+  it("offers the album artists filter on the artists row only, and loads its artists with it", async () => {
+    const wrapper = await mountDetails("panel");
+    const listings = wrapper.findAllComponents({ name: "ItemsListing" });
+    const artists = listings.find(
+      (listing) => listing.props("itemtype") === "artists",
+    );
+
+    expect(
+      listings
+        .filter((listing) => listing.props("showAlbumArtistsOnlyFilter"))
+        .map((listing) => listing.props("itemtype")),
+    ).toEqual(["artists"]);
+
+    await artists!.props("loadPagedData")({ albumArtistsFilter: true });
+    const [, , , , , , albumArtistsOnly, , genreId] =
+      apiMock.getLibraryArtists.mock.calls[0];
+    expect(albumArtistsOnly).toBe(true);
+    expect(genreId).toBe(42);
   });
 
   it("leaves discovery shelves unaffected by hidden and reordered traditional rows", async () => {
