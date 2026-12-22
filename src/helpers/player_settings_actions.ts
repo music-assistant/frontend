@@ -260,7 +260,9 @@ export const getPlayerSettingsMenuItems = (
           options.onSpeakersChanged,
         ),
       icon: markRaw(CircleMinus),
-      hide: !layout || !canRemoveSubwoofer(layouts, layout),
+      hide:
+        !layout ||
+        !canRemoveSubwoofer(layouts, layout, Object.values(config.values)),
     },
     {
       label: "settings.multi_channel.take_apart",
