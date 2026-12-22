@@ -195,6 +195,26 @@ export const changeChannelLayout = function (
 };
 
 /**
+ * The translation key that names a channel of a layout where a multi-channel player is made.
+ * The only speaker beside a subwoofer is named a speaker, not a channel.
+ *
+ * @param channels The channels of the layout.
+ * @param channel The channel to name.
+ */
+export const getLayoutChannelLabelKey = function (
+  channels: readonly SpeakerChannel[],
+  channel: SpeakerChannel,
+): string {
+  // the server decides whether that speaker plays left and right or the center
+  const mains = channels.filter((other) => other !== SpeakerChannel.LFE);
+  const onlyCenter =
+    mains.length === 1 && mains[0] === SpeakerChannel.FRONT_CENTER;
+  return onlyCenter && channel === SpeakerChannel.FRONT_CENTER
+    ? "settings.multi_channel.main_speaker"
+    : `settings.multi_channel.channels.${channel}`;
+};
+
+/**
  * Whether a multi-channel player can take a subwoofer: one of the layouts of its provider has
  * the channels of the player and a subwoofer.
  *

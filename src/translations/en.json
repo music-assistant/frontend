@@ -1225,6 +1225,7 @@
                 "front_center": "Center",
                 "lfe": "Subwoofer"
             },
+            "main_speaker": "Speaker",
             "this_speaker": "{0} (this speaker)",
             "channel": "Channel",
             "output_delay": "Output delay (ms)",
