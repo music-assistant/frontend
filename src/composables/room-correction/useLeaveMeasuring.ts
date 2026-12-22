@@ -24,15 +24,22 @@ export function useLeaveMeasuring(
     session,
     detached,
     cancel,
+    discard,
   }: Pick<
     ReturnType<typeof useRoomCorrectionSession>,
-    "session" | "detached" | "cancel"
+    "session" | "detached" | "cancel" | "discard"
   >,
   {
+    resultView,
     records,
     stopCapture,
     close,
   }: {
+    // the result on screen, with its unsaved changes
+    resultView: () =>
+      | { hasChanges: boolean; confirmDrop: (drop: () => void) => void }
+      | null
+      | undefined;
     // whether this computer records the session
     records: () => boolean;
     stopCapture: (sessionId: string) => void;
@@ -69,6 +76,14 @@ export function useLeaveMeasuring(
   /** Whether leaving may go ahead now, otherwise asks and calls `leave` once the user agrees. */
   function confirmLeave(leave: () => void): boolean {
     const current = session.value;
+    const result = resultView();
+    if (current && !detached.value && result?.hasChanges) {
+      result.confirmDrop(async () => {
+        await discard();
+        if (!session.value) leave();
+      });
+      return false;
+    }
     if (!current || followed() || !LEAVE_ASK_STATES.has(current.state)) {
       return true;
     }
