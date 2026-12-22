@@ -148,7 +148,6 @@
             }
         },
         "dsp": {
-            "output": "Izhod",
             "channels": {
                 "FR": "Desno"
             }

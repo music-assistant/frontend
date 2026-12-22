@@ -126,7 +126,7 @@ const DEBUG = process.env.NODE_ENV === "development";
 // The oldest server API schema this frontend works with. Only the public web app
 // (app.music-assistant.io) can meet an older server, the bundled frontend always
 // matches its own. Raise it when a change would break the previous stable server.
-export const MIN_SERVER_SCHEMA_VERSION = 113;
+export const MIN_SERVER_SCHEMA_VERSION = 134;
 
 // Server error codes of a missing or rejected sign-in; the login UI reports these itself
 const AUTHENTICATION_REQUIRED_ERROR_CODE = 20;
@@ -2922,12 +2922,14 @@ export class MusicAssistantApi {
    *
    * @param provider The instance id of the provider whose speakers to combine.
    * @param name The name of the new player.
-   * @param members The channel each speaker plays, by the player id of the speaker.
+   * @param members The channel each speaker plays, by the player id of the speaker: one
+   *   channel, or front left and front right as a list for a speaker that takes two-channel
+   *   audio.
    */
   public createMultiChannelPlayer(
     provider: string,
     name: string,
-    members: Record<string, SpeakerChannel>,
+    members: Record<string, SpeakerChannel | SpeakerChannel[]>,
   ): Promise<Player> {
     return this.sendCommand("players/create_multi_channel_player", {
       provider,
@@ -2937,17 +2939,18 @@ export class MusicAssistantApi {
   }
 
   /**
-   * Add a speaker to a multi-channel player, on a channel of its own. The output of the
+   * Add a speaker to a multi-channel player, on channels of its own. The output of the
    * speaker on the provider of that player moves into it.
    *
    * @param playerId The player id of the multi-channel player.
    * @param speaker The player id of the speaker.
-   * @param channel The channel the speaker plays.
+   * @param channel The channel the speaker plays, or front left and front right as a list for
+   *   a speaker that takes two-channel audio.
    */
   public addMultiChannelSpeaker(
     playerId: string,
     speaker: string,
-    channel: SpeakerChannel,
+    channel: SpeakerChannel | SpeakerChannel[],
   ): Promise<void> {
     return this.sendCommand("players/add_multi_channel_speaker", {
       player_id: playerId,

@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "DSP is momenteel uitgeschakeld. Schakel het in met de bovenstaande schakelaar.",
-            "input": "Invoer",
-            "output": "Uitvoer",
             "filter": {
                 "add": "Filter toevoegen",
                 "type": "Filtertype"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Stel de standaardtoonhoogte zo in dat A op 432 Hz is gestemd"
             },
-            "input_gain_help": "Stelt het niveau in dat de audioketen binnenkomt. Verlaag het om headroom over te houden voor filters die het signaal versterken.",
-            "output_gain_help": "Pas het niveau aan dat de audioketen verlaat, nadat alle filters zijn toegepast. Het volume van de speler wordt pas daarna ingesteld.",
             "gain": {
                 "help": "Verhoogt of verlaagt het niveau van alles wat via dit punt in de audioketen verloopt."
             },
@@ -1291,7 +1287,10 @@
         "play_and_queue": {
             "title": "Afspelen & wachtrij",
             "description": "Wat er in de wachtrij komt te staan als je een item afspeelt."
-        }
+        },
+        "hide_in_ui": "Verbergen in de gebruikersinterface",
+        "show_in_ui": "Weergeven in de gebruikersinterface",
+        "player_hidden": "Deze speler is verborgen in de gebruikersinterface"
     },
     "show_info": "Bekijk informatie",
     "show_select_boxes": "Selectieboxen weergeven",
@@ -1513,8 +1512,6 @@
         "output_header": "Uitvoer",
         "eq_band_count": "{0} bands",
         "eq_band_count_singular": "1 band",
-        "input_gain": "Ingangsversterking ({0} dB)",
-        "output_gain": "Uitgangsversterking ({0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Codec: {0}",
@@ -1803,7 +1800,9 @@
             "security": "Beveiliging",
             "security_description": "Wachtwoord, actieve sessies en toegangstokens",
             "tap_and_play": "Tikken & afspelen",
-            "tap_and_play_description": "Wat er gebeurt als je op een item klikt"
+            "tap_and_play_description": "Wat er gebeurt als je op een item klikt",
+            "dashboards": "Dashboards",
+            "dashboards_description": "Wat je casts laten zien, op elk scherm"
         },
         "edit_profile": "Profiel bewerken"
     },
@@ -3292,15 +3291,6 @@
         "collapse": "Zijbalk inklappen"
     },
     "loading_short": "Laden",
-    "player_group_playback": {
-        "title": "Groepsweergave",
-        "remove_message": "Er wordt op {0} afgespeeld. Als je deze speler uit de groep verwijdert, wordt de afspeelsessie overgezet naar de overige spelers.",
-        "power_off_message": "Er wordt op {0} afgespeeld. Als je het apparaat uitzet, wordt de afspeelsessie overgezet naar de overige spelers.",
-        "keep_playing": "Blijf afspelen",
-        "stop_and_ungroup": "Stoppen en groep opheffen",
-        "remove_message_this_device": "Het afspelen is actief op dit apparaat. Als je het uit de groep verwijdert, wordt de afspeelsessie overgezet naar de overige spelers.",
-        "power_off_message_this_device": "Het afspelen is actief op dit apparaat. Als je het uitschakelt, wordt de afspeelsessie overgezet naar de overige spelers."
-    },
     "play_shuffled": "Geshuffeld afspelen",
     "players_in_group": "Spelers in de groep",
     "audio_overlay_custom_sounds": "Aangepaste geluiden",
@@ -4012,7 +4002,7 @@
         "is_playing_title": "{player} speelt {title} af",
         "is_playing_title_artist": "{player} speelt {title} · {artist} af",
         "join": "Deelnemen",
-        "move_here": "Hier naartoe verplaatsen",
+        "move_here": "Hierheen verplaatsen",
         "hide": "Verbergen",
         "hidden": "Verborgen",
         "hidden_description": "Schakel deze functie weer in via de spelerslijst, te vinden onder Weergaveopties.",
@@ -4020,7 +4010,10 @@
         "move_playback_here": "Het afspelen hierheen verplaatsen",
         "hidden_for_now": "Voorlopig verborgen",
         "hidden_for_now_description": "Kom de volgende keer terug als je van speler wisselt.",
-        "dont_show_again": "Niet meer laten zien"
+        "dont_show_again": "Niet meer laten zien",
+        "select_player": "Overschakelen naar {player}",
+        "show_details": "Details weergeven van {title}",
+        "show_artist": "Bekijk artiest {artist}"
     },
     "add_podcast_url": "Voeg podcast toe via URL"
 }

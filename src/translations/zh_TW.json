@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "DSP 已關閉，因此這些濾波器未套用。請啟用上方的 \"啟用 DSP\" 選項以使用這些濾波器。",
-            "input": "輸入",
-            "output": "輸出",
             "filter": {
                 "add": "新增篩選器",
                 "type": "篩選器類型"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "將音樂會音高設定為 A 音調音至 432 Hz"
             },
-            "input_gain_help": "設定進入處理鏈的音量大小。降低此值，為提升音量的過濾器保留餘量。",
-            "output_gain_help": "調整所有過濾器套用後離開管線的音量等級。播放器音量將在之後套用。",
             "gain": {
                 "help": "提高或降低通過管線中此節點的所有內容的音量。"
             },
@@ -966,7 +962,7 @@
                 "installed_restored_toast": "{name} 已安裝，之前的設定也已還原",
                 "source_code": "原始碼",
                 "version": "{version} 版",
-                "version_released": "{version} 版發布於 {date}",
+                "version_released": "{version} 版（發佈時間：{date}）",
                 "refresh": "檢查變更",
                 "installed_empty": "社群目錄中沒有任何已安裝的項目。",
                 "remove": "移除",
@@ -1291,7 +1287,10 @@
         "play_and_queue": {
             "title": "播放與佇列",
             "description": "播放項目會加入佇列的內容"
-        }
+        },
+        "hide_in_ui": "在使用者介面中隱藏",
+        "show_in_ui": "在使用者介面中顯示",
+        "player_hidden": "此播放器已在使用者介面中隱藏"
     },
     "show_info": "顯示資訊",
     "show_select_boxes": "顯示選取方塊",
@@ -1513,8 +1512,6 @@
         "output_header": "輸出",
         "eq_band_count": "{0} 個頻段",
         "eq_band_count_singular": "1 個頻段",
-        "input_gain": "輸入增益（{0} dB）",
-        "output_gain": "輸出增益（{0} dB）",
         "file_info": {
             "container": "容器：{0}",
             "codec": "編解碼器：{0}",
@@ -1803,7 +1800,9 @@
             "security": "安全性",
             "security_description": "密碼、使用中工作階段與存取權杖",
             "tap_and_play": "點擊與播放",
-            "tap_and_play_description": "點擊項目作用"
+            "tap_and_play_description": "點擊項目作用",
+            "dashboards": "儀表板",
+            "dashboards_description": "您的投放內容，在所有螢幕上顯示"
         },
         "edit_profile": "編輯個人設定"
     },
@@ -3292,15 +3291,6 @@
         "collapse": "收合側邊欄"
     },
     "loading_short": "載入中",
-    "player_group_playback": {
-        "title": "群組播放",
-        "remove_message": "{0} 正在播放中。將此播放器從群組中移除，播放工作階段將會移至其餘播放器。",
-        "power_off_message": "{0} 正在播放中。關閉電源後，播放工作階段將移至其餘播放器。",
-        "keep_playing": "繼續播放",
-        "stop_and_ungroup": "停止並取消群組",
-        "remove_message_this_device": "此裝置正在播放中。將其從群組中移除後，播放工作階段將移至其餘播放器。",
-        "power_off_message_this_device": "此裝置正在播放中。關閉電源後，播放工作階段將移至其餘播放器。"
-    },
     "play_shuffled": "隨機播放",
     "players_in_group": "群組中的播放器",
     "audio_overlay_custom_sounds": "自訂音效",
@@ -3431,7 +3421,7 @@
                 "title": "新增外掛程式",
                 "phone_apps_title": "連結您的音樂應用程式",
                 "connect": "連線至音樂應用程式",
-                "phone_apps_instructions": "新增 Spotify Connect 或 AirPlay 接收器，然後選取它來選擇播放的揚聲器。",
+                "phone_apps_instructions": "新增 Spotify Connect 或 AirPlay 接收器，然後選取播放揚聲器。再次選擇即可變更揚聲器。",
                 "features": {
                     "apps": "繼續在您熟悉的應用程式中選擇音樂",
                     "spotify_connect": "透過 Spotify Connect 播放 Spotify 音樂",
@@ -3593,8 +3583,8 @@
         "dismiss": "關閉",
         "music_sources_count": "{count} 個音樂來源 | {count} 個音樂來源",
         "plugins_count": "{count} 個外掛程式 | {count} 個外掛程式",
-        "spotify_connect_hint": "在 Spotify Connect 的設定中，選擇想要使用的揚聲器。然後開啟 Spotify 的裝置選擇器，並選取其中一個揚聲器。",
-        "airplay_receiver_hint": "在 AirPlay 接收器的設定中，選擇想使用的揚聲器。然後在 Apple 裝置上開啟 AirPlay 音訊選擇器，並選取揚聲器的接收器。",
+        "spotify_connect_hint": "開啟 Spotify 的裝置選擇器，然後選擇其中一個揚聲器。",
+        "airplay_receiver_hint": "在 Apple 裝置上開啟 AirPlay 音訊選擇器，然後選擇揚聲器之一的接收器。",
         "show_all": "顯示全部 {count}",
         "survey_title": "我們很想聽聽您的建議與想法",
         "survey_description": "親愛的使用者，您已經使用 Music Assistant 一段時日了。希望您能參與我們的匿名問卷調查（僅需約 2 分鐘），協助我們讓產品變得更好。",
@@ -4020,7 +4010,10 @@
         "move_playback_here": "移至此處播放",
         "hidden_for_now": "目前隱藏",
         "hidden_for_now_description": "在下次切換播放器時返回。",
-        "dont_show_again": "不再顯示"
+        "dont_show_again": "不再顯示",
+        "select_player": "切換至{player}",
+        "show_details": "顯示{title}的詳細資料",
+        "show_artist": "檢視藝人 {artist}"
     },
     "add_podcast_url": "透過網址新增 Podcast"
 }
