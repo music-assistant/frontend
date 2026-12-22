@@ -2,6 +2,7 @@
   <div
     v-if="source"
     ref="offer"
+    data-testid="move-or-join-offer"
     :class="
       cn(
         // positioned and opaque, so the artwork tint of the player bar stays
@@ -88,12 +89,18 @@
         variant="outline"
         size="xs"
         :class="buttonClass"
+        data-testid="move-or-join-offer-join"
         @click="join"
       >
         <Plus v-if="!floating" />
         {{ $t("move_or_join.join") }}
       </Button>
-      <Button size="xs" :class="buttonClass" @click="moveHere">
+      <Button
+        size="xs"
+        :class="buttonClass"
+        data-testid="move-or-join-offer-move-here"
+        @click="moveHere"
+      >
         <ArrowRightToLine v-if="!floating" />
         {{ $t("move_or_join.move_here") }}
       </Button>
