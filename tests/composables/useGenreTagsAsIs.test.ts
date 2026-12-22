@@ -3,12 +3,17 @@ import { Scope } from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 
-const { apiMock, hasScopeMock } = vi.hoisted(() => ({
+const { apiMock, hasScopeMock, ConnectionLostError } = vi.hoisted(() => ({
   apiMock: { getCoreConfigValue: vi.fn() },
   hasScopeMock: vi.fn(),
+  ConnectionLostError: class extends Error {},
 }));
 
-vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
+vi.mock("@/plugins/api", () => ({
+  api: apiMock,
+  default: apiMock,
+  ConnectionLostError,
+}));
 vi.mock("@/plugins/auth", () => ({
   authManager: { hasScope: hasScopeMock },
 }));
@@ -39,8 +44,17 @@ describe("readGenreTagsAsIs", () => {
     );
   });
 
-  it("does not swallow a failing read", async () => {
-    const failure = new ApiCommandError("denied", ERROR_CODE);
+  it.each([
+    ["the server refuses the read", new ApiCommandError("denied", ERROR_CODE)],
+    ["the connection drops", new ConnectionLostError()],
+  ])("falls back to false when %s", async (_case, failure) => {
+    apiMock.getCoreConfigValue.mockRejectedValueOnce(failure);
+
+    expect(await readGenreTagsAsIs()).toBe(false);
+  });
+
+  it("does not swallow an unexpected error", async () => {
+    const failure = new TypeError("broken");
     apiMock.getCoreConfigValue.mockRejectedValueOnce(failure);
 
     await expect(readGenreTagsAsIs()).rejects.toBe(failure);

@@ -7,7 +7,7 @@
       <AlertDescription>
         {{ $t("settings.genre_tags_as_is_notice") }}
         <RouterLink
-          :to="{ name: 'editcore', params: { domain: MUSIC_CORE_DOMAIN } }"
+          :to="settingsPageRoute('library')"
           class="font-medium underline underline-offset-4"
         >
           {{ $t("settings.library.title") }}
@@ -115,10 +115,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  MUSIC_CORE_DOMAIN,
-  useGenreTagsAsIs,
-} from "@/composables/useGenreTagsAsIs";
+import { useGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
+import { settingsPageRoute } from "@/helpers/settings_sections";
 import { api } from "@/plugins/api";
 
 const { t } = useI18n();
@@ -174,7 +172,11 @@ const fullRestore = async () => {
   try {
     const restored = await api.restoreGenreDefaults(true);
     showFullRestoreDialog2.value = false;
-    toast.success(t("settings.full_restore_success", [restored.length]));
+    toast.success(
+      genreTagsAsIs.value
+        ? t("settings.full_restore_as_is_success")
+        : t("settings.full_restore_success", [restored.length]),
+    );
     tableVersion.value++;
   } catch (error) {
     toast.error(t("settings.full_restore_failed"));

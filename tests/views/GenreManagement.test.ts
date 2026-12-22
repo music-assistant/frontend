@@ -1,3 +1,4 @@
+import GenreRestoreDialogs from "@/components/genre/GenreRestoreDialogs.vue";
 import GenreRestorePanel from "@/components/genre/GenreRestorePanel.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import GenreManagement from "@/views/settings/GenreManagement.vue";
@@ -6,11 +7,14 @@ import {
   flushPromises,
   shallowMount,
 } from "@vue/test-utils";
+import { settingsPageRoute } from "@/helpers/settings_sections";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RouterLink } from "vue-router";
 
-const { apiMock, hasScopeMock } = vi.hoisted(() => ({
-  apiMock: { getCoreConfigValue: vi.fn() },
+const { apiMock, hasScopeMock, toastMock } = vi.hoisted(() => ({
+  apiMock: { getCoreConfigValue: vi.fn(), restoreGenreDefaults: vi.fn() },
   hasScopeMock: vi.fn(),
+  toastMock: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
 vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
@@ -18,6 +22,7 @@ vi.mock("@/plugins/auth", () => ({
   authManager: { hasScope: hasScopeMock },
 }));
 vi.mock("@/plugins/store", () => ({ store: {} }));
+vi.mock("vue-sonner", () => ({ toast: toastMock }));
 vi.mock("vue-i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: (key: string) => key }),
@@ -41,6 +46,7 @@ const mountView = async (genreTagsAsIs: boolean) => {
 
 describe("GenreManagement", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     hasScopeMock.mockReturnValue(true);
   });
 
@@ -70,14 +76,34 @@ describe("GenreManagement", () => {
     ]);
   });
 
-  it("hides restoring missing defaults and shows the notice while genre tags are used as they are", async () => {
+  it("hides restoring missing defaults and shows the notice while genres are kept exactly as tagged", async () => {
     const wrapper = await mountView(true);
 
     expect(wrapper.find(NOTICE).exists()).toBe(true);
+    expect(wrapper.get(NOTICE).findComponent(RouterLink).props("to")).toEqual(
+      settingsPageRoute("library"),
+    );
     expect(
       wrapper
         .findAllComponents(GenreRestorePanel)
         .map((panel) => panel.props("buttonText")),
     ).toEqual(["settings.full_restore_genres"]);
   });
+
+  it.each([
+    [false, "settings.full_restore_success"],
+    [true, "settings.full_restore_as_is_success"],
+  ])(
+    "reports a full restore with as tagged %s as %s",
+    async (genreTagsAsIs, message) => {
+      apiMock.restoreGenreDefaults.mockResolvedValue([]);
+      const wrapper = await mountView(genreTagsAsIs);
+
+      wrapper.getComponent(GenreRestoreDialogs).vm.$emit("full-restore");
+      await flushPromises();
+
+      expect(apiMock.restoreGenreDefaults).toHaveBeenCalledWith(true);
+      expect(toastMock.success).toHaveBeenCalledWith(message);
+    },
+  );
 });

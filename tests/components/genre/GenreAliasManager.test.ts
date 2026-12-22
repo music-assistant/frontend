@@ -103,7 +103,7 @@ it("offers linking and adding aliases while genre tags get folded into the catal
   );
 });
 
-it("offers neither linking nor adding nor promoting aliases while genre tags are used as they are", async () => {
+it("offers neither linking nor adding nor promoting aliases while genres are kept exactly as tagged", async () => {
   const wrapper = await mountAliases(true);
 
   expect(toolbarLabels(wrapper)).not.toContain("link_alias");

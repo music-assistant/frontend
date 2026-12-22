@@ -64,7 +64,7 @@ describe("GenreHero", () => {
     apiMock.getCoreConfigValue.mockReset().mockResolvedValue(false);
   });
 
-  it("hides the merge action while genre tags are used as they are", async () => {
+  it("hides the merge action while genres are kept exactly as tagged", async () => {
     apiMock.getCoreConfigValue.mockResolvedValue(true);
     const wrapper = mountHero(genre({ provider: "library" }));
     await flushPromises();
