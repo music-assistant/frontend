@@ -1291,6 +1291,12 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
   const REMOVE = "settings.multi_channel.remove_subwoofer";
   // the layouts of the provider of the set, as the server lists them
   const multiChannelLayouts = { "chromecast--1": LAYOUTS };
+  // the config values of a set of a left and a right speaker with a subwoofer
+  const PAIR_WITH_SUBWOOFER = speakerValues(
+    ["Studio left", "front_left"],
+    ["Studio sub", "lfe"],
+    ["Studio right", "front_right"],
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1303,16 +1309,38 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
   });
 
   it.each([
-    [ChannelLayout.STEREO, [ADD]],
-    [ChannelLayout.LAYOUT_2_1, [REMOVE]],
+    [
+      ChannelLayout.STEREO,
+      [ADD],
+      speakerValues(
+        ["Studio left", "front_left"],
+        ["Studio right", "front_right"],
+      ),
+    ],
+    [ChannelLayout.LAYOUT_2_1, [REMOVE], PAIR_WITH_SUBWOOFER],
     // without its subwoofer a speaker is no set: taking it apart is the way
-    [ChannelLayout.LAYOUT_1_1, []],
-    [ChannelLayout.UNKNOWN, []],
-  ])("offers for a %s set: %j", (layout, offered) => {
+    [
+      ChannelLayout.LAYOUT_1_1,
+      [],
+      speakerValues(["Studio", "front_center"], ["Studio sub", "lfe"]),
+    ],
+    // a stereo speaker with a subwoofer too
+    [
+      ChannelLayout.LAYOUT_2_1,
+      [],
+      speakerValues(
+        ["Studio", "front_left||front_right"],
+        ["Studio sub", "lfe"],
+      ),
+    ],
+    [ChannelLayout.UNKNOWN, [], {}],
+  ])("offers for a %s set: %j", (layout, offered, values) => {
     registerPlayer({ type: PlayerType.MULTI_CHANNEL, channel_layout: layout });
 
     const labels = visibleLabels(
-      getPlayerSettingsMenuItems(playerConfig(), { multiChannelLayouts }),
+      getPlayerSettingsMenuItems(playerConfig({ values }), {
+        multiChannelLayouts,
+      }),
     );
 
     expect(labels.filter((label) => label === ADD || label === REMOVE)).toEqual(
@@ -1400,24 +1428,19 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
       channel_layout: ChannelLayout.LAYOUT_2_1,
     });
     apiMock.getPlayerConfig.mockResolvedValue(
-      playerConfig({
-        values: Object.fromEntries(
-          [
-            ...speakerEntries(1, "Studio left", "front_left"),
-            ...speakerEntries(2, "Studio sub", "lfe"),
-            ...speakerEntries(3, "Studio right", "front_right"),
-          ].map((entry) => [entry.key, entry]),
-        ),
-      }),
+      playerConfig({ values: PAIR_WITH_SUBWOOFER }),
     );
     apiMock.removeMultiChannelSpeaker.mockResolvedValue(undefined);
     const onSpeakersChanged = vi.fn();
 
     menuItem(
-      getPlayerSettingsMenuItems(playerConfig(), {
-        multiChannelLayouts,
-        onSpeakersChanged,
-      }),
+      getPlayerSettingsMenuItems(
+        playerConfig({ values: PAIR_WITH_SUBWOOFER }),
+        {
+          multiChannelLayouts,
+          onSpeakersChanged,
+        },
+      ),
       REMOVE,
     ).action?.();
     await flushPromises();
@@ -1456,10 +1479,13 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
     const onSpeakersChanged = vi.fn();
 
     menuItem(
-      getPlayerSettingsMenuItems(playerConfig(), {
-        multiChannelLayouts,
-        onSpeakersChanged,
-      }),
+      getPlayerSettingsMenuItems(
+        playerConfig({ values: PAIR_WITH_SUBWOOFER }),
+        {
+          multiChannelLayouts,
+          onSpeakersChanged,
+        },
+      ),
       REMOVE,
     ).action?.();
     await flushPromises();
@@ -1497,6 +1523,19 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
       }),
       entry(`speaker_${number}_channel_setting`, { value: channel }),
     ];
+  }
+
+  /** The config values of speakers, each a name and a channel, numbered from 1. */
+  function speakerValues(
+    ...speakers: [string, string][]
+  ): Record<string, ConfigEntry> {
+    return Object.fromEntries(
+      speakers
+        .flatMap(([name, channel], index) =>
+          speakerEntries(index + 1, name, channel),
+        )
+        .map((entry) => [entry.key, entry]),
+    );
   }
 });
 

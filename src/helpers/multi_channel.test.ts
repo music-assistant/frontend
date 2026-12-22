@@ -233,11 +233,47 @@ describe("canAddSubwoofer and canRemoveSubwoofer", () => {
     expect(canAddSubwoofer(LAYOUTS, ChannelLayout.LAYOUT_1_1)).toBe(false);
   });
 
+  // the entries of a left and a right speaker with a subwoofer
+  const pairWithSubwoofer = [
+    ...speakerEntries(1, "Studio left", FRONT_LEFT, "online"),
+    ...speakerEntries(2, "Studio right", FRONT_RIGHT, "online"),
+    ...speakerEntries(3, "Studio sub", LFE, "online"),
+  ];
+
   it("removes a subwoofer from a layout the provider offers without one", () => {
-    expect(canRemoveSubwoofer(LAYOUTS, ChannelLayout.LAYOUT_2_1)).toBe(true);
-    expect(canRemoveSubwoofer(LAYOUTS, ChannelLayout.STEREO)).toBe(false);
-    // one speaker alone is no layout: taking the player apart is the way
-    expect(canRemoveSubwoofer(LAYOUTS, ChannelLayout.LAYOUT_1_1)).toBe(false);
+    expect(
+      canRemoveSubwoofer(LAYOUTS, ChannelLayout.LAYOUT_2_1, pairWithSubwoofer),
+    ).toBe(true);
+    expect(
+      canRemoveSubwoofer(LAYOUTS, ChannelLayout.STEREO, pairWithSubwoofer),
+    ).toBe(false);
+  });
+
+  it("keeps the subwoofer of a set of two speakers", () => {
+    // one speaker alone is no set: taking the player apart is the way
+    const stereoWithSubwoofer = [
+      ...speakerEntries(1, "Studio", "front_left||front_right", "online"),
+      ...speakerEntries(2, "Studio sub", LFE, "online"),
+    ];
+    const speakerWithSubwoofer = [
+      ...speakerEntries(1, "Studio", FRONT_CENTER, "online"),
+      ...speakerEntries(2, "Studio sub", LFE, "online"),
+    ];
+
+    expect(
+      canRemoveSubwoofer(
+        LAYOUTS,
+        ChannelLayout.LAYOUT_2_1,
+        stereoWithSubwoofer,
+      ),
+    ).toBe(false);
+    expect(
+      canRemoveSubwoofer(
+        LAYOUTS,
+        ChannelLayout.LAYOUT_1_1,
+        speakerWithSubwoofer,
+      ),
+    ).toBe(false);
   });
 
   it("offers neither for a layout the provider does not list", () => {
@@ -245,7 +281,9 @@ describe("canAddSubwoofer and canRemoveSubwoofer", () => {
 
     expect(canAddSubwoofer(stereoOnly, ChannelLayout.STEREO)).toBe(false);
     expect(canAddSubwoofer({}, ChannelLayout.STEREO)).toBe(false);
-    expect(canRemoveSubwoofer(LAYOUTS, ChannelLayout.LAYOUT_5_1)).toBe(false);
+    expect(
+      canRemoveSubwoofer(LAYOUTS, ChannelLayout.LAYOUT_5_1, pairWithSubwoofer),
+    ).toBe(false);
   });
 });
 
@@ -324,6 +362,23 @@ describe("groupSpeakerEntries", () => {
     ).toEqual([1, 2]);
   });
 
+  it("orders speakers by their channels when each offers its own choices", () => {
+    // a stereo speaker with a subwoofer that takes one channel only
+    const entries = [
+      ...speakerEntries(1, "Studio sub", "lfe", "online", [
+        { title: "Subwoofer", value: "lfe" },
+      ]),
+      ...speakerEntries(2, "Studio", "front_left||front_right", "online", [
+        { title: "Left + right", value: "front_left||front_right" },
+        { title: "Center", value: "front_center" },
+      ]),
+    ];
+
+    expect(
+      groupSpeakerEntries(entries, entries).speakers.map((s) => s.number),
+    ).toEqual([2, 1]);
+  });
+
   it("leaves the name empty while the server sends none", () => {
     const entries = [
       entry("speaker_1_state", { type: ConfigEntryType.LABEL }),
@@ -358,6 +413,53 @@ describe("getChannelSwap", () => {
       getChannelSwap(speakers, speakers[0].channel!, "front_left"),
     ).toBeUndefined();
   });
+
+  it("swaps a speaker on left and right with the subwoofer", () => {
+    const entries = stereoWithSubwoofer();
+    const [stereo, subwoofer] = groupSpeakerEntries(entries, entries).speakers;
+
+    expect(getChannelSwap([stereo, subwoofer], stereo.channel!, "lfe")).toEqual(
+      { entry: subwoofer.channel, value: "front_left||front_right" },
+    );
+    expect(
+      getChannelSwap(
+        [stereo, subwoofer],
+        subwoofer.channel!,
+        "front_left||front_right",
+      ),
+    ).toEqual({ entry: stereo.channel, value: "lfe" });
+  });
+
+  it("changes only the speaker that picks a choice no other speaker has", () => {
+    const entries = stereoWithSubwoofer();
+    const [stereo, subwoofer] = groupSpeakerEntries(entries, entries).speakers;
+
+    expect(
+      getChannelSwap([stereo, subwoofer], stereo.channel!, "front_center"),
+    ).toBeUndefined();
+  });
+
+  /** The entries of a stereo speaker with a subwoofer, which both take two channels. */
+  function stereoWithSubwoofer(): ConfigEntryUI[] {
+    const options = [
+      { title: "Left + right", value: "front_left||front_right" },
+      { title: "Center", value: "front_center" },
+      { title: "Subwoofer", value: "lfe" },
+    ];
+    return [
+      ...speakerEntries(
+        1,
+        "Studio",
+        "front_left||front_right",
+        "online",
+        options,
+      ),
+      ...speakerEntries(2, "Studio sub", "lfe", "online", [
+        options[0],
+        options[2],
+      ]),
+    ];
+  }
 });
 
 /**
@@ -378,11 +480,11 @@ function speakerEntries(
   name: string,
   channel: string,
   state: string,
-): ConfigEntryUI[] {
-  const options = [
+  options = [
     { title: "Left", value: "front_left" },
     { title: "Right", value: "front_right" },
-  ];
+  ],
+): ConfigEntryUI[] {
   return [
     entry(`speaker_${number}_state`, {
       type: ConfigEntryType.LABEL,

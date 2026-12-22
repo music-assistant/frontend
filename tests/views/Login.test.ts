@@ -58,6 +58,7 @@ vi.mock("@/plugins/api", async () => {
   // assignments to a plain { value } would never reach the watcher.
   const { ref } = await vi.importActual<typeof import("vue")>("vue");
   mocks.apiState = ref(mocks.apiState.value);
+  mocks.serverInfo = ref(mocks.serverInfo.value);
   return {
     ConnectionLostError: class ConnectionLostError extends Error {},
     ConnectionState: {
@@ -646,6 +647,21 @@ describe("guest join login", () => {
     expect(sessionStorage.getItem("ma_pending_join_type")).toBe("remote");
     expect(sessionStorage.getItem("ma_guest_remote_id")).toBe(remoteId);
     expect(mocks.routerReplace).toHaveBeenCalledWith({ name: "guest" });
+  });
+
+  it("signs in as soon as server info arrives without advancing the clock", async () => {
+    vi.useFakeTimers();
+    setLocation("?remote=1");
+    mocks.getStoredRemoteId.mockReturnValue("ABCDEFGH1234512345ABCDEFGH");
+    mocks.getToken.mockReturnValue("stored-token");
+    const info = mocks.serverInfo.value;
+    mocks.serverInfo.value = null;
+    mountLogin();
+    await flushPromises();
+    expect(mocks.authenticateWithToken).not.toHaveBeenCalled();
+    mocks.serverInfo.value = info;
+    await flushPromises();
+    expect(mocks.authenticateWithToken).toHaveBeenCalledWith("stored-token");
   });
 
   it("keeps a pending remote join through an API recovery timeout", async () => {

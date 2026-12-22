@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "DSP je isključen, pa ovi filteri nisu primenjeni. Uključi „Omogući DSP“ iznad da bi ih koristio.",
-            "input": "Ulaz",
-            "output": "Izlaz",
             "filter": {
                 "add": "Dodaj filter",
                 "type": "Tip filtera"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Podesite koncertni stim tako da ton A bude podešen na 432 Hz."
             },
-            "input_gain_help": "Podešava ulazni nivo u lanac obrade. Smanjite ga da biste ostavili prostora (headroom) za filtere koji pojačavaju signal.",
-            "output_gain_help": "Podešava izlazni nivo iz lanca obrade, nakon što su primenjeni svi filteri. Jačina zvuka plejera se primenjuje kasnije.",
             "gain": {
                 "help": "Povećava ili smanjuje nivo svega što prolazi kroz ovu tačku u lancu obrade."
             },
@@ -1291,7 +1287,10 @@
         "play_and_queue": {
             "title": "Reprodukcija i red čekanja",
             "description": "Šta reprodukcija stavke dodaje u red čekanja"
-        }
+        },
+        "hide_in_ui": "Sakrij u korisničkom interfejsu",
+        "show_in_ui": "Prikaži u korisničkom interfejsu",
+        "player_hidden": "Ovaj plejer je sakriven u korisničkom interfejsu"
     },
     "show_info": "Prikaži informacije",
     "show_select_boxes": "Prikaži polja za potvrdu",
@@ -1513,8 +1512,6 @@
         "output_header": "Izlaz",
         "eq_band_count": "{0} opsege(a)",
         "eq_band_count_singular": "1 opseg",
-        "input_gain": "Ulazno pojačanje ({0} dB)",
-        "output_gain": "Izlazno pojačanje ({0} dB)",
         "file_info": {
             "container": "Kontejner: {0}",
             "codec": "Kodek: {0}",
@@ -1803,7 +1800,9 @@
             "security": "Bezbednost",
             "security_description": "Lozinka, aktivne sesije i pristupni tokeni",
             "tap_and_play": "Dodirni i reprodukuj",
-            "tap_and_play_description": "Šta se dešava klikom na stavku"
+            "tap_and_play_description": "Šta se dešava klikom na stavku",
+            "dashboards": "Kontrolne table",
+            "dashboards_description": "Šta vaši cast uređaji prikazuju na svakom ekranu"
         },
         "edit_profile": "Izmeni profil"
     },
@@ -3292,15 +3291,6 @@
         "collapse": "Skupite bočnu traku"
     },
     "loading_short": "Učitavanje...",
-    "player_group_playback": {
-        "title": "Grupna reprodukcija",
-        "remove_message": "Reprodukcija je aktivna na uređaju {0}. Uklanjanjem ovog plejera iz grupe, sesija reprodukcije će se prebaciti na preostale plejere.",
-        "power_off_message": "Reprodukcija je aktivna na uređaju {0}. Isključivanjem ovog uređaja, sesija reprodukcije će se prebaciti na preostale plejere.",
-        "keep_playing": "Nastavi sa reprodukcijom",
-        "stop_and_ungroup": "Zaustavi i rasformiraj grupu",
-        "remove_message_this_device": "Reprodukcija je aktivna na ovom uređaju. Uklanjanjem ovog uređaja iz grupe sesija reprodukcije će se prebaciti na preostale plejere.",
-        "power_off_message_this_device": "Reprodukcija je aktivna na ovom uređaju. Isključivanjem ovog uređaja sesija reprodukcije će se prebaciti na preostale plejere."
-    },
     "play_shuffled": "Reprodukuj nasumično",
     "players_in_group": "Plejeri u grupi",
     "audio_overlay_custom_sounds": "Prilagođeni zvukovi",
@@ -3431,7 +3421,7 @@
                 "title": "Dodavanje dodataka",
                 "phone_apps_title": "Povežite vaše muzičke aplikacije",
                 "connect": "Povežite muzičku aplikaciju",
-                "phone_apps_instructions": "Dodajte Spotify Connect ili AirPlay prijemnik, a zatim ga izaberite da biste odabrali zvučnike na kojima reprodukuje.",
+                "phone_apps_instructions": "Dodajte Spotify Connect ili AirPlay prijemnik i izaberite zvučnike na kojima će se reprodukovati zvuk. Izaberite ga ponovo da biste ih promenili.",
                 "features": {
                     "apps": "Nastavite da birate muziku u aplikacijama koje poznajete",
                     "spotify_connect": "Reprodukujte sa servisa Spotify pomoću funkcije Spotify Connect",
@@ -3593,8 +3583,8 @@
         "dismiss": "Odbaci",
         "music_sources_count": "{count} muzički izvor | {count} muzička izvora | {count} muzičkih izvora",
         "plugins_count": "{count} dodatak | {count} dodatka | {count} dodataka",
-        "spotify_connect_hint": "U podešavanjima za Spotify Connect izaberite zvučnike koje želite da koristite. Zatim otvorite Spotify birač uređaja i izaberite jedan od tih zvučnika.",
-        "airplay_receiver_hint": "U podešavanjima AirPlay prijemnika izaberite zvučnike koje želite da koristite. Zatim otvorite AirPlay birač zvuka na svom Apple uređaju i izaberite prijemnik za vaš zvučnik.",
+        "spotify_connect_hint": "Otvorite birač uređaja u aplikaciji Spotify i izaberite jedan od zvučnika koje ste izabrali.",
+        "airplay_receiver_hint": "Otvorite birač zvuka za AirPlay na svom Apple uređaju i izaberite prijemnik za jedan od zvučnika koje ste izabrali.",
         "show_all": "Prikaži sve ({count})",
         "survey_title": "Voleli bismo da čujemo vaše mišljenje",
         "survey_description": "Već neko vreme koristite Music Assistant. Pomozite nam da ga poboljšamo putem naše anonimne dvominutne ankete.",
@@ -4020,7 +4010,10 @@
         "move_playback_here": "Premesti reprodukciju ovde",
         "hidden_for_now": "Trenutno sakriveno",
         "hidden_for_now_description": "Vraća se sledeći put kada promenite plejer.",
-        "dont_show_again": "Ne prikazuj ponovo"
+        "dont_show_again": "Ne prikazuj ponovo",
+        "select_player": "Prebaci na {player}",
+        "show_details": "Prikažite detalje {title}",
+        "show_artist": "Prikaži izvođača {artist}"
     },
     "add_podcast_url": "Dodaj podkast putem URL-a"
 }
