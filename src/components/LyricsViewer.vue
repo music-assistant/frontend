@@ -33,7 +33,10 @@
           },
         ]"
         @wheel.passive="interactive && browse()"
+        @touchstart.passive="interactive && onTouchStart()"
         @touchmove.passive="interactive && browse()"
+        @touchend.passive="interactive && onTouchEnd($event)"
+        @touchcancel.passive="interactive && onTouchEnd($event)"
         @scroll="interactive && onScroll()"
         @scrollend="onScrollEnd"
         @keydown="interactive && onKeydown($event)"
@@ -476,6 +479,8 @@ const {
   focusedLine,
   onScroll,
   onScrollEnd,
+  onTouchStart,
+  onTouchEnd,
   seekTarget,
   seekTo,
 } = useLyricsScroll(activeLyricIndex, anchor, toRef(props, "syncDisabled"));
@@ -529,7 +534,9 @@ function seek(index: number) {
     start: Math.min(time, landing),
     end: transition > Math.max(time, landing) ? transition : next,
   };
-  seekTo(index);
+  // The player may already be a little further when it reports back.
+  const latest = (landing + highlightLeadTime.value + 1) * 1000;
+  seekTo(index, Math.max(index, findActiveLineIndex(Math.round(latest))));
   emit("seek", position);
 }
 
