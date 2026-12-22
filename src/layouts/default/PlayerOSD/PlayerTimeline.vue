@@ -1,12 +1,15 @@
 <template>
-  <div class="w-auto" :class="hasWaveform ? 'h-8 md:h-10 lg:h-12' : 'h-6'">
+  <div
+    class="w-auto"
+    :class="usesWaveformHeight ? 'h-8 md:h-10 lg:h-12' : 'h-6'"
+  >
     <div v-if="store.activePlayer">
       <SliderRoot
         v-model="wrappedCurTimeValue"
         data-slot="slider"
         class="relative flex items-center select-none touch-none w-full"
         :class="[
-          hasWaveform ? 'h-11 md:h-12 lg:h-14' : 'h-8',
+          usesWaveformHeight ? 'h-11 md:h-12 lg:h-14' : 'h-8',
           hasWaveform && canSeek ? 'cursor-pointer' : '',
         ]"
         :disabled="!canSeek"
@@ -240,6 +243,8 @@ export interface Props {
   waveform?: number[] | null;
   // Bookmarks of the copy that is playing, marked on the track.
   bookmarks?: MediaItemBookmark[];
+  // Keep the waveform's height when there is none, so the layout around it never shifts.
+  reserveWaveformHeight?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -247,6 +252,7 @@ const props = withDefaults(defineProps<Props>(), {
   color: "var(--foreground)",
   waveform: null,
   bookmarks: () => [],
+  reserveWaveformHeight: false,
 });
 
 const { activeSource } = useActiveSource(toRef(store, "activePlayer"));
@@ -550,6 +556,9 @@ const bookmarkTicks = computed(() => {
 // slider when chapter-relative progress is enabled.
 const hasWaveform = computed(
   () => !!props.waveform?.length && !currentChapter.value,
+);
+const usesWaveformHeight = computed(
+  () => hasWaveform.value || props.reserveWaveformHeight,
 );
 // Older Cast and Android TV runtimes need an opacity layer instead of color-mix().
 const trackBackgroundStyle = computed(() => ({
