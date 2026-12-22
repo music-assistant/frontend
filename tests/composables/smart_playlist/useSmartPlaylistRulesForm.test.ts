@@ -1,4 +1,5 @@
 import { useSmartPlaylistRulesForm } from "@/composables/smart-playlist/useSmartPlaylistRulesForm";
+import SmartPlaylistRulesForm from "@/components/smart_playlist/SmartPlaylistRulesForm.vue";
 import type { SmartPlaylistRules } from "@/plugins/api/interfaces";
 import { flushPromises, mount, enableAutoUnmount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -124,6 +125,29 @@ describe("smart playlist favorite rules", () => {
 });
 
 describe("selected smart playlist sources", () => {
+  it("clears the source validation indicator when a folder is added", async () => {
+    const wrapper = mount(SmartPlaylistRulesForm, {
+      props: { initialRules: baseRules, initialSourceMode: true },
+      global: {
+        stubs: {
+          SmartPlaylistItemsSection: true,
+          SmartPlaylistRulesList: true,
+          SmartPlaylistTypeSelector: true,
+        },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.vm.validate()).toHaveLength(1);
+    await flushPromises();
+    const section = wrapper.findComponent({
+      name: "SmartPlaylistItemsSection",
+    });
+    expect(section.props("invalid")).toBe(true);
+    section.vm.$emit("add-folder", { id: 1, name: "Music" });
+    await flushPromises();
+    expect(section.props("invalid")).toBe(false);
+  });
+
   it("keeps source mode when no selected sources are visible", async () => {
     const form = createForm(baseRules, undefined, true);
     await flushPromises();

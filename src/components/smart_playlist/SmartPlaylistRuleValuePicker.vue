@@ -50,7 +50,10 @@
         </Button>
       </div>
       <div class="max-h-56 overflow-y-auto flex flex-col min-h-[80px]">
-        <div v-if="isSearching" class="flex justify-center py-6">
+        <div
+          v-if="isSearching && (source !== 'folder' || folderOffset === 0)"
+          class="flex justify-center py-6"
+        >
           <Spinner class="text-muted-foreground" />
         </div>
         <template v-else-if="displayedOptions.length > 0">
@@ -75,12 +78,18 @@
           </button>
         </template>
         <div
-          v-else
+          v-else-if="!isSearching"
           class="flex-1 flex items-center justify-center text-center py-3 px-2"
         >
           <p class="text-xs text-muted-foreground leading-relaxed">
             {{ emptyStateText }}
           </p>
+        </div>
+        <div
+          v-if="source === 'folder' && isSearching && folderOffset > 0"
+          class="flex justify-center py-3"
+        >
+          <Spinner class="text-muted-foreground" />
         </div>
         <Button
           v-if="source === 'folder' && folderHasMore && !isSearching"

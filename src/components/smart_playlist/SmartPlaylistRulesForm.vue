@@ -27,7 +27,10 @@
         :source-folders="form.sourceFolders.value"
         :invalid="form.seedInvalid.value"
         source-mode
-        @add-folder="(folder) => form.sourceFolders.value.push(folder)"
+        @add-folder="
+          (folder) =>
+            (form.sourceFolders.value = [...form.sourceFolders.value, folder])
+        "
         @remove-folder="
           (id) =>
             (form.sourceFolders.value = form.sourceFolders.value.filter(

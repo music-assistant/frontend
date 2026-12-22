@@ -1427,20 +1427,25 @@ export class MusicAssistantApi {
 
   public getSmartPlaylistEditRules(
     db_playlist_id: string | number,
+    options?: CommandOptions,
   ): Promise<SmartPlaylistRules> {
-    return this.sendCommand("smart_playlists/get_edit_rules", {
-      playlist_id: db_playlist_id,
-    });
+    return this.sendCommand(
+      "smart_playlists/get_edit_rules",
+      { playlist_id: db_playlist_id },
+      options,
+    );
   }
 
   public cleanSmartPlaylistMissingSources(
     db_playlist_id: string | number,
     replacement_rules: SmartPlaylistRules,
+    options?: CommandOptions,
   ): Promise<void> {
-    return this.sendCommand("smart_playlists/clean_missing_sources", {
-      playlist_id: db_playlist_id,
-      replacement_rules,
-    });
+    return this.sendCommand(
+      "smart_playlists/clean_missing_sources",
+      { playlist_id: db_playlist_id, replacement_rules },
+      options,
+    );
   }
 
   public updateSmartPlaylistRules(
@@ -2075,13 +2080,14 @@ export class MusicAssistantApi {
     media_type: MediaType,
     item_id: string,
     provider_instance_id_or_domain: string,
+    options?: CommandOptions,
   ): Promise<MediaItemType | null> {
     // Get single music item by id and media type.
-    return this.sendCommand("music/get_library_item", {
-      media_type,
-      item_id,
-      provider_instance_id_or_domain,
-    });
+    return this.sendCommand(
+      "music/get_library_item",
+      { media_type, item_id, provider_instance_id_or_domain },
+      options,
+    );
   }
 
   public async addItemToLibrary(

@@ -94,6 +94,9 @@ describe("EditSmartPlaylistDialog", () => {
     await wrapper.setProps({ open: true });
     await flushPromises();
     expect(apiMock.getSmartPlaylistRules).toHaveBeenCalledWith("1", true);
+    expect(apiMock.getSmartPlaylistEditRules).toHaveBeenCalledWith("1", {
+      suppressGlobalError: true,
+    });
     const form = wrapper.findComponent({ name: "SmartPlaylistRulesFormStub" });
     expect(form.props("initialSourceMode")).toBe(true);
     const clean = [...document.querySelectorAll("button")].find((button) =>
@@ -102,9 +105,11 @@ describe("EditSmartPlaylistDialog", () => {
     expect(clean).toBeDefined();
     clean!.click();
     await flushPromises();
-    expect(apiMock.cleanSmartPlaylistMissingSources).toHaveBeenCalledWith("1", {
-      source_uris: ["library://track/10"],
-    });
+    expect(apiMock.cleanSmartPlaylistMissingSources).toHaveBeenCalledWith(
+      "1",
+      { source_uris: ["library://track/10"] },
+      { suppressGlobalError: true },
+    );
     expect(wrapper.emitted("saved")).toHaveLength(1);
     expect(apiMock.updateSmartPlaylistRules).not.toHaveBeenCalled();
   });
@@ -151,11 +156,13 @@ describe("EditSmartPlaylistDialog", () => {
       "playlist",
       "501",
       "library",
+      { suppressGlobalError: true },
     );
     expect(apiMock.getLibraryItem).toHaveBeenCalledWith(
       "playlist",
       "external",
       "service",
+      { suppressGlobalError: true },
     );
   });
 
@@ -187,8 +194,16 @@ describe("EditSmartPlaylistDialog", () => {
     expect(wrapper.emitted("update:open")).toBeUndefined();
   });
 
-  it("reports a library item request failure and closes the dialog", async () => {
-    apiMock.getLibraryItem.mockRejectedValue(new Error("network error"));
+  it("keeps the editor open when one playlist lookup fails", async () => {
+    apiMock.getSmartPlaylistRules.mockResolvedValue({
+      genre_ids: [],
+      artist_ids: [],
+      album_ids: [],
+      source_uris: ["library://playlist/501", "library://playlist/502"],
+    });
+    apiMock.getLibraryItem
+      .mockRejectedValueOnce(new Error("network error"))
+      .mockResolvedValueOnce(playlist({ is_dynamic: false }));
     const wrapper = mount(EditSmartPlaylistDialog, {
       props: { open: false, dbPlaylistId: "1", playlist: playlist() },
       attachTo: document.body,
@@ -196,7 +211,11 @@ describe("EditSmartPlaylistDialog", () => {
     await wrapper.setProps({ open: true });
     await flushPromises();
     expect(toastMock.error).toHaveBeenCalledWith("Error: network error");
-    expect(wrapper.emitted("update:open")).toContainEqual([false]);
+    expect(wrapper.emitted("update:open")).toBeUndefined();
+    const form = wrapper.findComponent({ name: "SmartPlaylistRulesFormStub" });
+    expect(form.props("initialSourcePlaylistDynamics")).toEqual({
+      "library://playlist/502": false,
+    });
   });
 
   it("does not rename the playlist if the server rejects the rules", async () => {
