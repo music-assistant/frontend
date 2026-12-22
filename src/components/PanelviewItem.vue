@@ -29,33 +29,36 @@
             role="img"
           />
           <!-- hi res icon -->
+          <TooltipProvider v-if="HiResDetails">
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <span
+                  class="mr-2.5 inline-flex invert dark:invert-0"
+                  role="img"
+                  tabindex="0"
+                  :aria-label="HiResDetails"
+                >
+                  <img :src="iconHiRes" width="30" alt="" />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{{ HiResDetails }}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <span
-            v-if="HiResDetails"
-            :class="isDark ? 'hiresicon' : 'hiresiconinverted'"
+            v-if="trackPosition"
+            class="inline-flex items-center text-[13px] text-[rgba(var(--v-theme-on-surface),0.6)]"
           >
-            <img :src="iconHiRes" width="30" alt="" />
-            <v-tooltip activator="parent" location="bottom">
-              {{ HiResDetails }}
-            </v-tooltip>
-          </span>
-          <!-- disc/track number-->
-          <span
-            v-if="
-              showTrackNumber && 'track_number' in item && item.track_number
-            "
-            class="track-no"
-          >
-            <v-icon size="small" icon="mdi-music-circle-outline" />
-            <span v-if="item.disc_number">{{ item.disc_number }}/</span
-            >{{ item.track_number }}
-          </span>
-          <!-- position-->
-          <span
-            v-else-if="'position' in item && item.position"
-            class="track-no"
-          >
-            <v-icon size="small" icon="mdi-music-circle-outline" />
-            {{ item.position }}
+            <span
+              class="inline-flex size-[16.25px] shrink-0 items-center justify-center"
+              aria-hidden="true"
+            >
+              <span
+                class="inline-flex size-[13px] items-center justify-center rounded-full border border-current"
+              >
+                <Music2 class="size-2" />
+              </span>
+            </span>
+            {{ trackPosition }}
           </span>
           <FavouriteButton
             v-if="
@@ -65,7 +68,7 @@
             "
             :item="item"
           />
-          <v-spacer />
+          <span class="flex-1"></span>
           <Button
             variant="ghost-icon"
             class="size-9 rounded-full opacity-60 hover:opacity-100"
@@ -82,10 +85,15 @@
 
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import FavouriteButton from "@/components/FavoriteButton.vue";
 import ExplicitIcon from "@/components/icons/ExplicitIcon.vue";
-import { isDark } from "@/composables/useThemePreference";
 import { canHoldFavorite } from "@/helpers/favorites";
 import { handleMenuBtnClick } from "@/helpers/media_item_actions";
 import { parseBool } from "@/helpers/parse";
@@ -99,7 +107,7 @@ import {
 import { authManager } from "@/plugins/auth";
 import { getBreakpointValue } from "@/plugins/breakpoint";
 import { $t } from "@/plugins/i18n";
-import { EllipsisVertical } from "@lucide/vue";
+import { EllipsisVertical, Music2 } from "@lucide/vue";
 import { computed } from "vue";
 import { iconHiRes } from "./QualityDetailsBtn.vue";
 
@@ -146,6 +154,18 @@ const menuButtonLabel = computed(
   () => `${$t("more_options")}: ${compProps.item.name}`,
 );
 
+const trackPosition = computed(() => {
+  const { item } = compProps;
+  if (
+    compProps.showTrackNumber &&
+    "track_number" in item &&
+    item.track_number
+  ) {
+    return `${item.disc_number ? `${item.disc_number}/` : ""}${item.track_number}`;
+  }
+  return "position" in item && item.position ? String(item.position) : "";
+});
+
 // computed: hi-res audio details (kHz/bit-depth) for lossless formats
 const HiResDetails = computed(() => {
   if (!("provider_mappings" in compProps.item)) return "";
@@ -185,19 +205,3 @@ const onMenu = function (evt: MouseEvent) {
   );
 };
 </script>
-
-<style scoped>
-.track-no {
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-.hiresicon {
-  margin-right: 10px;
-}
-.hiresiconinverted {
-  margin-right: 10px;
-  filter: invert(100%);
-}
-</style>
