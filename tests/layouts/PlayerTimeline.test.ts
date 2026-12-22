@@ -628,23 +628,25 @@ describe("PlayerTimeline", () => {
       elapsed_time_last_updated: NOW,
       current_media: { duration: 300 },
     };
+    // the height classes of the timeline box and of its slider
     const heights = (props: Record<string, unknown>) => {
       wrapper?.unmount();
       wrapper = mount(PlayerTimeline, {
         props,
         global: { stubs: { WaveformTrack: true } },
       });
-      return wrapper.get('[data-slot="slider"]').classes();
+      const heightClasses = (classes: string[]) =>
+        classes.filter((c) => /(^|:)h-/.test(c));
+      return [
+        heightClasses(wrapper.classes()),
+        heightClasses(wrapper.get('[data-slot="slider"]').classes()),
+      ];
     };
 
     const waveform = heights({ waveform: [0.5, 0.5] });
-    const reserved = heights({ reserveWaveformHeight: true });
 
-    expect(reserved).toContain("h-11");
-    expect(reserved).toEqual(
-      expect.arrayContaining(waveform.filter((c) => c.includes("h-"))),
-    );
-    expect(heights({})).toContain("h-8");
+    expect(heights({ reserveWaveformHeight: true })).toEqual(waveform);
+    expect(heights({})).not.toEqual(waveform);
   });
 
   it("seeks to the pointer position when the pointer moves during a waveform click", async () => {

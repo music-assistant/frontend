@@ -1,12 +1,15 @@
 <template>
-  <div class="w-auto" :class="waveformHeight ? 'h-8 md:h-10 lg:h-12' : 'h-6'">
+  <div
+    class="w-auto"
+    :class="usesWaveformHeight ? 'h-8 md:h-10 lg:h-12' : 'h-6'"
+  >
     <div v-if="store.activePlayer">
       <SliderRoot
         v-model="wrappedCurTimeValue"
         data-slot="slider"
         class="relative flex items-center select-none touch-none w-full"
         :class="[
-          waveformHeight ? 'h-11 md:h-12 lg:h-14' : 'h-8',
+          usesWaveformHeight ? 'h-11 md:h-12 lg:h-14' : 'h-8',
           hasWaveform && canSeek ? 'cursor-pointer' : '',
         ]"
         :disabled="!canSeek"
@@ -554,7 +557,7 @@ const bookmarkTicks = computed(() => {
 const hasWaveform = computed(
   () => !!props.waveform?.length && !currentChapter.value,
 );
-const waveformHeight = computed(
+const usesWaveformHeight = computed(
   () => hasWaveform.value || props.reserveWaveformHeight,
 );
 // Older Cast and Android TV runtimes need an opacity layer instead of color-mix().
