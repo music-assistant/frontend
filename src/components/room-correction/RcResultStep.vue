@@ -29,6 +29,7 @@
           :correction-on="correctionOn"
           :switching="switching"
           :designing="designing"
+          :resetting="resetVariant !== null"
           :playing="playing"
           :quieter-db="result.quieter_db[variant] ?? null"
           @set-correction="setCorrection"

@@ -487,6 +487,33 @@ describe("RcResultStep", () => {
     expect(runPreview.mock.calls).toEqual([["parametric"]]);
   });
 
+  it("stays on the page until a reset is designed, since its version is played from here", async () => {
+    const { wrapper, button, openAdvanced, goBack } = await mountStep(
+      sessionWith(
+        { preview: "detailed" },
+        {
+          selected: "detailed",
+          design: withOptions({ strong_correction: true }),
+        },
+      ),
+    );
+    const blocked = () => button("Choose music").attributes("disabled");
+    expect(blocked()).toBeUndefined();
+
+    await openAdvanced();
+    await button("Reset advanced settings").trigger("click");
+    await confirm();
+    await wrapper.setProps({ designing: true });
+    await goBack();
+    expect(blocked()).toBeDefined();
+
+    await wrapper.setProps({
+      designing: false,
+      session: sessionWith({ preview: "detailed" }, { selected: "detailed" }),
+    });
+    expect(blocked()).toBeUndefined();
+  });
+
   describe("reset while a precision step has not answered", () => {
     const STRONG = { design: withOptions({ strong_correction: true }) };
 

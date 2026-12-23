@@ -30,6 +30,7 @@
           variant="outline"
           size="sm"
           class="max-sm:w-full"
+          :disabled="resetting"
           @click="emit('chooseMusic')"
         >
           <ListMusic />
@@ -112,6 +113,8 @@ const props = defineProps<{
   correctionOn: boolean | null;
   switching: boolean;
   designing: boolean;
+  // the version a reset picks plays only once this page has seen the new design
+  resetting: boolean;
   playing: boolean;
   quieterDb: number | null;
 }>();
