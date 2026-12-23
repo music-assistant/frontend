@@ -1,21 +1,29 @@
-import { useRunningSession } from "@/composables/room-correction/useRunningSession";
+import {
+  confirmDiscard,
+  useRunningSession,
+} from "@/composables/room-correction/useRunningSession";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
+import { ApiCommandError } from "@/plugins/api/errors";
+import { eventbus } from "@/plugins/eventbus";
 import { flushPromises } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { roomCorrectionSession } from "../fixtures/roomCorrection";
 import { withSetup } from "./withSetup";
 
-const { client, apiMock } = vi.hoisted(() => ({
+const { client, apiMock, toast } = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn() },
   apiMock: { state: { value: "initialized" } },
   client: {
     list: vi.fn(),
     subscribePlayer: vi.fn(),
+    discard: vi.fn(),
   },
 }));
 
 vi.mock("@/composables/room-correction/serverClient", () => ({
   serverClient: client,
 }));
+vi.mock("vue-sonner", () => ({ toast }));
 vi.mock("@/plugins/api", async () => {
   const { reactive } = await import("vue");
   const { ConnectionState } =
@@ -111,5 +119,49 @@ describe("useRunningSession", () => {
 
     expect(running.value).toBeNull();
     wrapper.unmount();
+  });
+});
+
+describe("confirmDiscard", () => {
+  const confirmations = vi.fn();
+  beforeEach(() => eventbus.on("deleteConfirmationDialog", confirmations));
+  afterEach(() => eventbus.off("deleteConfirmationDialog", confirmations));
+
+  async function discard() {
+    confirmDiscard(roomCorrectionSession({ state: "result" }));
+    expect(client.discard).not.toHaveBeenCalled();
+    await confirmations.mock.calls[0][0].onConfirm();
+  }
+
+  it("discards the measurement once confirmed and says so", async () => {
+    client.discard.mockResolvedValue(undefined);
+
+    await discard();
+
+    expect(client.discard.mock.calls).toEqual([["session-1"]]);
+    expect(toast.success).toHaveBeenCalledWith("Measurement discarded");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("tells why a measurement could not be discarded", async () => {
+    client.discard.mockRejectedValue(new ApiCommandError("Disk is full", 99));
+
+    await discard();
+
+    expect(toast.error).toHaveBeenCalledWith("Disk is full");
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("counts a measurement the server no longer has as discarded", async () => {
+    client.discard.mockRejectedValue(
+      new ApiCommandError("Unknown session", 12, undefined, {
+        code: "unknown_session",
+      }),
+    );
+
+    await discard();
+
+    expect(toast.success).toHaveBeenCalledOnce();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
