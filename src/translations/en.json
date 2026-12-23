@@ -4070,7 +4070,7 @@
                 "music": "Your music stops while it measures and continues afterwards."
             },
             "keep_recordings": "Keep the recordings",
-            "keep_recordings_description": "Stores the microphone's recordings on your server, so you can download them with the saved correction."
+            "keep_recordings_description": "Stores the microphone's recordings on your server until you delete the saved correction. If the measurement stops or is discarded, they are deleted after 7 days at most."
         },
         "mic": {
             "title": "Connect a microphone",
