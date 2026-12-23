@@ -4422,8 +4422,9 @@
             "response": {
                 "title": "How even your speakers sound at your seat",
                 "title_room": "How even your speakers sound in your room",
-                "label": "The level at your seat from low to high notes, per speaker",
-                "label_room": "The level in your room from low to high notes, per speaker",
+                "label": "The level at your seat from low to high notes, per speaker. {state}: {levels}",
+                "label_room": "The level in your room from low to high notes, per speaker. {state}: {levels}",
+                "levels": "{speaker} {low} to {high} dB",
                 "axis": "dB",
                 "note": "What we measured. A flat line would be a perfect room.",
                 "note_after": "What we expect after correction, calculated from the measurement.",

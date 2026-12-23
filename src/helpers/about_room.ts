@@ -33,8 +33,16 @@ export interface AboutRoomView {
   seat: boolean;
 }
 
+// the chart colors alone are too faint for a line on the light background
 export function channelColor(channel: string): string {
-  return channel === AudioChannel.FR ? "var(--chart-2)" : "var(--chart-1)";
+  const color =
+    channel === AudioChannel.FR ? "var(--chart-2)" : "var(--chart-1)";
+  return `color-mix(in oklab, ${color}, var(--foreground) 15%)`;
+}
+
+/** The dashes of a speaker's line in px, which tell the lines apart without color. */
+export function channelDash(channel: string): number[] | null {
+  return channel === AudioChannel.FR ? [6, 4] : null;
 }
 
 /** What About your room shows of a session's result, for the version it has selected. */

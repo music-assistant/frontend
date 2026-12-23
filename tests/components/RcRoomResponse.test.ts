@@ -19,13 +19,13 @@ const finding = (channels: string[]): RoomFinding => ({
   corrected: true,
 });
 
-function chartOf(after: boolean, channels = ["FR"]) {
+function chartOf(after: boolean, channels = ["FR"], lowest = 0) {
   const wrapper = shallowMount(RcRoomResponse, {
     props: {
       room: {
         freq_hz: [20, 50, 129, 1000, 20000],
         channels: {
-          FL: { before_db: [0, 0, 4, 0, 0], after_db: [0, 0, 1, 0, 0] },
+          FL: { before_db: [lowest, 0, 4, 0, 0], after_db: [0, 0, 1, 0, 0] },
           FR: { before_db: [0, 0, 12, 0, 0], after_db: [0, 0, 2, 0, 0] },
         },
       },
@@ -56,6 +56,19 @@ describe("RcRoomResponse", () => {
     const peak = chart.points.find((point) => point.x === 129)!;
     expect(peak.values.FR - peak.values.FL).toBe(1);
     expect(chart.markers[0].title).toBe("Tamed");
+  });
+
+  it("scales to the values it draws, not to lower notes the server sends too", () => {
+    expect(chartOf(false, ["FL"], -34).yDomain).toEqual([-10, 20]);
+  });
+
+  it("tells a user who does not see it how far each speaker strays, before and after", () => {
+    expect(chartOf(false).label).toBe(
+      "The level at your seat from low to high notes, per speaker. Before: left speaker 0 to +4 dB, right speaker 0 to +12 dB",
+    );
+    expect(chartOf(true).label).toContain(
+      "After correction: left speaker 0 to +1 dB, right speaker 0 to +2 dB",
+    );
   });
 
   it("shades only the part of an uncorrected range that the graph shows", () => {

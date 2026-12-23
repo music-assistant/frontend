@@ -128,6 +128,26 @@ describe("RcAboutRoom", () => {
     expect(openNote()).toBeNull();
   });
 
+  it("tells the speakers apart by a dashed line, not by color alone", () => {
+    const curves = VIEW.room.channels.FL!;
+    const wrapper = mount(RcAboutRoom, {
+      props: {
+        view: {
+          ...VIEW,
+          room: { ...VIEW.room, channels: { FL: curves, FR: curves } },
+        },
+      },
+      global: { plugins: [i18n], stubs: { RcRoomResponse: true } },
+    });
+    onTestFinished(() => wrapper.unmount());
+
+    expect(
+      wrapper
+        .findAll("svg line")
+        .map((line) => line.attributes("stroke-dasharray")),
+    ).toEqual([undefined, "6 4"]);
+  });
+
   it("shows the room after the correction, and names the seat only for one", async () => {
     const wrapper = mount(RcAboutRoom, {
       props: { view: { ...VIEW, seat: false } },

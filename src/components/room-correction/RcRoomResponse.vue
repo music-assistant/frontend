@@ -1,7 +1,7 @@
 <template>
   <RcChart
     data-testid="room-response"
-    :label="$t(`room_correction.about.response.label${seat ? '' : '_room'}`)"
+    :label="label"
     :unit="$t('room_correction.about.response.axis')"
     :height="270"
     log
@@ -30,6 +30,8 @@ import type {
 } from "@/composables/room-correction/types";
 import { centeredCurves, type RoomFinding } from "@/helpers/about_room";
 import { formatFrequency, signedDb } from "@/helpers/room_correction";
+import { speakerName } from "@/helpers/room_correction_measuring";
+import { $t } from "@/plugins/i18n";
 import RcChart, { type ChartMarker, type ChartPoint } from "./RcChart.vue";
 
 const MIN_HZ = 30;
@@ -65,15 +67,34 @@ const points = computed<ChartPoint[]>(() =>
         ]),
       ),
     }))
-    .filter((point) => point.x >= MIN_HZ && point.x <= MAX_HZ),
+    .filter((point) => isDrawn(point.x)),
+);
+
+const label = computed(() =>
+  $t(`room_correction.about.response.label${props.seat ? "" : "_room"}`, {
+    state: $t(
+      `room_correction.about.response.${props.after ? "after" : "before"}`,
+    ),
+    levels: Object.keys(curves.value)
+      .map((channel) => {
+        const levels = points.value.map((point) => point.values[channel]);
+        return $t("room_correction.about.response.levels", {
+          speaker: speakerName(channel),
+          low: signedDb(Math.min(...levels)),
+          high: signedDb(Math.max(...levels)),
+        });
+      })
+      .join(", "),
+  }),
 );
 
 // both states share one scale, so the axis stays put when they switch
 const yDomain = computed<[number, number]>(() => {
-  const values = Object.values(curves.value).flatMap((curve) => [
-    ...curve.before,
-    ...curve.after,
-  ]);
+  const values = Object.values(curves.value)
+    .flatMap((curve) => [curve.before, curve.after])
+    .flatMap((levels) =>
+      levels.filter((_, index) => isDrawn(props.room.freq_hz[index])),
+    );
   return [
     Math.max(-40, Math.floor(Math.min(...values, -10) / 10) * 10),
     Math.min(40, Math.ceil(Math.max(...values, 10) / 10) * 10),
@@ -117,6 +138,10 @@ const markers = computed<ChartMarker[]>(() =>
       })
     : [],
 );
+
+function isDrawn(freq: number): boolean {
+  return freq >= MIN_HZ && freq <= MAX_HZ;
+}
 
 function nearestPoint(freq: number) {
   return points.value.reduce((best, point) =>

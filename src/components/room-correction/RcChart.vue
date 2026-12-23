@@ -49,6 +49,7 @@
             :x="xOf"
             :y="valuesOf"
             :color="colors"
+            :line-dash-array="dashOf"
             :line-width="2"
           />
           <VisScatter
@@ -92,7 +93,11 @@ import {
   VisXYContainer,
 } from "@unovis/vue";
 import { ChartContainer } from "@/components/ui/chart";
-import { channelColor, type RoomFinding } from "@/helpers/about_room";
+import {
+  channelColor,
+  channelDash,
+  type RoomFinding,
+} from "@/helpers/about_room";
 import RcFindingNote from "./RcFindingNote.vue";
 
 export interface ChartPoint {
@@ -150,6 +155,8 @@ const { width } = useElementSize(useTemplateRef("plot"));
 const drawn = ref(0);
 
 const colors = computed(() => props.channels.map(channelColor));
+const dashOf = (_: ChartPoint[], index: number) =>
+  channelDash(props.channels[index]);
 const xOf = (point: ChartPoint) => point.x;
 const valuesOf = computed(() =>
   props.channels.map((channel) => (point: ChartPoint) => point.values[channel]),

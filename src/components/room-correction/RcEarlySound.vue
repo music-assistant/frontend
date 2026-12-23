@@ -1,7 +1,7 @@
 <template>
   <RcChart
     data-testid="early-sound"
-    :label="$t(`room_correction.about.early.label${seat ? '' : '_room'}`)"
+    :label="label"
     :unit="$t('room_correction.about.early.axis')"
     :height="250"
     :channels="Object.keys(earlySound)"
@@ -29,6 +29,7 @@ import { computed } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import type { RoomCorrectionEarlySound } from "@/composables/room-correction/types";
 import type { RoomFinding } from "@/helpers/about_room";
+import { $t } from "@/plugins/i18n";
 import RcChart, { type ChartMarker, type ChartPoint } from "./RcChart.vue";
 
 // the server finds reflections up to 20 ms after the direct sound
@@ -48,6 +49,13 @@ const emit = defineEmits<{
 }>();
 
 const narrow = useMediaQuery("(max-width: 640px)");
+
+const label = computed(() =>
+  [
+    $t(`room_correction.about.early.label${props.seat ? "" : "_room"}`),
+    ...props.findings.map((finding) => finding.label),
+  ].join(". "),
+);
 
 // the speakers share the time steps of their curves
 const points = computed<ChartPoint[]>(() => {

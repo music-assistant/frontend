@@ -16,7 +16,7 @@
     <span
       v-if="status"
       class="rounded-full bg-muted px-2 py-0.5 text-xs"
-      :class="corrected ? 'text-primary' : 'text-muted-foreground'"
+      :class="corrected ? 'text-foreground' : 'text-muted-foreground'"
     >
       {{ status }}
     </span>
