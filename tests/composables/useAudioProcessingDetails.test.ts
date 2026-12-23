@@ -1112,7 +1112,62 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     );
   });
 
-  it("counts a room correction alone as DSP in the headroom reasons", () => {
+  it.each([
+    [
+      "a correction with the DSP off",
+      DSPState.DISABLED,
+      "Sofa",
+      "Room correction.",
+    ],
+    ["a preview with the DSP off", DSPState.DISABLED, null, "Room correction."],
+    [
+      "a correction with the DSP on",
+      DSPState.ENABLED,
+      "Sofa",
+      "Room correction, DSP.",
+    ],
+  ])(
+    "names what plays as a headroom reason for %s",
+    (_, state, room_correction_name, reasons) => {
+      const display = buildDisplay({
+        queue_processing: audioQueueProcessing({
+          pcm_format: makeFormat({
+            content_type: ContentType.PCM_F32LE,
+            codec_type: ContentType.PCM_F32LE,
+            bit_depth: 32,
+          }),
+          normalization: audioNormalizationDetails({
+            mode: VolumeNormalizationMode.SOURCE,
+          }),
+          crossfade_mode: CrossfadeMode.SOURCE,
+        }),
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["kitchen"],
+            output_format: makeFormat(),
+            fidelity: audioFidelity({ bit_perfect: false }),
+            dsp: audioDSPDetails({
+              state,
+              filters: [
+                {
+                  type: DSPFilterType.SAFETY_LIMITER,
+                  enabled: true,
+                  ceiling: -2,
+                },
+              ],
+              room_correction_name,
+            }),
+          }),
+        ],
+      });
+
+      expect(display.processingStages[0].details).toContain(
+        `Floating-point headroom is available for: ${reasons}`,
+      );
+    },
+  );
+
+  it("counts no preset as a headroom reason while the DSP is off", () => {
     const display = buildDisplay({
       queue_processing: audioQueueProcessing({
         pcm_format: makeFormat({
@@ -1120,26 +1175,21 @@ describe("buildAudioProcessingDetailsDisplay", () => {
           codec_type: ContentType.PCM_F32LE,
           bit_depth: 32,
         }),
-        normalization: audioNormalizationDetails({
-          mode: VolumeNormalizationMode.SOURCE,
-        }),
-        crossfade_mode: CrossfadeMode.SOURCE,
       }),
       outputs: [
         audioOutputDetails({
           player_ids: ["kitchen"],
           output_format: makeFormat(),
-          fidelity: audioFidelity({ bit_perfect: false }),
           dsp: audioDSPDetails({
-            state: DSPState.ENABLED,
-            room_correction_name: "Sofa",
+            state: DSPState.DISABLED,
+            preset_id: "preset-1",
           }),
         }),
       ],
     });
 
-    expect(display.processingStages[0].details).toContain(
-      "Floating-point headroom is available for: DSP.",
+    expect(JSON.stringify(display.processingStages)).not.toContain(
+      "headroom is available for",
     );
   });
 
@@ -1240,6 +1290,38 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       name: "playerroomcorrection",
       params: { playerId: "kitchen" },
     });
+  });
+
+  it("shows the DSP as disabled while a room correction and its limiter play", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.DISABLED,
+            preset_id: "preset-1",
+            filters: [
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            room_correction_name: "Sofa",
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages.filter((stage) =>
+      stage.key.startsWith("dsp-"),
+    );
+    expect(stages.map((stage) => stage.title)).toEqual([
+      "DSP disabled",
+      "Room correction",
+      "Living room",
+      "Safety Limiter",
+    ]);
   });
 
   it("formats every numeric detail with the supplied locale", () => {

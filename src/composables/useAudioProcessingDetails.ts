@@ -1038,9 +1038,18 @@ function hasDSPConfiguration(dsp: AudioDSPDetails): boolean {
 function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
   return Boolean(
     dsp.state === DSPState.ENABLED &&
-    (dsp.room_correction_name ||
-      dsp.preset_id ||
+    (dsp.preset_id ||
       dsp.loudness_bass_db !== null ||
+      dsp.filters.some((filter) => filter.enabled !== false)),
+  );
+}
+
+/** Whether a room correction plays, which it does with the DSP on or off. */
+function playsRoomCorrection(dsp: AudioDSPDetails): boolean {
+  return Boolean(
+    dsp.room_correction_name ||
+    // a preview has no name, but with the DSP off only its limiter is listed
+    (dsp.state !== DSPState.ENABLED &&
       dsp.filters.some((filter) => filter.enabled !== false)),
   );
 }
@@ -1068,6 +1077,9 @@ function processingHeadroomReasons(
     reasons.add(translate("streamdetails.audio_processing.overlay_title"));
   }
   for (const output of chain.outputs) {
+    if (playsRoomCorrection(output.dsp)) {
+      reasons.add(translate("room_correction.title"));
+    }
     if (hasActiveDSPTransform(output.dsp)) {
       reasons.add(translate("streamdetails.audio_processing.dsp_title"));
     }
