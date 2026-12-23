@@ -4251,9 +4251,11 @@
                 "updating": "Updating. Some speakers take a few seconds to change.",
                 "updating_short": "Updating, one moment.",
                 "updating_off": "Updating the correction.",
+                "not_playing": "Start music on this speaker to hear it.",
                 "quieter": "Your music plays a little quieter than before.",
                 "much_quieter": "Your music plays noticeably quieter than before. Turn the volume up if you like.",
                 "save": "Sounds good, save it",
+                "save_unheard": "Save this correction",
                 "playing_on": "playing on {name}",
                 "nothing_playing": "Nothing is playing"
             },

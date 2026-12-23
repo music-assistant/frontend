@@ -23,7 +23,7 @@
           <span
             class="truncate text-sm text-muted-foreground first-letter:uppercase"
           >
-            {{ media ? playingOn : playerName }}
+            {{ where }}
           </span>
         </div>
       </div>
@@ -39,12 +39,15 @@
         :correction-on="correctionOn"
         :switching="switching"
         :designing="designing"
+        :playing="playing"
         @set="(on) => emit('setCorrection', on)"
       />
 
+      <!-- keeps its place while nothing is heard, so starting the music moves nothing -->
       <p
-        v-if="correctionOn !== null && quieterDb !== null && quieterDb > 0"
+        v-if="quieterDb !== null && quieterDb > 0"
         class="rounded-md bg-primary/10 px-3 py-2.5 text-sm text-muted-foreground"
+        :class="{ invisible: correctionOn === null || !playing }"
       >
         {{
           $t(
@@ -59,7 +62,11 @@
     <div class="grid gap-2">
       <Button size="lg" :disabled="designing" @click="emit('save')">
         <Check />
-        {{ $t("room_correction.result.listen.save") }}
+        {{
+          correctionOn && playing
+            ? $t("room_correction.result.listen.save")
+            : $t("room_correction.result.listen.save_unheard")
+        }}
       </Button>
       <Button size="lg" variant="outline" @click="emit('adjust')">
         <SlidersHorizontal />
@@ -96,6 +103,7 @@ const props = defineProps<{
   correctionOn: boolean | null;
   switching: boolean;
   designing: boolean;
+  playing: boolean;
   quieterDb: number | null;
 }>();
 const emit = defineEmits<{
@@ -108,10 +116,10 @@ const emit = defineEmits<{
 const player = computed(() => api.players[props.playerId]);
 const media = computed(() => player.value?.current_media);
 const cover = computed(() => getMediaImageUrl(media.value?.image_url));
-const playingOn = computed(() => {
-  const where = $t("room_correction.result.listen.playing_on", {
-    name: props.playerName,
-  });
-  return media.value?.artist ? `${media.value.artist} · ${where}` : where;
+const where = computed(() => {
+  const name = props.playing
+    ? $t("room_correction.result.listen.playing_on", { name: props.playerName })
+    : props.playerName;
+  return media.value?.artist ? `${media.value.artist} · ${name}` : name;
 });
 </script>

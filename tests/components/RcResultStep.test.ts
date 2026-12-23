@@ -4,11 +4,15 @@ import type {
   RoomCorrectionResult,
   RoomCorrectionSession,
 } from "@/composables/room-correction/types";
+import { api } from "@/plugins/api";
+import { PlaybackState } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { i18n } from "@/plugins/i18n";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRouter, createWebHistory } from "vue-router";
+import { player } from "../fixtures/player";
+import { playerMedia } from "../fixtures/playerMedia";
 import {
   roomCorrectionResult,
   roomCorrectionSession,
@@ -19,6 +23,18 @@ enableAutoUnmount(afterEach);
 const confirmations = vi.fn();
 eventbus.on("deleteConfirmationDialog", confirmations);
 afterEach(() => confirmations.mockReset());
+
+function setPlayer(playback_state: PlaybackState) {
+  api.players["player-1"] = player({
+    player_id: "player-1",
+    playback_state,
+    current_media: playerMedia({ title: "Northern Lights" }),
+  });
+}
+beforeEach(() => setPlayer(PlaybackState.PLAYING));
+afterEach(() => {
+  delete api.players["player-1"];
+});
 
 async function confirm() {
   await confirmations.mock.calls.at(-1)![0].onConfirm();
@@ -60,6 +76,8 @@ async function mountStep(session = SESSION, designing = false) {
     wrapper.findAll("button").find((item) => item.text().startsWith(label));
   const listen = (label: "Off" | "On") =>
     wrapper.findAll('[role="radio"]').find((item) => item.text() === label)!;
+  const quieterNote = () =>
+    wrapper.findAll("p").find((item) => item.text().includes("quieter"))!;
   const state = () => wrapper.find('[data-testid="correction-state"]').text();
   const click = async (label: string) => {
     await button(label).trigger("click");
@@ -76,6 +94,7 @@ async function mountStep(session = SESSION, designing = false) {
     router,
     runPreview,
     state,
+    quieterNote,
     button,
     preset,
     listen,
@@ -119,7 +138,7 @@ describe("RcResultStep", () => {
     expect(wrapper.text()).toContain("Character");
 
     await goBack();
-    expect(wrapper.text()).toContain("Sounds good, save it");
+    expect(wrapper.text()).toContain("Save this correction");
   });
 
   it("takes the keyboard along when the screen changes", async () => {
@@ -132,16 +151,51 @@ describe("RcResultStep", () => {
   });
 
   it("notes that the correction plays quieter only while something is compared", async () => {
-    const quieter = { quieter_db: { parametric: 3 } };
-    const { wrapper } = await mountStep(sessionWith({}, quieter));
+    const { wrapper, quieterNote } = await mountStep();
+    expect(quieterNote().classes()).toContain("invisible");
+
+    await wrapper.setProps({ session: sessionWith({ preview: "parametric" }) });
+    expect(quieterNote().text()).toContain("a little quieter");
+    expect(quieterNote().classes()).not.toContain("invisible");
+  });
+
+  it("asks for music while the speaker plays nothing", async () => {
+    delete api.players["player-1"];
+    const { wrapper, state } = await mountStep();
+
     expect(wrapper.text()).toContain("Nothing is playing");
     expect(wrapper.text()).not.toContain("playing on");
-    expect(wrapper.text()).not.toContain("a little quieter");
+    expect(state()).toBe("Start music on this speaker to hear it.");
+  });
 
-    await wrapper.setProps({
-      session: sessionWith({ preview: "parametric" }, quieter),
-    });
-    expect(wrapper.text()).toContain("a little quieter");
+  it("claims nothing is heard while the music is paused", async () => {
+    setPlayer(PlaybackState.PAUSED);
+    const { wrapper, state, button, quieterNote } = await mountStep(
+      sessionWith({ preview: "parametric" }),
+    );
+    expect(state()).toBe("Start music on this speaker to hear it.");
+    expect(wrapper.text()).not.toContain("playing on");
+    expect(quieterNote().classes()).toContain("invisible");
+    expect(button("Save this correction")).toBeDefined();
+
+    setPlayer(PlaybackState.PLAYING);
+    await flushPromises();
+    expect(state()).toBe("This is what you hear now.");
+    expect(quieterNote().classes()).not.toContain("invisible");
+    expect(button("Sounds good, save it")).toBeDefined();
+  });
+
+  it("calls the sound good only while the correction plays", async () => {
+    const { runPreview, listen, button } = await mountStep(
+      sessionWith({ preview: "parametric" }),
+    );
+    runPreview.mockReturnValue(new Promise(() => {}));
+    expect(button("Sounds good, save it")).toBeDefined();
+
+    await listen("Off").trigger("click");
+
+    expect(button("Sounds good, save it")).toBeUndefined();
+    expect(button("Save this correction")).toBeDefined();
   });
 
   it("discards a measurement only once the user confirms", async () => {

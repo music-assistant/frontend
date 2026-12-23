@@ -59,7 +59,7 @@
       <span
         class="[grid-area:1/1]"
         :class="[
-          busy ? 'text-muted-foreground' : 'text-primary',
+          stateKey === 'switched' ? 'text-foreground' : 'text-muted-foreground',
           compact ? 'truncate' : 'min-h-5',
         ]"
         data-testid="correction-state"
@@ -93,6 +93,7 @@ const STATE_KEYS = [
   "switching",
   "updating",
   "updating_off",
+  "not_playing",
 ] as const;
 type StateKey = (typeof STATE_KEYS)[number];
 const COMPACT_KEYS: Record<StateKey, string> = {
@@ -100,6 +101,7 @@ const COMPACT_KEYS: Record<StateKey, string> = {
   switching: "switching_short",
   updating: "updating_short",
   updating_off: "updating_off",
+  not_playing: "not_playing",
 };
 const CURVES: Record<Option, string> = {
   off: "M4,22 C7,16 9,4 14,3 C18,2 20,16 25,17 C29,18 31,8 36,8 C41,8 43,13 49,12 C54,11 58,9.5 63,11 C68,12.5 72,9 77,10 C83,11 88,14 92,20",
@@ -111,6 +113,8 @@ const props = defineProps<{
   correctionOn: boolean | null;
   switching: boolean;
   designing: boolean;
+  // the player plays music, a paused one does not
+  playing: boolean;
   compact?: boolean;
 }>();
 const emit = defineEmits<{ set: [on: boolean] }>();
@@ -134,8 +138,9 @@ const selectedTextClass = computed(() =>
 );
 const stateKey = computed((): StateKey | null => {
   if (props.designing) {
-    return props.correctionOn ? "updating" : "updating_off";
+    return props.correctionOn && props.playing ? "updating" : "updating_off";
   }
+  if (!props.playing) return "not_playing";
   if (props.switching) return "switching";
   if (props.correctionOn === null) return null;
   return "switched";

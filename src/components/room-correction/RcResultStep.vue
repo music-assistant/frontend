@@ -29,6 +29,7 @@
           :correction-on="correctionOn"
           :switching="switching"
           :designing="designing"
+          :playing="playing"
           :quieter-db="result.quieter_db[variant] ?? null"
           @set-correction="setCorrection"
           @save="emit('save')"
@@ -44,6 +45,7 @@
             :correction-on="correctionOn"
             :switching="switching"
             :designing="designing"
+            :playing="playing"
             @set="setCorrection"
           />
         </div>
@@ -80,6 +82,8 @@ import {
   useResultScreen,
   type ResultScreen,
 } from "@/composables/room-correction/useResultScreen";
+import { api } from "@/plugins/api";
+import { PlaybackState } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import RcCorrectionSwitch from "./RcCorrectionSwitch.vue";
@@ -112,6 +116,11 @@ const { variant, correctionOn, pending, setCorrection } = useResultPreview(
   props.runPreview,
 );
 defineExpose({ variant });
+const playing = computed(
+  () =>
+    api.players[props.session.player_id]?.playback_state ===
+    PlaybackState.PLAYING,
+);
 const root = useTemplateRef("root");
 // changes sent to the server, shown until it has designed them
 const pendingSound = ref<Partial<RoomCorrectionSound>>({});
