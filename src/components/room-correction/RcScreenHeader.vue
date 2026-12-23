@@ -1,7 +1,8 @@
 <template>
   <div class="flex min-h-12 min-w-0 items-center gap-3">
+    <!-- not rounded-xl: Vuetify has a class of that name, which makes it a circle -->
     <span
-      class="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+      class="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"
     >
       <Armchair class="size-6" />
     </span>
