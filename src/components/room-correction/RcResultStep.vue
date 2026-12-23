@@ -119,7 +119,11 @@
             {{ $t("room_correction.about.subtitle") }}
           </DialogDescription>
         </DialogHeader>
-        <RcAboutRoom :view="aboutView" :busy="designing" />
+        <RcAboutRoom
+          :view="aboutView"
+          :picked="correctionOn ? null : variant"
+          :busy="designing"
+        />
       </DialogContent>
     </Dialog>
   </div>

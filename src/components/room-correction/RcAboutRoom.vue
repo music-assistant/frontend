@@ -1,5 +1,16 @@
 <template>
   <div class="grid min-w-0 gap-5">
+    <Alert v-if="picked && picked !== view.variant" variant="info">
+      <Info />
+      <AlertDescription>
+        {{
+          $t("room_correction.about.other_version", {
+            picked: variantTitle(picked),
+            shown: variantTitle(view.variant),
+          })
+        }}
+      </AlertDescription>
+    </Alert>
     <section class="grid min-w-0 gap-2">
       <div class="grid gap-0.5">
         <h4 class="font-medium">
@@ -120,16 +131,20 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { Info } from "@lucide/vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Spinner } from "@/components/ui/spinner";
+import type { RoomCorrectionVariant } from "@/composables/room-correction/types";
 import {
   alsoFound,
   roomFindings,
   unchangedRanges,
   type AboutRoomView,
 } from "@/helpers/about_room";
+import { variantTitle } from "@/helpers/room_correction";
 import RcChannelLegend from "./RcChannelLegend.vue";
 import RcEarlySound from "./RcEarlySound.vue";
 import RcFindingChips from "./RcFindingChips.vue";
@@ -148,6 +163,8 @@ const HOVER_CLOSE_MS = 300;
 
 const props = defineProps<{
   view: AboutRoomView;
+  // the version to save, picked while Off plays. The server sends the graphs of the last one played
+  picked?: RoomCorrectionVariant | null;
   // a new version is being designed, the graphs show the last one meanwhile
   busy?: boolean;
 }>();

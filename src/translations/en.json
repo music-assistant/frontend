@@ -4417,6 +4417,7 @@
             "title": "About your room",
             "subtitle": "What we measured in your room, and what the correction does about it.",
             "updating": "Updating",
+            "other_version": "You picked {picked}. This still shows {shown} until you switch the room correction to On.",
             "corrected": "Corrected",
             "not_corrected": "Not corrected",
             "response": {
