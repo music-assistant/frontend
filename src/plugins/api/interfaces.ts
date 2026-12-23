@@ -988,11 +988,12 @@ export const TROUBLESHOOT_RECONFIGURE_STEP_ID = "reconfigure";
 export const TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID = "sendspin_sync";
 
 // step_ids of the FINISH steps the troubleshooter ends on once something is fixed: the
-// settings of the player or provider are saved, or the provider works again. Its other
-// endings explain how things stand, with nothing changed
+// settings of the player, provider or stream server are saved, or the provider works
+// again. Its other endings explain how things stand, with nothing changed
 export const TROUBLESHOOT_FIXED_STEP_IDS: readonly string[] = [
   "saved",
   "provider_saved",
+  "streams_saved",
   "fixed",
 ];
 
