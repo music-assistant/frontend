@@ -145,7 +145,7 @@ export function useRoomCorrectionProfiles(playerId: () => string | null) {
         await serverClient.downloadRecordings(sessionId),
         `${profile.name}-recordings.zip`.replace(UNSAFE_FILE_NAME_CHARS, "-"),
       );
-      toast.dismiss(progress);
+      toast.success($t("room_correction.profiles.exported"), { id: progress });
     } catch {
       toast.error($t("room_correction.profiles.download_failed"), {
         id: progress,
