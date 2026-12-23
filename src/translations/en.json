@@ -4129,7 +4129,7 @@
             "add": "Add file",
             "delete": "Delete file",
             "delete_title": "Delete {0}?",
-            "delete_text": "The file is removed from your server and from this list.",
+            "delete_text": "The file is removed from your server and from this list. This measurement then continues without a calibration.",
             "in_use": "Calibrated with {0}",
             "added": "Calibration file added",
             "deleted": "Calibration file deleted",
