@@ -151,6 +151,13 @@ export function designOptionKeys(
   );
 }
 
+/** The design options the advanced settings show, all but the one beside the sound setting. */
+export function advancedOptionKeys(
+  result: Pick<RoomCorrectionResult, "available_options">,
+): RoomCorrectionOption[] {
+  return designOptionKeys(result).filter((key) => key !== "virtual_bass");
+}
+
 export function formatMeasuredAt(epochSeconds: number): string {
   return new Date(epochSeconds * MS_PER_SECOND).toLocaleString(undefined, {
     dateStyle: "medium",

@@ -63,7 +63,11 @@
           <RcSoundSetting
             :sound="sound"
             :offer-reference="result.follows_speaker"
+            :virtual-bass="virtualBass"
             @change="(changes) => changeDesign(changes, null)"
+            @change-virtual-bass="
+              (on) => changeDesign(null, { virtual_bass: on })
+            "
           />
         </div>
         <Button
@@ -181,7 +185,7 @@ import {
 } from "@/composables/room-correction/useResultScreen";
 import { aboutRoomView } from "@/helpers/about_room";
 import {
-  designOptionKeys,
+  advancedOptionKeys,
   withKeptRecordings,
 } from "@/helpers/room_correction";
 import { api } from "@/plugins/api";
@@ -294,7 +298,12 @@ const {
     changeDesign(null, changes);
   },
 );
-const optionKeys = computed(() => designOptionKeys(result.value));
+const optionKeys = computed(() => advancedOptionKeys(result.value));
+const virtualBass = computed(() =>
+  result.value.available_options.includes("virtual_bass")
+    ? (options.value.virtual_bass ?? false)
+    : null,
+);
 const aboutView = computed(() => aboutRoomView(props.session));
 
 // the saved correction an adjust session changes, so leaving can tell what it drops

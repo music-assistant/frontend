@@ -625,6 +625,92 @@ describe("RcResultStep", () => {
     ]);
   });
 
+  describe("virtual bass", () => {
+    const offering = (
+      on: boolean,
+      overrides: Partial<RoomCorrectionSession> = {},
+    ) =>
+      sessionWith(overrides, {
+        available_options: ["strong_correction", "virtual_bass"],
+        default_options: { ...RESULT.default_options, virtual_bass: true },
+        design: withOptions({ virtual_bass: on }),
+      });
+
+    it("offers them beside the sound, not among the advanced settings", async () => {
+      const { wrapper, toggle, openAdjust, openAdvanced } = await mountStep(
+        offering(true),
+      );
+      await openAdjust();
+      expect(toggle("Virtual bass").attributes("aria-checked")).toBe("true");
+
+      await toggle("Virtual bass").trigger("click");
+
+      expect(wrapper.emitted("design")).toEqual([
+        [null, { virtual_bass: false }],
+      ]);
+      expect(toggle("Virtual bass").attributes("aria-checked")).toBe("false");
+
+      await wrapper.find('button[aria-label="Back"]').trigger("click");
+      await flushPromises();
+      await openAdvanced();
+      const advanced = wrapper.find('[data-testid="advanced-settings"]');
+      expect(advanced.text()).toContain("Stronger correction");
+      expect(advanced.text()).not.toContain("Virtual bass");
+    });
+
+    it("counts none of them as an advanced change", async () => {
+      const { advancedTrigger, openAdjust } = await mountStep(offering(false));
+      await openAdjust();
+
+      expect(advancedTrigger().text()).toBe("Advanced settings");
+    });
+
+    it("offers none for a speaker that plays deep enough", async () => {
+      const { wrapper, openAdjust } = await mountStep();
+      await openAdjust();
+
+      expect(wrapper.text()).not.toContain("Virtual bass");
+    });
+
+    it("compares them blindly like the other options", async () => {
+      const { wrapper, button, openAdvanced } = await mountStep(offering(true));
+      await openAdvanced();
+      await button("Start").trigger("click");
+
+      expect(
+        wrapper.findComponent(RcBlindCompare).props("alternatives"),
+      ).toContainEqual({
+        variant: "parametric",
+        options: { virtual_bass: false },
+      });
+    });
+
+    it("asks before leaving a correction saved without them once they are on", async () => {
+      const session = offering(false, { profile_id: "profile-1" });
+      const saved = {
+        profile_id: "profile-1",
+        name: "Sofa",
+        variant: "parametric",
+        ...session.result.design,
+      };
+      const { wrapper, toggle, goBack, openAdjust } = await mountStep(
+        session,
+        false,
+        { profiles: Promise.resolve([saved]) },
+      );
+      await goBack();
+      expect(wrapper.emitted("discard")).toHaveLength(1);
+
+      await openAdjust();
+      await toggle("Virtual bass").trigger("click");
+      await goBack();
+      await goBack();
+
+      expect(confirmations).toHaveBeenCalledOnce();
+      expect(wrapper.emitted("discard")).toHaveLength(1);
+    });
+  });
+
   it("shows no count while every advanced setting the result offers is recommended", async () => {
     const { advancedTrigger, openAdjust } = await mountStep(
       sessionWith({}, { design: withOptions({ pair_cancel: true }) }),

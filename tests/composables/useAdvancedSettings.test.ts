@@ -48,6 +48,26 @@ describe("useAdvancedSettings", () => {
     ]);
   });
 
+  it("neither counts nor resets virtual bass, which is no advanced setting", () => {
+    const result = roomCorrectionResult({
+      available_options: ["strong_correction", "virtual_bass"],
+    });
+    result.default_options.virtual_bass = true;
+    const apply = vi.fn();
+    const { changed, reset } = useAdvancedSettings(
+      () => result,
+      () => ({ ...result.default_options, virtual_bass: false }),
+      ref("detailed"),
+      apply,
+    );
+    // the version
+    expect(changed.value).toBe(1);
+
+    reset();
+
+    expect(apply.mock.calls).toEqual([[{}, "parametric"]]);
+  });
+
   it("leaves out an option that changes nothing for the result", () => {
     // the result offers no pair_cancel
     const { apply, changed, reset } = advanced(

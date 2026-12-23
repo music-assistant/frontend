@@ -1,3 +1,4 @@
+import { advancedOptionKeys } from "@/helpers/room_correction";
 import { computed, type Ref } from "vue";
 import type {
   RoomCorrectionOption,
@@ -44,7 +45,7 @@ function changes(
   from: RoomCorrectionOptions,
   result: Pick<RoomCorrectionResult, "available_options" | "default_options">,
 ): RoomCorrectionOption[] {
-  return result.available_options.filter(
+  return advancedOptionKeys(result).filter(
     (key) =>
       key in result.default_options &&
       from[key] !== result.default_options[key],

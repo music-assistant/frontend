@@ -4120,6 +4120,7 @@
             "adjust": "Adjust",
             "download_wav": "Download the correction (WAV)",
             "download_apo": "Download for Equalizer APO",
+            "download_no_virtual_bass": "Without virtual bass",
             "exported": "File downloaded",
             "download_recordings": "Download recordings",
             "download_failed": "The recordings could not be downloaded.",
@@ -4369,7 +4370,9 @@
                 "respect_speaker_bass_on": "{variant} leaving the speaker's own bass alone",
                 "respect_speaker_bass_off": "{variant} correcting the speaker's own bass",
                 "ignore_mic_limits_on": "{variant} trusting the microphone fully",
-                "ignore_mic_limits_off": "{variant} within the microphone's limits"
+                "ignore_mic_limits_off": "{variant} within the microphone's limits",
+                "virtual_bass_on": "{variant} with virtual bass",
+                "virtual_bass_off": "{variant} without virtual bass"
             }
         },
         "issues": {
@@ -4530,7 +4533,7 @@
             "changed": "{count} changed",
             "reset": "Reset advanced settings",
             "reset_title": "Reset advanced settings?",
-            "reset_text": "They go back to the recommended defaults. Character, bass and treble stay as they are.",
+            "reset_text": "They go back to the recommended defaults. The other sound settings stay as they are.",
             "high_cpu": "Needs a fast server",
             "intro": "You do not need any of this for a good result.",
             "corrected": "What gets corrected",
@@ -4583,7 +4586,9 @@
             "dip_lift": "Fill wide dips",
             "dip_lift_description": "Lifts wide dips every spot shows, by up to 6 dB.",
             "pair_cancel": "Cancel ringing with both speakers",
-            "pair_cancel_description": "One speaker helps stop a note the other started."
+            "pair_cancel_description": "One speaker helps stop a note the other started.",
+            "virtual_bass": "Virtual bass",
+            "virtual_bass_description": "Makes missing bass easier to hear. Recommended because this speaker can't play the lowest notes."
         },
         "phone": {
             "measuring": "Measuring on your phone",

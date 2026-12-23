@@ -58,13 +58,35 @@
         {{ $t("room_correction.sound.db", { value: shownDb(band.key) }) }}
       </span>
     </div>
+    <Field v-if="virtualBass !== null" orientation="horizontal" class="pt-2">
+      <FieldContent>
+        <FieldLabel :for="virtualBassId">
+          {{ $t("room_correction.options.virtual_bass") }}
+        </FieldLabel>
+        <FieldDescription>
+          {{ $t("room_correction.options.virtual_bass_description") }}
+        </FieldDescription>
+      </FieldContent>
+      <Switch
+        :id="virtualBassId"
+        :model-value="virtualBass"
+        @update:model-value="(value) => emit('changeVirtualBass', value)"
+      />
+    </Field>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, useId, watch } from "vue";
 import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import type {
   RoomCorrectionSoundPreset,
   RoomCorrectionSound,
@@ -74,8 +96,13 @@ import { signedDb } from "@/helpers/room_correction";
 const props = defineProps<{
   sound: RoomCorrectionSound;
   offerReference: boolean;
+  // null for a speaker that plays deep enough without it
+  virtualBass: boolean | null;
 }>();
-const emit = defineEmits<{ change: [sound: Partial<RoomCorrectionSound>] }>();
+const emit = defineEmits<{
+  change: [sound: Partial<RoomCorrectionSound>];
+  changeVirtualBass: [on: boolean];
+}>();
 
 type ToneKey = "bass_db" | "treble_db";
 
@@ -93,6 +120,7 @@ const MAX_DB = 15;
 const STEP_DB = 1.5;
 
 const characterId = useId();
+const virtualBassId = useId();
 
 // Reference stays shown while it plays, so the selection is never hidden
 const presets = computed(() =>
