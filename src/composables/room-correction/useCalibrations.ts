@@ -21,6 +21,8 @@ export function useCalibrations(
   run: SessionRun,
 ) {
   const calibrations = ref<RoomCorrectionCalibration[]>([]);
+  // also after a failed load, so that a calibration the session has can be taken away
+  const loaded = ref(false);
   const adding = ref(false);
   const picking = ref(false);
 
@@ -31,6 +33,8 @@ export function useCalibrations(
       calibrations.value = await serverClient.listCalibrations();
     } catch (err) {
       toast.error(commandErrorMessage(err));
+    } finally {
+      loaded.value = true;
     }
   }
 
@@ -79,7 +83,7 @@ export function useCalibrations(
     return true;
   }
 
-  return { calibrations, adding, picking, load, pick, add, remove };
+  return { calibrations, loaded, adding, picking, load, pick, add, remove };
 }
 
 /** Keeps a session's calibration to the microphone it was picked for: another one gets the file last used with it, or none. */

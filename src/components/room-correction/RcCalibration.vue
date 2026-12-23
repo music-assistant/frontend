@@ -17,9 +17,9 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <NativeSelect
-        v-if="options.length"
         v-model="selectId"
-        class="min-w-48 max-sm:w-full"
+        class="w-64 max-w-full"
+        :disabled="!loaded"
         :aria-disabled="adding || picking"
         :aria-label="$t('room_correction.calibration.label')"
       >
@@ -35,11 +35,11 @@
         </NativeSelectOption>
       </NativeSelect>
       <Button
-        v-if="listedPick"
+        v-if="deletable"
         variant="outline"
         size="sm"
-        :disabled="adding"
-        @click="confirmDelete(listedPick)"
+        :disabled="adding || !loaded"
+        @click="confirmDelete(deletable)"
       >
         <Trash2 />
         {{ $t("room_correction.calibration.delete") }}
@@ -100,7 +100,7 @@ const props = defineProps<{
 
 const NONE = "";
 
-const { calibrations, adding, picking, load, pick, add, remove } =
+const { calibrations, loaded, adding, picking, load, pick, add, remove } =
   useCalibrations(() => props.session, props.run);
 // another device can add or delete a file
 onScopeDispose(
@@ -122,6 +122,10 @@ const listedPick = computed(() =>
   calibrations.value.find(
     (item) => item.calibration_id === picked.value?.calibration_id,
   ),
+);
+// most likely a file of the list, so its button keeps its place while that loads
+const deletable = computed(
+  () => listedPick.value ?? (loaded.value ? null : picked.value),
 );
 // the session keeps its own copy of a calibration missing from the list
 const options = computed(() =>

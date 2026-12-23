@@ -55,6 +55,34 @@ describe("RcCalibration", () => {
     expect(wrapper.text()).not.toContain("Delete file");
   });
 
+  it("shows every control from the start, so nothing moves once the files are loaded", async () => {
+    let answer!: (list: (typeof CALIBRATION)[]) => void;
+    client.listCalibrations.mockReturnValueOnce(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    const wrapper = mountCard();
+    await flushPromises();
+    const select = () => wrapper.get("select").element;
+    const buttons = () => wrapper.findAll("button").map((b) => b.text());
+
+    expect(select().disabled).toBe(true);
+    expect(select().selectedOptions[0].text).toBe("mic.txt");
+    expect(buttons()).toEqual(["Delete file", "Add file"]);
+
+    answer([CALIBRATION, OTHER]);
+    await flushPromises();
+    expect(select().disabled).toBe(false);
+    expect(buttons()).toEqual(["Delete file", "Add file"]);
+  });
+
+  it("lets the user take the calibration away also when the files did not load", async () => {
+    client.listCalibrations.mockRejectedValueOnce(new Error("Disk is full"));
+    const wrapper = mountCard();
+    await flushPromises();
+
+    expect(wrapper.get("select").element.disabled).toBe(false);
+  });
+
   it("asks before it deletes a calibration file, then moves the focus to adding one", async () => {
     client.listCalibrations.mockResolvedValue([CALIBRATION]);
     const wrapper = mountCard();
