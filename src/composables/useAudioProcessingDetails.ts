@@ -2,6 +2,7 @@ import { computed, toValue, type Component, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RouteLocationRaw } from "vue-router";
 import {
+  Armchair,
   AudioLines,
   File as FileIcon,
   FileAudio,
@@ -423,6 +424,9 @@ function buildOutputDisplay(
   const stages: AudioProcessingDisplayStage[] = [];
   const dspPlayerId = dspSettingsPlayerId(playerIds, dependencies);
   const dspLink = dspSettingsLink(dspPlayerId, dependencies);
+  // with the DSP off the only filter is the limiter behind a room correction, which the DSP page does not have
+  const filterPlayerId =
+    dsp.state === DSPState.ENABLED ? dspPlayerId : undefined;
 
   if (shouldShowDSPState(dsp)) {
     stages.push({
@@ -430,6 +434,15 @@ function buildOutputDisplay(
       icon: SlidersHorizontal,
       title: dspStateLabel(dsp.state, translate),
       link: dspLink,
+    });
+  }
+  if (dsp.room_correction_name) {
+    stages.push({
+      key: `dsp-room-correction-${index}`,
+      icon: Armchair,
+      title: translate("room_correction.title"),
+      subtitleParts: [dsp.room_correction_name],
+      link: roomCorrectionSettingsLink(dspPlayerId, dependencies),
     });
   }
   if (dsp.preset_id) {
@@ -456,7 +469,12 @@ function buildOutputDisplay(
       icon: dspFilterIcon(filter),
       title: dspFilterStageTitle(filter, translate, dependencies.locale),
       subtitleParts: irName ? [irName] : undefined,
-      link: dspFilterLink(dspPlayerId, dsp.filters, filterIndex, dependencies),
+      link: dspFilterLink(
+        filterPlayerId,
+        dsp.filters,
+        filterIndex,
+        dependencies,
+      ),
     });
   }
   if (dsp.loudness_bass_db !== null) {
@@ -469,7 +487,7 @@ function buildOutputDisplay(
         translate,
         dependencies.locale,
       ),
-      link: dspLoudnessLink(dspPlayerId, dependencies),
+      link: dspLoudnessLink(filterPlayerId, dependencies),
     });
   }
   stages.push(...filterStages);
@@ -555,6 +573,17 @@ function dspSettingsLink(
   return {
     to: dspSettingsRoute(playerId),
     label: dependencies.translate("open_dsp_settings"),
+  };
+}
+
+function roomCorrectionSettingsLink(
+  playerId: string | undefined,
+  dependencies: AudioProcessingDetailsDependencies,
+): AudioProcessingStageLink | undefined {
+  if (!playerId) return undefined;
+  return {
+    to: { name: "playerroomcorrection", params: { playerId } },
+    label: dependencies.translate("open_room_correction"),
   };
 }
 
@@ -1023,6 +1052,16 @@ function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
   );
 }
 
+/** Whether a room correction plays, which it does with the DSP on or off. */
+function playsRoomCorrection(dsp: AudioDSPDetails): boolean {
+  return Boolean(
+    dsp.room_correction_name ||
+    // a preview has no name, but with the DSP off only its limiter is listed
+    (dsp.state !== DSPState.ENABLED &&
+      dsp.filters.some((filter) => filter.enabled !== false)),
+  );
+}
+
 function processingHeadroomReasons(
   chain: AudioProcessingChain,
   translate: Translate,
@@ -1046,6 +1085,9 @@ function processingHeadroomReasons(
     reasons.add(translate("streamdetails.audio_processing.overlay_title"));
   }
   for (const output of chain.outputs) {
+    if (playsRoomCorrection(output.dsp)) {
+      reasons.add(translate("room_correction.title"));
+    }
     if (hasActiveDSPTransform(output.dsp)) {
       reasons.add(translate("streamdetails.audio_processing.dsp_title"));
     }

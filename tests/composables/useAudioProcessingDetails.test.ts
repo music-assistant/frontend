@@ -511,6 +511,44 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     }
   });
 
+  it.each([
+    [DSPState.ENABLED, "editplayerdsp"],
+    // the limiter behind a room correction is none of the filters on the DSP page
+    [DSPState.DISABLED, undefined],
+  ])("links the filters of a %s DSP to %s", (state, page) => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["airplay-kitchen"],
+          dsp: audioDSPDetails({
+            state,
+            room_correction_name: "Sofa",
+            loudness_bass_db: 3,
+            filters: [
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: 0,
+              },
+            ],
+          }),
+          output_format: makeFormat(),
+        }),
+      ],
+    });
+    const linkOf = (key: string) =>
+      display.outputPaths[0].stages.find((stage) => stage.key === key)!.link
+        ?.to;
+    const target = page && { name: page, params: { playerId: "kitchen" } };
+
+    expect(linkOf("dsp-filter-0-0")).toEqual(target);
+    expect(linkOf("dsp-loudness-0")).toEqual(target);
+    expect(linkOf("dsp-room-correction-0")).toEqual({
+      name: "playerroomcorrection",
+      params: { playerId: "kitchen" },
+    });
+  });
+
   describe("a filter row's link", () => {
     const peq = (preamp: number): DSPFilter => ({
       type: DSPFilterType.PARAMETRIC_EQ,
@@ -674,7 +712,10 @@ describe("buildAudioProcessingDetailsDisplay", () => {
         outputs: [
           audioOutputDetails({
             player_ids: ["airplay-kitchen"],
-            dsp: audioDSPDetails({ state: DSPState.ENABLED }),
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              room_correction_name: "Sofa",
+            }),
             output_format: makeFormat(),
           }),
         ],
@@ -1110,6 +1151,87 @@ describe("buildAudioProcessingDetailsDisplay", () => {
   });
 
   it.each([
+    [
+      "a correction with the DSP off",
+      DSPState.DISABLED,
+      "Sofa",
+      "Room correction.",
+    ],
+    ["a preview with the DSP off", DSPState.DISABLED, null, "Room correction."],
+    [
+      "a correction with the DSP on",
+      DSPState.ENABLED,
+      "Sofa",
+      "Room correction, DSP.",
+    ],
+  ])(
+    "names what plays as a headroom reason for %s",
+    (_, state, room_correction_name, reasons) => {
+      const display = buildDisplay({
+        queue_processing: audioQueueProcessing({
+          pcm_format: makeFormat({
+            content_type: ContentType.PCM_F32LE,
+            codec_type: ContentType.PCM_F32LE,
+            bit_depth: 32,
+          }),
+          normalization: audioNormalizationDetails({
+            mode: VolumeNormalizationMode.SOURCE,
+          }),
+          crossfade_mode: CrossfadeMode.SOURCE,
+        }),
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["kitchen"],
+            output_format: makeFormat(),
+            fidelity: audioFidelity({ bit_perfect: false }),
+            dsp: audioDSPDetails({
+              state,
+              filters: [
+                {
+                  type: DSPFilterType.SAFETY_LIMITER,
+                  enabled: true,
+                  ceiling: -2,
+                },
+              ],
+              room_correction_name,
+            }),
+          }),
+        ],
+      });
+
+      expect(display.processingStages[0].details).toContain(
+        `Floating-point headroom is available for: ${reasons}`,
+      );
+    },
+  );
+
+  it("counts no preset as a headroom reason while the DSP is off", () => {
+    const display = buildDisplay({
+      queue_processing: audioQueueProcessing({
+        pcm_format: makeFormat({
+          content_type: ContentType.PCM_F32LE,
+          codec_type: ContentType.PCM_F32LE,
+          bit_depth: 32,
+        }),
+      }),
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          output_format: makeFormat(),
+          dsp: audioDSPDetails({
+            state: DSPState.DISABLED,
+            preset_id: "preset-1",
+          }),
+        }),
+      ],
+    });
+
+    expect(JSON.stringify(display.processingStages)).not.toContain(
+      "headroom is available for",
+    );
+  });
+
+  it.each([
     [4.5, "Loudness: +4.5 dB bass"],
     [0, "Loudness: no added bass"],
   ])(
@@ -1166,6 +1288,78 @@ describe("buildAudioProcessingDetailsDisplay", () => {
         item.key.startsWith("dsp-loudness"),
       ),
     ).toBe(false);
+  });
+
+  it("shows room correction ahead of the DSP preset and filters", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            preset_id: "preset-1",
+            filters: [
+              { type: DSPFilterType.GAIN, enabled: true, gain: -1.5 },
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            room_correction_name: "Sofa",
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages.filter((stage) =>
+      stage.key.startsWith("dsp-"),
+    );
+    expect(stages.map((stage) => stage.key)).toEqual([
+      "dsp-state-0",
+      "dsp-room-correction-0",
+      "dsp-preset-0",
+      "dsp-filter-0-0",
+      "dsp-filter-0-1",
+    ]);
+    expect(stages[1].title).toBe("Room correction");
+    expect(stages[1].subtitleParts).toEqual(["Sofa"]);
+    expect(stages[1].link?.to).toEqual({
+      name: "playerroomcorrection",
+      params: { playerId: "kitchen" },
+    });
+  });
+
+  it("shows the DSP as disabled while a room correction and its limiter play", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.DISABLED,
+            preset_id: "preset-1",
+            filters: [
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            room_correction_name: "Sofa",
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages.filter((stage) =>
+      stage.key.startsWith("dsp-"),
+    );
+    expect(stages.map((stage) => stage.title)).toEqual([
+      "DSP disabled",
+      "Room correction",
+      "Living room",
+      "Safety Limiter",
+    ]);
   });
 
   it("formats every numeric detail with the supplied locale", () => {

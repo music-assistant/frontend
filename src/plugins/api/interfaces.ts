@@ -1570,6 +1570,8 @@ export interface AudioDSPDetails {
   // the bass loudness adds at the player's current volume, null when no loudness plays; the
   // loudness filter itself is left out of the filters
   loudness_bass_db: number | null;
+  // the saved room correction that plays on this output, null while a measurement previews one
+  room_correction_name: string | null;
 }
 
 export interface AudioOutputDetails {
