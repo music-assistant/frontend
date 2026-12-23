@@ -437,9 +437,8 @@ function buildOutputDisplay(
     stages.push({
       key: `dsp-room-correction-${index}`,
       icon: Armchair,
-      title: translate("streamdetails.audio_processing.room_correction", [
-        dsp.room_correction_name,
-      ]),
+      title: translate("room_correction.title"),
+      subtitleParts: [dsp.room_correction_name],
       link: roomCorrectionSettingsLink(dspPlayerId, dependencies),
     });
   }

@@ -674,7 +674,10 @@ describe("buildAudioProcessingDetailsDisplay", () => {
         outputs: [
           audioOutputDetails({
             player_ids: ["airplay-kitchen"],
-            dsp: audioDSPDetails({ state: DSPState.ENABLED }),
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              room_correction_name: "Sofa",
+            }),
             output_format: makeFormat(),
           }),
         ],
@@ -1231,7 +1234,8 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       "dsp-filter-0-0",
       "dsp-filter-0-1",
     ]);
-    expect(stages[1].title).toBe("Room correction: Sofa");
+    expect(stages[1].title).toBe("Room correction");
+    expect(stages[1].subtitleParts).toEqual(["Sofa"]);
     expect(stages[1].link?.to).toEqual({
       name: "playerroomcorrection",
       params: { playerId: "kitchen" },

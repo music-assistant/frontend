@@ -1756,7 +1756,6 @@
             "source_channel_left": "Left",
             "source_channel_right": "Right",
             "dsp_preset": "DSP preset: {0}",
-            "room_correction": "Room correction: {0}",
             "bit_perfect": "Bit-perfect output",
             "not_bit_perfect": "Processed output",
             "destination_unknown": "Destination {0}",
