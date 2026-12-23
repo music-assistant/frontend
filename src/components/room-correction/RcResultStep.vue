@@ -251,14 +251,14 @@ const saved = computed(() =>
     (profile) => profile.profile_id === props.session.profile_id,
   ),
 );
-// without the saved correction to compare against, any change counts
+// without the saved correction to compare against, there may be changes to lose
 const hasChanges = computed(
   () =>
-    !!editedProfiles?.failed.value ||
-    (!!saved.value &&
-      (shownVariant.value !== saved.value.variant ||
-        differs(sound.value, saved.value.sound) ||
-        differs(options.value, saved.value.options))),
+    adjusting.value &&
+    (!saved.value ||
+      shownVariant.value !== saved.value.variant ||
+      differs(sound.value, saved.value.sound) ||
+      differs(options.value, saved.value.options)),
 );
 
 watch(

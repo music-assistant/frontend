@@ -354,6 +354,18 @@ describe("RcResultStep", () => {
     expect(confirmations).toHaveBeenCalledOnce();
   });
 
+  it("asks before leaving a saved correction another device deleted", async () => {
+    const { goBack } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+      false,
+      { profiles: Promise.resolve([]) },
+    );
+
+    await goBack();
+
+    expect(confirmations).toHaveBeenCalledOnce();
+  });
+
   it("asks before leaving changes made before the result step opened again", async () => {
     const { goBack } = await mountStep(
       sessionWith(
