@@ -37,6 +37,7 @@ const ERROR_CODES: Record<
   playback_failed: true,
   analysis_failed: true,
   replaced: true,
+  invalid_calibration: true,
   no_pair_cancel: true,
   not_adjustable: true,
   unsaved_result: true,

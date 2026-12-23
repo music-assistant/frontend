@@ -21,6 +21,11 @@
       @start="(deviceId, channel) => emit('useComputer', deviceId, channel)"
       @refresh="emit('refreshInputs')"
     />
+    <RcCalibration
+      v-if="takesCalibration(session)"
+      :session="session"
+      :run="run"
+    />
     <Alert v-if="micError" variant="warning">
       <TriangleAlert />
       <AlertDescription>{{ micError }}</AlertDescription>
@@ -57,8 +62,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
+import type { SessionRun } from "@/composables/room-correction/useRoomCorrectionSession";
+import { takesCalibration } from "@/helpers/room_correction_measuring";
 import type { AudioInput } from "@/plugins/companion";
 import RcActions from "./RcActions.vue";
+import RcCalibration from "./RcCalibration.vue";
 import RcComputerCapture from "./RcComputerCapture.vue";
 
 const props = defineProps<{
@@ -67,6 +75,7 @@ const props = defineProps<{
   inputs: AudioInput[] | null;
   starting: boolean;
   micError: string | null;
+  run: SessionRun;
   busy: boolean;
 }>();
 const emit = defineEmits<{

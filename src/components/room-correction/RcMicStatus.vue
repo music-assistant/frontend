@@ -8,6 +8,14 @@
       </span>
       <div class="grid min-w-0 flex-1">
         <span class="truncate font-medium">{{ session.capture?.model }}</span>
+        <span
+          v-if="session.calibration"
+          class="truncate text-sm text-muted-foreground"
+        >
+          {{
+            $t("room_correction.calibration.in_use", [session.calibration.name])
+          }}
+        </span>
       </div>
       <Badge variant="secondary">
         {{ $t("room_correction.mic.connected") }}
@@ -36,7 +44,7 @@ import { captureLevel } from "@/helpers/room_correction_measuring";
 import RcLevelMeter from "./RcLevelMeter.vue";
 
 const props = defineProps<{
-  session: Pick<RoomCorrectionSession, "capture">;
+  session: Pick<RoomCorrectionSession, "capture" | "calibration">;
   hideLevel?: boolean;
   // this client records the session and can stop doing so
   canStopCapture: boolean;

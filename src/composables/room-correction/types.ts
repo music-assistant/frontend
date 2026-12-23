@@ -61,6 +61,7 @@ export type RoomCorrectionErrorCode =
   | "analysis_failed"
   | "replaced"
   | "session_exists"
+  | "invalid_calibration"
   | "no_pair_cancel"
   | "not_adjustable"
   | "unsaved_result"
@@ -189,6 +190,12 @@ export interface RoomCorrectionProfile {
   options: RoomCorrectionOptions;
   // its bands can be downloaded as an Equalizer APO file
   equalizer_apo: boolean;
+}
+
+// A stored microphone calibration file.
+export interface RoomCorrectionCalibration {
+  calibration_id: string;
+  name: string;
 }
 
 // The client that records a session.
@@ -340,6 +347,7 @@ export interface RoomCorrectionSession {
   // check passed and once measuring ended
   measurement_seconds_left: number | null;
   capture: RoomCorrectionCapture | null;
+  calibration: RoomCorrectionCalibration | null;
   checks: RoomCorrectionChecks;
   // the issues of the latest step
   issues: RoomCorrectionIssue[];

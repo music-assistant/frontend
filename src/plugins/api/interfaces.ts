@@ -582,6 +582,8 @@ export enum EventType {
   ROOM_CORRECTION_PROFILES_UPDATED = "room_correction_profiles_updated",
   // object_id is the player that owns the profiles, data its room correction setting
   ROOM_CORRECTION_SETTING_UPDATED = "room_correction_setting_updated",
+  // data is every stored microphone calibration, newest first
+  ROOM_CORRECTION_CALIBRATIONS_UPDATED = "room_correction_calibrations_updated",
   AUTH_SESSION = "auth_session",
   // the profile, preferences or player access of a user changed; object_id is the user id
   USER_UPDATED = "user_updated",

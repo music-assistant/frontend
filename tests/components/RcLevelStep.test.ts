@@ -6,7 +6,7 @@ import type {
 } from "@/composables/room-correction/types";
 import { i18n } from "@/plugins/i18n";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { roomCorrectionSession } from "../fixtures/roomCorrection";
 
 enableAutoUnmount(afterEach);
@@ -35,12 +35,14 @@ function mountStep(hint: RoomCorrectionLevelHint | null, volume = false) {
       session: session(hint),
       canStopCapture: false,
       canGoBack: false,
+      run: vi.fn(),
       busy: false,
     },
     global: {
       plugins: [i18n],
       stubs: {
         RcMicStatus: true,
+        RcCalibration: true,
         ...(volume ? {} : { RcTestVolume: VOLUME_STUB }),
       },
     },

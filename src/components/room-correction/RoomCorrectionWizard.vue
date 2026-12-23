@@ -107,6 +107,7 @@
           :session="session"
           :can-stop-capture="canStopCapture"
           :can-go-back="settingVolume"
+          :run="run"
           :busy="busy"
           @start="steps.startLevel"
           @stop="steps.stopLevel"
@@ -123,6 +124,7 @@
           :inputs="capture.inputs.value"
           :starting="capture.starting.value"
           :mic-error="capture.error.value"
+          :run="run"
           :busy="busy"
           @use-computer="capture.start"
           @refresh-inputs="capture.refresh"
@@ -170,6 +172,7 @@ import type {
   RoomCorrectionState,
   RoomCorrectionVariant,
 } from "@/composables/room-correction/types";
+import { useMicCalibration } from "@/composables/room-correction/useCalibrations";
 import { useLeaveMeasuring } from "@/composables/room-correction/useLeaveMeasuring";
 import { useMeasuring } from "@/composables/room-correction/useMeasuring";
 import { useMeasuringScreen } from "@/composables/room-correction/useMeasuringScreen";
@@ -221,6 +224,11 @@ const { session, detached, busy, refusal, run, start, discard, save } = control;
 const sessionId = () => session.value?.session_id ?? "";
 const steps = useMeasuring(sessionId, run);
 const capture = useNativeCapture(sessionId);
+useMicCalibration(
+  () => session.value,
+  run,
+  () => capture.recordsSession.value,
+);
 const resultView = useTemplateRef("resultView");
 const { stopMeasuring, confirmLeave } = useLeaveMeasuring(control, {
   resultView: () => resultView.value,
