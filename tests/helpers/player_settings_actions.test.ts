@@ -143,6 +143,7 @@ const LAYOUTS = {
 const SECTION_LABELS = [
   "open_player_settings",
   "open_queue_settings",
+  "open_room_correction",
   "open_dsp_settings",
   "player_options.open",
 ];
@@ -178,6 +179,7 @@ describe("getPlayerSettingsMenuItems sections", () => {
 
   it.each([
     ["open_queue_settings", "/settings/editqueue/kitchen"],
+    ["open_room_correction", "/settings/editplayer/kitchen/room-correction"],
     ["open_dsp_settings", "/settings/editplayer/kitchen/dsp"],
     ["player_options.open", "/settings/editplayer/kitchen/options"],
     ["open_player_settings", "/settings/editplayer/kitchen"],
@@ -201,6 +203,7 @@ describe("getPlayerSettingsMenuItems sections", () => {
     registerPlayer({ type: PlayerType.GROUP });
 
     expect(sectionLabels()).toContain("open_queue_settings");
+    expect(sectionLabels()).not.toContain("open_room_correction");
     expect(sectionLabels()).not.toContain("open_dsp_settings");
   });
 
@@ -210,6 +213,7 @@ describe("getPlayerSettingsMenuItems sections", () => {
       registerPlayer({ type });
 
       expect(sectionLabels()).not.toContain("open_queue_settings");
+      expect(sectionLabels()).not.toContain("open_room_correction");
       expect(sectionLabels()).not.toContain("open_dsp_settings");
     },
   );

@@ -322,6 +322,7 @@ const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
     .with(
       "editplayer",
       "editplayerdsp",
+      "playerroomcorrection",
       "editplayeroptions",
       "editplayeroutputs",
       "editplayercontrols",
@@ -351,6 +352,7 @@ const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
             t("settings.category.player_controls"),
           )
           .with("editqueue", () => t("settings.playback.title"))
+          .with("playerroomcorrection", () => t("room_correction.title"))
           .otherwise(() => undefined);
         if (section) items.push({ title: section, disabled: true });
         return items;

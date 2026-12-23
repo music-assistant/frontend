@@ -1,0 +1,76 @@
+import RcProfileList from "@/components/room-correction/RcProfileList.vue";
+import type { RoomCorrectionProfile } from "@/composables/room-correction/types";
+import { i18n } from "@/plugins/i18n";
+import { mount } from "@vue/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { apiMock } = vi.hoisted(() => ({
+  apiMock: { isRemoteConnection: { value: false } },
+}));
+vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
+
+const passthroughStub = { template: "<div><slot /></div>" };
+
+const profile = (
+  profileId: string,
+  equalizerApo: boolean,
+): RoomCorrectionProfile => ({
+  profile_id: profileId,
+  name: profileId,
+  created_at: 0,
+  variant: "parametric",
+  sound: { preset: "neutral", bass_db: 0, treble_db: 0 },
+  equalizer_apo: equalizerApo,
+});
+
+function menuOf(equalizerApo: boolean): string[] {
+  const wrapper = mount(RcProfileList, {
+    props: {
+      profiles: [profile("sofa", equalizerApo)],
+      activeId: undefined,
+    },
+    global: {
+      plugins: [i18n],
+      stubs: {
+        DropdownMenu: passthroughStub,
+        DropdownMenuContent: passthroughStub,
+        DropdownMenuTrigger: true,
+        DropdownMenuItem: {
+          template: '<button data-testid="menu-item"><slot /></button>',
+        },
+      },
+    },
+  });
+  return wrapper
+    .findAll('[data-testid="menu-item"]')
+    .map((item) => item.text());
+}
+
+describe("RcProfileList", () => {
+  beforeEach(() => {
+    apiMock.isRemoteConnection.value = false;
+  });
+
+  it("offers the Equalizer APO file of a profile that has one", () => {
+    expect(menuOf(true)).toEqual([
+      "Rename",
+      "Download the correction (WAV)",
+      "Download for Equalizer APO",
+      "Delete",
+    ]);
+  });
+
+  it("offers only the impulse response of a profile without one", () => {
+    expect(menuOf(false)).toEqual([
+      "Rename",
+      "Download the correction (WAV)",
+      "Delete",
+    ]);
+  });
+
+  it("offers no downloads over a remote connection", () => {
+    apiMock.isRemoteConnection.value = true;
+
+    expect(menuOf(true)).toEqual(["Rename", "Delete"]);
+  });
+});

@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import type {
+  RoomCorrectionErrorCode,
+  RoomCorrectionProfile,
+} from "@/composables/room-correction/types";
+import { ApiCommandError } from "@/plugins/api/errors";
+import {
+  commandErrorMessage,
+  errorMessage,
+  profileDetails,
+} from "./room_correction";
+
+const UNKNOWN = "Something went wrong. Try again.";
+
+const ERROR_CODES: Record<Exclude<RoomCorrectionErrorCode, "unknown">, true> = {
+  unknown_profile: true,
+};
+
+describe("errorMessage", () => {
+  it("has a text of its own for every error code", () => {
+    for (const code of Object.keys(ERROR_CODES)) {
+      expect(errorMessage(code), code).not.toBe(UNKNOWN);
+    }
+  });
+
+  it("falls back to a general text for a code it does not know", () => {
+    expect(errorMessage("new_server_code")).toBe(UNKNOWN);
+    expect(errorMessage(null)).toBe(UNKNOWN);
+  });
+});
+
+describe("commandErrorMessage", () => {
+  it("reads the code from the error data over a localized detail", () => {
+    const err = new ApiCommandError("Nicht da", 0, "Nicht da", {
+      code: "unknown_profile",
+    });
+
+    expect(commandErrorMessage(err)).toBe(
+      "This room correction is no longer there.",
+    );
+  });
+
+  it("keeps the server's text for an error without a known code", () => {
+    const err = new ApiCommandError("Player is not available", 0);
+
+    expect(commandErrorMessage(err)).toBe("Player is not available");
+  });
+});
+
+describe("profileDetails", () => {
+  it("names the version and what differs from the neutral sound", () => {
+    const details = profileDetails({
+      created_at: Date.now() / 1000,
+      variant: "detailed",
+      sound: { preset: "warm", bass_db: 3, treble_db: 0 },
+    });
+
+    expect(details.split(" · ").slice(1)).toEqual([
+      "More detail",
+      "Warm, bass +3 dB",
+    ]);
+  });
+
+  it("leaves out a version and a sound this client has no name for", () => {
+    // values of a newer server reach the client as it sent them
+    const fromNewerServer: Pick<RoomCorrectionProfile, "variant" | "sound"> =
+      JSON.parse(
+        '{"variant": "new_version", "sound": {"preset": "new_preset", "bass_db": 0, "treble_db": 0}}',
+      );
+
+    const details = profileDetails({
+      created_at: Date.now() / 1000,
+      ...fromNewerServer,
+    });
+
+    expect(details.split(" · ")).toHaveLength(1);
+  });
+});

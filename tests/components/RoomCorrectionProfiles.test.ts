@@ -1,0 +1,124 @@
+import RoomCorrectionProfiles from "@/components/room-correction/RoomCorrectionProfiles.vue";
+import { i18n } from "@/plugins/i18n";
+import { flushPromises, mount } from "@vue/test-utils";
+import { defineComponent, nextTick, ref } from "vue";
+import { describe, expect, it, vi } from "vitest";
+
+const profiles = ref<{ profile_id: string; name: string }[]>([]);
+const rename = vi.fn();
+vi.mock("@/composables/room-correction/useRoomCorrectionProfiles", () => ({
+  useRoomCorrectionProfiles: () => ({
+    profiles,
+    setting: ref(null),
+    loaded: ref(true),
+    failed: ref(false),
+    activeProfile: ref(undefined),
+    rename,
+  }),
+}));
+vi.mock("@/composables/useDSPApplying", () => ({
+  useDSPApplying: () => ({ applying: ref(false) }),
+}));
+
+const passthroughStub = { template: "<div><slot /></div>" };
+// the real dialog only mounts its content while it is open, so the stub does too
+const DialogStub = defineComponent({
+  props: { open: Boolean },
+  emits: ["update:open"],
+  template: `<div v-if="open"><slot /></div>`,
+});
+
+function mountPage() {
+  return mount(RoomCorrectionProfiles, {
+    props: { playerId: "player-1", playerName: "Living room" },
+    global: {
+      plugins: [i18n],
+      stubs: {
+        RcAppHandover: true,
+        RcProfileList: true,
+        Dialog: DialogStub,
+        DialogContent: passthroughStub,
+        DialogFooter: passthroughStub,
+        DialogHeader: passthroughStub,
+        DialogTitle: passthroughStub,
+      },
+    },
+  });
+}
+
+async function openRename() {
+  profiles.value = [{ profile_id: "profile-1", name: "Sofa" }];
+  const wrapper = mountPage();
+  wrapper
+    .getComponent({ name: "RcProfileList" })
+    .vm.$emit("rename", profiles.value[0]);
+  await nextTick();
+  await wrapper.get("input").setValue("  Desk ");
+  const dialog = wrapper.getComponent(DialogStub);
+  return {
+    wrapper,
+    isOpen: () => dialog.props("open"),
+    close: async () => {
+      dialog.vm.$emit("update:open", false);
+      await nextTick();
+    },
+  };
+}
+
+const measureTitle = () =>
+  mountPage().findAll('[data-slot="card-title"]').at(-1)?.text();
+
+describe("RoomCorrectionProfiles", () => {
+  it("asks to measure the room while nothing is saved", () => {
+    profiles.value = [];
+
+    expect(measureTitle()).toBe("Measure your room");
+  });
+
+  it("keeps the rename dialog open until the name is saved, and saves it once", async () => {
+    let land!: (renamed: boolean) => void;
+    rename
+      .mockReset()
+      .mockReturnValue(new Promise((resolve) => (land = resolve)));
+    const { wrapper, isOpen, close } = await openRename();
+
+    await wrapper.get("form").trigger("submit");
+    await wrapper.get("form").trigger("submit");
+    await close();
+
+    expect(isOpen()).toBe(true);
+    expect(wrapper.get('button[type="submit"]').attributes("aria-busy")).toBe(
+      "true",
+    );
+
+    land(true);
+    await flushPromises();
+
+    expect(isOpen()).toBe(false);
+    expect(rename.mock.calls).toEqual([["profile-1", "Desk"]]);
+  });
+
+  it("keeps the typed name after a failed rename, to try again or cancel", async () => {
+    rename.mockReset().mockResolvedValue(false);
+    const { wrapper, isOpen, close } = await openRename();
+
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(isOpen()).toBe(true);
+    expect(wrapper.get("input").element.value).toBe("  Desk ");
+
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(rename).toHaveBeenCalledTimes(2);
+
+    await close();
+    expect(isOpen()).toBe(false);
+  });
+
+  it("asks to measure again once a correction is saved", () => {
+    profiles.value = [{ profile_id: "profile-1", name: "Sofa" }];
+
+    expect(measureTitle()).toBe("Measure again");
+  });
+});
