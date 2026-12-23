@@ -9,15 +9,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { computed, onMounted, useTemplateRef } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
 import RoomCorrectionWizard from "@/components/room-correction/RoomCorrectionWizard.vue";
+import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import { api } from "@/plugins/api";
 
 const props = defineProps<{ playerId: string }>();
 
 const router = useRouter();
 const wizard = useTemplateRef("wizard");
+const { backToListen } = useResultScreen();
 
 // Escape and the back gesture leave through the router
 onBeforeRouteLeave(
@@ -27,13 +29,18 @@ onBeforeRouteLeave(
 const player = computed(() => api.players[props.playerId]);
 
 // leaves for the route the wizard held back, once the user confirmed
-function leaveTo(path: string) {
+async function leaveTo(path: string) {
+  await backToListen();
   if (router.options.history.state.back === path) router.back();
   else void router.push(path);
 }
 
+// a session loaded again opens on Listen, so the screens' history entries match
+onMounted(backToListen);
+
 // the wizard leaves no history entry of its own, so back from the room correction page never opens it again
-function close() {
+async function close() {
+  await backToListen();
   const back = router.options.history.state.back;
   const previous = typeof back === "string" ? router.resolve(back) : null;
   if (

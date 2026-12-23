@@ -1,7 +1,19 @@
 <template>
   <div class="flex min-h-12 min-w-0 items-center gap-3">
+    <Button
+      v-if="back"
+      variant="ghost"
+      size="icon"
+      class="-ml-2 shrink-0"
+      :aria-label="$t('back')"
+      :title="$t('back')"
+      @click="emit('back')"
+    >
+      <ArrowLeft class="size-4" />
+    </Button>
     <!-- not rounded-xl: Vuetify has a class of that name, which makes it a circle -->
     <span
+      v-else
       class="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"
     >
       <Armchair class="size-6" />
@@ -21,11 +33,15 @@
 </template>
 
 <script setup lang="ts">
-import { Armchair } from "@lucide/vue";
+import { Armchair, ArrowLeft } from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 defineProps<{
   title: string;
   subtitle: string;
+  // shows a back arrow in place of the icon
+  back?: boolean;
 }>();
+const emit = defineEmits<{ back: [] }>();
 </script>

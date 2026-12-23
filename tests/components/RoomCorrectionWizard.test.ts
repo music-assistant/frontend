@@ -20,6 +20,7 @@ import {
 } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, type Ref } from "vue";
+import { createMemoryHistory, createRouter } from "vue-router";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import {
@@ -124,7 +125,16 @@ beforeEach(() => {
   client.finish.mockResolvedValue(undefined);
 });
 
-function mountWizard(current: RoomCorrectionSession | null) {
+const memoryRouter = () =>
+  createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/", component: { render: () => null } }],
+  });
+
+function mountWizard(
+  current: RoomCorrectionSession | null,
+  router = memoryRouter(),
+) {
   state.session = current;
   return shallowMount(RoomCorrectionWizard, {
     props: {
@@ -133,6 +143,7 @@ function mountWizard(current: RoomCorrectionSession | null) {
     },
     global: {
       mocks: { $t: (key: string) => key },
+      plugins: [router],
       renderStubDefaultSlot: true,
     },
   });
@@ -585,6 +596,21 @@ describe("RoomCorrectionWizard", () => {
     expect(state.cancel).not.toHaveBeenCalled();
     expect(wrapper.emitted("close")).toHaveLength(1);
   });
+
+  it.each(["adjust", "name"])(
+    "goes back to Listen on Try again after a result stopped on the %s screen",
+    async (screen) => {
+      const router = memoryRouter();
+      await router.push({ path: "/", query: { screen } });
+      const wrapper = mountWizard(sessionIn("failed"), router);
+
+      wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
+      await flushPromises();
+
+      expect(router.currentRoute.value.query).toEqual({});
+      expect(wrapper.findComponent(RcSetupStep).exists()).toBe(true);
+    },
+  );
 
   it("asks before it replaces the player's running session", async () => {
     state.start.mockResolvedValueOnce(true).mockResolvedValueOnce(false);

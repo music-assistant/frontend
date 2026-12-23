@@ -1,53 +1,105 @@
 import RcResultFlow from "@/components/room-correction/RcResultFlow.vue";
-import { eventbus } from "@/plugins/eventbus";
+import RcSaveStep from "@/components/room-correction/RcSaveStep.vue";
+import type { RoomCorrectionVariant } from "@/composables/room-correction/types";
+import type { SessionRun } from "@/composables/room-correction/useRoomCorrectionSession";
 import { i18n } from "@/plugins/i18n";
-import { flushPromises, mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, ref } from "vue";
+import { createMemoryHistory, createRouter } from "vue-router";
 import {
   roomCorrectionResult,
   roomCorrectionSession,
 } from "../fixtures/roomCorrection";
 
-const confirmations = vi.fn();
-eventbus.on("deleteConfirmationDialog", confirmations);
+enableAutoUnmount(afterEach);
 
-function mountFlow() {
-  const save = vi.fn(async () => {});
+const shown = ref<RoomCorrectionVariant>("parametric");
+const ResultStep = defineComponent({
+  name: "RcResultStep",
+  emits: ["save", "design"],
+  setup(_, { expose }) {
+    expose({ variant: shown });
+    return () => null;
+  },
+});
+
+async function mountFlow(
+  save = vi.fn(async () => {}),
+  run: SessionRun = vi.fn(),
+) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/", component: { render: () => null } },
+      { path: "/adjust", component: { render: () => null } },
+    ],
+  });
+  await router.push("/");
+  await router.push("/adjust");
   const wrapper = mount(RcResultFlow, {
     props: {
       session: {
         ...roomCorrectionSession({ state: "result" }),
-        result: roomCorrectionResult({ selected: "detailed" }),
+        result: roomCorrectionResult(),
       },
       playerName: "Living room",
+      run,
       save,
       busy: false,
     },
-    global: { plugins: [i18n] },
+    attachTo: document.body,
+    global: {
+      plugins: [i18n, router],
+      stubs: { RcResultStep: ResultStep },
+    },
   });
-  const button = (label: string) =>
-    wrapper.findAll("button").find((item) => item.text() === label)!;
-  return { wrapper, save, button };
+  const openName = async () => {
+    wrapper.findComponent(ResultStep).vm.$emit("save");
+    await flushPromises();
+  };
+  return { wrapper, router, save, openName };
 }
 
 describe("RcResultFlow", () => {
-  it("saves the version the server selected under the typed name", async () => {
-    const { wrapper, save } = mountFlow();
+  it("saves the version shown when the name is confirmed, also after another device switched", async () => {
+    const { wrapper, save, openName } = await mountFlow();
 
-    await wrapper.find("input").setValue(" Sofa ");
-    await wrapper.find("form").trigger("submit");
+    await openName();
+    expect(document.activeElement).toBe(wrapper.element);
+    shown.value = "detailed";
+    wrapper.findComponent(RcSaveStep).vm.$emit("save", "Evening");
     await flushPromises();
 
-    expect(save).toHaveBeenCalledWith("detailed", "Sofa");
+    expect(save).toHaveBeenCalledWith("detailed", "Evening");
   });
 
-  it("discards the result only once the user confirms", async () => {
-    const { wrapper, button } = mountFlow();
+  it("saves only once the new sound is designed", async () => {
+    let designed!: (done: boolean) => void;
+    const { wrapper, openName } = await mountFlow(
+      undefined,
+      () => new Promise((resolve) => (designed = resolve)),
+    );
+    wrapper.findComponent(ResultStep).vm.$emit("design", { bass_db: 3 });
+    await openName();
+    expect(wrapper.findComponent(RcSaveStep).props("busy")).toBe(true);
 
-    await button("Discard").trigger("click");
-    expect(wrapper.emitted("discard")).toBeUndefined();
+    designed(true);
+    await flushPromises();
+    expect(wrapper.findComponent(RcSaveStep).props("busy")).toBe(false);
+  });
 
-    confirmations.mock.calls.at(-1)![0].onConfirm();
-    expect(wrapper.emitted("discard")).toHaveLength(1);
+  it("leaves the name step with browser back and keeps what was typed", async () => {
+    const { wrapper, router, openName } = await mountFlow();
+    await openName();
+    await wrapper.get("input").setValue("Evening");
+
+    router.back();
+    await flushPromises();
+    expect(wrapper.findComponent(RcSaveStep).exists()).toBe(false);
+    expect(router.currentRoute.value.fullPath).toBe("/adjust");
+
+    await openName();
+    expect(wrapper.get("input").element.value).toBe("Evening");
   });
 });
