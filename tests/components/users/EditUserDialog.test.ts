@@ -81,7 +81,7 @@ function mountDialog(editedUser: User): VueWrapper {
 }
 
 describe("EditUserDialog", () => {
-  it("locks the system account's username and role, and hides its password fields", async () => {
+  it("locks the system account's username and role, and hides its password and explicit content fields", async () => {
     const wrapper = mountDialog(systemAccount);
     // the select shows the chosen option's label once its items are registered
     await flushPromises();
@@ -91,6 +91,8 @@ describe("EditUserDialog", () => {
     ).toBeDefined();
     expect(wrapper.text()).toContain("auth.system_user_hint");
     expect(wrapper.find('input[type="password"]').exists()).toBe(false);
+    // voice and automations play through the system account, which is never restricted
+    expect(wrapper.findComponent(AllowExplicitSwitch).exists()).toBe(false);
     const roleTrigger = wrapper.get("#role");
     expect(roleTrigger.attributes("disabled")).toBeDefined();
     expect(roleTrigger.text()).toContain("auth.service_role");
@@ -104,6 +106,7 @@ describe("EditUserDialog", () => {
     ).toBeUndefined();
     expect(wrapper.text()).not.toContain("auth.system_user_hint");
     expect(wrapper.find('input[type="password"]').exists()).toBe(true);
+    expect(wrapper.findComponent(AllowExplicitSwitch).exists()).toBe(true);
     expect(wrapper.get("#role").attributes("disabled")).toBeUndefined();
   });
 

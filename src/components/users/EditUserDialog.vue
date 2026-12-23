@@ -117,7 +117,7 @@
                 </Field>
               </template>
             </form.Field>
-            <form.Field name="allowExplicit">
+            <form.Field v-if="!isSystemAccount" name="allowExplicit">
               <template #default="{ field }">
                 <AllowExplicitSwitch
                   :id="field.name"
