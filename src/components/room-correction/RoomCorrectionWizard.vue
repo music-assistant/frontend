@@ -160,7 +160,6 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
-import { until } from "@vueuse/core";
 import { CircleCheck, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -173,6 +172,7 @@ import type {
 } from "@/composables/room-correction/types";
 import { useLeaveMeasuring } from "@/composables/room-correction/useLeaveMeasuring";
 import { useMeasuring } from "@/composables/room-correction/useMeasuring";
+import { useMeasuringScreen } from "@/composables/room-correction/useMeasuringScreen";
 import { useNativeCapture } from "@/composables/room-correction/useNativeCapture";
 import { useOpenedSession } from "@/composables/room-correction/useOpenedSession";
 import {
@@ -181,7 +181,6 @@ import {
 } from "@/composables/room-correction/useRoomCorrectionSession";
 import { useSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { errorMessage } from "@/helpers/room_correction";
-import { measuringScreen } from "@/helpers/room_correction_measuring";
 import { $t } from "@/plugins/i18n";
 import RcActions from "./RcActions.vue";
 import RcLevelStep from "./RcLevelStep.vue";
@@ -252,13 +251,6 @@ const setupBlocked = computed(
 watch(setupBlocked, (blocked) => {
   if (blocked) emit("close");
 });
-
-// the user went back from a refused spot to change the test volume
-const settingVolume = ref(false);
-// the user returned to the refused spot, which a new volume sends through the microphone check first
-const backAtSpot = ref(false);
-// a microphone this device stopped on purpose is not lost
-const switchingMic = ref(false);
 
 const resultSession = computed(() => {
   const current = session.value;
@@ -356,28 +348,6 @@ async function startSession(
   }
 }
 
-function useAnotherMic() {
-  switchingMic.value = true;
-  capture.stop();
-}
-
-const idle = computed(
-  () =>
-    session.value?.state === "ready" || session.value?.state === "spot_done",
-);
-
-async function backToSpot() {
-  if (!idle.value) {
-    // the noise may have ended on its own meanwhile
-    if (!(await steps.stopLevel()) && !idle.value) return;
-    // the server answers before the noise ends
-    await until(() => session.value?.state).not.toBe("level");
-    if (!idle.value) return;
-  }
-  settingVolume.value = false;
-  backAtSpot.value = true;
-}
-
 async function discardResult() {
   await discard();
   if (!session.value) emit("close");
@@ -391,28 +361,6 @@ watch([screen, () => session.value?.state], async () => {
     page.value?.focus({ preventScroll: true });
   }
 });
-watch(
-  () => session.value?.state,
-  (state) => {
-    if (state === "level" || idle.value) return;
-    settingVolume.value = false;
-    backAtSpot.value = false;
-  },
-);
-watch(
-  () => session.value?.capture?.connected,
-  (connected) => {
-    if (!connected) return;
-    capture.error.value = null;
-    if (!session.value?.error) switchingMic.value = false;
-  },
-);
-watch(
-  () => session.value?.error,
-  (error) => {
-    if (!error) switchingMic.value = false;
-  },
-);
 
 defineExpose({ confirmLeave });
 </script>
