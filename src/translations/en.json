@@ -4044,7 +4044,7 @@
         "title": "Room correction",
         "description": "Corrects how this speaker sounds in your room",
         "handover": {
-            "app_needed": "Measuring needs the Music Assistant app on your phone. The app version that can measure is not released yet."
+            "not_available": "Measuring isn't available yet. Support in the Music Assistant mobile and desktop apps is still in development."
         },
         "profiles": {
             "off_text": "Play without room correction",

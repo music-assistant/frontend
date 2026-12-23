@@ -1,7 +1,7 @@
 <template>
   <CardContent class="px-5 pb-5 max-sm:px-4 max-sm:pb-4">
     <p class="text-sm text-muted-foreground">
-      {{ $t("room_correction.handover.app_needed") }}
+      {{ $t("room_correction.handover.not_available") }}
     </p>
   </CardContent>
 </template>
