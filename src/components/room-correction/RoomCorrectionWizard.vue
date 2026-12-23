@@ -139,8 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
-import { until } from "@vueuse/core";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { CircleCheck, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -151,24 +150,17 @@ import type {
   RoomCorrectionState,
   RoomCorrectionVariant,
 } from "@/composables/room-correction/types";
+import { useLeaveMeasuring } from "@/composables/room-correction/useLeaveMeasuring";
 import { useMeasuring } from "@/composables/room-correction/useMeasuring";
-import {
-  dropGoneSession,
-  minimizedSession,
-  minimizeSession,
-  restoreSession,
-} from "@/composables/room-correction/useMinimizedSession";
+import { useMeasuringScreen } from "@/composables/room-correction/useMeasuringScreen";
 import { useNativeCapture } from "@/composables/room-correction/useNativeCapture";
-import { useResultScreen } from "@/composables/room-correction/useResultScreen";
+import { useOpenedSession } from "@/composables/room-correction/useOpenedSession";
 import {
   confirmReplace,
   useRoomCorrectionSession,
 } from "@/composables/room-correction/useRoomCorrectionSession";
 import { useSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { errorMessage } from "@/helpers/room_correction";
-import { measuringScreen } from "@/helpers/room_correction_measuring";
-import { eventbus } from "@/plugins/eventbus";
-import { store } from "@/plugins/store";
 import { $t } from "@/plugins/i18n";
 import RcActions from "./RcActions.vue";
 import RcLevelStep from "./RcLevelStep.vue";
@@ -199,37 +191,24 @@ type WizardStep = "setup" | "phone_check" | "measuring" | "result";
 const STEPS: WizardStep[] = ["setup", "phone_check", "measuring", "result"];
 // an applied session has its own screen, so only these show the stopped step
 const STOPPED_STATES = new Set<RoomCorrectionState>(["failed", "cancelled"]);
-// leaving cancels the session, which loses a measurement still under way
-const LEAVE_ASK_STATES: ReadonlySet<RoomCorrectionState> = new Set([
-  "waiting_for_mic",
-  "level",
-  "phone_check",
-  "ready",
-  "measuring",
-  "spot_done",
-  "computing",
-]);
-const {
-  session,
-  busy,
-  refusal,
-  detached,
-  run,
-  start,
-  resume,
-  detach,
-  cancel,
-  discard,
-  save,
-} = useRoomCorrectionSession(() => props.playerId);
+const control = useRoomCorrectionSession(() => props.playerId);
+const { session, busy, refusal, run, start, discard, save } = control;
 const sessionId = () => session.value?.session_id ?? "";
 const steps = useMeasuring(sessionId, run);
 const capture = useNativeCapture(sessionId);
-const { backToListen } = useResultScreen();
-
-// a session this page opens instead of starting one, until Try again measures anew
-const opens = ref(!!props.resumeSessionId);
-const opening = ref(false);
+const { stopMeasuring, confirmLeave } = useLeaveMeasuring(control, {
+  stopCapture: capture.stop,
+  close: () => emit("close"),
+});
+const { opens, loading, tryAgain, minimize } = useOpenedSession(
+  props,
+  control,
+  {
+    close: () => emit("close"),
+    minimize: (id) => emit("minimize", id),
+    leave: () => capture.stop(),
+  },
+);
 
 // a client that cannot record has nothing to set up, so a link to this page and Try again
 // lead to the player's corrections
@@ -239,15 +218,6 @@ const setupBlocked = computed(
 watch(setupBlocked, (blocked) => {
   if (blocked) emit("close");
 });
-
-// the user went back from a refused spot to change the test volume
-const settingVolume = ref(false);
-// the user returned to the refused spot, which a new volume sends through the microphone check first
-const backAtSpot = ref(false);
-// a microphone this device stopped on purpose is not lost
-const switchingMic = ref(false);
-
-const loading = computed(() => !session.value && opening.value);
 
 const resultSession = computed(() => {
   const current = session.value;
@@ -261,11 +231,13 @@ watch(
     if (id) emit("result", id);
   },
 );
-const screen = computed(() =>
-  session.value && !resultSession.value
-    ? measuringScreen(session.value, settingVolume.value, backAtSpot.value)
-    : null,
-);
+const { screen, settingVolume, switchingMic, backToSpot, useAnotherMic } =
+  useMeasuringScreen({
+    session,
+    hasResult: () => resultSession.value !== null,
+    stopLevel: steps.stopLevel,
+    capture,
+  });
 const step = computed<WizardStep>(() => {
   const current = session.value;
   if (!current) return opens.value ? "result" : "setup";
@@ -319,104 +291,9 @@ async function startSession(
   }
 }
 
-// the session is gone once cancelled, so the recording is stopped by the id it had
-async function cancelMeasuring() {
-  // the result came while the user was asked, and it stays
-  if (session.value?.state === "result") return;
-  const id = sessionId();
-  await cancel();
-  if (!session.value) capture.stop(id);
-}
-
-// a failed cancel keeps the session, and the user with it
-async function stop() {
-  await cancelMeasuring();
-  if (!session.value) emit("close");
-}
-
-function stopMeasuring() {
-  const kept = session.value?.spots.some(
-    (spot) => spot.status === "ok" || spot.status === "analyzing",
-  );
-  if (kept) askToStop(stop);
-  else void stop();
-}
-
-function useAnotherMic() {
-  switchingMic.value = true;
-  capture.stop();
-}
-
-const idle = computed(
-  () =>
-    session.value?.state === "ready" || session.value?.state === "spot_done",
-);
-
-async function backToSpot() {
-  if (!idle.value) {
-    // the noise may have ended on its own meanwhile
-    if (!(await steps.stopLevel()) && !idle.value) return;
-    // the server answers before the noise ends
-    await until(() => session.value?.state).not.toBe("level");
-    if (!idle.value) return;
-  }
-  settingVolume.value = false;
-  backAtSpot.value = true;
-}
-
 async function discardResult() {
   await discard();
   if (!session.value) emit("close");
-}
-
-async function tryAgain() {
-  capture.stop();
-  // the next result would open on the screen this one was left on
-  await backToListen();
-  opens.value = false;
-  session.value = null;
-}
-
-async function openSession(sessionId: string) {
-  opening.value = true;
-  const opened = await resume(sessionId);
-  opening.value = false;
-  // the bar holds the only controls of what plays, so it stays while the result cannot open
-  if (minimizedSession.value?.sessionId === sessionId) {
-    if (opened) restoreSession();
-    else void dropGoneSession();
-  }
-  if (!opened) emit("close");
-}
-
-function minimize() {
-  if (!session.value) return;
-  detach();
-  store.activePlayerId = props.playerId;
-  minimizeSession(session.value);
-  emit("minimize", session.value.session_id);
-}
-
-/** Whether leaving may go ahead now, otherwise asks and calls `leave` once the user agrees. */
-function confirmLeave(leave: () => void): boolean {
-  const current = session.value;
-  if (!current || detached.value || !LEAVE_ASK_STATES.has(current.state)) {
-    return true;
-  }
-  askToStop(cancelMeasuring, leave);
-  return false;
-}
-
-function askToStop(end: () => Promise<void>, leave?: () => void) {
-  eventbus.emit("deleteConfirmationDialog", {
-    title: $t("room_correction.leave.title"),
-    message: $t("room_correction.leave.text"),
-    confirmLabel: $t("room_correction.leave.stop"),
-    onConfirm: async () => {
-      await end();
-      if (!session.value) leave?.();
-    },
-  });
 }
 
 // a step that goes takes the focus with it, so the keyboard continues at the new one
@@ -426,32 +303,6 @@ watch([screen, () => session.value?.state], async () => {
   if (document.activeElement === document.body) {
     page.value?.focus({ preventScroll: true });
   }
-});
-watch(
-  () => session.value?.state,
-  (state) => {
-    if (state === "level" || idle.value) return;
-    settingVolume.value = false;
-    backAtSpot.value = false;
-  },
-);
-watch(
-  () => session.value?.capture?.connected,
-  (connected) => {
-    if (!connected) return;
-    capture.error.value = null;
-    if (!session.value?.error) switchingMic.value = false;
-  },
-);
-watch(
-  () => session.value?.error,
-  (error) => {
-    if (!error) switchingMic.value = false;
-  },
-);
-
-onMounted(() => {
-  if (props.resumeSessionId) void openSession(props.resumeSessionId);
 });
 
 defineExpose({ confirmLeave });
