@@ -63,6 +63,15 @@ describe("errorMessage", () => {
       "The measurement closed after 30 minutes without activity.",
     );
   });
+
+  it.each(["replaced", "unknown_session", "idle_closed", "unknown_profile"])(
+    "speaks of no measurement when an adjust session ends with %s",
+    (code) => {
+      expect(errorMessage(code, { profile_id: "profile-1" })).not.toMatch(
+        /measurement/i,
+      );
+    },
+  );
 });
 
 describe("formatFrequency", () => {

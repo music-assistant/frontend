@@ -282,7 +282,12 @@ const { screen, settingVolume, switchingMic, backToSpot, useAnotherMic } =
 const step = computed<WizardStep>(() => {
   const current = session.value;
   if (!current) return opens.value ? "result" : "setup";
-  if (current.state === "result" || current.state === "applied") {
+  // a saved correction being adjusted has no measuring steps, also once it stopped
+  if (
+    current.state === "result" ||
+    current.state === "applied" ||
+    current.profile_id
+  ) {
     return "result";
   }
   return screen.value === "spots" ? "measuring" : "phone_check";
@@ -290,8 +295,7 @@ const step = computed<WizardStep>(() => {
 const title = computed(() => {
   // what another device runs is most likely still measuring
   const joining = !session.value && opens.value && !!props.joinSessionId;
-  const adjusts = step.value === "result" || !!session.value?.profile_id;
-  return adjusts && !joining
+  return step.value === "result" && !joining
     ? $t("room_correction.adjust_sound")
     : $t("room_correction.profiles.measure");
 });

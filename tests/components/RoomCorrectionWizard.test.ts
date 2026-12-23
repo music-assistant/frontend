@@ -6,6 +6,7 @@ import RcResultFlow from "@/components/room-correction/RcResultFlow.vue";
 import RcScreenHeader from "@/components/room-correction/RcScreenHeader.vue";
 import RcSetupStep from "@/components/room-correction/RcSetupStep.vue";
 import RcStatusPanel from "@/components/room-correction/RcStatusPanel.vue";
+import RcStepIndicator from "@/components/room-correction/RcStepIndicator.vue";
 import RcStoppedStep from "@/components/room-correction/RcStoppedStep.vue";
 import { Alert } from "@/components/ui/alert";
 import RoomCorrectionWizard from "@/components/room-correction/RoomCorrectionWizard.vue";
@@ -265,6 +266,27 @@ describe("RoomCorrectionWizard", () => {
 
     expect(wrapper.getComponent(RcScreenHeader).props("title")).toBe(
       $t("room_correction.adjust_sound"),
+    );
+  });
+
+  it("shows no measuring steps once adjusting a saved correction stopped", () => {
+    const wrapper = mountWizard(
+      sessionIn("cancelled", {
+        profile_id: "profile-1",
+        error: "unknown_session",
+      }),
+      { editProfileId: "profile-1" },
+    );
+
+    expect(wrapper.findComponent(RcStepIndicator).exists()).toBe(false);
+    expect(wrapper.attributes("aria-label")).toBe(
+      $t("room_correction.steps.result"),
+    );
+    expect(wrapper.getComponent(RcScreenHeader).props("title")).toBe(
+      $t("room_correction.adjust_sound"),
+    );
+    expect(wrapper.getComponent(RcStoppedStep).props("message")).toBe(
+      $t("room_correction.errors.unknown_session_adjust"),
     );
   });
 
