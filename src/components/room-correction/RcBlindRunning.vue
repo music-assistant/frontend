@@ -1,6 +1,6 @@
 <template>
   <p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-    {{ $t("room_correction.result.listen.preview_blind") }}
+    {{ $t("room_correction.blind.running") }}
     <Button variant="link" size="sm" class="h-auto p-0" @click="emit('show')">
       {{ $t("room_correction.blind.show") }}
     </Button>

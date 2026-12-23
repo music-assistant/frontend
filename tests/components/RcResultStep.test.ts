@@ -558,6 +558,29 @@ describe("RcResultStep", () => {
     expect(wrapper.findComponent(RcBlindCompare).exists()).toBe(true);
   });
 
+  it("saves nothing while a blind comparison runs, and says why", async () => {
+    const { wrapper, button, openAdjust } = await mountStep(
+      sessionWith({ preview: "unknown" }),
+    );
+    const running = sessionWith({ preview: "unknown" });
+    const ended = sessionWith({ preview: "parametric" });
+    const reason = "Finish or stop it to save.";
+
+    expect(button("Save this correction").attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain(reason);
+    await wrapper.setProps({ session: ended });
+    expect(
+      button("Sounds good, save it").attributes("disabled"),
+    ).toBeUndefined();
+    expect(wrapper.text()).not.toContain(reason);
+
+    await openAdjust();
+    expect(button("Save").attributes("disabled")).toBeUndefined();
+    await wrapper.setProps({ session: running });
+    expect(button("Save").attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain(reason);
+  });
+
   it("starts no blind comparison while a switch is under way", async () => {
     const { button, openAdvanced } = await mountStep(
       sessionWith({ preview: "parametric", preview_switching: true }),

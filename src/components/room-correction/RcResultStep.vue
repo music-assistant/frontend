@@ -68,7 +68,7 @@
         </div>
         <Button
           size="lg"
-          :disabled="designing"
+          :disabled="designing || blindRunning"
           :loading="saving"
           @click="emit('save')"
         >

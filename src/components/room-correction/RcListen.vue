@@ -73,7 +73,7 @@
     <div class="grid gap-2">
       <Button
         size="lg"
-        :disabled="designing"
+        :disabled="designing || blind"
         :loading="saving"
         @click="emit('save')"
       >

@@ -4335,6 +4335,7 @@
             "compare_with": "Compare with",
             "start": "Start",
             "show": "Show",
+            "running": "Running",
             "round": "Round {index} of {count}",
             "progress": "Rounds answered",
             "play": "Play sound {index}",
