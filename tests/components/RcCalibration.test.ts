@@ -1,7 +1,7 @@
 import RcCalibration from "@/components/room-correction/RcCalibration.vue";
 import { eventbus } from "@/plugins/eventbus";
 import { i18n } from "@/plugins/i18n";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { roomCorrectionSession } from "../fixtures/roomCorrection";
 
@@ -15,6 +15,7 @@ const { client } = vi.hoisted(() => ({
         () => {},
     ),
     listCalibrations: vi.fn(async () => [] as (typeof CALIBRATION)[]),
+    addCalibration: vi.fn(async () => CALIBRATION),
     removeCalibration: vi.fn(),
     setCalibration: vi.fn(),
   },
@@ -27,9 +28,11 @@ vi.mock("@/composables/room-correction/serverClient", () => ({
 const confirmations = vi.fn();
 eventbus.on("deleteConfirmationDialog", confirmations);
 afterEach(() => confirmations.mockReset());
+enableAutoUnmount(afterEach);
 
 function mountCard(accepted = true) {
   return mount(RcCalibration, {
+    attachTo: document.body,
     props: {
       session: roomCorrectionSession({ calibration: CALIBRATION }),
       run: async (action: () => Promise<unknown>) => {
@@ -52,7 +55,7 @@ describe("RcCalibration", () => {
     expect(wrapper.text()).not.toContain("Delete file");
   });
 
-  it("asks before it deletes a calibration file from the server", async () => {
+  it("asks before it deletes a calibration file, then moves the focus to adding one", async () => {
     client.listCalibrations.mockResolvedValue([CALIBRATION]);
     const wrapper = mountCard();
     await flushPromises();
@@ -64,6 +67,11 @@ describe("RcCalibration", () => {
 
     expect(client.removeCalibration).not.toHaveBeenCalled();
     expect(confirmations).toHaveBeenCalledOnce();
+
+    await confirmations.mock.calls[0][0].onConfirm();
+    await flushPromises();
+    expect(client.removeCalibration).toHaveBeenCalledWith("cal-1");
+    expect(document.activeElement?.textContent?.trim()).toBe("Add file");
   });
 
   it("shows the session's calibration again after the server refused a pick", async () => {
@@ -71,10 +79,52 @@ describe("RcCalibration", () => {
     const wrapper = mountCard(false);
     await flushPromises();
 
+    wrapper.find("select").element.focus();
     await wrapper.find("select").setValue("cal-2");
     await flushPromises();
 
     expect(wrapper.find("select").element.value).toBe("cal-1");
+    expect(document.activeElement).toBe(wrapper.find("select").element);
+  });
+
+  it("keeps the focus while a pick is sent and takes back a second one", async () => {
+    client.setCalibration.mockClear();
+    client.listCalibrations.mockResolvedValue([CALIBRATION, OTHER]);
+    let answer!: () => void;
+    client.setCalibration.mockReturnValueOnce(
+      new Promise<void>((resolve) => (answer = resolve)),
+    );
+    const wrapper = mountCard();
+    await flushPromises();
+    const select = wrapper.find("select");
+    select.element.focus();
+
+    await select.setValue("cal-2");
+    expect(select.element.disabled).toBe(false);
+    await select.setValue("");
+    await flushPromises();
+    expect(select.element.value).toBe("cal-2");
+    answer();
+    await flushPromises();
+
+    expect(client.setCalibration.mock.calls).toEqual([["session-1", "cal-2"]]);
+    expect(document.activeElement).toBe(select.element);
+  });
+
+  it("puts the focus back on adding a file once one is added", async () => {
+    const wrapper = mountCard();
+    await flushPromises();
+    const input = wrapper.find<HTMLInputElement>("input[type=file]");
+    Object.defineProperty(input.element, "files", {
+      value: [new File(["20 0.1\n"], "mic.txt")],
+    });
+
+    await input.trigger("change");
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent?.trim()).toBe("Add file"),
+    );
+
+    expect(client.addCalibration).toHaveBeenCalledWith("mic.txt", "20 0.1\n");
   });
 
   it("lists a file another device added and stops listening when closed", async () => {

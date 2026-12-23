@@ -18,10 +18,9 @@
     <div class="flex flex-wrap items-center gap-2">
       <NativeSelect
         v-if="options.length"
-        :key="refusals"
-        v-model="pickedId"
+        v-model="selectId"
         class="min-w-48 max-sm:w-full"
-        :disabled="adding || picking"
+        :aria-disabled="adding || picking"
         :aria-label="$t('room_correction.calibration.label')"
       >
         <NativeSelectOption :value="NONE">
@@ -46,6 +45,7 @@
         {{ $t("room_correction.calibration.delete") }}
       </Button>
       <Button
+        ref="addButton"
         variant="secondary"
         size="sm"
         :loading="adding"
@@ -66,7 +66,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onScopeDispose,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
+import { until } from "@vueuse/core";
 import { AudioLines, Trash2, Upload } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,6 +91,7 @@ import type { SessionRun } from "@/composables/room-correction/useRoomCorrection
 import { api, ConnectionState } from "@/plugins/api";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
+import { store } from "@/plugins/store";
 
 const props = defineProps<{
   session: RoomCorrectionSession;
@@ -107,8 +116,7 @@ watch(
 );
 
 const fileInput = useTemplateRef("fileInput");
-// a refused pick stays in the select until it is drawn again from the session
-const refusals = ref(0);
+const addButton = useTemplateRef("addButton");
 const picked = computed(() => props.session.calibration);
 const listedPick = computed(() =>
   calibrations.value.find(
@@ -122,13 +130,23 @@ const options = computed(() =>
     : calibrations.value,
 );
 
-const pickedId = computed({
-  get: () => picked.value?.calibration_id ?? NONE,
-  set: (value) => void choose(value || null),
+const pickedId = computed(() => picked.value?.calibration_id ?? NONE);
+// what the select shows, which is ahead of the session while a pick is sent
+const shownId = ref(pickedId.value);
+watch(pickedId, (id) => (shownId.value = id));
+const selectId = computed({
+  get: () => shownId.value,
+  set: (id) => void choose(id),
 });
 
-async function choose(calibrationId: string | null) {
-  if (!(await pick(calibrationId))) refusals.value++;
+async function choose(id: string) {
+  const before = shownId.value;
+  shownId.value = id;
+  if (adding.value || picking.value) {
+    // the select stays enabled to keep the keyboard focus, so a pick that comes too early is taken back
+    await nextTick();
+    shownId.value = before;
+  } else if (!(await pick(id || null))) shownId.value = pickedId.value;
 }
 
 function confirmDelete(calibration: RoomCorrectionCalibration) {
@@ -136,15 +154,28 @@ function confirmDelete(calibration: RoomCorrectionCalibration) {
     title: $t("room_correction.calibration.delete_title", [calibration.name]),
     message: $t("room_correction.calibration.delete_text"),
     confirmLabel: $t("delete"),
-    onConfirm: () => remove(calibration.calibration_id),
+    onConfirm: async () => {
+      // the delete button goes with its file, so the keyboard continues at the next one
+      if (await remove(calibration.calibration_id)) void focusAdd();
+    },
   });
 }
 
-function onFile(event: Event) {
+async function focusAdd() {
+  // an open dialog keeps the focus to itself
+  await until(() => store.dialogActive).toBe(false);
+  await nextTick();
+  addButton.value?.$el.focus();
+}
+
+async function onFile(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   // the same file can be picked again after a refusal
   input.value = "";
-  if (file) void add(file);
+  if (!file) return;
+  await add(file);
+  // the button drops the focus while it is disabled
+  if (document.activeElement === document.body) void focusAdd();
 }
 </script>
