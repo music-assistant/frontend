@@ -330,15 +330,12 @@ function askBeforeLeaving(
 
 // a step that goes takes the focus with it, so the keyboard continues at the new one
 const page = useTemplateRef("page");
-watch(
-  () => screen.value ?? session.value?.state,
-  async () => {
-    await nextTick();
-    if (document.activeElement === document.body) {
-      page.value?.focus({ preventScroll: true });
-    }
-  },
-);
+watch([screen, () => session.value?.state], async () => {
+  await nextTick();
+  if (document.activeElement === document.body) {
+    page.value?.focus({ preventScroll: true });
+  }
+});
 watch(
   () => session.value?.state,
   (state) => {

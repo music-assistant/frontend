@@ -3,7 +3,7 @@ import type {
   RoomCorrectionState,
 } from "@/composables/room-correction/types";
 import { useRoomCorrectionSession } from "@/composables/room-correction/useRoomCorrectionSession";
-import { ConnectionState } from "@/plugins/api";
+import { ConnectionLostError, ConnectionState } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { flushPromises } from "@vue/test-utils";
 import { ref, type Ref } from "vue";
@@ -37,6 +37,7 @@ const { api } = vi.hoisted(() => ({
 
 vi.mock("@/plugins/api", () => ({
   default: api,
+  ConnectionLostError: class extends Error {},
   ConnectionState: {
     AUTHENTICATED: "authenticated",
     RECONNECTING: "reconnecting",
@@ -246,6 +247,20 @@ describe("ending a session", () => {
 });
 
 describe("commands and events", () => {
+  it("leaves a lost connection to the app, which tells about it", async () => {
+    const { wrapper, roomCorrection } = await startSession(session("ready"));
+    let lose!: (err: Error) => void;
+    client.measure.mockReturnValue(new Promise((_, reject) => (lose = reject)));
+
+    const measuring = roomCorrection.run(() => client.measure("session-1"));
+    lose(new ConnectionLostError());
+
+    expect(await measuring).toBe(false);
+    expect(roomCorrection.busy.value).toBe(false);
+    expect(toastError).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it("keeps the state of a session event that arrived before the command's answer", async () => {
     const { wrapper, roomCorrection } = await startSession(session("ready"));
     client.measure.mockImplementation(async () => {

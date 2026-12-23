@@ -5,7 +5,7 @@ import {
   commandErrorMessage,
   ENDED_STATES,
 } from "@/helpers/room_correction";
-import api, { ConnectionState } from "@/plugins/api";
+import api, { ConnectionLostError, ConnectionState } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
@@ -43,6 +43,8 @@ export function useRoomCorrectionSession(playerId: () => string) {
       await action();
       return true;
     } catch (err) {
+      // the app itself tells when the connection is lost
+      if (err instanceof ConnectionLostError) return false;
       const code = commandErrorCode(err);
       // another device moved the session on first, and its event shows where to
       const overtaken =

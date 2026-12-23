@@ -397,6 +397,31 @@ describe("RoomCorrectionWizard", () => {
     outside.remove();
   });
 
+  it("takes a focus lost to a new state of the same step, and leaves any other", async () => {
+    const wrapper = mountWizard(
+      sessionIn("ready", { capture: PHONE, phone_checked: false }),
+    );
+    document.body.append(wrapper.element);
+    expect(document.activeElement).toBe(document.body);
+
+    state.live.value = sessionIn("level", {
+      capture: PHONE,
+      phone_checked: false,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(wrapper.element);
+
+    const slider = document.createElement("button");
+    wrapper.element.append(slider);
+    slider.focus();
+    state.live.value = sessionIn("ready", {
+      capture: PHONE,
+      phone_checked: false,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(slider);
+  });
+
   it("asks before Stop drops the kept spots", async () => {
     const wrapper = mountWizard(sessionIn("spot_done", { capture: PHONE }));
 
