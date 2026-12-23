@@ -4,18 +4,17 @@
       :icon="Armchair"
       :title="$t('room_correction.title')"
       :description="playerName"
+      :badge="$t('settings.stage.options.experimental')"
       hide-menu
-    />
-    <div class="grid gap-4 md:gap-6">
-      <div
-        class="grid gap-1 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3"
-      >
+    >
+      <div class="grid gap-2 text-muted-foreground">
         <p class="text-sm">{{ $t("room_correction.profiles.about") }}</p>
-        <p class="text-xs text-muted-foreground">
+        <p class="text-xs">
           {{ $t("room_correction.profiles.experimental") }}
         </p>
       </div>
-
+    </SettingsHeaderCard>
+    <div class="grid gap-4 md:gap-6">
       <Card class="gap-0 overflow-hidden py-0">
         <CardHeader
           class="flex items-center justify-between gap-3 px-5 pt-5 pb-4 max-sm:px-4 max-sm:pt-4"
