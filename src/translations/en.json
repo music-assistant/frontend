@@ -4282,7 +4282,8 @@
                 "choose_music": "Choose music",
                 "playing_on": "playing on {name}",
                 "nothing_playing": "Nothing is playing",
-                "preview_off": "Off: no correction"
+                "preview_off": "Off: no correction",
+                "preview_blind": "A blind comparison is running"
             },
             "variants": {
                 "off": {
@@ -4301,6 +4302,7 @@
                     "title": "Full timing"
                 }
             },
+            "compare": "Compare blindly",
             "discard": "Discard",
             "discard_title": "Discard this measurement?",
             "discard_text": "You have to measure again to get it back.",
@@ -4327,6 +4329,48 @@
             "not_playing": "Play something on {0} to compare.",
             "idle": "Select Off or On to compare.",
             "on": "Now playing with room correction. Select Off to hear the difference."
+        },
+        "blind": {
+            "intro": "Compare {sound} with one other sound. You hear them as 1 and 2 and see which was which at the end. It takes 9 rounds, about 3 minutes.",
+            "compare_with": "Compare with",
+            "start": "Start",
+            "show": "Show",
+            "running": "A blind comparison is running. Finish or stop it to save.",
+            "round": "Round {index} of {count}",
+            "progress": "Rounds answered",
+            "play": "Play sound {index}",
+            "question": "Which do you prefer?",
+            "listen_first": "Listen to each for {seconds} seconds without switching, then answer.",
+            "paused": "The comparison waits for music. Close this and press play.",
+            "dropped": "The comparison stopped because the sound or the speaker's group changed.",
+            "pick": "Pick sound {index}",
+            "no_difference": "No difference",
+            "stop": "Stop",
+            "needs_music": "Play some music first.",
+            "picks": "{count} pick | {count} picks",
+            "verdict_prefers": "You preferred {sound} in {picks} of {trials}. This is unlikely to be chance.",
+            "verdict_none": "No clear preference: {first} to {second}, no difference: {same}.",
+            "verdict_chance": "No clear preference: {first} to {second}, no difference: {same}. This could still be chance.",
+            "verdict_incomplete": "Stopped before the end: {first} to {second}, no difference: {same}.",
+            "identical_rounds": "{count} more round played the same sound as 1 and 2. It does not count. | {count} more rounds played the same sound as 1 and 2. They do not count.",
+            "another_block": "New comparison",
+            "use_this": "Use this one",
+            "toggles": {
+                "full_range_on": "{variant} correcting more than the bass",
+                "full_range_off": "{variant} correcting only the bass",
+                "strong_correction_on": "{variant} with stronger correction",
+                "strong_correction_off": "{variant} with the usual correction",
+                "ringing_correction_on": "{variant} with ringing bass notes tamed",
+                "ringing_correction_off": "{variant} without taming ringing bass notes",
+                "dip_lift_on": "{variant} with wide dips filled",
+                "dip_lift_off": "{variant} without filling wide dips",
+                "pair_cancel_on": "{variant} with both speakers cancelling ringing",
+                "pair_cancel_off": "{variant} without both speakers cancelling ringing",
+                "respect_speaker_bass_on": "{variant} leaving the speaker's own bass alone",
+                "respect_speaker_bass_off": "{variant} correcting the speaker's own bass",
+                "ignore_mic_limits_on": "{variant} trusting the microphone fully",
+                "ignore_mic_limits_off": "{variant} within the microphone's limits"
+            }
         },
         "issues": {
             "speaker_not_heard": "We could not hear the {speaker}. Check that it is on and not muted.",
@@ -4381,6 +4425,9 @@
             "unsaved_result": "This speaker has an unsaved measurement. Continue or discard it first.",
             "idle_closed": "The measurement closed after 30 minutes without activity.",
             "idle_closed_adjust": "Adjusting closed after 30 minutes without activity.",
+            "listen_longer": "Listen to both sounds a little longer, then answer.",
+            "between_tracks": "This track is about to end. Try again when the next one plays.",
+            "restarting_player": "This speaker pauses the music at every switch, so it cannot compare blindly.",
             "unknown": "Something went wrong. Try again."
         },
         "kept_recordings_stay": "{text} Any kept recordings stay on your server for up to 7 days.",
@@ -4499,7 +4546,9 @@
                 "full_timing": {
                     "description": "Corrects the timing of all notes."
                 }
-            }
+            },
+            "check": "Check",
+            "compare_hint": "Hear two settings without knowing which is which."
         },
         "sound": {
             "presets": {

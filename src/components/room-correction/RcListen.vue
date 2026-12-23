@@ -52,6 +52,7 @@
         :playing="playing"
         @set="(on) => emit('setCorrection', on)"
       />
+      <RcBlindRunning v-if="blind" @show="emit('openBlind')" />
 
       <!-- keeps its place while nothing is heard, so starting the music moves nothing -->
       <p
@@ -72,7 +73,7 @@
     <div class="grid gap-2">
       <Button
         size="lg"
-        :disabled="designing"
+        :disabled="designing || blind"
         :loading="saving"
         @click="emit('save')"
       >
@@ -118,6 +119,7 @@ import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
 import { getMediaImageUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import { $t } from "@/plugins/i18n";
+import RcBlindRunning from "./RcBlindRunning.vue";
 import RcCorrectionSwitch from "./RcCorrectionSwitch.vue";
 
 const MUCH_QUIETER_DB = 6;
@@ -128,6 +130,8 @@ const props = defineProps<{
   // null while nothing is compared
   correctionOn: boolean | null;
   switching: boolean;
+  // a blind comparison plays, which tells no version
+  blind: boolean;
   designing: boolean;
   // the version a reset picks plays only once this page has seen the new design
   resetting: boolean;
@@ -143,6 +147,7 @@ const emit = defineEmits<{
   about: [];
   discard: [];
   chooseMusic: [];
+  openBlind: [];
 }>();
 
 const player = computed(() => api.players[props.playerId]);
