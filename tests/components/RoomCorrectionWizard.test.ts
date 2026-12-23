@@ -667,7 +667,7 @@ describe("RoomCorrectionWizard", () => {
     await nextTick();
     expect(wrapper.emitted("close")).toBeUndefined();
     wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
-    await nextTick();
+    await flushPromises();
 
     expect(wrapper.findComponent(RcSetupStep).exists()).toBe(false);
     expect(wrapper.emitted("close")).toHaveLength(1);
@@ -681,7 +681,7 @@ describe("RoomCorrectionWizard", () => {
     await flushPromises();
 
     wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
-    await nextTick();
+    await flushPromises();
 
     expect(wrapper.findComponent(RcSetupStep).exists()).toBe(true);
   });
@@ -704,5 +704,23 @@ describe("RoomCorrectionWizard", () => {
       [options, false],
       [options, true],
     ]);
+  });
+
+  it("says that a new measurement discards the player's unsaved result", async () => {
+    state.start.mockResolvedValueOnce("session-0");
+    client.get.mockResolvedValue(
+      sessionIn("result", { result: roomCorrectionResult() }),
+    );
+    const wrapper = mountWizard(null);
+
+    wrapper
+      .findComponent(RcSetupStep)
+      .vm.$emit("start", { mode: "room", mono: true });
+    await flushPromises();
+
+    expect(client.get).toHaveBeenCalledWith("session-0");
+    expect(confirmations.mock.calls[0][0].message).toBe(
+      $t("room_correction.unsaved.replace_text"),
+    );
   });
 });

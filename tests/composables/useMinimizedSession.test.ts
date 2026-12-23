@@ -199,6 +199,14 @@ describe("closing the tab", () => {
     window.dispatchEvent(new Event("pagehide"));
     expect(client.preview).toHaveBeenCalledOnce();
   });
+
+  it("keeps a blind comparison that runs in the bar", () => {
+    minimizeSession({ ...COMPARING, preview: "unknown" });
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(client.preview).not.toHaveBeenCalled();
+  });
 });
 
 describe("minimizeSession", () => {

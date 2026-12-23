@@ -21,7 +21,8 @@ import type {
 
 export type SessionRun = (
   action: () => Promise<unknown>,
-  options?: { markBusy?: boolean },
+  // quietWhenGone keeps a session the server forgot from being told as an error
+  options?: { markBusy?: boolean; quietWhenGone?: boolean },
 ) => Promise<boolean>;
 
 /** One room correction session of a player: its live state, and how it starts and ends. */
@@ -42,7 +43,10 @@ export function useRoomCorrectionSession(playerId: () => string) {
   let events = 0;
 
   // Resolves to false when the command failed, after telling the user why.
-  const run: SessionRun = async (action, { markBusy = true } = {}) => {
+  const run: SessionRun = async (
+    action,
+    { markBusy = true, quietWhenGone = false } = {},
+  ) => {
     if (markBusy) running.value++;
     const before = session.value;
     try {
@@ -58,7 +62,9 @@ export function useRoomCorrectionSession(playerId: () => string) {
       if (code === "unknown_session") {
         // the session the command was for is gone, and this page may have left it already
         if (before && session.value?.session_id === before.session_id) retire();
-        else if (!before) toast.error(commandErrorMessage(err));
+        else if (!before && !quietWhenGone) {
+          toast.error(commandErrorMessage(err));
+        }
       } else if (!overtaken) toast.error(commandErrorMessage(err));
       return false;
     } finally {
@@ -117,20 +123,24 @@ export function useRoomCorrectionSession(playerId: () => string) {
     }
   }
 
-  /** Opens this device's own session again, resolving to false when the server refused. */
+  /** Opens this device's own session again, resolving to false when it is gone or the server refused. */
   async function resume(sessionId: string) {
     detached.value = false;
     refusal.value = null;
-    const opened = await run(async () => {
-      watchSession(sessionId);
-      const seen = events;
-      const fetched = await serverClient.get(sessionId);
-      if (unmounted) {
-        if (!detached.value) release(fetched);
-      } else if (events === seen) {
-        session.value = fetched;
-      }
-    });
+    const opened = await run(
+      async () => {
+        watchSession(sessionId);
+        const seen = events;
+        const fetched = await serverClient.get(sessionId);
+        if (unmounted) {
+          if (!detached.value) release(fetched);
+        } else if (events === seen) {
+          session.value = fetched;
+        }
+      },
+      // the browser's Forward leads back to a result that ended since
+      { quietWhenGone: true },
+    );
     const current = session.value;
     // leaving ended the preview, so a result opened again plays its selected version
     if (

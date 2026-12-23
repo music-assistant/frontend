@@ -247,15 +247,13 @@ describe("leaving the wizard", () => {
     wrapper.unmount();
   });
 
-  it("says so when the session to open again is gone", async () => {
+  it("does not call it an error when the session to open again is gone", async () => {
     const { wrapper, roomCorrection } = mountSession();
     client.get.mockRejectedValue(refusal("unknown_session"));
 
     expect(await roomCorrection.resume("session-1")).toBe(false);
 
-    expect(toastError).toHaveBeenCalledWith(
-      "This measurement is no longer available.",
-    );
+    expect(toastError).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 });

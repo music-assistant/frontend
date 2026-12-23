@@ -104,6 +104,8 @@ export function minimizeSession(session: RoomCorrectionSession) {
   );
   // the bar goes with the tab, so nothing could end its preview later
   const stopEnding = useEventListener(window, "pagehide", () => {
+    // an unknown version is a blind comparison, which goes on after a reload
+    if (minimized.value?.preview === "unknown") return;
     // the answer finds no page to show a failure on
     serverClient.preview(session.session_id, null).catch(() => {});
   });
