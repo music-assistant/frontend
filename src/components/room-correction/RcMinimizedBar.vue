@@ -6,20 +6,25 @@
     class="pointer-events-none fixed right-(--device-inset-right) bottom-(--bottom-bars-height) z-996 px-4 pb-4 max-sm:left-(--device-inset-left)"
   >
     <Alert
-      role="status"
-      class="pointer-events-auto flex max-w-md items-center gap-3 py-3 pr-3 pl-4 shadow-lg max-sm:max-w-none max-sm:flex-wrap [&>svg]:translate-y-0"
+      role="group"
+      :aria-label="title"
+      class="pointer-events-auto flex max-w-lg items-center gap-3 py-3 pr-3 pl-4 shadow-lg max-sm:max-w-none max-sm:flex-wrap [&>svg]:translate-y-0"
       data-testid="room-correction-banner"
     >
       <Armchair class="size-5 shrink-0" />
       <div class="min-w-0 flex-1">
         <AlertTitle class="line-clamp-2">
-          {{ $t("room_correction.minimized.title", [playerName]) }}
+          {{ title }}
         </AlertTitle>
-        <AlertDescription aria-live="polite">
+        <!-- a phone held sideways has no room for the line, so only screen readers get it there -->
+        <AlertDescription
+          aria-live="polite"
+          class="[@media(max-height:480px)]:sr-only"
+        >
           {{ line }}
         </AlertDescription>
         <ButtonGroup
-          v-if="session?.selected && correctionOn !== null"
+          v-if="session?.selected && preview !== 'unknown'"
           class="mt-2"
           :aria-label="$t('room_correction.result.listen.switch')"
         >
@@ -30,14 +35,29 @@
             size="sm"
             :variant="correctionOn === on ? 'default' : 'outline'"
             :aria-pressed="correctionOn === on"
+            :disabled="session.closing"
             @click="setMinimizedCorrection(on)"
           >
             {{ $t(on ? "on" : "off") }}
           </Button>
         </ButtonGroup>
       </div>
-      <Button size="sm" class="shrink-0 max-sm:w-full" @click="back">
+      <Button
+        size="sm"
+        class="shrink-0 max-sm:order-1 max-sm:w-full"
+        @click="back"
+      >
         {{ $t("room_correction.minimized.back") }}
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        class="shrink-0 max-sm:self-start"
+        :aria-label="$t('room_correction.minimized.stop')"
+        :loading="session?.closing"
+        @click="closeMinimizedSession"
+      >
+        <X v-if="!session?.closing" class="size-4" />
       </Button>
     </Alert>
   </div>
@@ -47,15 +67,17 @@
 import { computed, onBeforeUnmount, ref, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useElementSize } from "@vueuse/core";
-import { Armchair } from "@lucide/vue";
+import { Armchair, X } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
+  closeMinimizedSession,
   minimizedSession as session,
   setMinimizedCorrection,
 } from "@/composables/room-correction/useMinimizedSession";
 import { api } from "@/plugins/api";
+import { PlaybackState } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 
 const ADJUST_ROUTE = "adjustplayersound";
@@ -68,10 +90,13 @@ const banner = ref<HTMLElement>();
 const { height } = useElementSize(banner, undefined, { box: "border-box" });
 
 const shown = computed(() => !!session.value && route.name !== ADJUST_ROUTE);
-const playerName = computed(() => {
-  const playerId = session.value?.playerId ?? "";
-  return api.players[playerId]?.name ?? playerId;
-});
+const player = computed(() => api.players[session.value?.playerId ?? ""]);
+const playerName = computed(
+  () => player.value?.name ?? session.value?.playerId ?? "",
+);
+const title = computed(() =>
+  $t("room_correction.minimized.title", [playerName.value]),
+);
 const preview = computed(
   () => session.value?.picked ?? session.value?.preview ?? null,
 );
@@ -80,6 +105,10 @@ const correctionOn = computed(() => {
   return preview.value !== "off";
 });
 const line = computed(() => {
+  // the server starts the comparison itself once music plays
+  if (player.value?.playback_state !== PlaybackState.PLAYING) {
+    return $t("room_correction.minimized.not_playing", [playerName.value]);
+  }
   if (session.value?.switching) {
     return $t("room_correction.result.listen.switching");
   }

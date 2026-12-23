@@ -5,6 +5,7 @@ import {
   restoreSession,
 } from "@/composables/room-correction/useMinimizedSession";
 import { api } from "@/plugins/api";
+import { PlaybackState } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
 import {
   enableAutoUnmount,
@@ -40,16 +41,21 @@ const COMPARING = roomCorrectionSession({
 
 beforeEach(() => {
   client.preview.mockReset().mockResolvedValue(undefined);
-  api.players["player-1"] = player({
-    player_id: "player-1",
-    name: "Living room",
-  });
+  setPlayer(PlaybackState.PLAYING);
 });
 
 afterEach(() => {
   restoreSession();
   delete api.players["player-1"];
 });
+
+function setPlayer(playback_state: PlaybackState) {
+  api.players["player-1"] = player({
+    player_id: "player-1",
+    name: "Living room",
+    playback_state,
+  });
+}
 
 async function mountBar() {
   const router = createRouter({
@@ -87,6 +93,48 @@ describe("RcMinimizedBar", () => {
 
     expect(client.preview).toHaveBeenCalledWith("session-7", "off");
     expect(button(wrapper, "Off").attributes("aria-pressed")).toBe("true");
+  });
+
+  it("asks for music while the speaker plays nothing", async () => {
+    setPlayer(PlaybackState.PAUSED);
+    minimizeSession(COMPARING);
+    const { wrapper } = await mountBar();
+    expect(wrapper.text()).toContain("Play something on Living room to");
+    expect(wrapper.text()).not.toContain("Now playing");
+
+    setPlayer(PlaybackState.PLAYING);
+    await flushPromises();
+    expect(wrapper.text()).toContain("Now playing with room correction");
+  });
+
+  it("offers Off and On again after the server ended an idle preview", async () => {
+    minimizeSession({ ...COMPARING, preview: null });
+    const { wrapper } = await mountBar();
+    expect(wrapper.text()).toContain("Select Off or On to compare.");
+
+    await button(wrapper, "On").trigger("click");
+
+    expect(client.preview).toHaveBeenCalledWith("session-7", "detailed");
+  });
+
+  it("shows no version of a blind comparison", async () => {
+    minimizeSession({ ...COMPARING, preview: "unknown" });
+    const { wrapper } = await mountBar();
+
+    expect(button(wrapper, "On")).toBeUndefined();
+  });
+
+  it("stops comparing with its close button", async () => {
+    minimizeSession(COMPARING);
+    const { wrapper } = await mountBar();
+
+    await wrapper.get('[aria-label="Stop comparing"]').trigger("click");
+    await flushPromises();
+
+    expect(client.preview.mock.calls).toEqual([["session-7", null]]);
+    expect(wrapper.find("[data-testid=room-correction-banner]").exists()).toBe(
+      false,
+    );
   });
 
   it("keeps the comparison when unsaved changes hold the way back", async () => {

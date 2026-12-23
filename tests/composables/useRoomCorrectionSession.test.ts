@@ -301,6 +301,18 @@ describe("closing the tab", () => {
     wrapper.unmount();
   });
 
+  it("leaves the comparison to the bar once it moved there", async () => {
+    const { wrapper, roomCorrection } = await startSession(
+      session("result", { preview: "off" }),
+    );
+    roomCorrection.detach();
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(client.preview).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it("sends nothing while no result plays", async () => {
     const { wrapper } = await startSession(session("measuring"));
 

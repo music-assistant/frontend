@@ -3,6 +3,7 @@ import { ApiCommandError } from "@/plugins/api/errors";
 import { flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
 import {
+  closeMinimizedSession,
   minimizedSession,
   minimizeSession,
   restoreSession,
@@ -15,7 +16,8 @@ import {
   roomCorrectionSession,
 } from "../fixtures/roomCorrection";
 
-const { client } = vi.hoisted(() => ({
+const { client, toastError } = vi.hoisted(() => ({
+  toastError: vi.fn(),
   client: {
     subscribe: vi.fn(() => () => {}),
     preview: vi.fn(),
@@ -26,6 +28,8 @@ const { client } = vi.hoisted(() => ({
 vi.mock("@/composables/room-correction/serverClient", () => ({
   serverClient: client,
 }));
+
+vi.mock("vue-sonner", () => ({ toast: { error: toastError } }));
 
 vi.mock("@/plugins/api", async () => {
   const { ref } = await import("vue");
@@ -46,6 +50,7 @@ const COMPARING = roomCorrectionSession({
 afterEach(() => {
   restoreSession();
   client.preview.mockReset();
+  toastError.mockReset();
   client.subscribe.mockImplementation(() => () => {});
 });
 
@@ -117,6 +122,82 @@ describe("setMinimizedCorrection", () => {
     expect(minimizedSession.value?.switching).toBe(true);
     send({ ...COMPARING, preview: "off", preview_switching: false });
     expect(minimizedSession.value?.switching).toBe(false);
+  });
+});
+
+describe("closeMinimizedSession", () => {
+  it("ends the preview, then takes the bar away", async () => {
+    let answer!: () => void;
+    client.preview.mockReturnValue(
+      new Promise<void>((resolve) => (answer = resolve)),
+    );
+    minimizeSession(COMPARING);
+
+    const closing = closeMinimizedSession();
+    void closeMinimizedSession();
+    expect(minimizedSession.value?.closing).toBe(true);
+    answer();
+    await closing;
+
+    expect(client.preview.mock.calls).toEqual([["session-1", null]]);
+    expect(minimizedSession.value).toBeNull();
+  });
+
+  it("keeps the bar while the preview plays on", async () => {
+    client.preview.mockRejectedValue(new Error("offline"));
+    minimizeSession(COMPARING);
+
+    await closeMinimizedSession();
+
+    expect(toastError).toHaveBeenCalledOnce();
+    expect(minimizedSession.value).toMatchObject({
+      sessionId: "session-1",
+      closing: false,
+    });
+  });
+
+  it("takes the bar of a session away that the server no longer knows", async () => {
+    client.preview.mockRejectedValue(
+      new ApiCommandError("Unknown session", 0, undefined, {
+        code: "unknown_session",
+      }),
+    );
+    minimizeSession(COMPARING);
+
+    await closeMinimizedSession();
+
+    expect(toastError).not.toHaveBeenCalled();
+    expect(minimizedSession.value).toBeNull();
+  });
+
+  it("leaves a comparison alone that went into the bar meanwhile", async () => {
+    let answer!: () => void;
+    client.preview.mockReturnValue(
+      new Promise<void>((resolve) => (answer = resolve)),
+    );
+    minimizeSession(COMPARING);
+
+    const closing = closeMinimizedSession();
+    restoreSession();
+    minimizeSession(COMPARING);
+    answer();
+    await closing;
+
+    expect(minimizedSession.value?.sessionId).toBe("session-1");
+  });
+});
+
+describe("closing the tab", () => {
+  it("ends the comparison in the bar", () => {
+    client.preview.mockRejectedValue(new Error("connection lost"));
+    minimizeSession(COMPARING);
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(client.preview.mock.calls).toEqual([["session-1", null]]);
+
+    restoreSession();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(client.preview).toHaveBeenCalledOnce();
   });
 });
 

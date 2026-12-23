@@ -1,4 +1,5 @@
 import { readonly, ref, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
 import { toast } from "vue-sonner";
 import {
   commandErrorCode,
@@ -18,6 +19,8 @@ interface MinimizedSession {
   picked: RoomCorrectionVariant | null;
   // a switch of the preview is not heard yet
   switching: boolean;
+  // the user closed the bar, which stays until the preview ended
+  closing: boolean;
   // the version On plays
   selected: RoomCorrectionVariant | null;
 }
@@ -67,11 +70,13 @@ async function refresh(connected: boolean) {
 export const minimizedSession = readonly(minimized);
 
 // the bar holds one comparison, so the one it held stops as if its page was left
-async function endPreview(sessionId: string) {
+async function endPreview(sessionId: string): Promise<boolean> {
   try {
     await unlessGone(serverClient.preview(sessionId, null));
+    return true;
   } catch (err) {
     toast.error(commandErrorMessage(err));
+    return false;
   }
 }
 
@@ -86,6 +91,7 @@ export function minimizeSession(session: RoomCorrectionSession) {
     preview: session.preview,
     picked: null,
     switching: session.preview_switching,
+    closing: false,
     selected: session.result?.selected ?? null,
   };
   const unsubscribe = serverClient.subscribe(session.session_id, (updated) => {
@@ -96,8 +102,14 @@ export function minimizeSession(session: RoomCorrectionSession) {
     () => api.state.value === ConnectionState.INITIALIZED,
     refresh,
   );
+  // the bar goes with the tab, so nothing could end its preview later
+  const stopEnding = useEventListener(window, "pagehide", () => {
+    // the answer finds no page to show a failure on
+    serverClient.preview(session.session_id, null).catch(() => {});
+  });
   stopFollowing = () => {
     unsubscribe();
+    stopEnding();
     stopRefreshing();
   };
 }
@@ -120,6 +132,18 @@ export async function setMinimizedCorrection(on: boolean) {
   } finally {
     if (pick === picks) current.picked = null;
   }
+}
+
+/** Ends the collapsed comparison and its bar, leaving the result unsaved on the server. */
+export async function closeMinimizedSession() {
+  const current = minimized.value;
+  if (!current || current.closing) return;
+  current.closing = true;
+  const ended = await endPreview(current.sessionId);
+  // while the preview plays on, the bar stays to try again
+  if (!ended) current.closing = false;
+  // the user may have opened the result again meanwhile
+  else if (minimized.value === current) clear();
 }
 
 /** Takes the session out of the bar to open it again, returning it. */

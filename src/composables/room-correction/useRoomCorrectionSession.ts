@@ -226,7 +226,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
   // Closing or reloading the tab unmounts nothing. The server would go on playing an unsaved
   // version, or start one with the next music, until the session was idle for a while.
   useEventListener(window, "pagehide", () => {
-    if (session.value?.state !== "result") return;
+    if (session.value?.state !== "result" || detached.value) return;
     // an unknown version is a blind comparison, which would lose its answers instead of going on after a reload
     if (session.value.preview === "unknown") return;
     // the answer finds no page to show a failure on
