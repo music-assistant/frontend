@@ -174,7 +174,12 @@ export interface AudioInput {
   channels: number;
 }
 
-/** List the computer's audio inputs for room correction, null where this client cannot record. */
+const LIST_INPUTS_COMMAND = "list_audio_inputs";
+
+/**
+ * List the computer's audio inputs for room correction, null where this client
+ * cannot record. Rejects when the desktop app could not list them.
+ */
 export const listCompanionAudioInputs = async (): Promise<
   AudioInput[] | null
 > => {
@@ -182,10 +187,11 @@ export const listCompanionAudioInputs = async (): Promise<
   if (!invoke || api.isRemoteConnection.value) return null;
 
   try {
-    return await invoke<AudioInput[]>("list_audio_inputs");
-  } catch {
-    // older companion app versions do not have this command
-    return null;
+    return await invoke<AudioInput[]>(LIST_INPUTS_COMMAND);
+  } catch (err) {
+    // older companion app versions do not have this command, and refuse it by its name
+    if (String(err).includes(LIST_INPUTS_COMMAND)) return null;
+    throw err;
   }
 };
 

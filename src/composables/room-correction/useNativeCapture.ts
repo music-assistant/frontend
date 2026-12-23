@@ -24,19 +24,32 @@ export function useNativeCapture(sessionId: () => string) {
   const cannotRecord = ref(false);
   const starting = ref(false);
   const error = ref<string | null>(null);
-  let left = false;
+  // the session this page has the app record, which outlasts the page's view of the session
+  let recordedId: string | null = null;
 
   async function refresh() {
-    inputs.value = await listCompanionAudioInputs();
+    try {
+      inputs.value = await listCompanionAudioInputs();
+    } catch {
+      // the last list stays, and an empty one offers to look again
+      inputs.value ??= [];
+      toast.error($t("room_correction.mic.list_failed"));
+    }
   }
 
   async function start(deviceId: string, channel: number) {
+    const id = sessionId();
+    recordedId = id;
     error.value = null;
     starting.value = true;
     try {
-      await startCompanionCapture(sessionId(), deviceId, channel);
-      if (left) stop();
+      await startCompanionCapture(id, deviceId, channel);
+      // the app can miss a stop that comes before it records
+      if (recordedId !== id) stop(id);
     } catch (err) {
+      // stopped by the user while it started
+      if (recordedId !== id) return;
+      recordedId = null;
       const reason =
         typeof err === "string" ? err : err instanceof Error ? err.message : "";
       const refusal = REFUSAL_TEXTS.get(reason);
@@ -52,19 +65,20 @@ export function useNativeCapture(sessionId: () => string) {
   }
 
   // stopping acts only on this session's recording, so it is safe for a session this page did not start
-  function stop(id = sessionId()) {
+  function stop(id = recordedId ?? sessionId()) {
     if (!id) return;
+    if (recordedId === id) recordedId = null;
     void listed
-      .then(() => inputs.value && stopCompanionCapture(id))
+      .then(() => {
+        if (!cannotRecord.value) return stopCompanionCapture(id);
+      })
       .catch(() => toast.error($t("room_correction.mic.stop_failed")));
   }
 
-  const listed = refresh();
-  void listed.then(() => (cannotRecord.value = inputs.value === null));
-  onBeforeUnmount(() => {
-    left = true;
-    stop();
+  const listed = refresh().then(() => {
+    cannotRecord.value = inputs.value === null;
   });
+  onBeforeUnmount(() => stop());
 
   return { inputs, cannotRecord, refresh, starting, error, start, stop };
 }

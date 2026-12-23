@@ -291,6 +291,7 @@ async function discardResult() {
 }
 
 function tryAgain() {
+  capture.stop();
   session.value = null;
 }
 

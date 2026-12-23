@@ -6,6 +6,7 @@ import RcResultFlow from "@/components/room-correction/RcResultFlow.vue";
 import RcScreenHeader from "@/components/room-correction/RcScreenHeader.vue";
 import RcSetupStep from "@/components/room-correction/RcSetupStep.vue";
 import RcStatusPanel from "@/components/room-correction/RcStatusPanel.vue";
+import RcStoppedStep from "@/components/room-correction/RcStoppedStep.vue";
 import { Alert } from "@/components/ui/alert";
 import RoomCorrectionWizard from "@/components/room-correction/RoomCorrectionWizard.vue";
 import type {
@@ -237,6 +238,37 @@ describe("RoomCorrectionWizard", () => {
 
     expect(wrapper.findComponent(RcLevelStep).exists()).toBe(true);
   });
+
+  it.each(["discard", "try again"])(
+    "stops the recording it started on %s",
+    async (end) => {
+      companion.startCompanionCapture.mockResolvedValue(undefined);
+      const wrapper = mountWizard(sessionIn("waiting_for_mic"));
+      await flushPromises();
+      wrapper.findComponent(RcMicStep).vm.$emit("useComputer", "mic-1", 0);
+      await flushPromises();
+
+      if (end === "discard") {
+        state.live.value = sessionIn("result", {
+          result: roomCorrectionResult(),
+        });
+        await nextTick();
+        wrapper.findComponent(RcResultFlow).vm.$emit("discard");
+        await flushPromises();
+        expect(wrapper.emitted("close")).toHaveLength(1);
+        wrapper.unmount();
+      } else {
+        state.live.value = sessionIn("failed");
+        await nextTick();
+        wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
+      }
+      await flushPromises();
+
+      expect(companion.stopCompanionCapture.mock.calls).toEqual([
+        ["session-1"],
+      ]);
+    },
+  );
 
   it("finishes with the kept spots when the microphone is lost", async () => {
     const wrapper = mountWizard(

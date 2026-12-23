@@ -199,10 +199,20 @@ describe("companion room correction inputs", () => {
     expect(invoke).toHaveBeenCalledWith("list_audio_inputs");
   });
 
-  it("offers no inputs when an older app rejects the command", async () => {
-    invoke.mockRejectedValueOnce("Command list_audio_inputs not found");
+  it.each([
+    "Command list_audio_inputs not found",
+    "Command list_audio_inputs not allowed by ACL",
+  ])("offers no inputs when an older app answers %s", async (answer) => {
+    invoke.mockRejectedValueOnce(answer);
 
     expect(await listCompanionAudioInputs()).toBeNull();
+  });
+
+  it("passes on that the app could not list its inputs", async () => {
+    const failure = "Failed to enumerate audio inputs: device not found";
+    invoke.mockRejectedValueOnce(failure);
+
+    await expect(listCompanionAudioInputs()).rejects.toBe(failure);
   });
 
   it("offers no inputs over a remote connection", async () => {

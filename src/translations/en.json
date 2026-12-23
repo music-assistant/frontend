@@ -4085,6 +4085,7 @@
             "input_number": "Input {number}",
             "no_inputs": "This computer has no audio inputs.",
             "look_again": "Look again",
+            "list_failed": "The microphones of this computer could not be listed.",
             "computer_failed": "Could not record with this input.",
             "rate_too_high": "Set this input to 48 kHz in your system's sound settings.",
             "permission_denied": "Allow Music Assistant to use the microphone in System Settings, under Privacy & Security, Microphone.",
