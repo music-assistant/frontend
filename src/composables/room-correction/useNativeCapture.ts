@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { toast } from "vue-sonner";
 import {
   listCompanionAudioInputs,
@@ -16,6 +16,9 @@ const REFUSAL_TEXTS = new Map([
   ["microphone_permission_denied", "room_correction.mic.permission_denied"],
 ]);
 
+// kept through a reload of this window, during which the desktop app records on
+const RECORDED_STORAGE_KEY = "room_correction_recorded_session";
+
 /** Recording a session through an input of the computer, which only the desktop app can. */
 export function useNativeCapture(sessionId: () => string) {
   // null when this client cannot record
@@ -26,6 +29,18 @@ export function useNativeCapture(sessionId: () => string) {
   const error = ref<string | null>(null);
   // the session this page has the app record, which outlasts the page's view of the session
   let recordedId: string | null = null;
+  // the one this window has it record, also since before a reload
+  const windowRecordedId = ref(sessionStorage.getItem(RECORDED_STORAGE_KEY));
+  const recordsSession = computed(
+    () => !!sessionId() && windowRecordedId.value === sessionId(),
+  );
+
+  function remember(id: string | null) {
+    recordedId = id;
+    windowRecordedId.value = id;
+    if (id) sessionStorage.setItem(RECORDED_STORAGE_KEY, id);
+    else sessionStorage.removeItem(RECORDED_STORAGE_KEY);
+  }
 
   async function refresh() {
     try {
@@ -39,7 +54,7 @@ export function useNativeCapture(sessionId: () => string) {
 
   async function start(deviceId: string, channel: number) {
     const id = sessionId();
-    recordedId = id;
+    remember(id);
     error.value = null;
     starting.value = true;
     try {
@@ -49,7 +64,7 @@ export function useNativeCapture(sessionId: () => string) {
     } catch (err) {
       // stopped by the user while it started
       if (recordedId !== id) return;
-      recordedId = null;
+      remember(null);
       const reason =
         typeof err === "string" ? err : err instanceof Error ? err.message : "";
       const refusal = REFUSAL_TEXTS.get(reason);
@@ -64,15 +79,19 @@ export function useNativeCapture(sessionId: () => string) {
     }
   }
 
-  // stopping acts only on this session's recording, so it is safe for a session this page did not start
-  function stop(id = recordedId ?? sessionId()) {
+  // a recording of another session goes on, and so does another device's
+  function stop(id = recordedId ?? (recordsSession.value ? sessionId() : "")) {
     if (!id) return;
-    if (recordedId === id) recordedId = null;
+    if (windowRecordedId.value === id) remember(null);
     void listed
       .then(() => {
         if (!cannotRecord.value) return stopCompanionCapture(id);
       })
-      .catch(() => toast.error($t("room_correction.mic.stop_failed")));
+      .catch(() => {
+        toast.error($t("room_correction.mic.stop_failed"));
+        // it still records the open session, so the user can stop it again
+        if (sessionId() === id && !windowRecordedId.value) remember(id);
+      });
   }
 
   const listed = refresh().then(() => {
@@ -80,5 +99,14 @@ export function useNativeCapture(sessionId: () => string) {
   });
   onBeforeUnmount(() => stop());
 
-  return { inputs, cannotRecord, refresh, starting, error, start, stop };
+  return {
+    inputs,
+    cannotRecord,
+    recordsSession,
+    refresh,
+    starting,
+    error,
+    start,
+    stop,
+  };
 }

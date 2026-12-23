@@ -272,10 +272,10 @@ const title = computed(() => {
 });
 useSettingsPageTitle(title);
 
-// the desktop app stops only a recording of its own, also one from before a reload
+// this computer records the session, until another device becomes its microphone
 const canStopCapture = computed(
   () =>
-    capture.inputs.value !== null &&
+    capture.recordsSession.value &&
     session.value?.capture?.platform === "desktop",
 );
 
@@ -394,10 +394,13 @@ function minimize(variant: RoomCorrectionVariant) {
   emit("minimize", session.value.session_id, joined);
 }
 
+// a session another device records goes on without this page
+const followed = () => detached.value && !canStopCapture.value;
+
 /** Whether leaving may go ahead now, otherwise asks and calls `leave` once the user agrees. */
 function confirmLeave(leave: () => void): boolean {
   const current = session.value;
-  if (!current || detached.value || !LEAVE_ASK_STATES.has(current.state)) {
+  if (!current || followed() || !LEAVE_ASK_STATES.has(current.state)) {
     return true;
   }
   askToStop(cancelMeasuring, leave);

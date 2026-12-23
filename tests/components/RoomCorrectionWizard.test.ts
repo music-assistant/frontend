@@ -134,8 +134,13 @@ const PHONE = {
 } as const;
 const DESKTOP = { ...PHONE, platform: "desktop" } as const;
 
+// this computer records the session, as a page before a reload left it
+const recordHere = (sessionId = "session-1") =>
+  sessionStorage.setItem("room_correction_recorded_session", sessionId);
+
 beforeEach(() => {
   vi.resetAllMocks();
+  sessionStorage.clear();
   state.refusal = null;
   state.cancelFails = false;
   state.resumes = true;
@@ -393,6 +398,7 @@ describe("RoomCorrectionWizard", () => {
   });
 
   it("lets the desktop app stop the recording of its own session", async () => {
+    recordHere();
     companion.listCompanionAudioInputs.mockResolvedValue([]);
     const wrapper = mountWizard(
       sessionIn("phone_check", {
@@ -408,6 +414,87 @@ describe("RoomCorrectionWizard", () => {
     await flushPromises();
 
     expect(companion.stopCompanionCapture).toHaveBeenCalledWith("session-1");
+  });
+
+  it("offers no local stop for a measurement another computer records", async () => {
+    recordHere("session-0");
+    const wrapper = mountWizard(
+      sessionIn("phone_check", { phone_checked: false, capture: DESKTOP }),
+      { joinSessionId: "session-1" },
+    );
+    await flushPromises();
+
+    expect(
+      wrapper.findComponent(RcPhoneCheckStep).props("canStopCapture"),
+    ).toBe(false);
+  });
+
+  it("asks before leaving a measurement it opened that this computer records", async () => {
+    recordHere();
+    const wrapper = mountWizard(sessionIn("spot_done", { capture: DESKTOP }), {
+      joinSessionId: "session-1",
+    });
+    await flushPromises();
+    const leave = vi.fn();
+
+    expect(wrapper.vm.confirmLeave(leave)).toBe(false);
+    await flushPromises();
+    expect(confirmations.mock.calls[0][0].message).toBe(
+      $t("room_correction.leave.text"),
+    );
+    expect(companion.stopCompanionCapture).not.toHaveBeenCalled();
+
+    await confirmations.mock.calls[0][0].onConfirm();
+    await flushPromises();
+    expect(state.cancel).toHaveBeenCalledOnce();
+    expect(companion.stopCompanionCapture).toHaveBeenCalledWith("session-1");
+    expect(leave).toHaveBeenCalledOnce();
+  });
+
+  it("asks before leaving a measurement this computer took over from a lost phone", async () => {
+    companion.startCompanionCapture.mockResolvedValue(undefined);
+    const wrapper = mountWizard(sessionIn("waiting_for_mic"), {
+      joinSessionId: "session-1",
+    });
+    await flushPromises();
+    expect(wrapper.vm.confirmLeave(vi.fn())).toBe(true);
+
+    wrapper.findComponent(RcMicStep).vm.$emit("useComputer", "mic-1", 0);
+    state.live.value = sessionIn("ready", { capture: DESKTOP });
+    await flushPromises();
+
+    expect(wrapper.vm.confirmLeave(vi.fn())).toBe(false);
+  });
+
+  it.each([
+    ["phone", PHONE],
+    ["computer", DESKTOP],
+  ])(
+    "leaves a measurement another %s records running, without asking",
+    async (_, capture) => {
+      const wrapper = mountWizard(sessionIn("measuring", { capture }), {
+        joinSessionId: "session-1",
+      });
+      await flushPromises();
+
+      expect(wrapper.vm.confirmLeave(vi.fn())).toBe(true);
+      wrapper.unmount();
+      await flushPromises();
+
+      expect(confirmations).not.toHaveBeenCalled();
+      expect(state.cancel).not.toHaveBeenCalled();
+      expect(companion.stopCompanionCapture).not.toHaveBeenCalled();
+    },
+  );
+
+  it("leaves a measurement a phone took over from this computer without asking", async () => {
+    recordHere();
+    const wrapper = mountWizard(sessionIn("measuring", { capture: PHONE }), {
+      joinSessionId: "session-1",
+    });
+    await flushPromises();
+
+    expect(wrapper.vm.confirmLeave(vi.fn())).toBe(true);
   });
 
   it("follows a session another device runs instead of taking it over", async () => {
@@ -477,6 +564,7 @@ describe("RoomCorrectionWizard", () => {
   });
 
   it("closes once the result is saved, and stays when the server refused it", async () => {
+    recordHere();
     companion.listCompanionAudioInputs.mockResolvedValue([]);
     const wrapper = mountWizard(
       sessionIn("result", { result: roomCorrectionResult() }),
@@ -585,6 +673,7 @@ describe("RoomCorrectionWizard", () => {
   });
 
   it("does not call a microphone it switched away from lost", async () => {
+    recordHere();
     companion.listCompanionAudioInputs.mockResolvedValue([]);
     const wrapper = mountWizard(
       sessionIn("phone_check", { phone_checked: false, capture: DESKTOP }),
