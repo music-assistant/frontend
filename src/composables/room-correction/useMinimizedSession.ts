@@ -46,7 +46,10 @@ function show(updated: RoomCorrectionSession) {
     minimized.value.preview = updated.preview;
     minimized.value.switching = updated.preview_switching;
     const selected = updated.result?.selected ?? null;
-    if (selected !== minimized.value.selected) {
+    const { variant } = minimized.value;
+    // a new design can rule out the version picked while Off played
+    const ruledOut = variant && updated.result?.variants[variant]?.not_allowed;
+    if (selected !== minimized.value.selected || ruledOut) {
       minimized.value.variant = selected;
     }
     minimized.value.selected = selected;
