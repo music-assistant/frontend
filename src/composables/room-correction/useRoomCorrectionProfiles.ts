@@ -70,6 +70,9 @@ export function useRoomCorrectionProfiles(playerId: () => string | null) {
   async function choose(profileId: string | null) {
     const player = playerId();
     if (player === null) return;
+    const picked = profiles.value.find(
+      (profile) => profile.profile_id === profileId,
+    );
     const request = ++setRequest;
     const seen = settingEvents;
     try {
@@ -78,9 +81,14 @@ export function useRoomCorrectionProfiles(playerId: () => string | null) {
         profileId !== null,
         profileId,
       );
-      if (request === setRequest && settingEvents === seen) {
-        setting.value = answer;
-      }
+      // a newer choice on its way has the last word, also in what the user is told
+      if (request !== setRequest) return;
+      if (settingEvents === seen) setting.value = answer;
+      toast.success(
+        picked
+          ? $t("room_correction.profiles.switched_on", [picked.name])
+          : $t("room_correction.profiles.switched_off"),
+      );
     } catch (err) {
       toast.error(commandErrorMessage(err));
     }

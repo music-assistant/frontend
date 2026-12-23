@@ -1,22 +1,20 @@
 <template>
-  <section class="p-4">
-    <div class="mx-auto grid max-w-2xl gap-4">
-      <Card class="gap-0 py-0">
-        <CardHeader class="px-5 pt-5 max-sm:px-4 max-sm:pt-4">
-          <RcScreenHeader
-            :title="$t('room_correction.title')"
-            :subtitle="playerName"
-          />
-        </CardHeader>
-        <CardContent
-          class="grid gap-2 px-5 pt-4 pb-5 text-muted-foreground max-sm:px-4 max-sm:pb-4"
-        >
-          <p class="text-sm">{{ $t("room_correction.profiles.about") }}</p>
-          <p class="text-xs">
-            {{ $t("room_correction.profiles.experimental") }}
-          </p>
-        </CardContent>
-      </Card>
+  <section class="p-6 max-md:px-3 max-md:py-4">
+    <SettingsHeaderCard
+      :icon="Armchair"
+      :title="$t('room_correction.title')"
+      :description="playerName"
+      hide-menu
+    />
+    <div class="grid gap-4 md:gap-6">
+      <div
+        class="grid gap-1 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3"
+      >
+        <p class="text-sm">{{ $t("room_correction.profiles.about") }}</p>
+        <p class="text-xs text-muted-foreground">
+          {{ $t("room_correction.profiles.experimental") }}
+        </p>
+      </div>
 
       <Card class="gap-0 overflow-hidden py-0">
         <CardHeader
@@ -103,8 +101,9 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { Armchair } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -119,9 +118,9 @@ import { useRoomCorrectionProfiles } from "@/composables/room-correction/useRoom
 import { useDSPApplying } from "@/composables/useDSPApplying";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
+import SettingsHeaderCard from "@/views/settings/SettingsHeaderCard.vue";
 import RcAppHandover from "./RcAppHandover.vue";
 import RcProfileList from "./RcProfileList.vue";
-import RcScreenHeader from "./RcScreenHeader.vue";
 
 const props = defineProps<{
   playerId: string;

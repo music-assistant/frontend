@@ -4048,6 +4048,8 @@
         },
         "profiles": {
             "off_text": "Play without room correction",
+            "switched_on": "Switched to {0}",
+            "switched_off": "Room correction turned off",
             "saved": "Saved corrections",
             "measure": "Measure your room",
             "measure_again": "Measure again",

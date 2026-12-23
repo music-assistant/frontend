@@ -57,7 +57,8 @@ vi.mock("@/plugins/api", async () => {
   return { api: apiMock, default: apiMock, ConnectionState };
 });
 vi.mock("@/plugins/i18n", () => ({
-  $t: (key: string) => key,
+  $t: (key: string, list?: unknown) =>
+    Array.isArray(list) ? [key, ...list].join(" ") : key,
   i18n: { global: { te: () => true } },
 }));
 const { toastError, toastSuccess } = vi.hoisted(() => ({
@@ -130,6 +131,7 @@ describe("useRoomCorrectionProfiles", () => {
     client.setRoomCorrection.mockResolvedValue(setting(false, "sofa"));
     const { profiles, wrapper } = mountProfiles();
     await flushPromises();
+    toastSuccess.mockClear();
 
     await profiles.choose(null);
 
@@ -139,10 +141,13 @@ describe("useRoomCorrectionProfiles", () => {
       null,
     );
     expect(profiles.activeProfile.value).toBeUndefined();
+    expect(toastSuccess).toHaveBeenCalledExactlyOnceWith(
+      "room_correction.profiles.switched_off",
+    );
     wrapper.unmount();
   });
 
-  it("keeps the newest choice when an older one answers last", async () => {
+  it("keeps and confirms the newest choice when an older one answers last", async () => {
     client.listProfiles.mockResolvedValue([profile("a"), profile("b")]);
     client.getRoomCorrection.mockResolvedValue(setting(false, "a"));
     const answers: ((value: RoomCorrectionSetting) => void)[] = [];
@@ -151,6 +156,7 @@ describe("useRoomCorrectionProfiles", () => {
     );
     const { profiles, wrapper } = mountProfiles();
     await flushPromises();
+    toastSuccess.mockClear();
 
     void profiles.choose("a");
     void profiles.choose("b");
@@ -159,6 +165,9 @@ describe("useRoomCorrectionProfiles", () => {
     await flushPromises();
 
     expect(profiles.activeProfile.value?.profile_id).toBe("b");
+    expect(toastSuccess).toHaveBeenCalledExactlyOnceWith(
+      "room_correction.profiles.switched_on b",
+    );
     wrapper.unmount();
   });
 
@@ -169,10 +178,12 @@ describe("useRoomCorrectionProfiles", () => {
     const { profiles, wrapper } = mountProfiles();
     await flushPromises();
     toastError.mockClear();
+    toastSuccess.mockClear();
 
     await profiles.choose("b");
 
     expect(toastError).toHaveBeenCalledOnce();
+    expect(toastSuccess).not.toHaveBeenCalled();
     expect(profiles.activeProfile.value?.profile_id).toBe("a");
     wrapper.unmount();
   });
