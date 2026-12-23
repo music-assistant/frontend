@@ -111,13 +111,71 @@ describe("useRunningSession", () => {
       .mockReturnValueOnce(new Promise((resolve) => (older = resolve)))
       .mockResolvedValueOnce([]);
 
-    sendEvent({ ...measuring, state: "computing" });
+    sendEvent({ ...measuring, session_id: "session-2" });
     sendEvent({ ...measuring, state: "cancelled" });
     await flushPromises();
     older([measuring]);
     await flushPromises();
 
     expect(running.value).toBeNull();
+    wrapper.unmount();
+  });
+});
+
+describe("useRunningSession following its session", () => {
+  const measuring = roomCorrectionSession({ state: "measuring", next_spot: 1 });
+
+  async function follow() {
+    client.list.mockResolvedValueOnce([measuring]);
+    const mounted = withSetup(() => useRunningSession(() => "player-1"));
+    await flushPromises();
+    client.list.mockClear();
+    return mounted;
+  }
+
+  function reconnect() {
+    apiMock.state.value = "reconnecting";
+    return flushPromises().then(() => {
+      apiMock.state.value = "initialized";
+      return flushPromises();
+    });
+  }
+
+  it("shows each update without asking for the list again", async () => {
+    const { result: running, wrapper } = await follow();
+
+    sendEvent({ ...measuring, next_spot: 2 });
+    expect(running.value?.next_spot).toBe(2);
+    sendEvent({ ...measuring, state: "computing" });
+    expect(running.value?.state).toBe("computing");
+    await flushPromises();
+
+    expect(client.list).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("keeps an update that arrived before the answer to a reconnect", async () => {
+    const { result: running, wrapper } = await follow();
+    let answer!: (sessions: RoomCorrectionSession[]) => void;
+    client.list.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    await reconnect();
+
+    sendEvent({ ...measuring, next_spot: 3 });
+    answer([measuring]);
+    await flushPromises();
+
+    expect(running.value?.next_spot).toBe(3);
+    wrapper.unmount();
+  });
+
+  it("tells once that the session could not be read after a reconnect", async () => {
+    const { result: running, wrapper } = await follow();
+    client.list.mockRejectedValueOnce(new ApiCommandError("Disk is full", 99));
+
+    await reconnect();
+
+    expect(toast.error.mock.calls).toEqual([["Disk is full"]]);
+    expect(running.value).toEqual(measuring);
     wrapper.unmount();
   });
 });

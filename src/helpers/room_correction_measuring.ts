@@ -80,6 +80,14 @@ export function micSuffix(
   return session?.capture?.platform === "desktop" ? "_mic" : "";
 }
 
+/** Translation key suffix of the texts that name the device which measures. */
+export function deviceSuffix(
+  session: Pick<RoomCorrectionSession, "capture"> | null,
+): string {
+  // until a microphone connects nothing tells which device it is
+  return session?.capture ? micSuffix(session) : "_other";
+}
+
 /** What the microphone check advises for the test volume, null when it is fine. */
 export function volumeAdvice(
   session: Pick<RoomCorrectionSession, "checks">,

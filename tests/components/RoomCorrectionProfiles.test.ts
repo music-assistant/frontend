@@ -187,6 +187,7 @@ describe("RoomCorrectionProfiles", () => {
       const card = wrapper.getComponent(RcPhoneProgress);
 
       expect(card.props("canOpen")).toBe(measuresHere);
+      expect(card.props("session")).toEqual(running.value);
       card.vm.$emit("open", "session-1");
 
       expect(wrapper.emitted("join")).toEqual([["session-1"]]);

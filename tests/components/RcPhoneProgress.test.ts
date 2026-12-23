@@ -1,35 +1,21 @@
 import RcPhoneProgress from "@/components/room-correction/RcPhoneProgress.vue";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
-import { api, ConnectionState } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { eventbus } from "@/plugins/eventbus";
 import { i18n } from "@/plugins/i18n";
-import { flushPromises, mount } from "@vue/test-utils";
+import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { roomCorrectionSession } from "../fixtures/roomCorrection";
 
-const { client, events } = vi.hoisted(() => {
-  const events: ((session: RoomCorrectionSession) => void)[] = [];
-  return {
-    events,
-    client: {
-      get: vi.fn(),
-      subscribe: vi.fn(
-        (_: string, callback: (session: RoomCorrectionSession) => void) => {
-          events.push(callback);
-          return () => {};
-        },
-      ),
-      cancel: vi.fn(),
-    },
-  };
-});
+const { client, toast } = vi.hoisted(() => ({
+  client: { cancel: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 
 vi.mock("@/composables/room-correction/serverClient", () => ({
   serverClient: client,
 }));
-const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
-vi.mock("vue-sonner", () => ({ toast: { error: toastError } }));
+vi.mock("vue-sonner", () => ({ toast }));
 
 const MEASURING = roomCorrectionSession({
   state: "measuring",
@@ -49,51 +35,57 @@ const MEASURING = roomCorrectionSession({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  events.length = 0;
 });
 
-function mountCard(canOpen = false) {
+function mountCard(
+  session: RoomCorrectionSession = MEASURING,
+  canOpen = false,
+) {
   return mount(RcPhoneProgress, {
-    props: { sessionId: "session-1", canOpen },
+    props: { session, canOpen },
     global: { plugins: [i18n] },
   });
 }
 
+// opens the question of Stop measuring, resolving to its confirmation
+async function askToStop(): Promise<() => Promise<void>> {
+  const confirmations = vi.fn();
+  eventbus.on("deleteConfirmationDialog", confirmations);
+  onTestFinished(() => eventbus.off("deleteConfirmationDialog", confirmations));
+  await mountCard().get("button").trigger("click");
+  return confirmations.mock.calls[0][0].onConfirm;
+}
+
 describe("RcPhoneProgress", () => {
   it("follows the phone's measurement spot by spot", async () => {
-    client.get.mockResolvedValue(MEASURING);
     const wrapper = mountCard();
-    await flushPromises();
 
     expect(wrapper.text()).toContain("Measuring on your phone");
     expect(wrapper.text()).toContain("Spot 2");
     expect(wrapper.text()).toContain("Recording");
     expect(wrapper.text()).toContain("About 12 s left");
 
-    events[0]({ ...MEASURING, state: "computing", progress: null });
-    await flushPromises();
+    await wrapper.setProps({
+      session: { ...MEASURING, state: "computing", progress: null },
+    });
 
     expect(wrapper.text()).toContain("Working out the correction");
     wrapper.unmount();
   });
 
-  it("names no device before a microphone connects", async () => {
-    client.get.mockResolvedValue({
+  it("names no device before a microphone connects", () => {
+    const wrapper = mountCard({
       ...MEASURING,
       state: "waiting_for_mic",
       capture: null,
     });
-    const wrapper = mountCard();
-    await flushPromises();
 
     expect(wrapper.text()).toContain("Measuring on another device");
     wrapper.unmount();
   });
 
   it("opens the measurement where this client can take part", async () => {
-    client.get.mockResolvedValue(MEASURING);
-    const wrapper = mountCard(true);
-    await flushPromises();
+    const wrapper = mountCard(MEASURING, true);
 
     await wrapper
       .findAll("button")
@@ -104,16 +96,14 @@ describe("RcPhoneProgress", () => {
     wrapper.unmount();
   });
 
-  it("says that it waits once the phone's microphone went away", async () => {
-    client.get.mockResolvedValue({
+  it("says that it waits once the phone's microphone went away", () => {
+    const wrapper = mountCard({
       ...MEASURING,
       state: "waiting_for_mic",
       phone_checked: true,
-      capture: { ...MEASURING.capture, connected: false },
+      capture: { ...MEASURING.capture!, connected: false },
       progress: null,
     });
-    const wrapper = mountCard();
-    await flushPromises();
 
     expect(wrapper.text()).toContain("Measuring on your phone");
     expect(wrapper.text()).toContain("Waiting for the microphone");
@@ -121,83 +111,38 @@ describe("RcPhoneProgress", () => {
     wrapper.unmount();
   });
 
-  it("keeps an event that arrived before the first answer", async () => {
-    client.get.mockImplementation(async () => {
-      events[0]({ ...MEASURING, state: "computing", progress: null });
-      return MEASURING;
-    });
-    const wrapper = mountCard();
-    await flushPromises();
+  it("stops the measurement once confirmed and says so", async () => {
+    const confirm = await askToStop();
+    expect(client.cancel).not.toHaveBeenCalled();
 
-    expect(wrapper.text()).toContain("Working out the correction");
-    wrapper.unmount();
+    client.cancel.mockResolvedValue(undefined);
+    await confirm();
+
+    expect(client.cancel.mock.calls).toEqual([["session-1"]]);
+    expect(toast.success).toHaveBeenCalledWith("Measurement stopped");
   });
 
-  it("reads the session again after a reconnect", async () => {
-    const before = api.state.value;
-    onTestFinished(() => {
-      api.state.value = before;
-    });
-    api.state.value = ConnectionState.INITIALIZED;
-    client.get.mockResolvedValue(MEASURING);
-    const wrapper = mountCard();
-    await flushPromises();
-    client.get.mockResolvedValue({ ...MEASURING, next_spot: 3 });
+  it("tells why the measurement could not be stopped", async () => {
+    const confirm = await askToStop();
 
-    api.state.value = ConnectionState.RECONNECTING;
-    await flushPromises();
-    api.state.value = ConnectionState.INITIALIZED;
-    await flushPromises();
+    client.cancel.mockRejectedValue(new ApiCommandError("Disk is full", 99));
+    await confirm();
 
-    expect(wrapper.text()).toContain("Spot 4");
-    wrapper.unmount();
+    expect(toast.error).toHaveBeenCalledWith("Disk is full");
   });
 
-  it("says nothing when the result came before the confirmed stop", async () => {
-    const confirmations = vi.fn();
-    eventbus.on("deleteConfirmationDialog", confirmations);
-    onTestFinished(() =>
-      eventbus.off("deleteConfirmationDialog", confirmations),
-    );
-    client.get.mockResolvedValue(MEASURING);
-    const wrapper = mountCard();
-    await flushPromises();
-    client.cancel.mockRejectedValue(
-      new ApiCommandError("Not now", 0, undefined, { code: "invalid_state" }),
-    );
+  it.each(["invalid_state"])(
+    "says nothing when the measurement ended before the confirmed stop (%s)",
+    async (code) => {
+      const confirm = await askToStop();
 
-    await wrapper.find("button").trigger("click");
-    await confirmations.mock.calls[0][0].onConfirm();
-    expect(toastError).toHaveBeenCalledOnce();
+      client.cancel.mockRejectedValue(
+        new ApiCommandError("Not now", 0, undefined, { code }),
+      );
+      await confirm();
 
-    toastError.mockClear();
-    events[0]({ ...MEASURING, state: "result" });
-    await confirmations.mock.calls[0][0].onConfirm();
-    expect(toastError).not.toHaveBeenCalled();
-    wrapper.unmount();
-  });
-
-  it("says nothing when the session ended while the connection was down", async () => {
-    const before = api.state.value;
-    onTestFinished(() => {
-      api.state.value = before;
-    });
-    api.state.value = ConnectionState.INITIALIZED;
-    client.get.mockResolvedValue(MEASURING);
-    const wrapper = mountCard();
-    await flushPromises();
-    client.get.mockRejectedValue(
-      new ApiCommandError("Unknown session", 0, undefined, {
-        code: "unknown_session",
-      }),
-    );
-
-    api.state.value = ConnectionState.RECONNECTING;
-    await flushPromises();
-    api.state.value = ConnectionState.INITIALIZED;
-    await flushPromises();
-
-    expect(toastError).not.toHaveBeenCalled();
-    wrapper.unmount();
-  });
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+    },
+  );
 });
