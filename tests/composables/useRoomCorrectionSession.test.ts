@@ -214,6 +214,17 @@ describe("closing the tab", () => {
     wrapper.unmount();
   });
 
+  it("keeps a running blind comparison, so a reload goes on with it", async () => {
+    const { wrapper } = await startSession(
+      session("result", { preview: "unknown" }),
+    );
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(client.preview).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it("sends nothing while no result plays", async () => {
     const { wrapper } = await startSession(session("measuring"));
 

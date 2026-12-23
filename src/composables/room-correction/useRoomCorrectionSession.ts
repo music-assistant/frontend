@@ -178,6 +178,8 @@ export function useRoomCorrectionSession(playerId: () => string) {
   // version, or start one with the next music, until the session was idle for a while.
   useEventListener(window, "pagehide", () => {
     if (session.value?.state !== "result") return;
+    // an unknown version is a blind comparison, which would lose its answers instead of going on after a reload
+    if (session.value.preview === "unknown") return;
     // the answer finds no page to show a failure on
     serverClient.preview(session.value.session_id, null).catch(() => {});
   });

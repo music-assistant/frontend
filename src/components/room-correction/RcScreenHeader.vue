@@ -11,7 +11,7 @@
     >
       <ArrowLeft class="size-4" />
     </Button>
-    <!-- not rounded-2xl: Vuetify has a class of that name, which makes it a circle -->
+    <!-- not rounded-xl: Vuetify has a class of that name, which makes it a circle -->
     <span
       v-else
       class="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"

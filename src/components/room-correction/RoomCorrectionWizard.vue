@@ -138,6 +138,7 @@ import type {
 } from "@/composables/room-correction/types";
 import { useMeasuring } from "@/composables/room-correction/useMeasuring";
 import { useNativeCapture } from "@/composables/room-correction/useNativeCapture";
+import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import {
   confirmReplace,
   useRoomCorrectionSession,
@@ -184,6 +185,7 @@ const { session, busy, refusal, run, start, cancel, discard, save } =
 const sessionId = () => session.value?.session_id ?? "";
 const steps = useMeasuring(sessionId, run);
 const capture = useNativeCapture(sessionId);
+const { backToListen } = useResultScreen();
 
 // a client that cannot record has nothing to set up, so a link to this page leads to the player's corrections
 const setupBlocked = computed(
@@ -313,8 +315,10 @@ async function discardResult() {
   if (!session.value) emit("close");
 }
 
-function tryAgain() {
+async function tryAgain() {
   capture.stop();
+  // the next result would open on the screen this one was left on
+  await backToListen();
   session.value = null;
 }
 
