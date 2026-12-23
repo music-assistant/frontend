@@ -41,6 +41,7 @@ import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import {
+  Armchair,
   AudioLines,
   BookOpen,
   CircleMinus,
@@ -161,6 +162,12 @@ export const getPlayerSettingsMenuItems = (
       });
     }
     if (sections.dsp) {
+      menuItems.push({
+        label: "open_room_correction",
+        action: () =>
+          router.push(`/settings/editplayer/${playerId}/room-correction`),
+        icon: markRaw(Armchair),
+      });
       menuItems.push({
         label: "open_dsp_settings",
         action: () => router.push(`/settings/editplayer/${playerId}/dsp`),
