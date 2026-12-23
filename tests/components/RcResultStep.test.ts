@@ -2,8 +2,10 @@ import RcResultStep from "@/components/room-correction/RcResultStep.vue";
 import RcSoundSetting from "@/components/room-correction/RcSoundSetting.vue";
 import { Slider } from "@/components/ui/slider";
 import type {
+  RoomCorrectionOptions,
   RoomCorrectionResult,
   RoomCorrectionSession,
+  RoomCorrectionVariant,
 } from "@/composables/room-correction/types";
 import { api } from "@/plugins/api";
 import { PlaybackState } from "@/plugins/api/interfaces";
@@ -53,8 +55,21 @@ const sessionWith = (
   result: { ...RESULT, ...result },
 });
 const SESSION = sessionWith();
+const QUICK = {
+  ...RESULT.variants,
+  bass_timing: { not_allowed: "quick" },
+  full_timing: { not_allowed: "quick" },
+} as const;
+const withOptions = (options: RoomCorrectionOptions) => ({
+  ...RESULT.design,
+  options: { ...RESULT.design.options, ...options },
+});
 
-async function mountStep(session = SESSION, designing = false) {
+async function mountStep(
+  session = SESSION,
+  designing = false,
+  extra: { pickedVariant?: RoomCorrectionVariant } = {},
+) {
   const runPreview = vi.fn(() => Promise.resolve(true));
   const router = createRouter({
     history: createWebHistory(),
@@ -67,6 +82,7 @@ async function mountStep(session = SESSION, designing = false) {
       playerName: "Living room",
       designing,
       runPreview,
+      ...extra,
     },
     global: { plugins: [i18n, router] },
     attachTo: document.body,
@@ -89,6 +105,21 @@ async function mountStep(session = SESSION, designing = false) {
     await wrapper.find('button[aria-label="Back"]').trigger("click");
     await flushPromises();
   };
+  const toggle = (label: string) => {
+    const name = wrapper
+      .findAll("label")
+      .find((item) => item.text().startsWith(label))!;
+    return wrapper.find(`[id="${name.attributes("for")}"]`);
+  };
+  const advancedTrigger = () =>
+    wrapper
+      .findAll("button")
+      .find((item) => item.text().startsWith("Advanced settings"))!;
+  const openAdvanced = async () => {
+    await openAdjust();
+    await advancedTrigger().trigger("click");
+    await flushPromises();
+  };
   await flushPromises();
   return {
     wrapper,
@@ -102,6 +133,9 @@ async function mountStep(session = SESSION, designing = false) {
     click,
     openAdjust,
     goBack,
+    toggle,
+    advancedTrigger,
+    openAdvanced,
   };
 }
 
@@ -250,7 +284,7 @@ describe("RcResultStep", () => {
     // the server refused the change and keeps the neutral sound
     await wrapper.setProps({ designing: false });
 
-    expect(wrapper.emitted("design")).toEqual([[{ preset: "warm" }]]);
+    expect(wrapper.emitted("design")).toEqual([[{ preset: "warm" }, null]]);
     expect(preset("Neutral")!.attributes("aria-pressed")).toBe("true");
   });
 
@@ -289,5 +323,339 @@ describe("RcResultStep", () => {
     await wrapper.setProps({ designing: false });
 
     expect(bass.attributes("aria-valuetext")).toBe("0 dB");
+  });
+
+  it("offers the design options of the result", async () => {
+    const { wrapper, toggle, openAdvanced } = await mountStep(
+      sessionWith(
+        {},
+        { available_options: ["strong_correction", "ignore_mic_limits"] },
+      ),
+    );
+    await openAdvanced();
+
+    expect(wrapper.text()).toContain("Stronger correction");
+    expect(wrapper.text()).not.toContain("Fill wide dips");
+    await toggle("Trust my microphone fully").trigger("click");
+
+    expect(wrapper.emitted("design")).toEqual([
+      [null, { ignore_mic_limits: true }],
+    ]);
+  });
+
+  it("shows no count while every advanced setting the result offers is recommended", async () => {
+    const { advancedTrigger, openAdjust } = await mountStep(
+      sessionWith({}, { design: withOptions({ pair_cancel: true }) }),
+    );
+    await openAdjust();
+
+    expect(advancedTrigger().text()).toBe("Advanced settings");
+  });
+
+  it("starts collapsed with changed advanced settings, and collapsing keeps them", async () => {
+    const { wrapper, button, advancedTrigger, openAdjust } = await mountStep(
+      sessionWith(
+        {},
+        {
+          selected: "bass_timing",
+          design: withOptions({ strong_correction: true }),
+        },
+      ),
+    );
+    await openAdjust();
+    const advanced = () => wrapper.find('[data-testid="advanced-settings"]');
+
+    expect(advancedTrigger().text()).toBe("Advanced settings 2 changed");
+    expect(advanced().exists()).toBe(false);
+
+    await advancedTrigger().trigger("click");
+    expect(advanced().exists()).toBe(true);
+    await advancedTrigger().trigger("click");
+    await flushPromises();
+    await button("Save").trigger("click");
+
+    expect(advanced().exists()).toBe(false);
+    expect(wrapper.emitted("design")).toBeUndefined();
+    expect(wrapper.emitted("save")).toHaveLength(1);
+    expect(wrapper.vm.variant).toBe("bass_timing");
+  });
+
+  it("turns the earlier precision steps on with a later one, and the later ones off with an earlier one", async () => {
+    const { toggle, openAdvanced } = await mountStep();
+    await openAdvanced();
+    const checked = () =>
+      ["More detail", "Bass timing", "Full timing"].map(
+        (label) => toggle(label).attributes("aria-checked") === "true",
+      );
+
+    await toggle("Full timing").trigger("click");
+    expect(checked()).toEqual([true, true, true]);
+
+    await toggle("Bass timing").trigger("click");
+    expect(checked()).toEqual([true, false, false]);
+
+    await toggle("More detail").trigger("click");
+    expect(checked()).toEqual([false, false, false]);
+  });
+
+  it("goes back to the selected version when a new design rules out the one picked while Off plays", async () => {
+    const { wrapper, click, listen, runPreview } = await mountStep(
+      sessionWith({ preview: "off" }),
+      false,
+      {
+        pickedVariant: "bass_timing",
+      },
+    );
+    await click("Choose music");
+    expect(wrapper.emitted("chooseMusic")).toEqual([["bass_timing"]]);
+
+    await wrapper.setProps({
+      session: sessionWith(
+        { preview: "off" },
+        {
+          variants: {
+            ...RESULT.variants,
+            bass_timing: { not_allowed: "phase_unusable" },
+          },
+        },
+      ),
+    });
+    await listen("On").trigger("click");
+    expect(runPreview).toHaveBeenLastCalledWith("parametric");
+  });
+
+  it("says why a result offers no timing correction", async () => {
+    const { wrapper, openAdvanced } = await mountStep(
+      sessionWith({}, { variants: QUICK }),
+    );
+    await openAdvanced();
+
+    expect(wrapper.text()).toContain("More detail");
+    expect(wrapper.text()).not.toContain("Bass timing");
+    expect(wrapper.text()).toContain(
+      'With fewer than 3 spots, timing correction needs "Correct more than the bass" or "Stronger correction" turned on.',
+    );
+  });
+
+  it("resets only the advanced settings, never the sound", async () => {
+    const { wrapper, button, openAdvanced } = await mountStep(
+      sessionWith(
+        {},
+        {
+          selected: "detailed",
+          design: {
+            sound: { preset: "neutral", bass_db: 3, treble_db: 0 },
+            options: withOptions({ strong_correction: true }).options,
+          },
+        },
+      ),
+    );
+    await openAdvanced();
+
+    await button("Reset advanced settings").trigger("click");
+    await confirm();
+    await button("Save").trigger("click");
+
+    expect(wrapper.emitted("design")).toEqual([
+      [null, { strong_correction: false }],
+    ]);
+    expect(wrapper.emitted("save")).toHaveLength(1);
+    expect(wrapper.vm.variant).toBe("parametric");
+  });
+
+  it("previews the recommended version only once the reset options are designed", async () => {
+    const { wrapper, runPreview, button, openAdvanced } = await mountStep(
+      sessionWith(
+        { preview: "detailed" },
+        {
+          selected: "detailed",
+          design: withOptions({ strong_correction: true }),
+        },
+      ),
+    );
+    await openAdvanced();
+
+    await button("Reset advanced settings").trigger("click");
+    await confirm();
+    await wrapper.setProps({ designing: true });
+    expect(runPreview).not.toHaveBeenCalled();
+
+    await wrapper.setProps({
+      designing: false,
+      session: sessionWith({ preview: "detailed" }, { selected: "detailed" }),
+    });
+    expect(runPreview.mock.calls).toEqual([["parametric"]]);
+  });
+
+  it("stays on the page until a reset is designed, since its version is played from here", async () => {
+    const { wrapper, button, openAdvanced, goBack } = await mountStep(
+      sessionWith(
+        { preview: "detailed" },
+        {
+          selected: "detailed",
+          design: withOptions({ strong_correction: true }),
+        },
+      ),
+    );
+    const blocked = () => button("Choose music").attributes("disabled");
+    expect(blocked()).toBeUndefined();
+
+    await openAdvanced();
+    await button("Reset advanced settings").trigger("click");
+    await confirm();
+    await wrapper.setProps({ designing: true });
+    await goBack();
+    expect(blocked()).toBeDefined();
+
+    await wrapper.setProps({
+      designing: false,
+      session: sessionWith({ preview: "detailed" }, { selected: "detailed" }),
+    });
+    expect(blocked()).toBeUndefined();
+  });
+
+  describe("reset while a precision step has not answered", () => {
+    const STRONG = { design: withOptions({ strong_correction: true }) };
+
+    async function resetWhileSwitching(turnOff = false) {
+      const step = await mountStep(
+        sessionWith({ preview: "parametric" }, STRONG),
+      );
+      const answers: (() => void)[] = [];
+      step.runPreview.mockImplementation(
+        () => new Promise((resolve) => answers.push(() => resolve(true))),
+      );
+      await step.openAdvanced();
+      await step.toggle("Full timing").trigger("click");
+      if (turnOff) await step.listen("Off").trigger("click");
+      await step.button("Reset advanced settings").trigger("click");
+      await confirm();
+      await step.wrapper.setProps({ designing: true });
+      const show = async (
+        session: Partial<RoomCorrectionSession>,
+        result: Partial<RoomCorrectionResult>,
+        designing: boolean,
+      ) => {
+        await step.wrapper.setProps({
+          designing,
+          session: sessionWith(session, result),
+        });
+      };
+      const answer = async (index: number) => {
+        answers[index]();
+        await flushPromises();
+      };
+      const fullTiming = () =>
+        step.toggle("Full timing").attributes("aria-checked");
+      return { ...step, show, answer, fullTiming };
+    }
+
+    it("plays the recommended version when the step answers before the design", async () => {
+      const { wrapper, runPreview, advancedTrigger, show, answer, fullTiming } =
+        await resetWhileSwitching();
+
+      await show(
+        { preview: "full_timing" },
+        { ...STRONG, selected: "full_timing" },
+        true,
+      );
+      await answer(0);
+      expect(fullTiming()).toBe("false");
+      expect(advancedTrigger().text()).toBe("Advanced settings");
+
+      await show(
+        { preview: "full_timing" },
+        { selected: "full_timing" },
+        false,
+      );
+      expect(runPreview.mock.calls).toEqual([["full_timing"], ["parametric"]]);
+      expect(wrapper.vm.variant).toBe("parametric");
+    });
+
+    it("plays the recommended version when the step answers after the design", async () => {
+      const { wrapper, runPreview, show, answer, fullTiming } =
+        await resetWhileSwitching();
+
+      await show({ preview: "parametric" }, {}, false);
+      await show(
+        { preview: "full_timing" },
+        { selected: "full_timing" },
+        false,
+      );
+      await answer(0);
+      expect(fullTiming()).toBe("false");
+      expect(wrapper.vm.variant).toBe("parametric");
+
+      await show({ preview: "parametric" }, {}, false);
+      await answer(1);
+      expect(runPreview.mock.calls).toEqual([["full_timing"], ["parametric"]]);
+      expect(wrapper.vm.variant).toBe("parametric");
+    });
+
+    it("keeps the recommended version for On when Off plays before the step answers", async () => {
+      const { wrapper, runPreview, listen, show, answer } =
+        await resetWhileSwitching(true);
+
+      await show({ preview: "parametric" }, {}, false);
+      await show(
+        { preview: "full_timing" },
+        { selected: "full_timing" },
+        false,
+      );
+      await answer(0);
+      await show({ preview: "off" }, { selected: "full_timing" }, false);
+      await answer(1);
+      expect(wrapper.vm.variant).toBe("parametric");
+
+      await listen("On").trigger("click");
+      expect(runPreview).toHaveBeenLastCalledWith("parametric");
+    });
+
+    it("changes neither the options nor the version when the design is refused", async () => {
+      const { wrapper, runPreview, advancedTrigger, show, answer, fullTiming } =
+        await resetWhileSwitching();
+      const full = { ...STRONG, selected: "full_timing" } as const;
+
+      await show({ preview: "full_timing" }, full, true);
+      await answer(0);
+      await show({ preview: "full_timing" }, full, false);
+
+      expect(runPreview.mock.calls).toEqual([["full_timing"]]);
+      expect(wrapper.vm.variant).toBe("full_timing");
+      expect(fullTiming()).toBe("true");
+      expect(advancedTrigger().text()).toBe("Advanced settings 2 changed");
+    });
+
+    it("takes a step picked after the reset", async () => {
+      const { wrapper, runPreview, toggle, show } = await resetWhileSwitching();
+
+      await toggle("More detail").trigger("click");
+      await show({ preview: "parametric" }, {}, false);
+
+      expect(runPreview).toHaveBeenLastCalledWith("detailed");
+      expect(wrapper.vm.variant).toBe("detailed");
+    });
+  });
+
+  it("repeats what plays beside the advanced settings, for the eye only", async () => {
+    const { wrapper, listen, runPreview, openAdvanced } = await mountStep(
+      sessionWith({ preview: "parametric" }),
+    );
+    await openAdvanced();
+    const lines = () =>
+      wrapper
+        .findAll('[data-testid="advanced-settings"] p[aria-hidden="true"]')
+        .map((line) => line.text());
+    expect(lines()).toEqual(Array(2).fill("This is what you hear now."));
+
+    let answer = (_: boolean) => {};
+    runPreview.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await listen("Off").trigger("click");
+    expect(lines()).toEqual(Array(2).fill("Switching, one moment."));
+
+    await wrapper.setProps({ session: sessionWith({ preview: "off" }) });
+    answer(true);
+    await flushPromises();
+    expect(lines()).toEqual(Array(2).fill("Off: no correction"));
   });
 });

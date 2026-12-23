@@ -625,11 +625,14 @@ describe("RoomCorrectionWizard", () => {
       sessionIn("result", { result: roomCorrectionResult() }),
     );
 
-    wrapper.findComponent(RcResultFlow).vm.$emit("chooseMusic");
+    wrapper.findComponent(RcResultFlow).vm.$emit("chooseMusic", "bass_timing");
 
     expect(store.activePlayerId).toBe("player-1");
     expect(state.detach).toHaveBeenCalledOnce();
-    expect(minimizedSession.value?.sessionId).toBe("session-1");
+    expect(minimizedSession.value).toMatchObject({
+      sessionId: "session-1",
+      variant: "bass_timing",
+    });
     expect(wrapper.emitted("minimize")).toEqual([["session-1"]]);
     restoreSession();
   });
@@ -649,12 +652,15 @@ describe("RoomCorrectionWizard", () => {
 
   it("takes a session it opens out of the bar", async () => {
     const comparing = sessionIn("result", { result: roomCorrectionResult() });
-    minimizeSession(comparing);
+    minimizeSession(comparing, "bass_timing");
 
-    mountWizard(comparing, { resumeSessionId: "session-1" });
+    const wrapper = mountWizard(comparing, { resumeSessionId: "session-1" });
     await flushPromises();
 
     expect(minimizedSession.value).toBeNull();
+    expect(wrapper.findComponent(RcResultFlow).props("pickedVariant")).toBe(
+      "bass_timing",
+    );
   });
 
   it("keeps the bar when the result cannot open, until the server says it is gone", async () => {

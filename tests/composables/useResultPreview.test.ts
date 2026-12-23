@@ -1,4 +1,7 @@
-import type { RoomCorrectionVariant } from "@/composables/room-correction/types";
+import type {
+  RoomCorrectionErrorCode,
+  RoomCorrectionVariant,
+} from "@/composables/room-correction/types";
 import { useResultPreview } from "@/composables/room-correction/useResultPreview";
 import { flushPromises } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
@@ -7,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 function preview(initial: RoomCorrectionVariant | null = null) {
   const session = reactive({
     preview: initial,
+    error: null as RoomCorrectionErrorCode | null,
     result: { selected: "parametric" as RoomCorrectionVariant },
   });
   const send = vi.fn(async () => true);
@@ -77,12 +81,48 @@ describe("useResultPreview", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("previews a version picked while nothing plays, so music that starts plays it", async () => {
+    const { send, pickVariant } = preview();
+
+    pickVariant("detailed");
+
+    expect(send).toHaveBeenCalledWith("detailed");
+  });
+
   it("takes the session's selection while the correction is off", async () => {
-    const { session, variant } = preview("off");
+    const { session, variant, pickVariant } = preview("off");
+    pickVariant("detailed");
 
     session.result.selected = "full_timing";
     await nextTick();
 
     expect(variant.value).toBe("full_timing");
+  });
+
+  it("sends a version picked while the player is grouped only once it plays alone", async () => {
+    const { session, send, variant, pending, pickVariant } = preview();
+    session.error = "grouped_player";
+    await nextTick();
+
+    pickVariant("detailed");
+    pickVariant("full_timing");
+    expect(send).not.toHaveBeenCalled();
+    expect(pending.value).toBe(false);
+    expect(variant.value).toBe("full_timing");
+
+    session.error = null;
+    await nextTick();
+    expect(send.mock.calls).toEqual([["full_timing"]]);
+  });
+
+  it("starts nothing when a player leaves its group without a new pick", async () => {
+    const { session, send } = preview();
+    session.error = "grouped_player";
+    await nextTick();
+
+    session.error = null;
+    await nextTick();
+
+    expect(send).not.toHaveBeenCalled();
   });
 });

@@ -148,6 +148,7 @@ const stateKey = computed((): StateKey | null => {
 const stateText = computed(() =>
   stateKey.value ? textOf(stateKey.value) : "",
 );
+defineExpose({ stateText });
 
 function textOf(key: StateKey) {
   return $t(

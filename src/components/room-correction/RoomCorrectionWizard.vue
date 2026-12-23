@@ -10,6 +10,7 @@
         v-if="resultSession"
         :session="resultSession"
         :player-name="playerName"
+        :picked-variant="pickedVariant"
         :run="run"
         :save="saveResult"
         :busy="busy"
@@ -200,7 +201,7 @@ const { stopMeasuring, confirmLeave } = useLeaveMeasuring(control, {
   stopCapture: capture.stop,
   close: () => emit("close"),
 });
-const { opens, loading, tryAgain, minimize } = useOpenedSession(
+const { opens, loading, pickedVariant, tryAgain, minimize } = useOpenedSession(
   props,
   control,
   {
