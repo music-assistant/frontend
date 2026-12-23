@@ -1,5 +1,5 @@
 <template>
-  <div class="grid gap-4">
+  <div ref="root" tabindex="-1" class="grid gap-4 outline-none">
     <Spinner v-if="!loaded" class="mx-auto my-16 size-6" />
 
     <template v-else-if="stage === 'pick'">
@@ -30,8 +30,14 @@
         </Field>
       </RadioGroup>
       <div class="flex justify-end">
-        <Button :loading="starting" :disabled="!pickedSound" @click="start">
-          <Shuffle />
+        <Button
+          :class="BLOCKED"
+          :aria-busy="starting || undefined"
+          :aria-disabled="starting || !pickedSound || undefined"
+          @click="start"
+        >
+          <Spinner v-if="starting" />
+          <Shuffle v-else />
           {{ $t("room_correction.blind.start") }}
         </Button>
       </div>
@@ -53,17 +59,17 @@
           :aria-label="$t('room_correction.blind.progress')"
         />
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div ref="sounds" class="grid grid-cols-2 gap-3">
         <Button
           v-for="label in LABELS"
           :key="label"
           size="lg"
-          class="h-16 text-xl"
+          :class="['h-16 text-xl', BLOCKED]"
           :variant="blind.playing_label === label ? 'default' : 'outline'"
           :aria-label="$t('room_correction.blind.play', { index: label })"
           :aria-pressed="blind.playing_label === label"
-          :disabled="blind.done || acting"
-          @click="step({ kind: 'play', label })"
+          :aria-disabled="acting || undefined"
+          @click="play(label)"
         >
           <template v-if="blind.playing_label === label">
             <Spinner v-if="blind.switching" />
@@ -73,41 +79,39 @@
           {{ label }}
         </Button>
       </div>
-      <p
-        v-if="blind.switching"
-        class="text-sm text-muted-foreground"
-        aria-live="polite"
-      >
-        {{ $t("room_correction.result.listen.switching") }}
+      <!-- the longest text sizes the line, so a changing one moves no button -->
+      <p class="grid text-sm text-muted-foreground" aria-live="polite">
+        <span class="[grid-area:1/1]" data-testid="blind-status">
+          {{ status && statusTexts[status] }}
+        </span>
+        <span
+          v-for="(text, key) in statusTexts"
+          :key="key"
+          class="invisible [grid-area:1/1]"
+          aria-hidden="true"
+        >
+          {{ text }}
+        </span>
       </p>
       <div class="grid gap-2">
         <h3 class="font-medium">{{ $t("room_correction.blind.question") }}</h3>
-        <p v-if="!playing" class="text-sm text-muted-foreground">
-          {{ $t("room_correction.blind.paused") }}
-        </p>
-        <p v-else-if="!blind.can_answer" class="text-sm text-muted-foreground">
-          {{
-            $t("room_correction.blind.listen_first", {
-              seconds: Math.round(blind.min_listen_s),
-            })
-          }}
-        </p>
-        <div class="flex flex-wrap gap-2">
+        <div ref="answers" class="flex flex-wrap gap-2">
           <Button
             v-for="label in LABELS"
             :key="label"
             variant="secondary"
-            class="min-w-16"
+            :class="['min-w-16', BLOCKED]"
             :aria-label="$t('room_correction.blind.pick', { index: label })"
-            :disabled="!blind.can_answer || acting"
-            @click="step({ kind: 'answer', answer: label })"
+            :aria-disabled="answerBlocked || undefined"
+            @click="answer(label)"
           >
             {{ label }}
           </Button>
           <Button
             variant="secondary"
-            :disabled="!blind.can_answer || acting"
-            @click="step({ kind: 'answer', answer: 'same' })"
+            :class="BLOCKED"
+            :aria-disabled="answerBlocked || undefined"
+            @click="answer('same')"
           >
             {{ $t("room_correction.blind.no_difference") }}
           </Button>
@@ -116,7 +120,8 @@
       <div class="flex justify-end">
         <Button
           variant="ghost"
-          :disabled="acting"
+          :class="BLOCKED"
+          :aria-disabled="acting || undefined"
           @click="step({ kind: 'stop' })"
         >
           <Square class="fill-current" />
@@ -168,7 +173,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from "vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
 import { Check, Info, Play, Shuffle, Square, Volume2 } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -178,6 +183,7 @@ import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type {
   BlindAction,
+  BlindAnswer,
   BlindLabel,
   BlindSound,
 } from "@/composables/room-correction/types";
@@ -197,8 +203,14 @@ const emit = defineEmits<{ use: [BlindSound] }>();
 const { blind, loaded, dropped, act } = useBlindCompare(() => props.sessionId);
 
 const LABELS: BlindLabel[] = ["1", "2"];
+// a native disabled would drop the keyboard focus at every step
+const BLOCKED =
+  "aria-disabled:pointer-events-none aria-disabled:opacity-50 has-[.animate-spin]:aria-disabled:opacity-100";
 
 const formId = useId();
+const root = useTemplateRef("root");
+const sounds = useTemplateRef("sounds");
+const answers = useTemplateRef("answers");
 // the pick stays with its sound while the list around it changes
 const picked = ref<string | null>(null);
 const starting = ref(false);
@@ -220,17 +232,67 @@ const pickedKey = computed(() =>
 );
 
 const acting = ref(false);
+const answerBlocked = computed(() => !blind.value?.can_answer || acting.value);
+
+const statusTexts = computed(() => ({
+  paused: $t("room_correction.blind.paused"),
+  switching: $t("room_correction.result.listen.switching"),
+  listen: $t("room_correction.blind.listen_first", {
+    seconds: Math.round(blind.value?.min_listen_s ?? 0),
+  }),
+}));
+const status = computed((): keyof typeof statusTexts.value | null => {
+  if (!props.playing) return "paused";
+  if (blind.value?.switching) return "switching";
+  return blind.value?.can_answer ? null : "listen";
+});
+
+// the focused button goes with its stage
+watch(
+  stage,
+  (current) => {
+    if (current === "running") focusSounds();
+    else root.value?.focus();
+  },
+  { flush: "post" },
+);
+// a new round starts with listening
+watch(
+  () => blind.value?.trial_index,
+  () => {
+    // no scroll, which would move the buttons under the finger
+    if (answers.value?.contains(document.activeElement)) {
+      focusSounds({ preventScroll: true });
+    }
+  },
+  { flush: "post" },
+);
+
+function focusSounds(options?: FocusOptions) {
+  sounds.value?.querySelector("button")?.focus(options);
+}
 
 async function step(action: BlindAction) {
+  if (acting.value) return;
   acting.value = true;
   await act(action);
   acting.value = false;
 }
 
+function play(label: BlindLabel) {
+  // playing it again would start its listening time over
+  if (blind.value?.playing_label !== label) void step({ kind: "play", label });
+}
+
+function answer(picked: BlindAnswer) {
+  if (!answerBlocked.value) void step({ kind: "answer", answer: picked });
+}
+
 async function start() {
+  if (starting.value || !pickedSound.value) return;
   starting.value = true;
-  const sounds: [BlindSound, BlindSound] = [props.control, pickedSound.value];
-  if (await act({ kind: "start", sounds })) choosing.value = false;
+  const pair: [BlindSound, BlindSound] = [props.control, pickedSound.value];
+  if (await act({ kind: "start", sounds: pair })) choosing.value = false;
   starting.value = false;
 }
 

@@ -6,8 +6,8 @@ import type {
 } from "@/composables/room-correction/types";
 import type { serverClient } from "@/composables/room-correction/serverClient";
 import { i18n } from "@/plugins/i18n";
-import { flushPromises, mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { client, events } = vi.hoisted(() => {
   const events: ((blind: BlindBlock | null) => void)[] = [];
@@ -33,6 +33,8 @@ vi.mock("@/composables/room-correction/serverClient", () => ({
   serverClient: client,
 }));
 
+enableAutoUnmount(afterEach);
+
 const BLOCK: BlindBlock = {
   trial_index: 0,
   block_size: 9,
@@ -48,11 +50,18 @@ const RESULT: BlindResult = {
     { variant: "parametric", options: null },
     { variant: "detailed", options: null },
   ],
-  picks: [7, 1],
+  picks: [8, 0],
   same: 0,
   identical: { trials: 1, same: 1 },
   verdict: "prefers",
   preferred: 0,
+};
+const DONE: BlindBlock = {
+  ...BLOCK,
+  trial_index: 9,
+  playing_label: null,
+  done: true,
+  result: RESULT,
 };
 const DETAILED: BlindSound = { variant: "detailed", options: null };
 const NO_DIPS: BlindSound = {
@@ -80,11 +89,15 @@ async function mountCompare(
       playing,
     },
     global: { plugins: [i18n] },
+    attachTo: document.body,
   });
   await flushPromises();
-  const answer = () =>
-    wrapper.find('button[aria-label="Pick sound 1"]').attributes("disabled");
-  return { wrapper, answer };
+  const named = (label: string) =>
+    wrapper.get<HTMLButtonElement>(`button[aria-label="${label}"]`);
+  const button = (text: string) =>
+    wrapper.findAll("button").find((item) => item.text() === text)!;
+  const status = () => wrapper.get('[data-testid="blind-status"]').text();
+  return { wrapper, named, button, status };
 }
 
 async function update(block: BlindBlock) {
@@ -94,64 +107,146 @@ async function update(block: BlindBlock) {
 
 describe("RcBlindCompare", () => {
   it("takes an answer exactly while the server does", async () => {
-    const { answer } = await mountCompare(BLOCK);
-    expect(answer()).toBeDefined();
-
-    await update({ ...BLOCK, can_answer: true });
-    expect(answer()).toBeUndefined();
+    const { named } = await mountCompare(BLOCK);
+    client.blindAnswer.mockReturnValue(new Promise(() => {}));
+    const blocked = () => named("Pick sound 1").attributes("aria-disabled");
+    expect(blocked()).toBe("true");
+    await named("Pick sound 1").trigger("click");
 
     await update({ ...BLOCK, playing_label: "2", switching: true });
-    expect(answer()).toBeDefined();
+    expect(blocked()).toBe("true");
+    await named("Pick sound 1").trigger("click");
+    expect(client.blindAnswer).not.toHaveBeenCalled();
+
+    await update({ ...BLOCK, playing_label: "2", can_answer: true });
+    expect(blocked()).toBeUndefined();
+    await named("Pick sound 1").trigger("click");
+    expect(client.blindAnswer).toHaveBeenCalledOnce();
   });
 
-  it("tells a paused listener why no answer counts", async () => {
-    const { wrapper } = await mountCompare(BLOCK, [DETAILED], false);
+  it("says why no answer counts yet, in a line that keeps its place", async () => {
+    const { wrapper, status } = await mountCompare(BLOCK);
+    expect(status()).toBe(
+      "Listen to each for 5 seconds without switching, then answer.",
+    );
 
-    expect(wrapper.text()).toContain("The music is paused.");
-    expect(wrapper.text()).not.toContain("Listen to each for at least");
-  });
-
-  it("says that a label switch takes a moment until it is heard", async () => {
-    const { wrapper } = await mountCompare({ ...BLOCK, switching: true });
-
-    expect(wrapper.text()).toContain(
+    await update({ ...BLOCK, playing_label: "2", switching: true });
+    expect(status()).toBe(
       "Switching. Some speakers take a few seconds to change.",
     );
+
+    await wrapper.setProps({ playing: false });
+    expect(status()).toBe(
+      "The comparison waits for music. Close this and press play.",
+    );
+
+    await wrapper.setProps({ playing: true });
+    await update({ ...BLOCK, playing_label: "2", can_answer: true });
+    expect(status()).toBe("");
+  });
+
+  it("keeps the keyboard on a button while its switch is under way", async () => {
+    const { named } = await mountCompare(BLOCK);
+    let heard!: (block: BlindBlock) => void;
+    client.blindPlay.mockReturnValue(
+      new Promise((resolve) => (heard = resolve)),
+    );
+    const second = named("Play sound 2");
+    second.element.focus();
+
+    await second.trigger("click");
+    expect(second.attributes("aria-disabled")).toBe("true");
+    expect(second.attributes("disabled")).toBeUndefined();
+    expect(document.activeElement).toBe(second.element);
+
+    heard({ ...BLOCK, playing_label: "2" });
+    await flushPromises();
+    expect(second.attributes("aria-disabled")).toBeUndefined();
+    expect(document.activeElement).toBe(second.element);
+  });
+
+  it("takes the keyboard to the sounds with each round and to the result", async () => {
+    const { wrapper, named, button } = await mountCompare(null);
+    button("Start").element.focus();
+    client.blindStart.mockResolvedValue(BLOCK);
+    await button("Start").trigger("click");
+    await flushPromises();
+    expect(document.activeElement).toBe(named("Play sound 1").element);
+
+    await update({ ...BLOCK, playing_label: "2", can_answer: true });
+    named("Pick sound 2").element.focus();
+    await update({ ...BLOCK, trial_index: 1 });
+    expect(document.activeElement).toBe(named("Play sound 1").element);
+
+    await update(DONE);
+    expect(document.activeElement).toBe(wrapper.element);
+  });
+
+  it("leaves the keyboard where it is when a round starts elsewhere", async () => {
+    const { button } = await mountCompare(BLOCK);
+    button("Stop").element.focus();
+
+    await update({ ...BLOCK, trial_index: 1 });
+
+    expect(document.activeElement).toBe(button("Stop").element);
+  });
+
+  it("sends one command for a double tap", async () => {
+    const { named, button } = await mountCompare(null);
+    let answered!: (block: BlindBlock) => void;
+    const pending = () => new Promise((resolve) => (answered = resolve));
+    const doubleTap = async ({ element }: { element: HTMLButtonElement }) => {
+      element.click();
+      element.click();
+      await flushPromises();
+    };
+
+    client.blindStart.mockImplementation(pending);
+    await doubleTap(button("Start"));
+    expect(client.blindStart).toHaveBeenCalledOnce();
+    answered(BLOCK);
+    await flushPromises();
+
+    client.blindPlay.mockImplementation(pending);
+    await doubleTap(named("Play sound 2"));
+    answered({ ...BLOCK, playing_label: "2", can_answer: true });
+    await flushPromises();
+    // a slower second tap would start the listening time over
+    await named("Play sound 2").trigger("click");
+    expect(client.blindPlay).toHaveBeenCalledOnce();
+
+    client.blindAnswer.mockImplementation(pending);
+    await doubleTap(named("Pick sound 1"));
+    expect(client.blindAnswer).toHaveBeenCalledOnce();
   });
 
   it("shows the verdict the last answer returns without stopping the block", async () => {
-    const { wrapper } = await mountCompare({
+    const { wrapper, named } = await mountCompare({
       ...BLOCK,
       trial_index: 8,
+      playing_label: "2",
       can_answer: true,
     });
-    client.blindAnswer.mockResolvedValue({
-      ...BLOCK,
-      trial_index: 9,
-      done: true,
-      result: RESULT,
-    });
+    client.blindAnswer.mockResolvedValue(DONE);
 
-    await wrapper.get('button[aria-label="Pick sound 1"]').trigger("click");
+    await named("Pick sound 1").trigger("click");
     await flushPromises();
 
     expect(client.blindAnswer).toHaveBeenCalledWith("session-1", "1");
-    expect(wrapper.text()).toContain("You preferred parametric in 7 of 8.");
+    expect(wrapper.text()).toContain("You preferred parametric in 8 of 8.");
     expect(client.blindStop).not.toHaveBeenCalled();
   });
 
   it("tells about the round that counts for neither sound", async () => {
-    const { wrapper } = await mountCompare({
-      ...BLOCK,
-      done: true,
-      result: RESULT,
-    });
+    const { wrapper } = await mountCompare(DONE);
     expect(wrapper.text()).toContain(
       "1 more round played the same sound as 1 and 2. It does not count.",
     );
 
     await update({
       ...BLOCK,
+      trial_index: 2,
+      playing_label: null,
       result: {
         ...RESULT,
         picks: [2, 0],
@@ -192,20 +287,15 @@ describe("RcBlindCompare", () => {
   });
 
   it("offers no switch when what plays now won", async () => {
-    const { wrapper } = await mountCompare({
-      ...BLOCK,
-      done: true,
-      result: RESULT,
-    });
+    const { wrapper } = await mountCompare(DONE);
 
     expect(wrapper.text()).not.toContain("Use this");
   });
 
   it("offers to use the other sound when it won", async () => {
     const { wrapper } = await mountCompare({
-      ...BLOCK,
-      done: true,
-      result: { ...RESULT, picks: [1, 7], preferred: 1 },
+      ...DONE,
+      result: { ...RESULT, picks: [0, 7], same: 1, preferred: 1 },
     });
 
     await wrapper
