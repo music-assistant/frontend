@@ -22,6 +22,8 @@ const { client, listeners, profileListeners, apiMock } = vi.hoisted(() => {
       listProfiles: vi.fn(),
       getRoomCorrection: vi.fn(),
       setRoomCorrection: vi.fn(),
+      renameProfile: vi.fn(),
+      deleteProfile: vi.fn(),
       downloadProfileFile: vi.fn(),
       subscribeProfiles: vi.fn(
         (
@@ -54,10 +56,16 @@ vi.mock("@/plugins/api", async () => {
   apiMock.state = reactive({ value: ConnectionState.INITIALIZED });
   return { api: apiMock, default: apiMock, ConnectionState };
 });
-vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
-const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
+vi.mock("@/plugins/i18n", () => ({
+  $t: (key: string) => key,
+  i18n: { global: { te: () => true } },
+}));
+const { toastError, toastSuccess } = vi.hoisted(() => ({
+  toastError: vi.fn(),
+  toastSuccess: vi.fn(),
+}));
 vi.mock("vue-sonner", () => ({
-  toast: { error: toastError, success: vi.fn() },
+  toast: { error: toastError, success: toastSuccess },
 }));
 
 const profile = (profileId: string) =>
@@ -151,6 +159,55 @@ describe("useRoomCorrectionProfiles", () => {
     await flushPromises();
 
     expect(profiles.activeProfile.value?.profile_id).toBe("b");
+    wrapper.unmount();
+  });
+
+  it("reports a choice that failed once and keeps what plays", async () => {
+    client.listProfiles.mockResolvedValue([profile("a"), profile("b")]);
+    client.getRoomCorrection.mockResolvedValue(setting(true, "a"));
+    client.setRoomCorrection.mockRejectedValue(new Error("Disk is full"));
+    const { profiles, wrapper } = mountProfiles();
+    await flushPromises();
+    toastError.mockClear();
+
+    await profiles.choose("b");
+
+    expect(toastError).toHaveBeenCalledOnce();
+    expect(profiles.activeProfile.value?.profile_id).toBe("a");
+    wrapper.unmount();
+  });
+
+  it("tells whether a rename worked and reports it once", async () => {
+    const { profiles, wrapper } = mountProfiles();
+    await flushPromises();
+    toastError.mockClear();
+    toastSuccess.mockClear();
+
+    client.renameProfile.mockRejectedValueOnce(new Error("Disk is full"));
+    expect(await profiles.rename("a", "Desk")).toBe(false);
+    expect(toastError).toHaveBeenCalledOnce();
+    expect(toastSuccess).not.toHaveBeenCalled();
+
+    client.renameProfile.mockResolvedValueOnce(profile("a"));
+    expect(await profiles.rename("a", "Desk")).toBe(true);
+    expect(toastError).toHaveBeenCalledOnce();
+    expect(toastSuccess).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+
+  it("reports a delete that failed once and keeps the profile", async () => {
+    client.listProfiles.mockResolvedValue([profile("a")]);
+    client.deleteProfile.mockRejectedValue(new Error("Disk is full"));
+    const { profiles, wrapper } = mountProfiles();
+    await flushPromises();
+    toastError.mockClear();
+    toastSuccess.mockClear();
+
+    await profiles.remove("a");
+
+    expect(toastError).toHaveBeenCalledOnce();
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(profiles.profiles.value).toHaveLength(1);
     wrapper.unmount();
   });
 

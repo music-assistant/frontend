@@ -86,12 +86,15 @@ export function useRoomCorrectionProfiles(playerId: () => string | null) {
     }
   }
 
-  async function rename(profileId: string, name: string) {
+  /** Renames a profile and tells whether that worked, a failure is already reported. */
+  async function rename(profileId: string, name: string): Promise<boolean> {
     try {
       await serverClient.renameProfile(profileId, name);
       toast.success($t("room_correction.profiles.renamed"));
+      return true;
     } catch (err) {
       toast.error(commandErrorMessage(err));
+      return false;
     }
   }
 

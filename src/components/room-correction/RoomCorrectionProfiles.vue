@@ -70,7 +70,7 @@
 
     <Dialog
       :open="renaming !== null"
-      @update:open="(open) => open || (renaming = null)"
+      @update:open="(open) => open || closeRename()"
     >
       <DialogContent class="sm:max-w-[360px]">
         <DialogHeader>
@@ -79,13 +79,19 @@
         <form class="grid gap-4" @submit.prevent="saveRename">
           <Input
             v-model="newName"
+            :readonly="saving"
             :aria-label="$t('room_correction.profiles.name')"
           />
           <DialogFooter>
-            <Button type="button" variant="outline" @click="renaming = null">
+            <Button
+              type="button"
+              variant="outline"
+              :disabled="saving"
+              @click="closeRename"
+            >
               {{ $t("cancel") }}
             </Button>
-            <Button type="submit" :disabled="!newName.trim()">
+            <Button type="submit" :disabled="!newName.trim()" :loading="saving">
               {{ $t("settings.save") }}
             </Button>
           </DialogFooter>
@@ -144,7 +150,7 @@ const measureTitle = computed(() =>
 );
 
 const renaming = ref<RoomCorrectionProfile | null>(null);
-
+const saving = ref(false);
 const newName = ref("");
 
 function openRename(profile: RoomCorrectionProfile) {
@@ -154,9 +160,16 @@ function openRename(profile: RoomCorrectionProfile) {
 
 async function saveRename() {
   const profile = renaming.value;
-  if (!profile || !newName.value.trim()) return;
-  renaming.value = null;
-  await rename(profile.profile_id, newName.value.trim());
+  if (!profile || saving.value || !newName.value.trim()) return;
+  saving.value = true;
+  // a save that did not land keeps the dialog open to try again or cancel
+  const renamed = await rename(profile.profile_id, newName.value.trim());
+  saving.value = false;
+  if (renamed) closeRename();
+}
+
+function closeRename() {
+  if (!saving.value) renaming.value = null;
 }
 
 function confirmDelete(profile: RoomCorrectionProfile) {
