@@ -1,5 +1,6 @@
 import RcResultStep from "@/components/room-correction/RcResultStep.vue";
 import RcSoundSetting from "@/components/room-correction/RcSoundSetting.vue";
+import { Slider } from "@/components/ui/slider";
 import type {
   RoomCorrectionResult,
   RoomCorrectionSession,
@@ -196,6 +197,22 @@ describe("RcResultStep", () => {
 
     expect(button("Sounds good, save it")).toBeUndefined();
     expect(button("Save this correction")).toBeDefined();
+  });
+
+  it("keeps a slider where it is dragged when the server designed another change", async () => {
+    const { wrapper, openAdjust } = await mountStep();
+    await openAdjust();
+    const treble = wrapper.find('[role="slider"][aria-label="Treble"]');
+    wrapper.findAllComponents(Slider)[1].vm.$emit("update:modelValue", [6]);
+    await flushPromises();
+    expect(treble.attributes("aria-valuetext")).toBe("+6 dB");
+
+    const sound = { preset: "neutral", bass_db: 3, treble_db: 0 } as const;
+    await wrapper.setProps({
+      session: sessionWith({}, { design: { ...RESULT.design, sound } }),
+    });
+
+    expect(treble.attributes("aria-valuetext")).toBe("+6 dB");
   });
 
   it("discards a measurement only once the user confirms", async () => {

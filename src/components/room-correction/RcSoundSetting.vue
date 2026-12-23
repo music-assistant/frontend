@@ -107,10 +107,12 @@ const presets = computed(() =>
 // the sliders show where they are while dragging, before the change is sent
 const dragging = reactive<Partial<Record<ToneKey, number>>>({});
 
-// a key press emits its value after the commit, so a new sound clears it
-watch(
-  () => BANDS.map((band) => props.sound[band.key]),
-  () => BANDS.forEach((band) => delete dragging[band.key]),
+// a key press emits its value after the commit, so a new value clears it
+BANDS.forEach(({ key }) =>
+  watch(
+    () => props.sound[key],
+    () => delete dragging[key],
+  ),
 );
 
 function shownDb(key: ToneKey): string {
