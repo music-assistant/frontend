@@ -47,6 +47,7 @@ const { state, client, companion } = vi.hoisted(() => ({
     get: vi.fn(),
     list: vi.fn(),
     finish: vi.fn(),
+    stopLevel: vi.fn(),
   },
   companion: {
     listCompanionAudioInputs: vi.fn(),
@@ -237,6 +238,91 @@ describe("RoomCorrectionWizard", () => {
     await nextTick();
 
     expect(wrapper.findComponent(RcLevelStep).exists()).toBe(true);
+  });
+
+  const REFUSED_SPOT: Partial<RoomCorrectionSession> = {
+    next_spot: 0,
+    capture: PHONE,
+    spots: [{ index: 0, status: "repeat", issues: [] }],
+  };
+
+  async function changeVolume() {
+    const wrapper = mountWizard(sessionIn("spot_done", REFUSED_SPOT));
+    wrapper.findComponent(RcMeasureStep).vm.$emit("changeVolume");
+    await nextTick();
+    return wrapper;
+  }
+
+  it.each([
+    ["the volume it had", true],
+    ["a new volume, which the microphone check still has to follow", false],
+  ])("goes back to the refused spot with %s", async (_, phoneChecked) => {
+    const wrapper = await changeVolume();
+    state.live.value = sessionIn("spot_done", {
+      ...REFUSED_SPOT,
+      phone_checked: phoneChecked,
+    });
+    await nextTick();
+    const level = wrapper.findComponent(RcLevelStep);
+    expect(level.props("canGoBack")).toBe(true);
+
+    level.vm.$emit("back");
+    await flushPromises();
+
+    expect(wrapper.findComponent(RcMeasureStep).exists()).toBe(true);
+    expect(client.stopLevel).not.toHaveBeenCalled();
+    expect(state.cancel).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the refused spot only once the noise ended", async () => {
+    const wrapper = await changeVolume();
+    state.live.value = sessionIn("level", REFUSED_SPOT);
+    await nextTick();
+
+    wrapper.findComponent(RcLevelStep).vm.$emit("back");
+    await flushPromises();
+    // the server answered, but the noise still plays
+    expect(client.stopLevel).toHaveBeenCalledWith("session-1");
+    expect(wrapper.findComponent(RcLevelStep).props("canGoBack")).toBe(true);
+
+    state.live.value = sessionIn("spot_done", REFUSED_SPOT);
+    await flushPromises();
+    expect(wrapper.findComponent(RcMeasureStep).exists()).toBe(true);
+  });
+
+  it("stays with a microphone check that began while it went back", async () => {
+    const wrapper = await changeVolume();
+    state.live.value = sessionIn("level", REFUSED_SPOT);
+    await nextTick();
+    wrapper.findComponent(RcLevelStep).vm.$emit("back");
+    await flushPromises();
+
+    const checking = { ...REFUSED_SPOT, phone_checked: false };
+    state.live.value = sessionIn("phone_check", checking);
+    await flushPromises();
+    // the check refused the volume
+    state.live.value = sessionIn("spot_done", {
+      ...checking,
+      checks: {
+        quiet: { ok: false },
+        quiet_live: null,
+        level: null,
+        self_test: null,
+      },
+      issues: [
+        {
+          code: "too_noisy",
+          severity: "repeat",
+          channel: null,
+          spot: null,
+          cause: null,
+          ranges_hz: null,
+        },
+      ],
+    });
+    await flushPromises();
+
+    expect(wrapper.findComponent(RcPhoneCheckStep).exists()).toBe(true);
   });
 
   it.each(["discard", "try again"])(

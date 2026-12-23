@@ -1,5 +1,5 @@
 <template>
-  <Empty class="gap-4 p-6 md:p-8" :aria-busy="tone === 'busy'">
+  <Empty class="gap-4 border-none p-6 md:p-8" :aria-busy="tone === 'busy'">
     <EmptyHeader>
       <EmptyMedia
         variant="icon"

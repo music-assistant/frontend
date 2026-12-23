@@ -120,11 +120,13 @@ export function measuringScreen(
     "state" | "capture" | "phone_checked" | "issues" | "checks"
   >,
   settingVolume: boolean,
+  backAtSpot = false,
 ): MeasuringScreen {
   const { state } = session;
   const idle = state === "ready" || state === "spot_done";
   const busy = state === "measuring" || state === "computing";
-  if (!settingVolume && (busy || (idle && session.phone_checked))) {
+  const atSpot = idle && (session.phone_checked || backAtSpot);
+  if (!settingVolume && (busy || atSpot)) {
     return "spots";
   }
   if (!session.capture?.connected) return "mic";

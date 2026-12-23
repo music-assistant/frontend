@@ -70,12 +70,14 @@
           v-else-if="screen === 'volume'"
           :session="session"
           :can-stop-capture="canStopCapture"
+          :can-go-back="settingVolume"
           :busy="busy"
           @start="steps.startLevel"
           @stop="steps.stopLevel"
           @continue="steps.measure"
           @set-volume="steps.setVolume"
           @stop-computer="useAnotherMic"
+          @back="backToSpot"
           @cancel="stopMeasuring"
         />
 
@@ -122,6 +124,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { until } from "@vueuse/core";
 import { CircleCheck, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -191,6 +194,8 @@ watch(setupBlocked, (blocked) => {
 
 // the user went back from a refused spot to change the test volume
 const settingVolume = ref(false);
+// the user returned to the refused spot, which a new volume sends through the microphone check first
+const backAtSpot = ref(false);
 // a microphone this device stopped on purpose is not lost
 const switchingMic = ref(false);
 
@@ -202,7 +207,7 @@ const resultSession = computed(() => {
 });
 const screen = computed(() =>
   session.value && !resultSession.value
-    ? measuringScreen(session.value, settingVolume.value)
+    ? measuringScreen(session.value, settingVolume.value, backAtSpot.value)
     : null,
 );
 const step = computed<WizardStep>(() => {
@@ -285,6 +290,23 @@ function useAnotherMic() {
   capture.stop();
 }
 
+const idle = computed(
+  () =>
+    session.value?.state === "ready" || session.value?.state === "spot_done",
+);
+
+async function backToSpot() {
+  if (!idle.value) {
+    // the noise may have ended on its own meanwhile
+    if (!(await steps.stopLevel()) && !idle.value) return;
+    // the server answers before the noise ends
+    await until(() => session.value?.state).not.toBe("level");
+    if (!idle.value) return;
+  }
+  settingVolume.value = false;
+  backAtSpot.value = true;
+}
+
 async function discardResult() {
   await discard();
   if (!session.value) emit("close");
@@ -339,8 +361,9 @@ watch([screen, () => session.value?.state], async () => {
 watch(
   () => session.value?.state,
   (state) => {
-    const idle = state === "ready" || state === "spot_done";
-    if (state !== "level" && !idle) settingVolume.value = false;
+    if (state === "level" || idle.value) return;
+    settingVolume.value = false;
+    backAtSpot.value = false;
   },
 );
 watch(

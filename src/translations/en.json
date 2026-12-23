@@ -4128,7 +4128,7 @@
         },
         "level": {
             "title": "Set the test volume",
-            "intro": "The speaker plays a steady noise. Turn the volume up until the microphone hears it well, then continue.",
+            "intro": "The speaker plays a steady noise. Turn it up until the microphone hears it well.",
             "meter": "How well the microphone hears the speaker",
             "snr": "{value} dB",
             "seconds_left": "{seconds} s left",
@@ -4147,8 +4147,12 @@
                     "title": "Starting the noise",
                     "text": "Some speakers take a few seconds to start."
                 },
+                "settling": {
+                    "title": "Checking the new volume",
+                    "text": "This takes a few seconds."
+                },
                 "not_heard": {
-                    "title": "We cannot hear the speaker yet",
+                    "title": "Speaker not heard yet",
                     "text": "Turn the volume up slowly. Check that it is on and not muted."
                 },
                 "too_quiet": {

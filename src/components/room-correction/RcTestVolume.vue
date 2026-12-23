@@ -1,13 +1,16 @@
 <template>
-  <div v-if="session.can_set_volume" class="grid gap-3 rounded-lg border p-4">
-    <div class="flex items-center justify-between gap-3 text-sm">
-      <span class="flex items-center gap-2 font-medium">
-        <Volume1 class="size-4 text-muted-foreground" />
-        {{ $t("room_correction.volume.label") }}
-      </span>
-      <span class="text-muted-foreground tabular-nums">{{ volume }}</span>
-    </div>
+  <!-- phones put the slider below its label, over the full width -->
+  <div
+    v-if="session.can_set_volume"
+    class="flex items-center gap-3 text-sm max-sm:flex-wrap"
+  >
+    <span class="font-medium max-sm:flex-1">
+      {{ $t("room_correction.volume.label") }}
+    </span>
     <div
+      class="flex-1 max-sm:order-last max-sm:basis-full"
+      @keydown.capture="pressKey"
+      @keydown="keyFrom = null"
       @pointerdown.capture="pressTrack"
       @pointerup="releaseTrack"
       @pointercancel="trackPressed = false"
@@ -22,23 +25,17 @@
         @value-commit="commit"
       />
     </div>
-    <p class="text-sm text-muted-foreground">
-      {{ $t("room_correction.volume.note") }}
-    </p>
-    <p v-if="advice" class="flex gap-2 text-sm">
-      <Lightbulb class="mt-0.5 size-4 shrink-0 text-warning" />
-      {{ advice }}
-    </p>
+    <span class="w-7 text-right text-muted-foreground tabular-nums">
+      {{ volume }}
+    </span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import { useThrottleFn } from "@vueuse/core";
-import { Lightbulb, Volume1 } from "@lucide/vue";
 import { Slider } from "@/components/ui/slider";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
-import { volumeAdvice } from "@/helpers/room_correction_measuring";
 
 const props = defineProps<{
   session: RoomCorrectionSession;
@@ -57,6 +54,8 @@ const volume = ref(props.session.volume);
 let dragging = false;
 // a tap on the track steps toward it, so a stray tap never turns the noise up by much
 const trackPressed = ref(false);
+// the volume before a key press while the noise plays
+let keyFrom: number | null = null;
 let pending: { value: number; timer: ReturnType<typeof setTimeout> } | null =
   null;
 watch(
@@ -65,8 +64,6 @@ watch(
     if (!dragging) volume.value = updated;
   },
 );
-
-const advice = computed(() => volumeAdvice(props.session));
 
 const sendLive = useThrottleFn(
   (value: number) => emit("setVolume", value),
@@ -99,17 +96,29 @@ function releaseTrack(event: PointerEvent) {
   emit("setVolume", next);
 }
 
+function pressKey() {
+  keyFrom = props.live ? volume.value : null;
+}
+
+// End, Page Up or Shift with an arrow would turn the noise up by more than a tap may
+function capKey(value: number) {
+  return keyFrom === null ? value : Math.min(value, keyFrom + STEP);
+}
+
 function update(value: number[] | undefined) {
   if (!value || trackPressed.value) return;
   dragging = true;
-  volume.value = value[0];
-  if (props.live) void sendLive(value[0]);
+  volume.value = capKey(value[0]);
+  if (props.live) void sendLive(volume.value);
 }
 
 // arrow keys commit on every step, so a run of them sends only the last
 function commit(value: number[]) {
   if (pending) clearTimeout(pending.timer);
-  pending = { value: value[0], timer: setTimeout(flush, COMMIT_DELAY_MS) };
+  pending = {
+    value: capKey(value[0]),
+    timer: setTimeout(flush, COMMIT_DELAY_MS),
+  };
 }
 
 /** Sends a released volume that still waits, so the next command plays at it. */

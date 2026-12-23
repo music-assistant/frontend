@@ -77,6 +77,55 @@ describe("RcTestVolume", () => {
     expect(wrapper.emitted("setVolume")).toEqual([[31]]);
   });
 
+  const press = (
+    wrapper: ReturnType<typeof mountVolume>,
+    key: string,
+    shiftKey = false,
+  ) =>
+    wrapper
+      .find('[data-slot="slider-thumb"]')
+      .trigger("keydown", { key, shiftKey });
+
+  it.each([
+    ["End", false],
+    ["PageUp", false],
+    ["ArrowUp", true],
+    ["ArrowRight", true],
+  ])(
+    "turns the test noise up by one step for %s (shift: %s)",
+    async (key, shift) => {
+      vi.useFakeTimers();
+      const wrapper = mountVolume(session({ state: "level" }), true);
+
+      await press(wrapper, key, shift);
+      await vi.runAllTimersAsync();
+
+      const sent = wrapper.emitted("setVolume")!.flat();
+      expect(new Set(sent)).toEqual(new Set([31]));
+    },
+  );
+
+  it("lets a key turn the test noise down at once", async () => {
+    vi.useFakeTimers();
+    const wrapper = mountVolume(session({ state: "level" }), true);
+
+    await press(wrapper, "Home");
+    await vi.runAllTimersAsync();
+
+    expect(wrapper.emitted("setVolume")!.at(-1)).toEqual([1]);
+  });
+
+  it("lets a drag after a key press go as far as it does", async () => {
+    vi.useFakeTimers();
+    const wrapper = mountVolume(session({ state: "level" }), true);
+
+    await press(wrapper, "End");
+    wrapper.findComponent(Slider).vm.$emit("update:modelValue", [45]);
+    await vi.runAllTimersAsync();
+
+    expect(wrapper.emitted("setVolume")!.flat()).toContain(45);
+  });
+
   it("hides the volume once the server takes no new one", async () => {
     const wrapper = mountVolume(session());
     expect(wrapper.findComponent(Slider).exists()).toBe(true);

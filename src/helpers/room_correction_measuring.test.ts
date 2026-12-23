@@ -155,10 +155,12 @@ describe("measuringScreen", () => {
   const screenOf = (
     overrides: Partial<RoomCorrectionSession>,
     settingVolume = false,
+    backAtSpot = false,
   ) =>
     measuringScreen(
       roomCorrectionSession({ capture: connected, ...overrides }),
       settingVolume,
+      backAtSpot,
     );
   const refusedSpot: Partial<RoomCorrectionSession> = {
     state: "spot_done",
@@ -211,5 +213,23 @@ describe("measuringScreen", () => {
     expect(screenOf(refusedSpot, true)).toBe("volume");
     // a new volume clears the microphone check
     expect(screenOf({ ...refusedSpot, phone_checked: false })).toBe("volume");
+  });
+
+  it("returns to the refused spot after a new volume, until its microphone check runs", () => {
+    const changed = { ...refusedSpot, phone_checked: false };
+
+    expect(screenOf(changed, false, true)).toBe("spots");
+    // setting the volume once more
+    expect(screenOf(changed, true, true)).toBe("volume");
+    expect(screenOf({ ...changed, state: "phone_check" }, false, true)).toBe(
+      "check",
+    );
+    expect(
+      screenOf(
+        { ...changed, state: "waiting_for_mic", capture: null },
+        false,
+        true,
+      ),
+    ).toBe("mic");
   });
 });

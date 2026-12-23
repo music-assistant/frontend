@@ -9,16 +9,12 @@
       </p>
     </div>
     <!-- the room noise bar takes the level's place while the room is quiet -->
-    <RcMicStatus :session="session" :hide-level="!!quietLive" />
-    <Button
-      v-if="canStopCapture"
-      variant="outline"
-      size="sm"
-      class="justify-self-start"
-      @click="emit('stopComputer')"
-    >
-      {{ $t("room_correction.mic.use_another") }}
-    </Button>
+    <RcMicStatus
+      :session="session"
+      :hide-level="!!quietLive"
+      :can-stop-capture="canStopCapture"
+      @stop-computer="emit('stopComputer')"
+    />
     <RcPosture :session="session" />
     <ul class="divide-y divide-border rounded-lg border" aria-live="polite">
       <li
