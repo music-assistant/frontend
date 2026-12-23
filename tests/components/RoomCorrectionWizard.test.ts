@@ -47,6 +47,7 @@ const { state, client, companion } = vi.hoisted(() => ({
     cancelFails: false,
     start: vi.fn(),
     discard: vi.fn<() => void>(),
+    detach: vi.fn(),
     cancel: vi.fn<() => void>(),
     saves: false,
   },
@@ -96,7 +97,7 @@ vi.mock(
           },
           start: state.start,
           resume: vi.fn(async () => true),
-          detach: vi.fn(),
+          detach: state.detach,
           cancel: end(state.cancel),
           discard: end(state.discard),
           save: vi.fn(async () => {
@@ -614,7 +615,8 @@ describe("RoomCorrectionWizard", () => {
       expect(wrapper.findComponent(RcSetupStep).exists()).toBe(true);
     },
   );
-  it("chooses music for the speaker it compares", async () => {
+
+  it("puts the comparison into the bar to choose music for its speaker", async () => {
     store.activePlayerId = "kitchen";
     const wrapper = mountWizard(
       sessionIn("result", { result: roomCorrectionResult() }),
@@ -623,7 +625,23 @@ describe("RoomCorrectionWizard", () => {
     wrapper.findComponent(RcResultFlow).vm.$emit("chooseMusic");
 
     expect(store.activePlayerId).toBe("player-1");
+    expect(state.detach).toHaveBeenCalledOnce();
+    expect(minimizedSession.value?.sessionId).toBe("session-1");
+    expect(wrapper.emitted("minimize")).toEqual([["session-1"]]);
     restoreSession();
+  });
+
+  it("names the session once its result shows", async () => {
+    const wrapper = mountWizard(sessionIn("computing"));
+    expect(wrapper.emitted("result")).toBeUndefined();
+
+    const result = sessionIn("result", { result: roomCorrectionResult() });
+    state.live.value = result;
+    await nextTick();
+    state.live.value = { ...result, preview: "parametric" };
+    await nextTick();
+
+    expect(wrapper.emitted("result")).toEqual([["session-1"]]);
   });
 
   it("takes a session it opens out of the bar", async () => {

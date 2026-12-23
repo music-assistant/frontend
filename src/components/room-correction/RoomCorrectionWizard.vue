@@ -187,7 +187,12 @@ const props = defineProps<{
   // this device's own session with a result, opened again
   resumeSessionId?: string;
 }>();
-const emit = defineEmits<{ close: []; minimize: [sessionId: string] }>();
+const emit = defineEmits<{
+  close: [];
+  minimize: [sessionId: string];
+  // the session shows its result
+  result: [sessionId: string];
+}>();
 
 type WizardStep = "setup" | "phone_check" | "measuring" | "result";
 const STEPS: WizardStep[] = ["setup", "phone_check", "measuring", "result"];
@@ -249,6 +254,12 @@ const resultSession = computed(() => {
     ? { ...current, result: current.result }
     : null;
 });
+watch(
+  () => resultSession.value?.session_id,
+  (id) => {
+    if (id) emit("result", id);
+  },
+);
 const screen = computed(() =>
   session.value && !resultSession.value
     ? measuringScreen(session.value, settingVolume.value, backAtSpot.value)

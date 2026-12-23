@@ -7,6 +7,7 @@
     :resume-session-id="resumeSessionId"
     @close="close"
     @minimize="minimize"
+    @result="rememberResult"
   />
 </template>
 
@@ -49,6 +50,14 @@ async function minimize(sessionId: string) {
   await backToListen();
   await router.replace({ query: { resume: sessionId } });
   await router.push("/");
+}
+
+// a reload opens the result again instead of the setup
+async function rememberResult(sessionId: string) {
+  if (sessionId === resumeSessionId.value) return;
+  // Try again can measure anew on a screen the result before was left on
+  await backToListen();
+  await router.replace({ query: { ...route.query, resume: sessionId } });
 }
 
 // the wizard leaves no history entry of its own, so back from the room correction page never opens it again

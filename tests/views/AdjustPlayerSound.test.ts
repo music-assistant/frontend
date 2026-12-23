@@ -10,7 +10,7 @@ const confirmLeave = vi.fn<(leave: () => void) => boolean>();
 
 const Wizard = defineComponent({
   name: "RoomCorrectionWizard",
-  emits: ["close"],
+  emits: ["close", "minimize", "result"],
   setup(_, { expose }) {
     expose({ confirmLeave });
     return () => null;
@@ -109,6 +109,32 @@ describe("AdjustPlayerSound", () => {
     await settle(router, "/room/player-1");
 
     expect(router.options.history.state.position).toBe(entry - 3);
+  });
+
+  it("opens the collapsed result again on the way back from choosing music", async () => {
+    confirmLeave.mockReturnValue(true);
+    const { router, wizard } = await openFrom("/room/player-1");
+    await router.push({ query: { screen: "adjust" } });
+
+    wizard.vm.$emit("minimize", "session-1");
+    await settle(router, "/");
+
+    router.back();
+    await settle(router, "/adjust/player-1?resume=session-1");
+    expect(router.options.history.state.back).toBe("/room/player-1");
+  });
+
+  it("keeps a result in the address, so a reload opens it again", async () => {
+    confirmLeave.mockReturnValue(true);
+    const { router, wizard } = await openFrom("/room/player-1");
+    const entry = router.options.history.state.position;
+
+    wizard.vm.$emit("result", "session-1");
+    await settle(router, "/adjust/player-1?resume=session-1");
+    expect(router.options.history.state.position).toBe(entry);
+
+    wizard.vm.$emit("close");
+    await settle(router, "/room/player-1");
   });
 
   it("opens on Listen after a reload on a screen of the result", async () => {
