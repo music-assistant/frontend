@@ -285,6 +285,19 @@ const canStopCapture = computed(
     session.value?.capture?.platform === "desktop",
 );
 
+// a measurement opened from another page is this device's own while its computer records it, also
+// once the result shows. In time for the watch above, which names an own session
+watch(
+  canStopCapture,
+  (records) => {
+    const current = session.value;
+    if (current && current.session_id === props.joinSessionId) {
+      detached.value = !records;
+    }
+  },
+  { flush: "sync" },
+);
+
 const sessionError = computed(() => {
   const current = session.value;
   if (!current?.error || STOPPED_STATES.has(current.state)) return false;
@@ -393,9 +406,9 @@ async function openSession(sessionId: string, own = true) {
 
 function minimize(variant: RoomCorrectionVariant) {
   if (!session.value) return;
+  const joined = detached.value;
   detach();
   store.activePlayerId = props.playerId;
-  const joined = session.value.session_id === props.joinSessionId;
   minimizeSession(session.value, variant, joined);
   emit("minimize", session.value.session_id, joined);
 }

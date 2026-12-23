@@ -51,6 +51,7 @@ const { state, client, companion } = vi.hoisted(() => ({
     join: vi.fn(),
     discard: vi.fn<() => void>(),
     detach: vi.fn(),
+    isDetached: (): boolean => false,
     cancel: vi.fn<() => void>(),
     saves: false,
   },
@@ -86,6 +87,7 @@ vi.mock(
         const session = ref(state.session);
         state.live = session;
         const detached = ref(false);
+        state.isDetached = () => detached.value;
         const end = (spy: () => void) => async () => {
           spy();
           if (!state.cancelFails) session.value = null;
@@ -790,6 +792,38 @@ describe("RoomCorrectionWizard", () => {
     expect(wrapper.emitted("result")).toBeUndefined();
     expect(minimizedSession.value?.joined).toBe(true);
     restoreSession();
+  });
+
+  it("treats a measurement it opened as its own once this computer records it", async () => {
+    recordHere();
+    const wrapper = mountWizard(null, { joinSessionId: "session-1" });
+    await flushPromises();
+    state.live.value = sessionIn("computing", { capture: DESKTOP });
+    await nextTick();
+    state.live.value = sessionIn("result", {
+      capture: { ...DESKTOP, connected: false },
+      result: roomCorrectionResult(),
+    });
+    await nextTick();
+
+    expect(wrapper.emitted("result")).toEqual([["session-1"]]);
+    expect(state.isDetached()).toBe(false);
+
+    wrapper.findComponent(RcResultFlow).vm.$emit("chooseMusic");
+    expect(wrapper.emitted("minimize")).toEqual([["session-1", false]]);
+    expect(minimizedSession.value?.joined).toBe(false);
+    restoreSession();
+  });
+
+  it("follows a measurement again once a phone took it over from this computer", async () => {
+    recordHere();
+    mountWizard(null, { joinSessionId: "session-1" });
+    await flushPromises();
+    state.live.value = sessionIn("measuring", { capture: DESKTOP });
+    expect(state.isDetached()).toBe(false);
+
+    state.live.value = sessionIn("measuring", { capture: PHONE });
+    expect(state.isDetached()).toBe(true);
   });
 
   it("takes a session it opens out of the bar", async () => {
