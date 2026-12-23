@@ -309,6 +309,7 @@ describe("useRoomCorrectionProfiles", () => {
       vi.restoreAllMocks();
     });
     const { profiles, wrapper } = mountProfiles();
+    toastSuccess.mockClear();
 
     await profiles.downloadProfileFile(
       { ...profile("sofa"), name: "Sofa/Bed" },
@@ -316,6 +317,9 @@ describe("useRoomCorrectionProfiles", () => {
     );
 
     expect(names).toEqual(["Sofa-Bed-correction.wav"]);
+    expect(toastSuccess).toHaveBeenCalledExactlyOnceWith(
+      "room_correction.profiles.exported",
+    );
     wrapper.unmount();
   });
 });

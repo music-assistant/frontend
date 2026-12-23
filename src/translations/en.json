@@ -4064,6 +4064,7 @@
             "deleted": "Room correction deleted",
             "download_wav": "Download the correction (WAV)",
             "download_apo": "Download for Equalizer APO",
+            "exported": "File downloaded",
             "export_failed": "The file could not be downloaded.",
             "experimental": "Room correction is experimental. After an update you may need to measure again."
         },

@@ -116,6 +116,7 @@ export function useRoomCorrectionProfiles(playerId: () => string | null) {
         await serverClient.downloadProfileFile(profile.profile_id, file),
         `${profile.name}-${file}`.replace(UNSAFE_FILE_NAME_CHARS, "-"),
       );
+      toast.success($t("room_correction.profiles.exported"));
     } catch {
       toast.error($t("room_correction.profiles.export_failed"));
     }
