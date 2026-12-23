@@ -28,6 +28,7 @@
       ref="resultStep"
       :inert="saving"
       :aria-busy="saving"
+      :saving="saving"
       :session="session"
       :player-name="playerName"
       :designing="designing"
@@ -97,11 +98,19 @@ async function pickChoice() {
 async function saveChoice(chosenName: string | null) {
   const variant = resultStep.value?.variant;
   if (!variant) return;
+  const pressed = document.activeElement;
   saving.value = true;
   try {
     await props.save(variant, chosenName);
   } finally {
     saving.value = false;
+  }
+  await nextTick();
+  // saving takes the focus from the button, so the keyboard continues there after a failed save
+  if (document.activeElement !== document.body) return;
+  if (pressed instanceof HTMLElement) pressed.focus({ preventScroll: true });
+  if (document.activeElement === document.body) {
+    root.value?.focus({ preventScroll: true });
   }
 }
 
@@ -114,6 +123,7 @@ watch(naming, async () => {
 
 defineExpose({
   hasChanges: computed(() => !!resultStep.value?.hasChanges),
+  saving,
   confirmDrop: (drop: () => void | Promise<void>) =>
     resultStep.value?.confirmDrop(drop),
 });

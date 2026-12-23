@@ -19,7 +19,7 @@ import {
   shallowMount,
 } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick, type Ref } from "vue";
+import { defineComponent, nextTick, type Ref } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import {
   minimizedSession,
@@ -55,7 +55,7 @@ const { state, client, companion } = vi.hoisted(() => ({
     detach: vi.fn(),
     isDetached: (): boolean => false,
     cancel: vi.fn<() => void>(),
-    saves: false,
+    saves: false as boolean | Promise<boolean>,
   },
   client: {
     get: vi.fn(),
@@ -118,10 +118,11 @@ vi.mock(
           cancel: end(state.cancel),
           discard: end(state.discard),
           save: vi.fn(async () => {
-            if (state.saves) {
+            const saved = await state.saves;
+            if (saved) {
               session.value = roomCorrectionSession({ state: "applied" });
             }
-            return state.saves;
+            return saved;
           }),
         };
       },
@@ -189,6 +190,44 @@ function mountWizard(
   });
 }
 
+const confirmDrop = vi.fn<(drop: () => Promise<void>) => void>();
+// a saved correction with unsaved changes
+const ChangedStep = defineComponent({
+  name: "RcResultStep",
+  emits: ["save"],
+  setup(_, { expose }) {
+    expose({ variant: "parametric", hasChanges: true, confirmDrop });
+    return () => null;
+  },
+});
+
+async function mountChanged(
+  props: { editProfileId?: string; joinSessionId?: string } = {
+    editProfileId: "profile-1",
+  },
+) {
+  state.session = sessionIn("result", {
+    profile_id: "profile-1",
+    result: roomCorrectionResult(),
+  });
+  const wrapper = shallowMount(RoomCorrectionWizard, {
+    props: { playerId: "player-1", playerName: "Living room", ...props },
+    global: {
+      mocks: { $t: (key: string) => key },
+      plugins: [
+        createRouter({
+          history: createMemoryHistory(),
+          routes: [{ path: "/", component: { render: () => null } }],
+        }),
+      ],
+      stubs: { RcResultFlow: false, RcResultStep: ChangedStep },
+      renderStubDefaultSlot: true,
+    },
+  });
+  await flushPromises();
+  return wrapper;
+}
+
 describe("RoomCorrectionWizard", () => {
   it("opens no setup on a client that cannot record", async () => {
     companion.listCompanionAudioInputs.mockResolvedValue(null);
@@ -228,6 +267,62 @@ describe("RoomCorrectionWizard", () => {
       $t("room_correction.adjust_sound"),
     );
   });
+
+  // Escape and the browser's Back come through here
+  it("drops unsaved changes and leaves only once the user confirms", async () => {
+    const wrapper = await mountChanged();
+    const leave = vi.fn();
+
+    expect(wrapper.vm.confirmLeave(leave)).toBe(false);
+    expect(state.discard).not.toHaveBeenCalled();
+    await confirmDrop.mock.calls[0][0]();
+
+    expect(state.discard).toHaveBeenCalledOnce();
+    expect(leave).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the user on the page when dropping the changes fails", async () => {
+    state.cancelFails = true;
+    const wrapper = await mountChanged();
+    const leave = vi.fn();
+
+    wrapper.vm.confirmLeave(leave);
+    await confirmDrop.mock.calls[0][0]();
+
+    expect(state.discard).toHaveBeenCalledOnce();
+    expect(leave).not.toHaveBeenCalled();
+    expect(wrapper.findComponent(RcResultFlow).exists()).toBe(true);
+  });
+
+  it("leaves changes of a session another device runs without asking", async () => {
+    const wrapper = await mountChanged({ joinSessionId: "session-1" });
+
+    expect(wrapper.vm.confirmLeave(vi.fn())).toBe(true);
+    expect(confirmDrop).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    "holds back leaving while it saves, without a question (saved: %s)",
+    async (saved) => {
+      let answer!: (saved: boolean) => void;
+      state.saves = new Promise((resolve) => (answer = resolve));
+      const wrapper = await mountChanged();
+      const leave = vi.fn();
+
+      wrapper.findComponent(ChangedStep).vm.$emit("save");
+      await nextTick();
+      expect(wrapper.vm.confirmLeave(leave)).toBe(false);
+      expect(confirmDrop).not.toHaveBeenCalled();
+
+      answer(saved);
+      await flushPromises();
+      expect(wrapper.emitted("close")).toEqual(saved ? [[]] : undefined);
+      expect(leave).not.toHaveBeenCalled();
+      // saved, the page is free to close, else the changes are asked about again
+      expect(wrapper.vm.confirmLeave(leave)).toBe(saved);
+      expect(confirmDrop).toHaveBeenCalledTimes(saved ? 0 : 1);
+    },
+  );
 
   it.each<RoomCorrectionState>(["spot_done", "waiting_for_mic"])(
     "asks before leaving a %s measurement",

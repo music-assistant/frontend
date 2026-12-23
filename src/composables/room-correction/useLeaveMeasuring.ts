@@ -35,9 +35,13 @@ export function useLeaveMeasuring(
     stopCapture,
     close,
   }: {
-    // the result on screen, with its unsaved changes
+    // the result on screen, with its unsaved changes or while it saves them
     resultView: () =>
-      | { hasChanges: boolean; confirmDrop: (drop: () => void) => void }
+      | {
+          hasChanges: boolean;
+          saving: boolean;
+          confirmDrop: (drop: () => void) => void;
+        }
       | null
       | undefined;
     // whether this computer records the session
@@ -77,6 +81,8 @@ export function useLeaveMeasuring(
   function confirmLeave(leave: () => void): boolean {
     const current = session.value;
     const result = resultView();
+    // the page closes on its own once saved, and stays after a failed save
+    if (result?.saving) return false;
     if (current && !detached.value && result?.hasChanges) {
       result.confirmDrop(async () => {
         await discard();

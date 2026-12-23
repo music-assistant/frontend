@@ -70,7 +70,12 @@
     </div>
 
     <div class="grid gap-2">
-      <Button size="lg" :disabled="designing" @click="emit('save')">
+      <Button
+        size="lg"
+        :disabled="designing"
+        :loading="saving"
+        @click="emit('save')"
+      >
         <Check />
         {{
           adjusting
@@ -120,6 +125,7 @@ const props = defineProps<{
   resetting: boolean;
   playing: boolean;
   adjusting: boolean;
+  saving: boolean;
   quieterDb: number | null;
 }>();
 const emit = defineEmits<{

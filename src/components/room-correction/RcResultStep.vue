@@ -32,6 +32,7 @@
           :resetting="resetVariant !== null"
           :playing="playing"
           :adjusting="adjusting"
+          :saving="saving"
           :quieter-db="result.quieter_db[variant] ?? null"
           @set-correction="setCorrection"
           @save="emit('save')"
@@ -60,7 +61,12 @@
             @change="(changes) => changeDesign(changes, null)"
           />
         </div>
-        <Button size="lg" :disabled="designing" @click="emit('save')">
+        <Button
+          size="lg"
+          :disabled="designing"
+          :loading="saving"
+          @click="emit('save')"
+        >
           <Check />
           {{ $t("room_correction.result.save") }}
         </Button>
@@ -148,6 +154,7 @@ const props = defineProps<{
   playerName: string;
   // the server designs the result again for a changed sound or option
   designing: boolean;
+  saving: boolean;
   // the version On plays, when the user picked another one than the session has selected
   pickedVariant?: RoomCorrectionVariant | null;
   // resolves to false when the server refused the preview

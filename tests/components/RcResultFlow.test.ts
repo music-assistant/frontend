@@ -23,7 +23,7 @@ const ResultStep = defineComponent({
   emits: ["save", "design"],
   setup(_, { expose }) {
     expose({ variant: shown });
-    return () => h("div");
+    return () => h("div", h("button", "Save"));
   },
 });
 
@@ -124,4 +124,30 @@ describe("RcResultFlow", () => {
     await flushPromises();
     expect(step().inert).toBe(false);
   });
+
+  it.each([
+    ["the button that saved", "button"],
+    ["the step when no button had it", null],
+  ])(
+    "gives the keyboard focus back after a failed save to %s",
+    async (_, el) => {
+      let fail!: () => void;
+      const save = vi.fn(
+        () => new Promise<void>((resolve) => (fail = resolve)),
+      );
+      const { wrapper } = await mountFlow(save, { profile_id: "profile-1" });
+      const button = wrapper.get("button").element;
+      if (el) button.focus();
+
+      wrapper.findComponent(ResultStep).vm.$emit("save");
+      await nextTick();
+      // the browser takes the focus from what is inert
+      button.blur();
+      expect(document.activeElement).toBe(document.body);
+      fail();
+      await flushPromises();
+
+      expect(document.activeElement).toBe(el ? button : wrapper.element);
+    },
+  );
 });

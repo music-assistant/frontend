@@ -99,6 +99,7 @@ async function mountStep(
       session,
       playerName: "Living room",
       designing,
+      saving: false,
       runPreview,
       ...extra,
     },
@@ -305,6 +306,19 @@ describe("RcResultStep", () => {
     await goBack();
     expect(confirmations).toHaveBeenCalledOnce();
     expect(wrapper.emitted("discard")).toHaveLength(1);
+  });
+
+  it("shows that it saves on both screens", async () => {
+    const { wrapper, button, openAdjust } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+    );
+    const busy = () => button("Save").attributes("aria-busy");
+    expect(busy()).toBeUndefined();
+
+    await wrapper.setProps({ saving: true });
+    expect(busy()).toBe("true");
+    await openAdjust();
+    expect(busy()).toBe("true");
   });
 
   it("asks before leaving a saved correction it could not compare against", async () => {
