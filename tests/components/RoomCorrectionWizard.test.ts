@@ -26,6 +26,7 @@ import {
   minimizeSession,
   restoreSession,
 } from "@/composables/room-correction/useMinimizedSession";
+import { ApiCommandError } from "@/plugins/api/errors";
 import { eventbus } from "@/plugins/eventbus";
 import { store } from "@/plugins/store";
 import { $t } from "@/plugins/i18n";
@@ -45,6 +46,7 @@ const { state, client, companion } = vi.hoisted(() => ({
     live: null as unknown as Ref<RoomCorrectionSession | null>,
     refusal: null as string | null,
     cancelFails: false,
+    resumes: true,
     start: vi.fn(),
     discard: vi.fn<() => void>(),
     detach: vi.fn(),
@@ -96,7 +98,7 @@ vi.mock(
             return true;
           },
           start: state.start,
-          resume: vi.fn(async () => true),
+          resume: vi.fn(async () => state.resumes),
           detach: state.detach,
           cancel: end(state.cancel),
           discard: end(state.discard),
@@ -129,6 +131,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   state.refusal = null;
   state.cancelFails = false;
+  state.resumes = true;
   state.saves = false;
   // the desktop app; a browser answers null
   companion.listCompanionAudioInputs.mockResolvedValue([]);
@@ -651,6 +654,26 @@ describe("RoomCorrectionWizard", () => {
     mountWizard(comparing, { resumeSessionId: "session-1" });
     await flushPromises();
 
+    expect(minimizedSession.value).toBeNull();
+  });
+
+  it("keeps the bar when the result cannot open, until the server says it is gone", async () => {
+    state.resumes = false;
+    client.get.mockRejectedValue(new Error("Disconnected"));
+    minimizeSession(sessionIn("result", { result: roomCorrectionResult() }));
+
+    const wrapper = mountWizard(null, { resumeSessionId: "session-1" });
+    await flushPromises();
+    expect(wrapper.emitted("close")).toHaveLength(1);
+    expect(minimizedSession.value?.sessionId).toBe("session-1");
+
+    client.get.mockRejectedValue(
+      new ApiCommandError("Unknown session", 0, undefined, {
+        code: "unknown_session",
+      }),
+    );
+    mountWizard(null, { resumeSessionId: "session-1" });
+    await flushPromises();
     expect(minimizedSession.value).toBeNull();
   });
 

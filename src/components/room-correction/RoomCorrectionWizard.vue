@@ -153,6 +153,7 @@ import type {
 } from "@/composables/room-correction/types";
 import { useMeasuring } from "@/composables/room-correction/useMeasuring";
 import {
+  dropGoneSession,
   minimizedSession,
   minimizeSession,
   restoreSession,
@@ -377,10 +378,14 @@ async function tryAgain() {
 }
 
 async function openSession(sessionId: string) {
-  if (minimizedSession.value?.sessionId === sessionId) restoreSession();
   opening.value = true;
   const opened = await resume(sessionId);
   opening.value = false;
+  // the bar holds the only controls of what plays, so it stays while the result cannot open
+  if (minimizedSession.value?.sessionId === sessionId) {
+    if (opened) restoreSession();
+    else void dropGoneSession();
+  }
   if (!opened) emit("close");
 }
 

@@ -148,6 +148,23 @@ export async function closeMinimizedSession() {
   else if (minimized.value === current) clear();
 }
 
+/** Takes the bar away if the server no longer knows its session. */
+export async function dropGoneSession() {
+  const current = minimized.value;
+  if (!current) return;
+  try {
+    await serverClient.get(current.sessionId);
+  } catch (err) {
+    // any other failure leaves the bar, which reads the session again on a reconnect
+    if (
+      commandErrorCode(err) === "unknown_session" &&
+      minimized.value === current
+    ) {
+      clear();
+    }
+  }
+}
+
 /** Takes the session out of the bar to open it again, returning it. */
 export function restoreSession(): MinimizedSession | null {
   const restored = minimized.value;
