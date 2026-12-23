@@ -46,7 +46,11 @@ const ERROR_CODES: Record<
   idle_closed: true,
 };
 // the blind comparison's codes are no values of the error enum
-const BLIND_ERROR_CODES = ["listen_longer", "restarting_player"];
+const BLIND_ERROR_CODES = [
+  "listen_longer",
+  "between_tracks",
+  "restarting_player",
+];
 
 describe("errorMessage", () => {
   it("has a text of its own for every error code", () => {

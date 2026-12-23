@@ -4425,6 +4425,7 @@
             "idle_closed": "The measurement closed after 30 minutes without activity.",
             "idle_closed_adjust": "Adjusting closed after 30 minutes without activity.",
             "listen_longer": "Listen to both sounds a little longer, then answer.",
+            "between_tracks": "This track is about to end. Try again when the next one plays.",
             "restarting_player": "This speaker pauses the music at every switch, so it cannot compare blindly.",
             "unknown": "Something went wrong. Try again."
         },
