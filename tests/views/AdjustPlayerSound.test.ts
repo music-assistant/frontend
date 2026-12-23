@@ -137,6 +137,17 @@ describe("AdjustPlayerSound", () => {
     await settle(router, "/room/player-1");
   });
 
+  it("drops another device's session it followed before for its own result", async () => {
+    const { router, wizard } = await openFrom("/", [
+      "/adjust/player-1?session=session-1",
+    ]);
+
+    wizard.vm.$emit("result", "session-2");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query).toEqual({ resume: "session-2" });
+  });
+
   it("opens on Listen after a reload on a screen of the result", async () => {
     const { router } = await openFrom("/room/player-1", [
       "/adjust/player-1",

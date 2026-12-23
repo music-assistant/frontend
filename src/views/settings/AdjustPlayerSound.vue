@@ -14,7 +14,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from "vue";
-import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
+import {
+  onBeforeRouteLeave,
+  useRoute,
+  useRouter,
+  type LocationQueryRaw,
+} from "vue-router";
 import RoomCorrectionWizard from "@/components/room-correction/RoomCorrectionWizard.vue";
 import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import { api } from "@/plugins/api";
@@ -63,7 +68,10 @@ async function rememberResult(sessionId: string) {
   if (sessionId === resumeSessionId.value) return;
   // Try again can measure anew on a screen the result before was left on
   await backToListen();
-  await router.replace({ query: { ...route.query, resume: sessionId } });
+  const query: LocationQueryRaw = { ...route.query, resume: sessionId };
+  // another device's session this page followed before Try again
+  delete query.session;
+  await router.replace({ query });
 }
 
 // the wizard leaves no history entry of its own, so back from the room correction page never opens it again
