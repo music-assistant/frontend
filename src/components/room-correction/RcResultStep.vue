@@ -105,12 +105,22 @@ const emit = defineEmits<{
   discard: [];
 }>();
 
-const TITLES: Record<ResultScreen, string> = {
+type Screen = Exclude<ResultScreen, "name">;
+const TITLES: Record<Screen, string> = {
   listen: "room_correction.result.listen.title",
   adjust: "room_correction.adjust_sound",
 };
 
-const { screen, open, back } = useResultScreen();
+const { screen: routed, open, back } = useResultScreen();
+// the name step covers the screen it was opened from
+const screen = ref<Screen>("listen");
+watch(
+  routed,
+  (next) => {
+    if (next !== "name") screen.value = next;
+  },
+  { immediate: true },
+);
 const { variant, correctionOn, pending, setCorrection } = useResultPreview(
   () => props.session,
   props.runPreview,

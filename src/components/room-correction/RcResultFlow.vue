@@ -8,9 +8,14 @@
         />
       </CardHeader>
       <CardContent class="grid gap-6 p-6 max-sm:p-4">
-        <RcSaveStep :player-name="playerName" :busy="busy" @save="saveChoice">
+        <RcSaveStep
+          v-model:name="name"
+          :player-name="playerName"
+          :busy="busy"
+          @save="saveChoice"
+        >
           <template #start>
-            <Button type="button" variant="outline" @click="naming = false">
+            <Button type="button" variant="outline" @click="back">
               {{ $t("back") }}
             </Button>
           </template>
@@ -26,7 +31,7 @@
       :designing="designing"
       :run-preview="preview"
       @design="design"
-      @save="naming = true"
+      @save="open('name')"
       @discard="emit('discard')"
     >
       <slot />
@@ -35,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader } from "@/components/ui/card";
 import type {
@@ -44,6 +49,7 @@ import type {
   RoomCorrectionVariant,
 } from "@/composables/room-correction/types";
 import { useResultDesign } from "@/composables/room-correction/useResultDesign";
+import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import type { SessionRun } from "@/composables/room-correction/useRoomCorrectionSession";
 import RcResultStep from "./RcResultStep.vue";
 import RcSaveStep from "./RcSaveStep.vue";
@@ -62,13 +68,15 @@ const { designing, preview, design } = useResultDesign(
   () => props.session,
   props.run,
 );
-const naming = ref(false);
+const { screen, open, back } = useResultScreen();
+const naming = computed(() => screen.value === "name");
+const name = ref("");
 const resultStep = useTemplateRef("resultStep");
 
 // another device can switch the version while the name is typed
-function saveChoice(name: string | null) {
+function saveChoice(chosenName: string | null) {
   const variant = resultStep.value?.variant;
-  if (variant) void props.save(variant, name);
+  if (variant) void props.save(variant, chosenName);
 }
 
 // the button that switched is gone or hidden now, so the keyboard continues at the step it opened

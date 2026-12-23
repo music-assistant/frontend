@@ -2,7 +2,7 @@ import AdjustPlayerSound from "@/views/settings/AdjustPlayerSound.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
-import { createRouter, createWebHashHistory } from "vue-router";
+import { createRouter, createWebHashHistory, type Router } from "vue-router";
 
 vi.mock("@/plugins/api", () => ({ api: { players: {} } }));
 
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 // the page reads the entry before it from the browser's history state
-async function openFrom(path: string) {
+async function openFrom(path: string, pages = ["/adjust/player-1"]) {
   const router = createRouter({
     history: createWebHashHistory(),
     routes: [
@@ -44,7 +44,7 @@ async function openFrom(path: string) {
     ],
   });
   await router.push(path);
-  await router.push("/adjust/player-1");
+  for (const page of pages) await router.push(page);
   const wrapper = mount(
     { template: "<router-view />" },
     {
@@ -54,6 +54,10 @@ async function openFrom(path: string) {
   await flushPromises();
   return { router, wizard: wrapper.findComponent(Wizard) };
 }
+
+// going back in the browser history takes a moment
+const settle = (router: Router, path: string) =>
+  vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(path));
 
 describe("AdjustPlayerSound", () => {
   it("stays until the wizard lets go, then opens the page the user wanted", async () => {
@@ -77,5 +81,30 @@ describe("AdjustPlayerSound", () => {
     await flushPromises();
 
     expect(router.currentRoute.value.fullPath).toBe("/room/player-1");
+  });
+
+  it("closes through the open screens, leaving none of them behind", async () => {
+    confirmLeave.mockReturnValue(true);
+    const { router, wizard } = await openFrom("/room/player-1");
+    await router.push({ query: { screen: "adjust" } });
+    await router.push({ query: { screen: "name" } });
+    const entry = router.options.history.state.position as number;
+
+    wizard.vm.$emit("close");
+    await settle(router, "/room/player-1");
+
+    expect(router.options.history.state.position).toBe(entry - 3);
+  });
+
+  it("opens on Listen after a reload on a screen of the result", async () => {
+    const { router } = await openFrom("/room/player-1", [
+      "/adjust/player-1",
+      "/adjust/player-1?screen=adjust",
+      "/adjust/player-1?screen=name",
+    ]);
+
+    await settle(router, "/adjust/player-1");
+
+    expect(router.options.history.state.back).toBe("/room/player-1");
   });
 });

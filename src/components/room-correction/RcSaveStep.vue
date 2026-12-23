@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useId } from "vue";
+import { useId } from "vue";
 import { Check } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,7 +40,8 @@ const emit = defineEmits<{ save: [name: string | null] }>();
 
 const inputId = useId();
 const hintId = useId();
-const name = ref("");
+// kept by the caller, so going back does not lose what was typed
+const name = defineModel<string>("name", { default: "" });
 function submit() {
   emit("save", name.value.trim() || null);
 }

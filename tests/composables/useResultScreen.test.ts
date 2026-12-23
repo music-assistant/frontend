@@ -1,12 +1,19 @@
 import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import { createMemoryHistory, createRouter } from "vue-router";
+import {
+  createMemoryHistory,
+  createRouter,
+  createWebHashHistory,
+} from "vue-router";
 import { defineComponent, h } from "vue";
 
-async function mountScreen(path = "/adjust?session=session-1") {
+async function mountScreen(
+  path = "/adjust?session=session-1",
+  history = createMemoryHistory(),
+) {
   const router = createRouter({
-    history: createMemoryHistory(),
+    history,
     routes: [
       { path: "/", component: { render: () => null } },
       { path: "/adjust", name: "adjust", component: { render: () => null } },
@@ -55,6 +62,23 @@ describe("useResultScreen", () => {
     router.back();
     await flushPromises();
     expect(router.currentRoute.value.path).toBe("/");
+  });
+
+  it("goes back from the name step to the screen it was opened from", async () => {
+    // only a browser history knows the entry before
+    const { screens } = await mountScreen(
+      "/adjust?session=session-1",
+      createWebHashHistory(),
+    );
+    screens.open("adjust");
+    await flushPromises();
+    screens.open("name");
+    await flushPromises();
+    expect(screens.screen.value).toBe("name");
+
+    await screens.back();
+
+    expect(screens.screen.value).toBe("adjust");
   });
 
   it("shows Listen for a screen it does not know", async () => {

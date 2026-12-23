@@ -6,13 +6,14 @@ import {
   type RouteLocationNormalizedLoaded,
 } from "vue-router";
 
-export type ResultScreen = "listen" | "adjust";
+export type ResultScreen = "listen" | "adjust" | "name";
 
 /** The result screen a route shows, Listen without one. */
 export function routeScreen(
   route: Pick<RouteLocationNormalizedLoaded, "query">,
 ): ResultScreen {
-  return route.query.screen === "adjust" ? "adjust" : "listen";
+  const { screen } = route.query;
+  return screen === "adjust" || screen === "name" ? screen : "listen";
 }
 
 function screenQuery(query: LocationQuery, screen: ResultScreen) {
@@ -31,21 +32,30 @@ export function useResultScreen() {
     void router.push({ query: screenQuery(route.query, next) });
   }
 
-  function back() {
+  /** Goes to the screen before, resolving once it shows. */
+  async function back() {
     if (screen.value === "listen") return;
     const previous = router.options.history.state.back;
-    const resolved =
-      typeof previous === "string" ? router.resolve(previous) : null;
     if (
-      resolved &&
-      resolved.name === route.name &&
-      routeScreen(resolved) === "listen"
+      typeof previous !== "string" ||
+      router.resolve(previous).path !== route.path
     ) {
-      router.back();
-    } else {
-      void router.replace({ query: screenQuery(route.query, "listen") });
+      await router.replace({ query: screenQuery(route.query, "listen") });
+      return;
     }
+    await new Promise<void>((resolve) => {
+      const stop = router.afterEach(() => {
+        stop();
+        resolve();
+      });
+      router.back();
+    });
   }
 
-  return { screen, open, back };
+  /** Goes back to Listen through every screen opened from it, so none stays in the history. */
+  async function backToListen() {
+    while (screen.value !== "listen") await back();
+  }
+
+  return { screen, open, back, backToListen };
 }
