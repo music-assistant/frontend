@@ -162,6 +162,12 @@ import {
 } from "@/composables/room-correction/useRoomCorrectionSession";
 import { useSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { errorMessage } from "@/helpers/room_correction";
+import {
+  deviceSuffix,
+  measuringScreen,
+} from "@/helpers/room_correction_measuring";
+import { eventbus } from "@/plugins/eventbus";
+import { store } from "@/plugins/store";
 import { $t } from "@/plugins/i18n";
 import RcActions from "./RcActions.vue";
 import RcLevelStep from "./RcLevelStep.vue";
@@ -408,9 +414,14 @@ function confirmLeave(leave: () => void): boolean {
 }
 
 function askToStop(end: () => Promise<void>, leave?: () => void) {
+  const other = followed();
   eventbus.emit("deleteConfirmationDialog", {
-    title: $t("room_correction.leave.title"),
-    message: $t("room_correction.leave.text"),
+    title: $t(`room_correction.${other ? "phone.stop_title" : "leave.title"}`),
+    message: $t(
+      other
+        ? `room_correction.phone.stop_text${deviceSuffix(session.value)}`
+        : "room_correction.leave.text",
+    ),
     confirmLabel: $t("room_correction.leave.stop"),
     onConfirm: async () => {
       await end();

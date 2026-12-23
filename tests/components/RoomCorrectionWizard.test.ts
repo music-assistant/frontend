@@ -518,6 +518,10 @@ describe("RoomCorrectionWizard", () => {
     wrapper.findComponent(RcPhoneCheckStep).vm.$emit("cancel");
     await flushPromises();
     expect(state.cancel).not.toHaveBeenCalled();
+    expect(confirmations.mock.calls[0][0]).toMatchObject({
+      title: "Stop the measurement?",
+      message: "The measurement on your phone ends and its spots are lost.",
+    });
 
     await confirmations.mock.calls[0][0].onConfirm();
     expect(state.cancel).toHaveBeenCalledOnce();
