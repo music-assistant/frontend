@@ -1,6 +1,6 @@
 <template>
-  <div class="grid gap-5">
-    <section class="grid gap-2">
+  <div class="grid min-w-0 gap-5">
+    <section class="grid min-w-0 gap-2">
       <div class="grid gap-0.5">
         <h4 class="font-medium">
           {{
@@ -58,13 +58,15 @@
       />
       <RcFindingKeys
         :findings="responseFindings"
+        :after="after"
         :open-note="openNote"
+        :pinned="pinned"
         @hover="hover"
         @pin="pin"
       />
     </section>
 
-    <section v-if="earlySound" class="grid gap-2">
+    <section v-if="earlySound" class="grid min-w-0 gap-2">
       <div class="grid gap-0.5">
         <h4 class="font-medium">
           {{ $t("room_correction.about.early.title") }}
@@ -85,6 +87,7 @@
       <RcFindingKeys
         :findings="echoFindings"
         :open-note="openNote"
+        :pinned="pinned"
         @hover="hover"
         @pin="pin"
       />
@@ -169,8 +172,8 @@ const earlySound = computed(() => {
 });
 const also = computed(() => alsoFound(props.view));
 
-// tapping anywhere but a finding closes the one tapped open
-useEventListener(window, "pointerdown", (event) => {
+// tapping anywhere but a finding closes the one tapped open, scrolling to its note does not
+useEventListener(window, "pointerup", (event) => {
   if (!(event.target as Element | null)?.closest?.("[data-finding]")) {
     pinned.value = null;
   }

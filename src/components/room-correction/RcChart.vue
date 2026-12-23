@@ -1,9 +1,9 @@
 <template>
-  <div class="grid gap-1">
+  <div class="grid min-w-0 gap-1">
     <span class="text-[11px] text-muted-foreground" aria-hidden="true">
       {{ unit }}
     </span>
-    <div ref="plot" class="relative">
+    <div ref="plot" class="relative min-w-0">
       <ChartContainer
         :config="{}"
         role="img"
@@ -73,9 +73,7 @@
         :finding="note.marker.finding"
         :title="note.marker.title"
         :text="note.marker.text"
-        :left="note.left"
-        :y="note.y"
-        :plot-bottom="height - MARGIN.bottom"
+        :place="note.place"
       />
     </div>
     <span class="sr-only" aria-live="polite">{{ spokenNote }}</span>
@@ -182,8 +180,11 @@ const note = computed(() => {
   if (!marker || !width.value) return null;
   return {
     marker,
-    left: ((MARGIN.left + xScale(marker.x)) / width.value) * 100,
-    y: MARGIN.top + yScale(markerY(marker)),
+    place: {
+      left: ((MARGIN.left + xScale(marker.x)) / width.value) * 100,
+      y: MARGIN.top + yScale(markerY(marker)),
+      plotBottom: props.height - MARGIN.bottom,
+    },
   };
 });
 

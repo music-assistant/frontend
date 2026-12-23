@@ -87,8 +87,33 @@ describe("RcAboutRoom", () => {
     await hover(null);
     expect(openNote()).toBe(1);
 
+    // a finger that scrolls never sends the pointerup of a tap
     await wrapper.find("h4").trigger("pointerdown");
+    expect(openNote()).toBe(1);
+    await wrapper.find("h4").trigger("pointerup");
     expect(openNote()).toBeNull();
+  });
+
+  it("shows a clicked note under the buttons too, for phones, and scrolls to it", async () => {
+    const { wrapper, chart, hover } = mountView();
+    const scrolledTo = vi.fn();
+    vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(
+      scrolledTo,
+    );
+
+    await hover(1);
+    expect(wrapper.get('[role="note"]').text()).toContain("rings at 50 Hz");
+    expect(scrolledTo).not.toHaveBeenCalled();
+
+    chart.vm.$emit("pin", 1);
+    await nextTick();
+    expect(scrolledTo).toHaveBeenCalledOnce();
+
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "After correction")!
+      .trigger("click");
+    expect(wrapper.get('[role="note"]').text()).toContain("under control");
   });
 
   it("opens and closes a note with the buttons, as the keyboard does", async () => {
