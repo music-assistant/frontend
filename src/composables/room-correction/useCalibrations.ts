@@ -1,17 +1,19 @@
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { toast } from "vue-sonner";
 import { commandErrorMessage } from "@/helpers/room_correction";
+import { takesCalibration } from "@/helpers/room_correction_measuring";
 import { decodeTextFile } from "@/helpers/text_file";
 import { $t } from "@/plugins/i18n";
 import { serverClient } from "./serverClient";
 import type { RoomCorrectionCalibration, RoomCorrectionSession } from "./types";
 import type { SessionRun } from "./useRoomCorrectionSession";
 
-const LAST_CALIBRATION_KEY = "room_correction_calibration";
+// followed by the name of the microphone the file was used with
+const LAST_CALIBRATION_KEY = "room_correction_calibration:";
 // the server refuses a longer file
 const MAX_FILE_CHARS = 1_000_000;
-// counts the user's picks, which the automatic pick of the last calibration never overrides
-let picks = 0;
+// the user's picks on their way to the server, which the last calibration never overrides
+let picksPending = 0;
 
 /** The microphone calibration files on the server and the one a session measures with. */
 export function useCalibrations(
@@ -23,13 +25,6 @@ export function useCalibrations(
   const picking = ref(false);
 
   const sessionId = () => session().session_id;
-  // the file describes a measurement microphone, so a phone's picks are not kept for the next session
-  const remember = (calibrationId: string | null) => {
-    const capture = session().capture;
-    if (!capture?.connected || capture.platform === "desktop") {
-      storeLast(calibrationId);
-    }
-  };
 
   async function load() {
     try {
@@ -40,13 +35,13 @@ export function useCalibrations(
   }
 
   async function pick(calibrationId: string | null) {
-    picks++;
+    picksPending++;
     picking.value = true;
     const picked = await run(() =>
       serverClient.setCalibration(sessionId(), calibrationId),
     );
     picking.value = false;
-    if (picked) remember(calibrationId);
+    picksPending--;
     return picked;
   }
 
@@ -56,7 +51,7 @@ export function useCalibrations(
       return;
     }
     adding.value = true;
-    picks++;
+    picksPending++;
     // the session stays busy until the file is applied, since measuring would refuse the change
     await run(async () => {
       const stored = await serverClient.addCalibration(
@@ -65,61 +60,115 @@ export function useCalibrations(
       );
       await load();
       await serverClient.setCalibration(sessionId(), stored.calibration_id);
-      remember(stored.calibration_id);
       toast.success($t("room_correction.calibration.added"));
     });
     adding.value = false;
+    picksPending--;
   }
 
   async function remove(calibrationId: string) {
     const removed = await run(() =>
       serverClient.removeCalibration(calibrationId),
     );
-    if (!removed) return;
+    if (!removed) return false;
     toast.success($t("room_correction.calibration.deleted"));
     if (session().calibration?.calibration_id === calibrationId) {
       await pick(null);
     }
     await load();
+    return true;
   }
 
   return { calibrations, adding, picking, load, pick, add, remove };
 }
 
-/** Gives a new session the calibration the last measurement used, when the server still has it. */
-export async function pickLastCalibration(
-  sessionId: () => string,
+/** Keeps a session's calibration to the microphone it was picked for: another one gets the file last used with it, or none. */
+export function useMicCalibration(
+  session: () => RoomCorrectionSession | null,
   run: SessionRun,
+  // whether this page records the session, so that its computer's microphones are known here
+  records: () => boolean,
 ) {
-  const last = readLast();
-  if (!last) return;
-  const id = sessionId();
-  const seen = picks;
-  await run(
-    async () => {
-      const stored = await serverClient.listCalibrations();
-      if (sessionId() !== id || picks !== seen) return;
-      if (stored.some((item) => item.calibration_id === last)) {
-        await serverClient.setCalibration(id, last);
+  // the microphone the session's choice belongs to, null for the next one that connects
+  let chosenFor: string | null | undefined;
+
+  watch(
+    [
+      () => session()?.session_id,
+      () => session()?.calibration?.calibration_id ?? null,
+      () => connectedMic(session()),
+      () => {
+        const current = session();
+        return !!current && takesCalibration(current);
+      },
+    ],
+    ([id, choice, mic, takes], [lastId, lastChoice]) => {
+      const current = session();
+      if (!current) return;
+      if (id !== lastId) {
+        // of an opened session only the microphone it shows is known
+        chosenFor = current.capture?.model ?? (choice ? null : undefined);
+      } else if (choice !== lastChoice) chosenFor = null;
+      if (mic === null) return;
+      if (chosenFor === null) {
+        chosenFor = mic;
+        if (records()) storeLast(mic, choice);
+      } else if (chosenFor !== mic && takes) {
+        chosenFor = mic;
+        void replaceFor(mic, current);
       }
     },
-    { markBusy: false },
+    { immediate: true },
   );
+
+  async function replaceFor(mic: string, before: RoomCorrectionSession) {
+    const id = before.session_id;
+    const old = before.calibration?.calibration_id ?? null;
+    const desktop = before.capture?.platform === "desktop";
+    if (desktop && !records()) return;
+    // a phone records with its own microphone, which no file describes
+    const last = desktop ? readLast(mic) : null;
+    if (last === old) return;
+    await run(
+      async () => {
+        const stored = last ? await serverClient.listCalibrations() : [];
+        const now = session();
+        // a pick made meanwhile, here or on another device, stays
+        if (
+          picksPending ||
+          now?.session_id !== id ||
+          (now.calibration?.calibration_id ?? null) !== old ||
+          connectedMic(now) !== mic
+        ) {
+          return;
+        }
+        const next = stored.some((item) => item.calibration_id === last)
+          ? last
+          : null;
+        if (next !== old) await serverClient.setCalibration(id, next);
+      },
+      { markBusy: false },
+    );
+  }
 }
 
-function readLast(): string | null {
+function connectedMic(session: RoomCorrectionSession | null): string | null {
+  return session?.capture?.connected ? session.capture.model : null;
+}
+
+function readLast(mic: string): string | null {
   try {
-    return localStorage.getItem(LAST_CALIBRATION_KEY);
+    return localStorage.getItem(LAST_CALIBRATION_KEY + mic);
   } catch {
     return null;
   }
 }
 
-function storeLast(calibrationId: string | null) {
+function storeLast(mic: string, calibrationId: string | null) {
+  const key = LAST_CALIBRATION_KEY + mic;
   try {
-    if (calibrationId)
-      localStorage.setItem(LAST_CALIBRATION_KEY, calibrationId);
-    else localStorage.removeItem(LAST_CALIBRATION_KEY);
+    if (calibrationId) localStorage.setItem(key, calibrationId);
+    else localStorage.removeItem(key);
   } catch {
     // the pick is still used for this session
   }
