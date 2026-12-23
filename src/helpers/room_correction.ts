@@ -2,6 +2,7 @@ import type {
   RoomCorrectionOption,
   RoomCorrectionProfile,
   RoomCorrectionResult,
+  RoomCorrectionSession,
   RoomCorrectionSound,
   RoomCorrectionState,
 } from "@/composables/room-correction/types";
@@ -33,11 +34,17 @@ export function textOr(
   return $t(hasText(key) ? key : fallback, values);
 }
 
-export function errorMessage(code: string | null): string {
-  return textOr(
-    `room_correction.errors.${code}`,
-    "room_correction.errors.unknown",
-  );
+export function errorMessage(
+  code: string | null,
+  session?: Pick<RoomCorrectionSession, "profile_id"> | null,
+): string {
+  const key = `room_correction.errors.${code}`;
+  // an adjust session measures nothing, so some errors read differently for it
+  const adjustKey = `${key}_adjust`;
+  if (session?.profile_id && i18n.global.te(adjustKey, "en")) {
+    return $t(adjustKey);
+  }
+  return textOr(key, "room_correction.errors.unknown");
 }
 
 /** The room correction error code of a failed command, undefined when it has none. */
@@ -61,6 +68,13 @@ export function commandErrorMessage(err: unknown): string {
   const code = commandErrorCode(err);
   const key = `room_correction.errors.${code}`;
   return code && hasText(key) ? $t(key) : err.message;
+}
+
+/** Whether a session holds the result of a measurement that is not saved yet. */
+export function isUnsavedResult(
+  session: Pick<RoomCorrectionSession, "state" | "profile_id">,
+): boolean {
+  return session.state === "result" && session.profile_id === null;
 }
 
 export function formatFrequency(hz: number): string {

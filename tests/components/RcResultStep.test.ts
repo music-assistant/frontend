@@ -23,6 +23,16 @@ import {
 
 enableAutoUnmount(afterEach);
 
+const { listProfiles } = vi.hoisted(() => ({ listProfiles: vi.fn() }));
+vi.mock("@/composables/room-correction/serverClient", () => ({
+  serverClient: {
+    listProfiles,
+    getRoomCorrection: vi.fn(() => new Promise(() => {})),
+    subscribeProfiles: vi.fn(() => () => {}),
+    subscribeRoomCorrection: vi.fn(() => () => {}),
+  },
+}));
+
 const confirmations = vi.fn();
 eventbus.on("deleteConfirmationDialog", confirmations);
 afterEach(() => confirmations.mockReset());
@@ -68,7 +78,13 @@ const withOptions = (options: RoomCorrectionOptions) => ({
 async function mountStep(
   session = SESSION,
   designing = false,
-  extra: { pickedVariant?: RoomCorrectionVariant } = {},
+  {
+    profiles,
+    ...extra
+  }: {
+    pickedVariant?: RoomCorrectionVariant;
+    profiles?: Promise<unknown[]>;
+  } = {},
 ) {
   const runPreview = vi.fn(() => Promise.resolve(true));
   const router = createRouter({
@@ -76,11 +92,20 @@ async function mountStep(
     routes: [{ path: "/", component: { render: () => null } }],
   });
   await router.push("/");
+  const saved = {
+    profile_id: "profile-1",
+    name: "Sofa",
+    variant: "parametric",
+    sound: RESULT.design.sound,
+    options: RESULT.design.options,
+  };
+  listProfiles.mockReturnValue(profiles ?? Promise.resolve([saved]));
   const wrapper = mount(RcResultStep, {
     props: {
       session,
       playerName: "Living room",
       designing,
+      saving: false,
       runPreview,
       ...extra,
     },
@@ -268,6 +293,95 @@ describe("RcResultStep", () => {
 
     await confirm();
     expect(wrapper.emitted("discard")).toHaveLength(1);
+  });
+
+  it("leaves a saved correction right away, and asks first once it changed", async () => {
+    const { wrapper, goBack, openAdjust } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+    );
+    expect(wrapper.text()).not.toContain("Discard");
+
+    await goBack();
+    expect(wrapper.emitted("discard")).toHaveLength(1);
+
+    await openAdjust();
+    wrapper.findComponent(RcSoundSetting).vm.$emit("change", {
+      preset: "warm",
+    });
+    await goBack();
+    await goBack();
+    expect(confirmations).toHaveBeenCalledOnce();
+    expect(wrapper.emitted("discard")).toHaveLength(1);
+  });
+
+  it("names the saved correction it changes once that is loaded", async () => {
+    let answer!: (profiles: unknown[]) => void;
+    const { wrapper } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+      false,
+      { profiles: new Promise((resolve) => (answer = resolve)) },
+    );
+    const subtitle = () => wrapper.get("h1 + p").text();
+    expect(subtitle()).toBe("Living room");
+
+    answer([{ profile_id: "profile-1", name: "Sofa" }]);
+    await flushPromises();
+
+    expect(subtitle()).toBe("Living room·Sofa");
+  });
+
+  it("shows that it saves on both screens", async () => {
+    const { wrapper, button, openAdjust } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+    );
+    const busy = () => button("Save").attributes("aria-busy");
+    expect(busy()).toBeUndefined();
+
+    await wrapper.setProps({ saving: true });
+    expect(busy()).toBe("true");
+    await openAdjust();
+    expect(busy()).toBe("true");
+  });
+
+  it("asks before leaving a saved correction it could not compare against", async () => {
+    listProfiles.mockRejectedValueOnce(new Error("Disconnected"));
+    const { goBack } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+    );
+
+    await goBack();
+
+    expect(confirmations).toHaveBeenCalledOnce();
+  });
+
+  it("asks before leaving a saved correction another device deleted", async () => {
+    const { goBack } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+      false,
+      { profiles: Promise.resolve([]) },
+    );
+
+    await goBack();
+
+    expect(confirmations).toHaveBeenCalledOnce();
+  });
+
+  it("asks before leaving changes made before the result step opened again", async () => {
+    const { goBack } = await mountStep(
+      sessionWith(
+        { profile_id: "profile-1" },
+        {
+          design: {
+            ...RESULT.design,
+            sound: { preset: "warm", bass_db: 0, treble_db: 0 },
+          },
+        },
+      ),
+    );
+
+    await goBack();
+
+    expect(confirmations).toHaveBeenCalledOnce();
   });
 
   it("shows a sound change until the server designed it, then the server's sound", async () => {

@@ -151,6 +151,20 @@ describe("RcMinimizedBar", () => {
     );
   });
 
+  it("opens an adjust session again with its saved correction, so a session gone meanwhile opens the correction", async () => {
+    minimizeSession({ ...COMPARING, profile_id: "profile-1" });
+    const { router, wrapper } = await mountBar();
+
+    await button(wrapper, "Back to room correction").trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.params).toEqual({ playerId: "player-1" });
+    expect(router.currentRoute.value.query).toEqual({
+      resume: "session-7",
+      edit: "profile-1",
+    });
+  });
+
   it("keeps the comparison when unsaved changes hold the way back", async () => {
     minimizeSession(COMPARING);
     const { router, wrapper } = await mountBar();

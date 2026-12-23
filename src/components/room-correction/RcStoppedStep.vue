@@ -1,9 +1,5 @@
 <template>
-  <RcStatusPanel
-    tone="warning"
-    :icon="CircleAlert"
-    :title="$t('room_correction.stopped_title')"
-  >
+  <RcStatusPanel tone="warning" :icon="CircleAlert" :title="title">
     <RcIssueAlerts
       v-if="issues.length"
       class="w-full"
@@ -57,6 +53,11 @@ const endedByAnotherDevice = computed(
     (props.session.error === null || props.session.error === "replaced"),
 );
 
+const title = computed(() =>
+  props.session.profile_id
+    ? $t("room_correction.stopped_title_adjust")
+    : $t("room_correction.stopped_title"),
+);
 // what made a failed step fail tells more than the session's error
 const issues = computed(() =>
   props.session.state === "failed"

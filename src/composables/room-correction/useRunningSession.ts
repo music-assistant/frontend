@@ -68,18 +68,34 @@ export function useRunningSession(playerId: () => string) {
   return running;
 }
 
-/** Asks before dropping a player's unsaved result, then drops it. */
+/** Asks before dropping a player's unsaved result or unsaved changes, then drops them. */
 export function confirmDiscard(
-  session: Pick<RoomCorrectionSession, "session_id">,
+  session: Pick<RoomCorrectionSession, "session_id" | "profile_id">,
+  discarded?: () => void,
 ) {
   eventbus.emit("deleteConfirmationDialog", {
-    title: $t("room_correction.result.discard_title"),
-    message: $t("room_correction.unsaved.discard_text"),
+    title: $t(
+      session.profile_id
+        ? "room_correction.unsaved.discard_title_adjust"
+        : "room_correction.result.discard_title",
+    ),
+    message: $t(
+      session.profile_id
+        ? "room_correction.unsaved.discard_text_adjust"
+        : "room_correction.unsaved.discard_text",
+    ),
     confirmLabel: $t("room_correction.unsaved.discard"),
     onConfirm: async () => {
       try {
         await unlessGone(serverClient.discard(session.session_id));
-        toast.success($t("room_correction.unsaved.discarded"));
+        toast.success(
+          $t(
+            session.profile_id
+              ? "room_correction.unsaved.discarded_adjust"
+              : "room_correction.unsaved.discarded",
+          ),
+        );
+        discarded?.();
       } catch (err) {
         toast.error(commandErrorMessage(err));
       }

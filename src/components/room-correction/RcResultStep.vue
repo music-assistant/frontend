@@ -4,8 +4,9 @@
       <RcScreenHeader
         :title="$t(TITLES[screen])"
         :subtitle="playerName"
-        :back="screen !== 'listen'"
-        @back="back"
+        :correction="saved?.name"
+        :back="screen !== 'listen' || adjusting"
+        @back="goBack"
       />
     </CardHeader>
 
@@ -31,6 +32,8 @@
           :designing="designing"
           :resetting="resetVariant !== null"
           :playing="playing"
+          :adjusting="adjusting"
+          :saving="saving"
           :quieter-db="result.quieter_db[variant] ?? null"
           @set-correction="setCorrection"
           @save="emit('save')"
@@ -59,7 +62,12 @@
             @change="(changes) => changeDesign(changes, null)"
           />
         </div>
-        <Button size="lg" :disabled="designing" @click="emit('save')">
+        <Button
+          size="lg"
+          :disabled="designing"
+          :loading="saving"
+          @click="emit('save')"
+        >
           <Check />
           {{ $t("room_correction.result.save") }}
         </Button>
@@ -126,6 +134,7 @@ import type {
 } from "@/composables/room-correction/types";
 import { useAdvancedSettings } from "@/composables/room-correction/useAdvancedSettings";
 import { useResultPreview } from "@/composables/room-correction/useResultPreview";
+import { useRoomCorrectionProfiles } from "@/composables/room-correction/useRoomCorrectionProfiles";
 import {
   useResultScreen,
   type ResultScreen,
@@ -146,6 +155,7 @@ const props = defineProps<{
   playerName: string;
   // the server designs the result again for a changed sound or option
   designing: boolean;
+  saving: boolean;
   // the version On plays, when the user picked another one than the session has selected
   pickedVariant?: RoomCorrectionVariant | null;
   // resolves to false when the server refused the preview
@@ -181,6 +191,10 @@ const playing = computed(
     api.players[props.session.player_id]?.playback_state ===
     PlaybackState.PLAYING,
 );
+// only an adjust session loads the saved profiles to compare against
+const editedProfiles = props.session.profile_id
+  ? useRoomCorrectionProfiles(() => props.session.player_id)
+  : null;
 const root = useTemplateRef("root");
 const correctionSwitch = useTemplateRef("correctionSwitch");
 // changes sent to the server, shown until it has designed them
@@ -195,6 +209,7 @@ const result = computed(() => props.session.result);
 const switching = computed(
   () => pending.value || props.session.preview_switching,
 );
+const adjusting = computed(() => !!props.session.profile_id);
 const sound = computed(() => ({
   ...result.value.design.sound,
   ...pendingSound.value,
@@ -204,7 +219,6 @@ const options = computed(() => ({
   ...pendingOptions.value,
 }));
 const shownVariant = computed(() => resetVariant.value ?? variant.value);
-defineExpose({ variant: shownVariant });
 const advancedStateText = computed(() =>
   correctionOn.value === false &&
   playing.value &&
@@ -230,6 +244,22 @@ const {
   },
 );
 const optionKeys = computed(() => designOptionKeys(result.value));
+
+// the saved correction an adjust session changes, so leaving can tell what it drops
+const saved = computed(() =>
+  editedProfiles?.profiles.value.find(
+    (profile) => profile.profile_id === props.session.profile_id,
+  ),
+);
+// without the saved correction to compare against, there may be changes to lose
+const hasChanges = computed(
+  () =>
+    adjusting.value &&
+    (!saved.value ||
+      shownVariant.value !== saved.value.variant ||
+      differs(sound.value, saved.value.sound) ||
+      differs(options.value, saved.value.options)),
+);
 
 watch(
   () => props.designing,
@@ -287,6 +317,12 @@ function pickStep(step: RoomCorrectionVariant) {
   pickVariant(step);
 }
 
+function goBack() {
+  if (screen.value !== "listen") void back();
+  else if (hasChanges.value) confirmDrop(() => emit("discard"));
+  else emit("discard");
+}
+
 function confirmReset() {
   eventbus.emit("deleteConfirmationDialog", {
     title: $t("room_correction.advanced.reset_title"),
@@ -305,4 +341,22 @@ function confirmDiscard() {
     onConfirm: () => emit("discard"),
   });
 }
+
+/** Asks before unsaved changes of a saved correction are dropped, then calls `drop`. */
+function confirmDrop(drop: () => void | Promise<void>) {
+  eventbus.emit("deleteConfirmationDialog", {
+    title: $t("room_correction.unsaved.discard_title_adjust"),
+    message: $t("room_correction.unsaved.discard_text_adjust"),
+    confirmLabel: $t("room_correction.unsaved.discard"),
+    onConfirm: drop,
+  });
+}
+
+function differs<T extends object>(current: T, before: T): boolean {
+  return (Object.keys(before) as (keyof T)[]).some(
+    (key) => current[key] !== before[key],
+  );
+}
+
+defineExpose({ variant: shownVariant, hasChanges, confirmDrop });
 </script>

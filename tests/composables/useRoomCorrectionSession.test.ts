@@ -2,9 +2,13 @@ import type {
   RoomCorrectionSession,
   RoomCorrectionState,
 } from "@/composables/room-correction/types";
-import { useRoomCorrectionSession } from "@/composables/room-correction/useRoomCorrectionSession";
+import {
+  confirmReplace,
+  useRoomCorrectionSession,
+} from "@/composables/room-correction/useRoomCorrectionSession";
 import { ConnectionLostError, ConnectionState } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
+import { eventbus } from "@/plugins/eventbus";
 import { flushPromises } from "@vue/test-utils";
 import { ref, type Ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +28,7 @@ const { client, toastError } = vi.hoisted(() => ({
     discard: vi.fn(),
     preview: vi.fn(),
     saveProfile: vi.fn(),
+    editProfile: vi.fn(),
     subscribe: vi.fn(),
   },
 }));
@@ -174,6 +179,20 @@ describe("leaving the wizard", () => {
     expect(client.preview).toHaveBeenCalledWith("session-1", null);
     expect(client.cancel).not.toHaveBeenCalled();
     expect(client.discard).not.toHaveBeenCalled();
+  });
+
+  it("leaves an adjusted profile as it was saved", async () => {
+    const { wrapper, roomCorrection } = mountSession();
+    client.editProfile.mockResolvedValue(
+      session("result", { profile_id: "profile-1", preview: "parametric" }),
+    );
+
+    expect(await roomCorrection.edit("profile-1")).toBe(true);
+    wrapper.unmount();
+    await flushPromises();
+
+    expect(client.discard).toHaveBeenCalledWith("session-1");
+    expect(client.preview).not.toHaveBeenCalled();
   });
 
   it.each<RoomCorrectionState>(["applied", "cancelled", "failed"])(
@@ -354,6 +373,25 @@ describe("closing the tab", () => {
 
     expect(client.preview).not.toHaveBeenCalled();
     wrapper.unmount();
+  });
+});
+
+describe("confirmReplace", () => {
+  it.each([
+    [
+      { profile_id: "profile-1" },
+      "A saved correction is being adjusted. Starting a new measurement discards the unsaved changes.",
+    ],
+    [{}, "Starting a new measurement discards the unsaved one."],
+  ])("names what a new measurement ends, for %o", async (fields, text) => {
+    const confirmations = vi.fn();
+    eventbus.on("deleteConfirmationDialog", confirmations);
+    client.get.mockResolvedValue({ ...session("result"), ...fields });
+
+    await confirmReplace("session-1", () => {});
+
+    expect(confirmations.mock.calls[0][0].message).toBe(text);
+    eventbus.off("deleteConfirmationDialog", confirmations);
   });
 });
 
@@ -603,6 +641,28 @@ describe("saving", () => {
 
     expect(await roomCorrection.save("parametric", null)).toBe(true);
     expect(toastError).toHaveBeenCalledWith("The player did not respond");
+    wrapper.unmount();
+  });
+});
+
+describe("adjusting a saved profile", () => {
+  it("asks for the unsaved result to be dealt with first", async () => {
+    client.editProfile.mockRejectedValue(refusal("unsaved_result"));
+    const { wrapper, roomCorrection } = mountSession();
+
+    expect(await roomCorrection.edit("profile-1")).toBe("unsaved");
+    expect(roomCorrection.session.value).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("says that the speaker is being measured, not that a step is impossible", async () => {
+    client.editProfile.mockRejectedValue(refusal("invalid_state"));
+    const { wrapper, roomCorrection } = mountSession();
+
+    expect(await roomCorrection.edit("profile-1")).toBe(false);
+    expect(roomCorrection.refusal.value).toBe(
+      "This speaker is being measured right now. Finish or stop that first.",
+    );
     wrapper.unmount();
   });
 });

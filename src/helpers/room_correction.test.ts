@@ -38,6 +38,8 @@ const ERROR_CODES: Record<
   analysis_failed: true,
   replaced: true,
   no_pair_cancel: true,
+  not_adjustable: true,
+  unsaved_result: true,
   idle_closed: true,
 };
 
@@ -52,6 +54,24 @@ describe("errorMessage", () => {
     expect(errorMessage("new_server_code")).toBe(UNKNOWN);
     expect(errorMessage(null)).toBe(UNKNOWN);
   });
+
+  it("words an idle close for an adjust session, which measures nothing", () => {
+    expect(errorMessage("idle_closed", { profile_id: "profile-1" })).toBe(
+      "Adjusting closed after 30 minutes without activity.",
+    );
+    expect(errorMessage("idle_closed", { profile_id: null })).toBe(
+      "The measurement closed after 30 minutes without activity.",
+    );
+  });
+
+  it.each(["replaced", "unknown_session", "idle_closed", "unknown_profile"])(
+    "speaks of no measurement when an adjust session ends with %s",
+    (code) => {
+      expect(errorMessage(code, { profile_id: "profile-1" })).not.toMatch(
+        /measurement/i,
+      );
+    },
+  );
 });
 
 describe("formatFrequency", () => {

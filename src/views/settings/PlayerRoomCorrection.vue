@@ -12,12 +12,13 @@
           query: { session: sessionId },
         })
     "
-    @continue="
-      (sessionId) =>
+    @continue="continueSession"
+    @adjust="
+      (profileId) =>
         router.push({
           name: 'adjustplayersound',
           params: { playerId },
-          query: { resume: sessionId },
+          query: { edit: profileId },
         })
     "
   />
@@ -33,4 +34,15 @@ const props = defineProps<{ playerId: string }>();
 
 const router = useRouter();
 const player = computed(() => api.players[props.playerId]);
+
+// an adjust session that ended meanwhile opens its profile again
+function continueSession(sessionId: string, profileId: string | null) {
+  void router.push({
+    name: "adjustplayersound",
+    params: { playerId: props.playerId },
+    query: profileId
+      ? { resume: sessionId, edit: profileId }
+      : { resume: sessionId },
+  });
+}
 </script>

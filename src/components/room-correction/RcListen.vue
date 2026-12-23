@@ -70,12 +70,19 @@
     </div>
 
     <div class="grid gap-2">
-      <Button size="lg" :disabled="designing" @click="emit('save')">
+      <Button
+        size="lg"
+        :disabled="designing"
+        :loading="saving"
+        @click="emit('save')"
+      >
         <Check />
         {{
-          correctionOn && playing && !switching
-            ? $t("room_correction.result.listen.save")
-            : $t("room_correction.result.listen.save_unheard")
+          adjusting
+            ? $t("room_correction.result.save")
+            : correctionOn && playing && !switching
+              ? $t("room_correction.result.listen.save")
+              : $t("room_correction.result.listen.save_unheard")
         }}
       </Button>
       <Button size="lg" variant="outline" @click="emit('adjust')">
@@ -84,6 +91,7 @@
       </Button>
     </div>
     <Button
+      v-if="!adjusting"
       variant="link"
       size="sm"
       class="justify-self-center font-normal text-muted-foreground hover:text-foreground"
@@ -116,6 +124,8 @@ const props = defineProps<{
   // the version a reset picks plays only once this page has seen the new design
   resetting: boolean;
   playing: boolean;
+  adjusting: boolean;
+  saving: boolean;
   quieterDb: number | null;
 }>();
 const emit = defineEmits<{

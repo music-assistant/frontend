@@ -82,7 +82,7 @@ export const serverClient = {
     sound: RoomCorrectionSound | null,
     options: RoomCorrectionOptions | null,
   ) => sessionCommand("design", { session_id: sessionId, sound, options }),
-  // ends the session, null lets the server name the new profile
+  // ends the session, null lets the server name a new profile or keep an adjusted one's name
   saveProfile: (
     sessionId: string,
     variant: RoomCorrectionVariant,
@@ -91,6 +91,13 @@ export const serverClient = {
     api.sendCommand<RoomCorrectionProfile>(
       "room_correction/profiles/save",
       { session_id: sessionId, variant, name },
+      OWN_ERRORS,
+    ),
+  // opens a saved profile in a new session at its result
+  editProfile: (profileId: string) =>
+    api.sendCommand<RoomCorrectionSession>(
+      "room_correction/profiles/edit",
+      { profile_id: profileId },
       OWN_ERRORS,
     ),
   subscribe: (

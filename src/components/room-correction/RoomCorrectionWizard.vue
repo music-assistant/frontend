@@ -8,6 +8,7 @@
     <Card class="mx-auto w-full max-w-2xl gap-0 py-0">
       <RcResultFlow
         v-if="resultSession"
+        ref="resultView"
         :session="resultSession"
         :player-name="playerName"
         :picked-variant="pickedVariant"
@@ -38,8 +39,16 @@
           <AlertDescription>{{ sessionErrorMessage }}</AlertDescription>
         </Alert>
 
-        <template v-if="loading">
+        <template v-if="loading || (!session && unsavedFirst)">
+          <RcUnsavedResult
+            v-if="!loading && unsavedFirst"
+            class="rounded-lg border p-4"
+            :session="unsavedFirst"
+            @continue="(sessionId) => openSession(sessionId)"
+            @discarded="openProfile"
+          />
           <RcStatusPanel
+            v-else
             tone="busy"
             :title="$t('room_correction.adjust.loading')"
           />
@@ -49,6 +58,16 @@
                 {{ $t("cancel") }}
               </Button>
             </template>
+          </RcActions>
+        </template>
+
+        <template v-else-if="!session && opens">
+          <Alert v-if="refusal" variant="warning">
+            <TriangleAlert />
+            <AlertDescription>{{ refusal }}</AlertDescription>
+          </Alert>
+          <RcActions>
+            <Button @click="emit('close')">{{ $t("close") }}</Button>
           </RcActions>
         </template>
 
@@ -73,8 +92,8 @@
           <RcStatusPanel
             tone="success"
             :icon="CircleCheck"
-            :title="$t('room_correction.result.applied_title')"
-            :description="$t('room_correction.result.applied_text')"
+            :title="$t(`room_correction.result.${appliedKey}_title`)"
+            :description="$t(`room_correction.result.${appliedKey}_text`)"
           />
           <RcActions>
             <Button @click="emit('close')">
@@ -140,7 +159,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { CircleCheck, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -174,6 +193,7 @@ import RcSetupStep from "./RcSetupStep.vue";
 import RcStatusPanel from "./RcStatusPanel.vue";
 import RcStepIndicator from "./RcStepIndicator.vue";
 import RcStoppedStep from "./RcStoppedStep.vue";
+import RcUnsavedResult from "./RcUnsavedResult.vue";
 
 const props = defineProps<{
   playerId: string;
@@ -182,6 +202,8 @@ const props = defineProps<{
   joinSessionId?: string;
   // this device's own session with a result, opened again
   resumeSessionId?: string;
+  // a saved profile to adjust, saved in place
+  editProfileId?: string;
 }>();
 const emit = defineEmits<{
   close: [];
@@ -199,20 +221,27 @@ const { session, detached, busy, refusal, run, start, discard, save } = control;
 const sessionId = () => session.value?.session_id ?? "";
 const steps = useMeasuring(sessionId, run);
 const capture = useNativeCapture(sessionId);
+const resultView = useTemplateRef("resultView");
 const { stopMeasuring, confirmLeave } = useLeaveMeasuring(control, {
+  resultView: () => resultView.value,
   records: () => canStopCapture.value,
   stopCapture: capture.stop,
   close: () => emit("close"),
 });
-const { opens, loading, pickedVariant, tryAgain, minimize } = useOpenedSession(
-  props,
-  control,
-  {
-    close: () => emit("close"),
-    minimize: (id, joined) => emit("minimize", id, joined),
-    leave: () => capture.stop(),
-  },
-);
+const {
+  opens,
+  loading,
+  unsavedFirst,
+  pickedVariant,
+  tryAgain,
+  openProfile,
+  openSession,
+  minimize,
+} = useOpenedSession(props, control, {
+  close: () => emit("close"),
+  minimize: (id, joined) => emit("minimize", id, joined),
+  leave: () => capture.stop(),
+});
 
 // a client that cannot record has nothing to set up, so a link to this page and Try again
 // lead to the player's corrections
@@ -245,7 +274,12 @@ const { screen, settingVolume, switchingMic, backToSpot, useAnotherMic } =
 const step = computed<WizardStep>(() => {
   const current = session.value;
   if (!current) return opens.value ? "result" : "setup";
-  if (current.state === "result" || current.state === "applied") {
+  // a saved correction being adjusted has no measuring steps, also once it stopped
+  if (
+    current.state === "result" ||
+    current.state === "applied" ||
+    current.profile_id
+  ) {
     return "result";
   }
   return screen.value === "spots" ? "measuring" : "phone_check";
@@ -279,6 +313,10 @@ watch(
   { flush: "sync" },
 );
 
+// an adjusted correction that is off stays off when it is saved
+const appliedKey = computed(() =>
+  session.value?.profile_id ? "updated" : "applied",
+);
 const sessionError = computed(() => {
   const current = session.value;
   if (!current?.error || STOPPED_STATES.has(current.state)) return false;
@@ -290,7 +328,7 @@ const sessionErrorMessage = computed(() => {
   if (current?.state === "cancelled" && !current.error) {
     return $t("room_correction.stopped_elsewhere");
   }
-  return errorMessage(current?.error ?? null);
+  return errorMessage(current?.error ?? null, current);
 });
 
 // the session ends with the save, and with it the view that asked for it

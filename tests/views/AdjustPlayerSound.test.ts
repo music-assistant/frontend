@@ -1,10 +1,26 @@
+import {
+  minimizeSession,
+  restoreSession,
+} from "@/composables/room-correction/useMinimizedSession";
 import AdjustPlayerSound from "@/views/settings/AdjustPlayerSound.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent } from "vue";
 import { createRouter, createWebHashHistory, type Router } from "vue-router";
+import { roomCorrectionSession } from "../fixtures/roomCorrection";
 
-vi.mock("@/plugins/api", () => ({ api: { players: {} } }));
+vi.mock("@/plugins/api", async () => {
+  const { ref } = await import("vue");
+  const { ConnectionState } =
+    await vi.importActual<typeof import("@/plugins/api")>("@/plugins/api");
+  return {
+    api: { players: {}, state: ref(ConnectionState.INITIALIZED) },
+    ConnectionState,
+  };
+});
+vi.mock("@/composables/room-correction/serverClient", () => ({
+  serverClient: { subscribe: vi.fn(() => () => {}) },
+}));
 
 const confirmLeave = vi.fn<(leave: () => void) => boolean>();
 
@@ -21,6 +37,7 @@ const PAGE = { render: () => null };
 
 afterEach(() => {
   confirmLeave.mockReset();
+  restoreSession();
   window.history.replaceState(null, "", "/");
 });
 
@@ -158,5 +175,43 @@ describe("AdjustPlayerSound", () => {
     await settle(router, "/adjust/player-1");
 
     expect(router.options.history.state.back).toBe("/room/player-1");
+  });
+
+  it("puts the edit session in the address, so a reload opens it again", async () => {
+    const { router, wizard } = await openFrom("/", [
+      "/adjust/player-1?edit=profile-1",
+    ]);
+
+    wizard.vm.$emit("result", "session-7");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query).toEqual({
+      edit: "profile-1",
+      resume: "session-7",
+    });
+  });
+
+  it("keeps the adjusted profile when minimizing, so back opens it after the session is gone", async () => {
+    confirmLeave.mockReturnValue(true);
+    const { router, wizard } = await openFrom("/", [
+      "/adjust/player-1?edit=profile-1&resume=session-7",
+    ]);
+
+    minimizeSession(
+      roomCorrectionSession({
+        session_id: "session-7",
+        player_id: "player-1",
+        profile_id: "profile-1",
+      }),
+    );
+    wizard.vm.$emit("minimize", "session-7", false);
+    await flushPromises();
+    router.back();
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query).toEqual({
+        resume: "session-7",
+        edit: "profile-1",
+      }),
+    );
   });
 });

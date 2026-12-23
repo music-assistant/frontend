@@ -26,13 +26,16 @@
     <RcResultStep
       v-show="!naming"
       ref="resultStep"
+      :inert="saving"
+      :aria-busy="saving"
+      :saving="saving"
       :session="session"
       :player-name="playerName"
       :designing="designing"
       :run-preview="preview"
       :picked-variant="pickedVariant"
       @design="design"
-      @save="open('name')"
+      @save="pickChoice"
       @discard="emit('discard')"
       @choose-music="(variant) => emit('chooseMusic', variant)"
     >
@@ -78,12 +81,37 @@ const { designing, preview, design } = useResultDesign(
 const { screen, open, back } = useResultScreen();
 const naming = computed(() => screen.value === "name");
 const name = ref("");
+// a save ends the comparison, so it takes no taps until the save is done
+const saving = ref(false);
 const resultStep = useTemplateRef("resultStep");
 
+async function pickChoice() {
+  // an adjusted profile keeps its name
+  if (props.session.profile_id) {
+    await saveChoice(null);
+    return;
+  }
+  open("name");
+}
+
 // another device can switch the version while the name is typed
-function saveChoice(chosenName: string | null) {
+async function saveChoice(chosenName: string | null) {
   const variant = resultStep.value?.variant;
-  if (variant) void props.save(variant, chosenName);
+  if (!variant) return;
+  const pressed = document.activeElement;
+  saving.value = true;
+  try {
+    await props.save(variant, chosenName);
+  } finally {
+    saving.value = false;
+  }
+  await nextTick();
+  // saving takes the focus from the button, so the keyboard continues there after a failed save
+  if (document.activeElement !== document.body) return;
+  if (pressed instanceof HTMLElement) pressed.focus({ preventScroll: true });
+  if (document.activeElement === document.body) {
+    root.value?.focus({ preventScroll: true });
+  }
 }
 
 // the button that switched is gone or hidden now, so the keyboard continues at the step it opened
@@ -91,5 +119,12 @@ const root = useTemplateRef("root");
 watch(naming, async () => {
   await nextTick();
   root.value?.focus({ preventScroll: true });
+});
+
+defineExpose({
+  hasChanges: computed(() => !!resultStep.value?.hasChanges),
+  saving,
+  confirmDrop: (drop: () => void | Promise<void>) =>
+    resultStep.value?.confirmDrop(drop),
 });
 </script>
