@@ -424,6 +424,9 @@ function buildOutputDisplay(
   const stages: AudioProcessingDisplayStage[] = [];
   const dspPlayerId = dspSettingsPlayerId(playerIds, dependencies);
   const dspLink = dspSettingsLink(dspPlayerId, dependencies);
+  // with the DSP off the only filter is the limiter behind a room correction, which the DSP page does not have
+  const filterPlayerId =
+    dsp.state === DSPState.ENABLED ? dspPlayerId : undefined;
 
   if (shouldShowDSPState(dsp)) {
     stages.push({
@@ -466,7 +469,12 @@ function buildOutputDisplay(
       icon: dspFilterIcon(filter),
       title: dspFilterStageTitle(filter, translate, dependencies.locale),
       subtitleParts: irName ? [irName] : undefined,
-      link: dspFilterLink(dspPlayerId, dsp.filters, filterIndex, dependencies),
+      link: dspFilterLink(
+        filterPlayerId,
+        dsp.filters,
+        filterIndex,
+        dependencies,
+      ),
     });
   }
   if (dsp.loudness_bass_db !== null) {
@@ -479,7 +487,7 @@ function buildOutputDisplay(
         translate,
         dependencies.locale,
       ),
-      link: dspLoudnessLink(dspPlayerId, dependencies),
+      link: dspLoudnessLink(filterPlayerId, dependencies),
     });
   }
   stages.push(...filterStages);

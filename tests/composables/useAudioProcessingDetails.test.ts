@@ -511,6 +511,44 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     }
   });
 
+  it.each([
+    [DSPState.ENABLED, "editplayerdsp"],
+    // the limiter behind a room correction is none of the filters on the DSP page
+    [DSPState.DISABLED, undefined],
+  ])("links the filters of a %s DSP to %s", (state, page) => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["airplay-kitchen"],
+          dsp: audioDSPDetails({
+            state,
+            room_correction_name: "Sofa",
+            loudness_bass_db: 3,
+            filters: [
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: 0,
+              },
+            ],
+          }),
+          output_format: makeFormat(),
+        }),
+      ],
+    });
+    const linkOf = (key: string) =>
+      display.outputPaths[0].stages.find((stage) => stage.key === key)!.link
+        ?.to;
+    const target = page && { name: page, params: { playerId: "kitchen" } };
+
+    expect(linkOf("dsp-filter-0-0")).toEqual(target);
+    expect(linkOf("dsp-loudness-0")).toEqual(target);
+    expect(linkOf("dsp-room-correction-0")).toEqual({
+      name: "playerroomcorrection",
+      params: { playerId: "kitchen" },
+    });
+  });
+
   describe("a filter row's link", () => {
     const peq = (preamp: number): DSPFilter => ({
       type: DSPFilterType.PARAMETRIC_EQ,
