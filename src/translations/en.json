@@ -4068,7 +4068,9 @@
                 "speaker_eq": "Turn off the speaker's own EQ and sound effects.",
                 "volume": "Do not change the volume while it measures.",
                 "music": "Your music stops while it measures and continues afterwards."
-            }
+            },
+            "keep_recordings": "Keep the recordings",
+            "keep_recordings_description": "Stores the microphone's recordings on your server until you delete the saved correction. If the measurement stops or is discarded, they are deleted after 7 days at most."
         },
         "mic": {
             "title": "Connect a microphone",
@@ -4113,11 +4115,15 @@
             "renamed": "Room correction renamed",
             "delete_title": "Delete {0}?",
             "delete_text": "This can't be undone.",
+            "delete_text_recordings": "This can't be undone. The kept recordings of its measurement are deleted too.",
             "deleted": "Room correction deleted",
             "adjust": "Adjust",
             "download_wav": "Download the correction (WAV)",
             "download_apo": "Download for Equalizer APO",
             "exported": "File downloaded",
+            "download_recordings": "Download recordings",
+            "download_failed": "The recordings could not be downloaded.",
+            "downloading_recordings": "Downloading the recordings…",
             "export_failed": "The file could not be downloaded.",
             "experimental": "Room correction is experimental. After an update you may need to measure again."
         },
@@ -4377,6 +4383,7 @@
             "idle_closed_adjust": "Adjusting closed after 30 minutes without activity.",
             "unknown": "Something went wrong. Try again."
         },
+        "kept_recordings_stay": "{text} Any kept recordings stay on your server for up to 7 days.",
         "stopped_title": "Measurement stopped",
         "stopped_title_adjust": "Adjusting stopped",
         "stopped_elsewhere": "Stopped on another device.",

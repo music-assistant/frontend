@@ -7,6 +7,7 @@ import type {
 import { AudioChannel } from "@/plugins/api/interfaces";
 import { roomCorrectionSession } from "../../tests/fixtures/roomCorrection";
 import {
+  hasRecorded,
   issueMessage,
   measuringScreen,
   takesCalibration,
@@ -272,5 +273,47 @@ describe("measuringScreen", () => {
         true,
       ),
     ).toBe("mic");
+  });
+});
+
+describe("hasRecorded", () => {
+  const fresh = roomCorrectionSession({
+    state: "ready",
+    phone_checked: false,
+    spots: [],
+  });
+  const noise = { ...fresh, state: "level" } as const;
+  const check = { ...fresh, state: "phone_check" } as const;
+
+  it("is false until the first recording is done", () => {
+    expect(hasRecorded({ ...fresh, state: "waiting_for_mic" })).toBe(false);
+    expect(hasRecorded(fresh)).toBe(false);
+    expect(hasRecorded(noise, fresh)).toBe(false);
+    expect(
+      hasRecorded({
+        ...check,
+        checks: { ...check.checks, quiet_live: { limit_dbfs: null } },
+      }),
+    ).toBe(false);
+  });
+
+  it("is true once the silence, a check or a spot was recorded", () => {
+    expect(hasRecorded(check)).toBe(true);
+    expect(
+      hasRecorded({
+        ...fresh,
+        checks: { ...fresh.checks, quiet: { ok: true } },
+      }),
+    ).toBe(true);
+    expect(hasRecorded(roomCorrectionSession())).toBe(true);
+  });
+
+  it("counts the noise of the volume step only when it ended by itself or on Stop", () => {
+    expect(hasRecorded(fresh, noise)).toBe(true);
+    expect(hasRecorded({ ...fresh, state: "cancelled" }, noise)).toBe(false);
+    expect(hasRecorded({ ...fresh, error: "capture_lost" }, noise)).toBe(false);
+    expect(hasRecorded({ ...fresh, session_id: "session-2" }, noise)).toBe(
+      false,
+    );
   });
 });

@@ -14,20 +14,23 @@ const passthroughStub = { template: "<div><slot /></div>" };
 const profile = (
   profileId: string,
   equalizerApo: boolean,
+  recordingsKept = false,
 ): RoomCorrectionProfile => ({
   profile_id: profileId,
   name: profileId,
   created_at: 0,
+  session_id: "session-1",
   variant: "parametric",
   sound: { preset: "neutral", bass_db: 0, treble_db: 0 },
   options: {},
   equalizer_apo: equalizerApo,
+  recordings_kept: recordingsKept,
 });
 
-function menuOf(equalizerApo: boolean): string[] {
+function menuOf(equalizerApo: boolean, recordingsKept = false): string[] {
   const wrapper = mount(RcProfileList, {
     props: {
-      profiles: [profile("sofa", equalizerApo)],
+      profiles: [profile("sofa", equalizerApo, recordingsKept)],
       activeId: undefined,
     },
     global: {
@@ -71,9 +74,19 @@ describe("RcProfileList", () => {
     ]);
   });
 
+  it("offers the recordings of a measurement that kept them", () => {
+    expect(menuOf(false, true)).toEqual([
+      "Adjust",
+      "Rename",
+      "Download the correction (WAV)",
+      "Download recordings",
+      "Delete",
+    ]);
+  });
+
   it("offers no downloads over a remote connection", () => {
     apiMock.isRemoteConnection.value = true;
 
-    expect(menuOf(true)).toEqual(["Adjust", "Rename", "Delete"]);
+    expect(menuOf(true, true)).toEqual(["Adjust", "Rename", "Delete"]);
   });
 });

@@ -809,6 +809,77 @@ describe("RoomCorrectionWizard", () => {
     expect(wrapper.emitted("close")).toHaveLength(1);
   });
 
+  it("asks before Stop leaves recordings on the server, once there are any", async () => {
+    const before = {
+      capture: PHONE,
+      recordings_kept: true,
+      phone_checked: false,
+      spots: [],
+    };
+    const wrapper = mountWizard(sessionIn("ready", before));
+
+    state.live.value = sessionIn("phone_check", before);
+    await flushPromises();
+    // a new test volume clears the checks, their recordings stay
+    state.live.value = sessionIn("ready", before);
+    await flushPromises();
+    wrapper.findComponent(RcLevelStep).vm.$emit("cancel");
+    await flushPromises();
+
+    expect(state.cancel).not.toHaveBeenCalled();
+    expect(confirmations.mock.calls[0][0].message).toBe(
+      `${$t("room_correction.leave.text")} Any kept recordings stay on your server for up to 7 days.`,
+    );
+
+    // the measurement ends on its own meanwhile, and its page tells it too
+    state.live.value = sessionIn("cancelled", {
+      ...before,
+      error: "idle_closed",
+    });
+    await flushPromises();
+    expect(wrapper.getComponent(RcStoppedStep).props("recordingsStay")).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ["nothing was recorded", true, "ready"],
+    ["the recordings are not kept", false, "phone_check"],
+  ] as const)("stops without asking when %s", async (_, kept, reached) => {
+    const before = {
+      capture: PHONE,
+      recordings_kept: kept,
+      phone_checked: false,
+      spots: [],
+    };
+    const wrapper = mountWizard(sessionIn("ready", before));
+    state.live.value = sessionIn(reached, before);
+    await flushPromises();
+    state.live.value = sessionIn("ready", before);
+    await flushPromises();
+
+    wrapper.findComponent(RcLevelStep).vm.$emit("cancel");
+    await flushPromises();
+
+    expect(confirmations).not.toHaveBeenCalled();
+    expect(state.cancel).toHaveBeenCalledOnce();
+    expect(wrapper.emitted("close")).toHaveLength(1);
+  });
+
+  it("mentions no recordings when a measurement stopped before it recorded any", async () => {
+    const wrapper = mountWizard(
+      sessionIn("cancelled", {
+        error: "idle_closed",
+        recordings_kept: true,
+        spots: [],
+      }),
+    );
+
+    expect(wrapper.getComponent(RcStoppedStep).props("recordingsStay")).toBe(
+      false,
+    );
+  });
+
   it("shows a correction saved on another device as saved", () => {
     const wrapper = mountWizard(sessionIn("applied", { capture: null }));
 
@@ -1135,7 +1206,7 @@ describe("RoomCorrectionWizard", () => {
     state.start.mockResolvedValueOnce("session-0").mockResolvedValueOnce(null);
     client.get.mockRejectedValue(new Error("Disconnected"));
     const wrapper = mountWizard(null);
-    const options = { mode: "room", mono: true } as const;
+    const options = { mode: "room", mono: true, keepRecordings: true } as const;
 
     wrapper.findComponent(RcSetupStep).vm.$emit("start", options);
     await flushPromises();

@@ -70,6 +70,13 @@
               <FileText />
               {{ $t("room_correction.profiles.download_apo") }}
             </DropdownMenuItem>
+            <DropdownMenuItem
+              v-if="profile.recordings_kept"
+              @click="emit('downloadRecordings', profile)"
+            >
+              <Download />
+              {{ $t("room_correction.profiles.download_recordings") }}
+            </DropdownMenuItem>
           </template>
           <DropdownMenuItem
             variant="destructive"
@@ -87,6 +94,7 @@
 <script setup lang="ts">
 import { computed, useId } from "vue";
 import {
+  Download,
   FileAudio,
   FileText,
   MoreVertical,
@@ -121,6 +129,7 @@ const emit = defineEmits<{
   adjust: [profile: RoomCorrectionProfile];
   rename: [profile: RoomCorrectionProfile];
   download: [profile: RoomCorrectionProfile, file: ProfileFile];
+  downloadRecordings: [profile: RoomCorrectionProfile];
   delete: [profile: RoomCorrectionProfile];
 }>();
 

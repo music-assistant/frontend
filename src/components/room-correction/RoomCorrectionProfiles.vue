@@ -71,6 +71,7 @@
           @adjust="(profile) => adjust(profile.profile_id)"
           @rename="openRename"
           @download="downloadProfileFile"
+          @download-recordings="downloadRecordings"
           @delete="confirmDelete"
         />
       </Card>
@@ -192,6 +193,7 @@ const {
   rename,
   remove,
   downloadProfileFile,
+  downloadRecordings,
 } = useRoomCorrectionProfiles(() => props.playerId);
 // a change of what plays is heard as late as a DSP change of the owning player
 const { applying } = useDSPApplying(() => setting.value?.player_id);
@@ -255,9 +257,19 @@ function adjust(profileId: string) {
 }
 
 function confirmDelete(profile: RoomCorrectionProfile) {
+  // the server keeps the recordings for as long as a saved correction of their measurement is left
+  const lastOfMeasurement = !profiles.value.some(
+    (other) =>
+      other.profile_id !== profile.profile_id &&
+      other.session_id === profile.session_id,
+  );
   eventbus.emit("deleteConfirmationDialog", {
     title: $t("room_correction.profiles.delete_title", [profile.name]),
-    message: $t("room_correction.profiles.delete_text"),
+    message: $t(
+      profile.recordings_kept && lastOfMeasurement
+        ? "room_correction.profiles.delete_text_recordings"
+        : "room_correction.profiles.delete_text",
+    ),
     confirmLabel: $t("delete"),
     onConfirm: () => remove(profile.profile_id),
   });

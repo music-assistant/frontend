@@ -295,6 +295,23 @@ describe("RcResultStep", () => {
     expect(wrapper.emitted("discard")).toHaveLength(1);
   });
 
+  it.each([
+    [false, "You have to measure again to get it back."],
+    [
+      true,
+      "You have to measure again to get it back. Any kept recordings stay on your server for up to 7 days.",
+    ],
+  ])(
+    "says that kept recordings stay only when the measurement keeps them (%s)",
+    async (kept, message) => {
+      const { click } = await mountStep(sessionWith({ recordings_kept: kept }));
+
+      await click("Discard");
+
+      expect(confirmations.mock.calls.at(-1)![0].message).toBe(message);
+    },
+  );
+
   it("leaves a saved correction right away, and asks first once it changed", async () => {
     const { wrapper, goBack, openAdjust } = await mountStep(
       sessionWith({ profile_id: "profile-1" }),

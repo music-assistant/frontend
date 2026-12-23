@@ -15,22 +15,32 @@ function mountStep(refusal: string | null = null) {
 }
 
 describe("RcSetupStep", () => {
-  it("starts measuring the seat unless the room is picked", async () => {
+  it("starts measuring the seat with both switches off by default", async () => {
     const { wrapper, next } = mountStep();
 
     await next.trigger("click");
 
-    expect(wrapper.emitted("start")).toEqual([[{ mode: "seat", mono: false }]]);
+    expect(wrapper.emitted("start")).toEqual([
+      [{ mode: "seat", mono: false, keepRecordings: false }],
+    ]);
   });
 
-  it("starts a mono measurement when the user switches it on", async () => {
-    const { wrapper, next } = mountStep();
+  it.each(["mono", "keepRecordings"])(
+    "starts with %s once the user switches it on",
+    async (option) => {
+      const { wrapper, next } = mountStep();
+      const names = ["mono", "keepRecordings"];
 
-    await wrapper.get('[role="switch"]').trigger("click");
-    await next.trigger("click");
+      await wrapper
+        .findAll('[role="switch"]')
+        [names.indexOf(option)].trigger("click");
+      await next.trigger("click");
 
-    expect(wrapper.emitted("start")).toEqual([[{ mode: "seat", mono: true }]]);
-  });
+      expect(wrapper.emitted("start")).toEqual([
+        [{ mode: "seat", mono: false, keepRecordings: false, [option]: true }],
+      ]);
+    },
+  );
 
   it("shows why the server refused to start, in place", () => {
     const { wrapper } = mountStep(

@@ -25,6 +25,7 @@ const { client, listeners, profileListeners, apiMock } = vi.hoisted(() => {
       renameProfile: vi.fn(),
       deleteProfile: vi.fn(),
       downloadProfileFile: vi.fn(),
+      downloadRecordings: vi.fn(),
       subscribeProfiles: vi.fn(
         (
           callback: (
@@ -61,13 +62,32 @@ vi.mock("@/plugins/i18n", () => ({
     Array.isArray(list) ? [key, ...list].join(" ") : key,
   i18n: { global: { te: () => true } },
 }));
-const { toastError, toastSuccess } = vi.hoisted(() => ({
+const { toastError, toastSuccess, toastLoading } = vi.hoisted(() => ({
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
+  toastLoading: vi.fn(),
 }));
 vi.mock("vue-sonner", () => ({
-  toast: { error: toastError, success: toastSuccess },
+  toast: {
+    error: toastError,
+    success: toastSuccess,
+    loading: toastLoading,
+  },
 }));
+
+/** Catches the downloads of a test instead of running them, and lists their file names. */
+function savedFileNames() {
+  const names: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    names.push(this.download);
+  });
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+  return names;
+}
 
 const profile = (profileId: string) =>
   ({ profile_id: profileId, name: profileId }) as RoomCorrectionProfile;
@@ -308,17 +328,67 @@ describe("useRoomCorrectionProfiles", () => {
     wrapper.unmount();
   });
 
+  it("starts no second download of the recordings while one runs", () => {
+    client.downloadRecordings.mockReturnValue(new Promise(() => {}));
+    const { profiles, wrapper } = mountProfiles();
+
+    void profiles.downloadRecordings(profile("sofa"));
+    void profiles.downloadRecordings(profile("sofa"));
+
+    expect(client.downloadRecordings).toHaveBeenCalledOnce();
+
+    void profiles.downloadRecordings({
+      ...profile("desk"),
+      session_id: "session-2",
+    });
+    expect(client.downloadRecordings).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+  });
+
+  it("saves the downloaded recordings under a safe name and says so", async () => {
+    client.downloadRecordings.mockResolvedValue(new Blob(["zip"]));
+    const names = savedFileNames();
+    toastLoading.mockReturnValue("progress");
+    const { profiles, wrapper } = mountProfiles();
+    toastSuccess.mockClear();
+
+    await profiles.downloadRecordings({ ...profile("sofa"), name: "Sofa/Bed" });
+
+    expect(names).toEqual(["Sofa-Bed-recordings.zip"]);
+    expect(toastSuccess).toHaveBeenCalledExactlyOnceWith(
+      "room_correction.profiles.exported",
+      { id: "progress" },
+    );
+    wrapper.unmount();
+  });
+
+  it("tells once that a download of the recordings failed, and lets the user retry", async () => {
+    client.downloadRecordings.mockRejectedValueOnce(new Error("404"));
+    client.downloadRecordings.mockResolvedValueOnce(new Blob(["zip"]));
+    const names = savedFileNames();
+    toastLoading.mockReturnValue("progress");
+    const { profiles, wrapper } = mountProfiles();
+    toastError.mockClear();
+    toastSuccess.mockClear();
+
+    await profiles.downloadRecordings(profile("sofa"));
+    expect(toastError).toHaveBeenCalledExactlyOnceWith(
+      "room_correction.profiles.download_failed",
+      { id: "progress" },
+    );
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(names).toEqual([]);
+
+    await profiles.downloadRecordings(profile("sofa"));
+    expect(names).toEqual(["sofa-recordings.zip"]);
+    expect(toastSuccess).toHaveBeenCalledOnce();
+    expect(toastError).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+
   it("downloads through a link with a safe name", async () => {
     client.downloadProfileFile.mockResolvedValue(new Blob(["wav"]));
-    const names: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      names.push(this.download);
-    });
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
+    const names = savedFileNames();
     const { profiles, wrapper } = mountProfiles();
     toastSuccess.mockClear();
 
