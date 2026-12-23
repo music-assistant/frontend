@@ -19,16 +19,18 @@ export function useResultPreview(
   const correctionOn = ref<boolean | null>(null);
   // previews this device sent that no session event has shown yet, oldest first
   let sent: (RoomCorrectionVariant | null)[] = [];
-  const unanswered = ref(0);
+  // previews this device sent that the server has not answered yet
+  const unanswered = ref<(RoomCorrectionVariant | null)[]>([]);
   // the session can show a pick before the player follows it, but answers only after
-  const pending = computed(() => unanswered.value > 0);
+  const pending = computed(() => unanswered.value.length > 0);
 
   async function sendPreview(value: RoomCorrectionVariant | null) {
     sent.push(value);
-    unanswered.value++;
+    unanswered.value.push(value);
     await send(value);
     // the server sends a command's events before its answer, so the session now shows what plays
-    if (--unanswered.value === 0) showPreview(session().preview);
+    unanswered.value.splice(unanswered.value.indexOf(value), 1);
+    if (!pending.value) showPreview(session().preview);
   }
 
   function setCorrection(on: boolean) {
@@ -66,7 +68,10 @@ export function useResultPreview(
   );
   watch(
     () => session().result.selected,
-    (selected) => (variant.value = selected),
+    (selected) => {
+      // the server selects the version of an older pick only once that one played
+      if (!unanswered.value.includes(selected)) variant.value = selected;
+    },
   );
 
   return {

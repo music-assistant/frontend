@@ -35,7 +35,7 @@
           @save="emit('save')"
           @adjust="open('adjust')"
           @discard="confirmDiscard"
-          @choose-music="emit('chooseMusic', variant)"
+          @choose-music="emit('chooseMusic', shownVariant)"
         />
       </template>
 
@@ -84,12 +84,13 @@
             <AccordionContent>
               <RcAdvancedSettings
                 :options="options"
-                :variant="variant"
+                :variant="shownVariant"
                 :variants="result.variants"
+                :recommended="result.recommended"
                 :option-keys="optionKeys"
                 :at-defaults="atDefaults"
                 @change-options="(changes) => changeDesign(null, changes)"
-                @pick-variant="pickVariant"
+                @pick-variant="pickStep"
                 @reset="confirmReset"
               />
             </AccordionContent>
@@ -113,6 +114,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader } from "@/components/ui/card";
 import type {
+  RoomCorrectionOption,
   RoomCorrectionOptions,
   RoomCorrectionResult,
   RoomCorrectionSession,
@@ -171,7 +173,6 @@ watch(
 );
 const { variant, correctionOn, pending, setCorrection, pickVariant } =
   useResultPreview(() => props.session, props.runPreview, props.pickedVariant);
-defineExpose({ variant });
 const playing = computed(
   () =>
     api.players[props.session.player_id]?.playback_state ===
@@ -181,7 +182,9 @@ const root = useTemplateRef("root");
 // changes sent to the server, shown until it has designed them
 const pendingSound = ref<Partial<RoomCorrectionSound>>({});
 const pendingOptions = ref<RoomCorrectionOptions>({});
-let previewAfterDesign = false;
+// the version a reset goes back to once the server designed its options
+const resetVariant = ref<RoomCorrectionVariant | null>(null);
+let resetOptions: RoomCorrectionOption[] = [];
 
 const result = computed(() => props.session.result);
 // a pick is heard once the session shows it and tells that its switch is over
@@ -196,6 +199,8 @@ const options = computed(() => ({
   ...result.value.design.options,
   ...pendingOptions.value,
 }));
+const shownVariant = computed(() => resetVariant.value ?? variant.value);
+defineExpose({ variant: shownVariant });
 const {
   changed: changedAdvanced,
   atDefaults,
@@ -203,15 +208,13 @@ const {
 } = useAdvancedSettings(
   () => result.value,
   () => options.value,
-  variant,
+  shownVariant,
   (changes, next) => {
-    const redesigns = Object.keys(changes).length > 0;
-    if (redesigns) changeDesign(null, changes);
-    if (next === variant.value) return;
-    if (!redesigns) return pickVariant(next);
+    resetOptions = Object.keys(changes) as RoomCorrectionOption[];
+    if (!resetOptions.length) return pickStep(next);
     // the server checks a preview against the design options in force until the redesign ends
-    variant.value = next;
-    previewAfterDesign = true;
+    resetVariant.value = next;
+    changeDesign(null, changes);
   },
 );
 const optionKeys = computed(() => designOptionKeys(result.value));
@@ -220,12 +223,15 @@ watch(
   () => props.designing,
   (designing) => {
     if (designing) return;
+    const target = resetVariant.value;
+    // a refused reset leaves the version as it is too
+    const designed = resetOptions.every(
+      (key) => result.value.design.options[key] === pendingOptions.value[key],
+    );
     pendingSound.value = {};
     pendingOptions.value = {};
-    if (previewAfterDesign) {
-      previewAfterDesign = false;
-      pickVariant(variant.value);
-    }
+    resetVariant.value = null;
+    if (target && designed && target !== variant.value) pickVariant(target);
   },
 );
 
@@ -262,6 +268,11 @@ function changeDesign(
     pendingOptions.value = { ...pendingOptions.value, ...optionChanges };
   }
   emit("design", soundChanges, optionChanges);
+}
+
+function pickStep(step: RoomCorrectionVariant) {
+  resetVariant.value = null;
+  pickVariant(step);
 }
 
 function confirmReset() {

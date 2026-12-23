@@ -94,6 +94,7 @@ const props = defineProps<{
   options: RoomCorrectionOptions;
   variant: RoomCorrectionVariant;
   variants: RoomCorrectionResult["variants"];
+  recommended: RoomCorrectionVariant;
   optionKeys: RoomCorrectionOption[];
   atDefaults: boolean;
 }>();
@@ -127,6 +128,6 @@ function stepOn(step: RoomCorrectionVariant): boolean {
 
 function toggleStep(step: RoomCorrectionVariant, on: boolean) {
   const index = STEPS.indexOf(step);
-  emit("pickVariant", on ? step : (STEPS[index - 1] ?? "parametric"));
+  emit("pickVariant", on ? step : (STEPS[index - 1] ?? props.recommended));
 }
 </script>

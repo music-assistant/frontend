@@ -480,7 +480,133 @@ describe("RcResultStep", () => {
     await wrapper.setProps({ designing: true });
     expect(runPreview).not.toHaveBeenCalled();
 
-    await wrapper.setProps({ designing: false });
+    await wrapper.setProps({
+      designing: false,
+      session: sessionWith({ preview: "detailed" }, { selected: "detailed" }),
+    });
     expect(runPreview.mock.calls).toEqual([["parametric"]]);
+  });
+
+  describe("reset while a precision step has not answered", () => {
+    const STRONG = { design: withOptions({ strong_correction: true }) };
+
+    async function resetWhileSwitching(turnOff = false) {
+      const step = await mountStep(
+        sessionWith({ preview: "parametric" }, STRONG),
+      );
+      const answers: (() => void)[] = [];
+      step.runPreview.mockImplementation(
+        () => new Promise((resolve) => answers.push(() => resolve(true))),
+      );
+      await step.openAdvanced();
+      await step.toggle("Full timing").trigger("click");
+      if (turnOff) await step.listen("Off").trigger("click");
+      await step.button("Reset advanced settings").trigger("click");
+      await confirm();
+      await step.wrapper.setProps({ designing: true });
+      const show = async (
+        session: Partial<RoomCorrectionSession>,
+        result: Partial<RoomCorrectionResult>,
+        designing: boolean,
+      ) => {
+        await step.wrapper.setProps({
+          designing,
+          session: sessionWith(session, result),
+        });
+      };
+      const answer = async (index: number) => {
+        answers[index]();
+        await flushPromises();
+      };
+      const fullTiming = () =>
+        step.toggle("Full timing").attributes("aria-checked");
+      return { ...step, show, answer, fullTiming };
+    }
+
+    it("plays the recommended version when the step answers before the design", async () => {
+      const { wrapper, runPreview, advancedTrigger, show, answer, fullTiming } =
+        await resetWhileSwitching();
+
+      await show(
+        { preview: "full_timing" },
+        { ...STRONG, selected: "full_timing" },
+        true,
+      );
+      await answer(0);
+      expect(fullTiming()).toBe("false");
+      expect(advancedTrigger().text()).toBe("Advanced settings");
+
+      await show(
+        { preview: "full_timing" },
+        { selected: "full_timing" },
+        false,
+      );
+      expect(runPreview.mock.calls).toEqual([["full_timing"], ["parametric"]]);
+      expect(wrapper.vm.variant).toBe("parametric");
+    });
+
+    it("plays the recommended version when the step answers after the design", async () => {
+      const { wrapper, runPreview, show, answer, fullTiming } =
+        await resetWhileSwitching();
+
+      await show({ preview: "parametric" }, {}, false);
+      await show(
+        { preview: "full_timing" },
+        { selected: "full_timing" },
+        false,
+      );
+      await answer(0);
+      expect(fullTiming()).toBe("false");
+      expect(wrapper.vm.variant).toBe("parametric");
+
+      await show({ preview: "parametric" }, {}, false);
+      await answer(1);
+      expect(runPreview.mock.calls).toEqual([["full_timing"], ["parametric"]]);
+      expect(wrapper.vm.variant).toBe("parametric");
+    });
+
+    it("keeps the recommended version for On when Off plays before the step answers", async () => {
+      const { wrapper, runPreview, listen, show, answer } =
+        await resetWhileSwitching(true);
+
+      await show({ preview: "parametric" }, {}, false);
+      await show(
+        { preview: "full_timing" },
+        { selected: "full_timing" },
+        false,
+      );
+      await answer(0);
+      await show({ preview: "off" }, { selected: "full_timing" }, false);
+      await answer(1);
+      expect(wrapper.vm.variant).toBe("parametric");
+
+      await listen("On").trigger("click");
+      expect(runPreview).toHaveBeenLastCalledWith("parametric");
+    });
+
+    it("changes neither the options nor the version when the design is refused", async () => {
+      const { wrapper, runPreview, advancedTrigger, show, answer, fullTiming } =
+        await resetWhileSwitching();
+      const full = { ...STRONG, selected: "full_timing" } as const;
+
+      await show({ preview: "full_timing" }, full, true);
+      await answer(0);
+      await show({ preview: "full_timing" }, full, false);
+
+      expect(runPreview.mock.calls).toEqual([["full_timing"]]);
+      expect(wrapper.vm.variant).toBe("full_timing");
+      expect(fullTiming()).toBe("true");
+      expect(advancedTrigger().text()).toBe("Advanced settings 2 changed");
+    });
+
+    it("takes a step picked after the reset", async () => {
+      const { wrapper, runPreview, toggle, show } = await resetWhileSwitching();
+
+      await toggle("More detail").trigger("click");
+      await show({ preview: "parametric" }, {}, false);
+
+      expect(runPreview).toHaveBeenLastCalledWith("detailed");
+      expect(wrapper.vm.variant).toBe("detailed");
+    });
   });
 });
