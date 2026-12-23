@@ -7,7 +7,7 @@ import type {
 
 /** What the result step plays, picked on this device or on another one that shows the same session. */
 export function useResultPreview(
-  session: () => Pick<RoomCorrectionSession, "preview"> & {
+  session: () => Pick<RoomCorrectionSession, "preview" | "error"> & {
     result: Pick<RoomCorrectionResult, "selected">;
   },
   send: (preview: RoomCorrectionVariant | null) => Promise<boolean>,
@@ -23,6 +23,8 @@ export function useResultPreview(
   const unanswered = ref<(RoomCorrectionVariant | null)[]>([]);
   // the session can show a pick before the player follows it, but answers only after
   const pending = computed(() => unanswered.value.length > 0);
+  // the server refuses every preview then
+  const grouped = computed(() => session().error === "grouped_player");
 
   async function sendPreview(value: RoomCorrectionVariant | null) {
     sent.push(value);
@@ -41,7 +43,7 @@ export function useResultPreview(
   function pickVariant(value: RoomCorrectionVariant) {
     variant.value = value;
     // while Off plays, the pick waits for On, as a preview of it would end Off
-    if (correctionOn.value !== false) void sendPreview(value);
+    if (correctionOn.value !== false && !grouped.value) void sendPreview(value);
   }
 
   // only a preview this device did not send changes what is shown, as its own picks show already
@@ -73,6 +75,12 @@ export function useResultPreview(
       if (!unanswered.value.includes(selected)) variant.value = selected;
     },
   );
+  watch(grouped, (inGroup) => {
+    // a version picked meanwhile was kept from the server
+    if (!inGroup && variant.value !== session().result.selected) {
+      pickVariant(variant.value);
+    }
+  });
 
   return {
     variant,
