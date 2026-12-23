@@ -1,7 +1,7 @@
 <template>
   <section class="grid gap-3">
     <div class="grid gap-4 rounded-lg border p-4">
-      <div class="flex min-w-0 items-center gap-3">
+      <div class="flex min-w-0 items-center gap-3 max-sm:flex-wrap">
         <span
           class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground"
         >
@@ -26,7 +26,12 @@
             {{ where }}
           </span>
         </div>
-        <Button variant="outline" size="sm" @click="emit('chooseMusic')">
+        <Button
+          variant="outline"
+          size="sm"
+          class="max-sm:w-full"
+          @click="emit('chooseMusic')"
+        >
           <ListMusic />
           {{ $t("room_correction.result.listen.choose_music") }}
         </Button>
