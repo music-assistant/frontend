@@ -4043,6 +4043,55 @@
     "room_correction": {
         "title": "Room correction",
         "description": "Corrects how this speaker sounds in your room",
+        "adjust_sound": "Adjust the sound",
+        "steps": {
+            "setup": "Setup",
+            "phone_check": "Microphone check",
+            "measuring": "Measuring",
+            "result": "Result",
+            "label": "Steps"
+        },
+        "setup": {
+            "listening": "Listening area",
+            "mode_seat": "My seat",
+            "mode_seat_description": "Best sound where you usually sit. Five spots around your head.",
+            "mode_room": "Whole room",
+            "mode_room_description": "Measure every spot where you listen.",
+            "mode_room_note": "Ear height, not right next to a wall.",
+            "time_note": "Measuring takes about 5 to 10 minutes. Pick a quiet moment.",
+            "volume_note": "The test tones play at the volume you set in the next step.",
+            "mono": "Mono speaker",
+            "mono_description": "Measures and corrects one channel only. For speakers that play mono.",
+            "next": "Next",
+            "checklist_title": "Before you start",
+            "checklist": {
+                "speaker_eq": "Turn off the speaker's own EQ and sound effects.",
+                "volume": "Do not change the volume while it measures.",
+                "music": "Your music stops while it measures and continues afterwards."
+            }
+        },
+        "mic": {
+            "title": "Connect a microphone",
+            "intro": "The test tones are recorded with a microphone.",
+            "lost": "The microphone disconnected. Connect it again, or finish with the spots you have.",
+            "use_this_device": "Use this microphone",
+            "waiting": "Waiting for the microphone",
+            "pick": "Pick a microphone to continue",
+            "connected": "Connected",
+            "computer": "This computer",
+            "computer_description": "Record with a microphone connected to this computer.",
+            "device": "Device",
+            "input": "Input",
+            "input_number": "Input {number}",
+            "no_inputs": "This computer has no audio inputs.",
+            "look_again": "Look again",
+            "list_failed": "The microphones of this computer could not be listed.",
+            "computer_failed": "Could not record with this input.",
+            "rate_too_high": "Set this input to 48 kHz in your system's sound settings.",
+            "permission_denied": "Allow Music Assistant to use the microphone in System Settings, under Privacy & Security, Microphone.",
+            "stop_failed": "The microphone could not be stopped.",
+            "use_another": "Use another microphone"
+        },
         "handover": {
             "not_available": "Measuring isn't available yet. Support in the Music Assistant mobile and desktop apps is still in development."
         },
@@ -4057,6 +4106,7 @@
             "about": "Your room changes how your speakers sound. Room correction measures this where you listen and corrects it.",
             "empty": "No correction yet.",
             "load_failed": "Room correction could not be loaded.",
+            "time_note": "Measuring takes about 5 to 10 minutes.",
             "menu": "More options for {0}",
             "rename": "Rename",
             "name": "Name",
@@ -4069,6 +4119,125 @@
             "exported": "File downloaded",
             "export_failed": "The file could not be downloaded.",
             "experimental": "Room correction is experimental. After an update you may need to measure again."
+        },
+        "volume": {
+            "label": "Test volume",
+            "note": "The test tones play at this volume. Your speaker goes back to its own volume afterwards.",
+            "too_loud": "The test tones were louder than needed. You can turn the volume down.",
+            "too_quiet": "Turning the test volume up would measure more accurately."
+        },
+        "level": {
+            "title": "Set the test volume",
+            "intro": "The speaker plays a steady noise. Turn it up until the microphone hears it well.",
+            "meter": "How well the microphone hears the speaker",
+            "snr": "{value} dB",
+            "seconds_left": "{seconds} s left",
+            "noise_off": "Noise off",
+            "usual_volume": "A normal listening volume usually works.",
+            "start": "Start noise",
+            "start_again": "Start noise again",
+            "stop": "Stop noise",
+            "continue": "Continue",
+            "status": {
+                "idle": {
+                    "title": "Start the noise",
+                    "text": "It plays for up to a minute while you set the volume."
+                },
+                "starting": {
+                    "title": "Starting the noise",
+                    "text": "Some speakers take a few seconds to start."
+                },
+                "settling": {
+                    "title": "Checking the new volume",
+                    "text": "This takes a few seconds."
+                },
+                "not_heard": {
+                    "title": "Speaker not heard yet",
+                    "text": "Turn the volume up slowly. Check that it is on and not muted."
+                },
+                "too_quiet": {
+                    "title": "Too quiet",
+                    "text": "Turn the volume up until the level is good."
+                },
+                "good": {
+                    "title": "Good level",
+                    "text": "Continue when you are ready."
+                },
+                "too_loud": {
+                    "title": "Too loud for the microphone",
+                    "text": "Turn the volume down a little."
+                }
+            }
+        },
+        "check": {
+            "title": "Check the microphone",
+            "intro": "A short check that the room is quiet enough and that the microphone hears the speaker.",
+            "posture": "Take the case off. Hold the phone at ear height, away from your chest.",
+            "posture_stand": "Put the microphone on a stand at ear height.",
+            "quiet": "Quiet check",
+            "mic_test": "Microphone test",
+            "volume": "Volume",
+            "pending": "Waiting",
+            "running": "Running",
+            "ok": "OK",
+            "failed": "Not OK",
+            "not_checked": "Not checked",
+            "compensated": "OK, volume changes corrected",
+            "running_note": "Some speakers take a few seconds to start playing.",
+            "continue_anyway_note": "If you continue anyway, the result may be less accurate.",
+            "room_noise": "Room noise",
+            "room_noise_limit": "Quiet enough while the bar stays left of the mark."
+        },
+        "measure": {
+            "spot": "Spot {current}",
+            "recommended": "{count} spots recommended",
+            "hints": {
+                "seat": "Sit in your usual spot and hold the phone at ear height, away from your chest.",
+                "seat_mic": "Put the microphone where your head is when you sit in your usual spot.",
+                "left": "Move the microphone about 20 cm (8 in) to the left of your first spot.",
+                "right": "Move the microphone about 20 cm (8 in) to the right of your first spot.",
+                "forward": "Move the microphone about 20 cm (8 in) in front of your first spot.",
+                "back": "Move the microphone about 20 cm (8 in) behind your first spot.",
+                "room_first": "Go to a spot where you listen to music.",
+                "room_other": "Go to another spot where you listen.",
+                "unknown": "Move the microphone to the next spot."
+            },
+            "keep_still": "Measuring. Keep the microphone still.",
+            "pilot_note": "A soft steady sound plays along with the test tones. That is intended.",
+            "level_check": "Checking how the {speaker} sounds when it plays quieter",
+            "spot_done": "Spot {index} recorded. Move to the next spot.",
+            "spot_done_room": "Spot {index} recorded. Move to another spot where you listen, or finish.",
+            "spot_repeat": "Spot {index} needs another try. Stay where you are and measure it again.",
+            "spot_go_back": "Spot {index} needs another try. Go back to that spot and measure it again.",
+            "spot_try_again": "Spot {index} needs another try.",
+            "spot_redo": "Go back to spot {index} and measure it again.",
+            "spot_left_out": "Spot {index} is left out. Move to the next spot.",
+            "continue_anyway_note": "If you continue anyway, this spot is left out of the result.",
+            "measure_spot": "Measure spot {index}",
+            "measure_again": "Measure spot {index} again",
+            "skip": "Skip this spot",
+            "change_volume": "Change the test volume",
+            "finish_now": "Finish now",
+            "finish": "Finish",
+            "bass_only": "With fewer than {count} spots only the bass gets corrected.",
+            "stop": "Stop",
+            "computing": "Working out the correction",
+            "level": "Microphone level",
+            "dbfs": "{value} dBFS",
+            "channels": {
+                "FL": "Left",
+                "FR": "Right",
+                "ALL": "Speaker"
+            },
+            "spot_status": {
+                "analyzing": "Spot {index}: recorded, checking",
+                "ok": "Spot {index}: done",
+                "dropped": "Spot {index}: skipped",
+                "repeat": "Spot {index}: repeat",
+                "failed": "Spot {index}: did not pass, left out",
+                "current": "Spot {index}: now",
+                "pending": "Spot {index}: to do"
+            }
         },
         "result": {
             "variants": {
@@ -4087,11 +4256,88 @@
                 "full_timing": {
                     "title": "Full timing"
                 }
-            }
+            },
+            "discard": "Discard",
+            "discard_title": "Discard this measurement?",
+            "discard_text": "You have to measure again to get it back.",
+            "applied_title": "Room correction is on",
+            "applied_text": "Measure again when you move the speakers or the furniture."
+        },
+        "save": {
+            "title": "Save this correction",
+            "recommended": "Your room is measured. This saves the recommended correction.",
+            "text": "It becomes the active room correction of {0}.",
+            "name": "Name (optional)",
+            "name_hint": "Leave empty to name it by date.",
+            "submit": "Save and use",
+            "saved": "Saved as {0}"
+        },
+        "issues": {
+            "speaker_not_heard": "We could not hear the {speaker}. Check that it is on and not muted.",
+            "clipping": "That was too loud for the microphone.",
+            "impulse_noise": "Something made a noise during the measurement.",
+            "recording_hiccup": "The recording had a gap. Measure again.",
+            "phone_moved": "Keep the microphone still until the test tones stop.",
+            "too_noisy": "It is too noisy right now. Turn off fans or the TV and try again.",
+            "too_noisy_sudden_sounds": "Short sounds covered the test tones. Try again.",
+            "too_noisy_steady_noise": "Steady noise covers {low} to {high}. Turn it off and try again.",
+            "too_noisy_weak_speaker": "The {speaker} plays little below {high}, so the correction starts from there.",
+            "too_noisy_quiet_check": "Something made a noise during the quiet check.",
+            "sudden_sound": "A short loud sound happened during the quiet check.",
+            "gain_control_uncorrectable": "The microphone or speaker changes the sound by itself. Turn off sound processing on the speaker, or lower the test volume.",
+            "gain_control_compensated": "The microphone or speaker adjusts its volume by itself. We corrected for it.",
+            "gain_control_unchecked": "We could not check the microphone's own volume control. The result may be less accurate.",
+            "same_spot": "The microphone has not moved since spot {spot}. Move it about 20 cm (8 in), then measure again.",
+            "same_spot_room": "The microphone has not moved since spot {spot}. Move it about 1 m (3 ft), then measure again.",
+            "phone_unsteady": "The microphone moved a little. Rest it on something steady for the next spots.",
+            "speaker_limiter": "The {speaker} turns itself down when it plays loud. Use a lower test volume next time.",
+            "speaker_limiter_repeat": "The {speaker} turns itself down when it plays loud. Lower the test volume and measure this spot again.",
+            "speaker_limiter_repeat_kept": "The {speaker} turns itself down when it plays loud. Measure this spot again, or leave it out with Continue anyway.",
+            "recording_repaired": "Part of the recording got lost and was repaired. No need to measure again.",
+            "level_dependent": "The sound of the {speaker} changes with its volume, mostly in {band}. Turn off loudness or dynamic bass on the speaker.",
+            "level_dependent_any": "The sound of the {speaker} changes with its volume. Turn off loudness or dynamic bass on the speaker.",
+            "speaker_changed": "The {speaker} changed its sound while measuring, as an adaptive EQ does. Turn that off and measure again, or keep this result.",
+            "speaker_rate_unsteady": "The speaker's playback speed wavers. The spot is kept.",
+            "unknown": "Something went wrong with this measurement. Try again."
         },
         "errors": {
+            "no_volume_control": "This speaker has no volume control, so the test tones cannot play at a safe level.",
+            "grouped_player": "This speaker plays in a group. Ungroup it first.",
+            "no_capture": "The microphone is not connected yet. Wait a moment, then try again.",
+            "capture_lost": "The microphone stopped sending sound. Check its connection, then measure this step again.",
+            "invalid_state": "That step is not possible right now. Wait for the current step to end.",
+            "unknown_session": "This measurement is no longer available.",
             "unknown_profile": "This room correction is no longer there.",
+            "too_few_spots": "None of the spots could be used. Measure again.",
+            "playback_failed": "The speaker did not play the test tones. Check that it is on, then measure this step again.",
+            "analysis_failed": "Something went wrong while working out the result.",
+            "replaced": "Another device started or reopened a measurement for this speaker.",
+            "idle_closed": "The measurement closed after 30 minutes without activity.",
             "unknown": "Something went wrong. Try again."
+        },
+        "stopped_title": "Measurement stopped",
+        "stopped_elsewhere": "Stopped on another device.",
+        "running": {
+            "replace_title": "Start a new measurement?",
+            "replace_text": "This speaker already has a measurement or an unsaved result. Starting a new one ends it.",
+            "replace": "Start here"
+        },
+        "try_again": "Try again",
+        "continue_anyway": "Continue anyway",
+        "leave": {
+            "title": "Stop measuring?",
+            "text": "If you leave now, the measurement stops on every device and you have to start again.",
+            "stop": "Stop measuring"
+        },
+        "speakers": {
+            "FL": "left speaker",
+            "FR": "right speaker",
+            "ALL": "speaker"
+        },
+        "sound_bands": {
+            "bass": "the bass",
+            "midrange": "the midrange",
+            "treble": "the treble"
         },
         "sound": {
             "presets": {
@@ -4101,6 +4347,15 @@
             },
             "bass_value": "bass {0} dB",
             "treble_value": "treble {0} dB"
+        },
+        "progress": {
+            "measuring": "Recording",
+            "analyzing": "Checking the recordings",
+            "combining": "Combining the spots",
+            "designing": "Designing the correction",
+            "unknown": "Working",
+            "seconds_left": "About {0} s left",
+            "minutes_left": "About {0} min left"
         }
     }
 }

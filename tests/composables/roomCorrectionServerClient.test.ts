@@ -1,8 +1,10 @@
 import { serverClient } from "@/composables/room-correction/serverClient";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const sendCommand = vi.hoisted(() => vi.fn());
+
 vi.mock("@/plugins/api", () => ({
-  default: { baseUrl: "http://ma.local:8095" },
+  default: { baseUrl: "http://ma.local:8095", sendCommand },
 }));
 vi.mock("@/plugins/auth", () => ({
   default: { getToken: () => "token-1" },
@@ -10,6 +12,18 @@ vi.mock("@/plugins/auth", () => ({
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe("serverClient.start", () => {
+  it("passes on what the user picked", () => {
+    serverClient.start("player-1", { mode: "room", mono: true }, false);
+
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
+      "room_correction/session/start",
+      { player_id: "player-1", mode: "room", mono: true, replace: false },
+      { suppressGlobalError: true },
+    );
+  });
 });
 
 describe("serverClient.downloadProfileFile", () => {

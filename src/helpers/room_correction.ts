@@ -1,12 +1,21 @@
 import type {
   RoomCorrectionProfile,
   RoomCorrectionSound,
+  RoomCorrectionState,
 } from "@/composables/room-correction/types";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { $t, i18n } from "@/plugins/i18n";
 import { formatNumber } from "./audioProcessing";
 
+const HZ_PER_KHZ = 1000;
 const MS_PER_SECOND = 1000;
+
+// the states a session never leaves
+export const ENDED_STATES: ReadonlySet<RoomCorrectionState> = new Set([
+  "applied",
+  "cancelled",
+  "failed",
+]);
 
 function hasText(key: string): boolean {
   // English holds every key, other languages fall back to it
@@ -14,7 +23,7 @@ function hasText(key: string): boolean {
 }
 
 /** The text of a key built from a server value, or of the fallback key when this client has none for it. */
-function textOr(
+export function textOr(
   key: string,
   fallback: string,
   values: Record<string, unknown> = {},
@@ -30,7 +39,7 @@ export function errorMessage(code: string | null): string {
 }
 
 /** The room correction error code of a failed command, undefined when it has none. */
-function commandErrorCode(err: unknown): string | undefined {
+export function commandErrorCode(err: unknown): string | undefined {
   const code = err instanceof ApiCommandError ? err.data?.code : undefined;
   return typeof code === "string" ? code : undefined;
 }
@@ -41,6 +50,11 @@ export function commandErrorMessage(err: unknown): string {
   const code = commandErrorCode(err);
   const key = `room_correction.errors.${code}`;
   return code && hasText(key) ? $t(key) : err.message;
+}
+
+export function formatFrequency(hz: number): string {
+  if (hz < HZ_PER_KHZ) return `${Math.round(hz)} Hz`;
+  return `${formatNumber(hz / HZ_PER_KHZ, 1, i18n.global.locale.value)} kHz`;
 }
 
 function soundSummary(sound: RoomCorrectionSound): string | null {
