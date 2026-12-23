@@ -10,6 +10,7 @@ import {
   errorMessage,
   formatFrequency,
   profileDetails,
+  unlessGone,
 } from "./room_correction";
 
 const UNKNOWN = "Something went wrong. Try again.";
@@ -77,6 +78,23 @@ describe("commandErrorMessage", () => {
     const err = new ApiCommandError("Player is not available", 0);
 
     expect(commandErrorMessage(err)).toBe("Player is not available");
+  });
+});
+
+describe("unlessGone", () => {
+  const refusal = (code: string) =>
+    Promise.reject(new ApiCommandError("refused", 12, undefined, { code }));
+
+  it("takes a session that is gone already for ended", async () => {
+    await expect(unlessGone(refusal("unknown_session"))).resolves.toBe(
+      undefined,
+    );
+  });
+
+  it("passes on why the session could not be ended", async () => {
+    await expect(unlessGone(refusal("invalid_state"))).rejects.toThrow(
+      "refused",
+    );
   });
 });
 

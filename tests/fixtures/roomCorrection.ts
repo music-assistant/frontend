@@ -38,6 +38,7 @@ export function roomCorrectionSession(
     result: null,
     preview: null,
     preview_switching: false,
+    started_at: 0,
     progress: null,
     error: null,
     ...overrides,

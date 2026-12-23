@@ -35,6 +35,7 @@
           @save="emit('save')"
           @adjust="open('adjust')"
           @discard="confirmDiscard"
+          @choose-music="emit('chooseMusic')"
         />
       </template>
 
@@ -103,6 +104,7 @@ const emit = defineEmits<{
   design: [sound: Partial<RoomCorrectionSound>];
   save: [];
   discard: [];
+  chooseMusic: [];
 }>();
 
 type Screen = Exclude<ResultScreen, "name">;

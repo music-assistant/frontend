@@ -33,6 +33,7 @@
       @design="design"
       @save="open('name')"
       @discard="emit('discard')"
+      @choose-music="emit('chooseMusic')"
     >
       <slot />
     </RcResultStep>
@@ -62,7 +63,7 @@ const props = defineProps<{
   save: (variant: RoomCorrectionVariant, name: string | null) => Promise<void>;
   busy: boolean;
 }>();
-const emit = defineEmits<{ discard: [] }>();
+const emit = defineEmits<{ discard: []; chooseMusic: [] }>();
 
 const { designing, preview, design } = useResultDesign(
   () => props.session,

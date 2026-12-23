@@ -15,6 +15,13 @@
       </div>
     </SettingsHeaderCard>
     <div class="grid gap-4 md:gap-6">
+      <Card v-if="leftover" class="px-5 py-5 max-sm:px-4 max-sm:py-4">
+        <RcUnsavedResult
+          :session="leftover"
+          @continue="(sessionId) => emit('continue', sessionId)"
+        />
+      </Card>
+
       <Card class="gap-0 overflow-hidden py-0">
         <CardHeader
           class="flex items-center justify-between gap-3 px-5 pt-5 pb-4 max-sm:px-4 max-sm:pt-4"
@@ -133,12 +140,14 @@ import { Spinner } from "@/components/ui/spinner";
 import type { RoomCorrectionProfile } from "@/composables/room-correction/types";
 import { useCanMeasure } from "@/composables/room-correction/useCanMeasure";
 import { useRoomCorrectionProfiles } from "@/composables/room-correction/useRoomCorrectionProfiles";
+import { useRunningSession } from "@/composables/room-correction/useRunningSession";
 import { useDSPApplying } from "@/composables/useDSPApplying";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import SettingsHeaderCard from "@/views/settings/SettingsHeaderCard.vue";
 import RcAppHandover from "./RcAppHandover.vue";
 import RcProfileList from "./RcProfileList.vue";
+import RcUnsavedResult from "./RcUnsavedResult.vue";
 
 const props = defineProps<{
   playerId: string;
@@ -146,6 +155,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   measure: [];
+  continue: [sessionId: string];
 }>();
 
 const {
@@ -163,7 +173,12 @@ const {
 // a change of what plays is heard as late as a DSP change of the owning player
 const { applying } = useDSPApplying(() => setting.value?.player_id);
 
+const running = useRunningSession(() => props.playerId);
 const canMeasure = useCanMeasure();
+// a result nobody saved or discarded yet, as leaving its page leaves it
+const leftover = computed(() =>
+  running.value?.state === "result" ? running.value : null,
+);
 
 const measureTitle = computed(() =>
   profiles.value.length === 0

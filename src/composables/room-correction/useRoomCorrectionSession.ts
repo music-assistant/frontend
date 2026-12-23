@@ -5,6 +5,7 @@ import {
   commandErrorCode,
   commandErrorMessage,
   ENDED_STATES,
+  unlessGone,
 } from "@/helpers/room_correction";
 import api, { ConnectionLostError, ConnectionState } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
@@ -20,7 +21,8 @@ import type {
 
 export type SessionRun = (
   action: () => Promise<unknown>,
-  options?: { markBusy?: boolean },
+  // quietWhenGone keeps a session the server forgot from being told as an error
+  options?: { markBusy?: boolean; quietWhenGone?: boolean },
 ) => Promise<boolean>;
 
 /** One room correction session of a player: its live state, and how it starts and ends. */
@@ -31,13 +33,20 @@ export function useRoomCorrectionSession(playerId: () => string) {
   const busy = computed(() => running.value > 0);
   // why the server refused to start or open a session
   const refusal = ref<string | null>(null);
+  // leaving here leaves the session as it is on the server
+  const detached = ref(false);
 
   let unsubscribe: (() => void) | undefined;
   let unmounted = false;
   let ending = false;
+  // counts the session's events, since a command's answer can be older than one
+  let events = 0;
 
   // Resolves to false when the command failed, after telling the user why.
-  const run: SessionRun = async (action, { markBusy = true } = {}) => {
+  const run: SessionRun = async (
+    action,
+    { markBusy = true, quietWhenGone = false } = {},
+  ) => {
     if (markBusy) running.value++;
     const before = session.value;
     try {
@@ -53,6 +62,9 @@ export function useRoomCorrectionSession(playerId: () => string) {
       if (code === "unknown_session") {
         // the session the command was for is gone, and this page may have left it already
         if (before && session.value?.session_id === before.session_id) retire();
+        else if (!before && !quietWhenGone) {
+          toast.error(commandErrorMessage(err));
+        }
       } else if (!overtaken) toast.error(commandErrorMessage(err));
       return false;
     } finally {
@@ -65,6 +77,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
     unsubscribe = serverClient.subscribe(sessionId, (updated) => {
       // the wizard shows a session ended elsewhere, never its own ending
       if (ending && ENDED_STATES.has(updated.state)) return;
+      events++;
       session.value = updated;
     });
   }
@@ -85,13 +98,14 @@ export function useRoomCorrectionSession(playerId: () => string) {
     };
   }
 
-  /** Starts a session, resolving to whether the player already has one. */
+  /** Starts a session, resolving to the session the player already has when the server names one. */
   async function start(
     options: RoomCorrectionStartOptions,
     replace = false,
-  ): Promise<boolean> {
+  ): Promise<string | null> {
     running.value++;
     refusal.value = null;
+    detached.value = false;
     try {
       const started = await serverClient.start(playerId(), options, replace);
       if (unmounted) release(started);
@@ -99,14 +113,54 @@ export function useRoomCorrectionSession(playerId: () => string) {
         watchSession(started.session_id);
         session.value = started;
       }
-      return false;
+      return null;
     } catch (err) {
       const existing = existingSessionId(err);
       if (!existing) refusal.value = commandErrorMessage(err);
-      return !!existing;
+      return existing;
     } finally {
       running.value--;
     }
+  }
+
+  /** Opens this device's own session again, resolving to false when it is gone or the server refused. */
+  async function resume(sessionId: string) {
+    detached.value = false;
+    refusal.value = null;
+    const opened = await run(
+      async () => {
+        watchSession(sessionId);
+        const seen = events;
+        const fetched = await serverClient.get(sessionId);
+        if (unmounted) {
+          if (!detached.value) release(fetched);
+        } else if (events === seen) {
+          session.value = fetched;
+        }
+      },
+      // the browser's Forward leads back to a result that ended since
+      { quietWhenGone: true },
+    );
+    const current = session.value;
+    // leaving ended the preview, so a result opened again plays its selected version
+    if (
+      opened &&
+      !unmounted &&
+      current?.state === "result" &&
+      current.result &&
+      current.preview === null &&
+      current.error !== "grouped_player"
+    ) {
+      const selected = current.result.selected;
+      void run(() => serverClient.preview(sessionId, selected), {
+        markBusy: false,
+      });
+    }
+    return opened;
+  }
+
+  function detach() {
+    detached.value = true;
   }
 
   /** Ends the session and drops its result. */
@@ -126,13 +180,18 @@ export function useRoomCorrectionSession(playerId: () => string) {
     session.value = null;
   }
 
-  // leaving cancels a measurement and drops a result
+  // leaving cancels a measurement and ends the preview of a result
   function release(current: RoomCorrectionSession) {
     if (ENDED_STATES.has(current.state)) return;
     const id = current.session_id;
-    const end =
-      current.state === "result" ? serverClient.discard : serverClient.cancel;
-    void run(() => unlessGone(end(id)), { markBusy: false });
+    if (current.state !== "result") {
+      void run(() => unlessGone(serverClient.cancel(id)), { markBusy: false });
+    } else {
+      // the server previews a result on its own once music starts, so the preview ends also while none plays
+      void run(() => unlessGone(serverClient.preview(id, null)), {
+        markBusy: false,
+      });
+    }
   }
 
   /** Saves a version as a profile. Null lets the server name it. */
@@ -177,7 +236,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
   // Closing or reloading the tab unmounts nothing. The server would go on playing an unsaved
   // version, or start one with the next music, until the session was idle for a while.
   useEventListener(window, "pagehide", () => {
-    if (session.value?.state !== "result") return;
+    if (session.value?.state !== "result" || detached.value) return;
     // an unknown version is a blind comparison, which would lose its answers instead of going on after a reload
     if (session.value.preview === "unknown") return;
     // the answer finds no page to show a failure on
@@ -187,15 +246,18 @@ export function useRoomCorrectionSession(playerId: () => string) {
   onBeforeUnmount(() => {
     unmounted = true;
     stopWatching();
-    if (session.value) release(session.value);
+    if (session.value && !detached.value) release(session.value);
   });
 
   return {
     session,
     busy,
     refusal,
+    detached,
     run,
     start,
+    resume,
+    detach,
     cancel,
     discard,
     save,
@@ -203,22 +265,22 @@ export function useRoomCorrectionSession(playerId: () => string) {
 }
 
 /** Asks before a new session replaces the one the player has. */
-export function confirmReplace(replace: () => void) {
+export async function confirmReplace(existingId: string, replace: () => void) {
+  // without the running session's details the dialog asks with the general text
+  const unsaved = await serverClient
+    .get(existingId)
+    .then((running) => running.state === "result")
+    .catch(() => false);
   eventbus.emit("deleteConfirmationDialog", {
     title: $t("room_correction.running.replace_title"),
-    message: $t("room_correction.running.replace_text"),
+    message: $t(
+      unsaved
+        ? "room_correction.unsaved.replace_text"
+        : "room_correction.running.replace_text",
+    ),
     confirmLabel: $t("room_correction.running.replace"),
     onConfirm: replace,
   });
-}
-
-// a server restart forgets the session, so nothing is left to end
-async function unlessGone(ending: Promise<unknown>) {
-  try {
-    await ending;
-  } catch (err) {
-    if (commandErrorCode(err) !== "unknown_session") throw err;
-  }
 }
 
 function existingSessionId(err: unknown): string | null {

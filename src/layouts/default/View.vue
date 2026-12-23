@@ -156,6 +156,17 @@ onMounted(() => {
   padding-bottom: var(--mobile-page-clearance);
 }
 
+/* the last rows scroll clear of a banner floating above the bars as well */
+:root[data-bottom-banner] .content-section {
+  padding-bottom: var(--bottom-banner-height);
+}
+
+:root[data-bottom-banner] .content-section--mobile {
+  padding-bottom: calc(
+    var(--mobile-page-clearance) + var(--bottom-banner-height)
+  );
+}
+
 .content-section--frameless {
   padding-bottom: 0;
 }
