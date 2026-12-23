@@ -53,7 +53,13 @@
         variant="ghost"
         size="icon-sm"
         class="shrink-0 max-sm:self-start"
-        :aria-label="$t('room_correction.minimized.stop')"
+        :aria-label="
+          $t(
+            session?.joined
+              ? 'room_correction.minimized.hide'
+              : 'room_correction.minimized.stop',
+          )
+        "
         :loading="session?.closing"
         @click="closeMinimizedSession"
       >

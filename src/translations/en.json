@@ -4297,6 +4297,7 @@
             "title": "Comparing room correction on {0}",
             "back": "Back to room correction",
             "stop": "Stop comparing",
+            "hide": "Hide comparison bar",
             "not_playing": "Play something on {0} to compare.",
             "idle": "Select Off or On to compare.",
             "on": "Now playing with room correction. Select Off to hear the difference."

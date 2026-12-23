@@ -137,6 +137,20 @@ describe("RcMinimizedBar", () => {
     );
   });
 
+  it("hides only the bar when another device runs the comparison", async () => {
+    minimizeSession(COMPARING, undefined, true);
+    const { wrapper } = await mountBar();
+
+    expect(wrapper.find('[aria-label="Stop comparing"]').exists()).toBe(false);
+    await wrapper.get('[aria-label="Hide comparison bar"]').trigger("click");
+    await flushPromises();
+
+    expect(client.preview).not.toHaveBeenCalled();
+    expect(wrapper.find("[data-testid=room-correction-banner]").exists()).toBe(
+      false,
+    );
+  });
+
   it("keeps the comparison when unsaved changes hold the way back", async () => {
     minimizeSession(COMPARING);
     const { router, wrapper } = await mountBar();
