@@ -433,7 +433,7 @@ describe("RcResultStep", () => {
     expect(wrapper.text()).toContain("More detail");
     expect(wrapper.text()).not.toContain("Bass timing");
     expect(wrapper.text()).toContain(
-      "Timing correction needs at least 3 spots.",
+      'With fewer than 3 spots, timing correction needs "Correct more than the bass" or "Stronger correction" turned on.',
     );
   });
 
@@ -608,5 +608,27 @@ describe("RcResultStep", () => {
       expect(runPreview).toHaveBeenLastCalledWith("detailed");
       expect(wrapper.vm.variant).toBe("detailed");
     });
+  });
+
+  it("repeats what plays beside the advanced settings, for the eye only", async () => {
+    const { wrapper, listen, runPreview, openAdvanced } = await mountStep(
+      sessionWith({ preview: "parametric" }),
+    );
+    await openAdvanced();
+    const lines = () =>
+      wrapper
+        .findAll('[data-testid="advanced-settings"] p[aria-hidden="true"]')
+        .map((line) => line.text());
+    expect(lines()).toEqual(Array(2).fill("This is what you hear now."));
+
+    let answer = (_: boolean) => {};
+    runPreview.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await listen("Off").trigger("click");
+    expect(lines()).toEqual(Array(2).fill("Switching, one moment."));
+
+    await wrapper.setProps({ session: sessionWith({ preview: "off" }) });
+    answer(true);
+    await flushPromises();
+    expect(lines()).toEqual(Array(2).fill("Off: no correction"));
   });
 });

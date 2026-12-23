@@ -5,9 +5,15 @@
     </p>
 
     <section class="grid gap-3 border-t pt-4">
-      <h3 class="text-xs font-semibold text-muted-foreground uppercase">
-        {{ $t("room_correction.advanced.corrected") }}
-      </h3>
+      <div class="grid gap-0.5">
+        <h3 class="text-xs font-semibold text-muted-foreground uppercase">
+          {{ $t("room_correction.advanced.corrected") }}
+        </h3>
+        <!-- repeats the line of the Off/On switch, which is out of view here and announces it -->
+        <p class="min-h-4 truncate text-xs" aria-hidden="true">
+          {{ stateText }}
+        </p>
+      </div>
       <RcDesignOptions
         :options="options"
         :keys="optionKeys"
@@ -23,12 +29,15 @@
         <p class="text-sm text-muted-foreground">
           {{ $t("room_correction.advanced.precision_hint") }}
         </p>
+        <p class="min-h-4 truncate text-xs" aria-hidden="true">
+          {{ stateText }}
+        </p>
       </div>
       <Field
         v-for="step in steps"
         :key="step"
         orientation="horizontal"
-        class="border-l-2 pl-3"
+        class="border-l-2 border-border pl-3"
       >
         <FieldContent>
           <FieldLabel :for="`${formId}-${step}`" class="flex-wrap">
@@ -97,6 +106,8 @@ const props = defineProps<{
   recommended: RoomCorrectionVariant;
   optionKeys: RoomCorrectionOption[];
   atDefaults: boolean;
+  // what plays, or that it changes right now
+  stateText: string;
 }>();
 const emit = defineEmits<{
   changeOptions: [options: RoomCorrectionOptions];

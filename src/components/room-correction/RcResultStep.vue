@@ -42,6 +42,7 @@
       <template v-else-if="screen === 'adjust'">
         <div class="rounded-lg border px-4 py-3">
           <RcCorrectionSwitch
+            ref="correctionSwitch"
             compact
             :correction-on="correctionOn"
             :switching="switching"
@@ -89,6 +90,7 @@
                 :recommended="result.recommended"
                 :option-keys="optionKeys"
                 :at-defaults="atDefaults"
+                :state-text="advancedStateText"
                 @change-options="(changes) => changeDesign(null, changes)"
                 @pick-variant="pickStep"
                 @reset="confirmReset"
@@ -179,6 +181,7 @@ const playing = computed(
     PlaybackState.PLAYING,
 );
 const root = useTemplateRef("root");
+const correctionSwitch = useTemplateRef("correctionSwitch");
 // changes sent to the server, shown until it has designed them
 const pendingSound = ref<Partial<RoomCorrectionSound>>({});
 const pendingOptions = ref<RoomCorrectionOptions>({});
@@ -201,6 +204,14 @@ const options = computed(() => ({
 }));
 const shownVariant = computed(() => resetVariant.value ?? variant.value);
 defineExpose({ variant: shownVariant });
+const advancedStateText = computed(() =>
+  correctionOn.value === false &&
+  playing.value &&
+  !switching.value &&
+  !props.designing
+    ? $t("room_correction.result.listen.preview_off")
+    : (correctionSwitch.value?.stateText ?? ""),
+);
 const {
   changed: changedAdvanced,
   atDefaults,

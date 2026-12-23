@@ -4333,7 +4333,7 @@
             "no_volume_control": "This speaker has no volume control, so the test tones cannot play at a safe level.",
             "grouped_player": "This speaker plays in a group. Ungroup it first.",
             "room_mode": "Timing correction is only available for a single seat.",
-            "quick": "Timing correction needs at least 3 spots.",
+            "quick": "With fewer than 3 spots, timing correction needs \"Correct more than the bass\" or \"Stronger correction\" turned on.",
             "phase_unusable": "Timing correction needs at least one spot where the microphone stays still. Rest it on something and measure again.",
             "no_capture": "The microphone is not connected yet. Wait a moment, then try again.",
             "capture_lost": "The microphone stopped sending sound. Check its connection, then measure this step again.",
@@ -4392,10 +4392,10 @@
                     "description": "A finer correction that follows the room more closely."
                 },
                 "bass_timing": {
-                    "description": "The bass arrives together with the rest."
+                    "description": "Corrects the timing of the bass only."
                 },
                 "full_timing": {
-                    "description": "Low and high notes arrive together."
+                    "description": "Corrects the timing of all notes."
                 }
             }
         },
