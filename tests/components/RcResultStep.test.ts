@@ -1,3 +1,4 @@
+import RcAboutRoom from "@/components/room-correction/RcAboutRoom.vue";
 import RcResultStep from "@/components/room-correction/RcResultStep.vue";
 import RcSoundSetting from "@/components/room-correction/RcSoundSetting.vue";
 import { Slider } from "@/components/ui/slider";
@@ -109,7 +110,11 @@ async function mountStep(
       runPreview,
       ...extra,
     },
-    global: { plugins: [i18n, router] },
+    global: {
+      plugins: [i18n, router],
+      // the chart library does not run in this test environment
+      stubs: { RcRoomResponse: true, RcEarlySound: true },
+    },
     attachTo: document.body,
   });
   const button = (label: string) =>
@@ -145,6 +150,7 @@ async function mountStep(
     await advancedTrigger().trigger("click");
     await flushPromises();
   };
+  const openAbout = () => click("About your room");
   await flushPromises();
   return {
     wrapper,
@@ -161,6 +167,7 @@ async function mountStep(
     toggle,
     advancedTrigger,
     openAdvanced,
+    openAbout,
   };
 }
 
@@ -456,6 +463,20 @@ describe("RcResultStep", () => {
     expect(bass.attributes("aria-valuetext")).toBe("0 dB");
   });
 
+  it("says the room is updating while the next version is designed", async () => {
+    const { wrapper, openAbout } = await mountStep();
+    await openAbout();
+    const updating = () =>
+      [...document.body.querySelectorAll("span")].find(
+        (item) => item.textContent?.trim() === "Updating",
+      )!;
+    expect(updating().classList).toContain("invisible");
+
+    await wrapper.setProps({ designing: true });
+
+    expect(updating().classList).not.toContain("invisible");
+  });
+
   it("offers the design options of the result", async () => {
     const { wrapper, toggle, openAdvanced } = await mountStep(
       sessionWith(
@@ -553,6 +574,28 @@ describe("RcResultStep", () => {
     });
     await listen("On").trigger("click");
     expect(runPreview).toHaveBeenLastCalledWith("parametric");
+  });
+
+  it("says which version About your room shows after another one is picked while Off plays", async () => {
+    const { wrapper, goBack, listen, openAbout, openAdvanced, toggle } =
+      await mountStep(sessionWith({ preview: "off" }));
+    await openAdvanced();
+    await toggle("Bass timing").trigger("click");
+    await goBack();
+    await openAbout();
+    const about = () => wrapper.findComponent(RcAboutRoom).text();
+    expect(about()).toContain(
+      "You picked Bass timing. This still shows Recommended until you switch the room correction to On.",
+    );
+
+    await listen("On").trigger("click");
+    await wrapper.setProps({
+      session: sessionWith(
+        { preview: "bass_timing" },
+        { selected: "bass_timing" },
+      ),
+    });
+    expect(about()).not.toContain("You picked");
   });
 
   it("says why a result offers no timing correction", async () => {

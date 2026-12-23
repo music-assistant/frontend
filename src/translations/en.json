@@ -4413,6 +4413,71 @@
         "adjust": {
             "loading": "Loading the room correction"
         },
+        "about": {
+            "title": "About your room",
+            "subtitle": "What we measured in your room, and what the correction does about it.",
+            "updating": "Updating",
+            "other_version": "You picked {picked}. This still shows {shown} until you switch the room correction to On.",
+            "corrected": "Corrected",
+            "not_corrected": "Not corrected",
+            "response": {
+                "title": "How even your speakers sound at your seat",
+                "title_room": "How even your speakers sound in your room",
+                "label": "The level at your seat from low to high notes, per speaker. {state}: {levels}",
+                "label_room": "The level in your room from low to high notes, per speaker. {state}: {levels}",
+                "levels": "{speaker} {low} to {high} dB",
+                "axis": "dB",
+                "note": "What we measured. A flat line would be a perfect room.",
+                "note_after": "What we expect after correction, calculated from the measurement.",
+                "switch": "Show the room",
+                "before": "Before",
+                "after": "After correction"
+            },
+            "unchanged": {
+                "legend": "Not corrected"
+            },
+            "ringing": {
+                "label": "Ringing at {freq}",
+                "title": "A bass note rings at {freq}",
+                "text": "The room keeps this note going for {before} s. The correction shortens it to {after} s.",
+                "title_after": "The bass note at {freq} is under control",
+                "text_after": "Now fades in {after} s. Before correction it kept going for {before} s."
+            },
+            "echo": {
+                "label": "Echo, {cm} cm longer path",
+                "text": "A hard surface sends the sound a second time. It travels {cm} cm further and arrives {ms} ms late.",
+                "chip": "Something soft there can weaken it",
+                "where_left": "Echo near the left speaker",
+                "where_right": "Echo near the right speaker",
+                "where_both": "Echo, often from the floor, ceiling or wall behind you",
+                "where_single": "Echo from a nearby surface",
+                "spots": "Heard at {spots} of {total} spots."
+            },
+            "early": {
+                "title": "The first moments after a sound",
+                "label": "The sound at your seat in its first 20 ms, per speaker",
+                "label_room": "The sound in your room in its first 20 ms, per speaker",
+                "note": "A bump after the start is an echo from a nearby surface.",
+                "axis": "dB relative to the direct sound",
+                "direct": "direct",
+                "ms": "{ms} ms",
+                "limit": "Correction cannot remove echoes. Something soft on that surface can weaken them."
+            },
+            "also": {
+                "title": "Also found",
+                "louder": "The {speaker} is louder.",
+                "louder_text": "By {db} dB, combined over the spots you measured.",
+                "louder_text_corrected": "By {db} dB at your seat. The correction turns it down to match.",
+                "arrival": "The {speaker} reaches you first.",
+                "arrival_text": "The {speaker} is heard {ms} ms before the {other}. The correction holds it back to match.",
+                "bass_timing": "The bass arrives late.",
+                "bass_timing_text": "{left} ms on the left, {right} ms on the right. {version} brings it to about {after} ms.",
+                "bass_timing_text_single": "By about {before} ms. {version} brings it to about {after} ms.",
+                "optional": "Optional, in Advanced settings",
+                "speaker_bass": "The speaker changes its own bass.",
+                "speaker_bass_text": "Turn off its loudness or extra bass setting for the best result."
+            }
+        },
         "advanced": {
             "title": "Advanced settings",
             "changed": "{count} changed",

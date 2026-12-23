@@ -38,6 +38,7 @@
           @set-correction="setCorrection"
           @save="emit('save')"
           @adjust="open('adjust')"
+          @about="aboutOpen = true"
           @discard="confirmDiscard"
           @choose-music="emit('chooseMusic', shownVariant)"
         />
@@ -109,6 +110,22 @@
         </Accordion>
       </template>
     </CardContent>
+
+    <Dialog v-model:open="aboutOpen">
+      <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{{ $t("room_correction.about.title") }}</DialogTitle>
+          <DialogDescription>
+            {{ $t("room_correction.about.subtitle") }}
+          </DialogDescription>
+        </DialogHeader>
+        <RcAboutRoom
+          :view="aboutView"
+          :picked="correctionOn ? null : variant"
+          :busy="designing"
+        />
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
@@ -124,6 +141,13 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type {
   RoomCorrectionOption,
   RoomCorrectionOptions,
@@ -139,6 +163,7 @@ import {
   useResultScreen,
   type ResultScreen,
 } from "@/composables/room-correction/useResultScreen";
+import { aboutRoomView } from "@/helpers/about_room";
 import {
   designOptionKeys,
   withKeptRecordings,
@@ -147,6 +172,7 @@ import { api } from "@/plugins/api";
 import { PlaybackState } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
+import RcAboutRoom from "./RcAboutRoom.vue";
 import RcAdvancedSettings from "./RcAdvancedSettings.vue";
 import RcCorrectionSwitch from "./RcCorrectionSwitch.vue";
 import RcListen from "./RcListen.vue";
@@ -198,6 +224,7 @@ const playing = computed(
 const editedProfiles = props.session.profile_id
   ? useRoomCorrectionProfiles(() => props.session.player_id)
   : null;
+const aboutOpen = ref(false);
 const root = useTemplateRef("root");
 const correctionSwitch = useTemplateRef("correctionSwitch");
 // changes sent to the server, shown until it has designed them
@@ -247,6 +274,7 @@ const {
   },
 );
 const optionKeys = computed(() => designOptionKeys(result.value));
+const aboutView = computed(() => aboutRoomView(props.session));
 
 // the saved correction an adjust session changes, so leaving can tell what it drops
 const saved = computed(() =>

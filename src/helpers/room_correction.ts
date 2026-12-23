@@ -114,8 +114,10 @@ function soundSummary(sound: RoomCorrectionSound): string | null {
 }
 
 export function signedDb(value: number): string {
-  const text = formatNumber(value, 1, i18n.global.locale.value);
-  return value > 0 ? `+${text}` : text;
+  // the sum turns the -0 that a small cut rounds to into 0
+  const rounded = Math.round(value * 10) / 10 + 0;
+  const text = formatNumber(rounded, 1, i18n.global.locale.value);
+  return rounded > 0 ? `+${text}` : text;
 }
 
 /** When a profile was saved, its version and what differs from the neutral sound, for a list. */
