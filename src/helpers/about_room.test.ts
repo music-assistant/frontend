@@ -81,7 +81,7 @@ describe("alsoFound", () => {
   it("names the louder speaker as corrected only in a seat session", () => {
     const louder = { level_db: 1.6, delay_ms: 0.05, delay_applied: false };
     expect(balance(louder)).toMatchObject({
-      title: "The right speaker is slightly louder.",
+      title: "The right speaker is louder.",
       text: "By 1.6 dB at your seat. The correction turns it down to match.",
       status: "Corrected",
     });

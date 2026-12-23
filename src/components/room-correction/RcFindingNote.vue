@@ -25,8 +25,8 @@ import type { RoomFinding } from "@/helpers/about_room";
 import RcFindingChips from "./RcFindingChips.vue";
 
 const NOTE_LIFT_PX = 60;
-// about the height of a note with four lines of text and two rows of chips
-const NOTE_HEIGHT_PX = 170;
+// about the height of a note with two lines of title, four of text and two rows of chips
+const NOTE_HEIGHT_PX = 205;
 
 const props = defineProps<{
   finding: RoomFinding;

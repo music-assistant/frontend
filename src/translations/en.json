@@ -4445,10 +4445,10 @@
             "echo": {
                 "label": "Echo, {cm} cm longer path",
                 "text": "A hard surface sends the sound a second time. It travels {cm} cm further and arrives {ms} ms late.",
-                "chip": "Something soft on that surface helps",
+                "chip": "Something soft there can weaken it",
                 "where_left": "Echo near the left speaker",
                 "where_right": "Echo near the right speaker",
-                "where_both": "Echo from below, above or behind you",
+                "where_both": "Echo, often from the floor, ceiling or wall behind you",
                 "where_single": "Echo from a nearby surface",
                 "spots": "Heard at {spots} of {total} spots."
             },
@@ -4460,11 +4460,11 @@
                 "axis": "dB relative to the direct sound",
                 "direct": "direct",
                 "ms": "{ms} ms",
-                "limit": "Correction cannot remove echoes. Something soft on that surface can."
+                "limit": "Correction cannot remove echoes. Something soft on that surface can weaken them."
             },
             "also": {
                 "title": "Also found",
-                "louder": "The {speaker} is slightly louder.",
+                "louder": "The {speaker} is louder.",
                 "louder_text": "By {db} dB, combined over the spots you measured.",
                 "louder_text_corrected": "By {db} dB at your seat. The correction turns it down to match.",
                 "arrival": "The {speaker} reaches you first.",

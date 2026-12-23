@@ -148,6 +148,26 @@ describe("RcAboutRoom", () => {
     ).toEqual([undefined, "6 4"]);
   });
 
+  it("advises against echoes only when it found one", async () => {
+    const earlySound = { FL: { ms: [0, 5], db: [0, -8] } };
+    const wrapper = mount(RcAboutRoom, {
+      props: { view: { ...VIEW, earlySound } },
+      global: {
+        plugins: [i18n],
+        stubs: { RcRoomResponse: true, RcEarlySound: true },
+      },
+    });
+    onTestFinished(() => wrapper.unmount());
+    expect(wrapper.text()).toContain("The first moments after a sound");
+    expect(wrapper.text()).not.toContain("Something soft");
+
+    const echo = { extra_cm: 170, channels: [], spots: 3, spots_total: 5 };
+    await wrapper.setProps({
+      view: { ...VIEW, earlySound, reflections: [echo] },
+    });
+    expect(wrapper.text()).toContain("Something soft on that surface can");
+  });
+
   it("shows the room after the correction, and names the seat only for one", async () => {
     const wrapper = mount(RcAboutRoom, {
       props: { view: { ...VIEW, seat: false } },

@@ -91,7 +91,7 @@
         @hover="hover"
         @pin="pin"
       />
-      <p class="text-sm text-muted-foreground">
+      <p v-if="echoFindings.length" class="text-sm text-muted-foreground">
         {{ $t("room_correction.about.early.limit") }}
       </p>
     </section>
