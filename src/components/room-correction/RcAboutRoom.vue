@@ -27,7 +27,10 @@
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <ButtonGroup :aria-label="$t('room_correction.about.response.switch')">
+        <ButtonGroup
+          data-keeps-note
+          :aria-label="$t('room_correction.about.response.switch')"
+        >
           <Button
             v-for="state in STATES"
             :key="state.after ? 'after' : 'before'"
@@ -189,9 +192,11 @@ const earlySound = computed(() => {
 });
 const also = computed(() => alsoFound(props.view));
 
-// tapping anywhere but a finding closes the one tapped open, scrolling to its note does not
+// tapping anywhere but a finding closes the one tapped open, scrolling to its note does not.
+// Before and After keep it open, to compare what it says
 useEventListener(window, "pointerup", (event) => {
-  if (!(event.target as Element | null)?.closest?.("[data-finding]")) {
+  const target = event.target as Element | null;
+  if (!target?.closest?.("[data-finding], [data-keeps-note]")) {
     pinned.value = null;
   }
 });

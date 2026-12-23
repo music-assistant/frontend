@@ -110,10 +110,12 @@ describe("RcAboutRoom", () => {
     await nextTick();
     expect(scrolledTo).toHaveBeenCalledOnce();
 
-    await wrapper
+    // a real tap sends its pointerup before the click
+    const showAfter = wrapper
       .findAll("button")
-      .find((button) => button.text() === "After correction")!
-      .trigger("click");
+      .find((button) => button.text() === "After correction")!;
+    await showAfter.trigger("pointerup");
+    await showAfter.trigger("click");
     expect(wrapper.get('[role="note"]').text()).toContain("under control");
   });
 
