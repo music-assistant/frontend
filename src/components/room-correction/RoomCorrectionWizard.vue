@@ -201,7 +201,7 @@ const { stopMeasuring, confirmLeave } = useLeaveMeasuring(control, {
   stopCapture: capture.stop,
   close: () => emit("close"),
 });
-const { opens, loading, tryAgain, minimize } = useOpenedSession(
+const { opens, loading, pickedVariant, tryAgain, minimize } = useOpenedSession(
   props,
   control,
   {
@@ -219,18 +219,6 @@ const setupBlocked = computed(
 watch(setupBlocked, (blocked) => {
   if (blocked) emit("close");
 });
-
-// the user went back from a refused spot to change the test volume
-const settingVolume = ref(false);
-// the user returned to the refused spot, which a new volume sends through the microphone check first
-const backAtSpot = ref(false);
-// a microphone this device stopped on purpose is not lost
-const switchingMic = ref(false);
-
-// the version the comparison in the bar played as On, for the result opened again
-const pickedVariant = ref<RoomCorrectionVariant | null>(null);
-
-const loading = computed(() => !session.value && opening.value);
 
 const resultSession = computed(() => {
   const current = session.value;
@@ -307,60 +295,6 @@ async function startSession(
 async function discardResult() {
   await discard();
   if (!session.value) emit("close");
-}
-
-async function tryAgain() {
-  capture.stop();
-  // the next result would open on the screen this one was left on
-  await backToListen();
-  pickedVariant.value = null;
-  opens.value = false;
-  session.value = null;
-}
-
-async function openSession(sessionId: string) {
-  if (minimizedSession.value?.sessionId === sessionId) {
-    pickedVariant.value = minimizedSession.value.variant;
-  }
-  opening.value = true;
-  const opened = await resume(sessionId);
-  opening.value = false;
-  // the bar holds the only controls of what plays, so it stays while the result cannot open
-  if (minimizedSession.value?.sessionId === sessionId) {
-    if (opened) restoreSession();
-    else void dropGoneSession();
-  }
-  if (!opened) emit("close");
-}
-
-function minimize(variant: RoomCorrectionVariant) {
-  if (!session.value) return;
-  detach();
-  store.activePlayerId = props.playerId;
-  minimizeSession(session.value, variant);
-  emit("minimize", session.value.session_id);
-}
-
-/** Whether leaving may go ahead now, otherwise asks and calls `leave` once the user agrees. */
-function confirmLeave(leave: () => void): boolean {
-  const current = session.value;
-  if (!current || detached.value || !LEAVE_ASK_STATES.has(current.state)) {
-    return true;
-  }
-  askToStop(cancelMeasuring, leave);
-  return false;
-}
-
-function askToStop(end: () => Promise<void>, leave?: () => void) {
-  eventbus.emit("deleteConfirmationDialog", {
-    title: $t("room_correction.leave.title"),
-    message: $t("room_correction.leave.text"),
-    confirmLabel: $t("room_correction.leave.stop"),
-    onConfirm: async () => {
-      await end();
-      if (!session.value) leave?.();
-    },
-  });
 }
 
 // a step that goes takes the focus with it, so the keyboard continues at the new one

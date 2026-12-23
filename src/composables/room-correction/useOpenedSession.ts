@@ -1,4 +1,5 @@
 import { computed, onMounted, ref } from "vue";
+import type { RoomCorrectionVariant } from "@/composables/room-correction/types";
 import {
   dropGoneSession,
   minimizedSession,
@@ -38,6 +39,8 @@ export function useOpenedSession(
   // a session this page opens instead of starting one, until Try again measures anew
   const opens = ref(!!props.resumeSessionId);
   const opening = ref(false);
+  // the version the comparison in the bar played as On, for the result opened again
+  const pickedVariant = ref<RoomCorrectionVariant | null>(null);
 
   const loading = computed(() => !session.value && opening.value);
 
@@ -45,11 +48,15 @@ export function useOpenedSession(
     on.leave();
     // the next result would open on the screen this one was left on
     await backToListen();
+    pickedVariant.value = null;
     opens.value = false;
     session.value = null;
   }
 
   async function openSession(sessionId: string) {
+    if (minimizedSession.value?.sessionId === sessionId) {
+      pickedVariant.value = minimizedSession.value.variant;
+    }
     opening.value = true;
     const opened = await resume(sessionId);
     opening.value = false;
@@ -61,11 +68,11 @@ export function useOpenedSession(
     if (!opened) on.close();
   }
 
-  function minimize() {
+  function minimize(variant: RoomCorrectionVariant) {
     if (!session.value) return;
     detach();
     store.activePlayerId = props.playerId;
-    minimizeSession(session.value);
+    minimizeSession(session.value, variant);
     on.minimize(session.value.session_id);
   }
 
@@ -76,6 +83,7 @@ export function useOpenedSession(
   return {
     opens,
     loading,
+    pickedVariant,
     tryAgain,
     minimize,
   };
