@@ -184,7 +184,6 @@ import {
 } from "@/composables/room-correction/useRoomCorrectionSession";
 import { useSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { errorMessage } from "@/helpers/room_correction";
-import { measuringScreen } from "@/helpers/room_correction_measuring";
 import { $t } from "@/plugins/i18n";
 import RcActions from "./RcActions.vue";
 import RcLevelStep from "./RcLevelStep.vue";
@@ -260,13 +259,6 @@ const setupBlocked = computed(
 watch(setupBlocked, (blocked) => {
   if (blocked) emit("close");
 });
-
-// the user went back from a refused spot to change the test volume
-const settingVolume = ref(false);
-// the user returned to the refused spot, which a new volume sends through the microphone check first
-const backAtSpot = ref(false);
-// a microphone this device stopped on purpose is not lost
-const switchingMic = ref(false);
 
 const resultSession = computed(() => {
   const current = session.value;
@@ -362,28 +354,6 @@ async function startSession(
   if (existingId) {
     void confirmReplace(existingId, () => startSession(options, true));
   }
-}
-
-function useAnotherMic() {
-  switchingMic.value = true;
-  capture.stop();
-}
-
-const idle = computed(
-  () =>
-    session.value?.state === "ready" || session.value?.state === "spot_done",
-);
-
-async function backToSpot() {
-  if (!idle.value) {
-    // the noise may have ended on its own meanwhile
-    if (!(await steps.stopLevel()) && !idle.value) return;
-    // the server answers before the noise ends
-    await until(() => session.value?.state).not.toBe("level");
-    if (!idle.value) return;
-  }
-  settingVolume.value = false;
-  backAtSpot.value = true;
 }
 
 async function discardResult() {
