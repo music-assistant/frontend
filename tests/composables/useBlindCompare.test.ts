@@ -67,7 +67,13 @@ describe("useBlindCompare", () => {
   });
 
   it("takes a block that ends after its result for no drop", async () => {
-    const done = { ...BLOCK, done: true, result: {} as BlindBlock["result"] };
+    const done = {
+      ...BLOCK,
+      trial_index: 9,
+      playing_label: null,
+      done: true,
+      result: {} as BlindBlock["result"],
+    };
     const { result, wrapper } = await mountBlind(done);
 
     events.at(-1)!(null);

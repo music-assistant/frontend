@@ -261,6 +261,33 @@ describe("RcBlindCompare", () => {
     expect(wrapper.text()).not.toContain("same sound as 1 and 2");
   });
 
+  it.each<[[number, number], number, string]>([
+    [
+      [7, 1],
+      0,
+      "No clear preference: 7 to 1, no difference: 0. This could still be chance.",
+    ],
+    [[0, 0], 8, "No clear preference: 0 to 0, no difference: 8."],
+  ])(
+    "says that %j picks, %i without a difference, prove no preference",
+    async (picks, same, verdict) => {
+      const { wrapper } = await mountCompare({
+        ...DONE,
+        result: {
+          ...RESULT,
+          picks,
+          same,
+          verdict: "no_preference",
+          preferred: null,
+        },
+      });
+
+      expect(wrapper.findAll("p").map((item) => item.text())).toContain(
+        verdict,
+      );
+    },
+  );
+
   it("offers no start before the server told whether a block runs", async () => {
     let answer!: (block: BlindBlock) => void;
     client.blindGet.mockReturnValue(

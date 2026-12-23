@@ -4350,6 +4350,7 @@
             "picks": "{count} pick | {count} picks",
             "verdict_prefers": "You preferred {sound} in {picks} of {trials}. This is unlikely to be chance.",
             "verdict_none": "No clear preference: {first} to {second}, no difference: {same}.",
+            "verdict_chance": "No clear preference: {first} to {second}, no difference: {same}. This could still be chance.",
             "verdict_incomplete": "Stopped before the end: {first} to {second}, no difference: {same}.",
             "identical_rounds": "{count} more round played the same sound as 1 and 2. It does not count. | {count} more rounds played the same sound as 1 and 2. They do not count.",
             "another_block": "New comparison",

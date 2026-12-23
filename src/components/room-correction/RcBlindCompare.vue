@@ -323,11 +323,15 @@ const verdict = computed(() => {
       trials: first + second + result.same,
     });
   }
+  const counts = { first, second, same: result.same };
+  if (result.verdict === "incomplete") {
+    return $t("room_correction.blind.verdict_incomplete", counts);
+  }
   return $t(
-    result.verdict === "incomplete"
-      ? "room_correction.blind.verdict_incomplete"
+    first + second > 0
+      ? "room_correction.blind.verdict_chance"
       : "room_correction.blind.verdict_none",
-    { first, second, same: result.same },
+    counts,
   );
 });
 
