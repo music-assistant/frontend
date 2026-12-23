@@ -84,6 +84,7 @@
           v-else-if="STOPPED_STATES.has(session.state)"
           :session="session"
           :message="sessionErrorMessage"
+          :recordings-stay="recordingsStay"
           @close="emit('close')"
           @try-again="tryAgain"
         />
@@ -230,12 +231,15 @@ useMicCalibration(
   () => capture.recordsSession.value,
 );
 const resultView = useTemplateRef("resultView");
-const { stopMeasuring, confirmLeave } = useLeaveMeasuring(control, {
-  resultView: () => resultView.value,
-  records: () => canStopCapture.value,
-  stopCapture: capture.stop,
-  close: () => emit("close"),
-});
+const { recordingsStay, stopMeasuring, confirmLeave } = useLeaveMeasuring(
+  control,
+  {
+    resultView: () => resultView.value,
+    records: () => canStopCapture.value,
+    stopCapture: capture.stop,
+    close: () => emit("close"),
+  },
+);
 const {
   opens,
   loading,

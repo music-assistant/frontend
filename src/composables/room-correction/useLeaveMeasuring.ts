@@ -1,7 +1,8 @@
+import { computed, ref, watch } from "vue";
 import type { RoomCorrectionState } from "@/composables/room-correction/types";
 import type { useRoomCorrectionSession } from "@/composables/room-correction/useRoomCorrectionSession";
 import { withKeptRecordings } from "@/helpers/room_correction";
-import { deviceSuffix } from "@/helpers/room_correction_measuring";
+import { deviceSuffix, hasRecorded } from "@/helpers/room_correction_measuring";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 
@@ -51,6 +52,24 @@ export function useLeaveMeasuring(
     close: () => void;
   },
 ) {
+  // remembered, since a new test volume clears the checks but not their recordings
+  const recordedIn = ref<string | null>(null);
+  watch(
+    session,
+    (current, before) => {
+      if (current && hasRecorded(current, before)) {
+        recordedIn.value = current.session_id;
+      }
+    },
+    { immediate: true },
+  );
+  // whether recordings stay on the server when the session ends unsaved
+  const recordingsStay = computed(
+    () =>
+      !!session.value?.recordings_kept &&
+      session.value.session_id === recordedIn.value,
+  );
+
   // the session is gone once cancelled, so the recording is stopped by the id it had
   async function cancelMeasuring() {
     // the result came while the user was asked, and it stays
@@ -71,7 +90,7 @@ export function useLeaveMeasuring(
       (spot) => spot.status === "ok" || spot.status === "analyzing",
     );
     // a session another device runs is not this one's to end without asking
-    if (kept || detached.value) askToStop(stop);
+    if (kept || recordingsStay.value || detached.value) askToStop(stop);
     else void stop();
   }
 
@@ -120,5 +139,5 @@ export function useLeaveMeasuring(
     });
   }
 
-  return { stopMeasuring, confirmLeave };
+  return { recordingsStay, stopMeasuring, confirmLeave };
 }

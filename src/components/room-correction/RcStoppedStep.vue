@@ -6,9 +6,11 @@
       :issues="issues"
       :session="session"
     />
-    <Alert v-else variant="warning">
+    <Alert v-if="!issues.length || recordingsStay" variant="warning">
       <TriangleAlert />
-      <AlertDescription>{{ message }}</AlertDescription>
+      <AlertDescription>{{
+        recordingsStay ? withKeptRecordings(message, session) : message
+      }}</AlertDescription>
     </Alert>
   </RcStatusPanel>
   <!-- a session another device cancelled or replaced is not tried again from here -->
@@ -36,6 +38,7 @@ import { CircleAlert, RotateCcw, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
+import { withKeptRecordings } from "@/helpers/room_correction";
 import { $t } from "@/plugins/i18n";
 import RcActions from "./RcActions.vue";
 import RcIssueAlerts from "./RcIssueAlerts.vue";
@@ -44,6 +47,8 @@ import RcStatusPanel from "./RcStatusPanel.vue";
 const props = defineProps<{
   session: RoomCorrectionSession;
   message: string;
+  // what the measurement recorded stays on the server
+  recordingsStay: boolean;
 }>();
 const emit = defineEmits<{ close: []; tryAgain: [] }>();
 

@@ -4,7 +4,7 @@ import type {
   RoomCorrectionSession,
 } from "@/composables/room-correction/types";
 import { $t } from "@/plugins/i18n";
-import { formatFrequency, textOr } from "./room_correction";
+import { ENDED_STATES, formatFrequency, textOr } from "./room_correction";
 
 // the causes of a noisy spot whose text names the frequencies the noise covers
 const RANGED_NOISE_CAUSES: ReadonlySet<string> = new Set([
@@ -133,6 +133,31 @@ export function captureLevel(
   session: Pick<RoomCorrectionSession, "capture">,
 ): number | null {
   return session.capture?.connected ? session.capture.level_dbfs : null;
+}
+
+/**
+ * Whether a session's update shows that it recorded something. The volume step's noise is
+ * recorded once it ends, not when the session ends or the step fails while it plays.
+ */
+export function hasRecorded(
+  current: RoomCorrectionSession,
+  before?: RoomCorrectionSession | null,
+): boolean {
+  const noiseEnded =
+    before?.session_id === current.session_id &&
+    before.state === "level" &&
+    current.state !== "level" &&
+    !ENDED_STATES.has(current.state) &&
+    !current.error;
+  // the microphone check starts with a few seconds of silence, its first recording
+  const silenceRecorded =
+    current.state === "phone_check" && !current.checks.quiet_live;
+  return (
+    noiseEnded ||
+    silenceRecorded ||
+    current.checks.quiet !== null ||
+    current.spots.length > 0
+  );
 }
 
 export type MeasuringScreen = "mic" | "volume" | "check" | "spots";
