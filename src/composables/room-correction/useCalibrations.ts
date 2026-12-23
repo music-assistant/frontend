@@ -39,6 +39,16 @@ export function useCalibrations(
   }
 
   async function pick(calibrationId: string | null) {
+    if (!(await apply(calibrationId))) return false;
+    toast.success(
+      calibrationId
+        ? $t("room_correction.calibration.picked")
+        : $t("room_correction.calibration.picked_none"),
+    );
+    return true;
+  }
+
+  async function apply(calibrationId: string | null) {
     picksPending++;
     picking.value = true;
     const picked = await run(() =>
@@ -77,7 +87,7 @@ export function useCalibrations(
     if (!removed) return false;
     toast.success($t("room_correction.calibration.deleted"));
     if (session().calibration?.calibration_id === calibrationId) {
-      await pick(null);
+      await apply(null);
     }
     await load();
     return true;

@@ -9,8 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, shallowRef, type EffectScope } from "vue";
 import { roomCorrectionSession } from "../fixtures/roomCorrection";
 
-const { client, toastError } = vi.hoisted(() => ({
+const { client, toastError, toastSuccess } = vi.hoisted(() => ({
   toastError: vi.fn(),
+  toastSuccess: vi.fn(),
   client: {
     listCalibrations: vi.fn(),
     addCalibration: vi.fn(),
@@ -23,7 +24,7 @@ vi.mock("@/composables/room-correction/serverClient", () => ({
   serverClient: client,
 }));
 vi.mock("vue-sonner", () => ({
-  toast: { error: toastError, success: vi.fn() },
+  toast: { error: toastError, success: toastSuccess },
 }));
 
 const run: SessionRun = async (action) => {
@@ -111,6 +112,29 @@ describe("useCalibrations", () => {
 
     expect(client.removeCalibration).toHaveBeenCalledWith("cal-1");
     expect(client.setCalibration).toHaveBeenCalledWith("session-1", null);
+    expect(toastSuccess.mock.calls).toEqual([["Calibration file deleted"]]);
+  });
+
+  it("confirms the picked file, and picking none", async () => {
+    const { pick } = useCalibrations(() => roomCorrectionSession(), run);
+
+    await pick("cal-1");
+    await pick(null);
+
+    expect(toastSuccess.mock.calls).toEqual([
+      ["Calibration file selected"],
+      ["Measuring without a calibration"],
+    ]);
+  });
+
+  it("confirms nothing when the server refused the pick", async () => {
+    const { pick } = useCalibrations(
+      () => roomCorrectionSession(),
+      async () => false,
+    );
+
+    expect(await pick(null)).toBe(false);
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });
 

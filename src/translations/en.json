@@ -4132,6 +4132,8 @@
             "delete_text": "The file is removed from your server and from this list. This measurement then continues without a calibration.",
             "in_use": "Calibrated with {0}",
             "added": "Calibration file added",
+            "picked": "Calibration file selected",
+            "picked_none": "Measuring without a calibration",
             "deleted": "Calibration file deleted",
             "too_large": "This file is too large to be a calibration file."
         },
