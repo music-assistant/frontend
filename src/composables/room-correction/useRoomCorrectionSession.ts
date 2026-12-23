@@ -123,9 +123,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
     }
   }
 
-  /** Opens this device's own session again, resolving to false when it is gone or the server refused. */
-  async function resume(sessionId: string) {
-    detached.value = false;
+  async function open(sessionId: string, quietWhenGone: boolean) {
     refusal.value = null;
     const opened = await run(
       async () => {
@@ -138,14 +136,14 @@ export function useRoomCorrectionSession(playerId: () => string) {
           session.value = fetched;
         }
       },
-      // the browser's Forward leads back to a result that ended since
-      { quietWhenGone: true },
+      { quietWhenGone },
     );
     const current = session.value;
     // leaving ended the preview, so a result opened again plays its selected version
     if (
       opened &&
       !unmounted &&
+      !detached.value &&
       current?.state === "result" &&
       current.result &&
       current.preview === null &&
@@ -157,6 +155,19 @@ export function useRoomCorrectionSession(playerId: () => string) {
       });
     }
     return opened;
+  }
+
+  /** Opens this device's own session again, resolving to false when it is gone or the server refused. */
+  function resume(sessionId: string) {
+    detached.value = false;
+    // the browser's Forward leads back to a result that ended since
+    return open(sessionId, true);
+  }
+
+  /** Follows a session another device runs, resolving to false when the server refused. */
+  function join(sessionId: string) {
+    detached.value = true;
+    return open(sessionId, false);
   }
 
   function detach() {
@@ -257,6 +268,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
     run,
     start,
     resume,
+    join,
     detach,
     cancel,
     discard,

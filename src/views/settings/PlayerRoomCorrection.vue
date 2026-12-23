@@ -4,6 +4,14 @@
     :player-id="playerId"
     :player-name="player?.name ?? playerId"
     @measure="router.push({ name: 'adjustplayersound', params: { playerId } })"
+    @join="
+      (sessionId) =>
+        router.push({
+          name: 'adjustplayersound',
+          params: { playerId },
+          query: { session: sessionId },
+        })
+    "
     @continue="
       (sessionId) =>
         router.push({

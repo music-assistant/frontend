@@ -14,6 +14,8 @@ import type { RoomCorrectionSession, RoomCorrectionVariant } from "./types";
 interface MinimizedSession {
   sessionId: string;
   playerId: string;
+  // another device runs the session, so leaving its page ends nothing
+  joined: boolean;
   preview: RoomCorrectionVariant | null;
   // the choice tapped last, until the server answered it
   picked: RoomCorrectionVariant | null;
@@ -93,13 +95,21 @@ async function endPreview(sessionId: string): Promise<boolean> {
 export function minimizeSession(
   session: RoomCorrectionSession,
   variant: RoomCorrectionVariant | null = session.result?.selected ?? null,
+  joined = false,
 ) {
-  const replaced = minimized.value?.sessionId;
-  if (replaced && replaced !== session.session_id) void endPreview(replaced);
+  const replaced = minimized.value;
+  if (
+    replaced &&
+    !replaced.joined &&
+    replaced.sessionId !== session.session_id
+  ) {
+    void endPreview(replaced.sessionId);
+  }
   clear();
   minimized.value = {
     sessionId: session.session_id,
     playerId: session.player_id,
+    joined,
     preview: session.preview,
     picked: null,
     switching: session.preview_switching,
@@ -118,7 +128,7 @@ export function minimizeSession(
   // the bar goes with the tab, so nothing could end its preview later
   const stopEnding = useEventListener(window, "pagehide", () => {
     // an unknown version is a blind comparison, which goes on after a reload
-    if (minimized.value?.preview === "unknown") return;
+    if (joined || minimized.value?.preview === "unknown") return;
     // the answer finds no page to show a failure on
     serverClient.preview(session.session_id, null).catch(() => {});
   });
@@ -153,6 +163,7 @@ export async function setMinimizedCorrection(on: boolean) {
 export async function closeMinimizedSession() {
   const current = minimized.value;
   if (!current || current.closing) return;
+  if (current.joined) return clear();
   current.closing = true;
   const ended = await endPreview(current.sessionId);
   // while the preview plays on, the bar stays to try again

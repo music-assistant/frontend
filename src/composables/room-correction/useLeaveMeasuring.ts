@@ -1,5 +1,6 @@
 import type { RoomCorrectionState } from "@/composables/room-correction/types";
 import type { useRoomCorrectionSession } from "@/composables/room-correction/useRoomCorrectionSession";
+import { deviceSuffix } from "@/helpers/room_correction_measuring";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 
@@ -28,9 +29,12 @@ export function useLeaveMeasuring(
     "session" | "detached" | "cancel"
   >,
   {
+    records,
     stopCapture,
     close,
   }: {
+    // whether this computer records the session
+    records: () => boolean;
     stopCapture: (sessionId: string) => void;
     close: () => void;
   },
@@ -54,14 +58,18 @@ export function useLeaveMeasuring(
     const kept = session.value?.spots.some(
       (spot) => spot.status === "ok" || spot.status === "analyzing",
     );
-    if (kept) askToStop(stop);
+    // a session another device runs is not this one's to end without asking
+    if (kept || detached.value) askToStop(stop);
     else void stop();
   }
+
+  // a session another device records goes on without this page
+  const followed = () => detached.value && !records();
 
   /** Whether leaving may go ahead now, otherwise asks and calls `leave` once the user agrees. */
   function confirmLeave(leave: () => void): boolean {
     const current = session.value;
-    if (!current || detached.value || !LEAVE_ASK_STATES.has(current.state)) {
+    if (!current || followed() || !LEAVE_ASK_STATES.has(current.state)) {
       return true;
     }
     askToStop(cancelMeasuring, leave);
@@ -69,9 +77,16 @@ export function useLeaveMeasuring(
   }
 
   function askToStop(end: () => Promise<void>, leave?: () => void) {
+    const other = followed();
     eventbus.emit("deleteConfirmationDialog", {
-      title: $t("room_correction.leave.title"),
-      message: $t("room_correction.leave.text"),
+      title: $t(
+        `room_correction.${other ? "phone.stop_title" : "leave.title"}`,
+      ),
+      message: $t(
+        other
+          ? `room_correction.phone.stop_text${deviceSuffix(session.value)}`
+          : "room_correction.leave.text",
+      ),
       confirmLabel: $t("room_correction.leave.stop"),
       onConfirm: async () => {
         await end();

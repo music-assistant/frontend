@@ -1,6 +1,10 @@
 import { onScopeDispose, ref, watch } from "vue";
 import { toast } from "vue-sonner";
-import { commandErrorMessage, unlessGone } from "@/helpers/room_correction";
+import {
+  commandErrorMessage,
+  ENDED_STATES,
+  unlessGone,
+} from "@/helpers/room_correction";
 import { api, ConnectionState } from "@/plugins/api";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
@@ -13,14 +17,19 @@ export function useRunningSession(playerId: () => string) {
   let unsubscribe: (() => void) | undefined;
   let loads = 0;
   let shown = 0;
+  // counts the updates of the shown session, since a list's answer can be older than one
+  let updates = 0;
 
   async function load() {
     const current = ++loads;
+    const seen = updates;
     try {
       const [first] = await serverClient.list(playerId());
       // an answer to an older load can arrive after a newer one
       if (current < shown) return;
       shown = current;
+      const same = first?.session_id === running.value?.session_id;
+      if (same && updates !== seen) return;
       running.value = first ?? null;
     } catch (err) {
       toast.error(commandErrorMessage(err));
@@ -31,16 +40,15 @@ export function useRunningSession(playerId: () => string) {
     playerId,
     async (player) => {
       unsubscribe?.();
-      // a session that started, ended or got its result changes the card, level updates do not
+      // a session that started or ended changes which one there is, its other updates do not
       unsubscribe = serverClient.subscribePlayer(player, (session) => {
-        const known = running.value;
         if (
-          known?.session_id === session.session_id &&
-          known.state === session.state
+          running.value?.session_id === session.session_id &&
+          !ENDED_STATES.has(session.state)
         ) {
-          return;
-        }
-        void load();
+          updates++;
+          running.value = session;
+        } else void load();
       });
       await load();
     },

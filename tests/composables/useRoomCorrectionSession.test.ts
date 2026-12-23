@@ -204,6 +204,17 @@ describe("leaving the wizard", () => {
     expect(client.preview).not.toHaveBeenCalled();
   });
 
+  it("leaves a session another device runs as it is", async () => {
+    const { wrapper, roomCorrection } = mountSession();
+    client.get.mockResolvedValue(session("measuring"));
+    await roomCorrection.join("session-1");
+
+    wrapper.unmount();
+    await flushPromises();
+
+    expect(client.cancel).not.toHaveBeenCalled();
+  });
+
   it("ends the preview of its own result opened again", async () => {
     const { wrapper, roomCorrection } = mountSession();
     client.get.mockResolvedValue(session("result", { preview: "detailed" }));
@@ -244,6 +255,31 @@ describe("leaving the wizard", () => {
     await flushPromises();
 
     expect(client.preview).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("starts no preview of a result another device runs", async () => {
+    const { wrapper, roomCorrection } = mountSession();
+    client.get.mockResolvedValue(
+      session("result", { preview: null, result: roomCorrectionResult() }),
+    );
+
+    await roomCorrection.join("session-1");
+    await flushPromises();
+
+    expect(client.preview).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it("says so when another device's session to follow is gone", async () => {
+    const { wrapper, roomCorrection } = mountSession();
+    client.get.mockRejectedValue(refusal("unknown_session"));
+
+    expect(await roomCorrection.join("session-1")).toBe(false);
+
+    expect(toastError).toHaveBeenCalledWith(
+      "This measurement is no longer available.",
+    );
     wrapper.unmount();
   });
 

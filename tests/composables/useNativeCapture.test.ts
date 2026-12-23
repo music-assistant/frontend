@@ -21,6 +21,7 @@ const INPUT = { id: "mic-1", name: "USB mic", isDefault: true, channels: 1 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   sessionId.value = "session-1";
   companion.listCompanionAudioInputs.mockResolvedValue([INPUT]);
   companion.startCompanionCapture.mockResolvedValue(undefined);
@@ -86,7 +87,8 @@ describe("useNativeCapture", () => {
   });
 
   it("stops the recording when its own session is left", async () => {
-    const { wrapper } = await mountCapture();
+    const { result, wrapper } = await mountCapture();
+    await result.start("mic-1", 0);
 
     wrapper.unmount();
     await flushPromises();
@@ -94,7 +96,53 @@ describe("useNativeCapture", () => {
     expect(companion.stopCompanionCapture).toHaveBeenCalledWith("session-1");
   });
 
+  it("knows and stops its recording also after a reload", async () => {
+    // a reload unmounts nothing
+    const before = await mountCapture();
+    expect(before.result.recordsSession.value).toBe(false);
+    await before.result.start("mic-1", 0);
+    expect(before.result.recordsSession.value).toBe(true);
+
+    const { result, wrapper } = await mountCapture();
+    expect(result.recordsSession.value).toBe(true);
+    wrapper.unmount();
+    await flushPromises();
+
+    expect(companion.stopCompanionCapture.mock.calls).toEqual([["session-1"]]);
+    const again = await mountCapture();
+    expect(again.result.recordsSession.value).toBe(false);
+  });
+
+  it.each(["session-2", ""])(
+    "leaves a recording from before a reload alone while another session is open (now: '%s')",
+    async (now) => {
+      const before = await mountCapture();
+      await before.result.start("mic-1", 0);
+
+      sessionId.value = now;
+      const { result, wrapper } = await mountCapture();
+      expect(result.recordsSession.value).toBe(false);
+      result.stop();
+      wrapper.unmount();
+      await flushPromises();
+
+      expect(companion.stopCompanionCapture).not.toHaveBeenCalled();
+    },
+  );
+
+  it("no longer counts a recording the app refused as its own", async () => {
+    const { result, wrapper } = await mountCapture();
+    companion.startCompanionCapture.mockRejectedValue("busy");
+
+    await result.start("mic-1", 0);
+
+    expect(result.recordsSession.value).toBe(false);
+    wrapper.unmount();
+  });
+
   it("stops the recording when the wizard is left before the inputs are listed", async () => {
+    const before = await mountCapture();
+    await before.result.start("mic-1", 0);
     let list!: (inputs: (typeof INPUT)[]) => void;
     companion.listCompanionAudioInputs.mockReturnValue(
       new Promise((resolve) => (list = resolve)),
@@ -205,6 +253,7 @@ describe("useNativeCapture", () => {
 
   it("stops without waiting for a look at the inputs that is under way", async () => {
     const { result, wrapper } = await mountCapture();
+    await result.start("mic-1", 0);
     companion.listCompanionAudioInputs.mockReturnValue(new Promise(() => {}));
     void result.refresh();
 
@@ -228,15 +277,16 @@ describe("useNativeCapture", () => {
     companion.listCompanionAudioInputs.mockResolvedValue(null);
     const { result, wrapper } = await mountCapture();
 
-    result.stop();
+    result.stop("session-1");
     wrapper.unmount();
     await flushPromises();
 
     expect(companion.stopCompanionCapture).not.toHaveBeenCalled();
   });
 
-  it("tells the user when the microphone could not be stopped", async () => {
+  it("tells the user when the microphone could not be stopped, and can try again", async () => {
     const { result, wrapper } = await mountCapture();
+    await result.start("mic-1", 0);
     companion.stopCompanionCapture.mockRejectedValue(new Error("gone"));
 
     result.stop();
@@ -245,6 +295,7 @@ describe("useNativeCapture", () => {
     expect(toastError).toHaveBeenCalledWith(
       "The microphone could not be stopped.",
     );
+    expect(result.recordsSession.value).toBe(true);
     wrapper.unmount();
   });
 });

@@ -178,13 +178,15 @@ import RcStoppedStep from "./RcStoppedStep.vue";
 const props = defineProps<{
   playerId: string;
   playerName: string;
+  // a session another device runs, to follow and drive from here too
+  joinSessionId?: string;
   // this device's own session with a result, opened again
   resumeSessionId?: string;
 }>();
 const emit = defineEmits<{
   close: [];
-  minimize: [sessionId: string];
-  // the session shows its result
+  minimize: [sessionId: string, joined: boolean];
+  // this device's own session shows its result
   result: [sessionId: string];
 }>();
 
@@ -193,11 +195,12 @@ const STEPS: WizardStep[] = ["setup", "phone_check", "measuring", "result"];
 // an applied session has its own screen, so only these show the stopped step
 const STOPPED_STATES = new Set<RoomCorrectionState>(["failed", "cancelled"]);
 const control = useRoomCorrectionSession(() => props.playerId);
-const { session, busy, refusal, run, start, discard, save } = control;
+const { session, detached, busy, refusal, run, start, discard, save } = control;
 const sessionId = () => session.value?.session_id ?? "";
 const steps = useMeasuring(sessionId, run);
 const capture = useNativeCapture(sessionId);
 const { stopMeasuring, confirmLeave } = useLeaveMeasuring(control, {
+  records: () => canStopCapture.value,
   stopCapture: capture.stop,
   close: () => emit("close"),
 });
@@ -206,7 +209,7 @@ const { opens, loading, pickedVariant, tryAgain, minimize } = useOpenedSession(
   control,
   {
     close: () => emit("close"),
-    minimize: (id) => emit("minimize", id),
+    minimize: (id, joined) => emit("minimize", id, joined),
     leave: () => capture.stop(),
   },
 );
@@ -229,7 +232,7 @@ const resultSession = computed(() => {
 watch(
   () => resultSession.value?.session_id,
   (id) => {
-    if (id) emit("result", id);
+    if (id && !detached.value) emit("result", id);
   },
 );
 const { screen, settingVolume, switchingMic, backToSpot, useAnotherMic } =
@@ -247,18 +250,33 @@ const step = computed<WizardStep>(() => {
   }
   return screen.value === "spots" ? "measuring" : "phone_check";
 });
-const title = computed(() =>
-  step.value === "result"
+const title = computed(() => {
+  // what another device runs is most likely still measuring
+  const joining = !session.value && opens.value && !!props.joinSessionId;
+  return step.value === "result" && !joining
     ? $t("room_correction.adjust_sound")
-    : $t("room_correction.profiles.measure"),
-);
+    : $t("room_correction.profiles.measure");
+});
 useSettingsPageTitle(title);
 
-// the desktop app stops only a recording of its own, also one from before a reload
+// this computer records the session, until another device becomes its microphone
 const canStopCapture = computed(
   () =>
-    capture.inputs.value !== null &&
+    capture.recordsSession.value &&
     session.value?.capture?.platform === "desktop",
+);
+
+// a measurement opened from another page is this device's own while its computer records it, also
+// once the result shows. In time for the watch above, which names an own session
+watch(
+  canStopCapture,
+  (records) => {
+    const current = session.value;
+    if (current && current.session_id === props.joinSessionId) {
+      detached.value = !records;
+    }
+  },
+  { flush: "sync" },
 );
 
 const sessionError = computed(() => {

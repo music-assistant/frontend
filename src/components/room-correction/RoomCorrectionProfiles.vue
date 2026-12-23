@@ -21,6 +21,13 @@
           @continue="(sessionId) => emit('continue', sessionId)"
         />
       </Card>
+      <RcPhoneProgress
+        v-else-if="running"
+        :key="running.session_id"
+        :session="running"
+        :can-open="canMeasure"
+        @open="(sessionId) => emit('join', sessionId)"
+      />
 
       <Card class="gap-0 overflow-hidden py-0">
         <CardHeader
@@ -64,7 +71,7 @@
         />
       </Card>
 
-      <Card v-if="loaded" class="gap-0 py-0">
+      <Card v-if="showMeasureCard" class="gap-0 py-0">
         <CardHeader class="px-5 pt-5 pb-4 max-sm:px-4 max-sm:pt-4">
           <CardTitle>{{ measureTitle }}</CardTitle>
         </CardHeader>
@@ -86,7 +93,13 @@
             </p>
           </CardContent>
         </template>
-        <RcAppHandover v-else />
+        <RcAppHandover v-else-if="!running" />
+        <CardContent
+          v-else
+          class="px-5 pb-5 text-sm text-muted-foreground max-sm:px-4 max-sm:pb-4"
+        >
+          {{ $t("room_correction.profiles.time_note") }}
+        </CardContent>
       </Card>
     </div>
 
@@ -146,6 +159,7 @@ import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import SettingsHeaderCard from "@/views/settings/SettingsHeaderCard.vue";
 import RcAppHandover from "./RcAppHandover.vue";
+import RcPhoneProgress from "./RcPhoneProgress.vue";
 import RcProfileList from "./RcProfileList.vue";
 import RcUnsavedResult from "./RcUnsavedResult.vue";
 
@@ -155,6 +169,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   measure: [];
+  join: [sessionId: string];
   continue: [sessionId: string];
 }>();
 
@@ -178,6 +193,13 @@ const canMeasure = useCanMeasure();
 // a result nobody saved or discarded yet, as leaving its page leaves it
 const leftover = computed(() =>
   running.value?.state === "result" ? running.value : null,
+);
+
+// where this client cannot measure, a running measurement or an unsaved result takes the place of the app hint, unless nothing is saved yet
+const showMeasureCard = computed(
+  () =>
+    loaded.value &&
+    (canMeasure.value || !running.value || profiles.value.length === 0),
 );
 
 const measureTitle = computed(() =>

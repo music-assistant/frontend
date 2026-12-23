@@ -4,6 +4,7 @@
     :key="playerId"
     :player-id="playerId"
     :player-name="player?.name ?? playerId"
+    :join-session-id="joinSessionId"
     :resume-session-id="resumeSessionId"
     @close="close"
     @minimize="minimize"
@@ -13,7 +14,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from "vue";
-import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
+import {
+  onBeforeRouteLeave,
+  useRoute,
+  useRouter,
+  type LocationQueryRaw,
+} from "vue-router";
 import RoomCorrectionWizard from "@/components/room-correction/RoomCorrectionWizard.vue";
 import { useResultScreen } from "@/composables/room-correction/useResultScreen";
 import { api } from "@/plugins/api";
@@ -31,6 +37,9 @@ onBeforeRouteLeave(
 );
 
 const player = computed(() => api.players[props.playerId]);
+const joinSessionId = computed(() =>
+  typeof route.query.session === "string" ? route.query.session : undefined,
+);
 const resumeSessionId = computed(() =>
   typeof route.query.resume === "string" ? route.query.resume : undefined,
 );
@@ -46,9 +55,11 @@ async function leaveTo(path: string) {
 onMounted(backToListen);
 
 // back to this entry opens the minimized session again, not the one the address asked for
-async function minimize(sessionId: string) {
+async function minimize(sessionId: string, joined: boolean) {
   await backToListen();
-  await router.replace({ query: { resume: sessionId } });
+  await router.replace({
+    query: joined ? { session: sessionId } : { resume: sessionId },
+  });
   await router.push("/");
 }
 
@@ -57,7 +68,10 @@ async function rememberResult(sessionId: string) {
   if (sessionId === resumeSessionId.value) return;
   // Try again can measure anew on a screen the result before was left on
   await backToListen();
-  await router.replace({ query: { ...route.query, resume: sessionId } });
+  const query: LocationQueryRaw = { ...route.query, resume: sessionId };
+  // another device's session this page followed before Try again
+  delete query.session;
+  await router.replace({ query });
 }
 
 // the wizard leaves no history entry of its own, so back from the room correction page never opens it again

@@ -4297,6 +4297,7 @@
             "title": "Comparing room correction on {0}",
             "back": "Back to room correction",
             "stop": "Stop comparing",
+            "hide": "Hide comparison bar",
             "not_playing": "Play something on {0} to compare.",
             "idle": "Select Off or On to compare.",
             "on": "Now playing with room correction. Select Off to hear the difference."
@@ -4352,6 +4353,7 @@
         "stopped_title": "Measurement stopped",
         "stopped_elsewhere": "Stopped on another device.",
         "running": {
+            "open": "Open",
             "replace_title": "Start a new measurement?",
             "replace_text": "This speaker already has a measurement or an unsaved result. Starting a new one ends it.",
             "replace": "Start here"
@@ -4433,6 +4435,16 @@
             "dip_lift_description": "Lifts wide dips every spot shows, by up to 6 dB.",
             "pair_cancel": "Cancel ringing with both speakers",
             "pair_cancel_description": "One speaker helps stop a note the other started."
+        },
+        "phone": {
+            "measuring": "Measuring on your phone",
+            "measuring_mic": "Measuring in the desktop app",
+            "measuring_other": "Measuring on another device",
+            "stop": "Stop measuring",
+            "stop_title": "Stop the measurement?",
+            "stop_text": "The measurement on your phone ends and its spots are lost.",
+            "stop_text_mic": "The measurement in the desktop app ends and its spots are lost.",
+            "stop_text_other": "The measurement on the other device ends and its spots are lost."
         },
         "unsaved": {
             "title": "Unsaved measurement",
