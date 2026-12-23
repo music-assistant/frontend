@@ -19,6 +19,7 @@ const { client, toastError } = vi.hoisted(() => ({
     measure: vi.fn(),
     cancel: vi.fn(),
     discard: vi.fn(),
+    preview: vi.fn(),
     saveProfile: vi.fn(),
     subscribe: vi.fn(),
   },
@@ -60,6 +61,7 @@ beforeEach(() => {
   api.state = ref(ConnectionState.INITIALIZED);
   client.cancel.mockResolvedValue(undefined);
   client.discard.mockResolvedValue(undefined);
+  client.preview.mockResolvedValue(undefined);
   client.subscribe.mockImplementation((_, callback) => {
     let subscribed = true;
     sendEvent = (updated) => subscribed && callback(updated);
@@ -180,6 +182,46 @@ describe("leaving the wizard", () => {
       expect(client.discard).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("closing the tab", () => {
+  it("ends the comparison and keeps the result", async () => {
+    const { wrapper } = await startSession(
+      session("result", { preview: "off" }),
+    );
+    client.preview.mockRejectedValue(new Error("connection lost"));
+
+    window.dispatchEvent(new Event("pagehide"));
+    await flushPromises();
+
+    expect(client.preview.mock.calls).toEqual([["session-1", null]]);
+    expect(client.discard).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
+
+    wrapper.unmount();
+    client.preview.mockClear();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(client.preview).not.toHaveBeenCalled();
+  });
+
+  // the server starts a preview on its own with the next music
+  it("ends the comparison also before any music plays", async () => {
+    const { wrapper } = await startSession(session("result"));
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(client.preview).toHaveBeenCalledWith("session-1", null);
+    wrapper.unmount();
+  });
+
+  it("sends nothing while no result plays", async () => {
+    const { wrapper } = await startSession(session("measuring"));
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(client.preview).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
 });
 
 describe("ending a session", () => {
