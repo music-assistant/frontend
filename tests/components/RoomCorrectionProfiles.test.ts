@@ -185,6 +185,23 @@ describe("RoomCorrectionProfiles", () => {
     },
   );
 
+  it("names the saved correction that is still being adjusted", () => {
+    profiles.value = [
+      { profile_id: "profile-1", name: "Sofa" },
+      { profile_id: "profile-2", name: "Desk" },
+    ];
+    running.value = {
+      session_id: "session-1",
+      state: "result",
+      profile_id: "profile-2",
+      started_at: 0,
+    };
+
+    expect(mountPage().text()).toContain(
+      '"Desk" was being adjusted. Continue, or discard the adjustment.',
+    );
+  });
+
   it("asks before adjusting another correction drops the changes left open", () => {
     profiles.value = [{ profile_id: "profile-1", name: "Sofa" }];
     running.value = {

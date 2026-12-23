@@ -18,7 +18,7 @@
     >
       <Armchair class="size-6" />
     </span>
-    <div class="grid min-w-0 gap-1">
+    <div class="grid min-w-0 flex-1 gap-1">
       <h1
         class="flex flex-wrap items-center gap-2 text-lg leading-tight font-semibold"
       >
@@ -27,7 +27,18 @@
           {{ $t("settings.stage.options.experimental") }}
         </Badge>
       </h1>
-      <p class="truncate text-sm text-muted-foreground">{{ subtitle }}</p>
+      <!-- both stay readable when one of the names is long -->
+      <p
+        v-if="correction"
+        class="flex min-w-0 gap-1 text-sm text-muted-foreground"
+      >
+        <span class="max-w-1/2 shrink-0 truncate">{{ subtitle }}</span>
+        <span>·</span>
+        <span class="min-w-0 truncate">{{ correction }}</span>
+      </p>
+      <p v-else class="truncate text-sm text-muted-foreground">
+        {{ subtitle }}
+      </p>
     </div>
   </div>
 </template>
@@ -40,6 +51,8 @@ import { Button } from "@/components/ui/button";
 defineProps<{
   title: string;
   subtitle: string;
+  // the name of the saved correction the screen changes
+  correction?: string;
   // shows a back arrow in place of the icon
   back?: boolean;
 }>();

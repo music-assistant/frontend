@@ -4,6 +4,7 @@
       <RcScreenHeader
         :title="$t(TITLES[screen])"
         :subtitle="playerName"
+        :correction="saved?.name"
         :back="screen !== 'listen' || adjusting"
         @back="goBack"
       />

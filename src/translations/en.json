@@ -4462,6 +4462,7 @@
             "title_adjust": "Adjustment still open",
             "text": "The measurement from {0} is not saved yet. Continue to compare and save it, or discard it.",
             "text_adjust": "A saved correction was being adjusted. Continue, or discard the adjustment.",
+            "text_adjust_named": "\"{0}\" was being adjusted. Continue, or discard the adjustment.",
             "continue": "Continue",
             "discard": "Discard",
             "discard_title_adjust": "Discard the changes?",

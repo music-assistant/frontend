@@ -8,7 +8,7 @@
       </span>
       <div class="grid min-w-0 gap-1">
         <h3 class="font-medium">{{ title }}</h3>
-        <p class="text-sm text-muted-foreground">{{ text }}</p>
+        <p class="text-sm wrap-anywhere text-muted-foreground">{{ text }}</p>
       </div>
     </div>
     <div class="flex flex-wrap gap-2 max-sm:grid">
@@ -40,6 +40,8 @@ const props = defineProps<{
     RoomCorrectionSession,
     "session_id" | "started_at" | "profile_id"
   >;
+  // the name of the saved correction, once it is known
+  correction?: string;
 }>();
 const emit = defineEmits<{
   continue: [sessionId: string, profileId: string | null];
@@ -51,11 +53,14 @@ const title = computed(() =>
     ? $t("room_correction.unsaved.title_adjust")
     : $t("room_correction.unsaved.title"),
 );
-const text = computed(() =>
-  props.session.profile_id
-    ? $t("room_correction.unsaved.text_adjust")
-    : $t("room_correction.unsaved.text", [
-        formatMeasuredAt(props.session.started_at),
-      ]),
-);
+const text = computed(() => {
+  if (!props.session.profile_id) {
+    return $t("room_correction.unsaved.text", [
+      formatMeasuredAt(props.session.started_at),
+    ]);
+  }
+  return props.correction
+    ? $t("room_correction.unsaved.text_adjust_named", [props.correction])
+    : $t("room_correction.unsaved.text_adjust");
+});
 </script>

@@ -18,6 +18,7 @@
       <Card v-if="leftover" class="px-5 py-5 max-sm:px-4 max-sm:py-4">
         <RcUnsavedResult
           :session="leftover"
+          :correction="leftoverCorrection"
           @continue="
             (sessionId, profileId) => emit('continue', sessionId, profileId)
           "
@@ -200,6 +201,12 @@ const canMeasure = useCanMeasure();
 // a result nobody saved or discarded yet, as leaving its page leaves it
 const leftover = computed(() =>
   running.value?.state === "result" ? running.value : null,
+);
+const leftoverCorrection = computed(
+  () =>
+    profiles.value.find(
+      (profile) => profile.profile_id === leftover.value?.profile_id,
+    )?.name,
 );
 
 // where this client cannot measure, a running measurement or an unsaved result takes the place of the app hint, unless nothing is saved yet

@@ -78,7 +78,13 @@ const withOptions = (options: RoomCorrectionOptions) => ({
 async function mountStep(
   session = SESSION,
   designing = false,
-  extra: { pickedVariant?: RoomCorrectionVariant } = {},
+  {
+    profiles,
+    ...extra
+  }: {
+    pickedVariant?: RoomCorrectionVariant;
+    profiles?: Promise<unknown[]>;
+  } = {},
 ) {
   const runPreview = vi.fn(() => Promise.resolve(true));
   const router = createRouter({
@@ -86,14 +92,14 @@ async function mountStep(
     routes: [{ path: "/", component: { render: () => null } }],
   });
   await router.push("/");
-  listProfiles.mockResolvedValue([
-    {
-      profile_id: "profile-1",
-      variant: "parametric",
-      sound: RESULT.design.sound,
-      options: RESULT.design.options,
-    },
-  ]);
+  const saved = {
+    profile_id: "profile-1",
+    name: "Sofa",
+    variant: "parametric",
+    sound: RESULT.design.sound,
+    options: RESULT.design.options,
+  };
+  listProfiles.mockReturnValue(profiles ?? Promise.resolve([saved]));
   const wrapper = mount(RcResultStep, {
     props: {
       session,
@@ -306,6 +312,22 @@ describe("RcResultStep", () => {
     await goBack();
     expect(confirmations).toHaveBeenCalledOnce();
     expect(wrapper.emitted("discard")).toHaveLength(1);
+  });
+
+  it("names the saved correction it changes once that is loaded", async () => {
+    let answer!: (profiles: unknown[]) => void;
+    const { wrapper } = await mountStep(
+      sessionWith({ profile_id: "profile-1" }),
+      false,
+      { profiles: new Promise((resolve) => (answer = resolve)) },
+    );
+    const subtitle = () => wrapper.get("h1 + p").text();
+    expect(subtitle()).toBe("Living room");
+
+    answer([{ profile_id: "profile-1", name: "Sofa" }]);
+    await flushPromises();
+
+    expect(subtitle()).toBe("Living room·Sofa");
   });
 
   it("shows that it saves on both screens", async () => {
