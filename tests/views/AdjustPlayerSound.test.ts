@@ -73,6 +73,21 @@ describe("AdjustPlayerSound", () => {
     expect(router.currentRoute.value.path).toBe("/");
   });
 
+  it("leaves through the open screens to the page it was opened from", async () => {
+    confirmLeave.mockReturnValue(false);
+    const { router } = await openFrom("/room/player-1");
+    await router.push({ query: { screen: "adjust" } });
+    await router.push({ query: { screen: "name" } });
+    const entry = router.options.history.state.position as number;
+    await router.push("/room/player-1");
+
+    confirmLeave.mockReturnValue(true);
+    confirmLeave.mock.calls[0][0]();
+    await settle(router, "/room/player-1");
+
+    expect(router.options.history.state.position).toBe(entry - 3);
+  });
+
   it("closes to the room correction page, also when it was opened from elsewhere", async () => {
     confirmLeave.mockReturnValue(true);
     const { router, wizard } = await openFrom("/");

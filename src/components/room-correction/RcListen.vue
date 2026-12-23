@@ -63,7 +63,7 @@
       <Button size="lg" :disabled="designing" @click="emit('save')">
         <Check />
         {{
-          correctionOn && playing
+          correctionOn && playing && !switching
             ? $t("room_correction.result.listen.save")
             : $t("room_correction.result.listen.save_unheard")
         }}

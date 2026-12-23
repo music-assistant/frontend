@@ -29,7 +29,8 @@ onBeforeRouteLeave(
 const player = computed(() => api.players[props.playerId]);
 
 // leaves for the route the wizard held back, once the user confirmed
-function leaveTo(path: string) {
+async function leaveTo(path: string) {
+  await backToListen();
   if (router.options.history.state.back === path) router.back();
   else void router.push(path);
 }

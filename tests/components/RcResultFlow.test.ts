@@ -1,6 +1,7 @@
 import RcResultFlow from "@/components/room-correction/RcResultFlow.vue";
 import RcSaveStep from "@/components/room-correction/RcSaveStep.vue";
 import type { RoomCorrectionVariant } from "@/composables/room-correction/types";
+import type { SessionRun } from "@/composables/room-correction/useRoomCorrectionSession";
 import { i18n } from "@/plugins/i18n";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,14 +17,17 @@ enableAutoUnmount(afterEach);
 const shown = ref<RoomCorrectionVariant>("parametric");
 const ResultStep = defineComponent({
   name: "RcResultStep",
-  emits: ["save"],
+  emits: ["save", "design"],
   setup(_, { expose }) {
     expose({ variant: shown });
     return () => null;
   },
 });
 
-async function mountFlow(save = vi.fn(async () => {})) {
+async function mountFlow(
+  save = vi.fn(async () => {}),
+  run: SessionRun = vi.fn(),
+) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -40,7 +44,7 @@ async function mountFlow(save = vi.fn(async () => {})) {
         result: roomCorrectionResult(),
       },
       playerName: "Living room",
-      run: vi.fn(),
+      run,
       save,
       busy: false,
     },
@@ -68,6 +72,21 @@ describe("RcResultFlow", () => {
     await flushPromises();
 
     expect(save).toHaveBeenCalledWith("detailed", "Evening");
+  });
+
+  it("saves only once the new sound is designed", async () => {
+    let designed!: (done: boolean) => void;
+    const { wrapper, openName } = await mountFlow(
+      undefined,
+      () => new Promise((resolve) => (designed = resolve)),
+    );
+    wrapper.findComponent(ResultStep).vm.$emit("design", { bass_db: 3 });
+    await openName();
+    expect(wrapper.findComponent(RcSaveStep).props("busy")).toBe(true);
+
+    designed(true);
+    await flushPromises();
+    expect(wrapper.findComponent(RcSaveStep).props("busy")).toBe(false);
   });
 
   it("leaves the name step with browser back and keeps what was typed", async () => {

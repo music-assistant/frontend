@@ -11,7 +11,7 @@
         <RcSaveStep
           v-model:name="name"
           :player-name="playerName"
-          :busy="busy"
+          :busy="busy || designing"
           @save="saveChoice"
         >
           <template #start>

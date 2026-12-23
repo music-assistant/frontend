@@ -133,6 +133,17 @@ describe("RcResultStep", () => {
     expect(state()).toBe("This is what you hear now.");
   });
 
+  it("calls the correction good only once the switch to it is heard", async () => {
+    const { wrapper, button } = await mountStep(
+      sessionWith({ preview: "parametric", preview_switching: true }),
+    );
+    expect(button("Save this correction")).toBeDefined();
+
+    await wrapper.setProps({ session: sessionWith({ preview: "parametric" }) });
+
+    expect(button("Sounds good, save it")).toBeDefined();
+  });
+
   it("leaves Adjust with the back arrow", async () => {
     const { wrapper, openAdjust, goBack } = await mountStep();
     await openAdjust();
