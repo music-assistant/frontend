@@ -131,7 +131,7 @@ describe("RcPhoneProgress", () => {
     expect(toast.error).toHaveBeenCalledWith("Disk is full");
   });
 
-  it.each(["invalid_state"])(
+  it.each(["invalid_state", "unknown_session"])(
     "says nothing when the measurement ended before the confirmed stop (%s)",
     async (code) => {
       const confirm = await askToStop();

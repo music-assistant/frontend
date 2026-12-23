@@ -15,7 +15,10 @@
         </p>
       </div>
     </div>
-    <RcProgress v-if="session.progress" :progress="session.progress" />
+    <!-- keeps the height of the bar, which comes and goes, so the page below stays in place -->
+    <div class="min-h-9">
+      <RcProgress v-if="session.progress" :progress="session.progress" />
+    </div>
     <div class="flex flex-wrap gap-2 max-sm:grid">
       <Button v-if="canOpen" @click="emit('open', session.session_id)">
         {{ $t("room_correction.running.open") }}
@@ -85,8 +88,9 @@ async function stop() {
     await serverClient.cancel(props.session.session_id);
     toast.success($t("room_correction.stopped_title"));
   } catch (err) {
-    // the result came while the user was asked, and the page shows it
-    if (commandErrorCode(err) === "invalid_state") return;
+    const code = commandErrorCode(err);
+    // it ended or got its result while the user was asked, and the page shows that
+    if (code === "unknown_session" || code === "invalid_state") return;
     toast.error(commandErrorMessage(err));
   }
 }
