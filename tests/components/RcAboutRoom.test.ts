@@ -31,6 +31,7 @@ const SETTLED_MS = 400;
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 function mountView() {
