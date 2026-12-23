@@ -61,14 +61,30 @@
               @click="emit('download', profile, 'correction.wav')"
             >
               <FileAudio />
-              {{ $t("room_correction.profiles.download_wav") }}
+              <span class="grid">
+                {{ $t("room_correction.profiles.download_wav") }}
+                <span
+                  v-if="profile.options.virtual_bass"
+                  class="text-xs text-muted-foreground"
+                >
+                  {{ $t("room_correction.profiles.download_no_virtual_bass") }}
+                </span>
+              </span>
             </DropdownMenuItem>
             <DropdownMenuItem
               v-if="profile.equalizer_apo"
               @click="emit('download', profile, 'equalizer_apo.txt')"
             >
               <FileText />
-              {{ $t("room_correction.profiles.download_apo") }}
+              <span class="grid">
+                {{ $t("room_correction.profiles.download_apo") }}
+                <span
+                  v-if="profile.options.virtual_bass"
+                  class="text-xs text-muted-foreground"
+                >
+                  {{ $t("room_correction.profiles.download_no_virtual_bass") }}
+                </span>
+              </span>
             </DropdownMenuItem>
             <DropdownMenuItem
               v-if="profile.recordings_kept"

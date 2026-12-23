@@ -15,6 +15,7 @@ const profile = (
   profileId: string,
   equalizerApo: boolean,
   recordingsKept = false,
+  virtualBass = false,
 ): RoomCorrectionProfile => ({
   profile_id: profileId,
   name: profileId,
@@ -22,15 +23,19 @@ const profile = (
   session_id: "session-1",
   variant: "parametric",
   sound: { preset: "neutral", bass_db: 0, treble_db: 0 },
-  options: {},
+  options: { virtual_bass: virtualBass },
   equalizer_apo: equalizerApo,
   recordings_kept: recordingsKept,
 });
 
-function menuOf(equalizerApo: boolean, recordingsKept = false): string[] {
+function menuOf(
+  equalizerApo: boolean,
+  recordingsKept = false,
+  virtualBass = false,
+): string[] {
   const wrapper = mount(RcProfileList, {
     props: {
-      profiles: [profile("sofa", equalizerApo, recordingsKept)],
+      profiles: [profile("sofa", equalizerApo, recordingsKept, virtualBass)],
       activeId: undefined,
     },
     global: {
@@ -79,6 +84,17 @@ describe("RcProfileList", () => {
       "Adjust",
       "Rename",
       "Download the correction (WAV)",
+      "Download recordings",
+      "Delete",
+    ]);
+  });
+
+  it("tells beside each file of a correction that it lacks virtual bass", () => {
+    expect(menuOf(true, true, true)).toEqual([
+      "Adjust",
+      "Rename",
+      "Download the correction (WAV) Without virtual bass",
+      "Download for Equalizer APO Without virtual bass",
       "Download recordings",
       "Delete",
     ]);

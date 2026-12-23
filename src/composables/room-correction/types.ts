@@ -116,6 +116,8 @@ export type RoomCorrectionOption =
   | "pair_cancel"
   // boost no bass where the speaker was seen to process its own bass
   | "respect_speaker_bass"
+  // play overtones of the notes too deep for the speaker, next to the correction
+  | "virtual_bass"
   | "unknown";
 
 export type RoomCorrectionOptions = Partial<
