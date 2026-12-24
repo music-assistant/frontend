@@ -1,11 +1,11 @@
 import MediaSearch from "@/components/MediaSearch.vue";
 import ProviderPagePickerDialog from "@/components/ProviderPagePickerDialog.vue";
-import {
-  MediaType,
-  type MediaItemTypeOrItemMapping,
-} from "@/plugins/api/interfaces";
+import { MediaType } from "@/plugins/api/interfaces";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { album } from "../fixtures/album";
+import { artist } from "../fixtures/artist";
+import { track } from "../fixtures/track";
 
 const { storeMock } = vi.hoisted(() => ({
   storeMock: { dialogActive: false },
@@ -39,15 +39,6 @@ const DialogStub = {
   emits: ["update:open"],
   template: `<div v-if="open"><slot /></div>`,
 };
-
-const item = (id: number, mediaType = MediaType.TRACK) =>
-  ({
-    item_id: String(id),
-    provider: "library",
-    name: `Item ${id}`,
-    uri: `library://${mediaType}/${id}`,
-    media_type: mediaType,
-  }) as MediaItemTypeOrItemMapping;
 
 const mountDialog = (multiple = false) =>
   mount(ProviderPagePickerDialog, {
@@ -94,26 +85,51 @@ describe("ProviderPagePickerDialog", () => {
     const wrapper = mountDialog();
     expect(button(wrapper, "add").attributes("disabled")).toBeDefined();
 
-    await select(wrapper, item(1));
-    await select(wrapper, item(2));
+    await select(wrapper, track({ item_id: "1" }));
+    await select(wrapper, track({ item_id: "2" }));
     await button(wrapper, "add").trigger("click");
 
     expect(wrapper.emitted("done")).toEqual([[["library://track/2"]]]);
   });
 
+  it("shows each chosen item with its type and artists", async () => {
+    const wrapper = mountDialog(true);
+
+    await select(
+      wrapper,
+      track({
+        name: "Lullaby",
+        artists: [
+          artist({ name: "Artist A" }),
+          artist({ item_id: "2", name: "Artist B" }),
+        ],
+      }),
+    );
+    await select(wrapper, album({ name: "Bedtime" }));
+
+    expect(wrapper.findAll("strong").map((name) => name.text())).toEqual([
+      "Lullaby",
+      "Bedtime",
+    ]);
+    expect(wrapper.findAll("small").map((line) => line.text())).toEqual([
+      "track • Artist A | Artist B",
+      "album",
+    ]);
+  });
+
   it("adds every chosen item when the page picks several, less the removed ones", async () => {
     const wrapper = mountDialog(true);
 
-    await select(wrapper, item(1));
-    await select(wrapper, item(2, MediaType.ALBUM));
-    await select(wrapper, item(3));
+    await select(wrapper, track({ item_id: "1" }));
+    await select(wrapper, album({ item_id: "2", name: "Album 2" }));
+    await select(wrapper, track({ item_id: "3" }));
     expect(wrapper.getComponent(MediaSearch).props("excludeUris")).toEqual([
       "library://track/1",
       "library://album/2",
       "library://track/3",
     ]);
     await wrapper
-      .find('[aria-label="provider_pages.pick_remove:Item 2"]')
+      .find('[aria-label="provider_pages.pick_remove:Album 2"]')
       .trigger("click");
     await button(wrapper, "add").trigger("click");
 
@@ -124,7 +140,7 @@ describe("ProviderPagePickerDialog", () => {
 
   it("adds nothing when the user cancels or closes it", async () => {
     const wrapper = mountDialog();
-    await select(wrapper, item(1));
+    await select(wrapper, track());
 
     await button(wrapper, "cancel").trigger("click");
     wrapper.getComponent(DialogStub).vm.$emit("update:open", false);
@@ -134,13 +150,13 @@ describe("ProviderPagePickerDialog", () => {
 
   it("starts empty each time it opens", async () => {
     const wrapper = mountDialog();
-    await select(wrapper, item(1));
+    await select(wrapper, track({ name: "Lullaby" }));
 
     await wrapper.setProps({ open: false });
     expect(storeMock.dialogActive).toBe(false);
     await wrapper.setProps({ open: true });
 
     expect(wrapper.text()).toContain("provider_pages.pick_nothing");
-    expect(wrapper.text()).not.toContain("Item 1");
+    expect(wrapper.text()).not.toContain("Lullaby");
   });
 });
