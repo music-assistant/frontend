@@ -3854,7 +3854,10 @@
         "unavailable": "The page can only open on your home network, but the home network address of Music Assistant is unknown.",
         "open_in_window": "Open in its own window",
         "left": "This page left Music Assistant",
-        "failed": "This page could not be loaded"
+        "failed": "This page could not be loaded",
+        "pick_description": "Search for music to add to this page.",
+        "pick_nothing": "Nothing chosen yet",
+        "pick_remove": "Remove {0}"
     },
     "recent_searches": "Recent searches",
     "command_center_navigate": "navigate",

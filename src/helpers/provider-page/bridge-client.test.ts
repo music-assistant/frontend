@@ -14,6 +14,7 @@ type PageWindow = {
     setTitle: (text: unknown) => void;
     openItem: (uri: unknown) => Promise<boolean>;
     navigate: (path: unknown) => Promise<boolean>;
+    pick: (options?: unknown) => Promise<string[]>;
   };
 };
 
@@ -241,6 +242,24 @@ describe("the bridge client", () => {
       reply({ op: "done", id: 2, ok: false });
       expect(await opened).toBe(true);
       expect(await went).toBe(false);
+    });
+
+    it("asks the app for a picker and answers the uris the user added", async () => {
+      const picked = page.pageWindow.musicAssistant.pick({
+        mediaTypes: ["album", { toString: () => "track" }],
+        multiple: 1,
+      });
+      const plain = page.pageWindow.musicAssistant.pick();
+      await vi.waitFor(() => expect(page.received).toHaveLength(2));
+
+      expect(page.received).toEqual([
+        { op: "pick", id: 1, mediaTypes: ["album", "track"], multiple: true },
+        { op: "pick", id: 2, mediaTypes: undefined, multiple: false },
+      ]);
+      reply({ op: "picked", id: 1, uris: ["library://album/1"] });
+      reply({ op: "picked", id: 2, uris: [] });
+      expect(await picked).toEqual(["library://album/1"]);
+      expect(await plain).toEqual([]);
     });
 
     it("sends a toast and a title as text", async () => {

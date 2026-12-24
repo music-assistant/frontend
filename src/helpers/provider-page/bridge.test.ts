@@ -78,6 +78,7 @@ describe("connectPageBridge", () => {
       setTitle: vi.fn(),
       openItem: vi.fn(async () => true),
       navigate: vi.fn(async () => false),
+      pick: vi.fn(async () => ["library://track/1"]),
       left: vi.fn(),
     };
     disconnect = connectPageBridge(frame, TOKEN, host);
@@ -366,6 +367,87 @@ describe("connectPageBridge", () => {
         { op: "done", id: 4, ok: true },
         { op: "done", id: 5, ok: false },
       ]);
+    });
+
+    describe("a picker", () => {
+      it("lets the user pick the searchable types the page asks for, in the app's order", async () => {
+        send({
+          op: "pick",
+          id: 6,
+          mediaTypes: ["playlist", "folder", "track", "track"],
+          multiple: true,
+        });
+
+        await vi.waitFor(() =>
+          expect(answers()).toEqual([
+            { op: "picked", id: 6, uris: ["library://track/1"] },
+          ]),
+        );
+        expect(host.pick).toHaveBeenCalledExactlyOnceWith(
+          { mediaTypes: ["track", "playlist"], multiple: true },
+          expect.objectContaining({ aborted: false }),
+        );
+      });
+
+      it("picks one track, album, artist or playlist when the page names nothing", async () => {
+        send({ op: "pick", id: 6 });
+
+        await vi.waitFor(() => expect(answers()).toHaveLength(1));
+        expect(host.pick).toHaveBeenCalledWith(
+          {
+            mediaTypes: ["track", "artist", "album", "playlist"],
+            multiple: false,
+          },
+          expect.any(AbortSignal),
+        );
+      });
+
+      it("answers none without a dialog when the page asks for nothing it may pick", async () => {
+        send({ op: "pick", id: 6, mediaTypes: ["folder"] });
+        send({ op: "pick", id: 7, mediaTypes: [] });
+
+        await vi.waitFor(() =>
+          expect(answers()).toEqual([
+            { op: "picked", id: 6, uris: [] },
+            { op: "picked", id: 7, uris: [] },
+          ]),
+        );
+        expect(host.pick).not.toHaveBeenCalled();
+      });
+
+      it("opens one at a time: a second asks nothing and gets none", async () => {
+        let finish = (_uris: string[]) => {};
+        vi.mocked(host.pick).mockImplementationOnce(
+          () => new Promise((resolve) => (finish = resolve)),
+        );
+        send({ op: "pick", id: 6 });
+        await vi.waitFor(() => expect(host.pick).toHaveBeenCalledOnce());
+
+        send({ op: "pick", id: 7 });
+        await vi.waitFor(() =>
+          expect(answers()).toEqual([{ op: "picked", id: 7, uris: [] }]),
+        );
+
+        finish(["library://album/2"]);
+        send({ op: "pick", id: 8 });
+        await vi.waitFor(() => expect(answers()).toHaveLength(3));
+        expect(answers().slice(1)).toEqual([
+          { op: "picked", id: 6, uris: ["library://album/2"] },
+          { op: "picked", id: 8, uris: ["library://track/1"] },
+        ]);
+        expect(host.pick).toHaveBeenCalledTimes(2);
+      });
+
+      it("closes once the bridge disconnects", async () => {
+        vi.mocked(host.pick).mockReturnValueOnce(new Promise(() => {}));
+        send({ op: "pick", id: 6 });
+        await vi.waitFor(() => expect(host.pick).toHaveBeenCalledOnce());
+        const signal = vi.mocked(host.pick).mock.calls[0][1];
+
+        disconnect();
+
+        expect(signal.aborted).toBe(true);
+      });
     });
 
     it("opens the page's links on the route or in its own window", async () => {

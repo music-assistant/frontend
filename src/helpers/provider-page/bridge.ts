@@ -1,8 +1,16 @@
 // The app's side of the bridge to a provider page in its frame: it answers
 // the messages of the page's bridge client, and only those.
+import { SEARCHABLE_MEDIA_TYPES } from "@/composables/useProgressiveSearch";
+import { MediaType } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
 import { readPageTheme, watchPageTheme, type PageTheme } from "./document";
 import { relayPageRequest } from "./relay";
+
+/** What a page asks the user to pick. */
+export interface PickOptions {
+  mediaTypes: MediaType[];
+  multiple: boolean;
+}
 
 /** What the app does for a page in its frame. */
 export interface PageBridgeHost {
@@ -19,6 +27,9 @@ export interface PageBridgeHost {
   openItem: (uri: string, signal: AbortSignal) => Promise<boolean>;
   // go to a path of the app; false when the page may not go there
   navigate: (path: string) => Promise<boolean>;
+  // let the user pick media items in the app's own dialog, which closes once
+  // the signal aborts; the uris of the items added, none on cancel
+  pick: (options: PickOptions, signal: AbortSignal) => Promise<string[]>;
   // the frame navigated away from the page
   left: () => void;
 }
@@ -28,6 +39,13 @@ export const TITLE_LENGTH = 80;
 // at most one toast a page shows in this many milliseconds
 export const TOAST_INTERVAL = 1000;
 const TOAST_TYPES = ["info", "success", "warning", "error"] as const;
+// what a page picks from when it names no media types
+const PICK_MEDIA_TYPES = [
+  MediaType.TRACK,
+  MediaType.ALBUM,
+  MediaType.ARTIST,
+  MediaType.PLAYLIST,
+];
 
 type PageMessage = Record<string, unknown>;
 
@@ -54,6 +72,7 @@ export const connectPageBridge = (
   let port: MessagePort | undefined;
   let loads = 0;
   let lastToast = -Infinity;
+  let picking = false;
   let stopTheme = () => {};
 
   const post = (message: PageMessage) => port?.postMessage(message);
@@ -119,6 +138,28 @@ export const connectPageBridge = (
     if (typeof id === "number") post({ op: "done", id, ok });
   };
 
+  const pick = async (message: PageMessage) => {
+    const { id, mediaTypes, multiple } = message;
+    if (typeof id !== "number") return;
+    const wanted: unknown[] = Array.isArray(mediaTypes)
+      ? mediaTypes
+      : PICK_MEDIA_TYPES;
+    const types = SEARCHABLE_MEDIA_TYPES.filter((type) =>
+      wanted.includes(type),
+    );
+    let uris: string[] = [];
+    // one picker at a time; a page asking for nothing it may pick gets none
+    if (types.length && !picking) {
+      picking = true;
+      uris = await host.pick(
+        { mediaTypes: types, multiple: multiple === true },
+        life.signal,
+      );
+      picking = false;
+    }
+    post({ op: "picked", id, uris });
+  };
+
   // the messages a page may send, by their op
   const handlers: Record<string, (message: PageMessage) => unknown> = {
     fetch: relay,
@@ -127,6 +168,7 @@ export const connectPageBridge = (
     title: (m) => host.setTitle(String(m.text ?? "").slice(0, TITLE_LENGTH)),
     openItem: (m) => answer(m.id, host.openItem(String(m.uri), life.signal)),
     navigate: (m) => answer(m.id, host.navigate(String(m.path))),
+    pick,
     open: (m) => host.open(String(m.path)),
     window: (m) => host.openWindow(String(m.path)),
   };

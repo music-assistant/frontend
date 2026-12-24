@@ -1,4 +1,6 @@
+import ProviderPagePickerDialog from "@/components/ProviderPagePickerDialog.vue";
 import type { PageBridgeHost } from "@/helpers/provider-page/bridge";
+import { MediaType } from "@/plugins/api/interfaces";
 import ProviderPageView from "@/views/ProviderPageView.vue";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,7 +56,7 @@ describe("ProviderPageView", () => {
     wrapper = mount(ProviderPageView, {
       global: {
         mocks: { $t: (key: string) => key },
-        stubs: { ProviderIcon: true },
+        stubs: { ProviderIcon: true, ProviderPagePickerDialog: true },
       },
     });
     await flushPromises();
@@ -128,6 +130,36 @@ describe("ProviderPageView", () => {
       expect(frame().attributes("srcdoc")).toContain(PAGE);
     },
   );
+
+  it("lets the user pick for the page, until the bridge disconnects", async () => {
+    relayMock.mockResolvedValue(new Response(PAGE));
+    await mountView();
+    const dialog = () => wrapper.findComponent(ProviderPagePickerDialog);
+    const options = { mediaTypes: [MediaType.ALBUM], multiple: true };
+
+    const added = host().pick(options, new AbortController().signal);
+    await flushPromises();
+
+    expect(dialog().props()).toMatchObject({
+      open: true,
+      domain: "demo",
+      label: "Story builder",
+      ...options,
+    });
+    dialog().vm.$emit("done", ["library://album/1"]);
+    expect(await added).toEqual(["library://album/1"]);
+    await flushPromises();
+    expect(dialog().props("open")).toBe(false);
+
+    const bridge = new AbortController();
+    const dropped = host().pick(options, bridge.signal);
+    await flushPromises();
+    expect(dialog().props("open")).toBe(true);
+    bridge.abort();
+    expect(await dropped).toEqual([]);
+    await flushPromises();
+    expect(dialog().props("open")).toBe(false);
+  });
 
   it("shows that the page left, with a Reload button that brings it back", async () => {
     relayMock.mockImplementation(async () => new Response(PAGE));
