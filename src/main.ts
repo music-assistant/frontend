@@ -19,6 +19,7 @@ import { createApp } from "vue";
 // Plugins
 import { isEmbedded, releaseHomeAssistantMainWindow } from "@/helpers/embedded";
 import { registerPlugins } from "@/plugins";
+import { getStartLocale, switchLocale } from "@/plugins/i18n";
 
 // Install Sendspin WebSocket interceptor for authenticated connections
 import { installSendspinInterceptor } from "@/plugins/sendspin-connection";
@@ -38,8 +39,12 @@ if (isEmbedded()) {
 // Home Assistant's main window.
 releaseHomeAssistantMainWindow();
 
-const app = createApp(App);
+// Much of the app reads its strings only once, as it is set up, so the language
+// has to be there first. English comes with the app and needs no request.
+void switchLocale(getStartLocale()).then(() => {
+  const app = createApp(App);
 
-registerPlugins(app);
+  registerPlugins(app);
 
-app.mount("#app");
+  app.mount("#app");
+});

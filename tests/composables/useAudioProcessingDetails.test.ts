@@ -7,7 +7,7 @@ import {
   type AudioProcessingDetailsDependencies,
   useAudioProcessingDetails,
 } from "@/composables/useAudioProcessingDetails";
-import { $t, i18n } from "@/plugins/i18n";
+import { $t, i18n, switchLocale } from "@/plugins/i18n";
 import type { MusicAssistantApi } from "@/plugins/api";
 import {
   AudioChannel,
@@ -1640,7 +1640,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     expect(wrapper.get('[data-testid="playback-speed"]').text()).toBe(
       $t("streamdetails.audio_processing.playback_speed", ["1.25"]),
     );
-    i18n.global.locale.value = "de";
+    await switchLocale("de");
     await nextTick();
     expect(wrapper.get('[data-testid="playback-speed"]').text()).toBe(
       $t("streamdetails.audio_processing.playback_speed", ["1,25"]),

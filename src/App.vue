@@ -85,7 +85,13 @@ import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
 import { getDeviceName } from "@/plugins/api/helpers";
 import authManager from "@/plugins/auth";
-import { canonicalizeLocale, i18n, resolveLocale } from "@/plugins/i18n";
+import {
+  AVAILABLE_LOCALES,
+  canonicalizeLocale,
+  i18n,
+  resolveLocale,
+  switchLocale,
+} from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -400,6 +406,10 @@ const completeInitialization = async (signedInUser?: User) => {
     webPlayer.setBaseUrl(api.baseUrl);
   }
 
+  // The server localizes the state it sends, and much of the app reads its
+  // strings only once, as it is set up, so the user's language goes first.
+  await applyLanguagePreference();
+
   if (!isGuestAccessSession && !isDashboardViewer) {
     // Full initialization for regular users
     await api.fetchState();
@@ -502,17 +512,6 @@ const completeInitialization = async (signedInUser?: User) => {
 onMounted(async () => {
   initGlobalShortcutsSync();
 
-  // TODO: Remove localStorage fallback once migration period is over (language moved to user preferences)
-  const langPref =
-    (store.currentUser?.preferences?.language as string | undefined) ||
-    localStorage.getItem("frontend.settings.language") ||
-    "auto";
-  if (langPref !== "auto") {
-    i18n.global.locale.value = resolveLocale(
-      langPref,
-      Array.from(i18n.global.availableLocales),
-    );
-  }
   applyForceMobileLayout();
   subscribeToDeviceSetting(FORCE_MOBILE_LAYOUT, applyForceMobileLayout);
   applyBrowserMediaControlsEnabled();
@@ -529,16 +528,7 @@ onMounted(async () => {
     (newUser) => {
       if (newUser) {
         setTheme();
-        const userLangPref =
-          (store.currentUser?.preferences?.language as string | undefined) ||
-          localStorage.getItem("frontend.settings.language") ||
-          "auto";
-        if (userLangPref !== "auto") {
-          i18n.global.locale.value = resolveLocale(
-            userLangPref,
-            Array.from(i18n.global.availableLocales),
-          );
-        }
+        void applyLanguagePreference();
       }
     },
   );
@@ -689,6 +679,17 @@ onUnmounted(() => {
 
 function applyForceMobileLayout() {
   store.forceMobileLayout = readDeviceSetting(FORCE_MOBILE_LAYOUT) === "true";
+}
+
+/** Switch to the language the user picked, if any. */
+function applyLanguagePreference(): Promise<void> {
+  // TODO: Remove localStorage fallback once migration period is over (language moved to user preferences)
+  const language =
+    (store.currentUser?.preferences?.language as string | undefined) ||
+    localStorage.getItem("frontend.settings.language") ||
+    "auto";
+  if (language === "auto") return Promise.resolve();
+  return switchLocale(resolveLocale(language, AVAILABLE_LOCALES));
 }
 
 /** Publish the verified user before the authentication watcher runs. */
