@@ -558,6 +558,30 @@ describe("DSPParametricEQ graph", () => {
     ]);
   });
 
+  it("draws a curve per speaker for an all-channel high pass alone", async () => {
+    mountEQ(
+      { ...emptyEQ(), bands: [band(ALL, 80, HIGH_PASS)] },
+      layoutSpeakers("5.1"),
+    );
+    await flushPromises();
+
+    expect(totalCurves()).toEqual([
+      halved,
+      halved,
+      halved,
+      unchanged,
+      halved,
+      halved,
+    ]);
+  });
+
+  it("draws one curve for all-channel bands that play on the subwoofer", async () => {
+    mountEQ({ ...emptyEQ(), bands: [band(ALL, 200)] }, layoutSpeakers("5.1"));
+    await flushPromises();
+
+    expect(totalCurves()).toEqual([unchanged]);
+  });
+
   it.each([
     [LFE, ALL, unchanged],
     [SL, ALL, halved],

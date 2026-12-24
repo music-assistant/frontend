@@ -537,15 +537,7 @@ const exportApoSettings = () => {
   content += `Preamp: ${preamp.value.toFixed(2)} dB\n`;
 
   // Equalizer APO plays a band without a channel on the subwoofer too
-  const passBandSkipsLfe =
-    props.speakers.includes(AudioChannel.LFE) &&
-    peq.value.bands.some(
-      (band) =>
-        band.channel === AudioChannel.ALL &&
-        !allChannelsBandPlaysOn(band, AudioChannel.LFE),
-    );
-
-  if (isMultiChannel.value || passBandSkipsLfe) {
+  if (isMultiChannel.value || passBandSkipsLfe.value) {
     // Export bands by channel, each speaker of the player once; a stored speaker it lacks
     // keeps its settings here but plays nothing, so it gets no section
     for (const channel of props.speakers) {
@@ -786,8 +778,12 @@ const drawGraph = () => {
   };
 
   // Skip drawing the multi channel version if this a simple PEQ with only ALL channel filters
+  // that all play on the LFE too
 
-  if (editedChannel.value === AudioChannel.ALL && isMultiChannel.value) {
+  if (
+    editedChannel.value === AudioChannel.ALL &&
+    (isMultiChannel.value || passBandSkipsLfe.value)
+  ) {
     // Get all channels (excluding ALL)
     const channels = props.speakers;
 
@@ -909,6 +905,17 @@ const isMultiChannel = computed(() => {
       Object.values(peq.value.per_channel_preamp).some((gain) => gain !== 0))
   );
 });
+
+// a high or low pass on all speakers leaves the player's LFE alone
+const passBandSkipsLfe = computed(
+  () =>
+    props.speakers.includes(AudioChannel.LFE) &&
+    peq.value.bands.some(
+      (band) =>
+        band.channel === AudioChannel.ALL &&
+        !allChannelsBandPlaysOn(band, AudioChannel.LFE),
+    ),
+);
 
 const showMultiChannelControls = ref(false);
 
