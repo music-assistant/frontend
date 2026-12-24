@@ -58,6 +58,7 @@ declare global {
     __COMPANION_PLAY_PLAYLIST__?: (
       requestId: string,
       playlist: string,
+      timeoutMs: number,
     ) => Promise<void>;
   }
 }
@@ -461,7 +462,8 @@ const handleCompanionVolume = async (
 };
 
 const PLAYLIST_PAGE_SIZE = 500;
-const URI_SEPARATOR = "://";
+// provider://playlist/id, a share link, or Spotify's own spotify:playlist:id
+const URI_PATTERN = /:\/\/|^[^:\s]+:playlist:[^:\s]+$/;
 
 const getAllLibraryPlaylists = async (): Promise<Playlist[]> => {
   const all: Playlist[] = [];
@@ -480,7 +482,7 @@ const getAllLibraryPlaylists = async (): Promise<Playlist[]> => {
 
 /** Resolve a playlist URI or the exact name of a library playlist to a URI. */
 const resolvePlaylistUri = async (playlist: string): Promise<string> => {
-  if (playlist.includes(URI_SEPARATOR)) {
+  if (URI_PATTERN.test(playlist)) {
     const item = await api.getItemByUri(playlist);
     if (item.media_type !== MediaType.PLAYLIST)
       throw new Error(`"${playlist}" is not a playlist`);
@@ -500,27 +502,37 @@ const resolvePlaylistUri = async (playlist: string): Promise<string> => {
   return matches[0].uri;
 };
 
-/** Play a playlist on the player selected when this call begins. */
+/**
+ * Play a playlist on the player selected when this call begins.
+ *
+ * After `timeoutMs` the companion app has reported a failure, so playback must no
+ * longer start by then: it could replace what the user has chosen since.
+ */
 export const executeCompanionPlayPlaylist = async (
   playlist: string,
+  timeoutMs: number,
 ): Promise<void> => {
+  const deadline = Date.now() + timeoutMs;
   const player = store.activePlayer;
   if (!player) throw new Error("No selected player");
   if (!player.available) throw new Error("Selected player is not available");
   const playerId = player.player_id;
   const uri = await resolvePlaylistUri(playlist);
+  if (Date.now() >= deadline)
+    throw new Error("Finding the playlist took too long");
   await api.playMedia(uri, undefined, { queue_id: playerId });
 };
 
 const handleCompanionPlayPlaylist = async (
   requestId: string,
   playlist: string,
+  timeoutMs: number,
 ): Promise<void> => {
   const invoke = getCompanionInvoke();
   if (!invoke) return;
   let error: string | null = null;
   try {
-    await executeCompanionPlayPlaylist(playlist);
+    await executeCompanionPlayPlaylist(playlist, timeoutMs);
   } catch (cause) {
     error = cause instanceof Error ? cause.message : "Playing playlist failed";
   }
