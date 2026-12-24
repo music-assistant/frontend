@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 type PageMessage = Record<string, unknown>;
 type PageWindow = {
   parent: { postMessage: ReturnType<typeof vi.fn> };
+  addEventListener: Document["addEventListener"];
   fetch: typeof fetch;
   musicAssistant: Record<string, unknown> & {
     toast: (message: unknown, type?: unknown) => void;
@@ -35,6 +36,9 @@ const runClient = () => {
   const script = doc.querySelector("script")!.textContent!;
   const pageWindow = {
     parent: { postMessage: vi.fn() },
+    // the parsed page has no window, so its document, where a bubbling click
+    // stops last before the window, stands in for it
+    addEventListener: doc.addEventListener.bind(doc),
   } as unknown as PageWindow;
   new Function("window", "document", script)(pageWindow, doc);
   const [connect, , transfer] = pageWindow.parent.postMessage.mock.calls[0];
@@ -293,6 +297,30 @@ describe("the bridge client", () => {
       await settle();
       expect(page.received).toEqual([]);
     });
+
+    it.each([
+      ["on the link", "own", "own"],
+      ["on the link, in its own window", "blank", "blank"],
+      ["further up", "own", "body"],
+      ["for an external link", "external", "external"],
+    ])(
+      "leaves a click the page handled itself %s to the page",
+      async (_where, link, handler) => {
+        const element =
+          handler === "body"
+            ? page.doc.body
+            : page.doc.getElementById(handler)!;
+        element.addEventListener("click", (event) => event.preventDefault());
+
+        click(link);
+
+        await settle();
+        expect(page.received).toEqual([]);
+        expect(
+          page.doc.getElementById("external")!.hasAttribute("target"),
+        ).toBe(false);
+      },
+    );
 
     it("scrolls to a fragment of the page itself", async () => {
       const target = page.doc.getElementById("part2")!;

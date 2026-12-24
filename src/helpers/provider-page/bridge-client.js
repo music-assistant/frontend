@@ -134,41 +134,38 @@
   ]);
 
   // Links to the page's own paths go through the app, since the frame cannot
-  // open them itself; links elsewhere open in a tab of their own.
-  document.addEventListener(
-    "click",
-    (event) => {
-      const link =
-        event.target instanceof Element
-          ? event.target.closest("a[href]")
-          : null;
-      if (!link) return;
-      const url = new URL(link.getAttribute("href"), document.baseURI);
-      const blank = link.getAttribute("target") === "_blank";
-      if (url.origin !== ORIGIN) {
-        if (url.protocol === "https:" || url.protocol === "http:") {
-          link.setAttribute("target", "_blank");
-        }
-        return;
+  // open them itself; links elsewhere open in a tab of their own. The click is
+  // taken on the window as it bubbles up, after the page's handlers on the
+  // document and below, and one the page handled itself is left to the page.
+  window.addEventListener("click", (event) => {
+    if (event.defaultPrevented) return;
+    const link =
+      event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (!link) return;
+    const url = new URL(link.getAttribute("href"), document.baseURI);
+    const blank = link.getAttribute("target") === "_blank";
+    if (url.origin !== ORIGIN) {
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        link.setAttribute("target", "_blank");
       }
-      event.preventDefault();
-      const here = new URL(document.baseURI);
-      const samePage =
-        url.pathname === here.pathname && url.search === here.search;
-      if (samePage && url.hash && !blank) {
-        const id = decodeURIComponent(url.hash.slice(1));
-        (
-          document.getElementById(id) ?? document.getElementsByName(id)[0]
-        )?.scrollIntoView();
-        return;
-      }
-      post({
-        op: blank ? "window" : "open",
-        path: url.pathname.slice(1) + url.search,
-      });
-    },
-    true,
-  );
+      return;
+    }
+    event.preventDefault();
+    const here = new URL(document.baseURI);
+    const samePage =
+      url.pathname === here.pathname && url.search === here.search;
+    if (samePage && url.hash && !blank) {
+      const id = decodeURIComponent(url.hash.slice(1));
+      (
+        document.getElementById(id) ?? document.getElementsByName(id)[0]
+      )?.scrollIntoView();
+      return;
+    }
+    post({
+      op: blank ? "window" : "open",
+      path: url.pathname.slice(1) + url.search,
+    });
+  });
 
   // the calls a page may make; each is one message to the app
   window.musicAssistant = Object.freeze({

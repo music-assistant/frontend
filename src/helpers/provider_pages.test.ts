@@ -299,11 +299,30 @@ describe("pages inside the app", () => {
 
     expect(current().name).toBe("provider-page");
     expect(current().params.instanceId).toBe("tonie--1");
-    expect(current().query).toEqual({ uri: "library://track/5" });
+    expect(current().query).toEqual({ q: "uri=library%3A%2F%2Ftrack%2F5" });
     expect(apiMock.openProviderPage).not.toHaveBeenCalled();
-    const [pathname, search] = routePagePath(current()).split("?");
-    expect(pathname).toBe("add");
-    expect(new URLSearchParams(search).get("uri")).toBe("library://track/5");
+    expect(routePagePath(current())).toBe("add?uri=library%3A%2F%2Ftrack%2F5");
+  });
+
+  it("keep a page's query out of the query the rest of the app reads", async () => {
+    await openProviderPage(
+      "tonie--1",
+      "edit?player=x&frameless=1&showFullscreenPlayer=1",
+    );
+
+    expect(Object.keys(current().query)).toEqual(["q"]);
+    expect(current().fullPath).not.toMatch(/[?&](player|frameless)=/);
+    expect(routePagePath(current())).toBe(
+      "edit?player=x&frameless=1&showFullscreenPlayer=1",
+    );
+  });
+
+  it("give a page none of the app's own query", async () => {
+    await router.push(
+      "/provider-page/tonie--1/chapters?player=x&q=from%3Dlinks",
+    );
+
+    expect(routePagePath(current())).toBe("chapters?from=links");
   });
 
   it("open at their root for a path that could leave the page", async () => {

@@ -16,11 +16,16 @@ import {
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
-import { type RouteLocationNormalized, stringifyQuery } from "vue-router";
+import type { RouteLocationNormalized } from "vue-router";
 import { toast } from "vue-sonner";
 
 /** The name of the app's route that shows a provider page. */
 export const PROVIDER_PAGE_ROUTE = "provider-page";
+
+// The app's query key that carries a page's own query. The rest of the app
+// reads its own keys, such as `player`, from every route's query, so a page's
+// query never mixes with them.
+const PAGE_QUERY_KEY = "q";
 
 /** A page the main menu offers. */
 export interface ProviderPageEntry {
@@ -86,9 +91,10 @@ export const openProviderPage = async (
   path = "",
 ): Promise<void> => {
   const url = new URL(isPagePath(path) ? path : "", `${PAGE_ORIGIN}/`);
-  await router.push(
-    `/${PROVIDER_PAGE_ROUTE}/${encodeURIComponent(instanceId)}/${url.pathname.slice(1)}${url.search}`,
-  );
+  await router.push({
+    path: `/${PROVIDER_PAGE_ROUTE}/${encodeURIComponent(instanceId)}/${url.pathname.slice(1)}`,
+    query: url.search ? { [PAGE_QUERY_KEY]: url.search.slice(1) } : {},
+  });
 };
 
 /**
@@ -140,8 +146,8 @@ export const routePagePath = (
 ): string => {
   // the route keeps the path percent encoded, as the page asked for it
   const pathname = route.path.split("/").slice(3).join("/");
-  const query = stringifyQuery(route.query);
-  return query ? `${pathname}?${query}` : pathname;
+  const query = route.query[PAGE_QUERY_KEY];
+  return typeof query === "string" && query ? `${pathname}?${query}` : pathname;
 };
 
 /**
