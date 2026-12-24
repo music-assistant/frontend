@@ -72,8 +72,13 @@ export const getProviderPageEntries = (
  * is told. A failure is reported by the api.
  *
  * @param instanceId - The provider instance that serves the page.
+ * @param path - A relative path (query allowed) inside the page to open it at;
+ *   a path that could leave the page opens the page itself.
  */
-export const openProviderPage = async (instanceId: string): Promise<void> => {
+export const openProviderPage = async (
+  instanceId: string,
+  path = "",
+): Promise<void> => {
   let address: string;
   try {
     address = await api.openProviderPage(instanceId);
@@ -81,6 +86,7 @@ export const openProviderPage = async (instanceId: string): Promise<void> => {
     // the api reports the failure itself
     return;
   }
+  if (isPagePath(path)) address += path;
   if (
     !api.isRemoteConnection.value &&
     !isHomeAssistantIngressSession(api.serverInfo.value)
@@ -97,6 +103,21 @@ export const openProviderPage = async (instanceId: string): Promise<void> => {
   }
   openLinkInNewTab(resolveAgainst(address, internalUrl));
   toast.info($t("provider_pages.home_network"));
+};
+
+// A path stays inside the page: it names no other origin and climbs out of
+// none of its folders, also not through an encoded slash, which a proxy such
+// as Home Assistant Ingress may decode before it resolves the path.
+const isPagePath = (path: string): boolean => {
+  const pathname = path.split(/[?#]/, 1)[0];
+  return (
+    !/^[a-z][a-z\d+.-]*:/i.test(path) &&
+    !/^[/\\]/.test(path) &&
+    !/%(2f|5c)/i.test(pathname) &&
+    !pathname
+      .split(/[/\\]/)
+      .some((segment) => segment.replace(/%2e/gi, ".") === "..")
+  );
 };
 
 const compareText = (a: string, b: string): number =>
