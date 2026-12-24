@@ -1,11 +1,7 @@
 <template>
-  <section
-    v-if="visible"
-    class="flex flex-col gap-4"
-    :aria-label="$t('statistics_audiobooks_podcasts')"
-  >
+  <section v-if="visible" class="flex flex-col gap-4" :aria-label="heading">
     <h2 class="m-0 mt-2 text-lg font-bold">
-      {{ $t("statistics_audiobooks_podcasts") }}
+      {{ heading }}
     </h2>
     <StatisticsCard
       v-if="hasContent('audiobookPodcastListeningOverTime')"
@@ -44,7 +40,7 @@
         :error="failed.has('podcastListeningTime')"
       />
       <StatisticsTimeRankingCard
-        v-if="shownPeople && people.some(({ section }) => hasContent(section))"
+        v-if="shownPeople && hasPeople"
         class="flex-[1_1_300px]"
         :title="$t(shownPeople.title)"
         :empty-text="$t('statistics_people_empty')"
@@ -163,6 +159,18 @@ const visible = computed(
 // most listeners only use some of the cards
 const hasContent = (section: StatisticsSection) =>
   props.failed.has(section) || props.data[section].length > 0;
+const hasPeople = computed(() =>
+  people.value.some(({ section }) => hasContent(section)),
+);
+// names only the media types that have a card
+const heading = computed(() => {
+  const hasAudiobooks = hasContent("audiobookListeningTime") || hasPeople.value;
+  const hasPodcasts = hasContent("podcastListeningTime");
+  if (hasAudiobooks === hasPodcasts) {
+    return $t("statistics_audiobooks_podcasts");
+  }
+  return $t(hasAudiobooks ? "audiobooks" : "podcasts");
+});
 const totalLabel = computed(() => formatTotalDuration(totalSeconds.value));
 // a week of days reads best as weekday names
 const preferWeekday = computed(() => props.period === "week");

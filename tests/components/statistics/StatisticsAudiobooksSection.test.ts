@@ -137,29 +137,43 @@ describe("StatisticsAudiobooksSection", () => {
         authorListeningTime: [{ name: "Frank Herbert", minutes: 90 }],
       },
       failed: [],
+      heading: "Audiobooks",
       titles: ["Listening time", "Top audiobooks", "Top authors"],
     },
     {
       listener: "podcast",
       data: { podcastListeningTime: [{ name: "The Daily", minutes: 90 }] },
       failed: [],
+      heading: "Podcasts",
       titles: ["Listening time", "Top podcasts"],
+    },
+    {
+      listener: "audiobook and podcast",
+      data: {
+        audiobookListeningTime: [{ name: "Dune", minutes: 60 }],
+        podcastListeningTime: [{ name: "The Daily", minutes: 30 }],
+      },
+      failed: [],
+      heading: "Audiobooks and podcasts",
+      titles: ["Listening time", "Top audiobooks", "Top podcasts"],
     },
     {
       listener: "podcast, with audiobooks failing to load,",
       data: { podcastListeningTime: [{ name: "The Daily", minutes: 90 }] },
       failed: ["audiobookListeningTime"] as StatisticsSection[],
+      heading: "Audiobooks and podcasts",
       titles: ["Listening time", "Top audiobooks", "Top podcasts"],
     },
   ])(
-    "shows a $listener listener only the cards with something to show",
-    async ({ data, failed, titles }) => {
+    "shows a $listener listener only the cards with something to show, and names them",
+    async ({ data, failed, heading, titles }) => {
       const wrapper = await mountSection(
         { audiobookPodcastListeningOverTime: listenedPoints, ...data },
         "week",
         failed,
       );
 
+      expect(wrapper.get("h2").text()).toBe(heading);
       expect(cardTitles(wrapper)).toEqual(titles);
     },
   );
