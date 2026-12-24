@@ -62,6 +62,7 @@ const PAGE_ENTRIES: Record<InterfaceSettingsPage, () => ConfigEntry[]> = {
 // immediately and a reload would achieve nothing.
 const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
   "rewind_on_resume",
+  "rewind_grows_with_pause",
   "volume_slider_mode",
   "volume_haptics",
   ...CLICK_ACTION_PREFERENCES.map(({ key }) => key),
@@ -236,6 +237,20 @@ function buildAccountEntries(): ConfigEntry[] {
       multi_value: false,
       category: "audiobooks",
       value: (store.currentUser?.preferences?.rewind_on_resume as number) ?? 0,
+    },
+    {
+      key: "rewind_grows_with_pause",
+      type: ConfigEntryType.BOOLEAN,
+      label: "rewind_grows_with_pause",
+      default_value: false,
+      required: false,
+      depends_on: "rewind_on_resume",
+      options: [],
+      multi_value: false,
+      category: "audiobooks",
+      value:
+        (store.currentUser?.preferences?.rewind_grows_with_pause as boolean) ??
+        false,
     },
     {
       key: "volume_slider_mode",

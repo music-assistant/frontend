@@ -1069,13 +1069,17 @@
         },
         "rewind_on_resume": {
             "label": "Rewind on resume",
-            "description": "Go back a little when you continue an audiobook or podcast episode, on every player. The longer the pause, the further it rewinds, up to this amount after an hour.",
+            "description": "Go back a little when you continue an audiobook or podcast episode, on every player. A pause of less than a minute does not rewind.",
             "options": {
                 "0": "Off",
-                "10": "Up to 10 seconds",
-                "30": "Up to 30 seconds",
-                "60": "Up to 1 minute"
+                "10": "10 seconds",
+                "30": "30 seconds",
+                "60": "1 minute"
             }
+        },
+        "rewind_grows_with_pause": {
+            "label": "Rewind less after a short pause",
+            "description": "Go back only about 5 seconds after a minute, and further the longer the pause was. The full amount is reached after an hour."
         },
         "click_action_artist": {
             "label": "Clicking an artist",

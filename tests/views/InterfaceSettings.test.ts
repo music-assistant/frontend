@@ -203,6 +203,7 @@ describe("InterfaceSettings", () => {
       "show_letter_index",
       "audiobook_chapter_progress",
       "rewind_on_resume",
+      "rewind_grows_with_pause",
       "volume_slider_mode",
       "volume_haptics",
     ]);
