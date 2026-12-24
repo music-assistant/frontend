@@ -26,6 +26,7 @@ const ERROR_CODES: Record<
 > = {
   no_volume_control: true,
   grouped_player: true,
+  multi_channel_output: true,
   room_mode: true,
   quick: true,
   phase_unusable: true,

@@ -28,15 +28,17 @@ const profile = (
   recordings_kept: recordingsKept,
 });
 
-function menuOf(
+function mountList(
   equalizerApo: boolean,
   recordingsKept = false,
   virtualBass = false,
-): string[] {
-  const wrapper = mount(RcProfileList, {
+  adjustDisabled = false,
+) {
+  return mount(RcProfileList, {
     props: {
       profiles: [profile("sofa", equalizerApo, recordingsKept, virtualBass)],
       activeId: undefined,
+      adjustDisabled,
     },
     global: {
       plugins: [i18n],
@@ -50,7 +52,14 @@ function menuOf(
       },
     },
   });
-  return wrapper
+}
+
+function menuOf(
+  equalizerApo: boolean,
+  recordingsKept = false,
+  virtualBass = false,
+): string[] {
+  return mountList(equalizerApo, recordingsKept, virtualBass)
     .findAll('[data-testid="menu-item"]')
     .map((item) => item.text());
 }
@@ -104,5 +113,15 @@ describe("RcProfileList", () => {
     apiMock.isRemoteConnection.value = true;
 
     expect(menuOf(true, true)).toEqual(["Adjust", "Rename", "Delete"]);
+  });
+
+  it("offers no adjusting while the player cannot play a correction", () => {
+    const adjust = (adjustDisabled: boolean) =>
+      mountList(false, false, false, adjustDisabled).get(
+        '[data-testid="menu-item"]',
+      );
+
+    expect(adjust(false).attributes("disabled")).toBeUndefined();
+    expect(adjust(true).attributes("disabled")).toBeDefined();
   });
 });

@@ -15,6 +15,16 @@
       </div>
     </SettingsHeaderCard>
     <div class="grid gap-4 md:gap-6">
+      <Alert
+        v-if="unavailableReason"
+        variant="warning"
+        data-testid="room-correction-unavailable"
+      >
+        <TriangleAlert />
+        <AlertDescription>{{
+          errorMessage(unavailableReason)
+        }}</AlertDescription>
+      </Alert>
       <Card v-if="leftover" class="px-5 py-5 max-sm:px-4 max-sm:py-4">
         <RcUnsavedResult
           :session="leftover"
@@ -67,6 +77,7 @@
           v-else
           :profiles="profiles"
           :active-id="activeProfile?.profile_id"
+          :adjust-disabled="!!unavailableReason"
           @choose="choose"
           @adjust="(profile) => adjust(profile.profile_id)"
           @rename="openRename"
@@ -143,7 +154,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Armchair, AudioLines, RefreshCw } from "@lucide/vue";
+import { Armchair, AudioLines, RefreshCw, TriangleAlert } from "@lucide/vue";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -163,6 +175,7 @@ import {
   useRunningSession,
 } from "@/composables/room-correction/useRunningSession";
 import { useDSPApplying } from "@/composables/useDSPApplying";
+import { errorMessage } from "@/helpers/room_correction";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import SettingsHeaderCard from "@/views/settings/SettingsHeaderCard.vue";
@@ -211,10 +224,16 @@ const leftoverCorrection = computed(
     )?.name,
 );
 
+// why the player cannot play a correction as it is set up now, which leaves nothing to measure
+const unavailableReason = computed(
+  () => setting.value?.unavailable_reason ?? null,
+);
+
 // where this client cannot measure, a running measurement or an unsaved result takes the place of the app hint, unless nothing is saved yet
 const showMeasureCard = computed(
   () =>
     loaded.value &&
+    !unavailableReason.value &&
     (canMeasure.value || !running.value || profiles.value.length === 0),
 );
 

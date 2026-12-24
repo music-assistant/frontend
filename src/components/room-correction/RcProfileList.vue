@@ -48,7 +48,10 @@
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem @click="emit('adjust', profile)">
+          <DropdownMenuItem
+            :disabled="adjustDisabled"
+            @click="emit('adjust', profile)"
+          >
             <SlidersHorizontal />
             {{ $t("room_correction.profiles.adjust") }}
           </DropdownMenuItem>
@@ -139,6 +142,8 @@ const props = defineProps<{
   profiles: RoomCorrectionProfile[];
   // the profile that plays, undefined while room correction is off
   activeId: string | undefined;
+  // the player cannot play a correction as it is set up now, so none opens to adjust
+  adjustDisabled?: boolean;
 }>();
 const emit = defineEmits<{
   choose: [profileId: string | null];

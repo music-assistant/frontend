@@ -48,6 +48,7 @@ export type RoomCorrectionState =
 export type RoomCorrectionErrorCode =
   | "no_volume_control"
   | "grouped_player"
+  | "multi_channel_output"
   | "room_mode"
   | "quick"
   | "phase_unusable"
@@ -163,6 +164,8 @@ export interface RoomCorrectionSetting {
   enabled: boolean;
   // kept while room correction is off
   profile_id: string | null;
+  // why room correction cannot play on the player as it is set up now, missing or null while it can
+  unavailable_reason?: RoomCorrectionErrorCode | null;
 }
 
 // The sound a correction is designed for: a target preset with bass and treble on top.
