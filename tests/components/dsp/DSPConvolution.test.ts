@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DSPConvolution from "@/components/dsp/DSPConvolution.vue";
 import { Select } from "@/components/ui/select";
@@ -8,6 +8,7 @@ import {
   AudioChannel,
   DSPFilterType,
   type ConvolutionFilter,
+  type DSPIRMetadata,
 } from "@/plugins/api/interfaces";
 
 const apiMock = vi.hoisted(() => ({
@@ -134,6 +135,32 @@ describe("DSPConvolution", () => {
       wrapper.get(`label[for="dsp-ir-${AudioChannel.SL}"]`).text(),
     ).toContain("side_left");
     expect(trigger.attributes("role")).toBe("combobox");
+  });
+
+  it("names the chosen impulse response once the library has loaded", async () => {
+    let resolveLibrary: (irs: DSPIRMetadata[]) => void = () => undefined;
+    apiMock.getDSPIRs.mockReturnValue(
+      new Promise<DSPIRMetadata[]>((resolve) => (resolveLibrary = resolve)),
+    );
+    const wrapper = mountConvolution(
+      convolution({ [AudioChannel.FC]: "centre-ir" }),
+      layoutSpeakers("5.1"),
+    );
+    const trigger = wrapper.get(`#dsp-ir-${AudioChannel.FC}`);
+    expect(trigger.text()).toBe("settings.dsp.convolution.missing");
+
+    resolveLibrary([
+      {
+        ir_id: "centre-ir",
+        name: "Centre room",
+        sample_rate: 48000,
+        channels: 1,
+        duration: 0.04,
+      },
+    ]);
+    await flushPromises();
+
+    expect(trigger.text()).toBe("Centre room");
   });
 });
 

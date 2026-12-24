@@ -18,7 +18,7 @@
             class="w-full min-w-0"
             :aria-describedby="perSpeaker ? 'dsp-ir-help' : undefined"
           >
-            <SelectValue />
+            <SelectValue>{{ itemTitle(irItems, selectedIRId) }}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem
@@ -75,7 +75,9 @@
           @update:model-value="(val) => setChannelIR(channel, val as string)"
         >
           <SelectTrigger :id="`dsp-ir-${channel}`" class="w-full min-w-0">
-            <SelectValue />
+            <SelectValue>
+              {{ itemTitle(irItemsFor(channel), channelIR(channel)) }}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem
@@ -202,6 +204,11 @@ const irItems = computed(() => itemsWithIR(filter.value.ir_id));
 
 const irItemsFor = (channel: AudioChannel) =>
   itemsWithIR(filter.value.per_channel_irs[channel]);
+
+// reka's own value text keeps the label of the first render (before the library
+// loads) and runs the subtitle into it, so the trigger gets the title itself.
+const itemTitle = (items: { value: string; title: string }[], value: string) =>
+  items.find((item) => item.value === value)?.title;
 
 const selectedIRId = computed({
   get: () => filter.value.ir_id || NONE_VALUE,
