@@ -57,6 +57,7 @@
     </div>
     <ProviderPagePickerDialog
       v-if="pickRequest"
+      :key="pickRequest.id"
       :open="picking"
       :domain="domain"
       :label="label"
@@ -135,10 +136,13 @@ const title = ref("");
 const left = ref(false);
 const failed = ref(false);
 let loading: AbortController | undefined;
+// each request gets a dialog of its own, so its search starts from the
+// request's media types even while the previous one is still closing
 const pickRequest = shallowRef<
-  PickOptions & { finish: (uris: string[]) => void }
+  PickOptions & { id: number; finish: (uris: string[]) => void }
 >();
 const picking = ref(false);
+let pickCount = 0;
 
 const load = async function () {
   loading?.abort();
@@ -177,7 +181,7 @@ const pick = (options: PickOptions, signal: AbortSignal) =>
     };
     const cancel = () => finish([]);
     signal.addEventListener("abort", cancel);
-    pickRequest.value = { ...options, finish };
+    pickRequest.value = { ...options, id: ++pickCount, finish };
     picking.value = true;
   });
 
