@@ -271,6 +271,53 @@ describe("DSPParametricEQ Equalizer APO import", () => {
     );
   });
 
+  it("clears the old bands of a speaker its own export names without filters", async () => {
+    const source = {
+      ...emptyEQ(),
+      preamp: -2,
+      bands: [band(ALL, 80, HIGH_PASS, { gain: 0, q: 0.707 })],
+    };
+    await exportFile(mountEQ(source, layoutSpeakers("5.1")));
+    const peq = {
+      ...emptyEQ(),
+      bands: [band(LFE, 50), band(FC, 300)],
+      per_channel_preamp: { [LFE]: -4 },
+    };
+    const target = mountEQ(peq, layoutSpeakers("5.1"));
+
+    await importFile(target, await exported!.text());
+
+    expect(peq.bands).toEqual(
+      [FL, FR, FC, SL, SR].map((item) =>
+        band(item, 80, HIGH_PASS, { gain: 0, q: 0.707 }),
+      ),
+    );
+    expect(peq.preamp).toBe(-2);
+    expect(peq.per_channel_preamp).toEqual({
+      [FL]: 0,
+      [FR]: 0,
+      [FC]: 0,
+      [LFE]: 0,
+      [SL]: 0,
+      [SR]: 0,
+    });
+  });
+
+  it("keeps the bands of a speaker the file does not name", async () => {
+    const peq = populatedEQ();
+    const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
+
+    await importFile(
+      wrapper,
+      "Channel: L\nFilter 1: ON PK Fc 100 Hz Gain -2 dB Q 1.25",
+    );
+
+    expect(peq.bands).toEqual([
+      ...populatedEQ().bands,
+      band(FL, 100, PEAK, { gain: -2, q: 1.25 }),
+    ]);
+  });
+
   it("reads LFE as the subwoofer and keeps the other speakers", async () => {
     const peq = populatedEQ();
     const wrapper = mountEQ(peq, layoutSpeakers("5.1"));

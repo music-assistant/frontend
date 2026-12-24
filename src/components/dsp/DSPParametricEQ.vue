@@ -436,6 +436,8 @@ const importApoSettings = (content: string) => {
     // raw bands, since the page clones the config to save it and cannot clone a proxy
     existingBands = toRaw(peq.value.bands).filter((band) => {
       // Keep bands whose channel isn't in the imported content
+      if (band.channel !== AudioChannel.ALL && band.channel in importPreamp)
+        return false;
       return !bands.some(
         (newBand) =>
           newBand.channel === band.channel ||
