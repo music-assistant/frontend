@@ -257,6 +257,7 @@ import {
 import {
   apoChannelName,
   apoLineChannels,
+  apoLineSaysAll,
   apoNamesSurroundPair,
   channelCompactLabelKey,
   channelLabelKey,
@@ -351,15 +352,23 @@ const importApoSettings = (content: string) => {
   // Default to all channels
   let currentChannels = [AudioChannel.ALL];
   const rearPairIsSurround = !apoNamesSurroundPair(lines);
+  // a high or low pass on a line that names every speaker plays on the LFE too, unlike one on all
+  const everySpeakerPassBands = new Set<ParametricEQBand>();
+  let namesEverySpeaker = false;
 
   for (const line of lines) {
     if (line.startsWith("Channel:")) {
       // Parse channel selection
+      const channelLine = line.slice("Channel:".length);
       currentChannels = apoLineChannels(
-        line.slice("Channel:".length),
+        channelLine,
         props.speakers,
         rearPairIsSurround,
       );
+      namesEverySpeaker =
+        props.speakers.includes(AudioChannel.LFE) &&
+        currentChannels[0] === AudioChannel.ALL &&
+        !apoLineSaysAll(channelLine);
       for (const channel of currentChannels) {
         if (channel !== AudioChannel.ALL) usesChannelField = true;
         if (!importPreamp[channel]) {
@@ -385,14 +394,20 @@ const importApoSettings = (content: string) => {
         if (type !== "None") {
           // one band per speaker the section names
           for (const channel of currentChannels) {
-            bands.push({
+            const band = {
               frequency: parseFloat(frequency),
               gain: parseFloat(gain),
               q: finalQ,
               type: apoToBandType[type] || ParametricEQBandType.PEAK,
               enabled: enabled === "ON",
               channel,
-            });
+            };
+            bands.push(band);
+            if (
+              namesEverySpeaker &&
+              !allChannelsBandPlaysOn(band, AudioChannel.LFE)
+            )
+              everySpeakerPassBands.add(band);
           }
         }
       }
@@ -447,6 +462,7 @@ const importApoSettings = (content: string) => {
     bands.forEach((band) => {
       band.channel = editedChannel.value;
     });
+    everySpeakerPassBands.clear();
   } else {
     // All channels preset, applied to all channels
     // Clear all existing bands and preamps
@@ -455,7 +471,14 @@ const importApoSettings = (content: string) => {
   }
 
   // Update the PEQ bands
-  peq.value.bands = [...existingBands, ...bands];
+  peq.value.bands = [
+    ...existingBands,
+    ...bands.flatMap((band) =>
+      everySpeakerPassBands.has(band)
+        ? props.speakers.map((channel) => ({ ...band, channel }))
+        : [band],
+    ),
+  ];
 
   // update preamp if specified in import
   if (Object.keys(importPreamp).length > 0) {

@@ -149,8 +149,8 @@ export function apoLineChannels(
   speakers: AudioChannel[],
   rearPairIsSurround: boolean,
 ): AudioChannel[] {
+  if (apoLineSaysAll(line)) return [AudioChannel.ALL];
   const tokens = apoLineTokens(line);
-  if (tokens.includes("ALL")) return [AudioChannel.ALL];
   const numbered = APO_CHANNEL_ORDER.filter((channel) =>
     speakers.includes(channel),
   );
@@ -172,6 +172,15 @@ export function apoLineChannels(
     return [AudioChannel.ALL];
   }
   return [...named];
+}
+
+/**
+ * Whether an Equalizer APO `Channel:` line says `all`, as opposed to naming the speakers.
+ *
+ * @param line The channels of the line, after `Channel:`.
+ */
+export function apoLineSaysAll(line: string): boolean {
+  return apoLineTokens(line).includes("ALL");
 }
 
 /**

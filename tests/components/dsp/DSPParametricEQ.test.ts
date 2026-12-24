@@ -200,6 +200,77 @@ describe("DSPParametricEQ Equalizer APO import", () => {
     expect(peq.per_channel_preamp).toEqual({ [FR]: 0 });
   });
 
+  it.each([
+    ["5.1", "L R C SUB SL SR"],
+    ["7.1", "L R C SUB SL SR RL RR"],
+  ] as const)(
+    "puts a high pass on each speaker of a %s line that names them all",
+    async (layout, names) => {
+      const peq = emptyEQ();
+      const wrapper = mountEQ(peq, layoutSpeakers(layout));
+
+      await importFile(wrapper, `Channel: ${names}\n${PASS_AND_PEAK}`);
+
+      expect(peq.bands).toEqual([
+        ...layoutSpeakers(layout).map((item) =>
+          band(item, 80, HIGH_PASS, { gain: 0, q: 0.707 }),
+        ),
+        band(ALL, 1000, PEAK, { gain: -3, q: 1 }),
+      ]);
+    },
+  );
+
+  it.each([
+    ["5.1", "Channel: all\n"],
+    ["5.1", ""],
+    ["stereo", "Channel: L R\n"],
+  ] as const)(
+    "keeps a high pass on all speakers of a %s player for %j",
+    async (layout, channelLine) => {
+      const peq = emptyEQ();
+      const wrapper = mountEQ(peq, layoutSpeakers(layout));
+
+      await importFile(wrapper, `${channelLine}${PASS_AND_PEAK}`);
+
+      expect(peq.bands).toEqual([
+        band(ALL, 80, HIGH_PASS, { gain: 0, q: 0.707 }),
+        band(ALL, 1000, PEAK, { gain: -3, q: 1 }),
+      ]);
+    },
+  );
+
+  it("puts a high pass of a line naming every speaker once on the selected speaker", async () => {
+    const peq = populatedEQ();
+    const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
+    await editedChannelSelect(wrapper).vm.$emit("update:modelValue", FC);
+
+    await importFile(wrapper, `Channel: L R C SUB SL SR\n${PASS_AND_PEAK}`);
+
+    expect(peq.bands).toEqual([
+      ...populatedEQ().bands,
+      band(FC, 80, HIGH_PASS, { gain: 0, q: 0.707 }),
+      band(FC, 1000, PEAK, { gain: -3, q: 1 }),
+    ]);
+  });
+
+  it("gets an all-speaker high pass back off the subwoofer from its own export", async () => {
+    const source = {
+      ...emptyEQ(),
+      bands: [band(ALL, 80, HIGH_PASS, { gain: 0, q: 0.707 })],
+    };
+    await exportFile(mountEQ(source, layoutSpeakers("5.1")));
+    const peq = emptyEQ();
+    const target = mountEQ(peq, layoutSpeakers("5.1"));
+
+    await importFile(target, await exported!.text());
+
+    expect(peq.bands).toEqual(
+      [FL, FR, FC, SL, SR].map((item) =>
+        band(item, 80, HIGH_PASS, { gain: 0, q: 0.707 }),
+      ),
+    );
+  });
+
   it("reads LFE as the subwoofer and keeps the other speakers", async () => {
     const peq = populatedEQ();
     const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
@@ -510,6 +581,12 @@ describe("DSPParametricEQ band controls", () => {
     expect(options(bandChannel)).toContainEqual({ value: SL, disabled: false });
   });
 });
+
+// a high pass and a peak band, the lines after a `Channel:` line
+const PASS_AND_PEAK = [
+  "Filter 1: ON HP Fc 80 Hz Gain 0 dB Q 0.707",
+  "Filter 2: ON PK Fc 1000 Hz Gain -3 dB Q 1",
+].join("\n");
 
 function emptyEQ(): ParametricEQFilter {
   return {

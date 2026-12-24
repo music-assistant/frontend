@@ -3,6 +3,7 @@ import { AudioChannel } from "@/plugins/api/interfaces";
 import {
   apoChannelName,
   apoLineChannels,
+  apoLineSaysAll,
   apoNamesSurroundPair,
   channelCompactLabelKey,
   channelLabelKey,
@@ -93,6 +94,17 @@ describe("apoLineChannels", () => {
 
   it("keeps the rear pair apart from the surround pair of a file that has one", () => {
     expect(apoLineChannels("RL RR", surround, false)).toEqual([BL, BR]);
+  });
+});
+
+describe("apoLineSaysAll", () => {
+  it.each([
+    [" all", true],
+    ["ALL", true],
+    ["L R", false],
+    ["L R C SUB SL SR", false],
+  ])("reads %j as %s", (line, expected) => {
+    expect(apoLineSaysAll(line)).toBe(expected);
   });
 });
 
