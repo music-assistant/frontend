@@ -55,11 +55,22 @@
         <Spinner class="size-6" />
       </div>
     </div>
+    <ProviderPagePickerDialog
+      v-if="pickRequest"
+      :key="pickRequest.id"
+      :open="picking"
+      :domain="domain"
+      :label="label"
+      :media-types="pickRequest.mediaTypes"
+      :multiple="pickRequest.multiple"
+      @done="pickRequest.finish"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import ProviderPagePickerDialog from "@/components/ProviderPagePickerDialog.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,7 +81,10 @@ import {
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
-import { connectPageBridge } from "@/helpers/provider-page/bridge";
+import {
+  connectPageBridge,
+  type PickOptions,
+} from "@/helpers/provider-page/bridge";
 import {
   buildPageDocument,
   PAGE_ORIGIN,
@@ -95,6 +109,7 @@ import {
   markRaw,
   onBeforeUnmount,
   ref,
+  shallowRef,
   useTemplateRef,
   watch,
 } from "vue";
@@ -121,6 +136,13 @@ const title = ref("");
 const left = ref(false);
 const failed = ref(false);
 let loading: AbortController | undefined;
+// each request gets a dialog of its own, so its search starts from the
+// request's media types even while the previous one is still closing
+const pickRequest = shallowRef<
+  PickOptions & { id: number; finish: (uris: string[]) => void }
+>();
+const picking = ref(false);
+let pickCount = 0;
 
 const load = async function () {
   loading?.abort();
@@ -149,6 +171,19 @@ const load = async function () {
     if (!controller.signal.aborted) failed.value = true;
   }
 };
+
+const pick = (options: PickOptions, signal: AbortSignal) =>
+  new Promise<string[]>((resolve) => {
+    const finish = (uris: string[]) => {
+      signal.removeEventListener("abort", cancel);
+      picking.value = false;
+      resolve(uris);
+    };
+    const cancel = () => finish([]);
+    signal.addEventListener("abort", cancel);
+    pickRequest.value = { ...options, id: ++pickCount, finish };
+    picking.value = true;
+  });
 
 const openMenu = function (evt: MouseEvent) {
   // a click from the keyboard carries no coordinates, so the menu opens
@@ -194,6 +229,7 @@ watch(frame, (element, _old, onCleanup) => {
       setTitle: (text) => (title.value = text),
       openItem: openItemFromPage,
       navigate: navigateFromPage,
+      pick,
       left: () => (left.value = true),
     }),
   );

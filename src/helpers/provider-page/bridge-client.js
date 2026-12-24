@@ -134,6 +134,10 @@
         waiting.delete(message.id);
         entry.resolve(message.ok);
         break;
+      case "picked":
+        waiting.delete(message.id);
+        entry.resolve(message.uris);
+        break;
     }
   };
 
@@ -183,6 +187,12 @@
   // the calls a page may make; each is one message to the app
   window.musicAssistant = Object.freeze({
     version: 1,
+    pick: ({ mediaTypes, multiple = false } = {}) =>
+      call("pick", {
+        mediaTypes:
+          mediaTypes == null ? undefined : Array.from(mediaTypes, String),
+        multiple: Boolean(multiple),
+      }),
     toast: (message, type = "info") =>
       post({ op: "toast", message: String(message), type: String(type) }),
     setTitle: (text) => post({ op: "title", text: String(text ?? "") }),
