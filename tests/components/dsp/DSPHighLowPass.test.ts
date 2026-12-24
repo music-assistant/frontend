@@ -1,5 +1,5 @@
-import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import DSPHighLowPass from "@/components/dsp/DSPHighLowPass.vue";
 import { layoutSpeakers } from "@/helpers/dspChannels";
 import {
@@ -8,23 +8,32 @@ import {
   HighLowPassMode,
   type HighLowPassFilter,
 } from "@/plugins/api/interfaces";
+import {
+  openSelect,
+  pickSelectOption,
+  selectOptions,
+} from "../../fixtures/rekaSelect";
+
+// the select listbox is portalled out of the wrapper, so tear it down even when
+// an assertion fails
+enableAutoUnmount(afterEach);
 
 describe("DSPHighLowPass speaker", () => {
-  it("offers all speakers, left and right on a stereo player", () => {
-    const wrapper = mountFilter(AudioChannel.ALL, layoutSpeakers("stereo"));
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
 
-    expect(speakerOptions(wrapper)).toEqual([
-      AudioChannel.ALL,
-      AudioChannel.FL,
-      AudioChannel.FR,
-    ]);
+  it("offers all speakers, left and right on a stereo player", async () => {
+    const wrapper = mountFilter(highPass(AudioChannel.ALL), "stereo");
+
+    expect(await speakerOptions(wrapper)).toEqual(["All", "Left", "Right"]);
     expect(wrapper.find("#hlp-channel-help").exists()).toBe(false);
   });
 
-  it("tells on a 5.1 player that all speakers leaves the subwoofer alone", () => {
-    const wrapper = mountFilter(AudioChannel.ALL, layoutSpeakers("5.1"));
+  it("tells on a 5.1 player that all speakers leaves the subwoofer alone", async () => {
+    const wrapper = mountFilter(highPass(AudioChannel.ALL), "5.1");
 
-    expect(speakerOptions(wrapper)).toContain(AudioChannel.LFE);
+    expect(await speakerOptions(wrapper)).toContain("Subwoofer");
     expect(wrapper.get("#hlp-channel-help").text()).toBe(
       "On a 5.1 or 7.1 stream, All leaves the subwoofer channel alone. To filter that channel, pick Subwoofer.",
     );
@@ -33,20 +42,38 @@ describe("DSPHighLowPass speaker", () => {
     );
   });
 
-  it("names its select and shows an unknown stored speaker readably", () => {
-    const wrapper = mountFilter(AudioChannel.UNKNOWN, layoutSpeakers("stereo"));
+  it("moves the filter to the picked speaker and changes nothing else", async () => {
+    const filter = highPass(AudioChannel.ALL);
+    const wrapper = mountFilter(filter, "5.1");
+
+    await pickSelectOption(wrapper, "#hlp-channel", "Surround left");
+
+    expect(filter).toEqual({
+      ...highPass(AudioChannel.ALL),
+      channel: AudioChannel.SL,
+    });
+  });
+
+  it("names an unknown stored speaker readably and moves it to a real one", async () => {
+    const filter = highPass(AudioChannel.UNKNOWN);
+    const wrapper = mountFilter(filter, "stereo");
 
     expect(wrapper.get('label[for="hlp-channel"]').text()).toBe(
       "This filter will be applied to",
     );
-    expect(wrapper.get('[data-value="unknown"]').text()).toBe(
-      "Unknown speaker",
-    );
+    expect(await speakerOptions(wrapper)).toContain("Unknown speaker");
+
+    await pickSelectOption(wrapper, "#hlp-channel", "Right");
+
+    expect(filter).toEqual({
+      ...highPass(AudioChannel.UNKNOWN),
+      channel: AudioChannel.FR,
+    });
   });
 });
 
-function mountFilter(channel: AudioChannel, speakers: AudioChannel[]) {
-  const filter: HighLowPassFilter = {
+function highPass(channel: AudioChannel): HighLowPassFilter {
+  return {
     type: DSPFilterType.HIGH_LOW_PASS,
     enabled: true,
     mode: HighLowPassMode.HIGH_PASS,
@@ -54,25 +81,19 @@ function mountFilter(channel: AudioChannel, speakers: AudioChannel[]) {
     slope: 12,
     channel,
   };
+}
+
+function mountFilter(
+  filter: HighLowPassFilter,
+  layout: Parameters<typeof layoutSpeakers>[0],
+) {
   return mount(DSPHighLowPass, {
-    props: { modelValue: filter, speakers },
-    global: {
-      stubs: {
-        DSPSlider: true,
-        DSPHelp: true,
-        // the options render in a portal once the select opens
-        SelectContent: { template: "<div><slot /></div>" },
-        SelectItem: {
-          props: ["value"],
-          template: '<div class="option" :data-value="value"><slot /></div>',
-        },
-      },
-    },
+    props: { modelValue: filter, speakers: layoutSpeakers(layout) },
+    global: { stubs: { DSPSlider: true, DSPHelp: true } },
   });
 }
 
-function speakerOptions(wrapper: ReturnType<typeof mountFilter>) {
-  return wrapper
-    .findAll(".option")
-    .map((option) => option.attributes("data-value"));
+async function speakerOptions(wrapper: ReturnType<typeof mountFilter>) {
+  await openSelect(wrapper, "#hlp-channel");
+  return selectOptions().map((option) => option.textContent?.trim());
 }

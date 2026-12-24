@@ -243,7 +243,8 @@ const onUploaded = (ir: DSPIRMetadata) => {
   // List it before selecting, or the select shows the missing-IR label until
   // the refetch lands.
   addIR(ir);
-  filter.value.ir_id = ir.ir_id;
+  // with a picker per speaker the user picks where it plays
+  if (!perSpeaker.value) filter.value.ir_id = ir.ir_id;
   void refresh();
   showManager.value = false;
 };

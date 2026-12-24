@@ -1,6 +1,7 @@
-import { flushPromises, mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import DSPConvolution from "@/components/dsp/DSPConvolution.vue";
+import DSPIRManager from "@/components/dsp/DSPIRManager.vue";
 import { Select } from "@/components/ui/select";
 import { areDspFilterEqual } from "@/helpers/audioProcessing";
 import { layoutSpeakers } from "@/helpers/dspChannels";
@@ -10,6 +11,11 @@ import {
   type ConvolutionFilter,
   type DSPIRMetadata,
 } from "@/plugins/api/interfaces";
+import {
+  openSelect,
+  pickSelectOption,
+  selectOptions,
+} from "../../fixtures/rekaSelect";
 
 const apiMock = vi.hoisted(() => ({
   getDSPIRs: vi.fn(),
@@ -41,9 +47,29 @@ const convolution = (
   per_channel_irs: perChannelIrs,
 });
 
+const libraryIR = (irId: string, name: string): DSPIRMetadata => ({
+  ir_id: irId,
+  name,
+  sample_rate: 48000,
+  channels: 1,
+  duration: 0.04,
+});
+
+const LIBRARY = [
+  libraryIR("stereo-ir", "Stereo room"),
+  libraryIR("left-ir", "Left room"),
+  libraryIR("centre-ir", "Centre room"),
+  libraryIR("surround-ir", "Surround room"),
+];
+
+// the select listboxes are portalled out of the wrapper, so tear them down even
+// when an assertion fails
+enableAutoUnmount(afterEach);
+
 describe("DSPConvolution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    document.body.innerHTML = "";
     apiMock.getDSPIRs.mockResolvedValue([]);
   });
 
@@ -90,41 +116,118 @@ describe("DSPConvolution", () => {
     expect(wrapper.findAllComponents(Select)).toHaveLength(1);
   });
 
-  it("matches its preset again after a speaker's impulse response is cleared", async () => {
-    const preset = convolution();
-    const filter = convolution({ [AudioChannel.FC]: "centre-ir" });
+  it("assigns the picked impulse response to its speaker only", async () => {
+    apiMock.getDSPIRs.mockResolvedValue(LIBRARY);
+    const filter = convolution({
+      [AudioChannel.FL]: "left-ir",
+      [AudioChannel.FC]: "centre-ir",
+    });
     const wrapper = mountConvolution(filter, layoutSpeakers("5.1"));
-    expect(areDspFilterEqual(filter, preset)).toBe(false);
+    await flushPromises();
 
-    await speakerSelect(wrapper, AudioChannel.FC).vm.$emit(
-      "update:modelValue",
-      "__none__",
+    await pickSelectOption(
+      wrapper,
+      `#dsp-ir-${AudioChannel.SL}`,
+      "Surround room",
     );
 
-    expect(filter.per_channel_irs).toEqual({});
+    expect(filter).toEqual(
+      convolution({
+        [AudioChannel.FL]: "left-ir",
+        [AudioChannel.FC]: "centre-ir",
+        [AudioChannel.SL]: "surround-ir",
+      }),
+    );
+  });
+
+  it("changes only the stereo impulse response from the stereo picker", async () => {
+    apiMock.getDSPIRs.mockResolvedValue(LIBRARY);
+    const filter = convolution({ [AudioChannel.FC]: "centre-ir" });
+    const wrapper = mountConvolution(filter, layoutSpeakers("5.1"));
+    await flushPromises();
+
+    await pickSelectOption(wrapper, "#dsp-ir", "Left room");
+
+    expect(filter).toEqual({
+      ...convolution({ [AudioChannel.FC]: "centre-ir" }),
+      ir_id: "left-ir",
+    });
+  });
+
+  it("matches its preset again after a speaker's impulse response is cleared", async () => {
+    apiMock.getDSPIRs.mockResolvedValue(LIBRARY);
+    const preset = convolution({ [AudioChannel.FL]: "left-ir" });
+    const filter = convolution({
+      [AudioChannel.FL]: "left-ir",
+      [AudioChannel.FC]: "centre-ir",
+    });
+    const wrapper = mountConvolution(filter, layoutSpeakers("5.1"));
+    await flushPromises();
+    expect(areDspFilterEqual(filter, preset)).toBe(false);
+
+    await pickSelectOption(
+      wrapper,
+      `#dsp-ir-${AudioChannel.FC}`,
+      "settings.dsp.convolution.none",
+    );
+
+    expect(filter).toEqual(preset);
     expect(areDspFilterEqual(filter, preset)).toBe(true);
   });
 
-  it("offers a speaker only its own unavailable impulse response", () => {
-    const wrapper = mountConvolution(
-      convolution({ [AudioChannel.FC]: "centre-ir" }),
-      layoutSpeakers("5.1"),
-      {
-        // the options render in a portal once the select opens
-        SelectContent: { template: "<div><slot /></div>" },
-        SelectItem: {
-          props: ["value"],
-          template: '<div class="option" :data-value="value"><slot /></div>',
-        },
-      },
-    );
+  it.each([
+    [
+      AudioChannel.FC,
+      ["settings.dsp.convolution.none", "settings.dsp.convolution.missing"],
+    ],
+    [AudioChannel.SL, ["settings.dsp.convolution.none"]],
+  ])(
+    "offers %s only its own unavailable impulse response",
+    async (channel, expected) => {
+      const wrapper = mountConvolution(
+        convolution({ [AudioChannel.FC]: "centre-ir" }),
+        layoutSpeakers("5.1"),
+      );
+      await flushPromises();
 
-    const options = (channel: AudioChannel) =>
-      speakerSelect(wrapper, channel)
-        .findAll(".option")
-        .map((option) => option.attributes("data-value"));
-    expect(options(AudioChannel.FC)).toEqual(["__none__", "centre-ir"]);
-    expect(options(AudioChannel.SL)).toEqual(["__none__"]);
+      await openSelect(wrapper, `#dsp-ir-${channel}`);
+
+      expect(selectOptions().map((option) => option.textContent)).toEqual(
+        expected,
+      );
+    },
+  );
+
+  it("lists an upload on a 5.1 player without assigning it", async () => {
+    const filter = convolution({ [AudioChannel.FC]: "centre-ir" });
+    const wrapper = mountConvolution(filter, layoutSpeakers("5.1"));
+    await flushPromises();
+
+    wrapper
+      .findComponent(DSPIRManager)
+      .vm.$emit("uploaded", libraryIR("new-ir", "New room"));
+    await flushPromises();
+
+    expect(filter).toEqual(convolution({ [AudioChannel.FC]: "centre-ir" }));
+    await openSelect(wrapper, `#dsp-ir-${AudioChannel.SL}`);
+    expect(
+      selectOptions().some((option) =>
+        option.textContent?.startsWith("New room"),
+      ),
+    ).toBe(true);
+  });
+
+  it("selects an upload on a stereo player", async () => {
+    const filter = convolution();
+    const wrapper = mountConvolution(filter, layoutSpeakers("stereo"));
+    await flushPromises();
+
+    wrapper
+      .findComponent(DSPIRManager)
+      .vm.$emit("uploaded", libraryIR("new-ir", "New room"));
+    await flushPromises();
+
+    expect(filter).toEqual({ ...convolution(), ir_id: "new-ir" });
   });
 
   it("names each speaker's picker after its speaker", () => {
@@ -185,15 +288,4 @@ function mountConvolution(
 
 function speakerLabels(wrapper: ReturnType<typeof mountConvolution>) {
   return wrapper.findAll('label[for^="dsp-ir-"]').map((label) => label.text());
-}
-
-function speakerSelect(
-  wrapper: ReturnType<typeof mountConvolution>,
-  channel: AudioChannel,
-) {
-  const index = wrapper
-    .findAll('label[for^="dsp-ir-"]')
-    .findIndex((label) => label.attributes("for") === `dsp-ir-${channel}`);
-  // the first select is the stereo one
-  return wrapper.findAllComponents(Select)[index + 1];
 }

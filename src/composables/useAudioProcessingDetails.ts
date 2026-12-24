@@ -462,9 +462,12 @@ function buildOutputDisplay(
     });
   }
   const filterStages: AudioProcessingDisplayStage[] = [];
+  // a stream of more than two channels plays the impulse response of each speaker, not
+  // the stereo one
+  const playsStereoIR = (output.output_format?.channels ?? 2) <= 2;
   for (const [filterIndex, filter] of dsp.filters.entries()) {
     const irName =
-      filter.type === DSPFilterType.CONVOLUTION
+      filter.type === DSPFilterType.CONVOLUTION && playsStereoIR
         ? getIRName(filter.ir_id)
         : undefined;
     filterStages.push({
@@ -1082,10 +1085,7 @@ function shouldShowDSPState(dsp: AudioDSPDetails): boolean {
 
 function hasDSPConfiguration(dsp: AudioDSPDetails): boolean {
   return Boolean(
-    dsp.preset_id ||
-    dsp.filters.length ||
-    dsp.loudness_bass_db !== null ||
-    speakerDelayEntries(dsp).length,
+    dsp.preset_id || dsp.filters.length || dsp.loudness_bass_db !== null,
   );
 }
 
