@@ -2,7 +2,7 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import DSPSpeakerDistance from "@/components/dsp/DSPSpeakerDistance.vue";
 import DSPSlider from "@/components/dsp/DSPSlider.vue";
-import { layoutSpeakers } from "@/helpers/dspChannels";
+import { channelLabelKey, layoutSpeakers } from "@/helpers/dspChannels";
 import {
   AudioChannel,
   DSPFilterType,
@@ -36,17 +36,39 @@ describe("DSPSpeakerDistance", () => {
     );
   });
 
-  it("stores a distance and leaves out a speaker set back to 0", async () => {
+  it("stores a typed distance and leaves out a speaker set back to 0", async () => {
     const wrapper = mountDistance(
       { [AudioChannel.FL]: 3 },
       layoutSpeakers("stereo"),
     );
-    const [left, right] = wrapper.findAllComponents(DSPSlider);
 
-    await right.vm.$emit("update:modelValue", 2.5);
-    await left.vm.$emit("update:modelValue", 0);
+    await distanceField(wrapper, AudioChannel.FR).setValue("2.5");
+    await distanceField(wrapper, AudioChannel.FL).setValue("0");
 
     expect(model(wrapper).distances).toEqual({ [AudioChannel.FR]: 2.5 });
+  });
+
+  it("takes a distance of at most 50 m", async () => {
+    const wrapper = mountDistance({}, layoutSpeakers("stereo"));
+
+    await distanceField(wrapper, AudioChannel.FR).setValue("49.5");
+    expect(model(wrapper).distances).toEqual({ [AudioChannel.FR]: 49.5 });
+
+    await distanceField(wrapper, AudioChannel.FR).setValue("70");
+    expect(model(wrapper).distances).toEqual({ [AudioChannel.FR]: 50 });
+  });
+
+  it("names each slider thumb after its speaker", () => {
+    const wrapper = mountDistance({}, layoutSpeakers("stereo"));
+
+    expect(
+      wrapper
+        .findAll('[role="slider"]')
+        .map((thumb) => thumb.attributes("aria-label")),
+    ).toEqual([
+      "settings.multi_channel.channels.front_left",
+      "settings.multi_channel.channels.front_right",
+    ]);
   });
 });
 
@@ -74,6 +96,13 @@ function sliderLabels(wrapper: ReturnType<typeof mountDistance>): string[] {
   return wrapper
     .findAllComponents(DSPSlider)
     .map((slider) => (slider.props("type") as { label: string }).label);
+}
+
+function distanceField(
+  wrapper: ReturnType<typeof mountDistance>,
+  channel: AudioChannel,
+) {
+  return wrapper.get(`input[aria-label="${channelLabelKey(channel)}"]`);
 }
 
 function model(
