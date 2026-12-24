@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "目前 DSP 已禁用。请使用上面的开关启用它",
-            "input": "输入",
-            "output": "输出",
             "filter": {
                 "add": "添加过滤器",
                 "type": "过滤器类型"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "设置标准音高，使 A 音调至 432 Hz"
             },
-            "input_gain_help": "设置进入信号链的电平。将其调低，以便为提升型滤波器预留余量。",
-            "output_gain_help": "调整信号链中每个滤波器应用后的输出电平。播放器音量稍后应用。",
             "gain": {
                 "help": "将流经链中该节点的所有内容的电平提高或降低。"
             },
@@ -568,7 +564,9 @@
             "load_error": "无法从服务器加载故障信息",
             "failed_tracks": "失败的曲目",
             "failed_tracks_description": "在你清除之前，分析会跳过这些曲目",
-            "state_none": "无"
+            "state_none": "无",
+            "col_module": "模块",
+            "clear_one": "清除失败记录：{0}（{1}）"
         },
         "queue_global_settings_hint": "这些设置仅适用于此队列。您还可以配置适用于所有播放器队列的默认设置。",
         "queue_global_settings_link": "打开全局队列设置",
@@ -1005,7 +1003,11 @@
                 "dismiss": "关闭",
                 "new_title": "社区目录中的新内容",
                 "updated_title": "最近更新",
-                "new_badge": "新"
+                "new_badge": "新",
+                "whats_new": "新内容",
+                "whats_new_named": "{name} 更新了什么",
+                "whats_new_title": "{name} {version} 有什么新内容",
+                "release_notes_link": "在 GitHub 上查看完整发行说明"
             },
             "search": "搜索市场",
             "search_results": "搜索结果",
@@ -1281,7 +1283,14 @@
                 "browse": "打开",
                 "play": "播放"
             }
-        }
+        },
+        "play_and_queue": {
+            "title": "播放与队列",
+            "description": "播放项目时会向队列添加什么"
+        },
+        "hide_in_ui": "在用户界面中隐藏",
+        "show_in_ui": "在用户界面中显示",
+        "player_hidden": "该播放器已在用户界面中隐藏"
     },
     "show_info": "显示信息",
     "show_select_boxes": "显示选择框",
@@ -1417,7 +1426,8 @@
         "unmute": "取消静音",
         "view_mode": "视图模式",
         "view_all_count": "查看全部 {name}（{count}）",
-        "energy_level": "能量等级，从 1（最平静）到 10（最有活力）"
+        "energy_level": "能量等级，从 1（最平静）到 10（最有活力）",
+        "view_all_from_source": "查看来自 {source} 的全部 {name}"
     },
     "topresult": "最佳结果",
     "track": "歌曲",
@@ -1502,8 +1512,6 @@
         "output_header": "输出",
         "eq_band_count": "{0}乐队",
         "eq_band_count_singular": "1个乐队",
-        "input_gain": "输入增益 ({0} dB)",
-        "output_gain": "输出增益 ( {0} dB)",
         "file_info": {
             "container": "容器： {0}",
             "codec": "编解码器： {0}",
@@ -1790,7 +1798,11 @@
             "device": "此设备",
             "device_description": "仅在此设备上生效的设置",
             "security": "安全",
-            "security_description": "密码、活动会话和访问令牌"
+            "security_description": "密码、活动会话和访问令牌",
+            "tap_and_play": "点击即播放",
+            "tap_and_play_description": "点击项目时的操作",
+            "dashboards": "仪表板",
+            "dashboards_description": "你的投屏在所有显示屏上显示的内容"
         },
         "edit_profile": "编辑个人资料"
     },
@@ -2342,7 +2354,26 @@
             "strip_round_result_all": "所有人都答对了！",
             "strip_round_result_none": "这次没人答对",
             "your_answer": "你的答案",
-            "finale_other_players": "其他玩家"
+            "finale_other_players": "其他玩家",
+            "timeline_lock_in_hurry": "请在时间结束前锁定答案",
+            "timeline_not_locked_in": "你的答案未在时间内锁定，因此不计分。",
+            "title_reveal_send_hurry": "请在时间结束前提交猜测",
+            "title_reveal_not_sent": "你上一次的猜测未提交，因此不计分。",
+            "dashboard_scan_to_join": "扫码加入",
+            "dashboard_step_scan": "扫码",
+            "dashboard_step_name": "输入名字",
+            "dashboard_step_play": "在手机上参与",
+            "dashboard_join_anytime": "随时加入",
+            "dashboard_answer_on_phone": "在手机上作答",
+            "dashboard_answered": "已回答",
+            "dashboard_guessed": "已猜",
+            "dashboard_time_left": "剩余时间",
+            "dashboard_next_round": "下一轮",
+            "dashboard_final_results": "最终结果",
+            "dashboard_picked_by": "由 {0} 选中",
+            "dashboard_rank_up": "上升 {0}",
+            "dashboard_rank_down": "下降 {0}",
+            "dashboard_rank_same": "排名不变"
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -2550,7 +2581,9 @@
                 "manual": {
                     "badge": "手动设置",
                     "title": "部分音箱需要手动设置延迟",
-                    "description": "Music Assistant 无法更改 {0} 的延迟。请把显示的数值加到音箱当前的延迟上：如果当前是 20 ms，还需要增加 43 ms，就设为 63 ms。对于 ESPHome 音箱，打开 static_delay_adjustable，下次 Music Assistant 就能帮你完成这项操作。"
+                    "description": "Music Assistant 无法更改 {0} 的延迟。请把显示的数值加到音箱当前的延迟上：如果当前是 20 ms，还需要增加 43 ms，就设为 63 ms。对于 ESPHome 音箱，打开 static_delay_adjustable，下次 Music Assistant 就能帮你完成这项操作。",
+                    "figure": "+{0} ms",
+                    "caption": "手动添加"
                 },
                 "confidence": {
                     "good": "良好",
@@ -2615,7 +2648,26 @@
                         "title": "没有可同步的音箱",
                         "description": "音箱同步至少需要两个通过 Sendspin 播放且已开启的音箱，例如 ESPHome 音箱或 Music Assistant 应用。",
                         "action": "打开播放器设置"
-                    }
+                    },
+                    "intro": "选择所有需要同步播放的音箱。",
+                    "select_all": "全选",
+                    "clear": "清除",
+                    "how": {
+                        "together": {
+                            "title": "一次性完成",
+                            "description": "如果之后只同步其中一部分，其余音箱就会失去同步。"
+                        },
+                        "visit": {
+                            "title": "每个音箱十秒",
+                            "description": "你依次走到每个音箱，最后再回到第一个。"
+                        },
+                        "quiet": {
+                            "title": "音乐将暂停",
+                            "description": "只有正在测量的音箱会播放测试音。完成或退出后一切恢复正常。"
+                        }
+                    },
+                    "picked": "{count} 个音箱已选择",
+                    "silent_row": "已静音。请调高音量后再选择。"
                 },
                 "walk": {
                     "measure": "测量",
@@ -2663,7 +2715,8 @@
                             "title": "所有音箱已测量",
                             "description": "结果见下方。"
                         }
-                    }
+                    },
+                    "checklist": "保持房间安静，让音箱保持正常音量，并保持此页面打开且屏幕不熄灭。"
                 },
                 "results": {
                     "measured_heading": {
@@ -2736,7 +2789,9 @@
                             "title": "重复测量结果不一致",
                             "description": "两者相差 {0} ms，超出允许的 {1} ms。请重新开始，不要应用。"
                         }
-                    }
+                    },
+                    "new_delay": "新延迟",
+                    "saved": "已保存"
                 },
                 "void": {
                     "restart": "重新开始",
@@ -2748,6 +2803,11 @@
                         "title": "同步已结束",
                         "description": "Music Assistant 已有几分钟未收到此设备的响应，或同步已在别处结束。已应用的延迟会保留。准备好后请重新开始。"
                     }
+                },
+                "steps": {
+                    "pick": "选择音箱",
+                    "measure": "测量",
+                    "results": "结果"
                 }
             }
         }
@@ -3121,7 +3181,13 @@
         "rename_player_description": "请为该播放器输入一个新名称。",
         "show_active_players_first": "优先显示活动播放器",
         "show_grouped_players": "显示组成员",
-        "show_selected_player_first": "优先显示所选播放器"
+        "show_selected_player_first": "优先显示所选播放器",
+        "web_player_decline": "不用了，谢谢",
+        "web_player_failed": "无法在此设备上启动播放器",
+        "web_player_prompt": "将此浏览器用作播放器。",
+        "list_grouped_players": "显示分组的播放器",
+        "active_players": "活动中",
+        "idle_players": "空闲"
     },
     "mark_played_partial_failure": "无法更新 {0} 集",
     "visualizer": {
@@ -3225,15 +3291,6 @@
         "collapse": "折叠侧边栏"
     },
     "loading_short": "加载中",
-    "player_group_playback": {
-        "title": "分组播放",
-        "remove_message": "{0} 正在播放。将此播放器从组中移除后，播放会话将转移到其余播放器。",
-        "power_off_message": "{0} 正在播放。将其关机后，播放会话将转移到其余播放器。",
-        "keep_playing": "继续播放",
-        "stop_and_ungroup": "停止并取消分组",
-        "remove_message_this_device": "此设备正在播放。将其从组中移除后，播放会话将转移到其余播放器。",
-        "power_off_message_this_device": "此设备正在播放。关闭此设备后，播放会话将转移到其余播放器。"
-    },
     "play_shuffled": "随机播放",
     "players_in_group": "组内播放器",
     "audio_overlay_custom_sounds": "自定义声音",
@@ -3550,7 +3607,8 @@
             "selected_no_owner": "仅下方选定的用户。",
             "nobody": "在设置所有者或与他人共享之前，任何人都无法看到此播放列表。"
         },
-        "updated": "共享设置已更新"
+        "updated": "共享设置已更新",
+        "collaborative_hint_smart": "与该播放列表共享的所有人也可以修改其规则。"
     },
     "n_in_library": "媒体库中有 {count} 个",
     "search_sources": "来源",
@@ -3663,7 +3721,8 @@
         "columns": "列",
         "choose_columns": "选择列",
         "hidden_at_width": "此宽度下隐藏",
-        "reorder_track": "拖动或按方向键移动 {0}"
+        "reorder_track": "拖动或按方向键移动 {0}",
+        "sources": "来源"
     },
     "selection_actions": "选择操作",
     "n_selected": "已选择 {count} 个",
@@ -3918,5 +3977,43 @@
         "hide_confirm": "隐藏",
         "hide_success": "{0} 已从菜单中隐藏",
         "hide_failed": "无法从菜单中隐藏 {0}"
-    }
+    },
+    "custom_image": "自定义图片",
+    "custom_image_help": "为这个流派上传你自己的图片。在移除之前，它会替代默认图标。",
+    "choose_image": "选择图片",
+    "image_too_large": "图片太大，上限为 {0} MB",
+    "custom_image_updated": "自定义图片已更新",
+    "custom_image_removed": "自定义图片已移除",
+    "custom_image_upload_failed": "图片上传失败",
+    "custom_image_remove_failed": "图片移除失败",
+    "remove_custom_image": "移除自定义图片",
+    "discover_row_empty_hidden": "这里还没有内容，因此这一行会在有内容前于“发现”页面隐藏。",
+    "autoplay_next": "下一首：自动播放",
+    "autoplay_off_queue_end": "自动播放已关闭：队列结束后将停止播放。",
+    "autoplay_on_queue_end": "自动播放已开启：队列结束后会继续播放。",
+    "queue_playing_from": "播放自",
+    "endless_mix_of": "无限混播自",
+    "endless_mix_queue_end": "无限混播：播放时会不断添加更多曲目。",
+    "grouped_with": "与 {name} 分组",
+    "nothing_playing": "没有正在播放的内容",
+    "move_or_join": {
+        "offer": "将音乐移动或加入",
+        "is_playing": "{player} 正在播放",
+        "is_playing_title": "{player} 正在播放 {title}",
+        "is_playing_title_artist": "{player} 正在播放 {title} · {artist}",
+        "join": "加入",
+        "move_here": "移到这里",
+        "hide": "隐藏",
+        "hidden": "已隐藏",
+        "hidden_description": "可在播放器列表的“显示选项”中重新开启。",
+        "undo": "撤销",
+        "move_playback_here": "将播放移到这里",
+        "hidden_for_now": "暂时隐藏",
+        "hidden_for_now_description": "下次切换播放器时会重新显示。",
+        "dont_show_again": "不再显示",
+        "select_player": "切换到 {player}",
+        "show_details": "显示 {title} 的详情",
+        "show_artist": "查看艺术家 {artist}"
+    },
+    "add_podcast_url": "通过 URL 添加播客"
 }

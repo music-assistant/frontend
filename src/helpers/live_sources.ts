@@ -45,7 +45,7 @@ export type ProviderNameResolver = (providerId: string) => string | undefined;
  * @param players - The players the app knows, by id.
  */
 export function getSourceOwnerName(
-  source: PlayerSource,
+  source: Pick<PlayerSource, "owner_player_id">,
   players: Readonly<Record<string, Player>>,
 ): string | undefined {
   const owner = source.owner_player_id
@@ -59,12 +59,12 @@ export function getSourceOwnerName(
  * the current name of the player it belongs to, or else the name of its
  * provider, such as for a device that is only an input or a source of no player.
  *
- * @param source - The entry in the list of live sources.
+ * @param source - The entry in the list of live sources, or the uri and owner of a live source.
  * @param players - The players the app knows, by id.
  * @param providerName - Gives the name of a provider instance.
  */
 export function getLiveSourceSubtitle(
-  source: PlayerSource,
+  source: Pick<PlayerSource, "id" | "owner_player_id">,
   players: Readonly<Record<string, Player>>,
   providerName: ProviderNameResolver,
 ): string | undefined {

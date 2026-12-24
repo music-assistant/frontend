@@ -391,6 +391,7 @@ import {
 } from "@/helpers/favorites";
 import { genresShareTaxonomy } from "@/helpers/genreTaxonomy";
 import { backFromMediaDetails } from "@/helpers/navigation";
+import { readGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { openExternalItem } from "@/helpers/open_external_item";
 import {
@@ -1561,7 +1562,8 @@ export const getContextMenuItems = async function (
       (i) => i.media_type === MediaType.GENRE && i.provider === "library",
     ) &&
     genresShareTaxonomy(items.map((i) => (i as Genre).content_type)) &&
-    managesLibrary
+    managesLibrary &&
+    !(await readGenreTagsAsIs())
   ) {
     contextMenuItems.push({
       label: "merge_into",

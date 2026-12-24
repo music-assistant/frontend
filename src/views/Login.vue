@@ -472,6 +472,7 @@ import { remoteConnectionManager } from "@/plugins/remote";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { until } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { QrcodeStream } from "vue-qrcode-reader";
 import { useRouter } from "vue-router";
@@ -990,7 +991,7 @@ function getStoredRemoteId(): string | null {
   );
 }
 
-function connectRemote(remoteId: string): Promise<ITransport> {
+function connectRemote(remoteId: string): Promise<ITransport | null> {
   return hasGuestConnectionContext()
     ? remoteConnectionManager.connectRemote(remoteId, { remember: false })
     : remoteConnectionManager.connectRemote(remoteId);
@@ -1186,6 +1187,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
 
         // Connection established, emit connected event
         emit("connected", transport);
@@ -1235,6 +1237,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
         emit("connected", transport);
 
         if (await waitForApiConnection(15000)) {
@@ -1438,6 +1441,7 @@ const autoConnect = async () => {
         step.value = "connecting";
 
         const transport = await connectRemote(storedRemoteId);
+        if (!transport) return;
         emit("connected", transport);
 
         if (await waitForApiConnection(15000)) {
@@ -1490,6 +1494,7 @@ const autoConnect = async () => {
       try {
         const cleanRemoteId = remoteIdToConnect.trim().toUpperCase();
         const transport = await connectRemote(cleanRemoteId);
+        if (!transport) return;
 
         emit("connected", transport);
 
@@ -1653,6 +1658,7 @@ const autoConnect = async () => {
     try {
       const cleanRemoteId = storedRemoteId.trim().toUpperCase();
       const transport = await connectRemote(cleanRemoteId);
+      if (!transport) return;
 
       emit("connected", transport);
 
@@ -1678,21 +1684,8 @@ const autoConnect = async () => {
   step.value = "select-mode";
 };
 
-/**
- * Wait for API to be connected
- */
-const waitForApiConnection = async (
-  timeoutMs: number = 10000,
-): Promise<boolean> => {
-  const startTime = Date.now();
-  while (Date.now() - startTime < timeoutMs) {
-    if (api.serverInfo.value) {
-      return true;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return false;
-};
+const waitForApiConnection = async (timeout = 10000): Promise<boolean> =>
+  Boolean(await until(api.serverInfo).toBeTruthy({ timeout }));
 
 /**
  * Set remote ID from a full string (e.g., from localStorage)
@@ -1805,6 +1798,7 @@ const connectToRemote = async () => {
     );
 
     const transport = await connectRemote(cleanRemoteId);
+    if (!transport) return;
 
     connectionStatusMessage.value = t(
       "login.establishing_secure",
@@ -2022,7 +2016,12 @@ const completeExternalLogin = async (result: ExternalLoginResult) => {
         "login.connecting_remote",
         "Connecting to remote server...",
       );
-      emit("connected", await connectRemote(remoteId));
+      const transport = await connectRemote(remoteId);
+      if (!transport) {
+        isAuthenticating.value = false;
+        return;
+      }
+      emit("connected", transport);
       if (!(await waitForApiConnection())) {
         throw new Error("Failed to establish API connection");
       }
