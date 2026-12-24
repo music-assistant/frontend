@@ -49,7 +49,7 @@ enableAutoUnmount(afterEach);
 
 // the first import transforms the view's whole module graph, which can take
 // longer than a test may; later imports after resetModules reuse it
-beforeAll(() => import("@/views/StatisticsView.vue"));
+beforeAll(() => import("@/views/StatisticsView.vue"), 60_000);
 
 beforeEach(() => {
   statistics.data = shallowRef({
