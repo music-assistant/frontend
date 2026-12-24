@@ -43,6 +43,13 @@ const CHANNEL_LAYOUT_LABELS: Partial<Record<ChannelLayout, string>> = {
   [ChannelLayout.LAYOUT_2_1]: "channel_layout.stereo_with_subwoofer",
 };
 
+// the layout a player shows: a 2.1 player is a stereo pair or one stereo speaker, each with
+// a subwoofer
+const PLAYER_CHANNEL_LAYOUT_LABELS: Partial<Record<ChannelLayout, string>> = {
+  ...CHANNEL_LAYOUT_LABELS,
+  [ChannelLayout.LAYOUT_2_1]: "player_channel_layout.stereo_with_subwoofer",
+};
+
 /**
  * Return the player that goes by the given id: the player with that id, or else
  * the player that was known under it before, such as one another player was
@@ -335,6 +342,14 @@ export const groupSettingsMemberVisible = function (player: Player): boolean {
 };
 
 /**
+ * Check if hiding the player is up to the user. An audio input is always
+ * hidden.
+ */
+export const canHidePlayer = function (player?: Player): boolean {
+  return !!player && player.type !== PlayerType.SOURCE;
+};
+
+/**
  * Check if the player is shown in the quick group controls.
  *
  * A member is always shown, so it can be removed. A hidden player is not
@@ -400,12 +415,13 @@ export const getPlayerTypeLabel = function (player: Player): string {
   const typeLabel = $t(`player_type.${player.type}`);
   const layout = player.channel_layout;
   if (!layout || layout === ChannelLayout.UNKNOWN) return typeLabel;
-  return `${typeLabel}${LABEL_SEPARATOR}${getChannelLayoutLabel(layout)}`;
+  const label = PLAYER_CHANNEL_LAYOUT_LABELS[layout];
+  return `${typeLabel}${LABEL_SEPARATOR}${label ? $t(label) : layout}`;
 };
 
 /**
- * The layout of the speakers of a multi-channel player as text, such as "Stereo pair" or
- * "5.1".
+ * A layout to make a multi-channel player of as text, named by the speakers it takes, such
+ * as "Stereo pair" or "5.1".
  */
 export const getChannelLayoutLabel = function (layout: ChannelLayout): string {
   const label = CHANNEL_LAYOUT_LABELS[layout];

@@ -92,6 +92,20 @@ describe("HttpProxyBridge", () => {
     });
   });
 
+  it("does not report an acknowledged remote mode change as timed out", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { httpProxyBridge } = await import("@/plugins/remote/http-proxy");
+    await httpProxyBridge.initialize();
+
+    await httpProxyBridge.setTransport(null);
+    vi.advanceTimersByTime(2000);
+
+    expect(warn).not.toHaveBeenCalledWith(
+      "[HttpProxyBridge] Timeout waiting for remote mode acknowledgment",
+    );
+    warn.mockRestore();
+  });
+
   it("hands proxied bytes to the service worker without re-encoding them", async () => {
     const { httpProxyBridge } = await import("@/plugins/remote/http-proxy");
     const body = new Uint8Array([0, 1, 254, 255]);

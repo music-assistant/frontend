@@ -12,7 +12,15 @@ import { isExternalItem } from "@/plugins/api/helpers";
 import { MediaType, QueueItem } from "@/plugins/api/interfaces";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
-import { Orbit } from "@lucide/vue";
+import {
+  ArrowDownToLine,
+  CirclePlay,
+  Info,
+  Orbit,
+  SkipForward,
+  Trash2,
+} from "@lucide/vue";
+import { markRaw } from "vue";
 
 // Builds the context-menu entries for a single queue item. Items up to and
 // including the last item the player holds are locked (already cued in the
@@ -32,14 +40,14 @@ export const getQueueItemMenuItems = (
       label: "play_now",
       labelArgs: [],
       action: () => api.queueCommandPlayIndex(queueId, item.queue_item_id),
-      icon: "mdi-play-circle-outline",
+      icon: markRaw(CirclePlay),
       disabled: index === queue.current_index || index === lockedIndex,
     },
     {
       label: "play_next",
       labelArgs: [],
       action: () => api.queueCommandMoveNext(queueId, item.queue_item_id),
-      icon: "mdi-skip-next-circle-outline",
+      icon: markRaw(SkipForward),
       disabled: locked,
     },
   ];
@@ -66,14 +74,14 @@ export const getQueueItemMenuItems = (
       label: "queue_move_end",
       labelArgs: [],
       action: () => api.queueCommandMoveItemEnd(queueId, item.queue_item_id),
-      icon: "mdi-arrow-collapse-down",
+      icon: markRaw(ArrowDownToLine),
       disabled: locked,
     },
     {
       label: "queue_delete",
       labelArgs: [],
       action: () => api.queueCommandDelete(queueId, item.queue_item_id),
-      icon: "mdi-delete",
+      icon: markRaw(Trash2),
       disabled: locked,
     },
   );
@@ -94,7 +102,7 @@ export const getQueueItemMenuItems = (
           params: { itemId: mediaItem.item_id, provider: mediaItem.provider },
         });
       },
-      icon: "mdi-information-outline",
+      icon: markRaw(Info),
       disabled: false,
     });
   }

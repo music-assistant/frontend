@@ -167,9 +167,7 @@
             }
         },
         "dsp": {
-            "disabled_message": "DSP är avstängt, så dessa filter tillämpas inte. Aktivera ”Aktivera DSP” ovan för att redigera och använda dem.",
-            "input": "Ingång",
-            "output": "Utgång",
+            "disabled_message": "DSP är avstängt, så filtren används inte. Aktivera alternativet ”Aktivera DSP” ovan för att använda dem.",
             "filter": {
                 "add": "Lägg till filter",
                 "type": "Typ av filter"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Ställ in konserttonhöjden så att A är stämt till 432 Hz"
             },
-            "input_gain_help": "Ställer in nivån som går in i kedjan. Sänk den för att lämna utrymme för filter som förstärker.",
-            "output_gain_help": "Justerar nivån som lämnar kedjan, efter att varje filter har tillämpats. Spelarvolymen tillämpas senare.",
             "gain": {
                 "help": "Höjer eller sänker nivån på allt som passerar genom den här punkten i kedjan."
             },
@@ -282,7 +278,7 @@
                 }
             },
             "convolution": {
-                "help": "Faltning använder ett inspelat impulssvar på ljudet — för korrigering av rum eller högtalare och simulering av hörlurar. Förstärkningen bör vara negativ eller noll, eftersom ett impulssvar ändrar den totala ljudstyrkan.",
+                "help": "Omformar ljudet med hjälp av en inspelad impulsrespons, till exempel för att korrigera ett rum eller en högtalare, eller för att simulera hörlurar. Håll förstärkningen på noll eller lägre, eftersom en impulsrespons kan göra ljudet högre.",
                 "impulse_response": "Impulssvar",
                 "none": "Inget har valts",
                 "missing": "Impulssvar ej tillgängligt",
@@ -1007,7 +1003,11 @@
                 "dismiss": "Avfärda",
                 "new_title": "Nytt i gemenskapskatalogen",
                 "updated_title": "Nyligen uppdaterat",
-                "new_badge": "Ny"
+                "new_badge": "Ny",
+                "whats_new": "Vad är nytt?",
+                "whats_new_named": "Vad är nytt i uppdateringen av {name}",
+                "whats_new_title": "Vad är nytt i {name} {version}",
+                "release_notes_link": "Fullständig versionsinformation på GitHub"
             },
             "search": "Sök i marknadsplatsen",
             "search_results": "Sökresultat",
@@ -1041,7 +1041,7 @@
         "merge_player_confirm": "Slå ihop",
         "player_merged": "Spelare sammanslagna",
         "split_off_output": "Avknoppad som en egen spelare",
-        "split_off_output_title": "Dela {0} från {1} ?",
+        "split_off_output_title": "Dela {0} från {1}?",
         "split_off_output_confirmation": "{0} är inte längre en del av {1} och visas som en ny egen spelare, med standardinställningar. {1} behåller sitt namn, sina inställningar och sin kö.",
         "split_off": "Dela upp",
         "output_split_off": "{0} är nu en egen spelare",
@@ -1287,7 +1287,10 @@
         "play_and_queue": {
             "title": "Spela & köa",
             "description": "Vad som placeras i kön när man spelar upp ett objekt"
-        }
+        },
+        "hide_in_ui": "Dölj i användargränssnittet",
+        "show_in_ui": "Visa i användargränssnittet",
+        "player_hidden": "Den här spelaren är dold i användargränssnittet"
     },
     "show_info": "Visa information",
     "show_select_boxes": "Visa markeringsrutor",
@@ -1509,8 +1512,6 @@
         "output_header": "Utgång",
         "eq_band_count": "{0} band",
         "eq_band_count_singular": "1 band",
-        "input_gain": "Ingångsförstärkning ({0} dB)",
-        "output_gain": "Utgångsförstärkning ({0} dB)",
         "file_info": {
             "container": "Behållare: {0}",
             "codec": "Kodek: {0}",
@@ -1799,7 +1800,9 @@
             "security": "Säkerhet",
             "security_description": "Lösenord, aktiva sessioner och åtkomst token",
             "tap_and_play": "Tryck och spela",
-            "tap_and_play_description": "Vad som händer när man klickar på ett objekt"
+            "tap_and_play_description": "Vad som händer när man klickar på ett objekt",
+            "dashboards": "Instrumentpaneler",
+            "dashboards_description": "Vad som visas på varje skärm du castar till"
         },
         "edit_profile": "Redigera profil"
     },
@@ -2346,7 +2349,7 @@
             "music_from_more": "Från {0} + {1} mer",
             "question_number": "Fråga {0}",
             "strip_song_hidden": "Dolt fram till avslöjandet",
-            "strip_round_result_eyebrow": "Resultat från omgång {0} ",
+            "strip_round_result_eyebrow": "Resultat från omgång {0}",
             "strip_round_result": "{0} av {1} fick rätt",
             "strip_round_result_all": "Alla svarade rätt!",
             "strip_round_result_none": "Ingen gissade rätt den här gången",
@@ -2355,7 +2358,22 @@
             "timeline_lock_in_hurry": "Säkra din plats innan tiden går ut",
             "timeline_not_locked_in": "Din plats var inte säkrad, så den räknades inte.",
             "title_reveal_send_hurry": "Skicka in ditt gissning innan tiden går ut",
-            "title_reveal_not_sent": "Din senaste gissning skickades inte, så den räknades inte."
+            "title_reveal_not_sent": "Din senaste gissning skickades inte, så den räknades inte.",
+            "dashboard_scan_to_join": "Skanna för att gå med",
+            "dashboard_step_scan": "Skanna",
+            "dashboard_step_name": "Välj ett namn",
+            "dashboard_step_play": "Spela på din telefon",
+            "dashboard_join_anytime": "Gå med när som helst",
+            "dashboard_answer_on_phone": "Svara på din telefon",
+            "dashboard_answered": "svarade",
+            "dashboard_guessed": "gissade",
+            "dashboard_time_left": "Återstående tid",
+            "dashboard_next_round": "Nästa omgång",
+            "dashboard_final_results": "Slutresultat",
+            "dashboard_picked_by": "Utvald av {0}",
+            "dashboard_rank_up": "Upp {0}",
+            "dashboard_rank_down": "Ner {0}",
+            "dashboard_rank_same": "Samma plats"
         },
         "ai_radio": {
             "title": "AI-radio",
@@ -3163,7 +3181,13 @@
         "rename_player_description": "Ange ett nytt namn för den här spelaren.",
         "show_active_players_first": "Visa aktiva spelare först",
         "show_grouped_players": "Visa gruppmedlemmar",
-        "show_selected_player_first": "Visa vald spelare först"
+        "show_selected_player_first": "Visa vald spelare först",
+        "web_player_decline": "Nej tack",
+        "web_player_failed": "Kunde inte starta spelaren på den här enheten",
+        "web_player_prompt": "Använd den här webbläsaren som spelare.",
+        "list_grouped_players": "Visa grupperade spelare",
+        "active_players": "Aktiva spelare",
+        "idle_players": "Inaktiva spelare"
     },
     "mark_played_partial_failure": "Det gick inte att uppdatera {0} avsnitt",
     "visualizer": {
@@ -3267,15 +3291,6 @@
         "collapse": "Fäll ihop sidofältet"
     },
     "loading_short": "Läser in",
-    "player_group_playback": {
-        "title": "Gruppuppspelning",
-        "remove_message": "Uppspelning är aktiv på {0}. Om du tar bort den här spelaren från gruppen fortsätter uppspelningen på de återstående spelarna.",
-        "power_off_message": "Uppspelning är aktiv på {0}. Om du stänger av den fortsätter uppspelningen på de återstående spelarna.",
-        "keep_playing": "Fortsätt spela",
-        "stop_and_ungroup": "Stoppa och dela upp gruppen",
-        "remove_message_this_device": "Uppspelning pågår på den här enheten. Om den tas bort från gruppen flyttas uppspelningssessionen till de återstående spelarna.",
-        "power_off_message_this_device": "Uppspelning pågår på den här enheten. Om du stänger av den flyttas uppspelningssessionen till de återstående spelarna."
-    },
     "play_shuffled": "Spela blandat",
     "players_in_group": "Spelare i gruppen",
     "audio_overlay_custom_sounds": "Anpassade ljud",
@@ -3406,7 +3421,7 @@
                 "title": "Lägg till tillägg",
                 "phone_apps_title": "Anslut dina musikappar",
                 "connect": "Anslut en musikapp",
-                "phone_apps_instructions": "Lägg till Spotify Connect eller AirPlay mottagaren och välj den sedan för att välja vilka högtalare den spelar på.",
+                "phone_apps_instructions": "Lägg till Spotify Connect eller AirPlay-mottagaren och välj vilka högtalare som ska spela upp musiken. Välj alternativet igen för att byta högtalare.",
                 "features": {
                     "apps": "Fortsätt välja musik i apparna du känner till",
                     "spotify_connect": "Spela från Spotify med Spotify Connect",
@@ -3568,8 +3583,8 @@
         "dismiss": "Avfärda",
         "music_sources_count": "{count} musikkälla | {count} musikkällor",
         "plugins_count": "{count} tillägg | {count} tillägg",
-        "spotify_connect_hint": "Välj de högtalare du vill använda i inställningarna för Spotify Connect. Öppna sedan Spotifys enhetsväljare och välj en av dem.",
-        "airplay_receiver_hint": "Välj de högtalare du vill använda i inställningarna för AirPlay-mottagaren. Öppna sedan AirPlays ljudenhetsväljare på din Apple-enhet och välj mottagaren för din högtalare.",
+        "spotify_connect_hint": "Öppna Spotifys enhetsväljare och välj en av högtalarna du har valt.",
+        "airplay_receiver_hint": "Öppna AirPlay-ljudväljaren på din Apple-enhet och välj mottagaren för en av högtalarna du har valt.",
         "show_all": "Visa alla {count}",
         "survey_title": "Vi skulle gärna vilja höra vad du tycker",
         "survey_description": "Du har använt Music Assistant ett tag nu. Hjälp oss att förbättra appen genom att delta i vår anonyma enkät som tar två minuter att fylla i.",
@@ -3636,7 +3651,7 @@
             },
             "player_select": {
                 "title": "Välj en spelare",
-                "description": "Välj var musiken ska spelas. Välj en spelare och tryck på Spela."
+                "description": "Varje spelare har sin egen musik. Välj den spelare du vill styra. Musiken fortsätter att spelas på de andra. Om du vill flytta med dig musiken väljer du en annan spelare och sedan Flytta hit."
             },
             "player_group": {
                 "title": "Gruppera spelare",
@@ -3706,7 +3721,8 @@
         "columns": "Kolumner",
         "choose_columns": "Välj kolumner",
         "hidden_at_width": "Dold vid den här bredden",
-        "reorder_track": "Dra eller tryck på piltangenterna för att flytta {0}"
+        "reorder_track": "Dra eller tryck på piltangenterna för att flytta {0}",
+        "sources": "Källor"
     },
     "selection_actions": "Urvalsåtgärder",
     "n_selected": "{count} vald | {count} valda",
@@ -3971,5 +3987,33 @@
     "custom_image_upload_failed": "Det gick inte att ladda upp bilden",
     "custom_image_remove_failed": "Det gick inte att ta bort bilden",
     "remove_custom_image": "Ta bort anpassad bild",
-    "discover_row_empty_hidden": "Här finns inget än, så den här raden är dold i Upptäck tills den innehåller objekt."
+    "discover_row_empty_hidden": "Här finns inget än, så den här raden är dold i Upptäck tills den innehåller objekt.",
+    "autoplay_next": "Nästa: Automatisk uppspelning",
+    "autoplay_off_queue_end": "Automatisk uppspelning är avstängd: uppspelningen avbryts när kön är slut.",
+    "autoplay_on_queue_end": "Automatisk uppspelning fortsätter när kön är slut.",
+    "queue_playing_from": "Spelar från",
+    "endless_mix_of": "Oändlig mix av",
+    "endless_mix_queue_end": "Oändlig mix: fler spår läggs till under uppspelningen.",
+    "grouped_with": "Grupperad med {name}",
+    "nothing_playing": "Inget spelas just nu",
+    "move_or_join": {
+        "offer": "Visa alternativ för att flytta uppspelningen eller ansluta till den",
+        "is_playing": "{player} spelar",
+        "is_playing_title": "{player} spelar {title}",
+        "is_playing_title_artist": "{player} spelar {title} · {artist}",
+        "join": "Anslut",
+        "move_here": "Flytta hit",
+        "hide": "Dölj",
+        "hidden": "Dold",
+        "hidden_description": "Slå på den igen i spelarlistan, under Visningsalternativ.",
+        "undo": "Ångra",
+        "move_playback_here": "Flytta uppspelningen hit",
+        "hidden_for_now": "Dold för tillfället",
+        "hidden_for_now_description": "Tillbaka nästa gång du byter spelare.",
+        "dont_show_again": "Visa inte igen",
+        "select_player": "Växla till {player}",
+        "show_details": "Visa detaljer om {title}",
+        "show_artist": "Visa artist {artist}"
+    },
+    "add_podcast_url": "Lägg till podd via URL"
 }

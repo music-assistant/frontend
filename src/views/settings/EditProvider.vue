@@ -1,28 +1,17 @@
 <template>
   <section class="p-6 max-md:px-3 max-md:py-4">
     <div v-if="config && providerManifest">
-      <!-- Disabled banner -->
-      <v-alert
+      <PlayerStatusBanner
         v-if="!config.enabled"
-        type="warning"
-        variant="tonal"
         class="max-md:mb-4 md:mb-6"
-        closable
-      >
-        <div class="disabled-banner">
-          <span>{{ $t("settings.provider_disabled") }}</span>
-          <v-btn
-            v-if="canToggleSource(config)"
-            size="small"
-            color="warning"
-            variant="flat"
-            :loading="toggleLoading"
-            @click="toggleEnabled"
-          >
-            {{ $t("settings.enable") }}
-          </v-btn>
-        </div>
-      </v-alert>
+        :message="$t('settings.provider_disabled')"
+        :action-label="
+          canToggleSource(config) ? $t('settings.enable') : undefined
+        "
+        :loading="toggleLoading"
+        dismissible
+        @action="toggleEnabled"
+      />
 
       <!-- Error banner: shows why the provider failed to load -->
       <div
@@ -287,14 +276,13 @@
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    <v-overlay
-      :model-value="loading || toggleLoading"
-      scrim="true"
-      persistent
-      style="display: flex; align-items: center; justify-content: center"
+    <div
+      v-if="loading || toggleLoading"
+      data-testid="loading-overlay"
+      class="fixed inset-0 z-[2100] flex items-center justify-center bg-black/[0.565]"
     >
-      <v-progress-circular indeterminate size="64" color="primary" />
-    </v-overlay>
+      <Spinner class="text-primary size-16" />
+    </div>
 
     <ProviderAccessDialog
       v-model:open="showAccessDialog"
@@ -319,6 +307,7 @@ import { SENDSPIN_DOMAIN } from "@/constants";
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import ProviderAccessDialog from "@/components/settings/providers/ProviderAccessDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import ProviderSettingsLinks from "@/components/settings/providers/ProviderSettingsLinks.vue";
@@ -338,6 +327,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { useProviderAccess } from "@/composables/settings/providers/useProviderAccess";
 import { useConfigAction } from "@/composables/useConfigAction";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
@@ -921,12 +911,3 @@ function isCurrentProvider(instanceId: string) {
   );
 }
 </script>
-
-<style scoped>
-.disabled-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-</style>

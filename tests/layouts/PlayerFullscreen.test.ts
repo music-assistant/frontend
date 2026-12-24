@@ -1,6 +1,8 @@
 import { EMPTY_COLOR_PALETTE } from "@/helpers/utils";
 import BookmarkDialog from "@/components/BookmarkDialog.vue";
 import LyricsViewer from "@/components/LyricsViewer.vue";
+import MenuItemIcon from "@/components/MenuItemIcon.vue";
+import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import { useLyricsOffset } from "@/composables/lyrics/useLyricsOffset";
 import PlayerFullscreen from "@/layouts/default/PlayerOSD/PlayerFullscreen.vue";
 import QueueBookmarkRow from "@/layouts/default/PlayerOSD/QueueBookmarkRow.vue";
@@ -13,7 +15,12 @@ import {
   PlaybackState,
   ProviderFeature,
 } from "@/plugins/api/interfaces";
-import { flushPromises, shallowMount, type VueWrapper } from "@vue/test-utils";
+import {
+  flushPromises,
+  mount,
+  shallowMount,
+  type VueWrapper,
+} from "@vue/test-utils";
 import {
   afterEach,
   beforeEach,
@@ -23,7 +30,7 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
-import { nextTick } from "vue";
+import { h, nextTick } from "vue";
 import { toast } from "vue-sonner";
 import { providerInstance } from "../fixtures/providerInstance";
 
@@ -71,7 +78,10 @@ vi.mock("@/plugins/auth", async () => {
   const { BUILTIN_ROLE_SCOPES, scopeChecker } =
     await import("../fixtures/scopes");
   return {
-    authManager: { hasScope: vi.fn(scopeChecker(BUILTIN_ROLE_SCOPES.user)) },
+    authManager: {
+      hasScope: vi.fn(scopeChecker(BUILTIN_ROLE_SCOPES.user)),
+      isDashboardViewer: () => false,
+    },
   };
 });
 
@@ -921,11 +931,11 @@ describe("PlayerFullscreen overflow menu", () => {
     // the bus is typed per event, so the payload only takes a shape here
     const calls = emit.mock.calls as unknown as [
       string,
-      { items: { label: string }[] },
+      { items: ContextMenuItem[] },
     ][];
     const call = calls.find(([event]) => event === "contextmenu");
     if (!call) throw new Error("the overflow button opened no menu");
-    return call[1].items.map((item) => item.label);
+    return call[1].items;
   }
 
   // the playback speed is a per-item setting, so it only belongs to the
@@ -935,9 +945,27 @@ describe("PlayerFullscreen overflow menu", () => {
     { mediaType: MediaType.PODCAST_EPISODE, offered: true },
     { mediaType: MediaType.TRACK, offered: false },
   ])("offers the playback speed for $mediaType: $offered", async (testCase) => {
-    const labels = await openOverflowMenu(testCase.mediaType);
+    const labels = (await openOverflowMenu(testCase.mediaType)).map(
+      (item) => item.label,
+    );
 
     expect(labels.includes("change_playback_speed")).toBe(testCase.offered);
+  });
+
+  it("renders the overflow action icons without Vuetify", async () => {
+    const items = await openOverflowMenu(MediaType.AUDIOBOOK);
+    const icons = items.filter((item) => item.icon);
+    const rendered = mount({
+      render: () =>
+        h(
+          "div",
+          icons.map((item) => h(MenuItemIcon, { icon: item.icon })),
+        ),
+    });
+
+    expect(rendered.findAll("svg")).toHaveLength(icons.length);
+    expect(rendered.find(".v-icon").exists()).toBe(false);
+    rendered.unmount();
   });
 });
 

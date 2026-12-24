@@ -233,6 +233,7 @@ class HttpProxyBridge {
       // Set up listener for acknowledgment BEFORE sending message
       const onAck = (event: MessageEvent) => {
         if (event.data?.type === "remote-mode-ack") {
+          clearTimeout(ackTimeout);
           navigator.serviceWorker?.removeEventListener("message", onAck);
           console.log(
             "[HttpProxyBridge] Remote mode acknowledged by service worker",
@@ -243,7 +244,7 @@ class HttpProxyBridge {
       navigator.serviceWorker.addEventListener("message", onAck);
 
       // Set a timeout in case ack never comes
-      setTimeout(() => {
+      const ackTimeout = setTimeout(() => {
         navigator.serviceWorker?.removeEventListener("message", onAck);
         console.warn(
           "[HttpProxyBridge] Timeout waiting for remote mode acknowledgment",

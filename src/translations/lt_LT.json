@@ -155,8 +155,6 @@
         },
         "dsp": {
             "disabled_message": "DSP šiuo metu išjungtas. Įjunkite jį naudodami aukščiau esantį jungiklį.",
-            "input": "Įvestis",
-            "output": "Išvestis",
             "filter": {
                 "add": "Pridėti filtrą",
                 "type": "Filtro tipas"
@@ -391,7 +389,9 @@
         "audio_analysis_providers": "Garso analizė",
         "player_status": {
             "available": "Pasiekiamas"
-        }
+        },
+        "show_in_ui": "Rodyti vartotojo sąsajoje",
+        "player_hidden": "Šis grotuvas yra paslėptas vartotojo sąsajoje"
     },
     "show_info": "Rodyti informaciją",
     "show_select_boxes": "Rodyti pasirinkimo langelius",
@@ -541,8 +541,6 @@
         "output_header": "Išvestis",
         "eq_band_count": "{0} juostos",
         "eq_band_count_singular": "1 juosta",
-        "input_gain": "Įvesties stiprinimas ({0} dB)",
-        "output_gain": "Išėjimo stiprinimas ({0} dB)",
         "file_info": {
             "container": "Konteineris: {0}",
             "codec": "Kodekas: {0}",
@@ -664,7 +662,11 @@
         "select_players": "Pasirinkite grotuvus",
         "save_changes": "Išsaugoti pakeitimus",
         "update_password": "Atnaujinti slaptažodį",
-        "guest_role": "Svečias"
+        "guest_role": "Svečias",
+        "profile_pages": {
+            "dashboards": "Prietaisų skydai",
+            "dashboards_description": "Ką rodo jūsų aktoriai kiekviename ekrane"
+        }
     },
     "login": {
         "subtitle": "Prisijunkite prie savo muzikos serverio",
@@ -1110,5 +1112,10 @@
     "ai_dj_off": "Išjungta",
     "menu": "Meniu",
     "main_navigation": "Pagrindinis",
-    "play_announcement_message": "Žinutė"
+    "play_announcement_message": "Žinutė",
+    "move_or_join": {
+        "select_player": "Perjungti į {player}",
+        "show_details": "Rodyti išsamią informaciją apie {title}",
+        "show_artist": "Peržiūrėti atlikėją {artist}"
+    }
 }

@@ -176,6 +176,8 @@ import { store } from "@/plugins/store";
 import { ListPlus } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
+const PLAYLIST_PAGE_SIZE = 500;
+
 const show = ref<boolean>(false);
 const playlists = ref<Playlist[]>([]);
 const createPlaylistProviders = ref<string[]>([]);
@@ -233,11 +235,7 @@ const fetchPlaylists = async function () {
   // get all (editable) playlists that are suitable as target
   playlists.value = [];
   createPlaylistProviders.value = [];
-  const playlistResults = await api.getLibraryPlaylists(
-    undefined,
-    undefined,
-    undefined,
-  );
+  const playlistResults = await fetchAllLibraryPlaylists();
   const selected = selectedItems.value.length
     ? selectedItems.value[0]
     : undefined;
@@ -430,6 +428,22 @@ async function createNamedPlaylist(name: string, provider: ProviderInstance) {
     supportedMediaTypes,
   );
   addToPlaylist(playlist);
+}
+
+/** Every library playlist, also beyond the one page a listing returns. */
+async function fetchAllLibraryPlaylists(): Promise<Playlist[]> {
+  const all: Playlist[] = [];
+  let page: Playlist[];
+  do {
+    page = await api.getLibraryPlaylists(
+      undefined,
+      undefined,
+      PLAYLIST_PAGE_SIZE,
+      all.length,
+    );
+    all.push(...page);
+  } while (page.length === PLAYLIST_PAGE_SIZE);
+  return all;
 }
 </script>
 

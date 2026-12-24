@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "DSP is momenteel uitgeschakeld. Schakel het in met de bovenstaande schakelaar.",
-            "input": "Invoer",
-            "output": "Uitvoer",
             "filter": {
                 "add": "Filter toevoegen",
                 "type": "Filtertype"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Stel de standaardtoonhoogte zo in dat A op 432 Hz is gestemd"
             },
-            "input_gain_help": "Stelt het niveau in dat de audioketen binnenkomt. Verlaag het om headroom over te houden voor filters die het signaal versterken.",
-            "output_gain_help": "Pas het niveau aan dat de audioketen verlaat, nadat alle filters zijn toegepast. Het volume van de speler wordt pas daarna ingesteld.",
             "gain": {
                 "help": "Verhoogt of verlaagt het niveau van alles wat via dit punt in de audioketen verloopt."
             },
@@ -675,7 +671,7 @@
         "delete_player_confirmation": "Deze speler wordt uit Music Assistant verwijderd. De instellingen gaan verloren en het apparaat kan alleen weer worden toegevoegd door het opnieuw in te stellen.",
         "queue_settings_description": "Crossfade, volumenormalisatie en autoplay voor deze speler",
         "dsp_description": "Filters en versterking die worden toegepast op alles wat deze speler afspeelt",
-        "player_options_description": "Opties en weergaven die de speler zelf aanbiedt",
+        "player_options_description": "Opties en metingen van de speler zelf",
         "volume_slider_mode": {
             "label": "Gedrag van de volumeschuifregelaar",
             "description": "Absoluut: als je op de balk tikt of deze versleept, wordt het volume op die positie ingesteld. Relatief: door te verslepen wordt het volume vanaf het huidige niveau met halve snelheid omhoog of omlaag aangepast, waardoor het makkelijker is om kleine aanpassingen precies goed te krijgen.",
@@ -967,7 +963,7 @@
                 "source_code": "Broncode",
                 "version": "Versie {version}",
                 "version_released": "Versie {version}, uitgebracht op {date}",
-                "refresh": "Controleer op wijzigingen",
+                "refresh": "Controleren op updates",
                 "installed_empty": "Er is niets uit de communitycatalogus geïnstalleerd.",
                 "remove": "Verwijderen",
                 "remove_named": "Verwijder {name}",
@@ -1007,7 +1003,11 @@
                 "dismiss": "Sluiten",
                 "new_title": "Nieuw in de communitycatalogus",
                 "updated_title": "Onlangs geüpdatet",
-                "new_badge": "Nieuw"
+                "new_badge": "Nieuw",
+                "whats_new": "Wat is er nieuw?",
+                "whats_new_named": "Wat is er nieuw in de update van {name}",
+                "whats_new_title": "Wat is er nieuw in {name} {version}",
+                "release_notes_link": "Volledige release-opmerkingen op GitHub"
             },
             "search": "Doorzoek de Marketplace",
             "search_results": "Zoekresultaten",
@@ -1073,7 +1073,7 @@
             "connect_description": "Maak verbinding met Home Assistant om af te spelen op de mediaspelers van Home Assistant, in te loggen met de accounts van Home Assistant en de apparaten van Home Assistant te gebruiken als bedieningselementen voor de spelers.",
             "connect": "Verbinden",
             "connection": "Verbinding",
-            "connection_description": "De verbinding opnieuw configureren, uitschakelen of verwijderen",
+            "connection_description": "De verbinding opnieuw instellen, uitschakelen of verwijderen",
             "connection_addon": "Music Assistant draait als een Home Assistant-app, deze maakt de verbinding",
             "state_connected": "Verbonden",
             "state_connecting": "Verbinden",
@@ -1287,7 +1287,10 @@
         "play_and_queue": {
             "title": "Afspelen & wachtrij",
             "description": "Wat er in de wachtrij komt te staan als je een item afspeelt."
-        }
+        },
+        "hide_in_ui": "Verbergen in de gebruikersinterface",
+        "show_in_ui": "Weergeven in de gebruikersinterface",
+        "player_hidden": "Deze speler is verborgen in de gebruikersinterface"
     },
     "show_info": "Bekijk informatie",
     "show_select_boxes": "Selectieboxen weergeven",
@@ -1335,7 +1338,7 @@
         "release_date": "Releasedatum"
     },
     "state": {
-        "idle": "gestopt",
+        "idle": "inactief",
         "off": "uitgeschakeld",
         "paused": "gepauzeerd",
         "playing": "aan het afspelen"
@@ -1509,8 +1512,6 @@
         "output_header": "Uitvoer",
         "eq_band_count": "{0} bands",
         "eq_band_count_singular": "1 band",
-        "input_gain": "Ingangsversterking ({0} dB)",
-        "output_gain": "Uitgangsversterking ({0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Codec: {0}",
@@ -1799,7 +1800,9 @@
             "security": "Beveiliging",
             "security_description": "Wachtwoord, actieve sessies en toegangstokens",
             "tap_and_play": "Tikken & afspelen",
-            "tap_and_play_description": "Wat er gebeurt als je op een item klikt"
+            "tap_and_play_description": "Wat er gebeurt als je op een item klikt",
+            "dashboards": "Dashboards",
+            "dashboards_description": "Wat je casts laten zien, op elk scherm"
         },
         "edit_profile": "Profiel bewerken"
     },
@@ -2269,7 +2272,7 @@
             "title_reveal_exact_spelling": "De exacte spelling is vereist",
             "title_reveal_guess_label": "Nummertitel",
             "title_reveal_guess_placeholder": "Typ de titel…",
-            "title_reveal_submit_guess": "Antwood",
+            "title_reveal_submit_guess": "Antwoord",
             "title_reveal_attempts_left": "{count} poging te gaan | {count} pogingen te gaan",
             "title_reveal_your_guesses": "Jouw antwoorden",
             "title_reveal_close": "Zo dichtbij!",
@@ -2355,7 +2358,22 @@
             "timeline_lock_in_hurry": "Vergrendel voordat de tijd om is",
             "timeline_not_locked_in": "Je positie was niet vergrendeld, dus het telde niet mee.",
             "title_reveal_send_hurry": "Stuur je antwoord in voordat de tijd om is",
-            "title_reveal_not_sent": "Je laatste gok is niet verzonden, dus die telde niet mee."
+            "title_reveal_not_sent": "Je laatste gok is niet verzonden, dus die telde niet mee.",
+            "dashboard_scan_to_join": "Scan om mee te doen",
+            "dashboard_step_scan": "Scan",
+            "dashboard_step_name": "Kies een naam",
+            "dashboard_step_play": "Speel op je telefoon",
+            "dashboard_join_anytime": "Je kunt op elk moment deelnemen",
+            "dashboard_answer_on_phone": "Beantwoord op je telefoon",
+            "dashboard_answered": "beantwoord",
+            "dashboard_guessed": "geraden",
+            "dashboard_time_left": "Resterende tijd",
+            "dashboard_next_round": "Volgende ronde",
+            "dashboard_final_results": "Eindresultaten",
+            "dashboard_picked_by": "Gekozen door {0}",
+            "dashboard_rank_up": "{0} omhoog",
+            "dashboard_rank_down": "{0} omlaag",
+            "dashboard_rank_same": "Dezelfde plek"
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -3066,7 +3084,7 @@
         "podcasts": "Podcasts",
         "music": "Muziek"
     },
-    "up_next": "Volgende",
+    "up_next": "Hierna",
     "queue_buffered_explanation": "Dit nummer is al door de speler gebufferd om straks af te spelen.",
     "queue_reorder": "Sleep om de volgorde aan te passen",
     "lyrics_show": "Songtekst van dit nummer weergeven",
@@ -3141,7 +3159,7 @@
         "uri_copied": "De Dashboard-URL is naar het klembord gekopieerd",
         "uri_copy_failed": "Het kopiëren van de Dashboard-URL naar het klembord is mislukt"
     },
-    "reconfigure_player": "Speler opnieuw configureren",
+    "reconfigure_player": "Speler opnieuw instellen",
     "configure_player": "Speler configureren",
     "plugins": "Plug-ins",
     "queue_ended": "Afspelen voltooid",
@@ -3162,11 +3180,14 @@
         "rename_player": "Speler hernoemen",
         "rename_player_description": "Voer een nieuwe naam in voor deze speler.",
         "show_active_players_first": "Actieve spelers eerst weergeven",
-        "show_grouped_players": "Groepsleden weergeven",
+        "show_grouped_players": "Namen van groepsleden weergeven",
         "show_selected_player_first": "Geselecteerde speler eerst weergeven",
         "web_player_decline": "Nee, bedankt",
         "web_player_failed": "Kon de speler op dit apparaat niet starten",
-        "web_player_prompt": "Gebruik deze browser als een speler."
+        "web_player_prompt": "Gebruik deze browser als een speler.",
+        "list_grouped_players": "Toon gegroepeerde spelers",
+        "active_players": "Actief",
+        "idle_players": "Inactief"
     },
     "mark_played_partial_failure": "Kon {0} aflevering(en) niet bijwerken",
     "visualizer": {
@@ -3270,15 +3291,6 @@
         "collapse": "Zijbalk inklappen"
     },
     "loading_short": "Laden",
-    "player_group_playback": {
-        "title": "Groepsweergave",
-        "remove_message": "Er wordt op {0} afgespeeld. Als je deze speler uit de groep verwijdert, wordt de afspeelsessie overgezet naar de overige spelers.",
-        "power_off_message": "Er wordt op {0} afgespeeld. Als je het apparaat uitzet, wordt de afspeelsessie overgezet naar de overige spelers.",
-        "keep_playing": "Blijf afspelen",
-        "stop_and_ungroup": "Stoppen en groep opheffen",
-        "remove_message_this_device": "Het afspelen is actief op dit apparaat. Als je het uit de groep verwijdert, wordt de afspeelsessie overgezet naar de overige spelers.",
-        "power_off_message_this_device": "Het afspelen is actief op dit apparaat. Als je het uitschakelt, wordt de afspeelsessie overgezet naar de overige spelers."
-    },
     "play_shuffled": "Geshuffeld afspelen",
     "players_in_group": "Spelers in de groep",
     "audio_overlay_custom_sounds": "Aangepaste geluiden",
@@ -3365,7 +3377,7 @@
     "reorder_row": "Rij verplaatsen",
     "hide_row": "Rij verbergen",
     "show_row": "Rij weergeven",
-    "edit_rows_hint": "Sleep om de volgorde aan te passen, verberg wat je niet wilt zien. Bij \"Bron\" kun je kiezen vanuit welke bron een rij wordt gevuld (je bibliotheek, één bron of allemaal).",
+    "edit_rows_hint": "Sleep om de volgorde aan te passen, verberg wat je niet wilt zien. Bij \"Bron\" kun je kiezen vanuit welke bron een rij wordt gevuld (je bibliotheek, één bron of alle bronnen).",
     "admin_only": "Alleen beheerders",
     "done": "Klaar",
     "onboarding": {
@@ -3409,7 +3421,7 @@
                 "title": "Plug-ins toevoegen",
                 "phone_apps_title": "Verbind je muziek-apps",
                 "connect": "Verbind een muziek-app",
-                "phone_apps_instructions": "Voeg Spotify Connect of de AirPlay-ontvanger toe en selecteer deze vervolgens om de luidsprekers te kiezen waarop het geluid wordt afgespeeld.",
+                "phone_apps_instructions": "Voeg Spotify Connect of de AirPlay receiver toe en selecteer deze vervolgens om de luidsprekers te kiezen waarop het geluid wordt afgespeeld.",
                 "features": {
                     "apps": "Blijf muziek kiezen in de apps die je kent",
                     "spotify_connect": "Afspelen via Spotify met Spotify Connect",
@@ -3572,7 +3584,7 @@
         "music_sources_count": "{count} muziekbron | {count} muziekbronnen",
         "plugins_count": "{count} plug-in | {count} plug-ins",
         "spotify_connect_hint": "Kies in de instellingen van Spotify Connect de luidsprekers die je wilt gebruiken. Open vervolgens de apparaatkiezer van Spotify en selecteer een van die luidsprekers.",
-        "airplay_receiver_hint": "Kies in de instellingen van de AirPlay-ontvanger de luidsprekers die je wilt gebruiken. Open vervolgens de AirPlay-audiokiezer op je Apple-apparaat en selecteer de ontvanger voor je luidspreker.",
+        "airplay_receiver_hint": "Kies in de instellingen van de AirPlay receiver de luidsprekers die je wilt gebruiken. Open vervolgens de AirPlay-audiokiezer op je Apple-apparaat en selecteer de receiver voor je luidspreker.",
         "show_all": "Alle {count} weergeven",
         "survey_title": "We horen graag wat je ervan vindt",
         "survey_description": "Je gebruikt Music Assistant nu al een tijdje. Help ons het te verbeteren door onze anonieme enquête van 2 minuten in te vullen.",
@@ -3980,7 +3992,28 @@
     "autoplay_off_queue_end": "Autoplay is uitgeschakeld: het afspelen stopt wanneer de afspeellijst is afgelopen.",
     "autoplay_on_queue_end": "Autoplay blijft afspelen nadat je wachtrij is afgelopen.",
     "queue_playing_from": "Speelt vanaf",
-    "queue_playing_from_more": "+{0}",
     "endless_mix_of": "Endless Mix van",
-    "endless_mix_queue_end": "Endless Mix: er worden tijdens het afspelen steeds meer nummers toegevoegd."
+    "endless_mix_queue_end": "Endless Mix: er worden tijdens het afspelen steeds meer nummers toegevoegd.",
+    "grouped_with": "Gegroepeerd met {name}",
+    "nothing_playing": "Speelt niets af",
+    "move_or_join": {
+        "offer": "Aanbieden om muziek te verplaatsen of om deel te nemen",
+        "is_playing": "{player} is aan het afspelen",
+        "is_playing_title": "{player} speelt {title} af",
+        "is_playing_title_artist": "{player} speelt {title} · {artist} af",
+        "join": "Deelnemen",
+        "move_here": "Hierheen verplaatsen",
+        "hide": "Verbergen",
+        "hidden": "Verborgen",
+        "hidden_description": "Schakel deze functie weer in via de spelerslijst, te vinden onder Weergaveopties.",
+        "undo": "Ongedaan maken",
+        "move_playback_here": "Het afspelen hierheen verplaatsen",
+        "hidden_for_now": "Voorlopig verborgen",
+        "hidden_for_now_description": "Kom de volgende keer terug als je van speler wisselt.",
+        "dont_show_again": "Niet meer laten zien",
+        "select_player": "Overschakelen naar {player}",
+        "show_details": "Details weergeven van {title}",
+        "show_artist": "Bekijk artiest {artist}"
+    },
+    "add_podcast_url": "Voeg podcast toe via URL"
 }

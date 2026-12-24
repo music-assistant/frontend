@@ -74,6 +74,7 @@
           :show-count="false"
           :allow-collapse="true"
           :show-favorites-only-filter="true"
+          :show-album-artists-only-filter="rowId === 'artists'"
           :show-track-number="rowId !== 'tracks'"
           :hide-on-empty="true"
           :forced-view-mode="itemsViewMode"
@@ -354,7 +355,7 @@ const loadGenreArtists = async (params: LoadDataParams) => {
     params.offset,
     params.sortField,
     params.sortDirection,
-    undefined,
+    params.albumArtistsFilter,
     params.provider?.length ? params.provider : undefined,
     genreId(),
     undefined,

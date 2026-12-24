@@ -34,7 +34,6 @@
           <delete-genre-dialog />
           <link-genre-dialog />
           <genre-image-dialog />
-          <player-group-playback-dialog />
           <setup-flow-dialog />
           <player-rename-dialog />
           <player-merge-dialog />
@@ -75,7 +74,6 @@ import MultiChannelSubwooferDialog from "@/components/MultiChannelSubwooferDialo
 import AppSidebar from "@/components/navigation/AppSidebar.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
-import PlayerGroupPlaybackDialog from "@/components/PlayerGroupPlaybackDialog.vue";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
 import StreamHeldDialog from "@/components/StreamHeldDialog.vue";
 import TourOverlay from "@/components/tour/TourOverlay.vue";
@@ -156,6 +154,17 @@ onMounted(() => {
 .content-section--mobile {
   /* clears the bottom navigation plus the floating player bar above it */
   padding-bottom: var(--mobile-page-clearance);
+}
+
+/* the last rows scroll clear of a banner floating above the bars as well */
+:root[data-bottom-banner] .content-section {
+  padding-bottom: var(--bottom-banner-height);
+}
+
+:root[data-bottom-banner] .content-section--mobile {
+  padding-bottom: calc(
+    var(--mobile-page-clearance) + var(--bottom-banner-height)
+  );
 }
 
 .content-section--frameless {

@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "DSP가 꺼져 있어 이 필터들이 적용되지 않습니다. 필터를 편집하고 사용하려면 위의 \"DSP 사용\"을 켜세요.",
-            "input": "입력",
-            "output": "출력",
             "filter": {
                 "add": "필터 추가",
                 "type": "필터 유형"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "A음을 432 Hz로 맞추도록 기준 음높이 설정"
             },
-            "input_gain_help": "파이프라인으로 들어가는 레벨을 설정합니다. 소리를 키우는 필터를 위한 여유(헤드룸)를 남기려면 낮추세요.",
-            "output_gain_help": "모든 필터가 적용된 뒤 파이프라인에서 나가는 레벨을 조정합니다. 플레이어 볼륨은 그 이후에 적용됩니다.",
             "gain": {
                 "help": "파이프라인의 이 지점을 지나는 모든 소리의 레벨을 올리거나 내립니다."
             },
@@ -1439,8 +1435,6 @@
         "output_header": "출력",
         "eq_band_count": "밴드 {0}개",
         "eq_band_count_singular": "밴드 1개",
-        "input_gain": "입력 게인 ({0} dB)",
-        "output_gain": "출력 게인 ({0} dB)",
         "file_info": {
             "container": "컨테이너: {0}",
             "codec": "코덱: {0}",
@@ -2878,15 +2872,6 @@
         "collapse": "사이드바 접기"
     },
     "loading_short": "불러오는 중",
-    "player_group_playback": {
-        "title": "그룹 재생",
-        "remove_message": "{0}에서 재생 중입니다. 이 플레이어를 그룹에서 제거하면 재생 세션이 나머지 플레이어로 이동합니다.",
-        "power_off_message": "{0}에서 재생 중입니다. 전원을 끄면 재생 세션이 나머지 플레이어로 이동합니다.",
-        "keep_playing": "계속 재생",
-        "stop_and_ungroup": "정지 및 그룹 해제",
-        "remove_message_this_device": "이 기기에서 재생 중입니다. 그룹에서 제거하면 재생 세션이 나머지 플레이어로 이동합니다.",
-        "power_off_message_this_device": "이 기기에서 재생 중입니다. 전원을 끄면 재생 세션이 나머지 플레이어로 이동합니다."
-    },
     "play_shuffled": "셔플 재생",
     "players_in_group": "그룹의 플레이어",
     "audio_overlay_custom_sounds": "사용자 지정 사운드",
