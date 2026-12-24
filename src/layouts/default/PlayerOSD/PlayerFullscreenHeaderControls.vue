@@ -70,7 +70,7 @@
             :aria-label="panelLabel"
             @click="emit('toggle-lyrics')"
           >
-            <MicVocal :class="{ 'mic-singing': lyricsActive }" />
+            <MicVocal />
             <span v-if="showLabel">{{ panelLabel }}</span>
           </Button>
         </TooltipTrigger>
@@ -141,7 +141,7 @@
             :aria-label="$t('autoplay')"
             @click="setAutoplay(!autoplayEnabled)"
           >
-            <AutoplayIcon :active="autoplayEnabled" :paused="!isPlaying" />
+            <AutoplayIcon />
             <span v-if="showLabel">{{ $t("autoplay") }}</span>
           </Button>
         </TooltipTrigger>
@@ -190,7 +190,7 @@
             :aria-label="$t('crossfade')"
             @click="toggleCrossfade"
           >
-            <CrossfadeIcon :smart="smartCrossfadeActive" :paused="!isPlaying" />
+            <CrossfadeIcon :smart="smartCrossfadeActive" />
             <span v-if="showLabel">{{ $t("crossfade") }}</span>
           </Button>
         </TooltipTrigger>
@@ -261,7 +261,7 @@ import {
   isQueueInfiniteStream,
   queueSourceCrossfadeProvider,
 } from "@/plugins/api/helpers";
-import { MediaType, PlaybackState, PlayerType } from "@/plugins/api/interfaces";
+import { MediaType, PlayerType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { AudioLines, Captions, Link2, MicVocal, Unlink2 } from "@lucide/vue";
@@ -327,11 +327,6 @@ const {
 // Phones get icon-only 32px controls so the row fits; desktop matches the
 // 36px hero buttons with their labels.
 const showLabel = computed(() => !store.mobileLayout);
-
-// the animated icons stand still while nothing plays, so an idle screen stays idle
-const isPlaying = computed(
-  () => store.activePlayer?.playback_state === PlaybackState.PLAYING,
-);
 
 // --- crossfade ---
 const crossfadeEnabled = computed(
@@ -410,28 +405,5 @@ const openOverlay = () => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-
-/* while the lyrics panel is open the mic gently sways, like it's being sung
-   into */
-.mic-singing {
-  transform-origin: 50% 85%;
-  animation: mic-sway 2.4s ease-in-out infinite;
-}
-
-@keyframes mic-sway {
-  0%,
-  100% {
-    transform: rotate(-8deg);
-  }
-  50% {
-    transform: rotate(8deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mic-singing {
-    animation: none;
-  }
 }
 </style>
