@@ -28,7 +28,9 @@ import {
   formatNumber,
   LOSSLESS_CODECS,
   loudnessInsertIndex,
+  newFilterIndex,
 } from "@/helpers/audioProcessing";
+import { channelLabelKey } from "@/helpers/dspChannels";
 import { expertMode } from "@/helpers/expert_mode";
 import { getPlayerDisplayName } from "@/helpers/players";
 import api from "@/plugins/api";
@@ -46,6 +48,7 @@ import {
   type DSPConfig,
   type DSPFilter,
   type LoudnessFilter,
+  type SpeakerDistanceFilter,
   DSPFilterType,
   DSPState,
   type ItemMapping,
@@ -477,6 +480,27 @@ function buildOutputDisplay(
       ),
     });
   }
+  const speakerDelays = speakerDelayEntries(dsp);
+  if (speakerDelays.length) {
+    // the details leave speaker distance out of the filters, so it goes where it is added by
+    // default, which is never ahead of loudness
+    filterStages.splice(newFilterIndex(dsp.filters), 0, {
+      key: `dsp-speaker-distance-${index}`,
+      icon: dspFilterIcon(SPEAKER_DISTANCE_STAGE_FILTER),
+      title: translate("streamdetails.audio_processing.speaker_delays"),
+      subtitleParts: speakerDelays.map(([channel, delayMs]) =>
+        translate("streamdetails.audio_processing.speaker_delay", [
+          translate(channelLabelKey(channel)),
+          formatNumber(delayMs, 1, dependencies.locale),
+        ]),
+      ),
+      link: dspFilterTypeLink(
+        filterPlayerId,
+        DSPFilterType.SPEAKER_DISTANCE,
+        dependencies,
+      ),
+    });
+  }
   if (dsp.loudness_bass_db !== null) {
     // the details leave loudness out of the filters, so it goes where it is added by default
     filterStages.splice(loudnessInsertIndex(dsp.filters), 0, {
@@ -487,7 +511,11 @@ function buildOutputDisplay(
         translate,
         dependencies.locale,
       ),
-      link: dspLoudnessLink(filterPlayerId, dependencies),
+      link: dspFilterTypeLink(
+        filterPlayerId,
+        DSPFilterType.LOUDNESS,
+        dependencies,
+      ),
     });
   }
   stages.push(...filterStages);
@@ -597,9 +625,11 @@ function dspSettingsRoute(playerId: string, stage?: number): RouteLocationRaw {
   };
 }
 
-// Opens the player's loudness filter; without one the page opens as it otherwise does.
-function dspLoudnessLink(
+// Opens the one filter of this type in the player's DSP config; without one the page opens
+// as it otherwise does.
+function dspFilterTypeLink(
   playerId: string | undefined,
+  type: DSPFilterType,
   dependencies: AudioProcessingDetailsDependencies,
 ): AudioProcessingStageLink | undefined {
   if (!playerId) return undefined;
@@ -612,7 +642,7 @@ function dspLoudnessLink(
         .loadDSPConfig(playerId)
         .catch(() => undefined);
       const position = config?.filters.findIndex(
-        (filter) => filter.type === DSPFilterType.LOUDNESS,
+        (filter) => filter.type === type,
       );
       return position === undefined || position === -1
         ? link.to
@@ -1021,6 +1051,19 @@ const LOUDNESS_STAGE_FILTER: LoudnessFilter = {
   reference_volume: null,
 };
 
+const SPEAKER_DISTANCE_STAGE_FILTER: SpeakerDistanceFilter = {
+  type: DSPFilterType.SPEAKER_DISTANCE,
+  enabled: true,
+  distances: {},
+};
+
+function speakerDelayEntries(dsp: AudioDSPDetails): [AudioChannel, number][] {
+  return Object.entries(dsp.speaker_delays_ms ?? {}) as [
+    AudioChannel,
+    number,
+  ][];
+}
+
 function loudnessStageTitle(
   bassDb: number,
   translate: Translate,
@@ -1039,7 +1082,10 @@ function shouldShowDSPState(dsp: AudioDSPDetails): boolean {
 
 function hasDSPConfiguration(dsp: AudioDSPDetails): boolean {
   return Boolean(
-    dsp.preset_id || dsp.filters.length || dsp.loudness_bass_db !== null,
+    dsp.preset_id ||
+    dsp.filters.length ||
+    dsp.loudness_bass_db !== null ||
+    speakerDelayEntries(dsp).length,
   );
 }
 
@@ -1048,6 +1094,7 @@ function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
     dsp.state === DSPState.ENABLED &&
     (dsp.preset_id ||
       dsp.loudness_bass_db !== null ||
+      speakerDelayEntries(dsp).length ||
       dsp.filters.some((filter) => filter.enabled !== false)),
   );
 }

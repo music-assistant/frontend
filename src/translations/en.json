@@ -1842,6 +1842,8 @@
             "dsp_preset_label": "DSP preset",
             "loudness": "Loudness: +{0} dB bass",
             "loudness_none": "Loudness: no added bass",
+            "speaker_delays": "Speaker distance",
+            "speaker_delay": "{0}: {1} ms",
             "dsp_title": "DSP",
             "bit_perfect_badge": "Bit-perfect",
             "bit_perfect_detail": "Bit-perfect: decoded source samples reach the output unchanged.",

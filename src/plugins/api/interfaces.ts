@@ -1636,6 +1636,9 @@ export interface AudioDSPDetails {
   // the bass loudness adds at the player's current volume, null when no loudness plays; the
   // loudness filter itself is left out of the filters
   loudness_bass_db: number | null;
+  // the delay in milliseconds the speaker distances give each speaker, empty when none is
+  // delayed; the speaker distance filter itself is left out of the filters
+  speaker_delays_ms: Partial<Record<AudioChannel, number>>;
   // the saved room correction that plays on this output, null while a measurement previews one
   room_correction_name: string | null;
 }

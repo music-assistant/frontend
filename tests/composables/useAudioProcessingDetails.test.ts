@@ -1270,6 +1270,43 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     },
   );
 
+  it("shows the speaker delays ahead of the limiter, with loudness first", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            filters: [
+              { type: DSPFilterType.GAIN, enabled: true, gain: -3 },
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            loudness_bass_db: 2,
+            speaker_delays_ms: { FC: 1.46, SL: 4.2 },
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages;
+    expect(stages.map((item) => item.key).slice(1, 5)).toEqual([
+      "dsp-filter-0-0",
+      "dsp-loudness-0",
+      "dsp-speaker-distance-0",
+      "dsp-filter-0-1",
+    ]);
+    const stage = stages.find((item) => item.key === "dsp-speaker-distance-0");
+    expect(stage?.title).toBe("Speaker distance");
+    expect(stage?.subtitleParts).toEqual([
+      "Center: 1.5 ms",
+      "Surround left: 4.2 ms",
+    ]);
+  });
+
   it("shows no loudness when none plays", () => {
     const display = buildDisplay({
       outputs: [
