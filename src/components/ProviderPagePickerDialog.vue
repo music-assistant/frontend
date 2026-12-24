@@ -4,8 +4,10 @@
       class="sm:max-w-[560px]"
       @open-auto-focus="preventOnScreenKeyboardOnOpen"
     >
-      <DialogHeader class="text-left">
-        <DialogTitle class="flex min-w-0 items-center gap-2">
+      <DialogHeader>
+        <DialogTitle
+          class="flex min-w-0 items-center gap-2 max-sm:justify-center"
+        >
           <ProviderIcon v-if="domain" :domain="domain" :size="24" hide-title />
           <span class="truncate">{{ label }}</span>
         </DialogTitle>
