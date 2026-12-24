@@ -3,11 +3,20 @@ import ProviderPageView from "@/views/ProviderPageView.vue";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { relayMock, connectMock, disconnectMock } = vi.hoisted(() => ({
-  relayMock: vi.fn(),
-  connectMock: vi.fn(),
-  disconnectMock: vi.fn(),
-}));
+const { relayMock, connectMock, disconnectMock, routeMock } = vi.hoisted(
+  () => ({
+    relayMock: vi.fn(),
+    connectMock: vi.fn(),
+    disconnectMock: vi.fn(),
+    routeMock: {
+      name: "provider-page",
+      params: { instanceId: "demo--1" },
+      path: "/provider-page/demo--1/chapters",
+      query: {},
+      hash: "",
+    },
+  }),
+);
 
 vi.mock("@/helpers/provider-page/relay", () => ({
   relayPageRequest: relayMock,
@@ -33,12 +42,7 @@ vi.mock("@/plugins/router", () => ({
 vi.mock("@/plugins/eventbus", () => ({ eventbus: { emit: vi.fn() } }));
 vi.mock("vue-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-router")>()),
-  useRoute: () => ({
-    name: "provider-page",
-    params: { instanceId: "demo--1" },
-    path: "/provider-page/demo--1/chapters",
-    query: {},
-  }),
+  useRoute: () => routeMock,
 }));
 
 const PAGE = "<h1>Chapters</h1>";
@@ -66,6 +70,7 @@ describe("ProviderPageView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     connectMock.mockReturnValue(disconnectMock);
+    routeMock.hash = "";
   });
 
   afterEach(() => {
@@ -90,6 +95,18 @@ describe("ProviderPageView", () => {
     const [element, token] = connectMock.mock.calls[0];
     expect(element).toBe(frame().element);
     expect(srcdoc).toContain(`const TOKEN = "${token}";`);
+  });
+
+  it("opens the page at the fragment of its route", async () => {
+    routeMock.hash = "#advanced";
+    relayMock.mockResolvedValue(new Response(PAGE));
+
+    await mountView();
+
+    const srcdoc = frame().attributes("srcdoc")!;
+    expect(srcdoc).toContain(
+      '<base href="https://page.invalid/chapters#advanced">',
+    );
   });
 
   it.each([404, 500, 410])(

@@ -32,6 +32,14 @@
     if (waiting.delete(id)) post({ op: "abort", id });
   };
 
+  // the element a fragment names: the one with that id, else that name
+  const scrollToFragment = (hash) => {
+    const id = decodeURIComponent(hash.slice(1));
+    (
+      document.getElementById(id) ?? document.getElementsByName(id)[0]
+    )?.scrollIntoView();
+  };
+
   const applyTheme = ({ scheme, tokens }) => {
     const root = document.documentElement;
     root.dataset.maScheme = scheme;
@@ -155,17 +163,22 @@
     const samePage =
       url.pathname === here.pathname && url.search === here.search;
     if (samePage && url.hash && !blank) {
-      const id = decodeURIComponent(url.hash.slice(1));
-      (
-        document.getElementById(id) ?? document.getElementsByName(id)[0]
-      )?.scrollIntoView();
+      scrollToFragment(url.hash);
       return;
     }
     post({
       op: blank ? "window" : "open",
-      path: url.pathname.slice(1) + url.search,
+      path: url.pathname.slice(1) + url.search + url.hash,
     });
   });
+
+  // a page opened at a fragment shows that part of it, as a browser would
+  const opened = new URL(document.baseURI);
+  if (opened.hash) {
+    document.addEventListener("DOMContentLoaded", () =>
+      scrollToFragment(opened.hash),
+    );
+  }
 
   // the calls a page may make; each is one message to the app
   window.musicAssistant = Object.freeze({

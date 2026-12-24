@@ -83,8 +83,8 @@ export const getProviderPageEntries = (
  * Open the page a provider instance serves, inside the app.
  *
  * @param instanceId - The provider instance that serves the page.
- * @param path - A relative path (query allowed) inside the page to open it at;
- *   a path that could leave the page opens the page itself.
+ * @param path - A relative path (query and fragment allowed) inside the page to
+ *   open it at; a path that could leave the page opens the page itself.
  */
 export const openProviderPage = async (
   instanceId: string,
@@ -94,6 +94,7 @@ export const openProviderPage = async (
   await router.push({
     path: `/${PROVIDER_PAGE_ROUTE}/${encodeURIComponent(instanceId)}/${url.pathname.slice(1)}`,
     query: url.search ? { [PAGE_QUERY_KEY]: url.search.slice(1) } : {},
+    hash: url.hash,
   });
 };
 
@@ -104,8 +105,8 @@ export const openProviderPage = async (
  * is told. A failure is reported by the api.
  *
  * @param instanceId - The provider instance that serves the page.
- * @param path - A relative path (query allowed) inside the page to open it at;
- *   a path that could leave the page opens the page itself.
+ * @param path - A relative path (query and fragment allowed) inside the page to
+ *   open it at; a path that could leave the page opens the page itself.
  */
 export const openProviderPageWindow = async (
   instanceId: string,
@@ -137,17 +138,19 @@ export const openProviderPageWindow = async (
 };
 
 /**
- * The path, query included, of the provider page a route of the app shows.
+ * The path, query and fragment included, of the provider page a route of the
+ * app shows.
  *
  * @param route - A route of a provider page.
  */
 export const routePagePath = (
-  route: Pick<RouteLocationNormalized, "path" | "query">,
+  route: Pick<RouteLocationNormalized, "path" | "query" | "hash">,
 ): string => {
   // the route keeps the path percent encoded, as the page asked for it
   const pathname = route.path.split("/").slice(3).join("/");
   const query = route.query[PAGE_QUERY_KEY];
-  return typeof query === "string" && query ? `${pathname}?${query}` : pathname;
+  const search = typeof query === "string" && query ? `?${query}` : "";
+  return `${pathname}${search}${route.hash}`;
 };
 
 /**

@@ -53,7 +53,8 @@ const THEME_TOKENS = [
  * Each document gets a token of its own.
  *
  * @param html - The page's document, as its provider serves it.
- * @param pagePath - Where the page is, query included, relative to its root.
+ * @param pagePath - Where the page is, query and fragment included, relative to
+ *   its root.
  * @param theme - The app's theme.
  */
 export const buildPageDocument = (

@@ -267,6 +267,14 @@ describe("openProviderPageWindow", () => {
     expect(opened()).toEqual([`http://ma.local:8095/${ADDRESS}`]);
   });
 
+  it("keeps the fragment of the path in the url", async () => {
+    await openProviderPageWindow("stats", "edit?x=1#advanced");
+
+    expect(opened()).toEqual([
+      `http://ma.local:8095/${ADDRESS}edit?x=1#advanced`,
+    ]);
+  });
+
   it("opens the page at the path on the home network address", async () => {
     ingressMock.mockReturnValue(true);
 
@@ -317,6 +325,20 @@ describe("pages inside the app", () => {
     );
   });
 
+  it.each([
+    ["chapters/edit#advanced", {}],
+    ["edit?x=1#advanced", { q: "x=1" }],
+  ])(
+    "open at the fragment of %s, a link's or an action's, as the route's hash",
+    async (path, query) => {
+      await openProviderPage("tonie--1", path);
+
+      expect(current().hash).toBe("#advanced");
+      expect(current().query).toEqual(query);
+      expect(routePagePath(current())).toBe(path);
+    },
+  );
+
   it("give a page none of the app's own query", async () => {
     await router.push(
       "/provider-page/tonie--1/chapters?player=x&q=from%3Dlinks",
@@ -336,6 +358,7 @@ describe("pages inside the app", () => {
     ["/provider-page/tonie--1/chapters/", "chapters/"],
     ["/provider-page/tonie--1/a%20b/c", "a%20b/c"],
     ["/provider-page/tonie--1", ""],
+    ["/provider-page/tonie--1/chapters#part2", "chapters#part2"],
   ])("keep the path of the route %s as %s", async (path, pagePath) => {
     await router.push(path);
 

@@ -23,15 +23,17 @@ const PAGE = `<!doctype html><html><head></head><body>
   <a id="blank" href="host" target="_blank">Host</a>
   <a id="external" href="https://example.org/help">Help</a>
   <a id="jump" href="#part2">Jump</a>
+  <a id="section" href="edit#advanced">Advanced</a>
   <h2 id="part2">Part 2</h2>
+  <a name="legacy">Legacy</a>
 </body></html>`;
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
 // The bridge client as the app puts it into a page, run against that page's
 // document, in a window of its own whose parent is the app.
-const runClient = () => {
-  const built = buildPageDocument(PAGE, "chapters/", THEME);
+const runClient = (pagePath = "chapters/") => {
+  const built = buildPageDocument(PAGE, pagePath, THEME);
   const doc = new DOMParser().parseFromString(built.html, "text/html");
   const script = doc.querySelector("script")!.textContent!;
   const pageWindow = {
@@ -278,6 +280,16 @@ describe("the bridge client", () => {
       );
     });
 
+    it("opens another of the page's paths at its fragment through the app", async () => {
+      expect(click("section").defaultPrevented).toBe(true);
+
+      await vi.waitFor(() =>
+        expect(page.received).toEqual([
+          { op: "open", path: "chapters/edit#advanced" },
+        ]),
+      );
+    });
+
     it("opens one of the page's own paths in its own window for target _blank", async () => {
       expect(click("blank").defaultPrevented).toBe(true);
 
@@ -333,4 +345,22 @@ describe("the bridge client", () => {
       expect(page.received).toEqual([]);
     });
   });
+
+  it.each([
+    ["the element with its id", "part2", "#part2"],
+    ["the element with its name", "legacy", '[name="legacy"]'],
+  ])(
+    "scrolls a page opened at a fragment to %s once the page is parsed",
+    (_what, fragment, selector) => {
+      const opened = runClient(`chapters/edit#${fragment}`);
+      const target = opened.doc.querySelector<HTMLElement>(selector)!;
+      target.scrollIntoView = vi.fn();
+
+      expect(target.scrollIntoView).not.toHaveBeenCalled();
+      opened.doc.dispatchEvent(new Event("DOMContentLoaded"));
+
+      expect(target.scrollIntoView).toHaveBeenCalledOnce();
+      opened.app.close();
+    },
+  );
 });

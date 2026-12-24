@@ -97,6 +97,19 @@ describe("showActionResult", () => {
       expect(toastMock.success).toHaveBeenCalledExactlyOnceWith("Added");
     });
 
+    it("opens the page at the fragment of the path", () => {
+      showActionResult(
+        result({ open_page: "edit#advanced" }),
+        "tonie--1",
+        "tonie--1",
+      );
+
+      expect(openProviderPageMock).toHaveBeenCalledExactlyOnceWith(
+        "tonie--1",
+        "edit#advanced",
+      );
+    });
+
     it("opens the page without a toast when the result has no message", () => {
       showActionResult(result({ open_page: "add" }), "tonie", "tonie--1");
 

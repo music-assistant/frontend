@@ -29,6 +29,8 @@ describe("pageRequestPath", () => {
   it.each([
     ["https://page.invalid/api/state?x=1", "api/state?x=1"],
     ["https://page.invalid/", ""],
+    // the fragment stays with the page
+    ["https://page.invalid/chapters/edit?x=1#advanced", "chapters/edit?x=1"],
     // the url parser resolves dot segments on the page's own origin
     ["https://page.invalid/a/../../api", "api"],
     ["https://page.invalid/a/%2e%2e/b", "b"],

@@ -72,6 +72,14 @@ describe("buildPageDocument", () => {
     expect(doc.body.innerHTML).toBe("<p>Hi</p>");
   });
 
+  it("keeps the fragment of the page's path in its base", () => {
+    const doc = parse(
+      buildPageDocument("<p>Hi</p>", "chapters/edit?x=1#advanced", THEME).html,
+    );
+
+    expect(doc.baseURI).toBe("https://page.invalid/chapters/edit?x=1#advanced");
+  });
+
   it("gives each document a token of its own, in its bridge client", () => {
     const first = buildPageDocument("<p>Hi</p>", "", THEME);
     const second = buildPageDocument("<p>Hi</p>", "", THEME);
