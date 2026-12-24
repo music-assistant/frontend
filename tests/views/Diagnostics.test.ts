@@ -154,6 +154,15 @@ describe("Diagnostics settings", () => {
     wrapper.unmount();
   });
 
+  it("says what the diagnostics report leaves out", () => {
+    const wrapper = mountView();
+
+    expect(wrapper.get('[data-testid="diagnostics-privacy"]').text()).toBe(
+      "settings.download_diagnostics_privacy",
+    );
+    wrapper.unmount();
+  });
+
   it("holds the log levels and the cache settings in one form below the log", async () => {
     const wrapper = mountView();
     await flushPromises();
