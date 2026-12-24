@@ -969,6 +969,16 @@ export const routes: RouteRecordRaw[] = [
         ],
       },
       {
+        // a page a provider instance serves, shown in the app's frame; its
+        // path and query are the page's own
+        path: "/provider-page/:instanceId/:path(.*)*",
+        name: "provider-page",
+        component: () =>
+          import(
+            /* webpackChunkName: "provider-page" */ "@/views/ProviderPageView.vue"
+          ),
+      },
+      {
         path: ":pathMatch(.*)*",
         name: "not-found",
         component: () =>
