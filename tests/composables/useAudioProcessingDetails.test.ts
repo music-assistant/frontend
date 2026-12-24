@@ -11,7 +11,6 @@ import { $t, i18n, switchLocale } from "@/plugins/i18n";
 import type { MusicAssistantApi } from "@/plugins/api";
 import {
   AudioChannel,
-  type AudioDSPDetails,
   type AudioFormat,
   type AudioProcessingChain,
   AudioQuality,
@@ -1407,28 +1406,6 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     expect(display.outputPaths[0].stages.map((item) => item.key)).toContain(
       "dsp-speaker-distance-0",
     );
-  });
-
-  it("shows no speaker delays when the details lack them", () => {
-    const dsp: Partial<AudioDSPDetails> = audioDSPDetails({
-      state: DSPState.ENABLED,
-      filters: [{ type: DSPFilterType.GAIN, enabled: true, gain: -3 }],
-    });
-    delete dsp.speaker_delays_ms;
-    const display = buildDisplay({
-      outputs: [
-        audioOutputDetails({
-          player_ids: ["kitchen"],
-          dsp: dsp as AudioDSPDetails,
-        }),
-      ],
-    });
-
-    expect(
-      display.outputPaths[0].stages.some((item) =>
-        item.key.startsWith("dsp-speaker-distance"),
-      ),
-    ).toBe(false);
   });
 
   it("shows no loudness when none plays", () => {

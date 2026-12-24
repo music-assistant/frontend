@@ -1061,10 +1061,7 @@ const SPEAKER_DISTANCE_STAGE_FILTER: SpeakerDistanceFilter = {
 };
 
 function speakerDelayEntries(dsp: AudioDSPDetails): [AudioChannel, number][] {
-  return Object.entries(dsp.speaker_delays_ms ?? {}) as [
-    AudioChannel,
-    number,
-  ][];
+  return Object.entries(dsp.speaker_delays_ms) as [AudioChannel, number][];
 }
 
 function loudnessStageTitle(
