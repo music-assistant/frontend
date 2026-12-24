@@ -1,5 +1,5 @@
 import { Scope, type User } from "@/plugins/api/interfaces";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import { seasonalWrap } from "../fixtures/seasonalWrap";
 import { user } from "../fixtures/user";
@@ -109,6 +109,28 @@ describe("offerSeasonalWrap", () => {
       expect(setUserPreference).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("offerSeasonalWrap with a dialog on the page", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it.each([
+    ["an open dialog", "dialog", "open", false],
+    ["an open confirmation", "alertdialog", "open", false],
+    ["a closed dialog", "dialog", "closed", true],
+  ])("with %s", async (_case, role, state, opens) => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", role);
+    dialog.dataset.state = state;
+    document.body.append(dialog);
+    const { offerSeasonalWrap, useSeasonalWrap } = await freshComposable();
+    const { open, load } = useSeasonalWrap();
+
+    offerSeasonalWrap();
+    await load();
+
+    expect(open.value).toBe(opens);
+  });
 });
 
 describe("closing the wrap", () => {
