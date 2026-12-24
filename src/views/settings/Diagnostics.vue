@@ -24,8 +24,15 @@
               <RefreshCw class="size-4" />
               {{ $t("settings.reload") }}
             </Button>
-            <Button variant="outline" size="sm" @click="downloadLog">
-              <Download class="size-4" />
+            <Button
+              variant="outline"
+              size="sm"
+              :disabled="downloadingLog"
+              data-testid="download-log"
+              @click="downloadLog"
+            >
+              <Spinner v-if="downloadingLog" class="size-4" />
+              <Download v-else class="size-4" />
               {{ $t("settings.download_log") }}
             </Button>
             <Button
@@ -43,7 +50,7 @@
           class="text-muted-foreground text-xs sm:text-end"
           data-testid="diagnostics-privacy"
         >
-          {{ $t("settings.download_diagnostics_privacy") }}
+          {{ $t("settings.diagnostics_downloads_privacy") }}
         </p>
       </CardHeader>
 
@@ -108,6 +115,7 @@ const error = ref("");
 const autoRefresh = ref(true);
 const { downloading: downloadingDiagnostics, downloadDiagnostics } =
   useDiagnosticsDownload();
+const downloadingLog = ref(false);
 const logContainer = ref<HTMLDivElement | null>(null);
 const maxLines = 150;
 let refreshInterval: ReturnType<typeof setInterval> | null = null;
@@ -188,12 +196,17 @@ const autoRefreshTick = () => {
   fetchLogs(true);
 };
 
+// the file is made to be shared, so it comes without the personal details that
+// the log on the page does hold
 const downloadLog = async () => {
+  downloadingLog.value = true;
   try {
-    const text = await api.sendCommand<string>("logging/get");
+    const text = await api.sendCommand<string>("diagnostics/get_log");
     saveFile(new Blob([text], { type: "text/plain" }), "music-assistant.log");
-  } catch (e) {
-    console.error("Error downloading log:", e);
+  } catch {
+    // a failed command is already reported by the api layer
+  } finally {
+    downloadingLog.value = false;
   }
 };
 

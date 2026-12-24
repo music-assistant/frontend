@@ -1134,6 +1134,7 @@
         "download_diagnostics": "Download diagnostics",
         "download_diagnostics_privacy": "The diagnostics report leaves out your passwords, accounts, IP addresses and the names of your players, so it is safe to attach. Names of songs and artists can still appear in it.",
         "diagnostics": "Diagnostics",
+        "diagnostics_downloads_privacy": "Both downloads leave out your passwords, accounts, IP addresses and the names of your players, so they are safe to attach. Names of songs and artists can still appear in them. The log on this page still shows everything.",
         "diagnostics_description": "Server logs, log levels and a diagnostics report for troubleshooting",
         "log_levels": "Log levels",
         "customize_menu": {
