@@ -38,8 +38,11 @@ const months = computed(() =>
     : "",
 );
 const hours = computed(() => {
-  if (!wrap.value) return "";
-  const count = approximateHours(wrap.value.summary.total_listening_seconds);
+  const count = approximateHours(
+    wrap.value?.summary.total_listening_seconds ?? 0,
+  );
+  // plays of tracks without a known length add no time, so a wrap of only those has no hours
+  if (!count) return "";
   return $t("statistics_wrap_hours", count, {
     named: { count: formatCount(count, locale.value) },
   });
@@ -86,8 +89,8 @@ async function load(): Promise<void> {
  * keeps the wrap already held. `wrap` is null when the user has none or none
  * could be loaded yet. `loading` is true while the first request for the
  * signed-in user's wrap is under way. `months` names the wrap's months ("Dec to Feb"),
- * `hours` its listening time ("About 94 hours") and `artwork` holds the
- * covers of its top tracks, the first being the wrap's own.
+ * `hours` its listening time ("About 94 hours"), empty when that is unknown, and
+ * `artwork` holds the covers of its top tracks, the first being the wrap's own.
  */
 export function useSeasonalWrap() {
   return { wrap, open, loading, months, hours, artwork, load };

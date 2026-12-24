@@ -33,6 +33,12 @@ export function topTrack(
   return { item, play_count: plays, artists: [] };
 }
 
+/** The summary of a wrap whose tracks have no known length, so without listening time. */
+export const untimedSummary = () => ({
+  ...seasonalWrap().summary,
+  total_listening_seconds: 0,
+});
+
 /**
  * A complete wrap of December to February, about 94 hours over 1,612 plays,
  * for tests that only care about a few of its fields.

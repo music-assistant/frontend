@@ -44,7 +44,7 @@
           class="m-0 max-w-full text-[48px] leading-[1.05] font-black tracking-[-1.5px] [text-shadow:0_1px_6px_rgb(0_0_0/0.35)] sm:text-[60px] sm:tracking-[-2px]"
           data-testid="seasonal-wrap-hours"
         >
-          {{ hours }}
+          {{ hours || playsLabel(wrap.summary.total_plays, locale) }}
         </h2>
         <p
           class="m-0 mt-1.5 text-[15px] leading-[22px] text-white/85 sm:text-base sm:leading-6"
@@ -74,6 +74,7 @@ import SeasonalWrapScene from "@/components/statistics/wrap/SeasonalWrapScene.vu
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import { useSeasonalWrap } from "@/composables/useSeasonalWrap";
 import { formatCount } from "@/helpers/statistics_format";
+import { playsLabel } from "@/helpers/statistics_labels";
 import { wrapDays } from "@/helpers/statistics_wrap";
 import type { StatisticsSeasonalWrap } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -100,7 +101,10 @@ const daysLabel = computed(() =>
 const stats = computed(() => {
   const { total_plays, unique_tracks, unique_artists } = props.wrap.summary;
   return [
-    { label: $t("statistics_plays_label"), value: total_plays },
+    // without hours the plays are the headline
+    ...(hours.value
+      ? [{ label: $t("statistics_plays_label"), value: total_plays }]
+      : []),
     { label: $t("tracks"), value: unique_tracks },
     { label: $t("artists"), value: unique_artists },
   ].map((stat) => ({ ...stat, value: formatCount(stat.value, locale.value) }));

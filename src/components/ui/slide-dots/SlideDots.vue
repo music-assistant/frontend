@@ -10,7 +10,7 @@
       @click="emit('update:modelValue', index)"
     >
       <span
-        class="h-1.5 rounded-full transition-all"
+        class="h-1.5 rounded-full transition-all motion-reduce:transition-none"
         :class="
           index === modelValue
             ? 'w-5 bg-primary'

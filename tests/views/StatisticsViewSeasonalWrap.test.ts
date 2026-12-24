@@ -14,7 +14,7 @@ import {
   vi,
 } from "vitest";
 import { ref, shallowRef } from "vue";
-import { seasonalWrap } from "../fixtures/seasonalWrap";
+import { seasonalWrap, untimedSummary } from "../fixtures/seasonalWrap";
 
 const { api, statistics, toast } = vi.hoisted(() => ({
   api: { state: { value: "initialized" }, getSeasonalWrap: vi.fn() },
@@ -144,6 +144,16 @@ describe("StatisticsView with a seasonal wrap", () => {
       );
     },
   );
+
+  it("names only the plays in the banner when no listening time is known", async () => {
+    api.getSeasonalWrap.mockResolvedValue(
+      seasonalWrap({ summary: untimedSummary() }),
+    );
+    const wrapper = await mountView();
+    await flushPromises();
+
+    expect(findBanner(wrapper).get("p").text()).toBe("1,612 plays");
+  });
 
   it("shows no banner when the user has no wrap", async () => {
     api.getSeasonalWrap.mockResolvedValue(null);

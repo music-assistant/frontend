@@ -12,7 +12,7 @@ import {
   vi,
 } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { seasonalWrap } from "../../../fixtures/seasonalWrap";
+import { seasonalWrap, untimedSummary } from "../../../fixtures/seasonalWrap";
 
 const { api } = await vi.hoisted(async () => {
   const { ref } = await import("vue");
@@ -95,6 +95,22 @@ describe("SeasonalWrapDialog", () => {
       ["Plays", "1,612"],
       ["Tracks", "486"],
       ["Artists", "173"],
+    ]);
+  });
+
+  it("leads with the plays when no listening time is known", async () => {
+    api.getSeasonalWrap.mockResolvedValueOnce(
+      seasonalWrap({ summary: untimedSummary() }),
+    );
+    const { dialog } = await openDialog();
+
+    expect(
+      dialog.querySelector('[data-testid="seasonal-wrap-hours"]')?.textContent,
+    ).toContain("1,612 plays");
+    const labels = dialog.querySelector("dl")!.querySelectorAll("dt");
+    expect([...labels].map((label) => label.textContent)).toEqual([
+      "Tracks",
+      "Artists",
     ]);
   });
 

@@ -32,7 +32,7 @@ import SeasonalWrapBackdrop from "@/components/statistics/wrap/SeasonalWrapBackd
 import { Button } from "@/components/ui/button";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import { useSeasonalWrap } from "@/composables/useSeasonalWrap";
-import { formatCount } from "@/helpers/statistics_format";
+import { playsLabel } from "@/helpers/statistics_labels";
 import type { StatisticsSeasonalWrap } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { Calendar } from "@lucide/vue";
@@ -49,12 +49,8 @@ const title = computed(() =>
   $t("statistics_wrap_title", { months: months.value }),
 );
 const summaryLabel = computed(() => {
-  const plays = props.wrap.summary.total_plays;
-  return $t("statistics_wrap_banner_summary", {
-    hours: hours.value,
-    plays: $t("statistics_plays", plays, {
-      named: { count: formatCount(plays, locale.value) },
-    }),
-  });
+  const plays = playsLabel(props.wrap.summary.total_plays, locale.value);
+  if (!hours.value) return plays;
+  return $t("statistics_wrap_banner_summary", { hours: hours.value, plays });
 });
 </script>
