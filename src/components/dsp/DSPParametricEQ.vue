@@ -257,6 +257,7 @@ import {
 import {
   apoChannelName,
   apoLineChannels,
+  apoNamesSurroundPair,
   channelCompactLabelKey,
   channelLabelKey,
   channelsIncludingStored,
@@ -347,6 +348,7 @@ const importApoSettings = (content: string) => {
 
   // Default to all channels
   let currentChannels = [AudioChannel.ALL];
+  const rearPairIsSurround = !apoNamesSurroundPair(lines);
 
   for (const line of lines) {
     if (line.startsWith("Channel:")) {
@@ -354,6 +356,7 @@ const importApoSettings = (content: string) => {
       currentChannels = apoLineChannels(
         line.slice("Channel:".length),
         props.speakers,
+        rearPairIsSurround,
       );
       for (const channel of currentChannels) {
         if (channel !== AudioChannel.ALL) usesChannelField = true;

@@ -230,6 +230,29 @@ describe("DSPParametricEQ Equalizer APO import", () => {
     expect(peq.bands).toEqual([band(SL, 123, PEAK, { gain: -1, q: 1 })]);
     expect(peq.per_channel_preamp[SL]).toBe(-1);
   });
+
+  it("gives a 5.1 player only the surround pair of a 7.1 export", async () => {
+    const source = {
+      ...emptyEQ(),
+      bands: [
+        band(ALL, 1000),
+        band(SL, 123, PEAK, { gain: -1, q: 1 }),
+        band(BL, 456, PEAK, { gain: -4, q: 1 }),
+      ],
+      per_channel_preamp: { [SL]: -1, [BL]: -4 },
+    };
+    await exportFile(mountEQ(source, layoutSpeakers("7.1")));
+    const peq = emptyEQ();
+    const target = mountEQ(peq, layoutSpeakers("5.1"));
+
+    await importFile(target, await exported!.text());
+
+    expect(peq.bands.filter((item) => [SL, SR].includes(item.channel))).toEqual(
+      [band(SL, 1000), band(SL, 123, PEAK, { gain: -1, q: 1 }), band(SR, 1000)],
+    );
+    expect(peq.per_channel_preamp[SL]).toBe(-1);
+    expect(peq.per_channel_preamp[SR]).toBe(0);
+  });
 });
 
 describe("DSPParametricEQ Equalizer APO export", () => {

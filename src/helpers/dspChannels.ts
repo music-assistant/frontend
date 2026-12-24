@@ -136,18 +136,20 @@ export function apoChannelName(channel: AudioChannel): string {
  * The channels an Equalizer APO `Channel:` line selects on a player with these speakers. A
  * line selects ALL when it says `all` or names every speaker of the player, else the speakers
  * it names: by name, or by number from 1 in the order of the player's own layout (5 and 6
- * are the surround pair of 5.1 and the rear pair of 7.1). On a 5.1 player the rear pair of
- * the file is its surround pair. A name or number it does not know is skipped, so a line of
- * only those selects none.
+ * are the surround pair of 5.1 and the rear pair of 7.1). A name or number it does not know is
+ * skipped, so a line of only those selects none.
  *
  * @param line The channels of the line, after `Channel:`.
  * @param speakers The speakers of the player.
+ * @param rearPairIsSurround Read the rear pair of the file as the surround pair of a 5.1
+ *   player, for a file without a surround pair of its own (see `apoNamesSurroundPair`).
  */
 export function apoLineChannels(
   line: string,
   speakers: AudioChannel[],
+  rearPairIsSurround: boolean,
 ): AudioChannel[] {
-  const tokens = line.trim().toUpperCase().split(/\s+/);
+  const tokens = apoLineTokens(line);
   if (tokens.includes("ALL")) return [AudioChannel.ALL];
   const numbered = APO_CHANNEL_ORDER.filter((channel) =>
     speakers.includes(channel),
@@ -157,7 +159,12 @@ export function apoLineChannels(
     let channel = APO_IMPORT_NAMES[token] ?? numbered[Number(token) - 1];
     if (!channel) continue;
     const surround = APO_SURROUND_PAIR[channel];
-    if (surround && !speakers.includes(channel) && speakers.includes(surround))
+    if (
+      rearPairIsSurround &&
+      surround &&
+      !speakers.includes(channel) &&
+      speakers.includes(surround)
+    )
       channel = surround;
     named.add(channel);
   }
@@ -165,4 +172,23 @@ export function apoLineChannels(
     return [AudioChannel.ALL];
   }
   return [...named];
+}
+
+/**
+ * Whether a `Channel:` line of an Equalizer APO file names the surround pair (`SL` or `SR`).
+ *
+ * @param lines The lines of the file.
+ */
+export function apoNamesSurroundPair(lines: string[]): boolean {
+  return lines.some(
+    (line) =>
+      line.startsWith("Channel:") &&
+      apoLineTokens(line.slice("Channel:".length)).some(
+        (token) => token === "SL" || token === "SR",
+      ),
+  );
+}
+
+function apoLineTokens(line: string): string[] {
+  return line.trim().toUpperCase().split(/\s+/);
 }

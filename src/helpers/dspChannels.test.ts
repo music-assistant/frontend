@@ -3,6 +3,7 @@ import { AudioChannel } from "@/plugins/api/interfaces";
 import {
   apoChannelName,
   apoLineChannels,
+  apoNamesSurroundPair,
   channelCompactLabelKey,
   channelLabelKey,
   channelsIncludingStored,
@@ -87,7 +88,22 @@ describe("apoLineChannels", () => {
     ["L RC", surround, [FL]],
     ["C", stereo, [FC]],
   ])("reads %j as the right speakers", (line, speakers, expected) => {
-    expect(apoLineChannels(line, speakers)).toEqual(expected);
+    expect(apoLineChannels(line, speakers, true)).toEqual(expected);
+  });
+
+  it("keeps the rear pair apart from the surround pair of a file that has one", () => {
+    expect(apoLineChannels("RL RR", surround, false)).toEqual([BL, BR]);
+  });
+});
+
+describe("apoNamesSurroundPair", () => {
+  it.each([
+    [["Channel: L R", "Channel: SL SR"], true],
+    [["Channel: sr"], true],
+    [["Channel: RL RR", "# SL SR"], false],
+    [["Channel: 7 8"], false],
+  ])("reads %j as %s", (lines, expected) => {
+    expect(apoNamesSurroundPair(lines)).toBe(expected);
   });
 });
 
