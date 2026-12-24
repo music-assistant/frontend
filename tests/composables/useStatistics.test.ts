@@ -130,11 +130,15 @@ function topItem(
   } as StatisticsTopItemResult;
 }
 
-function emitPlaylog(userid: string | null, fullyPlayed: boolean): void {
+function emitPlaylog(
+  userid: string | null,
+  fullyPlayed: boolean,
+  mediaType = MediaType.TRACK,
+): void {
   for (const [, listener] of api.subscribe.mock.calls) {
     (listener as (event: EventMessage) => void)({
       event: EventType.PLAYLOG_UPDATED,
-      data: { userid, fully_played: fullyPlayed },
+      data: { userid, fully_played: fullyPlayed, media_type: mediaType },
     } as EventMessage);
   }
 }
@@ -443,6 +447,24 @@ describe("useStatistics", () => {
       vi.advanceTimersByTime(1);
       await flushPromises();
       expect(api.getPlaysOverTime).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each([
+    { mediaType: MediaType.RADIO, loads: 2 },
+    { mediaType: MediaType.AUDIOBOOK, loads: 1 },
+  ])(
+    "loads $loads times when $mediaType stops before its end",
+    async ({ mediaType, loads }) => {
+      vi.useFakeTimers();
+      setupStatistics(["radioListeningTime"]);
+      await flushPromises();
+
+      emitPlaylog("self", false, mediaType);
+      vi.advanceTimersByTime(PLAYLOG_REFRESH_DEBOUNCE_MS);
+      await flushPromises();
+
+      expect(api.getListeningTime).toHaveBeenCalledTimes(loads);
     },
   );
 

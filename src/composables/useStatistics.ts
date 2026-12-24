@@ -148,11 +148,11 @@ interface LatestLoadOptions<Result> {
 
 /**
  * Loads statistics while `active` and connected, again when the key changes
- * and, debounced, when a shown user finishes a track. Only the latest
- * request is applied. `loading` is only set for the first load and for a
- * change of key; any other reload keeps the current data on screen until the
- * new data arrives. A failure toasts only when the user changed the key;
- * views show their own inline error for every failure.
+ * and, debounced, when a shown user finishes a track or stops a radio
+ * station. Only the latest request is applied. `loading` is only set for the
+ * first load and for a change of key; any other reload keeps the current data
+ * on screen until the new data arrives. A failure toasts only when the user
+ * changed the key; views show their own inline error for every failure.
  */
 function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
   const loading = ref(false);
@@ -200,7 +200,11 @@ function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
     EventType.PLAYLOG_UPDATED,
     (event: EventMessage) => {
       const update = event.data as PlaylogUpdate | undefined;
-      if (!update?.fully_played) return;
+      if (!update) return;
+      // a radio station has no end to play to
+      if (!update.fully_played && update.media_type !== MediaType.RADIO) {
+        return;
+      }
       const { users, all_users } = options.users?.value ?? {};
       const watched = users?.length ? users : [store.currentUser?.user_id];
       if (update.userid && !all_users && !watched.includes(update.userid)) {
