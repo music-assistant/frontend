@@ -12,6 +12,7 @@
     :loading="loading"
     :error="error"
     :empty="data.length === 0"
+    :empty-text="$t('statistics_listening_activity_empty')"
     min-height-class="min-h-[280px]"
   >
     <template #header>

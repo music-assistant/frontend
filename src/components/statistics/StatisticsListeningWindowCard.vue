@@ -10,6 +10,7 @@
     :loading="loading"
     :error="error"
     :empty="!peakWindow"
+    :empty-text="$t('statistics_listening_activity_empty')"
   >
     <template v-if="peakWindow">
       <div class="flex flex-col gap-1">
