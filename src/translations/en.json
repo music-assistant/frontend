@@ -134,6 +134,9 @@
         "speaker_with_subwoofer": "Speaker with subwoofer",
         "stereo_with_subwoofer": "Stereo pair with subwoofer"
     },
+    "player_channel_layout": {
+        "stereo_with_subwoofer": "Stereo with subwoofer"
+    },
     "players": "Players",
     "players_need_setup": "A new device was discovered that needs to be set up | {count} new devices were discovered that need to be set up",
     "playlist": "Playlist",
@@ -333,13 +336,23 @@
         },
         "dsp": {
             "enable": "Enable DSP",
+            "applying": "Applying",
+            "loudness": {
+                "reference_volume": "Full sound at this volume and louder",
+                "automatic": "Set automatically",
+                "use_current": "Use current volume",
+                "now": "Loudness adds {bass} dB of bass now.",
+                "now_none": "Loudness adds no bass now.",
+                "no_volume": "This speaker does not report its volume, so loudness adds no bass.",
+                "help": "Bass is lifted when you listen below this volume. With loudness on, your music plays quieter. That leaves room for the added bass. Turn the volume up if you like."
+            },
             "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
-            "reset_confirm": "This removes all filters and turns DSP off for this player.",
-            "input": "Input",
-            "output": "Output",
+            "multi_channel_skipped": "This filter is skipped while the player plays in 5.1 or 7.1.",
+            "reset_confirm": "This replaces your filters with the default ones and turns DSP off.",
             "filter": {
                 "add": "Add Filter",
-                "type": "Filter Type"
+                "type": "Filter Type",
+                "already_added": "{0} (already added)"
             },
             "move_up": "Move Up",
             "move_down": "Move Down",
@@ -393,7 +406,8 @@
                 "convolution": "Convolution",
                 "safety_limiter": "Safety Limiter",
                 "compressor": "Compressor",
-                "high_low_pass": "High\/Low-pass"
+                "high_low_pass": "High\/Low-pass",
+                "loudness": "Loudness"
             },
             "channels": {
                 "ALL": "All",
@@ -423,8 +437,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Set the concert pitch so A is tuned to 432 Hz"
             },
-            "input_gain_help": "Sets the level going into the pipeline. Lower it to leave headroom for filters that boost.",
-            "output_gain_help": "Adjusts the level leaving the pipeline, after every filter has been applied. Player volume is applied later.",
             "gain": {
                 "help": "Raises or lowers the level of everything passing through this point in the pipeline."
             },
@@ -778,12 +790,16 @@
         "restore_missing_defaults_description": "Adds any missing default genres without affecting your existing genres or custom mappings.",
         "full_restore_genres": "Full Restore (Reset All)",
         "full_restore_genres_description": "Deletes all genres and aliases, recreates the defaults, and remaps all existing media items. Use with caution!",
+        "full_restore_genres_as_is_description": "Deletes all genres and aliases and rebuilds the genres from the genre tags of your media items, without adding the default genres. Use with caution!",
+        "genre_tags_as_is_notice": "Genres are kept exactly as tagged, so aliases, merging genres and restoring missing defaults are unavailable.",
         "confirm_restore_defaults": "Restore missing default genres? This will add any missing default genres without deleting or modifying your existing genres.",
         "confirm_full_restore": "This will DELETE ALL existing genres and aliases, recreate only the defaults, and remap all existing media items to the new genres. All custom genres, alias mappings, and media associations will be lost.",
+        "confirm_full_restore_as_is": "This will DELETE ALL existing genres and aliases and rebuild the genres from the genre tags of your media items.",
         "confirm_full_restore_2": "Are you absolutely sure? This action cannot be undone.",
         "restore_success": "Restored {0} missing genre(s).",
         "restore_all_present": "All default genres are already present.",
         "full_restore_success": "Full restore complete. {0} default genre(s) restored.",
+        "full_restore_as_is_success": "Full restore complete. Genres were rebuilt from your genre tags.",
         "genre_statistics": "Genre Library Administration",
         "restore_defaults_failed": "Failed to restore genre defaults",
         "full_restore_failed": "Failed to perform full genre restore",
@@ -1214,6 +1230,7 @@
                 "front_center": "Center",
                 "lfe": "Subwoofer"
             },
+            "main_speaker": "Speaker",
             "this_speaker": "{0} (this speaker)",
             "channel": "Channel",
             "output_delay": "Output delay (ms)",
@@ -1653,6 +1670,7 @@
     "shuffle_disable": "Disable shuffle",
     "shuffle_enable": "Enable shuffle",
     "open_dsp_settings": "Open DSP settings",
+    "open_room_correction": "Open room correction",
     "audiobook": "Audiobook",
     "audiobooks": "Audiobooks",
     "chapter": "Chapter",
@@ -1703,8 +1721,7 @@
         "output_header": "Output",
         "eq_band_count": "{0} bands",
         "eq_band_count_singular": "1 band",
-        "input_gain": "Input Gain ({0} dB)",
-        "output_gain": "Output Gain ({0} dB)",
+        "gain": "Gain ({0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Codec: {0}",
@@ -1804,6 +1821,8 @@
             "crossfade_title": "Crossfade",
             "overlay_title": "Audio overlay",
             "dsp_preset_label": "DSP preset",
+            "loudness": "Loudness: +{0} dB bass",
+            "loudness_none": "Loudness: no added bass",
             "dsp_title": "DSP",
             "bit_perfect_badge": "Bit-perfect",
             "bit_perfect_detail": "Bit-perfect: decoded source samples reach the output unchanged.",
@@ -2092,6 +2111,7 @@
     "queue_move_end": "Move to end",
     "discover": "Discover",
     "playlist_created": "Playlist created",
+    "playlist_unavailable_left_out": "One greyed-out item was left out because it can't be played right now | {count} greyed-out items were left out because they can't be played right now",
     "open_playlist": "Open playlist",
     "add": "Add",
     "add_alias": "Add alias",
@@ -3395,7 +3415,7 @@
     "statistics_artist_time": "Top artists by listening time",
     "statistics_artist_time_subtitle": "Minutes of completed plays",
     "statistics_minutes": "{count} min | {count} min",
-    "statistics_listening_time_empty": "No completed plays with a known library track duration were found in this period.",
+    "statistics_artist_time_empty": "No completed plays of tracks with a known length were found in this period.",
     "statistics_hours_minutes": "{hours} h {minutes} min",
     "statistics_hours_label": "Hours",
     "statistics_minutes_label": "Minutes",
@@ -3430,7 +3450,6 @@
     "statistics_library_based_albums": "Includes plays linked to library tracks with album information. Other plays may be missing.",
     "statistics_library_based_genres": "Includes plays linked to library tracks with genre information. Other plays may be missing.",
     "statistics_library_based_decades": "Includes plays linked to library tracks with an album release year. Other plays may be missing.",
-    "statistics_library_based_listening_time": "Calculated from completed plays linked to library tracks with a known duration. Other plays may be missing.",
     "statistics_top_artists": "Top artists",
     "statistics_top_playlists": "Top playlists",
     "statistics_column_rank": "#",
@@ -3440,6 +3459,45 @@
     "statistics_section_empty": "Nothing played in this period",
     "statistics_section_failed": "These statistics could not be loaded.",
     "statistics_load_failed": "Some statistics could not be loaded.",
+    "statistics_wrap_months": "{first} to {last}",
+    "statistics_wrap_title": "Your {months} wrap",
+    "statistics_wrap_ready": "Your {months} wrap is ready",
+    "statistics_wrap_view": "View",
+    "statistics_wrap_banner_summary": "{hours}, {plays}",
+    "statistics_wrap_description": "A recap of your listening over the last three months.",
+    "statistics_wrap_headline_kind": "Three months of listening",
+    "statistics_wrap_hours": "About {count} hour | About {count} hours",
+    "statistics_wrap_days_listened": "You listened on {count} of these {days} days.",
+    "statistics_wrap_top_track_kind": "Your most played track",
+    "statistics_wrap_carousel": "carousel",
+    "statistics_wrap_slide": "slide",
+    "statistics_wrap_slide_position": "{index} of {count}",
+    "statistics_wrap_slide_announcement": "Slide {index} of {count}: {title}",
+    "statistics_wrap_show_slide": "Show slide {index}",
+    "statistics_wrap_previous": "Previous slide",
+    "statistics_wrap_next": "Next slide",
+    "statistics_wrap_more_than": "{percent}% more than {months}",
+    "statistics_wrap_less_than": "{percent}% less than {months}",
+    "statistics_wrap_same_as": "About the same as {months}",
+    "statistics_wrap_listener_profile": "Listener profile",
+    "statistics_wrap_hours_accessible": "Plays by time of day, in blocks of three hours: {values}",
+    "statistics_wrap_weekdays_accessible": "Plays by weekday: {values}",
+    "statistics_wrap_busiest_day": "{date} was your busiest day, with {plays}.",
+    "statistics_wrap_longest_streak": "Longest streak",
+    "statistics_wrap_streak_days": "{count} day | {count} days",
+    "statistics_wrap_busiest_weekday": "Busiest weekday",
+    "statistics_wrap_taste": "Your taste",
+    "statistics_wrap_genre_share": "{share}% of your genre mix",
+    "statistics_wrap_new_artists": "{count} new artist: {name} | {count} new artists, led by {name}",
+    "statistics_wrap_in_short": "{months} in short",
+    "statistics_wrap_that_was": "That was {months}",
+    "statistics_wrap_mix": "Your {months} mix",
+    "statistics_wrap_mix_tracks": "Your most played track | Your {count} most played tracks",
+    "statistics_wrap_listening": "Listening",
+    "statistics_wrap_play_mix": "Play my mix",
+    "statistics_wrap_save_playlist": "Save as playlist",
+    "statistics_wrap_playlist_name": "{months} {year} mix",
+    "statistics_wrap_save_failed": "Your mix could not be saved as a playlist.",
     "no_statistics_data": "No listening history yet",
     "top_picks_for_you": "Top Picks for You",
     "with_artists": "with {artists}",
@@ -4039,5 +4097,591 @@
     "web_player_name": "{owner}'s {device} ({client})",
     "play_on_this_device": "Play on this device",
     "play_announcement_explanation_this_device": "Speak a message out loud on this device.",
-    "play_announcement_sent_this_device": "Announcement sent to this device"
+    "play_announcement_sent_this_device": "Announcement sent to this device",
+    "room_correction": {
+        "title": "Room correction",
+        "description": "Corrects how this speaker sounds in your room",
+        "adjust_sound": "Adjust the sound",
+        "steps": {
+            "setup": "Setup",
+            "phone_check": "Microphone check",
+            "measuring": "Measuring",
+            "result": "Result",
+            "label": "Steps"
+        },
+        "setup": {
+            "listening": "Listening area",
+            "mode_seat": "My seat",
+            "mode_seat_description": "Best sound where you usually sit. Five spots around your head.",
+            "mode_room": "Whole room",
+            "mode_room_description": "Measure every spot where you listen.",
+            "mode_room_note": "Ear height, not right next to a wall.",
+            "time_note": "Measuring takes about 5 to 10 minutes. Pick a quiet moment.",
+            "volume_note": "The test tones play at the volume you set in the next step.",
+            "mono": "Mono speaker",
+            "mono_description": "Measures and corrects one channel only. For speakers that play mono.",
+            "next": "Next",
+            "checklist_title": "Before you start",
+            "checklist": {
+                "speaker_eq": "Turn off the speaker's own EQ and sound effects.",
+                "volume": "Do not change the volume while it measures.",
+                "music": "Your music stops while it measures and continues afterwards."
+            },
+            "keep_recordings": "Keep the recordings",
+            "keep_recordings_description": "Stores the microphone's recordings on your server until you delete the saved correction. If the measurement stops or is discarded, they are deleted after 7 days at most."
+        },
+        "mic": {
+            "title": "Connect a microphone",
+            "intro": "The test tones are recorded with a microphone.",
+            "lost": "The microphone disconnected. Connect it again, or finish with the spots you have.",
+            "use_this_device": "Use this microphone",
+            "waiting": "Waiting for the microphone",
+            "pick": "Pick a microphone to continue",
+            "connected": "Connected",
+            "computer": "This computer",
+            "computer_description": "Record with a microphone connected to this computer.",
+            "device": "Device",
+            "input": "Input",
+            "input_number": "Input {number}",
+            "no_inputs": "This computer has no audio inputs.",
+            "look_again": "Look again",
+            "list_failed": "The microphones of this computer could not be listed.",
+            "computer_failed": "Could not record with this input.",
+            "rate_too_high": "Set this input to 48 kHz in your system's sound settings.",
+            "permission_denied": "Allow Music Assistant to use the microphone in System Settings, under Privacy & Security, Microphone.",
+            "stop_failed": "The microphone could not be stopped.",
+            "use_another": "Use another microphone"
+        },
+        "handover": {
+            "not_available": "Measuring isn't available yet. Support in the Music Assistant mobile and desktop apps is still in development."
+        },
+        "profiles": {
+            "off_text": "Play without room correction",
+            "switched_on": "Switched to {0}",
+            "switched_off": "Room correction turned off",
+            "saved": "Saved corrections",
+            "measure": "Measure your room",
+            "measure_again": "Measure again",
+            "not_measured": "Not measured",
+            "about": "Your room changes how your speakers sound. Room correction measures this where you listen and corrects it.",
+            "empty": "No correction yet.",
+            "load_failed": "Room correction could not be loaded.",
+            "time_note": "Measuring takes about 5 to 10 minutes.",
+            "menu": "More options for {0}",
+            "rename": "Rename",
+            "name": "Name",
+            "renamed": "Room correction renamed",
+            "delete_title": "Delete {0}?",
+            "delete_text": "This can't be undone.",
+            "delete_text_recordings": "This can't be undone. The kept recordings of its measurement are deleted too.",
+            "deleted": "Room correction deleted",
+            "adjust": "Adjust",
+            "download_wav": "Download the correction (WAV)",
+            "download_apo": "Download for Equalizer APO",
+            "download_no_virtual_bass": "Without virtual bass",
+            "exported": "File downloaded",
+            "download_recordings": "Download recordings",
+            "download_failed": "The recordings could not be downloaded.",
+            "downloading_recordings": "Downloading the recordings…",
+            "export_failed": "The file could not be downloaded.",
+            "experimental": "Room correction is experimental. After an update you may need to measure again."
+        },
+        "calibration": {
+            "title": "Microphone calibration",
+            "description": "If your microphone came with a calibration file, add it for a more accurate result.",
+            "label": "Calibration file",
+            "none": "No calibration",
+            "add": "Add file",
+            "delete": "Delete file",
+            "delete_title": "Delete {0}?",
+            "delete_text": "The file is removed from your server and from this list. This measurement then continues without a calibration.",
+            "in_use": "Calibrated with {0}",
+            "added": "Calibration file added",
+            "picked": "Calibration file selected",
+            "picked_none": "Measuring without a calibration",
+            "deleted": "Calibration file deleted",
+            "too_large": "This file is too large to be a calibration file."
+        },
+        "volume": {
+            "label": "Test volume",
+            "note": "The test tones play at this volume. Your speaker goes back to its own volume afterwards.",
+            "too_loud": "The test tones were louder than needed. You can turn the volume down.",
+            "too_quiet": "Turning the test volume up would measure more accurately."
+        },
+        "level": {
+            "title": "Set the test volume",
+            "intro": "The speaker plays a steady noise. Turn it up until the microphone hears it well.",
+            "meter": "How well the microphone hears the speaker",
+            "snr": "{value} dB",
+            "seconds_left": "{seconds} s left",
+            "noise_off": "Noise off",
+            "usual_volume": "A normal listening volume usually works.",
+            "start": "Start noise",
+            "start_again": "Start noise again",
+            "stop": "Stop noise",
+            "continue": "Continue",
+            "status": {
+                "idle": {
+                    "title": "Start the noise",
+                    "text": "It plays for up to a minute while you set the volume."
+                },
+                "starting": {
+                    "title": "Starting the noise",
+                    "text": "Some speakers take a few seconds to start."
+                },
+                "settling": {
+                    "title": "Checking the new volume",
+                    "text": "This takes a few seconds."
+                },
+                "not_heard": {
+                    "title": "Speaker not heard yet",
+                    "text": "Turn the volume up slowly. Check that it is on and not muted."
+                },
+                "too_quiet": {
+                    "title": "Too quiet",
+                    "text": "Turn the volume up until the level is good."
+                },
+                "good": {
+                    "title": "Good level",
+                    "text": "Continue when you are ready."
+                },
+                "too_loud": {
+                    "title": "Too loud for the microphone",
+                    "text": "Turn the volume down a little."
+                }
+            }
+        },
+        "check": {
+            "title": "Check the microphone",
+            "intro": "A short check that the room is quiet enough and that the microphone hears the speaker.",
+            "posture": "Take the case off. Hold the phone at ear height, away from your chest.",
+            "posture_stand": "Put the microphone on a stand at ear height.",
+            "quiet": "Quiet check",
+            "mic_test": "Microphone test",
+            "volume": "Volume",
+            "pending": "Waiting",
+            "running": "Running",
+            "ok": "OK",
+            "failed": "Not OK",
+            "not_checked": "Not checked",
+            "compensated": "OK, volume changes corrected",
+            "running_note": "Some speakers take a few seconds to start playing.",
+            "continue_anyway_note": "If you continue anyway, the result may be less accurate.",
+            "room_noise": "Room noise",
+            "room_noise_limit": "Quiet enough while the bar stays left of the mark."
+        },
+        "measure": {
+            "spot": "Spot {current}",
+            "recommended": "{count} spots recommended",
+            "hints": {
+                "seat": "Sit in your usual spot and hold the phone at ear height, away from your chest.",
+                "seat_mic": "Put the microphone where your head is when you sit in your usual spot.",
+                "left": "Move the microphone about 20 cm (8 in) to the left of your first spot.",
+                "right": "Move the microphone about 20 cm (8 in) to the right of your first spot.",
+                "forward": "Move the microphone about 20 cm (8 in) in front of your first spot.",
+                "back": "Move the microphone about 20 cm (8 in) behind your first spot.",
+                "room_first": "Go to a spot where you listen to music.",
+                "room_other": "Go to another spot where you listen.",
+                "unknown": "Move the microphone to the next spot."
+            },
+            "keep_still": "Measuring. Keep the microphone still.",
+            "pilot_note": "A soft steady sound plays along with the test tones. That is intended.",
+            "level_check": "Checking how the {speaker} sounds when it plays quieter",
+            "spot_done": "Spot {index} recorded. Move to the next spot.",
+            "spot_done_room": "Spot {index} recorded. Move to another spot where you listen, or finish.",
+            "spot_repeat": "Spot {index} needs another try. Stay where you are and measure it again.",
+            "spot_go_back": "Spot {index} needs another try. Go back to that spot and measure it again.",
+            "spot_try_again": "Spot {index} needs another try.",
+            "spot_redo": "Go back to spot {index} and measure it again.",
+            "spot_left_out": "Spot {index} is left out. Move to the next spot.",
+            "continue_anyway_note": "If you continue anyway, this spot is left out of the result.",
+            "measure_spot": "Measure spot {index}",
+            "measure_again": "Measure spot {index} again",
+            "skip": "Skip this spot",
+            "change_volume": "Change the test volume",
+            "finish_now": "Finish now",
+            "finish": "Finish",
+            "bass_only": "With fewer than {count} spots only the bass gets corrected.",
+            "stop": "Stop",
+            "computing": "Working out the correction",
+            "level": "Microphone level",
+            "dbfs": "{value} dBFS",
+            "channels": {
+                "FL": "Left",
+                "FR": "Right",
+                "ALL": "Speaker"
+            },
+            "spot_status": {
+                "analyzing": "Spot {index}: recorded, checking",
+                "ok": "Spot {index}: done",
+                "dropped": "Spot {index}: skipped",
+                "repeat": "Spot {index}: repeat",
+                "failed": "Spot {index}: did not pass, left out",
+                "current": "Spot {index}: now",
+                "pending": "Spot {index}: to do"
+            }
+        },
+        "result": {
+            "quick": "Quick result: bass only. Measure {count} spots for the full correction.",
+            "listen": {
+                "title": "Listen",
+                "volume": "Volume",
+                "switch": "Room correction",
+                "switched": "This is what you hear now.",
+                "switching": "Switching. Some speakers take a few seconds to change.",
+                "switching_short": "Switching, one moment.",
+                "updating": "Updating. Some speakers take a few seconds to change.",
+                "updating_short": "Updating, one moment.",
+                "updating_off": "Updating the correction.",
+                "not_playing": "Start music on this speaker to hear it.",
+                "quieter": "Your music plays a little quieter than before.",
+                "much_quieter": "Your music plays noticeably quieter than before. Turn the volume up if you like.",
+                "save": "Sounds good, save it",
+                "save_unheard": "Save this correction",
+                "choose_music": "Choose music",
+                "playing_on": "playing on {name}",
+                "nothing_playing": "Nothing is playing",
+                "preview_off": "Off: no correction",
+                "preview_blind": "A blind comparison is running"
+            },
+            "variants": {
+                "off": {
+                    "title": "No correction"
+                },
+                "parametric": {
+                    "title": "Recommended"
+                },
+                "detailed": {
+                    "title": "More detail"
+                },
+                "bass_timing": {
+                    "title": "Bass timing"
+                },
+                "full_timing": {
+                    "title": "Full timing"
+                }
+            },
+            "compare": "Compare blindly",
+            "discard": "Discard",
+            "discard_title": "Discard this measurement?",
+            "discard_text": "You have to measure again to get it back.",
+            "save": "Save",
+            "applied_title": "Room correction is on",
+            "applied_text": "Measure again when you move the speakers or the furniture.",
+            "updated_title": "Changes saved",
+            "updated_text": "The saved correction has the new sound."
+        },
+        "save": {
+            "title": "Save this correction",
+            "text": "It becomes the active room correction of {0}.",
+            "name": "Name (optional)",
+            "name_hint": "Leave empty to name it by date.",
+            "submit": "Save and use",
+            "saved": "Saved as {0}",
+            "updated": "{0} updated"
+        },
+        "minimized": {
+            "title": "Comparing room correction on {0}",
+            "back": "Back to room correction",
+            "stop": "Stop comparing",
+            "hide": "Hide comparison bar",
+            "not_playing": "Play something on {0} to compare.",
+            "idle": "Select Off or On to compare.",
+            "on": "Now playing with room correction. Select Off to hear the difference."
+        },
+        "blind": {
+            "intro": "Compare {sound} with one other sound. You hear them as 1 and 2 and see which was which at the end. It takes 9 rounds, about 3 minutes.",
+            "compare_with": "Compare with",
+            "start": "Start",
+            "show": "Show",
+            "running": "A blind comparison is running. Finish or stop it to save.",
+            "round": "Round {index} of {count}",
+            "progress": "Rounds answered",
+            "play": "Play sound {index}",
+            "question": "Which do you prefer?",
+            "listen_first": "Listen to each for {seconds} seconds without switching, then answer.",
+            "paused": "The comparison waits for music. Close this and press play.",
+            "dropped": "The comparison stopped because the sound or the speaker's group changed.",
+            "pick": "Pick sound {index}",
+            "no_difference": "No difference",
+            "stop": "Stop",
+            "needs_music": "Play some music first.",
+            "picks": "{count} pick | {count} picks",
+            "verdict_prefers": "You preferred {sound} in {picks} of {trials}. This is unlikely to be chance.",
+            "verdict_none": "No clear preference: {first} to {second}, no difference: {same}.",
+            "verdict_chance": "No clear preference: {first} to {second}, no difference: {same}. This could still be chance.",
+            "verdict_incomplete": "Stopped before the end: {first} to {second}, no difference: {same}.",
+            "identical_rounds": "{count} more round played the same sound as 1 and 2. It does not count. | {count} more rounds played the same sound as 1 and 2. They do not count.",
+            "another_block": "New comparison",
+            "use_this": "Use this one",
+            "toggles": {
+                "full_range_on": "{variant} correcting more than the bass",
+                "full_range_off": "{variant} correcting only the bass",
+                "strong_correction_on": "{variant} with stronger correction",
+                "strong_correction_off": "{variant} with the usual correction",
+                "ringing_correction_on": "{variant} with ringing bass notes tamed",
+                "ringing_correction_off": "{variant} without taming ringing bass notes",
+                "dip_lift_on": "{variant} with wide dips filled",
+                "dip_lift_off": "{variant} without filling wide dips",
+                "pair_cancel_on": "{variant} with both speakers cancelling ringing",
+                "pair_cancel_off": "{variant} without both speakers cancelling ringing",
+                "respect_speaker_bass_on": "{variant} leaving the speaker's own bass alone",
+                "respect_speaker_bass_off": "{variant} correcting the speaker's own bass",
+                "ignore_mic_limits_on": "{variant} trusting the microphone fully",
+                "ignore_mic_limits_off": "{variant} within the microphone's limits",
+                "virtual_bass_on": "{variant} with virtual bass",
+                "virtual_bass_off": "{variant} without virtual bass"
+            }
+        },
+        "issues": {
+            "speaker_not_heard": "We could not hear the {speaker}. Check that it is on and not muted.",
+            "clipping": "That was too loud for the microphone.",
+            "impulse_noise": "Something made a noise during the measurement.",
+            "recording_hiccup": "The recording had a gap. Measure again.",
+            "phone_moved": "Keep the microphone still until the test tones stop.",
+            "too_noisy": "It is too noisy right now. Turn off fans or the TV and try again.",
+            "too_noisy_sudden_sounds": "Short sounds covered the test tones. Try again.",
+            "too_noisy_steady_noise": "Steady noise covers {low} to {high}. Turn it off and try again.",
+            "too_noisy_weak_speaker": "The {speaker} plays little below {high}, so the correction starts from there.",
+            "too_noisy_quiet_check": "Something made a noise during the quiet check.",
+            "sudden_sound": "A short loud sound happened during the quiet check.",
+            "gain_control_uncorrectable": "The microphone or speaker changes the sound by itself. Turn off sound processing on the speaker, or lower the test volume.",
+            "gain_control_compensated": "The microphone or speaker adjusts its volume by itself. We corrected for it.",
+            "gain_control_unchecked": "We could not check the microphone's own volume control. The result may be less accurate.",
+            "same_spot": "The microphone has not moved since spot {spot}. Move it about 20 cm (8 in), then measure again.",
+            "same_spot_room": "The microphone has not moved since spot {spot}. Move it about 1 m (3 ft), then measure again.",
+            "phone_unsteady": "The microphone moved a little. Rest it on something steady for the next spots.",
+            "speaker_limiter": "The {speaker} turns itself down when it plays loud. Use a lower test volume next time.",
+            "speaker_limiter_repeat": "The {speaker} turns itself down when it plays loud. Lower the test volume and measure this spot again.",
+            "speaker_limiter_repeat_kept": "The {speaker} turns itself down when it plays loud. Measure this spot again, or leave it out with Continue anyway.",
+            "recording_repaired": "Part of the recording got lost and was repaired. No need to measure again.",
+            "level_dependent": "The sound of the {speaker} changes with its volume, mostly in {band}. Turn off loudness or dynamic bass on the speaker.",
+            "level_dependent_any": "The sound of the {speaker} changes with its volume. Turn off loudness or dynamic bass on the speaker.",
+            "speaker_changed": "The {speaker} changed its sound while measuring, as an adaptive EQ does. Turn that off and measure again, or keep this result.",
+            "speaker_rate_unsteady": "The speaker's playback speed wavers. The spot is kept.",
+            "unknown": "Something went wrong with this measurement. Try again."
+        },
+        "errors": {
+            "no_volume_control": "This speaker has no volume control, so the test tones cannot play at a safe level.",
+            "grouped_player": "This speaker plays in a group. Ungroup it first.",
+            "room_mode": "Timing correction is only available for a single seat.",
+            "quick": "With fewer than 3 spots, timing correction needs \"Correct more than the bass\" or \"Stronger correction\" turned on.",
+            "phase_unusable": "Timing correction needs at least one spot where the microphone stays still. Rest it on something and measure again.",
+            "no_capture": "The microphone is not connected yet. Wait a moment, then try again.",
+            "capture_lost": "The microphone stopped sending sound. Check its connection, then measure this step again.",
+            "invalid_state": "That step is not possible right now. Wait for the current step to end.",
+            "invalid_state_adjust": "This speaker is being measured right now. Finish or stop that first.",
+            "unknown_session": "This measurement is no longer available.",
+            "unknown_session_adjust": "This adjustment is no longer open. Try again to open the saved correction.",
+            "unknown_profile": "This room correction is no longer there.",
+            "unknown_variant": "That correction is not available for this measurement.",
+            "too_few_spots": "None of the spots could be used. Measure again.",
+            "playback_failed": "The speaker did not play the test tones. Check that it is on, then measure this step again.",
+            "analysis_failed": "Something went wrong while working out the result.",
+            "replaced": "Another device started or reopened a measurement for this speaker.",
+            "replaced_adjust": "Another device started measuring or adjusting this speaker.",
+            "invalid_calibration": "This file cannot be read as a calibration file. It needs a frequency and a dB value on each line.",
+            "no_pair_cancel": "These speakers cannot cancel any ringing together.",
+            "not_adjustable": "This room correction can no longer be adjusted. Measure again to change it.",
+            "unsaved_result": "This speaker has an unsaved measurement. Continue or discard it first.",
+            "idle_closed": "The measurement closed after 30 minutes without activity.",
+            "idle_closed_adjust": "Adjusting closed after 30 minutes without activity.",
+            "listen_longer": "Listen to both sounds a little longer, then answer.",
+            "between_tracks": "This track is about to end. Try again when the next one plays.",
+            "restarting_player": "This speaker pauses the music at every switch, so it cannot compare blindly.",
+            "unknown": "Something went wrong. Try again."
+        },
+        "kept_recordings_stay": "{text} Any kept recordings stay on your server for up to 7 days.",
+        "stopped_title": "Measurement stopped",
+        "stopped_title_adjust": "Adjusting stopped",
+        "stopped_elsewhere": "Stopped on another device.",
+        "running": {
+            "open": "Open",
+            "replace_title": "Start a new measurement?",
+            "replace_text": "This speaker already has a measurement or an unsaved result. Starting a new one ends it.",
+            "replace": "Start here"
+        },
+        "try_again": "Try again",
+        "continue_anyway": "Continue anyway",
+        "leave": {
+            "title": "Stop measuring?",
+            "text": "If you leave now, the measurement stops on every device and you have to start again.",
+            "stop": "Stop measuring"
+        },
+        "speakers": {
+            "FL": "left speaker",
+            "FR": "right speaker",
+            "ALL": "speaker"
+        },
+        "sound_bands": {
+            "bass": "the bass",
+            "midrange": "the midrange",
+            "treble": "the treble"
+        },
+        "adjust": {
+            "loading": "Loading the room correction"
+        },
+        "about": {
+            "title": "About your room",
+            "subtitle": "What we measured in your room, and what the correction does about it.",
+            "updating": "Updating",
+            "other_version": "You picked {picked}. This still shows {shown} until you switch the room correction to On.",
+            "corrected": "Corrected",
+            "not_corrected": "Not corrected",
+            "response": {
+                "title": "How even your speakers sound at your seat",
+                "title_room": "How even your speakers sound in your room",
+                "label": "The level at your seat from low to high notes, per speaker. {state}: {levels}",
+                "label_room": "The level in your room from low to high notes, per speaker. {state}: {levels}",
+                "levels": "{speaker} {low} to {high} dB",
+                "axis": "dB",
+                "note": "What we measured. A flat line would be a perfect room.",
+                "note_after": "What we expect after correction, calculated from the measurement.",
+                "switch": "Show the room",
+                "before": "Before",
+                "after": "After correction"
+            },
+            "unchanged": {
+                "legend": "Not corrected"
+            },
+            "ringing": {
+                "label": "Ringing at {freq}",
+                "title": "A bass note rings at {freq}",
+                "text": "The room keeps this note going for {before} s. The correction shortens it to {after} s.",
+                "title_after": "The bass note at {freq} is under control",
+                "text_after": "Now fades in {after} s. Before correction it kept going for {before} s."
+            },
+            "echo": {
+                "label": "Echo, {cm} cm longer path",
+                "text": "A hard surface sends the sound a second time. It travels {cm} cm further and arrives {ms} ms late.",
+                "chip": "Something soft there can weaken it",
+                "where_left": "Echo near the left speaker",
+                "where_right": "Echo near the right speaker",
+                "where_both": "Echo, often from the floor, ceiling or wall behind you",
+                "where_single": "Echo from a nearby surface",
+                "spots": "Heard at {spots} of {total} spots."
+            },
+            "early": {
+                "title": "The first moments after a sound",
+                "label": "The sound at your seat in its first 20 ms, per speaker",
+                "label_room": "The sound in your room in its first 20 ms, per speaker",
+                "note": "A bump after the start is an echo from a nearby surface.",
+                "axis": "dB relative to the direct sound",
+                "direct": "direct",
+                "ms": "{ms} ms",
+                "limit": "Correction cannot remove echoes. Something soft on that surface can weaken them."
+            },
+            "also": {
+                "title": "Also found",
+                "louder": "The {speaker} is louder.",
+                "louder_text": "By {db} dB, combined over the spots you measured.",
+                "louder_text_corrected": "By {db} dB at your seat. The correction turns it down to match.",
+                "arrival": "The {speaker} reaches you first.",
+                "arrival_text": "The {speaker} is heard {ms} ms before the {other}. The correction holds it back to match.",
+                "bass_timing": "The bass arrives late.",
+                "bass_timing_text": "{left} ms on the left, {right} ms on the right. {version} brings it to about {after} ms.",
+                "bass_timing_text_single": "By about {before} ms. {version} brings it to about {after} ms.",
+                "optional": "Optional, in Advanced settings",
+                "speaker_bass": "The speaker changes its own bass.",
+                "speaker_bass_text": "Turn off its loudness or extra bass setting for the best result."
+            }
+        },
+        "advanced": {
+            "title": "Advanced settings",
+            "changed": "{count} changed",
+            "reset": "Reset advanced settings",
+            "reset_title": "Reset advanced settings?",
+            "reset_text": "They go back to the recommended defaults. The other sound settings stay as they are.",
+            "high_cpu": "Needs a fast server",
+            "intro": "You do not need any of this for a good result.",
+            "corrected": "What gets corrected",
+            "precision": "Precision",
+            "precision_hint": "Each step builds on the one before it.",
+            "steps": {
+                "detailed": {
+                    "description": "A finer correction that follows the room more closely."
+                },
+                "bass_timing": {
+                    "description": "Corrects the timing of the bass only."
+                },
+                "full_timing": {
+                    "description": "Corrects the timing of all notes."
+                }
+            },
+            "check": "Check",
+            "compare_hint": "Hear two settings without knowing which is which."
+        },
+        "sound": {
+            "presets": {
+                "neutral": "Neutral",
+                "warm": "Warm",
+                "bright": "Bright",
+                "reference": "Reference",
+                "neutral_hint": "even and balanced",
+                "warm_hint": "fuller, softer",
+                "bright_hint": "clearer, crisper",
+                "reference_hint": "favored in listening tests"
+            },
+            "bass": "Bass",
+            "treble": "Treble",
+            "bass_value": "bass {0} dB",
+            "treble_value": "treble {0} dB",
+            "db": "{value} dB",
+            "character": "Character",
+            "bass_and_treble": "Bass and treble"
+        },
+        "options": {
+            "full_range": "Correct more than the bass",
+            "full_range_description": "Corrects the higher notes too, even after only one or two spots.",
+            "strong_correction": "Stronger correction",
+            "strong_correction_description": "Corrects every measured note and cuts deeper, also where the measurement is less sure.",
+            "ignore_mic_limits": "Trust my microphone fully",
+            "ignore_mic_limits_description": "Corrects the highest notes too. Only for a measurement microphone you know is accurate.",
+            "ringing_correction": "Tame ringing bass notes",
+            "ringing_correction_description": "Shortens notes that the room keeps going.",
+            "respect_speaker_bass": "Leave the speaker's own bass alone",
+            "respect_speaker_bass_description": "Does not fight what the speaker does on purpose.",
+            "dip_lift": "Fill wide dips",
+            "dip_lift_description": "Lifts wide dips every spot shows, by up to 6 dB.",
+            "pair_cancel": "Cancel ringing with both speakers",
+            "pair_cancel_description": "One speaker helps stop a note the other started.",
+            "virtual_bass": "Virtual bass",
+            "virtual_bass_description": "Makes missing bass easier to hear. Recommended because this speaker can't play the lowest notes."
+        },
+        "phone": {
+            "measuring": "Measuring on your phone",
+            "measuring_mic": "Measuring in the desktop app",
+            "measuring_other": "Measuring on another device",
+            "stop": "Stop measuring",
+            "stop_title": "Stop the measurement?",
+            "stop_text": "The measurement on your phone ends and its spots are lost.",
+            "stop_text_mic": "The measurement in the desktop app ends and its spots are lost.",
+            "stop_text_other": "The measurement on the other device ends and its spots are lost."
+        },
+        "unsaved": {
+            "title": "Unsaved measurement",
+            "title_adjust": "Adjustment still open",
+            "text": "The measurement from {0} is not saved yet. Continue to compare and save it, or discard it.",
+            "text_adjust": "A saved correction was being adjusted. Continue, or discard the adjustment.",
+            "text_adjust_named": "\"{0}\" was being adjusted. Continue, or discard the adjustment.",
+            "continue": "Continue",
+            "discard": "Discard",
+            "discard_title_adjust": "Discard the changes?",
+            "discard_text": "Its result is lost. The room correction stays as it is.",
+            "discarded": "Measurement discarded",
+            "discarded_adjust": "Adjustment discarded",
+            "discard_text_adjust": "The saved correction stays as it is.",
+            "replace_text": "Starting a new measurement discards the unsaved one.",
+            "replace_text_adjust": "A saved correction is being adjusted. Starting a new measurement discards the unsaved changes."
+        },
+        "progress": {
+            "measuring": "Recording",
+            "analyzing": "Checking the recordings",
+            "combining": "Combining the spots",
+            "designing": "Designing the correction",
+            "unknown": "Working",
+            "seconds_left": "About {0} s left",
+            "minutes_left": "About {0} min left"
+        }
+    }
 }

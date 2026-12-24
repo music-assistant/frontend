@@ -7,6 +7,7 @@ import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import SettingsViewModeToggle from "@/components/settings/SettingsViewModeToggle.vue";
 import type { ToolbarHeadingItem } from "@/components/ToolbarHeading.vue";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
+import { useSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { useSettingsPageBack } from "@/composables/useSettingsPageBack";
 import { useSettingsPageMenu } from "@/composables/useSettingsPageMenu";
 import {
@@ -86,6 +87,7 @@ Object.assign(apiMock, {
     preset_id: null,
   })),
   getDSPPresets: vi.fn(async () => []),
+  getPlayerConfig: vi.fn(async () => ({ values: {} })),
   subscribe: vi.fn(() => () => {}),
   // the documentation link of the page depends on the server version
   serverInfo: { value: undefined },
@@ -294,6 +296,54 @@ describe("Settings breadcrumbs on the settings of a provider", () => {
     const trail = await providerTrail(true);
 
     expect(trail.at(-1)).toEqual({ title: "Spotify", disabled: true });
+  });
+});
+
+describe("Settings breadcrumbs while adjusting the sound of a player", () => {
+  afterEach(() => {
+    routeState.name = "editplayeroptions";
+  });
+
+  /**
+   * The last crumb, with the page below the trail stubbed by `page`.
+   */
+  async function lastCrumb(page: Component | boolean) {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    routeState.name = "adjustplayersound";
+    const wrapper = mount(Settings, {
+      global: {
+        stubs: {
+          Toolbar: { template: '<div><slot name="title" /></div>' },
+          ToolbarHeading: ToolbarHeadingStub,
+          RouterView: page,
+          VBtn: true,
+          VDivider: true,
+        },
+      },
+    });
+    await nextTick();
+    const items = wrapper.getComponent(ToolbarHeadingStub).props("items");
+    wrapper.unmount();
+    return items.at(-1);
+  }
+
+  it("follow the title of the page below them", async () => {
+    const page = {
+      setup: () => useSettingsPageTitle(ref("Measure your room")),
+      template: "<div />",
+    };
+
+    expect(await lastCrumb(page)).toEqual({
+      title: "Measure your room",
+      disabled: true,
+    });
+  });
+
+  it("name the page themselves until it has a title", async () => {
+    expect(await lastCrumb(true)).toEqual({
+      title: "room_correction.adjust_sound",
+      disabled: true,
+    });
   });
 });
 

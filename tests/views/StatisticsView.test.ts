@@ -187,10 +187,6 @@ describe("StatisticsView", () => {
           explanation:
             "Includes plays linked to library tracks with an album release year. Other plays may be missing.",
         },
-        {
-          explanation:
-            "Calculated from completed plays linked to library tracks with a known duration. Other plays may be missing.",
-        },
       ];
       expect(explanations()).toEqual(baseExplanations);
 

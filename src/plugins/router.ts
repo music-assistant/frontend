@@ -894,6 +894,26 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
           },
           {
+            path: "editplayer/:playerId/room-correction",
+            name: "playerroomcorrection",
+            component: () =>
+              import(
+                /* webpackChunkName: "editdsp" */ "@/views/settings/PlayerRoomCorrection.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
+          },
+          {
+            path: "editplayer/:playerId/room-correction/adjust",
+            name: "adjustplayersound",
+            component: () =>
+              import(
+                /* webpackChunkName: "editdsp" */ "@/views/settings/AdjustPlayerSound.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
+          },
+          {
             path: "editplayer/:playerId/outputs",
             name: "editplayeroutputs",
             component: () =>

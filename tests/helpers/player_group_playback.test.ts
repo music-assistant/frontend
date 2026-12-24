@@ -109,12 +109,6 @@ describe("player group playback", () => {
 
   it.each<[string, PlayerChange]>([
     [
-      "its queue is idle",
-      (leader) => {
-        apiMock.queues[leader.player_id].state = PlaybackState.IDLE;
-      },
-    ],
-    [
       "no other member is available",
       (_leader, child) => {
         child.available = false;
@@ -225,6 +219,50 @@ describe("player group playback", () => {
 
     expect(storeMock.activePlayerId).toBe(child.player_id);
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["the first member that stays", "child"],
+    ["another member", "living_room"],
+  ])(
+    "follows a stopped queue that the server hands to %s",
+    async (_case, newLeaderId) => {
+      const { child, leader } = setActiveGroup(PlaybackState.IDLE);
+      addGroupMember(leader, "living_room");
+      storeMock.activePlayerId = leader.player_id;
+      await leaveGroup(leader);
+      expect(storeMock.activePlayerId).toBe(child.player_id);
+      expect(apiMock.subscribe_multi).toHaveBeenCalledOnce();
+
+      apiMock.players[newLeaderId].synced_to = null;
+      apiMock.queues[leader.player_id] = playerQueue({
+        queue_id: leader.player_id,
+      });
+      apiMock.queues[newLeaderId] = playerQueue({
+        queue_id: newLeaderId,
+        state: PlaybackState.IDLE,
+        current_item: queueItem({ queue_id: newLeaderId }),
+      });
+      callbacks[0]();
+      await Promise.resolve();
+
+      expect(storeMock.activePlayerId).toBe(newLeaderId);
+      expect(unsubscribe).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("selects the first member that stays when a stopped queue is empty", async () => {
+    const { child, leader } = setActiveGroup(PlaybackState.IDLE);
+    addGroupMember(leader, "living_room");
+    apiMock.queues[leader.player_id] = playerQueue({
+      queue_id: leader.player_id,
+    });
+    storeMock.activePlayerId = leader.player_id;
+
+    await leaveGroup(leader);
+
+    expect(storeMock.activePlayerId).toBe(child.player_id);
+    expect(apiMock.subscribe_multi).not.toHaveBeenCalled();
   });
 
   it.each([
