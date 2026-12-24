@@ -123,12 +123,17 @@ import {
 } from "@/composables/useFirstRunSetup";
 import { useOnboarding } from "@/composables/useOnboarding";
 import { offerOnboardingSurvey } from "@/composables/useOnboardingSurvey";
+import { offerSeasonalWrap } from "@/composables/useSeasonalWrap";
 
 const router = useRouter();
 // the wizard for a fresh install and the welcome for a new member both open as
 // a modal over the app; opened here, before the app is shown, so a fresh
 // sign-in never flashes the app behind them first
-const { open: openOnboarding, paused: setupPaused } = useOnboarding();
+const {
+  open: openOnboarding,
+  paused: setupPaused,
+  active: onboardingActive,
+} = useOnboarding();
 const { firstRun, awaitingAccount } = useFirstRunSetup();
 
 // A fresh server without Home Assistant sends the browser to its setup page,
@@ -438,6 +443,8 @@ const completeInitialization = async (signedInUser?: User) => {
     openOnboarding();
   } else {
     offerOnboardingSurvey();
+    // a reconnect also ends here while the wizard or the welcome is open again from the settings
+    if (!onboardingActive.value) offerSeasonalWrap();
   }
   // Don't push to any route here - let the router handle navigation naturally
   // from the URL hash. The router config already redirects "/" to "/discover"

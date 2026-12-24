@@ -40,6 +40,8 @@ const {
   mockRememberCurrentRemoteConnection,
   mockTrackLiveSources,
   mockOnboardingOpen,
+  mockOfferSeasonalWrap,
+  onboardingActive,
   onboardingPaused,
   mockRouterPush,
   mockRouterReplace,
@@ -126,6 +128,9 @@ const {
     mockRememberCurrentRemoteConnection: vi.fn(),
     mockTrackLiveSources: vi.fn(),
     mockOnboardingOpen: vi.fn(),
+    mockOfferSeasonalWrap: vi.fn(),
+    // whether the wizard or the welcome is on screen
+    onboardingActive: { value: false },
     // whether the admin paused the setup, which a reconnect leaves paused
     onboardingPaused: { value: false },
     mockRouterPush: vi.fn(),
@@ -213,10 +218,15 @@ vi.mock("@/composables/useShortcuts", () => ({
   initGlobalShortcutsSync: vi.fn(),
 }));
 
+vi.mock("@/composables/useSeasonalWrap", () => ({
+  offerSeasonalWrap: mockOfferSeasonalWrap,
+}));
+
 vi.mock("@/composables/useOnboarding", () => ({
   useOnboarding: () => ({
     open: mockOnboardingOpen,
     paused: onboardingPaused,
+    active: onboardingActive,
   }),
 }));
 
@@ -345,6 +355,7 @@ describe("App initialization", () => {
     vi.resetModules();
     guestType.value = null;
     onboardingPaused.value = false;
+    onboardingActive.value = false;
     i18nMock.global.locale.value = "en";
     apiMock.state.value = "authenticated";
     apiMock.isRemoteConnection.value = false;
@@ -703,6 +714,61 @@ describe("App initialization", () => {
       expect(sessionStorage.getItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY)).toBe(
         launched,
       );
+    });
+
+    // a member welcomed long ago, so only the session kind can keep the wrap away
+    const asSettledMember = () =>
+      asNewMember({ created_at: "2024-01-01T00:00:00Z" });
+
+    it("offers the seasonal wrap to a member with nothing else to show, before the wrap is asked for", async () => {
+      asSettledMember();
+      // the wrap is asked for once the api is initialized
+      let stateWhenOffered: string | undefined;
+      mockOfferSeasonalWrap.mockImplementation(() => {
+        stateWhenOffered = apiMock.state.value;
+      });
+
+      wrapper = await mountApp();
+
+      expect(stateWhenOffered).toBe("authenticated");
+    });
+
+    it.each([
+      [
+        "when the wizard opens",
+        () => {
+          asAdmin();
+          apiMock.serverInfo.value.onboard_done = false;
+        },
+      ],
+      ["when the welcome opens", () => asNewMember()],
+      [
+        "in a guest session",
+        () => {
+          asSettledMember();
+          guestType.value = "party";
+        },
+      ],
+      [
+        "to a dashboard viewer",
+        () => {
+          asSettledMember();
+          authManagerMock.isDashboardViewer.mockReturnValue(true);
+        },
+      ],
+      [
+        "while the wizard or the welcome is open again from the settings",
+        () => {
+          asSettledMember();
+          onboardingActive.value = true;
+        },
+      ],
+    ])("does not offer the seasonal wrap %s", async (_case, arrange) => {
+      arrange();
+
+      wrapper = await mountApp();
+
+      expect(mockOfferSeasonalWrap).not.toHaveBeenCalled();
     });
 
     describe("on a fresh server's first run", () => {
