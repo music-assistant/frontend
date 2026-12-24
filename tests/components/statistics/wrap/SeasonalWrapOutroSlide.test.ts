@@ -129,12 +129,19 @@ describe("SeasonalWrapOutroSlide", () => {
     ]);
   });
 
+  it("names the mix after the most played tracks when all are available", async () => {
+    const { wrapper } = await mountSlide();
+
+    expect(wrapper.text()).toContain("Your 4 most played tracks");
+  });
+
   it("plays the top tracks that are available as the mix", async () => {
     const wrap = withUnavailableTrack();
     const { wrapper, button } = await mountSlide(wrap);
 
     expect(wrapper.text()).toContain("Your Dec to Feb mix");
-    expect(wrapper.text()).toContain("Your 3 most played tracks");
+    expect(wrapper.text()).toContain("3 tracks");
+    expect(wrapper.text()).not.toContain("most played");
     await button("Play my mix")!.trigger("click");
 
     expect(handlePlayBtnClick).toHaveBeenCalledWith(

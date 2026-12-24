@@ -132,11 +132,14 @@ const canSave = authManager.hasScope(Scope.LIBRARY_WRITE);
 const dateRange = computed(() =>
   wrapDateRange(props.wrap.summary, locale.value),
 );
-const mixTracksLabel = computed(() =>
-  $t("statistics_wrap_mix_tracks", tracks.value.length, {
-    named: { count: formatCount(tracks.value.length, locale.value) },
-  }),
-);
+// without the tracks that are unavailable, the mix no longer holds the most played ones
+const mixTracksLabel = computed(() => {
+  const count = tracks.value.length;
+  const isComplete = count === props.wrap.top_tracks.length;
+  return $t(isComplete ? "statistics_wrap_mix_tracks" : "n_tracks", count, {
+    named: { count: formatCount(count, locale.value) },
+  });
+});
 // a wrap can come without known hours and without top artists
 const stats = computed(() => {
   const [topArtist] = props.wrap.top_artists;
