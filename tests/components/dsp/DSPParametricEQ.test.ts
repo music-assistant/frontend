@@ -315,6 +315,62 @@ describe("DSPParametricEQ Equalizer APO export", () => {
     },
   );
 
+  it("writes the speakers of a 5.1 player to keep an all-channel high pass off the subwoofer", async () => {
+    const wrapper = mountEQ(
+      { ...emptyEQ(), bands: [band(ALL, 80, HIGH_PASS), band(ALL, 1000)] },
+      layoutSpeakers("5.1"),
+    );
+
+    await exportFile(wrapper);
+
+    const content = await exported!.text();
+    expect(channelLines(content)).toEqual([
+      "Channel: L",
+      "Channel: R",
+      "Channel: C",
+      "Channel: SUB",
+      "Channel: SL",
+      "Channel: SR",
+    ]);
+    const subwoofer = content.split("Channel: SUB")[1].split("Channel:")[0];
+    expect(subwoofer).not.toContain("HP Fc 80.0 Hz");
+    expect(subwoofer).toContain("PK Fc 1000.0 Hz");
+    expect(content.split("Channel: L\n")[1]).toContain("HP Fc 80.0 Hz");
+  });
+
+  it("writes no speakers for all-channel bands that play on the subwoofer", async () => {
+    const wrapper = mountEQ(
+      { ...emptyEQ(), bands: [band(ALL, 1000), band(ALL, 80, LOW_SHELF)] },
+      layoutSpeakers("5.1"),
+    );
+
+    await exportFile(wrapper);
+
+    expect(channelLines(await exported!.text())).toEqual([]);
+  });
+
+  it("writes the all-channel bands of a stereo player without speakers", async () => {
+    const wrapper = mountEQ(
+      {
+        ...emptyEQ(),
+        preamp: -4.5,
+        bands: [band(ALL, 80, HIGH_PASS, { q: 0.707 }), band(ALL, 1000)],
+      },
+      layoutSpeakers("stereo"),
+    );
+
+    await exportFile(wrapper);
+
+    expect(await exported!.text()).toBe(
+      [
+        "Preamp: -4.50 dB",
+        "Filter 1: ON HP Fc 80.0 Hz Gain -3.00 dB Q 0.707",
+        "Filter 2: ON PK Fc 1000.0 Hz Gain -3.00 dB Q 1.000",
+        "",
+      ].join("\n"),
+    );
+  });
+
   it("leaves an all-channel high pass out of the subwoofer section", async () => {
     const wrapper = mountEQ(
       {

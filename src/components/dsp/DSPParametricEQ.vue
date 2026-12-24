@@ -509,7 +509,16 @@ const exportApoSettings = () => {
   // Add global preamp
   content += `Preamp: ${preamp.value.toFixed(2)} dB\n`;
 
-  if (isMultiChannel.value) {
+  // Equalizer APO plays a band without a channel on the subwoofer too
+  const passBandSkipsLfe =
+    props.speakers.includes(AudioChannel.LFE) &&
+    peq.value.bands.some(
+      (band) =>
+        band.channel === AudioChannel.ALL &&
+        !allChannelsBandPlaysOn(band, AudioChannel.LFE),
+    );
+
+  if (isMultiChannel.value || passBandSkipsLfe) {
     // Export bands by channel, each speaker of the player once; a stored speaker it lacks
     // keeps its settings here but plays nothing, so it gets no section
     for (const channel of props.speakers) {
