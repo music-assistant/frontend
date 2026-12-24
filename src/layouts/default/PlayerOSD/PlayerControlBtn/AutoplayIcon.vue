@@ -1,6 +1,7 @@
 <template>
   <svg
     class="autoplay-icon"
+    :class="{ 'is-paused': paused }"
     :width="size"
     :height="size"
     viewBox="0 0 24 24"
@@ -29,10 +30,13 @@ withDefaults(
   defineProps<{
     size?: number | string;
     active?: boolean;
+    // freezes the animation, e.g. while nothing plays
+    paused?: boolean;
   }>(),
   {
     size: 24,
     active: false,
+    paused: false,
   },
 );
 </script>
@@ -55,6 +59,10 @@ withDefaults(
   stroke-dashoffset: 0;
   filter: drop-shadow(0 0 3px currentColor);
   animation: autoplay-spark-travel 2.4s linear infinite;
+}
+
+.autoplay-icon.is-paused .autoplay-spark {
+  animation-play-state: paused;
 }
 
 @keyframes autoplay-spark-travel {
