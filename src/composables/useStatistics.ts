@@ -43,6 +43,7 @@ export interface StatisticsData {
   topTracks: StatisticsTopItemResult[];
   topAlbums: StatisticsTopItemResult[];
   topArtists: StatisticsTopItemResult[];
+  // seconds per weekday and hour
   listeningActivity: StatisticsHeatmapPoint[];
   listeningTime: StatisticsListeningTimeItem[];
   genreDistribution: StatisticsDistributionItem[];

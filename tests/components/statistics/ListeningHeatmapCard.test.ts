@@ -113,7 +113,7 @@ describe("ListeningHeatmapCard", () => {
         .text(),
     ).toBe("These statistics could not be loaded.");
     expect(mountCard({ data: [] }).text()).toContain(
-      "Nothing played in this period",
+      "No listening time was found in this period.",
     );
   });
 });

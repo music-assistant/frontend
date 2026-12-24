@@ -3397,6 +3397,7 @@
     "statistics_play_item": "Play {name}",
     "statistics_when_you_listen": "When you listen",
     "statistics_when_you_listen_other_users": "Listening times",
+    "statistics_listening_activity_empty": "No listening time was found in this period.",
     "statistics_profile_early_bird": "Early bird",
     "statistics_profile_afternoon": "Afternoon listener",
     "statistics_profile_evening": "Evening listener",
