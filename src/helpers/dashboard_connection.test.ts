@@ -258,4 +258,25 @@ describe("connectDashboardViewer", () => {
     ).toEqual({ status: "cancelled" });
     expect(steps).toEqual(["direct connect"]);
   });
+
+  it.each([
+    ["loads", ["direct connect", expect.any(String)]],
+    ["blocked", ["direct connect", expect.any(String), "direct disconnect"]],
+  ] as const)(
+    "tries nothing else when cancelled during an image check that %s",
+    async (answer, expectedSteps) => {
+      imageAnswer = answer;
+      const direct = connector("direct", true);
+      const remote = connector("remote", true);
+
+      expect(
+        await connectDashboardViewer(
+          BOTH,
+          { direct, remote },
+          () => vi.mocked(direct.connect).mock.calls.length > 0,
+        ),
+      ).toEqual({ status: "cancelled" });
+      expect(steps).toEqual(expectedSteps);
+    },
+  );
 });

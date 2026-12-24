@@ -74,11 +74,12 @@ export function getDashboardConnectionTarget(
  *
  * Tries a direct connection first, when a local address is known, and then
  * Remote Access. The result of a total failure holds one reason per method, in
- * the order they were tried.
+ * the order they were tried. Nothing more is tried once `isCancelled` says so.
  */
 export async function connectDashboardViewer(
   { localUrl, remoteId }: DashboardConnectionTarget,
   { direct, remote }: DashboardConnectors,
+  isCancelled: () => boolean = () => false,
 ): Promise<DashboardConnectionResult> {
   const methods = [remoteMethod(remoteId, remote)];
   if (localUrl) methods.unshift(directMethod(localUrl, direct));
@@ -90,10 +91,11 @@ export async function connectDashboardViewer(
       continue;
     }
     try {
-      const connected = await method.connect();
+      const connected = (await method.connect()) && !isCancelled();
       return { status: connected ? "connected" : "cancelled" };
     } catch (error) {
       method.disconnect();
+      if (isCancelled()) return { status: "cancelled" };
       const failure = await method.getFailure(error);
       console.warn(`[Dashboard] Connection failed (${failure}):`, error);
       failures.push(failure);

@@ -977,7 +977,11 @@ async function connectDashboard(
   if (target.remoteId) setRemoteIdFromString(target.remoteId);
   step.value = "connecting";
 
-  const result = await connectDashboardViewer(target, dashboardConnectors);
+  const result = await connectDashboardViewer(
+    target,
+    dashboardConnectors,
+    () => step.value !== "connecting",
+  );
   if (result.status === "failed") {
     showDashboardConnectionFailed(target, result.failures);
   }
