@@ -9,7 +9,7 @@
       :title="$t('statistics_listening_time_over_time')"
       :loading="loading"
       :error="failed.has('audiobookPodcastListeningOverTime')"
-      min-height-class="min-h-[190px]"
+      min-height-class="min-h-[244px]"
       class="px-6 py-5"
     >
       <p class="m-0 text-[40px] leading-none font-extrabold tracking-[-1px]">
