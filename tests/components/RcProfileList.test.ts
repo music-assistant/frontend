@@ -32,13 +32,13 @@ function mountList(
   equalizerApo: boolean,
   recordingsKept = false,
   virtualBass = false,
-  adjustDisabled = false,
+  unavailable = false,
 ) {
   return mount(RcProfileList, {
     props: {
       profiles: [profile("sofa", equalizerApo, recordingsKept, virtualBass)],
       activeId: undefined,
-      adjustDisabled,
+      unavailable,
     },
     global: {
       plugins: [i18n],
@@ -116,12 +116,42 @@ describe("RcProfileList", () => {
   });
 
   it("offers no adjusting while the player cannot play a correction", () => {
-    const adjust = (adjustDisabled: boolean) =>
-      mountList(false, false, false, adjustDisabled).get(
+    const adjust = (unavailable: boolean) =>
+      mountList(false, false, false, unavailable).get(
         '[data-testid="menu-item"]',
       );
 
     expect(adjust(false).attributes("disabled")).toBeUndefined();
     expect(adjust(true).attributes("disabled")).toBeDefined();
+  });
+
+  it("marks the selected correction as not active while the player cannot play it", () => {
+    const marks = (unavailable: boolean) =>
+      mount(RcProfileList, {
+        props: {
+          profiles: [profile("sofa", false), profile("desk", false)],
+          activeId: "sofa",
+          unavailable,
+        },
+        global: { plugins: [i18n], stubs: { DropdownMenu: true } },
+      })
+        .findAll('[data-slot="radio-group-item"]')
+        .map((radio) => [
+          radio.attributes("value"),
+          radio.element.parentElement
+            ?.querySelector('[data-slot="badge"]')
+            ?.textContent?.trim() ?? null,
+        ]);
+
+    expect(marks(true)).toEqual([
+      ["off", null],
+      ["sofa", "Not active"],
+      ["desk", null],
+    ]);
+    expect(marks(false)).toEqual([
+      ["off", null],
+      ["sofa", null],
+      ["desk", null],
+    ]);
   });
 });

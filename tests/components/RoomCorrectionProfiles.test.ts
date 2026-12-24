@@ -193,7 +193,7 @@ describe("RoomCorrectionProfiles", () => {
     expect(wrapper.text()).not.toContain("Measure again");
     expect(wrapper.findComponent(RcAppHandover).exists()).toBe(false);
     expect(
-      wrapper.findComponent({ name: "RcProfileList" }).props("adjustDisabled"),
+      wrapper.findComponent({ name: "RcProfileList" }).props("unavailable"),
     ).toBe(true);
   });
 

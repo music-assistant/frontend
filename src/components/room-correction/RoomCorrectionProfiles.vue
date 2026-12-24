@@ -78,7 +78,7 @@
           v-else
           :profiles="profiles"
           :active-id="activeProfile?.profile_id"
-          :adjust-disabled="!!unavailableReason"
+          :unavailable="!!unavailableReason"
           @choose="choose"
           @adjust="(profile) => adjust(profile.profile_id)"
           @rename="openRename"
