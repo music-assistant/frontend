@@ -269,6 +269,22 @@
               v-model="dsp.filters[selectedStage] as LoudnessFilter"
               :player-id="playerId"
             />
+            <div
+              v-if="
+                multiChannelOutput &&
+                STEREO_ONLY_FILTER_TYPES.includes(
+                  dsp.filters[selectedStage].type,
+                )
+              "
+              class="px-4 pb-4"
+            >
+              <Alert variant="warning" data-testid="dsp-multi-channel-note">
+                <TriangleAlert />
+                <AlertDescription>
+                  {{ $t("settings.dsp.multi_channel_skipped") }}
+                </AlertDescription>
+              </Alert>
+            </div>
           </div>
         </div>
       </div>
@@ -449,6 +465,15 @@ import {
 import SettingsHeaderCard from "./SettingsHeaderCard.vue";
 
 const DSP_DOCS_URL = "https://music-assistant.io/dsp/";
+// the server skips these on a 5.1 or 7.1 stream, they only work on two channels
+const STEREO_ONLY_FILTER_TYPES = [
+  DSPFilterType.BALANCE,
+  DSPFilterType.STEREO_WIDTH,
+  DSPFilterType.CROSSFEED,
+  DSPFilterType.CONVOLUTION,
+];
+// the values of the "Output channel mode" setting that play more than two channels
+const MULTI_CHANNEL_OUTPUT_MODES = ["5.1", "7.1"];
 
 const { t } = useI18n();
 const route = useRoute();
@@ -466,6 +491,8 @@ const {
 } = useDSPApplying(() => props.playerId);
 const { getPresetName, presets: dspPresets } = useDSPPresets();
 const selectedStage = ref<number | null>(null);
+// any output of the player is set to play 5.1 or 7.1
+const multiChannelOutput = ref(false);
 const showAddFilterDialog = ref(false);
 const showSavePresetDialog = ref(false);
 const newFilterType = ref(DSPFilterType.PARAMETRIC_EQ);
@@ -870,6 +897,26 @@ watch(
       setServerDSPConfig(config, val);
       selectStageFromQuery();
     }
+  },
+  { immediate: true },
+);
+
+watch(
+  () => props.playerId,
+  async (playerId) => {
+    multiChannelOutput.value = false;
+    if (!playerId) return;
+    const config = await api
+      .getPlayerConfig(playerId, { suppressGlobalError: true })
+      .catch(() => undefined);
+    if (!config || props.playerId !== playerId) return;
+    // the native output has the bare key, every other output its protocol-prefixed copy
+    multiChannelOutput.value = Object.values(config.values).some(
+      (entry) =>
+        (entry.key === "output_channels" ||
+          entry.key.endsWith("||protocol||output_channels")) &&
+        MULTI_CHANNEL_OUTPUT_MODES.includes(String(entry.value)),
+    );
   },
   { immediate: true },
 );
