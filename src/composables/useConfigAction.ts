@@ -29,6 +29,8 @@ interface UseConfigActionOptions<T extends Config> {
   saveValues: (values: Record<string, ConfigValueType>) => Promise<Config>;
   /** Domain or instance id of the provider that answers the given action, if a provider does. */
   answeredBy?: (action: string) => string | undefined;
+  /** The provider instance whose page an action's result may open; without it, such a page is ignored. */
+  pageInstance?: () => string | undefined;
 }
 
 /**
@@ -39,6 +41,7 @@ interface UseConfigActionOptions<T extends Config> {
  * @param invokeAction - Invokes the action for this config's flavour.
  * @param saveValues - Saves raw values for this config's flavour.
  * @param answeredBy - Names the provider that answers an action.
+ * @param pageInstance - Names the provider instance whose page a result may open.
  */
 export function useConfigAction<T extends Config>({
   config,
@@ -46,6 +49,7 @@ export function useConfigAction<T extends Config>({
   invokeAction,
   saveValues,
   answeredBy,
+  pageInstance,
 }: UseConfigActionOptions<T>) {
   const onAction = async function (
     action: string,
@@ -59,7 +63,7 @@ export function useConfigAction<T extends Config>({
       if (!Array.isArray(response)) {
         // A result only reports the outcome of the action: it never carries
         // values, so the form is left untouched.
-        showActionResult(response, provider);
+        showActionResult(response, provider, pageInstance?.());
         return;
       }
       const allowed = response.filter(

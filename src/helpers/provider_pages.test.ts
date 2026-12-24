@@ -195,6 +195,51 @@ describe("openProviderPage", () => {
     );
   });
 
+  it.each([
+    ["add?uri=library%3A%2F%2Ftrack%2F5", "add?uri=library%3A%2F%2Ftrack%2F5"],
+    ["chapters/edit#top", "chapters/edit#top"],
+    ["a..b/c", "a..b/c"],
+  ])("opens the page at the path %s", async (path, tail) => {
+    await openProviderPage("stats", path);
+
+    expect(opened()).toEqual([`http://ma.local:8095/${ADDRESS}${tail}`]);
+  });
+
+  it.each([
+    "https://example.org/x",
+    "javascript:alert(1)",
+    "//example.org/x",
+    "/api",
+    "\\api",
+    "../../api",
+    "a/../../api",
+    "a\\..\\api",
+    "%2e%2e/api",
+    ".%2E/api",
+    "..%2Fapi",
+    "a%2fb",
+    "a%5Cb",
+    ".\t./api",
+    ".\n./api",
+    "a/.\r./../api",
+    " ../api",
+    "\u0000../api",
+    "a b",
+    "a\u007fb",
+  ])("opens the page itself for the path %j", async (path) => {
+    await openProviderPage("stats", path);
+
+    expect(opened()).toEqual([`http://ma.local:8095/${ADDRESS}`]);
+  });
+
+  it("opens the page at the path on the home network address", async () => {
+    ingressMock.mockReturnValue(true);
+
+    await openProviderPage("stats", "add?uri=x");
+
+    expect(opened()).toEqual([`${HOME_ADDRESS}/${ADDRESS}add?uri=x`]);
+  });
+
   it("opens nothing when the server refuses, leaving the message to the api", async () => {
     apiMock.openProviderPage.mockRejectedValue(new Error("no page"));
 

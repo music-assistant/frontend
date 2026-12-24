@@ -959,6 +959,9 @@ export interface ConfigActionResult {
   // message: already localized server-side for the connection locale
   message: string | null;
   open_url: string | null;
+  // open_page: relative path (query allowed) inside the page the answering
+  // provider declares, opened at that path; an older server sends none
+  open_page?: string | null;
 }
 
 export enum FlowStepType {
