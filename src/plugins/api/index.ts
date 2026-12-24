@@ -1240,18 +1240,27 @@ export class MusicAssistantApi {
     });
   }
 
+  /**
+   * Add items to a playlist as a background task, and tell the user it runs.
+   *
+   * @param parent_uri the playlist the items were picked from, if any
+   * @param note shown below the message that the task runs
+   */
   public addPlaylistTracks(
     db_playlist_id: string | number,
     uris: string[],
+    parent_uri?: string,
+    note?: string,
   ): Promise<BackgroundTask> {
     return this.sendCommand<BackgroundTask>(
       "music/playlists/add_playlist_tracks",
       {
         db_playlist_id,
         uris,
+        parent_uri,
       },
     ).then((task) => {
-      this._notifyBackgroundTaskStarted(task);
+      this._notifyBackgroundTaskStarted(task, note);
       return task;
     });
   }
@@ -3686,6 +3695,7 @@ export class MusicAssistantApi {
 
   private _notifyBackgroundTaskStarted(
     taskOrTasks: BackgroundTask | BackgroundTask[],
+    note?: string,
   ): void {
     const tasks = Array.isArray(taskOrTasks) ? taskOrTasks : [taskOrTasks];
     if (tasks.length === 0) {
@@ -3701,6 +3711,7 @@ export class MusicAssistantApi {
       .catch(() => false)
       .then((mayOpenTasks) => {
         toast.info($t("background_tasks.toast.added"), {
+          description: note,
           action: mayOpenTasks
             ? {
                 label: $t("background_tasks.open"),

@@ -19,6 +19,8 @@ import {
 export type PlaylistDialogEvent = {
   items: MediaItemType[];
   parentItem?: MediaItemType;
+  // how many selected items are not in items because nothing can play them
+  unavailableCount?: number;
   // add the items of this queue instead of items
   queueId?: string;
 };

@@ -2110,6 +2110,7 @@
     "queue_move_end": "Move to end",
     "discover": "Discover",
     "playlist_created": "Playlist created",
+    "playlist_unavailable_left_out": "One greyed-out item was left out because it can't be played right now | {count} greyed-out items were left out because they can't be played right now",
     "open_playlist": "Open playlist",
     "add": "Add",
     "add_alias": "Add alias",
