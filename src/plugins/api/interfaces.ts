@@ -1346,7 +1346,7 @@ export interface StatisticsTimeSeriesPoint {
   value: number;
 }
 
-/** Plays in one weekday (0 is Monday) and local hour (0-23) cell. */
+/** Plays or seconds of listening in one weekday (0 is Monday) and local hour (0-23) cell. */
 export interface StatisticsHeatmapPoint {
   hour: number;
   weekday: number;

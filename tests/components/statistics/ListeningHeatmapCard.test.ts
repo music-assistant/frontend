@@ -10,8 +10,8 @@ enableAutoUnmount(afterEach);
 const originalLocale = i18n.global.locale.value;
 const props = {
   data: [
-    { weekday: 0, hour: 12, value: 1 },
-    { weekday: 6, hour: 22, value: 3 },
+    { weekday: 0, hour: 12, value: 60 },
+    { weekday: 6, hour: 22, value: 5400 },
   ],
 };
 const mountCard = (
@@ -67,16 +67,17 @@ describe("ListeningHeatmapCard locales", () => {
 });
 
 describe("ListeningHeatmapCard", () => {
-  it("labels every cell with its weekday, hour and plays", () => {
+  it("labels every cell with its weekday, hour and listening time", () => {
     i18n.global.locale.value = "en_GB";
     const wrapper = mountCard();
 
     const cells = wrapper.findAll("tbody td");
     expect(cells).toHaveLength(7 * 24);
     expect(cells[6 * 24 + 22].attributes("title")).toBe(
-      "Sunday at 22:00: 3 plays",
+      "Sunday at 22:00: 1 h 30 min",
     );
-    expect(cells[12].attributes("title")).toBe("Monday at 12:00: 1 play");
+    expect(cells[12].attributes("title")).toBe("Monday at 12:00: 1 min");
+    expect(cells[13].attributes("title")).toBe("Monday at 13:00: 0 min");
   });
 
   it.each([

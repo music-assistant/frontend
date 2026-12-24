@@ -20,8 +20,8 @@
           {{
             $t(
               includesOtherUsers
-                ? "statistics_window_share_other_users"
-                : "statistics_window_share",
+                ? "statistics_window_time_share_other_users"
+                : "statistics_window_time_share",
               {
                 share: peakWindow.share,
                 start: windowStart,
@@ -40,7 +40,7 @@
         <VisXYContainer :data="hourData" :y-domain="[0, undefined]">
           <VisGroupedBar
             :x="(datum: HourDatum) => datum.hour"
-            :y="(datum: HourDatum) => datum.plays"
+            :y="(datum: HourDatum) => datum.minutes"
             :color="barColor"
             :rounded-corners="BAR_RADIUS"
             :bar-padding="BAR_PADDING"
@@ -92,7 +92,7 @@ const props = defineProps<{
 
 interface HourDatum {
   hour: number;
-  plays: number;
+  minutes: number;
   label: string;
   inWindow: boolean;
 }
@@ -105,7 +105,10 @@ const BAR_PADDING = 0.2;
 const chartConfig = computed(
   () =>
     ({
-      plays: { label: $t("statistics_plays_label"), color: "var(--primary)" },
+      minutes: {
+        label: $t("statistics_minutes_label"),
+        color: "var(--primary)",
+      },
     }) satisfies ChartConfig,
 );
 const locale = useCanonicalLocale();
@@ -123,9 +126,9 @@ const windowEnd = computed(() =>
   peakWindow.value ? formatHour(peakWindow.value.endHour, locale.value) : "",
 );
 const hourData = computed<HourDatum[]>(() =>
-  hourly.value.map((plays, hour) => ({
+  hourly.value.map((seconds, hour) => ({
     hour,
-    plays,
+    minutes: Math.round(seconds / 60),
     label: formatHour(hour, locale.value),
     inWindow: peakWindow.value ? isHourInWindow(hour, peakWindow.value) : false,
   })),
@@ -138,7 +141,7 @@ const barColor = (datum: HourDatum) =>
     : "color-mix(in oklab, var(--muted-foreground) 45%, transparent)";
 
 const accessibleLabel = computed(() =>
-  $t("statistics_hourly_accessible", {
+  $t("statistics_hourly_time_accessible", {
     start: windowStart.value,
     end: windowEnd.value,
   }),
