@@ -1210,18 +1210,20 @@ export const getContextMenuItems = async function (
     }
   }
   // add to playlist action (an item nothing can play has no place in one)
+  const availableItems = items.filter(itemIsAvailable) as MediaItemType[];
   if (
     canEditLibrary &&
-    canAddToPlaylist(firstItem) &&
-    itemIsAvailable(firstItem)
+    availableItems.length &&
+    canAddToPlaylist(availableItems[0])
   ) {
     contextMenuItems.push({
       label: "add_playlist",
       labelArgs: [],
       action: () => {
         eventbus.emit("playlistdialog", {
-          items: items.filter(itemIsAvailable) as MediaItemType[],
+          items: availableItems,
           parentItem: parentItem,
+          unavailableCount: items.length - availableItems.length,
         });
       },
       icon: PlusCircle,

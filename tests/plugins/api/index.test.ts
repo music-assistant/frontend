@@ -1945,6 +1945,34 @@ describe("MusicAssistantApi error handling", () => {
     );
   });
 
+  it("shows the note of the caller in the task toast", async () => {
+    const result = api.addPlaylistTracks(
+      "42",
+      ["spotify://track/1"],
+      "spotify://playlist/1",
+      "3 items were left out",
+    );
+
+    expect(transport.lastCommand.args).toEqual({
+      db_playlist_id: "42",
+      uris: ["spotify://track/1"],
+      parent_uri: "spotify://playlist/1",
+    });
+
+    transport.receive({
+      message_id: transport.lastCommand.message_id!,
+      result: { id: "task-1" },
+      partial: false,
+    });
+    await result;
+    await vi.waitFor(() =>
+      expect(mockToastInfo).toHaveBeenCalledWith(
+        "background_tasks.toast.added",
+        expect.objectContaining({ description: "3 items were left out" }),
+      ),
+    );
+  });
+
   it("leaves the task list out of the task toast for a guest", async () => {
     hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.guest));
 
