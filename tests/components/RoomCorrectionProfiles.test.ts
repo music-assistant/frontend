@@ -240,6 +240,31 @@ describe("RoomCorrectionProfiles", () => {
     },
   );
 
+  it("opens no result to compare while the player cannot play a correction", async () => {
+    running.value = {
+      session_id: "session-1",
+      state: "result",
+      profile_id: null,
+      started_at: 0,
+    };
+    setting.value = {
+      player_id: "player-1",
+      enabled: false,
+      profile_id: null,
+      unavailable_reason: "multi_channel_output",
+    };
+    const wrapper = mountPage();
+    const resume = () =>
+      wrapper.findAll("button").find((button) => button.text() === "Continue")!;
+
+    expect(resume().attributes("disabled")).toBeDefined();
+    setting.value = { ...setting.value, unavailable_reason: null };
+    await nextTick();
+    await resume().trigger("click");
+
+    expect(wrapper.emitted("continue")).toEqual([["session-1", null]]);
+  });
+
   it("names the saved correction that is still being adjusted", () => {
     profiles.value = [
       { profile_id: "profile-1", name: "Sofa" },

@@ -29,6 +29,7 @@
         <RcUnsavedResult
           :session="leftover"
           :correction="leftoverCorrection"
+          :continue-disabled="!!unavailableReason"
           @continue="
             (sessionId, profileId) => emit('continue', sessionId, profileId)
           "
