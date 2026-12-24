@@ -11,6 +11,9 @@ import {
   type ParametricEQFilter,
 } from "@/plugins/api/interfaces";
 
+const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
+vi.mock("vue-sonner", () => ({ toast: { error: toastError } }));
+
 const { ALL, FL, FR, FC, LFE, SL, SR, BL, BR, UNKNOWN } = AudioChannel;
 const { PEAK, HIGH_PASS, LOW_PASS, LOW_SHELF, HIGH_SHELF } =
   ParametricEQBandType;
@@ -23,6 +26,7 @@ let exported: Blob | undefined;
 let strokes: { lineWidth: number; ys: number[] }[];
 
 beforeEach(() => {
+  toastError.mockClear();
   exported = undefined;
   strokes = [];
   // the graph draws through the Web Audio API, which happy-dom lacks; a high pass halves the
@@ -188,13 +192,16 @@ describe("DSPParametricEQ Equalizer APO import", () => {
     "Channel: RC\nFilter 1: ON PK Fc 100 Hz Gain -2 dB Q 1.25",
     "# only a comment",
   ])(
-    "leaves the equalizer as it is after a file it cannot play: %j",
+    "says so and leaves the equalizer as it is after a file it cannot play: %j",
     async (file) => {
       const peq = populatedEQ();
       const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
 
       await importFile(wrapper, file);
 
+      expect(toastError).toHaveBeenCalledExactlyOnceWith(
+        "This file has no equalizer bands or preamp to import",
+      );
       expect(peq).toEqual(populatedEQ());
     },
   );

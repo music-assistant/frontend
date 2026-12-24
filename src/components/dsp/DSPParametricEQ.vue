@@ -266,6 +266,7 @@ import DSPSlider from "./DSPSlider.vue";
 import DSPHelp from "./DSPHelp.vue";
 import { $t } from "@/plugins/i18n";
 import { useMutationObserver } from "@vueuse/core";
+import { toast } from "vue-sonner";
 import { Download, Plus, Speaker, Trash2, Upload, X } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -405,7 +406,10 @@ const importApoSettings = (content: string) => {
     }
   }
   // a file with nothing this equalizer can play leaves it as it is
-  if (!bands.length && !readPreamp) return;
+  if (!bands.length && !readPreamp) {
+    toast.error($t("settings.dsp.parametric_eq.import_apo_empty"));
+    return;
+  }
 
   let existingBands: ParametricEQBand[];
   if (usesChannelField) {

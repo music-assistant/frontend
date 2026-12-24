@@ -372,6 +372,7 @@
                     "notch": "Notch"
                 },
                 "import_apo": "Import APO\/REW Preset",
+                "import_apo_empty": "This file has no equalizer bands or preamp to import",
                 "export_apo": "Export APO Preset",
                 "preamp": "Preamp",
                 "add_band_channel": "Add Band ({channel} only)",
