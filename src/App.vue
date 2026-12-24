@@ -239,6 +239,7 @@ const handleRemoteConnected = async (transport: ITransport) => {
     await api.initialize(transport);
   } catch (error) {
     console.error("[App] Failed to initialize API with transport:", error);
+    loginComponent.value?.handleConnectionError(error);
   }
 };
 
@@ -287,8 +288,13 @@ const handleLocalConnect = async (serverAddress: string) => {
   authManager.setBaseUrl(serverAddress);
   await httpProxyBridge.ensureReady();
   await httpProxyBridge.setTransport(null);
-  await api.initialize(serverAddress);
-  isConnected.value = true;
+  try {
+    await api.initialize(serverAddress);
+    isConnected.value = true;
+  } catch (error) {
+    console.error("[App] Failed to initialize API with address:", error);
+    loginComponent.value?.handleConnectionError(error);
+  }
 };
 
 let initializationCompleted = false;

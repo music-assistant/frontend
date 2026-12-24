@@ -295,10 +295,21 @@
                   </p>
                   <p
                     v-if="connectionError"
-                    class="text-body-2 text-medium-emphasis"
+                    class="text-medium-emphasis"
+                    :class="
+                      connectionErrorReasons.length ? 'text-lg' : 'text-body-2'
+                    "
                   >
                     {{ connectionError }}
                   </p>
+                  <ul
+                    v-if="connectionErrorReasons.length"
+                    class="mt-4 list-none space-y-1 p-0 text-lg break-words"
+                  >
+                    <li v-for="reason in connectionErrorReasons" :key="reason">
+                      {{ reason }}
+                    </li>
+                  </ul>
                   <p
                     v-if="connectionErrorDetail"
                     class="text-caption text-medium-emphasis mt-2"
@@ -447,6 +458,13 @@ import {
   PENDING_JOIN_CODE_STORAGE_KEY,
   PENDING_JOIN_TYPE_STORAGE_KEY,
 } from "@/helpers/guest_session";
+import {
+  connectDashboardViewer,
+  type DashboardConnectionFailure,
+  type DashboardConnectionTarget,
+  type DashboardConnectors,
+  getDashboardConnectionTarget,
+} from "@/helpers/dashboard_connection";
 import { sanitizeDashboardViewerPath } from "@/helpers/dashboard_viewer_access";
 import {
   canReturnExternalLogin,
@@ -470,6 +488,7 @@ import {
 import type { ITransport } from "@/plugins/remote/transport";
 import { authManager } from "@/plugins/auth";
 import { remoteConnectionManager } from "@/plugins/remote";
+import { httpProxyBridge } from "@/plugins/remote/http-proxy";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
@@ -600,6 +619,8 @@ const connectionError = ref<string | null>(null);
 const connectionErrorTitle = ref<string | null>(null);
 // Verbatim server-supplied reason shown under connectionError; not localized.
 const connectionErrorDetail = ref<string | null>(null);
+// Why each way to connect a dashboard viewer failed, one line per way.
+const connectionErrorReasons = ref<string[]>([]);
 const connectionStatusMessage = ref("");
 const isRemoteConnection = ref(false);
 const connectedServerName = ref<string | null>(null);
@@ -890,6 +911,7 @@ const completeDashboardAuth = async (
 
   const urlParams = new URLSearchParams(window.location.search);
   urlParams.delete("remote_id");
+  urlParams.delete("local_url");
   urlParams.delete("dashboard");
   urlParams.delete("path");
   const queryString = urlParams.toString();
@@ -904,6 +926,124 @@ const completeDashboardAuth = async (
 
   return true;
 };
+
+// The connection attempt of a dashboard viewer that waits for the server.
+let pendingConnection: {
+  resolve: (connected: boolean) => void;
+  reject: (error: unknown) => void;
+} | null = null;
+
+const dashboardConnectors: DashboardConnectors = {
+  direct: {
+    async connect(address, timeoutMs) {
+      // App.vue waits for this too; on a first visit it can outlast the timeout
+      await httpProxyBridge.ensureReady();
+      if (step.value !== "connecting") return false;
+      emit("local-connect", address);
+      return waitForDashboardServer(timeoutMs);
+    },
+    disconnect() {
+      api.disconnect();
+      authManager.setBaseUrl("");
+    },
+  },
+  remote: {
+    async connect(remoteId, timeoutMs) {
+      const transport = await connectRemote(remoteId);
+      if (!transport) return false;
+      emit("connected", transport);
+      return waitForDashboardServer(timeoutMs);
+    },
+    disconnect() {
+      remoteConnectionManager.disconnect();
+      api.disconnect();
+    },
+  },
+};
+
+/**
+ * Connect a dashboard viewer to its server, or show why no way to connect worked.
+ *
+ * :param target: Where the server can be found.
+ * :return: True once connected; otherwise the screen already shows what is next.
+ */
+async function connectDashboard(
+  target: DashboardConnectionTarget,
+): Promise<boolean> {
+  connectionStatusMessage.value = t(
+    "login.connecting_remote_party",
+    "Connecting to party...",
+  );
+  if (target.remoteId) setRemoteIdFromString(target.remoteId);
+  step.value = "connecting";
+
+  const result = await connectDashboardViewer(target, dashboardConnectors);
+  if (result.status === "failed") {
+    showDashboardConnectionFailed(target, result.failures);
+  }
+  return result.status === "connected";
+}
+
+/**
+ * Wait for the server to answer. False when cancelled; rejects with the reason
+ * when the connection fails.
+ */
+function waitForDashboardServer(timeoutMs: number): Promise<boolean> {
+  return new Promise<boolean>((resolve, reject) => {
+    pendingConnection = { resolve, reject };
+    void waitForApiConnection(timeoutMs).then((connected) =>
+      connected
+        ? resolve(true)
+        : reject(new Error("Timeout waiting for the server")),
+    );
+  }).finally(() => {
+    pendingConnection = null;
+  });
+}
+
+function showDashboardConnectionFailed(
+  target: DashboardConnectionTarget,
+  failures: DashboardConnectionFailure[],
+): void {
+  connectionErrorTitle.value = t(
+    "login.dashboard_failed_title",
+    "This display can't reach Music Assistant",
+  );
+  connectionError.value = failures.includes("remote_not_set_up")
+    ? t(
+        "login.dashboard_failed_message_no_remote",
+        "Turn on Remote Access or give Music Assistant an address that starts with https://, then show the dashboard again.",
+      )
+    : t(
+        "login.dashboard_failed_message",
+        "Give Music Assistant an address that starts with https://, then show the dashboard again.",
+      );
+  const reasons: Record<DashboardConnectionFailure, string> = {
+    direct_blocked: t(
+      "login.dashboard_direct_blocked",
+      "Direct connection: blocked by this display",
+    ),
+    direct_unreachable: t(
+      "login.dashboard_direct_unreachable",
+      { address: target.localUrl },
+      "Direct connection: no answer from {address}",
+    ),
+    remote_unsupported: t(
+      "login.dashboard_remote_unsupported",
+      "Remote Access: not supported by this display",
+    ),
+    remote_failed: t(
+      "login.dashboard_remote_failed",
+      "Remote Access: could not connect to your server",
+    ),
+    remote_not_set_up: t(
+      "login.dashboard_remote_not_set_up",
+      "Remote Access: not set up",
+    ),
+  };
+  connectionErrorReasons.value = failures.map((failure) => reasons[failure]);
+  step.value = "error";
+}
 
 /**
  * Show the terminal screen for a guest session the server no longer accepts.
@@ -996,6 +1136,26 @@ function connectRemote(remoteId: string): Promise<ITransport | null> {
   return hasGuestConnectionContext()
     ? remoteConnectionManager.connectRemote(remoteId, { remember: false })
     : remoteConnectionManager.connectRemote(remoteId);
+}
+
+/** Keep where the server was found; only a known local address is picked up after a reload. */
+function rememberDashboardConnection({
+  localUrl,
+  remoteId,
+}: DashboardConnectionTarget): void {
+  if (!localUrl) return;
+  rememberServerAddress(localUrl);
+  if (remoteId) rememberRemoteId(remoteId);
+}
+
+/** Where the dashboard viewer of this tab found its server, for a reload. */
+function getRememberedDashboardConnection(): DashboardConnectionTarget | null {
+  const localUrl = sessionStorage.getItem(GUEST_SERVER_ADDRESS_STORAGE_KEY);
+  if (!authManager.isDashboardViewer() || !localUrl) return null;
+  return {
+    localUrl,
+    remoteId: sessionStorage.getItem(GUEST_REMOTE_ID_STORAGE_KEY),
+  };
 }
 
 function promoteGuestConnectionContext(): void {
@@ -1223,48 +1383,21 @@ const autoConnect = async () => {
     }
   }
 
-  // Remote dashboard viewer (e.g. a Chromecast iframe); unlike guest codes, a mid-connection SW reload isn't recovered - re-cast for a fresh code.
-  if (urlRemoteId && urlDashboardCode) {
-    const cleanRemoteId = urlRemoteId.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // Dashboard viewer on the hosted app (e.g. a Chromecast iframe); unlike guest codes, a mid-connection SW reload isn't recovered - re-cast for a fresh code.
+  const viewerTarget = urlDashboardCode
+    ? getDashboardConnectionTarget(urlParams, isRemoteOnlyMode.value)
+    : null;
+  if (urlDashboardCode && viewerTarget) {
+    if (!(await connectDashboard(viewerTarget))) return;
 
-    if (cleanRemoteId.length === 26) {
-      connectionStatusMessage.value = t(
-        "login.connecting_remote_party",
-        "Connecting to party...",
-      );
-
-      try {
-        setRemoteIdFromString(cleanRemoteId);
-        step.value = "connecting";
-
-        const transport = await connectRemote(cleanRemoteId);
-        if (!transport) return;
-        emit("connected", transport);
-
-        if (await waitForApiConnection(15000)) {
-          if (
-            await completeDashboardAuth(urlDashboardCode, urlParams.get("path"))
-          ) {
-            return; // Success - App.vue will complete initialization
-          }
-        }
-
-        connectionError.value = t(
-          "login.connection_failed",
-          "Connection failed",
-        );
-        step.value = "error";
-        return;
-      } catch (error) {
-        console.error("[Login] Remote dashboard connection failed:", error);
-        connectionError.value =
-          error instanceof Error
-            ? error.message
-            : t("login.error_unknown", "Unknown error occurred");
-        step.value = "error";
-        return;
-      }
+    if (await completeDashboardAuth(urlDashboardCode, urlParams.get("path"))) {
+      rememberDashboardConnection(viewerTarget);
+      return; // Success - App.vue will complete initialization
     }
+
+    connectionError.value = t("login.connection_failed", "Connection failed");
+    step.value = "error";
+    return;
   }
 
   // If remote_id is in URL, pre-fill and auto-connect (when in remote-only mode).
@@ -1469,6 +1602,13 @@ const autoConnect = async () => {
       }
     } else if (hasPendingGuestCode) {
       clearPendingGuestAuth();
+    }
+
+    // A dashboard viewer reloading within its session
+    const rememberedTarget = getRememberedDashboardConnection();
+    if (rememberedTarget && !hasPendingGuestCode) {
+      if (await connectDashboard(rememberedTarget)) await tryStoredTokenAuth();
+      return;
     }
 
     // Use stored token for auto-login (only if no pending guest code)
@@ -1941,9 +2081,15 @@ const handleAuthenticationError = (error: unknown) => {
   isAuthenticating.value = false;
 };
 
-// Expose the method so App.vue can call it
+/** Take the reason a connection failed from App.vue, which makes it. */
+const handleConnectionError = (error: unknown) => {
+  pendingConnection?.reject(error);
+};
+
+// Expose the methods so App.vue can call them
 defineExpose({
   handleAuthenticationError,
+  handleConnectionError,
 });
 
 const loginWithHomeAssistant = async () => {
@@ -2077,6 +2223,7 @@ const goBack = () => {
 };
 
 const cancelConnection = () => {
+  pendingConnection?.resolve(false);
   remoteConnectionManager.disconnect();
   api.disconnect();
   isConnecting.value = false;
@@ -2087,6 +2234,7 @@ const retry = () => {
   connectionError.value = null;
   connectionErrorTitle.value = null;
   connectionErrorDetail.value = null;
+  connectionErrorReasons.value = [];
   remoteConnectionManager.disconnect();
   api.disconnect();
   step.value = "select-mode";

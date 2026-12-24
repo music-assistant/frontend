@@ -1185,6 +1185,25 @@ describe("App initialization", () => {
     );
   });
 
+  it.each(["local-connect", "connected"])(
+    "hands the reason a connection failed to the login screen (%s)",
+    async (event) => {
+      const reason = new DOMException("insecure", "SecurityError");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      apiMock.state.value = "disconnected";
+      apiMock.initialize.mockRejectedValueOnce(reason);
+      wrapper = mountAppWithoutSettling();
+
+      const handleConnectionError = vi.fn();
+      const login = wrapper.findComponent({ name: "Login" });
+      Object.assign(login.vm, { handleConnectionError });
+      login.vm.$emit(event, "http://music-assistant.local:8095");
+
+      await flushPromises();
+      expect(handleConnectionError).toHaveBeenCalledExactlyOnceWith(reason);
+    },
+  );
+
   it("withholds the main app on a remote connection until the proxy is ready", async () => {
     apiMock.isRemoteConnection.value = true;
     proxyState.isReady.value = false;
