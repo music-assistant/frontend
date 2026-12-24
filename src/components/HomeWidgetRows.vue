@@ -218,14 +218,14 @@
                     ? providerFilterOptions
                     : []
                 "
-                :toggles="hidePlayedToggles(row)"
+                :toggles="rowToggles(row)"
                 @update:model-value="
                   (providerIds) =>
                     onRowHiddenProvidersChange(row.id, providerIds)
                 "
                 @toggle="
-                  (_id: string, active: boolean) =>
-                    onRowHidePlayedChange(row.id, active)
+                  (toggleId: string, active: boolean) =>
+                    onRowToggleChange(row.id, toggleId, active)
                 "
               >
                 <template #trigger>
@@ -439,6 +439,11 @@ import {
   rowSupportsHidePlayed,
   setRowHidePlayed,
 } from "@/components/discover/utils/rowHidePlayed";
+import {
+  rowIncludesNextInCollection,
+  rowSupportsNextInCollection,
+  setRowNextInCollection,
+} from "@/components/discover/utils/rowNextInCollection";
 import FacetedFilter from "@/components/FacetedFilter.vue";
 import PlayerCard from "@/components/PlayerCard.vue";
 import { Button } from "@/components/ui/button";
@@ -597,28 +602,42 @@ const onRowHiddenProvidersChange = async (
   await fetchRowItems([rowId]);
 };
 
-// Same as the source filter above, for the row's "hide fully played" switch.
-const onRowHidePlayedChange = async (
+const HIDE_PLAYED_TOGGLE_ID = "hide_played";
+const NEXT_IN_COLLECTION_TOGGLE_ID = "include_next_in_collection";
+
+// Same as the source filter above, for the row's switches.
+const onRowToggleChange = async (
   rowId: string,
-  hidePlayed: boolean,
+  toggleId: string,
+  active: boolean,
 ): Promise<void> => {
   rowItemsMap.value.delete(rowId);
-  await setRowHidePlayed(rowId, hidePlayed);
+  if (toggleId === NEXT_IN_COLLECTION_TOGGLE_ID) {
+    await setRowNextInCollection(rowId, active);
+  } else {
+    await setRowHidePlayed(rowId, active);
+  }
   await fetchRowItems([rowId]);
 };
 
-const HIDE_PLAYED_TOGGLE_ID = "hide_played";
-
-// The row's "hide fully played" switch, or nothing when the row has none.
-const hidePlayedToggles = (row: DiscoverRow) => {
-  if (!row.folder || !rowSupportsHidePlayed(row.folder)) return undefined;
-  return [
-    {
+// The switches the row supports.
+const rowToggles = (row: DiscoverRow) => {
+  const toggles: { id: string; label: string; active: boolean }[] = [];
+  if (row.folder && rowSupportsHidePlayed(row.folder)) {
+    toggles.push({
       id: HIDE_PLAYED_TOGGLE_ID,
       label: $t("listing_filters.hide_fully_played"),
       active: rowHidesPlayed(row.folder, row.id),
-    },
-  ];
+    });
+  }
+  if (row.folder && rowSupportsNextInCollection(row.folder)) {
+    toggles.push({
+      id: NEXT_IN_COLLECTION_TOGGLE_ID,
+      label: $t("listing_filters.include_next_in_collection"),
+      active: rowIncludesNextInCollection(row.folder, row.id),
+    });
+  }
+  return toggles;
 };
 
 // a row without the sources list only has the switch to offer
@@ -629,7 +648,7 @@ const filterMenuTitle = (row: DiscoverRow): string =>
 
 const rowHasFilterMenu = (row: DiscoverRow): boolean =>
   row.folder !== undefined &&
-  (rowSupportsProviderFilter(row.folder) || rowSupportsHidePlayed(row.folder));
+  (rowSupportsProviderFilter(row.folder) || rowToggles(row).length > 0);
 
 // The filters a row's items are fetched with, which its "View all" keeps.
 const rowFilters = (
@@ -640,6 +659,7 @@ const rowFilters = (
     ? providerFilterParamForRow(rowId)
     : undefined,
   hidePlayed: rowHidesPlayed(folder, rowId),
+  includeNextInCollection: rowIncludesNextInCollection(folder, rowId),
 });
 
 // Whether a row currently has an active filter -- used to keep the row (and
@@ -957,13 +977,17 @@ const fetchRowItems = async (ids: string[]): Promise<void> => {
       if (!folder) return;
       const generation = (rowFetchGeneration.get(id) ?? 0) + 1;
       rowFetchGeneration.set(id, generation);
-      const { providers, hidePlayed } = rowFilters(folder, id);
+      const { providers, hidePlayed, includeNextInCollection } = rowFilters(
+        folder,
+        id,
+      );
       const items = await api
         .getRecommendationItems(
           folder.provider,
           folder.item_id,
           providers,
           hidePlayed,
+          includeNextInCollection,
         )
         .catch((err) => {
           console.error(

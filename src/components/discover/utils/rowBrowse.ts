@@ -10,6 +10,7 @@ export interface RowFilters {
   // the provider instances to keep items of, all when left out
   providers?: string[];
   hidePlayed?: boolean;
+  includeNextInCollection?: boolean;
 }
 
 export const rowBrowsePath = (
@@ -23,6 +24,9 @@ export const rowBrowsePath = (
     params.push(`providers=${ids.join(",")}`);
   }
   if (filters.hidePlayed) params.push("hide_played=true");
+  if (filters.includeNextInCollection) {
+    params.push("include_next_in_collection=true");
+  }
   return params.length ? `${path}?${params.join("&")}` : path;
 };
 

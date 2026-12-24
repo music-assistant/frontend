@@ -1520,6 +1520,8 @@ export interface RecommendationFolder extends BrowseFolder {
   type: RecommendationFolderType;
   supports_provider_filter: boolean;
   supports_hide_played: boolean;
+  // missing on servers that cannot add the next audiobook of a collection
+  supports_include_next_in_collection?: boolean;
 }
 
 // computed over all items of a collection, also when it holds a filtered subset

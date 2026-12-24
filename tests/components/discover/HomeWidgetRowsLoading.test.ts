@@ -101,6 +101,7 @@ describe("Discover first load", () => {
         FOLDER.item_id,
         undefined,
         false,
+        false,
       );
     },
   );

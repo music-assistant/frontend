@@ -13,6 +13,11 @@ describe("browsePathWithoutFilters", () => {
         "discover://recs/recently_added_albums?providers=a,b&hide_played=true",
       ),
     ).toBe("discover://recs/recently_added_albums");
+    expect(
+      browsePathWithoutFilters(
+        "discover://recs/in_progress?providers=a&include_next_in_collection=true",
+      ),
+    ).toBe("discover://recs/in_progress");
   });
 
   it("keeps a question mark that is part of the row id", () => {
