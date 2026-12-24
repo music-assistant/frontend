@@ -16,7 +16,7 @@ type AnyItem = MediaItemType | ItemMapping;
 // home screen). Exported so non-media cards (e.g. AI Radio shows) can use
 // the same fallback treatment.
 export const bannerArtwork = new URL(
-  "@/assets/logo/banner-no-logo.png",
+  "@/assets/logo/banner-no-logo.webp",
   import.meta.url,
 ).href;
 
