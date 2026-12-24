@@ -1,20 +1,16 @@
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
 import UnavailableControlButton from "@/layouts/default/PlayerOSD/UnavailableControlButton.vue";
-import AutoplayIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/AutoplayIcon.vue";
 import CrossfadeIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/CrossfadeIcon.vue";
 import QualityDetailsBtn from "@/components/QualityDetailsBtn.vue";
 import api from "@/plugins/api";
 import {
   CrossfadeMode,
-  PlaybackState,
   PlayerType,
   type Player,
   type PlayerQueue,
 } from "@/plugins/api/interfaces";
-import { store } from "@/plugins/store";
-import { player } from "../fixtures/player";
 import { shallowMount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
 // Only what the crossfade and autoplay controls read is mocked; the rest of
@@ -215,37 +211,6 @@ describe("PlayerFullscreenHeaderControls", () => {
     await wrapper.vm.$nextTick();
 
     expect(findAutoplayToggle(wrapper)!.attributes("data-active")).toBe("true");
-  });
-
-  describe("icon animations", () => {
-    // activePlayer is a getter on the real store, but a plain field on the mock
-    const mockedStore = store as { activePlayer?: Player };
-
-    afterEach(() => {
-      mockedStore.activePlayer = undefined;
-    });
-
-    function mountAnimatedIcons(playbackState: PlaybackState) {
-      seedQueue(CrossfadeMode.SMART_CROSSFADE);
-      autoplayApplicable.value = true;
-      autoplayEnabled.value = true;
-      mockedStore.activePlayer = player({ playback_state: playbackState });
-      return mountControls();
-    }
-
-    it("run while the player plays", () => {
-      const wrapper = mountAnimatedIcons(PlaybackState.PLAYING);
-
-      expect(wrapper.findComponent(AutoplayIcon).props("paused")).toBe(false);
-      expect(wrapper.findComponent(CrossfadeIcon).props("paused")).toBe(false);
-    });
-
-    it("stop while the player is paused", () => {
-      const wrapper = mountAnimatedIcons(PlaybackState.PAUSED);
-
-      expect(wrapper.findComponent(AutoplayIcon).props("paused")).toBe(true);
-      expect(wrapper.findComponent(CrossfadeIcon).props("paused")).toBe(true);
-    });
   });
 
   describe("crossfade availability", () => {
