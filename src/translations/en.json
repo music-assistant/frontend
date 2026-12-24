@@ -3830,7 +3830,10 @@
     "provider_pages": {
         "heading": "Extras",
         "home_network": "The page opened on the home network address of Music Assistant, so it only loads while you are at home.",
-        "unavailable": "The page can only open on your home network, but the home network address of Music Assistant is unknown."
+        "unavailable": "The page can only open on your home network, but the home network address of Music Assistant is unknown.",
+        "open_in_window": "Open in its own window",
+        "left": "This page left Music Assistant",
+        "failed": "This page could not be loaded"
     },
     "recent_searches": "Recent searches",
     "command_center_navigate": "navigate",

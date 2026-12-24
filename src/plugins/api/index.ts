@@ -1969,11 +1969,18 @@ export class MusicAssistantApi {
     });
   }
 
-  public getItemByUri(uri: string): Promise<MediaItemType> {
+  public getItemByUri(
+    uri: string,
+    options?: CommandOptions,
+  ): Promise<MediaItemType> {
     // Get single music item providing a mediaitem uri.
-    return this.sendCommand("music/item_by_uri", {
-      uri,
-    });
+    return this.sendCommand(
+      "music/item_by_uri",
+      {
+        uri,
+      },
+      options,
+    );
   }
 
   public refreshItem(
@@ -4554,6 +4561,31 @@ export class MusicAssistantApi {
         (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (num / 4)))
       ).toString(16);
     });
+  }
+
+  /**
+   * Send an HTTP request to the server over the Remote Access connection. It
+   * fails on any other connection.
+   *
+   * @param method - The request method.
+   * @param path - The path on the server, query included.
+   * @param headers - The request headers.
+   * @param body - The request body, if any.
+   */
+  public async sendHttpProxyRequest(
+    method: string,
+    path: string,
+    headers: Record<string, string>,
+    body?: Uint8Array,
+  ): Promise<{
+    status: number;
+    headers: Record<string, string>;
+    body: Uint8Array;
+  }> {
+    if (!this.transport?.sendHttpProxyRequest) {
+      throw new Error("Not connected over Remote Access");
+    }
+    return this.transport.sendHttpProxyRequest(method, path, headers, body);
   }
 
   /**

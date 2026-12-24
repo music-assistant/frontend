@@ -1,7 +1,10 @@
 // The pages provider instances serve, as the app's main menu lists them. A
 // manifest may come from outside the project, so what it says is only ever
-// shown as text, and a page only ever opens in a tab of its own.
+// shown as text, and a page only ever runs sandboxed: in the app's frame
+// (helpers/provider-page) or in a tab of its own.
+import { detailRoute } from "@/helpers/author_narrator";
 import { isHomeAssistantIngressSession } from "@/helpers/ingress";
+import { PAGE_ORIGIN } from "@/helpers/provider-page/document";
 import { isPlainIconName } from "@/helpers/provider_menu_actions";
 import { openLinkInNewTab } from "@/helpers/utils";
 import { api } from "@/plugins/api";
@@ -11,7 +14,19 @@ import type {
   Scope,
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
+import router from "@/plugins/router";
+import { type RouteLocationNormalized, stringifyQuery } from "vue-router";
 import { toast } from "vue-sonner";
+
+/**
+ * The first server schema whose Remote Access carries a request's body, which
+ * a page in the app needs. It must match the server's API_SCHEMA_VERSION of
+ * that change.
+ */
+export const PAGES_IN_APP_SCHEMA_VERSION = 138;
+
+/** The name of the app's route that shows a provider page. */
+export const PROVIDER_PAGE_ROUTE = "provider-page";
 
 /** A page the main menu offers. */
 export interface ProviderPageEntry {
@@ -65,8 +80,31 @@ export const getProviderPageEntries = (
     );
 };
 
+/** Whether the connected server lets provider pages open inside the app. */
+export const opensPagesInApp = (): boolean =>
+  (api.serverInfo.value?.schema_version ?? 0) >= PAGES_IN_APP_SCHEMA_VERSION;
+
 /**
- * Open the page a provider instance serves, in a new tab. On a direct
+ * Open the page a provider instance serves: inside the app where the server
+ * lets it, else in a new tab.
+ *
+ * @param instanceId - The provider instance that serves the page.
+ * @param path - A relative path (query allowed) inside the page to open it at;
+ *   a path that could leave the page opens the page itself.
+ */
+export const openProviderPage = async (
+  instanceId: string,
+  path = "",
+): Promise<void> => {
+  if (!opensPagesInApp()) return openProviderPageWindow(instanceId, path);
+  const url = new URL(isPagePath(path) ? path : "", `${PAGE_ORIGIN}/`);
+  await router.push(
+    `/${PROVIDER_PAGE_ROUTE}/${encodeURIComponent(instanceId)}/${url.pathname.slice(1)}${url.search}`,
+  );
+};
+
+/**
+ * Open the page a provider instance serves in a new tab. On a direct
  * connection it opens on the server's address; under Home Assistant Ingress
  * or over Remote Access on the server's home network address, which the user
  * is told. A failure is reported by the api.
@@ -75,7 +113,7 @@ export const getProviderPageEntries = (
  * @param path - A relative path (query allowed) inside the page to open it at;
  *   a path that could leave the page opens the page itself.
  */
-export const openProviderPage = async (
+export const openProviderPageWindow = async (
   instanceId: string,
   path = "",
 ): Promise<void> => {
@@ -102,6 +140,55 @@ export const openProviderPage = async (
   }
   openLinkInNewTab(pageUrl(address, path, internalUrl));
   toast.info($t("provider_pages.home_network"));
+};
+
+/**
+ * The path, query included, of the provider page a route of the app shows.
+ *
+ * @param route - A route of a provider page.
+ */
+export const routePagePath = (
+  route: Pick<RouteLocationNormalized, "path" | "query">,
+): string => {
+  // the route keeps the path percent encoded, as the page asked for it
+  const pathname = route.path.split("/").slice(3).join("/");
+  const query = stringifyQuery(route.query);
+  return query ? `${pathname}?${query}` : pathname;
+};
+
+/**
+ * Go to a path of the app, as a provider page asks. A path only the not-found
+ * route matches and a provider page are refused. Returns whether it went
+ * there.
+ *
+ * @param path - The path of the app, such as `/albums`.
+ */
+export const navigateFromPage = async (path: string): Promise<boolean> => {
+  if (!path.startsWith("/")) return false;
+  const route = router.resolve(path);
+  if (
+    !route.matched.length ||
+    route.name === "not-found" ||
+    route.name === PROVIDER_PAGE_ROUTE
+  ) {
+    return false;
+  }
+  return !(await router.push(route));
+};
+
+/**
+ * Open the view of the item a uri names, as a provider page asks. The server
+ * resolves the uri for the user. Returns whether the view opened.
+ *
+ * @param uri - The item's uri.
+ */
+export const openItemFromPage = async (uri: string): Promise<boolean> => {
+  try {
+    const item = await api.getItemByUri(uri, { suppressGlobalError: true });
+    return !(await router.push(detailRoute(item)));
+  } catch {
+    return false;
+  }
 };
 
 // A path stays inside the page: it names no other origin and climbs out of

@@ -641,11 +641,13 @@ export class WebRTCTransport extends BaseTransport {
    * :param method: HTTP method (GET, POST, etc.)
    * :param path: Request path including query string
    * :param headers: Request headers
+   * :param body: Request body, which has to fit in one message
    */
   async sendHttpProxyRequest(
     method: string,
     path: string,
     headers: Record<string, string> = {},
+    body?: Uint8Array,
   ): Promise<{
     status: number;
     headers: Record<string, string>;
@@ -696,6 +698,7 @@ export class WebRTCTransport extends BaseTransport {
       method,
       path,
       headers,
+      ...(body && { body: this.bytesToBase64(body) }),
     };
 
     channel.send(JSON.stringify(request));

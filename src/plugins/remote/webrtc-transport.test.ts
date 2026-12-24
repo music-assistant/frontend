@@ -249,3 +249,50 @@ describe("WebRTCTransport.send chunking", () => {
     expect(send).toHaveBeenCalled();
   });
 });
+
+describe("WebRTCTransport.sendHttpProxyRequest", () => {
+  const setup = () => {
+    vi.useFakeTimers();
+    const transport = makeTransport();
+    const send = vi.fn();
+    (transport as unknown as TransportInternals).dataChannel = {
+      readyState: "open",
+      send,
+    };
+    const sent = () => JSON.parse(send.mock.calls[0][0] as string);
+    return { transport, sent };
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("sends a request body base64 encoded", () => {
+    const { transport, sent } = setup();
+
+    void transport
+      .sendHttpProxyRequest(
+        "POST",
+        "/provider_page/abc/api",
+        { "content-type": "application/json" },
+        new TextEncoder().encode('{"a":1}'),
+      )
+      .catch(() => {});
+
+    expect(sent()).toMatchObject({
+      type: "http-proxy-request",
+      method: "POST",
+      path: "/provider_page/abc/api",
+      headers: { "content-type": "application/json" },
+      body: btoa('{"a":1}'),
+    });
+  });
+
+  it("sends no body for a request without one", () => {
+    const { transport, sent } = setup();
+
+    void transport.sendHttpProxyRequest("GET", "/imageproxy").catch(() => {});
+
+    expect(sent()).not.toHaveProperty("body");
+  });
+});

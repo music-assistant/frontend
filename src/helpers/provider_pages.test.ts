@@ -1,14 +1,22 @@
 import {
   getProviderPageEntries,
+  navigateFromPage,
+  openItemFromPage,
   openProviderPage,
+  opensPagesInApp,
+  PAGES_IN_APP_SCHEMA_VERSION,
+  routePagePath,
 } from "@/helpers/provider_pages";
 import {
+  MediaType,
+  type MediaItemType,
   type ProviderInstance,
   type ProviderManifest,
   type ProviderPage,
   ProviderType,
   Scope,
 } from "@/plugins/api/interfaces";
+import router from "@/plugins/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { providerInstance } from "../../tests/fixtures/providerInstance";
@@ -18,8 +26,14 @@ const { apiMock, ingressMock, toastMock } = vi.hoisted(() => ({
   apiMock: {
     baseUrl: "",
     isRemoteConnection: { value: false },
-    serverInfo: { value: { internal_url: null as string | null } },
+    serverInfo: {
+      value: {
+        internal_url: null as string | null,
+        schema_version: undefined as number | undefined,
+      },
+    },
     openProviderPage: vi.fn<(instanceId: string) => Promise<string>>(),
+    getItemByUri: vi.fn(),
   },
   ingressMock: vi.fn(() => false),
   toastMock: { info: vi.fn(), warning: vi.fn() },
@@ -31,6 +45,26 @@ vi.mock("@/plugins/api", () => ({ api: apiMock }));
 vi.mock("@/helpers/ingress", () => ({
   isHomeAssistantIngressSession: ingressMock,
 }));
+vi.mock("@/plugins/router", async () => {
+  const { createMemoryHistory, createRouter } =
+    await vi.importActual<typeof import("vue-router")>("vue-router");
+  const view = { template: "<div />" };
+  return {
+    default: createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: "/", name: "discover", component: view },
+        { path: "/albums/:provider/:itemId", name: "album", component: view },
+        {
+          path: "/provider-page/:instanceId/:path(.*)*",
+          name: "provider-page",
+          component: view,
+        },
+        { path: "/:pathMatch(.*)*", name: "not-found", component: view },
+      ],
+    }),
+  };
+});
 
 const STATS: ProviderPage = {
   label: "Listening stats",
@@ -137,7 +171,10 @@ describe("openProviderPage", () => {
     vi.clearAllMocks();
     apiMock.baseUrl = "http://ma.local:8095";
     apiMock.isRemoteConnection = ref(false);
-    apiMock.serverInfo.value = { internal_url: HOME_ADDRESS };
+    apiMock.serverInfo.value = {
+      internal_url: HOME_ADDRESS,
+      schema_version: PAGES_IN_APP_SCHEMA_VERSION - 1,
+    };
     apiMock.openProviderPage.mockResolvedValue(ADDRESS);
     ingressMock.mockReturnValue(false);
     click = vi
@@ -185,7 +222,7 @@ describe("openProviderPage", () => {
 
   it("opens nothing without a home network address, and says so", async () => {
     apiMock.isRemoteConnection.value = true;
-    apiMock.serverInfo.value = { internal_url: null };
+    apiMock.serverInfo.value.internal_url = null;
 
     await openProviderPage("stats");
 
@@ -248,6 +285,103 @@ describe("openProviderPage", () => {
     expect(opened()).toEqual([]);
     expect(toastMock.info).not.toHaveBeenCalled();
     expect(toastMock.warning).not.toHaveBeenCalled();
+  });
+});
+
+describe("pages inside the app", () => {
+  const current = () => router.currentRoute.value;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    apiMock.serverInfo.value = {
+      internal_url: HOME_ADDRESS,
+      schema_version: PAGES_IN_APP_SCHEMA_VERSION,
+    };
+    await router.push("/");
+  });
+
+  it.each([
+    [PAGES_IN_APP_SCHEMA_VERSION, true],
+    [PAGES_IN_APP_SCHEMA_VERSION + 1, true],
+    [PAGES_IN_APP_SCHEMA_VERSION - 1, false],
+    [undefined, false],
+  ])("open on a server of schema %s: %s", (schemaVersion, inApp) => {
+    apiMock.serverInfo.value.schema_version = schemaVersion;
+
+    expect(opensPagesInApp()).toBe(inApp);
+  });
+
+  it("open on the app's route, at the path and query of the page", async () => {
+    await openProviderPage("tonie--1", "add?uri=library%3A%2F%2Ftrack%2F5");
+
+    expect(current().name).toBe("provider-page");
+    expect(current().params.instanceId).toBe("tonie--1");
+    expect(current().query).toEqual({ uri: "library://track/5" });
+    expect(apiMock.openProviderPage).not.toHaveBeenCalled();
+    const [pathname, search] = routePagePath(current()).split("?");
+    expect(pathname).toBe("add");
+    expect(new URLSearchParams(search).get("uri")).toBe("library://track/5");
+  });
+
+  it("open at their root for a path that could leave the page", async () => {
+    await openProviderPage("tonie--1", "../../api");
+
+    expect(current().path).toBe("/provider-page/tonie--1/");
+    expect(routePagePath(current())).toBe("");
+  });
+
+  it.each([
+    ["/provider-page/tonie--1/chapters/", "chapters/"],
+    ["/provider-page/tonie--1/a%20b/c", "a%20b/c"],
+    ["/provider-page/tonie--1", ""],
+  ])("keep the path of the route %s as %s", async (path, pagePath) => {
+    await router.push(path);
+
+    expect(routePagePath(current())).toBe(pagePath);
+  });
+
+  describe("navigate", () => {
+    it("goes to a path of the app", async () => {
+      expect(await navigateFromPage("/albums/library/12")).toBe(true);
+
+      expect(current().name).toBe("album");
+    });
+
+    it.each([
+      ["a path without its leading slash", "albums/library/12"],
+      ["an external url", "https://example.org/albums"],
+      ["a path no route of the app has", "/nothing/here"],
+      ["another provider page", "/provider-page/other--1/"],
+    ])("refuses %s", async (_case, path) => {
+      expect(await navigateFromPage(path)).toBe(false);
+
+      expect(current().name).toBe("discover");
+    });
+  });
+
+  describe("openItem", () => {
+    it("opens the view of the item the server resolves the uri to", async () => {
+      apiMock.getItemByUri.mockResolvedValue({
+        item_id: "12",
+        provider: "library",
+        media_type: MediaType.ALBUM,
+      } as MediaItemType);
+
+      expect(await openItemFromPage("library://album/12")).toBe(true);
+
+      expect(apiMock.getItemByUri).toHaveBeenCalledWith("library://album/12", {
+        suppressGlobalError: true,
+      });
+      expect(current().fullPath).toBe("/albums/library/12");
+    });
+
+    it("answers false for a uri the server cannot resolve", async () => {
+      apiMock.getItemByUri.mockRejectedValue(new Error("not found"));
+
+      expect(await openItemFromPage("library://album/404")).toBe(false);
+
+      expect(current().name).toBe("discover");
+    });
   });
 });
 
