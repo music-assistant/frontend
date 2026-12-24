@@ -46,6 +46,7 @@ const {
   mockRouterPush,
   mockRouterReplace,
   mockSetPreference,
+  mockSwitchLocale,
   proxyState,
   routeState,
   storeMock,
@@ -136,6 +137,7 @@ const {
     mockRouterPush: vi.fn(),
     mockRouterReplace: vi.fn(),
     mockSetPreference: vi.fn(),
+    mockSwitchLocale: vi.fn<(locale: string) => Promise<void>>(),
     proxyState: { isReady: { value: true } },
     routeState: {
       current: null as { meta: Record<string, unknown> } | null,
@@ -282,7 +284,10 @@ vi.mock("@/plugins/i18n", async () => {
   i18nMock.global.locale = ref(i18nMock.global.locale.value);
   return {
     i18n: i18nMock,
+    AVAILABLE_LOCALES: ["en", "nl"],
     canonicalizeLocale: (locale: string) => locale.replaceAll("_", "-"),
+    resolveLocale: (locale: string) => locale,
+    switchLocale: mockSwitchLocale,
   };
 });
 
@@ -386,6 +391,9 @@ describe("App initialization", () => {
     mockProxySetTransport.mockResolvedValue(undefined);
     mockPruneStaleProviderFilters.mockResolvedValue(undefined);
     mockRefreshCurrentUser.mockResolvedValue(true);
+    mockSwitchLocale.mockImplementation(async (locale) => {
+      i18nMock.global.locale.value = locale;
+    });
     apiMock.getRoles.mockResolvedValue([]);
     haStateMock.isSubscribed = false;
     haStateMock.kioskModeEnabled = false;
@@ -1481,6 +1489,40 @@ describe("App initialization", () => {
     await flushPromises();
     expect(apiMock.requireAuthentication).toHaveBeenCalledOnce();
     expect(apiMock.getCurrentUserInfo).toHaveBeenCalledOnce();
+  });
+
+  it("starts the app in the language of the account", async () => {
+    const download = createDeferred();
+    mockSwitchLocale.mockImplementation(async (locale) => {
+      await download.promise;
+      i18nMock.global.locale.value = locale;
+    });
+    apiMock.getCurrentUserInfo.mockResolvedValue(
+      user({ preferences: { language: "nl" } }),
+    );
+
+    wrapper = mountAppWithoutSettling();
+    await flushPromises();
+    expect(mockSwitchLocale).toHaveBeenCalledWith("nl");
+    expect(apiMock.fetchState).not.toHaveBeenCalled();
+    expect(apiMock.state.value).toBe("authenticated");
+
+    download.resolve();
+    await flushPromises();
+    expect(apiMock.state.value).toBe("initialized");
+    // the server localizes the state for the locale it was told before
+    expect(apiMock.setLocale).toHaveBeenCalledWith("nl");
+    expect(apiMock.setLocale).toHaveBeenCalledBefore(apiMock.fetchState);
+  });
+
+  it("leaves the language alone on an account without one", async () => {
+    apiMock.getCurrentUserInfo.mockResolvedValue(
+      user({ preferences: { language: "auto" } }),
+    );
+
+    wrapper = await mountApp();
+
+    expect(mockSwitchLocale).not.toHaveBeenCalled();
   });
 
   it("pushes a locale change to the server", async () => {
