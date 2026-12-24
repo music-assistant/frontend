@@ -372,6 +372,7 @@
                     "notch": "Notch"
                 },
                 "import_apo": "Import APO\/REW Preset",
+                "import_apo_empty": "This file has no equalizer bands or preamp to import",
                 "export_apo": "Export APO Preset",
                 "preamp": "Preamp",
                 "add_band_channel": "Add Band ({channel} only)",
@@ -407,16 +408,22 @@
                 "safety_limiter": "Safety Limiter",
                 "compressor": "Compressor",
                 "high_low_pass": "High\/Low-pass",
-                "loudness": "Loudness"
+                "loudness": "Loudness",
+                "speaker_distance": "Speaker distance"
             },
             "channels": {
                 "ALL": "All",
-                "FL": "Left",
-                "FR": "Right"
+                "unknown": "Unknown speaker"
             },
             "channels_compact": {
                 "FL": "L",
-                "FR": "R"
+                "FR": "R",
+                "FC": "C",
+                "LFE": "LFE",
+                "SL": "SL",
+                "SR": "SR",
+                "BL": "RL",
+                "BR": "RR"
             },
             "presets": {
                 "load": "Load DSP preset",
@@ -463,6 +470,9 @@
             "convolution": {
                 "help": "Reshapes the sound using a recorded impulse response, for example to correct a room or speaker, or to simulate headphones. Keep the gain at zero or lower, because an impulse response can make the sound louder.",
                 "impulse_response": "Impulse Response",
+                "stereo_stream": "Impulse response for stereo streams",
+                "stereo_stream_help": "Used when the player gets a stereo stream, for example while it plays in a group.",
+                "speaker_responses": "Impulse response per speaker",
                 "none": "None selected",
                 "missing": "Unavailable impulse response",
                 "manage_irs": "Manage IR Files",
@@ -521,7 +531,12 @@
                     "12": "Gentle",
                     "24": "Medium",
                     "48": "Steep"
-                }
+                },
+                "channel": "This filter will be applied to",
+                "channel_lfe_help": "On a 5.1 or 7.1 stream, All leaves the subwoofer channel alone. To filter that channel, pick Subwoofer."
+            },
+            "speaker_distance": {
+                "help": "Enter how far each speaker is from where you listen. The nearer speakers are then delayed, so the sound of every speaker reaches you at the same moment. A speaker left at 0 is not delayed."
             }
         },
         "providers_total": "{count} total | {count} total",
@@ -1229,7 +1244,11 @@
                 "front_left": "Left",
                 "front_right": "Right",
                 "front_center": "Center",
-                "lfe": "Subwoofer"
+                "lfe": "Subwoofer",
+                "side_left": "Surround left",
+                "side_right": "Surround right",
+                "back_left": "Rear left",
+                "back_right": "Rear right"
             },
             "main_speaker": "Speaker",
             "this_speaker": "{0} (this speaker)",
@@ -1824,6 +1843,8 @@
             "dsp_preset_label": "DSP preset",
             "loudness": "Loudness: +{0} dB bass",
             "loudness_none": "Loudness: no added bass",
+            "speaker_delays": "Speaker distance",
+            "speaker_delay": "{0}: {1} ms",
             "dsp_title": "DSP",
             "bit_perfect_badge": "Bit-perfect",
             "bit_perfect_detail": "Bit-perfect: decoded source samples reach the output unchanged.",

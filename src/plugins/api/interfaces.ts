@@ -9,6 +9,13 @@ export enum AudioChannel {
   ALL = "ALL",
   FL = "FL",
   FR = "FR",
+  FC = "FC",
+  LFE = "LFE",
+  BL = "BL",
+  BR = "BR",
+  SL = "SL",
+  SR = "SR",
+  UNKNOWN = "unknown",
 }
 
 export enum DSPFilterType {
@@ -24,6 +31,7 @@ export enum DSPFilterType {
   STEREO_WIDTH = "stereo_width",
   CROSSFEED = "crossfeed",
   LOUDNESS = "loudness",
+  SPEAKER_DISTANCE = "speaker_distance",
 }
 
 export enum HighLowPassMode {
@@ -115,6 +123,8 @@ export interface HighLowPassFilter extends DSPFilterBase {
   mode: HighLowPassMode;
   frequency: number;
   slope: HighLowPassSlope;
+  // on a 5.1 or 7.1 stream ALL leaves the LFE alone
+  channel: AudioChannel;
 }
 
 // Applies a stored impulse response to the audio. `ir_id` references an entry
@@ -125,6 +135,16 @@ export interface ConvolutionFilter extends DSPFilterBase {
   type: DSPFilterType.CONVOLUTION;
   ir_id: string;
   gain: number;
+  // the impulse response of each speaker of a 5.1 or 7.1 stream, which leaves `ir_id` out; a
+  // speaker without one is not convolved
+  per_channel_irs: Partial<Record<AudioChannel, string>>;
+}
+
+// Distance from the listener to each speaker, in metres (0..50). The nearest speaker gets
+// the largest delay and the farthest none; a speaker without a distance is not delayed.
+export interface SpeakerDistanceFilter extends DSPFilterBase {
+  type: DSPFilterType.SPEAKER_DISTANCE;
+  distances: Partial<Record<AudioChannel, number>>;
 }
 
 // Metadata of a stored impulse response. Everything but `name` is probed from
@@ -170,7 +190,8 @@ export type DSPFilter =
   | ConvolutionFilter
   | StereoWidthFilter
   | CrossfeedFilter
-  | LoudnessFilter;
+  | LoudnessFilter
+  | SpeakerDistanceFilter;
 
 // Main DSP chain configuration
 export interface DSPConfig {
@@ -1615,6 +1636,9 @@ export interface AudioDSPDetails {
   // the bass loudness adds at the player's current volume, null when no loudness plays; the
   // loudness filter itself is left out of the filters
   loudness_bass_db: number | null;
+  // the delay in milliseconds the speaker distances give each speaker, empty when none is
+  // delayed; the speaker distance filter itself is left out of the filters
+  speaker_delays_ms: Partial<Record<AudioChannel, number>>;
   // the saved room correction that plays on this output, null while a measurement previews one
   room_correction_name: string | null;
 }

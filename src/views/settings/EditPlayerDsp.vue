@@ -185,6 +185,7 @@
                 dsp.filters[selectedStage].type === DSPFilterType.PARAMETRIC_EQ
               "
               v-model="dsp.filters[selectedStage] as ParametricEQFilter"
+              :speakers="speakers"
             />
             <DSPToneControl
               v-else-if="
@@ -242,12 +243,22 @@
                 dsp.filters[selectedStage].type === DSPFilterType.HIGH_LOW_PASS
               "
               v-model="dsp.filters[selectedStage] as HighLowPassFilter"
+              :speakers="speakers"
             />
             <DSPConvolution
               v-else-if="
                 dsp.filters[selectedStage].type === DSPFilterType.CONVOLUTION
               "
               v-model="dsp.filters[selectedStage] as ConvolutionFilter"
+              :speakers="speakers"
+            />
+            <DSPSpeakerDistance
+              v-else-if="
+                dsp.filters[selectedStage].type ===
+                DSPFilterType.SPEAKER_DISTANCE
+              "
+              v-model="dsp.filters[selectedStage] as SpeakerDistanceFilter"
+              :speakers="speakers"
             />
             <DSPStereoWidth
               v-else-if="
@@ -392,9 +403,16 @@ import {
   type CompressorFilter,
   type HighLowPassFilter,
   type LoudnessFilter,
+  type SpeakerDistanceFilter,
   HighLowPassMode,
   EventType,
+  AudioChannel,
 } from "@/plugins/api/interfaces";
+import {
+  layoutSpeakers,
+  outputChannelLayout,
+  type OutputChannelLayout,
+} from "@/helpers/dspChannels";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import DSPPipeline from "@/components/dsp/DSPPipeline.vue";
 import DSPSlider from "@/components/dsp/DSPSlider.vue";
@@ -411,6 +429,7 @@ import { COMPRESSOR_PRESETS } from "@/components/dsp/compressorPresets";
 import { DEFAULT_HIGH_PASS_FREQUENCY } from "@/components/dsp/highLowPass";
 import DSPHelp from "@/components/dsp/DSPHelp.vue";
 import DSPLoudness from "@/components/dsp/DSPLoudness.vue";
+import DSPSpeakerDistance from "@/components/dsp/DSPSpeakerDistance.vue";
 import {
   ArrowDown,
   ArrowUp,
@@ -470,10 +489,12 @@ const STEREO_ONLY_FILTER_TYPES = [
   DSPFilterType.BALANCE,
   DSPFilterType.STEREO_WIDTH,
   DSPFilterType.CROSSFEED,
-  DSPFilterType.CONVOLUTION,
 ];
-// the values of the "Output channel mode" setting that play more than two channels
-const MULTI_CHANNEL_OUTPUT_MODES = ["5.1", "7.1"];
+// the server allows one filter of each of these types per list
+const SINGLE_FILTER_TYPES = [
+  DSPFilterType.LOUDNESS,
+  DSPFilterType.SPEAKER_DISTANCE,
+];
 
 const { t } = useI18n();
 const route = useRoute();
@@ -491,8 +512,10 @@ const {
 } = useDSPApplying(() => props.playerId);
 const { getPresetName, presets: dspPresets } = useDSPPresets();
 const selectedStage = ref<number | null>(null);
-// any output of the player is set to play 5.1 or 7.1
-const multiChannelOutput = ref(false);
+// the layout of the player's stream, after the "Output channel mode" of its outputs
+const outputLayout = ref<OutputChannelLayout>("stereo");
+const multiChannelOutput = computed(() => outputLayout.value !== "stereo");
+const speakers = computed(() => layoutSpeakers(outputLayout.value));
 const showAddFilterDialog = ref(false);
 const showSavePresetDialog = ref(false);
 const newFilterType = ref(DSPFilterType.PARAMETRIC_EQ);
@@ -543,17 +566,18 @@ const latestPlayerOperationVersions = new Map<string, number>();
 let pendingPresetApply: PresetApplyContext | undefined;
 
 let unsubPlayerDSP: (() => void) | undefined = undefined;
+let unsubPlayerConfig: (() => void) | undefined = undefined;
+// only the newest read of the player config sets the layout
+let layoutRequestId = 0;
 
 const filterTypes = computed(() =>
   Object.values(DSPFilterType)
     .map((value) => ({
       value,
       title: t(`settings.dsp.types.${value}`),
-      // the server allows one loudness filter per list
       added:
-        value === DSPFilterType.LOUDNESS &&
-        !!dsp.value &&
-        !!loudnessFilter(dsp.value),
+        SINGLE_FILTER_TYPES.includes(value) &&
+        !!dsp.value?.filters.some((filter) => filter.type === value),
     }))
     .sort((a, b) => a.title.localeCompare(b.title)),
 );
@@ -649,6 +673,7 @@ const addFilter = () => {
         mode: HighLowPassMode.HIGH_PASS,
         frequency: DEFAULT_HIGH_PASS_FREQUENCY,
         slope: 12,
+        channel: AudioChannel.ALL,
       };
       break;
     case DSPFilterType.CONVOLUTION:
@@ -659,6 +684,14 @@ const addFilter = () => {
         type: DSPFilterType.CONVOLUTION,
         ir_id: "",
         gain: 0,
+        per_channel_irs: {},
+      };
+      break;
+    case DSPFilterType.SPEAKER_DISTANCE:
+      filter = {
+        enabled: true,
+        type: DSPFilterType.SPEAKER_DISTANCE,
+        distances: {},
       };
       break;
     case DSPFilterType.STEREO_WIDTH:
@@ -903,18 +936,17 @@ watch(
 
 watch(
   () => props.playerId,
-  async (playerId) => {
-    multiChannelOutput.value = false;
+  (playerId) => {
+    if (unsubPlayerConfig) unsubPlayerConfig();
+    layoutRequestId += 1;
+    outputLayout.value = "stereo";
     if (!playerId) return;
-    const config = await api.getPlayerConfig(playerId).catch(() => undefined);
-    if (!config || props.playerId !== playerId) return;
-    // the native output has the bare key, every other output its protocol-prefixed copy
-    multiChannelOutput.value = Object.values(config.values).some(
-      (entry) =>
-        (entry.key === "output_channels" ||
-          entry.key.endsWith("||protocol||output_channels")) &&
-        MULTI_CHANNEL_OUTPUT_MODES.includes(String(entry.value)),
+    unsubPlayerConfig = api.subscribe(
+      EventType.PLAYER_CONFIG_UPDATED,
+      () => void loadOutputLayout(playerId),
+      playerId,
     );
+    void loadOutputLayout(playerId);
   },
   { immediate: true },
 );
@@ -936,11 +968,29 @@ watch(
 
 onBeforeUnmount(() => {
   if (unsubPlayerDSP) unsubPlayerDSP();
+  if (unsubPlayerConfig) unsubPlayerConfig();
+  layoutRequestId += 1;
   flushScheduledManualSave();
   localConfigGeneration += 1;
   playerLoadRequestId += 1;
   pendingPresetApply = undefined;
 });
+
+async function loadOutputLayout(playerId: string): Promise<void> {
+  const requestId = ++layoutRequestId;
+  const config = await api.getPlayerConfig(playerId).catch(() => undefined);
+  if (!config || requestId !== layoutRequestId) return;
+  // the native output has the bare key, every other output its protocol-prefixed copy
+  outputLayout.value = outputChannelLayout(
+    Object.values(config.values)
+      .filter(
+        (entry) =>
+          entry.key === "output_channels" ||
+          entry.key.endsWith("||protocol||output_channels"),
+      )
+      .map((entry) => entry.value),
+  );
+}
 
 const scheduleSave = (newVal: DSPConfig) => {
   const playerId = props.playerId;
