@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref, type EffectScope } from "vue";
-import { useListingSearchToggle } from "./useListingSearchToggle";
+import { useListingSearchToggle } from "@/composables/useListingSearchToggle";
 
 const { storeMock } = vi.hoisted(() => ({
   storeMock: {
