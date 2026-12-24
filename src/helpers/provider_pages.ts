@@ -86,12 +86,11 @@ export const openProviderPage = async (
     // the api reports the failure itself
     return;
   }
-  if (isPagePath(path)) address += path;
   if (
     !api.isRemoteConnection.value &&
     !isHomeAssistantIngressSession(api.serverInfo.value)
   ) {
-    openLinkInNewTab(resolveAgainst(address, api.baseUrl));
+    openLinkInNewTab(pageUrl(address, path, api.baseUrl));
     return;
   }
   // Ingress and Remote Access cannot carry a page opened in its own tab, so
@@ -101,16 +100,19 @@ export const openProviderPage = async (
     toast.warning($t("provider_pages.unavailable"));
     return;
   }
-  openLinkInNewTab(resolveAgainst(address, internalUrl));
+  openLinkInNewTab(pageUrl(address, path, internalUrl));
   toast.info($t("provider_pages.home_network"));
 };
 
 // A path stays inside the page: it names no other origin and climbs out of
 // none of its folders, also not through an encoded slash, which a proxy such
-// as Home Assistant Ingress may decode before it resolves the path.
+// as Home Assistant Ingress may decode before it resolves the path, nor
+// through a control character or whitespace, which a browser drops or trims
+// as it parses a url.
 const isPagePath = (path: string): boolean => {
   const pathname = path.split(/[?#]/, 1)[0];
   return (
+    ![...path].some((char) => char <= " " || char === "\u007f") &&
     !/^[a-z][a-z\d+.-]*:/i.test(path) &&
     !/^[/\\]/.test(path) &&
     !/%(2f|5c)/i.test(pathname) &&
@@ -123,6 +125,15 @@ const isPagePath = (path: string): boolean => {
 const compareText = (a: string, b: string): number =>
   a.localeCompare(b, undefined, { sensitivity: "base" });
 
-// the page's address is relative to the server's, which may carry a base path
-const resolveAgainst = (page: string, base = ""): string =>
-  new URL(page, base.endsWith("/") ? base : `${base}/`).href;
+// The url of a path inside the page, or of the page itself for a path that
+// could leave it. The resolved url is checked once more against the page's
+// own address, so a url the browser reads differently cannot leave it either.
+const pageUrl = (address: string, path: string, base = ""): string => {
+  // the page's address is relative to the server's, which may carry a base path
+  const page = new URL(address, base.endsWith("/") ? base : `${base}/`);
+  const target = new URL(isPagePath(path) ? path : "", page);
+  return target.origin === page.origin &&
+    target.pathname.startsWith(page.pathname)
+    ? target.href
+    : page.href;
+};

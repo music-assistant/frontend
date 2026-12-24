@@ -219,7 +219,14 @@ describe("openProviderPage", () => {
     "..%2Fapi",
     "a%2fb",
     "a%5Cb",
-  ])("opens the page itself for the path %s", async (path) => {
+    ".\t./api",
+    ".\n./api",
+    "a/.\r./../api",
+    " ../api",
+    "\u0000../api",
+    "a b",
+    "a\u007fb",
+  ])("opens the page itself for the path %j", async (path) => {
     await openProviderPage("stats", path);
 
     expect(opened()).toEqual([`http://ma.local:8095/${ADDRESS}`]);
