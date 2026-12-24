@@ -141,7 +141,7 @@
             :aria-label="$t('autoplay')"
             @click="setAutoplay(!autoplayEnabled)"
           >
-            <AutoplayIcon :active="autoplayEnabled" />
+            <AutoplayIcon :active="autoplayEnabled" :paused="!isPlaying" />
             <span v-if="showLabel">{{ $t("autoplay") }}</span>
           </Button>
         </TooltipTrigger>
@@ -190,7 +190,7 @@
             :aria-label="$t('crossfade')"
             @click="toggleCrossfade"
           >
-            <CrossfadeIcon :smart="smartCrossfadeActive" />
+            <CrossfadeIcon :smart="smartCrossfadeActive" :paused="!isPlaying" />
             <span v-if="showLabel">{{ $t("crossfade") }}</span>
           </Button>
         </TooltipTrigger>
@@ -261,7 +261,7 @@ import {
   isQueueInfiniteStream,
   queueSourceCrossfadeProvider,
 } from "@/plugins/api/helpers";
-import { MediaType, PlayerType } from "@/plugins/api/interfaces";
+import { MediaType, PlaybackState, PlayerType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { AudioLines, Captions, Link2, MicVocal, Unlink2 } from "@lucide/vue";
@@ -327,6 +327,11 @@ const {
 // Phones get icon-only 32px controls so the row fits; desktop matches the
 // 36px hero buttons with their labels.
 const showLabel = computed(() => !store.mobileLayout);
+
+// the animated icons stand still while nothing plays, so an idle screen stays idle
+const isPlaying = computed(
+  () => store.activePlayer?.playback_state === PlaybackState.PLAYING,
+);
 
 // --- crossfade ---
 const crossfadeEnabled = computed(
