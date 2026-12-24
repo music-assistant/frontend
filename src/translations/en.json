@@ -1067,6 +1067,16 @@
             "label": "Show chapter progress",
             "description": "Show elapsed and remaining time for the current chapter of an audiobook or podcast episode instead of the whole item."
         },
+        "rewind_on_resume": {
+            "label": "Rewind on resume",
+            "description": "Go back a little when you continue an audiobook or podcast episode, on every player. The longer the pause, the further it rewinds, up to this amount after an hour.",
+            "options": {
+                "0": "Off",
+                "10": "Up to 10 seconds",
+                "30": "Up to 30 seconds",
+                "60": "Up to 1 minute"
+            }
+        },
         "click_action_artist": {
             "label": "Clicking an artist",
             "options": {

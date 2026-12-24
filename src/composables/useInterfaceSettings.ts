@@ -58,9 +58,10 @@ const PAGE_ENTRIES: Record<InterfaceSettingsPage, () => ConfigEntry[]> = {
 };
 
 // The volume slider, the click actions and the dashboards read these
-// reactively, so saving one takes effect immediately and a reload would achieve
-// nothing.
+// reactively, and only the server reads the rewind, so saving one takes effect
+// immediately and a reload would achieve nothing.
 const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
+  "rewind_on_resume",
   "volume_slider_mode",
   "volume_haptics",
   ...CLICK_ACTION_PREFERENCES.map(({ key }) => key),
@@ -220,6 +221,21 @@ function buildAccountEntries(): ConfigEntry[] {
       value:
         (store.currentUser?.preferences
           ?.audiobook_chapter_progress as boolean) ?? true,
+    },
+    {
+      // the server applies it, so it holds for playback started from any client
+      key: "rewind_on_resume",
+      type: ConfigEntryType.INTEGER,
+      label: "rewind_on_resume",
+      default_value: 0,
+      required: false,
+      options: [0, 10, 30, 60].map((seconds) => ({
+        title: String(seconds),
+        value: seconds,
+      })),
+      multi_value: false,
+      category: "audiobooks",
+      value: (store.currentUser?.preferences?.rewind_on_resume as number) ?? 0,
     },
     {
       key: "volume_slider_mode",
