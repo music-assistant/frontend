@@ -1165,6 +1165,9 @@ describe("SetupFlowDialog troubleshooting", () => {
       '[data-testid="problem-report-diagnostics"]',
     );
     expect(diagnostics.text()).toBe("settings.download_diagnostics");
+    expect(wrapper.get('[data-testid="problem-report-privacy"]').text()).toBe(
+      "settings.download_diagnostics_privacy",
+    );
     const github = wrapper.get('[data-testid="problem-report-github"]');
     expect(github.text()).toBe("settings.setup_flow.report_on_github");
     expect(github.attributes()).toMatchObject({
