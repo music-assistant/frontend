@@ -567,6 +567,8 @@ let pendingPresetApply: PresetApplyContext | undefined;
 
 let unsubPlayerDSP: (() => void) | undefined = undefined;
 let unsubPlayerConfig: (() => void) | undefined = undefined;
+// only the newest read of the player config sets the layout
+let layoutRequestId = 0;
 
 const filterTypes = computed(() =>
   Object.values(DSPFilterType)
@@ -936,6 +938,7 @@ watch(
   () => props.playerId,
   (playerId) => {
     if (unsubPlayerConfig) unsubPlayerConfig();
+    layoutRequestId += 1;
     outputLayout.value = "stereo";
     if (!playerId) return;
     unsubPlayerConfig = api.subscribe(
@@ -966,6 +969,7 @@ watch(
 onBeforeUnmount(() => {
   if (unsubPlayerDSP) unsubPlayerDSP();
   if (unsubPlayerConfig) unsubPlayerConfig();
+  layoutRequestId += 1;
   flushScheduledManualSave();
   localConfigGeneration += 1;
   playerLoadRequestId += 1;
@@ -973,8 +977,9 @@ onBeforeUnmount(() => {
 });
 
 async function loadOutputLayout(playerId: string): Promise<void> {
+  const requestId = ++layoutRequestId;
   const config = await api.getPlayerConfig(playerId).catch(() => undefined);
-  if (!config || props.playerId !== playerId) return;
+  if (!config || requestId !== layoutRequestId) return;
   // the native output has the bare key, every other output its protocol-prefixed copy
   outputLayout.value = outputChannelLayout(
     Object.values(config.values)

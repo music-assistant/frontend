@@ -1170,6 +1170,70 @@ describe("EditPlayerDsp speakers", () => {
       ),
     ).toBe(false);
   });
+
+  it("keeps the layout of a newer read when an older one answers late", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    const firstRead = Promise.withResolvers<PlayerConfig>();
+    apiMock.getPlayerConfig.mockReturnValueOnce(firstRead.promise);
+    const wrapper = await mountEditor();
+
+    apiMock.getPlayerConfig.mockResolvedValueOnce(
+      makePlayerConfig({ output_channels: "7.1" }),
+    );
+    emitEvent(EventType.PLAYER_CONFIG_UPDATED, {});
+    await flushPromises();
+    firstRead.resolve(makePlayerConfig({ output_channels: "5.1" }));
+    await flushPromises();
+
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR, FC, LFE, SL, SR, BL, BR]);
+  });
+
+  it("keeps the speakers it has when a read fails", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    apiMock.getPlayerConfig.mockRejectedValueOnce(new Error("offline"));
+    emitEvent(EventType.PLAYER_CONFIG_UPDATED, {});
+    await flushPromises();
+
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR, FC, LFE, SL, SR]);
+  });
+
+  it("follows only the player it shows after a switch", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    const firstPlayerRead = Promise.withResolvers<PlayerConfig>();
+    apiMock.getPlayerConfig.mockReturnValueOnce(firstPlayerRead.promise);
+    const wrapper = await mountEditor();
+
+    apiMock.getPlayerConfig.mockResolvedValueOnce(
+      makePlayerConfig({ output_channels: "7.1" }),
+    );
+    await wrapper.setProps({ playerId: "player-2" });
+    await flushPromises();
+    firstPlayerRead.resolve(makePlayerConfig({ output_channels: "5.1" }));
+    await flushPromises();
+
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR, FC, LFE, SL, SR, BL, BR]);
+    expect(playerConfigListeners()).toEqual(["player-2"]);
+  });
+
+  it("stops following the player's settings once it closes", async () => {
+    const wrapper = await mountEditor();
+    expect(playerConfigListeners()).toEqual(["player-1"]);
+
+    wrapper.unmount();
+
+    expect(playerConfigListeners()).toEqual([]);
+  });
 });
 
 describe("EditPlayerDsp add filter", () => {
@@ -1580,6 +1644,12 @@ function peqSpeakers(
   return wrapper
     .getComponent({ name: "DSPParametricEQ" })
     .props("speakers") as AudioChannel[];
+}
+
+function playerConfigListeners(): string[] {
+  return apiMock.listeners
+    .filter((listener) => listener.event === EventType.PLAYER_CONFIG_UPDATED)
+    .map((listener) => listener.objectId);
 }
 
 function addListTypes(
