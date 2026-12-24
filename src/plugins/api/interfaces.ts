@@ -576,6 +576,14 @@ export enum EventType {
   PLAYER_OPTIONS_UPDATED = "player_options_updated",
   DSP_PRESETS_UPDATED = "dsp_presets_updated",
   DSP_IRS_UPDATED = "dsp_irs_updated",
+  // object_id is the room correction session id, data the session
+  ROOM_CORRECTION_SESSION_UPDATED = "room_correction_session_updated",
+  // object_id is the player that owns the profiles, data its room correction profiles
+  ROOM_CORRECTION_PROFILES_UPDATED = "room_correction_profiles_updated",
+  // object_id is the player that owns the profiles, data its room correction setting
+  ROOM_CORRECTION_SETTING_UPDATED = "room_correction_setting_updated",
+  // data is every stored microphone calibration, newest first
+  ROOM_CORRECTION_CALIBRATIONS_UPDATED = "room_correction_calibrations_updated",
   AUTH_SESSION = "auth_session",
   // the profile, preferences or player access of a user changed; object_id is the user id
   USER_UPDATED = "user_updated",
@@ -988,11 +996,12 @@ export const TROUBLESHOOT_RECONFIGURE_STEP_ID = "reconfigure";
 export const TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID = "sendspin_sync";
 
 // step_ids of the FINISH steps the troubleshooter ends on once something is fixed: the
-// settings of the player or provider are saved, or the provider works again. Its other
-// endings explain how things stand, with nothing changed
+// settings of the player, provider or stream server are saved, or the provider works
+// again. Its other endings explain how things stand, with nothing changed
 export const TROUBLESHOOT_FIXED_STEP_IDS: readonly string[] = [
   "saved",
   "provider_saved",
+  "streams_saved",
   "fixed",
 ];
 
@@ -1565,6 +1574,8 @@ export interface AudioDSPDetails {
   // the bass loudness adds at the player's current volume, null when no loudness plays; the
   // loudness filter itself is left out of the filters
   loudness_bass_db: number | null;
+  // the saved room correction that plays on this output, null while a measurement previews one
+  room_correction_name: string | null;
 }
 
 export interface AudioOutputDetails {

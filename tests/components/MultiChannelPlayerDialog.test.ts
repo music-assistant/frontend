@@ -387,7 +387,7 @@ describe("MultiChannelPlayerDialog", () => {
 
     await pickLayout(wrapper, ChannelLayout.LAYOUT_1_1);
     expect(channelRows(wrapper)).toEqual([
-      "settings.multi_channel.channels.front_center",
+      "settings.multi_channel.main_speaker",
       "settings.multi_channel.this_speaker(Studio left)",
       "settings.multi_channel.channels.lfe",
       "select",
@@ -420,7 +420,7 @@ describe("MultiChannelPlayerDialog", () => {
     // this speaker takes the first channel of a layout without its own
     await pickLayout(wrapper, ChannelLayout.LAYOUT_1_1);
     expect(channelRows(wrapper)).toEqual([
-      "settings.multi_channel.channels.front_center",
+      "settings.multi_channel.main_speaker",
       "settings.multi_channel.this_speaker(Studio left)",
       "settings.multi_channel.channels.lfe",
       "select",
@@ -482,7 +482,7 @@ describe("MultiChannelPlayerDialog", () => {
 
     expect(wrapper.findComponent(RadioGroupStub).exists()).toBe(false);
     expect(channelRows(wrapper)).toEqual([
-      "settings.multi_channel.channels.front_center",
+      "settings.multi_channel.main_speaker",
       "settings.multi_channel.this_speaker(Studio left)",
       "settings.multi_channel.channels.lfe",
       "select",

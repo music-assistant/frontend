@@ -106,9 +106,9 @@ def _change(pr: dict, config: dict) -> str:
     """Render one PR with the release-drafter change template."""
     return (
         config["change-template"]
-        .replace("$TITLE", pr["title"])
-        .replace("$AUTHOR", pr["user"]["login"])
-        .replace("$NUMBER", str(pr["number"]))
+        .replace("$CHANGE_TITLE", pr["title"])
+        .replace("$CHANGE_AUTHOR", pr["user"]["login"])
+        .replace("$CHANGE_REFERENCE", f"#{pr['number']}")
     )
 
 
