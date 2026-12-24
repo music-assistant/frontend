@@ -345,6 +345,7 @@ const importApoSettings = (content: string) => {
   const bands: ParametricEQBand[] = [];
   let usesChannelField = false;
   let readPreamp = false;
+  let readGlobalPreamp = false;
   const importPreamp: Partial<Record<AudioChannel, number>> = {};
 
   // Default to all channels
@@ -401,6 +402,7 @@ const importApoSettings = (content: string) => {
         for (const channel of currentChannels) {
           importPreamp[channel] = parseFloat(match[1]);
           readPreamp = true;
+          if (channel === AudioChannel.ALL) readGlobalPreamp = true;
         }
       }
     }
@@ -436,10 +438,10 @@ const importApoSettings = (content: string) => {
         band.channel !== AudioChannel.ALL &&
         band.channel !== editedChannel.value,
     );
-    if (importPreamp.ALL) {
+    if (readGlobalPreamp) {
       // Move the global preamp to the selected channel only
       importPreamp[editedChannel.value] = importPreamp.ALL;
-      importPreamp.ALL = 0; // Clear the global preamp
+      readGlobalPreamp = false; // Leave the global preamp as it is
     }
     // Make all bands channel specific
     bands.forEach((band) => {
@@ -457,8 +459,8 @@ const importApoSettings = (content: string) => {
 
   // update preamp if specified in import
   if (Object.keys(importPreamp).length > 0) {
-    if (importPreamp.ALL) {
-      peq.value.preamp = importPreamp.ALL;
+    if (readGlobalPreamp) {
+      peq.value.preamp = importPreamp.ALL!;
     }
     // But keep preamp of unaffected channels the same (if no preamp or band for that channel in the import)
     Object.entries(importPreamp).forEach(([channel, value]) => {

@@ -171,6 +171,35 @@ describe("DSPParametricEQ Equalizer APO import", () => {
     ]);
   });
 
+  it.each([
+    ["sets the global preamp to an explicit 0 dB", "Preamp: 0.00 dB", 0],
+    ["leaves the global preamp without a preamp line", "Channel: all", -6],
+  ])("%s", async (_, preampLine, expected) => {
+    const peq = populatedEQ();
+    const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
+
+    await importFile(
+      wrapper,
+      `${preampLine}\nFilter 1: ON PK Fc 100 Hz Gain -2 dB Q 1.25`,
+    );
+
+    expect(peq.preamp).toBe(expected);
+  });
+
+  it("moves an explicit 0 dB preamp to the selected speaker only", async () => {
+    const peq = populatedEQ();
+    const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
+    await editedChannelSelect(wrapper).vm.$emit("update:modelValue", FR);
+
+    await importFile(
+      wrapper,
+      "Preamp: 0.00 dB\nFilter 1: ON PK Fc 100 Hz Gain -2 dB Q 1.25",
+    );
+
+    expect(peq.preamp).toBe(-6);
+    expect(peq.per_channel_preamp).toEqual({ [FR]: 0 });
+  });
+
   it("reads LFE as the subwoofer and keeps the other speakers", async () => {
     const peq = populatedEQ();
     const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
