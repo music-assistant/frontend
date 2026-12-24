@@ -39,6 +39,12 @@
             </Button>
           </div>
         </div>
+        <p
+          class="text-muted-foreground text-xs sm:text-end"
+          data-testid="diagnostics-privacy"
+        >
+          {{ $t("settings.download_diagnostics_privacy") }}
+        </p>
       </CardHeader>
 
       <CardContent class="p-0">
