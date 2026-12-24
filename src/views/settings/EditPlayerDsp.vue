@@ -296,6 +296,22 @@
                 </AlertDescription>
               </Alert>
             </div>
+            <div
+              v-if="
+                !multiChannelOutput &&
+                MULTI_CHANNEL_ONLY_FILTER_TYPES.includes(
+                  dsp.filters[selectedStage].type,
+                )
+              "
+              class="px-4 pb-4"
+            >
+              <Alert variant="warning" data-testid="dsp-stereo-note">
+                <TriangleAlert />
+                <AlertDescription>
+                  {{ $t("settings.dsp.multi_channel_only") }}
+                </AlertDescription>
+              </Alert>
+            </div>
           </div>
         </div>
       </div>
@@ -490,6 +506,8 @@ const STEREO_ONLY_FILTER_TYPES = [
   DSPFilterType.STEREO_WIDTH,
   DSPFilterType.CROSSFEED,
 ];
+// the server plays these on a 5.1 or 7.1 stream only
+const MULTI_CHANNEL_ONLY_FILTER_TYPES = [DSPFilterType.SPEAKER_DISTANCE];
 // the server allows one filter of each of these types per list
 const SINGLE_FILTER_TYPES = [
   DSPFilterType.LOUDNESS,
@@ -572,6 +590,11 @@ let layoutRequestId = 0;
 
 const filterTypes = computed(() =>
   Object.values(DSPFilterType)
+    .filter(
+      (value) =>
+        multiChannelOutput.value ||
+        !MULTI_CHANNEL_ONLY_FILTER_TYPES.includes(value),
+    )
     .map((value) => ({
       value,
       title: t(`settings.dsp.types.${value}`),
@@ -583,7 +606,9 @@ const filterTypes = computed(() =>
 );
 const openAddFilterDialog = () => {
   const types = filterTypes.value;
-  if (types.find((type) => type.value === newFilterType.value)?.added) {
+  if (
+    !types.some((type) => type.value === newFilterType.value && !type.added)
+  ) {
     newFilterType.value = types.find((type) => !type.added)!.value;
   }
   showAddFilterDialog.value = true;
