@@ -154,6 +154,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   store.forceMobileLayout = undefined;
   config.global.renderStubDefaultSlot = false;
 });
@@ -1089,6 +1090,41 @@ describe("EditPlayerDsp multi-channel note", () => {
   });
 });
 
+describe("EditPlayerDsp Equalizer APO import", () => {
+  it("saves after a file for each speaker is imported in turn", async () => {
+    stubEqualizerBrowserApis();
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    const wrapper = await mountEditor({ DSPParametricEQ: false });
+
+    importApoFile(
+      wrapper,
+      "Channel: L\nFilter 1: ON PK Fc 100 Hz Gain -3 dB Q 1",
+    );
+    await vi.advanceTimersByTimeAsync(2100);
+    importApoFile(
+      wrapper,
+      "Channel: R\nFilter 1: ON PK Fc 200 Hz Gain -2 dB Q 2",
+    );
+    await vi.advanceTimersByTimeAsync(2100);
+
+    expect(apiMock.saveDSPConfig).toHaveBeenLastCalledWith(
+      "player-1",
+      expect.objectContaining({
+        filters: [
+          expect.objectContaining({
+            bands: [
+              expect.objectContaining({ channel: AudioChannel.FL }),
+              expect.objectContaining({ channel: AudioChannel.FR }),
+            ],
+          }),
+        ],
+      }),
+    );
+  });
+});
+
 describe("EditPlayerDsp speakers", () => {
   const { FL, FR, FC, LFE, SL, SR, BL, BR } = AudioChannel;
 
@@ -1474,19 +1510,58 @@ function editorStubs() {
   };
 }
 
-async function mountEditor() {
+async function mountEditor(stubs: Record<string, unknown> = {}) {
   const wrapper = shallowMount(EditPlayerDsp, {
     props: { playerId: "player-1" },
     global: {
       mocks: {
         $t: translate,
       },
-      stubs: editorStubs(),
+      stubs: { ...editorStubs(), ...stubs },
     },
   });
   await flushPromises();
   await nextTick();
   return wrapper;
+}
+
+// the equalizer draws through the Web Audio API and reads files, which happy-dom lacks or
+// runs on timers
+function stubEqualizerBrowserApis(): void {
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      createBiquadFilter() {
+        return {
+          frequency: { value: 0 },
+          Q: { value: 0 },
+          gain: { value: 0 },
+          getFrequencyResponse: () => undefined,
+        };
+      }
+    },
+  );
+  vi.stubGlobal(
+    "FileReader",
+    class {
+      onload: ((event: { target: { result: string } }) => void) | null = null;
+      readAsText(file: { content: string }) {
+        this.onload?.({ target: { result: file.content } });
+      }
+    },
+  );
+}
+
+function importApoFile(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+  content: string,
+): void {
+  const input = wrapper.get<HTMLInputElement>('input[type="file"]');
+  Object.defineProperty(input.element, "files", {
+    value: [{ content }],
+    configurable: true,
+  });
+  input.element.dispatchEvent(new Event("change"));
 }
 
 function peqFilter(): ParametricEQFilter {

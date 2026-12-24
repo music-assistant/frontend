@@ -174,7 +174,11 @@
           :model-value="selectedBand.type"
           @update:model-value="setBandType"
         >
-          <SelectTrigger id="eq-band-type" class="w-full">
+          <SelectTrigger
+            id="eq-band-type"
+            class="w-full"
+            :aria-describedby="showLfeHelp ? 'eq-band-lfe-help' : undefined"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -187,6 +191,13 @@
             </SelectItem>
           </SelectContent>
         </Select>
+        <p
+          v-if="showLfeHelp"
+          id="eq-band-lfe-help"
+          class="text-sm text-muted-foreground"
+        >
+          {{ $t("settings.dsp.high_low_pass.channel_lfe_help") }}
+        </p>
       </div>
 
       <DSPSlider v-model="selectedBand.frequency" type="frequency" />
@@ -212,9 +223,10 @@
           </SelectTrigger>
           <SelectContent>
             <SelectItem
-              v-for="channel in channelTypes"
+              v-for="channel in bandChannelTypes"
               :key="channel.value"
               :value="channel.value"
+              :disabled="channel.value === AudioChannel.UNKNOWN"
             >
               {{ channel.title }}
             </SelectItem>
@@ -227,7 +239,15 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, watch, computed, nextTick, watchEffect } from "vue";
+import {
+  ref,
+  onMounted,
+  watch,
+  computed,
+  nextTick,
+  toRaw,
+  watchEffect,
+} from "vue";
 import {
   ParametricEQBand,
   ParametricEQBandType,
@@ -291,14 +311,30 @@ const bandTypeToApo: Record<ParametricEQBandType, string> = {
 const eqActionClass =
   "h-auto min-h-9 min-w-0 max-w-full shrink whitespace-normal text-[0.8125rem] tracking-[0.02em]";
 
+// an unknown speaker is no target: the server refuses a trim on it
 const channelTypes = computed(() =>
   channelsIncludingStored(
     [AudioChannel.ALL, ...props.speakers],
     storedChannels.value,
-  ).map((channel) => ({
-    title: $t(channelLabelKey(channel)),
-    value: channel,
-  })),
+  )
+    .filter((channel) => channel !== AudioChannel.UNKNOWN)
+    .map((channel) => ({
+      title: $t(channelLabelKey(channel)),
+      value: channel,
+    })),
+);
+
+// a band stored on an unknown speaker keeps its label until it is moved to a speaker
+const bandChannelTypes = computed(() =>
+  selectedBand.value?.channel === AudioChannel.UNKNOWN
+    ? [
+        ...channelTypes.value,
+        {
+          title: $t(channelLabelKey(AudioChannel.UNKNOWN)),
+          value: AudioChannel.UNKNOWN,
+        },
+      ]
+    : channelTypes.value,
 );
 
 const importApoSettings = (content: string) => {
@@ -306,6 +342,7 @@ const importApoSettings = (content: string) => {
   const lines = content.split("\n");
   const bands: ParametricEQBand[] = [];
   let usesChannelField = false;
+  let readPreamp = false;
   const importPreamp: Partial<Record<AudioChannel, number>> = {};
 
   // Default to all channels
@@ -359,17 +396,21 @@ const importApoSettings = (content: string) => {
       if (match) {
         for (const channel of currentChannels) {
           importPreamp[channel] = parseFloat(match[1]);
+          readPreamp = true;
         }
       }
     }
   }
+  // a file with nothing this equalizer can play leaves it as it is
+  if (!bands.length && !readPreamp) return;
 
   let existingBands: ParametricEQBand[];
   if (usesChannelField) {
     // Preserve existing bands for channels not in the import
     // So users with split channel presets can import them one after the other
     // regular presets without that will still clear everything
-    existingBands = peq.value.bands.filter((band) => {
+    // raw bands, since the page clones the config to save it and cannot clone a proxy
+    existingBands = toRaw(peq.value.bands).filter((band) => {
       // Keep bands whose channel isn't in the imported content
       return !bands.some(
         (newBand) =>
@@ -382,7 +423,7 @@ const importApoSettings = (content: string) => {
     // This is a regular EQ preset that applies to all channels, but the user
     // selected the graph of a specific channel. We'll assume that they want
     // to import it to that channel only
-    existingBands = peq.value.bands.filter(
+    existingBands = toRaw(peq.value.bands).filter(
       // Remove bands that are made for the ALL, or the selected channel
       (band) =>
         band.channel !== AudioChannel.ALL &&
@@ -462,16 +503,9 @@ const exportApoSettings = () => {
   content += `Preamp: ${preamp.value.toFixed(2)} dB\n`;
 
   if (isMultiChannel.value) {
-    // Export bands by channel, each channel once
-    const channels = channelsIncludingStored(
-      props.speakers,
-      storedChannels.value,
-    ).filter(
-      (channel) =>
-        channel !== AudioChannel.ALL && channel !== AudioChannel.UNKNOWN,
-    );
-
-    for (const channel of channels) {
+    // Export bands by channel, each speaker of the player once; a stored speaker it lacks
+    // keeps its settings here but plays nothing, so it gets no section
+    for (const channel of props.speakers) {
       // Get channel name for comment
       const channelName =
         channelTypes.value.find((c) => c.value === channel)?.title || channel;
@@ -732,12 +766,14 @@ const drawGraph = () => {
 
       // Add band response to appropriate channel(s)
       if (band.channel === AudioChannel.ALL) {
-        // Add to all channels
-        channels.forEach((ch) => {
-          for (let x = 0; x < width; x++) {
-            channelResponses[ch][x] += 20 * Math.log10(magResponse[x]);
-          }
-        });
+        // Add to every channel it plays on
+        channels
+          .filter((ch) => allChannelsBandPlaysOn(band, ch))
+          .forEach((ch) => {
+            for (let x = 0; x < width; x++) {
+              channelResponses[ch][x] += 20 * Math.log10(magResponse[x]);
+            }
+          });
       } else if (channelResponses[band.channel]) {
         // Add to specific channel
         for (let x = 0; x < width; x++) {
@@ -763,7 +799,7 @@ const drawGraph = () => {
     peq.value.bands.forEach((band, index) => {
       if (
         band.channel !== editedChannel.value &&
-        band.channel !== AudioChannel.ALL
+        !allChannelsBandPlaysOn(band, editedChannel.value)
       ) {
         return;
       }
@@ -853,6 +889,14 @@ const disableMultiChannel = () => {
 
 // Computed property for the selected band
 const selectedBand = computed(() => peq.value.bands[selectedBandIndex.value]);
+
+const showLfeHelp = computed(
+  () =>
+    !!selectedBand.value &&
+    props.speakers.includes(AudioChannel.LFE) &&
+    !allChannelsBandPlaysOn(selectedBand.value, AudioChannel.LFE) &&
+    selectedBand.value.channel === AudioChannel.ALL,
+);
 
 // Select emits reka-ui's loose value type, so each handler narrows it back to
 // the enum the model expects.

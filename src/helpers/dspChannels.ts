@@ -60,10 +60,11 @@ const APO_IMPORT_NAMES: Record<string, AudioChannel> = {
   ),
   FL: AudioChannel.FL,
   FR: AudioChannel.FR,
+  LFE: AudioChannel.LFE,
 };
 
-// the channel numbers of Equalizer APO count from 1 in the order of a Windows 7.1 layout
-const APO_NUMBERED_CHANNELS = [
+// Windows orders a 7.1 layout with its rear pair ahead of its surround pair
+const APO_CHANNEL_ORDER = [
   AudioChannel.FL,
   AudioChannel.FR,
   AudioChannel.FC,
@@ -134,8 +135,10 @@ export function apoChannelName(channel: AudioChannel): string {
 /**
  * The channels an Equalizer APO `Channel:` line selects on a player with these speakers. A
  * line selects ALL when it says `all` or names every speaker of the player, else the speakers
- * it names: by name or by number from 1. On a 5.1 player the rear pair of the file is its
- * surround pair. A name it does not know is skipped, so a line of only those selects none.
+ * it names: by name, or by number from 1 in the order of the player's own layout (5 and 6
+ * are the surround pair of 5.1 and the rear pair of 7.1). On a 5.1 player the rear pair of
+ * the file is its surround pair. A name or number it does not know is skipped, so a line of
+ * only those selects none.
  *
  * @param line The channels of the line, after `Channel:`.
  * @param speakers The speakers of the player.
@@ -146,10 +149,12 @@ export function apoLineChannels(
 ): AudioChannel[] {
   const tokens = line.trim().toUpperCase().split(/\s+/);
   if (tokens.includes("ALL")) return [AudioChannel.ALL];
+  const numbered = APO_CHANNEL_ORDER.filter((channel) =>
+    speakers.includes(channel),
+  );
   const named = new Set<AudioChannel>();
   for (const token of tokens) {
-    let channel =
-      APO_IMPORT_NAMES[token] ?? APO_NUMBERED_CHANNELS[Number(token) - 1];
+    let channel = APO_IMPORT_NAMES[token] ?? numbered[Number(token) - 1];
     if (!channel) continue;
     const surround = APO_SURROUND_PAIR[channel];
     if (surround && !speakers.includes(channel) && speakers.includes(surround))
