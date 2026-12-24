@@ -137,11 +137,13 @@ const mixTracksLabel = computed(() =>
     named: { count: formatCount(tracks.value.length, locale.value) },
   }),
 );
-// the top artist is left out of a wrap without top artists
+// a wrap can come without known hours and without top artists
 const stats = computed(() => {
   const [topArtist] = props.wrap.top_artists;
   return [
-    { label: $t("statistics_wrap_listening"), value: hours.value },
+    ...(hours.value
+      ? [{ label: $t("statistics_wrap_listening"), value: hours.value }]
+      : []),
     {
       label: $t("statistics_plays_label"),
       value: formatCount(props.wrap.summary.total_plays, locale.value),

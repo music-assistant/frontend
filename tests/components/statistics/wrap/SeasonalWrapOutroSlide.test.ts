@@ -8,7 +8,7 @@ import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { playlist } from "../../../fixtures/playlist";
-import { seasonalWrap } from "../../../fixtures/seasonalWrap";
+import { seasonalWrap, untimedSummary } from "../../../fixtures/seasonalWrap";
 
 const { api, hasScope, toast } = vi.hoisted(() => ({
   api: {
@@ -113,6 +113,18 @@ describe("SeasonalWrapOutroSlide", () => {
     expect(stats(wrapper).map(([label]) => label)).toEqual([
       "Listening",
       "Plays",
+      "Top track",
+    ]);
+  });
+
+  it("leaves the listening time out when it is unknown", async () => {
+    const { wrapper } = await mountSlide(
+      seasonalWrap({ summary: untimedSummary() }),
+    );
+
+    expect(stats(wrapper).map(([label]) => label)).toEqual([
+      "Plays",
+      "Top artist",
       "Top track",
     ]);
   });
