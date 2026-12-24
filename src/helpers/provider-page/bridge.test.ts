@@ -21,18 +21,37 @@ vi.mock("@/helpers/provider-page/relay", () => ({
 }));
 vi.mock("vue-sonner", () => ({ toast: toastMock }));
 
+type PageMessage = Record<string, unknown>;
+
+const TOKEN = "f00d";
+
 describe("connectPageBridge", () => {
   let frame: HTMLIFrameElement;
-  let posted: ReturnType<typeof vi.fn>;
   let host: PageBridgeHost;
   let disconnect: () => void;
+  const ports: MessagePort[] = [];
 
-  const fromFrame = (data: unknown, source: unknown = frame.contentWindow) =>
+  // a bridge client connecting: the page's end of its channel, and what the
+  // app sends to it
+  const connect = (
+    data: unknown = { op: "connect", token: TOKEN },
+    source: unknown = frame.contentWindow,
+  ) => {
+    const channel = new MessageChannel();
+    const received: PageMessage[] = [];
+    channel.port1.onmessage = (event) => received.push(event.data);
+    ports.push(channel.port1);
     window.dispatchEvent(
-      new MessageEvent("message", { data, source: source as Window }),
+      new MessageEvent("message", {
+        data,
+        source: source as Window,
+        ports: [channel.port2],
+      }),
     );
+    return { port: channel.port1, received };
+  };
   const load = () => frame.dispatchEvent(new Event("load"));
-  const messages = () => posted.mock.calls.map(([message]) => message);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   const fetchMessage = (id = 1) => ({
     op: "fetch",
     id,
@@ -51,8 +70,6 @@ describe("connectPageBridge", () => {
     );
     document.body.appendChild(frame);
     await loaded;
-    posted = vi.fn();
-    frame.contentWindow!.postMessage = posted as never;
     host = {
       instanceId: "stats--1",
       label: () => "Listening stats",
@@ -63,201 +80,301 @@ describe("connectPageBridge", () => {
       navigate: vi.fn(async () => false),
       left: vi.fn(),
     };
-    disconnect = connectPageBridge(frame, host);
+    disconnect = connectPageBridge(frame, TOKEN, host);
   });
 
   afterEach(() => {
     disconnect();
+    for (const port of ports.splice(0)) port.close();
     frame.remove();
-    vi.useRealTimers();
   });
 
-  describe("a request of the page", () => {
-    it("is relayed, and its answer reaches the page as it arrives", async () => {
-      const encoder = new TextEncoder();
-      relayMock.mockResolvedValue(
-        new Response(
-          new ReadableStream({
-            start(controller) {
-              controller.enqueue(encoder.encode("data: 1\n\n"));
-              controller.enqueue(encoder.encode("data: 2\n\n"));
-              controller.close();
-            },
-          }),
-          { status: 200, headers: { "content-type": "text/event-stream" } },
-        ),
-      );
-
-      fromFrame(fetchMessage(7));
+  describe("connecting", () => {
+    it("takes the document that connects with its token, and gives it the theme", async () => {
+      const page = connect();
 
       await vi.waitFor(() =>
-        expect(messages().at(-1)).toEqual({ op: "end", id: 7 }),
-      );
-      expect(relayMock).toHaveBeenCalledWith(
-        "stats--1",
-        {
-          url: "https://page.invalid/api/state",
-          method: "GET",
-          headers: { accept: "application/json" },
-          body: null,
-        },
-        expect.any(AbortSignal),
-      );
-      expect(messages().map((message) => message.op)).toEqual([
-        "response",
-        "chunk",
-        "chunk",
-        "end",
-      ]);
-      expect(messages()[0]).toEqual({
-        op: "response",
-        id: 7,
-        status: 200,
-        statusText: "",
-        contentType: "text/event-stream",
-      });
-      expect(new TextDecoder().decode(messages()[2].bytes)).toBe("data: 2\n\n");
-    });
-
-    it("fails in the page when the relay refuses it", async () => {
-      relayMock.mockRejectedValue(new TypeError("not for the page"));
-
-      fromFrame(fetchMessage(3));
-
-      await vi.waitFor(() =>
-        expect(messages()).toEqual([
-          { op: "error", id: 3, message: "TypeError: not for the page" },
+        expect(page.received).toEqual([
+          expect.objectContaining({ op: "theme", tokens: expect.any(Object) }),
         ]),
       );
     });
-  });
 
-  describe("the sender check", () => {
-    it("ignores a message from anywhere but the frame", () => {
-      fromFrame(fetchMessage(), window);
-      fromFrame(fetchMessage(), null);
+    it.each([
+      ["another token", { op: "connect", token: "beef" }, "frame"],
+      ["no token", { op: "connect" }, "frame"],
+      ["another message", fetchMessage(), "frame"],
+      ["another window", { op: "connect", token: TOKEN }, "window"],
+      ["no window", { op: "connect", token: TOKEN }, "none"],
+    ])("ignores a connect with %s", async (_case, data, from) => {
+      const source = { frame: frame.contentWindow, window, none: null }[from];
+      const stranger = connect(data, source);
+      stranger.port.postMessage(fetchMessage());
 
+      // the document the app built still connects after it
+      const page = connect();
+      await vi.waitFor(() => expect(page.received).toHaveLength(1));
+      await settle();
+      expect(stranger.received).toEqual([]);
       expect(relayMock).not.toHaveBeenCalled();
     });
 
-    it("ignores a message it does not know, or a request it cannot read", () => {
-      fromFrame({ op: "constructor" });
-      fromFrame({ op: "toString" });
-      fromFrame("fetch");
-      fromFrame({ ...fetchMessage(), body: "text" });
-      fromFrame({ ...fetchMessage(), id: "1" });
+    it("takes one connect only, so a later document cannot take over", async () => {
+      const page = connect();
+      const later = connect();
+      later.port.postMessage({ op: "title", text: "Hijacked" });
 
-      expect(relayMock).not.toHaveBeenCalled();
-    });
-
-    it("handles the page's messages before the frame has loaded", () => {
-      relayMock.mockReturnValue(new Promise(() => {}));
-
-      fromFrame(fetchMessage());
-
-      expect(relayMock).toHaveBeenCalledOnce();
-    });
-  });
-
-  describe("a second document in the frame", () => {
-    it("stops the bridge, aborts the page's requests and tells the host", () => {
-      relayMock.mockReturnValue(new Promise(() => {}));
-      load();
-      fromFrame(fetchMessage());
-      const signal: AbortSignal = relayMock.mock.calls[0][2];
-
-      load();
-      fromFrame(fetchMessage(2));
-      fromFrame({ op: "title", text: "Hijacked" });
-
-      expect(signal.aborted).toBe(true);
-      expect(host.left).toHaveBeenCalledOnce();
-      expect(relayMock).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(page.received).toHaveLength(1));
+      await settle();
+      expect(later.received).toEqual([]);
       expect(host.setTitle).not.toHaveBeenCalled();
     });
 
-    it("is not the first document, which gets the theme", () => {
-      load();
+    it("handles nothing a frame posts to the window but its connect", async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { op: "title", text: "Posted" },
+          source: frame.contentWindow,
+        }),
+      );
+      await settle();
 
-      expect(messages()).toEqual([
-        expect.objectContaining({ op: "theme", tokens: expect.any(Object) }),
-      ]);
-      expect(host.left).not.toHaveBeenCalled();
+      expect(host.setTitle).not.toHaveBeenCalled();
     });
   });
 
-  it("disconnects: aborts the page's requests and stops listening", () => {
-    relayMock.mockReturnValue(new Promise(() => {}));
-    fromFrame(fetchMessage());
-    const signal: AbortSignal = relayMock.mock.calls[0][2];
+  describe("once connected", () => {
+    let page: ReturnType<typeof connect>;
+    const send = (message: unknown) => page.port.postMessage(message);
+    // the port keeps the order of its messages, so once this title shows,
+    // every message sent before it was handled
+    let sentinels = 0;
+    const handled = async () => {
+      const text = `sentinel ${++sentinels}`;
+      send({ op: "title", text });
+      await vi.waitFor(() =>
+        expect(host.setTitle).toHaveBeenLastCalledWith(text),
+      );
+    };
+    const answers = () => page.received.filter(({ op }) => op !== "theme");
 
-    disconnect();
-    fromFrame(fetchMessage(2));
-
-    expect(signal.aborted).toBe(true);
-    expect(relayMock).toHaveBeenCalledOnce();
-  });
-
-  describe("toasts", () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ["Date"] });
+    beforeEach(async () => {
+      page = connect();
+      await vi.waitFor(() => expect(page.received).toHaveLength(1));
     });
 
-    it("are titled with the page's label and capped in length", () => {
-      fromFrame({ op: "toast", message: "x".repeat(300), type: "success" });
+    describe("a request of the page", () => {
+      it("is relayed, and its answer reaches the page as it arrives", async () => {
+        const encoder = new TextEncoder();
+        relayMock.mockResolvedValue(
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode("data: 1\n\n"));
+                controller.enqueue(encoder.encode("data: 2\n\n"));
+                controller.close();
+              },
+            }),
+            { status: 200, headers: { "content-type": "text/event-stream" } },
+          ),
+        );
 
-      expect(toastMock.success).toHaveBeenCalledExactlyOnceWith(
-        "Listening stats",
-        { description: "x".repeat(TOAST_LENGTH) },
+        send(fetchMessage(7));
+
+        await vi.waitFor(() =>
+          expect(answers().at(-1)).toEqual({ op: "end", id: 7 }),
+        );
+        expect(relayMock).toHaveBeenCalledWith(
+          "stats--1",
+          {
+            url: "https://page.invalid/api/state",
+            method: "GET",
+            headers: { accept: "application/json" },
+            body: null,
+          },
+          expect.any(AbortSignal),
+        );
+        expect(answers().map((message) => message.op)).toEqual([
+          "response",
+          "chunk",
+          "chunk",
+          "end",
+        ]);
+        expect(answers()[0]).toEqual({
+          op: "response",
+          id: 7,
+          status: 200,
+          statusText: "",
+          contentType: "text/event-stream",
+        });
+        expect(new TextDecoder().decode(answers()[2].bytes as Uint8Array)).toBe(
+          "data: 2\n\n",
+        );
+      });
+
+      it("fails in the page when the relay refuses it", async () => {
+        relayMock.mockRejectedValue(new TypeError("not for the page"));
+
+        send(fetchMessage(3));
+
+        await vi.waitFor(() =>
+          expect(answers()).toEqual([
+            { op: "error", id: 3, message: "TypeError: not for the page" },
+          ]),
+        );
+      });
+
+      it("is aborted when the page drops it, and gets no answer", async () => {
+        relayMock.mockImplementation(
+          (_instance, _request, signal: AbortSignal) =>
+            new Promise((_resolve, reject) =>
+              signal.addEventListener("abort", () => reject(signal.reason)),
+            ),
+        );
+
+        send(fetchMessage(5));
+        await vi.waitFor(() => expect(relayMock).toHaveBeenCalledOnce());
+        send({ op: "abort", id: 5 });
+        await handled();
+
+        expect((relayMock.mock.calls[0][2] as AbortSignal).aborted).toBe(true);
+        await settle();
+        expect(answers()).toEqual([]);
+      });
+
+      it("ignores a message it does not know, or a request it cannot read", async () => {
+        send({ op: "constructor" });
+        send({ op: "toString" });
+        send("fetch");
+        send({ ...fetchMessage(), body: "text" });
+        send({ ...fetchMessage(), id: "1" });
+        send({ op: "abort", id: 99 });
+        await handled();
+
+        expect(relayMock).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("a second document in the frame", () => {
+      it("stops the bridge, drops what is under way for the page and tells the host", async () => {
+        relayMock.mockReturnValue(new Promise(() => {}));
+        load();
+        send(fetchMessage());
+        await vi.waitFor(() => expect(relayMock).toHaveBeenCalledOnce());
+        const signal: AbortSignal = relayMock.mock.calls[0][2];
+        send({ op: "openItem", id: 4, uri: "library://album/1" });
+        await vi.waitFor(() => expect(host.openItem).toHaveBeenCalledOnce());
+        const itemSignal = vi.mocked(host.openItem).mock.calls[0][1];
+
+        load();
+        send({ op: "title", text: "Hijacked" });
+        await settle();
+
+        expect(signal.aborted).toBe(true);
+        expect(itemSignal.aborted).toBe(true);
+        expect(host.left).toHaveBeenCalledOnce();
+        expect(host.setTitle).not.toHaveBeenCalled();
+      });
+
+      it("is not the first document", () => {
+        load();
+
+        expect(host.left).not.toHaveBeenCalled();
+      });
+    });
+
+    it("disconnects: drops what is under way for the page and stops listening", async () => {
+      relayMock.mockReturnValue(new Promise(() => {}));
+      send(fetchMessage());
+      await vi.waitFor(() => expect(relayMock).toHaveBeenCalledOnce());
+      const signal: AbortSignal = relayMock.mock.calls[0][2];
+
+      disconnect();
+      send(fetchMessage(2));
+      await settle();
+
+      expect(signal.aborted).toBe(true);
+      expect(relayMock).toHaveBeenCalledOnce();
+    });
+
+    describe("toasts", () => {
+      let now = 0;
+
+      beforeEach(() => {
+        // a spy, since vi.waitFor moves fake timers along as it waits
+        vi.spyOn(Date, "now").mockImplementation(() => now);
+      });
+
+      afterEach(() => {
+        vi.mocked(Date.now).mockRestore();
+      });
+
+      it("are titled with the page's label and capped in length", async () => {
+        send({ op: "toast", message: "x".repeat(300), type: "success" });
+        await handled();
+
+        expect(toastMock.success).toHaveBeenCalledExactlyOnceWith(
+          "Listening stats",
+          { description: "x".repeat(TOAST_LENGTH) },
+        );
+      });
+
+      it("show at most one per second", async () => {
+        send({ op: "toast", message: "one" });
+        await handled();
+        now += 999;
+        send({ op: "toast", message: "two" });
+        await handled();
+        now += 1;
+        send({ op: "toast", message: "three" });
+        await handled();
+
+        expect(
+          toastMock.info.mock.calls.map(([, options]) => options.description),
+        ).toEqual(["one", "three"]);
+      });
+
+      it("are plain information for a type the app does not know", async () => {
+        send({ op: "toast", message: "hi", type: "dismiss" });
+        await handled();
+
+        expect(toastMock.info).toHaveBeenCalledOnce();
+      });
+    });
+
+    it("shows the page's title, capped in length", async () => {
+      send({ op: "title", text: "y".repeat(100) });
+
+      await vi.waitFor(() =>
+        expect(host.setTitle).toHaveBeenCalledExactlyOnceWith(
+          "y".repeat(TITLE_LENGTH),
+        ),
       );
     });
 
-    it("show at most one per second", () => {
-      fromFrame({ op: "toast", message: "one" });
-      vi.advanceTimersByTime(999);
-      fromFrame({ op: "toast", message: "two" });
-      vi.advanceTimersByTime(1);
-      fromFrame({ op: "toast", message: "three" });
+    it("answers whether an item opened, and whether the app went to a path", async () => {
+      send({ op: "openItem", id: 4, uri: "library://album/1" });
+      send({ op: "navigate", id: 5, path: "/provider-page/x/" });
 
-      expect(toastMock.info.mock.calls.map(([, o]) => o.description)).toEqual([
-        "one",
-        "three",
+      await vi.waitFor(() => expect(answers()).toHaveLength(2));
+      expect(host.openItem).toHaveBeenCalledWith(
+        "library://album/1",
+        expect.objectContaining({ aborted: false }),
+      );
+      expect(host.navigate).toHaveBeenCalledWith("/provider-page/x/");
+      expect(answers()).toEqual([
+        { op: "done", id: 4, ok: true },
+        { op: "done", id: 5, ok: false },
       ]);
     });
 
-    it("are plain information for a type the app does not know", () => {
-      fromFrame({ op: "toast", message: "hi", type: "dismiss" });
+    it("opens the page's links on the route or in its own window", async () => {
+      send({ op: "open", path: "chapters?x=1" });
+      send({ op: "window", path: "host" });
+      await handled();
 
-      expect(toastMock.info).toHaveBeenCalledOnce();
+      expect(host.open).toHaveBeenCalledExactlyOnceWith("chapters?x=1");
+      expect(host.openWindow).toHaveBeenCalledExactlyOnceWith("host");
     });
-  });
-
-  it("shows the page's title, capped in length", () => {
-    fromFrame({ op: "title", text: "y".repeat(100) });
-
-    expect(host.setTitle).toHaveBeenCalledExactlyOnceWith(
-      "y".repeat(TITLE_LENGTH),
-    );
-  });
-
-  it("answers whether an item opened, and whether the app went to a path", async () => {
-    fromFrame({ op: "openItem", id: 4, uri: "library://album/1" });
-    fromFrame({ op: "navigate", id: 5, path: "/provider-page/x/" });
-
-    await vi.waitFor(() => expect(messages()).toHaveLength(2));
-    expect(host.openItem).toHaveBeenCalledWith("library://album/1");
-    expect(host.navigate).toHaveBeenCalledWith("/provider-page/x/");
-    expect(messages()).toEqual([
-      { op: "done", id: 4, ok: true },
-      { op: "done", id: 5, ok: false },
-    ]);
-  });
-
-  it("opens the page's links on the route or in its own window", () => {
-    fromFrame({ op: "open", path: "chapters?x=1" });
-    fromFrame({ op: "window", path: "host" });
-
-    expect(host.open).toHaveBeenCalledExactlyOnceWith("chapters?x=1");
-    expect(host.openWindow).toHaveBeenCalledExactlyOnceWith("host");
   });
 });

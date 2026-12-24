@@ -5,15 +5,20 @@
 (() => {
   "use strict";
   const ORIGIN = "https://page.invalid";
+  // the app puts the token of this document here as it builds the document
+  const TOKEN = "%TOKEN%";
   // statuses a Response may not carry a body with
   const NULL_BODY_STATUSES = [101, 103, 204, 205, 304];
-  const host = window.parent;
+  // All traffic with the app goes over this channel, whose other end the app
+  // takes from this document only: a document that replaces this one in the
+  // frame neither reaches the app nor hears its answers.
+  const channel = new MessageChannel();
+  const port = channel.port1;
   // the requests and calls waiting for the app, by id
   const waiting = new Map();
   let lastId = 0;
 
-  const post = (message, transfer = []) =>
-    host.postMessage(message, "*", transfer);
+  const post = (message, transfer = []) => port.postMessage(message, transfer);
 
   const call = (op, args) =>
     new Promise((resolve) => {
@@ -21,6 +26,11 @@
       waiting.set(id, { resolve });
       post({ op, id, ...args });
     });
+
+  // a request the page no longer waits for is dropped by the app as well
+  const drop = (id) => {
+    if (waiting.delete(id)) post({ op: "abort", id });
+  };
 
   const applyTheme = ({ scheme, tokens }) => {
     const root = document.documentElement;
@@ -46,13 +56,13 @@
     }
     return new Promise((resolve, reject) => {
       const id = ++lastId;
-      waiting.set(id, { resolve, reject });
+      const entry = { resolve, reject };
+      waiting.set(id, entry);
       request.signal.addEventListener(
         "abort",
         () => {
-          const entry = waiting.get(id);
-          if (!entry) return;
-          waiting.delete(id);
+          if (!waiting.has(id)) return;
+          drop(id);
           if (entry.stream) entry.stream.error(request.signal.reason);
           else reject(request.signal.reason);
         },
@@ -70,8 +80,7 @@
     });
   };
 
-  window.addEventListener("message", (event) => {
-    if (event.source !== host) return;
+  port.onmessage = (event) => {
     const message = event.data;
     if (message?.op === "theme") {
       applyTheme(message);
@@ -85,7 +94,7 @@
           ? null
           : new ReadableStream({
               start: (controller) => (entry.stream = controller),
-              cancel: () => waiting.delete(message.id),
+              cancel: () => drop(message.id),
             });
         if (!body) waiting.delete(message.id);
         entry.resolve(
@@ -118,7 +127,11 @@
         entry.resolve(message.ok);
         break;
     }
-  });
+  };
+
+  window.parent.postMessage({ op: "connect", token: TOKEN }, "*", [
+    channel.port2,
+  ]);
 
   // Links to the page's own paths go through the app, since the frame cannot
   // open them itself; links elsewhere open in a tab of their own.

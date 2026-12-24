@@ -3,8 +3,7 @@ import {
   navigateFromPage,
   openItemFromPage,
   openProviderPage,
-  opensPagesInApp,
-  PAGES_IN_APP_SCHEMA_VERSION,
+  openProviderPageWindow,
   routePagePath,
 } from "@/helpers/provider_pages";
 import {
@@ -26,14 +25,12 @@ const { apiMock, ingressMock, toastMock } = vi.hoisted(() => ({
   apiMock: {
     baseUrl: "",
     isRemoteConnection: { value: false },
-    serverInfo: {
-      value: {
-        internal_url: null as string | null,
-        schema_version: undefined as number | undefined,
-      },
-    },
+    serverInfo: { value: { internal_url: null as string | null } },
     openProviderPage: vi.fn<(instanceId: string) => Promise<string>>(),
     getItemByUri: vi.fn(),
+    getProvider: vi.fn((id: string) =>
+      id === "spotify" ? { instance_id: "spotify--1" } : undefined,
+    ),
   },
   ingressMock: vi.fn(() => false),
   toastMock: { info: vi.fn(), warning: vi.fn() },
@@ -160,7 +157,7 @@ describe("getProviderPageEntries", () => {
   });
 });
 
-describe("openProviderPage", () => {
+describe("openProviderPageWindow", () => {
   let click: ReturnType<typeof vi.spyOn>;
   const opened = () =>
     click.mock.contexts.map((anchor: unknown) =>
@@ -171,10 +168,7 @@ describe("openProviderPage", () => {
     vi.clearAllMocks();
     apiMock.baseUrl = "http://ma.local:8095";
     apiMock.isRemoteConnection = ref(false);
-    apiMock.serverInfo.value = {
-      internal_url: HOME_ADDRESS,
-      schema_version: PAGES_IN_APP_SCHEMA_VERSION - 1,
-    };
+    apiMock.serverInfo.value = { internal_url: HOME_ADDRESS };
     apiMock.openProviderPage.mockResolvedValue(ADDRESS);
     ingressMock.mockReturnValue(false);
     click = vi
@@ -187,7 +181,7 @@ describe("openProviderPage", () => {
   });
 
   it("opens the page on the server address on a direct connection", async () => {
-    await openProviderPage("stats");
+    await openProviderPageWindow("stats");
 
     expect(apiMock.openProviderPage).toHaveBeenCalledExactlyOnceWith("stats");
     expect(opened()).toEqual([`http://ma.local:8095/${ADDRESS}`]);
@@ -198,7 +192,7 @@ describe("openProviderPage", () => {
   it("keeps the base path of the server address", async () => {
     apiMock.baseUrl = "https://example.org/music/";
 
-    await openProviderPage("stats");
+    await openProviderPageWindow("stats");
 
     expect(opened()).toEqual([`https://example.org/music/${ADDRESS}`]);
   });
@@ -211,7 +205,7 @@ describe("openProviderPage", () => {
     async (_way, connect) => {
       connect();
 
-      await openProviderPage("stats");
+      await openProviderPageWindow("stats");
 
       expect(opened()).toEqual([`${HOME_ADDRESS}/${ADDRESS}`]);
       expect(toastMock.info).toHaveBeenCalledExactlyOnceWith(
@@ -224,7 +218,7 @@ describe("openProviderPage", () => {
     apiMock.isRemoteConnection.value = true;
     apiMock.serverInfo.value.internal_url = null;
 
-    await openProviderPage("stats");
+    await openProviderPageWindow("stats");
 
     expect(opened()).toEqual([]);
     expect(toastMock.warning).toHaveBeenCalledExactlyOnceWith(
@@ -237,7 +231,7 @@ describe("openProviderPage", () => {
     ["chapters/edit#top", "chapters/edit#top"],
     ["a..b/c", "a..b/c"],
   ])("opens the page at the path %s", async (path, tail) => {
-    await openProviderPage("stats", path);
+    await openProviderPageWindow("stats", path);
 
     expect(opened()).toEqual([`http://ma.local:8095/${ADDRESS}${tail}`]);
   });
@@ -264,7 +258,7 @@ describe("openProviderPage", () => {
     "a b",
     "a\u007fb",
   ])("opens the page itself for the path %j", async (path) => {
-    await openProviderPage("stats", path);
+    await openProviderPageWindow("stats", path);
 
     expect(opened()).toEqual([`http://ma.local:8095/${ADDRESS}`]);
   });
@@ -272,7 +266,7 @@ describe("openProviderPage", () => {
   it("opens the page at the path on the home network address", async () => {
     ingressMock.mockReturnValue(true);
 
-    await openProviderPage("stats", "add?uri=x");
+    await openProviderPageWindow("stats", "add?uri=x");
 
     expect(opened()).toEqual([`${HOME_ADDRESS}/${ADDRESS}add?uri=x`]);
   });
@@ -280,7 +274,7 @@ describe("openProviderPage", () => {
   it("opens nothing when the server refuses, leaving the message to the api", async () => {
     apiMock.openProviderPage.mockRejectedValue(new Error("no page"));
 
-    await openProviderPage("stats");
+    await openProviderPageWindow("stats");
 
     expect(opened()).toEqual([]);
     expect(toastMock.info).not.toHaveBeenCalled();
@@ -293,22 +287,7 @@ describe("pages inside the app", () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    apiMock.serverInfo.value = {
-      internal_url: HOME_ADDRESS,
-      schema_version: PAGES_IN_APP_SCHEMA_VERSION,
-    };
     await router.push("/");
-  });
-
-  it.each([
-    [PAGES_IN_APP_SCHEMA_VERSION, true],
-    [PAGES_IN_APP_SCHEMA_VERSION + 1, true],
-    [PAGES_IN_APP_SCHEMA_VERSION - 1, false],
-    [undefined, false],
-  ])("open on a server of schema %s: %s", (schemaVersion, inApp) => {
-    apiMock.serverInfo.value.schema_version = schemaVersion;
-
-    expect(opensPagesInApp()).toBe(inApp);
   });
 
   it("open on the app's route, at the path and query of the page", async () => {
@@ -360,26 +339,63 @@ describe("pages inside the app", () => {
   });
 
   describe("openItem", () => {
-    it("opens the view of the item the server resolves the uri to", async () => {
-      apiMock.getItemByUri.mockResolvedValue({
-        item_id: "12",
-        provider: "library",
-        media_type: MediaType.ALBUM,
-      } as MediaItemType);
+    const album = {
+      item_id: "12",
+      provider: "library",
+      media_type: MediaType.ALBUM,
+    } as MediaItemType;
+    const live = () => new AbortController().signal;
 
-      expect(await openItemFromPage("library://album/12")).toBe(true);
+    it.each(["library://album/12", "spotify://album/12"])(
+      "opens the view of the item the server resolves %s to",
+      async (uri) => {
+        apiMock.getItemByUri.mockResolvedValue(album);
 
-      expect(apiMock.getItemByUri).toHaveBeenCalledWith("library://album/12", {
-        suppressGlobalError: true,
-      });
-      expect(current().fullPath).toBe("/albums/library/12");
-    });
+        expect(await openItemFromPage(uri, live())).toBe(true);
+
+        expect(apiMock.getItemByUri).toHaveBeenCalledWith(uri, {
+          suppressGlobalError: true,
+        });
+        expect(current().fullPath).toBe("/albums/library/12");
+      },
+    );
 
     it("answers false for a uri the server cannot resolve", async () => {
       apiMock.getItemByUri.mockRejectedValue(new Error("not found"));
 
-      expect(await openItemFromPage("library://album/404")).toBe(false);
+      expect(await openItemFromPage("library://album/404", live())).toBe(false);
 
+      expect(current().name).toBe("discover");
+    });
+
+    it.each([
+      "https://example.org/album/12",
+      "http://192.168.1.1/admin",
+      "file:///etc/passwd",
+      "javascript:alert(1)",
+      "deezer://album/12",
+      "library://cassette/12",
+      "library://album/",
+      "library:album:12",
+    ])("refuses %s without asking the server", async (uri) => {
+      expect(await openItemFromPage(uri, live())).toBe(false);
+
+      expect(apiMock.getItemByUri).not.toHaveBeenCalled();
+      expect(current().name).toBe("discover");
+    });
+
+    it("leaves the view as it is when the page is gone before the item is found", async () => {
+      let found: (item: MediaItemType) => void = () => {};
+      apiMock.getItemByUri.mockReturnValue(
+        new Promise((resolve) => (found = resolve)),
+      );
+      const page = new AbortController();
+
+      const opening = openItemFromPage("library://album/12", page.signal);
+      page.abort();
+      found(album);
+
+      expect(await opening).toBe(false);
       expect(current().name).toBe("discover");
     });
   });

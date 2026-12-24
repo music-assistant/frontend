@@ -33,13 +33,13 @@
       <iframe
         v-if="pageDocument && !left"
         ref="frame"
-        :key="frameKey"
+        :key="pageDocument.token"
         class="absolute inset-0 size-full border-0"
         sandbox="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox"
         allow="clipboard-write"
         referrerpolicy="no-referrer"
         :title="label"
-        :srcdoc="pageDocument"
+        :srcdoc="pageDocument.html"
       ></iframe>
       <Empty v-else-if="left || failed" class="h-full border-none">
         <EmptyHeader>
@@ -74,6 +74,7 @@ import { connectPageBridge } from "@/helpers/provider-page/bridge";
 import {
   buildPageDocument,
   PAGE_ORIGIN,
+  type PageDocument,
   readPageTheme,
 } from "@/helpers/provider-page/document";
 import { relayPageRequest } from "@/helpers/provider-page/relay";
@@ -115,8 +116,7 @@ const instanceName = computed(
 const community = computed(() => isCommunityProvider(manifest.value));
 
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
-const pageDocument = ref<string>();
-const frameKey = ref(0);
+const pageDocument = ref<PageDocument>();
 const title = ref("");
 const left = ref(false);
 const failed = ref(false);
@@ -141,10 +141,10 @@ const load = async function () {
       },
       controller.signal,
     );
+    if (!response.ok) throw new Error(`The page answered ${response.status}`);
     const html = await response.text();
     if (controller.signal.aborted) return;
     pageDocument.value = buildPageDocument(html, path, readPageTheme());
-    frameKey.value += 1;
   } catch {
     if (!controller.signal.aborted) failed.value = true;
   }
@@ -184,9 +184,9 @@ watch(
 
 // the bridge serves one frame, from before its page loads until it is gone
 watch(frame, (element, _old, onCleanup) => {
-  if (!element) return;
+  if (!element || !pageDocument.value) return;
   onCleanup(
-    connectPageBridge(element, {
+    connectPageBridge(element, pageDocument.value.token, {
       instanceId: instanceId.value,
       label: () => label.value,
       open: (path) => void openProviderPage(instanceId.value, path),

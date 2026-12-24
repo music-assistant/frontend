@@ -14,6 +14,13 @@ export const PAGE_CSP =
   "img-src data: blob: https:; media-src data: blob:; font-src data:; " +
   "connect-src 'none'; form-action 'none'";
 
+/** A provider page's document as the app's frame shows it. */
+export interface PageDocument {
+  html: string;
+  // what the bridge client of this document, and of no other, connects with
+  token: string;
+}
+
 /** The app's theme, as the CSS variables a page reads. */
 export interface PageTheme {
   scheme: "light" | "dark";
@@ -43,6 +50,7 @@ const THEME_TOKENS = [
 /**
  * The document the app's frame shows for a provider page: the page as its
  * provider serves it, with the app's fixed head in front of everything in it.
+ * Each document gets a token of its own.
  *
  * @param html - The page's document, as its provider serves it.
  * @param pagePath - Where the page is, query included, relative to its root.
@@ -52,7 +60,8 @@ export const buildPageDocument = (
   html: string,
   pagePath: string,
   theme: PageTheme,
-): string => {
+): PageDocument => {
+  const token = newToken();
   const doc = new DOMParser().parseFromString(html, "text/html");
   doc.head.prepend(
     element(doc, "meta", {
@@ -62,10 +71,10 @@ export const buildPageDocument = (
     element(doc, "base", { href: `${PAGE_ORIGIN}/${pagePath}` }),
     element(doc, "meta", { name: "referrer", content: "no-referrer" }),
     element(doc, "style", {}, themeCss(theme)),
-    element(doc, "script", {}, bridgeClient),
+    element(doc, "script", {}, bridgeClient.replace(TOKEN_MARK, token)),
   );
   doc.documentElement.setAttribute("data-ma-scheme", theme.scheme);
-  return `<!doctype html>${doc.documentElement.outerHTML}`;
+  return { html: `<!doctype html>${doc.documentElement.outerHTML}`, token };
 };
 
 /** The app's theme as it shows now. */
@@ -105,6 +114,16 @@ export const watchPageTheme = (
   observer.observe(document.documentElement, { attributeFilter: ["class"] });
   return () => observer.disconnect();
 };
+
+// what the bridge client holds in place of its document's token
+const TOKEN_MARK = "%TOKEN%";
+
+// crypto.randomUUID only exists in a secure context, which the app served over
+// plain http is not
+const newToken = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
 
 const themeCss = ({ scheme, tokens }: PageTheme): string =>
   `:root{color-scheme:${scheme};${Object.entries(tokens)

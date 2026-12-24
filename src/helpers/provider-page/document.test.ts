@@ -23,10 +23,10 @@ describe("buildPageDocument", () => {
 
   it("puts the app's head in front of everything the page has", () => {
     const built = buildPageDocument(page, "chapters/edit?uri=x", THEME);
-    const doc = parse(built);
+    const doc = parse(built.html);
     const head = [...doc.head.children];
 
-    expect(built.startsWith("<!doctype html>")).toBe(true);
+    expect(built.html.startsWith("<!doctype html>")).toBe(true);
     expect(head.map((node) => node.tagName)).toEqual([
       "META",
       "BASE",
@@ -46,7 +46,9 @@ describe("buildPageDocument", () => {
     expect(head[3].textContent).toBe(
       ":root{color-scheme:dark;--ma-background:#181818;--ma-radius:0.625rem}",
     );
-    expect(head[4].textContent).toBe(bridgeClient);
+    expect(head[4].textContent).toBe(
+      bridgeClient.replace("%TOKEN%", built.token),
+    );
     expect(head[6].textContent).toBe("window.pageScript = true");
     expect(doc.documentElement.getAttribute("lang")).toBe("nl");
     expect(doc.documentElement.dataset.maScheme).toBe("dark");
@@ -61,13 +63,24 @@ describe("buildPageDocument", () => {
   });
 
   it("gives a page of only a fragment the same head", () => {
-    const doc = parse(buildPageDocument("<p>Hi</p>", "", THEME));
+    const doc = parse(buildPageDocument("<p>Hi</p>", "", THEME).html);
 
     expect(doc.head.firstElementChild?.getAttribute("content")).toBe(PAGE_CSP);
     expect(doc.querySelector("base")?.getAttribute("href")).toBe(
       "https://page.invalid/",
     );
     expect(doc.body.innerHTML).toBe("<p>Hi</p>");
+  });
+
+  it("gives each document a token of its own, in its bridge client", () => {
+    const first = buildPageDocument("<p>Hi</p>", "", THEME);
+    const second = buildPageDocument("<p>Hi</p>", "", THEME);
+
+    expect(first.token).toMatch(/^[0-9a-f]{32}$/);
+    expect(second.token).not.toBe(first.token);
+    const script = parse(first.html).querySelector("script")!.textContent!;
+    expect(script).toContain(`const TOKEN = "${first.token}";`);
+    expect(script).not.toContain("%TOKEN%");
   });
 
   it("has a bridge client the page cannot end early", () => {

@@ -14,8 +14,9 @@ export interface PageBridgeHost {
   // open a path of the page in its own window
   openWindow: (path: string) => void;
   setTitle: (text: string) => void;
-  // open the view of the item a uri names; false when it cannot
-  openItem: (uri: string) => Promise<boolean>;
+  // open the view of the item a uri names, unless the signal aborted first;
+  // false when it cannot
+  openItem: (uri: string, signal: AbortSignal) => Promise<boolean>;
   // go to a path of the app; false when the page may not go there
   navigate: (path: string) => Promise<boolean>;
   // the frame navigated away from the page
@@ -31,26 +32,31 @@ const TOAST_TYPES = ["info", "success", "warning", "error"] as const;
 type PageMessage = Record<string, unknown>;
 
 /**
- * Connect the bridge to a page's frame, before the page loads in it. A message
- * is handled only from the frame, and only until the frame loads a second
- * document, which means the page left: the bridge then stops and tells the
- * host. Returns the function that disconnects the bridge, which also aborts
- * the page's requests in flight.
+ * Connect the bridge to a page's frame, before the page loads in it. The
+ * bridge serves the one document the app built with the token: its bridge
+ * client connects once, from the frame, and the bridge talks to that document
+ * only. Once the frame loads a second document, which means the page left, the
+ * bridge stops and tells the host. Returns the function that disconnects the
+ * bridge, which also drops what is still under way for the page.
  *
  * @param frame - The frame the page loads in.
+ * @param token - The token of the page's document, as the app built it.
  * @param host - What the app does for the page.
  */
 export const connectPageBridge = (
   frame: HTMLIFrameElement,
+  token: string,
   host: PageBridgeHost,
 ): (() => void) => {
   const requests = new Map<number, AbortController>();
+  // aborted as the bridge disconnects
+  const life = new AbortController();
+  let port: MessagePort | undefined;
   let loads = 0;
   let lastToast = -Infinity;
   let stopTheme = () => {};
 
-  const post = (message: PageMessage) =>
-    frame.contentWindow?.postMessage(message, "*");
+  const post = (message: PageMessage) => port?.postMessage(message);
 
   const pushTheme = (theme: PageTheme) => post({ op: "theme", ...theme });
 
@@ -116,17 +122,16 @@ export const connectPageBridge = (
   // the messages a page may send, by their op
   const handlers: Record<string, (message: PageMessage) => unknown> = {
     fetch: relay,
+    abort: (m) => requests.get(m.id as number)?.abort(),
     toast: (m) => showToast(m.message, m.type),
     title: (m) => host.setTitle(String(m.text ?? "").slice(0, TITLE_LENGTH)),
-    openItem: (m) => answer(m.id, host.openItem(String(m.uri))),
+    openItem: (m) => answer(m.id, host.openItem(String(m.uri), life.signal)),
     navigate: (m) => answer(m.id, host.navigate(String(m.path))),
     open: (m) => host.open(String(m.path)),
     window: (m) => host.openWindow(String(m.path)),
   };
 
-  const onMessage = (event: MessageEvent) => {
-    // the frame's origin is opaque, so only its window identifies it
-    if (event.source !== frame.contentWindow || loads > 1) return;
+  const onPortMessage = (event: MessageEvent) => {
     const message = event.data as PageMessage | null;
     const handler =
       typeof message?.op === "string" &&
@@ -135,26 +140,42 @@ export const connectPageBridge = (
     if (handler) void handler(message);
   };
 
+  const onConnect = (event: MessageEvent) => {
+    // the frame's origin is opaque, so its window and the token identify it
+    const message = event.data as PageMessage | null;
+    if (
+      port ||
+      event.source !== frame.contentWindow ||
+      message?.op !== "connect" ||
+      message.token !== token ||
+      !event.ports[0]
+    ) {
+      return;
+    }
+    port = event.ports[0];
+    port.onmessage = onPortMessage;
+    pushTheme(readPageTheme());
+    stopTheme = watchPageTheme(pushTheme);
+  };
+
   const disconnect = () => {
-    window.removeEventListener("message", onMessage);
+    window.removeEventListener("message", onConnect);
     frame.removeEventListener("load", onLoad);
+    port?.close();
     stopTheme();
+    life.abort();
     for (const controller of requests.values()) controller.abort();
     requests.clear();
   };
 
   const onLoad = () => {
     loads += 1;
-    if (loads === 1) {
-      pushTheme(readPageTheme());
-      stopTheme = watchPageTheme(pushTheme);
-      return;
-    }
+    if (loads === 1) return;
     disconnect();
     host.left();
   };
 
-  window.addEventListener("message", onMessage);
+  window.addEventListener("message", onConnect);
   frame.addEventListener("load", onLoad);
   return disconnect;
 };

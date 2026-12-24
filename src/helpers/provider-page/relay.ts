@@ -3,6 +3,7 @@
 // nothing anywhere else.
 import { isHomeAssistantIngressSession } from "@/helpers/ingress";
 import { api } from "@/plugins/api";
+import { MessageTooLargeError } from "@/plugins/remote/transport";
 import { PAGE_ORIGIN } from "./document";
 
 /** A request a page makes, as it reaches the app. */
@@ -17,20 +18,21 @@ export interface PageRequest {
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const HEADERS = ["content-type", "accept"];
 const BODY_LIMIT = 1024 * 1024;
-// a request over Remote Access has to fit in one message
-const REMOTE_BODY_LIMIT = 64 * 1024;
 const NULL_BODY_STATUSES = [101, 103, 204, 205, 304];
+const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
 // only parses the server's paths over Remote Access, which knows no address
 const REMOTE_BASE = "http://remote.invalid/";
 
-// the page address of each instance, kept while the app runs
-const addresses = new Map<string, string>();
+// the page address of each instance, kept while the app runs; requests that
+// need it while it is being asked for share that one request
+const addresses = new Map<string, Promise<string>>();
 
 /**
  * Send a page's request to its provider and return the answer. A request
  * that is not for one of the page's own paths, or uses a method the server
- * does not allow, is refused with a TypeError; a body that is too large is
- * answered with 413 without sending it.
+ * does not allow, is refused with a TypeError, and so is a redirect in the
+ * answer; a body that is too large for the connection is answered with 413
+ * without sending it. Nothing is sent once the signal is aborted.
  *
  * @param instanceId - The provider instance whose page made the request.
  * @param request - The request, its url on the page's own origin.
@@ -46,27 +48,23 @@ export const relayPageRequest = async (
   if (path === null || !METHODS.includes(method)) {
     throw new TypeError("This request is not for the page");
   }
-  const limit = api.isRemoteConnection.value ? REMOTE_BODY_LIMIT : BODY_LIMIT;
-  if ((request.body?.byteLength ?? 0) > limit) {
-    return new Response(null, { status: 413, statusText: "Content Too Large" });
-  }
+  signal.throwIfAborted();
+  if ((request.body?.byteLength ?? 0) > BODY_LIMIT) return tooLarge();
   const headers: Record<string, string> = {};
   for (const name of HEADERS) {
     const value = request.headers[name];
     if (typeof value === "string") headers[name] = value;
   }
-  const send = async (fresh: boolean) =>
-    sendToPage(
-      await pageAddress(instanceId, fresh),
-      path,
-      method,
-      headers,
-      request.body,
-      signal,
-    );
-  const response = await send(false);
-  // the address lapsed, so it is asked for once more
-  return response.status === 410 ? send(true) : response;
+  const send = async (address: Promise<string>) =>
+    sendToPage(await address, path, method, headers, request.body, signal);
+  const address = addresses.get(instanceId) ?? askAddress(instanceId);
+  const response = await send(address);
+  if (response.status !== 410) return response;
+  // the address lapsed: ask for a new one, unless another request already did
+  const current = addresses.get(instanceId);
+  return send(
+    current && current !== address ? current : askAddress(instanceId),
+  );
 };
 
 /**
@@ -104,15 +102,13 @@ export const pageTarget = (session: URL, path: string): URL | null => {
     : null;
 };
 
-const pageAddress = async (
-  instanceId: string,
-  fresh: boolean,
-): Promise<string> => {
-  let address = addresses.get(instanceId);
-  if (!address || fresh) {
-    address = await api.openProviderPage(instanceId);
-    addresses.set(instanceId, address);
-  }
+const askAddress = (instanceId: string): Promise<string> => {
+  const address = api.openProviderPage(instanceId);
+  addresses.set(instanceId, address);
+  // a failed request is not kept, so the next one asks again
+  address.catch(() => {
+    if (addresses.get(instanceId) === address) addresses.delete(instanceId);
+  });
   return address;
 };
 
@@ -124,6 +120,7 @@ const sendToPage = async (
   body: ArrayBuffer | null,
   signal: AbortSignal,
 ): Promise<Response> => {
+  signal.throwIfAborted();
   const remote = api.isRemoteConnection.value;
   // the address is relative to the server's, which may carry a base path
   const base = (remote ? REMOTE_BASE : api.baseUrl) ?? "";
@@ -145,13 +142,23 @@ const sendToPage = async (
         : "omit",
     });
   }
-  const answer = await api.sendHttpProxyRequest(
-    method,
-    target.pathname + target.search,
-    headers,
-    body ? new Uint8Array(body) : undefined,
-  );
+  let answer: Awaited<ReturnType<typeof api.sendHttpProxyRequest>>;
+  try {
+    answer = await api.sendHttpProxyRequest(
+      method,
+      target.pathname + target.search,
+      headers,
+      body ? new Uint8Array(body) : undefined,
+    );
+  } catch (error) {
+    if (error instanceof MessageTooLargeError) return tooLarge();
+    throw error;
+  }
   signal.throwIfAborted();
+  // the gateway does not follow a redirect, which fetch refuses elsewhere
+  if (REDIRECT_STATUSES.includes(answer.status)) {
+    throw new TypeError("The page answered with a redirect");
+  }
   const contentType = Object.entries(answer.headers).find(
     ([name]) => name.toLowerCase() === "content-type",
   )?.[1];
@@ -163,3 +170,6 @@ const sendToPage = async (
     },
   );
 };
+
+const tooLarge = (): Response =>
+  new Response(null, { status: 413, statusText: "Content Too Large" });

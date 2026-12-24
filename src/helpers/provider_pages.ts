@@ -8,22 +8,16 @@ import { PAGE_ORIGIN } from "@/helpers/provider-page/document";
 import { isPlainIconName } from "@/helpers/provider_menu_actions";
 import { openLinkInNewTab } from "@/helpers/utils";
 import { api } from "@/plugins/api";
-import type {
-  ProviderInstance,
-  ProviderManifest,
-  Scope,
+import {
+  MediaType,
+  type ProviderInstance,
+  type ProviderManifest,
+  type Scope,
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { type RouteLocationNormalized, stringifyQuery } from "vue-router";
 import { toast } from "vue-sonner";
-
-/**
- * The first server schema whose Remote Access carries a request's body, which
- * a page in the app needs. It must match the server's API_SCHEMA_VERSION of
- * that change.
- */
-export const PAGES_IN_APP_SCHEMA_VERSION = 138;
 
 /** The name of the app's route that shows a provider page. */
 export const PROVIDER_PAGE_ROUTE = "provider-page";
@@ -80,13 +74,8 @@ export const getProviderPageEntries = (
     );
 };
 
-/** Whether the connected server lets provider pages open inside the app. */
-export const opensPagesInApp = (): boolean =>
-  (api.serverInfo.value?.schema_version ?? 0) >= PAGES_IN_APP_SCHEMA_VERSION;
-
 /**
- * Open the page a provider instance serves: inside the app where the server
- * lets it, else in a new tab.
+ * Open the page a provider instance serves, inside the app.
  *
  * @param instanceId - The provider instance that serves the page.
  * @param path - A relative path (query allowed) inside the page to open it at;
@@ -96,7 +85,6 @@ export const openProviderPage = async (
   instanceId: string,
   path = "",
 ): Promise<void> => {
-  if (!opensPagesInApp()) return openProviderPageWindow(instanceId, path);
   const url = new URL(isPagePath(path) ? path : "", `${PAGE_ORIGIN}/`);
   await router.push(
     `/${PROVIDER_PAGE_ROUTE}/${encodeURIComponent(instanceId)}/${url.pathname.slice(1)}${url.search}`,
@@ -178,13 +166,21 @@ export const navigateFromPage = async (path: string): Promise<boolean> => {
 
 /**
  * Open the view of the item a uri names, as a provider page asks. The server
- * resolves the uri for the user. Returns whether the view opened.
+ * resolves the uri for the user; anything but the uri of a media item, such
+ * as a web address, is refused. Returns whether the view opened.
  *
- * @param uri - The item's uri.
+ * @param uri - The item's uri, such as `library://album/12`.
+ * @param signal - Once aborted, the view stays as it is, also when the item
+ *   was still being looked up.
  */
-export const openItemFromPage = async (uri: string): Promise<boolean> => {
+export const openItemFromPage = async (
+  uri: string,
+  signal: AbortSignal,
+): Promise<boolean> => {
+  if (!isMediaUri(uri)) return false;
   try {
     const item = await api.getItemByUri(uri, { suppressGlobalError: true });
+    if (signal.aborted) return false;
     return !(await router.push(detailRoute(item)));
   } catch {
     return false;
@@ -206,6 +202,18 @@ const isPagePath = (path: string): boolean => {
     !pathname
       .split(/[/\\]/)
       .some((segment) => segment.replace(/%2e/gi, ".") === "..")
+  );
+};
+
+// A media item's uri: `library://album/12`, or `spotify://track/1` of a
+// provider the user has, so a page cannot have the server look up a web address
+const MEDIA_TYPES = new Set<string>(Object.values(MediaType));
+const isMediaUri = (uri: string): boolean => {
+  const match = /^([^:/]+):\/\/([^/]+)\/./.exec(uri);
+  return (
+    !!match &&
+    (match[1] === "library" || !!api.getProvider(match[1])) &&
+    MEDIA_TYPES.has(match[2])
   );
 };
 

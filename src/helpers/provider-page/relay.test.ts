@@ -4,6 +4,7 @@ import {
   pageTarget,
   relayPageRequest,
 } from "@/helpers/provider-page/relay";
+import { MessageTooLargeError } from "@/plugins/remote/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { apiMock, ingressMock } = vi.hoisted(() => ({
@@ -77,7 +78,10 @@ describe("relayPageRequest", () => {
   // each test its own instance, since the app keeps an address per instance
   let instanceId: string;
 
-  const relay = (overrides: Partial<PageRequest> = {}) =>
+  const relay = (
+    overrides: Partial<PageRequest> = {},
+    signal = new AbortController().signal,
+  ) =>
     relayPageRequest(
       instanceId,
       {
@@ -87,8 +91,9 @@ describe("relayPageRequest", () => {
         body: null,
         ...overrides,
       },
-      new AbortController().signal,
+      signal,
     );
+  const sentTo = () => fetchMock.mock.calls.map(([target]) => String(target));
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -170,10 +175,74 @@ describe("relayPageRequest", () => {
     const response = await relay();
 
     expect(response.status).toBe(410);
-    expect(fetchMock.mock.calls.map(([target]) => String(target))).toEqual([
+    expect(sentTo()).toEqual([
       "http://ma.local:8095/provider_page/old/api/state",
       "http://ma.local:8095/provider_page/new/api/state",
     ]);
+  });
+
+  it("asks once for a fresh address for all requests that found it lapsed", async () => {
+    apiMock.openProviderPage
+      .mockResolvedValueOnce("provider_page/old/")
+      .mockResolvedValueOnce("provider_page/new/");
+    fetchMock.mockImplementation(
+      async (target: URL) =>
+        new Response(null, { status: target.href.includes("old") ? 410 : 200 }),
+    );
+
+    const responses = await Promise.all([relay(), relay(), relay()]);
+
+    expect(responses.map((response) => response.status)).toEqual([
+      200, 200, 200,
+    ]);
+    expect(apiMock.openProviderPage).toHaveBeenCalledTimes(2);
+    expect(sentTo().filter((target) => target.includes("new"))).toHaveLength(3);
+  });
+
+  it("asks for the address again after asking for it failed", async () => {
+    apiMock.openProviderPage.mockRejectedValueOnce(new Error("offline"));
+
+    await expect(relay()).rejects.toThrow("offline");
+    await relay();
+
+    expect(apiMock.openProviderPage).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  describe("an aborted request", () => {
+    it("is not sent when it was aborted before", async () => {
+      const controller = new AbortController();
+      controller.abort();
+
+      await expect(relay({}, controller.signal)).rejects.toThrow();
+
+      expect(apiMock.openProviderPage).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("is not sent when it was aborted while the address was asked for", async () => {
+      const controller = new AbortController();
+      apiMock.openProviderPage.mockImplementation(async () => {
+        controller.abort();
+        return SESSION;
+      });
+
+      await expect(relay({}, controller.signal)).rejects.toThrow();
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("is not sent again when it was aborted before the fresh address", async () => {
+      const controller = new AbortController();
+      fetchMock.mockImplementation(async () => {
+        controller.abort();
+        return new Response(null, { status: 410 });
+      });
+
+      await expect(relay({}, controller.signal)).rejects.toThrow();
+
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
   });
 
   it.each([
@@ -233,14 +302,40 @@ describe("relayPageRequest", () => {
       expect(await response.json()).toEqual({ ok: true });
     });
 
-    it("answers 413 for a body over 64 KiB", async () => {
+    it("answers 413 for a request the remote connection cannot send whole", async () => {
+      apiMock.sendHttpProxyRequest.mockRejectedValue(
+        new MessageTooLargeError(),
+      );
+
       const response = await relay({
         method: "POST",
-        body: new ArrayBuffer(64 * 1024 + 1),
+        body: new ArrayBuffer(64 * 1024),
       });
 
       expect(response.status).toBe(413);
-      expect(apiMock.sendHttpProxyRequest).not.toHaveBeenCalled();
+    });
+
+    it.each([301, 302, 303, 307, 308])(
+      "refuses an answer that redirects with %s, as fetch does",
+      async (status) => {
+        apiMock.sendHttpProxyRequest.mockResolvedValue({
+          status,
+          headers: { Location: "https://example.org/" },
+          body: new Uint8Array(),
+        });
+
+        await expect(relay()).rejects.toThrow(TypeError);
+      },
+    );
+
+    it("passes an answer that is not modified", async () => {
+      apiMock.sendHttpProxyRequest.mockResolvedValue({
+        status: 304,
+        headers: {},
+        body: new Uint8Array(),
+      });
+
+      expect((await relay()).status).toBe(304);
     });
   });
 });
