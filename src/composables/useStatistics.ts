@@ -37,6 +37,14 @@ export const TOP_RADIO_STATIONS_LIMIT = 5;
 export const GENRE_DISTRIBUTION_LIMIT = 500;
 /** Waits for a burst of finished tracks to settle before refreshing. */
 export const PLAYLOG_REFRESH_DEBOUNCE_MS = 5000;
+/** Other apps can sync their progress every few seconds. */
+export const PROGRESS_REFRESH_INTERVAL_MS = 120_000;
+// their listening time counts before they are finished, which radio never is
+const MEASURED_MEDIA_TYPES = [
+  MediaType.AUDIOBOOK,
+  MediaType.PODCAST_EPISODE,
+  MediaType.RADIO,
+];
 const LOAD_FAILED_TOAST_ID = "statistics-load-failed";
 
 /** Everything the statistics views show for one period. */
@@ -148,11 +156,13 @@ interface LatestLoadOptions<Result> {
 
 /**
  * Loads statistics while `active` and connected, again when the key changes
- * and, debounced, when a shown user finishes a track or stops a radio
- * station. Only the latest request is applied. `loading` is only set for the
- * first load and for a change of key; any other reload keeps the current data
- * on screen until the new data arrives. A failure toasts only when the user
- * changed the key; views show their own inline error for every failure.
+ * and, debounced, when a shown user finishes a track or, less often, makes
+ * progress in an audiobook, podcast or radio station. Only the latest request
+ * is applied.
+ * `loading` is only set for the first load and for a change of key; any other
+ * reload keeps the current data on screen until the new data arrives. A
+ * failure toasts only when the user changed the key; views show their own
+ * inline error for every failure.
  */
 function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
   const loading = ref(false);
@@ -160,6 +170,7 @@ function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
   let disposed = false;
   let hasLoaded = false;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  let nextProgressRefresh = 0;
 
   const canLoad = () =>
     !disposed &&
@@ -201,20 +212,25 @@ function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
     (event: EventMessage) => {
       const update = event.data as PlaylogUpdate | undefined;
       if (!update) return;
-      // a radio station has no end to play to
-      if (!update.fully_played && update.media_type !== MediaType.RADIO) {
-        return;
-      }
+      const { fully_played, media_type } = update;
+      if (!fully_played && !MEASURED_MEDIA_TYPES.includes(media_type)) return;
       const { users, all_users } = options.users?.value ?? {};
       const watched = users?.length ? users : [store.currentUser?.user_id];
       if (update.userid && !all_users && !watched.includes(update.userid)) {
         return;
       }
+      let delay = PLAYLOG_REFRESH_DEBOUNCE_MS;
+      if (!fully_played) {
+        // the pending refresh covers this progress too
+        if (refreshTimer) return;
+        delay = Math.max(delay, nextProgressRefresh - Date.now());
+        nextProgressRefresh = Date.now() + delay + PROGRESS_REFRESH_INTERVAL_MS;
+      }
       clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(
-        () => void load(false),
-        PLAYLOG_REFRESH_DEBOUNCE_MS,
-      );
+      refreshTimer = setTimeout(() => {
+        refreshTimer = undefined;
+        void load(false);
+      }, delay);
     },
   );
 

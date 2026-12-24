@@ -1,6 +1,7 @@
 import {
   GENRE_DISTRIBUTION_LIMIT,
   PLAYLOG_REFRESH_DEBOUNCE_MS,
+  PROGRESS_REFRESH_INTERVAL_MS,
   TOP_ITEMS_LIMIT,
   useStatistics,
   useStatisticsTopItems,
@@ -450,21 +451,29 @@ describe("useStatistics", () => {
     },
   );
 
-  it.each([
-    { mediaType: MediaType.RADIO, loads: 2 },
-    { mediaType: MediaType.AUDIOBOOK, loads: 1 },
-  ])(
-    "loads $loads times when $mediaType stops before its end",
-    async ({ mediaType, loads }) => {
+  it.each([MediaType.AUDIOBOOK, MediaType.PODCAST_EPISODE, MediaType.RADIO])(
+    "refreshes for unfinished %s progress, but only once per interval",
+    async (mediaType) => {
       vi.useFakeTimers();
-      setupStatistics(["radioListeningTime"]);
+      setupStatistics(["playsOverTime"]);
       await flushPromises();
+      const loadsAfter = (ms: number) => {
+        vi.advanceTimersByTime(ms);
+        return api.getPlaysOverTime.mock.calls.length;
+      };
 
       emitPlaylog("self", false, mediaType);
-      vi.advanceTimersByTime(PLAYLOG_REFRESH_DEBOUNCE_MS);
-      await flushPromises();
+      expect(loadsAfter(PLAYLOG_REFRESH_DEBOUNCE_MS)).toBe(2);
 
-      expect(api.getListeningTime).toHaveBeenCalledTimes(loads);
+      emitPlaylog("self", false, mediaType);
+      expect(loadsAfter(PROGRESS_REFRESH_INTERVAL_MS - 1)).toBe(2);
+      emitPlaylog("self", false, mediaType);
+      expect(loadsAfter(1)).toBe(3);
+
+      // a finished track does not wait for the interval
+      emitPlaylog("self", false, mediaType);
+      emitPlaylog("self", true);
+      expect(loadsAfter(PLAYLOG_REFRESH_DEBOUNCE_MS)).toBe(4);
     },
   );
 
