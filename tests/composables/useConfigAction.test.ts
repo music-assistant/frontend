@@ -33,6 +33,11 @@ vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
 }));
 
+// a page the result opens would otherwise load the app's real routes
+vi.mock("@/plugins/router", () => ({
+  default: { push: vi.fn() },
+}));
+
 vi.mock("@/helpers/action_result", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/helpers/action_result")>();
