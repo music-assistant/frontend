@@ -178,6 +178,17 @@ describe("StatisticsAudiobooksSection", () => {
     },
   );
 
+  it("offers no tab for people without listening time", async () => {
+    const wrapper = await mountSection({
+      audiobookPodcastListeningOverTime: listenedPoints,
+      narratorListeningTime: [{ name: "Scott Brick", minutes: 90 }],
+    });
+
+    expect(cardTitles(wrapper)).toEqual(["Listening time", "Top narrators"]);
+    expect(wrapper.text()).toContain("Scott Brick");
+    expect(wrapper.find('[role="tab"]').exists()).toBe(false);
+  });
+
   it.each([
     {
       types: [ArtistType.SINGER, ArtistType.AUTHOR, ArtistType.NARRATOR],

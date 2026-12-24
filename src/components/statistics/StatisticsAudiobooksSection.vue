@@ -40,10 +40,9 @@
         :error="failed.has('podcastListeningTime')"
       />
       <StatisticsTimeRankingCard
-        v-if="shownPeople && hasPeople"
+        v-if="shownPeople"
         class="flex-[1_1_300px]"
         :title="$t(shownPeople.title)"
-        :empty-text="$t('statistics_people_empty')"
         :listening-time="data[shownPeople.section]"
         :loading="loading"
         :error="failed.has(shownPeople.section)"
@@ -121,9 +120,15 @@ const PEOPLE = [
 
 const libraryArtistTypes = ref<ArtistType[]>([]);
 const selectedType = ref<ArtistType>(ArtistType.AUTHOR);
+// most listeners only use some of the cards
+const hasContent = (section: StatisticsSection) =>
+  props.failed.has(section) || props.data[section].length > 0;
 // a library can hold authors without narrators, or neither
 const people = computed(() =>
-  PEOPLE.filter(({ type }) => libraryArtistTypes.value.includes(type)),
+  PEOPLE.filter(
+    ({ type, section }) =>
+      libraryArtistTypes.value.includes(type) && hasContent(section),
+  ),
 );
 const shownPeople = computed(
   () =>
@@ -156,15 +161,10 @@ const visible = computed(
     totalSeconds.value >= 60 ||
     sections.value.some((section) => props.failed.has(section)),
 );
-// most listeners only use some of the cards
-const hasContent = (section: StatisticsSection) =>
-  props.failed.has(section) || props.data[section].length > 0;
-const hasPeople = computed(() =>
-  people.value.some(({ section }) => hasContent(section)),
-);
 // names only the media types that have a card
 const heading = computed(() => {
-  const hasAudiobooks = hasContent("audiobookListeningTime") || hasPeople.value;
+  const hasAudiobooks =
+    hasContent("audiobookListeningTime") || people.value.length > 0;
   const hasPodcasts = hasContent("podcastListeningTime");
   if (hasAudiobooks === hasPodcasts) {
     return $t("statistics_audiobooks_podcasts");
