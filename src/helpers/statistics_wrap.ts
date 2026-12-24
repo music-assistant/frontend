@@ -35,3 +35,19 @@ export function wrapDays(summary: StatisticsListeningSummary): number {
 export function approximateHours(seconds: number): number {
   return Math.round(seconds / SECONDS_PER_HOUR);
 }
+
+/**
+ * The change in listening time from `previous` to `current` as a whole
+ * percentage, such as 34 or -12; undefined when either has no hours to compare.
+ */
+export function listeningChange(
+  current: StatisticsListeningSummary,
+  previous: StatisticsListeningSummary,
+): number | undefined {
+  const seconds = current.total_listening_seconds;
+  const previousSeconds = previous.total_listening_seconds;
+  if (!approximateHours(seconds) || !approximateHours(previousSeconds)) {
+    return undefined;
+  }
+  return Math.round((seconds / previousSeconds - 1) * 100);
+}

@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { localSeconds, seasonalWrap } from "../../tests/fixtures/seasonalWrap";
-import { approximateHours, wrapDays, wrapMonths } from "./statistics_wrap";
+import {
+  approximateHours,
+  listeningChange,
+  wrapDays,
+  wrapMonths,
+} from "./statistics_wrap";
 
 // a time zone away from UTC, where a local midnight falls on another UTC day
 beforeEach(() => {
@@ -53,5 +58,34 @@ describe("approximateHours", () => {
     { seconds: 340_200, hours: 95 },
   ])("rounds $seconds seconds to $hours hours", ({ seconds, hours }) => {
     expect(approximateHours(seconds)).toBe(hours);
+  });
+});
+
+describe("listeningChange", () => {
+  const withSeconds = (seconds: number) => ({
+    ...winter(),
+    total_listening_seconds: seconds,
+  });
+
+  it.each([
+    { previous: 100_000, current: 134_000, change: 34 },
+    { previous: 100_000, current: 88_000, change: -12 },
+    { previous: 100_000, current: 100_400, change: 0 },
+  ])(
+    "is $change% from $previous to $current seconds",
+    ({ previous, current, change }) => {
+      expect(listeningChange(withSeconds(current), withSeconds(previous))).toBe(
+        change,
+      );
+    },
+  );
+
+  it.each([
+    ["the previous months", 100_000, 0],
+    ["these months", 0, 100_000],
+  ])("is undefined when %s have no hours", (_, current, previous) => {
+    expect(
+      listeningChange(withSeconds(current), withSeconds(previous)),
+    ).toBeUndefined();
   });
 });

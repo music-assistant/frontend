@@ -1,12 +1,14 @@
 import SeasonalWrapArtistsSlide from "@/components/statistics/wrap/SeasonalWrapArtistsSlide.vue";
 import SeasonalWrapHeadlineSlide from "@/components/statistics/wrap/SeasonalWrapHeadlineSlide.vue";
+import SeasonalWrapListenSlide from "@/components/statistics/wrap/SeasonalWrapListenSlide.vue";
+import SeasonalWrapTasteSlide from "@/components/statistics/wrap/SeasonalWrapTasteSlide.vue";
 import SeasonalWrapTracksSlide from "@/components/statistics/wrap/SeasonalWrapTracksSlide.vue";
 import { wrapSlides } from "@/components/statistics/wrap/wrapSlides";
 import { describe, expect, it } from "vitest";
 import { seasonalWrap } from "../../../fixtures/seasonalWrap";
 
 describe("wrapSlides", () => {
-  it("puts the headline first, then the top artists and the top tracks", () => {
+  it("puts the headline first, then the top artists, the top tracks, when you listen and your taste", () => {
     expect(
       wrapSlides(seasonalWrap(), "Dec to Feb").map(({ title, component }) => ({
         title,
@@ -16,6 +18,16 @@ describe("wrapSlides", () => {
       { title: "Your Dec to Feb wrap", component: SeasonalWrapHeadlineSlide },
       { title: "Top artists", component: SeasonalWrapArtistsSlide },
       { title: "Top tracks", component: SeasonalWrapTracksSlide },
+      { title: "When you listen", component: SeasonalWrapListenSlide },
+      { title: "Your taste", component: SeasonalWrapTasteSlide },
     ]);
+  });
+
+  it("leaves your taste out without genres and release years", () => {
+    expect(
+      wrapSlides(seasonalWrap({ genres: [], decades: [] }), "Dec to Feb").map(
+        ({ id }) => id,
+      ),
+    ).not.toContain("taste");
   });
 });
