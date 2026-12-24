@@ -1,6 +1,7 @@
 import LinkAliasDialog from "@/components/genre/LinkAliasDialog.vue";
 import LinkGenreDialog from "@/components/genre/LinkGenreDialog.vue";
 import MergeGenreDialog from "@/components/genre/MergeGenreDialog.vue";
+import PromoteAliasDialog from "@/components/genre/PromoteAliasDialog.vue";
 import { eventbus } from "@/plugins/eventbus";
 import {
   enableAutoUnmount,
@@ -19,6 +20,7 @@ const { apiMock, storeMock } = vi.hoisted(() => ({
     getLibraryGenres: vi.fn(),
     addGenreMediaMapping: vi.fn(),
     mergeGenres: vi.fn(),
+    promoteGenreAlias: vi.fn(),
   },
   storeMock: {
     isTouchscreen: false,
@@ -182,6 +184,28 @@ function linkButton() {
     (button) => button.textContent?.trim() === "link_alias",
   )!;
 }
+
+describe("PromoteAliasDialog", () => {
+  it("only reports the failure when promoting fails", async () => {
+    apiMock.promoteGenreAlias.mockRejectedValue(new Error("offline"));
+    mount(PromoteAliasDialog, {
+      attachTo: document.body,
+      props: { modelValue: true, alias: "Dark Ambient", genreItemId: "9" },
+      global: { mocks: { $t: (key: string) => key } },
+    });
+    await flushPromises();
+
+    const promote = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "promote",
+    )!;
+    promote.click();
+    await flushPromises();
+
+    expect(apiMock.promoteGenreAlias).toHaveBeenCalledWith("9", "Dark Ambient");
+    expect(toast.error).toHaveBeenCalledWith("promote_alias_failed");
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+});
 
 function mountLinkAliasDialog() {
   return mount(LinkAliasDialog, {

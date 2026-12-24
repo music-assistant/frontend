@@ -1,7 +1,7 @@
 <template>
   <svg
     class="crossfade-icon"
-    :class="{ 'is-smart': smart }"
+    :class="{ 'is-smart': smart, 'is-paused': paused }"
     :width="size"
     :height="size"
     viewBox="0 0 24 24"
@@ -31,10 +31,13 @@ withDefaults(
   defineProps<{
     size?: number | string;
     smart?: boolean;
+    // freezes the animation, e.g. while nothing plays
+    paused?: boolean;
   }>(),
   {
     size: 24,
     smart: false,
+    paused: false,
   },
 );
 </script>
@@ -65,6 +68,11 @@ withDefaults(
 
 .crossfade-spark--delayed {
   animation-delay: -1.2s;
+}
+
+.crossfade-icon.is-paused,
+.crossfade-icon.is-paused .crossfade-spark {
+  animation-play-state: paused;
 }
 
 @keyframes crossfade-spark-travel {

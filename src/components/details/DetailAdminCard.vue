@@ -25,7 +25,8 @@ provideDetailAdminCard();
   font-weight: 700;
   letter-spacing: -0.4px;
 }
-.detail-admin :deep(.v-divider) {
+.detail-admin :deep(.v-divider),
+.detail-admin :deep(.genre-management-separator) {
   display: none;
 }
 /* the lists and image tiles inside sit on the card instead of painting their own surface */
