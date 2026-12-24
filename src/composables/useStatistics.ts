@@ -3,7 +3,6 @@ import {
   groupLongHistoryByYear,
 } from "@/helpers/statistics_time_series";
 import api, { ConnectionState } from "@/plugins/api";
-import { ApiCommandError } from "@/plugins/api/errors";
 import {
   EventType,
   MediaType,
@@ -37,10 +36,6 @@ export const GENRE_DISTRIBUTION_LIMIT = 500;
 /** Waits for a burst of finished tracks to settle before refreshing. */
 export const PLAYLOG_REFRESH_DEBOUNCE_MS = 5000;
 const LOAD_FAILED_TOAST_ID = "statistics-load-failed";
-// a server without audiobook and podcast listening time knows neither the
-// command (InvalidCommand) nor the grouping (InvalidDataError)
-const INVALID_DATA_ERROR_CODE = 3;
-const INVALID_COMMAND_ERROR_CODE = 12;
 
 /** Everything the statistics views show for one period. */
 export interface StatisticsData {
@@ -52,8 +47,8 @@ export interface StatisticsData {
   listeningTime: StatisticsListeningTimeItem[];
   genreDistribution: StatisticsDistributionItem[];
   decadeDistribution: StatisticsDistributionItem[];
-  // seconds of audiobook and podcast listening per bucket
-  audiobookListeningOverTime: StatisticsTimeSeriesPoint[];
+  // seconds per bucket
+  audiobookPodcastListeningOverTime: StatisticsTimeSeriesPoint[];
   audiobookListeningTime: StatisticsListeningTimeItem[];
   podcastListeningTime: StatisticsListeningTimeItem[];
   authorListeningTime: StatisticsListeningTimeItem[];
@@ -95,49 +90,24 @@ const REQUESTS: StatisticsRequests = {
     api.getGenreDistribution(period, GENRE_DISTRIBUTION_LIMIT, users),
   decadeDistribution: (period, _limit, users) =>
     api.getDecadeDistribution(period, DISTRIBUTION_LIMIT, users),
-  audiobookListeningOverTime: async (period, _limit, users) =>
+  audiobookPodcastListeningOverTime: async (period, _limit, users) =>
     groupLongHistoryByYear(
-      await emptyOnOlderServer(
-        api.getListeningTimeOverTime(
-          period,
-          getPlaysOverTimeGranularity(period),
-          users,
-        ),
+      await api.getListeningTimeOverTime(
+        period,
+        getPlaysOverTimeGranularity(period),
+        users,
       ),
       period,
     ),
   audiobookListeningTime: (period, _limit, users) =>
-    emptyOnOlderServer(
-      api.getListeningTime(period, "audiobook", DISTRIBUTION_LIMIT, users),
-    ),
+    api.getListeningTime(period, "audiobook", DISTRIBUTION_LIMIT, users),
   podcastListeningTime: (period, _limit, users) =>
-    emptyOnOlderServer(
-      api.getListeningTime(period, "podcast", DISTRIBUTION_LIMIT, users),
-    ),
+    api.getListeningTime(period, "podcast", DISTRIBUTION_LIMIT, users),
   authorListeningTime: (period, _limit, users) =>
-    emptyOnOlderServer(
-      api.getListeningTime(period, "author", DISTRIBUTION_LIMIT, users),
-    ),
+    api.getListeningTime(period, "author", DISTRIBUTION_LIMIT, users),
   narratorListeningTime: (period, _limit, users) =>
-    emptyOnOlderServer(
-      api.getListeningTime(period, "narrator", DISTRIBUTION_LIMIT, users),
-    ),
+    api.getListeningTime(period, "narrator", DISTRIBUTION_LIMIT, users),
 };
-
-async function emptyOnOlderServer<Item>(request: Promise<Item[]>) {
-  try {
-    return await request;
-  } catch (error) {
-    if (
-      error instanceof ApiCommandError &&
-      (error.error_code === INVALID_COMMAND_ERROR_CODE ||
-        error.error_code === INVALID_DATA_ERROR_CODE)
-    ) {
-      return [];
-    }
-    throw error;
-  }
-}
 
 const usersKey = (users: Readonly<Ref<StatisticsUsers>> | undefined) =>
   JSON.stringify(users?.value ?? {});
@@ -151,7 +121,7 @@ const emptyData = (): StatisticsData => ({
   listeningTime: [],
   genreDistribution: [],
   decadeDistribution: [],
-  audiobookListeningOverTime: [],
+  audiobookPodcastListeningOverTime: [],
   audiobookListeningTime: [],
   podcastListeningTime: [],
   authorListeningTime: [],

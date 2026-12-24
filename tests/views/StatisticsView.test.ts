@@ -7,7 +7,9 @@ import type {
   StatisticsData,
   StatisticsSection,
 } from "@/composables/useStatistics";
+import api from "@/plugins/api";
 import {
+  ArtistType,
   MediaType,
   type StatisticsTopItemResult,
   type StatisticsUsers,
@@ -107,7 +109,7 @@ const emptyData = (): StatisticsData => ({
   listeningTime: [],
   genreDistribution: [],
   decadeDistribution: [],
-  audiobookListeningOverTime: [],
+  audiobookPodcastListeningOverTime: [],
   audiobookListeningTime: [],
   podcastListeningTime: [],
   authorListeningTime: [],
@@ -134,6 +136,10 @@ beforeEach(() => {
   routerPush.mockReset();
   hasScope.mockReset();
   hasScope.mockReturnValue(false);
+  vi.spyOn(api, "getLibraryArtistTypes").mockResolvedValue([
+    ArtistType.AUTHOR,
+    ArtistType.NARRATOR,
+  ]);
 });
 
 afterEach(() => {
@@ -274,7 +280,7 @@ describe("StatisticsView", () => {
 
     statistics.data.value = {
       ...emptyData(),
-      audiobookListeningOverTime: [
+      audiobookPodcastListeningOverTime: [
         { timestamp: "2026-10-13", value: 5400 },
         { timestamp: "2026-10-14", value: 1800 },
       ],
@@ -287,7 +293,7 @@ describe("StatisticsView", () => {
     const section = wrapper.findComponent(StatisticsAudiobooksSection);
 
     expect(section.text()).toContain("Audiobooks and podcasts");
-    expect(section.text()).toContain("2 h 0 min");
+    expect(section.text()).toContain("2 h");
     expect(section.text()).toContain("Dune1 h 35 min");
     expect(section.text()).toContain("The Daily25 min");
     expect(section.text()).toContain("Frank Herbert");

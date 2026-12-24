@@ -1,4 +1,3 @@
-import { $t } from "@/plugins/i18n";
 import { DAYS_PER_WEEK } from "./statistics_activity";
 
 // any Monday, so the weekday names start the week the way the server does
@@ -11,23 +10,6 @@ const WHOLE_AVERAGE_FROM = 10;
 /** A count for display, grouped the locale's way. */
 export function formatCount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(value);
-}
-
-/** A listening time, such as "45 min" or "3 h 5 min". */
-export function formatListeningDuration(
-  minutes: number,
-  locale: string,
-): string {
-  const rounded = Math.round(minutes);
-  if (rounded < 60) {
-    return $t("statistics_minutes", rounded, {
-      named: { count: formatCount(rounded, locale) },
-    });
-  }
-  return $t("statistics_hours_minutes", {
-    hours: formatCount(Math.floor(rounded / 60), locale),
-    minutes: rounded % 60,
-  });
 }
 
 /** An average with one decimal below 10, so 4.25 reads as 4.3 and 43.4 as 43. */

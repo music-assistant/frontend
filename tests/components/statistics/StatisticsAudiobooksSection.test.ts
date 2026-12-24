@@ -3,14 +3,20 @@ import type {
   StatisticsData,
   StatisticsSection,
 } from "@/composables/useStatistics";
-import type {
-  StatisticsPeriod,
-  StatisticsTimeSeriesPoint,
+import {
+  ArtistType,
+  type StatisticsPeriod,
+  type StatisticsTimeSeriesPoint,
 } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
-import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const { getLibraryArtistTypes } = vi.hoisted(() => ({
+  getLibraryArtistTypes: vi.fn(),
+}));
+
+vi.mock("@/plugins/api", () => ({ default: { getLibraryArtistTypes } }));
 vi.mock("@/helpers/media_item_actions", () => ({
   handleMediaItemClick: vi.fn(),
 }));
@@ -21,28 +27,38 @@ const originalLocale = i18n.global.locale.value;
 
 beforeEach(() => {
   i18n.global.locale.value = "en_GB";
+  getLibraryArtistTypes.mockReset();
+  getLibraryArtistTypes.mockResolvedValue([
+    ArtistType.AUTHOR,
+    ArtistType.NARRATOR,
+  ]);
 });
 
 afterEach(() => {
   i18n.global.locale.value = originalLocale;
 });
 
-function mountSection(
-  period: StatisticsPeriod,
-  points: StatisticsTimeSeriesPoint[],
-  audiobookListeningTime: StatisticsData["audiobookListeningTime"] = [],
+const listenedPoints: StatisticsTimeSeriesPoint[] = [
+  { timestamp: "2026-10-14", value: 5400 },
+];
+
+async function mountSection(
+  data: Partial<StatisticsData>,
+  period: StatisticsPeriod = "week",
+  failed: StatisticsSection[] = [],
 ) {
-  return mount(StatisticsAudiobooksSection, {
+  const wrapper = mount(StatisticsAudiobooksSection, {
     props: {
       period,
-      failed: new Set<StatisticsSection>(),
+      failed: new Set(failed),
       data: {
-        audiobookListeningOverTime: points,
-        audiobookListeningTime,
+        audiobookPodcastListeningOverTime: [],
+        audiobookListeningTime: [],
         podcastListeningTime: [],
         authorListeningTime: [],
         narratorListeningTime: [],
-      } as unknown as StatisticsData,
+        ...data,
+      } as StatisticsData,
     },
     global: {
       stubs: {
@@ -57,7 +73,12 @@ function mountSection(
       },
     },
   });
+  await flushPromises();
+  return wrapper;
 }
+
+const cardTitles = (wrapper: Awaited<ReturnType<typeof mountSection>>) =>
+  wrapper.findAll("header h2").map((title) => title.text());
 
 describe("StatisticsAudiobooksSection", () => {
   it.each([
@@ -72,31 +93,100 @@ describe("StatisticsAudiobooksSection", () => {
     {
       period: "all_time",
       points: [{ timestamp: "2026-10", value: 7200 }],
-      summary: "October 2026: 2 h 0 min",
+      summary: "October 2026: 2 h",
     },
   ] as const)(
     "charts the listening time of each $period bucket with its unit",
-    ({ period, points, summary }) => {
-      const wrapper = mountSection(period, [...points]);
+    async ({ period, points, summary }) => {
+      const wrapper = await mountSection(
+        { audiobookPodcastListeningOverTime: [...points] },
+        period,
+      );
 
       expect(wrapper.get('[data-testid="chart"]').text()).toBe(summary);
     },
   );
 
-  it("shows only listening time of a minute or more", () => {
-    expect(
-      mountSection("week", [{ timestamp: "2026-10-13", value: 20 }]).html(),
-    ).toBe("<!--v-if-->");
-
-    const wrapper = mountSection(
-      "week",
-      [{ timestamp: "2026-10-13", value: 600 }],
-      [
-        { name: "Dune", minutes: 9.8 },
-        { name: "Preview", minutes: 0.2 },
+  it("stays hidden below a minute of listening", async () => {
+    const wrapper = await mountSection({
+      audiobookPodcastListeningOverTime: [
+        { timestamp: "2026-10-13", value: 20 },
       ],
-    );
-    expect(wrapper.text()).toContain("Dune10 min");
-    expect(wrapper.text()).not.toContain("Preview");
+    });
+
+    expect(wrapper.html()).toBe("<!--v-if-->");
   });
+
+  it("keeps its place while another period loads", async () => {
+    const wrapper = await mountSection({
+      audiobookPodcastListeningOverTime: listenedPoints,
+      audiobookListeningTime: [{ name: "Dune", minutes: 90 }],
+    });
+
+    await wrapper.setProps({ loading: true });
+
+    expect(cardTitles(wrapper)).toEqual(["Listening time", "Top audiobooks"]);
+    expect(wrapper.text()).not.toContain("Dune");
+  });
+
+  it.each([
+    {
+      listener: "audiobook",
+      data: {
+        audiobookListeningTime: [{ name: "Dune", minutes: 90 }],
+        authorListeningTime: [{ name: "Frank Herbert", minutes: 90 }],
+      },
+      failed: [],
+      titles: ["Listening time", "Top audiobooks", "Top authors"],
+    },
+    {
+      listener: "podcast",
+      data: { podcastListeningTime: [{ name: "The Daily", minutes: 90 }] },
+      failed: [],
+      titles: ["Listening time", "Top podcasts"],
+    },
+    {
+      listener: "podcast, with audiobooks failing to load,",
+      data: { podcastListeningTime: [{ name: "The Daily", minutes: 90 }] },
+      failed: ["audiobookListeningTime"] as StatisticsSection[],
+      titles: ["Listening time", "Top audiobooks", "Top podcasts"],
+    },
+  ])(
+    "shows a $listener listener only the cards with something to show",
+    async ({ data, failed, titles }) => {
+      const wrapper = await mountSection(
+        { audiobookPodcastListeningOverTime: listenedPoints, ...data },
+        "week",
+        failed,
+      );
+
+      expect(cardTitles(wrapper)).toEqual(titles);
+    },
+  );
+
+  it.each([
+    {
+      types: [ArtistType.SINGER, ArtistType.AUTHOR, ArtistType.NARRATOR],
+      title: ["Top authors"],
+      tabs: ["Authors", "Narrators"],
+    },
+    { types: [ArtistType.AUTHOR], title: ["Top authors"], tabs: [] },
+    { types: [ArtistType.NARRATOR], title: ["Top narrators"], tabs: [] },
+    { types: [ArtistType.SINGER], title: [], tabs: [] },
+  ])(
+    "shows only the people the library knows ($types)",
+    async ({ types, title, tabs }) => {
+      getLibraryArtistTypes.mockResolvedValue(types);
+      const wrapper = await mountSection({
+        audiobookPodcastListeningOverTime: listenedPoints,
+        authorListeningTime: [{ name: "Frank Herbert", minutes: 90 }],
+        narratorListeningTime: [{ name: "Scott Brick", minutes: 90 }],
+      });
+
+      expect(cardTitles(wrapper)).toEqual(["Listening time", ...title]);
+      expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(
+        tabs,
+      );
+    },
+  );
 });

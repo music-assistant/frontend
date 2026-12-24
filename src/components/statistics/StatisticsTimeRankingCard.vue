@@ -2,11 +2,12 @@
   <StatisticsCard
     prominent
     :title="title"
+    :subtitle="subtitle"
     :loading="loading"
     :error="error"
     :empty="rows.length === 0"
     :empty-text="emptyText"
-    min-height-class="min-h-[240px]"
+    min-height-class="min-h-[280px]"
     class="px-6 py-5"
   >
     <template #title-info>
@@ -40,7 +41,7 @@
           >
         </component>
         <span
-          class="shrink-0 text-right text-[13px] whitespace-nowrap text-muted-foreground tabular-nums"
+          class="min-w-16 shrink-0 text-right text-[13px] whitespace-nowrap text-muted-foreground tabular-nums"
         >
           {{ row.durationLabel }}
         </span>
@@ -51,9 +52,8 @@
 
 <script setup lang="ts">
 import StatisticsCard from "@/components/statistics/StatisticsCard.vue";
-import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
+import { formatTotalDuration } from "@/helpers/duration";
 import { handleMediaItemClick } from "@/helpers/media_item_actions";
-import { formatListeningDuration } from "@/helpers/statistics_format";
 import { sharePercent } from "@/helpers/statistics_rankings";
 import type {
   ItemMapping,
@@ -61,13 +61,22 @@ import type {
 } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 
-const props = defineProps<{
-  title: string;
-  emptyText: string;
-  listeningTime: StatisticsListeningTimeItem[];
-  loading?: boolean;
-  error?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    title: string;
+    subtitle?: string;
+    emptyText?: string;
+    listeningTime: StatisticsListeningTimeItem[];
+    loading?: boolean;
+    error?: boolean;
+    formatMinutes?: (minutes: number) => string;
+  }>(),
+  {
+    subtitle: undefined,
+    emptyText: undefined,
+    formatMinutes: (minutes: number) => formatTotalDuration(minutes * 60),
+  },
+);
 
 interface TimeRankingRow {
   // two items can share a name
@@ -90,17 +99,12 @@ const BAR_CLASSES = [
   "bg-primary/25",
 ];
 
-const locale = useCanonicalLocale();
 const rows = computed<TimeRankingRow[]>(() => {
   const longest = props.listeningTime[0]?.minutes ?? 0;
-  // a few seconds would read as 0 min
-  const listened = props.listeningTime.filter(
-    (entry) => Math.round(entry.minutes) > 0,
-  );
-  return listened.map((entry, index) => ({
+  return props.listeningTime.map((entry, index) => ({
     key: entry.item?.uri ?? entry.name,
     name: entry.name,
-    durationLabel: formatListeningDuration(entry.minutes, locale.value),
+    durationLabel: props.formatMinutes(entry.minutes),
     width: sharePercent(entry.minutes, longest),
     barClass: BAR_CLASSES[Math.min(index, BAR_CLASSES.length - 1)],
     item: entry.item ?? undefined,

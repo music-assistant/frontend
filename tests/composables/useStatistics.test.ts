@@ -9,7 +9,6 @@ import {
   type TopItemsMediaType,
 } from "@/composables/useStatistics";
 import { ConnectionState } from "@/plugins/api";
-import { ApiCommandError } from "@/plugins/api/errors";
 import {
   EventType,
   MediaType,
@@ -64,7 +63,7 @@ const ALL_SECTIONS: StatisticsSection[] = [
   "decadeDistribution",
 ];
 const LISTENING_SECTIONS: StatisticsSection[] = [
-  "audiobookListeningOverTime",
+  "audiobookPodcastListeningOverTime",
   "audiobookListeningTime",
   "podcastListeningTime",
   "authorListeningTime",
@@ -228,26 +227,6 @@ describe("useStatistics", () => {
       ]),
     );
   });
-
-  it.each([
-    { error: new ApiCommandError("unknown command", 12), failed: [] },
-    { error: new ApiCommandError("unknown group_by", 3), failed: [] },
-    { error: new Error("offline"), failed: LISTENING_SECTIONS },
-  ])(
-    "leaves listening time empty without an error only on a server without it ($error.message)",
-    async ({ error, failed }) => {
-      api.getListeningTimeOverTime.mockRejectedValue(error);
-      api.getListeningTime.mockRejectedValue(error);
-      const statistics = setupStatistics(LISTENING_SECTIONS);
-      await flushPromises();
-      statistics.period.value = "month";
-      await flushPromises();
-
-      expect([...statistics.failed.value]).toEqual(failed);
-      expect(statistics.data.value.audiobookListeningOverTime).toEqual([]);
-      expect(toastError).toHaveBeenCalledTimes(failed.length ? 1 : 0);
-    },
-  );
 
   it("requests only the sections asked for", async () => {
     setupStatistics(["playsOverTime"]);

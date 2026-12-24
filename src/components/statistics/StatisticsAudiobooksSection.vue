@@ -4,16 +4,15 @@
     class="flex flex-col gap-4"
     :aria-label="$t('statistics_audiobooks_podcasts')"
   >
-    <h2 class="m-0 mt-2 text-xl font-bold">
+    <h2 class="m-0 mt-2 text-lg font-bold">
       {{ $t("statistics_audiobooks_podcasts") }}
     </h2>
     <StatisticsCard
+      v-if="hasContent('audiobookPodcastListeningOverTime')"
       prominent
       :title="$t('statistics_listening_time_over_time')"
-      :subtitle="$t('statistics_listening_time_over_time_subtitle')"
-      :error="failed.has('audiobookListeningOverTime')"
-      :empty="totalSeconds === 0"
-      :empty-text="$t('statistics_audiobooks_podcasts_empty')"
+      :loading="loading"
+      :error="failed.has('audiobookPodcastListeningOverTime')"
       min-height-class="min-h-[190px]"
       class="px-6 py-5"
     >
@@ -22,49 +21,54 @@
       </p>
       <StatisticsPlaysChart
         :data="chartData"
-        :value-label="
-          $t(inHours ? 'statistics_hours_label' : 'statistics_minutes_label')
-        "
+        :value-label="$t('statistics_minutes_label')"
         :title="$t('statistics_listening_time_over_time')"
         :format-value="formatChartValue"
       />
     </StatisticsCard>
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div class="flex flex-wrap gap-4">
       <StatisticsTimeRankingCard
+        v-if="hasContent('audiobookListeningTime')"
+        class="flex-[1_1_300px]"
         :title="$t('statistics_top_audiobooks')"
-        :empty-text="$t('statistics_audiobooks_empty')"
+        :loading="loading"
         :listening-time="data.audiobookListeningTime"
         :error="failed.has('audiobookListeningTime')"
       />
       <StatisticsTimeRankingCard
+        v-if="hasContent('podcastListeningTime')"
+        class="flex-[1_1_300px]"
         :title="$t('statistics_top_podcasts')"
-        :empty-text="$t('statistics_podcasts_empty')"
+        :loading="loading"
         :listening-time="data.podcastListeningTime"
         :error="failed.has('podcastListeningTime')"
       />
       <StatisticsTimeRankingCard
-        :title="$t(PEOPLE_TITLES[people])"
+        v-if="shownPeople && people.some(({ section }) => hasContent(section))"
+        class="flex-[1_1_300px]"
+        :title="$t(shownPeople.title)"
         :empty-text="$t('statistics_people_empty')"
-        :listening-time="data[PEOPLE_SECTIONS[people]]"
-        :error="failed.has(PEOPLE_SECTIONS[people])"
+        :listening-time="data[shownPeople.section]"
+        :loading="loading"
+        :error="failed.has(shownPeople.section)"
       >
         <template #title-info>
           <StatisticsLibraryInfo
             :explanation="$t('statistics_library_based_people')"
           />
         </template>
-        <template #header>
-          <Tabs v-model="people" class="max-w-full min-w-0">
+        <template v-if="people.length > 1" #header>
+          <Tabs v-model="selectedType" class="max-w-full min-w-0">
             <TabsList :aria-label="$t('statistics_people')">
               <!-- Vuetify's own .border colours the trigger's transparent border;
                    the state variant outranks it -->
               <TabsTrigger
-                v-for="(_, value) in PEOPLE_SECTIONS"
-                :key="value"
-                :value="value"
+                v-for="{ type, tab } in people"
+                :key="type"
+                :value="type"
                 class="px-[12px] text-[13px] data-[state=inactive]:border-transparent"
               >
-                {{ $t(PEOPLE_TABS[value]) }}
+                {{ $t(tab) }}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -87,14 +91,15 @@ import type {
   StatisticsData,
   StatisticsSection,
 } from "@/composables/useStatistics";
-import { formatListeningDuration } from "@/helpers/statistics_format";
+import { formatTotalDuration } from "@/helpers/duration";
 import {
   formatBucketAxisLabel,
   formatBucketLabel,
 } from "@/helpers/statistics_time_series";
-import type { StatisticsPeriod } from "@/plugins/api/interfaces";
+import api from "@/plugins/api";
+import { ArtistType, type StatisticsPeriod } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 
 const props = defineProps<{
   data: StatisticsData;
@@ -103,57 +108,67 @@ const props = defineProps<{
   loading?: boolean;
 }>();
 
-type People = "author" | "narrator";
+const PEOPLE = [
+  {
+    type: ArtistType.AUTHOR,
+    section: "authorListeningTime",
+    title: "statistics_top_authors",
+    tab: "authors",
+  },
+  {
+    type: ArtistType.NARRATOR,
+    section: "narratorListeningTime",
+    title: "statistics_top_narrators",
+    tab: "narrators",
+  },
+] as const;
 
-const PEOPLE_SECTIONS = {
-  author: "authorListeningTime",
-  narrator: "narratorListeningTime",
-} as const satisfies Record<People, StatisticsSection>;
-const PEOPLE_TABS: Record<People, string> = {
-  author: "statistics_authors",
-  narrator: "statistics_narrators",
-};
-const PEOPLE_TITLES: Record<People, string> = {
-  author: "statistics_top_authors",
-  narrator: "statistics_top_narrators",
-};
-const SECTIONS: StatisticsSection[] = [
-  "audiobookListeningOverTime",
+const libraryArtistTypes = ref<ArtistType[]>([]);
+const selectedType = ref<ArtistType>(ArtistType.AUTHOR);
+// a library can hold authors without narrators, or neither
+const people = computed(() =>
+  PEOPLE.filter(({ type }) => libraryArtistTypes.value.includes(type)),
+);
+const shownPeople = computed(
+  () =>
+    people.value.find(({ type }) => type === selectedType.value) ??
+    people.value.at(0),
+);
+onMounted(async () => {
+  libraryArtistTypes.value = await api.getLibraryArtistTypes();
+});
+
+const sections = computed<StatisticsSection[]>(() => [
+  "audiobookPodcastListeningOverTime",
   "audiobookListeningTime",
   "podcastListeningTime",
-  ...Object.values(PEOPLE_SECTIONS),
-];
-
-const people = ref<People>("author");
+  ...people.value.map(({ section }) => section),
+]);
 const locale = useCanonicalLocale();
 
 const totalSeconds = computed(() =>
-  props.data.audiobookListeningOverTime.reduce(
+  props.data.audiobookPodcastListeningOverTime.reduce(
     (total, point) => total + point.value,
     0,
   ),
 );
 // shown only to those who listened to audiobooks or podcasts in the period,
-// for at least a minute
+// for at least a minute; the previous period's data keeps it in place while
+// a new one loads
 const visible = computed(
   () =>
-    !props.loading &&
-    (totalSeconds.value >= 60 ||
-      SECTIONS.some((section) => props.failed.has(section))),
+    totalSeconds.value >= 60 ||
+    sections.value.some((section) => props.failed.has(section)),
 );
-const totalLabel = computed(() =>
-  formatListeningDuration(totalSeconds.value / 60, locale.value),
-);
-// the months of all time would run into thousands of minutes
-const inHours = computed(() => props.period === "all_time");
+// most listeners only use some of the cards
+const hasContent = (section: StatisticsSection) =>
+  props.failed.has(section) || props.data[section].length > 0;
+const totalLabel = computed(() => formatTotalDuration(totalSeconds.value));
 // a week of days reads best as weekday names
 const preferWeekday = computed(() => props.period === "week");
 const chartData = computed<PlaysChartDatum[]>(() =>
-  props.data.audiobookListeningOverTime.map((point) => ({
-    // whole minutes, or hours to a tenth
-    plays: inHours.value
-      ? Math.round(point.value / 360) / 10
-      : Math.round(point.value / 60),
+  props.data.audiobookPodcastListeningOverTime.map((point) => ({
+    plays: Math.round(point.value / 60),
     label: formatBucketLabel(point.timestamp, locale.value),
     axisLabel: formatBucketAxisLabel(
       point.timestamp,
@@ -162,6 +177,5 @@ const chartData = computed<PlaysChartDatum[]>(() =>
     ),
   })),
 );
-const formatChartValue = (value: number) =>
-  formatListeningDuration(inHours.value ? value * 60 : value, locale.value);
+const formatChartValue = (minutes: number) => formatTotalDuration(minutes * 60);
 </script>
