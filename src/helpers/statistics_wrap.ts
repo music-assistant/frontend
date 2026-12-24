@@ -38,15 +38,16 @@ export function approximateHours(seconds: number): number {
 
 /**
  * The change in listening time from `previous` to `current` as a whole
- * percentage, such as 34 or -12; undefined when `previous` has no listening time.
+ * percentage, such as 34 or -12; undefined when either has no hours to compare.
  */
 export function listeningChange(
   current: StatisticsListeningSummary,
   previous: StatisticsListeningSummary,
 ): number | undefined {
-  if (previous.total_listening_seconds <= 0) return undefined;
-  return Math.round(
-    (current.total_listening_seconds / previous.total_listening_seconds - 1) *
-      100,
-  );
+  const seconds = current.total_listening_seconds;
+  const previousSeconds = previous.total_listening_seconds;
+  if (!approximateHours(seconds) || !approximateHours(previousSeconds)) {
+    return undefined;
+  }
+  return Math.round((seconds / previousSeconds - 1) * 100);
 }

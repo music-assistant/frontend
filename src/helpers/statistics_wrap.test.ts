@@ -80,9 +80,12 @@ describe("listeningChange", () => {
     },
   );
 
-  it("is undefined when the previous months have no listening time", () => {
+  it.each([
+    ["the previous months", 100_000, 0],
+    ["these months", 0, 100_000],
+  ])("is undefined when %s have no hours", (_, current, previous) => {
     expect(
-      listeningChange(withSeconds(100_000), withSeconds(0)),
+      listeningChange(withSeconds(current), withSeconds(previous)),
     ).toBeUndefined();
   });
 });
