@@ -214,7 +214,7 @@ describe("MusicAssistantApi error handling", () => {
   it.each([
     "top_items",
     "plays_over_time",
-    "listening_activity",
+    "listening_time_activity",
     "listening_time",
     "genre_distribution",
     "decade_distribution",
@@ -227,7 +227,7 @@ describe("MusicAssistantApi error handling", () => {
     const calls: Record<string, () => Promise<unknown>> = {
       top_items: () => api.getTopItems(MediaType.TRACK),
       plays_over_time: () => api.getPlaysOverTime(),
-      listening_activity: () => api.getListeningActivity(),
+      listening_time_activity: () => api.getListeningActivity(),
       listening_time: () => api.getListeningTime(),
       genre_distribution: () => api.getGenreDistribution(),
       decade_distribution: () => api.getDecadeDistribution(),

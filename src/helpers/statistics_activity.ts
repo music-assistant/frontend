@@ -9,14 +9,14 @@ export const LISTENING_WINDOW_HOURS = 3;
 export type ListenerProfile =
   "early_bird" | "afternoon" | "evening" | "night_owl";
 
-/** The hours of the day with the most plays. */
+/** The hours of the day with the most listening. */
 export interface ListeningWindow {
   // first hour of the window, 0-23
   startHour: number;
   // hour the window ends at, 0-23, wrapping past midnight
   endHour: number;
   plays: number;
-  // 0-100, of all plays in the period
+  // 0-100, of the period's total
   share: number;
   profile: ListenerProfile;
 }
@@ -37,7 +37,7 @@ const isValidCell = (point: StatisticsHeatmapPoint): boolean =>
   point.hour >= 0 &&
   point.hour < HOURS_PER_DAY;
 
-/** Plays per weekday (rows, Monday first) and hour (columns). */
+/** Plays or seconds per weekday (rows, Monday first) and hour (columns). */
 export function activityGrid(points: StatisticsHeatmapPoint[]): number[][] {
   const grid = Array.from({ length: DAYS_PER_WEEK }, () =>
     Array<number>(HOURS_PER_DAY).fill(0),
@@ -48,7 +48,7 @@ export function activityGrid(points: StatisticsHeatmapPoint[]): number[][] {
   return grid;
 }
 
-/** Plays per hour of the day, over all weekdays. */
+/** Plays or seconds per hour of the day, over all weekdays. */
 export function hourlyTotals(points: StatisticsHeatmapPoint[]): number[] {
   const totals = Array<number>(HOURS_PER_DAY).fill(0);
   for (const point of points) {

@@ -8,7 +8,7 @@
           : 'statistics_heatmap',
       )
     "
-    :subtitle="$t('statistics_heatmap_subtitle')"
+    :subtitle="$t('statistics_heatmap_time_subtitle')"
     :loading="loading"
     :error="error"
     :empty="data.length === 0"
@@ -36,7 +36,7 @@
       >
         <caption class="sr-only">
           {{
-            $t("statistics_heatmap_subtitle")
+            $t("statistics_heatmap_time_subtitle")
           }}
         </caption>
         <thead>
@@ -76,7 +76,9 @@
               :key="hour"
               class="h-[22px] rounded-[3px] p-0 max-sm:h-4 max-sm:rounded-[2px]"
               :style="{
-                backgroundColor: cellColor(grid[weekdayIndex][hour] / maxPlays),
+                backgroundColor: cellColor(
+                  grid[weekdayIndex][hour] / maxSeconds,
+                ),
               }"
               :title="cellLabel(weekdayIndex, hour)"
             >
@@ -92,12 +94,9 @@
 <script setup lang="ts">
 import StatisticsCard from "@/components/statistics/StatisticsCard.vue";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
+import { formatTotalDuration } from "@/helpers/duration";
 import { activityGrid, HOURS_PER_DAY } from "@/helpers/statistics_activity";
-import {
-  formatCount,
-  formatHour,
-  weekdayNames,
-} from "@/helpers/statistics_format";
+import { formatHour, weekdayNames } from "@/helpers/statistics_format";
 import type { StatisticsHeatmapPoint } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { computed } from "vue";
@@ -110,11 +109,11 @@ const props = defineProps<{
 }>();
 
 const AXIS_HOUR_STEP = 6;
-// relative play levels shown in the legend
+// relative listening levels shown in the legend
 const LEGEND_LEVELS = [0, 0.25, 0.5, 0.75, 1];
 // percent of primary for an empty cell, and the range above it
 const EMPTY_CELL_PERCENT = 6;
-const MIN_PLAYED_PERCENT = 12;
+const MIN_LISTENED_PERCENT = 12;
 
 const locale = useCanonicalLocale();
 const hours = Array.from({ length: HOURS_PER_DAY }, (_, hour) => hour);
@@ -124,25 +123,25 @@ const hourLabels = computed(() =>
 const weekdays = computed(() => weekdayNames(locale.value));
 const longWeekdays = computed(() => weekdayNames(locale.value, "long"));
 const grid = computed(() => activityGrid(props.data));
-const maxPlays = computed(() => Math.max(1, ...grid.value.flat()));
+const maxSeconds = computed(() => Math.max(1, ...grid.value.flat()));
 
 /** The cell colour for a share (0-1) of the busiest cell. */
 function cellColor(level: number): string {
   const percent =
     level <= 0
       ? EMPTY_CELL_PERCENT
-      : MIN_PLAYED_PERCENT + level * (100 - MIN_PLAYED_PERCENT);
+      : MIN_LISTENED_PERCENT + level * (100 - MIN_LISTENED_PERCENT);
   return `color-mix(in oklab, var(--primary) ${Math.round(percent)}%, transparent)`;
 }
 
 function cellLabel(weekday: number, hour: number): string {
-  const count = grid.value[weekday][hour];
-  return $t("statistics_activity_cell", count, {
-    named: {
-      weekday: longWeekdays.value[weekday],
-      hour: hourLabels.value[hour],
-      count: formatCount(count, locale.value),
-    },
+  const seconds = grid.value[weekday][hour];
+  return $t("statistics_activity_time_cell", {
+    weekday: longWeekdays.value[weekday],
+    hour: hourLabels.value[hour],
+    duration: seconds
+      ? formatTotalDuration(seconds)
+      : $t("duration_minutes", { minutes: 0 }),
   });
 }
 </script>
