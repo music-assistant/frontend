@@ -6,6 +6,7 @@ import type {
   DSPConfigPreset,
   DSPFilter,
   GainFilter,
+  PlayerConfig,
   ToneControlFilter,
 } from "@/plugins/api/interfaces";
 import { DSPFilterType, EventType } from "@/plugins/api/interfaces";
@@ -17,10 +18,15 @@ import {
   eventbus,
   type DeleteConfirmationDialogEvent,
 } from "@/plugins/eventbus";
+import {
+  SENDSPIN_OUTPUT_ID,
+  playerSettingsConfig,
+} from "../fixtures/playerSettingsConfig";
 
 const apiMock = vi.hoisted(() => ({
   applyDSPPreset: vi.fn<MusicAssistantApi["applyDSPPreset"]>(),
   getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
+  getPlayerConfig: vi.fn<MusicAssistantApi["getPlayerConfig"]>(),
   listeners: [] as {
     event: EventType;
     objectId: string;
@@ -107,6 +113,9 @@ beforeEach(() => {
     },
   );
   apiMock.getDSPConfig.mockResolvedValue(makeConfig());
+  apiMock.getPlayerConfig.mockResolvedValue(
+    makePlayerConfig({ output_channels: "stereo" }),
+  );
   apiMock.applyDSPPreset.mockResolvedValue(
     makeConfig({ preset_id: "preset-1" }),
   );
@@ -994,6 +1003,59 @@ describe("EditPlayerDsp switched off", () => {
   });
 });
 
+describe("EditPlayerDsp multi-channel note", () => {
+  it.each([
+    DSPFilterType.BALANCE,
+    DSPFilterType.STEREO_WIDTH,
+    DSPFilterType.CROSSFEED,
+    DSPFilterType.CONVOLUTION,
+  ])("tells that %s is skipped on a 5.1 or 7.1 output", async (type) => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [{ type, enabled: true } as DSPFilter] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledWith("player-1");
+    expect(multiChannelNote(wrapper)).toBe(true);
+  });
+
+  it("reads the setting of an output other than the native one", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [balanceFilter()] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({
+        output_channels: "stereo",
+        [`${SENDSPIN_OUTPUT_ID}||protocol||output_channels`]: "7.1",
+      }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(multiChannelNote(wrapper)).toBe(true);
+  });
+
+  it("says nothing on a stereo output", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [balanceFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(multiChannelNote(wrapper)).toBe(false);
+  });
+
+  it("says nothing on a filter that plays on every channel", async () => {
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(multiChannelNote(wrapper)).toBe(false);
+  });
+});
+
 describe("EditPlayerDsp add filter", () => {
   it("adds a filter ahead of a Safety Limiter that ends the list", async () => {
     config.global.renderStubDefaultSlot = true;
@@ -1323,6 +1385,16 @@ async function addFilterOfType(
   await nextTick();
 }
 
+function multiChannelNote(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+): boolean {
+  return wrapper.find('[data-testid="dsp-multi-channel-note"]').exists();
+}
+
+function balanceFilter(): DSPFilter {
+  return { type: DSPFilterType.BALANCE, enabled: true, balance: 0 };
+}
+
 function gainFilter(): DSPFilter {
   return { type: DSPFilterType.GAIN, enabled: true, gain: 0 };
 }
@@ -1411,6 +1483,17 @@ function makeConfig(overrides: Partial<DSPConfig> = {}): DSPConfig {
     preset_id: null,
     ...overrides,
   };
+}
+
+// the player's settings as the server sends them, with these output channel modes
+function makePlayerConfig(
+  outputChannels: Record<string, string>,
+): PlayerConfig {
+  const config = playerSettingsConfig({ player_id: "player-1" });
+  for (const [key, value] of Object.entries(outputChannels)) {
+    config.values[key].value = value;
+  }
+  return config;
 }
 
 function makePreset(

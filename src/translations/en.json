@@ -347,6 +347,7 @@
                 "help": "Bass is lifted when you listen below this volume. With loudness on, your music plays quieter. That leaves room for the added bass. Turn the volume up if you like."
             },
             "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
+            "multi_channel_skipped": "This filter is skipped while the player plays in 5.1 or 7.1.",
             "reset_confirm": "This replaces your filters with the default ones and turns DSP off.",
             "filter": {
                 "add": "Add Filter",

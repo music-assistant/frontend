@@ -87,6 +87,7 @@ Object.assign(apiMock, {
     preset_id: null,
   })),
   getDSPPresets: vi.fn(async () => []),
+  getPlayerConfig: vi.fn(async () => ({ values: {} })),
   subscribe: vi.fn(() => () => {}),
   // the documentation link of the page depends on the server version
   serverInfo: { value: undefined },
