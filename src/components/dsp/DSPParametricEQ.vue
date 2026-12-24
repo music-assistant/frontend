@@ -386,7 +386,7 @@ const importApoSettings = (content: string) => {
             bands.push({
               frequency: parseFloat(frequency),
               gain: parseFloat(gain),
-              q: parseFloat(q),
+              q: finalQ,
               type: apoToBandType[type] || ParametricEQBandType.PEAK,
               enabled: enabled === "ON",
               channel,

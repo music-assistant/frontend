@@ -146,6 +146,27 @@ describe("DSPParametricEQ Equalizer APO import", () => {
     },
   );
 
+  it("turns a bandwidth in octaves into the Q of each speaker it names", async () => {
+    const peq = emptyEQ();
+    const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
+
+    await importFile(
+      wrapper,
+      [
+        "Channel: C",
+        "Filter 1: ON PK Fc 100 Hz Gain -2 dB BW Oct 1",
+        "Channel: L R",
+        "Filter 1: ON PK Fc 200 Hz Gain -3 dB BW Oct 1",
+      ].join("\n"),
+    );
+
+    expect(peq.bands).toEqual([
+      band(FC, 100, PEAK, { gain: -2, q: Math.SQRT2 }),
+      band(FL, 200, PEAK, { gain: -3, q: Math.SQRT2 }),
+      band(FR, 200, PEAK, { gain: -3, q: Math.SQRT2 }),
+    ]);
+  });
+
   it("reads LFE as the subwoofer and keeps the other speakers", async () => {
     const peq = populatedEQ();
     const wrapper = mountEQ(peq, layoutSpeakers("5.1"));
