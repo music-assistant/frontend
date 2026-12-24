@@ -77,8 +77,8 @@ const artwork = computed(() => [
 
 /**
  * Let the dialog open by itself after the next request for the wrap, if the
- * user has not closed that wrap before and neither the fullscreen player nor
- * a frameless (kiosk) view is shown. Only that request may open it.
+ * user has not closed that wrap before and no other dialog, fullscreen player
+ * or frameless (kiosk) view is shown. Only that request may open it.
  */
 export function offerSeasonalWrap(): void {
   offered = true;
@@ -99,11 +99,12 @@ async function load(): Promise<void> {
   loading.value = !loaded;
   try {
     wrap.value = await api.getSeasonalWrap();
-    // the fullscreen player and a kiosk view keep the screen
+    // another dialog, the fullscreen player and a kiosk view keep the screen
     if (
       offered &&
       wrap.value &&
       wrap.value.summary.period !== seenPeriod() &&
+      !store.dialogActive &&
       !store.showFullscreenPlayer &&
       !store.frameless
     )

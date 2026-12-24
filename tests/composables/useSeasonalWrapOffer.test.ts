@@ -9,6 +9,7 @@ const { api, auth, store, setUserPreference } = vi.hoisted(() => ({
   auth: { hasScope: vi.fn() },
   store: {
     currentUser: undefined as User | undefined,
+    dialogActive: false,
     showFullscreenPlayer: false,
     frameless: false,
   },
@@ -39,6 +40,7 @@ beforeEach(() => {
   auth.hasScope.mockImplementation((scope) => scope === Scope.LIBRARY_READ);
   setUserPreference.mockReset();
   store.currentUser = user();
+  store.dialogActive = false;
   store.showFullscreenPlayer = false;
   store.frameless = false;
 });
@@ -89,6 +91,7 @@ describe("offerSeasonalWrap", () => {
   });
 
   it.each([
+    ["another dialog", "dialogActive"],
     ["the fullscreen player", "showFullscreenPlayer"],
     ["a kiosk view", "frameless"],
   ] as const)(
