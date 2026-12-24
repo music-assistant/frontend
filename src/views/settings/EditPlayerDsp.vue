@@ -906,9 +906,7 @@ watch(
   async (playerId) => {
     multiChannelOutput.value = false;
     if (!playerId) return;
-    const config = await api
-      .getPlayerConfig(playerId, { suppressGlobalError: true })
-      .catch(() => undefined);
+    const config = await api.getPlayerConfig(playerId).catch(() => undefined);
     if (!config || props.playerId !== playerId) return;
     // the native output has the bare key, every other output its protocol-prefixed copy
     multiChannelOutput.value = Object.values(config.values).some(

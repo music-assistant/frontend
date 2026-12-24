@@ -2,7 +2,6 @@ import { config, flushPromises, shallowMount } from "@vue/test-utils";
 import { nextTick, reactive, type Ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
-  ConfigEntry,
   DSPConfig,
   DSPConfigPreset,
   DSPFilter,
@@ -19,6 +18,10 @@ import {
   eventbus,
   type DeleteConfirmationDialogEvent,
 } from "@/plugins/eventbus";
+import {
+  SENDSPIN_OUTPUT_ID,
+  playerSettingsConfig,
+} from "../fixtures/playerSettingsConfig";
 
 const apiMock = vi.hoisted(() => ({
   applyDSPPreset: vi.fn<MusicAssistantApi["applyDSPPreset"]>(),
@@ -1015,9 +1018,7 @@ describe("EditPlayerDsp multi-channel note", () => {
     );
     const wrapper = await mountEditor();
 
-    expect(apiMock.getPlayerConfig).toHaveBeenCalledWith("player-1", {
-      suppressGlobalError: true,
-    });
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledWith("player-1");
     expect(multiChannelNote(wrapper)).toBe(true);
   });
 
@@ -1028,7 +1029,7 @@ describe("EditPlayerDsp multi-channel note", () => {
     apiMock.getPlayerConfig.mockResolvedValue(
       makePlayerConfig({
         output_channels: "stereo",
-        "sendspin-1||protocol||output_channels": "7.1",
+        [`${SENDSPIN_OUTPUT_ID}||protocol||output_channels`]: "7.1",
       }),
     );
     const wrapper = await mountEditor();
@@ -1484,16 +1485,15 @@ function makeConfig(overrides: Partial<DSPConfig> = {}): DSPConfig {
   };
 }
 
-function makePlayerConfig(values: Record<string, string>): PlayerConfig {
-  return {
-    player_id: "player-1",
-    values: Object.fromEntries(
-      Object.entries(values).map(([key, value]) => [
-        key,
-        { key, value } as ConfigEntry,
-      ]),
-    ),
-  } as PlayerConfig;
+// the player's settings as the server sends them, with these output channel modes
+function makePlayerConfig(
+  outputChannels: Record<string, string>,
+): PlayerConfig {
+  const config = playerSettingsConfig({ player_id: "player-1" });
+  for (const [key, value] of Object.entries(outputChannels)) {
+    config.values[key].value = value;
+  }
+  return config;
 }
 
 function makePreset(
