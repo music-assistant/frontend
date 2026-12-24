@@ -14,6 +14,8 @@
   <Transition
     v-if="!store.mobileLayout"
     name="listing-search"
+    enter-active-class="overflow-hidden transition-[width,min-width] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:duration-0"
+    leave-active-class="overflow-hidden transition-[width,min-width] duration-[320ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:duration-0"
     @before-enter="fieldShown = true"
     @before-leave="onFieldLeave"
     @after-leave="onFieldLeft"
@@ -130,20 +132,3 @@ watch(
   },
 );
 </script>
-
-<style scoped>
-.listing-search-enter-active,
-.listing-search-leave-active {
-  overflow: hidden;
-  transition-property: width, min-width;
-  transition-duration: 320ms;
-  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .listing-search-enter-active,
-  .listing-search-leave-active {
-    transition: none;
-  }
-}
-</style>
