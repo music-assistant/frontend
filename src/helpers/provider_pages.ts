@@ -206,15 +206,15 @@ const isPagePath = (path: string): boolean => {
 };
 
 // A media item's uri: `library://album/12`, or `spotify://track/1` of a
-// provider the user has, so a page cannot have the server look up a web address
+// provider the user has, so a page cannot have the server look up a web
+// address; the item ids of the builtin provider are web addresses
 const MEDIA_TYPES = new Set<string>(Object.values(MediaType));
 const isMediaUri = (uri: string): boolean => {
   const match = /^([^:/]+):\/\/([^/]+)\/./.exec(uri);
-  return (
-    !!match &&
-    (match[1] === "library" || !!api.getProvider(match[1])) &&
-    MEDIA_TYPES.has(match[2])
-  );
+  if (!match || !MEDIA_TYPES.has(match[2])) return false;
+  if (match[1] === "library") return true;
+  const provider = api.getProvider(match[1]);
+  return !!provider && provider.domain !== "builtin";
 };
 
 const compareText = (a: string, b: string): number =>

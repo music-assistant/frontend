@@ -28,8 +28,12 @@ const { apiMock, ingressMock, toastMock } = vi.hoisted(() => ({
     serverInfo: { value: { internal_url: null as string | null } },
     openProviderPage: vi.fn<(instanceId: string) => Promise<string>>(),
     getItemByUri: vi.fn(),
-    getProvider: vi.fn((id: string) =>
-      id === "spotify" ? { instance_id: "spotify--1" } : undefined,
+    getProvider: vi.fn(
+      (id: string) =>
+        ({
+          spotify: { instance_id: "spotify--1", domain: "spotify" },
+          builtin: { instance_id: "builtin", domain: "builtin" },
+        })[id],
     ),
   },
   ingressMock: vi.fn(() => false),
@@ -374,6 +378,7 @@ describe("pages inside the app", () => {
       "file:///etc/passwd",
       "javascript:alert(1)",
       "deezer://album/12",
+      "builtin://track/http://192.168.1.1/admin",
       "library://cassette/12",
       "library://album/",
       "library:album:12",
