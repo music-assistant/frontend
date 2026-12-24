@@ -1,50 +1,46 @@
 import { AudioChannel } from "@/plugins/api/interfaces";
 
-const STEREO_CHANNELS: AudioChannel[] = [
-  AudioChannel.ALL,
-  AudioChannel.FL,
-  AudioChannel.FR,
-];
+/** The speakers a player's stream carries, after its "Output channel mode". */
+export type OutputChannelLayout = "stereo" | "5.1" | "7.1";
 
-const LAYOUT_CHANNELS: Record<string, AudioChannel[]> = {
-  off: STEREO_CHANNELS,
-  stereo: STEREO_CHANNELS,
-  "1.1": [AudioChannel.ALL, AudioChannel.FC, AudioChannel.LFE],
-  "2.1": [...STEREO_CHANNELS, AudioChannel.LFE],
-  "3.0": [...STEREO_CHANNELS, AudioChannel.FC],
-  "3.1": [...STEREO_CHANNELS, AudioChannel.FC, AudioChannel.LFE],
-  "4.0": [...STEREO_CHANNELS, AudioChannel.BL, AudioChannel.BR],
-  "4.1": [
-    ...STEREO_CHANNELS,
-    AudioChannel.BL,
-    AudioChannel.BR,
-    AudioChannel.LFE,
-  ],
-  "5.0": [
-    ...STEREO_CHANNELS,
-    AudioChannel.FC,
-    AudioChannel.BL,
-    AudioChannel.BR,
-  ],
+// SL/SR is the surround pair of 5.1 and 7.1, BL/BR the rear pair of 7.1 only
+const LAYOUT_SPEAKERS: Record<OutputChannelLayout, AudioChannel[]> = {
+  stereo: [AudioChannel.FL, AudioChannel.FR],
   "5.1": [
-    ...STEREO_CHANNELS,
+    AudioChannel.FL,
+    AudioChannel.FR,
     AudioChannel.FC,
     AudioChannel.LFE,
-    AudioChannel.BL,
-    AudioChannel.BR,
-  ],
-  "7.1": [
-    ...STEREO_CHANNELS,
-    AudioChannel.FC,
-    AudioChannel.LFE,
-    AudioChannel.BL,
-    AudioChannel.BR,
     AudioChannel.SL,
     AudioChannel.SR,
   ],
+  "7.1": [
+    AudioChannel.FL,
+    AudioChannel.FR,
+    AudioChannel.FC,
+    AudioChannel.LFE,
+    AudioChannel.SL,
+    AudioChannel.SR,
+    AudioChannel.BL,
+    AudioChannel.BR,
+  ],
 };
 
-const APO_EXPORT_NAMES: Partial<Record<AudioChannel, string>> = {
+// a speaker is named by the speaker position of a multi-channel player
+const SPEAKER_LABEL_KEYS: Partial<Record<AudioChannel, string>> = {
+  [AudioChannel.ALL]: "settings.dsp.channels.ALL",
+  [AudioChannel.FL]: "settings.multi_channel.channels.front_left",
+  [AudioChannel.FR]: "settings.multi_channel.channels.front_right",
+  [AudioChannel.FC]: "settings.multi_channel.channels.front_center",
+  [AudioChannel.LFE]: "settings.multi_channel.channels.lfe",
+  [AudioChannel.SL]: "settings.multi_channel.channels.side_left",
+  [AudioChannel.SR]: "settings.multi_channel.channels.side_right",
+  [AudioChannel.BL]: "settings.multi_channel.channels.back_left",
+  [AudioChannel.BR]: "settings.multi_channel.channels.back_right",
+};
+
+// Equalizer APO names the channels of a Windows speaker layout
+const APO_NAMES: Partial<Record<AudioChannel, string>> = {
   [AudioChannel.FL]: "L",
   [AudioChannel.FR]: "R",
   [AudioChannel.FC]: "C",
@@ -56,83 +52,112 @@ const APO_EXPORT_NAMES: Partial<Record<AudioChannel, string>> = {
 };
 
 const APO_IMPORT_NAMES: Record<string, AudioChannel> = {
-  ALL: AudioChannel.ALL,
-  "1 2": AudioChannel.ALL,
-  "L R": AudioChannel.ALL,
-  L: AudioChannel.FL,
-  "1": AudioChannel.FL,
+  ...Object.fromEntries(
+    Object.entries(APO_NAMES).map(([channel, name]) => [
+      name,
+      channel as AudioChannel,
+    ]),
+  ),
   FL: AudioChannel.FL,
-  R: AudioChannel.FR,
-  "2": AudioChannel.FR,
   FR: AudioChannel.FR,
-  C: AudioChannel.FC,
-  "3": AudioChannel.FC,
-  FC: AudioChannel.FC,
-  SUB: AudioChannel.LFE,
-  LFE: AudioChannel.LFE,
-  "4": AudioChannel.LFE,
-  RL: AudioChannel.BL,
-  BL: AudioChannel.BL,
-  "5": AudioChannel.BL,
-  RR: AudioChannel.BR,
-  BR: AudioChannel.BR,
-  "6": AudioChannel.BR,
-  SL: AudioChannel.SL,
-  "7": AudioChannel.SL,
-  SR: AudioChannel.SR,
-  "8": AudioChannel.SR,
 };
 
-/** Channel targets for the layout a player is set to play. */
-export function channelsForLayout(
-  layout: string | null | undefined,
-): AudioChannel[] {
-  if (!layout) return STEREO_CHANNELS;
-  return LAYOUT_CHANNELS[layout] ?? STEREO_CHANNELS;
+// the channel numbers of Equalizer APO count from 1 in the order of a Windows 7.1 layout
+const APO_NUMBERED_CHANNELS = [
+  AudioChannel.FL,
+  AudioChannel.FR,
+  AudioChannel.FC,
+  AudioChannel.LFE,
+  AudioChannel.BL,
+  AudioChannel.BR,
+  AudioChannel.SL,
+  AudioChannel.SR,
+];
+
+const APO_SURROUND_PAIR: Partial<Record<AudioChannel, AudioChannel>> = {
+  [AudioChannel.BL]: AudioChannel.SL,
+  [AudioChannel.BR]: AudioChannel.SR,
+};
+
+/**
+ * The layout a player's stream takes from the "Output channel mode" of its outputs: 7.1 when
+ * any output plays 7.1, else 5.1 when any plays 5.1, else stereo.
+ *
+ * @param modes The "Output channel mode" value of each output of the player.
+ */
+export function outputChannelLayout(modes: unknown[]): OutputChannelLayout {
+  if (modes.includes("7.1")) return "7.1";
+  if (modes.includes("5.1")) return "5.1";
+  return "stereo";
 }
 
-/** Speakers of a layout, without the All target. */
-export function speakersForLayout(
-  layout: string | null | undefined,
-): AudioChannel[] {
-  return channelsForLayout(layout).filter(
-    (channel) => channel !== AudioChannel.ALL,
-  );
-}
-
-/** Whether the layout has an LFE speaker for bass management. */
-export function layoutHasLfe(layout: string | null | undefined): boolean {
-  return channelsForLayout(layout).includes(AudioChannel.LFE);
+/** The speakers of a stream in this layout. */
+export function layoutSpeakers(layout: OutputChannelLayout): AudioChannel[] {
+  return LAYOUT_SPEAKERS[layout];
 }
 
 /**
- * Layout channels, plus any stored speaker the current layout no longer lists.
- * The stored value stays selectable so the editor can show what is saved.
+ * These channels, plus each stored channel they do not hold, so a stored setting stays visible
+ * after the player's layout shrinks.
+ *
+ * @param channels The channels the player offers.
+ * @param stored The channels the settings hold.
  */
 export function channelsIncludingStored(
-  layoutChannels: AudioChannel[],
-  stored: Iterable<AudioChannel | null | undefined>,
+  channels: AudioChannel[],
+  stored: Iterable<AudioChannel>,
 ): AudioChannel[] {
-  const channels = [...layoutChannels];
+  const result = [...channels];
   for (const channel of stored) {
-    if (
-      !channel ||
-      channel === AudioChannel.UNKNOWN ||
-      channels.includes(channel)
-    ) {
-      continue;
-    }
-    channels.push(channel);
+    if (!result.includes(channel)) result.push(channel);
   }
-  return channels;
+  return result;
 }
 
-/** Equalizer APO channel name for a stored FLAC speaker name. */
-export function apoExportName(channel: AudioChannel): string {
-  return APO_EXPORT_NAMES[channel] ?? channel;
+/** The translation key of a speaker's name, or of all speakers for ALL. */
+export function channelLabelKey(channel: AudioChannel): string {
+  return SPEAKER_LABEL_KEYS[channel] ?? "settings.dsp.channels.unknown";
 }
 
-/** Stored speaker name for an Equalizer APO Channel: line. */
-export function apoImportChannel(name: string): AudioChannel | undefined {
-  return APO_IMPORT_NAMES[name.trim().toUpperCase()];
+/** The translation key of a speaker's short name, as on an equalizer band. */
+export function channelCompactLabelKey(channel: AudioChannel): string {
+  return channel in APO_NAMES
+    ? `settings.dsp.channels_compact.${channel}`
+    : channelLabelKey(channel);
+}
+
+/** The Equalizer APO name of a speaker. */
+export function apoChannelName(channel: AudioChannel): string {
+  return APO_NAMES[channel] ?? channel;
+}
+
+/**
+ * The channels an Equalizer APO `Channel:` line selects on a player with these speakers. A
+ * line selects ALL when it says `all` or names every speaker of the player, else the speakers
+ * it names: by name or by number from 1. On a 5.1 player the rear pair of the file is its
+ * surround pair. A name it does not know is skipped, so a line of only those selects none.
+ *
+ * @param line The channels of the line, after `Channel:`.
+ * @param speakers The speakers of the player.
+ */
+export function apoLineChannels(
+  line: string,
+  speakers: AudioChannel[],
+): AudioChannel[] {
+  const tokens = line.trim().toUpperCase().split(/\s+/);
+  if (tokens.includes("ALL")) return [AudioChannel.ALL];
+  const named = new Set<AudioChannel>();
+  for (const token of tokens) {
+    let channel =
+      APO_IMPORT_NAMES[token] ?? APO_NUMBERED_CHANNELS[Number(token) - 1];
+    if (!channel) continue;
+    const surround = APO_SURROUND_PAIR[channel];
+    if (surround && !speakers.includes(channel) && speakers.includes(surround))
+      channel = surround;
+    named.add(channel);
+  }
+  if (speakers.every((speaker) => named.has(speaker))) {
+    return [AudioChannel.ALL];
+  }
+  return [...named];
 }

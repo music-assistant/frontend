@@ -408,29 +408,21 @@
                 "compressor": "Compressor",
                 "high_low_pass": "High\/Low-pass",
                 "loudness": "Loudness",
-                "delay": "Distance",
-                "bass_management": "Bass management"
+                "speaker_distance": "Speaker distance"
             },
             "channels": {
                 "ALL": "All",
-                "FL": "Left",
-                "FR": "Right",
-                "FC": "Centre",
-                "LFE": "Subwoofer",
-                "BL": "Back left",
-                "BR": "Back right",
-                "SL": "Side left",
-                "SR": "Side right"
+                "unknown": "Unknown speaker"
             },
             "channels_compact": {
                 "FL": "L",
                 "FR": "R",
                 "FC": "C",
                 "LFE": "LFE",
-                "BL": "BL",
-                "BR": "BR",
                 "SL": "SL",
-                "SR": "SR"
+                "SR": "SR",
+                "BL": "RL",
+                "BR": "RR"
             },
             "presets": {
                 "load": "Load DSP preset",
@@ -477,8 +469,9 @@
             "convolution": {
                 "help": "Reshapes the sound using a recorded impulse response, for example to correct a room or speaker, or to simulate headphones. Keep the gain at zero or lower, because an impulse response can make the sound louder.",
                 "impulse_response": "Impulse Response",
-                "stereo_stream": "Stereo stream",
-                "speaker_responses": "Speaker impulse responses",
+                "stereo_stream": "Impulse response for stereo streams",
+                "stereo_stream_help": "Used when the player gets a stereo stream, for example while it plays in a group.",
+                "speaker_responses": "Impulse response per speaker",
                 "none": "None selected",
                 "missing": "Unavailable impulse response",
                 "manage_irs": "Manage IR Files",
@@ -538,15 +531,11 @@
                     "24": "Medium",
                     "48": "Steep"
                 },
-                "channel": "This filter will be applied to"
+                "channel": "This filter will be applied to",
+                "channel_lfe_help": "On a 5.1 or 7.1 stream, All leaves the subwoofer channel alone. To filter that channel, pick Subwoofer."
             },
-            "delay": {
-                "help": "Stores the distance from the listener to each speaker. Playback delays the nearer speakers so the sound from every speaker arrives together."
-            },
-            "bass_management": {
-                "help": "Takes bass below the crossover from the full-range speakers and adds it to the subwoofer. Leave this off when a speaker set already splits bass.",
-                "frequency": "Crossover",
-                "lfe_gain": "Subwoofer gain"
+            "speaker_distance": {
+                "help": "Enter how far each speaker is from where you listen. The nearer speakers are then delayed, so the sound of every speaker reaches you at the same moment. A speaker left at 0 is not delayed."
             }
         },
         "providers_total": "{count} total | {count} total",
@@ -1254,7 +1243,11 @@
                 "front_left": "Left",
                 "front_right": "Right",
                 "front_center": "Center",
-                "lfe": "Subwoofer"
+                "lfe": "Subwoofer",
+                "side_left": "Surround left",
+                "side_right": "Surround right",
+                "back_left": "Rear left",
+                "back_right": "Rear right"
             },
             "main_speaker": "Speaker",
             "this_speaker": "{0} (this speaker)",

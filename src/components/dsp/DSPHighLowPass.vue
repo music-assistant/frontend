@@ -85,18 +85,22 @@
       </div>
     </div>
 
-    <div v-if="channelTypes.length > 1" class="hlp-group">
-      <Label class="hlp-label">
+    <div class="hlp-group">
+      <Label for="hlp-channel" class="hlp-label">
         {{ $t("settings.dsp.high_low_pass.channel") }}
       </Label>
-      <div class="px-4 pb-4">
+      <div class="grid gap-2 px-4 pb-4">
         <Select
-          :model-value="filter.channel ?? AudioChannel.ALL"
+          :model-value="filter.channel"
           @update:model-value="
             (value) => (filter.channel = value as AudioChannel)
           "
         >
-          <SelectTrigger class="w-full">
+          <SelectTrigger
+            id="hlp-channel"
+            class="w-full"
+            :aria-describedby="hasSubwoofer ? 'hlp-channel-help' : undefined"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -109,6 +113,13 @@
             </SelectItem>
           </SelectContent>
         </Select>
+        <p
+          v-if="hasSubwoofer"
+          id="hlp-channel-help"
+          class="text-sm text-muted-foreground"
+        >
+          {{ $t("settings.dsp.high_low_pass.channel_lfe_help") }}
+        </p>
       </div>
     </div>
 
@@ -140,27 +151,28 @@ import {
   DEFAULT_HIGH_PASS_FREQUENCY,
   DEFAULT_LOW_PASS_FREQUENCY,
 } from "./highLowPass";
-import { channelsIncludingStored } from "@/helpers/dspChannels";
+import {
+  channelLabelKey,
+  channelsIncludingStored,
+} from "@/helpers/dspChannels";
 
-const props = withDefaults(
-  defineProps<{
-    layoutChannels?: AudioChannel[];
-  }>(),
-  {
-    layoutChannels: () => [AudioChannel.ALL, AudioChannel.FL, AudioChannel.FR],
-  },
-);
+const props = defineProps<{
+  // the speakers of the player
+  speakers: AudioChannel[];
+}>();
 
 const filter = defineModel<HighLowPassFilter>({ required: true });
 
 const channelTypes = computed(() =>
-  channelsIncludingStored(props.layoutChannels, [filter.value.channel])
-    .filter((channel) => channel !== AudioChannel.UNKNOWN)
-    .map((channel) => ({
-      title: $t(`settings.dsp.channels.${channel}`),
-      value: channel,
-    })),
+  channelsIncludingStored(
+    [AudioChannel.ALL, ...props.speakers],
+    [filter.value.channel],
+  ).map((channel) => ({
+    title: $t(channelLabelKey(channel)),
+    value: channel,
+  })),
 );
+const hasSubwoofer = computed(() => props.speakers.includes(AudioChannel.LFE));
 
 const modes = [HighLowPassMode.HIGH_PASS, HighLowPassMode.LOW_PASS];
 const slopes = HIGH_LOW_PASS_SLOPES;

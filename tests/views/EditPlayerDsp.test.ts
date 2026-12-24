@@ -32,7 +32,6 @@ const apiMock = vi.hoisted(() => ({
   applyDSPPreset: vi.fn<MusicAssistantApi["applyDSPPreset"]>(),
   getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
   getPlayerConfig: vi.fn<MusicAssistantApi["getPlayerConfig"]>(),
-  getPlayerConfigValue: vi.fn<MusicAssistantApi["getPlayerConfigValue"]>(),
   listeners: [] as {
     event: EventType;
     objectId: string;
@@ -42,7 +41,6 @@ const apiMock = vi.hoisted(() => ({
     string,
     {
       active_output_protocol?: string;
-      channel_layout?: string;
       group_members?: string[];
       name?: string;
     }
@@ -130,7 +128,6 @@ beforeEach(() => {
   apiMock.getPlayerConfig.mockResolvedValue(
     makePlayerConfig({ output_channels: "stereo" }),
   );
-  apiMock.getPlayerConfigValue.mockResolvedValue("off");
   apiMock.applyDSPPreset.mockResolvedValue(
     makeConfig({ preset_id: "preset-1" }),
   );
@@ -1023,7 +1020,6 @@ describe("EditPlayerDsp multi-channel note", () => {
     DSPFilterType.BALANCE,
     DSPFilterType.STEREO_WIDTH,
     DSPFilterType.CROSSFEED,
-    DSPFilterType.CONVOLUTION,
   ])("tells that %s is skipped on a 5.1 or 7.1 output", async (type) => {
     apiMock.getDSPConfig.mockResolvedValue(
       makeConfig({ filters: [{ type, enabled: true } as DSPFilter] }),
@@ -1061,38 +1057,7 @@ describe("EditPlayerDsp multi-channel note", () => {
     expect(multiChannelNote(wrapper)).toBe(false);
   });
 
-  it("says nothing on a filter that plays on every channel", async () => {
-    apiMock.getPlayerConfig.mockResolvedValue(
-      makePlayerConfig({ output_channels: "5.1" }),
-    );
-    const wrapper = await mountEditor();
-
-    expect(multiChannelNote(wrapper)).toBe(false);
-  });
-});
-
-describe("EditPlayerDsp layout", () => {
-  it("passes 4.0 speakers to the equaliser and leaves centre out", async () => {
-    apiMock.getPlayerConfigValue.mockResolvedValue("4.0");
-    apiMock.getDSPConfig.mockResolvedValue(
-      makeConfig({
-        filters: [peqFilter()],
-      }),
-    );
-    const wrapper = await mountEditor();
-
-    expect(peqLayout(wrapper)).toEqual([
-      AudioChannel.ALL,
-      AudioChannel.FL,
-      AudioChannel.FR,
-      AudioChannel.BL,
-      AudioChannel.BR,
-    ]);
-    expect(peqLayout(wrapper)).not.toContain(AudioChannel.FC);
-  });
-
-  it("passes 5.1 speakers to convolution after the layout report", async () => {
-    apiMock.getPlayerConfigValue.mockResolvedValue("5.1");
+  it("says nothing on convolution, which plays per speaker there", async () => {
     apiMock.getDSPConfig.mockResolvedValue(
       makeConfig({
         filters: [
@@ -1106,132 +1071,68 @@ describe("EditPlayerDsp layout", () => {
         ],
       }),
     );
-    const wrapper = await mountEditor();
-
-    expect(
-      wrapper.getComponent({ name: "DSPConvolution" }).props("layoutChannels"),
-    ).toContain(AudioChannel.FC);
-    expect(
-      wrapper.getComponent({ name: "DSPConvolution" }).props("layoutChannels"),
-    ).toContain(AudioChannel.LFE);
-  });
-
-  it("reads a combined set channel_layout when surround_output is absent", async () => {
-    apiMock.getPlayerConfigValue.mockRejectedValue(new Error("missing"));
-    apiMock.players["player-1"] = { channel_layout: "5.1" };
-    apiMock.getDSPConfig.mockResolvedValue(
-      makeConfig({
-        filters: [peqFilter()],
-      }),
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
     );
     const wrapper = await mountEditor();
 
-    expect(peqLayout(wrapper)).toContain(AudioChannel.FC);
-    expect(peqLayout(wrapper)).toContain(AudioChannel.LFE);
+    expect(multiChannelNote(wrapper)).toBe(false);
   });
 
-  it("keeps the new player config when the previous layout fetch returns late", async () => {
-    let resolvePlayer1Layout!: (layout: string) => void;
-    apiMock.players["player-2"] = {};
-    apiMock.getDSPConfig.mockImplementation((playerId: string) =>
-      Promise.resolve(
-        makeConfig({
-          preset_id: playerId === "player-1" ? "preset-1" : null,
-          filters: [peqFilter()],
-        }),
-      ),
+  it("says nothing on a filter that plays on every channel", async () => {
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
     );
-    apiMock.getPlayerConfigValue.mockImplementation((playerId: string) => {
-      if (playerId === "player-1") {
-        return new Promise((resolve) => {
-          resolvePlayer1Layout = resolve;
-        });
-      }
-      return Promise.resolve("off");
-    });
+    const wrapper = await mountEditor();
 
-    const wrapper = shallowMount(EditPlayerDsp, {
-      props: { playerId: "player-1" },
-      global: {
-        mocks: { $t: translate },
-        stubs: editorStubs(),
+    expect(multiChannelNote(wrapper)).toBe(false);
+  });
+});
+
+describe("EditPlayerDsp speakers", () => {
+  const { FL, FR, FC, LFE, SL, SR, BL, BR } = AudioChannel;
+
+  it.each([
+    [{ output_channels: "stereo" }, [FL, FR]],
+    [{ output_channels: "mono" }, [FL, FR]],
+    [{ output_channels: "5.1" }, [FL, FR, FC, LFE, SL, SR]],
+    [
+      {
+        output_channels: "5.1",
+        [`${SENDSPIN_OUTPUT_ID}||protocol||output_channels`]: "7.1",
       },
-    });
-    await flushPromises();
-
+      [FL, FR, FC, LFE, SL, SR, BL, BR],
+    ],
+  ])("gives the filters the speakers of %j", async (modes, speakers) => {
     apiMock.getDSPConfig.mockResolvedValue(
       makeConfig({ filters: [peqFilter()] }),
     );
-    await wrapper.setProps({ playerId: "player-2" });
-    await flushPromises();
-    await nextTick();
+    apiMock.getPlayerConfig.mockResolvedValue(makePlayerConfig(modes));
+    const wrapper = await mountEditor();
 
-    resolvePlayer1Layout("5.1");
-    await flushPromises();
-    await nextTick();
-
-    expect(selectedPresetBadge(wrapper)).toBeUndefined();
-    expect(peqLayout(wrapper)).toEqual([
-      AudioChannel.ALL,
-      AudioChannel.FL,
-      AudioChannel.FR,
-    ]);
+    expect(peqSpeakers(wrapper)).toEqual(speakers);
   });
 
-  it("keeps a DSP event that arrives while the layout is still loading", async () => {
-    let resolveLayout!: (layout: string) => void;
+  it("reads the speakers again when the player's settings change, not on a player update", async () => {
     apiMock.getDSPConfig.mockResolvedValue(
-      makeConfig({
-        preset_id: "preset-1",
-        filters: [peqFilter()],
-      }),
-    );
-    apiMock.getPlayerConfigValue.mockReturnValue(
-      new Promise((resolve) => {
-        resolveLayout = resolve;
-      }),
-    );
-
-    const wrapper = shallowMount(EditPlayerDsp, {
-      props: { playerId: "player-1" },
-      global: {
-        mocks: { $t: translate },
-        stubs: editorStubs(),
-      },
-    });
-    await flushPromises();
-
-    emitPlayerDSPUpdate(
-      makeConfig({
-        preset_id: null,
-        filters: [peqFilter()],
-      }),
-    );
-    resolveLayout("4.0");
-    await flushPromises();
-    await nextTick();
-
-    expect(selectedPresetBadge(wrapper)).toBeUndefined();
-    expect(peqLayout(wrapper)).toContain(AudioChannel.BL);
-  });
-
-  it("refreshes the menus when surround_output changes", async () => {
-    apiMock.getPlayerConfigValue.mockResolvedValue("off");
-    apiMock.getDSPConfig.mockResolvedValue(
-      makeConfig({
-        filters: [peqFilter()],
-      }),
+      makeConfig({ filters: [peqFilter()] }),
     );
     const wrapper = await mountEditor();
-    expect(peqLayout(wrapper)).not.toContain(AudioChannel.BL);
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR]);
 
-    apiMock.getPlayerConfigValue.mockResolvedValue("4.0");
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
     emitEvent(EventType.PLAYER_CONFIG_UPDATED, {});
     await flushPromises();
-    await nextTick();
 
-    expect(peqLayout(wrapper)).toContain(AudioChannel.BL);
-    expect(peqLayout(wrapper)).not.toContain(AudioChannel.FC);
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR, FC, LFE, SL, SR]);
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
+    expect(
+      apiMock.listeners.some(
+        (listener) => listener.event === EventType.PLAYER_UPDATED,
+      ),
+    ).toBe(false);
   });
 });
 
@@ -1299,6 +1200,51 @@ describe("EditPlayerDsp add filter", () => {
     expect(
       wrapper.getComponent({ name: "Select" }).props("modelValue"),
     ).not.toBe(DSPFilterType.LOUDNESS);
+  });
+
+  it("offers speaker distance as the only new filter type", async () => {
+    config.global.renderStubDefaultSlot = true;
+    const wrapper = await mountEditor();
+
+    expect(addListTypes(wrapper)).toContain(DSPFilterType.SPEAKER_DISTANCE);
+    expect(addListTypes(wrapper)).toHaveLength(13);
+  });
+
+  it("adds speaker distance without a distance for any speaker", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [gainFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    await addFilterOfType(wrapper, DSPFilterType.SPEAKER_DISTANCE);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(apiMock.saveDSPConfig.mock.lastCall?.[1].filters).toEqual([
+      gainFilter(),
+      { type: DSPFilterType.SPEAKER_DISTANCE, enabled: true, distances: {} },
+    ]);
+  });
+
+  it("offers no second speaker distance filter, which the server rejects", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          {
+            type: DSPFilterType.SPEAKER_DISTANCE,
+            enabled: true,
+            distances: {},
+          },
+        ],
+      }),
+    );
+    const wrapper = await mountEditor();
+
+    const distanceItem = wrapper
+      .findAllComponents({ name: "SelectItem" })
+      .find((item) => item.props("value") === DSPFilterType.SPEAKER_DISTANCE);
+    expect(distanceItem?.props("disabled")).toBe(true);
   });
 
   it("offers no second loudness filter, which the server rejects", async () => {
@@ -1553,12 +1499,22 @@ function peqFilter(): ParametricEQFilter {
   };
 }
 
-function peqLayout(
+function peqSpeakers(
   wrapper: Awaited<ReturnType<typeof mountEditor>>,
 ): AudioChannel[] {
   return wrapper
     .getComponent({ name: "DSPParametricEQ" })
-    .props("layoutChannels") as AudioChannel[];
+    .props("speakers") as AudioChannel[];
+}
+
+function addListTypes(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+): DSPFilterType[] {
+  const types: string[] = Object.values(DSPFilterType);
+  return wrapper
+    .findAllComponents({ name: "SelectItem" })
+    .map((item) => item.props("value") as DSPFilterType)
+    .filter((value) => types.includes(value));
 }
 
 function selectedPresetBadge(

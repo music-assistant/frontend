@@ -185,7 +185,7 @@
                 dsp.filters[selectedStage].type === DSPFilterType.PARAMETRIC_EQ
               "
               v-model="dsp.filters[selectedStage] as ParametricEQFilter"
-              :layout-channels="layoutChannels"
+              :speakers="speakers"
             />
             <DSPToneControl
               v-else-if="
@@ -243,28 +243,22 @@
                 dsp.filters[selectedStage].type === DSPFilterType.HIGH_LOW_PASS
               "
               v-model="dsp.filters[selectedStage] as HighLowPassFilter"
-              :layout-channels="layoutChannels"
+              :speakers="speakers"
             />
             <DSPConvolution
               v-else-if="
                 dsp.filters[selectedStage].type === DSPFilterType.CONVOLUTION
               "
               v-model="dsp.filters[selectedStage] as ConvolutionFilter"
-              :layout-channels="layoutChannels"
+              :speakers="speakers"
             />
-            <DSPDelay
-              v-else-if="
-                dsp.filters[selectedStage].type === DSPFilterType.DELAY
-              "
-              v-model="dsp.filters[selectedStage] as DelayFilter"
-              :layout-channels="layoutChannels"
-            />
-            <DSPBassManagement
+            <DSPSpeakerDistance
               v-else-if="
                 dsp.filters[selectedStage].type ===
-                DSPFilterType.BASS_MANAGEMENT
+                DSPFilterType.SPEAKER_DISTANCE
               "
-              v-model="dsp.filters[selectedStage] as BassManagementFilter"
+              v-model="dsp.filters[selectedStage] as SpeakerDistanceFilter"
+              :speakers="speakers"
             />
             <DSPStereoWidth
               v-else-if="
@@ -358,7 +352,7 @@
                 v-for="filterType in filterTypes"
                 :key="filterType.value"
                 :value="filterType.value"
-                :disabled="filterType.added || filterType.disabled"
+                :disabled="filterType.added"
               >
                 {{
                   filterType.added
@@ -409,13 +403,16 @@ import {
   type CompressorFilter,
   type HighLowPassFilter,
   type LoudnessFilter,
-  type DelayFilter,
-  type BassManagementFilter,
+  type SpeakerDistanceFilter,
   HighLowPassMode,
   EventType,
   AudioChannel,
 } from "@/plugins/api/interfaces";
-import { channelsForLayout, layoutHasLfe } from "@/helpers/dspChannels";
+import {
+  layoutSpeakers,
+  outputChannelLayout,
+  type OutputChannelLayout,
+} from "@/helpers/dspChannels";
 import { getExternalLinkUrl } from "@/helpers/utils";
 import DSPPipeline from "@/components/dsp/DSPPipeline.vue";
 import DSPSlider from "@/components/dsp/DSPSlider.vue";
@@ -432,8 +429,7 @@ import { COMPRESSOR_PRESETS } from "@/components/dsp/compressorPresets";
 import { DEFAULT_HIGH_PASS_FREQUENCY } from "@/components/dsp/highLowPass";
 import DSPHelp from "@/components/dsp/DSPHelp.vue";
 import DSPLoudness from "@/components/dsp/DSPLoudness.vue";
-import DSPDelay from "@/components/dsp/DSPDelay.vue";
-import DSPBassManagement from "@/components/dsp/DSPBassManagement.vue";
+import DSPSpeakerDistance from "@/components/dsp/DSPSpeakerDistance.vue";
 import {
   ArrowDown,
   ArrowUp,
@@ -493,10 +489,12 @@ const STEREO_ONLY_FILTER_TYPES = [
   DSPFilterType.BALANCE,
   DSPFilterType.STEREO_WIDTH,
   DSPFilterType.CROSSFEED,
-  DSPFilterType.CONVOLUTION,
 ];
-// the values of the "Output channel mode" setting that play more than two channels
-const MULTI_CHANNEL_OUTPUT_MODES = ["5.1", "7.1"];
+// the server allows one filter of each of these types per list
+const SINGLE_FILTER_TYPES = [
+  DSPFilterType.LOUDNESS,
+  DSPFilterType.SPEAKER_DISTANCE,
+];
 
 const { t } = useI18n();
 const route = useRoute();
@@ -507,8 +505,6 @@ const props = defineProps<{
 }>();
 
 const dsp = ref<DSPConfig>();
-const surroundOutput = ref("off");
-const layoutChannels = computed(() => channelsForLayout(surroundOutput.value));
 const {
   applying: changeApplying,
   markChanged,
@@ -516,8 +512,10 @@ const {
 } = useDSPApplying(() => props.playerId);
 const { getPresetName, presets: dspPresets } = useDSPPresets();
 const selectedStage = ref<number | null>(null);
-// any output of the player is set to play 5.1 or 7.1
-const multiChannelOutput = ref(false);
+// the layout of the player's stream, after the "Output channel mode" of its outputs
+const outputLayout = ref<OutputChannelLayout>("stereo");
+const multiChannelOutput = computed(() => outputLayout.value !== "stereo");
+const speakers = computed(() => layoutSpeakers(outputLayout.value));
 const showAddFilterDialog = ref(false);
 const showSavePresetDialog = ref(false);
 const newFilterType = ref(DSPFilterType.PARAMETRIC_EQ);
@@ -569,33 +567,22 @@ let pendingPresetApply: PresetApplyContext | undefined;
 
 let unsubPlayerDSP: (() => void) | undefined = undefined;
 let unsubPlayerConfig: (() => void) | undefined = undefined;
-let unsubPlayerUpdated: (() => void) | undefined = undefined;
 
 const filterTypes = computed(() =>
   Object.values(DSPFilterType)
     .map((value) => ({
       value,
       title: t(`settings.dsp.types.${value}`),
-      // the server allows one loudness filter per list
       added:
-        value === DSPFilterType.LOUDNESS &&
-        !!dsp.value &&
-        !!loudnessFilter(dsp.value),
-      disabled:
-        value === DSPFilterType.BASS_MANAGEMENT &&
-        !layoutHasLfe(surroundOutput.value),
+        SINGLE_FILTER_TYPES.includes(value) &&
+        !!dsp.value?.filters.some((filter) => filter.type === value),
     }))
     .sort((a, b) => a.title.localeCompare(b.title)),
 );
 const openAddFilterDialog = () => {
   const types = filterTypes.value;
-  if (
-    types.find((type) => type.value === newFilterType.value)?.added ||
-    types.find((type) => type.value === newFilterType.value)?.disabled
-  ) {
-    newFilterType.value = types.find(
-      (type) => !type.added && !type.disabled,
-    )!.value;
+  if (types.find((type) => type.value === newFilterType.value)?.added) {
+    newFilterType.value = types.find((type) => !type.added)!.value;
   }
   showAddFilterDialog.value = true;
 };
@@ -621,13 +608,6 @@ const addFilter = () => {
   if (!dsp.value) return;
 
   let filter: DSPFilter;
-
-  if (
-    newFilterType.value === DSPFilterType.BASS_MANAGEMENT &&
-    !layoutHasLfe(surroundOutput.value)
-  ) {
-    return;
-  }
 
   switch (newFilterType.value) {
     case DSPFilterType.PARAMETRIC_EQ:
@@ -705,19 +685,11 @@ const addFilter = () => {
         per_channel_irs: {},
       };
       break;
-    case DSPFilterType.DELAY:
+    case DSPFilterType.SPEAKER_DISTANCE:
       filter = {
         enabled: true,
-        type: DSPFilterType.DELAY,
+        type: DSPFilterType.SPEAKER_DISTANCE,
         distances: {},
-      };
-      break;
-    case DSPFilterType.BASS_MANAGEMENT:
-      filter = {
-        enabled: true,
-        type: DSPFilterType.BASS_MANAGEMENT,
-        frequency: 80,
-        lfe_gain: 0,
       };
       break;
     case DSPFilterType.STEREO_WIDTH:
@@ -923,14 +895,11 @@ watch(
   () => props.playerId,
   async (val) => {
     if (unsubPlayerDSP) unsubPlayerDSP();
-    if (unsubPlayerConfig) unsubPlayerConfig();
-    if (unsubPlayerUpdated) unsubPlayerUpdated();
     flushScheduledManualSave();
     pendingPresetApply = undefined;
     localConfigGeneration += 1;
     const loadRequestId = ++playerLoadRequestId;
     clearServerDSPConfig();
-    surroundOutput.value = "off";
     selectedStage.value = null;
     // Don't overwrite the config for the newly selected player
     if (val) {
@@ -952,32 +921,8 @@ watch(
         },
         val,
       );
-      unsubPlayerConfig = api.subscribe(
-        EventType.PLAYER_CONFIG_UPDATED,
-        () => {
-          if (props.playerId !== val) return;
-          void refreshPlayerLayout(val);
-        },
-        val,
-      );
-      unsubPlayerUpdated = api.subscribe(
-        EventType.PLAYER_UPDATED,
-        () => {
-          if (props.playerId !== val) return;
-          void refreshPlayerLayout(val);
-        },
-        val,
-      );
       const config = await api.getDSPConfig(val);
-      if (props.playerId !== val) {
-        return;
-      }
-      await refreshPlayerLayout(val);
-      if (props.playerId !== val) {
-        return;
-      }
-      // A DSP event during the layout fetch already wrote a newer config.
-      if (loadRequestId !== playerLoadRequestId) {
+      if (loadRequestId !== playerLoadRequestId || props.playerId !== val) {
         return;
       }
       setServerDSPConfig(config, val);
@@ -989,18 +934,16 @@ watch(
 
 watch(
   () => props.playerId,
-  async (playerId) => {
-    multiChannelOutput.value = false;
+  (playerId) => {
+    if (unsubPlayerConfig) unsubPlayerConfig();
+    outputLayout.value = "stereo";
     if (!playerId) return;
-    const config = await api.getPlayerConfig(playerId).catch(() => undefined);
-    if (!config || props.playerId !== playerId) return;
-    // the native output has the bare key, every other output its protocol-prefixed copy
-    multiChannelOutput.value = Object.values(config.values).some(
-      (entry) =>
-        (entry.key === "output_channels" ||
-          entry.key.endsWith("||protocol||output_channels")) &&
-        MULTI_CHANNEL_OUTPUT_MODES.includes(String(entry.value)),
+    unsubPlayerConfig = api.subscribe(
+      EventType.PLAYER_CONFIG_UPDATED,
+      () => void loadOutputLayout(playerId),
+      playerId,
     );
+    void loadOutputLayout(playerId);
   },
   { immediate: true },
 );
@@ -1023,28 +966,25 @@ watch(
 onBeforeUnmount(() => {
   if (unsubPlayerDSP) unsubPlayerDSP();
   if (unsubPlayerConfig) unsubPlayerConfig();
-  if (unsubPlayerUpdated) unsubPlayerUpdated();
   flushScheduledManualSave();
   localConfigGeneration += 1;
   playerLoadRequestId += 1;
   pendingPresetApply = undefined;
 });
 
-async function readPlayerLayout(playerId: string): Promise<string> {
-  try {
-    const layout = await api.getPlayerConfigValue(playerId, "surround_output");
-    if (typeof layout === "string" && layout) return layout;
-  } catch {
-    // Stereo-only players and combined sets have no surround_output key.
-  }
-  const channelLayout = api.players[playerId]?.channel_layout;
-  return typeof channelLayout === "string" ? channelLayout : "off";
-}
-
-async function refreshPlayerLayout(playerId: string): Promise<void> {
-  const layout = await readPlayerLayout(playerId);
-  if (props.playerId !== playerId) return;
-  surroundOutput.value = layout;
+async function loadOutputLayout(playerId: string): Promise<void> {
+  const config = await api.getPlayerConfig(playerId).catch(() => undefined);
+  if (!config || props.playerId !== playerId) return;
+  // the native output has the bare key, every other output its protocol-prefixed copy
+  outputLayout.value = outputChannelLayout(
+    Object.values(config.values)
+      .filter(
+        (entry) =>
+          entry.key === "output_channels" ||
+          entry.key.endsWith("||protocol||output_channels"),
+      )
+      .map((entry) => entry.value),
+  );
 }
 
 const scheduleSave = (newVal: DSPConfig) => {
