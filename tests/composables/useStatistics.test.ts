@@ -68,6 +68,7 @@ const LISTENING_SECTIONS: StatisticsSection[] = [
   "podcastListeningTime",
   "authorListeningTime",
   "narratorListeningTime",
+  "radioListeningTime",
 ];
 
 const scopes: EffectScope[] = [];
@@ -208,7 +209,7 @@ describe("useStatistics", () => {
     },
   );
 
-  it("loads the audiobook and podcast listening time of the period", async () => {
+  it("loads the audiobook, podcast and radio listening time of the period", async () => {
     const users = { users: ["alice"] };
     setupStatistics(LISTENING_SECTIONS, true, undefined, users);
     await flushPromises();
@@ -218,14 +219,13 @@ describe("useStatistics", () => {
       "day",
       users,
     );
-    expect(api.getListeningTime.mock.calls).toEqual(
-      ["audiobook", "podcast", "author", "narrator"].map((groupBy) => [
-        "week",
-        groupBy,
-        10,
-        users,
-      ]),
-    );
+    expect(api.getListeningTime.mock.calls).toEqual([
+      ["week", "audiobook", 10, users],
+      ["week", "podcast", 10, users],
+      ["week", "author", 10, users],
+      ["week", "narrator", 10, users],
+      ["week", "radio", 5, users],
+    ]);
   });
 
   it("requests only the sections asked for", async () => {

@@ -28,6 +28,8 @@ export const TOP_ITEMS_LIMIT = 50;
 export const TOP_ARTISTS_LIMIT = 1;
 /** Entries asked for from the distribution and listening time commands. */
 export const DISTRIBUTION_LIMIT = 10;
+/** Keeps the radio card about as high as the space next to the artist times. */
+export const TOP_RADIO_STATIONS_LIMIT = 5;
 /**
  * The server's cap on statistics results, so the genre shares and "other"
  * are taken from every genre rather than only the top ten.
@@ -54,6 +56,7 @@ export interface StatisticsData {
   podcastListeningTime: StatisticsListeningTimeItem[];
   authorListeningTime: StatisticsListeningTimeItem[];
   narratorListeningTime: StatisticsListeningTimeItem[];
+  radioListeningTime: StatisticsListeningTimeItem[];
 }
 
 export type StatisticsSection = keyof StatisticsData;
@@ -108,6 +111,8 @@ const REQUESTS: StatisticsRequests = {
     api.getListeningTime(period, "author", DISTRIBUTION_LIMIT, users),
   narratorListeningTime: (period, _limit, users) =>
     api.getListeningTime(period, "narrator", DISTRIBUTION_LIMIT, users),
+  radioListeningTime: (period, _limit, users) =>
+    api.getListeningTime(period, "radio", TOP_RADIO_STATIONS_LIMIT, users),
 };
 
 const usersKey = (users: Readonly<Ref<StatisticsUsers>> | undefined) =>
@@ -127,6 +132,7 @@ const emptyData = (): StatisticsData => ({
   podcastListeningTime: [],
   authorListeningTime: [],
   narratorListeningTime: [],
+  radioListeningTime: [],
 });
 
 interface LatestLoadOptions<Result> {

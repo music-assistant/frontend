@@ -1283,7 +1283,13 @@ export type StatisticsGranularity = "hour" | "day" | "week" | "month";
 
 /** How `statistics/listening_time` groups its minutes. */
 export type StatisticsGroupBy =
-  "artist" | "genre" | "audiobook" | "podcast" | "author" | "narrator";
+  | "artist"
+  | "genre"
+  | "audiobook"
+  | "podcast"
+  | "radio"
+  | "author"
+  | "narrator";
 
 /** Whose plays the statistics commands combine; empty is the current user. */
 export interface StatisticsUsers {
