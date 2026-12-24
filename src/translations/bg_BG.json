@@ -74,7 +74,6 @@
     "search": "Търсене",
     "settings": {
         "add_new": "Добавяне на нов",
-        "configure": "Конфигуриране",
         "delete": "Изтриване",
         "disable": "Дезактивиране",
         "documentation": "Документация",
@@ -153,8 +152,6 @@
         },
         "dsp": {
             "disabled_message": "В момента DSP е изключен. Включете го с помощта на превключвателя по-горе",
-            "input": "Вход",
-            "output": "Изход",
             "filter": {
                 "add": "Добавяне на филтър",
                 "type": "Тип филтър"
@@ -807,8 +804,6 @@
     "streamdetails": {
         "input_header": "Вход",
         "output_header": "Изход",
-        "input_gain": "Входно усилване ({0} dB)",
-        "output_gain": "Изходно усилване ({0} dB)",
         "file_info": {
             "container": "Контейнер: {0}",
             "codec": "Кодек: {0}",
@@ -1242,7 +1237,6 @@
             "difficulty_normal": "Нормално",
             "difficulty_hard": "Трудно",
             "choose_game_type": "Изберете тип игра",
-            "configure_game": "Конфигурирайте играта си",
             "waiting_for_answer": "В очакване на отговор",
             "unsupported_title": "Изисква се актуализация",
             "unsupported_description": "Този тип игра изисква по-нова версия на интерфейса на Music Assistant.",
@@ -1593,8 +1587,6 @@
     "lyrics_hide": "Скриване на текста на тази песен",
     "show_less": "Покажи по-малко",
     "show_more": "Покажи още",
-    "autoplay_on_title": "Автоматичното възпроизвеждане е активирано",
-    "autoplay_off_title": "Автоматичното възпроизвеждане е деактивирано",
     "open_player_settings": "Отваряне на настройките на плейъра",
     "sleep_timer": "Таймер за заспиване",
     "sleep_timer_remaining": "Спира в {0}",
@@ -1606,7 +1598,6 @@
         "120": "2 часа"
     },
     "shuffle_smart_active": "Интелигентното разбъркване е включено. Кликнете, за да го изключите.",
-    "autoplay_dynamic_title": "Автоматичното възпроизвеждане е активно",
     "bpm": "BPM",
     "musical_key": "Ключ",
     "audio_overlay_sound": "Звук",

@@ -71,5 +71,6 @@ Path alias: `@/*` (`src/*`).
 
 - Keep each PR small and single-purpose. Don't bump dependencies in a feature PR.
 - Fill in `.github/pull_request_template.md` and tick exactly one "Types of changes" box, since it drives the label and the release notes.
+- Tick the `noteworthy-change` box in the PR template for a change users would want to read about in the release blog post. CI applies the label.
 - Always include before and after screenshots (or a short video) in any PR that changes UI.
 - More review precedents are in `.github/instructions/music-assistant-frontend-standards.instructions.md`.

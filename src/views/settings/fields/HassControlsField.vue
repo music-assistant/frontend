@@ -53,7 +53,7 @@ const remove = (entityId: string) => {
       <AdvancedTag />
     </span>
     <div class="flex flex-wrap gap-1.5">
-      <Badge v-for="entityId of selected" :key="entityId" variant="secondary">
+      <Badge v-for="entityId of selected" :key="entityId">
         {{ entityTitle(entityId) }}
         <button
           v-if="!disabled"

@@ -4,6 +4,7 @@
       v-if="label"
       :for="inputId"
       class="text-muted-foreground flex items-center gap-1.5 text-sm"
+      data-field-label
     >
       <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />

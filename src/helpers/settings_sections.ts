@@ -15,6 +15,7 @@ import type { SetupFlowDialogEvent } from "@/plugins/eventbus";
 import {
   AudioWaveform,
   Blocks,
+  Cast,
   CirclePlay,
   CloudCog,
   FileCode,
@@ -23,6 +24,7 @@ import {
   Info,
   Library,
   ListChecks,
+  ListPlus,
   MonitorSmartphone,
   Music,
   Network,
@@ -231,13 +233,13 @@ export const SECTION_PAGES: readonly SettingsMenuPage[] = [
     requiresScope: Scope.CONFIG_CORE_WRITE,
   },
   {
-    key: "tap_and_play",
+    key: "play_and_queue",
     parent: "players",
-    icon: Pointer,
+    icon: ListPlus,
     color: "orange",
-    label: "settings.tap_and_play.title",
-    description: "settings.tap_and_play.description",
-    route: { name: "tapandplaysettings" },
+    label: "settings.play_and_queue.title",
+    description: "settings.play_and_queue.description",
+    route: { name: "playandqueuesettings" },
     requiresScope: Scope.CONFIG_CORE_WRITE,
   },
   {
@@ -319,6 +321,28 @@ export const SECTION_PAGES: readonly SettingsMenuPage[] = [
     label: "auth.profile_pages.interface",
     description: "auth.profile_pages.interface_description",
     route: { name: "profileinterface" },
+  },
+  {
+    key: "tap_and_play",
+    parent: "profile",
+    icon: Pointer,
+    color: "indigo",
+    label: "auth.profile_pages.tap_and_play",
+    description: "auth.profile_pages.tap_and_play_description",
+    route: { name: "profiletapandplay" },
+    // a role that may not play has nothing to choose here
+    requiresScope: Scope.QUEUES_CONTROL,
+  },
+  {
+    key: "dashboards",
+    parent: "profile",
+    icon: Cast,
+    color: "indigo",
+    label: "auth.profile_pages.dashboards",
+    description: "auth.profile_pages.dashboards_description",
+    route: { name: "profiledashboards" },
+    // only a role that may cast a dashboard has one to set up
+    requiresScope: Scope.USERS_INVITE,
   },
   {
     key: "device",

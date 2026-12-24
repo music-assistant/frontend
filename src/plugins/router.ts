@@ -1,3 +1,4 @@
+import type { InterfaceSettingsPage } from "@/composables/useInterfaceSettings";
 import {
   AUDIOBOOK_ARTIST_LISTING_ROUTE,
   AUDIOBOOK_ARTIST_ROUTE,
@@ -592,7 +593,27 @@ export const routes: RouteRecordRaw[] = [
               import(
                 /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
               ),
-            props: { storage: "account" },
+            props: { page: "interface" satisfies InterfaceSettingsPage },
+          },
+          {
+            path: "profile/tap-and-play",
+            name: "profiletapandplay",
+            component: () =>
+              import(
+                /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
+              ),
+            props: { page: "tap_and_play" satisfies InterfaceSettingsPage },
+            meta: { requiresScope: Scope.QUEUES_CONTROL },
+          },
+          {
+            path: "profile/dashboards",
+            name: "profiledashboards",
+            component: () =>
+              import(
+                /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
+              ),
+            props: { page: "dashboards" satisfies InterfaceSettingsPage },
+            meta: { requiresScope: Scope.USERS_INVITE },
           },
           {
             path: "profile/device",
@@ -601,7 +622,7 @@ export const routes: RouteRecordRaw[] = [
               import(
                 /* webpackChunkName: "profileinterface" */ "@/views/profile/InterfaceSettings.vue"
               ),
-            props: { storage: "device" },
+            props: { page: "device" satisfies InterfaceSettingsPage },
           },
           {
             path: "profile/security",
@@ -692,13 +713,13 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
           },
           {
-            path: "players/tap-and-play",
-            name: "tapandplaysettings",
+            path: "players/play-and-queue",
+            name: "playandqueuesettings",
             component: () =>
               import(
                 /* webpackChunkName: "settingspageform" */ "@/views/settings/SettingsPageFormView.vue"
               ),
-            props: { page: "tap_and_play" satisfies SettingsPageId },
+            props: { page: "play_and_queue" satisfies SettingsPageId },
             meta: { requiresScope: Scope.CONFIG_CORE_WRITE },
           },
           {
@@ -873,6 +894,26 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
           },
           {
+            path: "editplayer/:playerId/room-correction",
+            name: "playerroomcorrection",
+            component: () =>
+              import(
+                /* webpackChunkName: "editdsp" */ "@/views/settings/PlayerRoomCorrection.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
+          },
+          {
+            path: "editplayer/:playerId/room-correction/adjust",
+            name: "adjustplayersound",
+            component: () =>
+              import(
+                /* webpackChunkName: "editdsp" */ "@/views/settings/AdjustPlayerSound.vue"
+              ),
+            props: true,
+            meta: { requiresScope: Scope.CONFIG_PLAYERS_WRITE },
+          },
+          {
             path: "editplayer/:playerId/outputs",
             name: "editplayeroutputs",
             component: () =>
@@ -954,6 +995,12 @@ router.onError((error, to) => {
   // Check if this is a chunk loading error
   const isChunkLoadError =
     error.message.includes("Failed to fetch dynamically imported module") ||
+    // Firefox and Safari word the same failure differently
+    error.message.includes("error loading dynamically imported module") ||
+    error.message.includes("Importing a module script failed") ||
+    // Vite reports a missing stylesheet of the chunk with this message
+    // before the browser tries the chunk itself
+    error.message.includes("Unable to preload CSS") ||
     error.message.includes("Loading chunk") ||
     error.message.includes("Loading CSS chunk") ||
     (error.name === "TypeError" && error.message.includes("fetch"));

@@ -55,12 +55,9 @@ function mountWalk(
 
 type Walk = ReturnType<typeof mountWalk>;
 
-/** The buttons styled as the action being asked for, by speaker name. */
+/** The buttons marked as the action being asked for, by speaker name. */
 function askedFor(wrapper: Walk): string[] {
-  return wrapper
-    .findAll("button")
-    .filter((button) => button.classes().includes("bg-primary"))
-    .map((button) => button.text());
+  return wrapper.findAll("button[data-asked]").map((button) => button.text());
 }
 
 /** One button per speaker, which is not every button on the card. */
@@ -258,6 +255,13 @@ describe("SendspinSyncWalk", () => {
 
   it("says how to hold the phone while nothing is recording", () => {
     expect(mountWalk().text()).toContain(`${KEYS}.walk.how`);
+  });
+
+  it("gives the checklist while nothing is recording, not during a recording", () => {
+    expect(mountWalk().text()).toContain(`${KEYS}.walk.checklist`);
+    expect(
+      mountWalk({ disabled: true, measuring: "living" }).text(),
+    ).not.toContain(`${KEYS}.walk.checklist`);
   });
 
   it("counts the reading down for someone standing still", () => {

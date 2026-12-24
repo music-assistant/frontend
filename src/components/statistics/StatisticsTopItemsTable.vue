@@ -114,6 +114,7 @@ import {
   useStatisticsTopItems,
   type TopItemsMediaType,
 } from "@/composables/useStatistics";
+import { setUserPreference } from "@/composables/userPreferences";
 import { handleMediaItemClick } from "@/helpers/media_item_actions";
 import { formatCount } from "@/helpers/statistics_format";
 import { sharePercent } from "@/helpers/statistics_rankings";
@@ -124,7 +125,8 @@ import {
   type StatisticsTopItemResult,
   type StatisticsUsers,
 } from "@/plugins/api/interfaces";
-import { computed, ref, toRef } from "vue";
+import { store } from "@/plugins/store";
+import { computed, ref, toRef, watch } from "vue";
 import { $t } from "@/plugins/i18n";
 
 const props = defineProps<{
@@ -138,6 +140,7 @@ const props = defineProps<{
 }>();
 
 const THUMB_SIZE = 40;
+const TAB_PREFERENCE_KEY = "statistics.topItemsTab";
 // table title per tab
 const TABS: Record<TopItemsMediaType, string> = {
   [MediaType.TRACK]: "statistics_top_tracks",
@@ -153,7 +156,11 @@ const TAB_LABELS: Record<TopItemsMediaType, string> = {
 };
 
 const locale = useCanonicalLocale();
-const activeTab = ref<TopItemsMediaType>(MediaType.TRACK);
+const savedTab = store.currentUser?.preferences?.[TAB_PREFERENCE_KEY];
+const activeTab = ref<TopItemsMediaType>(
+  isTopItemsTab(savedTab) ? savedTab : MediaType.TRACK,
+);
+watch(activeTab, (value) => void setUserPreference(TAB_PREFERENCE_KEY, value));
 const isTrackTab = computed(() => activeTab.value === MediaType.TRACK);
 const otherTab = useStatisticsTopItems({
   active: computed(() => props.active && !isTrackTab.value),
@@ -178,5 +185,9 @@ const shareOfTop = (entry: StatisticsTopItemResult): number =>
 
 function openItem(entry: StatisticsTopItemResult, event: MouseEvent): void {
   handleMediaItemClick(entry.item, event.clientX, event.clientY);
+}
+
+function isTopItemsTab(value: unknown): value is TopItemsMediaType {
+  return typeof value === "string" && Object.keys(TABS).includes(value);
 }
 </script>

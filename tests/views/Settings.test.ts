@@ -7,6 +7,7 @@ import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import SettingsViewModeToggle from "@/components/settings/SettingsViewModeToggle.vue";
 import type { ToolbarHeadingItem } from "@/components/ToolbarHeading.vue";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
+import { useSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { useSettingsPageBack } from "@/composables/useSettingsPageBack";
 import { useSettingsPageMenu } from "@/composables/useSettingsPageMenu";
 import {
@@ -297,6 +298,54 @@ describe("Settings breadcrumbs on the settings of a provider", () => {
   });
 });
 
+describe("Settings breadcrumbs while adjusting the sound of a player", () => {
+  afterEach(() => {
+    routeState.name = "editplayeroptions";
+  });
+
+  /**
+   * The last crumb, with the page below the trail stubbed by `page`.
+   */
+  async function lastCrumb(page: Component | boolean) {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    routeState.name = "adjustplayersound";
+    const wrapper = mount(Settings, {
+      global: {
+        stubs: {
+          Toolbar: { template: '<div><slot name="title" /></div>' },
+          ToolbarHeading: ToolbarHeadingStub,
+          RouterView: page,
+          VBtn: true,
+          VDivider: true,
+        },
+      },
+    });
+    await nextTick();
+    const items = wrapper.getComponent(ToolbarHeadingStub).props("items");
+    wrapper.unmount();
+    return items.at(-1);
+  }
+
+  it("follow the title of the page below them", async () => {
+    const page = {
+      setup: () => useSettingsPageTitle(ref("Measure your room")),
+      template: "<div />",
+    };
+
+    expect(await lastCrumb(page)).toEqual({
+      title: "Measure your room",
+      disabled: true,
+    });
+  });
+
+  it("name the page themselves until it has a title", async () => {
+    expect(await lastCrumb(true)).toEqual({
+      title: "room_correction.adjust_sound",
+      disabled: true,
+    });
+  });
+});
+
 describe("Settings breadcrumbs on the Music pages", () => {
   const MUSIC = {
     title: "settings.music",
@@ -563,10 +612,10 @@ describe("Settings breadcrumbs on the pages below the players", () => {
     ]);
   });
 
-  it("hang Tap & play under the players", () => {
-    expect(pageTrail("tapandplaysettings")).toEqual([
+  it("hang Play & queue under the players", () => {
+    expect(pageTrail("playandqueuesettings")).toEqual([
       players,
-      { title: "settings.tap_and_play.title", disabled: true },
+      { title: "settings.play_and_queue.title", disabled: true },
     ]);
   });
 
@@ -642,6 +691,7 @@ describe("Settings breadcrumbs on the profile pages", () => {
 
   it.each([
     ["profileinterface", "auth.profile_pages.interface"],
+    ["profiletapandplay", "auth.profile_pages.tap_and_play"],
     ["profiledevice", "auth.profile_pages.device"],
     ["profilesecurity", "auth.profile_pages.security"],
   ])("hang %s under the profile", (name, title) => {

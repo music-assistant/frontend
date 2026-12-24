@@ -24,17 +24,22 @@
   </div>
 </template>
 
+<script lang="ts">
+// by group, and shared by every picker: one that opens again waits for what
+// the picker before it sent
+const memberUpdatesInFlight = new Map<string, Promise<void>>();
+</script>
+
 <script setup lang="ts">
 import PlayerGroupMemberRow from "@/components/PlayerGroupMemberRow.vue";
 import { Separator } from "@/components/ui/separator";
-import type { PlayerGroupFilter } from "@/helpers/player_group";
-import { requestGroupPlaybackConfirmation } from "@/helpers/player_group_playback";
-import { playerSectionOf, playerSections } from "@/helpers/player_sections";
 import {
-  canBeGroupMember,
-  getPlayerDisplayName,
-  groupMemberPickerVisible,
-} from "@/helpers/players";
+  canAddGroupMember,
+  type PlayerGroupFilter,
+} from "@/helpers/player_group";
+import { passSelectionToRemainingMembers } from "@/helpers/player_group_playback";
+import { playerSectionOf, playerSections } from "@/helpers/player_sections";
+import { getPlayerDisplayName } from "@/helpers/players";
 import { api } from "@/plugins/api";
 import {
   type Player,
@@ -80,14 +85,8 @@ const candidates = computed(() => {
 
   for (const player of Object.values(api.players)) {
     if (
-      player.player_id === props.player.player_id ||
       playerIds.has(player.player_id) ||
-      !canGroupWithPlayer(player) ||
-      !player.available ||
-      !groupMemberPickerVisible(player) ||
-      !canBeGroupMember(player) ||
-      player.type === PlayerType.GROUP ||
-      (player.active_group && player.active_group !== props.player.player_id)
+      !canAddGroupMember(props.player, player)
     ) {
       continue;
     }
@@ -150,10 +149,6 @@ function isRequiredMember(player: Player) {
   );
 }
 
-function canGroupWithPlayer(player: Player) {
-  return props.player.can_group_with.includes(player.player_id);
-}
-
 function matchesFilter(player: Player) {
   return (
     props.filter === "all" || playerSectionOf(player.type) === props.filter
@@ -173,17 +168,20 @@ function sortPlayers(players: Player[]) {
 }
 
 function updateGroupMember(playerId: string, selected: boolean) {
-  if (
-    !selected &&
-    playerId === props.player.player_id &&
-    requestGroupPlaybackConfirmation(props.player, "remove", () =>
-      applyGroupMemberUpdate(playerId, false),
-    )
-  ) {
-    flushPendingMemberUpdate();
+  if (!selected && playerId === props.player.player_id) {
+    passSelectionToRemainingMembers(props.player);
+    removeLeader();
     return;
   }
   applyGroupMemberUpdate(playerId, selected);
+}
+
+// sent at once, as a selected leader passes the selection on right away, and
+// apart from what is pending: the server leaves out what the same command adds
+function removeLeader() {
+  flushPendingMemberUpdate();
+  applyGroupMemberUpdate(props.player.player_id, false);
+  flushPendingMemberUpdate();
 }
 
 function applyGroupMemberUpdate(playerId: string, selected: boolean) {
@@ -228,19 +226,30 @@ function scheduleMemberUpdate() {
 }
 
 function sendMemberUpdate() {
+  const targetPlayerId = props.player.player_id;
   const playerIdsToAdd = [...playersToAdd.value];
   const playerIdsToRemove = [...playersToRemove.value];
   playersToAdd.value = [];
   playersToRemove.value = [];
   timeoutId = undefined;
 
-  api
-    .playerCommandSetMembers(
-      props.player.player_id,
-      playerIdsToAdd.length ? playerIdsToAdd : undefined,
-      playerIdsToRemove.length ? playerIdsToRemove : undefined,
-    )
-    .catch(restorePlayer);
+  const send = () =>
+    api
+      .playerCommandSetMembers(
+        targetPlayerId,
+        playerIdsToAdd.length ? playerIdsToAdd : undefined,
+        playerIdsToRemove.length ? playerIdsToRemove : undefined,
+      )
+      .catch(restorePlayer);
+  // one at a time: the server may apply two updates that overlap in either order
+  const inFlight = memberUpdatesInFlight.get(targetPlayerId);
+  const sent = inFlight ? inFlight.then(send, send) : send();
+  memberUpdatesInFlight.set(targetPlayerId, sent);
+  void sent.finally(() => {
+    if (memberUpdatesInFlight.get(targetPlayerId) === sent) {
+      memberUpdatesInFlight.delete(targetPlayerId);
+    }
+  });
 }
 
 function flushPendingMemberUpdate() {

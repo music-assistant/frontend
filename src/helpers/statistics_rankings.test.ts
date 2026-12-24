@@ -6,11 +6,41 @@ import {
 } from "@/plugins/api/interfaces";
 import {
   findListeningTime,
+  segmentKey,
+  segmentName,
+  shareList,
   sharePercent,
   shareSegments,
   sortDecades,
   topEntry,
 } from "./statistics_rankings";
+
+describe("shareList", () => {
+  it("names each entry with its share of the total", () => {
+    expect(
+      shareList([
+        { name: "1990s", value: 3 },
+        { name: "2000s", value: 1 },
+      ]),
+    ).toBe("1990s 75%, 2000s 25%");
+  });
+});
+
+describe("segmentKey and segmentName", () => {
+  it("keep the other segment apart from a genre of the same name", () => {
+    const [named, other] = shareSegments(
+      [
+        { name: "Other", value: 2 },
+        { name: "Jazz", value: 1 },
+      ],
+      1,
+    );
+
+    expect(segmentKey(named)).not.toBe(segmentKey(other));
+    expect(segmentName(named, "Rest")).toBe("Other");
+    expect(segmentName(other, "Rest")).toBe("Rest");
+  });
+});
 
 describe("sharePercent", () => {
   it("rounds to a whole percentage", () => {

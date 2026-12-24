@@ -7,7 +7,7 @@
     <div v-for="row in rows" :key="row.step" class="flex flex-col gap-1 p-4">
       <dt class="text-muted-foreground text-sm">{{ row.label }}</dt>
       <dd class="flex items-center justify-between gap-3">
-        <span class="min-w-0 font-medium break-words">{{ row.value }}</span>
+        <span class="min-w-0 break-words">{{ row.value }}</span>
         <Button
           variant="ghost"
           size="sm"

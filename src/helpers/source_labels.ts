@@ -1,5 +1,7 @@
 import { isAudioSourcePlugin } from "@/helpers/provider_config";
+import { sourceOffers } from "@/helpers/source_offerings";
 import {
+  type ProviderInstance,
   type ProviderManifest,
   ProviderOffering,
 } from "@/plugins/api/interfaces";
@@ -42,13 +44,20 @@ const LABEL_OFFERINGS: Readonly<
 
 /**
  * What a source offers, as its manifest says, in the order the labels show: the
- * media types it provides. Live sources are the plugins through which audio
- * plays into Music Assistant.
+ * media types it provides, narrowed down to those a source that is set up
+ * really offers when its instance is given. Live sources are the plugins
+ * through which audio plays into Music Assistant.
  *
  * @param manifest - The manifest of the provider.
+ * @param instance - The provider instance of a source that is set up and running.
  */
-export function getSourceLabels(manifest?: ProviderManifest): SourceLabel[] {
-  const provides = manifest?.provides ?? [];
+export function getSourceLabels(
+  manifest?: ProviderManifest,
+  instance?: ProviderInstance,
+): SourceLabel[] {
+  const provides = (manifest?.provides ?? []).filter(
+    (offering) => !instance || sourceOffers(offering, instance, manifest),
+  );
   return SOURCE_LABELS.filter((label) => {
     if (label === "live") return isAudioSourcePlugin(manifest);
     return LABEL_OFFERINGS[label].some((offering) =>

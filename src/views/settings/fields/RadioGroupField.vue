@@ -18,6 +18,14 @@ const props = defineProps<{
 
 const emit = defineEmits<{ "update:value": [value: ConfigValueType] }>();
 
+// the columns of a row of side by side buttons, by how many there are
+const COMPACT_COLUMNS: Readonly<Record<number, string>> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-2 @md:grid-cols-3",
+};
+const MANY_COMPACT_COLUMNS = "grid-cols-2 @md:grid-cols-4";
+
 const labelId = useId();
 
 const optionTitle = (option: ConfigValueOption) =>
@@ -29,6 +37,12 @@ const optionHint = (option: ConfigValueOption) =>
 // options with nothing to explain are short, so they sit side by side
 const compact = computed(() =>
   props.options.every((option) => !optionHint(option)),
+);
+
+// side by side, the buttons fill the row: one place for each, with at most two
+// to a row until the field is wide enough
+const compactColumns = computed(
+  () => COMPACT_COLUMNS[props.options.length] ?? MANY_COMPACT_COLUMNS,
 );
 
 const isSelected = (option: ConfigValueOption) =>
@@ -56,11 +70,7 @@ const onPick = (option: ConfigValueOption) => {
     <div
       role="group"
       :aria-labelledby="label ? labelId : undefined"
-      :class="
-        compact
-          ? 'grid grid-cols-2 gap-2 @md:grid-cols-4'
-          : 'flex flex-col gap-2'
-      "
+      :class="compact ? ['grid gap-2', compactColumns] : 'flex flex-col gap-2'"
       :data-layout="compact ? 'compact' : 'stacked'"
     >
       <Button

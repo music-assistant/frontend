@@ -1,3 +1,4 @@
+import { isShown } from "@/helpers/shown_elements";
 import { store } from "@/plugins/store";
 import { onBeforeUnmount, onMounted } from "vue";
 
@@ -6,9 +7,7 @@ import { onBeforeUnmount, onMounted } from "vue";
 const EDITABLE =
   'input:not([inputmode="none"]), select, textarea, [contenteditable]:not([contenteditable="false"])';
 const OVERLAY =
-  '.v-overlay--active, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"]';
-const HIDDEN =
-  '[hidden], [aria-hidden="true"], [data-state="closed"], [style*="display: none"]';
+  '.v-overlay--active, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"], [data-slot="tooltip-content"]';
 
 /**
  * Navigate back on Escape while the calling view is mounted.
@@ -31,9 +30,7 @@ export function useEscapeBack(
       return true;
     const target = event.target;
     if (target instanceof Element && target.closest(EDITABLE)) return true;
-    return [...document.querySelectorAll(OVERLAY)].some(
-      (overlay) => !overlay.closest(HIDDEN),
-    );
+    return isShown(OVERLAY);
   };
 
   // reka and the fullscreen player close on the same keypress from window

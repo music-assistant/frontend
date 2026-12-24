@@ -82,9 +82,8 @@
             </PlayerCardTitle>
             <Badge
               v-if="player.needs_setup"
-              variant="secondary"
+              variant="warning"
               class="mt-0.5 gap-1 text-[10px]"
-              :style="{ color: 'rgb(var(--v-theme-warning))' }"
             >
               <TriangleAlert class="size-3" />
               {{ setupReason ?? $t("settings.setup_required") }}
@@ -100,6 +99,12 @@
               class="player-card-group-members text-muted-foreground truncate text-xs"
             >
               {{ memberSummary }}
+            </p>
+            <p
+              v-if="groupedWithLabel"
+              class="player-card-grouped-with text-muted-foreground truncate text-xs"
+            >
+              {{ groupedWithLabel }}
             </p>
             <div
               v-if="mediaSummary || (stackMediaDetails && isPlaying)"
@@ -146,8 +151,10 @@
           <Power class="size-5" />
         </Button>
 
+        <!-- a list may offer another action where play/pause sits -->
+        <slot name="play-action" />
         <Button
-          v-if="canPlayPause"
+          v-if="canPlayPause && !$slots['play-action']"
           variant="ghost"
           size="icon-sm"
           :disabled="!player.available || playActionInProgress"
@@ -188,7 +195,9 @@
           v-if="showMenuButton"
           variant="ghost"
           size="icon-sm"
-          :class="{ '-ml-1': showGroupControl || canPlayPause }"
+          :class="{
+            '-ml-1': showGroupControl || canPlayPause || $slots['play-action'],
+          }"
           :disabled="menuDisabled"
           :aria-label="$t('tooltip.more_options')"
           @click.stop="openPlayerMenu"
@@ -231,6 +240,7 @@ import { getPlayerMenuItems } from "@/helpers/player_menu_items";
 import { getSetupRequiredPlayerMenuItems } from "@/helpers/player_settings_actions";
 import {
   canEditPlayerGroup,
+  getGroupedWithLabel,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
   getPlayerSetupReason,
@@ -395,6 +405,8 @@ const groupMemberNames = computed(() => {
 
 const memberSummary = computed(() => groupMemberNames.value.join(" • "));
 
+const groupedWithLabel = computed(() => getGroupedWithLabel(props.player));
+
 const cardSyncedCount = computed(() => {
   const count = getSyncedPlayerCount(props.player);
   return count ? `+${count}` : "";
@@ -403,6 +415,7 @@ const cardSyncedCount = computed(() => {
 const accessiblePlayerLabel = computed(() =>
   [
     getPlayerDisplayName(props.player),
+    groupedWithLabel.value,
     ...groupMemberNames.value,
     props.player.current_media?.title,
     mediaByline.value,

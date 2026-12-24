@@ -80,9 +80,11 @@ html {
      with its contents, so it is measured at runtime instead. */
   --player-bar-height: 104px;
   /* Room the bars pinned to the bottom of the screen take up together, for
-     anything that has to float clear of them. */
+     anything that has to float clear of them. The offer to move or join music
+     sets its own height while it shows on top of the desktop bar. */
   --bottom-bars-height: calc(
-    var(--player-bar-height) + var(--device-inset-bottom)
+    var(--player-bar-height) + var(--player-bar-offer-height, 0px) +
+      var(--device-inset-bottom)
   );
   /* How far up the screen the bottom is covered, for anything that stacks below
      what covers it and still has to stay visible. */
@@ -120,13 +122,21 @@ html {
   );
 }
 
+/* A banner floating above the bottom bars sets this marker and its height
+   while it shows, so what stacks above the bars clears the banner too. */
+:root[data-bottom-banner] {
+  --bottom-obscured-height: calc(
+    var(--bottom-bars-height) + var(--bottom-banner-height)
+  );
+}
+
 /* Stacking order for anything pinned to the screen, lowest first. Each value is
    declared at its own call site (several are component props that cannot read a
    custom property), so this is the reference for choosing one, not the source of
    truth. Pick the band that describes the element rather than a number that
    happens to be free.
 
-        996  multi-select "x items selected" bar
+        996  multi-select "x items selected" bar, room correction banner
         997  player bar popout backdrops
         998  player bar popouts
         999  scrim behind the floating mobile player bar
@@ -140,7 +150,7 @@ html {
        9002  player select popout, opened from the fullscreen player
        9998  onboarding wizard, below the dialogs it opens
        9999  dialogs, and the mobile search on a short window
-      10000  popovers, select menus, and their backdrops
+      10000  popovers, dropdown and select menus, and their backdrops
       10001  anything that has to clear those, whatever it is
      100000  sheets
      100001  menus opened from a sheet or a player bar popout

@@ -1,6 +1,9 @@
+import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextDashboardAnswer.vue";
 import HintTextHostAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextHostAnswer.vue";
 import HintTextPlayerAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPlayerAnswer.vue";
 import HintTextPresentAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPresentAnswer.vue";
+import MultipleChoiceDashboardAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardAnswer.vue";
+import MultipleChoiceDashboardReveal from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardReveal.vue";
 import MultipleChoiceHostAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceHostAnswer.vue";
 import MultipleChoicePlayerAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoicePlayerAnswer.vue";
 import MultipleChoicePresentAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoicePresentAnswer.vue";
@@ -18,6 +21,10 @@ export interface MusicQuizAnswerTypeDefinition<
     player: Component;
     host: Component;
     present: Component;
+    // rendered by the TV dashboard below the game's hero while players answer
+    dashboard?: Component;
+    // rendered by the TV dashboard below the game's hero at the reveal
+    dashboardReveal?: Component;
   };
 }
 
@@ -32,6 +39,8 @@ const MUSIC_QUIZ_ANSWER_TYPE_REGISTRY = {
       player: markRaw(MultipleChoicePlayerAnswer),
       host: markRaw(MultipleChoiceHostAnswer),
       present: markRaw(MultipleChoicePresentAnswer),
+      dashboard: markRaw(MultipleChoiceDashboardAnswer),
+      dashboardReveal: markRaw(MultipleChoiceDashboardReveal),
     },
   },
   timeline: {
@@ -48,6 +57,7 @@ const MUSIC_QUIZ_ANSWER_TYPE_REGISTRY = {
       player: markRaw(HintTextPlayerAnswer),
       host: markRaw(HintTextHostAnswer),
       present: markRaw(HintTextPresentAnswer),
+      dashboard: markRaw(HintTextDashboardAnswer),
     },
   },
 } satisfies MusicQuizAnswerRegistry;

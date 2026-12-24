@@ -108,11 +108,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type {
   MusicQuizCurrentRound,
-  MusicQuizRoundResultCount,
   MusicQuizSupportedHostState,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { useMusicQuizAutoStart } from "@/composables/music-quiz/useMusicQuizAutoStart";
 import { useMusicQuizRevealCountdown } from "@/composables/music-quiz/useMusicQuizRevealCountdown";
+import { getMusicQuizRoundResultText } from "@/helpers/music_quiz_round_result";
 import { $t } from "@/plugins/i18n";
 import {
   CircleCheck,
@@ -198,18 +198,12 @@ const title = computed(() => {
     case "finished":
       return $t("providers.music_quiz.game_over");
     default:
-      if (roundResult.value) return roundResultText(roundResult.value);
+      if (roundResult.value)
+        return getMusicQuizRoundResultText(roundResult.value);
       if (isQuestionRound.value) return props.currentRound?.question;
       return $t("providers.music_quiz.strip_song_hidden");
   }
 });
-
-function roundResultText({ correct, total }: MusicQuizRoundResultCount) {
-  if (correct === 0) return $t("providers.music_quiz.strip_round_result_none");
-  if (correct === total)
-    return $t("providers.music_quiz.strip_round_result_all");
-  return $t("providers.music_quiz.strip_round_result", [correct, total]);
-}
 
 const { hasElapsed, isScheduled, remainingLabel } = useMusicQuizAutoStart(
   () => props.state,

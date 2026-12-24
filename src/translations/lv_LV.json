@@ -78,7 +78,6 @@
     "search": "Meklēt",
     "settings": {
         "add_new": "Pievienot jaunu",
-        "configure": "Rediģēt",
         "delete": "Dzēst",
         "disable": "Atspējot",
         "documentation": "Dokumentācija",
@@ -155,8 +154,6 @@
         },
         "dsp": {
             "disabled_message": "DSP ir pašlaik atspējots. Iespējo to ar augstākesošo slēdzi",
-            "input": "Ieeja",
-            "output": "Izeja",
             "filter": {
                 "add": "Pievienot filtru",
                 "type": "Filtra veids"
@@ -518,8 +515,6 @@
         "output_header": "Izeja",
         "eq_band_count": "{0} joslas",
         "eq_band_count_singular": "1 josla",
-        "input_gain": "Ievades pastiprinājums ({0} dB)",
-        "output_gain": "Izejas pastiprinājums ({0} dB)",
         "file_info": {
             "container": "Konteiners: {0}",
             "codec": "Kodeks: {0}",
@@ -766,9 +761,7 @@
     "link_to_genre_success": "Veiksmīgi saistīts ar žanru",
     "link_to_genre_failed": "Neizdevās saistīt ar žanru",
     "player_options": {
-        "open": "Atvērt atskaņotāja opcijas",
-        "settable": "Uzstādāmās opcijas atskaņotājam {0}",
-        "read_only": "Tikai lasāmas atskaņotāja opcijas, atskaņotājam {0}"
+        "open": "Atvērt atskaņotāja opcijas"
     },
     "select_sound_mode": "Izvēlieties skaņas režīmu"
 }

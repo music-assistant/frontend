@@ -5,6 +5,8 @@ import type { Player, PlayerQueue, QueueItem } from "@/plugins/api/interfaces";
 import { store as storeModule } from "@/plugins/store";
 import { EMPTY_COLOR_PALETTE } from "@/helpers/utils";
 import { mount, type VueWrapper } from "@vue/test-utils";
+import { player } from "../fixtures/player";
+import { playerQueue } from "../fixtures/playerQueue";
 import { playerSource } from "../fixtures/playerSource";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
@@ -345,6 +347,37 @@ describe("PlayerTrackDetails title", () => {
 
     expect(openCurrentTrackDetails).not.toHaveBeenCalled();
     expect(store.showFullscreenPlayer).toBe(true);
+  });
+});
+
+describe("PlayerTrackDetails without a track", () => {
+  const originalPlayer = store.activePlayer;
+
+  beforeEach(() => {
+    store.activePlayer = player({ name: "Kitchen" });
+  });
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    store.activePlayer = originalPlayer;
+    store.activePlayerQueue = undefined;
+  });
+
+  it("names the player and says nothing is playing when its queue is empty", () => {
+    store.activePlayerQueue = playerQueue({ items: 0 });
+    const details = mountDetails(false);
+
+    expect(details.get(".v-list-item-title").text()).toBe("Kitchen");
+    expect(details.get(".v-list-item-subtitle").text()).toBe("nothing_playing");
+  });
+
+  it("names the player and says playback finished when the queue played through", () => {
+    store.activePlayerQueue = playerQueue({ items: 3, ended: true });
+    const details = mountDetails(true);
+
+    expect(details.get(".v-list-item-title").text()).toBe("Kitchen");
+    expect(details.get(".v-list-item-subtitle").text()).toBe("queue_ended");
   });
 });
 

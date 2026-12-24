@@ -1,8 +1,16 @@
 <template>
   <div
     v-hold="onHold"
-    :class="[TRACK_TABLE_GRID_CLASS, { 'opacity-30': !isAvailable }]"
-    class="group h-14 cursor-pointer rounded-md hover:bg-accent"
+    :class="
+      cn(
+        TRACK_TABLE_GRID_CLASS,
+        'group h-14 cursor-pointer rounded-md hover:bg-accent',
+        {
+          'opacity-30': !isAvailable,
+          'bg-primary/10 hover:bg-primary/15': isMenuItem,
+        },
+      )
+    "
     :style="{ gridTemplateColumns: gridTemplate }"
     @touchstart.passive="onTouchStart"
     @click="onClick"
@@ -138,6 +146,11 @@
         {{ audioMetadata?.energy_level }}
       </div>
 
+      <TrackTableSources
+        v-else-if="column === 'sources'"
+        :mappings="providerMappings"
+      />
+
       <!-- on hover-capable devices only a favorite shows its heart until the row is hovered -->
       <div
         v-else-if="column === 'favorite'"
@@ -203,6 +216,7 @@ import {
 } from "@/helpers/media_item_actions";
 import { camelotColor } from "@/helpers/camelot";
 import { formatDuration } from "@/helpers/utils";
+import { cn } from "@/lib/utils";
 import {
   Scope,
   type MediaItemType,
@@ -211,10 +225,12 @@ import {
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
+import { store } from "@/plugins/store";
 import { EllipsisVertical, GripVertical } from "@lucide/vue";
 import { useMediaQuery } from "@vueuse/core";
 import { computed } from "vue";
 import TrackTableLinks from "./TrackTableLinks.vue";
+import TrackTableSources from "./TrackTableSources.vue";
 import {
   TRACK_TABLE_GRID_CLASS,
   trackTableGridTemplate,
@@ -263,6 +279,9 @@ const isTouch = useMediaQuery("(hover: none)");
 
 const gridTemplate = computed(() => trackTableGridTemplate(props.columns));
 
+// the item of the open item menu, or the one used last, keeps the user's place
+const isMenuItem = computed(() => store.contextMenuItemUri === props.item.uri);
+
 const position = computed(
   () => ("position" in props.item && props.item.position) || props.index + 1,
 );
@@ -281,6 +300,10 @@ const bpm = computed(() =>
 
 const camelotKey = computed(
   () => audioMetadata.value?.camelot_key ?? undefined,
+);
+
+const providerMappings = computed(() =>
+  "provider_mappings" in props.item ? props.item.provider_mappings : [],
 );
 
 const artists = computed(() =>

@@ -17,10 +17,10 @@ import {
   getPlayerName,
   getSourceLabel,
   isBuiltinPlayer,
-  isSelectablePlayer,
   isSpeakerPlayer,
 } from "@/helpers/players";
 import { getSourceOwnerName } from "@/helpers/live_sources";
+import { isQueueTransferTarget, transferQueue } from "@/helpers/queue_transfer";
 import { getSleepTimerMenuItem, sleepTimerActive } from "@/helpers/sleep_timer";
 import { resolveExternalSource } from "@/composables/externalSource";
 import { resolveActiveSourceId } from "@/composables/activeSource";
@@ -29,7 +29,24 @@ import { useAudioOverlay } from "@/composables/useAudioOverlay";
 import { visualizerProviderAvailable } from "@/plugins/visualizer-relay";
 import { visualizerEnabledForPlayer } from "@/composables/visualizer/useVisualizer";
 import VisualizerMenuControl from "@/layouts/default/PlayerOSD/VisualizerMenuControl.vue";
-import { Droplet, Megaphone, Sparkles } from "@lucide/vue";
+import ShuffleOffIcon from "@/layouts/default/PlayerOSD/PlayerControlBtn/ShuffleOffIcon.vue";
+import {
+  ArrowRightFromLine,
+  AudioLines,
+  CircleX,
+  Droplet,
+  Import,
+  ListPlus,
+  Megaphone,
+  Music2,
+  Power,
+  RefreshCw,
+  Repeat,
+  Settings,
+  Shuffle,
+  Sparkles,
+  Square,
+} from "@lucide/vue";
 import { h, markRaw } from "vue";
 import { useHosts } from "@/composables/ai-radio/useHosts";
 import { authManager } from "@/plugins/auth";
@@ -40,8 +57,6 @@ import { getPlayerSetupLabel } from "@/helpers/player_config";
 import { togglePlayerPower } from "@/helpers/player_group_playback";
 import { errorMessage } from "@/helpers/ai_radio";
 import { canUseQueueDj } from "@/helpers/ai_radio_access";
-import { $t } from "@/plugins/i18n";
-import { isPlaybackMode, webPlayer } from "@/plugins/web_player";
 import { toast } from "vue-sonner";
 
 export const getPlayerSetupMenuItem = (
@@ -61,7 +76,7 @@ export const getPlayerSetupMenuItem = (
         playerId: player.player_id,
       });
     },
-    icon: "mdi-cog-refresh-outline",
+    icon: markRaw(RefreshCw),
   };
 };
 
@@ -95,7 +110,7 @@ export const getPlayerMenuItems = (
       action: () => {
         return togglePlayerPower(player);
       },
-      icon: "mdi-power",
+      icon: markRaw(Power),
     });
   }
 
@@ -110,7 +125,7 @@ export const getPlayerMenuItems = (
       action: () => {
         api.playerCommandStop(player.player_id);
       },
-      icon: "mdi-stop",
+      icon: markRaw(Square),
     });
   }
 
@@ -154,7 +169,7 @@ export const getPlayerMenuItems = (
           : orderableQueue!.shuffle_enabled === true;
         api.playerCommandShuffle(player.player_id, !enabled, commandSourceId);
       },
-      icon: shuffleEnabled ? "mdi-shuffle-disabled" : "mdi-shuffle",
+      icon: markRaw(shuffleEnabled ? ShuffleOffIcon : Shuffle),
     });
   }
 
@@ -182,7 +197,7 @@ export const getPlayerMenuItems = (
         },
         selected: repeatMode == mode,
       })),
-      icon: "mdi-repeat",
+      icon: markRaw(Repeat),
     });
   }
 
@@ -197,7 +212,7 @@ export const getPlayerMenuItems = (
       action: () => {
         openOverlayDialog(playerQueue.queue_id);
       },
-      icon: "mdi-waveform",
+      icon: markRaw(AudioLines),
       selected: playerQueue.overlay_enabled,
     });
   }
@@ -221,17 +236,7 @@ export const getPlayerMenuItems = (
   // transfer queue (both menus; only when the queue is the active source)
   if (playerQueue?.active && playerQueue.items > 0) {
     const targets = Object.values(api.players)
-      .filter(
-        (p) =>
-          p.player_id != playerQueue!.queue_id &&
-          // this device may pull the queue of the group it is shown in
-          (p.player_id != player.player_id || isBuiltinPlayer(p)) &&
-          isSelectablePlayer(p) &&
-          // the server ungroups a synced target before it moves the queue, so
-          // this device may take the queue of the group it plays in
-          (!p.synced_to || isBuiltinPlayer(p)) &&
-          (!p.hide_in_ui || isBuiltinPlayer(p)),
-      )
+      .filter((p) => isQueueTransferTarget(p, player, playerQueue))
       .sort(
         (a, b) =>
           Number(isBuiltinPlayer(b)) - Number(isBuiltinPlayer(a)) ||
@@ -243,7 +248,7 @@ export const getPlayerMenuItems = (
       );
     menuItems.push({
       label: "transfer_queue",
-      icon: "mdi-swap-horizontal",
+      icon: markRaw(ArrowRightFromLine),
       subItems: targets.map((p, index) => {
         const next = targets[index + 1];
         return {
@@ -253,22 +258,7 @@ export const getPlayerMenuItems = (
           icon: getPlayerIcon(p),
           separatorAfter:
             isBuiltinPlayer(p) && next !== undefined && !isBuiltinPlayer(next),
-          action: async () => {
-            // Playback on this tab's web player starts after the transfer, so
-            // start unlocking its audio within this click (iOS keeps it silent
-            // otherwise) and only move the queue once that worked. The
-            // companion app and another tab's player play on their own.
-            if (playsInThisTab(p) && !(await webPlayer.unlockAudio())) {
-              toast.error($t("transfer_queue_no_audio"));
-              return;
-            }
-            try {
-              api.queueCommandTransfer(playerQueue!.queue_id, p.player_id);
-              store.activePlayerId = p.player_id;
-            } catch {
-              toast.error($t("error_generic"));
-            }
-          },
+          action: () => transferQueue(playerQueue.queue_id, p),
         };
       }),
     });
@@ -282,7 +272,7 @@ export const getPlayerMenuItems = (
       action: () => {
         api.queueCommandClear(playerQueue!.queue_id);
       },
-      icon: "mdi-cancel",
+      icon: markRaw(CircleX),
     });
   }
 
@@ -302,7 +292,7 @@ export const getPlayerMenuItems = (
           queueId: playerQueue!.queue_id,
         });
       },
-      icon: "mdi-playlist-plus",
+      icon: markRaw(ListPlus),
     });
   }
 
@@ -314,7 +304,7 @@ export const getPlayerMenuItems = (
     menuItems.push({
       label: "select_source",
       labelArgs: [],
-      icon: "mdi-import",
+      icon: markRaw(Import),
       // sources of different players may share a name: the id keeps each entry
       // unique and the line with the owning player tells them apart
       subItems: selectableSources
@@ -387,7 +377,7 @@ export const getPlayerMenuItems = (
     menuItems.push({
       label: "select_sound_mode",
       labelArgs: [],
-      icon: "mdi-music-note-eighth",
+      icon: markRaw(Music2),
       subItems: selectableSoundModes
         .map((s) => {
           return {
@@ -437,7 +427,7 @@ export const getPlayerMenuItems = (
         label: "open_settings",
         labelArgs: [],
         action: openSettings(`/settings/editplayer/${player.player_id}`),
-        icon: "mdi-cog-outline",
+        icon: markRaw(Settings),
       });
     } else {
       const subItems: ContextMenuItem[] = [];
@@ -455,6 +445,13 @@ export const getPlayerMenuItems = (
       });
       if (isSpeakerPlayer(player)) {
         subItems.push({
+          label: "room_correction.title",
+          labelArgs: [],
+          action: openSettings(
+            `/settings/editplayer/${player.player_id}/room-correction`,
+          ),
+        });
+        subItems.push({
           label: "settings.category.dsp",
           labelArgs: [],
           action: openSettings(`/settings/editplayer/${player.player_id}/dsp`),
@@ -463,7 +460,7 @@ export const getPlayerMenuItems = (
       menuItems.push({
         label: "open_settings",
         labelArgs: [],
-        icon: "mdi-cog-outline",
+        icon: markRaw(Settings),
         subItems,
       });
     }
@@ -471,18 +468,6 @@ export const getPlayerMenuItems = (
 
   return menuItems;
 };
-
-/** Whether the player is (or streams to) the web player this tab plays audio on. */
-function playsInThisTab(
-  player: Pick<Player, "player_id" | "output_protocols">,
-): boolean {
-  const id = webPlayer.player_id;
-  if (!id || !isPlaybackMode(webPlayer.tabMode)) return false;
-  return (
-    player.player_id === id ||
-    player.output_protocols.some((x) => x.output_protocol_id === id)
-  );
-}
 
 /** Assigns (or clears) a queue's AI DJ host, reporting a failed command to the user. */
 async function assignQueueDj(

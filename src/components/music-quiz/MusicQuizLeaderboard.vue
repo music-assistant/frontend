@@ -2,12 +2,10 @@
   <Card
     role="region"
     :aria-label="title ?? $t('providers.music_quiz.leaderboard')"
-    :class="[
-      compact ? 'gap-2 py-2' : 'gap-4 py-4',
-      { 'min-h-0 overflow-hidden': scrollable },
-    ]"
+    class="gap-4 py-4"
+    :class="{ 'min-h-0 overflow-hidden': scrollable }"
   >
-    <CardHeader :class="compact ? 'px-3' : 'px-4'">
+    <CardHeader class="px-4">
       <CardTitle :class="compact ? 'text-sm' : 'text-base'">
         {{ title ?? $t("providers.music_quiz.leaderboard") }}
         <span class="text-muted-foreground font-normal">
@@ -17,29 +15,19 @@
     </CardHeader>
     <CardContent
       v-if="rows.length"
-      :class="[
-        compact
-          ? scrollable
-            ? 'px-2'
-            : 'max-h-56 overflow-y-auto overscroll-contain px-2'
-          : 'px-4',
-        {
-          'min-h-0 flex-1 overflow-y-auto overscroll-contain': scrollable,
-        },
-      ]"
+      class="px-4"
+      :class="{
+        'max-h-56 overflow-y-auto overscroll-contain': compact && !scrollable,
+        'min-h-0 flex-1 overflow-y-auto overscroll-contain': scrollable,
+      }"
     >
-      <TransitionGroup
-        tag="ol"
-        name="quiz-rank"
-        class="flex flex-col"
-        :class="compact ? 'gap-0.5' : 'gap-1'"
-      >
+      <TransitionGroup tag="ol" name="quiz-rank" class="flex flex-col gap-1">
         <li
           v-for="row in rows"
           :key="row.name"
-          class="flex items-center rounded-lg"
+          class="flex items-center rounded-lg px-2 py-1.5"
           :class="[
-            compact ? 'gap-2 px-1.5 py-1 text-sm' : 'gap-3 px-2 py-1.5',
+            compact ? 'gap-2 text-sm' : 'gap-3',
             { 'bg-primary/10': row.name === currentPlayerName },
           ]"
           :aria-current="row.name === currentPlayerName ? 'true' : undefined"

@@ -40,16 +40,16 @@ describe("MusicQuizLeaderboard", () => {
     });
 
     expect(wrapper.get('[data-slot="card"]').classes()).toEqual(
-      expect.arrayContaining(["gap-2", "py-2"]),
+      expect.arrayContaining(["gap-4", "py-4"]),
     );
     expect(wrapper.get('[data-slot="card-header"]').classes()).toContain(
-      "px-3",
+      "px-4",
     );
     expect(wrapper.get('[data-slot="card-title"]').classes()).toContain(
       "text-sm",
     );
     expect(wrapper.get('[data-slot="card-content"]').classes()).toEqual(
-      expect.arrayContaining(["max-h-56", "overflow-y-auto", "px-2"]),
+      expect.arrayContaining(["max-h-56", "overflow-y-auto", "px-4"]),
     );
 
     const renderedRows = wrapper.findAll("li");

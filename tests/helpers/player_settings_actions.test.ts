@@ -143,6 +143,7 @@ const LAYOUTS = {
 const SECTION_LABELS = [
   "open_player_settings",
   "open_queue_settings",
+  "open_room_correction",
   "open_dsp_settings",
   "player_options.open",
 ];
@@ -178,6 +179,7 @@ describe("getPlayerSettingsMenuItems sections", () => {
 
   it.each([
     ["open_queue_settings", "/settings/editqueue/kitchen"],
+    ["open_room_correction", "/settings/editplayer/kitchen/room-correction"],
     ["open_dsp_settings", "/settings/editplayer/kitchen/dsp"],
     ["player_options.open", "/settings/editplayer/kitchen/options"],
     ["open_player_settings", "/settings/editplayer/kitchen"],
@@ -201,6 +203,7 @@ describe("getPlayerSettingsMenuItems sections", () => {
     registerPlayer({ type: PlayerType.GROUP });
 
     expect(sectionLabels()).toContain("open_queue_settings");
+    expect(sectionLabels()).not.toContain("open_room_correction");
     expect(sectionLabels()).not.toContain("open_dsp_settings");
   });
 
@@ -210,6 +213,7 @@ describe("getPlayerSettingsMenuItems sections", () => {
       registerPlayer({ type });
 
       expect(sectionLabels()).not.toContain("open_queue_settings");
+      expect(sectionLabels()).not.toContain("open_room_correction");
       expect(sectionLabels()).not.toContain("open_dsp_settings");
     },
   );
@@ -357,6 +361,63 @@ describe("getPlayerSettingsMenuItems actions", () => {
     expect(toastMock.error).not.toHaveBeenCalled();
   });
 
+  it("hides a player that is shown", async () => {
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.hide_in_ui",
+    ).action?.();
+    await flushPromises();
+
+    expect(apiMock.savePlayerConfig).toHaveBeenCalledWith("kitchen", {
+      hide_in_ui: true,
+    });
+    expect(toastMock.success).toHaveBeenCalledWith("settings.player_saved");
+  });
+
+  it("shows a player that is hidden", async () => {
+    registerPlayer({ hide_in_ui: true });
+    const menuItems = getPlayerSettingsMenuItems(playerConfig());
+
+    expect(visibleLabels(menuItems)).not.toContain("settings.hide_in_ui");
+    menuItem(menuItems, "settings.show_in_ui").action?.();
+    await flushPromises();
+
+    expect(apiMock.savePlayerConfig).toHaveBeenCalledWith("kitchen", {
+      hide_in_ui: false,
+    });
+  });
+
+  it("reports nothing saved when hiding a player fails", async () => {
+    apiMock.savePlayerConfig.mockRejectedValueOnce(new Error("failed"));
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.hide_in_ui",
+    ).action?.();
+    await flushPromises();
+
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it("does not offer to show an audio input, which is always hidden", () => {
+    registerPlayer({ type: PlayerType.SOURCE, hide_in_ui: true });
+
+    const labels = visibleLabels(getPlayerSettingsMenuItems(playerConfig()));
+
+    expect(labels).not.toContain("settings.show_in_ui");
+    expect(labels).not.toContain("settings.hide_in_ui");
+  });
+
+  it("does not offer to hide a disabled player, which shows nowhere", () => {
+    apiMock.players = {};
+
+    const labels = visibleLabels(
+      getPlayerSettingsMenuItems(playerConfig({ enabled: false })),
+    );
+
+    expect(labels).not.toContain("settings.hide_in_ui");
+  });
+
   it("offers deletion whatever the provider advertises", () => {
     apiMock.getProvider.mockReturnValue(
       providerInstance({ supported_features: [] }),
@@ -386,6 +447,24 @@ describe("getPlayerSettingsMenuItems actions", () => {
       expect(setPreference).toHaveBeenCalledWith("activePlayerId", null);
     },
   );
+
+  it("does not hand the player bar to a member of a group", async () => {
+    registerPlayer();
+    apiMock.players = {
+      ...apiMock.players,
+      attic: player({ player_id: "attic", active_group: "downstairs" }),
+      office: player({ player_id: "office" }),
+    };
+    storeMock.activePlayerId = "kitchen";
+
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig()),
+      "settings.disable",
+    ).action?.();
+    await confirmation().onConfirm();
+
+    expect(storeMock.activePlayerId).toBe("office");
+  });
 
   it("forgets the remembered player when it leaves", async () => {
     storeMock.activePlayerId = "kitchen";
@@ -1216,6 +1295,12 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
   const REMOVE = "settings.multi_channel.remove_subwoofer";
   // the layouts of the provider of the set, as the server lists them
   const multiChannelLayouts = { "chromecast--1": LAYOUTS };
+  // the config values of a set of a left and a right speaker with a subwoofer
+  const PAIR_WITH_SUBWOOFER = speakerValues(
+    ["Studio left", "front_left"],
+    ["Studio sub", "lfe"],
+    ["Studio right", "front_right"],
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1228,16 +1313,38 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
   });
 
   it.each([
-    [ChannelLayout.STEREO, [ADD]],
-    [ChannelLayout.LAYOUT_2_1, [REMOVE]],
+    [
+      ChannelLayout.STEREO,
+      [ADD],
+      speakerValues(
+        ["Studio left", "front_left"],
+        ["Studio right", "front_right"],
+      ),
+    ],
+    [ChannelLayout.LAYOUT_2_1, [REMOVE], PAIR_WITH_SUBWOOFER],
     // without its subwoofer a speaker is no set: taking it apart is the way
-    [ChannelLayout.LAYOUT_1_1, []],
-    [ChannelLayout.UNKNOWN, []],
-  ])("offers for a %s set: %j", (layout, offered) => {
+    [
+      ChannelLayout.LAYOUT_1_1,
+      [],
+      speakerValues(["Studio", "front_center"], ["Studio sub", "lfe"]),
+    ],
+    // a stereo speaker with a subwoofer too
+    [
+      ChannelLayout.LAYOUT_2_1,
+      [],
+      speakerValues(
+        ["Studio", "front_left||front_right"],
+        ["Studio sub", "lfe"],
+      ),
+    ],
+    [ChannelLayout.UNKNOWN, [], {}],
+  ])("offers for a %s set: %j", (layout, offered, values) => {
     registerPlayer({ type: PlayerType.MULTI_CHANNEL, channel_layout: layout });
 
     const labels = visibleLabels(
-      getPlayerSettingsMenuItems(playerConfig(), { multiChannelLayouts }),
+      getPlayerSettingsMenuItems(playerConfig({ values }), {
+        multiChannelLayouts,
+      }),
     );
 
     expect(labels.filter((label) => label === ADD || label === REMOVE)).toEqual(
@@ -1325,24 +1432,19 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
       channel_layout: ChannelLayout.LAYOUT_2_1,
     });
     apiMock.getPlayerConfig.mockResolvedValue(
-      playerConfig({
-        values: Object.fromEntries(
-          [
-            ...speakerEntries(1, "Studio left", "front_left"),
-            ...speakerEntries(2, "Studio sub", "lfe"),
-            ...speakerEntries(3, "Studio right", "front_right"),
-          ].map((entry) => [entry.key, entry]),
-        ),
-      }),
+      playerConfig({ values: PAIR_WITH_SUBWOOFER }),
     );
     apiMock.removeMultiChannelSpeaker.mockResolvedValue(undefined);
     const onSpeakersChanged = vi.fn();
 
     menuItem(
-      getPlayerSettingsMenuItems(playerConfig(), {
-        multiChannelLayouts,
-        onSpeakersChanged,
-      }),
+      getPlayerSettingsMenuItems(
+        playerConfig({ values: PAIR_WITH_SUBWOOFER }),
+        {
+          multiChannelLayouts,
+          onSpeakersChanged,
+        },
+      ),
       REMOVE,
     ).action?.();
     await flushPromises();
@@ -1381,10 +1483,13 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
     const onSpeakersChanged = vi.fn();
 
     menuItem(
-      getPlayerSettingsMenuItems(playerConfig(), {
-        multiChannelLayouts,
-        onSpeakersChanged,
-      }),
+      getPlayerSettingsMenuItems(
+        playerConfig({ values: PAIR_WITH_SUBWOOFER }),
+        {
+          multiChannelLayouts,
+          onSpeakersChanged,
+        },
+      ),
       REMOVE,
     ).action?.();
     await flushPromises();
@@ -1422,6 +1527,19 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
       }),
       entry(`speaker_${number}_channel_setting`, { value: channel }),
     ];
+  }
+
+  /** The config values of speakers, each a name and a channel, numbered from 1. */
+  function speakerValues(
+    ...speakers: [string, string][]
+  ): Record<string, ConfigEntry> {
+    return Object.fromEntries(
+      speakers
+        .flatMap(([name, channel], index) =>
+          speakerEntries(index + 1, name, channel),
+        )
+        .map((entry) => [entry.key, entry]),
+    );
   }
 });
 

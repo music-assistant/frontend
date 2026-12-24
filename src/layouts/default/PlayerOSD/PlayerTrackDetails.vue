@@ -78,19 +78,6 @@
             }}
           </MarqueeText>
         </div>
-        <!-- queue ended message: the queue is still there, it just finished -->
-        <div v-else-if="queueEnded" class="ma-line-clamp-1">
-          {{ $t("queue_ended") }}
-        </div>
-        <!-- queue empty message -->
-        <div
-          v-else-if="
-            store.activePlayerQueue && store.activePlayerQueue.items == 0
-          "
-          class="ma-line-clamp-1"
-        >
-          {{ $t("queue_empty") }}
-        </div>
         <!-- fallback: player name, so the title never renders blank -->
         <div v-else class="ma-line-clamp-1">
           {{ getPlayerDisplayName(store.activePlayer) }}
@@ -167,6 +154,9 @@
                 </span>
               </MarqueeText>
             </div>
+          </div>
+          <div v-else-if="idleSubtitleKey" class="ma-line-clamp-1">
+            {{ $t(idleSubtitleKey) }}
           </div>
         </div>
         <!-- the full bar has the height for the source to take a line of its
@@ -259,6 +249,19 @@ watch(chapterTimerNeeded, updateChapterTimer, { immediate: true });
 onUnmounted(() => updateChapterTimer(false));
 
 const queueEnded = computed(() => isQueueEnded(store.activePlayerQueue));
+
+// why there is no track to show; the title is then the player's name
+const idleSubtitleKey = computed(() => {
+  const player = store.activePlayer;
+  if (!player || player.powered == false || player.current_media?.title) {
+    return undefined;
+  }
+  if (queueEnded.value) return "queue_ended";
+  if (store.activePlayerQueue && store.activePlayerQueue.items == 0) {
+    return "nothing_playing";
+  }
+  return undefined;
+});
 
 const { albumSubtitle } = useNowPlayingSource();
 const { hasActiveAudioPath } = useActiveAudioPath();

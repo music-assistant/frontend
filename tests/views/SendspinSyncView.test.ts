@@ -493,6 +493,25 @@ describe("SendspinSyncView", () => {
     expect(wrapper.findComponent(SendspinSyncResults).exists()).toBe(true);
   });
 
+  it("marks the step the flow is on: pick, then measure, then results", async () => {
+    const wrapper = mountView();
+    const current = () => wrapper.find('[aria-current="step"]').text();
+
+    expect(current()).toContain("providers.sendspin.calibration.steps.pick");
+
+    state.phase.value = "walking";
+    state.selected.value = ["living", "kitchen"];
+    state.anchor.value = "living";
+    await wrapper.vm.$nextTick();
+    expect(current()).toContain("providers.sendspin.calibration.steps.measure");
+
+    state.verdict.value = "pinned";
+    state.fit.value = FIT;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.findComponent(SendspinSyncResults).exists()).toBe(true);
+    expect(current()).toContain("providers.sendspin.calibration.steps.results");
+  });
+
   it("passes a retake through as a retake", async () => {
     state.phase.value = "walking";
     state.selected.value = ["living", "kitchen"];

@@ -1,6 +1,6 @@
 import type { SourceLabel } from "@/helpers/source_labels";
+import { sourceOffers } from "@/helpers/source_offerings";
 import {
-  ArtistType,
   type BackgroundTask,
   MediaType,
   ProviderFeature,
@@ -27,51 +27,44 @@ export interface LibraryPage {
   menuId: string;
   /** What the manifest of a source names when it offers the media type. */
   offering: ProviderOffering;
-  /** The feature of a source that syncs its own library into the page. */
-  libraryFeature: ProviderFeature;
-  /** The Marketplace label of the sources for the page; all music sources without one. */
-  sourceLabel?: SourceLabel;
+  /** The Marketplace label of the sources for the page. */
+  sourceLabel: SourceLabel;
 }
 
-// the pages for music take no label: a source that plays your own files names
-// no offerings in its manifest, so the label would leave it out
 export const LIBRARY_PAGES: Readonly<Record<LibraryMediaType, LibraryPage>> = {
   [MediaType.ARTIST]: {
     menuId: "artists",
     offering: ProviderOffering.ARTIST,
-    libraryFeature: ProviderFeature.LIBRARY_ARTISTS,
+    sourceLabel: "library",
   },
   [MediaType.ALBUM]: {
     menuId: "albums",
     offering: ProviderOffering.ALBUM,
-    libraryFeature: ProviderFeature.LIBRARY_ALBUMS,
+    sourceLabel: "library",
   },
   [MediaType.TRACK]: {
     menuId: "tracks",
     offering: ProviderOffering.TRACK,
-    libraryFeature: ProviderFeature.LIBRARY_TRACKS,
+    sourceLabel: "library",
   },
   [MediaType.PLAYLIST]: {
     menuId: "playlists",
     offering: ProviderOffering.PLAYLIST,
-    libraryFeature: ProviderFeature.LIBRARY_PLAYLISTS,
+    sourceLabel: "library",
   },
   [MediaType.RADIO]: {
     menuId: "radios",
     offering: ProviderOffering.RADIO,
-    libraryFeature: ProviderFeature.LIBRARY_RADIOS,
     sourceLabel: "radio",
   },
   [MediaType.PODCAST]: {
     menuId: "podcasts",
     offering: ProviderOffering.PODCAST,
-    libraryFeature: ProviderFeature.LIBRARY_PODCASTS,
     sourceLabel: "podcasts",
   },
   [MediaType.AUDIOBOOK]: {
     menuId: "audiobooks",
     offering: ProviderOffering.AUDIOBOOK,
-    libraryFeature: ProviderFeature.LIBRARY_AUDIOBOOKS,
     sourceLabel: "audiobooks",
   },
 };
@@ -127,9 +120,9 @@ export function getLibraryEmptyState(
 }
 
 /**
- * The music sources that can fill the library page of a media type: those whose
- * manifest names the media type, and those that sync a library of it. The
- * built-in source is left out, as it only holds what the user adds by hand.
+ * The music sources that can fill the library page of a media type: those that
+ * offer it as they are set up. The built-in source is left out, as it only
+ * holds what the user adds by hand.
  *
  * @param mediaType - The media type of the library page.
  * @param providers - The provider instances of the server.
@@ -140,20 +133,13 @@ export function getLibrarySources(
   providers: readonly ProviderInstance[],
   manifests: Readonly<Record<string, ProviderManifest>>,
 ): ProviderInstance[] {
-  const { offering, libraryFeature } = LIBRARY_PAGES[mediaType];
+  const { offering } = LIBRARY_PAGES[mediaType];
   return providers.filter((provider) => {
     const manifest = manifests[provider.domain];
-    if (provider.type !== ProviderType.MUSIC || manifest?.builtin) return false;
-    // audiobook providers offer artists as authors/narrators only
-    if (
-      mediaType === MediaType.ARTIST &&
-      !provider.supported_artist_types.includes(ArtistType.SINGER)
-    ) {
-      return false;
-    }
     return (
-      manifest?.provides?.includes(offering) ||
-      provider.supported_features.includes(libraryFeature)
+      provider.type === ProviderType.MUSIC &&
+      !manifest?.builtin &&
+      sourceOffers(offering, provider, manifest)
     );
   });
 }

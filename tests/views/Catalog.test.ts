@@ -642,7 +642,7 @@ describe("Catalog", () => {
       await mountCatalog();
       const first = topPick()!.getAttribute("data-domain");
       const dots = topPick()!.querySelectorAll<HTMLElement>(
-        "[data-testid='catalog-top-pick-dot']",
+        "[data-testid='catalog-top-pick-dots'] button",
       );
       expect(dots).toHaveLength(2);
       expect(dots[0].getAttribute("aria-current")).toBe("true");
@@ -668,7 +668,7 @@ describe("Catalog", () => {
 
       topPick()!
         .querySelectorAll<HTMLElement>(
-          "[data-testid='catalog-top-pick-dot']",
+          "[data-testid='catalog-top-pick-dots'] button",
         )[1]
         .click();
       await flushPromises();
@@ -1528,7 +1528,9 @@ describe("Catalog suggestions from the server", () => {
     await mountCatalog();
 
     const shown = [
-      ...topPick()!.querySelectorAll("[data-testid='catalog-top-pick-dot']"),
+      ...topPick()!.querySelectorAll(
+        "[data-testid='catalog-top-pick-dots'] button",
+      ),
     ].map((dot) =>
       dot
         .getAttribute("aria-label")!
@@ -1944,6 +1946,9 @@ const RADIO = communityProvider("radio", {
   }),
 });
 
+const RADIO_RELEASE_URL =
+  "https://github.com/jane/ma-radio/releases/tag/v1.2.0";
+
 describe("Catalog with the community catalog", () => {
   it("offers an admin the banner and a menu to switch it on, while it is off", async () => {
     await mountCatalog();
@@ -2258,6 +2263,59 @@ describe("Catalog with the community catalog", () => {
       )?.textContent;
       expect(version).toContain("settings.catalog.community.version 1.0.0");
       expect(version).not.toContain("1.2.0");
+    });
+
+    it("links the version to its release page", async () => {
+      community = [{ ...RADIO, release_url: RADIO_RELEASE_URL }];
+      await mountCatalog();
+
+      await openDetail("radio");
+
+      const link = document.querySelector(
+        "[data-testid='catalog-detail-release']",
+      )!;
+      expect(link.textContent).toContain(
+        "settings.catalog.community.version_released 1.2.0 Nov 2, 2026",
+      );
+      expect(link.getAttribute("href")).toBe(RADIO_RELEASE_URL);
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    });
+
+    it("links the version installed to its release page when it is the latest", async () => {
+      const installed = {
+        ...RADIO,
+        state: CommunityProviderState.INSTALLED,
+        installed_version: "1.2.0",
+        release_url: RADIO_RELEASE_URL,
+      };
+      community = [installed];
+      apiMock.providerManifests.radio = installed.manifest;
+      await mountCatalog();
+
+      await openDetail("radio");
+
+      expect(href(document.body, "catalog-detail-release")).toBe(
+        RADIO_RELEASE_URL,
+      );
+    });
+
+    it.each([
+      ["without a release page", undefined],
+      ["for a release page that is not https", "javascript:alert(1)"],
+    ])("shows the version as text %s", async (_case, releaseUrl) => {
+      community = [{ ...RADIO, release_url: releaseUrl }];
+      await mountCatalog();
+
+      await openDetail("radio");
+
+      expect(
+        document.querySelector("[data-testid='catalog-detail-version']")
+          ?.textContent,
+      ).toContain("settings.catalog.community.version_released 1.2.0");
+      expect(
+        document.querySelector("[data-testid='catalog-detail-release']"),
+      ).toBeNull();
     });
 
     it("shows its note on Add, and installs nothing before Continue", async () => {
@@ -3297,6 +3355,73 @@ describe("Catalog with updates from the community catalog", () => {
       detail.querySelector("[data-testid='catalog-detail-update']")
         ?.textContent,
     ).toContain("settings.catalog.community.update_available 1.2.0");
+  });
+
+  it("shows what's new in the update in the details, collapsed, with the version installed as text", async () => {
+    apiMock.providerManifests.radio = RADIO.manifest;
+    communityEnabled = true;
+    community = [
+      {
+        ...RADIO,
+        state: CommunityProviderState.UPDATE_AVAILABLE,
+        installed_version: "1.1.0",
+        update_version: "1.2.0",
+        release_notes: "Faster search",
+        release_url: RADIO_RELEASE_URL,
+      },
+    ];
+    await mountList();
+
+    await openDetail("radio");
+
+    const detail = document.querySelector("[data-testid='catalog-detail']")!;
+    expect(
+      detail.querySelector("[data-testid='catalog-detail-release']"),
+    ).toBeNull();
+    expect(
+      detail.querySelector("[data-testid='community-release-notes-text']"),
+    ).toBeNull();
+    const toggle = detail.querySelector<HTMLElement>(
+      "[data-testid='community-whats-new']",
+    )!;
+    expect(toggle.getAttribute("aria-label")).toBe(
+      "settings.catalog.community.whats_new_named Radio Garden",
+    );
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    toggle.click();
+    await flushPromises();
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const notes = detail.querySelector(
+      "[data-testid='community-release-notes']",
+    )!;
+    expect(notes.textContent).toContain("Faster search");
+    expect(href(notes, "community-release-notes-link")).toBe(RADIO_RELEASE_URL);
+    // in place, not in a dialog of its own
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(1);
+  });
+
+  it("links to the release of the update in the details when there are no notes", async () => {
+    apiMock.providerManifests.radio = RADIO.manifest;
+    communityEnabled = true;
+    community = [
+      {
+        ...RADIO,
+        state: CommunityProviderState.UPDATE_AVAILABLE,
+        installed_version: "1.1.0",
+        update_version: "1.2.0",
+        release_url: RADIO_RELEASE_URL,
+      },
+    ];
+    await mountList();
+
+    await openDetail("radio");
+
+    const detail = document.querySelector("[data-testid='catalog-detail']")!;
+    expect(
+      detail.querySelector("[data-testid='community-whats-new']"),
+    ).toBeNull();
+    expect(href(detail, "community-release-link")).toBe(RADIO_RELEASE_URL);
   });
 
   describe("the notice that one moved", () => {

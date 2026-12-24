@@ -87,11 +87,16 @@ function addSource(
   const provider = providerInstance({
     domain,
     name: domain,
+    is_streaming_provider: true,
     supported_features: [ProviderFeature.BROWSE],
     ...overrides,
   });
   apiMock.providers[provider.instance_id] = provider;
-  apiMock.providerManifests[domain] = providerManifest({ domain, provides });
+  apiMock.providerManifests[domain] = providerManifest({
+    domain,
+    name: domain,
+    provides,
+  });
 }
 
 function mountEmptyState(
@@ -145,11 +150,11 @@ describe("LibraryEmptyState", () => {
     expect(button(wrapper, "search")).toBeUndefined();
   });
 
-  it("opens the Marketplace on all music sources for a page of music", () => {
+  it("opens the Marketplace on the library sources for a page of music", () => {
     const wrapper = mountEmptyState({ mediaType: MediaType.TRACK });
 
     expect(linkRoutes(wrapper)).toEqual([
-      { name: "catalog", query: { types: "music" } },
+      { name: "catalog", query: { types: "music", label: "library" } },
     ]);
   });
 

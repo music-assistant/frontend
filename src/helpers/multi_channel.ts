@@ -20,6 +20,12 @@ const SPEAKER_STATE = "state";
 const SPEAKER_CHANNEL = "channel_setting";
 const SPEAKER_NAME = "display_name";
 const SPEAKER_ONLINE = "online";
+// the separator of the channels in the value of a speaker that plays more than one
+const CHANNEL_SEPARATOR = "||";
+// the channels in the order the server lists them
+const CHANNEL_ORDER: string[] = Object.values(SpeakerChannel);
+// a set of fewer speakers is no multi-channel player
+const MIN_SET_SPEAKERS = 2;
 
 export interface MultiChannelSpeaker {
   // the number of the speaker in the entries of its player
@@ -189,6 +195,26 @@ export const changeChannelLayout = function (
 };
 
 /**
+ * The translation key that names a channel of a layout where a multi-channel player is made.
+ * The only speaker beside a subwoofer is named a speaker, not a channel.
+ *
+ * @param channels The channels of the layout.
+ * @param channel The channel to name.
+ */
+export const getLayoutChannelLabelKey = function (
+  channels: readonly SpeakerChannel[],
+  channel: SpeakerChannel,
+): string {
+  // the server decides whether that speaker plays left and right or the center
+  const mains = channels.filter((other) => other !== SpeakerChannel.LFE);
+  const onlyCenter =
+    mains.length === 1 && mains[0] === SpeakerChannel.FRONT_CENTER;
+  return onlyCenter && channel === SpeakerChannel.FRONT_CENTER
+    ? "settings.multi_channel.main_speaker"
+    : `settings.multi_channel.channels.${channel}`;
+};
+
+/**
  * Whether a multi-channel player can take a subwoofer: one of the layouts of its provider has
  * the channels of the player and a subwoofer.
  *
@@ -208,15 +234,17 @@ export const canAddSubwoofer = function (
 };
 
 /**
- * Whether a multi-channel player can let its subwoofer go: one of the layouts of its provider
- * has the channels of the player without the subwoofer.
+ * Whether a multi-channel player can let its subwoofer go: it keeps a set of speakers, and one
+ * of the layouts of its provider has the channels of the player without the subwoofer.
  *
  * @param layouts The layouts of the provider of the player.
  * @param layout The layout of the player.
+ * @param entries Every entry of the config of the player.
  */
 export const canRemoveSubwoofer = function (
   layouts: MultiChannelLayouts,
   layout: ChannelLayout,
+  entries: Pick<ConfigEntryUI, "key">[],
 ): boolean {
   const channels = layouts[layout];
   return (
@@ -224,7 +252,8 @@ export const canRemoveSubwoofer = function (
     isLayout(
       layouts,
       channels.filter((channel) => channel !== SpeakerChannel.LFE),
-    )
+    ) &&
+    getSpeakerNumbers(entries).size - 1 >= MIN_SET_SPEAKERS
   );
 };
 
@@ -344,11 +373,9 @@ function getSpeakerNumbers(entries: Pick<ConfigEntryUI, "key">[]): Set<number> {
   );
 }
 
-/** The place of the channel of a speaker among the channels it can have, unknown ones last. */
+/** The place of the (first) channel of a speaker among all channels, unknown ones last. */
 function channelOrder(speaker: MultiChannelSpeaker): number {
-  const channel = speaker.channel;
-  const index =
-    channel?.options.findIndex((option) => option.value === channel.value) ??
-    -1;
+  const [first] = String(speaker.channel?.value ?? "").split(CHANNEL_SEPARATOR);
+  const index = CHANNEL_ORDER.indexOf(first);
   return index === -1 ? Number.MAX_SAFE_INTEGER : index;
 }

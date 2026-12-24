@@ -516,7 +516,6 @@ export function useSmartPlaylistRulesForm(
       excluded_genre_ids: genreExclude.map((v) => v.id),
       excluded_artist_ids: artistExclude.map((v) => v.id),
       excluded_album_ids: albumExclude.map((v) => v.id),
-      excluded_track_uris: [],
       genre_names: Object.fromEntries(genreInclude.map((v) => [v.id, v.name])),
       artist_names: Object.fromEntries(
         artistInclude.map((v) => [v.id, v.name]),
@@ -532,7 +531,10 @@ export function useSmartPlaylistRulesForm(
         albumExclude.map((v) => [v.id, v.name]),
       ),
       logic: isSeed ? "AND" : logic.value,
-      limit: DEFAULT_LIMIT,
+      // the form has no control for these, so an edit keeps the stored values
+      limit: props.initialRules?.limit ?? DEFAULT_LIMIT,
+      excluded_track_uris: props.initialRules?.excluded_track_uris ?? [],
+      min_popularity: props.initialRules?.min_popularity,
       year_from: yr?.yearFrom ?? undefined,
       year_to: yr?.yearTo ?? undefined,
       album_types: albumTypeInclude

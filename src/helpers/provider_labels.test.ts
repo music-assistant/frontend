@@ -1,5 +1,10 @@
-import { ProviderOffering, ProviderType } from "@/plugins/api/interfaces";
+import {
+  ProviderFeature,
+  ProviderOffering,
+  ProviderType,
+} from "@/plugins/api/interfaces";
 import { describe, expect, it } from "vitest";
+import { providerInstance } from "../../tests/fixtures/providerInstance";
 import { providerManifest } from "../../tests/fixtures/providerManifest";
 import {
   getFilterLabels,
@@ -17,6 +22,18 @@ describe("what a provider offers", () => {
         }),
       ),
     ).toEqual(["library", "podcasts"]);
+  });
+
+  it("labels a music source that is set up with what it really offers", () => {
+    const manifest = providerManifest({
+      provides: [ProviderOffering.TRACK, ProviderOffering.PODCAST],
+    });
+    const provider = providerInstance({
+      is_streaming_provider: false,
+      supported_features: [ProviderFeature.LIBRARY_PODCASTS],
+    });
+
+    expect(getProviderLabels(manifest, provider)).toEqual(["podcasts"]);
   });
 
   it("labels a plugin playing audio into Music Assistant as a live source", () => {

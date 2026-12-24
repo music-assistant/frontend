@@ -76,7 +76,6 @@
     "search": "Iskanje",
     "settings": {
         "add_new": "Dodajte novo",
-        "configure": "Konfiguriraj",
         "delete": "Izbriši",
         "disable": "Onemogoči",
         "documentation": "Dokumentacija",
@@ -149,7 +148,6 @@
             }
         },
         "dsp": {
-            "output": "Izhod",
             "channels": {
                 "FR": "Desno"
             }

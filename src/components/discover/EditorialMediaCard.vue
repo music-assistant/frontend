@@ -7,7 +7,7 @@
     :aria-busy="resolving || undefined"
     :class="{
       'ed-card--unavailable': !isAvailable && !notInLibrary,
-      'ed-card--not-in-library': notInLibrary,
+      'ed-card--not-in-library': unmatched,
       'ed-card--fluid': fluid,
       'ed-card--disabled': disabled,
       'ed-card--round': round,
@@ -114,9 +114,11 @@ import {
   itemArtwork,
   placeholderArtwork,
   placeholderBackground,
+  usesGenreIconTreatment,
 } from "@/components/discover/editorialArtwork";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import { audioSourceSubtitle } from "@/composables/useLiveSources";
 import { useProviderIcon } from "@/composables/useProviderIcon";
 import { useResolvingItems } from "@/composables/useResolvingItems";
 import {
@@ -133,7 +135,9 @@ import {
 import {
   getListItemProviderIconDomain,
   getProviderRootDomain,
+  isAudioSource,
   isExternalItem,
+  isUnmatchedExternalItem,
 } from "@/plugins/api/helpers";
 import {
   type Album,
@@ -206,11 +210,15 @@ const art = computed(() =>
   artFailed.value ? placeholderArtwork(props.item) : resolvedArt.value,
 );
 
-const isGenre = computed(() => props.item.media_type === MediaType.GENRE);
+// genres get the white-icon-over-banner treatment, unless the user uploaded
+// a custom image, which is real cover art and renders as-is
+const isGenre = computed(() => usesGenreIconTreatment(props.item));
 
-// an item known only by an external id: muted rather than shown as
-// unavailable, since it can be opened and added to the library
+// an item known only by an external id: not shown as unavailable, since it
+// can be opened and added to the library
 const notInLibrary = computed(() => isExternalItem(props.item));
+// muted while none of the user's music services is known to have it
+const unmatched = computed(() => isUnmatchedExternalItem(props.item));
 
 const { isResolving } = useResolvingItems();
 const resolving = computed(() => isResolving(props.item.uri));
@@ -285,6 +293,10 @@ const subtitle = computed(() => {
   // inside its own podcast the podcast name would only repeat on every episode
   if (it.podcast?.name && props.parentItem?.media_type !== MediaType.PODCAST)
     return it.podcast.name;
+  if (isAudioSource(props.item)) {
+    const liveSourceSubtitle = audioSourceSubtitle(props.item);
+    if (liveSourceSubtitle) return liveSourceSubtitle;
+  }
   return t(props.item.media_type);
 });
 
@@ -386,7 +398,7 @@ const onMenu = (e: MouseEvent) => {
 .ed-card--unavailable {
   opacity: 0.3;
 }
-/* a release that is not in the library: muted artwork, readable title */
+/* a release not found on a music service yet: muted artwork, readable title */
 .ed-card--not-in-library .ed-card__art {
   opacity: 0.55;
   filter: grayscale(1);

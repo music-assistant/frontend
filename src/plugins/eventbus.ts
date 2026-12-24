@@ -5,6 +5,7 @@ import type { MultiChannelLayouts } from "@/helpers/multi_channel";
 import mitt, { Emitter } from "mitt";
 import {
   ConfigValueType,
+  Genre,
   MediaItemType,
   MediaItemTypeOrItemMapping,
   MediaType,
@@ -27,6 +28,8 @@ export type ContextMenuDialogEvent = {
   posX?: number;
   posY?: number;
   showPlayMenuHeader?: boolean;
+  // the single media item the menu is for
+  itemUri?: string;
 };
 
 export type CreatePlaylistEvent = {
@@ -48,6 +51,10 @@ export type LinkGenreDialogEvent = {
   items: MediaItemType[];
 };
 
+export type GenreImageDialogEvent = {
+  genre: Genre;
+};
+
 export type DeleteConfirmationDialogEvent = {
   message: string;
   title?: string;
@@ -61,17 +68,6 @@ export type DeleteConfirmationDialogEvent = {
   // shown as a list below the message, such as the names of what is removed
   items?: string[];
   onConfirm: () => void | Promise<void>;
-};
-
-export type PlayerGroupPlaybackChange = "remove" | "power_off";
-
-export type PlayerGroupPlaybackDialogEvent = {
-  change: PlayerGroupPlaybackChange;
-  playerName: string;
-  // the player is the built-in player of this device
-  isThisDevice: boolean;
-  onKeepPlaying: () => void | Promise<void>;
-  onStopAndUngroup: () => void | Promise<void>;
 };
 
 // Playback was refused because another player is playing from the only stream of a
@@ -202,9 +198,9 @@ export type Events = {
   mergeGenreDialog: MergeGenreDialogEvent;
   deleteGenreDialog: DeleteGenreDialogEvent;
   deleteConfirmationDialog: DeleteConfirmationDialogEvent;
-  playerGroupPlaybackDialog: PlayerGroupPlaybackDialogEvent;
   streamHeldDialog: StreamHeldDialogEvent;
   linkGenreDialog: LinkGenreDialogEvent;
+  genreImageDialog: GenreImageDialogEvent;
   importPlaylistDialog: ImportPlaylistEvent;
   migratePlaylistDialog: MigratePlaylistDialogEvent;
   playlistAccessDialog: PlaylistAccessDialogEvent;

@@ -20,8 +20,11 @@
         <component :is="icon" class="size-6 sm:size-8" />
       </div>
       <div class="min-w-0 flex-1">
-        <CardTitle class="text-lg leading-tight sm:text-xl">
+        <CardTitle
+          class="flex flex-wrap items-center gap-2 text-lg leading-tight sm:text-xl"
+        >
           {{ title }}
+          <Badge v-if="badge" variant="outline">{{ badge }}</Badge>
         </CardTitle>
         <CardDescription
           v-if="description"
@@ -67,6 +70,9 @@
         </DropdownMenuContent>
       </DropdownMenu>
     </CardHeader>
+    <CardContent v-if="$slots.default" class="p-4 pt-0 sm:p-6 sm:pt-0">
+      <slot />
+    </CardContent>
     <CardContent
       v-if="documentationUrl"
       class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4 max-sm:hidden"
@@ -87,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -113,6 +120,8 @@ defineProps<{
   icon: Component;
   title: string;
   description?: string;
+  /** A short label next to the title, e.g. "Experimental". */
+  badge?: string;
   /** Tints the icon and its tile, e.g. "text-orange-500"; defaults to the primary colour. */
   iconClass?: string;
   /** Where the documentation of this screen lives; without one no link is offered. */

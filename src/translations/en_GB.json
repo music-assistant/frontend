@@ -78,7 +78,6 @@
     "search": "Search",
     "settings": {
         "add_new": "Add new",
-        "configure": "Configure",
         "delete": "Delete",
         "disable": "Disable",
         "documentation": "Documentation",
@@ -154,8 +153,6 @@
         },
         "dsp": {
             "disabled_message": "DSP is currently disabled. Enable it using the switch above",
-            "input": "Input",
-            "output": "Output",
             "filter": {
                 "add": "Add Filter",
                 "type": "Filter Type"
@@ -474,8 +471,6 @@
         "output_header": "Output",
         "eq_band_count": "{0} bands",
         "eq_band_count_singular": "1 band",
-        "input_gain": "Input Gain ({0} dB)",
-        "output_gain": "Output Gain ({0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Codec: {0}",

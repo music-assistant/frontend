@@ -32,18 +32,13 @@ interface Store {
   apiInitialized: boolean;
   apiBaseUrl: string;
   dialogActive: boolean;
+  // the item of the open item menu; it stays set after the menu closes, until
+  // the next click, so the item's row keeps marking the user's place
+  contextMenuItemUri?: string;
   readonly activePlayer?: Player;
   readonly activePlayerQueue?: PlayerQueue;
   readonly curQueueItem?: QueueItem;
   prevState?: StoredState;
-  libraryArtistsCount?: number;
-  libraryAlbumsCount?: number;
-  libraryTracksCount?: number;
-  libraryPlaylistsCount?: number;
-  libraryRadiosCount?: number;
-  libraryPodcastsCount?: number;
-  libraryAudiobooksCount?: number;
-  libraryGenresCount?: number;
   // whether the user can start a live source on any player
   hasLiveSources: boolean;
   isTouchscreen: boolean;
@@ -72,6 +67,7 @@ export const store: Store = reactive({
   apiInitialized: false,
   apiBaseUrl: "",
   dialogActive: false,
+  contextMenuItemUri: undefined,
   activePlayer: computed(() => {
     if (store.activePlayerId && store.activePlayerId in api.players) {
       return api.players[store.activePlayerId];
@@ -85,12 +81,6 @@ export const store: Store = reactive({
     return undefined;
   }),
   prevState: undefined,
-  libraryArtistsCount: undefined,
-  libraryAlbumsCount: undefined,
-  libraryTracksCount: undefined,
-  libraryPlaylistsCount: undefined,
-  libraryRadiosCount: undefined,
-  libraryGenresCount: undefined,
   hasLiveSources: false,
   isTouchscreen: isTouchscreenDevice(),
   deviceType: DEVICE_TYPE,

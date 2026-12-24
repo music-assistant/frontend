@@ -78,7 +78,6 @@
     "search": "Cerca",
     "settings": {
         "add_new": "Aggiungi nuovo",
-        "configure": "Configura",
         "delete": "Cancella",
         "disable": "Disabilita",
         "documentation": "Documentazione",
@@ -153,8 +152,6 @@
         },
         "dsp": {
             "disabled_message": "DSP è attualmente disabilitato. Abilitalo utilizzando l'interruttore sopra",
-            "input": "Ingresso",
-            "output": "Uscita",
             "filter": {
                 "add": "Aggiungi filtro",
                 "type": "Tipo di filtro"
@@ -248,10 +245,6 @@
             "dynamic_description": "Gli altoparlanti possono unirsi o abbandonare il gruppo durante la riproduzione, proprio come quando li si raggruppa manualmente. Il gruppo mantiene la propria coda di riproduzione.",
             "created": "{0} creato",
             "failed": "Impossibile creare il gruppo"
-        },
-        "tap_and_play": {
-            "title": "Tocca & Riproduci",
-            "description": "Cosa succede quando si clicca su un elemento e cosa viene inserito nella coda quando lo si riproduce"
         },
         "player_details": {
             "id": "ID lettore",
@@ -402,8 +395,6 @@
         "output_header": "Uscita",
         "eq_band_count": "{0} bande",
         "eq_band_count_singular": "1 banda",
-        "input_gain": "Guadagno di ingresso ( {0} dB)",
-        "output_gain": "Guadagno in uscita ( {0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Codice: {0}",

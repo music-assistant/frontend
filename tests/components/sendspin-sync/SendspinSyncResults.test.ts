@@ -1,7 +1,7 @@
 import SendspinSyncResults from "@/components/sendspin-sync/SendspinSyncResults.vue";
 import type { LatencyFit } from "@/helpers/sendspin-sync/latencyFit";
 import { runVerdict, type CaptureLoss } from "@/helpers/sendspin-sync/verdict";
-import { mount } from "@vue/test-utils";
+import { mount, type DOMWrapper } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 
 const PLAYERS = [
@@ -85,6 +85,11 @@ function buttonSaying(wrapper: ReturnType<typeof mountResults>, key: string) {
 /** The Apply button, which is absent altogether on a run that cannot be applied. */
 function applyButton(wrapper: ReturnType<typeof mountResults>) {
   return buttonSaying(wrapper, `${BASE}.apply`);
+}
+
+/** What a speaker's row says to do: its figure, then the caption under it. */
+function actionOf(row: DOMWrapper<Element>): string[] {
+  return row.findAll(".items-end > span").map((span) => span.text());
 }
 
 describe("SendspinSyncResults", () => {
@@ -291,10 +296,16 @@ describe("SendspinSyncResults", () => {
 
     // Worked out the way the server will: the earliest speaker stays where it
     // is and the later one is brought forward to meet it.
-    expect(living.text()).toContain(`${BASE}.planned_delay 0`);
-    expect(kitchen.text()).toContain(`${BASE}.planned_delay 12`);
+    expect(actionOf(living)).toEqual([
+      `${BASE}.milliseconds 0`,
+      `${BASE}.new_delay`,
+    ]);
+    expect(actionOf(kitchen)).toEqual([
+      `${BASE}.milliseconds 12`,
+      `${BASE}.new_delay`,
+    ]);
     // The raw reading is in the technical details, not on the row.
-    expect(kitchen.text()).not.toContain(`${BASE}.milliseconds`);
+    expect(kitchen.text()).not.toContain(`${BASE}.milliseconds 12.35`);
   });
 
   it("puts the earliest speaker at zero wherever the walk started", () => {
@@ -303,8 +314,14 @@ describe("SendspinSyncResults", () => {
     }).findAll("li");
 
     // Kitchen arrived first, so it is the one left alone.
-    expect(living.text()).toContain(`${BASE}.planned_delay 7`);
-    expect(kitchen.text()).toContain(`${BASE}.planned_delay 0`);
+    expect(actionOf(living)).toEqual([
+      `${BASE}.milliseconds 7`,
+      `${BASE}.new_delay`,
+    ]);
+    expect(actionOf(kitchen)).toEqual([
+      `${BASE}.milliseconds 0`,
+      `${BASE}.new_delay`,
+    ]);
   });
 
   it("says a speaker it cannot write to gets an amount to add, before applying", () => {
@@ -312,8 +329,11 @@ describe("SendspinSyncResults", () => {
       players: [PLAYERS[0], { ...PLAYERS[1], adjustable: false }],
     }).findAll("li");
 
-    expect(kitchen.text()).toContain(`${MANUAL}.row 12`);
-    expect(kitchen.text()).not.toContain(`${BASE}.planned_delay`);
+    expect(actionOf(kitchen)).toEqual([
+      `${MANUAL}.figure 12`,
+      `${MANUAL}.caption`,
+    ]);
+    expect(kitchen.text()).not.toContain(`${BASE}.new_delay`);
   });
 
   it("promises no delay from a run that cannot be applied", () => {
@@ -322,7 +342,7 @@ describe("SendspinSyncResults", () => {
       trustworthy: false,
     });
 
-    expect(wrapper.text()).not.toContain(`${BASE}.planned_delay`);
+    expect(wrapper.text()).not.toContain(`${BASE}.new_delay`);
     expect(wrapper.findAll("li")[1].text()).toContain(
       `${BASE}.milliseconds 12.35`,
     );
@@ -339,7 +359,7 @@ describe("SendspinSyncResults", () => {
 
     // With what it replaced, which is the number to set by hand to undo it.
     expect(wrapper.findAll("li")[0].text()).toContain(
-      `${BASE}.applied_delay 12`,
+      `${BASE}.milliseconds 12`,
     );
     expect(wrapper.findAll("li")[0].text()).toContain(`${BASE}.was 250`);
     expect(wrapper.text()).toContain(`${BASE}.undo`);
@@ -391,7 +411,7 @@ describe("SendspinSyncResults", () => {
     expect(wrapper.text()).toContain(`${BASE}.verify_heading.title`);
     // The speakers carry delays this page cannot see, so what the server would
     // set from these readings is not something to put a number on here.
-    expect(wrapper.text()).not.toContain(`${BASE}.planned_delay`);
+    expect(wrapper.text()).not.toContain(`${BASE}.new_delay`);
     expect(wrapper.findAll("li")[1].text()).toContain(
       `${BASE}.milliseconds 0.40`,
     );
@@ -430,6 +450,21 @@ describe("SendspinSyncResults", () => {
     expect(kitchen.text()).not.toContain(`${BASE}.was`);
   });
 
+  it("says a delay was saved where the server reported none before it", () => {
+    const wrapper = mountResults({
+      applyResult: {
+        applied: { living: 0, kitchen: 12 },
+        previous: { living: 250 },
+        manual: {},
+      },
+    });
+
+    expect(actionOf(wrapper.findAll("li")[1])).toEqual([
+      `${BASE}.milliseconds 12`,
+      `${BASE}.saved`,
+    ]);
+  });
+
   it("hands over the delays nothing could be written to, prominently", () => {
     const wrapper = mountResults({
       players: [PLAYERS[0], { ...PLAYERS[1], adjustable: false }],
@@ -442,14 +477,16 @@ describe("SendspinSyncResults", () => {
 
     const [living, kitchen] = wrapper.findAll("li");
     // An amount to add, worded so it cannot be read as the applied row's
-    // "set to" — the two numbers look alike and mean opposite things.
-    expect(kitchen.find(".items-end .font-medium").text()).toBe(
-      `${MANUAL}.row 12`,
-    );
-    expect(kitchen.text()).not.toContain(`${BASE}.applied_delay`);
-    expect(living.find(".items-end .font-medium").text()).toBe(
-      `${BASE}.applied_delay 0`,
-    );
+    // delay — the two numbers look alike and mean opposite things.
+    expect(actionOf(kitchen)).toEqual([
+      `${MANUAL}.figure 12`,
+      `${MANUAL}.caption`,
+    ]);
+    expect(kitchen.text()).not.toContain(`${BASE}.milliseconds`);
+    expect(actionOf(living)).toEqual([
+      `${BASE}.milliseconds 0`,
+      `${BASE}.was 0`,
+    ]);
     expect(wrapper.text()).toContain(`${MANUAL}.title`);
   });
 
@@ -480,7 +517,8 @@ describe("SendspinSyncResults", () => {
 
     // Every delay was worked out; none of them was written. So there is nothing
     // to undo and nothing a second walk could check, and neither is offered.
-    expect(wrapper.text()).not.toContain(`${BASE}.applied_delay`);
+    expect(wrapper.text()).not.toContain(`${BASE}.saved`);
+    expect(wrapper.text()).not.toContain(`${BASE}.was`);
     expect(wrapper.text()).not.toContain(`${BASE}.undo`);
     expect(buttonSaying(wrapper, `${BASE}.verify_action`)).toBeUndefined();
     expect(buttonSaying(wrapper, `${BASE}.done`)).toBeDefined();

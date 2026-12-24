@@ -85,7 +85,6 @@
     "search": "Hľadať",
     "settings": {
         "add_new": "Pridať nové",
-        "configure": "Nastaviť",
         "delete": "Vymazať",
         "disable": "Vypnúť",
         "documentation": "Dokumentácia",
@@ -168,9 +167,7 @@
             }
         },
         "dsp": {
-            "disabled_message": "DSP je vypnuté, takže sa tieto filtre neuplatňujú. Ak ich chcete upraviť a používať, zapnite vyššie uvedenú možnosť „Zapnúť DSP“.",
-            "input": "Vstup",
-            "output": "Výstup",
+            "disabled_message": "DSP je vypnuté, takže sa tieto filtre neuplatňujú. Ak ich chcete použiť, zapnite vyššie uvedenú možnosť „Zapnúť DSP“.",
             "filter": {
                 "add": "Pridať filter",
                 "type": "Typ filtra"
@@ -198,7 +195,7 @@
                 "add_band_channel": "Pridať pásmo (iba {channel})",
                 "band_channel": "Pásmo {index} (iba {channel} )",
                 "show_multichannel_controls": "Povoliť viackanálové ovládacie prvky",
-                "edited_channel": "Vykreslenie reakcie ekvalizérov pre tento kanál (kanály)",
+                "edited_channel": "Zobraziť frekvenčnú charakteristiku tohto kanála",
                 "channel": "Toto pásmo bude použité na",
                 "per_channel_preamp": "Dodatočné zosilnenie predzosilňovača pre {channel}",
                 "disable_multichannel_controls": "Vypnúť viackanálové ovládanie",
@@ -257,8 +254,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Nastaviť komorné ladenie tak, aby bolo A naladené na 432 Hz"
             },
-            "input_gain_help": "Nastavuje úroveň na vstupe do reťazca. Znížte ju, aby ste ponechali rezervu pre filtre, ktoré zosilňujú.",
-            "output_gain_help": "Upravuje úroveň na výstupe z reťazca po použití všetkých filtrov. Hlasitosť prehrávača sa uplatní až potom.",
             "gain": {
                 "help": "Zvyšuje alebo znižuje úroveň všetkého, čo prechádza týmto bodom reťazca."
             },
@@ -362,7 +357,7 @@
         },
         "force_mobile_layout": {
             "label": "Vynútiť mobilné rozloženie",
-            "description": "Vynúti mobilné rozloženie (s navigačnou ponukou v spodnej časti) aj na väčších obrazovkách."
+            "description": "Používať mobilné rozloženie s navigačným menu v spodnej časti obrazovky aj na väčších obrazovkách."
         },
         "players_description": "Vaše prehrávače, osvetlenie, obrazovky a zvukové vstupy a ako fungujú",
         "profile_description": "Váš účet, heslo, relácie a nastavenia rozhrania",
@@ -411,7 +406,7 @@
         "remote_access": "Vzdialený prístup",
         "remote_access_description": "Bezpečný prístup k Music Assistant odkiaľkoľvek",
         "remote_access_explanation_intro": "Vzdialený prístup vám umožňuje bezpečne sa pripojiť k serveru Music Assistant odkiaľkoľvek na svete.",
-        "remote_access_explanation_ha_cloud": "Pre čo najlepší zážitok a spoľahlivosť je potrebné predplatné Home Assistant Link.",
+        "remote_access_explanation_ha_cloud": "Funguje to aj bez predplatného. Predplatné služby Home Assistant Link však zvyšuje spoľahlivosť.",
         "remote_access_feature_webrtc": "Založené na technológii WebRTC pre priame spojenia (peer-to-peer)",
         "remote_access_feature_encrypted": "Šifrovanie medzi koncovými bodmi – vaše dáta zostanú súkromné",
         "remote_access_feature_no_port_forwarding": "Nie je potrebné presmerovanie portov ani VPN",
@@ -480,7 +475,7 @@
         },
         "enable_browser_controls": {
             "label": "Ovládanie médií v prehliadači",
-            "description": "Sprístupní prehrávanie Music Assistant ovládacím prvkom médií v prehliadači a operačnom systéme, ako sú multimediálne klávesy a ovládanie na zamknutej obrazovke. Udalosti zariadenia, ako sú telefonické hovory, uspanie alebo zatvorenie veka notebooku, môžu ovládaný prehrávač pozastaviť.",
+            "description": "Umožňuje ovládať aplikáciu Music Assistant pomocou multimediálnych tlačidiel a ovládacích prvkov na uzamknutej obrazovke vášho zariadenia. Prehrávač sa môže pozastaviť, keď zariadenie prejde do režimu spánku alebo keď príde hovor.",
             "options": {
                 "active_player": "Ktorýkoľvek aktívne vybraný prehrávač",
                 "web_player": "Iba vstavaný webový prehrávač",
@@ -488,8 +483,8 @@
             },
             "option_descriptions": {
                 "active_player": "Ovládať aktuálne vybraný prehrávač v aplikácii Music Assistant, vrátane reproduktorov umiestnených na iných miestach vo vašej domácnosti.",
-                "web_player": "Ovládať iba zvuk prehrávaný vstavaným webovým prehrávačom na tomto zariadení.",
-                "disabled": "Nesprístupňovať prehrávanie Music Assistant ovládacím prvkom prehliadača ani operačného systému."
+                "web_player": "Ovláda iba vstavaný webový prehrávač na tomto zariadení.",
+                "disabled": "Multimediálne tlačidlá a ovládacie prvky na uzamknutej obrazovke neovládajú aplikáciu Music Assistant."
             }
         },
         "settings_saved": "Nastavenia boli úspešne uložené",
@@ -555,12 +550,11 @@
             "col_reason": "Dôvod",
             "col_retry": "Ďalší pokus",
             "col_actions": "Akcie",
-            "retry_blocked": "Blokované",
+            "retry_blocked": "Neopakovať pokus automaticky",
             "retry_eligible": "Možné teraz",
             "retry_in": "Ďalší pokus o {0}",
             "none": "Žiadne zaznamenané zlyhania analýzy.",
             "count": "Počet zlyhaní: {0}",
-            "delete": "Vymazať zlyhanie (vynútiť opätovné spustenie)",
             "clear_all": "Vymazať všetko",
             "clear_all_confirm": "Vymazať všetky zlyhania?",
             "clear_all_description": "Týmto sa odstránia všetky zaznamenané zlyhania (počet: {0}), takže sa skladby pri najbližšom skenovaní budú analyzovať znova.",
@@ -569,7 +563,9 @@
             "clear_error": "Zlyhania sa nepodarilo vymazať. Skúste to, prosím, znova.",
             "load_error": "Zlyhania sa nepodarilo načítať zo servera.",
             "failed_tracks": "Neúspešné skladby",
-            "state_none": "Žiadne"
+            "failed_tracks_description": "Skladby, ktoré analýza preskočí, kým ich nevyčistíte",
+            "state_none": "Žiadne",
+            "col_module": "Modul"
         },
         "queue_global_settings_hint": "Tieto nastavenia platia len pre tento prehrávač. Môžete tiež nastaviť predvolené hodnoty pre všetky prehrávače.",
         "queue_global_settings_link": "Otvoriť predvolené",
@@ -613,8 +609,10 @@
             "copy": "Kopírovať",
             "copy_success": "Skopírované do schránky",
             "copy_failed": "Kopírovanie do schránky sa nepodarilo",
+            "troubleshoot_title": "Riešiť problémy s {0}",
             "report_on_github": "Nahlásiť na GitHub",
-            "dependents_title": "Dostupné aj pre {0}"
+            "dependents_title": "Dostupné aj pre {0}",
+            "report_to_maintainer": "{0} vytvoril člen komunity, takže vaše oznámenie bude zaslané jemu, a nie tímu Music Assistant."
         },
         "options": "Možnosti",
         "server_clock_offset": "Časový posun (medzi serverom a týmto zariadením)",
@@ -736,7 +734,8 @@
             "nobody": "Tento zdroj nemôže nikto používať",
             "section_description": "Kto vlastní tento zdroj hudby a kto ďalší ho môže používať",
             "shared_playback_hints": {
-                "never": "Ostatní môžu tento účet prehliadať, ale nikdy z neho nemôžu prehrávať."
+                "never": "Ostatní môžu tento účet prehliadať, ale nikdy z neho nemôžu prehrávať.",
+                "when_busy": "Prehráva aj pre používateľov, ktorých vlastný účet je zaneprázdnený alebo nedostupný."
             }
         },
         "set_custom_name": "Nastaviť vlastný názov",
@@ -843,7 +842,8 @@
             "empty_title": "Zatiaľ nie je z čoho vyberať",
             "empty_text_member": "Zatiaľ nie je na výber žiadny priečinok, disk ani sieťový zdieľaný priečinok. Požiadajte správcu, aby nejaký pridal.",
             "empty_text_add": "Zatiaľ nie je k dispozícii žiadny priečinok, disk ani sieťový zdroj, z ktorého by ste mohli vyberať. Pridajte ten, v ktorom sú uložené vaše súbory.",
-            "empty_text_container": "Zatiaľ nie je k dispozícii žiadny priečinok, disk ani sieťový zdroj, z ktorého by ste mohli vyberať. Pripojte priečinok, v ktorom sú uložené vaše súbory, do kontajnera aplikácie Music Assistant a reštartujte ju."
+            "empty_text_container": "Zatiaľ nie je k dispozícii žiadny priečinok, disk ani sieťový zdroj, z ktorého by ste mohli vyberať. Pripojte priečinok, v ktorom sú uložené vaše súbory, do kontajnera aplikácie Music Assistant a reštartujte ju.",
+            "chosen_hint": "Tento priečinok sa používa spolu s priečinkami, ktoré sa v ňom nachádzajú."
         },
         "remove_provider_confirm_music": "Odstrániť „{0}“? Všetka hudba, ktorú tento zdroj poskytuje, sa odstráni z vašej knižnice spolu s históriou prehrávania. Túto akciu nie je možné vrátiť späť.",
         "remove_provider_confirm_player": "Odstrániť „{0}“? Odstránia sa aj jeho prehrávače a ich nastavenia. Túto akciu nie je možné vrátiť späť.",
@@ -897,8 +897,6 @@
             "description": "Rozšírte aplikáciu Music Assistant o ďalšie zdroje hudby, podporu ďalších prehrávačov a výkonné doplnky.",
             "installed": "Nainštalované",
             "popular": "Populárne",
-            "previous": "Predchádzajúce",
-            "next": "Ďalšie",
             "add": "Pridať",
             "add_named": "Pridať {name}",
             "added": "Pridané",
@@ -1017,7 +1015,8 @@
             "suggested_again_toast": "{name} sa znova odporúča",
             "suggest_again_failed": "Nepodarilo sa znova odporúčať {name}",
             "undo": "Späť",
-            "fits_your_setup": "Hodí sa k vašej zostave"
+            "fits_your_setup": "Hodí sa k vašej zostave",
+            "choose_section": "Vyberte si, čo chcete prehliadať"
         },
         "provider_status_unavailable": "Nedostupné",
         "merge_player": "Zlúčiť s iným prehrávačom",
@@ -1055,10 +1054,13 @@
         "log_levels": "Úrovne zaznamenávania",
         "home_assistant": {
             "title": "Home Assistant",
+            "description": "Prepojenie s Home Assistant a čo to prináša pre Music Assistant",
             "not_connected": "Nie je pripojené k Home Assistant",
             "connect_description": "Pripojte sa k Home Assistant, aby ste mohli prehrávať obsah na jej prehrávačoch, prihláste sa prostredníctvom jej účtov a premente jej zariadenia na ovládače prehrávačov.",
             "connect": "Pripojiť",
             "connection": "Pripojenie",
+            "connection_description": "Prekonfigurovať, deaktivovať alebo odstrániť pripojenie",
+            "connection_addon": "Aplikácia Music Assistant beží ako aplikácia pre Home Assistant, ktorá ju pripája",
             "state_connected": "Pripojené",
             "state_connecting": "Pripája sa",
             "state_disabled": "Vypnuté",
@@ -1067,6 +1069,7 @@
             "players_description": "Prehrávajte na multimediálnych prehrávačoch Home Assistant",
             "players_add": "Pridať",
             "sign_in": "Prihlásiť sa pomocou Home Assistant",
+            "remote_access_description": "Home Assistant Link umožňuje vzdialený prístup v akejkoľvek sieti",
             "remote_access_ha_cloud": "Home Assistant Link",
             "remote_access_without_ha_cloud": "Bez Home Assistant Link",
             "ai": "UI od Home Assistant",
@@ -1132,6 +1135,10 @@
             "swap": "Vymeniť kanály",
             "no_speakers": "Nie je žiadny ďalší reproduktor, ktorý by sa dal pridať. Reproduktor sa tu zobrazí, ak je zapnutý a pripojený.",
             "name": "Názov",
+            "make_note": "Výstup {0} každého reproduktora sa presunie na nový prehrávač. Prehrávač bez ďalšieho výstupu zmizne spolu so svojimi nastaveniami.",
+            "created": "{0} bol vytvorený.",
+            "speaker_online": "Online",
+            "speaker_offline": "Offline",
             "take_apart": "Rozdeliť",
             "take_apart_title": "Rozdeliť {0}?",
             "take_apart_confirmation": "{0} zmizne spolu so svojimi nastaveniami. Jeho reproduktory sa opäť objavia ako samostatné prehrávače s predvolenými nastaveniami.",
@@ -1170,6 +1177,7 @@
             "label": "Režim pre expertov",
             "description": "Zobraziť všetky možnosti a technické detaily, ako napríklad kompletné prehrávacie menu, informácie o zvuku jednotlivých zdrojov a pokročilé nastavenia. Túto funkciu môžete vypnúť, ak chcete mať prehľadné rozhranie obsahujúce len to najpodstatnejšie."
         },
+        "output_protocols_description": "Protokoly, ktoré tento prehrávač používa, a ich nastavenia",
         "player_controls_description": "Vypnutie, zapnutie, hlasitosť a stlmenie zvuku pre tento prehrávač",
         "add_group": {
             "title": "Pridať skupinu",
@@ -1178,14 +1186,12 @@
             "name_required": "Pomenujte skupinu",
             "members": "Reproduktory tejto skupine",
             "members_required": "Vyberte aspoň jeden reproduktor alebo umožnite reproduktorom pripojiť sa k skupine a opustiť ju",
+            "no_speakers": "Žiadny reproduktor sa nemôže pripojiť k takejto skupine. Reproduktor sa tu objaví, keď je zapnutý a pripojený.",
             "dynamic": "Umožniť reproduktorom pripojiť sa a odpojiť sa",
             "dynamic_description": "Reproduktory sa môžu k skupine pripojiť alebo z nej odpojiť aj počas prehrávania, rovnako ako pri ručnom zoskupovaní. Skupina si udržiava vlastne poradie.",
             "created": "{0} bola vytvorená",
-            "failed": "Skupinu sa nepodarilo vytvoriť"
-        },
-        "tap_and_play": {
-            "title": "Ťuknúť a prehrať",
-            "description": "Čo sa stane po kliknutí na položku a aké prehrávanie sa zaradí do poradia"
+            "failed": "Skupinu sa nepodarilo vytvoriť",
+            "missing_speaker": "Chýba vám nejaký reproduktor? Ten, ktorý prehráva v inej skupine, sa tu nemusí vždy zobrazovať. Zrušte zoskupenie reproduktorov a zobrazí sa tu."
         },
         "player_details": {
             "id": "ID prehrávača",
@@ -1196,8 +1202,66 @@
             "copy_failed": "Nepodarilo sa skopírovať {0}"
         },
         "settings_save_failed_for": "Nepodarilo sa uložiť nastavenia pre {0}",
+        "provider_documentation": "dokumentácia k {name}",
+        "action_cannot_be_undone": "Toto sa nedá vrátiť späť.",
         "troubleshoot": "Riešenie problémov",
-        "troubleshoot_description": "Získajte pomoc s prehrávačom, zdrojom hudby alebo doplnkom, ktorý nefunguje tak, ako by mal"
+        "troubleshoot_description": "Získajte pomoc s prehrávačom, zdrojom hudby alebo doplnkom, ktorý nefunguje tak, ako by mal",
+        "provider_needs": "Vyžaduje {0}",
+        "unsupported_cpu_title": "Nepodporovaný procesor",
+        "unsupported_cpu_description": "Procesor tohto servera nepodporuje inštrukčnú sadu x86-64-v2, ktorú vyžaduje aplikácia Music Assistant 2.12 a novšie verzie. Ak server beží vo virtuálnom stroji (napríklad na Proxmox), zmeňte typ procesora virtuálneho stroja na „host“ alebo na „x86-64-v2“ či novší. Na fyzickom počítači je potrebné vymeniť hardvér pred aktualizáciou na verziu 2.12.",
+        "click_action_artist": {
+            "label": "Čo sa stane ťuknutím na interpreta",
+            "options": {
+                "browse": "Otvoriť",
+                "play": "Prehrať"
+            }
+        },
+        "click_action_album": {
+            "label": "Čo sa stane ťuknutím na album",
+            "options": {
+                "browse": "Otvoriť",
+                "play": "Prehrať"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Čo sa stane ťuknutím na zoznam skladieb",
+            "options": {
+                "browse": "Otvoriť",
+                "play": "Prehrať"
+            }
+        },
+        "click_action_genre": {
+            "label": "Čo sa stane ťuknutím na žáner",
+            "options": {
+                "browse": "Otvoriť",
+                "play": "Prehrať"
+            }
+        },
+        "click_action_track": {
+            "label": "Čo sa stane ťuknutím na skladbu",
+            "options": {
+                "browse": "Otvoriť",
+                "play": "Prehrať"
+            }
+        },
+        "click_action_radio": {
+            "options": {
+                "browse": "Otvoriť",
+                "play": "Prehrať"
+            }
+        },
+        "click_action_podcast_episode": {
+            "options": {
+                "browse": "Otvoriť",
+                "play": "Prehrať"
+            }
+        },
+        "play_and_queue": {
+            "title": "Prehrať a pridať do poradia"
+        },
+        "hide_in_ui": "Skryť v používateľskom rozhraní",
+        "show_in_ui": "Zobraziť v používateľskom rozhraní",
+        "player_hidden": "Tento prehrávač je skrytý v používateľskom rozhraní"
     },
     "show_info": "Zobraziť info",
     "show_select_boxes": "Zobraziť políčka výberu",
@@ -1333,7 +1397,8 @@
         "unmute": "Zrušiť stlmenie",
         "view_mode": "Režim zobrazenia",
         "view_all_count": "Zobraziť všetky {name} ({count})",
-        "energy_level": "Úroveň energie, od 1 (najpokojnejšie) po 10 (najenergickejšie)"
+        "energy_level": "Úroveň energie, od 1 (najpokojnejšie) po 10 (najenergickejšie)",
+        "view_all_from_source": "Zobraziť všetky {name} z {source}"
     },
     "topresult": "Najlepší výsledok",
     "track": "Skladba",
@@ -1378,7 +1443,7 @@
     "image_make_primary": "Nastaviť ako hlavný",
     "update_metadata": "Aktualizovať metadáta",
     "cancel": "Zrušiť",
-    "transfer_queue": "Preniesť poradie",
+    "transfer_queue": "Preniesť poradie do",
     "power_on_player": "Zapnutie",
     "power_off_player": "Vypnúť",
     "powered_off_players": "Vypnuté prehrávače",
@@ -1418,8 +1483,6 @@
         "output_header": "Výstup",
         "eq_band_count": "{0} pásiem",
         "eq_band_count_singular": "1 pásmo",
-        "input_gain": "Vstupné zosilnenie ( {0} dB)",
-        "output_gain": "Výstupné zosilnenie ( {0} dB)",
         "file_info": {
             "container": "Kontajner: {0}",
             "codec": "Kodek: {0}",
@@ -1468,11 +1531,11 @@
             },
             "normalization_mode": {
                 "disabled": "Vypnuté",
-                "dynamic": "Dynamická",
+                "dynamic": "Automatické (odhadovaná úroveň)",
                 "measurement_only": "Nameraná hlasitosť",
-                "fallback_fixed_gain": "Záložné pevné zosilnenie",
-                "fixed_gain": "Pevné zosilnenie",
-                "fallback_dynamic": "Záložná dynamická",
+                "fallback_fixed_gain": "Záložné fixné zosilnenie",
+                "fixed_gain": "Fixné zosilnenie",
+                "fallback_dynamic": "Automatické",
                 "source": "Použil {0}"
             },
             "measurement": {
@@ -1702,10 +1765,14 @@
         "profile_pages": {
             "theme_language": "Téma a jazyk",
             "interface": "Rozhranie",
+            "interface_description": "Nastavenia, ktoré sa prenášajú na všetky vaše zariadenia",
             "device": "Toto zariadenie",
             "device_description": "Nastavenia, ktoré platia len pre toto zariadenie",
             "security": "Zabezpečenie",
-            "security_description": "Heslo, aktívne relácie a prístupové tokeny"
+            "security_description": "Heslo, aktívne relácie a prístupové tokeny",
+            "tap_and_play": "Ťuknúť a prehrať",
+            "tap_and_play_description": "Čo sa stane po ťuknutí na položku",
+            "dashboards": "Prehľadové panely"
         },
         "edit_profile": "Upraviť profil"
     },
@@ -1854,9 +1921,7 @@
     "link_to_genre_success": "Úspešne priradené k žánru",
     "link_to_genre_failed": "Nepodarilo sa priradiť k žánru",
     "player_options": {
-        "open": "Otvoriť nastavenia prehrávača",
-        "settable": "Nastaviteľné možnosti prehrávača {0}",
-        "read_only": "Možnosti prehrávača {0} iba na čítanie"
+        "open": "Otvoriť nastavenia prehrávača"
     },
     "select_sound_mode": "Vyberte zvukový režim",
     "refresh": "Obnoviť",
@@ -1866,7 +1931,8 @@
         "next": "Prehrať ďalšiu (ponechať poradie)",
         "replace": "Prehrať teraz (nahradiť poradie)",
         "replace_next": "Prehrať ďalšiu (nahradiť poradie)",
-        "add": "Pridať do poradia"
+        "add": "Pridať do poradia",
+        "add_to_mix": "Pridať do mixu"
     },
     "playlist_create_media_types": "Zdroj hudby {0} podporuje tieto typy médií:",
     "playlist_mix_allowed": "Tieto typy médií je možné miešať.",
@@ -1956,7 +2022,7 @@
         "music_quiz": {
             "title": "Hudobný kvíz",
             "create_intro": "Vytvorte novú kvízovú hru a otestujte svoje hudobné vedomosti!",
-            "loading": "Načítava sa...",
+            "loading": "Načítava sa…",
             "no_active_game": "Žiadna aktívna hra",
             "game_ended": "Hra sa skončila",
             "game_ended_detail": "Kvíz, ku ktorému ste sa pripojili, sa skončil.",
@@ -1971,23 +2037,21 @@
             "phase_finished": "Kvíz sa skončil",
             "players": "Prehrávače",
             "players_count": "Počet hráčov: {0}",
-            "rounds_count": "Počet kôl: {0}",
             "round_label": "Kolo",
             "enter_name": "Zadajte svoje meno",
             "join": "Pripojiť sa ku kvízu",
-            "waiting_for_start": "Čaká sa, kým hostiteľ spustí kvíz...",
+            "waiting_for_start": "Čaká sa, kým hostiteľ spustí kvíz…",
             "choose_answer": "Vyberte svoju odpoveď!",
-            "answered": "Odpoveď odoslaná! Čaká sa na ostatných...",
+            "answered": "Odpoveď odoslaná! Čaká sa na ostatných…",
             "answer_was": "Správna odpoveď bola",
             "correct": "Správne!",
             "incorrect": "Nesprávne",
-            "no_answer_submitted": "Nebola odoslaná žiadna odpoveď",
             "ready": "Pripravený na ďalšie kolo",
-            "waiting_for_next": "Čaká sa na ďalšie kolo...",
+            "waiting_for_next": "Čaká sa na ďalšie kolo…",
             "game_over": "Koniec hry!",
-            "final_leaderboard": "Konečný rebríček",
-            "connection_lost": "Spojenie sa stratilo, prebieha opätovné pripájanie...",
-            "rounds": "Kolá",
+            "final_leaderboard": "Výsledný rebríček",
+            "connection_lost": "Spojenie sa stratilo, prebieha opätovné pripájanie…",
+            "rounds": "Počet kôl",
             "answer_seconds": "Čas na odpoveď (sekundy)",
             "selected_music": "Vybraná hudba",
             "pick_at_least_one_source": "Vyberte aspoň jeden zdroj",
@@ -2008,7 +2072,6 @@
             "copy_link": "Kopírovať odkaz",
             "copy_join_link_failed": "Odkaz na pripojenie sa nepodarilo skopírovať",
             "now_playing": "Práve hrá",
-            "current_music": "Aktuálna hudba",
             "copy_music_name": "Kopírovať názov skladby",
             "copy_music_name_failed": "Názov skladby sa nepodarilo skopírovať",
             "no_winner": "Tentoraz bez víťaza",
@@ -2016,7 +2079,7 @@
             "winner_multiple": "{0} sa delia o víťazstvo s {1} bodmi",
             "enter_present_mode": "Režim prezentácie",
             "exit_present_mode": "Ukončiť režim prezentácie",
-            "mode_venue": "Režim na mieste",
+            "mode_venue": "Režim na mieste konania",
             "mode_remote": "Vzdialený režim",
             "listen_in": "Počúvať",
             "listen_in_venue": "Počúvajte hudbu na tomto zariadení",
@@ -2045,7 +2108,6 @@
             "difficulty_normal": "Normálna",
             "difficulty_hard": "Ťažká",
             "choose_game_type": "Vyberte typ hry",
-            "configure_game": "Nastavte svoju hru",
             "answer_choices": "Možnosti odpovede",
             "game_type_guess_the_song": "Uhádni skladbu",
             "game_type_guess_the_song_description": "Prehrajte skladbu a buďte prvý, kto z možností vyberie jej názov.",
@@ -2063,8 +2125,6 @@
             "timeline_place_before": "Umiestniť pred {0}: {1}",
             "timeline_place_after": "Umiestniť za {0}: {1}",
             "timeline_place_between": "Umiestniť medzi {0}: {1} a {2}: {3}",
-            "timeline_choose_position": "Kam patrí táto skladba?",
-            "timeline_placement_locked": "Umiestnenie uzamknuté",
             "timeline_progress": "Priebeh kola",
             "timeline_placed_count": "Umiestnené: {0}",
             "timeline_complete": "Odpoveď je kompletná",
@@ -2095,7 +2155,7 @@
             "error_load_game_types": "Nepodarilo sa načítať dostupné typy kvízov",
             "game_ended_wait": "Keď budú všetci pripravení, požiadajte hostiteľa o spustenie novej hry.",
             "ready_for_final_results": "Pripravený na konečné výsledky",
-            "waiting_for_final_results": "Čaká sa na konečné výsledky...",
+            "waiting_for_final_results": "Čaká sa na konečné výsledky…",
             "next_round_in": "Ďalšie kolo o {0}",
             "final_results_in": "Konečné výsledky o {0}",
             "timeline_skip_remaining_bonuses": "Preskočiť zostávajúce bonusy",
@@ -2105,8 +2165,6 @@
             "game_type_music_timeline_description": "Zoraďte skladby chronologicky a potom získajte bonusové body za určenie interpreta a názvu.",
             "music_timeline_listen_title": "Pozorne počúvajte",
             "music_timeline_listen_description": "Umiestnite hranú skladbu na časovú os. Jej podrobnosti zostanú skryté až do odhalenia.",
-            "music_timeline_session_summary": "Nastavenia Hudobnej časovej osi",
-            "music_timeline_song_hidden": "Aktuálna skladba zostáva skrytá až do odhalenia.",
             "start_now_countdown": "Spustiť teraz · {0}",
             "start_now_waiting": "Spustiť teraz · Čaká sa…",
             "game_starts_in": "Hra sa začne o {0}",
@@ -2120,23 +2178,21 @@
             "finish_quiz_countdown": "Ukončiť kvíz · {0}",
             "play_revealed_songs": "Prehrávať odhalené skladby",
             "play_revealed_songs_help": "Hudba hrá až po odhalení odpovede.",
-            "reveal_audio_on": "Zapnuté",
-            "reveal_audio_off": "Vypnuté",
             "include_similar_music": "Zahrnúť podobnú hudbu",
             "include_similar_music_help": "Pridá odporúčané skladby nad rámec vybraných zdrojov pre väčšiu rozmanitosť.",
             "playback": "Prehrávanie",
             "playback_help": "Vyberte, kde budú hráči počuť hudbu.",
             "playback_mode": "Režim prehrávania",
-            "playback_venue": "Na mieste",
+            "playback_venue": "Miesto konania",
             "playback_venue_help": "Prehrať hudbu na jednom prehrávači.",
             "playback_remote": "Na diaľku",
             "playback_remote_help": "Hráči počúvajú na vlastnom zariadení.",
             "playback_summary_venue": "Na mieste · {0}",
             "playback_summary_remote": "Na diaľku · Hráči počúvajú na vlastnom zariadení",
-            "playback_venue_unavailable": "Režim na mieste nie je dostupný.",
+            "playback_venue_unavailable": "Režim na mieste konania nie je dostupný.",
             "playback_remote_unavailable": "Vzdialený režim nie je dostupný.",
             "no_playback_modes": "Nie sú dostupné žiadne režimy prehrávania. Skontrolujte nastavenia hudobného kvízu.",
-            "loading_playback_options": "Načítavajú sa možnosti prehrávania...",
+            "loading_playback_options": "Načítavajú sa možnosti prehrávania…",
             "error_load_playback_options": "Nepodarilo sa načítať možnosti prehrávania",
             "playback_options_unavailable": "Možnosti prehrávania sa nepodarilo načítať. Pred vytvorením hry to skúste znova.",
             "preparing_game": "Pripravuje sa vaša hra",
@@ -2169,8 +2225,94 @@
             "round_result_answer": "Odpoveď",
             "game_type_title_reveal": "Odhalenie názvu",
             "game_type_title_reveal_description": "Prehrajte skladbu a napíšte jej názov, zatiaľ čo sa jej písmená postupne zobrazujú jedno po druhom.",
+            "how_to_play_title_reveal_description": "Počúvajte pieseň, ktorá práve hrá, a napíšte jej názov. Postupne sa odhaľujú ďalšie písmená a drobné chyby v písaní nevadia, ale čím rýchlejšie uhádnete, tým viac bodov získate.",
+            "title_reveal_hint_speed": "Rýchlosť pomôcky",
+            "title_reveal_hint_speed_slow": "Pomalá (málo písmen)",
+            "title_reveal_hint_speed_normal": "Normálna",
+            "title_reveal_hint_speed_fast": "Rýchla (veľa písmen)",
+            "title_reveal_typo_tolerance": "Tolerancia preklepov",
+            "title_reveal_typo_tolerance_strict": "Prísna",
+            "title_reveal_typo_tolerance_normal": "Normálna",
+            "title_reveal_typo_tolerance_lenient": "Zhovievavá",
+            "title_reveal_mask_label": "Názov skladby: {0}, {1} písmen je stále skrytých",
+            "title_reveal_hints_progress": "{0} z {1} pomôcok odhalených",
+            "title_reveal_typos_allowed": "Povolený je iba {count} preklep | Povolené sú je až {count} preklepy | Povolených je až {count} preklepov",
+            "title_reveal_exact_spelling": "Je potrebné dodržať presné hláskovanie",
+            "title_reveal_guess_label": "Názov skladby",
+            "title_reveal_guess_placeholder": "Napíšte názov…",
+            "title_reveal_submit_guess": "Uhádnuť",
+            "title_reveal_attempts_left": "zostáva {count} odpoveď | zostávajú {count} odpovede | zostáva {count} odpovedí",
+            "title_reveal_your_guesses": "Vaše odpovede",
+            "title_reveal_close": "To už bolo takmer!",
+            "title_reveal_solved": "To ste uhádli!",
+            "title_reveal_points": "+{0} bodov",
+            "title_reveal_solved_players": "Uhádnuté",
+            "title_reveal_first_bonus_result": "Prvá správna odpoveď",
+            "title_reveal_artist_bonus_setting": "Bonus za interpreta",
+            "title_reveal_artist_bonus_setting_help": "Po uhádnutí názvu majú hráči jeden pokus uhádnuť interpreta, za čo môžu získať bonusové body.",
+            "title_reveal_artist_bonus_label": "Bonus: Kto je interpret?",
+            "title_reveal_artist_bonus_help": "Jeden pokus za extra body.",
             "title_reveal_artist_placeholder": "Zadajte interpreta…",
-            "title_reveal_artist_skip": "Preskočiť"
+            "title_reveal_artist_skip": "Preskočiť",
+            "title_reveal_artist_wrong": "Nie celkom, bolo to {0}",
+            "title_reveal_artist_skipped": "Preskočené, bolo to {0}",
+            "listen_prompt_title": "Prehrávať hudbu na tomto telefóne?",
+            "listen_prompt_body": "V tejto hre počuje každý hudbu na svojom vlastnom zariadení. Tvoj telefón bude prehrávať každú skladbu v súlade s priebehom hry, takže si zvýš hlasitosť.",
+            "listen_prompt_confirm": "Počúvať na tomto telefóne",
+            "listen_prompt_later": "Teraz nie",
+            "listen_connecting": "Pripájanie…",
+            "locked_in_waiting": "Uzamknuté · čaká sa na {0} ďalších",
+            "locked_in_everyone": "Uzamknuté · všetci už odpovedali",
+            "youre_in": "Ste prihlásený!",
+            "game_settings_title": "Nastavenia tejto hry",
+            "game_settings_game": "Hra",
+            "game_settings_name": "Meno",
+            "game_settings_locked": "Tieto nastavenia boli stanovené pri vytvorení hry. Ak ich chcete zmeniť, vytvorte novú hru.",
+            "setup_step_game": "Hra",
+            "setup_step_music": "Hudba",
+            "setup_step_rules": "Pravidlá",
+            "setup_step_plays_on": "Prehráva sa na",
+            "setup_step_check": "Skontrolovať a spustiť",
+            "setup_progress": "Krok {0} z {1}",
+            "setup_next": "Ďalej",
+            "setup_change": "Zmeniť",
+            "setup_change_item": "Zmeniť {0}",
+            "setup_create_game": "Vytvoriť hru",
+            "setup_speakers_note": "Reproduktory, ktoré sú zoskupené alebo vypnuté, sa v zozname nezobrazujú.",
+            "setup_rules_rounds": "{count} kolo | {count} kolá| {count} kôl",
+            "setup_rules_seconds": "{count} sekunda na odpoveď | {count} sekundy na odpoveď | {count} sekúnd na odpoveď",
+            "setup_rules_choices": "{count} možnosť | {count} možnosti | {count} možností",
+            "setup_rules_bonus": "{0}: {1}",
+            "setup_music_more": "{0} + {1} ďalších",
+            "result_not_this_time": "Tentoraz nie",
+            "result_times_up": "Čas vypršal",
+            "result_points": "+{0} bodov",
+            "result_missed_detail": "V tomto kole si neodpovedal\/a",
+            "timeline_position_before": "Pred {0}: {1}",
+            "timeline_position_after": "Po {0}: {1}",
+            "timeline_position_between": "Medzi {0}: {1} a {2}: {3}",
+            "timeline_drag_song": "Táto skladba",
+            "timeline_drag_hint": "Presuňte alebo ťuknite na miesto, kam ju chcete umiestniť",
+            "timeline_tap_hint": "Ťuknite na miesto, kam ju chcete umiestniť",
+            "timeline_drag_keys": "Použite šípky nahor a nadol na jej presun.",
+            "timeline_lock_in": "Uzamknúť",
+            "timeline_locked_in": "Uzamknuté",
+            "award_fastest": "Najrýchlejšia odpoveď",
+            "personal_title": "Vaša hra",
+            "personal_correct": "Správne",
+            "personal_no_fastest": "Žiadna správna odpoveď",
+            "stats_round_fastest": "Najrýchlejší: {0}",
+            "stats_title": "Štatistiky hry",
+            "question_number": "Otázka {0}",
+            "strip_song_hidden": "Skryté až do odhalenia",
+            "strip_round_result_eyebrow": "Výsledky {0}. kola",
+            "strip_round_result": "{0} z {1} odpovedali správne",
+            "strip_round_result_all": "Všetci to mali správne!",
+            "strip_round_result_none": "Tentoraz to nikto neuhádol",
+            "your_answer": "Vaša odpoveď",
+            "finale_other_players": "Ostatní hráči",
+            "title_reveal_send_hurry": "Zašlite svoje odpovede skôr ako vyprší čas",
+            "title_reveal_not_sent": "Vaša posledná odpoveď nebola odoslaná, takže sa nezapočítala."
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -2298,7 +2440,7 @@
                 "playlist_search": "Hľadať zoznamy skladieb"
             },
             "prereq": {
-                "title": "Je potrebný poskytovateľ AI",
+                "title": "Je potrebný poskytovateľ UI",
                 "description": "AI Radio potrebuje na vytvorenie moderátora poskytovateľa s podporou AI (napr. Home Assistant).",
                 "action": "Prejsť do Nastavenia › Doplnky"
             },
@@ -2365,6 +2507,23 @@
         },
         "sendspin": {
             "calibration": {
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "Vyžaduje zabezpečené pripojenie"
+                    },
+                    "no_api": {
+                        "title": "Tento prehliadač nemôže používať mikrofón",
+                        "description": "Skúste použiť najnovšiu verziu prehliadača Firefox, Safari alebo Chrome."
+                    }
+                },
+                "problem": {
+                    "unreachable": {
+                        "description": "Vaše namerané hodnoty sa uchovávajú. Priblížte sa k Wi-Fi routeru a skúste to znova."
+                    }
+                },
+                "in_progress": {
+                    "title": "Synchronizácia už prebieha"
+                },
                 "pick": {
                     "microphone": "Váš prehliadač bude žiadať o povolenie používať mikrofón.",
                     "takeover": {
@@ -2373,11 +2532,28 @@
                     "none": {
                         "description": "Na synchronizáciu reproduktorov sú potrebné aspoň dva reproduktory, ktoré prehrávajú cez Sendspin a sú zapnuté, napríklad reproduktory ESPHome alebo aplikácie Music Assistant.",
                         "action": "Otvoriť nastavenia prehrávača"
+                    },
+                    "select_all": "Vybrať všetko"
+                },
+                "walk": {
+                    "step": {
+                        "done": {
+                            "description": "Výsledky nájdete nižšie."
+                        }
                     }
                 },
                 "results": {
                     "measured_heading": {
                         "title": "Výsledky"
+                    },
+                    "technical": "Technické údaje",
+                    "check": {
+                        "lossy": {
+                            "title": "Nahrávka mala medzery"
+                        },
+                        "unindexable": {
+                            "title": "Reproduktory sú od seba príliš ďaleko"
+                        }
                     }
                 },
                 "void": {
@@ -2390,6 +2566,9 @@
                         "title": "Synchronizácia sa ukončila",
                         "description": "Aplikácia Music Assistant na niekoľko minút prestala prijímať signál z tohto zariadenia alebo bola synchronizácia ukončená inde. Nastavené oneskorenia zostávajú zachované. Keď budete pripravení, začnite znova."
                     }
+                },
+                "steps": {
+                    "results": "Výsledky"
                 }
             }
         }
@@ -2452,9 +2631,9 @@
         "schedule": {
             "never": "nikdy",
             "every_hours": "Každú {0} h | Každé {0} h | Každých {0} h",
-            "every_days": "Každé {0} dni | Každých {0} dní",
+            "every_days": "Každý {0} deň | Každé {0} dni | Každých {0} dní",
             "daily_at": "Denne o {0}",
-            "every_days_at": "Každé {0} dni o {1} | Každých {0} dní o {1}",
+            "every_days_at": "Každý {0} deň o {1} | Každé {0} dni o {1} | Každých {0} dní o {1}",
             "weekly_at": "Týždenne {0} o {1}",
             "disabled_suffix": " (vypnuté)",
             "last_run": "Posledné spustenie {0}",
@@ -2675,10 +2854,6 @@
     "show_audio_chain_details": "Zobraziť podrobnosti zvukového reťazca",
     "show_less": "Zobraziť menej",
     "show_more": "Zobraziť viac",
-    "autoplay_on_title": "Automatické prehrávanie je zapnuté",
-    "autoplay_on_desc": "Po prehratí vášho výberu automatické prehrávanie zabezpečí pokračovanie hudby automatickým pridaním ďalšieho obsahu podľa vašich preferencií.",
-    "autoplay_off_title": "Automatické prehrávanie je vypnuté",
-    "autoplay_off_desc": "Hudba sa zastaví, keď sa poradie skončí. Zapnite automatické prehrávanie, aby hudba automaticky pokračovala ďalším obsahom podľa vašich preferencií.",
     "open_player_settings": "Otvoriť nastavenia prehrávača",
     "sleep_timer": "Časovač spánku",
     "sleep_timer_active": "Časovač spánku · {0}",
@@ -2698,13 +2873,8 @@
     "goto_playlist_radio": "Zobraziť nekonečný mix zo zoznamu skladieb",
     "goto_radio": "Zobraziť nekonečný mix",
     "goto_track_radio": "Zobraziť nekonečný mix zo skladby",
-    "autoplay_dynamic_title": "Automatické prehrávanie je aktívne",
-    "autoplay_dynamic_lead": "Vaše poradie sa dynamicky napĺňa na základe vášho výberu:",
-    "autoplay_dynamic_desc": "Vaše poradie sa dynamicky napĺňa na základe vášho výberu.",
-    "autoplay_on_desc_sources": "Vaše poradie prehráva {0}. Keď sa dostane na koniec, automatické prehrávanie zabezpečí pokračovanie hudby pridaním ďalšieho obsahu podľa vašich preferencií.",
-    "autoplay_off_desc_sources": "Vaše poradie prehráva {0} a po dokončení sa zastaví. Zapnite automatické prehrávanie, aby hudba automaticky pokračovala ďalším obsahom.",
-    "shuffle_dynamic_active": "Inteligentné náhodné poradie je aktívne, pretože sa poradie prehráva v dynamickom režime.",
-    "repeat_dynamic_unavailable": "Opakovanie nie je dostupné, kým sa poradie prehráva v dynamickom režime.",
+    "shuffle_dynamic_active": "Inteligentné náhodné poradie je aktívne, pretože v poradí sa prehráva nekonečný mix.",
+    "repeat_dynamic_unavailable": "Opakovanie nie je dostupné, kým sa v poradí prehráva nekonečný mix.",
     "audio_analysis": "Analýza zvuku",
     "bpm": "BPM",
     "musical_key": "Tónina",
@@ -2772,7 +2942,11 @@
         "rename_player_description": "Zadajte nový názov tohto prehrávača.",
         "show_active_players_first": "Zobraziť aktívne prehrávače ako prvé",
         "show_grouped_players": "Zobraziť členov skupiny",
-        "show_selected_player_first": "Zobraziť vybraný prehrávač ako prvý"
+        "show_selected_player_first": "Zobraziť vybraný prehrávač ako prvý",
+        "web_player_decline": "Nie, ďakujem",
+        "web_player_failed": "Na tomto zariadení sa nepodarilo spustiť prehrávač",
+        "web_player_prompt": "Použiť tento prehliadač ako prehrávač.",
+        "active_players": "Aktívne"
     },
     "mark_played_partial_failure": "Nepodarilo sa aktualizovať epizódy (počet: {0})",
     "visualizer": {
@@ -2876,15 +3050,6 @@
         "collapse": "Zbaliť bočný panel"
     },
     "loading_short": "Načítava sa",
-    "player_group_playback": {
-        "title": "Skupinové prehrávanie",
-        "remove_message": "Na prehrávači {0} práve prebieha prehrávanie. Po odstránení tohto prehrávača zo skupiny sa prehrávanie presunie na zostávajúce prehrávače.",
-        "power_off_message": "Na prehrávači {0} práve prebieha prehrávanie. Po jeho vypnutí sa prehrávanie presunie na zostávajúce prehrávače.",
-        "keep_playing": "Pokračovať v prehrávaní",
-        "stop_and_ungroup": "Zastaviť a zrušiť zoskupenie",
-        "remove_message_this_device": "Na tomto zariadení práve prebieha prehrávanie. Po jeho odstránení zo skupiny sa prehrávanie presunie na zostávajúce prehrávače.",
-        "power_off_message_this_device": "Na tomto zariadení práve prebieha prehrávanie. Po jeho vypnutí sa prehrávanie presunie na zostávajúce prehrávače."
-    },
     "play_shuffled": "Prehrať v náhodnom poradí",
     "players_in_group": "Prehrávače v skupine",
     "audio_overlay_custom_sounds": "Vlastné zvuky",
@@ -3151,6 +3316,7 @@
                 "features": {
                     "ai_radio": "Moderovať AI Rádio",
                     "smart_playlists": "Vytvárajte inteligentné zoznamy skladieb",
+                    "music_quiz": "Spustiť hudobný kvíz",
                     "playlist_covers": "Vytvoriť obrázky pre zoznamy skladieb"
                 },
                 "optional": "Voliteľné: služby umelej inteligencie môžete pridať aj neskôr v časti Nastavenia › {ai}.",
@@ -3173,7 +3339,10 @@
         "plugins_count": "{count} doplnok | {count} doplnky | {count} doplnkov",
         "spotify_connect_hint": "V nastaveniach služby Spotify Connect vyberte reproduktory, ktoré chcete použiť. Potom otvorte výber zariadení v aplikácii Spotify a vyberte jeden z týchto reproduktorov.",
         "airplay_receiver_hint": "V nastaveniach prijímača AirPlay vyberte reproduktory, ktoré chcete použiť. Potom otvorte výber zvuku AirPlay na vašom zariadení Apple a vyberte prijímač pre daný reproduktor.",
-        "show_all": "Zobraziť všetky {count} |  Zobraziť všetkých {count}"
+        "show_all": "Zobraziť všetky {count} |  Zobraziť všetkých {count}",
+        "survey_title": "Radi by sme vedeli, čo si o nej myslíte",
+        "survey_description": "Aplikáciu Music Assistant už nejakú dobu používate. Pomôžte nám ju vylepšiť prostredníctvom nášho anonymného 2-minútového prieskumu.",
+        "survey_action": "Vyplniť prieskum"
     },
     "share_playlist": "Zdieľať zoznam skladieb",
     "playlist_access": {
@@ -3192,7 +3361,8 @@
             "selected_no_owner": "Iba používatelia vybraní nižšie.",
             "nobody": "Tento zoznam skladieb nikto neuvidí, kým nebude mať vlastníka alebo nebude s niekým zdieľaný."
         },
-        "updated": "Zdieľanie bolo aktualizované"
+        "updated": "Zdieľanie bolo aktualizované",
+        "collaborative_hint_smart": "Každý, s kým je zoznam skladieb zdieľaný, môže tiež zmeniť jeho pravidlá."
     },
     "n_in_library": "{count} v knižnici",
     "search_sources": "Zdroje",
@@ -3305,7 +3475,8 @@
         "columns": "Stĺpce",
         "choose_columns": "Vybrať stĺpce",
         "hidden_at_width": "Pri tejto šírke je to skryté",
-        "reorder_track": "Presuňte alebo stlačte klávesy so šípkami na presun {0}"
+        "reorder_track": "Presuňte alebo stlačte klávesy so šípkami na presun {0}",
+        "sources": "Zdroje"
     },
     "selection_actions": "Akcie výberu",
     "n_selected": "{count} vybrané | {count} vybraných",
@@ -3509,6 +3680,10 @@
     "audio_inputs": "Zvukové vstupy",
     "metadata": "Metadáta",
     "controllers": "Ovládače",
+    "statistics_library_based_albums": "Zahŕňa skladby prepojené s položkami v knižnici spolu s informáciami o albume. Niektoré skladby môžu chýbať.",
+    "statistics_library_based_genres": "Zahŕňa skladby prepojené s položkami v knižnici spolu s informáciami o žánri. Niektoré skladby môžu chýbať.",
+    "statistics_library_based_decades": "Zahŕňa prehrávania spojené so skladbami z knižnice, pri ktorých je uvedený rok vydania albumu. Ostatné prehrávania môžu chýbať.",
+    "statistics_library_based_listening_time": "Vypočítané na základe dokončených prehrávaní prepojených so skladbami v knižnici so známou dĺžkou trvania. Ostatné prehrávania môžu chýbať.",
     "share": {
         "title": "Zdieľaná hudba",
         "open_preview": "Zdieľať odkaz…",
@@ -3534,5 +3709,48 @@
     "genres_of_item": "Všetky žánre {name}",
     "disc_with_subtitle": "Disk {number} - {subtitle}",
     "crossfade_unavailable": "Prelínanie vyžaduje na tomto prehrávači spôsob prehrávania „Súvislý stream“. Zmeňte ho v nastaveniach prehrávača.",
-    "crossfade_unavailable_group": "Prelínanie vyžaduje spôsob prehrávania „Súvislý stream“ na prehrávači, ktorý vedie túto skupinu. Zmeňte ho v nastaveniach tohto prehrávača."
+    "crossfade_unavailable_group": "Prelínanie vyžaduje spôsob prehrávania „Súvislý stream“ na prehrávači, ktorý vedie túto skupinu. Zmeňte ho v nastaveniach tohto prehrávača.",
+    "library_empty": {
+        "title": "Zatiaľ tu nič nie je",
+        "no_source": "Pridajte zdroj hudby, ktorý ponúka {0}, a môžete začať.",
+        "no_source_member": "Požiadajte správcu, aby pridal zdroj hudby, ktorý ponúka {0}.",
+        "has_source": "Tu sa zobrazujú položky, ktoré pridáte do svojej knižnice. Prehliadajte alebo vyhľadávajte vo svojich hudobných zdrojoch, aby ste ich našli.",
+        "syncing_title": "Vaša knižnica sa synchronizuje",
+        "syncing": "Položky z {0} sa tu zobrazia po dokončení synchronizácie.",
+        "find_sources": "Nájsť zdroje hudby",
+        "browse_source": "Prehliadať {0}",
+        "hide_from_menu": "Nepoužívate to? Skryte to z ponuky",
+        "hide_title": "Skryť {0} z ponuky?",
+        "hide_description": "Túto položku môžete kedykoľvek opäť zobraziť úpravou ponuky.",
+        "hide_confirm": "Skryť",
+        "hide_success": "{0} je skryté z ponuky",
+        "hide_failed": "Nepodarilo sa skryť {0} z ponuky"
+    },
+    "custom_image": "Vlastný obrázok",
+    "custom_image_help": "Nahrajte si vlastný obrázok pre tento žáner. Nahradí predvolenú ikonu, kým ho opäť neodstránite.",
+    "choose_image": "Vybrať obrázok",
+    "image_too_large": "Obrázok je príliš veľký, limit je {0} MB",
+    "custom_image_updated": "Vlastný obrázok bol aktualizovaný",
+    "custom_image_removed": "Vlastný obrázok bol odstránený",
+    "custom_image_upload_failed": "Nepodarilo sa nahrať obrázok",
+    "custom_image_remove_failed": "Nepodarilo sa odstrániť obrázok",
+    "remove_custom_image": "Odstrániť vlastný obrázok",
+    "discover_row_empty_hidden": "Zatiaľ tu nič nie je, takže tento riadok je na stránke „Objaviť“ skrytý, kým sa v ňom neobjaví nejaký obsah.",
+    "autoplay_off_queue_end": "Automatické prehrávanie je vypnuté: prehrávanie sa zastaví po skončení skladieb v poradí.",
+    "autoplay_on_queue_end": "Automatické prehrávanie pokračuje v prehrávaní aj po skončení vašich skladieb v poradí.",
+    "endless_mix_queue_end": "Nekonečný mix: počas prehrávania sa pridávajú ďalšie skladby.",
+    "move_or_join": {
+        "move_here": "Presunúť sem",
+        "hide": "Skryť",
+        "hidden": "Skryté",
+        "undo": "Späť",
+        "move_playback_here": "Presunúť prehrávanie sem",
+        "hidden_for_now": "Skryť",
+        "hidden_for_now_description": "Vráť sa späť, po zmene prehrávača.",
+        "dont_show_again": "Nezobrazovať znova",
+        "select_player": "Prepnúť na {player}",
+        "show_details": "Zobraziť podrobnosti o {title}",
+        "show_artist": "Zobraziť interpreta {artist}"
+    },
+    "add_podcast_url": "Pridať položku z URL adresy"
 }

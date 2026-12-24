@@ -1,11 +1,16 @@
 <template>
   <div class="@container p-4">
-    <!-- Below @sm the value entry wraps below so the slider keeps a usable width. -->
+    <!-- Below @xl the slider takes its own row at full width. Classes that differ by width carry
+         a variant, because Vuetify has classes of the same name that ignore the breakpoint. -->
     <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <span class="min-w-[100px] pl-2 text-muted-foreground">
+      <span
+        class="min-w-[100px] text-muted-foreground @max-xl:flex-1 @max-xl:wrap-break-word @xl:pl-2"
+      >
         {{ config.label }}
       </span>
-      <div class="min-w-0 flex-1 pr-4">
+      <div
+        class="min-w-0 @max-xl:order-last @max-xl:w-full @xl:flex-1 @xl:pr-4"
+      >
         <Slider
           :model-value="[sliderModel]"
           :min="sliderMin"
@@ -15,9 +20,7 @@
           @update:model-value="onSlide"
         />
       </div>
-      <div
-        class="order-last flex w-full items-center justify-end gap-2 @sm:order-none @sm:w-auto @sm:justify-start"
-      >
+      <div class="flex items-center gap-2">
         <Input
           v-model="displayValue"
           type="number"
@@ -26,7 +29,9 @@
           @focus="isEditing = true"
           @blur="isEditing = false"
         />
-        <span class="min-w-[40px]">{{ config.unit }}</span>
+        <span class="min-w-[40px] @max-xl:min-w-6 @max-xl:text-right">
+          {{ config.unit }}
+        </span>
       </div>
     </div>
   </div>
@@ -108,6 +113,8 @@ const displayValue = computed({
     return model.value.toFixed(2);
   },
   set: (value: string) => {
+    // A number field reports "" while its text is no number yet, such as "40." or "-"
+    if (value === "") return;
     const num = Number(value);
     if (Number.isNaN(num)) return;
     // Clamp to range so a typed readout can't push a (log) slider out of bounds.

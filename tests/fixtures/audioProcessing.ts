@@ -69,6 +69,8 @@ export function audioDSPDetails(
     filters: [],
     output_gain: 0,
     preset_id: null,
+    loudness_bass_db: null,
+    room_correction_name: null,
     ...overrides,
   };
 }

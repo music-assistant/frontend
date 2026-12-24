@@ -402,7 +402,7 @@ describe("settings pages", () => {
     ["/settings/music/metadata", "metadataproviders"],
     ["/settings/music/audio-analysis", "audioanalysisproviders"],
     ["/settings/players/playback", "playbacksettings"],
-    ["/settings/players/tap-and-play", "tapandplaysettings"],
+    ["/settings/players/play-and-queue", "playandqueuesettings"],
     ["/settings/players/support", "playerproviders"],
     ["/settings/plugins", "pluginproviders"],
     ["/settings/system/network", "networksettings"],
@@ -429,8 +429,13 @@ describe("settings pages", () => {
   });
 
   it.each([
-    ["/settings/profile/interface", "profileinterface", { storage: "account" }],
-    ["/settings/profile/device", "profiledevice", { storage: "device" }],
+    ["/settings/profile/interface", "profileinterface", { page: "interface" }],
+    [
+      "/settings/profile/tap-and-play",
+      "profiletapandplay",
+      { page: "tap_and_play" },
+    ],
+    ["/settings/profile/device", "profiledevice", { page: "device" }],
   ])("opens %s on the interface settings kept there", (path, name, props) => {
     const route = resolveRoute(path);
 
@@ -454,7 +459,7 @@ describe("settings pages", () => {
     expect(route.meta.requiresScope).toBe(Scope.CONFIG_PROVIDERS_WRITE);
   });
 
-  it.each(["library", "playback", "tap_and_play"] as const)(
+  it.each(["library", "playback", "play_and_queue"] as const)(
     "hands the %s page to the view showing its form",
     (id) => {
       if (!mocks.router) {
@@ -785,7 +790,7 @@ describe("scope-gated routes", () => {
       ["admin", "user", "own_sources", "reads_sources"],
     ],
     ["/settings/players/playback", ["admin"]],
-    ["/settings/players/tap-and-play", ["admin"]],
+    ["/settings/players/play-and-queue", ["admin"]],
     ["/settings/system", ["admin"]],
     ["/settings/system/network", ["admin"]],
     ["/settings/music/library", ["admin"]],
@@ -805,6 +810,10 @@ describe("scope-gated routes", () => {
     [
       "/settings/profile/interface",
       ["admin", "user", "guest", "own_sources", "reads_sources"],
+    ],
+    [
+      "/settings/profile/tap-and-play",
+      ["admin", "user", "own_sources", "reads_sources"],
     ],
     [
       "/settings/profile/device",
@@ -1007,6 +1016,20 @@ describe("chunk loading recovery", () => {
     expect(location.steps).toEqual(["hash", "reload"]);
   });
 
+  it.each([
+    // Firefox
+    "error loading dynamically imported module: /assets/index-Bq1xY2z3.js",
+    // Safari
+    "Importing a module script failed.",
+    // Vite, for a file the chunk depends on
+    "Unable to preload CSS for /assets/ArtistSimilarShelf-Bw8HQASD.css",
+  ])("reloads when the failure reads '%s'", async (message) => {
+    await failNavigationWithChunkError("/artists", message);
+
+    expect(location.hash).toBe("#/artists");
+    expect(location.steps).toEqual(["hash", "reload"]);
+  });
+
   it("stops reloading while the chunk keeps failing", async () => {
     await failNavigationWithChunkError("/artists");
     location.steps.length = 0;
@@ -1107,14 +1130,15 @@ function locationStub() {
 /**
  * Navigate to a route whose chunk is no longer on the server.
  */
-async function failNavigationWithChunkError(fullPath: string) {
+async function failNavigationWithChunkError(
+  fullPath: string,
+  message = "Failed to fetch dynamically imported module: /assets/index-Bq1xY2z3.js",
+) {
   if (!mocks.router) {
     throw new Error("The router module did not create a router");
   }
   const removeGuard = mocks.router.beforeEach(() => {
-    throw new Error(
-      "Failed to fetch dynamically imported module: /assets/index-Bq1xY2z3.js",
-    );
+    throw new Error(message);
   });
   await mocks.router.push(fullPath).catch(() => {});
   removeGuard();

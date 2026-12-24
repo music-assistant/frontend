@@ -94,7 +94,7 @@
                 {{ $t("playlist_access.collaborative") }}
               </FieldLabel>
               <FieldDescription>
-                {{ $t("playlist_access.collaborative_hint") }}
+                {{ $t(collaborativeHintKey) }}
               </FieldDescription>
             </FieldContent>
             <Switch
@@ -147,7 +147,10 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import MultiSelect from "@/components/users/MultiSelect.vue";
-import { getPlaylistSharingHintTranslationKey } from "@/helpers/playlist_access";
+import {
+  getPlaylistSharingHintTranslationKey,
+  isSmartPlaylist,
+} from "@/helpers/playlist_access";
 import {
   getProviderSharingTranslationKey,
   servesNobody,
@@ -247,6 +250,13 @@ const formAccess = computed<PlaylistAccess>(() => ({
 
 const ownedByViewer = computed(
   () => recordOwner.value === store.currentUser?.user_id,
+);
+
+// collaborators of a smart playlist change its rules, not its items
+const collaborativeHintKey = computed(() =>
+  playlist.value && isSmartPlaylist(playlist.value)
+    ? "playlist_access.collaborative_hint_smart"
+    : "playlist_access.collaborative_hint",
 );
 
 watch(showDialog, (open) => {

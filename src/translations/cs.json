@@ -78,7 +78,6 @@
     "search": "Vyhledávání",
     "settings": {
         "add_new": "Přidat nový",
-        "configure": "Konfigurovat",
         "delete": "Smazat",
         "disable": "Zakázat",
         "documentation": "Dokumentace",
@@ -155,8 +154,6 @@
         },
         "dsp": {
             "disabled_message": "DSP je momentálně vypnuto. Povolte ho pomocí přepínače výše.",
-            "input": "Vstup",
-            "output": "Výstup",
             "filter": {
                 "add": "Přidat filtr",
                 "type": "Typ filtru"
@@ -565,8 +562,6 @@
         "output_header": "Výstup",
         "eq_band_count": "{0} pásma",
         "eq_band_count_singular": "1 pásmo",
-        "input_gain": "Vstupní zesílení ({0} dB)",
-        "output_gain": "Výstupní zisk ({0} dB)",
         "file_info": {
             "container": "Kontejner: {0}",
             "codec": "Kodek: {0}",
@@ -828,9 +823,7 @@
     "link_to_genre_success": "Úspěšně propojeno s žánrem",
     "link_to_genre_failed": "Nepodařilo se propojit s žánrem",
     "player_options": {
-        "open": "Otevřít možnosti přehrávače",
-        "settable": "Nastavitelné možnosti přehrávače {0}",
-        "read_only": "Neměnitelné možnosti přehrávače {0}"
+        "open": "Otevřít možnosti přehrávače"
     },
     "select_sound_mode": "Výběr režimu zvuku",
     "refresh": "Obnovit",

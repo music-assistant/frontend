@@ -18,85 +18,19 @@
     </CardHeader>
 
     <CardContent class="space-y-4">
-      <div class="grid gap-3 sm:grid-cols-2">
-        <Button
+      <!-- decoration: the description above already says how far along it is -->
+      <Progress :model-value="progress" class="h-1" aria-hidden="true" />
+
+      <div class="grid gap-2 sm:grid-cols-2">
+        <SendspinSyncWalkTarget
           v-for="target in targets"
           :key="target.playerId"
-          :variant="target.asked ? 'default' : 'outline'"
-          class="h-auto min-h-16 w-full justify-start gap-3 px-4 py-3 text-left whitespace-normal has-[>svg]:px-4"
+          v-bind="target"
+          :recording="measuring === target.playerId"
+          :seconds-left="secondsLeft"
           :disabled="disabled"
           @click="emit('measure', target.playerId, false)"
-        >
-          <!-- Ahead of the name so the button announces as an action rather than
-               as a speaker that happens to be pressable. -->
-          <span class="sr-only">
-            {{ $t(`${KEYS}.walk.${target.reading ? "again" : "measure"}`) }}
-          </span>
-          <Spinner
-            v-if="measuring === target.playerId"
-            class="size-5 shrink-0"
-            aria-hidden="true"
-          />
-          <Check
-            v-else-if="target.reading"
-            class="size-5 shrink-0"
-            aria-hidden="true"
-          />
-          <Mic v-else class="size-5 shrink-0" aria-hidden="true" />
-
-          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="flex flex-wrap items-center gap-1.5">
-              <span class="text-base leading-tight font-medium">
-                {{ target.name }}
-              </span>
-              <PlayerDeviceBadge
-                v-if="target.thisDevice"
-                label
-                class="border-current/30 text-current"
-              />
-            </span>
-            <span class="text-sm font-normal opacity-80">
-              {{
-                target.reading
-                  ? $t(`${KEYS}.walk.found`, [
-                      target.reading.found,
-                      target.reading.expected,
-                    ])
-                  : $t(`${KEYS}.walk.not_measured`)
-              }}
-            </span>
-            <!-- a figure, so it stands apart from the status lines -->
-            <span
-              v-if="target.estimate"
-              class="mt-1 flex items-baseline gap-1.5"
-              data-testid="sendspin-sync-estimate"
-            >
-              <span
-                class="shrink-0 rounded border border-current/30 px-1.5 py-0.5 font-mono text-sm font-semibold whitespace-nowrap tabular-nums"
-              >
-                {{
-                  $t(target.estimate.value.key, target.estimate.value.values)
-                }}
-              </span>
-              <span class="text-xs font-normal opacity-70">
-                {{ $t(target.estimate.note.key, target.estimate.note.values) }}
-              </span>
-            </span>
-            <!-- A tick alone reads as finished; a measured speaker can still be
-                 measured again, and the closing steps ask for exactly that. -->
-            <span v-if="target.reading" class="text-xs font-normal opacity-70">
-              {{ $t(`${KEYS}.walk.again_hint`) }}
-            </span>
-          </span>
-
-          <Badge
-            v-if="target.confidence"
-            :variant="CONFIDENCE_VARIANT[target.confidence]"
-            class="shrink-0"
-          >
-            {{ $t(`${KEYS}.confidence.${target.confidence}`) }}
-          </Badge>
-        </Button>
+        />
       </div>
 
       <!-- What to do about a reading that came out badly, while the user is
@@ -122,8 +56,14 @@
 
       <!-- Deliberately not a live region: the countdown would talk over the
            screen reader for the whole recording. -->
-      <p class="text-sm text-muted-foreground">
-        {{ $t(guidance.key, guidance.values) }}
+      <p class="flex items-start gap-2 text-sm text-muted-foreground">
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>
+          {{ $t(guidance.key, guidance.values) }}
+          <template v-if="!measuring">
+            {{ $t(`${KEYS}.walk.checklist`) }}
+          </template>
+        </span>
       </p>
     </CardContent>
 
@@ -153,9 +93,8 @@
 </template>
 
 <script setup lang="ts">
-import PlayerDeviceBadge from "@/components/PlayerDeviceBadge.vue";
+import SendspinSyncWalkTarget from "@/components/sendspin-sync/SendspinSyncWalkTarget.vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge, type BadgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -165,29 +104,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
+import { Progress } from "@/components/ui/progress";
 import type { Measurement } from "@/composables/sendspin-sync/useCalibrationRun";
 import {
   MAX_PLAUSIBLE_RATE_PPM,
   type LatencyFit,
 } from "@/helpers/sendspin-sync/latencyFit";
-import {
-  measurementConfidence,
-  type Confidence,
-} from "@/helpers/sendspin-sync/confidence";
-import { isBuiltinPlayer } from "@/helpers/players";
-import { api } from "@/plugins/api";
+import { measurementConfidence } from "@/helpers/sendspin-sync/confidence";
 import type { CalibrationPlayer } from "@/plugins/api/interfaces";
-import { Check, Mic, RotateCcw, Square, TriangleAlert } from "@lucide/vue";
+import { Info, RotateCcw, Square, TriangleAlert } from "@lucide/vue";
 import { computed, onMounted, useTemplateRef } from "vue";
 
 const KEYS = "providers.sendspin.calibration";
-
-const CONFIDENCE_VARIANT: Record<Confidence, BadgeVariants["variant"]> = {
-  good: "default",
-  weak: "warning",
-  poor: "destructive",
-};
 
 /** Where the walk has got to, which is the one thing the screen asks for. */
 type Step = "start" | "next" | "repeat" | "check" | "done";
@@ -235,11 +163,6 @@ onMounted(() => header.value?.$el?.focus?.());
 const names = computed(
   () => new Map(players.map((player) => [player.player_id, player.name])),
 );
-
-function isThisDevice(playerId: string): boolean {
-  const player = api.players[playerId];
-  return player ? isBuiltinPlayer(player) : false;
-}
 
 function nameOf(playerId: string): string {
   return names.value.get(playerId) ?? playerId;
@@ -301,6 +224,11 @@ const guidance = computed<{ key: string; values: unknown[] }>(() => {
     ? { key: `${KEYS}.walk.listening_left`, values: [secondsLeft] }
     : { key: `${KEYS}.walk.listening`, values: [] };
 });
+
+/** The share of the picked speakers measured so far, in percent. */
+const progress = computed(() =>
+  selected.length ? (readings.value.size / selected.length) * 100 : 0,
+);
 
 /** The speaker the current step names, if it names one. */
 const asked = computed(() => {
@@ -384,7 +312,6 @@ const targets = computed(() =>
       reading,
       confidence: reading ? measurementConfidence(reading) : null,
       estimate: estimateOf(playerId),
-      thisDevice: isThisDevice(playerId),
       asked:
         asked.value === null
           ? step.value !== "done" && !reading

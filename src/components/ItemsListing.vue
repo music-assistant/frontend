@@ -233,6 +233,7 @@
         v-if="showTrackTable && (loadPending || pagedItems.length)"
         :columns="trackRowColumns"
         :enabled="enabledTrackColumns"
+        :offered="offeredTrackColumns"
         @update:enabled="setEnabledTrackColumns"
       />
       <!-- Skeleton loading states -->
@@ -917,6 +918,7 @@ const showTrackTable = computed(
 );
 const {
   enabledColumns: enabledTrackColumns,
+  offeredColumns: offeredTrackColumns,
   visibleColumns: trackColumns,
   setEnabledColumns: setEnabledTrackColumns,
 } = useTrackTableColumns(

@@ -58,10 +58,7 @@
                   :size="22"
                 />
                 <span>{{ getProtocolConfigureTitle(panel) }}</span>
-                <Badge
-                  v-if="getOutputProtocol(panel)?.is_native"
-                  variant="secondary"
-                >
+                <Badge v-if="getOutputProtocol(panel)?.is_native">
                   {{ $t("settings.protocol_native_badge") }}
                 </Badge>
               </span>

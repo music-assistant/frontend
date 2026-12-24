@@ -16,6 +16,7 @@ import {
   type MockInstance,
   vi,
 } from "vitest";
+import { HA_MAIN_WINDOW_NAME } from "@/helpers/embedded";
 import { createCodeChallenge } from "@/helpers/pkce";
 import { user } from "../fixtures/user";
 
@@ -58,12 +59,14 @@ vi.mock("@/plugins/api", async () => {
   // assignments to a plain { value } would never reach the watcher.
   const { ref } = await vi.importActual<typeof import("vue")>("vue");
   mocks.apiState = ref(mocks.apiState.value);
+  mocks.serverInfo = ref(mocks.serverInfo.value);
   return {
     ConnectionLostError: class ConnectionLostError extends Error {},
     ConnectionState: {
       AUTHENTICATED: "authenticated",
       AUTHENTICATING: "authenticating",
       AUTH_REQUIRED: "auth_required",
+      CONNECTED: "connected",
       DISCONNECTED: "disconnected",
       FAILED: "failed",
       RECONNECTING: "reconnecting",
@@ -647,6 +650,21 @@ describe("guest join login", () => {
     expect(mocks.routerReplace).toHaveBeenCalledWith({ name: "guest" });
   });
 
+  it("signs in as soon as server info arrives without advancing the clock", async () => {
+    vi.useFakeTimers();
+    setLocation("?remote=1");
+    mocks.getStoredRemoteId.mockReturnValue("ABCDEFGH1234512345ABCDEFGH");
+    mocks.getToken.mockReturnValue("stored-token");
+    const info = mocks.serverInfo.value;
+    mocks.serverInfo.value = null;
+    mountLogin();
+    await flushPromises();
+    expect(mocks.authenticateWithToken).not.toHaveBeenCalled();
+    mocks.serverInfo.value = info;
+    await flushPromises();
+    expect(mocks.authenticateWithToken).toHaveBeenCalledWith("stored-token");
+  });
+
   it("keeps a pending remote join through an API recovery timeout", async () => {
     const remoteId = "ABCDEFGH1234512345ABCDEFGH";
     setLocation("?remote=1");
@@ -908,6 +926,36 @@ describe("connection state changes", () => {
     wrapper.unmount();
   });
 
+  it("does not call the first Home Assistant connection a reconnect", async () => {
+    setLocation("hassio_ingress/server/");
+    mockHostedFrontend();
+    mocks.serverInfo.value = {
+      homeassistant_addon: true,
+      server_id: "server-id",
+    };
+    mocks.getCurrentUserInfo.mockReturnValue(new Promise(() => {}));
+    const wrapper = mountLogin();
+    await flushPromises();
+
+    mocks.apiState.value = "connected";
+
+    await flushPromises();
+    expect(wrapper.text()).toContain("Authenticating...");
+    expect(wrapper.text()).not.toContain("Reconnecting");
+    wrapper.unmount();
+  });
+
+  it("shows the reconnecting screen when mounted into a live connection", async () => {
+    mockStandaloneFrontend();
+    mocks.apiState.value = "connected";
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(wrapper.text()).toContain("Reconnecting");
+    wrapper.unmount();
+  });
+
   it("keeps explaining an ended guest session while the connection churns", async () => {
     mockStandaloneFrontend();
     sessionStorage.setItem("ma_guest_session_ended", "party");
@@ -933,6 +981,11 @@ describe("Home Assistant sign in", () => {
         command === "auth/providers" ? [{ provider_id: "homeassistant" }] : [],
       ),
     );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.name = "";
   });
 
   it("hides the button for a remote connection without an External URL", async () => {
@@ -969,6 +1022,35 @@ describe("Home Assistant sign in", () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain("Sign in with Home Assistant");
+  });
+
+  it("redirects a framed app as Home Assistant's main window", async () => {
+    const authorizationUrl = "https://ha.example.com/auth/authorize?state=x";
+    vi.spyOn(window, "top", "get").mockReturnValue({} as Window);
+    let nameAtRedirect: string | undefined;
+    const replaceLocation = vi
+      .spyOn(window.location, "replace")
+      .mockImplementation(() => {
+        nameAtRedirect = window.name;
+      });
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: authorizationUrl,
+    });
+    mockStandaloneFrontend();
+    const wrapper = mountLogin();
+    await flushPromises();
+    await wrapper.find("input").setValue("http://music-assistant.local:8095");
+    await wrapper.find("button").trigger("click");
+    await flushPromises();
+
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text().includes("Sign in with Home Assistant"))!
+      .trigger("click");
+    await flushPromises();
+
+    expect(replaceLocation).toHaveBeenCalledWith(authorizationUrl);
+    expect(nameAtRedirect).toBe(HA_MAIN_WINDOW_NAME);
   });
 });
 

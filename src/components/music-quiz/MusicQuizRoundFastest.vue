@@ -3,11 +3,11 @@
   <div role="status" class="contents">
     <p
       v-if="fastest"
-      class="bg-primary/10 text-foreground mx-auto flex w-fit max-w-full items-center gap-2 rounded-full px-4 py-2 font-semibold"
+      class="bg-primary/10 text-foreground mx-auto flex w-fit max-w-full items-center gap-[0.5em] rounded-full px-[1em] py-[0.5em] font-semibold"
       data-testid="round-fastest"
     >
       <Zap
-        class="size-4 shrink-0 text-yellow-600 dark:text-yellow-400"
+        class="size-[1em] shrink-0 text-yellow-600 dark:text-yellow-400"
         aria-hidden="true"
       />
       <span class="min-w-0 truncate">{{

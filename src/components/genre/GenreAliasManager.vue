@@ -5,24 +5,32 @@
       :menu-items="aliasToolbarMenuItems"
       @title-clicked="toggleAliasSection"
     />
-    <v-divider />
-    <v-list v-if="aliasSectionExpanded" :class="bodyPadding">
-      <ListItem
+    <Separator class="genre-management-separator" />
+    <ItemGroup v-if="aliasSectionExpanded" :class="bodyPadding">
+      <Item
         v-for="alias in aliases"
         :key="alias"
-        :link="canPromoteAlias(alias) && !operationInProgress"
+        class="min-h-10 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
+        :class="
+          canPromoteAlias(alias) && !operationInProgress
+            ? 'cursor-pointer hover:bg-foreground/[0.04]'
+            : ''
+        "
         @click="handleAliasClick(alias)"
       >
-        <template #prepend>
-          <Route :size="20" />
-        </template>
-        <template #title>{{ formatAliasName(alias) }}</template>
-        <template #append>
+        <Route :size="20" class="shrink-0" />
+        <ItemContent class="ms-8 min-w-0 gap-0 ps-1 pe-2.5">
+          <ItemTitle class="block w-full truncate">{{
+            formatAliasName(alias)
+          }}</ItemTitle>
+        </ItemContent>
+        <ItemActions class="gap-0">
           <Button
             v-if="canPromoteAlias(alias)"
             variant="ghost"
             size="icon-sm"
             :title="$t('promote_alias')"
+            :aria-label="$t('promote_alias')"
             :disabled="operationInProgress"
             @click.stop="confirmPromoteAlias(alias)"
           >
@@ -32,14 +40,15 @@
             variant="ghost"
             size="icon-sm"
             :title="$t('remove_alias')"
+            :aria-label="$t('remove_alias')"
             :disabled="operationInProgress"
             @click.stop="confirmRemoveAlias(alias)"
           >
             <Trash2 class="size-5" />
           </Button>
-        </template>
-      </ListItem>
-    </v-list>
+        </ItemActions>
+      </Item>
+    </ItemGroup>
   </section>
 
   <LinkAliasDialog
@@ -74,9 +83,17 @@ import CreateAliasDialog from "@/components/genre/CreateAliasDialog.vue";
 import LinkAliasDialog from "@/components/genre/LinkAliasDialog.vue";
 import PromoteAliasDialog from "@/components/genre/PromoteAliasDialog.vue";
 import RemoveAliasDialog from "@/components/genre/RemoveAliasDialog.vue";
-import ListItem from "@/components/ListItem.vue";
 import Toolbar, { ToolBarMenuItem } from "@/components/Toolbar.vue";
 import { Button } from "@/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
+import { useGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
 import { mappedAliases } from "@/helpers/genre";
 import { formatAliasName } from "@/helpers/utils";
@@ -113,8 +130,13 @@ const showPromoteDialog = ref(false);
 const aliasToRemove = ref<string | null>(null);
 const aliasToPromote = ref<string | null>(null);
 
+const genreTagsAsIs = useGenreTagsAsIs();
+
 const canPromoteAlias = (alias: string): boolean => {
-  return !props.existingGenreNames.has(alias.toLowerCase());
+  return (
+    genreTagsAsIs.value === false &&
+    !props.existingGenreNames.has(alias.toLowerCase())
+  );
 };
 
 const aliases = computed(() =>
@@ -126,20 +148,24 @@ const mappedAliasesTitle = computed(
 );
 
 const aliasToolbarMenuItems = computed<ToolBarMenuItem[]>(() => [
-  {
-    label: "link_alias",
-    icon: Link,
-    action: () => {
-      showLinkDialog.value = true;
-    },
-  },
-  {
-    label: "add_alias",
-    icon: Plus,
-    action: () => {
-      showCreateDialog.value = true;
-    },
-  },
+  ...(genreTagsAsIs.value !== false
+    ? []
+    : [
+        {
+          label: "link_alias",
+          icon: Link,
+          action: () => {
+            showLinkDialog.value = true;
+          },
+        },
+        {
+          label: "add_alias",
+          icon: Plus,
+          action: () => {
+            showCreateDialog.value = true;
+          },
+        },
+      ]),
   {
     label: "tooltip.collapse_expand",
     icon: aliasSectionExpanded.value ? ChevronUp : ChevronDown,

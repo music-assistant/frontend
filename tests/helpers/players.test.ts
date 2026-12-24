@@ -1,7 +1,10 @@
 import {
   canBeGroupMember,
   canEditPlayerGroup,
+  canHidePlayer,
   getAppProtocolName,
+  getGroupedWithLabel,
+  getGroupedWithPlayerId,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
   getPlayerIcon,
@@ -10,7 +13,8 @@ import {
   getSourceLabel,
   getSyncedPlayerCount,
   getWebPlayerName,
-  groupMemberPickerVisible,
+  groupControlsMemberVisible,
+  groupSettingsMemberVisible,
   isBuiltinPlayer,
   isPlayerGrouped,
   isSelectablePlayer,
@@ -359,6 +363,41 @@ describe("getWebPlayerName", () => {
   });
 });
 
+describe("getGroupedWithPlayerId", () => {
+  it("prefers the group player over the player it is synced to", () => {
+    expect(
+      getGroupedWithPlayerId(
+        createPlayer({ active_group: "group", synced_to: "leader" }),
+      ),
+    ).toBe("group");
+    expect(getGroupedWithPlayerId(createPlayer({ synced_to: "leader" }))).toBe(
+      "leader",
+    );
+  });
+
+  it("gives nothing for an ungrouped player", () => {
+    expect(getGroupedWithPlayerId(createPlayer())).toBeUndefined();
+  });
+});
+
+describe("getGroupedWithLabel", () => {
+  it("names the player it plays along with", () => {
+    api.players = {
+      leader: createPlayer({ player_id: "leader", name: "Living room" }),
+    };
+
+    expect(getGroupedWithLabel(createPlayer({ synced_to: "leader" }))).toBe(
+      "Grouped with Living room",
+    );
+  });
+
+  it("gives nothing when that player is not known", () => {
+    expect(
+      getGroupedWithLabel(createPlayer({ active_group: "group" })),
+    ).toBeUndefined();
+  });
+});
+
 describe("playerVisible", () => {
   it("hides a disabled player", () => {
     expect(playerVisible(createPlayer({ enabled: false }))).toBe(false);
@@ -409,12 +448,37 @@ describe("playerVisible", () => {
     expect(playerVisible(createPlayer({ hide_in_ui: true }))).toBe(false);
   });
 
+  it("keeps a grouped player that asks to be hidden hidden", () => {
+    const player = createPlayer({ synced_to: "leader", hide_in_ui: true });
+
+    expect(playerVisible(player, true)).toBe(false);
+  });
+
   it("lists an audio input only where sources are opted in", () => {
     const player = createPlayer({ type: PlayerType.SOURCE });
 
     expect(playerVisible(player)).toBe(false);
     expect(playerVisible(player, false, false, true)).toBe(true);
   });
+
+  it.each([
+    PlayerType.LIGHT,
+    PlayerType.DISPLAY,
+    PlayerType.VISUALIZER,
+    PlayerType.CONTROLLER,
+  ])("never lists an un-hidden %s player", (type) => {
+    const player = createPlayer({ type, hide_in_ui: false });
+
+    expect(playerVisible(player)).toBe(false);
+    expect(playerVisible(player, true, true, true)).toBe(false);
+  });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "lists a %s player",
+    (type) => {
+      expect(playerVisible(createPlayer({ type }))).toBe(true);
+    },
+  );
 
   it("lists a hidden audio input only while it needs setup", () => {
     const player = createPlayer({
@@ -494,7 +558,7 @@ describe("playerVisible", () => {
   });
 });
 
-describe("groupMemberPickerVisible", () => {
+describe("groupSettingsMemberVisible", () => {
   it("shows the private web player owned by this browser", () => {
     const player = createPlayer({
       player_id: "local-web-player",
@@ -503,7 +567,7 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = player.player_id;
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
   });
 
   it("shows the private companion player owned by this app", () => {
@@ -514,11 +578,11 @@ describe("groupMemberPickerVisible", () => {
     });
     store.companionPlayerId = player.player_id;
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
   });
 
   it("shows a hidden player, so it can still be grouped", () => {
-    expect(groupMemberPickerVisible(createPlayer({ hide_in_ui: true }))).toBe(
+    expect(groupSettingsMemberVisible(createPlayer({ hide_in_ui: true }))).toBe(
       true,
     );
   });
@@ -531,7 +595,7 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = "local-web-player";
 
-    expect(groupMemberPickerVisible(player)).toBe(false);
+    expect(groupSettingsMemberVisible(player)).toBe(false);
   });
 
   it("shows a private player once its owner unhides it", () => {
@@ -541,7 +605,53 @@ describe("groupMemberPickerVisible", () => {
     });
     webPlayer.player_id = "local-web-player";
 
-    expect(groupMemberPickerVisible(player)).toBe(true);
+    expect(groupSettingsMemberVisible(player)).toBe(true);
+  });
+});
+
+describe("groupControlsMemberVisible", () => {
+  it("offers a player that is not hidden", () => {
+    expect(groupControlsMemberVisible(createPlayer(), false)).toBe(true);
+  });
+
+  it("does not offer a hidden player to add", () => {
+    expect(
+      groupControlsMemberVisible(createPlayer({ hide_in_ui: true }), false),
+    ).toBe(false);
+  });
+
+  it("shows a hidden member, so it can be removed", () => {
+    const player = createPlayer({ hide_in_ui: true, private: true });
+
+    expect(groupControlsMemberVisible(player, true)).toBe(true);
+  });
+
+  it("offers the hidden player of this device", () => {
+    const player = createPlayer({
+      player_id: "local-web-player",
+      hide_in_ui: true,
+      private: true,
+    });
+    webPlayer.player_id = player.player_id;
+
+    expect(groupControlsMemberVisible(player, false)).toBe(true);
+  });
+});
+
+describe("canHidePlayer", () => {
+  it("leaves hiding a speaker or a light to the user", () => {
+    expect(canHidePlayer(createPlayer())).toBe(true);
+    expect(canHidePlayer(createPlayer({ type: PlayerType.LIGHT }))).toBe(true);
+  });
+
+  it("offers no choice for an audio input, which is always hidden", () => {
+    expect(canHidePlayer(createPlayer({ type: PlayerType.SOURCE }))).toBe(
+      false,
+    );
+  });
+
+  it("offers no choice for a player the server does not know", () => {
+    expect(canHidePlayer(undefined)).toBe(false);
   });
 });
 
@@ -588,6 +698,22 @@ describe("isSelectablePlayer", () => {
       false,
     );
   });
+
+  it.each([
+    PlayerType.LIGHT,
+    PlayerType.DISPLAY,
+    PlayerType.VISUALIZER,
+    PlayerType.CONTROLLER,
+  ])("rejects a %s player, even a fully set up one", (type) => {
+    expect(isSelectablePlayer(createPlayer({ type }))).toBe(false);
+  });
+
+  it.each([PlayerType.PLAYER, PlayerType.MULTI_CHANNEL, PlayerType.GROUP])(
+    "accepts a %s player",
+    (type) => {
+      expect(isSelectablePlayer(createPlayer({ type }))).toBe(true);
+    },
+  );
 
   it("rejects a player that still needs setup", () => {
     expect(
