@@ -21,6 +21,7 @@ const SPEAKER_STATE = "state";
 const SPEAKER_CHANNEL = "channel_setting";
 const SPEAKER_NAME = "display_name";
 const SPEAKER_ONLINE = "online";
+const SPEAKER_UNSUPPORTED = "unsupported";
 // the separator of the channels in the value of a speaker that plays more than one
 const CHANNEL_SEPARATOR = "||";
 // the channels a layout can have, in the order they show; a stream has another order
@@ -51,6 +52,8 @@ export interface MultiChannelSpeaker {
   number: number;
   name: string;
   online: boolean;
+  // connected, but its device no longer takes the channels it is on
+  unsupported: boolean;
   // the entry that holds the channel the speaker plays
   channel?: ConfigEntryUI;
   // the entries to show for the speaker, in the order the server gave them
@@ -467,11 +470,13 @@ export const groupSpeakerEntries = function (
     entries.find((entry) => entry.key === `speaker_${number}_${field}`);
   const speakers = new Map<number, MultiChannelSpeaker>();
   for (const number of getSpeakerNumbers(entries)) {
-    const state = valueOf(number, SPEAKER_STATE);
+    const stateEntry = valueOf(number, SPEAKER_STATE);
+    const state = stateEntry?.value ?? stateEntry?.default_value;
     speakers.set(number, {
       number,
       name: String(valueOf(number, SPEAKER_NAME)?.value ?? ""),
-      online: (state?.value ?? state?.default_value) === SPEAKER_ONLINE,
+      online: state === SPEAKER_ONLINE,
+      unsupported: state === SPEAKER_UNSUPPORTED,
       entries: [],
     });
   }

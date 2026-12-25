@@ -1274,6 +1274,7 @@
             "created": "{0} created",
             "speaker_online": "Online",
             "speaker_offline": "Offline",
+            "speaker_unsupported": "Can't play",
             "take_apart": "Take apart",
             "take_apart_title": "Take {0} apart?",
             "take_apart_confirmation": "{0} disappears, with its settings. Its speakers come back as players of their own, with default settings.",

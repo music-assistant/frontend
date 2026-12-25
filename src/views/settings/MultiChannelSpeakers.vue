@@ -26,13 +26,7 @@
               class="size-2 rounded-full"
               :class="speaker.online ? 'bg-emerald-500' : 'bg-warning'"
             ></span>
-            {{
-              $t(
-                speaker.online
-                  ? "settings.multi_channel.speaker_online"
-                  : "settings.multi_channel.speaker_offline",
-              )
-            }}
+            {{ $t(`settings.multi_channel.speaker_${getState(speaker)}`) }}
           </span>
         </span>
       </AccordionTrigger>
@@ -122,6 +116,11 @@ const getChannelTitle = function (speaker: MultiChannelSpeaker): string {
   if (!channel) return "";
   const option = channel.options.find(({ value }) => value === channel.value);
   return option?.title ?? getChannelsLabel(getSpeakerChannels(speaker));
+};
+
+const getState = function (speaker: MultiChannelSpeaker): string {
+  if (speaker.online) return "online";
+  return speaker.unsupported ? "unsupported" : "offline";
 };
 
 // a speaker that moves to the channel of another one swaps with it, which is what

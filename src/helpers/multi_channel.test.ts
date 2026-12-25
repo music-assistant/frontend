@@ -588,6 +588,24 @@ describe("groupSpeakerEntries", () => {
     expect(speakers[1].channel?.key).toBe("speaker_1_channel_setting");
   });
 
+  it("tells a speaker that can not play its channels from one that is offline", () => {
+    const entries = [
+      ...speakerEntries(1, "Studio left", "front_left", "offline"),
+      ...speakerEntries(2, "Studio", "front_center||lfe", "unsupported"),
+    ];
+
+    const { speakers } = groupSpeakerEntries(entries, entries);
+
+    expect(
+      speakers.map(({ online, unsupported }) => ({ online, unsupported })),
+    ).toEqual([
+      { online: false, unsupported: false },
+      { online: false, unsupported: true },
+    ]);
+    // the row says why the speaker does not play
+    expect(speakers[1].entries[0].key).toBe("speaker_2_state");
+  });
+
   it("follows a channel picked but not saved yet", () => {
     const record = setRecord();
     record.entries.find((e) => e.key === "speaker_1_channel_setting")!.value =

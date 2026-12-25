@@ -35,6 +35,16 @@ describe("MultiChannelSpeakers", () => {
     ]);
   });
 
+  it("says a speaker can not play when it does not take its channels", () => {
+    const wrapper = mountSpeakers([
+      { ...speaker(1, "Studio left", "front_left", false), unsupported: true },
+    ]);
+
+    expect(rows(wrapper)).toEqual([
+      ["Left", "Studio left", "settings.multi_channel.speaker_unsupported"],
+    ]);
+  });
+
   it("opens a row to the entries of its speaker", async () => {
     const wrapper = mountSpeakers([
       speaker(1, "Studio left", "front_left", true),
@@ -233,6 +243,7 @@ function speaker(
     number,
     name,
     online,
+    unsupported: false,
     channel: channelEntry,
     entries: [
       channelEntry,
