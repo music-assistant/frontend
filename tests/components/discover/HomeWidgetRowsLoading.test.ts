@@ -33,6 +33,8 @@ vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 vi.mock("@/plugins/breakpoint", () => ({ getBreakpointValue: () => false }));
 vi.mock("@/composables/useOrderedPlayers", () => ({
   useOrderedPlayers: () => ref([]),
+  useShowActivePlayersFirst: () => ref(true),
+  useShowSelectedPlayerFirst: () => ref(true),
 }));
 vi.mock("@/helpers/navigation", () => ({ returnedByHistory: () => false }));
 vi.mock("vue-router", async (importOriginal) => ({
