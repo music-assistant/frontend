@@ -65,6 +65,7 @@ const ALL_SECTIONS: StatisticsSection[] = [
 ];
 const LISTENING_SECTIONS: StatisticsSection[] = [
   "audiobookPodcastListeningOverTime",
+  "finishedAudiobooks",
   "audiobookListeningTime",
   "podcastListeningTime",
   "authorListeningTime",
@@ -214,7 +215,7 @@ describe("useStatistics", () => {
     },
   );
 
-  it("loads the audiobook, podcast and radio listening time of the period", async () => {
+  it("loads the finished books and the audiobook, podcast and radio listening time of the period", async () => {
     const users = { users: ["alice"] };
     setupStatistics(LISTENING_SECTIONS, true, undefined, users);
     await flushPromises();
@@ -222,6 +223,12 @@ describe("useStatistics", () => {
     expect(api.getListeningTimeOverTime).toHaveBeenCalledExactlyOnceWith(
       "week",
       "day",
+      users,
+    );
+    expect(api.getTopItems).toHaveBeenCalledExactlyOnceWith(
+      MediaType.AUDIOBOOK,
+      "week",
+      500,
       users,
     );
     expect(api.getListeningTime.mock.calls).toEqual([

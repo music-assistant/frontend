@@ -35,6 +35,8 @@ export const TOP_RADIO_STATIONS_LIMIT = 5;
  * are taken from every genre rather than only the top ten.
  */
 export const GENRE_DISTRIBUTION_LIMIT = 500;
+/** The server's cap on statistics results, as the finished books are counted. */
+export const FINISHED_AUDIOBOOKS_LIMIT = 500;
 /** Waits for a burst of finished tracks to settle before refreshing. */
 export const PLAYLOG_REFRESH_DEBOUNCE_MS = 5000;
 /** Other apps can sync their progress every few seconds. */
@@ -60,6 +62,7 @@ export interface StatisticsData {
   decadeDistribution: StatisticsDistributionItem[];
   // seconds per bucket
   audiobookPodcastListeningOverTime: StatisticsTimeSeriesPoint[];
+  finishedAudiobooks: StatisticsTopItemResult[];
   audiobookListeningTime: StatisticsListeningTimeItem[];
   podcastListeningTime: StatisticsListeningTimeItem[];
   authorListeningTime: StatisticsListeningTimeItem[];
@@ -111,6 +114,13 @@ const REQUESTS: StatisticsRequests = {
       ),
       period,
     ),
+  finishedAudiobooks: (period, _limit, users) =>
+    api.getTopItems(
+      MediaType.AUDIOBOOK,
+      period,
+      FINISHED_AUDIOBOOKS_LIMIT,
+      users,
+    ),
   audiobookListeningTime: (period, _limit, users) =>
     api.getListeningTime(period, "audiobook", DISTRIBUTION_LIMIT, users),
   podcastListeningTime: (period, _limit, users) =>
@@ -136,6 +146,7 @@ const emptyData = (): StatisticsData => ({
   genreDistribution: [],
   decadeDistribution: [],
   audiobookPodcastListeningOverTime: [],
+  finishedAudiobooks: [],
   audiobookListeningTime: [],
   podcastListeningTime: [],
   authorListeningTime: [],

@@ -110,6 +110,7 @@ const emptyData = (): StatisticsData => ({
   genreDistribution: [],
   decadeDistribution: [],
   audiobookPodcastListeningOverTime: [],
+  finishedAudiobooks: [],
   audiobookListeningTime: [],
   podcastListeningTime: [],
   authorListeningTime: [],
@@ -225,7 +226,7 @@ describe("StatisticsView", () => {
 
     const options = useStatistics.mock.calls[0][0];
     expect(options.period.value).toBe("month");
-    expect(options.sections).toHaveLength(13);
+    expect(options.sections).toHaveLength(14);
   });
 
   it("shows the empty state of each section when nothing was played", () => {
