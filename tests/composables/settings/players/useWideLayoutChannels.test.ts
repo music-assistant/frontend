@@ -8,7 +8,8 @@ import {
 import { flushPromises } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, ref } from "vue";
-import { WIDE_LAYOUTS } from "../../../../tests/fixtures/multiChannelLayouts";
+import { WIDE_LAYOUTS } from "../../../fixtures/multiChannelLayouts";
+import { player as makePlayer } from "../../../fixtures/player";
 
 const { apiMock } = vi.hoisted(() => ({
   apiMock: { getMultiChannelLayouts: vi.fn(), getProvider: vi.fn() },
@@ -81,5 +82,5 @@ describe("useWideLayoutChannels", () => {
 });
 
 function set(layout: ChannelLayout, provider = "sendspin"): Player {
-  return { provider, channel_layout: layout } as Player;
+  return makePlayer({ provider, channel_layout: layout });
 }
