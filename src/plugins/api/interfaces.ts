@@ -2424,9 +2424,8 @@ export interface AuthProvider {
   requires_redirect: boolean;
   // whether a sign-in can return to the remote app; servers before schema 87 omit it
   supports_remote_app?: boolean;
-  // the label the admin gave the method; older servers omit it
+  // the name and icon of the method; the username and password method has neither
   name?: string;
-  // the icon of the method; older servers omit it
   icon?: string;
 }
 

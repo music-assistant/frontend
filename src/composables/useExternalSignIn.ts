@@ -5,7 +5,6 @@ import {
   getExternalLoginReturnPath,
   savePendingExternalLogin,
 } from "@/helpers/external_login";
-import { hasHomeAssistantIngressPath } from "@/helpers/ingress";
 import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
 import { isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
@@ -63,15 +62,12 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
         !!api.serverInfo.value?.external_url),
   );
   // The methods to offer a button for, in the server's order. Only Home
-  // Assistant can return to the remote app, and the server refuses the others
-  // through Home Assistant Ingress.
+  // Assistant can return to the remote app.
   const signInMethods = computed(() =>
     authProviders.value.filter((provider) =>
       provider.provider_id === HOME_ASSISTANT_PROVIDER_ID
         ? hasHomeAssistantAuth.value
-        : provider.requires_redirect &&
-          !isRemoteConnection.value &&
-          !hasHomeAssistantIngressPath(),
+        : provider.requires_redirect && !isRemoteConnection.value,
     ),
   );
   // the provider_id of the method being signed in with, from its start on

@@ -1426,14 +1426,6 @@ describe("the sign-in method buttons", () => {
     expect(labels(wrapper)).toEqual([]);
   });
 
-  it("gives a method without a name a general label", async () => {
-    mockMethods({ ...pocketId, name: undefined, icon: undefined });
-
-    const wrapper = await mountDirect();
-
-    expect(labels(wrapper)).toEqual(["Sign in another way"]);
-  });
-
   it("offers only Home Assistant over Remote Access", async () => {
     mockMethods(pocketId, { ...homeAssistant, supports_remote_app: true });
     setLocation(`?remote_id=${remoteId}`, "https://app.music-assistant.io");
@@ -1444,7 +1436,7 @@ describe("the sign-in method buttons", () => {
     expect(labels(wrapper)).toEqual(["Sign in with Home Assistant"]);
   });
 
-  it("offers no other method through Home Assistant Ingress", async () => {
+  it("offers every method for a standalone server behind ingress", async () => {
     mockMethods(pocketId, homeAssistant);
     setLocation("hassio_ingress/server/");
     mockHostedFrontend();
@@ -1453,7 +1445,10 @@ describe("the sign-in method buttons", () => {
 
     await flushPromises();
     expect(wrapper.text()).toContain("Username");
-    expect(labels(wrapper)).toEqual(["Sign in with Home Assistant"]);
+    expect(labels(wrapper)).toEqual([
+      "Sign in with Pocket ID",
+      "Sign in with Home Assistant",
+    ]);
   });
 
   it("shows the spinner on the pressed button only", async () => {

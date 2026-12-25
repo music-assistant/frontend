@@ -28,19 +28,15 @@ const isHomeAssistant = computed(
   () => props.method.provider_id === HOME_ASSISTANT_PROVIDER_ID,
 );
 
-const label = computed(() => {
-  if (isHomeAssistant.value) {
-    return t("login.sign_in_with_ha", "Sign in with Home Assistant");
-  }
-  if (props.method.name) {
-    return t(
-      "login.sign_in_with",
-      { name: props.method.name },
-      "Sign in with {name}",
-    );
-  }
-  return t("login.sign_in_another_way", "Sign in another way");
-});
+const label = computed(() =>
+  isHomeAssistant.value
+    ? t("login.sign_in_with_ha", "Sign in with Home Assistant")
+    : t(
+        "login.sign_in_with",
+        { name: props.method.name },
+        "Sign in with {name}",
+      ),
+);
 </script>
 
 <template>
