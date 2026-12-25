@@ -800,11 +800,11 @@ function startFlow(evt: SetupFlowDialogEvent): Promise<SetupFlowStep> {
 function applyStep(newStep: SetupFlowStep) {
   const prevFlowId = step.value?.flow_id;
   const prevStepId = step.value?.step_id;
+  const sameStep =
+    prevFlowId === newStep.flow_id && prevStepId === newStep.step_id;
   // only a real step change invalidates in-flight requests: the same step being
   // re-served (reconcile, validation errors) must not discard their responses
-  if (prevFlowId !== newStep.flow_id || prevStepId !== newStep.step_id) {
-    stepSeq++;
-  }
+  if (!sameStep) stepSeq++;
   step.value = newStep;
 
   // subscribe to push updates for non-terminal flows (external/progress advance this way)
@@ -844,19 +844,15 @@ function applyStep(newStep: SetupFlowStep) {
 
   if (newStep.type === FlowStepType.FORM) {
     // preserve typed values when the same form is re-served with validation errors
-    const sameForm =
-      prevFlowId === newStep.flow_id && prevStepId === newStep.step_id;
-    buildForm(newStep, sameForm);
-    if (!sameForm) {
-      nextTick(startAtTop);
-    }
+    buildForm(newStep, sameStep);
   } else {
     formEntries.value = [];
   }
+  if (!sameStep) nextTick(startAtTop);
 }
 
-// move focus into the fresh form for keyboard/screen-reader users, without scrolling to
-// it: the text at the top explains the fields and can fill the whole dialog
+// show a new step from its top, where its text is. On a form, also move focus into it for
+// keyboard/screen-reader users, without scrolling to it: the text can fill the whole dialog
 function startAtTop() {
   if (bodyRef.value) bodyRef.value.scrollTop = 0;
   formRef.value

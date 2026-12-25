@@ -827,6 +827,28 @@ describe("SetupFlowDialog guidance", () => {
     focus.mockRestore();
   });
 
+  it.each([FlowStepType.EXTERNAL, FlowStepType.PROGRESS])(
+    "shows the text of a following %s step from the top",
+    async (type) => {
+      apiMock.submitSetupFlow.mockResolvedValue({
+        ...formStep(),
+        step_id: "next",
+        type,
+      });
+      const wrapper = await mountStep(
+        formStep([entry({ key: "server", type: ConfigEntryType.STRING })]),
+      );
+      const body = wrapper.get(".overflow-y-auto").element;
+      body.scrollTop = 200;
+
+      await wrapper.get("form").trigger("submit");
+      await flushPromises();
+
+      expect(wrapper.find("form").exists()).toBe(false);
+      expect(body.scrollTop).toBe(0);
+    },
+  );
+
   it("focuses the first field of a step that is pushed ahead of the response", async () => {
     let push: (step: SetupFlowStep) => void = () => {};
     apiMock.subscribeSetupFlow.mockImplementation((_flowId, callback) => {
