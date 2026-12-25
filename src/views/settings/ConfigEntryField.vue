@@ -1,5 +1,5 @@
 <template>
-  <div class="min-w-0 flex-1" :data-field-kind="kind">
+  <div ref="fieldRef" class="min-w-0 flex-1" :data-field-kind="kind">
     <div v-if="kind === 'divider'" class="py-2">
       <Separator />
       <span v-if="confEntry.label" class="mt-3 block text-sm font-semibold">
@@ -98,7 +98,7 @@
       clearable
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
       @toggle-password="emit('togglePassword')"
     />
 
@@ -143,7 +143,7 @@
       :hint-id="hintId"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <TextField
@@ -159,7 +159,7 @@
       :error="shownError"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <IconField
@@ -181,7 +181,7 @@
       :error="shownError"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <TextAreaField
@@ -193,7 +193,7 @@
       :required="confEntry.required"
       :error="shownError"
       @update:value="onUpdateValue($event)"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <TextField
@@ -209,7 +209,7 @@
       clearable
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <!-- a field with its label above the control has its help between the two -->
@@ -253,7 +253,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import AdvancedTag from "./fields/AdvancedTag.vue";
 import AlertField from "./fields/AlertField.vue";
 import FieldHelp from "./fields/FieldHelp.vue";
@@ -339,6 +339,14 @@ const validation = useConfigFieldValidation(
     isRequiredValueMissing(props.confEntry, kind.value),
   () => $t("auth.field_required"),
 );
+
+const fieldRef = useTemplateRef<HTMLElement>("fieldRef");
+
+const onBlur = () => {
+  // the window lost the focus: the field still has it once the user is back
+  if (fieldRef.value?.contains(document.activeElement)) return;
+  validation.touch();
+};
 
 // one reason at a time: a value that is missing now outdates what the server said
 const shownError = computed(() => validation.error.value ?? props.error);

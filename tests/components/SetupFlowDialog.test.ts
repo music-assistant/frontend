@@ -803,22 +803,198 @@ describe("SetupFlowDialog guidance", () => {
     expect(docsLink(wrapper).exists()).toBe(false);
   });
 
-  // leaving the field shows its error, which moves what is pressed away
-  it("keeps the focus in the field when the toggle or the documentation is pressed", async () => {
-    apiMock.getProviderManifest.mockReturnValue(documentedManifest());
-    const wrapper = await mountStep(formStep([advancedEntry()]));
+  it("starts a new step at its text, with the focus in the first field", async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    const next = {
+      ...formStep([entry({ key: "token", type: ConfigEntryType.STRING })]),
+      step_id: "token",
+    };
+    apiMock.submitSetupFlow.mockResolvedValue(next);
+    const wrapper = await mountStep(
+      formStep([entry({ key: "server", type: ConfigEntryType.STRING })]),
+      { ConfigEntryRow: { template: "<input />" } },
+    );
+    const body = wrapper.get(".overflow-y-auto").element;
+    body.scrollTop = 200;
+    focus.mockClear();
 
-    for (const element of [
-      advancedToggle(wrapper).element,
-      docsLink(wrapper).element,
-    ]) {
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(body.scrollTop).toBe(0);
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(focus.mock.contexts[0]).toBe(wrapper.get("input").element);
+    focus.mockRestore();
+  });
+
+  it("focuses the first field of a step that is pushed ahead of the response", async () => {
+    let push: (step: SetupFlowStep) => void = () => {};
+    apiMock.subscribeSetupFlow.mockImplementation((_flowId, callback) => {
+      push = callback;
+      return vi.fn();
+    });
+    const next = {
+      ...formStep([entry({ key: "token", type: ConfigEntryType.STRING })]),
+      step_id: "token",
+    };
+    let respond: (step: SetupFlowStep) => void = () => {};
+    apiMock.submitSetupFlow.mockReturnValue(
+      new Promise((resolve) => (respond = resolve)),
+    );
+    const wrapper = await mountStep(
+      formStep([entry({ key: "server", type: ConfigEntryType.STRING })]),
+      {
+        ConfigEntryRow: {
+          props: ["disabled"],
+          template: "<input :disabled='disabled' />",
+        },
+      },
+    );
+    // a disabled field can not take the focus
+    const focused: boolean[] = [];
+    const focus = vi
+      .spyOn(HTMLElement.prototype, "focus")
+      .mockImplementation(function (this: HTMLElement) {
+        focused.push(!(this as HTMLInputElement).disabled);
+      });
+
+    await wrapper.get("form").trigger("submit");
+    push(next);
+    await flushPromises();
+    expect(focused).toEqual([false]);
+
+    respond(next);
+    await flushPromises();
+    expect(focused).toEqual([false, true]);
+    focus.mockRestore();
+  });
+
+  it("stays where it is when the step comes back with an error", async () => {
+    const step = formStep([
+      entry({ key: "server", type: ConfigEntryType.STRING }),
+    ]);
+    apiMock.submitSetupFlow.mockResolvedValue({
+      ...step,
+      errors: { server: "Refused" },
+    });
+    const wrapper = await mountStep(step);
+    const body = wrapper.get(".overflow-y-auto").element;
+    body.scrollTop = 200;
+
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(body.scrollTop).toBe(200);
+  });
+
+  describe("a press in the step", () => {
+    // whether the field that has the focus loses it to what is pressed
+    const leavesField = (element: Element) => {
       const press = new MouseEvent("mousedown", {
         bubbles: true,
         cancelable: true,
       });
       element.dispatchEvent(press);
-      expect(press.defaultPrevented).toBe(true);
-    }
+      return !press.defaultPrevented;
+    };
+
+    const mountPressable = () => {
+      apiMock.getProviderManifest.mockReturnValue(documentedManifest());
+      return mountStep(
+        {
+          ...formStep([advancedEntry()]),
+          description: "Get a token",
+          copy_text: "https://example.com/callback",
+        },
+        {
+          MarkdownText: {
+            template:
+              "<p data-testid='text'>Get a <a href='https://example.com'><b>token</b></a></p>",
+          },
+        },
+      );
+    };
+
+    it.each([
+      ["a link in the text", "[data-testid='text'] b"],
+      ["the documentation", "[data-testid='setup-flow-documentation']"],
+      ["the copy button", "[aria-label='settings.setup_flow.copy']"],
+      ["the advanced toggle", "advanced-settings-toggle-stub"],
+    ])("on %s keeps the focus in the field", async (_name, selector) => {
+      const wrapper = await mountPressable();
+
+      expect(leavesField(wrapper.get(selector).element)).toBe(false);
+    });
+
+    // whether an empty field notices that it loses the focus
+    const noticesBlur = async (options: {
+      pressed: boolean;
+      value?: string;
+      next: (wrapper: VueWrapper) => Element | null;
+    }) => {
+      const onBlur = vi.fn();
+      const wrapper = await mountStep(
+        formStep([entry({ key: "server", type: ConfigEntryType.STRING })]),
+        {
+          ConfigEntryRow: {
+            setup: () => ({ value: options.value ?? "" }),
+            template: "<div><input :value='value' /></div>",
+          },
+        },
+      );
+      // no pointer to press with here, so say what the browser would
+      vi.spyOn(
+        wrapper.get(".overflow-y-auto").element,
+        "matches",
+      ).mockReturnValue(options.pressed);
+      const { element } = wrapper.get("input");
+      element.addEventListener("blur", onBlur);
+      element.dispatchEvent(
+        new FocusEvent("blur", { relatedTarget: options.next(wrapper) }),
+      );
+      return onBlur.mock.calls.length === 1;
+    };
+    const dialogItself = (wrapper: VueWrapper) =>
+      wrapper.get("dialog-content-stub").element;
+
+    it.each([
+      ["the dialog", dialogItself],
+      ["nothing", () => null],
+    ])(
+      "on the text is no reason to flag an empty field when %s takes the focus",
+      async (_name, next) => {
+        expect(await noticesBlur({ pressed: true, next })).toBe(false);
+      },
+    );
+
+    it.each([
+      [
+        "another control takes the focus",
+        {
+          pressed: true,
+          next: (wrapper: VueWrapper) => wrapper.get("button").element,
+        },
+      ],
+      [
+        "the press was outside the step",
+        { pressed: false, next: dialogItself },
+      ],
+      [
+        "the field holds a value",
+        { pressed: true, value: "abc", next: dialogItself },
+      ],
+    ])("leaves the field when %s", async (_name, options) => {
+      expect(await noticesBlur(options)).toBe(true);
+    });
+
+    it.each([
+      ["the text, which can be selected", "[data-testid='text']"],
+      ["the text to copy, which can be selected", "code"],
+    ])("on %s goes its usual way", async (_name, selector) => {
+      const wrapper = await mountPressable();
+
+      expect(leavesField(wrapper.get(selector).element)).toBe(true);
+    });
   });
 });
 
@@ -1712,19 +1888,19 @@ function documentedManifest() {
   return providerManifest({ documentation: "https://example.com/docs" });
 }
 
-function mountDocumented() {
+function mountDocumented(stubs: Record<string, object> = {}) {
   return shallowMount(SetupFlowDialog, {
     global: {
       renderStubDefaultSlot: true,
-      stubs: { SetupFlowDocsLink: false },
+      stubs: { SetupFlowDocsLink: false, ...stubs },
     },
   });
 }
 
 // a step of the reconfigure flow of a provider
-async function mountStep(step: SetupFlowStep) {
+async function mountStep(step: SetupFlowStep, stubs?: Record<string, object>) {
   apiMock.reconfigureProvider.mockResolvedValue(step);
-  const wrapper = mountDocumented();
+  const wrapper = mountDocumented(stubs);
 
   await launchSetupFlow?.({
     kind: "reconfigure",

@@ -1,5 +1,6 @@
 import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { createVuetify } from "vuetify";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
@@ -676,6 +677,73 @@ describe("ConfigEntryField", () => {
     });
 
     expect(wrapper.emitted("update:value")).toEqual([[null]]);
+    expect(wrapper.text()).toContain("auth.field_required");
+  });
+});
+
+describe("ConfigEntryField that must be filled in", () => {
+  const REQUIRED_FIELDS: [string, ConfigEntryUI, string][] = [
+    ["text", entry({ key: "name", type: ConfigEntryType.STRING }), "input"],
+    [
+      "secret",
+      entry({ key: "token", type: ConfigEntryType.SECURE_STRING }),
+      "input",
+    ],
+    ["number", entry({ key: "port", type: ConfigEntryType.INTEGER }), "input"],
+    [
+      "text area",
+      entry({
+        key: "notes",
+        type: ConfigEntryType.STRING,
+        format: "multiline",
+      }),
+      "textarea",
+    ],
+    [
+      "list of values",
+      entry({ key: "ips", type: ConfigEntryType.STRING, multi_value: true }),
+      "input",
+    ],
+    ["dropdown", { ...dropdownEntry(), value: null }, '[role="combobox"]'],
+  ];
+
+  it.each(REQUIRED_FIELDS)(
+    "flags a %s field once it is left, not when the window loses the focus",
+    async (_name, confEntry, control) => {
+      const wrapper = mount(ConfigEntryField, {
+        attachTo: document.body,
+        props: {
+          confEntry: { ...confEntry, required: true },
+          showPasswordValues: false,
+        },
+        global: { plugins: [vuetify] },
+      });
+      const { element } = wrapper.get<HTMLElement>(control);
+      element.focus();
+
+      // another tab or window: the field gets a blur and stays the active element
+      element.dispatchEvent(new FocusEvent("blur"));
+      await nextTick();
+      expect(document.activeElement).toBe(element);
+      expect(wrapper.text()).not.toContain("auth.field_required");
+
+      element.blur();
+      await nextTick();
+      expect(wrapper.text()).toContain("auth.field_required");
+      wrapper.unmount();
+    },
+  );
+
+  it("flags a dropdown that is closed without a pick", async () => {
+    const wrapper = mountField({
+      ...dropdownEntry(),
+      required: true,
+      value: null,
+    });
+
+    wrapper.getComponent({ name: "Select" }).vm.$emit("update:open", false);
+    await nextTick();
+
     expect(wrapper.text()).toContain("auth.field_required");
   });
 });

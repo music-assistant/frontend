@@ -27,7 +27,12 @@
       </DialogHeader>
 
       <!-- Body -->
-      <div class="min-h-[120px] flex-1 overflow-y-auto px-5 py-5">
+      <div
+        ref="bodyRef"
+        class="min-h-[120px] flex-1 overflow-y-auto px-5 py-5"
+        @mousedown="keepFocusInField"
+        @blur.capture="ignorePressOnText"
+      >
         <Alert
           v-if="dependencyNotice"
           variant="info"
@@ -67,7 +72,7 @@
             v-if="step.copy_text"
             class="mb-4 flex w-full max-w-full items-center gap-2 rounded-md border px-3 py-2"
           >
-            <code class="min-w-0 flex-1 break-all font-mono text-sm">{{
+            <code class="min-w-0 flex-1 break-words font-mono text-sm">{{
               step.copy_text
             }}</code>
             <Button
@@ -77,6 +82,7 @@
               class="shrink-0"
               :aria-label="$t('settings.setup_flow.copy')"
               :title="$t('settings.setup_flow.copy')"
+              data-keep-focus
               @click="copyExternalText"
             >
               <Copy :size="16" />
@@ -95,14 +101,12 @@
               @update:value="onValueUpdate(entry, $event)"
               @toggle-password="showPasswordValues = !showPasswordValues"
             />
-            <!-- pressing the toggle or the link below keeps the focus in the field:
-                 leaving it can show its error, which moves them from under the pointer -->
             <AdvancedSettingsToggle
               v-if="showAdvancedToggle"
               :show-advanced-settings="showAdvancedSettings"
               test-id="setup-flow-advanced-settings"
               class="mb-6"
-              @mousedown.prevent
+              data-keep-focus
               @update:show-advanced-settings="onToggleAdvanced"
             />
             <!-- enables implicit (Enter) submission on multi-field forms -->
@@ -131,7 +135,7 @@
               v-if="step.copy_text"
               class="flex w-full max-w-full items-center gap-2 rounded-md border px-3 py-2"
             >
-              <code class="min-w-0 flex-1 break-all font-mono text-sm">{{
+              <code class="min-w-0 flex-1 break-words font-mono text-sm">{{
                 step.copy_text
               }}</code>
               <Button
@@ -320,7 +324,6 @@
           v-if="documentedDomain"
           :domain="documentedDomain"
           class="mt-4"
-          @mousedown.prevent
         />
       </div>
 
@@ -486,6 +489,7 @@ const dependents = ref<ProviderManifest[]>([]);
 // on the server's clock, since the step's `expires_at` is a server timestamp
 const now = ref(serverNow());
 
+const bodyRef = ref<HTMLElement | null>(null);
 const formRef = ref<HTMLFormElement | null>(null);
 
 const {
@@ -844,16 +848,20 @@ function applyStep(newStep: SetupFlowStep) {
       prevFlowId === newStep.flow_id && prevStepId === newStep.step_id;
     buildForm(newStep, sameForm);
     if (!sameForm) {
-      // move focus into the fresh form for keyboard/screen-reader users
-      nextTick(() => {
-        formRef.value
-          ?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")
-          ?.focus();
-      });
+      nextTick(startAtTop);
     }
   } else {
     formEntries.value = [];
   }
+}
+
+// move focus into the fresh form for keyboard/screen-reader users, without scrolling to
+// it: the text at the top explains the fields and can fill the whole dialog
+function startAtTop() {
+  if (bodyRef.value) bodyRef.value.scrollTop = 0;
+  formRef.value
+    ?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")
+    ?.focus({ preventScroll: true });
 }
 
 /**
@@ -1019,6 +1027,7 @@ async function submit() {
   busy.value = true;
   const flowId = step.value.flow_id;
   const seq = stepSeq;
+  let pushedAhead = false;
   try {
     let nextStep = await api.submitSetupFlow(flowId, values);
     // where Sendspin Sync can not run, go straight on with the other option
@@ -1026,12 +1035,15 @@ async function submit() {
     if (answer) nextStep = await api.submitSetupFlow(flowId, answer);
     // the dialog may have been closed, a new flow started, or a pushed update
     // already advanced us past this step while the request ran
-    if (!open.value || seq !== stepSeq) return;
-    applyStep(nextStep);
+    if (!open.value) return;
+    pushedAhead = seq !== stepSeq;
+    if (!pushedAhead) applyStep(nextStep);
   } catch (err) {
     toast.error(String(err));
   } finally {
     busy.value = false;
+    // the fields of a pushed step were disabled until now and could not take the focus
+    if (pushedAhead) nextTick(startAtTop);
   }
 }
 
@@ -1054,6 +1066,24 @@ function openExternal() {
   a.setAttribute("target", "_blank");
   a.setAttribute("rel", "noopener");
   a.click();
+}
+
+// a link or button that helps to fill the step in is no reason to leave the field: that
+// can show its error, which also moves what is pressed from under the pointer
+function keepFocusInField(event: MouseEvent) {
+  const target = event.target as Element;
+  if (target.closest("a, [data-keep-focus]")) event.preventDefault();
+}
+
+// pressing the text of the step, to select it, does not leave an empty field either;
+// only the dialog itself can take the focus then
+function ignorePressOnText(event: FocusEvent) {
+  const field = event.target as HTMLInputElement;
+  const next = event.relatedTarget as Element | null;
+  const pressed = (event.currentTarget as Element).matches(":active");
+  if (pressed && !field.value && (!next || next.contains(field))) {
+    event.stopPropagation();
+  }
 }
 
 async function copyExternalText() {
