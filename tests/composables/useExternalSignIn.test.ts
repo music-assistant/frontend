@@ -157,6 +157,31 @@ describe("starting a sign-in", () => {
   });
 });
 
+describe("a sign-in that fails to start without a reason", () => {
+  it.each([
+    {
+      provider: homeAssistant,
+      message: "Failed to start Home Assistant authentication.",
+    },
+    {
+      provider: otherProvider,
+      message: "Couldn't start the sign-in. Please try again.",
+    },
+  ])(
+    "names no other method for $provider.provider_id",
+    async ({ provider, message }) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks.startAuthorization.mockRejectedValue("timed out");
+      const { options, signIn } = setup();
+
+      await signIn.startExternalLogin(provider.provider_id);
+
+      expect(options.loginError.value).toBe(message);
+      expect(signIn.startedProviderId.value).toBeNull();
+    },
+  );
+});
+
 describe("completing a sign-in", () => {
   it("exchanges the returned code on the server it was started on", async () => {
     const signedInUser = user({ username: "marcel" });

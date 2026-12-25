@@ -61,6 +61,17 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
         canReturnToRemoteApp(HOME_ASSISTANT_PROVIDER_ID) ||
         !!api.serverInfo.value?.external_url),
   );
+  // The methods to offer a button for, in the server's order. Only Home
+  // Assistant can return to the remote app.
+  const signInMethods = computed(() =>
+    authProviders.value.filter((provider) =>
+      provider.provider_id === HOME_ASSISTANT_PROVIDER_ID
+        ? hasHomeAssistantAuth.value
+        : provider.requires_redirect && !isRemoteConnection.value,
+    ),
+  );
+  // the provider_id of the method being signed in with, from its start on
+  const startedProviderId = ref<string | null>(null);
 
   /** Load the sign-in methods of the connected server into authProviders. */
   const fetchAuthProviders = async () => {
@@ -101,6 +112,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
    */
   const startExternalLogin = async (providerId: string) => {
     isAuthenticating.value = true;
+    startedProviderId.value = providerId;
     loginError.value = null;
 
     try {
@@ -134,15 +146,11 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
       }
       window.location.replace(authorizationUrl);
     } catch (error) {
-      console.error("[Login] Failed to start Home Assistant OAuth:", error);
+      console.error(`[Login] Failed to start sign-in ${providerId}:`, error);
       loginError.value =
-        error instanceof Error
-          ? error.message
-          : t(
-              "login.error_oauth_failed",
-              "Failed to start Home Assistant authentication.",
-            );
+        error instanceof Error ? error.message : startErrorMessage(providerId);
       isAuthenticating.value = false;
+      startedProviderId.value = null;
     }
   };
 
@@ -156,6 +164,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
    */
   const completeExternalLogin = async (result: ExternalLoginResult) => {
     isAuthenticating.value = true;
+    startedProviderId.value = null;
     loginError.value = null;
 
     if (!(await options.connect(result.pending.remoteId))) {
@@ -187,6 +196,8 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
   return {
     authProviders,
     hasHomeAssistantAuth,
+    signInMethods,
+    startedProviderId,
     fetchAuthProviders,
     startExternalLogin,
     completeExternalLogin,
@@ -194,6 +205,18 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
 
   function findProvider(providerId: string): AuthProvider | undefined {
     return authProviders.value.find((p) => p.provider_id === providerId);
+  }
+
+  function startErrorMessage(providerId: string): string {
+    return providerId === HOME_ASSISTANT_PROVIDER_ID
+      ? t(
+          "login.error_oauth_failed",
+          "Failed to start Home Assistant authentication.",
+        )
+      : t(
+          "login.error_sign_in_start_failed",
+          "Couldn't start the sign-in. Please try again.",
+        );
   }
 
   // A provider can return to the remote app itself when it is reachable from
