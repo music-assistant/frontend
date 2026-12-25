@@ -184,7 +184,6 @@
         "enable_player": "Enable this player",
         "hide_in_ui": "Hide in the user interface",
         "show_in_ui": "Show in the user interface",
-        "invalid_input": "The input is invalid",
         "action_cannot_be_undone": "This cannot be undone.",
         "clear_value": "Clear {0}",
         "remove_value": "Remove {0}",

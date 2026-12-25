@@ -182,7 +182,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { provideConfigFormValidation } from "@/composables/useConfigFormValidation";
-import { expertModeSetting } from "@/helpers/expert_mode";
+import { useShowAdvancedSettings } from "@/composables/useShowAdvancedSettings";
 import { isSpeakerChannelEntry } from "@/helpers/multi_channel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import SettingsSaveBar from "@/components/settings/SettingsSaveBar.vue";
@@ -195,7 +195,6 @@ import {
   SECURE_STRING_SUBSTITUTE,
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { setUserPreference } from "@/composables/userPreferences";
 import { Save } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
@@ -203,7 +202,6 @@ import AdvancedSettingsToggle from "./AdvancedSettingsToggle.vue";
 import ConfigEntryRow from "./ConfigEntryRow.vue";
 import ProtocolConfigSection from "./ProtocolConfigSection.vue";
 
-const ADVANCED_SETTINGS_PREFERENCE = "settings.showAdvancedSettings";
 // the grid gap spaces the rows in place of their own margin, and a heading spans
 // every column with the same room below it
 const COLUMNS_SECTION_CLASS =
@@ -283,19 +281,10 @@ const props = withDefaults(defineProps<Props>(), {
   showAdvancedSettings: undefined,
 });
 
-// one choice for every settings form, kept on the user's profile; until it is
-// made, the advanced entries show in expert mode
-const advancedSettingsPreference = computed(() =>
-  expertModeSetting(ADVANCED_SETTINGS_PREFERENCE),
-);
-// what was chosen here, which holds for this form even when the profile could not
-// be updated
-const advancedSettingsChoice = ref<boolean>();
+const { showAdvancedSettings: showAdvancedByChoice, setShowAdvancedSettings } =
+  useShowAdvancedSettings();
 const showAdvancedSettings = computed(
-  () =>
-    props.showAdvancedSettings ??
-    advancedSettingsChoice.value ??
-    advancedSettingsPreference.value,
+  () => props.showAdvancedSettings ?? showAdvancedByChoice.value,
 );
 
 // computed props
@@ -523,11 +512,6 @@ const onEntryValueSet = function (
 
 const onEntryAction = function (entry: ConfigEntryUI) {
   action(entry.action || entry.key, !!entry.immediate_apply);
-};
-
-const setShowAdvancedSettings = function (show: boolean) {
-  advancedSettingsChoice.value = show;
-  void setUserPreference(ADVANCED_SETTINGS_PREFERENCE, show);
 };
 
 const resetToDefaults = function () {
