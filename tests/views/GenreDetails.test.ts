@@ -91,8 +91,8 @@ vi.mock("@/components/details/RowsEditor.vue", () => ({
     template: "<div data-rows-editor />",
   },
 }));
-vi.mock("@/components/genre/GenreAliasManager.vue", () => ({
-  default: { name: "GenreAliasManager", template: "<div />" },
+vi.mock("@/components/genre/GenreTagsAdmin.vue", () => ({
+  default: { name: "GenreTagsAdmin", template: "<div />" },
 }));
 vi.mock("@/components/discover/EditorialShelf.vue", () => ({
   default: {

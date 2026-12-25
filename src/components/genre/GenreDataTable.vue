@@ -22,6 +22,7 @@ export interface ExcludedGenreRow {
 </script>
 
 <script setup lang="ts">
+import { useGenreTableState } from "@/composables/useGenreTableState";
 import {
   Ban,
   ChevronLeft,
@@ -126,35 +127,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-// the sort is kept as "column" or "-column" and the search as plain text, so
-// the parent can hold both in the URL
-const SORT_DESC_PREFIX = "-";
-const GENRE_COLUMN_ID = "genre";
-const sorting = computed<SortingState>({
-  get: () =>
-    sort.value
-      ? [
-          {
-            id: sort.value.replace(SORT_DESC_PREFIX, ""),
-            desc: sort.value.startsWith(SORT_DESC_PREFIX),
-          },
-        ]
-      : [],
-  set: (value) => {
-    const [first] = value;
-    sort.value = first
-      ? `${first.desc ? SORT_DESC_PREFIX : ""}${first.id}`
-      : "";
-  },
-});
-const columnFilters = computed<ColumnFiltersState>({
-  get: () =>
-    search.value ? [{ id: GENRE_COLUMN_ID, value: search.value }] : [],
-  set: (value) => {
-    search.value =
-      (value.find((f) => f.id === GENRE_COLUMN_ID)?.value as string) ?? "";
-  },
-});
+const { sorting, columnFilters } = useGenreTableState(sort, search);
 const columnVisibility = ref<VisibilityState>({});
 const rowSelection = ref({});
 

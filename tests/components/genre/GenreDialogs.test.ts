@@ -18,6 +18,7 @@ import { genre } from "../../fixtures/genre";
 const { apiMock, storeMock } = vi.hoisted(() => ({
   apiMock: {
     getLibraryGenres: vi.fn(),
+    getGenreMediaCounts: vi.fn().mockResolvedValue({}),
     addGenreMediaMapping: vi.fn(),
     mergeGenres: vi.fn(),
     promoteGenreAlias: vi.fn(),

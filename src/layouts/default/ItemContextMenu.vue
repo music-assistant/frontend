@@ -390,6 +390,7 @@ import {
   setFavoriteState,
 } from "@/helpers/favorites";
 import { genresShareTaxonomy } from "@/helpers/genreTaxonomy";
+import { removeGenreMenuItem } from "@/helpers/genre_menu_items";
 import { backFromMediaDetails } from "@/helpers/navigation";
 import { readGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
@@ -461,7 +462,6 @@ import {
   ArrowRightLeft,
   ArrowUp,
   ArrowUpToLine,
-  Ban,
   Disc3,
   Download,
   Folder,
@@ -1540,27 +1540,11 @@ export const getContextMenuItems = async function (
       icon: GenreIcon,
     });
   }
-  // remove a genre from the selected items (library tracks, albums and artists)
-  if (
-    managesLibrary &&
-    items.every(
-      (i) =>
-        REMOVE_GENRE_MEDIA_TYPES.includes(i.media_type) &&
-        i.provider === "library",
-    )
-  ) {
-    contextMenuItems.push({
-      label: "genre_manage.remove_genre",
-      labelArgs: [],
-      action: () => {
-        eventbus.emit("removeGenreDialog", {
-          items: items as MediaItemType[],
-        });
-        eventbus.emit("clearSelection");
-      },
-      icon: Ban,
-    });
-  }
+  const removeGenreItem = removeGenreMenuItem(
+    items as MediaItemType[],
+    managesLibrary,
+  );
+  if (removeGenreItem) contextMenuItems.push(removeGenreItem);
   // change genre image (library managers only, single library genre on its details page)
   if (
     items.length === 1 &&
@@ -2040,13 +2024,6 @@ const withFullItemDetails = async function (
     } as MediaItemTypeOrItemMapping,
   ];
 };
-
-// media types whose genres the remove-genre dialog can change
-const REMOVE_GENRE_MEDIA_TYPES = [
-  MediaType.TRACK,
-  MediaType.ALBUM,
-  MediaType.ARTIST,
-];
 
 // media types whose contents have an order that is worth shuffling. Audiobooks and
 // podcasts are left out: their chapters/episodes are meant to be heard in order.

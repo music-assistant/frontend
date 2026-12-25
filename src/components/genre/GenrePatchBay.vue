@@ -70,11 +70,11 @@
               </li>
             </ul>
             <Button
-              v-if="tags.length < total"
+              v-if="hasMore"
               variant="ghost"
               size="sm"
               class="order-2 w-full"
-              @click="limit += PAGE_SIZE"
+              @click="showMore"
             >
               {{ $t("genre_manage.patchbay_show_more") }}
             </Button>
@@ -201,32 +201,23 @@ import RemoveAliasDialog from "@/components/genre/RemoveAliasDialog.vue";
 import UnplugTagDialog from "@/components/genre/UnplugTagDialog.vue";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useCableDrag, type CableDrag } from "@/composables/useCableDrag";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
-import {
-  usePatchBayCables,
-  type PatchBaySelection as Selection,
-  type Point,
-} from "@/composables/usePatchBayCables";
+import { useBayJacks } from "@/composables/useBayJacks";
+import { useBayTags } from "@/composables/useBayTags";
+import { usePatchBayActions } from "@/composables/usePatchBayActions";
+import { usePatchBayCables } from "@/composables/usePatchBayCables";
 import { usePatchBayText } from "@/composables/usePatchBayText";
 import { useGenreThumbs } from "@/composables/useGenreThumbs";
 import {
-  canUnplug,
   fanOutGenres,
   isAliasTag,
   tagColour,
   type FanOutGenre,
 } from "@/helpers/genre_patchbay";
-import { api } from "@/plugins/api";
 import type { Genre, GenreTag } from "@/plugins/api/interfaces";
-import { useMediaQuery, useResizeObserver } from "@vueuse/core";
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
-import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
-import { toast } from "vue-sonner";
+import { useMediaQuery } from "@vueuse/core";
+import { computed, ref, useTemplateRef, watch } from "vue";
 
-const PAGE_SIZE = 40;
-const CENTER_TARGET = "center";
 const TOOLTIP_DELAY_MS = 200;
 const THUMB_GENRE_LIMIT = 8;
 const LABEL_CLASS =
@@ -243,8 +234,6 @@ const INSPECTOR_MIN_WIDTH_PX = 1280;
 const props = defineProps<{ genre: Genre }>();
 const emit = defineEmits<{ reload: [] }>();
 
-const { t } = useI18n();
-const router = useRouter();
 const bodyPadding = useSectionBodyPadding();
 const bay = useTemplateRef<HTMLElement>("bay");
 const vertical = useMediaQuery(`(max-width: ${VERTICAL_MAX_WIDTH_PX}px)`);
@@ -254,27 +243,48 @@ const labelClass = computed(() => [
   LABEL_CLASS,
   vertical.value ? "" : "text-right",
 ]);
-
-const limit = ref(PAGE_SIZE);
-const tags = ref<GenreTag[]>([]);
-const total = ref(0);
-const unusedAliases = ref<string[]>([]);
-const loading = ref(true);
-const selection = ref<Selection | null>(null);
-const plugCandidate = ref<GenreTag | null>(null);
 const aliasToRemove = ref<string | null>(null);
-const unplugOpen = ref(false);
-const unplugTag = ref<string | null>(null);
-const unplugTargetId = ref<string | null>(null);
-const jacks = ref<Record<string, Point>>({});
+
+const { tags, total, unusedAliases, loading, hasMore, load, showMore } =
+  useBayTags(() => props.genre.item_id);
+const {
+  selection,
+  plugCandidate,
+  barMode,
+  selectionCanUnplug,
+  unplugOpen,
+  unplugTag,
+  unplugTargetId,
+  drag,
+  press,
+  pressCandidate,
+  selectTag,
+  clearSelection,
+  openUnplug,
+  onTagClick,
+  onGenreClick,
+  openGenre,
+  plugIn,
+  refresh,
+} = usePatchBayActions({
+  bay,
+  genre: () => props.genre,
+  tags,
+  reloadTags: load,
+  onChanged: () => emit("reload"),
+});
 const { genres: fanOutGenreObjects, load: loadFanOutGenres } = useGenreThumbs(
   () => props.genre.provider,
 );
 
 const genreId = computed(() => Number(props.genre.item_id));
 const fanOut = computed(() => fanOutGenres(tags.value, genreId.value));
-
-const genreKey = (entry: FanOutGenre) => String(entry.genre.genre_id);
+const jacks = useBayJacks(bay, [
+  tags,
+  fanOutGenreObjects,
+  vertical,
+  showInspector,
+]);
 
 const { hot, mainCables, fanOutCables } = usePatchBayCables({
   tags,
@@ -288,11 +298,6 @@ const isTagDim = (tag: GenreTag) => !!hot.value && !hot.value.tags.has(tag.tag);
 const renamedTo = (tag: GenreTag) =>
   isAliasTag(tag, genreId.value, props.genre.name) ? props.genre.name : null;
 
-const barMode = computed(() => {
-  if (plugCandidate.value) return "plug";
-  return selection.value?.kind ?? "idle";
-});
-
 const { tagSummary, barText } = usePatchBayText({
   genreName: () => props.genre.name,
   tags,
@@ -301,151 +306,9 @@ const { tagSummary, barText } = usePatchBayText({
   plugCandidate,
 });
 
-const load = async function () {
-  loading.value = true;
-  try {
-    const page = await api.getGenreTags({
-      genre_id: genreId.value,
-      order_by: "count",
-      limit: limit.value,
-    });
-    tags.value = page.items;
-    total.value = page.total;
-    unusedAliases.value = page.unused_aliases;
-  } catch {
-    toast.error(t("genre_manage.patchbay_load_failed"));
-  } finally {
-    loading.value = false;
-  }
-};
-
-const refresh = async function () {
-  selection.value = null;
-  plugCandidate.value = null;
-  await load();
-  emit("reload");
-};
-
-// one read pass over the jacks, so the cables never force a layout per cable
-const measureJacks = function () {
-  const box = bay.value?.getBoundingClientRect();
-  if (!box) return;
-  const next: Record<string, Point> = {};
-  bay.value?.querySelectorAll<HTMLElement>("[data-jack]").forEach((jack) => {
-    const rect = jack.getBoundingClientRect();
-    // a hidden jack has no place
-    if (!rect.width) return;
-    next[jack.dataset.jack ?? ""] = {
-      x: rect.left + rect.width / 2 - box.left,
-      y: rect.top + rect.height / 2 - box.top,
-    };
-  });
-  jacks.value = next;
-};
-
-const selectTag = (tag: string) => {
-  plugCandidate.value = null;
-  selection.value =
-    selection.value?.id === tag ? null : { kind: "tag", id: tag };
-};
-const clearSelection = () => {
-  selection.value = null;
-  plugCandidate.value = null;
-};
-
-const canUnplugTag = (name: string | undefined) => {
-  const tag = tags.value.find((row) => row.tag === name);
-  return !!tag && canUnplug(tag, genreId.value);
-};
-const selectionCanUnplug = computed(() => canUnplugTag(selection.value?.id));
-
-const openUnplug = function (tag: string, targetId: string | null = null) {
-  if (!canUnplugTag(tag)) return;
-  unplugTag.value = tag;
-  unplugTargetId.value = targetId;
-  unplugOpen.value = true;
-};
-
-const searchPressed = ref<GenreTag | null>(null);
-
-const onDrop = function (dragged: CableDrag, target: string | null) {
-  if (dragged.fromSearch) {
-    if (target === CENTER_TARGET && searchPressed.value)
-      plugCandidate.value = searchPressed.value;
-    return;
-  }
-  if (target !== CENTER_TARGET) openUnplug(dragged.tag, target);
-};
-const { drag, press, consumeClick } = useCableDrag(bay, {
-  onDrop,
-  onLongPress: (tag) => openUnplug(tag),
-});
-
-const pressCandidate = function (event: PointerEvent, tag: GenreTag) {
-  searchPressed.value = tag;
-  press(event, tag.tag, true);
-};
-
-const onTagClick = function (tag: string) {
-  if (!consumeClick()) selectTag(tag);
-};
-
-// with a tag picked, tapping a genre it does not feed moves the tag there
-const onGenreClick = function (entry: FanOutGenre) {
-  const picked = selection.value;
-  const key = genreKey(entry);
-  const tag = tags.value.find((row) => row.tag === picked?.id);
-  if (
-    picked?.kind === "tag" &&
-    tag &&
-    canUnplug(tag, genreId.value) &&
-    !tag.genres.some((g) => String(g.genre_id) === key)
-  ) {
-    openUnplug(tag.tag, key);
-    return;
-  }
-  plugCandidate.value = null;
-  selection.value = picked?.id === key ? null : { kind: "genre", id: key };
-};
-
-const openGenre = (id: string) =>
-  router.push({
-    name: "genre",
-    params: { provider: props.genre.provider, itemId: id },
-  });
-
-const plugIn = async function (keepCurrent: boolean) {
-  const candidate = plugCandidate.value;
-  if (!candidate) return;
-  const ids = keepCurrent
-    ? [...candidate.genres.map((g) => g.genre_id), genreId.value]
-    : [genreId.value];
-  try {
-    await api.mapGenreTag(candidate.tag, ids);
-    toast.success(t("genre_manage.patchbay_plugged", { tag: candidate.tag }));
-    await refresh();
-  } catch {
-    toast.error(t("genre_manage.patchbay_plug_failed"));
-  }
-};
-
-useResizeObserver(bay, measureJacks);
-onMounted(measureJacks);
-watch([tags, fanOutGenreObjects, vertical, showInspector], () =>
-  nextTick(measureJacks),
-);
 watch(fanOut, (entries) =>
   loadFanOutGenres(
     entries.slice(0, THUMB_GENRE_LIMIT).map((entry) => entry.genre.genre_id),
   ),
 );
-watch(
-  () => props.genre.item_id,
-  () => {
-    limit.value = PAGE_SIZE;
-    return load();
-  },
-  { immediate: true },
-);
-watch(limit, load);
 </script>
