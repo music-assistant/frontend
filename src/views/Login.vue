@@ -621,6 +621,7 @@ const {
   startedProviderId,
   fetchAuthProviders,
   startExternalLogin,
+  setLinkAside,
   completeExternalLogin,
 } = useExternalSignIn({
   isRemoteConnection,
@@ -1266,7 +1267,7 @@ const autoConnect = async () => {
   // A sign-in returning from its identity provider goes first, and its code
   // (taken from the URL here) is never mistaken for a token below.
   const externalLogin = takeExternalLoginReturn();
-  if (externalLogin) {
+  if (externalLogin && !setLinkAside(externalLogin)) {
     await completeExternalLogin(externalLogin);
     return;
   }
@@ -2294,9 +2295,9 @@ watch(
 );
 
 // A sign-in that finished in another tab is handed to this one
-const stopExternalLoginListener = listenForExternalLogin(
-  (result) => void completeExternalLogin(result),
-);
+const stopExternalLoginListener = listenForExternalLogin((result) => {
+  if (!setLinkAside(result)) void completeExternalLogin(result);
+});
 onUnmounted(stopExternalLoginListener);
 
 // Start auto-connect on mount; any other mount-time state is a reconnect

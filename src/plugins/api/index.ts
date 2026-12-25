@@ -63,6 +63,7 @@ import {
   type Track,
   type SortOptionInfo,
   type User,
+  type UserIdentity,
   type UserSummary,
   type AIEngine,
   type AIEngineUsage,
@@ -4151,6 +4152,14 @@ export class MusicAssistantApi {
 
   public async revokeToken(tokenId: string): Promise<boolean> {
     return this.accountApi.revokeToken(tokenId);
+  }
+
+  public getUserIdentities(): Promise<UserIdentity[]> {
+    return this.accountApi.getUserIdentities();
+  }
+
+  public unlinkIdentity(identityId: string): Promise<void> {
+    return this.accountApi.unlinkIdentity(identityId);
   }
 
   public async getAuthProviders(): Promise<AuthProvider[]> {

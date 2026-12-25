@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import homeAssistantLogo from "@/assets/home-assistant-logo.svg";
+import SignInMethodIcon from "@/components/login/SignInMethodIcon.vue";
 import { Button } from "@/components/ui/button";
 import { HOME_ASSISTANT_PROVIDER_ID } from "@/composables/useExternalSignIn";
 import type { AuthProvider } from "@/plugins/api/interfaces";
-import { KeyRound } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -47,15 +46,11 @@ const label = computed(() =>
     :loading="loading"
     :disabled="disabled"
   >
-    <template v-if="!loading">
-      <img
-        v-if="isHomeAssistant"
-        :src="homeAssistantLogo"
-        alt=""
-        class="size-6 shrink-0"
-      />
-      <KeyRound v-else class="size-6" aria-hidden="true" />
-    </template>
+    <SignInMethodIcon
+      v-if="!loading"
+      :provider-id="method.provider_id"
+      class="size-6"
+    />
     <span class="truncate">{{ label }}</span>
   </Button>
 </template>

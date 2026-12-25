@@ -2,6 +2,7 @@
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <SettingsPageHeader page="security" />
     <PasswordSettings />
+    <LinkedSignIns v-if="canLinkSignIns" />
     <SessionTokensList :tokens="sessionTokens" @revoke="confirmRevokeToken" />
     <LongLivedTokensList
       :tokens="longLivedTokens"
@@ -50,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import LinkedSignIns from "@/components/profile/LinkedSignIns.vue";
 import LongLivedTokensList from "@/components/profile/LongLivedTokensList.vue";
 import PasswordSettings from "@/components/profile/PasswordSettings.vue";
 import SessionTokensList from "@/components/profile/SessionTokensList.vue";
@@ -63,14 +65,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { api } from "@/plugins/api";
-import type { AuthToken } from "@/plugins/api/interfaces";
+import { type AuthToken, UserRole } from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 
 /**
- * The security of the signed-in user's account: the password, the active
- * sessions and the long-lived access tokens.
+ * The security of the signed-in user's account: the password, the linked
+ * sign-ins, the active sessions and the long-lived access tokens.
  */
 
 const { t } = useI18n();
@@ -82,6 +85,14 @@ const revokingToken = ref(false);
 
 const sessionTokens = computed(() =>
   tokens.value.filter((token) => !token.is_long_lived),
+);
+
+// a guest or service account is not of one person, so nothing can be linked to it
+const canLinkSignIns = computed(
+  () =>
+    ![UserRole.GUEST, UserRole.SERVICE].includes(
+      store.currentUser?.role as UserRole,
+    ),
 );
 
 const longLivedTokens = computed(() =>

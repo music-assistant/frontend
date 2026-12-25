@@ -1,10 +1,12 @@
 import {
   canReturnExternalLogin,
   getExternalLoginReturnPath,
+  keepReturnedLink,
   listenForExternalLogin,
   type PendingExternalLogin,
   savePendingExternalLogin,
   takeExternalLoginReturn,
+  takeReturnedLink,
 } from "./external_login";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -152,6 +154,20 @@ describe("takeExternalLoginReturn", () => {
 
     expect(takeExternalLoginReturn()).toBeNull();
     expect(window.location.search).toBe("?code=legacy-token");
+  });
+});
+
+describe("takeReturnedLink", () => {
+  it("returns the link that was kept, once", () => {
+    const result = {
+      state: STATE,
+      pending: pending({ purpose: "link" }),
+      code: "the-code",
+    };
+    keepReturnedLink(result);
+
+    expect(takeReturnedLink()).toEqual(result);
+    expect(takeReturnedLink()).toBeNull();
   });
 });
 

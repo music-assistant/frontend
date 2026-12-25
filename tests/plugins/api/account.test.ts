@@ -68,6 +68,32 @@ describe("account API", () => {
     );
   });
 
+  it("starts a sign-in that links an account to the user", async () => {
+    const sendCommand = vi.fn().mockResolvedValue({});
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.startAuthorization("oidc--1", "https://music.example.com/", {
+      code_challenge: "the-challenge",
+      redirect_target: "server",
+      purpose: "link",
+    });
+
+    expect(sendCommand.mock.calls[0][1]).toMatchObject({ purpose: "link" });
+  });
+
+  it("unlinks an account, leaving the reason of a refusal to its caller", async () => {
+    const sendCommand = vi.fn().mockResolvedValue(null);
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.unlinkIdentity("identity-1");
+
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
+      "auth/user/identity/unlink",
+      { identity_id: "identity-1" },
+      { suppressGlobalError: true },
+    );
+  });
+
   it("preserves token creation response validation", async () => {
     const api = new AccountApi(
       async <Result>(): Promise<Result> => {
