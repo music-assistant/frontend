@@ -501,6 +501,10 @@ import {
 } from "@/helpers/context_menu_item";
 export type { ContextMenuItem } from "@/helpers/context_menu_item";
 
+// episodes per message: the server accepts up to 4 MB, and one episode with
+// long show notes can take tens of kilobytes
+const MARK_BATCH_SIZE = 25;
+
 export const showContextMenuForMediaItem = async function (
   item: MediaItemTypeOrItemMapping | MediaItemTypeOrItemMapping[],
   parentItem?: MediaItemType,
@@ -1759,39 +1763,32 @@ export const getPlaybackContextMenuItems = async function (
     const allFullyPlayed = podcastEpisodes.every(isFullyPlayed);
     const allUnplayed = podcastEpisodes.every(isUnplayed);
 
-    // Throttled: a bulk selection can span thousands of episodes. Per-command
-    // error toasts are suppressed so one broken connection can't produce a
-    // toast per episode; failures are counted and reported once instead.
-    const markAll = async (
-      command: (item: PodcastEpisode) => Promise<void>,
-    ): Promise<void> => {
-      const outcomes = await runWithConcurrency(
-        podcastEpisodes,
-        async (item: PodcastEpisode) => {
-          try {
-            await command(item);
-            return true;
-          } catch (err) {
-            console.error("[markAll] failed for %s", item.uri, err);
-            return false;
-          }
-        },
-      );
-      const failed = outcomes.filter((ok) => !ok).length;
+    // In batches: a bulk selection can span thousands of episodes, too large for
+    // one message to the server. Per-command error toasts are suppressed so one
+    // broken connection can't produce a toast per batch; failures are counted
+    // and reported once instead.
+    const markAll = async (played: boolean): Promise<void> => {
+      const batches: PodcastEpisode[][] = [];
+      for (let i = 0; i < podcastEpisodes.length; i += MARK_BATCH_SIZE) {
+        batches.push(podcastEpisodes.slice(i, i + MARK_BATCH_SIZE));
+      }
+      let failed = 0;
+      await runWithConcurrency(batches, async (batch) => {
+        try {
+          await api.markEpisodesPlayed(batch, played, {
+            suppressGlobalError: true,
+          });
+        } catch (err) {
+          console.error("[markAll] failed for %d episodes", batch.length, err);
+          failed += batch.length;
+        }
+      });
       if (failed) {
         toast.error($t("mark_played_partial_failure", [failed]));
       }
     };
-    const markAllPlayed = () =>
-      markAll((item) =>
-        api.markItemPlayed(item, true, undefined, {
-          suppressGlobalError: true,
-        }),
-      );
-    const markAllUnPlayed = () =>
-      markAll((item) =>
-        api.markItemUnPlayed(item, { suppressGlobalError: true }),
-      );
+    const markAllPlayed = () => markAll(true);
+    const markAllUnPlayed = () => markAll(false);
 
     // If all items are fully played, show "mark unplayed" option
     if (allFullyPlayed) {

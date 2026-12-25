@@ -2,7 +2,10 @@
  * The item context menu only offers the changes that the role of the user may
  * make.
  */
-import { getContextMenuItems } from "@/layouts/default/ItemContextMenu.vue";
+import {
+  getContextMenuItems,
+  getPlaybackContextMenuItems,
+} from "@/layouts/default/ItemContextMenu.vue";
 import {
   type ItemMapping,
   type MediaItemType,
@@ -30,8 +33,9 @@ import {
 } from "@/plugins/eventbus";
 import { toast } from "vue-sonner";
 
-const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
-  () => ({
+const { apiMock, hasScope, i18nMock, storeMock, ConnectionLostError } =
+  vi.hoisted(() => ({
+    i18nMock: vi.fn((key: string, _args?: unknown[]) => key),
     apiMock: {
       providers: {
         "test_provider--1": { available: true, supported_features: [] },
@@ -41,6 +45,7 @@ const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
       getLibraryItem: vi.fn(),
       getCoreConfigValue: vi.fn(),
       markOlderEpisodesPlayed: vi.fn(),
+      markEpisodesPlayed: vi.fn(),
       sendCommand: vi.fn(),
       providerManifests: {},
       players: {},
@@ -48,11 +53,11 @@ const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
     },
     hasScope: vi.fn<(scope: Scope) => boolean>(),
     storeMock: {
+      activePlayer: undefined as object | undefined,
       enabledPlugins: new Set<string>(),
     },
     ConnectionLostError: class extends Error {},
-  }),
-);
+  }));
 
 vi.mock("@/plugins/api", () => ({
   default: apiMock,
@@ -65,7 +70,7 @@ vi.mock("@/plugins/auth", () => ({ authManager: { hasScope } }));
 vi.mock("@/plugins/eventbus", () => ({
   eventbus: { on: vi.fn(), off: vi.fn(), emit: vi.fn() },
 }));
-vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
+vi.mock("@/plugins/i18n", () => ({ $t: i18nMock }));
 vi.mock("vue-sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const LIBRARY_CHANGES = [
@@ -101,6 +106,7 @@ beforeEach(() => {
   apiMock.getLibraryItem.mockResolvedValue(null);
   apiMock.getCoreConfigValue.mockResolvedValue(false);
   storeMock.enabledPlugins.clear();
+  storeMock.activePlayer = undefined;
 });
 
 describe("share links in the item context menu", () => {
@@ -215,6 +221,37 @@ describe("marking older episodes as played", () => {
     hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.guest));
 
     expect(await offeredLabels([episode])).not.toContain("mark_older_played");
+  });
+});
+
+describe("marking a selection of episodes as played", () => {
+  it("sends them in batches and counts the ones that failed", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.user));
+    storeMock.activePlayer = {};
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    apiMock.markEpisodesPlayed
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new ConnectionLostError());
+    const selection = Array.from({ length: 30 }, (_, i) =>
+      podcastEpisode({
+        item_id: String(i),
+        provider_mappings: [providerMapping()],
+      }),
+    );
+    const entries = await getPlaybackContextMenuItems(selection);
+
+    await entries.find((x) => x.label === "mark_played")?.action?.();
+
+    expect(
+      apiMock.markEpisodesPlayed.mock.calls.map(([batch, played]) => [
+        batch.length,
+        played,
+      ]),
+    ).toEqual([
+      [25, true],
+      [5, true],
+    ]);
+    expect(i18nMock).toHaveBeenCalledWith("mark_played_partial_failure", [5]);
   });
 });
 
