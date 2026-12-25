@@ -180,7 +180,6 @@ import {
   getChannelsOf,
   getLayoutChannelLabelKey,
   getSpeakerMembers,
-  hasWideLayout,
   isWideLayout,
   type MultiChannelLayouts,
   POSITION_CHANNELS,
@@ -327,8 +326,6 @@ function pickSpeaker(channel: SpeakerChannel, speaker: unknown) {
 
 function canPlayTogether(shared: readonly SpeakerChannel[]): boolean {
   return (
-    // not offered by a server whose layouts end at 2.1
-    hasWideLayout(layouts.value) &&
     !!layout.value &&
     shared.length <= MAX_SPEAKER_CHANNELS &&
     canHoldChannels(layout.value, shared)

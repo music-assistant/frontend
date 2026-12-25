@@ -478,13 +478,16 @@ describe("MultiChannelPlayerDialog", () => {
     ]);
   });
 
-  it("shows no speakers of a layout and no second channel up to 2.1", async () => {
+  it("shows no speakers of a layout up to 2.1, and a second channel on a 2.1 alone", async () => {
     const wrapper = mountDialog();
     await openDialog();
-    await pickLayout(wrapper, ChannelLayout.LAYOUT_2_1);
 
     expect(layoutSpeakers(wrapper)).toEqual([]);
     expect(twoChannelsNote(wrapper)).toBe(false);
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_1_1);
+    expect(twoChannelsNote(wrapper)).toBe(false);
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_2_1);
+    expect(twoChannelsNote(wrapper)).toBe(true);
   });
 
   it("names the speakers of every layout once there are wide ones", async () => {
@@ -617,9 +620,11 @@ describe("MultiChannelPlayerDialog", () => {
   it("clears no row while a speaker can not take two", async () => {
     const wrapper = mountDialog();
     await openDialog();
-    await pickLayout(wrapper, ChannelLayout.LAYOUT_2_1);
     await pickSpeaker(wrapper, "attic");
+    expect(clearOption(wrapper, 0)).toBeUndefined();
 
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_1_1);
+    await pickSpeaker(wrapper, "attic");
     expect(clearOption(wrapper, 0)).toBeUndefined();
   });
 
@@ -650,14 +655,19 @@ describe("MultiChannelPlayerDialog", () => {
     expect(wrapper.text()).toContain(more);
     expect(wrapper.text()).not.toContain(one);
 
+    // a 2.1 lets one speaker play left and right, whatever other layouts there are
     await openDialog();
+    expect(wrapper.text()).toContain(one);
     await pickLayout(wrapper, ChannelLayout.LAYOUT_2_1);
+    expect(wrapper.text()).toContain(more);
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_1_1);
     expect(wrapper.text()).toContain(one);
   });
 
   it("puts a speaker on left and right of a 2.1, but not on the subwoofer as well", async () => {
     const wrapper = mountDialog();
-    await openDialog(WIDE_LAYOUTS);
+    // also where no layout is wider than the 2.1
+    await openDialog();
     await pickLayout(wrapper, ChannelLayout.LAYOUT_2_1);
     await pickSpeaker(wrapper, "attic", 1);
     await pickSpeaker(wrapper, "studio-left", 0);
