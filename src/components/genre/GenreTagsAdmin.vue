@@ -2,7 +2,7 @@
   <!-- the same tags twice would be noise; the list stays for screen
        readers and for scanning a long alias set -->
   <div
-    v-if="!tagsAsIs"
+    v-if="tagsAsIs === false"
     class="mx-7 mt-4 flex items-center justify-end gap-2 text-sm"
   >
     <label
@@ -25,7 +25,7 @@
   </div>
   <!-- keyed so a pending plug or selection never carries over to another genre -->
   <GenrePatchBay
-    v-if="!tagsAsIs && !isListView"
+    v-if="tagsAsIs === false && !isListView"
     :key="genre.item_id"
     :genre="genre"
     @reload="emit('reload')"
