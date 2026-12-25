@@ -84,10 +84,48 @@ describe("DSPConvolution", () => {
       "settings.multi_channel.channels.side_left",
       "settings.multi_channel.channels.side_right",
     ]);
-    expect(wrapper.text()).toContain("settings.dsp.convolution.stereo_stream");
-    expect(wrapper.text()).toContain(
+    expect(wrapper.get('label[for="dsp-ir"]').text()).toBe(
+      "settings.dsp.convolution.stereo_stream",
+    );
+    expect(wrapper.get("#dsp-ir").attributes("aria-describedby")).toBe(
+      "dsp-ir-help",
+    );
+    expect(wrapper.get("#dsp-ir-help").text()).toBe(
       "settings.dsp.convolution.stereo_stream_help",
     );
+  });
+
+  it("leaves out the stereo choice on a set, and still opens the library", async () => {
+    const wrapper = mountConvolution(
+      convolution(),
+      layoutSpeakers("5.1"),
+      {},
+      true,
+    );
+
+    expect(wrapper.text()).not.toContain(
+      "settings.dsp.convolution.stereo_stream",
+    );
+    expect(wrapper.find("#dsp-ir").exists()).toBe(false);
+    const libraryButton = wrapper
+      .findAll("button")
+      .find((button) =>
+        button.text().includes("settings.dsp.convolution.manage_irs"),
+      );
+    await libraryButton?.trigger("click");
+    expect(wrapper.findComponent(DSPIRManager).props("modelValue")).toBe(true);
+  });
+
+  it("keeps the stored stereo impulse response of a set when a speaker gets another", async () => {
+    apiMock.getDSPIRs.mockResolvedValue(LIBRARY);
+    const filter = convolution();
+    const wrapper = mountConvolution(filter, layoutSpeakers("5.1"), {}, true);
+    await flushPromises();
+    expect(wrapper.findAllComponents(Select)).toHaveLength(6);
+
+    await pickSelectOption(wrapper, `#dsp-ir-${AudioChannel.FL}`, "Left room");
+
+    expect(filter).toEqual(convolution({ [AudioChannel.FL]: "left-ir" }));
   });
 
   it("keeps a stored rear impulse response visible on a 5.1 player", () => {
