@@ -1,0 +1,34 @@
+import GenreTagsAdmin from "@/components/genre/GenreTagsAdmin.vue";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { genre } from "../../fixtures/genre";
+
+vi.mock("@/components/genre/GenrePatchBay.vue", () => ({
+  default: { name: "GenrePatchBay", template: "<div />" },
+}));
+vi.mock("@/components/genre/GenreAliasManager.vue", () => ({
+  default: { name: "GenreAliasManager", template: "<div />" },
+}));
+
+enableAutoUnmount(afterEach);
+afterEach(() => localStorage.clear());
+
+const mountAdmin = () =>
+  mount(GenreTagsAdmin, {
+    props: { genre: genre(), existingGenreNames: new Set<string>() },
+    global: { mocks: { $t: (key: string) => key } },
+  });
+const shown = (wrapper: ReturnType<typeof mountAdmin>, name: string) =>
+  wrapper.findComponent({ name }).exists();
+
+describe("GenreTagsAdmin", () => {
+  it("starts on the patch bay and remembers the list view", async () => {
+    const wrapper = mountAdmin();
+    expect(shown(wrapper, "GenrePatchBay")).toBe(true);
+
+    await wrapper.find("button[role='switch']").trigger("click");
+
+    expect(shown(wrapper, "GenreAliasManager")).toBe(true);
+    expect(shown(mountAdmin(), "GenreAliasManager")).toBe(true);
+  });
+});

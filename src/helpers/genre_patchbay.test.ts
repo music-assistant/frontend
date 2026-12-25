@@ -6,6 +6,7 @@ import {
   cableWidth,
   fanOutGenres,
   isAliasTag,
+  tagColour,
 } from "@/helpers/genre_patchbay";
 import type { GenreTag, GenreTagGenre } from "@/plugins/api/interfaces";
 
@@ -112,5 +113,12 @@ describe("bayOverview", () => {
       byName: 1,
       byAlias: 2,
     });
+  });
+});
+
+describe("tagColour", () => {
+  it("gives neighbouring rows different colours and repeats the palette", () => {
+    expect(tagColour(0)).not.toBe(tagColour(1));
+    expect(tagColour(8)).toBe(tagColour(0));
   });
 });
