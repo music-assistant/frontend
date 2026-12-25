@@ -217,35 +217,26 @@
                   block
                   rounded="lg"
                   class="mb-6 text-none"
-                  :loading="isAuthenticating"
-                  :disabled="!username.trim() || !password.trim()"
+                  :loading="isAuthenticating && !startedProviderId"
+                  :disabled="
+                    !!startedProviderId || !username.trim() || !password.trim()
+                  "
                   @click="login"
                 >
                   {{ $t("login.sign_in", "Sign In") }}
                 </v-btn>
 
-                <!-- Home Assistant OAuth Button -->
-                <v-btn
-                  v-if="hasHomeAssistantAuth"
-                  variant="outlined"
-                  size="x-large"
-                  block
-                  rounded="lg"
-                  class="text-none oauth-btn mt-4"
-                  :loading="isAuthenticating"
-                  @click="startExternalLogin(HOME_ASSISTANT_PROVIDER_ID)"
-                >
-                  <img
-                    src="@/assets/home-assistant-logo.svg"
-                    alt="Home Assistant"
-                    width="24"
-                    height="24"
-                    style="margin-right: 8px"
+                <!-- External sign-in methods -->
+                <div v-if="signInMethods.length" class="flex flex-col gap-4">
+                  <SignInMethodButton
+                    v-for="method in signInMethods"
+                    :key="method.provider_id"
+                    :method="method"
+                    :loading="startedProviderId === method.provider_id"
+                    :disabled="isAuthenticating"
+                    @click="startExternalLogin(method.provider_id)"
                   />
-                  {{
-                    $t("login.sign_in_with_ha", "Sign in with Home Assistant")
-                  }}
-                </v-btn>
+                </div>
 
                 <!-- Back button (only show for remote connections or when not hosted with API) -->
                 <v-btn
@@ -466,10 +457,7 @@ import {
   listenForExternalLogin,
   takeExternalLoginReturn,
 } from "@/helpers/external_login";
-import {
-  HOME_ASSISTANT_PROVIDER_ID,
-  useExternalSignIn,
-} from "@/composables/useExternalSignIn";
+import { useExternalSignIn } from "@/composables/useExternalSignIn";
 import {
   createLocalConnectionIdentity,
   createRemoteConnectionIdentity,
@@ -482,6 +470,7 @@ import type { ITransport } from "@/plugins/remote/transport";
 import { authManager } from "@/plugins/auth";
 import { remoteConnectionManager } from "@/plugins/remote";
 import { httpProxyBridge } from "@/plugins/remote/http-proxy";
+import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
@@ -628,7 +617,8 @@ const loginError = ref<string | null>(null);
 // Auth providers state
 const {
   authProviders,
-  hasHomeAssistantAuth,
+  signInMethods,
+  startedProviderId,
   fetchAuthProviders,
   startExternalLogin,
   completeExternalLogin,
@@ -2413,15 +2403,6 @@ onMounted(() => {
     font-size: 0.8125rem;
     margin-top: 0.25rem;
   }
-}
-
-.oauth-btn {
-  border-color: var(--border) !important;
-}
-
-.oauth-btn:hover {
-  border-color: var(--primary) !important;
-  background: var(--input-focus-bg) !important;
 }
 
 :deep(.v-field) {
