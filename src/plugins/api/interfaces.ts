@@ -1602,6 +1602,8 @@ export interface SearchResults {
   podcasts: Podcast[];
   audiobooks: Audiobook[];
   genres: Genre[];
+  // library only, such as audiobook series and playlist folders
+  collections: MediaCollection<MediaItemType>[];
 }
 
 export interface AudioFormat {

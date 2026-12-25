@@ -4,6 +4,7 @@ import { useCommandCenter } from "@/composables/useCommandCenter";
 import type { SearchTarget } from "@/composables/useProgressiveSearch";
 import {
   ArtistType,
+  CollectionType,
   MediaType,
   type Player,
   type PlayerSource,
@@ -11,6 +12,7 @@ import {
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MaybeRefOrGetter, Ref } from "vue";
+import { collection } from "../fixtures/collection";
 import { playerSource } from "../fixtures/playerSource";
 
 const state = vi.hoisted(() => ({
@@ -952,6 +954,35 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
+  it("names collections by their type and keeps equally named ones apart", async () => {
+    state.resultsByType[MediaType.COLLECTION] = [
+      collection({ item_id: "audiobook___Live", name: "Live" }),
+      collection({
+        item_id: "playlist___apple--a___Live",
+        name: "Live",
+        collection_type: CollectionType.FOLDER,
+      }),
+      collection({
+        item_id: "playlist___apple--a___Rock/Live",
+        name: "Live",
+        collection_type: CollectionType.FOLDER,
+      }),
+    ];
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+
+    await typeQuery(wrapper, "live");
+    const items = wrapper.findAll('[data-testid="palette-item"]');
+    expect(items.map((item) => item.text().replace(/\s+/g, " "))).toEqual([
+      expect.stringContaining("Live series"),
+      expect.stringContaining("Live folder"),
+      expect.stringContaining("Live folder"),
+    ]);
+
+    wrapper.unmount();
+  });
+
   it("keeps and labels versions of the same title apart", async () => {
     state.resultsByType[MediaType.TRACK] = [
       { ...makeTrack("t1", "Waterloo"), provider: "spotify" },
@@ -1567,7 +1598,7 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
-  it("hides the sources menu while scoped to pages or to genres", async () => {
+  it("hides the sources menu while scoped to pages, genres or collections", async () => {
     const wrapper = mountPalette();
     useCommandCenter().open();
     await flushPromises();
@@ -1579,12 +1610,14 @@ describe("CommandCenter", () => {
     await pagesChip(wrapper).trigger("click");
     expect(sourcesTrigger(wrapper).exists()).toBe(true);
 
-    // and genres only from the library
-    const genresChip = wrapper
-      .findAll("button.command-center-chip")
-      .find((chip) => chip.text() === "genres")!;
-    await genresChip.trigger("click");
-    expect(sourcesTrigger(wrapper).exists()).toBe(false);
+    // and genres and collections only from the library
+    for (const label of ["genres", "collections"]) {
+      const chip = wrapper
+        .findAll("button.command-center-chip")
+        .find((chip) => chip.text() === label)!;
+      await chip.trigger("click");
+      expect(sourcesTrigger(wrapper).exists()).toBe(false);
+    }
 
     wrapper.unmount();
   });

@@ -258,6 +258,7 @@ describe("useSmartPlaylistSeedItems", () => {
         audiobooks: [],
         podcasts: [],
         genres: [],
+        collections: [],
       });
 
       const results = await trackSearchFn("anything");

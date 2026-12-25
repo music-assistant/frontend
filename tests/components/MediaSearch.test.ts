@@ -145,6 +145,7 @@ const searchResults = (lists: Partial<SearchResults> = {}): SearchResults => ({
   podcasts: [],
   audiobooks: [],
   genres: [],
+  collections: [],
   ...lists,
 });
 

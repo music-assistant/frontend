@@ -397,6 +397,7 @@ import {
 } from "@/composables/useLiveSources";
 import { useOrderedPlayers } from "@/composables/useOrderedPlayers";
 import {
+  LIBRARY_ONLY_MEDIA_TYPES,
   LIBRARY_SEARCH_TARGET,
   SEARCHABLE_MEDIA_TYPES,
   useProgressiveSearch,
@@ -408,6 +409,7 @@ import {
   detailRoute,
   isAuthorOrNarrator,
 } from "@/helpers/author_narrator";
+import { collectionLabelKey } from "@/helpers/collection";
 import { isImeComposition } from "@/helpers/keyboard";
 import { matchLiveSources } from "@/helpers/live_sources";
 import {
@@ -593,13 +595,13 @@ const sourceTargets = computed(() => [
   ...providerTargets.value,
 ]);
 
-// pages come from the menu and genres from the library alone, so neither
-// search has sources to pick from
+// pages come from the menu, genres and collections from the library alone, so
+// none of these searches has sources to pick from
 const sourcesPickable = computed(
   () =>
     providerTargets.value.length > 0 &&
     !pagesOnly.value &&
-    singleType.value !== MediaType.GENRE,
+    !(singleType.value && LIBRARY_ONLY_MEDIA_TYPES.includes(singleType.value)),
 );
 
 const sourcesLabel = computed(() => {
@@ -682,9 +684,11 @@ const onEnterKey = function (event: KeyboardEvent) {
 // Media types whose items are never collapsed by name: same-named playlists
 // are different lists, and same-named artists are different people (a real
 // library match is already removed by provider mapping in the search merge).
+// Same-named collections are folders of another account or parent folder.
 const NAME_DEDUPE_EXEMPT_TYPES = new Set<MediaType>([
   MediaType.PLAYLIST,
   MediaType.ARTIST,
+  MediaType.COLLECTION,
 ]);
 
 const dedupeKey = (item: MediaItemTypeOrItemMapping): string | null => {
@@ -784,7 +788,11 @@ const showInputSpinner = computed(
 );
 
 const itemSubtitle = function (item: MediaItemTypeOrItemMapping) {
-  const label = $t(sectionKey(item));
+  const label = $t(
+    item.media_type === MediaType.COLLECTION
+      ? collectionLabelKey(item)
+      : sectionKey(item),
+  );
   const artists =
     "artists" in item && item.artists.length
       ? getArtistsString(item.artists)

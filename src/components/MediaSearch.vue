@@ -129,6 +129,7 @@ import {
   SEARCHABLE_MEDIA_TYPES,
   useProgressiveSearch,
 } from "@/composables/useProgressiveSearch";
+import { collectionLabelKey } from "@/helpers/collection";
 import { isImeComposition } from "@/helpers/keyboard";
 import { getArtistsString } from "@/helpers/utils";
 import { getListItemProviderIconDomain } from "@/plugins/api/helpers";
@@ -272,11 +273,12 @@ function focusNeighbourResult(event: KeyboardEvent, step: 1 | -1) {
 // multiple providers reads as a plain duplicate: collapse by name (and
 // artist), keeping the first occurrence - the library one, as the engine
 // merges library results first. Same-named playlists are genuinely
-// different lists and same-named artists are different people, so neither
-// is ever collapsed.
+// different lists, same-named artists are different people and same-named
+// collections different folders, so none is ever collapsed.
 const NAME_DEDUPE_EXEMPT_TYPES = new Set<MediaType>([
   MediaType.PLAYLIST,
   MediaType.ARTIST,
+  MediaType.COLLECTION,
 ]);
 
 const dedupeKey = (item: MediaItemTypeOrItemMapping): string | null => {
@@ -310,7 +312,11 @@ const flatResults = computed<MediaItemTypeOrItemMapping[]>(() => {
 });
 
 const itemSubtitle = function (item: MediaItemTypeOrItemMapping) {
-  const label = $t(item.media_type);
+  const label = $t(
+    item.media_type === MediaType.COLLECTION
+      ? collectionLabelKey(item)
+      : item.media_type,
+  );
   const artists =
     "artists" in item && item.artists.length
       ? getArtistsString(item.artists)

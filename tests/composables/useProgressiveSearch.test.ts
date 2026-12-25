@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref, type EffectScope } from "vue";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { track } from "../fixtures/track";
+import { collection } from "../fixtures/collection";
 import { genre } from "../fixtures/genre";
 import { providerMapping } from "../fixtures/providerMapping";
 
@@ -47,6 +48,7 @@ const emptyResults = (): SearchResults => ({
   podcasts: [],
   audiobooks: [],
   genres: [],
+  collections: [],
 });
 
 const results = (partial: Partial<SearchResults>): SearchResults => ({
@@ -424,6 +426,23 @@ describe("useProgressiveSearch", () => {
       expect.objectContaining({ search: "rock", limit: 50 }),
     );
     expect(searchResult.value?.genres).toEqual(genres);
+  });
+
+  it("searches only the library for a collection-only search", async () => {
+    const collections = [collection({ name: "Cosmere" })];
+    mockSearch.mockResolvedValue(results({ collections }));
+    const { search, filteredItems } = setup({
+      mediaTypes: ref([MediaType.COLLECTION]),
+      providers: ref(["fs1"]),
+    });
+
+    await search("cosmere");
+    await flush();
+
+    expect(mockSearch.mock.calls).toEqual([
+      ["cosmere", [MediaType.COLLECTION], 50, [LIBRARY_SEARCH_TARGET]],
+    ]);
+    expect(filteredItems(MediaType.COLLECTION)).toEqual(collections);
   });
 
   it("treats a whitespace-only term as a reset", async () => {

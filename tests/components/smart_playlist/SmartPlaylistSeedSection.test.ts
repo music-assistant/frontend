@@ -37,6 +37,7 @@ const searchResults = (found: Partial<SearchResults>): SearchResults => ({
   podcasts: [],
   audiobooks: [],
   genres: [],
+  collections: [],
   ...found,
 });
 

@@ -21,9 +21,14 @@ export const SEARCHABLE_MEDIA_TYPES = [
   MediaType.PLAYLIST,
   MediaType.PODCAST,
   MediaType.AUDIOBOOK,
+  MediaType.COLLECTION,
   MediaType.RADIO,
   MediaType.GENRE,
 ];
+
+// these live in the library only, so a search for just one of them skips the
+// providers
+export const LIBRARY_ONLY_MEDIA_TYPES = [MediaType.COLLECTION, MediaType.GENRE];
 
 // The server answers each per-provider search request within a soft timeout;
 // a provider that is slower returns an empty result while its search continues
@@ -93,8 +98,11 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
       : undefined,
   );
 
-  // genres live in the library only, so a genre-only search skips the providers
   const genreOnly = computed(() => singleType.value === MediaType.GENRE);
+  const libraryOnly = computed(
+    () =>
+      !!singleType.value && LIBRARY_ONLY_MEDIA_TYPES.includes(singleType.value),
+  );
 
   // the media types actually sent with a search request; undefined = all
   const effectiveMediaTypes = computed<MediaType[] | undefined>(() => {
@@ -145,10 +153,10 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
 
   // An empty selection searches everything: the library plus all providers.
   // A non-empty selection searches exactly the selected targets, so a
-  // library-only search is possible too. Genres live in the library only, so
-  // a genre-only search asks the library whatever the selection.
+  // library-only search is possible too. A search for a library only media type
+  // asks the library whatever the selection.
   const enabledTargetIds = computed(() => {
-    if (genreOnly.value) return [LIBRARY_SEARCH_TARGET];
+    if (libraryOnly.value) return [LIBRARY_SEARCH_TARGET];
     const allTargetIds = [
       LIBRARY_SEARCH_TARGET,
       ...providerTargets.value.map((target) => target.id),
@@ -188,6 +196,7 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
       podcasts: collect((r) => r.podcasts),
       audiobooks: collect((r) => r.audiobooks),
       genres: collect((r) => r.genres),
+      collections: collect((r) => r.collections),
     };
     if (!merged.genres.length) merged.genres = [...libraryGenresFallback.value];
     return merged;
@@ -262,6 +271,8 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
     if (mediaType == MediaType.AUDIOBOOK) return searchResult.value.audiobooks;
     if (mediaType == MediaType.RADIO) return searchResult.value.radio;
     if (mediaType == MediaType.GENRE) return searchResult.value.genres;
+    if (mediaType == MediaType.COLLECTION)
+      return searchResult.value.collections;
     return [];
   };
 
@@ -358,6 +369,7 @@ const emptyResults = (): SearchResults => ({
   podcasts: [],
   audiobooks: [],
   genres: [],
+  collections: [],
 });
 
 const isEmptyResult = (result: SearchResults): boolean =>
@@ -368,7 +380,8 @@ const isEmptyResult = (result: SearchResults): boolean =>
   !result.radio.length &&
   !result.podcasts.length &&
   !result.audiobooks.length &&
-  !result.genres.length;
+  !result.genres.length &&
+  !result.collections.length;
 
 // Keeps the relative order but floats items whose name matches the query
 // exactly, so a late provider with the exact hit still lands on top.
