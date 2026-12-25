@@ -113,7 +113,7 @@
         :loading="aiRequesting"
         :disabled="!queryActive"
         :icon-only="mobileLayout"
-        @click="searchWithAi"
+        @click="onAiButton($event, searchWithAi)"
       />
       <DropdownMenu v-if="sourcesPickable">
         <DropdownMenuTrigger as-child>
@@ -171,25 +171,22 @@
       <!-- the list would open its highlighted row on an enter meant for these buttons -->
       <div
         v-if="aiLine"
-        role="status"
         data-testid="ai-search-line"
         class="flex flex-wrap items-center gap-1.5 px-3 pt-3 pb-1 text-sm"
         @keydown.enter.stop
       >
         <Sparkles class="text-primary size-4 shrink-0" aria-hidden="true" />
+        <span role="status" class="mr-1 min-w-0 break-words">
+          {{ aiLineText }}
+        </span>
         <template v-if="aiLine.kind === 'searched'">
-          <span class="mr-1 min-w-0 break-words">
-            {{
-              $t("ai_search_searched_for", [suggestionLabel(aiLine.current)])
-            }}
-          </span>
           <button
             v-for="(suggestion, index) in otherAiSuggestions"
             :key="index"
             type="button"
             class="command-center-chip max-w-full truncate"
             @mousedown.prevent
-            @click="searchSuggestion(suggestion)"
+            @click="onAiButton($event, () => searchSuggestion(suggestion))"
           >
             {{ suggestionLabel(suggestion) }}
           </button>
@@ -197,18 +194,11 @@
             type="button"
             class="command-center-chip max-w-full truncate"
             @mousedown.prevent
-            @click="searchTypedText"
+            @click="onAiButton($event, searchTypedText)"
           >
             {{ $t("ai_search_instead", [aiLine.typedText.trim()]) }}
           </button>
         </template>
-        <span v-else>
-          {{
-            aiLine.kind === "failed"
-              ? $t("ai_search_failed")
-              : $t("ai_search_no_suggestion")
-          }}
-        </span>
       </div>
 
       <CommandGroup
@@ -395,7 +385,7 @@
         <AiSearchButton
           :engine-name="aiEngineName"
           :loading="aiRequesting"
-          @click="searchWithAi"
+          @click="onAiButton($event, searchWithAi)"
         />
       </div>
     </CommandList>
@@ -580,9 +570,10 @@ const filterKey = computed(() =>
   ].join("|"),
 );
 
-const queryActive = computed(
-  () => query.value.trim().length >= MIN_QUERY_LENGTH,
-);
+const isSearchable = (text: string): boolean =>
+  text.trim().length >= MIN_QUERY_LENGTH;
+
+const queryActive = computed(() => isSearchable(query.value));
 
 // the fetched results belong to the last submitted term, so they only show
 // while the box holds that term
@@ -652,10 +643,9 @@ const togglePagesOnly = function () {
 
 // search runs on demand (the button or the return key), not while typing
 const runSearch = function () {
-  const trimmed = query.value.trim();
-  if (pagesOnly.value || trimmed.length < MIN_QUERY_LENGTH) return;
+  if (pagesOnly.value || !queryActive.value) return;
   dismissAiLine();
-  search(trimmed);
+  search(query.value.trim());
 };
 
 const {
@@ -673,6 +663,7 @@ const {
   query,
   mediaTypes: selectedMediaTypes,
   filterKey,
+  canSearch: isSearchable,
   search: runSearch,
 });
 
@@ -688,6 +679,23 @@ const suggestionLabel = (suggestion: AISearchSuggestion): string =>
   suggestion.artist
     ? `${suggestion.name}, ${suggestion.artist}`
     : suggestion.name;
+
+const aiLineText = computed(() => {
+  const shown = aiLine.value;
+  if (!shown) return "";
+  if (shown.kind === "searched")
+    return $t("ai_search_searched_for", [suggestionLabel(shown.current)]);
+  if (shown.kind === "failed") return shown.reason ?? $t("ai_search_failed");
+  return $t("ai_search_no_suggestion");
+});
+
+// The button disappears, changes or is disabled by its own action. Only a
+// button used with the keyboard holds the focus, so a tap on a phone does not
+// bring up the on-screen keyboard.
+const onAiButton = function (event: MouseEvent, action: () => void) {
+  if (event.currentTarget === document.activeElement) focusInput();
+  action();
+};
 
 const onListScroll = function (event: Event) {
   if (isOpen.value)

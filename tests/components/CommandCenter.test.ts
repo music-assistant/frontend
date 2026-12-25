@@ -2,9 +2,11 @@ import CommandCenter from "@/components/CommandCenter.vue";
 import { Command } from "@/components/ui/command";
 import { useCommandCenter } from "@/composables/useCommandCenter";
 import type { SearchTarget } from "@/composables/useProgressiveSearch";
+import { ApiCommandError } from "@/plugins/api/errors";
 import {
   ArtistType,
   MediaType,
+  type AISearchInfo,
   type AISearchSuggestion,
   type Player,
   type PlayerSource,
@@ -350,6 +352,27 @@ function mountPalette(attachTo?: Element) {
           template: '<i data-testid="provider-icon" :data-domain="domain" />',
         },
         Spinner: { template: '<i data-testid="palette-spinner" />' },
+      },
+    },
+  });
+}
+
+/** The palette on the page with the real listbox, for focus and the enter key. */
+function mountWithRealList() {
+  return mount(CommandCenter, {
+    attachTo: document.body,
+    global: {
+      directives: { hold: {} },
+      stubs: {
+        CommandCenterShell: {
+          components: { Command },
+          props: ["open"],
+          template: '<Command v-if="open"><slot /></Command>',
+        },
+        MediaItemThumb: IconStub,
+        PlayerIcon: IconStub,
+        ProviderIcon: IconStub,
+        Spinner: IconStub,
       },
     },
   });
@@ -1965,23 +1988,7 @@ describe("CommandCenter", () => {
   it("lets enter play a live source that loads after a reopen", async () => {
     state.storeMock.activePlayerId = "p1";
     // the real listbox, so the highlight and enter run as in the app
-    const wrapper = mount(CommandCenter, {
-      attachTo: document.body,
-      global: {
-        directives: { hold: {} },
-        stubs: {
-          CommandCenterShell: {
-            components: { Command },
-            props: ["open"],
-            template: '<Command v-if="open"><slot /></Command>',
-          },
-          MediaItemThumb: IconStub,
-          PlayerIcon: IconStub,
-          ProviderIcon: IconStub,
-          Spinner: IconStub,
-        },
-      },
-    });
+    const wrapper = mountWithRealList();
     // vue ignores a handler attached in the same instant as the event, and the
     // clock is frozen here
     const settleClock = () => vi.advanceTimersByTime(1);
@@ -2049,9 +2056,14 @@ describe("CommandCenter AI search", () => {
     search_query: "titanic soundtrack",
   };
 
-  async function openWithAi() {
-    state.aiInfoSpy.mockResolvedValue({ engine_name: "Gemini" });
-    const wrapper = mountPalette();
+  const AI_INFO: AISearchInfo = {
+    engine_name: "Gemini",
+    media_types: [MediaType.TRACK, MediaType.ALBUM, MediaType.ARTIST],
+  };
+
+  async function openWithAi(mountWindow = mountPalette) {
+    state.aiInfoSpy.mockResolvedValue(AI_INFO);
+    const wrapper = mountWindow();
     useCommandCenter().open();
     await flushPromises();
     return wrapper;
@@ -2098,7 +2110,7 @@ describe("CommandCenter AI search", () => {
     [
       "the user is a party guest",
       () => {
-        state.aiInfoSpy.mockResolvedValue({ engine_name: "Gemini" });
+        state.aiInfoSpy.mockResolvedValue(AI_INFO);
         state.isPartyGuest = true;
       },
     ],
@@ -2141,12 +2153,33 @@ describe("CommandCenter AI search", () => {
     wrapper.unmount();
   });
 
+  it.each([MediaType.PLAYLIST, MediaType.GENRE])(
+    "offers no AI for %s, which it can not suggest",
+    async (mediaType) => {
+      const wrapper = await openWithAi();
+      await typeQuery(wrapper, "nothing matches this");
+      expect(aiButtons(wrapper)).toHaveLength(2);
+
+      const chip = wrapper
+        .findAll("button.command-center-chip")
+        .find((candidate) => candidate.text() === `${mediaType}s`)!;
+      await chip.trigger("click");
+      await flushPromises();
+      expect(wrapper.text()).toContain("no_content");
+      expect(aiButtons(wrapper)).toHaveLength(0);
+      expect(aiHint(wrapper).exists()).toBe(false);
+
+      wrapper.unmount();
+    },
+  );
+
   it("shows the icon alone with a label in the mobile layout", async () => {
     state.storeMock.mobileLayout = true;
     const wrapper = await openWithAi();
 
     const [button] = aiButtons(wrapper);
     expect(button.text()).toBe("");
+    expect(button.find("svg.lucide-sparkles").exists()).toBe(true);
     expect(button.attributes("aria-label")).toBe(
       "ai_search_button_tooltip(Gemini)",
     );
@@ -2183,7 +2216,7 @@ describe("CommandCenter AI search", () => {
 
   it("sends the media type of the chosen chip and leaves the chip as it is", async () => {
     state.aiSuggestionsSpy.mockResolvedValue([HEART]);
-    state.aiInfoSpy.mockResolvedValue({ engine_name: "Gemini" });
+    state.aiInfoSpy.mockResolvedValue(AI_INFO);
     const wrapper = mountPalette();
     useCommandCenter().open({ mediaTypes: [MediaType.ALBUM] });
     await flushPromises();
@@ -2262,6 +2295,134 @@ describe("CommandCenter AI search", () => {
     expect(state.searchSpy).not.toHaveBeenCalledWith(TYPED);
 
     wrapper.unmount();
+  });
+
+  it("shows the server's own reason when the AI was not asked", async () => {
+    const reason = "The AI engine is busy. Please try again in a minute.";
+    state.aiSuggestionsSpy.mockRejectedValue(
+      new ApiCommandError(reason, 21, reason),
+    );
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).text()).toBe(reason);
+
+    wrapper.unmount();
+  });
+
+  it("skips a suggestion that is too short to search for", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([
+      { ...HEART, name: "X", artist: null, search_query: "X" },
+      SOUNDTRACK,
+    ]);
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+
+    expect(state.searchSpy).toHaveBeenLastCalledWith(SOUNDTRACK.search_query);
+    expect(aiLine(wrapper).get('[role="status"]').text()).toBe(
+      "ai_search_searched_for(Titanic)",
+    );
+
+    wrapper.unmount();
+  });
+
+  it("announces the text of the AI line without its buttons", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    const status = aiLine(wrapper).get('[role="status"]');
+    expect(status.text()).toContain("ai_search_searched_for");
+    expect(status.findAll("button")).toHaveLength(0);
+
+    wrapper.unmount();
+  });
+
+  describe("with the keyboard", () => {
+    function searchBox(wrapper: ReturnType<typeof mountPalette>) {
+      return wrapper.get<HTMLInputElement>('[data-slot="command-input"]');
+    }
+
+    /** Press a button that was reached with the tab key. */
+    async function pressFocused(button: HTMLElement) {
+      button.focus();
+      expect(document.activeElement).toBe(button);
+      button.click();
+      await flushPromises();
+    }
+
+    /** The palette with the real listbox and the AI line in it. */
+    async function openWithAiLine() {
+      state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+      const wrapper = await openWithAi(mountWithRealList);
+      // vue ignores an event in the same instant its handler was attached
+      vi.advanceTimersByTime(1);
+      await searchBox(wrapper).setValue(TYPED);
+      await aiButtons(wrapper)[0].trigger("click");
+      await flushPromises();
+      return wrapper;
+    }
+
+    it.each(["Titanic", `ai_search_instead(${TYPED})`])(
+      "puts the focus back in the search box after %s",
+      async (label) => {
+        const wrapper = await openWithAiLine();
+
+        await pressFocused(lineButton(wrapper, label).element);
+
+        expect(document.activeElement).toBe(searchBox(wrapper).element);
+
+        wrapper.unmount();
+      },
+    );
+
+    it("puts the focus back in the search box after the button below few results", async () => {
+      state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+      const wrapper = await openWithAi(mountWithRealList);
+      await searchBox(wrapper).setValue(TYPED);
+      await submitSearch(wrapper);
+
+      await pressFocused(aiHint(wrapper).get("button").element);
+
+      expect(document.activeElement).toBe(searchBox(wrapper).element);
+      expect(aiLine(wrapper).exists()).toBe(true);
+
+      wrapper.unmount();
+    });
+
+    it("leaves the focus alone after a tap, which does not focus the button", async () => {
+      const wrapper = await openWithAiLine();
+      (document.activeElement as HTMLElement | null)?.blur();
+
+      lineButton(wrapper, "Titanic").element.click();
+      await flushPromises();
+
+      expect(document.activeElement).not.toBe(searchBox(wrapper).element);
+
+      wrapper.unmount();
+    });
+
+    it("keeps enter on a button of the AI line away from the results", async () => {
+      state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
+      const wrapper = await openWithAiLine();
+      expect(wrapper.find("[data-highlighted]").exists()).toBe(true);
+      vi.advanceTimersByTime(1);
+
+      const enter = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      lineButton(wrapper, "Titanic").element.dispatchEvent(enter);
+      await flushPromises();
+
+      // the browser turns an enter that nobody handled into a click
+      expect(enter.defaultPrevented).toBe(false);
+      expect(state.routerPush).not.toHaveBeenCalled();
+
+      wrapper.unmount();
+    });
   });
 
   it("spins while the AI is asked and drops an answer for an older text", async () => {

@@ -1,4 +1,5 @@
 import { useAiSearch } from "@/composables/useAiSearch";
+import { ApiCommandError } from "@/plugins/api/errors";
 import { MediaType, type AISearchSuggestion } from "@/plugins/api/interfaces";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,6 +34,13 @@ const SOUNDTRACK: AISearchSuggestion = {
   artist: null,
   search_query: "Titanic soundtrack",
 };
+// a real band, but too short a text for the ordinary search
+const BAND_X: AISearchSuggestion = {
+  media_type: MediaType.ARTIST,
+  name: "X",
+  artist: null,
+  search_query: "X",
+};
 const TYPED = "the theme song of Titanic";
 
 let scope: EffectScope;
@@ -50,6 +58,7 @@ function setup() {
       query,
       mediaTypes,
       filterKey,
+      canSearch: (text) => text.trim().length >= 2,
       search: () => searches.push(query.value),
     }),
   )!;
@@ -82,7 +91,10 @@ function holdAnswer() {
 beforeEach(() => {
   scope = effectScope();
   mocks.isPartyGuest.mockReturnValue(false);
-  mocks.getInfo.mockResolvedValue({ engine_name: "Home Assistant AI" });
+  mocks.getInfo.mockResolvedValue({
+    engine_name: "Home Assistant AI",
+    media_types: [MediaType.TRACK, MediaType.ALBUM],
+  });
   mocks.getSuggestions.mockResolvedValue([TITANIC, SOUNDTRACK]);
 });
 
@@ -125,6 +137,19 @@ describe("useAiSearch availability", () => {
 
     expect(available.value).toBe(false);
     expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it("is only available for media types the AI service can suggest", async () => {
+    const { isOpen, mediaTypes, available } = setup();
+    isOpen.value = true;
+    await flushPromises();
+
+    mediaTypes.value = [MediaType.ALBUM];
+    expect(available.value).toBe(true);
+    mediaTypes.value = [MediaType.PLAYLIST];
+    expect(available.value).toBe(false);
+    mediaTypes.value = [];
+    expect(available.value).toBe(true);
   });
 
   it("asks nothing for a party guest", async () => {
@@ -236,6 +261,54 @@ describe("useAiSearch search", () => {
     expect(query.value).toBe(TYPED);
     expect(searches).toEqual([]);
     expect(requesting.value).toBe(false);
+  });
+
+  it("gives the server's own reason for a failure", async () => {
+    const reason = "The AI engine is busy. Please try again in a minute.";
+    mocks.getSuggestions.mockRejectedValue(
+      new ApiCommandError(reason, 21, reason),
+    );
+    const { line, searchWithAi } = await setupTyped();
+
+    await searchWithAi();
+
+    expect(line.value).toEqual({ kind: "failed", reason });
+  });
+
+  it("leaves out a suggestion that is too short to search for", async () => {
+    mocks.getSuggestions.mockResolvedValue([BAND_X, SOUNDTRACK]);
+    const { line, searches, searchWithAi } = await setupTyped();
+
+    await searchWithAi();
+
+    expect(searches).toEqual([SOUNDTRACK.search_query]);
+    expect(line.value).toEqual({
+      kind: "searched",
+      typedText: TYPED,
+      suggestions: [SOUNDTRACK],
+      current: SOUNDTRACK,
+    });
+  });
+
+  it("has no suggestion when all are too short to search for", async () => {
+    mocks.getSuggestions.mockResolvedValue([BAND_X]);
+    const { query, line, searches, searchWithAi } = await setupTyped();
+
+    await searchWithAi();
+
+    expect(line.value).toEqual({ kind: "no_suggestion" });
+    expect(query.value).toBe(TYPED);
+    expect(searches).toEqual([]);
+  });
+
+  it("knows only the text the AI put in the box as its own", async () => {
+    const { query, searchWithAi, isSuggestedText } = await setupTyped();
+    await searchWithAi();
+    expect(isSuggestedText.value).toBe(true);
+
+    // an alternative that was never used, typed by the user
+    query.value = SOUNDTRACK.search_query;
+    expect(isSuggestedText.value).toBe(false);
   });
 
   it("runs one request at a time and none for an empty text", async () => {

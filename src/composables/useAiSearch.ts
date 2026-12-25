@@ -1,5 +1,10 @@
 import { api } from "@/plugins/api";
-import type { AISearchSuggestion, MediaType } from "@/plugins/api/interfaces";
+import { ApiCommandError } from "@/plugins/api/errors";
+import type {
+  AISearchInfo,
+  AISearchSuggestion,
+  MediaType,
+} from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { computed, onScopeDispose, ref, watch, type Ref } from "vue";
 
@@ -12,7 +17,8 @@ export type AiSearchLine =
       current: AISearchSuggestion;
     }
   | { kind: "no_suggestion" }
-  | { kind: "failed" };
+  // the reason is the server's own, for the user to read
+  | { kind: "failed"; reason?: string };
 
 export interface AiSearchOptions {
   // whether the search window is open
@@ -23,6 +29,8 @@ export interface AiSearchOptions {
   mediaTypes: Ref<MediaType[]>;
   // changes with every filter of the search
   filterKey: Ref<string>;
+  // whether the ordinary search accepts a text
+  canSearch: (text: string) => boolean;
   // runs the ordinary search for the text in the search box
   search: () => void;
 }
@@ -36,20 +44,32 @@ export interface AiSearchOptions {
  * open state change; call `dismissLine` when the user runs another search.
  */
 export function useAiSearch(options: AiSearchOptions) {
-  const { isOpen, query, mediaTypes, filterKey, search } = options;
+  const { isOpen, query, mediaTypes, filterKey, canSearch, search } = options;
 
-  // undefined = no AI search for this user
-  const engineName = ref<string>();
+  // null = no AI search for this user
+  const info = ref<AISearchInfo | null>(null);
   const requesting = ref(false);
   const line = ref<AiSearchLine>();
-  const suggestedTexts = ref(new Set<string>());
+  // the text the AI last put in the search box
+  const suggestedText = ref<string>();
   // guards late answers: bumped when what the answer was asked for is gone
   let contextId = 0;
 
-  const available = computed(() => engineName.value !== undefined);
+  const engineName = computed(() => info.value?.engine_name);
+  // whether the AI service can suggest something for the selected media types
+  const available = computed(() => {
+    const suggestedTypes = info.value?.media_types;
+    if (!suggestedTypes) return false;
+    return (
+      !mediaTypes.value.length ||
+      mediaTypes.value.some((mediaType) => suggestedTypes.includes(mediaType))
+    );
+  });
   // whether the text in the search box came from the AI service
-  const isSuggestedText = computed(() =>
-    suggestedTexts.value.has(normalize(query.value)),
+  const isSuggestedText = computed(
+    () =>
+      suggestedText.value !== undefined &&
+      normalize(query.value) === normalize(suggestedText.value),
   );
 
   const dismissLine = function () {
@@ -58,30 +78,34 @@ export function useAiSearch(options: AiSearchOptions) {
 
   const searchWithAi = async function () {
     const typedText = query.value;
-    if (requesting.value || !typedText.trim()) return;
+    if (requesting.value || !canSearch(typedText)) return;
     const askedContextId = contextId;
     requesting.value = true;
-    let suggestions: AISearchSuggestion[] | undefined;
+    let suggestions: AISearchSuggestion[] = [];
+    let failure: AiSearchLine | undefined;
     try {
       suggestions = await api.getAISearchSuggestions(
         typedText.trim(),
         mediaTypes.value.length ? [...mediaTypes.value] : undefined,
       );
-    } catch {
-      suggestions = undefined;
+    } catch (err) {
+      failure = {
+        kind: "failed",
+        reason: err instanceof ApiCommandError ? err.details : undefined,
+      };
     } finally {
       requesting.value = false;
     }
     if (askedContextId !== contextId) return;
-    if (!suggestions) {
-      line.value = { kind: "failed" };
-    } else if (!suggestions.length) {
+    const usable = suggestions.filter((suggestion) =>
+      canSearch(suggestion.search_query),
+    );
+    if (failure) {
+      line.value = failure;
+    } else if (!usable.length) {
       line.value = { kind: "no_suggestion" };
     } else {
-      for (const suggestion of suggestions) {
-        suggestedTexts.value.add(normalize(suggestion.search_query));
-      }
-      showSuggestion(typedText, suggestions, suggestions[0]);
+      showSuggestion(typedText, usable, usable[0]);
     }
   };
 
@@ -104,6 +128,7 @@ export function useAiSearch(options: AiSearchOptions) {
     suggestions: AISearchSuggestion[],
     current: AISearchSuggestion,
   ) {
+    suggestedText.value = current.search_query;
     query.value = current.search_query;
     search();
     // last, as the new text and the search each dismiss the line
@@ -112,13 +137,13 @@ export function useAiSearch(options: AiSearchOptions) {
 
   const checkAvailability = async function () {
     if (authManager.isPartyGuest()) {
-      engineName.value = undefined;
+      info.value = null;
       return;
     }
     try {
-      engineName.value = (await api.getAISearchInfo())?.engine_name;
+      info.value = await api.getAISearchInfo();
     } catch {
-      engineName.value = undefined;
+      info.value = null;
     }
   };
 

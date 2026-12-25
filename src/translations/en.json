@@ -3927,7 +3927,7 @@
     "ai_search_button_tooltip": "Search with AI ({0})",
     "ai_search_searched_for": "AI searched for: {0}",
     "ai_search_instead": "Search for \"{0}\" instead",
-    "ai_search_no_suggestion": "AI found no better search for this.",
+    "ai_search_no_suggestion": "No AI suggestion for this search.",
     "ai_search_failed": "The AI service did not answer. Try again in a moment.",
     "ai_search_hint": "Not what you were looking for?",
     "onboarding": {

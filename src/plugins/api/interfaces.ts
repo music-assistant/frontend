@@ -2541,6 +2541,8 @@ export interface AIEngineUsage {
 export interface AISearchInfo {
   // the name of the AI engine that the typed text is sent to
   engine_name: string;
+  // the media types it can suggest
+  media_types: MediaType[];
 }
 
 /** A concrete search the AI made of the typed text. */
