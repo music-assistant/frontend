@@ -318,6 +318,7 @@ const {
     "genreDistribution",
     "decadeDistribution",
     "audiobookPodcastListeningOverTime",
+    "finishedAudiobooks",
     "audiobookListeningTime",
     "podcastListeningTime",
     "authorListeningTime",

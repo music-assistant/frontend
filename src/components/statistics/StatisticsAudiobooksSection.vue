@@ -22,6 +22,36 @@
         :format-value="formatChartValue"
       />
     </StatisticsCard>
+    <StatisticsCard
+      v-if="hasContent('finishedAudiobooks')"
+      prominent
+      :title="$t('statistics_finished_audiobooks')"
+      :loading="loading"
+      :error="failed.has('finishedAudiobooks')"
+      min-height-class="min-h-[284px]"
+      class="px-6 py-5"
+    >
+      <!-- counts books, not plays: replaying the end of a book finishes it again -->
+      <p
+        class="m-0 text-[40px] leading-none font-extrabold tracking-[-1px]"
+        data-testid="finished-count"
+      >
+        {{ formatCount(data.finishedAudiobooks.length, locale) }}
+      </p>
+      <ul
+        class="ma-scroll m-0 flex list-none gap-2 overflow-x-auto overscroll-x-contain p-0 pb-1"
+        :aria-label="$t('statistics_finished_audiobooks')"
+      >
+        <li v-for="{ item } in shownFinishedAudiobooks" :key="item.uri">
+          <EditorialMediaCard
+            :item="item"
+            :is-available="itemIsAvailable(item)"
+            :disabled="!connected"
+            :disable-play-button="playActionInProgress"
+          />
+        </li>
+      </ul>
+    </StatisticsCard>
     <div class="flex flex-wrap gap-4">
       <StatisticsTimeRankingCard
         v-if="hasContent('audiobookListeningTime')"
@@ -74,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import StatisticsCard from "@/components/statistics/StatisticsCard.vue";
 import StatisticsLibraryInfo from "@/components/statistics/StatisticsLibraryInfo.vue";
 import StatisticsPlaysChart, {
@@ -82,16 +113,19 @@ import StatisticsPlaysChart, {
 import StatisticsTimeRankingCard from "@/components/statistics/StatisticsTimeRankingCard.vue";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
+import { useMediaPlayState } from "@/composables/useMediaPlayState";
 import type {
   StatisticsData,
   StatisticsSection,
 } from "@/composables/useStatistics";
 import { formatTotalDuration } from "@/helpers/duration";
+import { formatCount } from "@/helpers/statistics_format";
 import {
   formatBucketAxisLabel,
   formatBucketLabel,
 } from "@/helpers/statistics_time_series";
 import api from "@/plugins/api";
+import { itemIsAvailable } from "@/plugins/api/helpers";
 import { ArtistType, type StatisticsPeriod } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { computed, onMounted, ref } from "vue";
@@ -118,6 +152,9 @@ const PEOPLE = [
   },
 ] as const;
 
+/** The number counts every finished book, the covers stop here. */
+const FINISHED_COVERS_LIMIT = 20;
+
 const libraryArtistTypes = ref<ArtistType[]>([]);
 const selectedType = ref<ArtistType>(ArtistType.AUTHOR);
 // most listeners only use some of the cards
@@ -141,11 +178,16 @@ onMounted(async () => {
 
 const sections = computed<StatisticsSection[]>(() => [
   "audiobookPodcastListeningOverTime",
+  "finishedAudiobooks",
   "audiobookListeningTime",
   "podcastListeningTime",
   ...people.value.map(({ section }) => section),
 ]);
 const locale = useCanonicalLocale();
+const { connected, playActionInProgress } = useMediaPlayState();
+const shownFinishedAudiobooks = computed(() =>
+  props.data.finishedAudiobooks.slice(0, FINISHED_COVERS_LIMIT),
+);
 
 const totalSeconds = computed(() =>
   props.data.audiobookPodcastListeningOverTime.reduce(
@@ -154,17 +196,20 @@ const totalSeconds = computed(() =>
   ),
 );
 // shown only to those who listened to audiobooks or podcasts in the period,
-// for at least a minute; the previous period's data keeps it in place while
-// a new one loads
+// for at least a minute, or finished a book, which can happen in another app;
+// the previous period's data keeps it in place while a new one loads
 const visible = computed(
   () =>
     totalSeconds.value >= 60 ||
+    props.data.finishedAudiobooks.length > 0 ||
     sections.value.some((section) => props.failed.has(section)),
 );
 // names only the media types that have a card
 const heading = computed(() => {
   const hasAudiobooks =
-    hasContent("audiobookListeningTime") || people.value.length > 0;
+    hasContent("finishedAudiobooks") ||
+    hasContent("audiobookListeningTime") ||
+    people.value.length > 0;
   const hasPodcasts = hasContent("podcastListeningTime");
   if (hasAudiobooks === hasPodcasts) {
     return $t("statistics_audiobooks_podcasts");
