@@ -46,22 +46,17 @@ const STEREO_LAYOUTS: ChannelLayout[] = [
 ];
 // the channels one speaker of a layout that plays from a stereo stream can play together
 const STEREO_PAIR = [SpeakerChannel.FRONT_LEFT, SpeakerChannel.FRONT_RIGHT];
-const SURROUND_PAIR = [SpeakerChannel.SIDE_LEFT, SpeakerChannel.SIDE_RIGHT];
+const SIDE_PAIR = [SpeakerChannel.SIDE_LEFT, SpeakerChannel.SIDE_RIGHT];
 const { FRONT_CENTER, LFE } = SpeakerChannel;
 // the layouts of three channels or more, short names of a speaker that plays all of them
 const NAMED_LAYOUTS: Partial<Record<ChannelLayout, SpeakerChannel[]>> = {
   [ChannelLayout.LAYOUT_2_1]: [...STEREO_PAIR, LFE],
   [ChannelLayout.LAYOUT_3_0]: [...STEREO_PAIR, FRONT_CENTER],
   [ChannelLayout.LAYOUT_3_1]: [...STEREO_PAIR, FRONT_CENTER, LFE],
-  [ChannelLayout.LAYOUT_4_0]: [...STEREO_PAIR, ...SURROUND_PAIR],
-  [ChannelLayout.LAYOUT_4_1]: [...STEREO_PAIR, LFE, ...SURROUND_PAIR],
-  [ChannelLayout.LAYOUT_5_0]: [...STEREO_PAIR, FRONT_CENTER, ...SURROUND_PAIR],
-  [ChannelLayout.LAYOUT_5_1]: [
-    ...STEREO_PAIR,
-    FRONT_CENTER,
-    LFE,
-    ...SURROUND_PAIR,
-  ],
+  [ChannelLayout.LAYOUT_4_0]: [...STEREO_PAIR, ...SIDE_PAIR],
+  [ChannelLayout.LAYOUT_4_1]: [...STEREO_PAIR, LFE, ...SIDE_PAIR],
+  [ChannelLayout.LAYOUT_5_0]: [...STEREO_PAIR, FRONT_CENTER, ...SIDE_PAIR],
+  [ChannelLayout.LAYOUT_5_1]: [...STEREO_PAIR, FRONT_CENTER, LFE, ...SIDE_PAIR],
 };
 
 export interface MultiChannelSpeaker {
@@ -123,7 +118,7 @@ export const POSITION_CHANNELS: Record<
   front: STEREO_PAIR,
   center: [SpeakerChannel.FRONT_CENTER],
   subwoofer: [SpeakerChannel.LFE],
-  side: SURROUND_PAIR,
+  side: SIDE_PAIR,
   back: [SpeakerChannel.BACK_LEFT, SpeakerChannel.BACK_RIGHT],
 };
 

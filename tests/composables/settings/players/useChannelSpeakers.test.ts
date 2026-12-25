@@ -1,9 +1,9 @@
+import { useChannelSpeakers } from "@/composables/settings/players/useChannelSpeakers";
 import type { SpeakerChannelCounts } from "@/helpers/multi_channel";
 import { ChannelLayout, SpeakerChannel } from "@/plugins/api/interfaces";
 import { describe, expect, it } from "vitest";
 import { ref } from "vue";
-import { WIDE_LAYOUTS } from "../../../../tests/fixtures/multiChannelLayouts";
-import { useChannelSpeakers } from "./useChannelSpeakers";
+import { WIDE_LAYOUTS } from "../../../fixtures/multiChannelLayouts";
 
 const {
   BACK_LEFT,

@@ -819,7 +819,10 @@ async function pickOffered(
   playerId: string,
   picker: number,
 ) {
-  expect(unavailableSpeakers(wrapper, picker)).not.toContain(playerId);
+  const option = speakerPickers(wrapper)
+    [picker].findAllComponents(SelectItemStub)
+    .find((item) => item.props("value") === playerId);
+  expect(option?.props("disabled")).toBe(false);
   await pickSpeaker(wrapper, playerId, picker);
 }
 
