@@ -10,7 +10,16 @@ vi.mock("@/plugins/api", () => ({
   api: {
     getGenresForMediaItem: mockGetGenres,
     excludeGenreFromItem: mockExcludeGenre,
+    getGenreSourcesForMediaItem: vi.fn().mockResolvedValue([]),
   },
+}));
+
+vi.mock("@/composables/useGenreTagsAsIs", () => ({
+  readGenreTagsAsIs: vi.fn().mockResolvedValue(false),
+}));
+
+vi.mock("vue-router", () => ({
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock("@/plugins/auth", () => ({
@@ -60,6 +69,10 @@ async function mountGenres(item: MediaItemType = artist(), genres = [ROCK]) {
   return wrapper;
 }
 
+/** The labels of the entries a menu shows. */
+const shownLabels = (menu: ContextMenuDialogEvent) =>
+  menu.items.filter((item) => !item.hide).map((item) => item.label);
+
 /** The menus opened through the app-wide context menu event. */
 function openedMenus() {
   const menus: ContextMenuDialogEvent[] = [];
@@ -82,9 +95,13 @@ describe("DetailHeroGenres", () => {
     const wrapper = await mountGenres();
 
     await wrapper.find(".detail-hero-genres__genre").trigger("contextmenu");
+    await flushPromises();
 
     expect(menus).toHaveLength(1);
-    expect(menus[0].items.map((item) => item.label)).toEqual(["exclude_genre"]);
+    expect(shownLabels(menus[0])).toEqual([
+      "genre_manage.remove_from_item",
+      "genre_manage.open_genre",
+    ]);
   });
 
   it("drops the genre it excluded", async () => {
@@ -94,6 +111,8 @@ describe("DetailHeroGenres", () => {
     const wrapper = await mountGenres();
 
     await wrapper.find(".detail-hero-genres__genre").trigger("contextmenu");
+    await flushPromises();
+    mockGetGenres.mockResolvedValue([]);
     await menus[0].items[0].action?.();
     await flushPromises();
 
@@ -110,6 +129,7 @@ describe("DetailHeroGenres", () => {
     const chip = wrapper.find(".detail-hero-genres__genre");
 
     await chip.trigger("hold");
+    await flushPromises();
     await chip.trigger("click");
 
     expect(menus).toHaveLength(1);
@@ -140,24 +160,26 @@ describe("DetailHeroGenres", () => {
     expect(handleMediaItemClick).toHaveBeenCalledTimes(1);
   });
 
-  it("opens no menu for a role that cannot manage the library", async () => {
+  it("only offers to open the genre to a role that cannot manage the library", async () => {
     mockHasScope.mockReturnValue(false);
     const menus = openedMenus();
     const wrapper = await mountGenres();
 
     await wrapper.find(".detail-hero-genres__genre").trigger("contextmenu");
+    await flushPromises();
 
-    expect(menus).toHaveLength(0);
+    expect(shownLabels(menus[0])).toEqual(["genre_manage.open_genre"]);
   });
 
   // the genres of a provider item are not the library's to change
-  it("opens no menu for an item outside the library", async () => {
+  it("only offers to open the genre of an item outside the library", async () => {
     const menus = openedMenus();
     const wrapper = await mountGenres(artist({ provider: "spotify--1" }));
 
     await wrapper.find(".detail-hero-genres__genre").trigger("contextmenu");
+    await flushPromises();
 
-    expect(menus).toHaveLength(0);
+    expect(shownLabels(menus[0])).toEqual(["genre_manage.open_genre"]);
   });
 
   describe("past two lines", () => {

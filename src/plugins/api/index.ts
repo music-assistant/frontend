@@ -43,6 +43,10 @@ import {
   type StatisticsSeasonalWrap,
   type StatisticsTimeSeriesPoint,
   type Genre,
+  type GenreSource,
+  type GenreTagOrder,
+  type GenreTagsPage,
+  type RemoveAliasPreview,
   type MassEvent,
   type MediaItemType,
   type Player,
@@ -1817,6 +1821,52 @@ export class MusicAssistantApi {
     return this.sendCommand("music/genres/genres_for_media_item", {
       media_type,
       media_id,
+    });
+  }
+
+  public getGenreSourcesForMediaItem(
+    media_type: string,
+    media_id: string,
+  ): Promise<GenreSource[]> {
+    return this.sendCommand("music/genres/genre_sources_for_media_item", {
+      media_type,
+      media_id,
+    });
+  }
+
+  public getGenreTags(opts: {
+    search?: string | null;
+    genre_id?: number;
+    order_by?: GenreTagOrder;
+    limit?: number;
+    offset?: number;
+  }): Promise<GenreTagsPage> {
+    return this.sendCommand("music/genres/tags", opts);
+  }
+
+  public mapGenreTag(tag: string, genre_ids: number[]): Promise<Genre[]> {
+    return this.sendCommand("music/genres/map_tag", { tag, genre_ids });
+  }
+
+  public tagToOwnGenre(tag: string): Promise<Genre> {
+    return this.sendCommand("music/genres/tag_to_own_genre", { tag });
+  }
+
+  public ignoreGenreTag(tag: string): Promise<void> {
+    return this.sendCommand("music/genres/ignore_tag", { tag });
+  }
+
+  public unignoreGenreTag(tag: string): Promise<void> {
+    return this.sendCommand("music/genres/unignore_tag", { tag });
+  }
+
+  public previewRemoveGenreAlias(
+    genre_id: number,
+    alias: string,
+  ): Promise<RemoveAliasPreview> {
+    return this.sendCommand("music/genres/preview_remove_alias", {
+      genre_id,
+      alias,
     });
   }
 

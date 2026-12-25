@@ -33,6 +33,7 @@
           <merge-genre-dialog />
           <delete-genre-dialog />
           <link-genre-dialog />
+          <remove-genre-dialog />
           <genre-image-dialog />
           <setup-flow-dialog />
           <player-rename-dialog />
@@ -70,6 +71,7 @@ import DeleteGenreDialog from "@/components/genre/DeleteGenreDialog.vue";
 import GenreImageDialog from "@/components/genre/GenreImageDialog.vue";
 import LinkGenreDialog from "@/components/genre/LinkGenreDialog.vue";
 import MergeGenreDialog from "@/components/genre/MergeGenreDialog.vue";
+import RemoveGenreDialog from "@/components/genre/RemoveGenreDialog.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
 import MultiChannelSubwooferDialog from "@/components/MultiChannelSubwooferDialog.vue";
 import AppSidebar from "@/components/navigation/AppSidebar.vue";

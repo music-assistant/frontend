@@ -2,6 +2,8 @@
   <GenreDataTable
     v-model:filter="filter"
     v-model:content-type="contentType"
+    v-model:search="search"
+    v-model:sort="sort"
     :content-type-options="contentTypeOptions"
     :data="filteredGenreRows"
     :excluded-data="filteredExcludedRows"
@@ -12,8 +14,14 @@
     :restore-pending-id="restorePendingId"
     @navigate="navigateToGenre"
     @navigate-library="navigateToLibraryByGenre"
-    @exclude="excludeGenre"
+    @exclude="askExclude"
     @restore="restoreGenre"
+  />
+  <ExcludeGenresDialog
+    v-model:open="showExcludeDialog"
+    :rows="rowsToExclude"
+    :loading="excluding"
+    @confirm="excludeGenres"
   />
 </template>
 
@@ -21,12 +29,15 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
+import { toast } from "vue-sonner";
 
+import ExcludeGenresDialog from "@/components/genre/ExcludeGenresDialog.vue";
 import GenreDataTable from "@/components/genre/GenreDataTable.vue";
 import type {
   ExcludedGenreRow,
   GenreRow,
 } from "@/components/genre/GenreDataTable.vue";
+import { useQueryParam } from "@/composables/useQueryParam";
 import { mappedAliases, scheduleGenreScan } from "@/helpers/genre";
 import { getImageThumbForItem } from "@/helpers/utils";
 import { api } from "@/plugins/api";
@@ -42,7 +53,10 @@ const props = defineProps<Props>();
 const router = useRouter();
 const { t } = useI18n();
 
-const filter = ref("all");
+const FILTER_DEFAULT = "all";
+const filter = useQueryParam("show", FILTER_DEFAULT);
+const search = useQueryParam("q");
+const sort = useQueryParam("sort");
 
 const filterOptions = [
   { value: "all", label: t("tooltip.show_all_genres") },
@@ -103,7 +117,7 @@ const excludedGenreRows = computed<ExcludedGenreRow[]>(() =>
 
 // Filter rows by the selected taxonomy. Music genres carry no content_type
 // (null); podcast/audiobook genres carry their media type. "all" shows everything.
-const contentType = ref("all");
+const contentType = useQueryParam("type", FILTER_DEFAULT);
 
 const contentTypeOptions = [
   { value: "all", label: t("genre_content_type.all") },
@@ -180,16 +194,38 @@ const navigateToLibraryByGenre = (genre: Genre, mediaType: string) => {
   });
 };
 
-const excludeGenre = async (itemId: string) => {
-  pendingId.value = itemId;
+const showExcludeDialog = ref(false);
+const excluding = ref(false);
+const rowsToExclude = ref<GenreRow[]>([]);
+
+const askExclude = (itemIds: string[]) => {
+  rowsToExclude.value = activeGenreRows.value.filter((row) =>
+    itemIds.includes(row.id),
+  );
+  showExcludeDialog.value = rowsToExclude.value.length > 0;
+};
+
+const excludeGenres = async () => {
+  excluding.value = true;
   try {
-    const genre = allGenres.value.find((g) => g.item_id === itemId);
-    await api.removeGenreFromLibrary(itemId);
-    allGenres.value = allGenres.value.filter((g) => g.item_id !== itemId);
-    if (genre) globalExclusions.value = [...globalExclusions.value, genre];
-    scheduleGenreScan();
+    for (const row of rowsToExclude.value) {
+      pendingId.value = row.id;
+      await api.removeGenreFromLibrary(row.id);
+      allGenres.value = allGenres.value.filter((g) => g.item_id !== row.id);
+      globalExclusions.value = [...globalExclusions.value, row.genre];
+    }
+    toast.success(
+      t(
+        "genre_manage.genres_excluded",
+        { count: rowsToExclude.value.length },
+        rowsToExclude.value.length,
+      ),
+    );
+    showExcludeDialog.value = false;
   } finally {
     pendingId.value = null;
+    excluding.value = false;
+    scheduleGenreScan();
   }
 };
 

@@ -11,6 +11,14 @@
         <p class="text-sm font-medium text-destructive">
           {{ $t("merge_genres_warning", [genreNames.join(", ")]) }}
         </p>
+        <ul
+          v-if="sourceCountLines.length"
+          class="space-y-1 text-sm text-muted-foreground"
+        >
+          <li v-for="line in sourceCountLines" :key="line.id">
+            {{ $t("genre_manage.merge_moves", line) }}
+          </li>
+        </ul>
         <Popover v-model:open="popoverOpen">
           <PopoverTrigger as-child>
             <Button
@@ -89,6 +97,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
+import { formatMediaCounts } from "@/helpers/genre_sources";
 import { api } from "@/plugins/api";
 import type { Genre, MediaType } from "@/plugins/api/interfaces";
 import { eventbus, type MergeGenreDialogEvent } from "@/plugins/eventbus";
@@ -117,6 +126,23 @@ const availableGenres = computed(() =>
       !genreIds.value.includes(g.item_id) &&
       (g.content_type ?? null) === sourceContentType.value,
   ),
+);
+
+const sourceCounts = ref<Record<string, Record<string, number>>>({});
+
+// what each source genre carries, all of which moves to the target
+const sourceCountLines = computed(() =>
+  genreIds.value.flatMap((id, index) => {
+    const counts = sourceCounts.value[id];
+    const text = counts
+      ? formatMediaCounts({
+          track: counts.track ?? 0,
+          album: counts.album ?? 0,
+          artist: counts.artist ?? 0,
+        })
+      : "";
+    return text ? [{ id, genre: genreNames.value[index], counts: text }] : [];
+  }),
 );
 
 const selectedGenreName = computed(() => {
@@ -162,6 +188,7 @@ const reset = () => {
   genreNames.value = [];
   sourceContentType.value = null;
   allGenres.value = [];
+  sourceCounts.value = {};
   selectedTargetId.value = null;
   loading.value = false;
   popoverOpen.value = false;
@@ -179,6 +206,10 @@ onMounted(() => {
     sourceContentType.value = evt.genreContentTypes[0] ?? null;
     allGenres.value = await api.getLibraryGenres({ hide_empty: false });
     open.value = true;
+    // a courtesy: the merge works without the counts
+    sourceCounts.value = await api
+      .getGenreMediaCounts(evt.genreIds)
+      .catch(() => ({}));
   });
 });
 

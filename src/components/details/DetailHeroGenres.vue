@@ -25,15 +25,25 @@
           tabindex="0"
           :class="['detail-hero-genres__genre cursor-pointer', LINK_CLASSES]"
           :inert="index >= visibleCount"
+          :title="sourceText(genre) || undefined"
           @click="(e: MouseEvent) => genreClick(e, genre)"
           @keydown.enter.prevent="(e: KeyboardEvent) => genreKey(e, genre)"
           @keydown.space.prevent
           @keyup.space.prevent="(e: KeyboardEvent) => genreKey(e, genre)"
           @contextmenu.prevent="(e: MouseEvent) => showGenreMenu(e, genre)"
           @touchstart.passive="onTouchStart"
-          >{{ genre.name }}</span><template v-if="index < genres.length - 1"
-          >,</template
-        >
+          >{{ genre.name
+          }}<span
+            v-if="rewrittenTags(genre).length"
+            class="detail-hero-genres__source text-[12px] text-white/60"
+          >
+            ({{
+              $t("genre_manage.source_inline", {
+                tags: rewrittenTags(genre).join(", "),
+              })
+            }})</span
+          ></span
+        ><template v-if="index < genres.length - 1">,</template>
       </template>
     </p>
     <!-- the link reads as text, so the button chrome goes -->
@@ -51,31 +61,45 @@
     <DetailHeroGenresDialog
       v-model:open="showAll"
       :genres="genres"
+      :sources="sources"
+      :media-type="item.media_type"
       :item-name="item.name"
       @select="handleMediaItemClick"
       @menu="showGenreMenu"
+    />
+    <UnplugTagDialog
+      v-if="unplug"
+      :open="true"
+      :tag="unplug.tag"
+      :genre-id="unplug.genre.item_id"
+      :genre-name="unplug.genre.name"
+      @update:open="unplug = null"
+      @done="load"
+    />
+    <PromoteAliasDialog
+      v-if="makeOwnGenre"
+      :model-value="true"
+      :alias="makeOwnGenre.tag"
+      :genre-item-id="makeOwnGenre.genre.item_id"
+      stay
+      @update:model-value="makeOwnGenre = null"
+      @promoted="load"
     />
   </div>
 </template>
 
 <script setup lang="ts">
 import DetailHeroGenresDialog from "@/components/details/DetailHeroGenresDialog.vue";
-import {
-  getEventPosition,
-  useHoldToOpenMenu,
-} from "@/composables/useHoldToOpenMenu";
+import PromoteAliasDialog from "@/components/genre/PromoteAliasDialog.vue";
+import UnplugTagDialog from "@/components/genre/UnplugTagDialog.vue";
+import { useGenreChipMenu } from "@/composables/useGenreChipMenu";
+import { useHoldToOpenMenu } from "@/composables/useHoldToOpenMenu";
+import { useItemGenres } from "@/composables/useItemGenres";
+import { aliasTagsOfSource, findGenreSource } from "@/helpers/genre_sources";
 import { handleMediaItemClick } from "@/helpers/media_item_actions";
-import { api } from "@/plugins/api";
-import {
-  Scope,
-  type Genre,
-  type MediaItemType,
-} from "@/plugins/api/interfaces";
-import { authManager } from "@/plugins/auth";
-import { eventbus } from "@/plugins/eventbus";
-import { Ban } from "@lucide/vue";
+import type { Genre, MediaItemType } from "@/plugins/api/interfaces";
 import { useResizeObserver } from "@vueuse/core";
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { nextTick, ref, useTemplateRef, watch } from "vue";
 
 export interface Props {
   item: MediaItemType;
@@ -85,7 +109,16 @@ const props = defineProps<Props>();
 const LINK_CLASSES =
   "hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--v-theme-primary))]";
 
-const genres = ref<Genre[]>([]);
+const { genres, sources, load, sourceText } = useItemGenres(() => props.item);
+// a tag the genre was renamed from is what surprises users, so it shows inline;
+// a tag with the genre's own name would only repeat it
+const rewrittenTags = (genre: Genre) =>
+  aliasTagsOfSource(findGenreSource(sources.value, genre), genre);
+const { showGenreMenu, unplug, makeOwnGenre } = useGenreChipMenu(
+  () => props.item,
+  sources,
+  load,
+);
 
 const list = useTemplateRef<HTMLElement>("list");
 const showAll = ref(false);
@@ -112,24 +145,11 @@ const measureClamp = function () {
 useResizeObserver(list, measureClamp);
 watch(genres, () => nextTick(measureClamp));
 
-// only a library manager can change which genres a library item carries
-const canExcludeGenre = computed(
-  () =>
-    props.item.provider === "library" &&
-    authManager.hasScope(Scope.LIBRARY_MANAGE),
-);
-
 watch(
   () => props.item,
-  async (item) => {
+  () => {
     showAll.value = false;
-    const loaded = await api
-      .getGenresForMediaItem(item.media_type, item.item_id)
-      .catch(() => [] as Genre[]);
-    // a slower response for a previous item must not replace the current one
-    if (props.item.uri === item.uri) genres.value = loaded;
   },
-  { immediate: true },
 );
 
 const { onHold, onTouchStart, swallowClickAfterHold } = useHoldToOpenMenu<
@@ -145,32 +165,5 @@ const genreClick = function (event: MouseEvent, genre: Genre) {
   // the click a long-press leaves behind opened the menu, it is not a tap
   if (swallowClickAfterHold(event)) return;
   handleMediaItemClick(genre, event.clientX, event.clientY);
-};
-
-const showGenreMenu = function (event: Event, genre: Genre) {
-  if (!canExcludeGenre.value) return;
-  const item = props.item;
-  const position = getEventPosition(event);
-  eventbus.emit("contextmenu", {
-    items: [
-      {
-        label: "exclude_genre",
-        icon: Ban,
-        action: async () => {
-          await api.excludeGenreFromItem(
-            genre.item_id,
-            item.media_type,
-            item.item_id,
-          );
-          genres.value = genres.value.filter(
-            (candidate) => candidate.item_id !== genre.item_id,
-          );
-          eventbus.emit("genreExcluded");
-        },
-      },
-    ],
-    posX: position.x,
-    posY: position.y,
-  });
 };
 </script>

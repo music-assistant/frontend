@@ -49,6 +49,12 @@
           )
         }}</DialogDescription>
       </DialogHeader>
+      <div class="space-y-2 text-sm">
+        <p class="font-medium">{{ $t("genre_manage.restore_loses") }}</p>
+        <ul class="list-disc space-y-1 pl-5 text-muted-foreground">
+          <li v-for="key in lostKeys" :key="key">{{ $t(key) }}</li>
+        </ul>
+      </div>
       <DialogFooter>
         <Button variant="outline" @click="showFullRestoreDialog = false">
           {{ $t("cancel") }}
@@ -103,6 +109,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { computed } from "vue";
 
 interface Props {
   tagsAsIs?: boolean;
@@ -111,7 +118,20 @@ interface Props {
   contentTypeOptions: { value: string; label: string }[];
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
+
+const LOST_KEYS = [
+  "genre_manage.lost_manual_mappings",
+  "genre_manage.lost_exclusions",
+  "genre_manage.lost_images",
+  "genre_manage.lost_custom_genres",
+];
+const LOST_ALIAS_KEY = "genre_manage.lost_aliases";
+
+// with tags kept as they are there are no aliases to lose
+const lostKeys = computed(() =>
+  props.tagsAsIs ? LOST_KEYS : [...LOST_KEYS, LOST_ALIAS_KEY],
+);
 
 const emit = defineEmits<{
   restore: [];

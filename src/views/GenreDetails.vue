@@ -104,7 +104,34 @@
     />
 
     <DetailAdminCard v-if="itemDetails && canManageLibrary">
+      <!-- the same tags twice would be noise; the list stays for screen
+           readers and for scanning a long alias set -->
+      <div class="mx-7 mt-4 flex items-center justify-end gap-2 text-sm">
+        <label
+          for="genre-tags-view"
+          class="cursor-pointer"
+          :class="isListView ? 'text-muted-foreground' : 'font-semibold'"
+          @click.prevent="isListView = false"
+        >
+          {{ $t("genre_manage.view_patch_bay") }}
+        </label>
+        <Switch id="genre-tags-view" v-model="isListView" />
+        <label
+          for="genre-tags-view"
+          class="cursor-pointer"
+          :class="isListView ? 'font-semibold' : 'text-muted-foreground'"
+          @click.prevent="isListView = true"
+        >
+          {{ $t("genre_manage.view_list") }}
+        </label>
+      </div>
+      <GenrePatchBay
+        v-if="!isListView"
+        :genre="itemDetails"
+        @reload="loadItemDetails"
+      />
       <GenreAliasManager
+        v-else
         :genre="itemDetails"
         :existing-genre-names="existingGenreNames"
         @reload="loadItemDetails"
@@ -120,6 +147,7 @@ import EditorialShelf from "@/components/discover/EditorialShelf.vue";
 import DetailAdminCard from "@/components/details/DetailAdminCard.vue";
 import DetailTextRow from "@/components/details/DetailTextRow.vue";
 import RowsEditor from "@/components/details/RowsEditor.vue";
+import GenrePatchBay from "@/components/genre/GenrePatchBay.vue";
 import GenreAliasManager from "@/components/genre/GenreAliasManager.vue";
 import GenreHero from "@/components/genre/GenreHero.vue";
 import {
@@ -130,6 +158,8 @@ import {
 import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { useStorage } from "@vueuse/core";
 import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
 import type { LoadPagedDataFn } from "@/composables/useItemsListing";
 import {
@@ -195,6 +225,16 @@ const itemDescription = computed(
 type GenreViewMode = "discovery" | "list" | "panel";
 
 const { getPreference } = useUserPreferences();
+
+const TAGS_VIEW_PATCH_BAY = "patch_bay";
+const TAGS_VIEW_LIST = "list";
+const tagsView = useStorage("genre_details_tags_view", TAGS_VIEW_PATCH_BAY);
+const isListView = computed({
+  get: () => tagsView.value === TAGS_VIEW_LIST,
+  set: (list: boolean) => {
+    tagsView.value = list ? TAGS_VIEW_LIST : TAGS_VIEW_PATCH_BAY;
+  },
+});
 const savedViewMode = getPreference<GenreViewMode>(
   GENRE_VIEW_PREFERENCE,
   "discovery",

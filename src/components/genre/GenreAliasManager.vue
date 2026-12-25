@@ -68,6 +68,7 @@
     v-model="showRemoveDialog"
     :alias="aliasToRemove"
     :genre-item-id="genre.item_id"
+    :genre-name="genre.name"
     @removed="emit('reload')"
   />
 

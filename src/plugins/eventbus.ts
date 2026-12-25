@@ -53,6 +53,10 @@ export type LinkGenreDialogEvent = {
   items: MediaItemType[];
 };
 
+export type RemoveGenreDialogEvent = {
+  items: MediaItemType[];
+};
+
 export type GenreImageDialogEvent = {
   genre: Genre;
 };
@@ -202,6 +206,7 @@ export type Events = {
   deleteConfirmationDialog: DeleteConfirmationDialogEvent;
   streamHeldDialog: StreamHeldDialogEvent;
   linkGenreDialog: LinkGenreDialogEvent;
+  removeGenreDialog: RemoveGenreDialogEvent;
   genreImageDialog: GenreImageDialogEvent;
   importPlaylistDialog: ImportPlaylistEvent;
   migratePlaylistDialog: MigratePlaylistDialogEvent;

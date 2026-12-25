@@ -31,6 +31,22 @@
       </CardContent>
     </Card>
 
+    <!-- Music tags -->
+    <Card>
+      <CardHeader>
+        <div class="flex items-center gap-2">
+          <Tags class="size-4 text-primary" />
+          <CardTitle>{{ $t("genre_manage.tags_title") }}</CardTitle>
+        </div>
+        <CardDescription>{{
+          $t("genre_manage.tags_description")
+        }}</CardDescription>
+      </CardHeader>
+      <CardContent class="p-0">
+        <GenreTagTable :key="tableVersion" />
+      </CardContent>
+    </Card>
+
     <!-- Restore Options -->
     <Card>
       <CardHeader>
@@ -96,7 +112,7 @@
 </template>
 
 <script setup lang="ts">
-import { ChartGantt, Info, RefreshCw } from "@lucide/vue";
+import { ChartGantt, Info, RefreshCw, Tags } from "@lucide/vue";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
@@ -105,6 +121,7 @@ import { toast } from "vue-sonner";
 import GenreRestoreDialogs from "@/components/genre/GenreRestoreDialogs.vue";
 import GenreRestorePanel from "@/components/genre/GenreRestorePanel.vue";
 import GenreTable from "@/components/genre/GenreTable.vue";
+import GenreTagTable from "@/components/genre/GenreTagTable.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {

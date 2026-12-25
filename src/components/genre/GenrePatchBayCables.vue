@@ -1,0 +1,98 @@
+<template>
+  <svg
+    class="pointer-events-none absolute inset-0 size-full overflow-visible"
+    :class="layer === 'back' ? 'z-0' : 'z-20'"
+    aria-hidden="true"
+  >
+    <g v-for="cable in cables" :key="cable.key">
+      <path
+        :d="cable.path"
+        fill="none"
+        stroke-linecap="round"
+        class="transition-[stroke,opacity] duration-150"
+        :class="{ 'patch-cable--selected': cable.selected }"
+        :style="{ stroke: cable.colour, opacity: cableOpacity(cable) }"
+        :stroke-width="cable.width"
+      />
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <path
+            :d="cable.path"
+            fill="none"
+            stroke="transparent"
+            :stroke-width="CABLE_HIT_WIDTH"
+            class="cursor-pointer [pointer-events:stroke]"
+            @click="emit('select', cable.tag)"
+          />
+        </TooltipTrigger>
+        <TooltipContent>{{ cable.label }}</TooltipContent>
+      </Tooltip>
+    </g>
+    <path
+      v-if="drag"
+      :d="cablePath(drag.x1, drag.y1, drag.x2, drag.y2, vertical)"
+      fill="none"
+      stroke-linecap="round"
+      stroke-dasharray="6 5"
+      stroke-width="2.5"
+      :style="{ stroke: PRIMARY }"
+    />
+  </svg>
+</template>
+
+<script setup lang="ts">
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import type { CableDrag } from "@/composables/useCableDrag";
+import { cablePath } from "@/helpers/genre_patchbay";
+
+const CABLE_HIT_WIDTH = 12;
+const DIM_OPACITY = 0.1;
+const CABLE_OPACITY = 0.8;
+const PRIMARY = "rgb(var(--v-theme-primary))";
+
+export interface PatchCable {
+  key: string;
+  tag: string;
+  path: string;
+  width: number;
+  colour: string;
+  selected: boolean;
+  dim: boolean;
+  label: string;
+}
+
+defineProps<{
+  cables: PatchCable[];
+  layer: "back" | "front";
+  vertical: boolean;
+  // only the front layer shows the cable being pulled
+  drag?: CableDrag | null;
+}>();
+const emit = defineEmits<{ select: [tag: string] }>();
+
+const cableOpacity = (cable: PatchCable) => {
+  if (cable.dim) return DIM_OPACITY;
+  return cable.selected ? 1 : CABLE_OPACITY;
+};
+</script>
+
+<style scoped>
+.patch-cable--selected {
+  stroke-dasharray: 10 12;
+  animation: patch-cable-flow 1.6s linear infinite;
+}
+@keyframes patch-cable-flow {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patch-cable--selected {
+    animation: none;
+  }
+}
+</style>

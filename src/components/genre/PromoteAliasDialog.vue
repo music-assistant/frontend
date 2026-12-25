@@ -35,10 +35,13 @@ import { toast } from "vue-sonner";
 interface Props {
   alias: string | null;
   genreItemId: string;
+  // keep the page the user is on instead of opening the new genre
+  stay?: boolean;
 }
 
 const props = defineProps<Props>();
 const model = defineModel<boolean>();
+const emit = defineEmits<{ promoted: [] }>();
 
 const { t } = useI18n();
 const router = useRouter();
@@ -55,6 +58,8 @@ const promoteAlias = async () => {
     );
     model.value = false;
     toast.success(t("promote_alias_successfully"));
+    emit("promoted");
+    if (props.stay) return;
     router.push({
       name: "genre",
       params: {

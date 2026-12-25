@@ -23,6 +23,7 @@ export interface ExcludedGenreRow {
 
 <script setup lang="ts">
 import {
+  Ban,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -113,18 +114,47 @@ const props = defineProps<{
 
 const filter = defineModel<string>("filter", { required: true });
 const contentType = defineModel<string>("contentType", { required: true });
+const search = defineModel<string>("search", { required: true });
+const sort = defineModel<string>("sort", { required: true });
 
 const emit = defineEmits<{
   navigate: [genre: Genre];
   "navigate-library": [genre: Genre, mediaType: string];
-  exclude: [itemId: string];
+  exclude: [itemIds: string[]];
   restore: [genre: Genre];
 }>();
 
 const { t } = useI18n();
 
-const sorting = ref<SortingState>([]);
-const columnFilters = ref<ColumnFiltersState>([]);
+// the sort is kept as "column" or "-column" and the search as plain text, so
+// the parent can hold both in the URL
+const SORT_DESC_PREFIX = "-";
+const GENRE_COLUMN_ID = "genre";
+const sorting = computed<SortingState>({
+  get: () =>
+    sort.value
+      ? [
+          {
+            id: sort.value.replace(SORT_DESC_PREFIX, ""),
+            desc: sort.value.startsWith(SORT_DESC_PREFIX),
+          },
+        ]
+      : [],
+  set: (value) => {
+    const [first] = value;
+    sort.value = first
+      ? `${first.desc ? SORT_DESC_PREFIX : ""}${first.id}`
+      : "";
+  },
+});
+const columnFilters = computed<ColumnFiltersState>({
+  get: () =>
+    search.value ? [{ id: GENRE_COLUMN_ID, value: search.value }] : [],
+  set: (value) => {
+    search.value =
+      (value.find((f) => f.id === GENRE_COLUMN_ID)?.value as string) ?? "";
+  },
+});
 const columnVisibility = ref<VisibilityState>({});
 const rowSelection = ref({});
 
@@ -306,7 +336,7 @@ const columns: ColumnDef<GenreRow>[] = [
       h(GenreDataTableRowActions, {
         pending: props.pendingId === row.original.id,
         onNavigate: () => emit("navigate", row.original.genre),
-        onExclude: () => emit("exclude", row.original.id),
+        onExclude: () => emit("exclude", [row.original.id]),
       }),
   },
 ];
@@ -324,6 +354,7 @@ const table = useVueTable({
     return props.data;
   },
   columns,
+  getRowId: (row) => row.id,
   getCoreRowModel: getCoreRowModel(),
   getPaginationRowModel: getPaginationRowModel(),
   getSortedRowModel: getSortedRowModel(),
@@ -370,6 +401,10 @@ const table = useVueTable({
     pagination: { pageSize: 10 },
   },
 });
+
+const selectedIds = computed(() =>
+  table.getFilteredSelectedRowModel().rows.map((row) => row.id),
+);
 </script>
 
 <template>
@@ -389,6 +424,15 @@ const table = useVueTable({
         />
       </div>
       <div class="flex items-center gap-2">
+        <Button
+          v-if="selectedIds.length"
+          variant="destructive"
+          size="sm"
+          @click="emit('exclude', selectedIds)"
+        >
+          <Ban class="size-4" />
+          {{ $t("genre_manage.exclude_selected") }}
+        </Button>
         <Select v-model="contentType">
           <SelectTrigger size="sm" class="w-fit">
             <SelectValue />

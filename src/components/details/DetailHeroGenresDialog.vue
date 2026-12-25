@@ -42,6 +42,12 @@
           @touchstart.passive="onTouchStart"
         >
           {{ genreLabel(genre) }}
+          <span
+            v-if="sourceText(genre)"
+            class="text-muted-foreground block text-xs"
+          >
+            {{ sourceText(genre) }}
+          </span>
         </button>
       </div>
     </DialogContent>
@@ -59,13 +65,20 @@ import {
 import { SearchInput } from "@/components/ui/search-input";
 import { useHoldToOpenMenu } from "@/composables/useHoldToOpenMenu";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
-import { MediaType, type Genre } from "@/plugins/api/interfaces";
+import { findGenreSource, genreSourceText } from "@/helpers/genre_sources";
+import {
+  MediaType,
+  type Genre,
+  type GenreSource,
+} from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 export interface Props {
   genres: Genre[];
+  sources?: GenreSource[];
+  mediaType: MediaType;
   itemName: string;
 }
 const props = defineProps<Props>();
@@ -103,6 +116,9 @@ const genreLabel = function (genre: Genre) {
     "genre_content_type.music";
   return `${genre.name} · ${$t(key)}`;
 };
+
+const sourceText = (genre: Genre) =>
+  genreSourceText(findGenreSource(props.sources ?? [], genre), props.mediaType);
 
 const filter = ref("");
 

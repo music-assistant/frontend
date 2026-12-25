@@ -1494,6 +1494,55 @@ export interface Genre extends MediaItem {
   content_type?: MediaType | null;
 }
 
+export interface GenreSource {
+  genre_id: number;
+  // raw tags of the item that resolve to the genre
+  tags: string[];
+  is_manual: boolean;
+  is_derived: boolean;
+}
+
+export type GenreTagStatus = "mapped" | "excluded" | "unresolved";
+export type GenreTagVia = "name" | "alias";
+export type GenreTagOrder = "count" | "name";
+
+export interface GenreTagGenre {
+  genre_id: number;
+  name: string;
+  translation_key: string | null;
+  via: GenreTagVia;
+}
+
+export interface GenreTagMediaCounts {
+  track: number;
+  album: number;
+  artist: number;
+}
+
+export interface GenreTag {
+  tag: string;
+  count: number;
+  counts: GenreTagMediaCounts;
+  genres: GenreTagGenre[];
+  status: GenreTagStatus;
+}
+
+export interface GenreTagsPage {
+  items: GenreTag[];
+  total: number;
+  // aliases of the requested genre that no item carries, empty without a genre_id
+  unused_aliases: string[];
+}
+
+export interface RemoveAliasPreview {
+  leaving: GenreTagMediaCounts;
+  staying: GenreTagMediaCounts;
+  resolves_to_after: Pick<
+    GenreTagGenre,
+    "genre_id" | "name" | "translation_key"
+  >[];
+}
+
 // a browse folder is not a library item: it has no provider mappings, metadata,
 // favorite flag or position, so it extends the bare base instead of MediaItem
 export interface BrowseFolder extends _MediaItemBase {
