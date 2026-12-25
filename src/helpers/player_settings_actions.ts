@@ -8,11 +8,10 @@ import {
   canCombineSpeakers,
   type ChannelSpeakers,
   getAddablePositions,
-  getChannelsLabel,
   getComposableProtocol,
   getPosition,
   getRemovableChannels,
-  getSpeakerChannels,
+  getSpeakerChannelsLabel,
   getSpeakerMembers,
   getSpeakersOnChannels,
   type MultiChannelCandidates,
@@ -637,6 +636,7 @@ function getSpeakerMenuItems(
   options: PlayerSettingsMenuOptions,
 ): ContextMenuItem[] {
   const playerName = getPlayerName(config);
+  const entries = Object.values(config.values);
   return [
     ...getAddablePositions(layouts, layout).map((position) => ({
       label: `settings.multi_channel.add_${position}`,
@@ -650,23 +650,27 @@ function getSpeakerMenuItems(
         }),
       icon: markRaw(Speaker),
     })),
-    ...getRemovableChannels(layouts, Object.values(config.values)).map(
-      (channels) => {
-        const position = getPosition(channels);
-        return {
-          label: `settings.multi_channel.remove_${position ?? "channels"}`,
-          labelArgs: position ? undefined : [getChannelsLabel(channels)],
-          action: () =>
-            void confirmRemoveSpeakers(
-              config.player_id,
-              playerName,
-              channels,
-              options.onSpeakersChanged,
-            ),
-          icon: markRaw(CircleMinus),
-        };
-      },
-    ),
+    ...getRemovableChannels(layouts, entries).map((channels) => {
+      const position = getPosition(channels);
+      return {
+        label: `settings.multi_channel.remove_${position ?? "channels"}`,
+        labelArgs: position
+          ? undefined
+          : [
+              getSpeakersOnChannels(entries, channels)
+                .map(getSpeakerChannelsLabel)
+                .join(" + "),
+            ],
+        action: () =>
+          void confirmRemoveSpeakers(
+            config.player_id,
+            playerName,
+            channels,
+            options.onSpeakersChanged,
+          ),
+        icon: markRaw(CircleMinus),
+      };
+    }),
   ];
 }
 
@@ -714,8 +718,7 @@ async function confirmRemoveSpeakers(
             ...plural,
           ),
           items: speakers.map(
-            (speaker) =>
-              `${speaker.name}: ${getChannelsLabel(getSpeakerChannels(speaker))}`,
+            (speaker) => `${speaker.name}: ${getSpeakerChannelsLabel(speaker)}`,
           ),
         }),
     confirmLabel: $t("remove"),

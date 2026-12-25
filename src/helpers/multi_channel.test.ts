@@ -11,6 +11,7 @@ import {
   getLayoutChannelLabelKey,
   getPosition,
   getRemovableChannels,
+  getSpeakerChannelsLabel,
   getSpeakerField,
   getSpeakerMembers,
   getSpeakersOnChannels,
@@ -387,6 +388,34 @@ describe("getChannelsLabel", () => {
 
     expect(getChannelsLabel([FRONT_CENTER, LFE])).toBe("Center + Subwoofer");
     expect(getChannelsLabel([TOP_CENTER])).toBe("top_center");
+  });
+});
+
+describe("getSpeakerChannelsLabel", () => {
+  const speakerOn = (value: string) => ({
+    channel: entry("speaker_1_channel_setting", {
+      value,
+      options: [
+        { title: "Center + subwoofer", value: "front_center||lfe" },
+        { title: null, value: "front_left||side_left" },
+      ] as ConfigEntryUI["options"],
+    }),
+  });
+
+  it("uses the title of the server, else the names of the channels", () => {
+    expect(getSpeakerChannelsLabel(speakerOn("front_center||lfe"))).toBe(
+      "Center + subwoofer",
+    );
+    expect(getSpeakerChannelsLabel(speakerOn("front_left||side_left"))).toBe(
+      "Left + Surround left",
+    );
+    expect(getSpeakerChannelsLabel(speakerOn("lfe||front_center"))).toBe(
+      "Subwoofer + Center",
+    );
+  });
+
+  it("is empty for a speaker without a channel", () => {
+    expect(getSpeakerChannelsLabel({})).toBe("");
   });
 });
 

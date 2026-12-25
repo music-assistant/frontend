@@ -1574,6 +1574,31 @@ describe("getPlayerSettingsMenuItems speakers of a multi-channel player", () => 
     );
   });
 
+  it("names the channels of a speaker that goes as the server titles them", async () => {
+    const values = speakerValues(
+      ["Studio front", "front_left||front_right"],
+      ["Studio center", "front_center||lfe"],
+      ["Studio side", "side_left||side_right"],
+    );
+    values.speaker_2_channel_setting.options = [
+      { title: "Left + right", value: "front_left||front_right" },
+      { title: "Center + subwoofer", value: "front_center||lfe" },
+    ];
+    await askToRemove(values, "settings.multi_channel.remove_channels");
+
+    expect(
+      menuItem(
+        getPlayerSettingsMenuItems(playerConfig({ values }), {
+          multiChannelLayouts: { "chromecast--1": WIDE_LAYOUTS },
+        }),
+        "settings.multi_channel.remove_channels",
+      ).labelArgs,
+    ).toEqual(["Center + subwoofer"]);
+    expect(confirmation()).toMatchObject({
+      items: ["Studio center: Center + subwoofer"],
+    });
+  });
+
   it("removes the two speakers of a pair in one command", async () => {
     await askToRemove(
       speakerValues(

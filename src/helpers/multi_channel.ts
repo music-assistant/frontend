@@ -462,6 +462,18 @@ export const getSpeakerChannels = function (
 };
 
 /**
+ * What a speaker of a multi-channel player plays as one text, such as "Center + subwoofer":
+ * the title the server gives its channel choice, else the names of the channels.
+ */
+export const getSpeakerChannelsLabel = function (
+  speaker: Pick<MultiChannelSpeaker, "channel">,
+): string {
+  const channel = speaker.channel;
+  const option = channel?.options.find(({ value }) => value === channel.value);
+  return option?.title ?? getChannelsLabel(getSpeakerChannels(speaker));
+};
+
+/**
  * The speakers of a multi-channel player in the entries of its protocol, each with the
  * entries to show for it, in the order of their channels. A speaker is one the server
  * sends a state and a channel for; the other entries belong to no speaker.

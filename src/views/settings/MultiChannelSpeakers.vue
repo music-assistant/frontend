@@ -13,7 +13,7 @@
             data-testid="multi-channel-speaker-channel"
             class="w-28 shrink-0 text-xs break-words font-semibold tracking-wider text-muted-foreground uppercase"
           >
-            {{ getChannelTitle(speaker) }}
+            {{ getSpeakerChannelsLabel(speaker) }}
           </span>
           <span data-testid="multi-channel-speaker-name" class="truncate">
             {{ speaker.name }}
@@ -59,7 +59,7 @@ import {
   getChannelsLabel,
   getChannelSwap,
   getChoiceChannels,
-  getSpeakerChannels,
+  getSpeakerChannelsLabel,
   getSpeakerField,
   type MultiChannelSpeaker,
 } from "@/helpers/multi_channel";
@@ -115,14 +115,6 @@ const getShownEntry = function (
       title: option.title ?? getChannelsLabel(getChoiceChannels(option.value)),
     })),
   };
-};
-
-// the channel as the server names it, following the choice not saved yet
-const getChannelTitle = function (speaker: MultiChannelSpeaker): string {
-  const channel = speaker.channel;
-  if (!channel) return "";
-  const option = channel.options.find(({ value }) => value === channel.value);
-  return option?.title ?? getChannelsLabel(getSpeakerChannels(speaker));
 };
 
 const getState = function (speaker: MultiChannelSpeaker): string {
