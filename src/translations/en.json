@@ -601,6 +601,15 @@
             "remote_access_without_ha_cloud": "Without Home Assistant Link",
       "remote_access_details": "Remote ID and QR code"
         },
+        "sign_in_methods": {
+            "title": "Sign-in methods",
+            "description": "The ways to sign in to Music Assistant besides a username and password",
+            "add": "Add a sign-in method",
+            "password_note": "Signing in with a username and password is always available.",
+            "empty_title": "No other sign-in methods yet",
+            "empty": "Add an identity provider, such as Authelia or Google, so people can sign in with an account they already have.",
+            "empty_nothing_to_add": "This server has no sign-in method to add."
+        },
         "ai": {
             "title": "AI",
             "description": "The AI engines Music Assistant uses, what uses them and access for AI assistants",
@@ -1422,6 +1431,7 @@
         },
         "remove_provider_confirm_music": "Remove \"{0}\"? All music that this source provides is removed from your library, along with its play history. This cannot be undone.",
         "remove_provider_confirm_player": "Remove \"{0}\"? Its players and their settings are removed too. This cannot be undone.",
+        "remove_provider_confirm_auth": "Remove \"{0}\"? Nobody can use it to sign in anymore. This cannot be undone.",
         "remove_provider_acknowledge": "I understand that this removes music from my library"
     },
     "show_info": "Show info",
