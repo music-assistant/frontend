@@ -8,7 +8,7 @@
         <DialogDescription>
           {{
             $t(
-              canShareRows
+              canShareChannels
                 ? "settings.multi_channel.make_description_shared"
                 : "settings.multi_channel.make_description",
               [playerName],
@@ -37,7 +37,7 @@
               {{ $t(getLayoutChannelLabelKey(channels, channel)) }}
             </span>
             <div
-              v-if="isOnlyRowOfThisSpeaker(channel)"
+              v-if="isOnlyChannelOfPlayer(channel)"
               data-testid="multi-channel-this-speaker"
               class="flex h-9 min-w-0 items-center rounded-md border bg-muted/40 px-3 text-sm"
             >
@@ -49,7 +49,7 @@
               v-else
               :model-value="speakers[channel]"
               :disabled="creating || candidates.length === 0"
-              @update:model-value="pickSpeaker(channel, $event)"
+              @update:model-value="pickOption(channel, $event)"
             >
               <SelectTrigger
                 class="w-full"
@@ -61,10 +61,10 @@
                 />
               </SelectTrigger>
               <SelectContent>
-                <!-- with every speaker on two rows, a mistake is only corrected through an
-                     empty one -->
+                <!-- with every speaker on as many rows as it takes, a mistake is only corrected
+                     through an empty one -->
                 <SelectItem
-                  v-if="canShareRows && speakers[channel]"
+                  v-if="canShareChannels && speakers[channel]"
                   :value="NO_SPEAKER"
                   data-testid="multi-channel-clear-row"
                 >
@@ -111,11 +111,31 @@
           {{ $t("settings.multi_channel.no_speakers") }}
         </p>
         <p
-          v-if="canShareRows"
-          data-testid="multi-channel-two-channels"
+          v-if="canShareChannels"
+          data-testid="multi-channel-share-note"
           class="text-sm text-muted-foreground"
         >
-          {{ $t("settings.multi_channel.two_channels_note") }}
+          {{
+            $t(
+              canShareMoreThanTwo
+                ? "settings.multi_channel.more_channels_note"
+                : "settings.multi_channel.two_channels_note",
+            )
+          }}
+        </p>
+        <p
+          v-for="misfit in misfits"
+          :key="misfit.player_id"
+          data-testid="multi-channel-misfit"
+          class="text-sm"
+        >
+          {{
+            $t("settings.multi_channel.channel_count_misfit", [
+              getSpeakerName(misfit.player_id),
+              misfit.picked,
+              playableCounts.format(misfit.playable.map(String)),
+            ])
+          }}
         </p>
         <div class="space-y-2">
           <Label for="multi-channel-name">
@@ -172,17 +192,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCandidateSpeakers } from "@/composables/settings/players/useCandidateSpeakers";
+import { useChannelSpeakers } from "@/composables/settings/players/useChannelSpeakers";
+import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import {
-  assignChannelSpeaker,
-  canHoldChannels,
-  changeChannelLayout,
-  type ChannelSpeakers,
-  getChannelsOf,
   getLayoutChannelLabelKey,
   getSpeakerMembers,
-  isWideLayout,
-  type MultiChannelLayouts,
-  POSITION_CHANNELS,
   suggestMultiChannelName,
 } from "@/helpers/multi_channel";
 import {
@@ -190,7 +204,6 @@ import {
   getOutputName,
 } from "@/helpers/player_settings_actions";
 import {
-  type ChannelLayout,
   type PlayerProtocolInfo,
   SpeakerChannel,
 } from "@/plugins/api/interfaces";
@@ -202,8 +215,6 @@ import { store } from "@/plugins/store";
 import { ArrowUpDown } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-// the server takes a speaker on more channels, but no device does yet
-const MAX_SPEAKER_CHANNELS = 2;
 // a select takes no empty value, so the option that clears a row has one of its own
 const NO_SPEAKER = "__none__";
 
@@ -212,24 +223,34 @@ const creating = ref(false);
 const playerId = ref("");
 const playerName = ref("");
 const protocol = ref<PlayerProtocolInfo>();
-// the layouts the server offers, in its order, and the one picked
-const layouts = ref<MultiChannelLayouts>({});
-const layout = ref<ChannelLayout>();
-// the speaker on each channel; the one the dialog opened for always has one
-const speakers = ref<ChannelSpeakers>({});
 const name = ref("");
 // a name the user typed is theirs; until then it follows the speakers picked
 const nameEdited = ref(false);
 let onCreated: MultiChannelPlayerDialogEvent["onCreated"];
 
-const { candidates, noSpeakers, load } = useCandidateSpeakers(playerId);
+const locale = useCanonicalLocale();
+const { candidates, channelCounts, noSpeakers, load } =
+  useCandidateSpeakers(playerId);
+const {
+  layouts,
+  layout,
+  channels,
+  speakers,
+  canShareChannels,
+  canShareMoreThanTwo,
+  misfits,
+  reset,
+  setLayout,
+  pickSpeaker,
+  clearChannel,
+  swapChannels,
+  isOnlyChannelOfPlayer,
+  isTaken,
+} = useChannelSpeakers(playerId, channelCounts);
 
-const channels = computed(() =>
-  layout.value ? (layouts.value[layout.value] ?? []) : [],
+const playableCounts = computed(
+  () => new Intl.ListFormat(locale.value, { type: "disjunction" }),
 );
-
-// whether a speaker can be on two rows of the layout picked
-const canShareRows = computed(() => canPlayTogether(POSITION_CHANNELS.front));
 
 // the channels of each speaker by the player id, once every channel has one that can join
 const members = computed(() => {
@@ -256,7 +277,11 @@ const outputName = computed(() =>
 );
 
 const canCreate = computed(
-  () => !!members.value && !!name.value.trim() && !creating.value,
+  () =>
+    !!members.value &&
+    misfits.value.length === 0 &&
+    !!name.value.trim() &&
+    !creating.value,
 );
 
 watch(open, (value) => {
@@ -272,10 +297,7 @@ const onDialogRequested = (evt: MultiChannelPlayerDialogEvent) => {
   playerName.value = evt.playerName;
   protocol.value = evt.protocol;
   onCreated = evt.onCreated;
-  layouts.value = evt.layouts;
-  // the dialog opens on the first layout, with this speaker on its first channel
-  layout.value = Object.keys(evt.layouts)[0] as ChannelLayout | undefined;
-  speakers.value = changeChannelLayout({}, channels.value, evt.playerId);
+  reset(evt.layouts);
   name.value = "";
   nameEdited.value = false;
   creating.value = false;
@@ -300,62 +322,9 @@ function getSpeakerName(speaker: string | undefined): string | undefined {
     ?.name;
 }
 
-function setLayout(value: ChannelLayout | undefined) {
-  layout.value = value;
-  speakers.value = changeChannelLayout(
-    speakers.value,
-    channels.value,
-    playerId.value,
-    canPlayTogether,
-  );
-}
-
-function pickSpeaker(channel: SpeakerChannel, speaker: unknown) {
-  if (typeof speaker !== "string") return;
-  if (speaker === NO_SPEAKER) {
-    speakers.value = { ...speakers.value, [channel]: undefined };
-    return;
-  }
-  speakers.value = assignChannelSpeaker(
-    speakers.value,
-    channel,
-    speaker,
-    canPlayTogether,
-  );
-}
-
-function canPlayTogether(shared: readonly SpeakerChannel[]): boolean {
-  return (
-    !!layout.value &&
-    shared.length <= MAX_SPEAKER_CHANNELS &&
-    canHoldChannels(layout.value, shared)
-  );
-}
-
-// this speaker always has a row: one that is its only one can not go to another speaker
-function isOnlyRowOfThisSpeaker(channel: SpeakerChannel): boolean {
-  return (
-    speakers.value[channel] === playerId.value &&
-    getChannelsOf(speakers.value, playerId.value).length === 1
-  );
-}
-
-// whether a speaker of a wide layout plays as many other channels as it can
-function isTaken(speaker: string, channel: SpeakerChannel): boolean {
-  if (!layout.value || !isWideLayout(layout.value)) return false;
-  const others = getChannelsOf(speakers.value, speaker).filter(
-    (other) => other !== channel,
-  );
-  return others.length >= MAX_SPEAKER_CHANNELS;
-}
-
-function swapChannels() {
-  const [first, second] = channels.value;
-  speakers.value = {
-    ...speakers.value,
-    [first]: speakers.value[second],
-    [second]: speakers.value[first],
-  };
+function pickOption(channel: SpeakerChannel, option: unknown) {
+  if (option === NO_SPEAKER) clearChannel(channel);
+  else if (typeof option === "string") pickSpeaker(channel, option);
 }
 
 function setName(value: string | number) {

@@ -2946,7 +2946,7 @@ export class MusicAssistantApi {
    * @param provider The instance id of the provider whose speakers to combine.
    * @param name The name of the new player.
    * @param members The channel each speaker plays, by the player id of the speaker: one
-   *   channel, or a list of them for a speaker that takes two-channel audio.
+   *   channel, or a list of them for a speaker that can play that many together.
    */
   public createMultiChannelPlayer(
     provider: string,
@@ -2967,8 +2967,8 @@ export class MusicAssistantApi {
    *
    * @param playerId The player id of the multi-channel player.
    * @param speaker The player id of the speaker.
-   * @param channel The channel the speaker plays, or a list of them for a speaker that takes
-   *   two-channel audio.
+   * @param channel The channel the speaker plays, or a list of them for a speaker that can
+   *   play that many together.
    * @param secondSpeaker The player id of a second speaker, another one than the first.
    * @param secondChannel The channel or channels the second speaker plays.
    */
@@ -3024,6 +3024,20 @@ export class MusicAssistantApi {
       { provider },
       options,
     );
+  }
+
+  /**
+   * Return how many channels the speaker of each candidate can play together, by the ids
+   * getMultiChannelCandidates returns: a speaker with 1, 2 and 6 can not play 3, 4 or 5.
+   *
+   * @param provider The instance id of the provider that combines the speakers.
+   */
+  public getMultiChannelCandidateChannelCounts(
+    provider: string,
+  ): Promise<Record<string, number[]>> {
+    return this.sendCommand("players/multi_channel_candidate_channel_counts", {
+      provider,
+    });
   }
 
   /**

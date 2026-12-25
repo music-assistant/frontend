@@ -46,6 +46,23 @@ const STEREO_LAYOUTS: ChannelLayout[] = [
 ];
 // the channels one speaker of a layout that plays from a stereo stream can play together
 const STEREO_PAIR = [SpeakerChannel.FRONT_LEFT, SpeakerChannel.FRONT_RIGHT];
+const SURROUND_PAIR = [SpeakerChannel.SIDE_LEFT, SpeakerChannel.SIDE_RIGHT];
+const { FRONT_CENTER, LFE } = SpeakerChannel;
+// the layouts of three channels or more, short names of a speaker that plays all of them
+const NAMED_LAYOUTS: Partial<Record<ChannelLayout, SpeakerChannel[]>> = {
+  [ChannelLayout.LAYOUT_2_1]: [...STEREO_PAIR, LFE],
+  [ChannelLayout.LAYOUT_3_0]: [...STEREO_PAIR, FRONT_CENTER],
+  [ChannelLayout.LAYOUT_3_1]: [...STEREO_PAIR, FRONT_CENTER, LFE],
+  [ChannelLayout.LAYOUT_4_0]: [...STEREO_PAIR, ...SURROUND_PAIR],
+  [ChannelLayout.LAYOUT_4_1]: [...STEREO_PAIR, LFE, ...SURROUND_PAIR],
+  [ChannelLayout.LAYOUT_5_0]: [...STEREO_PAIR, FRONT_CENTER, ...SURROUND_PAIR],
+  [ChannelLayout.LAYOUT_5_1]: [
+    ...STEREO_PAIR,
+    FRONT_CENTER,
+    LFE,
+    ...SURROUND_PAIR,
+  ],
+};
 
 export interface MultiChannelSpeaker {
   // the number of the speaker in the entries of its player
@@ -83,8 +100,16 @@ export type MultiChannelLayouts = Partial<
 // the player id of the speaker on each channel of a multi-channel player to be
 export type ChannelSpeakers = Partial<Record<SpeakerChannel, string>>;
 
-// whether one speaker can play these channels together, given in the order they show
-export type CanPlayTogether = (channels: readonly SpeakerChannel[]) => boolean;
+// how many channels each speaker can play together, by its player id: one with 1, 2 and 6
+// can not play 3, 4 or 5
+export type SpeakerChannelCounts = Record<string, readonly number[]>;
+
+// whether a speaker, by its player id, can be on these channels together, given in the order
+// they show
+export type CanPlayTogether = (
+  playerId: string,
+  channels: readonly SpeakerChannel[],
+) => boolean;
 
 // a place of a layout that is added to and taken from a multi-channel player as a whole
 export type SpeakerPosition =
@@ -98,7 +123,7 @@ export const POSITION_CHANNELS: Record<
   front: STEREO_PAIR,
   center: [SpeakerChannel.FRONT_CENTER],
   subwoofer: [SpeakerChannel.LFE],
-  side: [SpeakerChannel.SIDE_LEFT, SpeakerChannel.SIDE_RIGHT],
+  side: SURROUND_PAIR,
   back: [SpeakerChannel.BACK_LEFT, SpeakerChannel.BACK_RIGHT],
 };
 
@@ -216,7 +241,10 @@ export const assignChannelSpeaker = function (
   const left = getChannelsOf(speakers, playerId).filter(
     (candidate) => candidate !== channel,
   );
-  if (left.length === 0 || canPlayTogether(getChannelsOf(result, playerId))) {
+  if (
+    left.length === 0 ||
+    canPlayTogether(playerId, getChannelsOf(result, playerId))
+  ) {
     return result;
   }
   for (const other of left) delete result[other];
@@ -224,7 +252,9 @@ export const assignChannelSpeaker = function (
   if (replaced !== undefined && replaced !== playerId) {
     const swapped = { ...result, [left[0]]: replaced };
     const channels = getChannelsOf(swapped, replaced);
-    if (channels.length === 1 || canPlayTogether(channels)) return swapped;
+    if (channels.length === 1 || canPlayTogether(replaced, channels)) {
+      return swapped;
+    }
   }
   return result;
 };
@@ -251,7 +281,7 @@ export const changeChannelLayout = function (
     const speaker = speakers[channel];
     if (speaker === undefined) continue;
     const taken = getChannelsOf(result, speaker);
-    if (taken.length === 0 || canPlayTogether([...taken, channel])) {
+    if (taken.length === 0 || canPlayTogether(speaker, [...taken, channel])) {
       result[channel] = speaker;
     }
   }
@@ -326,10 +356,15 @@ export const canHoldChannels = function (
   );
 };
 
-/** The channels a speaker plays as one text, such as "Center + Subwoofer". */
+/**
+ * The channels a speaker plays as one text, such as "Center + Subwoofer". More than two that
+ * make up a layout go by its name, such as "5.1".
+ */
 export const getChannelsLabel = function (
   channels: readonly SpeakerChannel[],
 ): string {
+  const layout = findLayout(NAMED_LAYOUTS, channels);
+  if (layout) return layout;
   return channels
     .map((channel) =>
       CHANNEL_ORDER.includes(channel)
