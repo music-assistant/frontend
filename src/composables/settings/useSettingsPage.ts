@@ -175,6 +175,8 @@ export function useSettingsPage(pageId: SettingsPageId) {
       loading: busy,
       invokeAction: (name) => adapter.invokeAction(owner.id, name, loaded),
       saveValues: (raw) => adapter.save(owner.id, raw, loaded),
+      pageInstance: () =>
+        owner.kind === "provider" ? instanceIdOf(loaded) : undefined,
     });
     await invoke(ownerEntry.action || ownerEntry.key, values, immediateApply);
     rebuildForm();

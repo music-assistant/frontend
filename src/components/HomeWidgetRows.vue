@@ -333,6 +333,7 @@
             class="ed-section"
             :class="{ 'ed-dimmed': editMode && row.hidden }"
             :active="!row.hidden"
+            :pending="initialPlaysCheck && !row.hidden"
           >
             <template #edit-controls>
               <div v-if="editMode" class="ed-edit-controls">
@@ -496,6 +497,7 @@ const recentlyPlayed = ref<ItemMapping[]>([]);
 const genres = ref<Genre[]>([]);
 // whether the current user has any play at all; undefined = not known yet
 const hasPlays = ref<boolean>();
+const initialPlaysCheck = ref(true);
 
 const tilesPerView = computed(() => {
   const isPhone = getBreakpointValue({ breakpoint: "bp1", condition: "lt" });
@@ -927,17 +929,26 @@ const draggedRow = computed(() =>
 // Fetches the row catalog (every available row; `items` always `[]`) plus the
 // recently-played fallback for the Top Picks hero. Row content itself is
 // fetched separately, per row, into `rowItemsMap`.
-const loadRecommendationRows = async () => {
-  // Preserve the currently shown rows on a (transient) refresh failure instead
-  // of wiping them; log so a recurring failure is visible.
-  const [rows, recent] = await Promise.allSettled([
-    api.getRecommendations(),
-    api.getRecentlyPlayedItems(12),
-  ]);
-  if (rows.status === "fulfilled") recommendations.value = rows.value;
-  else console.error("Failed to load recommendations:", rows.reason);
-  if (recent.status === "fulfilled") recentlyPlayed.value = recent.value;
-  else console.error("Failed to load recently played:", recent.reason);
+const loadRecommendationRows = async (): Promise<void> => {
+  await Promise.all([loadCatalog(), loadRecentlyPlayed()]);
+};
+
+// Preserve the currently shown rows on a (transient) refresh failure instead
+// of wiping them; log so a recurring failure is visible.
+const loadCatalog = async (): Promise<void> => {
+  try {
+    recommendations.value = await api.getRecommendations();
+  } catch (err) {
+    console.error("Failed to load recommendations:", err);
+  }
+};
+
+const loadRecentlyPlayed = async (): Promise<void> => {
+  try {
+    recentlyPlayed.value = await api.getRecentlyPlayedItems(12);
+  } catch (err) {
+    console.error("Failed to load recently played:", err);
+  }
 };
 
 // Guards against a slower, superseded fetch overwriting a newer one for the
@@ -1025,6 +1036,7 @@ const loadHasPlays = async (): Promise<void> => {
     return undefined;
   });
   checkingHasPlays = false;
+  initialPlaysCheck.value = false;
   if (plays !== undefined) hasPlays.value = plays.length > 0;
 };
 watch(statisticsRowShown, () => loadHasPlays());
@@ -1125,6 +1137,7 @@ onMounted(async () => {
     rowItemsMap.value = snapshot.rowItemsMap;
     genres.value = snapshot.genres;
     hasPlays.value = snapshot.hasPlays;
+    initialPlaysCheck.value = false;
     loadHasPlays();
     resolveHeroPicks();
     loading.value = false;
@@ -1144,13 +1157,14 @@ onMounted(async () => {
     return;
   }
 
-  // the plays check gates the page as well, so the statistics row never shows
-  // first and then goes
-  await Promise.all([loadRecommendationRows(), loadHasPlays()]);
+  // Only Top Picks needs the recently played fallback.
+  const recentLoaded = loadRecentlyPlayed();
+  void loadHasPlays();
+  await loadCatalog();
   if (unmounted) return;
   loading.value = false;
 
-  await fetchMissingRowItems();
+  await Promise.all([fetchMissingRowItems(), recentLoaded]);
   if (unmounted) return;
   resolveHeroPicks();
 });

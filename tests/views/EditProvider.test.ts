@@ -1,4 +1,5 @@
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
@@ -26,6 +27,7 @@ import {
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { store } from "@/plugins/store";
+import globalCss from "@/styles/global.css?inline";
 import EditProvider from "@/views/settings/EditProvider.vue";
 import { providerConfig } from "../fixtures/providerConfig";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
@@ -1866,23 +1868,20 @@ describe("EditProvider actions and sections", () => {
       scopeChecker(BUILTIN_ROLE_SCOPES.user),
     );
     store.currentUser = user({ user_id: "member-id" });
-    const wrapper = await mountProvider(
-      {
-        ...spotifyConfig(
-          ProviderStatus.DISABLED,
-          "current value",
-          undefined,
-          false,
-        ),
-        access: {
-          owner: "member-id",
-          sharing: ProviderSharing.PRIVATE,
-          shared_users: [],
-          shared_playback: SharedPlayback.WITHOUT_OWN,
-        },
+    const wrapper = await mountProvider({
+      ...spotifyConfig(
+        ProviderStatus.DISABLED,
+        "current value",
+        undefined,
+        false,
+      ),
+      access: {
+        owner: "member-id",
+        sharing: ProviderSharing.PRIVATE,
+        shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
-      { VAlert: SlotStub },
-    );
+    });
 
     expect(await visibleMenuLabels(wrapper)).toEqual([
       "settings.enable",
@@ -1891,16 +1890,100 @@ describe("EditProvider actions and sections", () => {
       "settings.reset_to_defaults",
     ]);
     // the disabled banner offers it too
-    expect(wrapper.find("v-btn-stub").exists()).toBe(true);
+    expect(wrapper.getComponent(PlayerStatusBanner).props("actionLabel")).toBe(
+      "settings.enable",
+    );
   });
 
   it("offers an admin to enable a disabled provider from its banner", async () => {
     const wrapper = await mountProvider(
       spotifyConfig(ProviderStatus.DISABLED, "current value", undefined, false),
-      { VAlert: SlotStub },
     );
 
-    expect(wrapper.find("v-btn-stub").exists()).toBe(true);
+    expect(wrapper.getComponent(PlayerStatusBanner).props("actionLabel")).toBe(
+      "settings.enable",
+    );
+  });
+
+  it("shows a loading overlay while enabling a provider from its banner", async () => {
+    const pending = Promise.withResolvers<ProviderConfig>();
+    apiMock.saveProviderConfig.mockReturnValueOnce(pending.promise);
+    const wrapper = await mountProvider(
+      spotifyConfig(ProviderStatus.DISABLED, "current value", undefined, false),
+    );
+
+    wrapper.getComponent(PlayerStatusBanner).vm.$emit("action");
+    await wrapper.vm.$nextTick();
+
+    expect(apiMock.saveProviderConfig).toHaveBeenCalledWith(
+      "spotify",
+      { enabled: true },
+      "spotify--test",
+    );
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(true);
+    const overlayZIndex = Number(
+      wrapper
+        .get('[data-testid="loading-overlay"]')
+        .classes()
+        .join(" ")
+        .match(/z-\[(\d+)\]/)?.[1],
+    );
+    for (const bar of [
+      "mobile bottom navigation",
+      "floating mobile player bar",
+    ]) {
+      const barZIndex = Number(
+        globalCss.match(new RegExp(`^\\s*(\\d+)\\s+${bar}`, "m"))?.[1],
+      );
+      expect(barZIndex).toBeGreaterThan(0);
+      expect(overlayZIndex).toBeGreaterThan(barZIndex);
+    }
+    expect(wrapper.getComponent(PlayerStatusBanner).props("loading")).toBe(
+      true,
+    );
+
+    pending.resolve(spotifyConfig(ProviderStatus.LOADED));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.findComponent(PlayerStatusBanner).exists()).toBe(false);
+  });
+
+  it("removes the loading overlay and keeps the banner when enabling fails", async () => {
+    const pending = Promise.withResolvers<ProviderConfig>();
+    apiMock.saveProviderConfig.mockReturnValueOnce(pending.promise);
+    const wrapper = await mountProvider(
+      spotifyConfig(ProviderStatus.DISABLED, "current value", undefined, false),
+    );
+
+    wrapper.getComponent(PlayerStatusBanner).vm.$emit("action");
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(true);
+    pending.reject(new Error("Enable failed"));
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.getComponent(PlayerStatusBanner).props("loading")).toBe(
+      false,
+    );
+  });
+
+  it("shows a loading overlay while saving provider settings", async () => {
+    const pending = Promise.withResolvers<ProviderConfig>();
+    apiMock.saveProviderConfig.mockReturnValueOnce(pending.promise);
+    const wrapper = await mountProvider();
+
+    wrapper.findComponent({ name: "EditConfig" }).vm.$emit("submit", {});
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(true);
+    pending.resolve(spotifyConfig(ProviderStatus.LOADED));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+      false,
+    );
   });
 
   it("reloads the provider from the header menu", async () => {

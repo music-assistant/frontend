@@ -57,7 +57,7 @@ import {
 } from "@/components/ui/chart";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import {
-  sharePercent,
+  shareList,
   sortDecades,
   topEntry,
 } from "@/helpers/statistics_rankings";
@@ -111,12 +111,14 @@ const barColor = (datum: DecadeDatum) =>
     ? "var(--primary)"
     : "color-mix(in oklab, var(--primary) 30%, var(--muted))";
 
-const accessibleLabel = computed(() => {
-  const total = decadeData.value.reduce((sum, datum) => sum + datum.plays, 0);
-  return $t("statistics_decades_accessible", {
-    values: decadeData.value
-      .map((datum) => `${datum.label} ${sharePercent(datum.plays, total)}%`)
-      .join(", "),
-  });
-});
+const accessibleLabel = computed(() =>
+  $t("statistics_decades_accessible", {
+    values: shareList(
+      decadeData.value.map((datum) => ({
+        name: datum.label,
+        value: datum.plays,
+      })),
+    ),
+  }),
+);
 </script>

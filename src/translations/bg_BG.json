@@ -152,8 +152,6 @@
         },
         "dsp": {
             "disabled_message": "В момента DSP е изключен. Включете го с помощта на превключвателя по-горе",
-            "input": "Вход",
-            "output": "Изход",
             "filter": {
                 "add": "Добавяне на филтър",
                 "type": "Тип филтър"
@@ -806,8 +804,6 @@
     "streamdetails": {
         "input_header": "Вход",
         "output_header": "Изход",
-        "input_gain": "Входно усилване ({0} dB)",
-        "output_gain": "Изходно усилване ({0} dB)",
         "file_info": {
             "container": "Контейнер: {0}",
             "codec": "Кодек: {0}",

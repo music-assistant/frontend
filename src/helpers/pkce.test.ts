@@ -1,5 +1,13 @@
-import { createCodeChallenge, createCodeVerifier } from "./pkce";
-import { describe, expect, it } from "vitest";
+import {
+  canCreateCodeChallenge,
+  createCodeChallenge,
+  createCodeVerifier,
+} from "./pkce";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("pkce", () => {
   it("derives the S256 challenge of the RFC 7636 appendix B example", async () => {
@@ -13,5 +21,15 @@ describe("pkce", () => {
 
     expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(createCodeVerifier()).not.toBe(verifier);
+  });
+
+  it("can not create a challenge without crypto.subtle", () => {
+    expect(canCreateCodeChallenge()).toBe(true);
+
+    vi.spyOn(crypto, "subtle", "get").mockReturnValue(
+      undefined as unknown as SubtleCrypto,
+    );
+
+    expect(canCreateCodeChallenge()).toBe(false);
   });
 });

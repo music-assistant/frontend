@@ -10,11 +10,11 @@
       @click="emit('update:modelValue', index)"
     >
       <span
-        class="h-1.5 rounded-full transition-all"
+        class="h-1.5 rounded-full transition-all motion-reduce:transition-none"
         :class="
           index === modelValue
             ? 'w-5 bg-primary'
-            : 'w-1.5 bg-muted-foreground/40 group-hover:bg-muted-foreground/70'
+            : slideDotVariants({ variant })
         "
       ></span>
     </button>
@@ -24,12 +24,14 @@
 <script setup lang="ts">
 import { cn } from "@/lib/utils";
 import type { HTMLAttributes } from "vue";
+import { slideDotVariants, type SlideDotVariants } from ".";
 
 interface Props {
   // the index of the slide shown
   modelValue: number;
   // one accessible label per dot, each unique, which also sets the number of dots
   labels: string[];
+  variant?: SlideDotVariants["variant"];
   class?: HTMLAttributes["class"];
 }
 

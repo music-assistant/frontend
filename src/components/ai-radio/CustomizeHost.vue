@@ -270,7 +270,13 @@ import {
   type ShowSegment,
 } from "@/helpers/ai_radio";
 import { eventbus } from "@/plugins/eventbus";
-import { $t, canonicalizeLocale, getLocaleOptions, i18n } from "@/plugins/i18n";
+import {
+  $t,
+  AVAILABLE_LOCALES,
+  canonicalizeLocale,
+  getLocaleOptions,
+  i18n,
+} from "@/plugins/i18n";
 import { ArrowLeft, Plus, Trash2 } from "@lucide/vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
@@ -320,7 +326,7 @@ const voiceSelectValue = computed({
 
 // Canonicalized so a stored "el-GR" matches the option it was picked from.
 const languageOptions = computed(() =>
-  getLocaleOptions(i18n.global.availableLocales, i18n.global.locale.value).map(
+  getLocaleOptions(AVAILABLE_LOCALES, i18n.global.locale.value).map(
     (option) => ({ ...option, value: canonicalizeLocale(option.value) }),
   ),
 );

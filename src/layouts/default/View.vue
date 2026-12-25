@@ -38,8 +38,9 @@
           <player-rename-dialog />
           <player-merge-dialog />
           <multi-channel-player-dialog />
-          <multi-channel-subwoofer-dialog />
+          <multi-channel-add-dialog />
           <add-group-dialog />
+          <seasonal-wrap-dialog />
           <item-context-menu />
           <command-center />
           <!-- kept last so they portal after the other dialogs, which share
@@ -69,12 +70,13 @@ import DeleteGenreDialog from "@/components/genre/DeleteGenreDialog.vue";
 import GenreImageDialog from "@/components/genre/GenreImageDialog.vue";
 import LinkGenreDialog from "@/components/genre/LinkGenreDialog.vue";
 import MergeGenreDialog from "@/components/genre/MergeGenreDialog.vue";
+import MultiChannelAddDialog from "@/components/MultiChannelAddDialog.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
-import MultiChannelSubwooferDialog from "@/components/MultiChannelSubwooferDialog.vue";
 import AppSidebar from "@/components/navigation/AppSidebar.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
+import SeasonalWrapDialog from "@/components/statistics/wrap/SeasonalWrapDialog.vue";
 import StreamHeldDialog from "@/components/StreamHeldDialog.vue";
 import TourOverlay from "@/components/tour/TourOverlay.vue";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -154,6 +156,17 @@ onMounted(() => {
 .content-section--mobile {
   /* clears the bottom navigation plus the floating player bar above it */
   padding-bottom: var(--mobile-page-clearance);
+}
+
+/* the last rows scroll clear of a banner floating above the bars as well */
+:root[data-bottom-banner] .content-section {
+  padding-bottom: var(--bottom-banner-height);
+}
+
+:root[data-bottom-banner] .content-section--mobile {
+  padding-bottom: calc(
+    var(--mobile-page-clearance) + var(--bottom-banner-height)
+  );
 }
 
 .content-section--frameless {

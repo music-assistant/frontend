@@ -1,8 +1,9 @@
 /**
- * Pending sign-ins with an external identity provider that return to the app
- * through the app.music-assistant.io callback page.
+ * Pending sign-ins with an external identity provider that the app completes
+ * itself. Over Remote Access they return through the app.music-assistant.io
+ * callback page, on a direct connection the server returns them to the app.
  *
- * The key, the channel and the message shapes are shared with that page
+ * The key, the channel and the message shapes are shared with the callback page
  * (music-assistant/app.music-assistant.io, public/auth/callback/index.html).
  */
 
@@ -15,8 +16,9 @@ const CALLBACK_PARAMS = ["code", "state", "error", "error_description"];
 
 export interface PendingExternalLogin {
   verifier: string;
-  remoteId: string;
-  // same-origin path (with query and hash) the callback page returns to
+  // the server it was started on over Remote Access; absent on a direct connection
+  remoteId?: string;
+  // same-origin path (with query and hash) to come back to
   returnPath: string;
   createdAt: number;
 }
@@ -159,7 +161,8 @@ function readPending(
   try {
     const pending = JSON.parse(storage.getItem(key) ?? "null");
     return typeof pending?.verifier === "string" &&
-      typeof pending.remoteId === "string" &&
+      ["string", "undefined"].includes(typeof pending.remoteId) &&
+      typeof pending.returnPath === "string" &&
       typeof pending.createdAt === "number"
       ? pending
       : null;

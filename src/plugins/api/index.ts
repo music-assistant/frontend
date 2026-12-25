@@ -40,6 +40,7 @@ import {
   type StatisticsHeatmapPoint,
   type StatisticsListeningTimeItem,
   type StatisticsPeriod,
+  type StatisticsSeasonalWrap,
   type StatisticsTimeSeriesPoint,
   type Genre,
   type MassEvent,
@@ -68,6 +69,7 @@ import {
   AlbumType,
   Audiobook,
   AuthExchangeResult,
+  AuthorizationChallenge,
   AuthorizationStart,
   AuthProvider,
   CatalogRecommendation,
@@ -126,7 +128,7 @@ const DEBUG = process.env.NODE_ENV === "development";
 // The oldest server API schema this frontend works with. Only the public web app
 // (app.music-assistant.io) can meet an older server, the bundled frontend always
 // matches its own. Raise it when a change would break the previous stable server.
-export const MIN_SERVER_SCHEMA_VERSION = 113;
+export const MIN_SERVER_SCHEMA_VERSION = 134;
 
 // Server error codes of a missing or rejected sign-in; the login UI reports these itself
 const AUTHENTICATION_REQUIRED_ERROR_CODE = 20;
@@ -396,8 +398,8 @@ export class MusicAssistantApi {
   }
 
   /**
-   * Authenticate with username and password
-   * Returns the auth token on success
+   * Sign in with a password. Store the returned token and user before
+   * publishing AUTHENTICATED.
    */
   public async loginWithCredentials(
     username: string,
@@ -420,26 +422,22 @@ export class MusicAssistantApi {
       device_name: deviceName || getDeviceName(),
     });
 
+    // Server may return 'access_token' or 'token'
+    const token = result.access_token || result.token;
+
     // Check if login failed
-    if (result.success === false || result.error) {
+    if (result.success === false || result.error || !token) {
       // Login failed - require authentication again
       this.state.value = ConnectionState.AUTH_REQUIRED;
       throw new Error(result.error || "Invalid credentials");
     }
 
-    // Server may return 'access_token' or 'token'
-    const token = result.access_token || result.token;
-
-    if (token) {
-      await this.sendCommand("auth", { token });
-      this.state.value = ConnectionState.AUTHENTICATED;
-    }
-
-    return { token: token || "", user: result.user! };
+    const { user } = await this.authenticateWithToken(token, deviceName);
+    return { token, user };
   }
 
   /**
-   * Authenticate with an existing token
+   * Sign in with a token. Store the verified user before publishing AUTHENTICATED.
    */
   public async authenticateWithToken(
     token: string,
@@ -449,16 +447,10 @@ export class MusicAssistantApi {
     this.state.value = ConnectionState.AUTHENTICATING;
 
     try {
-      const result = await this.sendCommand<{ user: User }>("auth", {
+      return await this.sendCommand<{ user: User }>("auth", {
         token,
         device_name: deviceName || getDeviceName(),
       });
-
-      if (result.user) {
-        this.state.value = ConnectionState.AUTHENTICATED;
-      }
-
-      return result;
     } catch (error) {
       // a dropped connection says nothing about the token; leave the
       // reconnect flow intact so re-auth runs again after reconnect
@@ -747,12 +739,6 @@ export class MusicAssistantApi {
     favorite_only: boolean = false,
   ): Promise<number> {
     return this.sendCommand("music/audiobooks/count", { favorite_only });
-  }
-
-  public getLibraryGenresCount(
-    favorite_only: boolean = false,
-  ): Promise<number> {
-    return this.sendCommand("music/genres/count", { favorite_only });
   }
 
   public getGenreMediaCounts(
@@ -1255,18 +1241,27 @@ export class MusicAssistantApi {
     });
   }
 
+  /**
+   * Add items to a playlist as a background task, and tell the user it runs.
+   *
+   * @param parent_uri the playlist the items were picked from, if any
+   * @param note shown below the message that the task runs
+   */
   public addPlaylistTracks(
     db_playlist_id: string | number,
     uris: string[],
+    parent_uri?: string,
+    note?: string,
   ): Promise<BackgroundTask> {
     return this.sendCommand<BackgroundTask>(
       "music/playlists/add_playlist_tracks",
       {
         db_playlist_id,
         uris,
+        parent_uri,
       },
     ).then((task) => {
-      this._notifyBackgroundTaskStarted(task);
+      this._notifyBackgroundTaskStarted(task, note);
       return task;
     });
   }
@@ -1975,11 +1970,18 @@ export class MusicAssistantApi {
     });
   }
 
-  public getItemByUri(uri: string): Promise<MediaItemType> {
+  public getItemByUri(
+    uri: string,
+    options?: CommandOptions,
+  ): Promise<MediaItemType> {
     // Get single music item providing a mediaitem uri.
-    return this.sendCommand("music/item_by_uri", {
-      uri,
-    });
+    return this.sendCommand(
+      "music/item_by_uri",
+      {
+        uri,
+      },
+      options,
+    );
   }
 
   public refreshItem(
@@ -2262,6 +2264,10 @@ export class MusicAssistantApi {
     users?: StatisticsUsers,
   ): Promise<StatisticsDistributionItem[]> {
     return this.statisticsApi.getDecadeDistribution(period, limit, users);
+  }
+
+  public async getSeasonalWrap(): Promise<StatisticsSeasonalWrap | null> {
+    return this.statisticsApi.getSeasonalWrap();
   }
 
   /**
@@ -2938,12 +2944,13 @@ export class MusicAssistantApi {
    *
    * @param provider The instance id of the provider whose speakers to combine.
    * @param name The name of the new player.
-   * @param members The channel each speaker plays, by the player id of the speaker.
+   * @param members The channel each speaker plays, by the player id of the speaker: one
+   *   channel, or a list of them for a speaker that takes two-channel audio.
    */
   public createMultiChannelPlayer(
     provider: string,
     name: string,
-    members: Record<string, SpeakerChannel>,
+    members: Record<string, SpeakerChannel | SpeakerChannel[]>,
   ): Promise<Player> {
     return this.sendCommand("players/create_multi_channel_player", {
       provider,
@@ -2953,38 +2960,50 @@ export class MusicAssistantApi {
   }
 
   /**
-   * Add a speaker to a multi-channel player, on a channel of its own. The output of the
-   * speaker on the provider of that player moves into it.
+   * Add a speaker to a multi-channel player, on channels of its own. The output of the
+   * speaker on the provider of that player moves into it. Two speakers that only together
+   * make up a layout with the player are added in one call, both or none of them.
    *
    * @param playerId The player id of the multi-channel player.
    * @param speaker The player id of the speaker.
-   * @param channel The channel the speaker plays.
+   * @param channel The channel the speaker plays, or a list of them for a speaker that takes
+   *   two-channel audio.
+   * @param secondSpeaker The player id of a second speaker, another one than the first.
+   * @param secondChannel The channel or channels the second speaker plays.
    */
   public addMultiChannelSpeaker(
     playerId: string,
     speaker: string,
-    channel: SpeakerChannel,
+    channel: SpeakerChannel | SpeakerChannel[],
+    secondSpeaker?: string,
+    secondChannel?: SpeakerChannel | SpeakerChannel[],
   ): Promise<void> {
     return this.sendCommand("players/add_multi_channel_speaker", {
       player_id: playerId,
       speaker,
       channel,
+      second_speaker: secondSpeaker,
+      second_channel: secondChannel,
     });
   }
 
   /**
    * Remove a speaker from a multi-channel player, which comes back as a player of its own.
+   * Two speakers that can only go together are removed in one call, both or none of them.
    *
    * @param playerId The player id of the multi-channel player.
    * @param number The number of the speaker, as its config entries name it (speaker_<number>_*).
+   * @param secondNumber The number of a second speaker, another one than the first.
    */
   public removeMultiChannelSpeaker(
     playerId: string,
     number: number,
+    secondNumber?: number,
   ): Promise<void> {
     return this.sendCommand("players/remove_multi_channel_speaker", {
       player_id: playerId,
       number,
+      second_number: secondNumber,
     });
   }
 
@@ -3694,6 +3713,7 @@ export class MusicAssistantApi {
 
   private _notifyBackgroundTaskStarted(
     taskOrTasks: BackgroundTask | BackgroundTask[],
+    note?: string,
   ): void {
     const tasks = Array.isArray(taskOrTasks) ? taskOrTasks : [taskOrTasks];
     if (tasks.length === 0) {
@@ -3709,6 +3729,7 @@ export class MusicAssistantApi {
       .catch(() => false)
       .then((mayOpenTasks) => {
         toast.info($t("background_tasks.toast.added"), {
+          description: note,
           action: mayOpenTasks
             ? {
                 label: $t("background_tasks.open"),
@@ -4139,13 +4160,9 @@ export class MusicAssistantApi {
   public async startAuthorization(
     providerId: string,
     returnUrl: string,
-    codeChallenge?: string,
+    challenge?: AuthorizationChallenge,
   ): Promise<AuthorizationStart> {
-    return this.accountApi.startAuthorization(
-      providerId,
-      returnUrl,
-      codeChallenge,
-    );
+    return this.accountApi.startAuthorization(providerId, returnUrl, challenge);
   }
 
   public async exchangeAuthCode(
@@ -4551,6 +4568,31 @@ export class MusicAssistantApi {
         (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (num / 4)))
       ).toString(16);
     });
+  }
+
+  /**
+   * Send an HTTP request to the server over the Remote Access connection. It
+   * fails on any other connection.
+   *
+   * @param method - The request method.
+   * @param path - The path on the server, query included.
+   * @param headers - The request headers.
+   * @param body - The request body, if any.
+   */
+  public async sendHttpProxyRequest(
+    method: string,
+    path: string,
+    headers: Record<string, string>,
+    body?: Uint8Array,
+  ): Promise<{
+    status: number;
+    headers: Record<string, string>;
+    body: Uint8Array;
+  }> {
+    if (!this.transport?.sendHttpProxyRequest) {
+      throw new Error("Not connected over Remote Access");
+    }
+    return this.transport.sendHttpProxyRequest(method, path, headers, body);
   }
 
   /**

@@ -168,8 +168,6 @@
         },
         "dsp": {
             "disabled_message": "El DSP está desactivado, por lo que estos filtros no se aplican. Activa «Habilitar DSP» más arriba para utilizarlos.",
-            "input": "Entrada",
-            "output": "Salida",
             "filter": {
                 "add": "Añadir filtro",
                 "type": "Tipo de filtro"
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "La = 432 Hz",
                 "concert_pitch_432_hint": "Establece el tono de concierto para que La esté afinado a 432 Hz"
             },
-            "input_gain_help": "Establece el nivel de entrada en la cadena. Redúcelo para dejar margen a los filtros que amplifican.",
-            "output_gain_help": "Ajusta el nivel de salida de la cadena, después de aplicar todos los filtros. El volumen del reproductor se aplica posteriormente.",
             "gain": {
                 "help": "Aumenta o reduce el nivel de todo lo que pasa por este punto de la cadena."
             },
@@ -1291,7 +1287,10 @@
         "play_and_queue": {
             "title": "Reproducir y añadir a la cola",
             "description": "Qué se añade a la cola al reproducir un elemento"
-        }
+        },
+        "hide_in_ui": "Ocultar en la interfaz de usuario",
+        "show_in_ui": "Mostrar en la interfaz de usuario",
+        "player_hidden": "Este reproductor está oculto en la interfaz de usuario."
     },
     "show_info": "Mostrar información",
     "show_select_boxes": "Mostar cajas de selección",
@@ -1513,8 +1512,6 @@
         "output_header": "Salida",
         "eq_band_count": "{0} bandas",
         "eq_band_count_singular": "1 banda",
-        "input_gain": "Ganancia de entrada ({0} dB)",
-        "output_gain": "Ganancia de salida ({0} dB)",
         "file_info": {
             "container": "Contenedor: {0}",
             "codec": "Codec: {0}",
@@ -1803,7 +1800,9 @@
             "security": "Seguridad",
             "security_description": "Contraseña, sesiones activas y tokens de acceso",
             "tap_and_play": "Tocar y reproducir",
-            "tap_and_play_description": "Qué ocurre al pulsar un elemento"
+            "tap_and_play_description": "Qué ocurre al pulsar un elemento",
+            "dashboards": "Paneles",
+            "dashboards_description": "Lo que muestran tus reproducciones, en todas las pantallas"
         },
         "edit_profile": "Editar perfil"
     },
@@ -2359,7 +2358,22 @@
             "timeline_lock_in_hurry": "Confirma tu posición antes de que se agote el tiempo",
             "timeline_not_locked_in": "Tu posición no se ha confirmado, por lo que no ha contado.",
             "title_reveal_send_hurry": "Envía tu respuesta antes de que se agote el tiempo",
-            "title_reveal_not_sent": "Tu último intento no se ha enviado, por lo que no ha contado."
+            "title_reveal_not_sent": "Tu último intento no se ha enviado, por lo que no ha contado.",
+            "dashboard_scan_to_join": "Escanea para unirte",
+            "dashboard_step_scan": "Escanea",
+            "dashboard_step_name": "Elige un nombre",
+            "dashboard_step_play": "Juega desde tu teléfono",
+            "dashboard_join_anytime": "Únete en cualquier momento",
+            "dashboard_answer_on_phone": "Responde desde tu teléfono",
+            "dashboard_answered": "ha respondido",
+            "dashboard_guessed": "ha acertado",
+            "dashboard_time_left": "Tiempo restante",
+            "dashboard_next_round": "Siguiente ronda",
+            "dashboard_final_results": "Resultados finales",
+            "dashboard_picked_by": "Elegido por {0}",
+            "dashboard_rank_up": "Sube {0} puesto",
+            "dashboard_rank_down": "Baja {0} puesto",
+            "dashboard_rank_same": "Misma posición"
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -3277,15 +3291,6 @@
         "collapse": "Contraer barra lateral"
     },
     "loading_short": "Cargando",
-    "player_group_playback": {
-        "title": "Agrupar reproducción",
-        "remove_message": "La reproducción está activa en {0}. Quitar este reproductor del grupo moverá la sesión de reproducción a los reproductores restantes.",
-        "power_off_message": "La reproducción está activa en {0}. Apagarlo moverá la sesión de reproducción a los reproductores restantes.",
-        "keep_playing": "Seguir reproduciendo",
-        "stop_and_ungroup": "Detener y desagrupar",
-        "remove_message_this_device": "Hay una reproducción activa en este dispositivo. Al quitarlo del grupo, la sesión de reproducción pasará a los reproductores restantes.",
-        "power_off_message_this_device": "La reproducción está activa en este dispositivo. Al apagarlo, la sesión de reproducción pasará a los reproductores restantes."
-    },
     "play_shuffled": "Reproducir en orden aleatorio",
     "players_in_group": "Reproductores del grupo",
     "audio_overlay_custom_sounds": "Sonidos personalizados",
@@ -3416,7 +3421,7 @@
                 "title": "Añadir complementos",
                 "phone_apps_title": "Conecta tus aplicaciones de música",
                 "connect": "Conectar una aplicación de música",
-                "phone_apps_instructions": "Añade Spotify Connect o el receptor AirPlay y, a continuación, selecciónalo para elegir los altavoces en los que se reproducirá la música.",
+                "phone_apps_instructions": "Añade Spotify Connect o el receptor AirPlay y selecciona los altavoces en los que se reproducirá el audio. Vuelve a seleccionarlo para cambiarlos.",
                 "features": {
                     "apps": "Sigue eligiendo música desde las aplicaciones que ya conoces",
                     "spotify_connect": "Reproduce música desde Spotify mediante Spotify Connect",
@@ -3578,8 +3583,8 @@
         "dismiss": "Descartar",
         "music_sources_count": "{count} origen de música | {count} orígenes de música",
         "plugins_count": "{count} complemento | {count} complementos",
-        "spotify_connect_hint": "En los ajustes de Spotify Connect, elige los altavoces que quieras utilizar. Después, abre el selector de dispositivos de Spotify y selecciona uno de esos altavoces.",
-        "airplay_receiver_hint": "En los ajustes del receptor AirPlay, elige los altavoces que quieras utilizar. Después, abre el selector de audio AirPlay en tu dispositivo Apple y selecciona el receptor correspondiente a tus altavoces.",
+        "spotify_connect_hint": "Abre el selector de dispositivos de Spotify y selecciona uno de los altavoces que has elegido.",
+        "airplay_receiver_hint": "Abre el selector de audio AirPlay en tu dispositivo Apple y selecciona el receptor correspondiente a uno de los altavoces que has elegido.",
         "show_all": "Mostrar todos {count}",
         "survey_title": "Nos gustaría conocer tu opinión",
         "survey_description": "Ya llevas un tiempo utilizando Music Assistant. Ayúdanos a mejorarlo respondiendo a esta encuesta anónima de 2 minutos.",
@@ -4005,7 +4010,10 @@
         "move_playback_here": "Mover la reproducción aquí",
         "hidden_for_now": "Oculto por ahora",
         "hidden_for_now_description": "Volverá a aparecer la próxima vez que cambies de reproductor.",
-        "dont_show_again": "No volver a mostrar"
+        "dont_show_again": "No volver a mostrar",
+        "select_player": "Cambiar a {player}",
+        "show_details": "Mostrar detalles de {title}",
+        "show_artist": "Ver artista {artist}"
     },
     "add_podcast_url": "Añadir podcast mediante URL"
 }

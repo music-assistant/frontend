@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CommandOptions } from "@/plugins/api/commandOptions";
 import { AccountApi } from "@/plugins/api/account";
 
@@ -30,6 +30,42 @@ describe("account API", () => {
         options: { suppressGlobalError: true },
       },
     ]);
+  });
+
+  it.each(["server", "app"] as const)(
+    "starts a sign-in with a challenge that returns to the %s",
+    async (redirectTarget) => {
+      const sendCommand = vi.fn().mockResolvedValue({});
+      const api = new AccountApi(sendCommand, () => "test-device");
+
+      await api.startAuthorization("oidc--1", "https://music.example.com/", {
+        code_challenge: "the-challenge",
+        redirect_target: redirectTarget,
+      });
+
+      expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
+        "auth/authorization_url",
+        {
+          provider_id: "oidc--1",
+          return_url: "https://music.example.com/",
+          code_challenge: "the-challenge",
+          code_challenge_method: "S256",
+          redirect_target: redirectTarget,
+        },
+      );
+    },
+  );
+
+  it("starts a sign-in without a challenge", async () => {
+    const sendCommand = vi.fn().mockResolvedValue({});
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.startAuthorization("oidc--1", "http://192.168.1.2:8095/");
+
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
+      "auth/authorization_url",
+      { provider_id: "oidc--1", return_url: "http://192.168.1.2:8095/" },
+    );
   });
 
   it("preserves token creation response validation", async () => {
