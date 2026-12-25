@@ -2430,6 +2430,15 @@ export interface AuthProvider {
   icon?: string;
 }
 
+/** The PKCE challenge of a sign-in that the app completes itself. */
+export interface AuthorizationChallenge {
+  // the S256 challenge of the app's code verifier
+  code_challenge: string;
+  // where the browser returns to: the return URL ("server"), or the remote app
+  // ("app"), which is only accepted over Remote Access
+  redirect_target: "server" | "app";
+}
+
 export interface AuthorizationStart {
   // null when the server refused to start the sign-in, with the reason in error
   authorization_url: string | null;

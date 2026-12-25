@@ -111,6 +111,16 @@ describe("takeExternalLoginReturn", () => {
     expect(window.location.search).toBe("");
   });
 
+  it("returns a sign-in on a direct connection, which has no remote ID", () => {
+    savePendingExternalLogin(STATE, pending({ remoteId: undefined }));
+    setLocation(`/?code=the-code&state=${STATE}`);
+
+    const result = takeExternalLoginReturn();
+
+    expect(result).toMatchObject({ code: "the-code" });
+    expect(result!.pending.remoteId).toBeUndefined();
+  });
+
   it("uses the localStorage mirror for a sign-in from another tab", () => {
     localStorage.setItem(KEY, JSON.stringify(pending()));
     setLocation(`/?code=the-code&state=${STATE}`);

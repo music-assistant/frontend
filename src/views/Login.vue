@@ -2052,15 +2052,20 @@ defineExpose({
  * Connect to the server an external sign-in was started on, unless already
  * connected to it; a failed connection shows the error step.
  *
- * :param remoteId: The remote ID of that server.
+ * :param remoteId: The remote ID of that server, or undefined for the server
+ *     this page connects to directly.
  * :return: Whether the app is connected to it.
  */
-const connectForExternalLogin = async (remoteId: string): Promise<boolean> => {
-  setRemoteIdFromString(remoteId);
-  isRemoteConnection.value = true;
-  connectedServerName.value = `Remote: ${remoteId}`;
-
+const connectForExternalLogin = async (remoteId?: string): Promise<boolean> => {
   try {
+    if (!remoteId) {
+      await connectDirectForExternalLogin();
+      return true;
+    }
+
+    setRemoteIdFromString(remoteId);
+    isRemoteConnection.value = true;
+    connectedServerName.value = `Remote: ${remoteId}`;
     if (
       !api.serverInfo.value ||
       remoteConnectionManager.currentRemoteId.value !== remoteId
@@ -2082,7 +2087,7 @@ const connectForExternalLogin = async (remoteId: string): Promise<boolean> => {
     }
     return true;
   } catch (error) {
-    console.error("[Login] Remote connection failed:", error);
+    console.error("[Login] Connection for a sign-in failed:", error);
     connectionError.value =
       error instanceof Error
         ? error.message
@@ -2091,6 +2096,35 @@ const connectForExternalLogin = async (remoteId: string): Promise<boolean> => {
     return false;
   }
 };
+
+/** Connect to the server that serves this page, else to the last used address. */
+async function connectDirectForExternalLogin(): Promise<void> {
+  isRemoteConnection.value = false;
+  step.value = "connecting";
+  connectionStatusMessage.value = t(
+    "login.connecting_to_server",
+    "Connecting to server...",
+  );
+
+  isHostedWithAPI.value = await checkIfHostedWithAPI();
+  const address = isHostedWithAPI.value
+    ? window.location.origin + window.location.pathname.replace(/\/$/, "")
+    : getStoredServerAddress();
+  if (!address) {
+    throw new Error(t("login.connection_failed", "Connection failed"));
+  }
+  serverAddress.value = address;
+  try {
+    connectedServerName.value = new URL(address).hostname;
+  } catch {
+    connectedServerName.value = address;
+  }
+
+  emit("local-connect", address);
+  if (!(await waitForApiConnection())) {
+    throw new Error(t("login.connection_failed", "Connection failed"));
+  }
+}
 
 const goBack = () => {
   remoteConnectionManager.disconnect();

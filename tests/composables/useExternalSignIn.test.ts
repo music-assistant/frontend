@@ -4,6 +4,7 @@ import {
   useExternalSignIn,
 } from "@/composables/useExternalSignIn";
 import type { ExternalLoginResult } from "@/helpers/external_login";
+import { createCodeChallenge } from "@/helpers/pkce";
 import type { MusicAssistantApi } from "@/plugins/api";
 import type { AuthProvider } from "@/plugins/api/interfaces";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   authenticateWithToken: vi.fn<MusicAssistantApi["authenticateWithToken"]>(),
   claimHomeAssistantMainWindow: vi.fn(),
   exchangeAuthCode: vi.fn<MusicAssistantApi["exchangeAuthCode"]>(),
+  routerReplace: vi.fn(),
   sendCommand: vi.fn(),
   startAuthorization: vi.fn<MusicAssistantApi["startAuthorization"]>(),
 }));
@@ -41,6 +43,10 @@ vi.mock("vue-i18n", () => ({
   useI18n: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
 
+vi.mock("vue-router", () => ({
+  useRouter: () => ({ replace: mocks.routerReplace }),
+}));
+
 const REMOTE_ID = "ABCDEFGH1234512345ABCDEFGH";
 
 const homeAssistant = {
@@ -63,6 +69,23 @@ const returned: ExternalLoginResult = {
   },
 };
 
+const returnedDirectly: ExternalLoginResult = {
+  state: "the-state",
+  code: "the-code",
+  pending: {
+    verifier: "the-verifier",
+    returnPath: "/?onboard=true#/albums?search=abba",
+    createdAt: 0,
+  },
+};
+
+function setLocation(url: string) {
+  // setURL, as replaceState can not change the origin
+  (
+    window as unknown as { happyDOM: { setURL(url: string): void } }
+  ).happyDOM.setURL(url);
+}
+
 function setup() {
   const options = {
     isRemoteConnection: ref(false),
@@ -81,6 +104,9 @@ function setup() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  sessionStorage.clear();
+  localStorage.clear();
+  setLocation("http://localhost:3000/");
 });
 
 afterEach(() => {
@@ -129,10 +155,8 @@ describe("starting a sign-in", () => {
 
       await signIn.startExternalLogin(provider.provider_id);
 
-      expect(mocks.startAuthorization).toHaveBeenCalledWith(
+      expect(mocks.startAuthorization.mock.calls[0][0]).toBe(
         provider.provider_id,
-        window.location.href,
-        undefined,
       );
       expect(replace).toHaveBeenCalledWith("https://id.example.com/authorize");
       expect(mocks.claimHomeAssistantMainWindow).toHaveBeenCalledTimes(claims);
@@ -154,6 +178,96 @@ describe("starting a sign-in", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(options.loginError.value).toBe("Invalid response from server");
     expect(options.isAuthenticating.value).toBe(false);
+  });
+});
+
+describe("starting a sign-in on a direct connection", () => {
+  const PENDING_KEY = "ma.external_login.the-state";
+
+  beforeEach(() => {
+    vi.spyOn(window.location, "replace").mockImplementation(() => {});
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: "https://id.example.com/authorize",
+      state: "the-state",
+    });
+  });
+
+  it("returns to this page with a one-time code", async () => {
+    setLocation("https://music.example.com/ma/?code=old&onboard=true#/albums");
+    const { signIn } = setup();
+
+    await signIn.startExternalLogin(otherProvider.provider_id);
+
+    const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY)!);
+    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+      otherProvider.provider_id,
+      "https://music.example.com/ma/",
+      {
+        code_challenge: await createCodeChallenge(pending.verifier),
+        redirect_target: "server",
+      },
+    );
+    expect(pending.returnPath).toBe("/ma/?onboard=true#/albums");
+    expect(pending).not.toHaveProperty("remoteId");
+  });
+
+  it("keeps the token flow for Home Assistant", async () => {
+    setLocation("https://music.example.com/?onboard=true#/albums");
+    const { signIn } = setup();
+
+    await signIn.startExternalLogin(HOME_ASSISTANT_PROVIDER_ID);
+
+    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+      HOME_ASSISTANT_PROVIDER_ID,
+      "https://music.example.com/?onboard=true#/albums",
+      undefined,
+    );
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("keeps the token flow on a plain http page, which has no crypto.subtle", async () => {
+    vi.spyOn(crypto, "subtle", "get").mockReturnValue(
+      undefined as unknown as SubtleCrypto,
+    );
+    setLocation("http://192.168.1.2:8095/#/albums");
+    const { options, signIn } = setup();
+
+    await signIn.startExternalLogin(otherProvider.provider_id);
+
+    expect(options.loginError.value).toBeNull();
+    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+      otherProvider.provider_id,
+      "http://192.168.1.2:8095/#/albums",
+      undefined,
+    );
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("keeps the token flow on a page of another scheme", async () => {
+    setLocation("tauri://localhost/#/albums");
+    const { signIn } = setup();
+
+    await signIn.startExternalLogin(otherProvider.provider_id);
+
+    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+      otherProvider.provider_id,
+      "tauri://localhost/#/albums",
+      undefined,
+    );
+  });
+
+  it("sends no challenge for another method over Remote Access", async () => {
+    setLocation("https://music.example.com/?remote=1");
+    const { options, signIn } = setup();
+    options.isRemoteConnection.value = true;
+
+    await signIn.startExternalLogin(otherProvider.provider_id);
+
+    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+      otherProvider.provider_id,
+      "https://music.example.com/?remote=1",
+      undefined,
+    );
   });
 });
 
@@ -205,6 +319,44 @@ describe("completing a sign-in", () => {
       user: signedInUser,
     });
     expect(options.onRefused).not.toHaveBeenCalled();
+    expect(mocks.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the page of a sign-in on a direct connection", async () => {
+    mocks.exchangeAuthCode.mockResolvedValue({
+      success: true,
+      access_token: "the-token",
+    });
+    mocks.authenticateWithToken.mockResolvedValue({ user: user() });
+    const { options, signIn } = setup();
+    // a guest session of this tab only ends once the app has the new token
+    options.onAuthenticated.mockImplementation(() =>
+      expect(mocks.routerReplace).not.toHaveBeenCalled(),
+    );
+
+    await signIn.completeExternalLogin(returnedDirectly);
+
+    expect(options.connect).toHaveBeenCalledWith(undefined);
+    expect(options.onAuthenticated).toHaveBeenCalledOnce();
+    expect(options.onRefused).not.toHaveBeenCalled();
+    expect(mocks.routerReplace).toHaveBeenCalledExactlyOnceWith(
+      "/albums?search=abba",
+    );
+    expect(window.location.search).toBe("?onboard=true");
+  });
+
+  it("goes back to the page of a refused sign-in on a direct connection", async () => {
+    const { options, signIn } = setup();
+
+    await signIn.completeExternalLogin({
+      state: returnedDirectly.state,
+      pending: returnedDirectly.pending,
+      error: "Not allowed",
+    });
+
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+    expect(options.onRefused).toHaveBeenCalledWith(new Error("Not allowed"));
+    expect(mocks.routerReplace).toHaveBeenCalledWith("/albums?search=abba");
   });
 
   it("refuses a state the server doesn't know", async () => {
