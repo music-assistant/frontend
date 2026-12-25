@@ -40,6 +40,7 @@ const {
   providerAddMock,
   routerMock,
   saveFileMock,
+  setUserPreferenceMock,
   storeMock,
   toastMock,
 } = vi.hoisted(() => ({
@@ -86,8 +87,11 @@ const {
     afterEach: vi.fn(),
   },
   saveFileMock: vi.fn(),
+  setUserPreferenceMock: vi.fn(async () => true),
   storeMock: {
     dialogActive: false,
+    currentUser: undefined as
+      { preferences: Record<string, unknown> } | undefined,
   },
   toastMock: {
     error: vi.fn(),
@@ -122,11 +126,20 @@ vi.mock("@/plugins/store", () => ({
   store: storeMock,
 }));
 
-vi.mock("@/helpers/utils", async (importOriginal) => ({
-  copyToClipboard: copyToClipboardMock,
-  isEmbeddedImage: (await importOriginal<typeof import("@/helpers/utils")>())
-    .isEmbeddedImage,
+vi.mock("@/composables/userPreferences", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/composables/userPreferences")>()),
+  setUserPreference: setUserPreferenceMock,
 }));
+
+vi.mock("@/helpers/utils", async (importOriginal) => {
+  const { getExternalLinkUrl, isEmbeddedImage } =
+    await importOriginal<typeof import("@/helpers/utils")>();
+  return {
+    copyToClipboard: copyToClipboardMock,
+    getExternalLinkUrl,
+    isEmbeddedImage,
+  };
+});
 
 vi.mock("@/helpers/save_file", () => ({
   saveFile: saveFileMock,
@@ -137,7 +150,7 @@ vi.mock("@/helpers/provider_add", () => providerAddMock);
 vi.mock("@/views/settings/ConfigEntryRow.vue", () => ({
   default: {
     name: "ConfigEntryRow",
-    props: ["confEntry", "disabled"],
+    props: ["confEntry", "disabled", "error", "inlineHelp"],
     template: "<div />",
   },
 }));
@@ -172,6 +185,7 @@ afterAll(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   launchSetupFlow = undefined;
+  storeMock.currentUser = { preferences: { expert_mode: false } };
   routerMock.hooks = [];
   routerMock.afterEach.mockImplementation(
     (hook: (typeof routerMock.hooks)[number]) => {
@@ -661,6 +675,285 @@ describe("SetupFlowDialog", () => {
     await pickOption(wrapper, "b");
 
     expect(apiMock.submitSetupFlow).not.toHaveBeenCalled();
+  });
+});
+
+describe("SetupFlowDialog guidance", () => {
+  afterEach(() => {
+    apiMock.getProviderManifest.mockReset();
+  });
+
+  it("writes the help of its fields out and hands each its own error", async () => {
+    const wrapper = await mountStep({
+      ...formStep([
+        entry({ key: "server", type: ConfigEntryType.STRING }),
+        entry({ key: "token", type: ConfigEntryType.SECURE_STRING }),
+      ]),
+      errors: { token: "Refused" },
+    });
+
+    const rows = wrapper.findAllComponents({ name: "ConfigEntryRow" });
+    expect(rows.map((row) => row.props("inlineHelp"))).toEqual(["", ""]);
+    expect(rows.map((row) => row.props("error"))).toEqual([
+      undefined,
+      "Refused",
+    ]);
+    // the field shows it, so the dialog does not repeat it
+    expect(wrapper.text()).not.toContain("Refused");
+  });
+
+  it("explains a progress step above its image", async () => {
+    const wrapper = await mountStep({
+      ...progressStep("Waiting for the scan"),
+      title: "Scan to sign in",
+      description: "Scan the code with the app.",
+      image: "data:image/png;base64,iVBORw0KGgo=",
+    });
+
+    expect(headerText(wrapper, "dialog-description-stub")).toBe(
+      "Scan to sign in",
+    );
+    const body = wrapper.html();
+    const positions = [
+      "Scan the code with the app.",
+      "<img",
+      "Waiting for the scan",
+    ].map((part) => body.indexOf(part));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it("leaves the explanation out of a progress step without one", async () => {
+    const wrapper = await mountStep(progressStep("Waiting for the scan"));
+
+    expect(wrapper.findAllComponents({ name: "MarkdownText" })).toHaveLength(0);
+    expect(wrapper.text().split("Waiting for the scan")).toHaveLength(2);
+  });
+
+  it.each([FlowStepType.FORM, FlowStepType.EXTERNAL, FlowStepType.ABORT])(
+    "links to the documentation of the provider on a %s step",
+    async (type) => {
+      apiMock.getProviderManifest.mockReturnValue(documentedManifest());
+
+      const wrapper = await mountStep(terminalStep(type));
+
+      expect(docsLink(wrapper).attributes("href")).toBe(
+        "https://example.com/docs",
+      );
+      expect(docsLink(wrapper).attributes("target")).toBe("_blank");
+      expect(apiMock.getProviderManifest).toHaveBeenCalledWith("spotify");
+    },
+  );
+
+  it.each([FlowStepType.PROGRESS, FlowStepType.FINISH])(
+    "leaves the documentation out of a %s step",
+    async (type) => {
+      apiMock.getProviderManifest.mockReturnValue(documentedManifest());
+
+      const wrapper = await mountStep(terminalStep(type));
+
+      expect(docsLink(wrapper).exists()).toBe(false);
+    },
+  );
+
+  it("links to the documentation while a provider is added", async () => {
+    apiMock.getProviderManifest.mockReturnValue(documentedManifest());
+    apiMock.setupProvider.mockResolvedValue(formStep());
+    const wrapper = mountDocumented();
+
+    await launchSetupFlow?.({ kind: "provider", domain: "tidal" });
+    await flushPromises();
+
+    expect(docsLink(wrapper).exists()).toBe(true);
+    expect(apiMock.getProviderManifest).toHaveBeenCalledWith("tidal");
+  });
+
+  it("links to the documentation of a provider that is not loaded", async () => {
+    apiMock.getProviderManifest.mockImplementation((domain) =>
+      domain === "tidal" ? documentedManifest() : undefined,
+    );
+    apiMock.reconfigureProvider.mockResolvedValue(formStep());
+    const wrapper = mountDocumented();
+
+    await launchSetupFlow?.({ kind: "reconfigure", instanceId: "tidal--gone" });
+    await flushPromises();
+
+    expect(docsLink(wrapper).exists()).toBe(true);
+  });
+
+  it("leaves the documentation out for a provider without any", async () => {
+    apiMock.getProviderManifest.mockReturnValue(providerManifest());
+
+    const wrapper = await mountStep(formStep());
+
+    expect(docsLink(wrapper).exists()).toBe(false);
+  });
+
+  it("leaves the documentation out of the troubleshooter", async () => {
+    apiMock.getProviderManifest.mockReturnValue(documentedManifest());
+    apiMock.troubleshoot.mockResolvedValue(formStep());
+    const wrapper = mountDocumented();
+
+    await launchSetupFlow?.({
+      kind: "troubleshoot",
+      instanceId: "spotify--test",
+    });
+    await flushPromises();
+
+    expect(docsLink(wrapper).exists()).toBe(false);
+  });
+
+  // leaving the field shows its error, which moves what is pressed away
+  it("keeps the focus in the field when the toggle or the documentation is pressed", async () => {
+    apiMock.getProviderManifest.mockReturnValue(documentedManifest());
+    const wrapper = await mountStep(formStep([advancedEntry()]));
+
+    for (const element of [
+      advancedToggle(wrapper).element,
+      docsLink(wrapper).element,
+    ]) {
+      const press = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      element.dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(true);
+    }
+  });
+});
+
+describe("SetupFlowDialog advanced entries", () => {
+  const server = () => entry({ key: "server", type: ConfigEntryType.STRING });
+
+  it("tucks them away until the user asks for them, and remembers the choice", async () => {
+    const wrapper = await mountFormStep([advancedEntry(), server()]);
+    expect(renderedKeys(wrapper)).toEqual(["server"]);
+
+    await toggleAdvanced(wrapper, true);
+
+    expect(renderedKeys(wrapper)).toEqual(["port", "server"]);
+    expect(setUserPreferenceMock).toHaveBeenCalledExactlyOnceWith(
+      "settings.showAdvancedSettings",
+      true,
+    );
+  });
+
+  it.each([{ expert_mode: true }, { "settings.showAdvancedSettings": true }])(
+    "shows them straight away for a user with %j",
+    async (preferences) => {
+      storeMock.currentUser = { preferences };
+
+      const wrapper = await mountFormStep([server(), advancedEntry()]);
+
+      expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
+    },
+  );
+
+  it.each([
+    ["none", []],
+    ["only a hidden one", [advancedEntry({ hidden: true })]],
+  ])("offers no toggle with %s", async (_name, extra) => {
+    const wrapper = await mountFormStep([server(), ...extra]);
+
+    expect(advancedToggle(wrapper).exists()).toBe(false);
+  });
+
+  it("submits the value of one that is tucked away", async () => {
+    apiMock.submitSetupFlow.mockResolvedValue(progressStep("submitted"));
+    const wrapper = await mountFormStep([
+      server(),
+      advancedEntry({ value: 8096 }),
+    ]);
+
+    await wrapper.get("form").trigger("submit");
+
+    expect(apiMock.submitSetupFlow).toHaveBeenCalledExactlyOnceWith(
+      "flow-1",
+      expect.objectContaining({ port: 8096 }),
+    );
+  });
+
+  it.each([
+    ["the server refused", { value: 1 }, { port: "Refused" }],
+    ["must be filled in", { required: true }, {}],
+    [
+      "must be filled in and holds an empty text",
+      { required: true, type: ConfigEntryType.STRING, value: "" },
+      {},
+    ],
+  ] as [string, Partial<ConfigEntry>, Record<string, string>][])(
+    "always shows one that %s",
+    async (_name, overrides, errors) => {
+      const wrapper = await mountStep({
+        ...formStep([server(), advancedEntry(overrides)]),
+        errors,
+      });
+
+      expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
+      expect(advancedToggle(wrapper).exists()).toBe(false);
+    },
+  );
+
+  it.each([
+    ["a default", { default_value: 8095 }],
+    ["a value", { value: 8095 }],
+  ])("tucks a required one with %s away", async (_name, overrides) => {
+    const wrapper = await mountFormStep([
+      server(),
+      advancedEntry({ required: true, ...overrides }),
+    ]);
+
+    expect(renderedKeys(wrapper)).toEqual(["server"]);
+  });
+
+  it("keeps a required one in place while it is filled in", async () => {
+    const wrapper = await mountFormStep([
+      server(),
+      advancedEntry({ required: true }),
+    ]);
+
+    updateValue(wrapper, "port", 8095);
+    await flushPromises();
+
+    expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
+  });
+
+  it("does not hide a required one that was cleared", async () => {
+    const wrapper = await mountFormStep([
+      server(),
+      advancedEntry({ required: true, default_value: 8095 }),
+    ]);
+    await toggleAdvanced(wrapper, true);
+    updateValue(wrapper, "port", null);
+
+    await toggleAdvanced(wrapper, false);
+
+    expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
+  });
+
+  it("still submits a lone choice on pick while another is tucked away", async () => {
+    apiMock.submitSetupFlow.mockResolvedValue(progressStep("submitted"));
+    const wrapper = await mountFormStep([
+      choiceEntry(),
+      advancedEntry({ value: 8096 }),
+    ]);
+
+    await pickOption(wrapper, "b");
+
+    expect(apiMock.submitSetupFlow).toHaveBeenCalledExactlyOnceWith("flow-1", {
+      method: "b",
+      port: 8096,
+    });
+  });
+
+  it("waits for the button once the advanced ones share the form", async () => {
+    const wrapper = await mountFormStep([choiceEntry(), advancedEntry()]);
+    await toggleAdvanced(wrapper, true);
+
+    await pickOption(wrapper, "b");
+
+    expect(apiMock.submitSetupFlow).not.toHaveBeenCalled();
+    expect(stepFooterLabels(wrapper)).toContain("settings.setup_flow.next");
   });
 });
 
@@ -1381,16 +1674,65 @@ function entryValues(wrapper: VueWrapper) {
   );
 }
 
-async function pickOption(wrapper: VueWrapper, value: string) {
+function renderedKeys(wrapper: VueWrapper) {
+  return wrapper
+    .findAllComponents({ name: "ConfigEntryRow" })
+    .map((row) => (row.props("confEntry") as ConfigEntry).key);
+}
+
+function updateValue(wrapper: VueWrapper, key: string, value: unknown) {
   const row = wrapper
     .findAllComponents({ name: "ConfigEntryRow" })
     .find(
-      (candidate) =>
-        (candidate.props("confEntry") as ConfigEntry).key === "method",
+      (candidate) => (candidate.props("confEntry") as ConfigEntry).key === key,
     );
-  if (!row) throw new Error("choice entry not rendered");
+  if (!row) throw new Error(`entry ${key} not rendered`);
   row.vm.$emit("update:value", value);
+}
+
+async function pickOption(wrapper: VueWrapper, value: string) {
+  updateValue(wrapper, "method", value);
   await flushPromises();
+}
+
+function advancedToggle(wrapper: VueWrapper) {
+  return wrapper.findComponent({ name: "AdvancedSettingsToggle" });
+}
+
+async function toggleAdvanced(wrapper: VueWrapper, show: boolean) {
+  advancedToggle(wrapper).vm.$emit("update:showAdvancedSettings", show);
+  await flushPromises();
+}
+
+function docsLink(wrapper: VueWrapper) {
+  return wrapper.find("[data-testid='setup-flow-documentation']");
+}
+
+function documentedManifest() {
+  return providerManifest({ documentation: "https://example.com/docs" });
+}
+
+function mountDocumented() {
+  return shallowMount(SetupFlowDialog, {
+    global: {
+      renderStubDefaultSlot: true,
+      stubs: { SetupFlowDocsLink: false },
+    },
+  });
+}
+
+// a step of the reconfigure flow of a provider
+async function mountStep(step: SetupFlowStep) {
+  apiMock.reconfigureProvider.mockResolvedValue(step);
+  const wrapper = mountDocumented();
+
+  await launchSetupFlow?.({
+    kind: "reconfigure",
+    instanceId: "spotify--test",
+  });
+  await flushPromises();
+
+  return wrapper;
 }
 
 async function mountHeader(
@@ -1472,6 +1814,15 @@ function formStep(entries: ConfigEntry[] = []): SetupFlowStep {
     step_id: "form",
     type: FlowStepType.FORM,
   };
+}
+
+function advancedEntry(overrides: Partial<ConfigEntry> = {}): ConfigEntry {
+  return entry({
+    key: "port",
+    type: ConfigEntryType.INTEGER,
+    advanced: true,
+    ...overrides,
+  });
 }
 
 function choiceEntry(): ConfigEntry {

@@ -84,25 +84,27 @@
           </div>
 
           <form ref="formRef" @submit.prevent="submit">
-            <div
+            <ConfigEntryRow
               v-for="entry in visibleFormEntries"
               :key="entry.key"
-              class="mb-1"
-            >
-              <ConfigEntryRow
-                :conf-entry="entry"
-                :show-password-values="showPasswordValues"
-                :disabled="busy || isDisabled(entry)"
-                @update:value="onValueUpdate(entry, $event)"
-                @toggle-password="showPasswordValues = !showPasswordValues"
-              />
-              <div
-                v-if="step.errors && step.errors[entry.key]"
-                class="text-destructive mb-2.5 ml-0.5 text-xs"
-              >
-                {{ step.errors[entry.key] }}
-              </div>
-            </div>
+              :conf-entry="entry"
+              :show-password-values="showPasswordValues"
+              :disabled="busy || isDisabled(entry)"
+              :error="step.errors?.[entry.key]"
+              inline-help
+              @update:value="onValueUpdate(entry, $event)"
+              @toggle-password="showPasswordValues = !showPasswordValues"
+            />
+            <!-- pressing the toggle or the link below keeps the focus in the field:
+                 leaving it can show its error, which moves them from under the pointer -->
+            <AdvancedSettingsToggle
+              v-if="showAdvancedToggle"
+              :show-advanced-settings="showAdvancedSettings"
+              test-id="setup-flow-advanced-settings"
+              class="mb-6"
+              @mousedown.prevent
+              @update:show-advanced-settings="onToggleAdvanced"
+            />
             <!-- enables implicit (Enter) submission on multi-field forms -->
             <button
               type="submit"
@@ -172,6 +174,11 @@
 
         <!-- PROGRESS step -->
         <template v-else-if="step.type === FlowStepType.PROGRESS">
+          <MarkdownText
+            v-if="step.description"
+            :text="step.description"
+            class="text-muted-foreground mb-4 text-sm leading-relaxed select-text [&_*]:select-text"
+          />
           <div
             class="flex w-full flex-col items-center justify-center gap-4 py-3 text-center"
           >
@@ -308,6 +315,13 @@
             />
           </div>
         </template>
+
+        <SetupFlowDocsLink
+          v-if="documentedDomain"
+          :domain="documentedDomain"
+          class="mt-4"
+          @mousedown.prevent
+        />
       </div>
 
       <!-- Actions -->
@@ -379,6 +393,7 @@
 <script setup lang="ts">
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import SetupFlowDocsLink from "@/components/SetupFlowDocsLink.vue";
 import SetupFlowProblemReport from "@/components/SetupFlowProblemReport.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -402,6 +417,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { serverNow } from "@/composables/useServerTime";
+import { useStepAdvancedEntries } from "@/composables/useStepAdvancedEntries";
 import { copyToClipboard, isEmbeddedImage } from "@/helpers/utils";
 import { getAddableDependents } from "@/helpers/provider_add";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
@@ -454,6 +470,7 @@ import {
 } from "vue";
 import { START_LOCATION, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
+import AdvancedSettingsToggle from "@/views/settings/AdvancedSettingsToggle.vue";
 import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
 
 const router = useRouter();
@@ -470,6 +487,15 @@ const dependents = ref<ProviderManifest[]>([]);
 const now = ref(serverNow());
 
 const formRef = ref<HTMLFormElement | null>(null);
+
+const {
+  showAdvancedSettings,
+  showAdvancedToggle,
+  onToggleAdvanced,
+  resetShowAdvancedSettings,
+  keepNeededShown,
+  isTuckedAway,
+} = useStepAdvancedEntries(formEntries, () => step.value?.errors);
 
 // monotonically increasing launch token; guards async step application
 let launchSeq = 0;
@@ -489,6 +515,12 @@ let expiryReconciledFor: string | null = null;
 // step_id of the abort step this dialog synthesizes when the flow is gone after a
 // reconnect; the double underscores keep it out of reach of server-sent slugs
 const SESSION_ENDED_STEP_ID = "__session_ended__";
+
+const DOCUMENTED_STEP_TYPES = [
+  FlowStepType.FORM,
+  FlowStepType.EXTERNAL,
+  FlowStepType.ABORT,
+];
 
 // terminal steps: closing them must not abort (the flow already ended server-side)
 const isTerminal = computed(
@@ -512,13 +544,9 @@ const iconDomain = computed(() => {
   if (!launch.value) return undefined;
   if (launch.value.kind === "provider") return launch.value.domain;
   if (launch.value.kind === "reconfigure")
-    return api.providers[launch.value.instanceId]?.domain;
+    return instanceDomain(launch.value.instanceId);
   if (launch.value.kind === "troubleshoot" && launch.value.instanceId) {
-    // a provider that failed to load is not in the store, its id still names it
-    return (
-      api.providers[launch.value.instanceId]?.domain ??
-      embeddedProviderDomain(launch.value.instanceId)
-    );
+    return instanceDomain(launch.value.instanceId);
   }
   const playerId = launch.value.playerId;
   const playerProvider = playerId ? api.players[playerId]?.provider : undefined;
@@ -526,6 +554,16 @@ const iconDomain = computed(() => {
     ? api.getProviderManifest(playerProvider)?.domain
     : undefined;
 });
+
+// the provider whose documentation helps with the step, on the steps the user acts on
+// or got stuck at; the troubleshooter gives directions of its own
+const documentedDomain = computed(() =>
+  launch.value?.kind !== "troubleshoot" &&
+  step.value &&
+  DOCUMENTED_STEP_TYPES.includes(step.value.type)
+    ? iconDomain.value
+    : undefined,
+);
 
 // the name of the provider a provider flow sets up
 const providerName = computed(() =>
@@ -562,12 +600,16 @@ const flowTitle = computed(() => {
     : $t("settings.setup_flow.setup_player_title");
 });
 
-// the step's own title, shown under the flow title unless it repeats it. Only the
-// steps the user acts on hoist it; the finish and abort screens keep theirs next to
-// their status icon
+// the step's own title, shown under the flow title unless it repeats it. The finish and
+// abort screens keep theirs next to their status icon
 const stepTitle = computed(() => {
   let title = "";
-  if (step.value?.type === FlowStepType.FORM) title = step.value.title || "";
+  if (
+    step.value?.type === FlowStepType.FORM ||
+    step.value?.type === FlowStepType.PROGRESS
+  ) {
+    title = step.value.title || "";
+  }
   if (step.value?.type === FlowStepType.EXTERNAL) {
     title =
       step.value.title ?? $t("settings.setup_flow.external_default_title");
@@ -579,6 +621,7 @@ const visibleFormEntries = computed(() =>
   formEntries.value.filter(
     (entry) =>
       !entry.hidden &&
+      !isTuckedAway(entry) &&
       // an unmet dependency can only be expressed by hiding these types
       !(NON_INTERACTIVE_ENTRY_TYPES.includes(entry.type) && isDisabled(entry)),
   ),
@@ -946,6 +989,7 @@ function buildForm(formStep: SetupFlowStep, preserveValues: boolean) {
     }
     return copy;
   });
+  keepNeededShown(preserveValues);
 }
 
 function onValueUpdate(entry: ConfigEntry, value: ConfigValueType) {
@@ -1089,6 +1133,7 @@ function close(sendAbort = true) {
   dependents.value = [];
   busy.value = false;
   showPasswordValues.value = false;
+  resetShowAdvancedSettings();
 }
 
 function cleanupFlow() {
@@ -1100,6 +1145,13 @@ function cleanupFlow() {
 
 function isDisabled(entry: ConfigEntry): boolean {
   return isEntryDisabled(entry, formEntries.value);
+}
+
+// a provider that failed to load is not in the store, its id still names it
+function instanceDomain(instanceId: string): string {
+  return (
+    api.providers[instanceId]?.domain ?? embeddedProviderDomain(instanceId)
+  );
 }
 
 function manifestName(domain: string): string {

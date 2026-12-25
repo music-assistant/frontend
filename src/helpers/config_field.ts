@@ -117,7 +117,8 @@ export const showsLabelText = (
   kind: ConfigFieldKind,
 ): boolean => LABELLED_KINDS.has(kind) && !!(entry.label ?? entry.key);
 
-const VALIDATED_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
+// kinds that check their value, and show below the control why it is invalid
+export const VALIDATED_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
   "select",
   "secret",
   "number",
