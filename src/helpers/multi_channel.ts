@@ -445,13 +445,20 @@ export const getPosition = function (
   );
 };
 
+/** The channels in the value of a channel choice, in the order a speaker plays them. */
+export const getChoiceChannels = function (
+  value: ConfigValueType | undefined,
+): SpeakerChannel[] {
+  return String(value ?? "")
+    .split(CHANNEL_SEPARATOR)
+    .filter(Boolean) as SpeakerChannel[];
+};
+
 /** The channels a speaker of a multi-channel player plays, in the order it plays them. */
 export const getSpeakerChannels = function (
   speaker: Pick<MultiChannelSpeaker, "channel">,
 ): SpeakerChannel[] {
-  return String(speaker.channel?.value ?? "")
-    .split(CHANNEL_SEPARATOR)
-    .filter(Boolean) as SpeakerChannel[];
+  return getChoiceChannels(speaker.channel?.value);
 };
 
 /**

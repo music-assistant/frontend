@@ -58,6 +58,7 @@ import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import {
   getChannelsLabel,
   getChannelSwap,
+  getChoiceChannels,
   getSpeakerChannels,
   getSpeakerField,
   type MultiChannelSpeaker,
@@ -102,11 +103,17 @@ const getShownEntry = function (
 ): ConfigEntryUI {
   const label = FIELD_LABELS[getSpeakerField(entry.key) ?? ""];
   if (!label) return entry;
+  if (entry !== speaker.channel) return { ...entry, label: $t(label) };
   return {
     ...entry,
     label: $t(label),
     // the default of a channel is the one stored, which tells the user nothing
-    ...(entry === speaker.channel ? { default_value: null } : {}),
+    default_value: null,
+    // the server titles one channel and the usual pairs, any other choice is named here
+    options: entry.options.map((option) => ({
+      ...option,
+      title: option.title ?? getChannelsLabel(getChoiceChannels(option.value)),
+    })),
   };
 };
 
