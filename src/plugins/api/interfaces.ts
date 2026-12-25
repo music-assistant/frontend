@@ -694,6 +694,7 @@ export enum ProviderType {
   METADATA = "metadata",
   PLUGIN = "plugin",
   AUDIO_ANALYSIS = "audio_analysis",
+  AUTH = "auth",
 }
 
 export enum ConfigEntryType {

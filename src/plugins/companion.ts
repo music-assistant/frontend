@@ -24,7 +24,10 @@ import {
   resolveActiveTiming,
   toElapsedTime,
 } from "@/helpers/activeElapsedTime";
-import { isPlayerGrouped } from "@/helpers/player_grouping";
+import {
+  groupSupportsVolume,
+  isPlayerGrouped,
+} from "@/helpers/player_grouping";
 import { getMediaImageUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
@@ -388,15 +391,17 @@ export const executeCompanionVolume = async (
 ): Promise<number | null> => {
   const player = store.activePlayer;
   if (!player) throw new Error("No selected player");
+  const grouped = isPlayerGrouped(player);
   if (
     !player.available ||
     player.powered === false ||
-    !player.supported_features.includes(PlayerFeature.VOLUME_SET)
+    !(grouped
+      ? groupSupportsVolume(player, api.players)
+      : player.supported_features.includes(PlayerFeature.VOLUME_SET))
   ) {
     throw new Error("Selected player does not support volume control");
   }
   const playerId = player.player_id;
-  const grouped = isPlayerGrouped(player);
   if (operation === "set") {
     if (!Number.isInteger(value) || value! < 0 || value! > 100)
       throw new Error("Volume must be an integer from 0 to 100");

@@ -804,6 +804,16 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
           },
           {
+            path: "system/sign-in-methods",
+            name: "authproviders",
+            component: () =>
+              import(
+                /* webpackChunkName: "providerlistsettings" */ "@/views/settings/ProviderListSettings.vue"
+              ),
+            props: { type: ProviderType.AUTH },
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
+          },
+          {
             path: "system/tasks",
             name: "backgroundtasks",
             component: () =>
