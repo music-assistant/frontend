@@ -29,6 +29,7 @@ interface MockPlayer {
   powered?: boolean;
   supported_features?: PlayerFeature[];
   volume_level?: number | null;
+  volume_control?: string;
   group_volume?: number | null;
   group_members?: string[];
   type?: PlayerType;
@@ -348,6 +349,28 @@ describe("companion selected-player volume", () => {
     expect(apiMock.playerCommandVolumeSet).toHaveBeenCalledWith("solo", 30);
     expect(apiMock.playerCommandVolumeUp).toHaveBeenCalledWith("solo");
     expect(apiMock.playerCommandVolumeDown).toHaveBeenCalledWith("solo");
+  });
+
+  it("controls the group volume when only a member has a volume", async () => {
+    storeMock.activePlayer = {
+      ...volumePlayer("leader", null),
+      supported_features: [PlayerFeature.VOLUME_MUTE],
+      volume_control: "none",
+      group_members: ["leader", "child"],
+      group_volume: 45,
+    };
+    apiMock.players = {
+      leader: storeMock.activePlayer,
+      child: { ...volumePlayer("child", 45), volume_control: "native" },
+    };
+
+    expect(await executeCompanionVolume("get")).toBe(45);
+    await executeCompanionVolume("set", 55);
+    await executeCompanionVolume("up");
+    await executeCompanionVolume("down");
+    expect(apiMock.playerCommandGroupVolume).toHaveBeenCalledWith("leader", 55);
+    expect(apiMock.playerCommandGroupVolumeUp).toHaveBeenCalledWith("leader");
+    expect(apiMock.playerCommandGroupVolumeDown).toHaveBeenCalledWith("leader");
   });
 
   it("keeps the selected ID and fresh player's grouping while a read is pending", async () => {
