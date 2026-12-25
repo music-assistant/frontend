@@ -891,6 +891,35 @@ describe("SetupFlowDialog guidance", () => {
     focus.mockRestore();
   });
 
+  it("leaves another setup alone when the response of a closed one arrives", async () => {
+    let respond: (step: SetupFlowStep) => void = () => {};
+    apiMock.submitSetupFlow.mockReturnValue(
+      new Promise((resolve) => (respond = resolve)),
+    );
+    const step = formStep([
+      entry({ key: "server", type: ConfigEntryType.STRING }),
+    ]);
+    const wrapper = await mountStep(step, {
+      ConfigEntryRow: { template: "<input />" },
+    });
+    await wrapper.get("form").trigger("submit");
+
+    apiMock.abortSetupFlow.mockResolvedValue(undefined);
+    apiMock.setupProvider.mockResolvedValue({ ...step, flow_id: "flow-2" });
+    await launchSetupFlow?.({ kind: "provider", domain: "spotify" });
+    await flushPromises();
+    const body = wrapper.get(".overflow-y-auto").element;
+    body.scrollTop = 200;
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+
+    respond({ ...step, step_id: "next" });
+    await flushPromises();
+
+    expect(body.scrollTop).toBe(200);
+    expect(focus).not.toHaveBeenCalled();
+    focus.mockRestore();
+  });
+
   it("stays where it is when the step comes back with an error", async () => {
     const step = formStep([
       entry({ key: "server", type: ConfigEntryType.STRING }),

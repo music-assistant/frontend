@@ -1031,7 +1031,7 @@ async function submit() {
     if (answer) nextStep = await api.submitSetupFlow(flowId, answer);
     // the dialog may have been closed, a new flow started, or a pushed update
     // already advanced us past this step while the request ran
-    if (!open.value) return;
+    if (!open.value || step.value?.flow_id !== flowId) return;
     pushedAhead = seq !== stepSeq;
     if (!pushedAhead) applyStep(nextStep);
   } catch (err) {
