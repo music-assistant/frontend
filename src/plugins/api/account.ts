@@ -1,6 +1,7 @@
 import type { CommandOptions } from "./commandOptions";
 import type {
   AuthExchangeResult,
+  AuthorizationChallenge,
   AuthProvider,
   AuthToken,
   AuthorizationStart,
@@ -114,34 +115,29 @@ export class AccountApi {
    *
    * :param providerId: The login provider to sign in with.
    * :param returnUrl: The URL to come back to after signing in.
-   * :param codeChallenge: The S256 challenge of the app's code verifier. With
-   *     it the provider returns to the remote app, which completes the sign-in
-   *     with exchangeAuthCode; only accepted over Remote Access.
+   * :param challenge: The challenge of a sign-in that the app completes itself
+   *     with exchangeAuthCode. Without it the return URL gets the login token.
    */
   public async startAuthorization(
     providerId: string,
     returnUrl: string,
-    codeChallenge?: string,
+    challenge?: AuthorizationChallenge,
   ): Promise<AuthorizationStart> {
     return await this.sendCommand<AuthorizationStart>(
       "auth/authorization_url",
       {
         provider_id: providerId,
         return_url: returnUrl,
-        ...(codeChallenge && {
-          code_challenge: codeChallenge,
-          code_challenge_method: "S256",
-          redirect_target: "app",
-        }),
+        ...(challenge && { ...challenge, code_challenge_method: "S256" }),
       },
     );
   }
 
   /**
-   * Complete a sign-in that returned to the remote app.
+   * Complete a sign-in that was started with a challenge.
    *
    * :param state: The state of the sign-in.
-   * :param code: The authorization code it returned with.
+   * :param code: The code it returned with.
    * :param codeVerifier: The code verifier of the challenge it started with.
    */
   public async exchangeAuthCode(

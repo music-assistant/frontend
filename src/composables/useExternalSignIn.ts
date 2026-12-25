@@ -5,7 +5,11 @@ import {
   getExternalLoginReturnPath,
   savePendingExternalLogin,
 } from "@/helpers/external_login";
-import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
+import {
+  canCreateCodeChallenge,
+  createCodeChallenge,
+  createCodeVerifier,
+} from "@/helpers/pkce";
 import { isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type {
@@ -16,6 +20,7 @@ import type {
 import { remoteConnectionManager } from "@/plugins/remote";
 import { computed, type Ref, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
 
 export const HOME_ASSISTANT_PROVIDER_ID = "homeassistant";
 
@@ -29,8 +34,9 @@ export interface ExternalSignInOptions {
   loginError: Ref<string | null>;
   connectionStatusMessage: Ref<string>;
   // connects to the server a sign-in was started on, unless already connected
-  // to it; shows why and resolves to false when that fails
-  connect: (remoteId: string) => Promise<boolean>;
+  // to it; without a remote ID that is the server of this page. Shows why and
+  // resolves to false when that fails
+  connect: (remoteId?: string) => Promise<boolean>;
   onAuthenticated: (credentials: { token: string; user: User }) => void;
   // called when a returned sign-in is refused, with the connection still up
   onRefused: (error: unknown) => Promise<void>;
@@ -50,6 +56,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     connectionStatusMessage,
   } = options;
   const { t } = useI18n();
+  const router = useRouter();
 
   const authProviders = ref<AuthProvider[]>([]);
   // Without a return to the remote app it returns to the server itself, which a
@@ -119,21 +126,31 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
       const remoteId = canReturnToRemoteApp(providerId)
         ? remoteConnectionManager.currentRemoteId.value
         : null;
-      const verifier = remoteId ? createCodeVerifier() : undefined;
+      const returnsToServer = canReturnToServer(providerId);
+      const verifier =
+        remoteId || returnsToServer ? createCodeVerifier() : undefined;
       const response = await api.startAuthorization(
         providerId,
-        window.location.href,
-        verifier && (await createCodeChallenge(verifier)),
+        // the server adds the code to this query, so the current one stays out
+        returnsToServer
+          ? window.location.origin + window.location.pathname
+          : window.location.href,
+        verifier
+          ? {
+              code_challenge: await createCodeChallenge(verifier),
+              redirect_target: returnsToServer ? "server" : "app",
+            }
+          : undefined,
       );
 
       const authorizationUrl = response.authorization_url;
       if (!isWebUrl(authorizationUrl)) {
         throw new Error(response.error || "Invalid response from server");
       }
-      if (remoteId && verifier && response.state) {
+      if (verifier && response.state) {
         savePendingExternalLogin(response.state, {
           verifier,
-          remoteId,
+          remoteId: remoteId ?? undefined,
           returnPath: getExternalLoginReturnPath(),
           createdAt: Date.now(),
         });
@@ -158,7 +175,8 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
    * Complete a sign-in that its identity provider returned to this app with.
    *
    * Connects to the server the sign-in was started on, unless already connected
-   * to it, and signs in; a failed sign-in is handed to onRefused.
+   * to it, and signs in; a failed sign-in is handed to onRefused. A sign-in on
+   * a direct connection then goes back to the page it was started on.
    *
    * :param result: The returned sign-in.
    */
@@ -167,7 +185,8 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     startedProviderId.value = null;
     loginError.value = null;
 
-    if (!(await options.connect(result.pending.remoteId))) {
+    const { remoteId, returnPath, verifier } = result.pending;
+    if (!(await options.connect(remoteId))) {
       isAuthenticating.value = false;
       return;
     }
@@ -181,7 +200,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
       const exchange = await api.exchangeAuthCode(
         result.state,
         result.code,
-        result.pending.verifier,
+        verifier,
       );
       if (!exchange.success || !exchange.access_token) {
         throw new Error(exchange.error || "Invalid response from server");
@@ -191,6 +210,8 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     } catch (error) {
       await options.onRefused(error);
     }
+    // the callback page of the remote app already returned to that path
+    if (!remoteId) restoreReturnPath(returnPath);
   };
 
   return {
@@ -227,5 +248,23 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
       !!findProvider(providerId)?.supports_remote_app &&
       canReturnExternalLogin()
     );
+  }
+
+  // On a direct connection the server returns to this page with a one-time code,
+  // which only a page that can create a challenge can complete.
+  function canReturnToServer(providerId: string): boolean {
+    return (
+      !isRemoteConnection.value &&
+      providerId !== HOME_ASSISTANT_PROVIDER_ID &&
+      canCreateCodeChallenge() &&
+      isWebUrl(window.location.origin)
+    );
+  }
+
+  function restoreReturnPath(returnPath: string): void {
+    const url = new URL(window.location.origin + returnPath);
+    window.history.replaceState(window.history.state, "", url.href);
+    // not awaited: a route that needs a scope waits until the app is signed in
+    void router.replace(url.hash.slice(1) || "/");
   }
 }

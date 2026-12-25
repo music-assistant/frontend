@@ -1459,10 +1459,13 @@ describe("the sign-in method buttons", () => {
 
     await other.trigger("click");
 
-    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
-      "oidc--abc123",
-      window.location.href,
-      undefined,
+    // the challenge comes from crypto.subtle, which trigger doesn't wait for
+    await vi.waitFor(() =>
+      expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+        "oidc--abc123",
+        window.location.href,
+        { code_challenge: expect.any(String), redirect_target: "server" },
+      ),
     );
     expect(other.attributes("aria-busy")).toBe("true");
     expect(other.find("[role=status]").exists()).toBe(true);
@@ -1503,6 +1506,7 @@ describe("the sign-in method buttons", () => {
     const wrapper = await mountDirect();
 
     await methodButtons(wrapper)[1].trigger("click");
+    await vi.waitFor(() => expect(mocks.startAuthorization).toHaveBeenCalled());
     await flushPromises();
 
     expect(replaceLocation).not.toHaveBeenCalled();
@@ -1515,6 +1519,143 @@ describe("the sign-in method buttons", () => {
       expect(button.attributes("disabled")).toBeUndefined();
       expect(button.attributes("aria-busy")).toBeUndefined();
     }
+  });
+});
+
+describe("a sign-in returned on a direct connection", () => {
+  const state = "the-state";
+  const verifier = "v".repeat(43);
+  const pendingKey = `ma.external_login.${state}`;
+  const signedInUser = user({ user_id: "oidc-user", username: "oidc-user" });
+
+  function savePending(overrides: object = {}) {
+    sessionStorage.setItem(
+      pendingKey,
+      JSON.stringify({
+        verifier,
+        returnPath: "/#/albums",
+        createdAt: Date.now(),
+        ...overrides,
+      }),
+    );
+  }
+
+  beforeEach(() => {
+    mockHostedFrontend();
+    mocks.authenticateWithToken.mockResolvedValue({ user: signedInUser });
+    mocks.exchangeAuthCode.mockResolvedValue({
+      success: true,
+      access_token: "oidc-token",
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is completed on the server of the page, before the stored token", async () => {
+    localStorage.setItem("ma_access_token", "stored-token");
+    localStorage.setItem("mass_server_address", "http://other.local:8095");
+    savePending();
+    setLocation(`?code=the-code&state=${state}`);
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(wrapper.emitted("local-connect")).toEqual([
+      ["http://localhost:3000"],
+    ]);
+    expect(mocks.connectRemote).not.toHaveBeenCalled();
+    expect(mocks.exchangeAuthCode).toHaveBeenCalledExactlyOnceWith(
+      state,
+      "the-code",
+      verifier,
+    );
+    expect(mocks.authenticateWithToken).toHaveBeenCalledExactlyOnceWith(
+      "oidc-token",
+    );
+    expect(wrapper.emitted("authenticated")).toEqual([
+      [{ token: "oidc-token", user: signedInUser }],
+    ]);
+    expect(mocks.setToken).not.toHaveBeenCalled();
+    expect(mocks.routerReplace).toHaveBeenCalledExactlyOnceWith("/albums");
+    expect(window.location.href).toBe("http://localhost:3000/#/albums");
+  });
+
+  it("is completed on the last used server when none serves the page", async () => {
+    mockStandaloneFrontend();
+    localStorage.setItem("mass_server_address", "http://other.local:8095");
+    savePending();
+    setLocation(`?code=the-code&state=${state}`);
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(wrapper.emitted("local-connect")).toEqual([
+      ["http://other.local:8095"],
+    ]);
+    expect(wrapper.emitted("authenticated")).toHaveLength(1);
+  });
+
+  it("shows why it was refused on the login form", async () => {
+    savePending();
+    setLocation(
+      `?error=idp_refused&error_description=Not+allowed&state=${state}`,
+    );
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+    expect(
+      wrapper
+        .find('input[placeholder="Enter your password"]')
+        .attributes("error-messages"),
+    ).toBe("Not allowed");
+    expect(window.location.search).toBe("");
+  });
+
+  it.each([
+    { reason: "this browser didn't start", createdAt: null },
+    { reason: "has expired", createdAt: Date.now() - 11 * 60 * 1000 },
+  ])("is ignored when it $reason", async ({ createdAt }) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    if (createdAt) savePending({ createdAt });
+    setLocation(`?code=the-code-of-a-sign-in&state=${state}`);
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+    expect(mocks.setToken).not.toHaveBeenCalled();
+    expect(wrapper.emitted("authenticated")).toBeUndefined();
+    expect(wrapper.text()).toContain("Username");
+    expect(window.location.search).toBe("");
+  });
+
+  it("leaves an ended guest session alone when this browser didn't start it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    sessionStorage.setItem("ma_guest_session_ended", "party");
+    setLocation(`?code=the-code-of-a-sign-in&state=${state}`);
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(wrapper.text()).toContain("Your party session has ended");
+    expect(sessionStorage.getItem("ma_guest_session_ended")).toBe("party");
+    expect(wrapper.emitted("local-connect")).toBeUndefined();
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+  });
+
+  it("still takes a code without a state for the login token", async () => {
+    setLocation("?code=the-login-token");
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(mocks.setToken).toHaveBeenCalledExactlyOnceWith("the-login-token");
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+    expect(wrapper.emitted("authenticated")).toHaveLength(1);
   });
 });
 
@@ -1629,7 +1770,10 @@ describe("Home Assistant sign in over Remote Access", () => {
     expect(mocks.startAuthorization).toHaveBeenCalledWith(
       "homeassistant",
       `${portal}/`,
-      await createCodeChallenge(pending.verifier),
+      {
+        code_challenge: await createCodeChallenge(pending.verifier),
+        redirect_target: "app",
+      },
     );
     expect(replaceLocation).toHaveBeenCalledWith(authorizationUrl);
   });

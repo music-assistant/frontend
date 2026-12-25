@@ -69,6 +69,7 @@ import {
   AlbumType,
   Audiobook,
   AuthExchangeResult,
+  AuthorizationChallenge,
   AuthorizationStart,
   AuthProvider,
   CatalogRecommendation,
@@ -4159,13 +4160,9 @@ export class MusicAssistantApi {
   public async startAuthorization(
     providerId: string,
     returnUrl: string,
-    codeChallenge?: string,
+    challenge?: AuthorizationChallenge,
   ): Promise<AuthorizationStart> {
-    return this.accountApi.startAuthorization(
-      providerId,
-      returnUrl,
-      codeChallenge,
-    );
+    return this.accountApi.startAuthorization(providerId, returnUrl, challenge);
   }
 
   public async exchangeAuthCode(
