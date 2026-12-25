@@ -1,6 +1,9 @@
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import type { MultiChannelSpeaker } from "@/helpers/multi_channel";
-import { ConfigEntryType } from "@/plugins/api/interfaces";
+import {
+  ConfigEntryType,
+  type ConfigValueOption,
+} from "@/plugins/api/interfaces";
 import MultiChannelSpeakers from "@/views/settings/MultiChannelSpeakers.vue";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
@@ -32,6 +35,16 @@ describe("MultiChannelSpeakers", () => {
     expect(rows(wrapper)).toEqual([
       ["Left", "Studio left", "settings.multi_channel.speaker_online"],
       ["Right", "Studio right", "settings.multi_channel.speaker_offline"],
+    ]);
+  });
+
+  it("says a speaker can not play when it does not take its channels", () => {
+    const wrapper = mountSpeakers([
+      { ...speaker(1, "Studio left", "front_left", false), unsupported: true },
+    ]);
+
+    expect(rows(wrapper)).toEqual([
+      ["Left", "Studio left", "settings.multi_channel.speaker_unsupported"],
     ]);
   });
 
@@ -145,6 +158,28 @@ describe("MultiChannelSpeakers", () => {
     ]);
   });
 
+  it("names a choice of channels the server gives no title", async () => {
+    const untitled = "side_right||lfe";
+    const wrapper = mountSpeakers([
+      speaker(1, "Studio", untitled, true, [
+        { title: null, value: untitled },
+        { title: "Center + subwoofer", value: "front_center||lfe" },
+      ]),
+    ]);
+    const composed =
+      "settings.multi_channel.channels.side_right + settings.multi_channel.channels.lfe";
+
+    expect(rows(wrapper).map(([channel]) => channel)).toEqual([composed]);
+    await wrapper.get('[data-slot="accordion-trigger"]').trigger("click");
+    const shown = entryRow(wrapper, "speaker_1_channel_setting").props(
+      "confEntry",
+    ) as ConfigEntryUI;
+    expect(shown.options.map(({ title }) => title)).toEqual([
+      composed,
+      "Center + subwoofer",
+    ]);
+  });
+
   it("lets a stereo speaker play the center alone, or swap with the subwoofer", async () => {
     const speakers = [
       speaker(1, "Studio", STEREO, true, STEREO_SPEAKER_OPTIONS),
@@ -221,7 +256,7 @@ function speaker(
   name: string,
   channel: string,
   online: boolean,
-  options = CHANNEL_OPTIONS,
+  options: ConfigValueOption[] = CHANNEL_OPTIONS,
 ): MultiChannelSpeaker {
   // the server makes the channel stored the default of the entry
   const channelEntry = entry(`speaker_${number}_channel_setting`, {
@@ -233,6 +268,7 @@ function speaker(
     number,
     name,
     online,
+    unsupported: false,
     channel: channelEntry,
     entries: [
       channelEntry,

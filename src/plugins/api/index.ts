@@ -2944,8 +2944,7 @@ export class MusicAssistantApi {
    * @param provider The instance id of the provider whose speakers to combine.
    * @param name The name of the new player.
    * @param members The channel each speaker plays, by the player id of the speaker: one
-   *   channel, or front left and front right as a list for a speaker that takes two-channel
-   *   audio.
+   *   channel, or a list of them for a speaker that takes two-channel audio.
    */
   public createMultiChannelPlayer(
     provider: string,
@@ -2961,38 +2960,49 @@ export class MusicAssistantApi {
 
   /**
    * Add a speaker to a multi-channel player, on channels of its own. The output of the
-   * speaker on the provider of that player moves into it.
+   * speaker on the provider of that player moves into it. Two speakers that only together
+   * make up a layout with the player are added in one call, both or none of them.
    *
    * @param playerId The player id of the multi-channel player.
    * @param speaker The player id of the speaker.
-   * @param channel The channel the speaker plays, or front left and front right as a list for
-   *   a speaker that takes two-channel audio.
+   * @param channel The channel the speaker plays, or a list of them for a speaker that takes
+   *   two-channel audio.
+   * @param secondSpeaker The player id of a second speaker, another one than the first.
+   * @param secondChannel The channel or channels the second speaker plays.
    */
   public addMultiChannelSpeaker(
     playerId: string,
     speaker: string,
     channel: SpeakerChannel | SpeakerChannel[],
+    secondSpeaker?: string,
+    secondChannel?: SpeakerChannel | SpeakerChannel[],
   ): Promise<void> {
     return this.sendCommand("players/add_multi_channel_speaker", {
       player_id: playerId,
       speaker,
       channel,
+      second_speaker: secondSpeaker,
+      second_channel: secondChannel,
     });
   }
 
   /**
    * Remove a speaker from a multi-channel player, which comes back as a player of its own.
+   * Two speakers that can only go together are removed in one call, both or none of them.
    *
    * @param playerId The player id of the multi-channel player.
    * @param number The number of the speaker, as its config entries name it (speaker_<number>_*).
+   * @param secondNumber The number of a second speaker, another one than the first.
    */
   public removeMultiChannelSpeaker(
     playerId: string,
     number: number,
+    secondNumber?: number,
   ): Promise<void> {
     return this.sendCommand("players/remove_multi_channel_speaker", {
       player_id: playerId,
       number,
+      second_number: secondNumber,
     });
   }
 

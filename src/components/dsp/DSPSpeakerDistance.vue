@@ -37,15 +37,19 @@ const MAX_DISTANCE_METRES = 50;
 const props = defineProps<{
   // the speakers of the player
   speakers: AudioChannel[];
+  // leaves out a speaker with a stored setting that the player does not have
+  onlySpeakers?: boolean;
 }>();
 
 const filter = defineModel<SpeakerDistanceFilter>({ required: true });
 
 const channels = computed(() =>
-  channelsIncludingStored(
-    props.speakers,
-    Object.keys(filter.value.distances) as AudioChannel[],
-  ),
+  props.onlySpeakers
+    ? props.speakers
+    : channelsIncludingStored(
+        props.speakers,
+        Object.keys(filter.value.distances) as AudioChannel[],
+      ),
 );
 
 const setDistance = (channel: AudioChannel, value: number) => {

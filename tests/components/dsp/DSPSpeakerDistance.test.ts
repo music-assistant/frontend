@@ -36,6 +36,26 @@ describe("DSPSpeakerDistance", () => {
     );
   });
 
+  it("leaves out a stored speaker the player does not have, and keeps its distance", async () => {
+    const wrapper = mountDistance(
+      { [AudioChannel.SL]: 2 },
+      [AudioChannel.FL, AudioChannel.FR, AudioChannel.FC],
+      true,
+    );
+    expect(sliderLabels(wrapper)).toEqual([
+      "settings.multi_channel.channels.front_left",
+      "settings.multi_channel.channels.front_right",
+      "settings.multi_channel.channels.front_center",
+    ]);
+
+    await distanceField(wrapper, AudioChannel.FL).setValue("3.5");
+
+    expect(model(wrapper).distances).toEqual({
+      [AudioChannel.FL]: 3.5,
+      [AudioChannel.SL]: 2,
+    });
+  });
+
   it("stores a typed distance and leaves out a speaker set back to 0", async () => {
     const wrapper = mountDistance(
       { [AudioChannel.FL]: 3 },
@@ -75,6 +95,7 @@ describe("DSPSpeakerDistance", () => {
 function mountDistance(
   distances: SpeakerDistanceFilter["distances"],
   speakers: AudioChannel[],
+  onlySpeakers = false,
 ) {
   return mount(DSPSpeakerDistance, {
     props: {
@@ -84,6 +105,7 @@ function mountDistance(
         distances,
       },
       speakers,
+      onlySpeakers,
     },
     global: {
       stubs: { DSPHelp: true },
