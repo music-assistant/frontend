@@ -8,6 +8,7 @@ import SettingsLinkRows, {
 } from "@/components/settings/SettingsLinkRows.vue";
 import { useRoomCorrectionProfiles } from "@/composables/room-correction/useRoomCorrectionProfiles";
 import { getPlayerSettingsSections } from "@/helpers/player_settings_actions";
+import { errorMessage } from "@/helpers/room_correction";
 import { api } from "@/plugins/api";
 import { DSPConfig, EventType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -38,9 +39,8 @@ const dspEnabled = ref(false);
 
 const sections = computed(() => getPlayerSettingsSections(props.playerId));
 // a group has no room correction row, so there is no status to load
-const { status: roomCorrectionStatus } = useRoomCorrectionProfiles(() =>
-  sections.value.dsp ? props.playerId : null,
-);
+const { status: roomCorrectionStatus, setting: roomCorrectionSetting } =
+  useRoomCorrectionProfiles(() => (sections.value.dsp ? props.playerId : null));
 
 const unsubDspUpdated = api.subscribe(
   EventType.PLAYER_DSP_CONFIG_UPDATED,
@@ -83,7 +83,9 @@ const links = computed(() => {
       to: `/settings/editplayer/${props.playerId}/room-correction`,
       icon: markRaw(Armchair),
       label: $t("room_correction.title"),
-      description: $t("room_correction.description"),
+      description: roomCorrectionSetting.value?.unavailable_reason
+        ? errorMessage(roomCorrectionSetting.value.unavailable_reason)
+        : $t("room_correction.description"),
       state: roomCorrectionStatus.value,
     });
     items.push({

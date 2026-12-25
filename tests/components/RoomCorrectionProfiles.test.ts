@@ -5,6 +5,7 @@ import RoomCorrectionProfiles from "@/components/room-correction/RoomCorrectionP
 import type {
   RoomCorrectionProfile,
   RoomCorrectionSession,
+  RoomCorrectionSetting,
 } from "@/composables/room-correction/types";
 import { confirmDiscard } from "@/composables/room-correction/useRunningSession";
 import { eventbus } from "@/plugins/eventbus";
@@ -14,11 +15,12 @@ import { defineComponent, nextTick, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const profiles = ref<Partial<RoomCorrectionProfile>[]>([]);
+const setting = ref<RoomCorrectionSetting | null>(null);
 const rename = vi.fn();
 vi.mock("@/composables/room-correction/useRoomCorrectionProfiles", () => ({
   useRoomCorrectionProfiles: () => ({
     profiles,
-    setting: ref(null),
+    setting,
     loaded: ref(true),
     failed: ref(false),
     activeProfile: ref(undefined),
@@ -90,6 +92,7 @@ const measureTitle = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   running.value = null;
+  setting.value = null;
   canMeasure.value = true;
 });
 
@@ -172,6 +175,28 @@ describe("RoomCorrectionProfiles", () => {
     eventbus.off("deleteConfirmationDialog", confirmations);
   });
 
+  it("says why nothing plays or is measured on a player whose output plays no correction", () => {
+    profiles.value = [{ profile_id: "profile-1", name: "Sofa" }];
+    setting.value = {
+      player_id: "player-1",
+      enabled: true,
+      profile_id: "profile-1",
+      unavailable_reason: "multi_channel_output",
+    };
+    const wrapper = mountPage();
+
+    expect(
+      wrapper.get('[data-testid="room-correction-unavailable"]').text(),
+    ).toBe(
+      "Room correction does not play while this speaker's output is 5.1 or 7.1. Set its output channels to stereo to use it.",
+    );
+    expect(wrapper.text()).not.toContain("Measure again");
+    expect(wrapper.findComponent(RcAppHandover).exists()).toBe(false);
+    expect(
+      wrapper.findComponent({ name: "RcProfileList" }).props("unavailable"),
+    ).toBe(true);
+  });
+
   it("offers measuring only where this client records itself", () => {
     profiles.value = [];
     const measureButton = (wrapper: ReturnType<typeof mountPage>) =>
@@ -214,6 +239,31 @@ describe("RoomCorrectionProfiles", () => {
       expect(wrapper.emitted("continue")).toEqual([["session-1", profileId]]);
     },
   );
+
+  it("opens no result to compare while the player cannot play a correction", async () => {
+    running.value = {
+      session_id: "session-1",
+      state: "result",
+      profile_id: null,
+      started_at: 0,
+    };
+    setting.value = {
+      player_id: "player-1",
+      enabled: false,
+      profile_id: null,
+      unavailable_reason: "multi_channel_output",
+    };
+    const wrapper = mountPage();
+    const resume = () =>
+      wrapper.findAll("button").find((button) => button.text() === "Continue")!;
+
+    expect(resume().attributes("disabled")).toBeDefined();
+    setting.value = { ...setting.value, unavailable_reason: null };
+    await nextTick();
+    await resume().trigger("click");
+
+    expect(wrapper.emitted("continue")).toEqual([["session-1", null]]);
+  });
 
   it("names the saved correction that is still being adjusted", () => {
     profiles.value = [

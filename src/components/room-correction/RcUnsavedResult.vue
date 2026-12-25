@@ -12,7 +12,10 @@
       </div>
     </div>
     <div class="flex flex-wrap gap-2 max-sm:grid">
-      <Button @click="emit('continue', session.session_id, session.profile_id)">
+      <Button
+        :disabled="continueDisabled"
+        @click="emit('continue', session.session_id, session.profile_id)"
+      >
         {{ $t("room_correction.unsaved.continue") }}
       </Button>
       <Button
@@ -42,6 +45,8 @@ const props = defineProps<{
   >;
   // the name of the saved correction, once it is known
   correction?: string;
+  // the player cannot play a correction as it is set up now, so the result does not open
+  continueDisabled?: boolean;
 }>();
 const emit = defineEmits<{
   continue: [sessionId: string, profileId: string | null];

@@ -28,15 +28,17 @@ const profile = (
   recordings_kept: recordingsKept,
 });
 
-function menuOf(
+function mountList(
   equalizerApo: boolean,
   recordingsKept = false,
   virtualBass = false,
-): string[] {
-  const wrapper = mount(RcProfileList, {
+  unavailable = false,
+) {
+  return mount(RcProfileList, {
     props: {
       profiles: [profile("sofa", equalizerApo, recordingsKept, virtualBass)],
       activeId: undefined,
+      unavailable,
     },
     global: {
       plugins: [i18n],
@@ -50,7 +52,14 @@ function menuOf(
       },
     },
   });
-  return wrapper
+}
+
+function menuOf(
+  equalizerApo: boolean,
+  recordingsKept = false,
+  virtualBass = false,
+): string[] {
+  return mountList(equalizerApo, recordingsKept, virtualBass)
     .findAll('[data-testid="menu-item"]')
     .map((item) => item.text());
 }
@@ -104,5 +113,45 @@ describe("RcProfileList", () => {
     apiMock.isRemoteConnection.value = true;
 
     expect(menuOf(true, true)).toEqual(["Adjust", "Rename", "Delete"]);
+  });
+
+  it("offers no adjusting while the player cannot play a correction", () => {
+    const adjust = (unavailable: boolean) =>
+      mountList(false, false, false, unavailable).get(
+        '[data-testid="menu-item"]',
+      );
+
+    expect(adjust(false).attributes("disabled")).toBeUndefined();
+    expect(adjust(true).attributes("disabled")).toBeDefined();
+  });
+
+  it("marks the selected correction as not active while the player cannot play it", () => {
+    const marks = (unavailable: boolean) =>
+      mount(RcProfileList, {
+        props: {
+          profiles: [profile("sofa", false), profile("desk", false)],
+          activeId: "sofa",
+          unavailable,
+        },
+        global: { plugins: [i18n], stubs: { DropdownMenu: true } },
+      })
+        .findAll('[data-slot="radio-group-item"]')
+        .map((radio) => [
+          radio.attributes("value"),
+          radio.element.parentElement
+            ?.querySelector('[data-slot="badge"]')
+            ?.textContent?.trim() ?? null,
+        ]);
+
+    expect(marks(true)).toEqual([
+      ["off", null],
+      ["sofa", "Not active"],
+      ["desk", null],
+    ]);
+    expect(marks(false)).toEqual([
+      ["off", null],
+      ["sofa", null],
+      ["desk", null],
+    ]);
   });
 });
