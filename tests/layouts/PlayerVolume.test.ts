@@ -127,6 +127,10 @@ const sliderStub = {
       ><div data-slot="slider-track" /></div>
     `,
   },
+  VIcon: {
+    props: ["icon"],
+    template: `<i :data-icon="icon" />`,
+  },
 };
 
 function mountGroupVolume(player: Player) {
@@ -157,6 +161,49 @@ function mountPopoutVolume(player: Player, allowWheel = false) {
     },
   });
 }
+
+describe("PlayerVolume step-only support", () => {
+  it("renders and sends relative controls without showing an absolute level", async () => {
+    const player = createPlayer({
+      supported_features: [PlayerFeature.VOLUME_STEP],
+      volume_level: null,
+    });
+    const wrapper = mount(PlayerVolume, {
+      props: { player },
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: sliderStub,
+      },
+    });
+
+    expect(wrapper.find('[role="slider"]').exists()).toBe(false);
+    expect(wrapper.get(".player-volume-container").classes()).toContain(
+      "step-only",
+    );
+    expect(wrapper.findAll(".volume-append .volume-step-btn")).toHaveLength(2);
+    expect(wrapper.find(".volume-prepend .volume-step-btn").exists()).toBe(
+      false,
+    );
+    expect(
+      wrapper
+        .get('[aria-label="tooltip.volume_down"]')
+        .get("[data-icon]")
+        .attributes("data-icon"),
+    ).toBe("mdi-volume-minus");
+    expect(
+      wrapper
+        .get('[aria-label="tooltip.volume_up"]')
+        .get("[data-icon]")
+        .attributes("data-icon"),
+    ).toBe("mdi-volume-plus");
+    expect(wrapper.find(".volume-level-text").exists()).toBe(false);
+    await wrapper.get('[aria-label="tooltip.volume_down"]').trigger("click");
+    await wrapper.get('[aria-label="tooltip.volume_up"]').trigger("click");
+
+    expect(api.playerCommandVolumeDown).toHaveBeenCalledWith(player.player_id);
+    expect(api.playerCommandVolumeUp).toHaveBeenCalledWith(player.player_id);
+  });
+});
 
 describe("PlayerVolume input routing", () => {
   beforeEach(() => {
