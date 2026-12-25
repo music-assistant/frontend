@@ -12,7 +12,12 @@
       />
       <div class="flex items-center gap-2">
         <template v-if="selectedTags.length">
-          <Button variant="outline" size="sm" @click="askMap(selectedTags)">
+          <Button
+            v-if="!tagsAsIs"
+            variant="outline"
+            size="sm"
+            @click="askMap(selectedTags)"
+          >
             {{ $t("genre_manage.tag_map_to") }}
           </Button>
           <Button variant="outline" size="sm" @click="ignoreTags(selectedTags)">
@@ -264,6 +269,8 @@ const load = async () => {
     if (id !== loadId) return;
     rows.value = result.items;
     total.value = result.total;
+  } catch {
+    if (id === loadId) toast.error(t("genre_manage.tags_load_failed"));
   } finally {
     if (id === loadId) loading.value = false;
   }

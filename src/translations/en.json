@@ -4767,6 +4767,7 @@
         "tag_map_failed": "Failed to map the source genre",
         "tag_ignored": "Source genre ignored",
         "tag_unignored": "Source genre no longer ignored",
+        "tags_load_failed": "Couldn't load the source genres.",
         "tag_ignore_failed": "Failed to change the source genre",
         "map_tag_title": "Map to genres",
         "map_tag_description": "{tags} will resolve to exactly the genres you pick, and its items move right away. | These {count} source genres will resolve to exactly the genres you pick, and their items move right away.",

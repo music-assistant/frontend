@@ -116,6 +116,32 @@ describe("GenreTagTable", () => {
     );
   });
 
+  it("tells the user when the source genres fail to load", async () => {
+    apiMock.getGenreTags.mockRejectedValue(new Error("offline"));
+    mount(GenreTagTable, {
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: { ...dropdownMenuStubs, TooltipProvider: true, Tooltip: true },
+      },
+    });
+    await flushPromises();
+
+    expect(toastMock.error).toHaveBeenCalledWith(
+      "genre_manage.tags_load_failed",
+    );
+  });
+
+  it("offers no bulk mapping while genre tags are kept as is", async () => {
+    asIs.value = true;
+    const wrapper = await mountTable();
+
+    await wrapper.find("thead button[role='checkbox']").trigger("click");
+
+    const labels = wrapper.findAll("button").map((b) => b.text());
+    expect(labels).toContain("genre_manage.tag_ignore");
+    expect(labels).not.toContain("genre_manage.tag_map_to");
+  });
+
   it("applies bulk actions to the selected tags", async () => {
     const wrapper = await mountTable();
 

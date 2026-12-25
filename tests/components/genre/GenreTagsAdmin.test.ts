@@ -1,7 +1,13 @@
 import GenreTagsAdmin from "@/components/genre/GenreTagsAdmin.vue";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 import { genre } from "../../fixtures/genre";
+
+const { asIs } = vi.hoisted(() => ({ asIs: { value: false } }));
+vi.mock("@/composables/useGenreTagsAsIs", () => ({
+  useGenreTagsAsIs: () => ref(asIs.value),
+}));
 
 vi.mock("@/components/genre/GenrePatchBay.vue", () => ({
   default: { name: "GenrePatchBay", template: "<div />" },
@@ -11,7 +17,10 @@ vi.mock("@/components/genre/GenreAliasManager.vue", () => ({
 }));
 
 enableAutoUnmount(afterEach);
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  asIs.value = false;
+});
 
 const mountAdmin = () =>
   mount(GenreTagsAdmin, {
@@ -30,5 +39,14 @@ describe("GenreTagsAdmin", () => {
 
     expect(shown(wrapper, "GenreAliasManager")).toBe(true);
     expect(shown(mountAdmin(), "GenreAliasManager")).toBe(true);
+  });
+
+  it("shows only the list while genre tags are kept as is", () => {
+    asIs.value = true;
+    const wrapper = mountAdmin();
+
+    expect(shown(wrapper, "GenrePatchBay")).toBe(false);
+    expect(shown(wrapper, "GenreAliasManager")).toBe(true);
+    expect(wrapper.find("button[role='switch']").exists()).toBe(false);
   });
 });
