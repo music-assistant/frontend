@@ -1,15 +1,20 @@
 <template>
   <div>
     <div class="px-4 pb-0 pt-2">
-      <Label for="dsp-ir" class="mb-1.5 block text-muted-foreground">
+      <Label
+        v-if="!onlySpeakers"
+        for="dsp-ir"
+        class="mb-1.5 block text-muted-foreground"
+      >
         {{
           perSpeaker
             ? $t("settings.dsp.convolution.stereo_stream")
             : $t("settings.dsp.convolution.impulse_response")
         }}
       </Label>
-      <div class="@container flex items-center gap-2">
+      <div class="@container flex items-center justify-end gap-2">
         <Select
+          v-if="!onlySpeakers"
           :model-value="selectedIRId"
           @update:model-value="(val) => (selectedIRId = val as string)"
         >
@@ -44,13 +49,13 @@
           @click="showManager = true"
         >
           <Library />
-          <span class="hidden @md:inline">
+          <span :class="{ 'hidden @md:inline': !onlySpeakers }">
             {{ $t("settings.dsp.convolution.manage_irs") }}
           </span>
         </Button>
       </div>
       <p
-        v-if="perSpeaker"
+        v-if="perSpeaker && !onlySpeakers"
         id="dsp-ir-help"
         class="mt-1.5 text-sm text-muted-foreground"
       >
@@ -146,7 +151,8 @@ const { t } = useI18n();
 const props = defineProps<{
   // the speakers of the player
   speakers: AudioChannel[];
-  // leaves out a speaker with a stored setting that the player does not have
+  // leaves out a speaker with a stored setting that the player does not have, and the
+  // choice for stereo streams: a multi-channel player made of speakers never gets one
   onlySpeakers?: boolean;
 }>();
 

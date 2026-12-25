@@ -473,7 +473,7 @@
                 "help": "Reshapes the sound using a recorded impulse response, for example to correct a room or speaker, or to simulate headphones. Keep the gain at zero or lower, because an impulse response can make the sound louder.",
                 "impulse_response": "Impulse Response",
                 "stereo_stream": "Impulse response for stereo streams",
-                "stereo_stream_help": "Used when the player gets a stereo stream, for example while it plays in a group.",
+                "stereo_stream_help": "Used while the player plays in stereo, for example after you set its output channel mode back to stereo.",
                 "speaker_responses": "Impulse response per speaker",
                 "none": "None selected",
                 "missing": "Unavailable impulse response",
