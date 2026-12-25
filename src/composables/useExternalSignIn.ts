@@ -318,9 +318,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     if (isRemoteConnection.value) {
       return canReturnToRemoteApp(findProvider(providerId)) ? "app" : undefined;
     }
-    return providerId !== HOME_ASSISTANT_PROVIDER_ID && canReturnToThisPage()
-      ? "server"
-      : undefined;
+    return canReturnToThisPage() ? "server" : undefined;
   }
 
   function restoreReturnPath(returnPath: string): void {
