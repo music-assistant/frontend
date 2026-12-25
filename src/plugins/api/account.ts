@@ -7,6 +7,7 @@ import type {
   AuthorizationStart,
   Role,
   User,
+  UserIdentity,
 } from "./interfaces";
 
 type SendCommand = <Result>(
@@ -103,6 +104,25 @@ export class AccountApi {
       console.error("Error revoking token:", error);
       return false;
     }
+  }
+
+  /** Get the accounts the current user signs in with, next to a password. */
+  public getUserIdentities(): Promise<UserIdentity[]> {
+    return this.sendCommand<UserIdentity[]>("auth/user/identities");
+  }
+
+  /**
+   * Unlink an account the current user signs in with.
+   *
+   * :param identityId: The identity_id of the account.
+   */
+  public unlinkIdentity(identityId: string): Promise<void> {
+    return this.sendCommand(
+      "auth/user/identity/unlink",
+      { identity_id: identityId },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
   }
 
   public async getAuthProviders(): Promise<AuthProvider[]> {

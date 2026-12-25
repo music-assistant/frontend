@@ -21,12 +21,17 @@ export interface PendingExternalLogin {
   // same-origin path (with query and hash) to come back to
   returnPath: string;
   createdAt: number;
+  // links the account to the signed-in user; absent when it signs a user in
+  purpose?: "link";
 }
 
 export type ExternalLoginResult = {
   state: string;
   pending: PendingExternalLogin;
 } & ({ code: string } | { error: string });
+
+// a returned link, from the start of the app until its page is on screen
+let returnedLink: ExternalLoginResult | null = null;
 
 /**
  * Return whether a sign-in can return to this app through the callback page.
@@ -131,6 +136,24 @@ export function listenForExternalLogin(
     if (result) onResult(result);
   };
   return () => channel.close();
+}
+
+/**
+ * Keep a returned link until the page that completes it takes it.
+ *
+ * :param result: The returned sign-in, which was started to link an account.
+ */
+export function keepReturnedLink(result: ExternalLoginResult): void {
+  returnedLink = result;
+}
+
+/**
+ * Take the link that returned to this app, if any.
+ */
+export function takeReturnedLink(): ExternalLoginResult | null {
+  const result = returnedLink;
+  returnedLink = null;
+  return result;
 }
 
 function toResult(

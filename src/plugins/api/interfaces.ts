@@ -2419,6 +2419,24 @@ export interface AuthToken {
   is_long_lived: boolean;
 }
 
+/** An account at an identity provider, or at Home Assistant, that a user signs in with. */
+export interface UserIdentity {
+  identity_id: string;
+  user_id: string;
+  provider_type: AuthProviderType;
+  // the provider_id of its sign-in method
+  provider_id: string;
+  provider_name: string;
+  issuer: string;
+  // the profile the identity provider gave at the last sign-in
+  email: string | null;
+  email_verified: boolean;
+  display_name: string | null;
+  created_at: string;
+  // null until the first sign-in after linking, and always for Home Assistant
+  last_login_at: string | null;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;
@@ -2437,6 +2455,8 @@ export interface AuthorizationChallenge {
   // where the browser returns to: the return URL ("server"), or the remote app
   // ("app"), which is only accepted over Remote Access
   redirect_target: "server" | "app";
+  // links the account to the signed-in user instead of signing a user in
+  purpose?: "link";
 }
 
 export interface AuthorizationStart {
@@ -2450,6 +2470,7 @@ export interface AuthorizationStart {
 
 export interface AuthExchangeResult {
   success: boolean;
+  // absent when the sign-in was started to link an account
   access_token?: string;
   error?: string;
   translation_key?: string;

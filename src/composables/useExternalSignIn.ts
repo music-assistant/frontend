@@ -3,6 +3,7 @@ import {
   canReturnExternalLogin,
   type ExternalLoginResult,
   getExternalLoginReturnPath,
+  keepReturnedLink,
   savePendingExternalLogin,
 } from "@/helpers/external_login";
 import {
@@ -24,6 +25,15 @@ import { useRouter } from "vue-router";
 
 export const HOME_ASSISTANT_PROVIDER_ID = "homeassistant";
 
+/** How a sign-in that the app completes itself is started. */
+export interface ExternalAuthorizationOptions {
+  // where it returns to: this page, or the remote app over Remote Access;
+  // without it the page gets the login token
+  redirectTarget?: "server" | "app";
+  // links the account to the signed-in user instead of signing a user in
+  purpose?: "link";
+}
+
 /** What the login page shares with its external sign-ins. */
 export interface ExternalSignInOptions {
   // the app is, or is getting, connected over Remote Access
@@ -40,6 +50,77 @@ export interface ExternalSignInOptions {
   onAuthenticated: (credentials: { token: string; user: User }) => void;
   // called when a returned sign-in is refused, with the connection still up
   onRefused: (error: unknown) => Promise<void>;
+}
+
+/**
+ * Return whether a sign-in on a direct connection can return to this page with
+ * a one-time code, which only a page that can create a challenge can complete.
+ */
+export function canReturnToThisPage(): boolean {
+  return canCreateCodeChallenge() && isWebUrl(window.location.origin);
+}
+
+/**
+ * Return whether a sign-in over Remote Access can return to the remote app.
+ *
+ * :param provider: The sign-in method, which has to be reachable from the
+ *     internet.
+ */
+export function canReturnToRemoteApp(provider?: AuthProvider): boolean {
+  return !!provider?.supports_remote_app && canReturnExternalLogin();
+}
+
+/**
+ * Send the browser to the identity provider of a sign-in method.
+ *
+ * Rejects with the reason when the sign-in can't be started.
+ *
+ * :param providerId: The provider_id of the method.
+ * :param options: How the app completes the sign-in, and what it is for.
+ */
+export async function openIdentityProvider(
+  providerId: string,
+  { redirectTarget, purpose }: ExternalAuthorizationOptions = {},
+): Promise<void> {
+  const verifier = redirectTarget ? createCodeVerifier() : undefined;
+  const response = await api.startAuthorization(
+    providerId,
+    // the server adds the code to this query, so the current one stays out
+    redirectTarget === "server"
+      ? window.location.origin + window.location.pathname
+      : window.location.href,
+    verifier && redirectTarget
+      ? {
+          code_challenge: await createCodeChallenge(verifier),
+          redirect_target: redirectTarget,
+          ...(purpose && { purpose }),
+        }
+      : undefined,
+  );
+
+  const authorizationUrl = response.authorization_url;
+  if (!isWebUrl(authorizationUrl)) {
+    throw new Error(response.error || "Invalid response from server");
+  }
+  if (verifier && response.state) {
+    savePendingExternalLogin(response.state, {
+      verifier,
+      remoteId:
+        redirectTarget === "app"
+          ? (remoteConnectionManager.currentRemoteId.value ?? undefined)
+          : undefined,
+      returnPath: getExternalLoginReturnPath(),
+      createdAt: Date.now(),
+      purpose,
+    });
+  }
+
+  if (providerId === HOME_ASSISTANT_PROVIDER_ID) {
+    // In a Home Assistant Webpage dashboard, make its sign-in page read
+    // its own URL rather than the dashboard's.
+    claimHomeAssistantMainWindow();
+  }
+  window.location.replace(authorizationUrl);
 }
 
 /**
@@ -65,7 +146,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     () =>
       !!findProvider(HOME_ASSISTANT_PROVIDER_ID) &&
       (!isRemoteConnection.value ||
-        canReturnToRemoteApp(HOME_ASSISTANT_PROVIDER_ID) ||
+        canReturnToRemoteApp(findProvider(HOME_ASSISTANT_PROVIDER_ID)) ||
         !!api.serverInfo.value?.external_url),
   );
   // The methods to offer a button for, in the server's order. Only Home
@@ -123,45 +204,9 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     loginError.value = null;
 
     try {
-      const remoteId = canReturnToRemoteApp(providerId)
-        ? remoteConnectionManager.currentRemoteId.value
-        : null;
-      const returnsToServer = canReturnToServer(providerId);
-      const verifier =
-        remoteId || returnsToServer ? createCodeVerifier() : undefined;
-      const response = await api.startAuthorization(
-        providerId,
-        // the server adds the code to this query, so the current one stays out
-        returnsToServer
-          ? window.location.origin + window.location.pathname
-          : window.location.href,
-        verifier
-          ? {
-              code_challenge: await createCodeChallenge(verifier),
-              redirect_target: returnsToServer ? "server" : "app",
-            }
-          : undefined,
-      );
-
-      const authorizationUrl = response.authorization_url;
-      if (!isWebUrl(authorizationUrl)) {
-        throw new Error(response.error || "Invalid response from server");
-      }
-      if (verifier && response.state) {
-        savePendingExternalLogin(response.state, {
-          verifier,
-          remoteId: remoteId ?? undefined,
-          returnPath: getExternalLoginReturnPath(),
-          createdAt: Date.now(),
-        });
-      }
-
-      if (providerId === HOME_ASSISTANT_PROVIDER_ID) {
-        // In a Home Assistant Webpage dashboard, make its sign-in page read
-        // its own URL rather than the dashboard's.
-        claimHomeAssistantMainWindow();
-      }
-      window.location.replace(authorizationUrl);
+      await openIdentityProvider(providerId, {
+        redirectTarget: getRedirectTarget(providerId),
+      });
     } catch (error) {
       console.error(`[Login] Failed to start sign-in ${providerId}:`, error);
       loginError.value =
@@ -169,6 +214,24 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
       isAuthenticating.value = false;
       startedProviderId.value = null;
     }
+  };
+
+  /**
+   * Set a returned link aside for the page it was started on.
+   *
+   * That page completes it once the app is signed in again. A link on a direct
+   * connection goes back to that page first.
+   *
+   * :param result: The returned sign-in.
+   * :return: Whether it was started to link an account; any other sign-in is
+   *     left for completeExternalLogin.
+   */
+  const setLinkAside = (result: ExternalLoginResult): boolean => {
+    const { purpose, remoteId, returnPath } = result.pending;
+    if (purpose !== "link") return false;
+    keepReturnedLink(result);
+    if (!remoteId) restoreReturnPath(returnPath);
+    return true;
   };
 
   /**
@@ -221,6 +284,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     startedProviderId,
     fetchAuthProviders,
     startExternalLogin,
+    setLinkAside,
     completeExternalLogin,
   };
 
@@ -240,25 +304,14 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
         );
   }
 
-  // A provider can return to the remote app itself when it is reachable from
-  // the internet, which then completes the sign-in (completeExternalLogin).
-  function canReturnToRemoteApp(providerId: string): boolean {
-    return (
-      isRemoteConnection.value &&
-      !!findProvider(providerId)?.supports_remote_app &&
-      canReturnExternalLogin()
-    );
-  }
-
-  // On a direct connection the server returns to this page with a one-time code,
-  // which only a page that can create a challenge can complete.
-  function canReturnToServer(providerId: string): boolean {
-    return (
-      !isRemoteConnection.value &&
-      providerId !== HOME_ASSISTANT_PROVIDER_ID &&
-      canCreateCodeChallenge() &&
-      isWebUrl(window.location.origin)
-    );
+  // where the app completes the sign-in itself (completeExternalLogin), if it can
+  function getRedirectTarget(providerId: string): "server" | "app" | undefined {
+    if (isRemoteConnection.value) {
+      return canReturnToRemoteApp(findProvider(providerId)) ? "app" : undefined;
+    }
+    return providerId !== HOME_ASSISTANT_PROVIDER_ID && canReturnToThisPage()
+      ? "server"
+      : undefined;
   }
 
   function restoreReturnPath(returnPath: string): void {

@@ -1950,7 +1950,7 @@
             "device": "This device",
             "device_description": "Settings that only apply on this device",
             "security": "Security",
-            "security_description": "Password, active sessions and access tokens"
+            "security_description": "Password, linked sign-ins, active sessions and access tokens"
         },
         "edit_profile": "Edit profile",
         "change_password": "Change password",
@@ -1960,6 +1960,22 @@
         "password_changed": "Password changed successfully",
         "password_change_failed": "Failed to change password",
         "tokens": "Access tokens",
+        "linked_sign_ins": {
+            "title": "Linked sign-ins",
+            "description": "Accounts you can sign in with instead of your password",
+            "none": "No linked sign-ins",
+            "load_failed": "Failed to load the linked sign-ins",
+            "link": "Link {name}",
+            "link_needs_https": "To link a sign-in, open Music Assistant directly at an address that starts with https://.",
+            "linked": "Sign-in linked",
+            "linked_on": "Linked",
+            "link_failed": "Failed to link the sign-in",
+            "unlink": "Unlink",
+            "unlink_title": "Unlink sign-in",
+            "unlink_confirm": "Do you want to unlink {name} from your account? Devices that are signed in stay signed in.",
+            "unlinked": "Sign-in unlinked",
+            "unlink_failed": "Failed to unlink the sign-in"
+        },
         "active_sessions": "Active sessions",
         "manage_active_sessions": "View and manage your active login sessions",
         "active_sessions_description": "These are sessions created when you sign in. They automatically renew when used and expire after 30 days of inactivity.",

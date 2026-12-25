@@ -18,6 +18,7 @@ import {
 } from "vitest";
 import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import { HA_MAIN_WINDOW_NAME } from "@/helpers/embedded";
+import { takeReturnedLink } from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
 import { user } from "../fixtures/user";
 
@@ -1582,6 +1583,30 @@ describe("a sign-in returned on a direct connection", () => {
     expect(window.location.href).toBe("http://localhost:3000/#/albums");
   });
 
+  it("is left for the page it was started on when it links an account", async () => {
+    mocks.getToken.mockReturnValue("stored-token");
+    savePending({
+      purpose: "link",
+      returnPath: "/#/settings/profile/security",
+    });
+    setLocation(`?code=the-code&state=${state}`);
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    // the app is signed in again with its own token
+    expect(mocks.authenticateWithToken).toHaveBeenCalledExactlyOnceWith(
+      "stored-token",
+    );
+    expect(wrapper.emitted("authenticated")).toHaveLength(1);
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+    expect(mocks.setToken).not.toHaveBeenCalled();
+    expect(mocks.routerReplace).toHaveBeenCalledExactlyOnceWith(
+      "/settings/profile/security",
+    );
+    expect(takeReturnedLink()).toMatchObject({ state, code: "the-code" });
+  });
+
   it("is completed on the last used server when none serves the page", async () => {
     mockStandaloneFrontend();
     localStorage.setItem("mass_server_address", "http://other.local:8095");
@@ -1689,7 +1714,7 @@ describe("Home Assistant sign in over Remote Access", () => {
     );
   }
 
-  function savePending() {
+  function savePending(overrides: object = {}) {
     sessionStorage.setItem(
       pendingKey,
       JSON.stringify({
@@ -1697,6 +1722,7 @@ describe("Home Assistant sign in over Remote Access", () => {
         remoteId,
         returnPath: "/",
         createdAt: Date.now(),
+        ...overrides,
       }),
     );
   }
@@ -1947,6 +1973,29 @@ describe("Home Assistant sign in over Remote Access", () => {
       haCode,
       verifier,
     );
+  });
+
+  it("leaves a link handed over from another tab for the page it was started on", async () => {
+    mockProviders(true);
+    setLocation(`?remote_id=${remoteId}`, portal);
+    const wrapper = mountLogin();
+    await flushPromises();
+    savePending({ purpose: "link" });
+
+    const callbackPage = new BroadcastChannel("ma-external-login");
+    callbackPage.postMessage({
+      type: "ma-external-login",
+      state,
+      code: haCode,
+    });
+    await vi.waitFor(() =>
+      expect(sessionStorage.getItem(pendingKey)).toBeNull(),
+    );
+    callbackPage.close();
+
+    expect(takeReturnedLink()).toMatchObject({ state, code: haCode });
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+    expect(wrapper.emitted("authenticated")).toBeUndefined();
   });
 
   it("leaves another server before completing a sign-in handed over for its own", async () => {
