@@ -120,6 +120,11 @@ export const canUnplug = function (tag: GenreTag, genreId: number): boolean {
   return tag.genres.find((genre) => genre.genre_id === genreId)?.via !== "name";
 };
 
+/** Whether the source genre is the name of a genre, so moving it would merge genres. */
+export const isGenreName = function (tag: GenreTag): boolean {
+  return tag.genres.some((genre) => genre.via === "name");
+};
+
 /** How many of the shown tags match the genre by name and by alias. */
 export const bayOverview = function (
   tags: GenreTag[],

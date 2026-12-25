@@ -15,7 +15,7 @@ const { apiMock, toastMock, asIs } = vi.hoisted(() => ({
     getGenreTags: vi.fn(),
     mapGenreTag: vi.fn(),
     ignoreGenreTag: vi.fn(),
-    unignoreGenreTag: vi.fn(),
+    tagToOwnGenre: vi.fn(),
     promoteGenreAlias: vi.fn(),
   },
   toastMock: { success: vi.fn(), error: vi.fn() },
@@ -47,8 +47,8 @@ const ROWS = [
 
 enableAutoUnmount(afterEach);
 
-async function mountTable(total = ROWS.length) {
-  apiMock.getGenreTags.mockResolvedValue({ items: ROWS, total });
+async function mountTable(rows = ROWS) {
+  apiMock.getGenreTags.mockResolvedValue({ items: rows, total: rows.length });
   const wrapper = mount(GenreTagTable, {
     global: {
       mocks: { $t: (key: string) => key },
@@ -101,6 +101,21 @@ describe("GenreTagTable", () => {
     expect(apiMock.getGenreTags).toHaveBeenCalledTimes(2);
   });
 
+  it("refuses to map a tag that is a genre's own name", async () => {
+    const wrapper = await mountTable([
+      genreTag({ tag: "Rock", genres: [genreTagGenre({ via: "name" })] }),
+    ]);
+
+    await click(wrapper, "tag_map_to", 0);
+    dialog(wrapper).vm.$emit("confirm", ["2"]);
+    await flushPromises();
+
+    expect(apiMock.mapGenreTag).not.toHaveBeenCalled();
+    expect(toastMock.error).toHaveBeenCalledWith(
+      "genre_manage.map_tag_is_genre",
+    );
+  });
+
   it("applies bulk actions to the selected tags", async () => {
     const wrapper = await mountTable();
 
@@ -117,7 +132,7 @@ describe("GenreTagTable", () => {
     await click(wrapper, "tag_stop_ignoring", 1);
     await click(wrapper, "tag_make_own_genre", 0);
 
-    expect(apiMock.unignoreGenreTag).toHaveBeenCalledWith("Noise");
+    expect(apiMock.tagToOwnGenre).toHaveBeenCalledWith("Noise");
     expect(apiMock.promoteGenreAlias).toHaveBeenCalledWith("1", "Heavy");
   });
 

@@ -78,12 +78,14 @@ const stayingText = computed(() =>
 );
 const resolvesToText = computed(() => {
   const genres = preview.value?.resolves_to_after ?? [];
-  return genres.length
-    ? t("genre_manage.preview_resolves_to", {
-        tag: props.alias,
-        genres: genres.map((genre) => genre.name).join(", "),
-      })
-    : t("genre_manage.preview_new_genre", { tag: props.alias });
+  if (genres.length)
+    return t("genre_manage.preview_resolves_to", {
+      tag: props.alias,
+      genres: genres.map((genre) => genre.name).join(", "),
+    });
+  return preview.value?.becomes_own_genre
+    ? t("genre_manage.preview_new_genre", { tag: props.alias })
+    : t("genre_manage.preview_no_genre", { tag: props.alias });
 });
 
 // the preview is a courtesy: without it the dialog still confirms as before

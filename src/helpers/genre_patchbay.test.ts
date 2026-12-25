@@ -6,6 +6,7 @@ import {
   cableWidth,
   fanOutGenres,
   isAliasTag,
+  isGenreName,
   tagColour,
 } from "@/helpers/genre_patchbay";
 import type { GenreTag, GenreTagGenre } from "@/plugins/api/interfaces";
@@ -62,6 +63,14 @@ describe("canUnplug", () => {
     expect(canUnplug(tag("Hard Rock", 1, [genre(1, "rock")]), 1)).toBe(true);
     // a name match on another genre does not count
     expect(canUnplug(tag("Rock", 1, [byName]), 2)).toBe(true);
+  });
+});
+
+describe("isGenreName", () => {
+  it("is true only when some genre matches the tag by name", () => {
+    const byName: GenreTagGenre = { ...genre(2, "rock"), via: "name" };
+    expect(isGenreName(tag("Rock", 1, [genre(1, "metal"), byName]))).toBe(true);
+    expect(isGenreName(tag("Hard Rock", 1, [genre(1, "rock")]))).toBe(false);
   });
 });
 

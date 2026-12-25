@@ -1,6 +1,10 @@
 import { useCableDrag, type CableDrag } from "@/composables/useCableDrag";
 import type { PatchBaySelection } from "@/composables/usePatchBayCables";
-import { canUnplug, type FanOutGenre } from "@/helpers/genre_patchbay";
+import {
+  canUnplug,
+  isGenreName,
+  type FanOutGenre,
+} from "@/helpers/genre_patchbay";
 import { api } from "@/plugins/api";
 import type { Genre, GenreTag } from "@/plugins/api/interfaces";
 import { computed, ref, type Ref } from "vue";
@@ -122,6 +126,10 @@ export const usePatchBayActions = function ({
   const plugIn = async function (keepCurrent: boolean) {
     const candidate = plugCandidate.value;
     if (!candidate) return;
+    if (isGenreName(candidate)) {
+      toast.error(t("genre_manage.map_tag_is_genre", { tag: candidate.tag }));
+      return;
+    }
     const ids = keepCurrent
       ? [...candidate.genres.map((g) => g.genre_id), genreId.value]
       : [genreId.value];

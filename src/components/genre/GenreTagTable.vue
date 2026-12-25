@@ -203,6 +203,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { formatMediaCounts } from "@/helpers/genre_sources";
+import { isGenreName } from "@/helpers/genre_patchbay";
 import { api } from "@/plugins/api";
 import type {
   GenreTag,
@@ -321,6 +322,13 @@ const askMap = (tags: string[]) => {
 };
 
 const mapTags = async (genreIds: string[]) => {
+  const genreName = rows.value.find(
+    (row) => tagsToMap.value.includes(row.tag) && isGenreName(row),
+  );
+  if (genreName) {
+    toast.error(t("genre_manage.map_tag_is_genre", { tag: genreName.tag }));
+    return;
+  }
   mapping.value = true;
   try {
     for (const tag of tagsToMap.value) {
@@ -360,7 +368,7 @@ const ignoreTags = async (tags: string[]) => {
 
 const unignoreTag = async (tag: string) => {
   try {
-    await api.unignoreGenreTag(tag);
+    await api.tagToOwnGenre(tag);
     toast.success(t("genre_manage.tag_unignored"));
     await reload();
   } catch {

@@ -1541,6 +1541,8 @@ export interface RemoveAliasPreview {
     GenreTagGenre,
     "genre_id" | "name" | "translation_key"
   >[];
+  // no other genre takes the alias, so the next scan makes it a genre of its own
+  becomes_own_genre: boolean;
 }
 
 // a browse folder is not a library item: it has no provider mappings, metadata,

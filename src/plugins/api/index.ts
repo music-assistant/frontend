@@ -1856,10 +1856,6 @@ export class MusicAssistantApi {
     return this.sendCommand("music/genres/ignore_tag", { tag });
   }
 
-  public unignoreGenreTag(tag: string): Promise<void> {
-    return this.sendCommand("music/genres/unignore_tag", { tag });
-  }
-
   public previewRemoveGenreAlias(
     genre_id: number,
     alias: string,
