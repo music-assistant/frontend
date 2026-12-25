@@ -1,6 +1,6 @@
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
-  addSubwoofer,
+  addSpeakers,
   canTroubleshootPlayer,
   createMultiChannelPlayer,
   getOutputMenuItems,
@@ -32,6 +32,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { flushPromises } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { STEREO_LAYOUTS, WIDE_LAYOUTS } from "../fixtures/multiChannelLayouts";
 import { outputProtocol } from "../fixtures/outputProtocol";
 import { playerConfig } from "../fixtures/playerConfig";
 import { providerManifest } from "../fixtures/providerManifest";
@@ -125,20 +126,6 @@ vi.mock("@/helpers/utils", () => ({
 vi.mock("vue-sonner", () => ({
   toast: toastMock,
 }));
-
-// the layouts of the Sendspin provider, as the server lists them
-const LAYOUTS = {
-  [ChannelLayout.STEREO]: [
-    SpeakerChannel.FRONT_LEFT,
-    SpeakerChannel.FRONT_RIGHT,
-  ],
-  [ChannelLayout.LAYOUT_2_1]: [
-    SpeakerChannel.FRONT_LEFT,
-    SpeakerChannel.FRONT_RIGHT,
-    SpeakerChannel.LFE,
-  ],
-  [ChannelLayout.LAYOUT_1_1]: [SpeakerChannel.FRONT_CENTER, SpeakerChannel.LFE],
-};
 
 const SECTION_LABELS = [
   "open_player_settings",
@@ -1101,7 +1088,7 @@ describe("getOutputMenuItems multi-channel player", () => {
     output("sendspin", { output_protocol_id: "native", is_native: true });
   // the server lists this player as a candidate speaker on Sendspin
   const multiChannelCandidates = { sendspin: ["studio-right", "kitchen"] };
-  const multiChannelLayouts = { sendspin: LAYOUTS };
+  const multiChannelLayouts = { sendspin: STEREO_LAYOUTS };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1137,7 +1124,7 @@ describe("getOutputMenuItems multi-channel player", () => {
       playerId: "kitchen",
       playerName: "Kitchen",
       protocol: sendspin(),
-      layouts: LAYOUTS,
+      layouts: STEREO_LAYOUTS,
       onCreated: onMultiChannelCreated,
     });
   });
@@ -1161,7 +1148,7 @@ describe("getOutputMenuItems multi-channel player", () => {
       visibleLabels(
         getOutputMenuItems(playerConfig(), output("airplay"), {
           multiChannelCandidates: { airplay: ["kitchen"] },
-          multiChannelLayouts: { airplay: LAYOUTS },
+          multiChannelLayouts: { airplay: STEREO_LAYOUTS },
         }),
       ),
     ).toEqual(["settings.split_off_output"]);
@@ -1290,16 +1277,22 @@ describe("getPlayerSettingsMenuItems taking a multi-channel player apart", () =>
   });
 });
 
-describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () => {
+describe("getPlayerSettingsMenuItems speakers of a multi-channel player", () => {
   const ADD = "settings.multi_channel.add_subwoofer";
   const REMOVE = "settings.multi_channel.remove_subwoofer";
   // the layouts of the provider of the set, as the server lists them
-  const multiChannelLayouts = { "chromecast--1": LAYOUTS };
+  const multiChannelLayouts = { "chromecast--1": STEREO_LAYOUTS };
   // the config values of a set of a left and a right speaker with a subwoofer
   const PAIR_WITH_SUBWOOFER = speakerValues(
     ["Studio left", "front_left"],
     ["Studio sub", "lfe"],
     ["Studio right", "front_right"],
+  );
+  // a 5.1 of three speakers that each play two channels
+  const THREE_STEREO = speakerValues(
+    ["Studio front", "front_left||front_right"],
+    ["Studio center", "front_center||lfe"],
+    ["Studio side", "side_left||side_right"],
   );
 
   beforeEach(() => {
@@ -1366,7 +1359,7 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
       visibleLabels(
         getPlayerSettingsMenuItems(playerConfig(), {
           multiChannelLayouts: {
-            "chromecast--1": { stereo: LAYOUTS.stereo },
+            "chromecast--1": { stereo: STEREO_LAYOUTS.stereo },
           },
         }),
       ),
@@ -1413,12 +1406,16 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
     menuItem(
       getPlayerSettingsMenuItems(
         playerConfig({ provider: "sendspin--1", name: "Studio" }),
-        { multiChannelLayouts: { "sendspin--1": LAYOUTS }, onSpeakersChanged },
+        {
+          multiChannelLayouts: { "sendspin--1": STEREO_LAYOUTS },
+          onSpeakersChanged,
+        },
       ),
       ADD,
     ).action?.();
 
-    expect(emitEvent).toHaveBeenCalledWith("multiChannelSubwooferDialog", {
+    expect(emitEvent).toHaveBeenCalledWith("multiChannelAddDialog", {
+      position: "subwoofer",
       playerId: "kitchen",
       playerName: "Studio",
       provider: "sendspin--1",
@@ -1501,6 +1498,111 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
     expect(toastMock.success).not.toHaveBeenCalled();
   });
 
+  it("offers what makes another layout of a wide set, between disabling and taking it apart", () => {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.LAYOUT_5_1,
+    });
+
+    const labels = visibleLabels(
+      getPlayerSettingsMenuItems(playerConfig({ values: THREE_STEREO }), {
+        multiChannelLayouts: { "chromecast--1": WIDE_LAYOUTS },
+      }),
+    );
+
+    expect(labels.slice(labels.indexOf("settings.disable") + 1)).toEqual([
+      "settings.multi_channel.add_back",
+      "settings.multi_channel.remove_channels",
+      "settings.multi_channel.remove_side",
+      "settings.multi_channel.take_apart",
+    ]);
+  });
+
+  it("offers nothing new to a set while the provider combines up to 2.1", () => {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.LAYOUT_2_1,
+    });
+
+    const labels = visibleLabels(
+      getPlayerSettingsMenuItems(
+        playerConfig({ values: PAIR_WITH_SUBWOOFER }),
+        { multiChannelLayouts },
+      ),
+    );
+
+    expect(labels.slice(labels.indexOf("settings.disable") + 1)).toEqual([
+      REMOVE,
+      "settings.multi_channel.take_apart",
+    ]);
+  });
+
+  it("lists every channel of a speaker that goes before it is removed", async () => {
+    await askToRemove(THREE_STEREO, "settings.multi_channel.remove_channels");
+
+    expect(confirmation()).toMatchObject({
+      title: "settings.multi_channel.remove_speakers_title (1)",
+      message: "settings.multi_channel.remove_speakers_confirmation (1)",
+      items: [
+        "Studio center: settings.multi_channel.channels.front_center + settings.multi_channel.channels.lfe",
+      ],
+    });
+    await confirmation().onConfirm();
+    expect(apiMock.removeMultiChannelSpeaker).toHaveBeenCalledExactlyOnceWith(
+      "kitchen",
+      2,
+    );
+  });
+
+  it("removes the two speakers of a pair in one command", async () => {
+    await askToRemove(
+      speakerValues(
+        ["Studio left", "front_left"],
+        ["Side right", "side_right"],
+        ["Studio right", "front_right"],
+        ["Side left", "side_left"],
+      ),
+      "settings.multi_channel.remove_side",
+    );
+
+    expect(confirmation()).toMatchObject({
+      title: "settings.multi_channel.remove_speakers_title (2)",
+      items: [
+        "Side left: settings.multi_channel.channels.side_left",
+        "Side right: settings.multi_channel.channels.side_right",
+      ],
+    });
+    await confirmation().onConfirm();
+    expect(apiMock.removeMultiChannelSpeaker).toHaveBeenCalledExactlyOnceWith(
+      "kitchen",
+      4,
+      2,
+    );
+    expect(toastMock.success).toHaveBeenCalledExactlyOnceWith(
+      "settings.multi_channel.speakers_removed (2)",
+    );
+  });
+
+  /** Pick a removal of a wide set with these config values, up to its confirmation. */
+  async function askToRemove(
+    values: Record<string, ConfigEntry>,
+    label: string,
+  ) {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.LAYOUT_5_1,
+    });
+    apiMock.getPlayerConfig.mockResolvedValue(playerConfig({ values }));
+    apiMock.removeMultiChannelSpeaker.mockResolvedValue(undefined);
+    menuItem(
+      getPlayerSettingsMenuItems(playerConfig({ values }), {
+        multiChannelLayouts: { "chromecast--1": WIDE_LAYOUTS },
+      }),
+      label,
+    ).action?.();
+    await flushPromises();
+  }
+
   function speakerEntries(
     number: number,
     name: string,
@@ -1543,26 +1645,74 @@ describe("getPlayerSettingsMenuItems subwoofer of a multi-channel player", () =>
   }
 });
 
-describe("addSubwoofer", () => {
+describe("addSpeakers", () => {
+  const { BACK_LEFT, BACK_RIGHT, LFE, SIDE_LEFT, SIDE_RIGHT } = SpeakerChannel;
+
   beforeEach(() => {
     vi.clearAllMocks();
     storeMock.activePlayerId = undefined;
   });
 
-  it("adds the speaker on the subwoofer channel and hands the set its player bar", async () => {
+  it("adds a subwoofer on its channel and hands the set its player bar", async () => {
     apiMock.addMultiChannelSpeaker.mockResolvedValue(undefined);
     storeMock.activePlayerId = "studio-sub";
 
-    expect(await addSubwoofer("studio", "Studio", "studio-sub")).toBe(true);
+    expect(
+      await addSpeakers("studio", "Studio", "subwoofer", {
+        [LFE]: "studio-sub",
+      }),
+    ).toBe(true);
 
     expect(apiMock.addMultiChannelSpeaker).toHaveBeenCalledWith(
       "studio",
       "studio-sub",
-      SpeakerChannel.LFE,
+      LFE,
     );
     expect(storeMock.activePlayerId).toBe("studio");
     expect(setPreference).toHaveBeenCalledWith("activePlayerId", "studio");
-    expect(toastMock.success).toHaveBeenCalledOnce();
+    expect(toastMock.success).toHaveBeenCalledExactlyOnceWith(
+      "settings.multi_channel.subwoofer_added",
+    );
+  });
+
+  it("adds the two speakers of a pair in one command", async () => {
+    apiMock.addMultiChannelSpeaker.mockResolvedValue(undefined);
+    storeMock.activePlayerId = "right";
+
+    await addSpeakers("studio", "Studio", "side", {
+      [SIDE_LEFT]: "left",
+      [SIDE_RIGHT]: "right",
+    });
+
+    expect(apiMock.addMultiChannelSpeaker).toHaveBeenCalledExactlyOnceWith(
+      "studio",
+      "left",
+      SIDE_LEFT,
+      "right",
+      SIDE_RIGHT,
+    );
+    expect(storeMock.activePlayerId).toBe("studio");
+    expect(toastMock.success).toHaveBeenCalledExactlyOnceWith(
+      "settings.multi_channel.speakers_added (2)",
+    );
+  });
+
+  it("adds one speaker on both channels of a pair as one speaker", async () => {
+    apiMock.addMultiChannelSpeaker.mockResolvedValue(undefined);
+
+    await addSpeakers("studio", "Studio", "back", {
+      [BACK_LEFT]: "amp",
+      [BACK_RIGHT]: "amp",
+    });
+
+    expect(apiMock.addMultiChannelSpeaker).toHaveBeenCalledExactlyOnceWith(
+      "studio",
+      "amp",
+      [BACK_LEFT, BACK_RIGHT],
+    );
+    expect(toastMock.success).toHaveBeenCalledExactlyOnceWith(
+      "settings.multi_channel.speakers_added (1)",
+    );
   });
 
   it("says the speaker did not join when the server refuses, and leaves its reason to the api", async () => {
@@ -1571,7 +1721,11 @@ describe("addSubwoofer", () => {
     );
     storeMock.activePlayerId = "studio-sub";
 
-    expect(await addSubwoofer("studio", "Studio", "studio-sub")).toBe(false);
+    expect(
+      await addSpeakers("studio", "Studio", "subwoofer", {
+        [LFE]: "studio-sub",
+      }),
+    ).toBe(false);
 
     expect(storeMock.activePlayerId).toBe("studio-sub");
     expect(toastMock.success).not.toHaveBeenCalled();

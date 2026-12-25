@@ -11,7 +11,7 @@
         <span class="flex min-w-0 flex-1 items-center gap-3">
           <span
             data-testid="multi-channel-speaker-channel"
-            class="w-28 shrink-0 truncate text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+            class="w-28 shrink-0 text-xs break-words font-semibold tracking-wider text-muted-foreground uppercase"
           >
             {{ getChannelTitle(speaker) }}
           </span>
@@ -62,7 +62,9 @@ import {
 } from "@/components/ui/accordion";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import {
+  getChannelsLabel,
   getChannelSwap,
+  getSpeakerChannels,
   getSpeakerField,
   type MultiChannelSpeaker,
 } from "@/helpers/multi_channel";
@@ -119,7 +121,7 @@ const getChannelTitle = function (speaker: MultiChannelSpeaker): string {
   const channel = speaker.channel;
   if (!channel) return "";
   const option = channel.options.find(({ value }) => value === channel.value);
-  return option?.title ?? String(channel.value ?? "");
+  return option?.title ?? getChannelsLabel(getSpeakerChannels(speaker));
 };
 
 // a speaker that moves to the channel of another one swaps with it, which is what

@@ -12,8 +12,10 @@ import type {
 } from "@/plugins/api/interfaces";
 import {
   AudioChannel,
+  ChannelLayout,
   DSPFilterType,
   EventType,
+  ProviderFeature,
 } from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import EditPlayerDsp from "@/views/settings/EditPlayerDsp.vue";
@@ -23,6 +25,7 @@ import {
   eventbus,
   type DeleteConfirmationDialogEvent,
 } from "@/plugins/eventbus";
+import { WIDE_LAYOUTS } from "../fixtures/multiChannelLayouts";
 import {
   SENDSPIN_OUTPUT_ID,
   playerSettingsConfig,
@@ -31,7 +34,9 @@ import {
 const apiMock = vi.hoisted(() => ({
   applyDSPPreset: vi.fn<MusicAssistantApi["applyDSPPreset"]>(),
   getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
+  getMultiChannelLayouts: vi.fn<MusicAssistantApi["getMultiChannelLayouts"]>(),
   getPlayerConfig: vi.fn<MusicAssistantApi["getPlayerConfig"]>(),
+  getProvider: vi.fn(),
   listeners: [] as {
     event: EventType;
     objectId: string;
@@ -41,8 +46,10 @@ const apiMock = vi.hoisted(() => ({
     string,
     {
       active_output_protocol?: string;
+      channel_layout?: ChannelLayout;
       group_members?: string[];
       name?: string;
+      provider?: string;
     }
   >,
   removeDSPPreset: vi.fn<MusicAssistantApi["removeDSPPreset"]>(),
@@ -1014,6 +1021,127 @@ describe("EditPlayerDsp switched off", () => {
       false,
     );
   });
+});
+
+describe("EditPlayerDsp multi-channel player made of speakers", () => {
+  const { FL, FR, FC, LFE, SL, SR } = AudioChannel;
+
+  beforeEach(() => {
+    apiMock.getProvider.mockReturnValue({
+      supported_features: [ProviderFeature.CREATE_MULTI_CHANNEL_PLAYER],
+    });
+    apiMock.getMultiChannelLayouts.mockResolvedValue(
+      WIDE_LAYOUTS as Awaited<
+        ReturnType<MusicAssistantApi["getMultiChannelLayouts"]>
+      >,
+    );
+  });
+
+  it.each([
+    [ChannelLayout.LAYOUT_3_0, [FL, FR, FC]],
+    [ChannelLayout.LAYOUT_4_1, [FL, FR, LFE, SL, SR]],
+  ])(
+    "sets distances for the speakers a %s player has",
+    async (layout, speakers) => {
+      setPlayerLayout(layout);
+      apiMock.getDSPConfig.mockResolvedValue(
+        makeConfig({ filters: [speakerDistanceFilter()] }),
+      );
+      const wrapper = await mountEditor();
+
+      expect(apiMock.getMultiChannelLayouts).toHaveBeenCalledExactlyOnceWith(
+        "sendspin",
+      );
+      expect(
+        wrapper.getComponent({ name: "DSPSpeakerDistance" }).props("speakers"),
+      ).toEqual(speakers);
+      expect(stereoNote(wrapper)).toBe(false);
+    },
+  );
+
+  it("tells that a filter for two channels is skipped on the player", async () => {
+    config.global.renderStubDefaultSlot = true;
+    setPlayerLayout(ChannelLayout.LAYOUT_3_0);
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [balanceFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(wrapper.get('[data-testid="dsp-multi-channel-note"]').text()).toBe(
+      "settings.dsp.multi_channel_set_skipped",
+    );
+  });
+
+  it.each([ChannelLayout.STEREO, ChannelLayout.LAYOUT_2_1])(
+    "keeps left and right for a %s player, without asking for the layouts",
+    async (layout) => {
+      setPlayerLayout(layout);
+      apiMock.getDSPConfig.mockResolvedValue(
+        makeConfig({ filters: [speakerDistanceFilter()] }),
+      );
+      const wrapper = await mountEditor();
+
+      expect(apiMock.getMultiChannelLayouts).not.toHaveBeenCalled();
+      expect(
+        wrapper.getComponent({ name: "DSPSpeakerDistance" }).props("speakers"),
+      ).toEqual([FL, FR]);
+    },
+  );
+
+  it("follows the output setting of a device that is a set of its own", async () => {
+    setPlayerLayout(ChannelLayout.LAYOUT_5_1);
+    apiMock.getProvider.mockReturnValue({ supported_features: [] });
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [speakerDistanceFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(apiMock.getMultiChannelLayouts).not.toHaveBeenCalled();
+    expect(
+      wrapper.getComponent({ name: "DSPSpeakerDistance" }).props("speakers"),
+    ).toEqual([FL, FR]);
+  });
+
+  it("keeps the values of channels the player has no speaker for", async () => {
+    setPlayerLayout(ChannelLayout.LAYOUT_3_0);
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          {
+            type: DSPFilterType.SPEAKER_DISTANCE,
+            enabled: true,
+            distances: { [SL]: 2 },
+          },
+          gainFilter(),
+        ],
+      }),
+    );
+    const wrapper = await mountEditor();
+    await wrapper
+      .getComponent({ name: "DSPSpeakerDistance" })
+      .vm.$emit("update:modelValue", {
+        type: DSPFilterType.SPEAKER_DISTANCE,
+        enabled: false,
+        distances: { [SL]: 2 },
+      });
+    await vi.advanceTimersByTimeAsync(2100);
+
+    expect(apiMock.saveDSPConfig).toHaveBeenLastCalledWith(
+      "player-1",
+      expect.objectContaining({
+        filters: [
+          expect.objectContaining({ distances: { [SL]: 2 } }),
+          expect.anything(),
+        ],
+      }),
+    );
+  });
+
+  function setPlayerLayout(layout: ChannelLayout) {
+    apiMock.players = {
+      "player-1": { provider: "sendspin", channel_layout: layout },
+    };
+  }
 });
 
 describe("EditPlayerDsp multi-channel note", () => {

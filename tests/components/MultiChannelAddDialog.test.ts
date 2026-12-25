@@ -1,11 +1,12 @@
-import MultiChannelSubwooferDialog from "@/components/MultiChannelSubwooferDialog.vue";
-import type { Player } from "@/plugins/api/interfaces";
+import MultiChannelAddDialog from "@/components/MultiChannelAddDialog.vue";
+import type { SpeakerPosition } from "@/helpers/multi_channel";
+import { type Player, SpeakerChannel } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { addSubwoofer, apiMock, storeMock } = vi.hoisted(() => ({
-  addSubwoofer: vi.fn(),
+const { addSpeakers, apiMock, storeMock } = vi.hoisted(() => ({
+  addSpeakers: vi.fn(),
   apiMock: {
     getMultiChannelCandidates: vi.fn(),
     getProvider: vi.fn(),
@@ -26,7 +27,7 @@ vi.mock("@/plugins/store", () => ({
 }));
 
 vi.mock("@/helpers/player_settings_actions", () => ({
-  addSubwoofer,
+  addSpeakers,
   getOutputName: (protocol: { domain: string }) => `output ${protocol.domain}`,
 }));
 
@@ -39,7 +40,7 @@ const passthroughStub = { template: "<div><slot /></div>" };
 const DialogStub = {
   props: ["open"],
   emits: ["update:open"],
-  template: `<div v-if="open" class="subwoofer-dialog"><slot /></div>`,
+  template: `<div v-if="open" class="add-dialog"><slot /></div>`,
 };
 const ButtonStub = {
   props: ["disabled", "loading"],
@@ -58,7 +59,7 @@ const SelectItemStub = {
 };
 
 function mountDialog() {
-  return mount(MultiChannelSubwooferDialog, {
+  return mount(MultiChannelAddDialog, {
     global: {
       mocks: {
         // the arguments show in the text, so a test can read the names back
@@ -83,7 +84,7 @@ function mountDialog() {
   });
 }
 
-describe("MultiChannelSubwooferDialog", () => {
+describe("MultiChannelAddDialog", () => {
   // the dialog is mounted once for the whole app and unsubscribes on unmount, so a
   // leaked instance would answer the next test's event as well
   enableAutoUnmount(afterEach);
@@ -101,7 +102,7 @@ describe("MultiChannelSubwooferDialog", () => {
     );
     apiMock.getMultiChannelCandidates.mockResolvedValue(["sub", "attic"]);
     apiMock.getProvider.mockReturnValue({ domain: "sendspin" });
-    addSubwoofer.mockResolvedValue(true);
+    addSpeakers.mockResolvedValue(true);
   });
 
   it("opens with the speakers the server lists, by name", async () => {
@@ -131,14 +132,16 @@ describe("MultiChannelSubwooferDialog", () => {
     await wrapper.get("form").trigger("submit");
     await flushPromises();
 
-    expect(addSubwoofer).toHaveBeenCalledWith("studio", "Studio", "sub");
-    expect(wrapper.find(".subwoofer-dialog").exists()).toBe(false);
+    expect(addSpeakers).toHaveBeenCalledWith("studio", "Studio", "subwoofer", {
+      [SpeakerChannel.LFE]: "sub",
+    });
+    expect(wrapper.find(".add-dialog").exists()).toBe(false);
     expect(storeMock.dialogActive).toBe(false);
     expect(onAdded).toHaveBeenCalledOnce();
   });
 
   it("stays open when the server refuses, to pick another speaker", async () => {
-    addSubwoofer.mockResolvedValueOnce(false);
+    addSpeakers.mockResolvedValueOnce(false);
     const wrapper = mountDialog();
     await openDialog();
     await pickSpeaker(wrapper, "sub");
@@ -146,7 +149,7 @@ describe("MultiChannelSubwooferDialog", () => {
     await wrapper.get("form").trigger("submit");
     await flushPromises();
 
-    expect(wrapper.find(".subwoofer-dialog").exists()).toBe(true);
+    expect(wrapper.find(".add-dialog").exists()).toBe(true);
     expect(onAdded).not.toHaveBeenCalled();
     expect(addButton(wrapper).attributes("disabled")).toBeUndefined();
   });
@@ -165,8 +168,57 @@ describe("MultiChannelSubwooferDialog", () => {
     );
   });
 
-  function openDialog() {
-    eventbus.emit("multiChannelSubwooferDialog", {
+  it("has no channel names and no second channel for a single speaker", async () => {
+    const wrapper = mountDialog();
+    await openDialog("center");
+
+    expect(wrapper.findAllComponents(SelectStub)).toHaveLength(1);
+    expect(wrapper.text()).toContain("settings.multi_channel.add_center_title");
+    expect(wrapper.text()).toContain(
+      "settings.multi_channel.add_speakers_note(output sendspin,Studio)",
+    );
+    expect(wrapper.text()).not.toContain(
+      "settings.multi_channel.two_channels_note",
+    );
+  });
+
+  it("adds a pair once both channels have a speaker", async () => {
+    const wrapper = mountDialog();
+    await openDialog("side");
+    expect(wrapper.text()).toContain("Surround left");
+    expect(wrapper.text()).toContain("Surround right");
+
+    await pickSpeaker(wrapper, "sub", 1);
+    expect(addButton(wrapper).attributes("disabled")).toBeDefined();
+    await pickSpeaker(wrapper, "attic", 0);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(addSpeakers).toHaveBeenCalledWith("studio", "Studio", "side", {
+      [SpeakerChannel.SIDE_LEFT]: "attic",
+      [SpeakerChannel.SIDE_RIGHT]: "sub",
+    });
+  });
+
+  it("takes one speaker for both channels of a pair", async () => {
+    const wrapper = mountDialog();
+    await openDialog("back");
+
+    await pickSpeaker(wrapper, "attic", 0);
+    await pickSpeaker(wrapper, "attic", 1);
+    expect(addButton(wrapper).attributes("disabled")).toBeUndefined();
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(addSpeakers).toHaveBeenCalledWith("studio", "Studio", "back", {
+      [SpeakerChannel.BACK_LEFT]: "attic",
+      [SpeakerChannel.BACK_RIGHT]: "attic",
+    });
+  });
+
+  function openDialog(position: SpeakerPosition = "subwoofer") {
+    eventbus.emit("multiChannelAddDialog", {
+      position,
       playerId: "studio",
       playerName: "Studio",
       provider: "sendspin--1",
@@ -179,8 +231,11 @@ describe("MultiChannelSubwooferDialog", () => {
 async function pickSpeaker(
   wrapper: ReturnType<typeof mountDialog>,
   playerId: string,
+  picker = 0,
 ) {
-  wrapper.getComponent(SelectStub).vm.$emit("update:modelValue", playerId);
+  wrapper
+    .findAllComponents(SelectStub)
+    [picker].vm.$emit("update:modelValue", playerId);
   await flushPromises();
 }
 

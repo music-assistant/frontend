@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AudioChannel } from "@/plugins/api/interfaces";
+import { AudioChannel, ChannelLayout } from "@/plugins/api/interfaces";
 import {
   apoChannelName,
   apoLineChannels,
@@ -9,8 +9,10 @@ import {
   channelLabelKey,
   channelsIncludingStored,
   layoutSpeakers,
+  multiChannelSpeakers,
   outputChannelLayout,
 } from "@/helpers/dspChannels";
+import { WIDE_LAYOUTS } from "../../tests/fixtures/multiChannelLayouts";
 
 const { ALL, FL, FR, FC, LFE, SL, SR, BL, BR, UNKNOWN } = AudioChannel;
 
@@ -31,6 +33,17 @@ describe("layoutSpeakers", () => {
     expect(layoutSpeakers("stereo")).toEqual([FL, FR]);
     expect(layoutSpeakers("5.1")).toEqual([FL, FR, FC, LFE, SL, SR]);
     expect(layoutSpeakers("7.1")).toEqual([FL, FR, FC, LFE, SL, SR, BL, BR]);
+  });
+});
+
+describe("multiChannelSpeakers", () => {
+  it.each([
+    [ChannelLayout.LAYOUT_3_0, [FL, FR, FC]],
+    [ChannelLayout.LAYOUT_4_1, [FL, FR, LFE, SL, SR]],
+    [ChannelLayout.LAYOUT_5_1, layoutSpeakers("5.1")],
+    [ChannelLayout.LAYOUT_7_1, layoutSpeakers("7.1")],
+  ])("names the speakers of a %s player", (layout, speakers) => {
+    expect(multiChannelSpeakers(WIDE_LAYOUTS[layout] ?? [])).toEqual(speakers);
   });
 });
 
