@@ -1,15 +1,26 @@
 import { useCollectionDetails } from "@/composables/useCollectionDetails";
 import type { LoadDataParams } from "@/composables/useItemsListing";
 import type { MusicAssistantApi } from "@/plugins/api";
-import type { Audiobook, MediaCollection } from "@/plugins/api/interfaces";
+import type {
+  Audiobook,
+  MediaCollection,
+  Playlist,
+} from "@/plugins/api/interfaces";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, reactive, type EffectScope } from "vue";
+import { collection as mediaCollection } from "../fixtures/collection";
+import { playlist } from "../fixtures/playlist";
 
-const { getAudiobookCollection } = vi.hoisted(() => ({
+const { getAudiobookCollection, getPlaylistCollection } = vi.hoisted(() => ({
   getAudiobookCollection: vi.fn<MusicAssistantApi["getAudiobookCollection"]>(),
+  getPlaylistCollection: vi.fn<MusicAssistantApi["getPlaylistCollection"]>(),
 }));
 vi.mock("@/plugins/api", () => ({
-  api: { getAudiobookCollection, subscribe_multi: () => () => {} },
+  api: {
+    getAudiobookCollection,
+    getPlaylistCollection,
+    subscribe_multi: () => () => {},
+  },
 }));
 
 const scopes: EffectScope[] = [];
@@ -94,6 +105,24 @@ describe("useCollectionDetails", () => {
       );
     },
   );
+
+  it("loads the subfolders and playlists of a playlist folder", async () => {
+    const items = [
+      mediaCollection<Playlist>({
+        item_id: "playlist___spotify--1___Rock/90s",
+      }),
+      playlist(),
+    ];
+    getPlaylistCollection.mockResolvedValue(
+      mediaCollection({ item_id: "playlist___spotify--1___Rock", items }),
+    );
+    const details = setupCollection();
+    details.collection.itemId = "playlist___spotify--1___Rock";
+    await nextTick();
+
+    expect(await details.loadCollectionItems(params)).toEqual(items);
+    expect(details.itemDetails.value?.items).toEqual(items);
+  });
 
   it("retries the snapshot after a failed listing load", async () => {
     const details = setupCollection();

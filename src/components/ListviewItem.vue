@@ -221,7 +221,7 @@
           <span class="sr-only">{{ episodeNumber.label }}</span>
         </div>
         <div v-else-if="item.media_type == MediaType.COLLECTION">
-          {{ $t("collection") }}
+          {{ $t(collectionLabelKey(item)) }}
         </div>
         <!-- live source: the player it belongs to, or its provider -->
         <div v-else-if="liveSourceSubtitle" class="ma-line-clamp-1">
@@ -412,6 +412,7 @@ import { iconHiRes } from "./QualityDetailsBtn.vue";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import ListviewItemTitle from "./ListviewItemTitle.vue";
+import { collectionLabelKey } from "@/helpers/collection";
 import MediaCollectionThumb from "./MediaCollectionThumb.vue";
 
 // properties

@@ -21,6 +21,7 @@
     :restore-state="true"
     :total="total"
     :show-provider-filter="true"
+    :show-collapse-collections="true"
   >
     <template #empty>
       <LibraryEmptyState :media-type="MediaType.PLAYLIST" />
@@ -77,6 +78,7 @@ const loadItems = async function (params: LoadDataParams) {
     params.provider && params.provider.length > 0 ? params.provider : undefined,
     params.genreIds,
     params.randomSeed,
+    params.collapseCollections,
   );
 };
 

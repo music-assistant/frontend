@@ -121,6 +121,7 @@ import ProviderIcon from "@/components/ProviderIcon.vue";
 import { audioSourceSubtitle } from "@/composables/useLiveSources";
 import { useProviderIcon } from "@/composables/useProviderIcon";
 import { useResolvingItems } from "@/composables/useResolvingItems";
+import { collectionLabelKey } from "@/helpers/collection";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -133,6 +134,7 @@ import {
   getBrowseFolderName,
 } from "@/helpers/utils";
 import {
+  getCollectionFolder,
   getListItemProviderIconDomain,
   getProviderRootDomain,
   isAudioSource,
@@ -246,12 +248,16 @@ const showPlay = computed(
     !props.showCheckboxes,
 );
 
-// Provider badge on the cover — always for playlists (to show the source),
+// Provider badge on the cover — always for playlists and folders (to show the source),
 // otherwise only when the consumer opts in via showProviderOnCover.
 const providerDomain = computed<string | undefined>(() => {
   const it = props.item;
   if (!("provider_mappings" in it)) return undefined;
-  if (!props.showProviderOnCover && it.media_type !== MediaType.PLAYLIST) {
+  if (
+    !props.showProviderOnCover &&
+    it.media_type !== MediaType.PLAYLIST &&
+    !getCollectionFolder(it)
+  ) {
     return undefined;
   }
   return getListItemProviderIconDomain(it);
@@ -297,6 +303,8 @@ const subtitle = computed(() => {
     const liveSourceSubtitle = audioSourceSubtitle(props.item);
     if (liveSourceSubtitle) return liveSourceSubtitle;
   }
+  if (props.item.media_type === MediaType.COLLECTION)
+    return t(collectionLabelKey(props.item));
   return t(props.item.media_type);
 });
 

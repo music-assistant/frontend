@@ -583,7 +583,11 @@ import {
   normalizeGridSize,
   PANEL_ACTIONS_MIN_WIDTH,
 } from "@/helpers/grid_size";
-import { activeFilterCount, clearedFilters } from "@/helpers/listing_filters";
+import {
+  activeFilterCount,
+  clearedFilters,
+  collapseLabelKey,
+} from "@/helpers/listing_filters";
 import { returnedByHistory } from "@/helpers/navigation";
 import { panelViewItemResponsive, scrollElement } from "@/helpers/utils";
 import { api } from "@/plugins/api";
@@ -2111,7 +2115,7 @@ const filterMenuItems = function () {
   // collapse collections filter
   if (props.showCollapseCollections === true) {
     items.push({
-      label: "tooltip.collapse_collections",
+      label: collapseLabelKey(props.itemtype),
       icon: Files,
       action: toggleCollapseCollections,
       active: params.value.collapseCollections,

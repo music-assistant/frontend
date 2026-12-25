@@ -7,7 +7,9 @@
  */
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import ArtistIcon from "@/components/icons/ArtistIcon.vue";
+import ProviderIcon from "@/components/ProviderIcon.vue";
 import {
+  CollectionType,
   ImageType,
   type Album,
   type MediaItemType,
@@ -19,6 +21,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { album } from "../../fixtures/album";
 import { artist } from "../../fixtures/artist";
 import { audioSource } from "../../fixtures/audioSource";
+import { collection } from "../../fixtures/collection";
 import { player } from "../../fixtures/player";
 import { podcast } from "../../fixtures/podcast";
 import { podcastEpisode } from "../../fixtures/podcastEpisode";
@@ -254,6 +257,38 @@ describe("EditorialMediaCard", () => {
     const wrapper = mountCard(podcastEpisode({ podcast: show }), true, show);
 
     expect(wrapper.get(".ed-card__sub").text()).toBe("podcast_episode");
+  });
+
+  describe("for a collection", () => {
+    beforeEach(() => {
+      api.providers["spotify--1"] = providerInstance({ domain: "spotify" });
+    });
+
+    afterEach(() => {
+      delete api.providers["spotify--1"];
+    });
+
+    it.each([
+      [
+        "a folder with its music service",
+        collection({
+          item_id: "playlist___spotify--1___Rock",
+          collection_type: CollectionType.FOLDER,
+        }),
+        "folder",
+        ["spotify"],
+      ],
+      ["a series", collection(), "series", []],
+    ])("shows %s", (_, item, subtitle, domains) => {
+      const wrapper = mountCard(item);
+
+      expect(wrapper.get(".ed-card__sub").text()).toBe(subtitle);
+      expect(
+        wrapper
+          .findAllComponents(ProviderIcon)
+          .map((icon) => icon.props("domain")),
+      ).toEqual(domains);
+    });
   });
 
   describe("for a live source", () => {

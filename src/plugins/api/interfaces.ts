@@ -1221,11 +1221,26 @@ export interface MediaItemBookmark {
   stored_by_music_assistant: boolean;
 }
 
-// a collection groups related items, most commonly an audiobook series
+// only decides what a collection is called
+export enum CollectionType {
+  SERIES = "series",
+  FOLDER = "folder",
+  COLLECTION = "collection",
+  UNKNOWN = "unknown",
+}
+
+// a collection groups related items, such as an audiobook series or a playlist folder
 export interface MediaItemCollection {
   title: string;
+  collection_type: CollectionType;
+  // titles of the folders above this one, outermost first
+  parents: string[];
+  // the account a folder belongs to, null for a series across providers
+  provider_instance: string | null;
   // sorts the item within the collection, e.g. the book number in a series
   sequence: number | string | null;
+  // the item's sequence in each of the parents, empty if unknown
+  parent_sequences: (number | string | null)[];
 }
 
 // one timed line of a transcript, as spoken
@@ -1554,6 +1569,7 @@ export interface MediaCollectionMetadata extends MediaItemMetadata {
 export interface MediaCollection<M extends MediaItemType> extends MediaItem {
   items: M[];
   metadata: MediaCollectionMetadata;
+  collection_type: CollectionType;
 }
 
 // unlike the server alias of the same name this includes BrowseFolder, because

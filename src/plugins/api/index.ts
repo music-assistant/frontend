@@ -127,7 +127,7 @@ const DEBUG = process.env.NODE_ENV === "development";
 // The oldest server API schema this frontend works with. Only the public web app
 // (app.music-assistant.io) can meet an older server, the bundled frontend always
 // matches its own. Raise it when a change would break the previous stable server.
-export const MIN_SERVER_SCHEMA_VERSION = 134;
+export const MIN_SERVER_SCHEMA_VERSION = 140;
 
 // Server error codes of a missing or rejected sign-in; the login UI reports these itself
 const AUTHENTICATION_REQUIRED_ERROR_CODE = 20;
@@ -1171,7 +1171,31 @@ export class MusicAssistantApi {
     provider?: string | string[],
     genre?: number | number[],
     random_seed?: number,
-  ): Promise<Playlist[]> {
+  ): Promise<Playlist[]>;
+  public getLibraryPlaylists(
+    favorite: boolean | undefined,
+    search: string | undefined,
+    limit: number | undefined,
+    offset: number | undefined,
+    sort_field: SortField | undefined,
+    sort_direction: SortDirection | undefined,
+    provider: string | string[] | undefined,
+    genre: number | number[] | undefined,
+    random_seed: number | undefined,
+    collapse_collections: boolean | undefined,
+  ): Promise<(Playlist | MediaCollection<Playlist>)[]>;
+  public getLibraryPlaylists(
+    favorite?: boolean,
+    search?: string,
+    limit?: number,
+    offset?: number,
+    sort_field?: SortField,
+    sort_direction?: SortDirection,
+    provider?: string | string[],
+    genre?: number | number[],
+    random_seed?: number,
+    collapse_collections?: boolean,
+  ): Promise<(Playlist | MediaCollection<Playlist>)[]> {
     return this.sendCommand("music/playlists/library_items", {
       favorite,
       search,
@@ -1181,8 +1205,24 @@ export class MusicAssistantApi {
       sort_direction,
       provider,
       genre,
+      collapse_collections,
       ...(random_seed === undefined ? {} : { random_seed }),
     });
+  }
+
+  public getPlaylistCollection(
+    item_id: string,
+    search?: string,
+    limit?: number,
+    offset?: number,
+    favorite?: boolean,
+    options?: CommandOptions,
+  ): Promise<MediaCollection<Playlist | MediaCollection<Playlist>>> {
+    return this.sendCommand(
+      "music/playlists/get_collection",
+      { item_id, search, limit, offset, favorite },
+      options,
+    );
   }
 
   public getPlaylist(
@@ -1564,7 +1604,7 @@ export class MusicAssistantApi {
     offset?: number,
     favorite?: boolean,
     options?: CommandOptions,
-  ): Promise<MediaCollection<Audiobook>> {
+  ): Promise<MediaCollection<Audiobook | MediaCollection<Audiobook>>> {
     return this.sendCommand(
       "music/audiobooks/get_collection",
       {

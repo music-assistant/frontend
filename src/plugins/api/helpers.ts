@@ -219,6 +219,8 @@ export const getListItemProviderIconDomain = function (
   ) {
     return item.provider_mappings[0].provider_domain;
   }
+  const folder = getCollectionFolder(item);
+  if (folder) return api.providers[folder.providerInstance].domain;
   return getProviderIconDomain(item);
 };
 
@@ -318,6 +320,38 @@ export const getCollectionMediaTypeFromItemId = function (itemId: string) {
   return Object.values(MediaType).includes(itemIdType as MediaType)
     ? (itemIdType as MediaType)
     : MediaType.UNKNOWN;
+};
+
+/** One of the folders down to a collection, the collection itself last. */
+export interface CollectionFolderLevel {
+  title: string;
+  itemId: string;
+}
+
+/**
+ * The account and folder path of a collection that is a folder of an account,
+ * undefined for any other item, such as a series across providers.
+ */
+export const getCollectionFolder = function (
+  item: MediaItemType | ItemMapping,
+): { providerInstance: string; levels: CollectionFolderLevel[] } | undefined {
+  if (item.media_type !== MediaType.COLLECTION) return undefined;
+  // "<MediaType>___<provider_instance>___<encoded titles joined by a slash>"
+  const [mediaType, providerInstance, ...rest] = item.item_id.split("___");
+  // a series may carry the separator in its title
+  if (!rest.length || !api.providers[providerInstance]) return undefined;
+  const titles = rest.join("___").split("/");
+  return {
+    providerInstance,
+    levels: titles.map((title, index) => ({
+      title: decodeURIComponent(title),
+      itemId: [
+        mediaType,
+        providerInstance,
+        titles.slice(0, index + 1).join("/"),
+      ].join("___"),
+    })),
+  };
 };
 
 /** Whether a provider instance can store a new order for its playlists. */

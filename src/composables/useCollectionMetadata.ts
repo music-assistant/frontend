@@ -1,3 +1,4 @@
+import { flattenCollection } from "@/helpers/collection";
 import { api } from "@/plugins/api";
 import {
   EventType,
@@ -29,7 +30,7 @@ export function useCollectionMetadata(items: () => MediaItemType[]) {
         if (
           collection.media_type !== MediaType.COLLECTION ||
           !("items" in collection) ||
-          !collection.items.some((item) => item.uri === update.uri)
+          !flattenCollection(collection).some((item) => item.uri === update.uri)
         )
           continue;
         // one book in progress settles it, so a report during playback needs no request

@@ -27,7 +27,9 @@ vi.mock("@/plugins/api", async () => {
 
 import api from "@/plugins/api";
 import {
+  getCollectionFolder,
   getDeviceName,
+  getListItemProviderIconDomain,
   getPlaylistMigrationProviders,
   getProviderRootDomain,
   mappedServices,
@@ -54,6 +56,7 @@ import type {
   QueueItem,
 } from "@/plugins/api/interfaces";
 import { album } from "../../fixtures/album";
+import { collection } from "../../fixtures/collection";
 import { itemMapping } from "../../fixtures/itemMapping";
 import { playerQueue } from "../../fixtures/playerQueue";
 import { playlist } from "../../fixtures/playlist";
@@ -576,5 +579,41 @@ describe("getDeviceName", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
 
     expect(getDeviceName()).toBe("Web (Chrome on Mac)");
+  });
+});
+
+describe("getCollectionFolder", () => {
+  beforeEach(() => {
+    api.providers["spotify--1"] = providerInstance({ domain: "spotify" });
+  });
+
+  afterEach(() => {
+    delete api.providers["spotify--1"];
+  });
+
+  it("lists the folders down to a subfolder, by their plain titles", () => {
+    const item = collection({
+      item_id: "playlist___spotify--1___Rock%2FPop/90%25___best",
+    });
+
+    expect(getCollectionFolder(item)).toEqual({
+      providerInstance: "spotify--1",
+      levels: [
+        { title: "Rock/Pop", itemId: "playlist___spotify--1___Rock%2FPop" },
+        { title: "90%___best", itemId: item.item_id },
+      ],
+    });
+    expect(getListItemProviderIconDomain(item)).toBe("spotify");
+  });
+
+  it.each([
+    ["a series", collection({ item_id: "audiobook___100% Wolf/Fox" })],
+    [
+      "a series with the separator in its title",
+      collection({ item_id: "audiobook___100% Wolf___Fox" }),
+    ],
+    ["a playlist", playlist({ item_id: "playlist___spotify--1___Rock" })],
+  ])("is not set for %s", (_, item) => {
+    expect(getCollectionFolder(item)).toBeUndefined();
   });
 });

@@ -21,6 +21,7 @@ import type {
 } from "@/plugins/api/interfaces";
 import { artist } from "../fixtures/artist";
 import { audiobook } from "../fixtures/audiobook";
+import { collection } from "../fixtures/collection";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { apiMock } = vi.hoisted(() => ({
@@ -411,16 +412,16 @@ describe("utility functions", () => {
 describe("getAudiobookCollectionArtists", () => {
   it("lists each name once, preferring the linkable artist", () => {
     const writer = artist({ item_id: "author_1", name: "Writer" });
-    const collection = {
+    const series = {
       items: [
         audiobook({ narrators: ["Writer", "Reader"] }),
         audiobook({ narrators: [writer] }),
-        audiobook({ narrators: ["Reader"] }),
+        collection({ items: [audiobook({ narrators: ["Reader", "Guest"] })] }),
       ],
     } as MediaCollection<Audiobook>;
 
     expect(
-      getAudiobookCollectionArtists(collection, (book) => book.narrators),
-    ).toEqual([writer, "Reader"]);
+      getAudiobookCollectionArtists(series, (book) => book.narrators),
+    ).toEqual([writer, "Reader", "Guest"]);
   });
 });
