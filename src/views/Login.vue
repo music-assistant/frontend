@@ -217,35 +217,26 @@
                   block
                   rounded="lg"
                   class="mb-6 text-none"
-                  :loading="isAuthenticating"
-                  :disabled="!username.trim() || !password.trim()"
+                  :loading="isAuthenticating && !startedProviderId"
+                  :disabled="
+                    !!startedProviderId || !username.trim() || !password.trim()
+                  "
                   @click="login"
                 >
                   {{ $t("login.sign_in", "Sign In") }}
                 </v-btn>
 
-                <!-- Home Assistant OAuth Button -->
-                <v-btn
-                  v-if="hasHomeAssistantAuth"
-                  variant="outlined"
-                  size="x-large"
-                  block
-                  rounded="lg"
-                  class="text-none oauth-btn mt-4"
-                  :loading="isAuthenticating"
-                  @click="loginWithHomeAssistant"
-                >
-                  <img
-                    src="@/assets/home-assistant-logo.svg"
-                    alt="Home Assistant"
-                    width="24"
-                    height="24"
-                    style="margin-right: 8px"
+                <!-- External sign-in methods -->
+                <div v-if="signInMethods.length" class="flex flex-col gap-4">
+                  <SignInMethodButton
+                    v-for="method in signInMethods"
+                    :key="method.provider_id"
+                    :method="method"
+                    :loading="startedProviderId === method.provider_id"
+                    :disabled="isAuthenticating"
+                    @click="startExternalLogin(method.provider_id)"
                   />
-                  {{
-                    $t("login.sign_in_with_ha", "Sign in with Home Assistant")
-                  }}
-                </v-btn>
+                </div>
 
                 <!-- Back button (only show for remote connections or when not hosted with API) -->
                 <v-btn
@@ -443,11 +434,7 @@
 
 <script setup lang="ts">
 import { api, ConnectionLostError, ConnectionState } from "@/plugins/api";
-import type {
-  AuthProvider,
-  ServerInfoMessage,
-  User,
-} from "@/plugins/api/interfaces";
+import type { User } from "@/plugins/api/interfaces";
 import {
   clearGuestSessionEnded,
   DASHBOARD_VIEWER_PATH_STORAGE_KEY,
@@ -467,16 +454,10 @@ import {
 } from "@/helpers/dashboard_connection";
 import { sanitizeDashboardViewerPath } from "@/helpers/dashboard_viewer_access";
 import {
-  canReturnExternalLogin,
-  type ExternalLoginResult,
-  getExternalLoginReturnPath,
   listenForExternalLogin,
-  savePendingExternalLogin,
   takeExternalLoginReturn,
 } from "@/helpers/external_login";
-import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
-import { claimHomeAssistantMainWindow } from "@/helpers/embedded";
-import { isWebUrl } from "@/helpers/utils";
+import { useExternalSignIn } from "@/composables/useExternalSignIn";
 import {
   createLocalConnectionIdentity,
   createRemoteConnectionIdentity,
@@ -489,6 +470,7 @@ import type { ITransport } from "@/plugins/remote/transport";
 import { authManager } from "@/plugins/auth";
 import { remoteConnectionManager } from "@/plugins/remote";
 import { httpProxyBridge } from "@/plugins/remote/http-proxy";
+import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
@@ -633,27 +615,26 @@ const isAuthenticating = ref(false);
 const loginError = ref<string | null>(null);
 
 // Auth providers state
-const authProviders = ref<AuthProvider[]>([]);
-const homeAssistantProvider = computed(() =>
-  authProviders.value.find((p) => p.provider_id === "homeassistant"),
-);
-// Home Assistant can return to the remote app itself when it is reachable from
-// the internet, which then completes the sign-in (completeExternalLogin).
-const canReturnToRemoteApp = computed(
-  () =>
-    isRemoteConnection.value &&
-    !!homeAssistantProvider.value?.supports_remote_app &&
-    canReturnExternalLogin(),
-);
-// Otherwise it returns to the server itself, which a remote connection can only
-// reach through the server's External URL.
-const hasHomeAssistantAuth = computed(
-  () =>
-    !!homeAssistantProvider.value &&
-    (!isRemoteConnection.value ||
-      canReturnToRemoteApp.value ||
-      !!api.serverInfo.value?.external_url),
-);
+const {
+  authProviders,
+  signInMethods,
+  startedProviderId,
+  fetchAuthProviders,
+  startExternalLogin,
+  completeExternalLogin,
+} = useExternalSignIn({
+  isRemoteConnection,
+  isAuthenticating,
+  loginError,
+  connectionStatusMessage,
+  connect: (remoteId) => connectForExternalLogin(remoteId),
+  onAuthenticated: (credentials) => emit("authenticated", credentials),
+  onRefused: async (error) => {
+    handleAuthenticationError(error);
+    await fetchAuthProviders();
+    step.value = "login";
+  },
+});
 
 // Computed
 const getSubtitle = computed(() => {
@@ -1991,35 +1972,6 @@ const connectToRemote = async () => {
   }
 };
 
-const fetchAuthProviders = async () => {
-  try {
-    // First, check if server info has auth provider hints
-    const serverInfo = api.serverInfo.value;
-    if (
-      serverInfo &&
-      "auth_providers" in serverInfo &&
-      (serverInfo as ServerInfoMessage & { auth_providers?: AuthProvider[] })
-        .auth_providers
-    ) {
-      authProviders.value = (
-        serverInfo as ServerInfoMessage & { auth_providers: AuthProvider[] }
-      ).auth_providers;
-      console.debug(
-        "[Login] Auth providers from serverInfo:",
-        authProviders.value,
-      );
-      return;
-    }
-
-    // Try to fetch auth providers (may require auth on some servers)
-    const providers = await api.sendCommand<AuthProvider[]>("auth/providers");
-    authProviders.value = providers || [];
-  } catch {
-    // Auth providers fetch failed - this is expected if server requires auth first
-    authProviders.value = [];
-  }
-};
-
 function getPendingGuestConnectionIdentity() {
   const type = sessionStorage.getItem(PENDING_JOIN_TYPE_STORAGE_KEY);
   if (type === "remote") {
@@ -2096,66 +2048,17 @@ defineExpose({
   handleConnectionError,
 });
 
-const loginWithHomeAssistant = async () => {
-  isAuthenticating.value = true;
-  loginError.value = null;
-
-  try {
-    const remoteId = canReturnToRemoteApp.value
-      ? remoteConnectionManager.currentRemoteId.value
-      : null;
-    const verifier = remoteId ? createCodeVerifier() : undefined;
-    const response = await api.startAuthorization(
-      "homeassistant",
-      window.location.href,
-      verifier && (await createCodeChallenge(verifier)),
-    );
-
-    const authorizationUrl = response.authorization_url;
-    if (!isWebUrl(authorizationUrl)) {
-      throw new Error(response.error || "Invalid response from server");
-    }
-    if (remoteId && verifier && response.state) {
-      savePendingExternalLogin(response.state, {
-        verifier,
-        remoteId,
-        returnPath: getExternalLoginReturnPath(),
-        createdAt: Date.now(),
-      });
-    }
-
-    // In a Home Assistant Webpage dashboard, make its sign-in page read
-    // its own URL rather than the dashboard's.
-    claimHomeAssistantMainWindow();
-    window.location.replace(authorizationUrl);
-  } catch (error) {
-    console.error("[Login] Failed to start Home Assistant OAuth:", error);
-    loginError.value =
-      error instanceof Error
-        ? error.message
-        : t(
-            "login.error_oauth_failed",
-            "Failed to start Home Assistant authentication.",
-          );
-    isAuthenticating.value = false;
-  }
-};
-
 /**
- * Complete a sign-in that its identity provider returned to this app with.
+ * Connect to the server an external sign-in was started on, unless already
+ * connected to it; a failed connection shows the error step.
  *
- * Connects to the server the sign-in was started on, unless already connected
- * to it, and signs in; a failed sign-in shows the login form with the reason.
- *
- * :param result: The returned sign-in.
+ * :param remoteId: The remote ID of that server.
+ * :return: Whether the app is connected to it.
  */
-const completeExternalLogin = async (result: ExternalLoginResult) => {
-  const { remoteId } = result.pending;
+const connectForExternalLogin = async (remoteId: string): Promise<boolean> => {
   setRemoteIdFromString(remoteId);
   isRemoteConnection.value = true;
   connectedServerName.value = `Remote: ${remoteId}`;
-  isAuthenticating.value = true;
-  loginError.value = null;
 
   try {
     if (
@@ -2171,15 +2074,13 @@ const completeExternalLogin = async (result: ExternalLoginResult) => {
         "Connecting to remote server...",
       );
       const transport = await connectRemote(remoteId);
-      if (!transport) {
-        isAuthenticating.value = false;
-        return;
-      }
+      if (!transport) return false;
       emit("connected", transport);
       if (!(await waitForApiConnection())) {
         throw new Error("Failed to establish API connection");
       }
     }
+    return true;
   } catch (error) {
     console.error("[Login] Remote connection failed:", error);
     connectionError.value =
@@ -2187,30 +2088,7 @@ const completeExternalLogin = async (result: ExternalLoginResult) => {
         ? error.message
         : t("login.error_unknown", "Unknown error occurred");
     step.value = "error";
-    isAuthenticating.value = false;
-    return;
-  }
-
-  try {
-    if ("error" in result) throw new Error(result.error);
-    connectionStatusMessage.value = t(
-      "login.authenticating",
-      "Authenticating...",
-    );
-    const exchange = await api.exchangeAuthCode(
-      result.state,
-      result.code,
-      result.pending.verifier,
-    );
-    if (!exchange.success || !exchange.access_token) {
-      throw new Error(exchange.error || "Invalid response from server");
-    }
-    const { user } = await api.authenticateWithToken(exchange.access_token);
-    emit("authenticated", { token: exchange.access_token, user });
-  } catch (error) {
-    handleAuthenticationError(error);
-    await fetchAuthProviders();
-    step.value = "login";
+    return false;
   }
 };
 
@@ -2525,15 +2403,6 @@ onMounted(() => {
     font-size: 0.8125rem;
     margin-top: 0.25rem;
   }
-}
-
-.oauth-btn {
-  border-color: var(--border) !important;
-}
-
-.oauth-btn:hover {
-  border-color: var(--primary) !important;
-  background: var(--input-focus-bg) !important;
 }
 
 :deep(.v-field) {

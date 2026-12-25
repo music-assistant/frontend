@@ -83,27 +83,19 @@
     </div>
 
     <Empty
-      v-if="list.showMusicEmptyState"
+      v-if="list.showEmptyState"
       class="rounded-(--radius-xl) border"
-      data-testid="music-sources-empty"
+      :data-testid="emptyState.testId"
     >
       <EmptyMedia variant="icon">
-        <Music />
+        <component :is="emptyState.icon" />
       </EmptyMedia>
-      <EmptyTitle>{{ $t("settings.music_sources_empty_title") }}</EmptyTitle>
-      <EmptyDescription>
-        {{
-          $t(
-            canOwnSources()
-              ? "settings.music_sources_empty"
-              : "settings.music_sources_shared_empty",
-          )
-        }}
-      </EmptyDescription>
-      <EmptyContent v-if="canOwnSources()">
+      <EmptyTitle>{{ $t(emptyState.title) }}</EmptyTitle>
+      <EmptyDescription>{{ $t(emptyState.description) }}</EmptyDescription>
+      <EmptyContent v-if="canAdd">
         <Button data-testid="add-provider-empty" @click="emit('add')">
           <Plus class="size-4" />
-          {{ $t("settings.add_music_provider") }}
+          {{ addProviderLabel(list.type) }}
         </Button>
       </EmptyContent>
     </Empty>
@@ -137,9 +129,10 @@ import type { ProviderList } from "@/composables/settings/providers/useProviderS
 import { getCatalogType } from "@/helpers/provider_catalog";
 import type { ProviderLabel } from "@/helpers/provider_labels";
 import { canOwnSources } from "@/helpers/provider_permissions";
+import { providerListPage } from "@/helpers/settings_sections";
 import { type ProviderConfig, ProviderType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
-import { Music, Plus, Puzzle } from "@lucide/vue";
+import { KeyRound, Music, Plus, Puzzle } from "@lucide/vue";
 import { match } from "ts-pattern";
 import { computed, markRaw } from "vue";
 
@@ -163,7 +156,7 @@ const emit = defineEmits<{
   (e: "search", query: string): void;
   // the list should show only the providers offering the label; null for all
   (e: "filter-label", label: ProviderLabel | null): void;
-  // the Marketplace should open on the type of the list
+  // something should be added to the list
   (e: "add"): void;
   (e: "toggle-view-mode"): void;
 }>();
@@ -172,12 +165,16 @@ defineSlots<{
   row(props: { item: ProviderConfig }): unknown;
 }>();
 
-// a list is titled by the name the Marketplace gives its type, unless its page
-// names it
+// a list is titled by the name the Marketplace gives its type, or by its page
+// for a type the Marketplace does not offer, unless the page names it
 const heading = computed(
   () =>
     props.title ??
-    $t(getCatalogType(props.list.type)?.label ?? props.list.type),
+    $t(
+      getCatalogType(props.list.type)?.label ??
+        providerListPage(props.list.type)?.label ??
+        props.list.type,
+    ),
 );
 
 // the names take what the other columns leave; once there is room for them and
@@ -192,10 +189,31 @@ const listColumnsClass = computed(() => {
   return "@4xl:grid-cols-[minmax(0,1fr)_auto_auto]";
 });
 
-// the empty state of the music sources carries the add button while there is
-// nothing to list
+const canAdd = computed(() => canOwnSources() && props.list.canAdd);
+
+const emptyState = computed(() =>
+  props.list.type === ProviderType.AUTH
+    ? {
+        testId: "sign-in-methods-empty",
+        icon: KeyRound,
+        title: "settings.sign_in_methods.empty_title",
+        description: canAdd.value
+          ? "settings.sign_in_methods.empty"
+          : "settings.sign_in_methods.empty_nothing_to_add",
+      }
+    : {
+        testId: "music-sources-empty",
+        icon: Music,
+        title: "settings.music_sources_empty_title",
+        description: canAdd.value
+          ? "settings.music_sources_empty"
+          : "settings.music_sources_shared_empty",
+      },
+);
+
+// the empty state carries the add button while there is nothing to list
 const actions = computed((): SettingsPanelAction[] => {
-  if (!canOwnSources() || props.list.showMusicEmptyState) return [];
+  if (!canAdd.value || props.list.showEmptyState) return [];
   return [
     {
       key: "add-provider",
@@ -215,6 +233,7 @@ function addProviderLabel(type: string) {
     .with(ProviderType.AUDIO_ANALYSIS, () =>
       $t("settings.add_audio_analysis_provider"),
     )
+    .with(ProviderType.AUTH, () => $t("settings.sign_in_methods.add"))
     .otherwise(() => $t("settings.add_new"));
 }
 </script>

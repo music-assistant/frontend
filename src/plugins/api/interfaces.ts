@@ -694,6 +694,7 @@ export enum ProviderType {
   METADATA = "metadata",
   PLUGIN = "plugin",
   AUDIO_ANALYSIS = "audio_analysis",
+  AUTH = "auth",
 }
 
 export enum ConfigEntryType {
@@ -1509,12 +1510,12 @@ export enum RecommendationFolderType {
 }
 
 export enum ArtistEntityType {
-  PERSON = "Person",
-  GROUP = "Group",
-  ORCHESTRA = "Orchestra",
-  CHOIR = "Choir",
-  CHARACTER = "Character",
-  OTHER = "Other",
+  PERSON = "person",
+  GROUP = "group",
+  ORCHESTRA = "orchestra",
+  CHOIR = "choir",
+  CHARACTER = "character",
+  OTHER = "other",
 }
 
 export interface LifeSpan {
@@ -2369,7 +2370,8 @@ export enum Scope {
 
 export enum AuthProviderType {
   BUILTIN = "builtin",
-  OAUTH_HOMEASSISTANT = "oauth_homeassistant",
+  HOME_ASSISTANT = "homeassistant",
+  OIDC = "oidc",
 }
 
 export interface User {
@@ -2423,6 +2425,9 @@ export interface AuthProvider {
   requires_redirect: boolean;
   // whether a sign-in can return to the remote app; servers before schema 87 omit it
   supports_remote_app?: boolean;
+  // the name and icon of the method; the username and password method has neither
+  name?: string;
+  icon?: string;
 }
 
 export interface AuthorizationStart {

@@ -16,6 +16,7 @@ import {
   type MockInstance,
   vi,
 } from "vitest";
+import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import { HA_MAIN_WINDOW_NAME } from "@/helpers/embedded";
 import { createCodeChallenge } from "@/helpers/pkce";
 import { user } from "../fixtures/user";
@@ -117,6 +118,8 @@ vi.mock("@/plugins/remote", () => ({
 vi.mock("@/plugins/remote/http-proxy", () => ({
   httpProxyBridge: { ensureReady: mocks.proxyEnsureReady },
 }));
+
+vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
 vi.mock("vue-i18n", () => ({
   useI18n: () => ({
@@ -1335,6 +1338,183 @@ describe("Home Assistant sign in", () => {
 
     expect(replaceLocation).toHaveBeenCalledWith(authorizationUrl);
     expect(nameAtRedirect).toBe(HA_MAIN_WINDOW_NAME);
+  });
+});
+
+describe("the sign-in method buttons", () => {
+  const remoteId = "ABCDEFGH1234512345ABCDEFGH";
+  const builtin = {
+    provider_id: "builtin",
+    provider_type: "builtin",
+    requires_redirect: false,
+  };
+  const homeAssistant = {
+    provider_id: "homeassistant",
+    provider_type: "homeassistant",
+    requires_redirect: true,
+  };
+  const pocketId = {
+    provider_id: "oidc--abc123",
+    provider_type: "oidc",
+    requires_redirect: true,
+    supports_remote_app: true,
+    name: "Pocket ID",
+    icon: "pocket-id",
+  };
+
+  function mockMethods(...methods: object[]) {
+    mocks.sendCommand.mockImplementation((command: string) =>
+      Promise.resolve(command === "auth/providers" ? methods : []),
+    );
+  }
+
+  async function mountDirect() {
+    mockStandaloneFrontend();
+    const wrapper = mountLogin();
+    await flushPromises();
+    await wrapper.find("input").setValue("http://music-assistant.local:8095");
+    await wrapper.find("button").trigger("click");
+    await flushPromises();
+    return wrapper;
+  }
+
+  function methodButtons(wrapper: VueWrapper) {
+    return wrapper.findAllComponents(SignInMethodButton);
+  }
+
+  function labels(wrapper: VueWrapper) {
+    return methodButtons(wrapper).map((button) => button.text());
+  }
+
+  function passwordButton(wrapper: VueWrapper) {
+    return wrapper.findAll("button").find((b) => b.text() === "Sign In")!;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("shows a button per method in the server's order", async () => {
+    mockMethods(builtin, pocketId, homeAssistant);
+
+    const wrapper = await mountDirect();
+
+    expect(labels(wrapper)).toEqual([
+      "Sign in with Pocket ID",
+      "Sign in with Home Assistant",
+    ]);
+    const [other, ha] = methodButtons(wrapper);
+    expect(other.find("svg").exists()).toBe(true);
+    expect(other.find("img").exists()).toBe(false);
+    expect(ha.find("img").exists()).toBe(true);
+  });
+
+  it("shows only Home Assistant when the server offers no other method", async () => {
+    mockMethods(builtin, homeAssistant);
+
+    const wrapper = await mountDirect();
+
+    expect(labels(wrapper)).toEqual(["Sign in with Home Assistant"]);
+  });
+
+  it("shows no button when the server only has passwords", async () => {
+    mockMethods(builtin);
+
+    const wrapper = await mountDirect();
+
+    expect(wrapper.text()).toContain("Username");
+    expect(labels(wrapper)).toEqual([]);
+  });
+
+  it("offers only Home Assistant over Remote Access", async () => {
+    mockMethods(pocketId, { ...homeAssistant, supports_remote_app: true });
+    setLocation(`?remote_id=${remoteId}`, "https://app.music-assistant.io");
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(labels(wrapper)).toEqual(["Sign in with Home Assistant"]);
+  });
+
+  it("offers every method for a standalone server behind ingress", async () => {
+    mockMethods(pocketId, homeAssistant);
+    setLocation("hassio_ingress/server/");
+    mockHostedFrontend();
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(wrapper.text()).toContain("Username");
+    expect(labels(wrapper)).toEqual([
+      "Sign in with Pocket ID",
+      "Sign in with Home Assistant",
+    ]);
+  });
+
+  it("shows the spinner on the pressed button only", async () => {
+    mockMethods(homeAssistant, pocketId);
+    mocks.startAuthorization.mockReturnValue(new Promise(() => {}));
+    const wrapper = await mountDirect();
+    const [ha, other] = methodButtons(wrapper);
+
+    await other.trigger("click");
+
+    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+      "oidc--abc123",
+      window.location.href,
+      undefined,
+    );
+    expect(other.attributes("aria-busy")).toBe("true");
+    expect(other.find("[role=status]").exists()).toBe(true);
+    expect(ha.attributes("aria-busy")).toBeUndefined();
+    expect(ha.find("[role=status]").exists()).toBe(false);
+    expect(ha.attributes("disabled")).toBeDefined();
+    expect(passwordButton(wrapper).attributes("loading")).toBe("false");
+    expect(passwordButton(wrapper).attributes("disabled")).toBeDefined();
+  });
+
+  it("keeps the spinner on the password button for a password sign-in", async () => {
+    mockMethods(homeAssistant);
+    const wrapper = await mountDirect();
+    await wrapper
+      .find('input[placeholder="Enter your username"]')
+      .setValue("marcel");
+    await wrapper
+      .find('input[placeholder="Enter your password"]')
+      .setValue("secret");
+
+    await passwordButton(wrapper).trigger("click");
+
+    const [ha] = methodButtons(wrapper);
+    expect(passwordButton(wrapper).attributes("loading")).toBe("true");
+    expect(ha.attributes("disabled")).toBeDefined();
+    expect(ha.attributes("aria-busy")).toBeUndefined();
+  });
+
+  it("shows why an address was refused and enables the buttons again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const replaceLocation = vi
+      .spyOn(window.location, "replace")
+      .mockImplementation(() => {});
+    mockMethods(homeAssistant, pocketId);
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: "javascript:alert(1)",
+    });
+    const wrapper = await mountDirect();
+
+    await methodButtons(wrapper)[1].trigger("click");
+    await flushPromises();
+
+    expect(replaceLocation).not.toHaveBeenCalled();
+    expect(
+      wrapper
+        .find('input[placeholder="Enter your password"]')
+        .attributes("error-messages"),
+    ).toBe("Invalid response from server");
+    for (const button of methodButtons(wrapper)) {
+      expect(button.attributes("disabled")).toBeUndefined();
+      expect(button.attributes("aria-busy")).toBeUndefined();
+    }
   });
 });
 

@@ -184,9 +184,17 @@ describe("sectionPages", () => {
       "network",
       "storage",
       "home_assistant",
+      "sign_in_methods",
       "background_tasks",
       "diagnostics",
     ]);
+  });
+
+  it("leads System to the sign-in methods only for a role that may set up providers", () => {
+    expect(pageKeys("system", [Scope.CONFIG_CORE_WRITE])).toEqual(["network"]);
+    expect(pageKeys("system", [Scope.CONFIG_PROVIDERS_WRITE])).toContain(
+      "sign_in_methods",
+    );
   });
 
   it("leads the network to the remote access for an admin", () => {
@@ -256,6 +264,7 @@ describe("settingsTrail", () => {
     ["play_and_queue", ["players", "play_and_queue"]],
     ["player_support", ["players", "player_support"]],
     ["remote_access", ["system", "network", "remote_access"]],
+    ["sign_in_methods", ["system", "sign_in_methods"]],
     ["background_tasks", ["system", "background_tasks"]],
     ["tap_and_play", ["profile", "tap_and_play"]],
     ["security", ["profile", "security"]],
@@ -316,6 +325,7 @@ describe("providerListPage", () => {
     [ProviderType.PLAYER, "player_support"],
     [ProviderType.METADATA, "metadata"],
     [ProviderType.AUDIO_ANALYSIS, "audio_analysis"],
+    [ProviderType.AUTH, "sign_in_methods"],
   ])("lists the %s providers on a page below a section", (type, key) => {
     expect(providerListPage(type)?.key).toBe(key);
   });
@@ -340,6 +350,7 @@ describe("providerListName", () => {
     [ProviderType.METADATA, "metadata"],
     [ProviderType.AUDIO_ANALYSIS, "audio_analysis"],
     [ProviderType.PLAYER, "player_support"],
+    [ProviderType.AUTH, "sign_in_methods"],
   ])("names the page listing the %s providers", (type, name) => {
     expect(providerListName(type)).toBe(name);
   });
@@ -358,6 +369,7 @@ describe("providerListRoute", () => {
     [ProviderType.PLAYER, "playerproviders"],
     [ProviderType.METADATA, "metadataproviders"],
     [ProviderType.AUDIO_ANALYSIS, "audioanalysisproviders"],
+    [ProviderType.AUTH, "authproviders"],
   ])("leads the %s list to the %s page", (type, name) => {
     expect(providerListRoute(type)).toEqual({ name });
   });
@@ -406,6 +418,12 @@ describe("providerListingRoute", () => {
     expect(
       providerListingRoute({ domain: "lastfm", type: ProviderType.PLUGIN }),
     ).toEqual({ name: "pluginproviders" });
+  });
+
+  it("leads a sign-in method to the sign-in methods", () => {
+    expect(
+      providerListingRoute({ domain: "oidc", type: ProviderType.AUTH }),
+    ).toEqual({ name: "authproviders" });
   });
 });
 
