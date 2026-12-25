@@ -3923,6 +3923,13 @@
     "command_center_keep_typing": "Keep typing to search...",
     "command_center_press_enter": "Press Enter to search",
     "command_center_search": "search",
+    "ai_search_button": "Search with AI",
+    "ai_search_button_tooltip": "Search with AI ({0})",
+    "ai_search_searched_for": "AI searched for: {0}",
+    "ai_search_instead": "Search for \"{0}\" instead",
+    "ai_search_no_suggestion": "AI found no better search for this.",
+    "ai_search_failed": "The AI service did not answer. Try again in a moment.",
+    "ai_search_hint": "Not what you were looking for?",
     "onboarding": {
         "title": "Set up Music Assistant",
         "description": "Set up Music Assistant, one step at a time.",

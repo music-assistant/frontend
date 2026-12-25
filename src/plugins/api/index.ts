@@ -67,6 +67,8 @@ import {
   type UserSummary,
   type AIEngine,
   type AIEngineUsage,
+  type AISearchInfo,
+  type AISearchSuggestion,
   AlbumType,
   Audiobook,
   AuthExchangeResult,
@@ -4279,6 +4281,27 @@ export class MusicAssistantApi {
   public async getAIUsage(): Promise<AIEngineUsage[]> {
     // Return each engine setting of the core modules and providers, with its engine.
     return this.sendCommand<AIEngineUsage[]>("ai/usage");
+  }
+
+  public async getAISearchInfo(): Promise<AISearchInfo | null> {
+    // Return the AI search of the current user, null when there is none.
+    return this.sendCommand<AISearchInfo | null>("ai/search/info", undefined, {
+      suppressGlobalError: true,
+    });
+  }
+
+  public async getAISearchSuggestions(
+    search_query: string,
+    media_types?: MediaType[],
+  ): Promise<AISearchSuggestion[]> {
+    // Ask the AI service which searches (at most three) fit the given text.
+    // Empty when it found no better search; rejects when it did not answer.
+    // media_types: the media types to suggest; omit for all.
+    return this.sendCommand<AISearchSuggestion[]>(
+      "ai/search/suggestions",
+      { search_query, media_types },
+      { suppressGlobalError: true },
+    );
   }
 
   // Remote Access methods

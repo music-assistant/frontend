@@ -46,14 +46,14 @@
     <div
       :class="[
         'flex shrink-0 items-center gap-1.5 border-b py-2.5',
-        sourcesPickable && 'pr-4',
+        hasFixedControls && 'pr-4',
       ]"
     >
-      <!-- only the chips scroll, so the sources picker stays in view on a phone -->
+      <!-- only the chips scroll, so the buttons after them stay in view on a phone -->
       <div
         :class="[
           'flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-4',
-          sourcesPickable
+          hasFixedControls
             ? 'pr-6 [mask-image:linear-gradient(to_left,transparent,black_24px)]'
             : 'pr-4',
         ]"
@@ -107,6 +107,14 @@
           {{ $t("pages") }}
         </button>
       </div>
+      <AiSearchButton
+        v-if="aiSearchOffered"
+        :engine-name="aiEngineName"
+        :loading="aiRequesting"
+        :disabled="!queryActive"
+        :icon-only="mobileLayout"
+        @click="searchWithAi"
+      />
       <DropdownMenu v-if="sourcesPickable">
         <DropdownMenuTrigger as-child>
           <Button
@@ -160,6 +168,49 @@
       "
       @scroll.passive="onListScroll"
     >
+      <!-- the list would open its highlighted row on an enter meant for these buttons -->
+      <div
+        v-if="aiLine"
+        role="status"
+        data-testid="ai-search-line"
+        class="flex flex-wrap items-center gap-1.5 px-3 pt-3 pb-1 text-sm"
+        @keydown.enter.stop
+      >
+        <Sparkles class="text-primary size-4 shrink-0" aria-hidden="true" />
+        <template v-if="aiLine.kind === 'searched'">
+          <span class="mr-1 min-w-0 break-words">
+            {{
+              $t("ai_search_searched_for", [suggestionLabel(aiLine.current)])
+            }}
+          </span>
+          <button
+            v-for="(suggestion, index) in otherAiSuggestions"
+            :key="index"
+            type="button"
+            class="command-center-chip max-w-full truncate"
+            @mousedown.prevent
+            @click="searchSuggestion(suggestion)"
+          >
+            {{ suggestionLabel(suggestion) }}
+          </button>
+          <button
+            type="button"
+            class="command-center-chip max-w-full truncate"
+            @mousedown.prevent
+            @click="searchTypedText"
+          >
+            {{ $t("ai_search_instead", [aiLine.typedText.trim()]) }}
+          </button>
+        </template>
+        <span v-else>
+          {{
+            aiLine.kind === "failed"
+              ? $t("ai_search_failed")
+              : $t("ai_search_no_suggestion")
+          }}
+        </span>
+      </div>
+
       <CommandGroup
         v-if="recentResults.length"
         :heading="$t('recent_searches')"
@@ -333,6 +384,20 @@
       >
         {{ statusNote }}
       </p>
+
+      <div
+        v-if="showAiHint"
+        data-testid="ai-search-hint"
+        class="text-muted-foreground flex flex-wrap items-center justify-center gap-x-1.5 px-4 py-3 text-sm"
+        @keydown.enter.stop
+      >
+        {{ $t("ai_search_hint") }}
+        <AiSearchButton
+          :engine-name="aiEngineName"
+          :loading="aiRequesting"
+          @click="searchWithAi"
+        />
+      </div>
     </CommandList>
 
     <div
@@ -360,6 +425,7 @@
 </template>
 
 <script setup lang="ts">
+import AiSearchButton from "@/components/AiSearchButton.vue";
 import CommandCenterLiveSources from "@/components/CommandCenterLiveSources.vue";
 import CommandCenterShell from "@/components/CommandCenterShell.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
@@ -382,6 +448,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
+import { useAiSearch } from "@/composables/useAiSearch";
 import {
   commandCenterHotkeyLabel,
   useCommandCenter,
@@ -421,6 +488,7 @@ import { getListItemProviderIconDomain } from "@/plugins/api/helpers";
 import {
   ArtistType,
   MediaType,
+  type AISearchSuggestion,
   type MediaItemTypeOrItemMapping,
   type Player,
   type PlayerSource,
@@ -434,6 +502,7 @@ import {
   Play,
   Search,
   SlidersHorizontal,
+  Sparkles,
 } from "@lucide/vue";
 import { useIntersectionObserver, useMediaQuery } from "@vueuse/core";
 import { ListboxFilter } from "reka-ui";
@@ -447,6 +516,8 @@ const RESULTS_SINGLE_PAGE = 20;
 const FETCH_PER_TYPE = 15;
 const FETCH_SINGLE_TYPE = 50;
 const MAX_RECENT_SEARCHES = 5;
+// a finished search with fewer media results than this offers to ask the AI
+const FEW_RESULTS_THRESHOLD = 3;
 const RECENT_SEARCHES_PREF_KEY = "search.recent";
 const SOURCES_PREF_KEY = "search.sources";
 
@@ -498,6 +569,16 @@ const {
   ),
   limits: { single: FETCH_SINGLE_TYPE, multi: FETCH_PER_TYPE },
 });
+
+// changes with every filter of the search
+const filterKey = computed(() =>
+  [
+    selectedMediaTypes.value.join(","),
+    selectedArtistType.value,
+    pagesOnly.value,
+    selectedProviders.value.join(","),
+  ].join("|"),
+);
 
 const queryActive = computed(
   () => query.value.trim().length >= MIN_QUERY_LENGTH,
@@ -573,8 +654,40 @@ const togglePagesOnly = function () {
 const runSearch = function () {
   const trimmed = query.value.trim();
   if (pagesOnly.value || trimmed.length < MIN_QUERY_LENGTH) return;
+  dismissAiLine();
   search(trimmed);
 };
+
+const {
+  engineName: aiEngineName,
+  available: aiAvailable,
+  requesting: aiRequesting,
+  line: aiLine,
+  isSuggestedText,
+  dismissLine: dismissAiLine,
+  searchWithAi,
+  searchSuggestion,
+  searchTypedText,
+} = useAiSearch({
+  isOpen,
+  query,
+  mediaTypes: selectedMediaTypes,
+  filterKey,
+  search: runSearch,
+});
+
+const aiSearchOffered = computed(() => aiAvailable.value && !pagesOnly.value);
+
+const otherAiSuggestions = computed(() => {
+  const shown = aiLine.value;
+  if (shown?.kind !== "searched") return [];
+  return shown.suggestions.filter((suggestion) => suggestion !== shown.current);
+});
+
+const suggestionLabel = (suggestion: AISearchSuggestion): string =>
+  suggestion.artist
+    ? `${suggestion.name}, ${suggestion.artist}`
+    : suggestion.name;
 
 const onListScroll = function (event: Event) {
   if (isOpen.value)
@@ -600,6 +713,10 @@ const sourcesPickable = computed(
     providerTargets.value.length > 0 &&
     !pagesOnly.value &&
     singleType.value !== MediaType.GENRE,
+);
+
+const hasFixedControls = computed(
+  () => sourcesPickable.value || aiSearchOffered.value,
 );
 
 const sourcesLabel = computed(() => {
@@ -775,6 +892,19 @@ useIntersectionObserver(
 
 const hasMediaResults = computed(() =>
   mediaSections.value.some((section) => section.items.length),
+);
+
+const showAiHint = computed(
+  () =>
+    aiSearchOffered.value &&
+    !aiLine.value &&
+    !isSuggestedText.value &&
+    resultsMatchQuery.value &&
+    !loading.value &&
+    mediaSections.value.reduce(
+      (total, section) => total + section.items.length,
+      0,
+    ) < FEW_RESULTS_THRESHOLD,
 );
 
 // one spinner at a time: the results area shows its own until the first results
@@ -1032,20 +1162,15 @@ watch(query, () => {
 // a new search lands at the top; a reopened search keeps its saved offset
 watch(activeSearchTerm, scrollResultsToTop);
 
-watch(
-  () =>
-    [
-      query.value,
-      selectedMediaTypes.value.join(","),
-      selectedArtistType.value,
-      pagesOnly.value,
-      selectedProviders.value.join(","),
-    ].join("|"),
-  () => {
-    revealedPerType.value = {};
-    revealedSingle.value = RESULTS_SINGLE_PAGE;
-  },
-);
+// the AI line is the first thing in the list
+watch(aiLine, (shown) => {
+  if (shown) scrollResultsToTop();
+});
+
+watch([query, filterKey], () => {
+  revealedPerType.value = {};
+  revealedSingle.value = RESULTS_SINGLE_PAGE;
+});
 
 // highlight the first row as results land so a desktop enter opens the top
 // hit, including live sources that load after a reopen; on the mobile sheet on
