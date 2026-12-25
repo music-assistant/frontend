@@ -1102,7 +1102,7 @@ describe("EditPlayerDsp multi-channel player made of speakers", () => {
     ).toEqual([FL, FR]);
   });
 
-  it("keeps the values of channels the player has no speaker for", async () => {
+  it("sets the distances of its own speakers and keeps the stored ones of others", async () => {
     setPlayerLayout(ChannelLayout.LAYOUT_3_0);
     apiMock.getDSPConfig.mockResolvedValue(
       makeConfig({
@@ -1112,32 +1112,68 @@ describe("EditPlayerDsp multi-channel player made of speakers", () => {
             enabled: true,
             distances: { [SL]: 2 },
           },
-          gainFilter(),
         ],
       }),
     );
-    const wrapper = await mountEditor();
+    const wrapper = await mountEditor({
+      DSPSpeakerDistance: false,
+      DSPSlider: false,
+      Input: false,
+    });
+    expect(
+      wrapper
+        .findAllComponents({ name: "DSPSlider" })
+        .map((slider) => slider.props("type").label),
+    ).toEqual([
+      "settings.multi_channel.channels.front_left",
+      "settings.multi_channel.channels.front_right",
+      "settings.multi_channel.channels.front_center",
+    ]);
+
     await wrapper
-      .getComponent({ name: "DSPSpeakerDistance" })
-      .vm.$emit("update:modelValue", {
-        type: DSPFilterType.SPEAKER_DISTANCE,
-        enabled: false,
-        distances: { [SL]: 2 },
-      });
+      .get('input[aria-label="settings.multi_channel.channels.front_left"]')
+      .setValue("3.5");
     await vi.advanceTimersByTimeAsync(2100);
 
     expect(apiMock.saveDSPConfig).toHaveBeenLastCalledWith(
       "player-1",
       expect.objectContaining({
         filters: [
-          expect.objectContaining({ distances: { [SL]: 2 } }),
-          expect.anything(),
+          expect.objectContaining({ distances: { [FL]: 3.5, [SL]: 2 } }),
         ],
       }),
     );
   });
 
-  function setPlayerLayout(layout: ChannelLayout) {
+  it.each([
+    [ChannelLayout.LAYOUT_5_1, true],
+    [undefined, false],
+  ])(
+    "leaves out the impulse responses of other speakers only for a set of speakers (%s)",
+    async (layout, onlySpeakers) => {
+      setPlayerLayout(layout);
+      apiMock.getDSPConfig.mockResolvedValue(
+        makeConfig({
+          filters: [
+            {
+              type: DSPFilterType.CONVOLUTION,
+              enabled: true,
+              ir_id: "",
+              gain: 0,
+              per_channel_irs: {},
+            },
+          ],
+        }),
+      );
+      const wrapper = await mountEditor();
+
+      expect(
+        wrapper.getComponent({ name: "DSPConvolution" }).props("onlySpeakers"),
+      ).toBe(onlySpeakers);
+    },
+  );
+
+  function setPlayerLayout(layout?: ChannelLayout) {
     apiMock.players = {
       "player-1": { provider: "sendspin", channel_layout: layout },
     };

@@ -1518,6 +1518,26 @@ describe("getPlayerSettingsMenuItems speakers of a multi-channel player", () => 
     ]);
   });
 
+  it("names the channels of a speaker that is on no single position", () => {
+    registerPlayer({
+      type: PlayerType.MULTI_CHANNEL,
+      channel_layout: ChannelLayout.LAYOUT_5_1,
+    });
+    const items = getPlayerSettingsMenuItems(
+      playerConfig({ values: THREE_STEREO }),
+      { multiChannelLayouts: { "chromecast--1": WIDE_LAYOUTS } },
+    );
+
+    expect(
+      menuItem(items, "settings.multi_channel.remove_channels").labelArgs,
+    ).toEqual([
+      "settings.multi_channel.channels.front_center + settings.multi_channel.channels.lfe",
+    ]);
+    expect(
+      menuItem(items, "settings.multi_channel.remove_side").labelArgs,
+    ).toBeUndefined();
+  });
+
   it("offers nothing new to a set while the provider combines up to 2.1", () => {
     registerPlayer({
       type: PlayerType.MULTI_CHANNEL,

@@ -101,6 +101,30 @@ describe("DSPConvolution", () => {
     );
   });
 
+  it("leaves out a stored speaker the player does not have, and keeps its impulse response", async () => {
+    apiMock.getDSPIRs.mockResolvedValue(LIBRARY);
+    const filter = convolution({ [AudioChannel.SL]: "surround-ir" });
+    const wrapper = mountConvolution(
+      filter,
+      [AudioChannel.FL, AudioChannel.FR, AudioChannel.FC],
+      {},
+      true,
+    );
+    await flushPromises();
+    expect(speakerLabels(wrapper)).toEqual([
+      "settings.multi_channel.channels.front_left",
+      "settings.multi_channel.channels.front_right",
+      "settings.multi_channel.channels.front_center",
+    ]);
+
+    await pickSelectOption(wrapper, `#dsp-ir-${AudioChannel.FL}`, "Left room");
+
+    expect(filter.per_channel_irs).toEqual({
+      [AudioChannel.FL]: "left-ir",
+      [AudioChannel.SL]: "surround-ir",
+    });
+  });
+
   it("shows only the one picker on a stereo player", () => {
     const wrapper = mountConvolution(
       convolution({ [AudioChannel.FC]: "centre-ir" }),
@@ -271,9 +295,10 @@ function mountConvolution(
   filter: ConvolutionFilter,
   speakers: AudioChannel[],
   stubs: Record<string, object> = {},
+  onlySpeakers = false,
 ) {
   return mount(DSPConvolution, {
-    props: { modelValue: filter, speakers },
+    props: { modelValue: filter, speakers, onlySpeakers },
     global: {
       mocks: { $t: (key: string) => key },
       stubs: {

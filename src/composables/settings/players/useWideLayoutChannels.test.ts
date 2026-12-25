@@ -1,4 +1,5 @@
 import { useWideLayoutChannels } from "@/composables/settings/players/useWideLayoutChannels";
+import type { MultiChannelLayouts } from "@/helpers/multi_channel";
 import {
   ChannelLayout,
   type Player,
@@ -46,6 +47,26 @@ describe("useWideLayoutChannels", () => {
     );
   });
 
+  it("keeps the channels of the latest provider when an earlier one answers late", async () => {
+    const answers: Record<string, (layouts: MultiChannelLayouts) => void> = {};
+    apiMock.getMultiChannelLayouts.mockImplementation(
+      (provider: string) =>
+        new Promise((resolve) => (answers[provider] = resolve)),
+    );
+    const player = ref(set(ChannelLayout.LAYOUT_3_0, "first"));
+    const channels = use(() => player.value);
+    player.value = set(ChannelLayout.LAYOUT_3_0, "second");
+    await flushPromises();
+
+    const latest = WIDE_LAYOUTS[ChannelLayout.LAYOUT_3_0]!;
+    answers.second({ [ChannelLayout.LAYOUT_3_0]: latest });
+    await flushPromises();
+    answers.first({ [ChannelLayout.LAYOUT_3_0]: latest.toReversed() });
+    await flushPromises();
+
+    expect(channels.value).toEqual(latest);
+  });
+
   it("knows no channels when the provider does not answer", async () => {
     apiMock.getMultiChannelLayouts.mockRejectedValueOnce(new Error("Refused"));
     const channels = use(() => set(ChannelLayout.LAYOUT_5_1));
@@ -59,6 +80,6 @@ describe("useWideLayoutChannels", () => {
   }
 });
 
-function set(layout: ChannelLayout): Player {
-  return { provider: "sendspin", channel_layout: layout } as Player;
+function set(layout: ChannelLayout, provider = "sendspin"): Player {
+  return { provider, channel_layout: layout } as Player;
 }

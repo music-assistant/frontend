@@ -619,7 +619,7 @@ describe("groupSpeakerEntries", () => {
     ).toEqual([2, 1]);
   });
 
-  it("shows the surround speakers before the rear ones", () => {
+  it("shows the side pair before the rear pair in a multi-channel set", () => {
     const entries = [
       ...speakerEntries(1, "Rear", "back_left", "online"),
       ...speakerEntries(2, "Surround", "side_left||side_right", "online"),

@@ -552,6 +552,109 @@ describe("MultiChannelPlayerDialog", () => {
     expect(unavailableSpeakers(wrapper, 1)).toEqual([]);
   });
 
+  it("corrects a full set of speakers that each play two channels", async () => {
+    const wrapper = mountDialog();
+    await openDialog(WIDE_LAYOUTS);
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_5_1);
+    // from the last row up, as this speaker has no picker while it is on one row
+    await pickOffered(wrapper, "attic", 4);
+    await pickOffered(wrapper, "studio-right", 3);
+    await pickOffered(wrapper, "studio-right", 2);
+    await pickOffered(wrapper, "attic", 1);
+    await pickOffered(wrapper, "studio-left", 0);
+    expect(pickedSpeakers(wrapper)).toEqual([
+      "studio-left",
+      "studio-left",
+      "attic",
+      "studio-right",
+      "studio-right",
+      "attic",
+    ]);
+    // every speaker is on two rows, so no picker offers another one
+    expect(
+      [0, 1, 2, 3, 4, 5].map((row) => unavailableSpeakers(wrapper, row).length),
+    ).toEqual([2, 2, 2, 2, 2, 2]);
+
+    await clearRow(wrapper, 5);
+    expect(pickedSpeakers(wrapper)[5]).toBeUndefined();
+    expect(createButton(wrapper).attributes("disabled")).toBeDefined();
+    await pickOffered(wrapper, "attic", 3);
+    await pickOffered(wrapper, "studio-right", 5);
+    await wrapper.get("input").setValue("Studio");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(createMultiChannelPlayer).toHaveBeenCalledWith(
+      "sendspin",
+      "Studio",
+      {
+        "studio-left": [SpeakerChannel.FRONT_LEFT, SpeakerChannel.FRONT_RIGHT],
+        attic: [SpeakerChannel.FRONT_CENTER, SpeakerChannel.LFE],
+        "studio-right": [SpeakerChannel.SIDE_LEFT, SpeakerChannel.SIDE_RIGHT],
+      },
+    );
+  });
+
+  it("clears a row with a speaker, but not the last one of this speaker", async () => {
+    const wrapper = mountDialog();
+    await openDialog(WIDE_LAYOUTS);
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_3_0);
+    // an empty row has nothing to clear
+    expect(clearOption(wrapper, 0)).toBeUndefined();
+    await pickOffered(wrapper, "studio-left", 0);
+
+    await clearRow(wrapper, 0);
+
+    expect(channelRows(wrapper).slice(0, 4)).toEqual([
+      "settings.multi_channel.channels.front_left",
+      "select",
+      "settings.multi_channel.channels.front_right",
+      "settings.multi_channel.this_speaker(Studio left)",
+    ]);
+    expect(pickedSpeakers(wrapper)).toEqual([undefined, undefined]);
+  });
+
+  it("clears no row while a speaker can not take two", async () => {
+    const wrapper = mountDialog();
+    await openDialog();
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_2_1);
+    await pickSpeaker(wrapper, "attic");
+
+    expect(clearOption(wrapper, 0)).toBeUndefined();
+  });
+
+  it("names each picker after its row", async () => {
+    const wrapper = mountDialog();
+    await openDialog();
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_2_1);
+
+    expect(
+      wrapper
+        .findAll('[data-testid="multi-channel-speaker"]')
+        .map((trigger) => trigger.attributes("aria-label")),
+    ).toEqual([
+      "settings.multi_channel.channels.front_right",
+      "settings.multi_channel.channels.lfe",
+    ]);
+  });
+
+  it("says a speaker can take more channels only where it can", async () => {
+    const wrapper = mountDialog();
+    await openDialog(WIDE_LAYOUTS);
+    const one = "settings.multi_channel.make_description(Studio left)";
+    const more = "settings.multi_channel.make_description_shared(Studio left)";
+    expect(wrapper.text()).toContain(one);
+    expect(wrapper.text()).not.toContain(more);
+
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_5_1);
+    expect(wrapper.text()).toContain(more);
+    expect(wrapper.text()).not.toContain(one);
+
+    await openDialog();
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_2_1);
+    expect(wrapper.text()).toContain(one);
+  });
+
   it("puts a speaker on left and right of a 2.1, but not on the subwoofer as well", async () => {
     const wrapper = mountDialog();
     await openDialog(WIDE_LAYOUTS);
@@ -622,6 +725,36 @@ async function pickSpeaker(
     .findAllComponents(SelectStub)
     [picker].vm.$emit("update:modelValue", playerId);
   await flushPromises();
+}
+
+/** Pick a speaker on a row the way a user can: only one the picker offers. */
+async function pickOffered(
+  wrapper: ReturnType<typeof mountDialog>,
+  playerId: string,
+  picker: number,
+) {
+  expect(unavailableSpeakers(wrapper, picker)).not.toContain(playerId);
+  await pickSpeaker(wrapper, playerId, picker);
+}
+
+/** The option of a picker that clears its row, undefined when it has none. */
+function clearOption(wrapper: ReturnType<typeof mountDialog>, picker: number) {
+  return wrapper
+    .findAllComponents(SelectStub)
+    [picker].findAllComponents(SelectItemStub)
+    .find(
+      (option) =>
+        option.attributes("data-testid") === "multi-channel-clear-row",
+    );
+}
+
+async function clearRow(
+  wrapper: ReturnType<typeof mountDialog>,
+  picker: number,
+) {
+  const option = clearOption(wrapper, picker);
+  expect(option?.props("disabled")).toBeFalsy();
+  await pickSpeaker(wrapper, option!.props("value") as string, picker);
 }
 
 async function pickLayout(

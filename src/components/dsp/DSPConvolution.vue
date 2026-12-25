@@ -146,6 +146,8 @@ const { t } = useI18n();
 const props = defineProps<{
   // the speakers of the player
   speakers: AudioChannel[];
+  // leaves out a speaker with a stored setting that the player does not have
+  onlySpeakers?: boolean;
 }>();
 
 const filter = defineModel<ConvolutionFilter>({ required: true });
@@ -153,10 +155,12 @@ const filter = defineModel<ConvolutionFilter>({ required: true });
 // a 5.1 or 7.1 stream takes an impulse response per speaker, a stereo stream `ir_id`
 const perSpeaker = computed(() => props.speakers.length > 2);
 const speakerChannels = computed(() =>
-  channelsIncludingStored(
-    props.speakers,
-    Object.keys(filter.value.per_channel_irs) as AudioChannel[],
-  ),
+  props.onlySpeakers
+    ? props.speakers
+    : channelsIncludingStored(
+        props.speakers,
+        Object.keys(filter.value.per_channel_irs) as AudioChannel[],
+      ),
 );
 
 const { addIR, irs, refresh } = useDSPIRs();

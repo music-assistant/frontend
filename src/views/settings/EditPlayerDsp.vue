@@ -251,6 +251,7 @@
               "
               v-model="dsp.filters[selectedStage] as ConvolutionFilter"
               :speakers="speakers"
+              :only-speakers="!!wideLayoutChannels"
             />
             <DSPSpeakerDistance
               v-else-if="
@@ -259,6 +260,7 @@
               "
               v-model="dsp.filters[selectedStage] as SpeakerDistanceFilter"
               :speakers="speakers"
+              :only-speakers="!!wideLayoutChannels"
             />
             <DSPStereoWidth
               v-else-if="

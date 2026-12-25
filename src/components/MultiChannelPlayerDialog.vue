@@ -6,7 +6,14 @@
       <DialogHeader class="px-6 pt-6 pb-4">
         <DialogTitle>{{ $t("settings.multi_channel.make_title") }}</DialogTitle>
         <DialogDescription>
-          {{ $t("settings.multi_channel.make_description", [playerName]) }}
+          {{
+            $t(
+              canShareRows
+                ? "settings.multi_channel.make_description_shared"
+                : "settings.multi_channel.make_description",
+              [playerName],
+            )
+          }}
         </DialogDescription>
       </DialogHeader>
       <form
@@ -32,9 +39,11 @@
             <div
               v-if="isOnlyRowOfThisSpeaker(channel)"
               data-testid="multi-channel-this-speaker"
-              class="flex h-9 items-center truncate rounded-md border bg-muted/40 px-3 text-sm"
+              class="flex h-9 min-w-0 items-center rounded-md border bg-muted/40 px-3 text-sm"
             >
-              {{ $t("settings.multi_channel.this_speaker", [playerName]) }}
+              <span class="truncate">
+                {{ $t("settings.multi_channel.this_speaker", [playerName]) }}
+              </span>
             </div>
             <Select
               v-else
@@ -45,13 +54,22 @@
               <SelectTrigger
                 class="w-full"
                 data-testid="multi-channel-speaker"
-                :aria-label="$t('settings.multi_channel.pick_speaker')"
+                :aria-label="$t(getLayoutChannelLabelKey(channels, channel))"
               >
                 <SelectValue
                   :placeholder="$t('settings.multi_channel.pick_speaker')"
                 />
               </SelectTrigger>
               <SelectContent>
+                <!-- with every speaker on two rows, a mistake is only corrected through an
+                     empty one -->
+                <SelectItem
+                  v-if="canShareRows && speakers[channel]"
+                  :value="NO_SPEAKER"
+                  data-testid="multi-channel-clear-row"
+                >
+                  {{ $t("settings.multi_channel.no_speaker") }}
+                </SelectItem>
                 <!-- picking this speaker puts it on the row -->
                 <SelectItem
                   :value="playerId"
@@ -93,7 +111,7 @@
           {{ $t("settings.multi_channel.no_speakers") }}
         </p>
         <p
-          v-if="canPlayTogether(POSITION_CHANNELS.front)"
+          v-if="canShareRows"
           data-testid="multi-channel-two-channels"
           class="text-sm text-muted-foreground"
         >
@@ -187,6 +205,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 // the server takes a speaker on more channels, but no device does yet
 const MAX_SPEAKER_CHANNELS = 2;
+// a select takes no empty value, so the option that clears a row has one of its own
+const NO_SPEAKER = "__none__";
 
 const open = ref(false);
 const creating = ref(false);
@@ -209,8 +229,8 @@ const channels = computed(() =>
   layout.value ? (layouts.value[layout.value] ?? []) : [],
 );
 
-// a speaker can be on two rows once the server offers a layout wider than 2.1
-const canShareRows = computed(() => hasWideLayout(layouts.value));
+// whether a speaker can be on two rows of the layout picked
+const canShareRows = computed(() => canPlayTogether(POSITION_CHANNELS.front));
 
 // the channels of each speaker by the player id, once every channel has one that can join
 const members = computed(() => {
@@ -293,6 +313,10 @@ function setLayout(value: ChannelLayout | undefined) {
 
 function pickSpeaker(channel: SpeakerChannel, speaker: unknown) {
   if (typeof speaker !== "string") return;
+  if (speaker === NO_SPEAKER) {
+    speakers.value = { ...speakers.value, [channel]: undefined };
+    return;
+  }
   speakers.value = assignChannelSpeaker(
     speakers.value,
     channel,
@@ -303,7 +327,8 @@ function pickSpeaker(channel: SpeakerChannel, speaker: unknown) {
 
 function canPlayTogether(shared: readonly SpeakerChannel[]): boolean {
   return (
-    canShareRows.value &&
+    // not offered by a server whose layouts end at 2.1
+    hasWideLayout(layouts.value) &&
     !!layout.value &&
     shared.length <= MAX_SPEAKER_CHANNELS &&
     canHoldChannels(layout.value, shared)
