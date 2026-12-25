@@ -24,7 +24,11 @@ import {
 } from "../fixtures/scopes";
 import { track } from "../fixtures/track";
 import { album } from "../fixtures/album";
-import { eventbus } from "@/plugins/eventbus";
+import {
+  type DeleteConfirmationDialogEvent,
+  eventbus,
+} from "@/plugins/eventbus";
+import { toast } from "vue-sonner";
 
 const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
   () => ({
@@ -36,6 +40,7 @@ const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
       getProvider: vi.fn(),
       getLibraryItem: vi.fn(),
       getCoreConfigValue: vi.fn(),
+      markOlderEpisodesPlayed: vi.fn(),
       sendCommand: vi.fn(),
       providerManifests: {},
       players: {},
@@ -61,6 +66,7 @@ vi.mock("@/plugins/eventbus", () => ({
   eventbus: { on: vi.fn(), off: vi.fn(), emit: vi.fn() },
 }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
+vi.mock("vue-sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const LIBRARY_CHANGES = [
   "add_library",
@@ -71,6 +77,7 @@ const LIBRARY_CHANGES = [
   "remove_playlist",
   "mark_played",
   "mark_unplayed",
+  "mark_older_played",
 ];
 
 // a library track listed in a playlist the user may edit
@@ -179,6 +186,35 @@ describe("library changes in the item context menu", () => {
     expect(offered.filter((label) => LIBRARY_CHANGES.includes(label))).toEqual(
       [],
     );
+  });
+});
+
+describe("marking older episodes as played", () => {
+  const episode = podcastEpisode({ provider: "test_provider--1" });
+
+  it("asks first, then marks them and tells how many", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.user));
+    apiMock.markOlderEpisodesPlayed.mockResolvedValue(3);
+    const entries = await getContextMenuItems([episode]);
+
+    await entries.find((x) => x.label === "mark_older_played")?.action?.();
+
+    expect(apiMock.markOlderEpisodesPlayed).not.toHaveBeenCalled();
+    expect(eventbus.emit).toHaveBeenCalledOnce();
+    const [name, dialog] = vi.mocked(eventbus.emit).mock
+      .lastCall as unknown as [string, DeleteConfirmationDialogEvent];
+    expect(name).toBe("deleteConfirmationDialog");
+    await dialog.onConfirm?.();
+    expect(apiMock.markOlderEpisodesPlayed).toHaveBeenCalledWith(episode);
+    await vi.waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("mark_older_played_done"),
+    );
+  });
+
+  it("is not offered to a guest", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.guest));
+
+    expect(await offeredLabels([episode])).not.toContain("mark_older_played");
   });
 });
 

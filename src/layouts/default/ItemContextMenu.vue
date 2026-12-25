@@ -1243,6 +1243,27 @@ export const getContextMenuItems = async function (
         },
       });
     }
+    // a bare reference does not name its podcast
+    if ("podcast" in item) {
+      contextMenuItems.push({
+        label: "mark_older_played",
+        icon: History,
+        action: () => {
+          eventbus.emit("deleteConfirmationDialog", {
+            title: $t("mark_older_played"),
+            message: $t("mark_older_played_confirm", [item.name]),
+            confirmLabel: $t("mark_played"),
+            destructive: false,
+            onConfirm: () => {
+              // not awaited: the music sources can take a while for a long podcast
+              api.markOlderEpisodesPlayed(item).then((marked) => {
+                toast.success($t("mark_older_played_done", [marked]));
+              });
+            },
+          });
+        },
+      });
+    }
     // mark unplayed: fully played or in-progress items
     if (item.fully_played || item.resume_position_ms) {
       contextMenuItems.push({

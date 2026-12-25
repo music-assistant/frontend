@@ -611,6 +611,7 @@ import {
   type Genre,
   type MediaItem,
   type MediaItemType,
+  type PlaylogUpdate,
   type ProviderInstance,
   ListingType,
   type Track,
@@ -2829,6 +2830,7 @@ onMounted(async () => {
       EventType.MEDIA_ITEM_UPDATED,
       EventType.MEDIA_ITEM_DELETED,
       EventType.MEDIA_ITEM_PLAYED,
+      EventType.PLAYLOG_UPDATED,
     ],
     (evt: EventMessage) => {
       if (evt.event == EventType.MEDIA_ITEM_DELETED) {
@@ -2855,6 +2857,16 @@ onMounted(async () => {
             item.resume_position_ms =
               ((playData["seconds_played"] as number) ?? 0) * 1000;
           }
+        }
+      } else if (evt.event == EventType.PLAYLOG_UPDATED) {
+        const update = evt.data as PlaylogUpdate;
+        // per-user playlog: ignore changes belonging to another user (null = everyone)
+        if (update.userid && update.userid !== store.currentUser?.user_id)
+          return;
+        for (const item of pagedItems.value) {
+          if (item.uri !== update.uri || !itemSupportsPlayLog(item)) continue;
+          item.fully_played = update.fully_played;
+          item.resume_position_ms = update.seconds_played * 1000;
         }
       }
     },

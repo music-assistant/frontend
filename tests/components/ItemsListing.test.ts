@@ -32,6 +32,8 @@ import {
   SortField,
   type Album,
   type EventMessage,
+  type MediaItemType,
+  type PodcastEpisode,
   type ProviderInstance,
   type ProviderManifest,
   type SortOptionInfo,
@@ -48,6 +50,7 @@ import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { genre } from "../fixtures/genre";
 import { playlist } from "../fixtures/playlist";
+import { podcastEpisode } from "../fixtures/podcastEpisode";
 import { track } from "../fixtures/track";
 import { user } from "../fixtures/user";
 
@@ -2230,6 +2233,59 @@ describe("ItemsListing favorite updates", () => {
       true,
       null,
     ]);
+  });
+});
+
+describe("ItemsListing played state updates", () => {
+  beforeEach(() => {
+    eventbus.all.clear();
+    events.listeners.length = 0;
+    mockGetLibraryGenres.mockReset().mockResolvedValue([]);
+    mockSubscribeMulti.mockReset().mockImplementation(events.subscribeMulti);
+    mockSubscribe.mockReset().mockImplementation(events.subscribe);
+    store.prevState = undefined;
+    store.currentUser = user();
+  });
+
+  afterEach(() => {
+    store.currentUser = undefined;
+  });
+
+  it.each([
+    { whose: "the user", userid: user().user_id, played: [true, false] },
+    { whose: "every user", userid: null, played: [true, false] },
+    { whose: "another user", userid: "other", played: [false, false] },
+  ])("follows a change for $whose", async ({ userid, played }) => {
+    const listing = mountListingRaw({
+      loadPagedData: vi
+        .fn()
+        .mockResolvedValue([
+          podcastEpisode({ item_id: "1" }),
+          podcastEpisode({ item_id: "2" }),
+        ]),
+    });
+    await flushPromises();
+
+    const event = {
+      event: EventType.PLAYLOG_UPDATED,
+      object_id: "library://podcast_episode/1",
+      data: {
+        uri: "library://podcast_episode/1",
+        media_type: MediaType.PODCAST_EPISODE,
+        fully_played: true,
+        seconds_played: 0,
+        userid,
+      },
+    };
+    for (const [types, handler] of mockSubscribeMulti.mock.calls) {
+      if (types.includes(event.event)) handler(event);
+    }
+
+    expect(
+      rows(listing).map(
+        (item) => (item as MediaItemType as PodcastEpisode).fully_played,
+      ),
+    ).toEqual(played);
   });
 });
 
