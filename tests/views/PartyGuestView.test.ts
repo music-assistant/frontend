@@ -3,15 +3,19 @@ import PartyResultItem from "@/components/party/PartyResultItem.vue";
 import MediaSearch from "@/components/MediaSearch.vue";
 import api from "@/plugins/api";
 import {
+  type Artist,
   MediaType,
   type PartyConfig,
   type Track,
 } from "@/plugins/api/interfaces";
 import PartyGuestView from "@/views/PartyGuestView.vue";
+import guestSource from "@/views/PartyGuestView.vue?raw";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { toast } from "vue-sonner";
+import { artist } from "../fixtures/artist";
+import { styleBlocks } from "../styles/cascade";
 
 // Views left mounted keep their listeners and watchers running into later tests
 enableAutoUnmount(afterEach);
@@ -54,6 +58,12 @@ const rateState = await vi.hoisted(async () => {
     skipSongTokens: ref(0),
     consumeSkipSongToken: vi.fn(),
   };
+});
+
+// shared so tests can drill into an artist
+const artistState = await vi.hoisted(async () => {
+  const { ref } = await import("vue");
+  return { selectedArtist: ref<Artist | null>(null) };
 });
 
 // shared so tests can set the party config before mounting the view
@@ -131,7 +141,7 @@ vi.mock("@/composables/guest/useGuestQueue", () => ({
 
 vi.mock("@/composables/guest/useGuestArtistTracks", () => ({
   useGuestArtistTracks: () => ({
-    selectedArtist: ref(null),
+    selectedArtist: artistState.selectedArtist,
     artistTracks: ref([]),
     loadingArtistTracks: ref(false),
     selectArtist: vi.fn(),
@@ -573,5 +583,53 @@ describe("PartyGuestView skip voting", () => {
 
       expect(skipCalls()).toBe(0);
     });
+  });
+});
+
+// happy-dom does no layout, so these pin the classes the spacing is built
+// from; the resulting gaps were measured in a real browser
+describe("PartyGuestView section spacing", () => {
+  beforeEach(() => {
+    artistState.selectedArtist.value = null;
+  });
+
+  it("spaces an artist's tracks from the search", () => {
+    artistState.selectedArtist.value = artist({ name: "Kylie Minogue" });
+
+    const view = mountViewRaw();
+
+    expect(view.get(".results-section").classes()).toContain("mt-4");
+  });
+
+  it("spaces a picked track from the search and sizes it to its card", async () => {
+    const view = mountViewRaw();
+    await flushPromises();
+
+    view.findComponent(MediaSearch).vm.$emit("select", trackFixture());
+    await flushPromises();
+
+    const picked = view.get(".picked-track-section");
+    expect(picked.classes()).toContain("mt-4");
+    expect(picked.classes()).toContain("flex-none");
+  });
+
+  // the results open 1rem below the search, so the header has to keep the same
+  // 1rem under it at every width or the bar sits off-centre between the two
+  it("keeps the section header's bottom margin at every width", () => {
+    const styles = document.createElement("style");
+    styles.textContent = styleBlocks(guestSource).join("\n");
+    document.head.appendChild(styles);
+
+    const margins = [...(styles.sheet?.cssRules ?? [])]
+      .flatMap((rule) =>
+        rule instanceof CSSMediaRule ? [...rule.cssRules] : [rule],
+      )
+      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
+      .filter((rule) => rule.selectorText === ".section-header")
+      .map((rule) => rule.style.getPropertyValue("margin-bottom"))
+      .filter((margin) => margin !== "");
+    styles.remove();
+
+    expect(margins).toEqual(["1rem"]);
   });
 });

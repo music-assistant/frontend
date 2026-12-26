@@ -35,8 +35,11 @@ import type {
   RouteLocationRaw,
 } from "vue-router";
 
+/** A provider type the Catalog may offer; sign-in methods have a settings page only. */
+export type CatalogProviderType = Exclude<ProviderType, ProviderType.AUTH>;
+
 export interface CatalogType {
-  type: ProviderType;
+  type: CatalogProviderType;
   // the plural name, as the settings page of the type is called
   label: string;
   // the name of one of them, as a card shows it
@@ -93,7 +96,8 @@ export const FEATURE_REQUESTS_URL =
   "https://github.com/orgs/music-assistant/discussions/categories/feature-requests-and-ideas";
 
 export interface AddRestrictions {
-  // only these types, when set
+  // only these types, when set; a type the Catalog does not offer has to be
+  // named here to be offered
   types?: readonly ProviderType[];
   // only providers that allow more than one instance
   multiInstanceOnly?: boolean;
@@ -142,7 +146,7 @@ export interface CatalogFilter {
  *
  * @param type - A provider type, or any string read from a route.
  */
-export const isCatalogType = (type: unknown): type is ProviderType =>
+export const isCatalogType = (type: unknown): type is CatalogProviderType =>
   CATALOG_TYPES.some((item) => item.type === type);
 
 /** The Catalog type of a provider type, or undefined for one the Catalog does not offer. */
@@ -174,8 +178,8 @@ export const catalogEntriesOfType = (
 
 /**
  * Whether a provider can be set up at all within the given restrictions. A
- * provider that ships with the server, a retired one and a type the Catalog
- * does not offer never can.
+ * provider that ships with the server and a retired one never can, and one of a
+ * type the Catalog does not offer only when the restrictions name that type.
  *
  * @param manifest - The manifest of the provider.
  * @param restrictions - What the user may add.
@@ -188,8 +192,8 @@ export const isOfferable = (
   // a deprecated provider is retired: it can no longer be set up, even though
   // it is no longer builtin
   manifest.stage !== ProviderStage.DEPRECATED &&
-  isCatalogType(manifest.type) &&
-  (!restrictions.types || restrictions.types.includes(manifest.type)) &&
+  (restrictions.types?.includes(manifest.type) ??
+    isCatalogType(manifest.type)) &&
   (!restrictions.multiInstanceOnly || manifest.multi_instance) &&
   (!restrictions.selfServiceOnly || isSelfServiceProvider(manifest)) &&
   (!restrictions.audioSourceOnly || isAudioSourcePlugin(manifest)) &&
@@ -351,7 +355,9 @@ export const CATALOG_LABEL_QUERY = "label";
 
 /** A view of the Catalog: the Discover tab, the tab of one type, or what is set up. */
 export type CatalogTab =
-  typeof CATALOG_DISCOVER_TAB | typeof CATALOG_INSTALLED_TAB | ProviderType;
+  | typeof CATALOG_DISCOVER_TAB
+  | typeof CATALOG_INSTALLED_TAB
+  | CatalogProviderType;
 
 /**
  * The Catalog view a route query opens: the Installed view for `view=installed`,
@@ -363,7 +369,7 @@ export type CatalogTab =
  */
 export const getCatalogTab = (
   query: LocationQuery,
-  types: readonly ProviderType[],
+  types: readonly CatalogProviderType[],
 ): CatalogTab => {
   if (query.view === CATALOG_INSTALLED_TAB) return CATALOG_INSTALLED_TAB;
   const type = String(query.types ?? "").split(",")[0];

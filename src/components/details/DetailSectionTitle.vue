@@ -7,14 +7,14 @@
     @click.capture="swallowClickAfterHold"
   >
     <h2
-      class="m-0 overflow-hidden text-[22px] font-bold tracking-[-0.4px] text-ellipsis whitespace-nowrap text-[color:rgb(var(--v-theme-on-background))] max-[769px]:text-[19px]"
+      class="m-0 overflow-hidden text-[22px] font-bold tracking-[-0.4px] text-ellipsis whitespace-nowrap text-foreground max-[769px]:text-[19px]"
     >
       {{ title }}
     </h2>
     <slot />
     <span
       v-if="meta"
-      class="detail-section-title__meta text-[13px] whitespace-nowrap text-[color:rgba(var(--v-theme-on-surface),0.6)]"
+      class="detail-section-title__meta text-[13px] whitespace-nowrap text-foreground/60"
     >
       {{ meta }}
     </span>

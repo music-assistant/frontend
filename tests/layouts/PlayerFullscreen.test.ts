@@ -964,7 +964,7 @@ describe("PlayerFullscreen overflow menu", () => {
     });
 
     expect(rendered.findAll("svg")).toHaveLength(icons.length);
-    expect(rendered.find(".v-icon").exists()).toBe(false);
+    expect(rendered.find(".mdi").exists()).toBe(false);
     rendered.unmount();
   });
 });

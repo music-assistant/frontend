@@ -141,7 +141,13 @@ import type {
   MusicQuizTriviaConfig,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { getMusicQuizDifficultyOptions } from "@/helpers/music_quiz";
-import { $t, canonicalizeLocale, getLocaleOptions, i18n } from "@/plugins/i18n";
+import {
+  $t,
+  AVAILABLE_LOCALES,
+  canonicalizeLocale,
+  getLocaleOptions,
+  i18n,
+} from "@/plugins/i18n";
 import { computed, ref } from "vue";
 
 const MIN_ROUNDS = 1;
@@ -166,7 +172,7 @@ const rulesValid = computed(() =>
   ),
 );
 const languageOptions = computed(() =>
-  getLocaleOptions(i18n.global.availableLocales, i18n.global.locale.value),
+  getLocaleOptions(AVAILABLE_LOCALES, i18n.global.locale.value),
 );
 const difficultyOptions = computed(() => getMusicQuizDifficultyOptions());
 const difficultyLabel = computed(

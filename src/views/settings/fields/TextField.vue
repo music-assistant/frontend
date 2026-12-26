@@ -17,7 +17,7 @@
         :disabled="disabled"
         :required="required"
         :aria-invalid="error ? true : undefined"
-        :aria-describedby="error ? errorId : undefined"
+        :aria-describedby="describedBy"
         @update:model-value="onInput"
         @blur="onBlur"
       />
@@ -58,6 +58,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import type { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { Eye, EyeOff, X } from "@lucide/vue";
@@ -91,6 +92,7 @@ const emit = defineEmits<{
 
 const inputId = useId();
 const errorId = useId();
+const describedBy = useDescribedBy(() => [props.error && errorId]);
 
 const inputType = computed(() =>
   props.type === "password" && props.passwordVisible ? "text" : props.type,

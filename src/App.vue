@@ -85,7 +85,13 @@ import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
 import { getDeviceName } from "@/plugins/api/helpers";
 import authManager from "@/plugins/auth";
-import { canonicalizeLocale, i18n, resolveLocale } from "@/plugins/i18n";
+import {
+  AVAILABLE_LOCALES,
+  canonicalizeLocale,
+  i18n,
+  resolveLocale,
+  switchLocale,
+} from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -123,12 +129,17 @@ import {
 } from "@/composables/useFirstRunSetup";
 import { useOnboarding } from "@/composables/useOnboarding";
 import { offerOnboardingSurvey } from "@/composables/useOnboardingSurvey";
+import { offerSeasonalWrap } from "@/composables/useSeasonalWrap";
 
 const router = useRouter();
 // the wizard for a fresh install and the welcome for a new member both open as
 // a modal over the app; opened here, before the app is shown, so a fresh
 // sign-in never flashes the app behind them first
-const { open: openOnboarding, paused: setupPaused } = useOnboarding();
+const {
+  open: openOnboarding,
+  paused: setupPaused,
+  active: onboardingActive,
+} = useOnboarding();
 const { firstRun, awaitingAccount } = useFirstRunSetup();
 
 // A fresh server without Home Assistant sends the browser to its setup page,
@@ -228,6 +239,7 @@ const handleRemoteConnected = async (transport: ITransport) => {
     await api.initialize(transport);
   } catch (error) {
     console.error("[App] Failed to initialize API with transport:", error);
+    loginComponent.value?.handleConnectionError(error);
   }
 };
 
@@ -276,8 +288,13 @@ const handleLocalConnect = async (serverAddress: string) => {
   authManager.setBaseUrl(serverAddress);
   await httpProxyBridge.ensureReady();
   await httpProxyBridge.setTransport(null);
-  await api.initialize(serverAddress);
-  isConnected.value = true;
+  try {
+    await api.initialize(serverAddress);
+    isConnected.value = true;
+  } catch (error) {
+    console.error("[App] Failed to initialize API with address:", error);
+    loginComponent.value?.handleConnectionError(error);
+  }
 };
 
 let initializationCompleted = false;
@@ -395,6 +412,10 @@ const completeInitialization = async (signedInUser?: User) => {
     webPlayer.setBaseUrl(api.baseUrl);
   }
 
+  // The server localizes the state it sends, and much of the app reads its
+  // strings only once, as it is set up, so the user's language goes first.
+  await applyLanguagePreference();
+
   if (!isGuestAccessSession && !isDashboardViewer) {
     // Full initialization for regular users
     await api.fetchState();
@@ -438,6 +459,8 @@ const completeInitialization = async (signedInUser?: User) => {
     openOnboarding();
   } else {
     offerOnboardingSurvey();
+    // a reconnect also ends here while the wizard or the welcome is open again from the settings
+    if (!onboardingActive.value) offerSeasonalWrap();
   }
   // Don't push to any route here - let the router handle navigation naturally
   // from the URL hash. The router config already redirects "/" to "/discover"
@@ -495,17 +518,6 @@ const completeInitialization = async (signedInUser?: User) => {
 onMounted(async () => {
   initGlobalShortcutsSync();
 
-  // TODO: Remove localStorage fallback once migration period is over (language moved to user preferences)
-  const langPref =
-    (store.currentUser?.preferences?.language as string | undefined) ||
-    localStorage.getItem("frontend.settings.language") ||
-    "auto";
-  if (langPref !== "auto") {
-    i18n.global.locale.value = resolveLocale(
-      langPref,
-      Array.from(i18n.global.availableLocales),
-    );
-  }
   applyForceMobileLayout();
   subscribeToDeviceSetting(FORCE_MOBILE_LAYOUT, applyForceMobileLayout);
   applyBrowserMediaControlsEnabled();
@@ -522,16 +534,7 @@ onMounted(async () => {
     (newUser) => {
       if (newUser) {
         setTheme();
-        const userLangPref =
-          (store.currentUser?.preferences?.language as string | undefined) ||
-          localStorage.getItem("frontend.settings.language") ||
-          "auto";
-        if (userLangPref !== "auto") {
-          i18n.global.locale.value = resolveLocale(
-            userLangPref,
-            Array.from(i18n.global.availableLocales),
-          );
-        }
+        void applyLanguagePreference();
       }
     },
   );
@@ -682,6 +685,17 @@ onUnmounted(() => {
 
 function applyForceMobileLayout() {
   store.forceMobileLayout = readDeviceSetting(FORCE_MOBILE_LAYOUT) === "true";
+}
+
+/** Switch to the language the user picked, if any. */
+function applyLanguagePreference(): Promise<void> {
+  // TODO: Remove localStorage fallback once migration period is over (language moved to user preferences)
+  const language =
+    (store.currentUser?.preferences?.language as string | undefined) ||
+    localStorage.getItem("frontend.settings.language") ||
+    "auto";
+  if (language === "auto") return Promise.resolve();
+  return switchLocale(resolveLocale(language, AVAILABLE_LOCALES));
 }
 
 /** Publish the verified user before the authentication watcher runs. */

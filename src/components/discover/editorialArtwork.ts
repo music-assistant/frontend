@@ -16,14 +16,15 @@ type AnyItem = MediaItemType | ItemMapping;
 // home screen). Exported so non-media cards (e.g. AI Radio shows) can use
 // the same fallback treatment.
 export const bannerArtwork = new URL(
-  "@/assets/logo/banner-no-logo.png",
+  "@/assets/logo/banner-no-logo.webp",
   import.meta.url,
 ).href;
 
 export const bannerBackground = `url("${bannerArtwork}") center / cover no-repeat`;
 
 /** Flat tile background for art that should not sit on the banner. */
-export const placeholderBackground = "rgba(var(--v-theme-on-surface), 0.08)";
+export const placeholderBackground =
+  "color-mix(in srgb, var(--foreground) 8%, transparent)";
 
 /**
  * Resolve the real cover-art URL for a media item, falling back to the MA
