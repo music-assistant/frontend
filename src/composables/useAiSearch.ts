@@ -52,6 +52,8 @@ export function useAiSearch(options: AiSearchOptions) {
   const line = ref<AiSearchLine>();
   // the text the AI last put in the search box
   const suggestedText = ref<string>();
+  // the typed text that suggestion stands for
+  let describedText = "";
   // guards late answers: bumped when what the answer was asked for is gone
   let contextId = 0;
 
@@ -79,7 +81,8 @@ export function useAiSearch(options: AiSearchOptions) {
   };
 
   const searchWithAi = async function () {
-    const typedText = query.value;
+    // the AI's own suggestion in the box stands for the text the user typed
+    const typedText = isSuggestedText.value ? describedText : query.value;
     if (requesting.value || !canSearch(typedText)) return;
     const askedContextId = contextId;
     requesting.value = true;
@@ -131,6 +134,7 @@ export function useAiSearch(options: AiSearchOptions) {
     current: AISearchSuggestion,
   ) {
     suggestedText.value = current.search_query;
+    describedText = typedText;
     query.value = current.search_query;
     search();
     // last, as the new text and the search each dismiss the line

@@ -2214,6 +2214,24 @@ describe("CommandCenter AI search", () => {
     wrapper.unmount();
   });
 
+  it("asks about the typed text again from the AI's own suggestion", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    await aiButtons(wrapper)[0].trigger("click");
+    await flushPromises();
+
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledTimes(2);
+    expect(state.aiSuggestionsSpy).toHaveBeenLastCalledWith(TYPED, undefined);
+    expect(inputText(wrapper)).toBe(HEART.search_query);
+    expect(lineButton(wrapper, `ai_search_instead(${TYPED})`).exists()).toBe(
+      true,
+    );
+
+    wrapper.unmount();
+  });
+
   it("sends the media type of the chosen chip and leaves the chip as it is", async () => {
     state.aiSuggestionsSpy.mockResolvedValue([HEART]);
     state.aiInfoSpy.mockResolvedValue(AI_INFO);

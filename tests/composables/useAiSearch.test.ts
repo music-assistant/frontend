@@ -239,6 +239,26 @@ describe("useAiSearch search", () => {
     expect(line.value).toBeUndefined();
   });
 
+  it("asks about the typed text again with the AI's suggestion in the box", async () => {
+    const { query, line, searchWithAi, dismissLine } = await setupTyped();
+    await searchWithAi();
+    expect(query.value).toBe(TITANIC.search_query);
+
+    await searchWithAi();
+
+    expect(mocks.getSuggestions).toHaveBeenCalledTimes(2);
+    expect(mocks.getSuggestions).toHaveBeenLastCalledWith(TYPED, undefined);
+    expect(line.value).toMatchObject({ kind: "searched", typedText: TYPED });
+
+    // also when the line with the way back is gone
+    dismissLine();
+    await searchWithAi();
+
+    expect(mocks.getSuggestions).toHaveBeenCalledTimes(3);
+    expect(mocks.getSuggestions).toHaveBeenLastCalledWith(TYPED, undefined);
+    expect(line.value).toMatchObject({ kind: "searched", typedText: TYPED });
+  });
+
   it("keeps the typed text when there is no suggestion", async () => {
     mocks.getSuggestions.mockResolvedValue([]);
     const { query, line, searches, searchWithAi } = await setupTyped();
