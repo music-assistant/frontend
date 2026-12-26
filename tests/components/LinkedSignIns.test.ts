@@ -3,15 +3,18 @@ import { ApiCommandError, type MusicAssistantApi } from "@/plugins/api";
 import {
   type AuthProvider,
   AuthProviderType,
+  type User,
   type UserIdentity,
 } from "@/plugins/api/interfaces";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
+import { user } from "../fixtures/user";
 
 const mocks = vi.hoisted(() => ({
   getUserIdentities: vi.fn<MusicAssistantApi["getUserIdentities"]>(),
   startLink: vi.fn(),
+  store: { currentUser: undefined as User | undefined },
   toast: { success: vi.fn(), error: vi.fn() },
   unlinkIdentity: vi.fn<MusicAssistantApi["unlinkIdentity"]>(),
   useLinkSignIn: vi.fn(),
@@ -24,6 +27,7 @@ vi.mock("@/plugins/api", async () => ({
     unlinkIdentity: mocks.unlinkIdentity,
   },
 }));
+vi.mock("@/plugins/store", () => ({ store: mocks.store }));
 vi.mock("@/composables/useLinkSignIn", () => ({
   useLinkSignIn: mocks.useLinkSignIn,
 }));
@@ -107,6 +111,7 @@ function rows(wrapper: Awaited<ReturnType<typeof mountCard>>) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.store.currentUser = user({ has_password: true });
   vi.spyOn(console, "error").mockImplementation(() => {});
   mocks.getUserIdentities.mockResolvedValue([
     oidcAccount,
@@ -116,6 +121,26 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("the description of the card", () => {
+  it("speaks of the password of a user who has one", async () => {
+    const wrapper = await mountCard();
+
+    expect(wrapper.get('[data-slot="card-description"]').text()).toBe(
+      "auth.linked_sign_ins.description",
+    );
+  });
+
+  it("speaks of no password to a user without one", async () => {
+    mocks.store.currentUser = user({ has_password: false });
+
+    const wrapper = await mountCard();
+
+    expect(wrapper.get('[data-slot="card-description"]').text()).toBe(
+      "auth.linked_sign_ins.description_no_password",
+    );
+  });
 });
 
 describe("the list of linked sign-ins", () => {
@@ -196,7 +221,10 @@ describe("unlinking a sign-in", () => {
       .trigger("click");
     await flushPromises();
 
-    expect(mocks.unlinkIdentity).toHaveBeenCalledExactlyOnceWith("identity-1");
+    expect(mocks.unlinkIdentity).toHaveBeenCalledExactlyOnceWith(
+      "identity-1",
+      undefined,
+    );
     expect(mocks.toast.success).toHaveBeenCalledWith(
       "auth.linked_sign_ins.unlinked",
     );
