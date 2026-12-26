@@ -448,6 +448,7 @@ import { api, ConnectionLostError, ConnectionState } from "@/plugins/api";
 import type { User } from "@/plugins/api/interfaces";
 import {
   clearGuestSessionEnded,
+  clearPendingGuestAuth,
   DASHBOARD_VIEWER_PATH_STORAGE_KEY,
   getGuestSessionEnded,
   GUEST_REMOTE_ID_STORAGE_KEY,
@@ -455,6 +456,7 @@ import {
   type GuestSessionKind,
   PENDING_JOIN_CODE_STORAGE_KEY,
   PENDING_JOIN_TYPE_STORAGE_KEY,
+  setPendingGuestAuth,
 } from "@/helpers/guest_session";
 import {
   connectDashboardViewer,
@@ -463,6 +465,25 @@ import {
   type DashboardConnectors,
   getDashboardConnectionTarget,
 } from "@/helpers/dashboard_connection";
+import {
+  getRememberedDashboardConnection,
+  getStoredRemoteId,
+  getStoredServerAddress,
+  promoteGuestConnectionContext,
+  rememberDashboardConnection,
+  rememberRemoteId,
+  rememberServerAddress,
+  STORAGE_KEY_REMOTE_ID,
+} from "@/helpers/remembered_connection";
+import {
+  buildWebSocketUrl,
+  getWebSocketUrlFromLocation,
+} from "@/helpers/server_address";
+import {
+  connectRemote,
+  tryConnect,
+  waitForApiConnection,
+} from "@/helpers/server_connection";
 import { sanitizeDashboardViewerPath } from "@/helpers/dashboard_viewer_access";
 import {
   listenForExternalLogin,
@@ -486,7 +507,6 @@ import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { until } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { QrcodeStream } from "vue-qrcode-reader";
 import { useRouter } from "vue-router";
@@ -494,10 +514,6 @@ import { TriangleAlert } from "@lucide/vue";
 
 const { t } = useI18n();
 const router = useRouter();
-
-// Storage keys
-const STORAGE_KEY_SERVER_ADDRESS = "mass_server_address";
-const STORAGE_KEY_REMOTE_ID = "mass_remote_id";
 
 // Props and emits
 const emit = defineEmits<{
@@ -714,83 +730,6 @@ const guestSessionEndedMessage = computed(() => {
     "Ask the host to share the party link or QR code again to rejoin.",
   );
 });
-
-/**
- * Build WebSocket URL from current page URL
- */
-const getWebSocketUrlFromLocation = (): string => {
-  const loc = window.location;
-  const protocol = loc.protocol === "https:" ? "wss:" : "ws:";
-  // Remove any trailing slash and hash
-  const basePath = loc.pathname.replace(/\/$/, "").split("#")[0];
-  // Don't add /ws if already present
-  if (basePath.endsWith("/ws")) {
-    return `${protocol}//${loc.host}${basePath}`;
-  }
-  return `${protocol}//${loc.host}${basePath}/ws`;
-};
-
-/**
- * Build WebSocket URL from a server address
- */
-const buildWebSocketUrl = (address: string): string => {
-  try {
-    const url = new URL(address);
-    const protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    const basePath = url.pathname.replace(/\/$/, "");
-    // Don't add /ws if already present
-    if (basePath.endsWith("/ws")) {
-      return `${protocol}//${url.host}${basePath}`;
-    }
-    return `${protocol}//${url.host}${basePath}/ws`;
-  } catch {
-    // If it's not a valid URL, try to build one
-    const cleanAddress = address.replace(/\/$/, "");
-    if (cleanAddress.startsWith("ws://") || cleanAddress.startsWith("wss://")) {
-      return cleanAddress.endsWith("/ws") ? cleanAddress : `${cleanAddress}/ws`;
-    }
-    const protocol = cleanAddress.startsWith("https://") ? "wss:" : "ws:";
-    const host = cleanAddress.replace(/^https?:\/\//, "");
-    // Check if host already has /ws
-    if (host.endsWith("/ws")) {
-      return `${protocol}//${host}`;
-    }
-    return `${protocol}//${host}/ws`;
-  }
-};
-
-/**
- * Try to connect to a WebSocket URL with timeout
- */
-const tryConnect = async (
-  wsUrl: string,
-  timeoutMs: number = 5000,
-): Promise<boolean> => {
-  console.debug(`[Login] Trying to connect to: ${wsUrl}`);
-
-  return new Promise((resolve) => {
-    const ws = new WebSocket(wsUrl);
-    const timeout = setTimeout(() => {
-      ws.close();
-      resolve(false);
-    }, timeoutMs);
-
-    ws.onopen = () => {
-      clearTimeout(timeout);
-      ws.close();
-      resolve(true);
-    };
-
-    ws.onerror = () => {
-      clearTimeout(timeout);
-      resolve(false);
-    };
-
-    ws.onclose = () => {
-      clearTimeout(timeout);
-    };
-  });
-};
 
 type StoredTokenAuthResult =
   "authenticated" | "failed" | "guest-session-ended" | "reloading";
@@ -1079,98 +1018,6 @@ const dismissGuestSessionEnded = () => {
 };
 
 type PendingGuestAuthResult = "none" | "authenticated" | "failed";
-
-const clearPendingGuestAuth = () => {
-  sessionStorage.removeItem(PENDING_JOIN_CODE_STORAGE_KEY);
-  sessionStorage.removeItem(PENDING_JOIN_TYPE_STORAGE_KEY);
-};
-
-const setPendingGuestAuth = (code: string, type: "local" | "remote") => {
-  sessionStorage.setItem(PENDING_JOIN_CODE_STORAGE_KEY, code);
-  sessionStorage.setItem(PENDING_JOIN_TYPE_STORAGE_KEY, type);
-};
-
-function hasGuestConnectionContext(): boolean {
-  return (
-    authManager.isGuestAccessSession() ||
-    authManager.isDashboardViewer() ||
-    sessionStorage.getItem(PENDING_JOIN_CODE_STORAGE_KEY) !== null ||
-    new URLSearchParams(window.location.search).has("join") ||
-    new URLSearchParams(window.location.search).has("dashboard")
-  );
-}
-
-function rememberServerAddress(address: string): void {
-  if (hasGuestConnectionContext()) {
-    sessionStorage.setItem(GUEST_SERVER_ADDRESS_STORAGE_KEY, address);
-    return;
-  }
-  localStorage.setItem(STORAGE_KEY_SERVER_ADDRESS, address);
-}
-
-function rememberRemoteId(remoteId: string): void {
-  if (hasGuestConnectionContext()) {
-    sessionStorage.setItem(GUEST_REMOTE_ID_STORAGE_KEY, remoteId);
-    return;
-  }
-  localStorage.setItem(STORAGE_KEY_REMOTE_ID, remoteId);
-}
-
-function getStoredServerAddress(): string | null {
-  if (hasGuestConnectionContext()) {
-    const guestAddress = sessionStorage.getItem(
-      GUEST_SERVER_ADDRESS_STORAGE_KEY,
-    );
-    if (guestAddress) return guestAddress;
-  }
-  return localStorage.getItem(STORAGE_KEY_SERVER_ADDRESS);
-}
-
-function getStoredRemoteId(): string | null {
-  if (hasGuestConnectionContext()) {
-    const guestRemoteId = sessionStorage.getItem(GUEST_REMOTE_ID_STORAGE_KEY);
-    if (guestRemoteId) return guestRemoteId;
-  }
-  return (
-    remoteConnectionManager.getStoredRemoteId() ||
-    localStorage.getItem(STORAGE_KEY_REMOTE_ID)
-  );
-}
-
-function connectRemote(remoteId: string): Promise<ITransport | null> {
-  return hasGuestConnectionContext()
-    ? remoteConnectionManager.connectRemote(remoteId, { remember: false })
-    : remoteConnectionManager.connectRemote(remoteId);
-}
-
-/** Keep where the server was found; only a known local address is picked up after a reload. */
-function rememberDashboardConnection({
-  localUrl,
-  remoteId,
-}: DashboardConnectionTarget): void {
-  if (!localUrl) return;
-  rememberServerAddress(localUrl);
-  if (remoteId) rememberRemoteId(remoteId);
-}
-
-/** Where the dashboard viewer of this tab found its server, for a reload. */
-function getRememberedDashboardConnection(): DashboardConnectionTarget | null {
-  const localUrl = sessionStorage.getItem(GUEST_SERVER_ADDRESS_STORAGE_KEY);
-  if (!authManager.isDashboardViewer() || !localUrl) return null;
-  return {
-    localUrl,
-    remoteId: sessionStorage.getItem(GUEST_REMOTE_ID_STORAGE_KEY),
-  };
-}
-
-function promoteGuestConnectionContext(): void {
-  const guestAddress = sessionStorage.getItem(GUEST_SERVER_ADDRESS_STORAGE_KEY);
-  if (guestAddress) {
-    localStorage.setItem(STORAGE_KEY_SERVER_ADDRESS, guestAddress);
-  }
-  sessionStorage.removeItem(GUEST_SERVER_ADDRESS_STORAGE_KEY);
-  sessionStorage.removeItem(GUEST_REMOTE_ID_STORAGE_KEY);
-}
 
 function cleanGuestJoinUrl(
   urlParams = new URLSearchParams(window.location.search),
@@ -1829,9 +1676,6 @@ const autoConnect = async () => {
   // 5. No auto-connect possible, show selection screen
   step.value = "select-mode";
 };
-
-const waitForApiConnection = async (timeout = 10000): Promise<boolean> =>
-  Boolean(await until(api.serverInfo).toBeTruthy({ timeout }));
 
 /**
  * Set remote ID from a full string (e.g., from localStorage)
