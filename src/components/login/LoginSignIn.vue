@@ -2,10 +2,10 @@
   <!-- Connected server info -->
   <div v-if="serverName" class="mb-4 text-center">
     <Badge
-      class="h-6.5 border-0 bg-green-500/15 px-2.5 font-normal text-green-700 dark:text-green-400"
+      class="h-6.5 max-w-full border-0 bg-green-500/15 px-2.5 font-normal text-green-700 dark:text-green-400"
     >
       <CircleCheck />
-      {{ serverName }}
+      <span class="truncate">{{ serverName }}</span>
     </Badge>
   </div>
 
@@ -47,6 +47,7 @@
                 ? $t('settings.hide_password', 'Hide password')
                 : $t('settings.show_password', 'Show password')
             "
+            @mousedown.prevent
             @click="showPassword = !showPassword"
           >
             <EyeOff v-if="showPassword" class="size-5" />

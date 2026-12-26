@@ -92,6 +92,17 @@ describe("LoginSignIn", () => {
     expect(password.attributes("type")).toBe("password");
   });
 
+  it("keeps the focus in the password field when its toggle is pressed", () => {
+    const wrapper = mountSignIn(filled);
+    const press = new MouseEvent("mousedown", { cancelable: true });
+
+    wrapper
+      .get('button[aria-label="Show password"]')
+      .element.dispatchEvent(press);
+
+    expect(press.defaultPrevented).toBe(true);
+  });
+
   it("focuses the username once, when the form comes into view", async () => {
     const wrapper = mountSignIn();
     const username = wrapper.get('input[autocomplete="username"]').element;
