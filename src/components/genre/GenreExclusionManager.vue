@@ -9,14 +9,13 @@
       :menu-items="toolbarMenuItems"
       @title-clicked="toggleSection"
     />
-    <v-divider />
+    <Separator class="genre-management-separator" />
     <div v-if="sectionExpanded" :class="bodyPadding">
-      <v-list>
+      <ItemGroup>
         <Item
           v-for="genre in exclusions"
           :key="genre.item_id"
           v-hold="(evt: Event) => onHold(evt, genre)"
-          role="listitem"
           class="min-h-10 flex-nowrap gap-0 rounded border-0 p-[7px] pe-0"
           @touchstart.passive="onTouchStart"
           @click.capture="swallowClickAfterHold"
@@ -49,7 +48,7 @@
             </Button>
           </ItemActions>
         </Item>
-      </v-list>
+      </ItemGroup>
     </div>
   </section>
 </template>
@@ -62,8 +61,10 @@ import {
   Item,
   ItemActions,
   ItemContent,
+  ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
+import { Separator } from "@/components/ui/separator";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
 import {
   getEventPosition,
@@ -73,8 +74,8 @@ import { api } from "@/plugins/api";
 import { Genre, MediaType, Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { eventbus } from "@/plugins/eventbus";
-import { ChevronDown, ChevronUp, EllipsisVertical } from "@lucide/vue";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { ChevronDown, ChevronUp, EllipsisVertical, Trash2 } from "@lucide/vue";
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 interface Props {
@@ -140,7 +141,7 @@ const onMenu = (evt: Event, genre: Genre) => {
     items: [
       {
         label: "remove_genre_exclusion",
-        icon: "mdi-delete",
+        icon: markRaw(Trash2),
         action: () => removeExclusion(genre),
         disabled: operationInProgress.value,
       },

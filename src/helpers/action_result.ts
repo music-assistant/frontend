@@ -1,6 +1,7 @@
 // What the user is told after a one-shot action ran: an action button of a
 // settings form, or a menu entry a provider declares.
 import { isCommunityProvider } from "@/helpers/provider_config";
+import { openProviderPage } from "@/helpers/provider_pages";
 import { openActionResultUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type { ConfigActionResult, Player } from "@/plugins/api/interfaces";
@@ -12,15 +13,25 @@ const PROTOCOL_ACTION_SPLITTER = "||protocol||";
 
 /**
  * Show the outcome of a one-shot action: open its url once, and say what
- * happened in its own message or, without one, that it is done.
+ * happened in its own message or, without one, that it is done. A result that
+ * names a path of the provider's own page opens that page instead, with only
+ * its message, if any.
  *
  * @param result - What the action answered, if anything.
  * @param provider - Domain or instance id of the provider that answered, if a provider did.
+ * @param pageInstance - The provider instance whose page the result may open;
+ *   without one, a page in the result is ignored.
  */
 export const showActionResult = (
   result: ConfigActionResult | null,
   provider?: string,
+  pageInstance?: string,
 ) => {
+  if (result?.open_page && pageInstance) {
+    void openProviderPage(pageInstance, result.open_page);
+    if (result.message) toast.success(result.message);
+    return;
+  }
   const title = result?.message || $t("settings.action_completed");
   if (result?.open_url && isRefusedActionUrl(result.open_url, provider)) {
     toast.warning(title, { description: $t("settings.action_link_refused") });

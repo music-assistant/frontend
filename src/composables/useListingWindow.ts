@@ -73,8 +73,7 @@ export function useListingWindow(options: ListingWindowOptions) {
       if (id !== jumpId || listing.isDisposed()) return;
       const el = options.rowElement(index);
       if (el) {
-        scroller.scrollTop +=
-          el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+        el.scrollIntoView({ block: "start", inline: "nearest" });
         return;
       }
       await nextFrame();

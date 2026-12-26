@@ -58,9 +58,7 @@ defineOptions({
 });
 
 const updateAvailable = ref(false);
-const { total, setTotal, loadTotal } = useListingTotal(
-  store.libraryPlaylistsCount,
-);
+const { total, setTotal, loadTotal } = useListingTotal();
 const extraMenuItems = ref<ToolBarMenuItem[]>([]);
 const listingRef = ref<InstanceType<typeof ItemsListing>>();
 
@@ -83,10 +81,6 @@ const loadItems = async function (params: LoadDataParams) {
 };
 
 const setTotals = async function (params: LoadDataParams) {
-  if (!params.favoritesOnly && !params.provider) {
-    setTotal(store.libraryPlaylistsCount);
-    return;
-  }
   // When provider filter is active, we can't get accurate count from the count endpoint
   // The total will be determined by the actual results returned
   if (params.provider && params.provider.length > 0) {

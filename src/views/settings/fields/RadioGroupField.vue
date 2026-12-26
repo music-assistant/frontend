@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import type {
   ConfigValueOption,
   ConfigValueType,
@@ -7,6 +8,7 @@ import type {
 import { CircleCheck } from "@lucide/vue";
 import { computed, useId } from "vue";
 import AdvancedTag from "./AdvancedTag.vue";
+import FieldHelp from "./FieldHelp.vue";
 
 const props = defineProps<{
   label: string;
@@ -27,6 +29,7 @@ const COMPACT_COLUMNS: Readonly<Record<number, string>> = {
 const MANY_COMPACT_COLUMNS = "grid-cols-2 @md:grid-cols-4";
 
 const labelId = useId();
+const describedBy = useDescribedBy();
 
 const optionTitle = (option: ConfigValueOption) =>
   option.title?.toString() || option.value?.toString() || "";
@@ -61,15 +64,18 @@ const onPick = (option: ConfigValueOption) => {
       v-if="label"
       :id="labelId"
       class="text-muted-foreground flex items-center gap-1.5 text-sm"
+      data-field-label
     >
       <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />
     </span>
+    <FieldHelp />
     <!-- toggle buttons, not radios: a radio is picked by moving onto it with an arrow
          key, and a step that submits on pick must only go on when an option is pressed -->
     <div
       role="group"
       :aria-labelledby="label ? labelId : undefined"
+      :aria-describedby="describedBy"
       :class="compact ? ['grid gap-2', compactColumns] : 'flex flex-col gap-2'"
       :data-layout="compact ? 'compact' : 'stacked'"
     >

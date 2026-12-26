@@ -159,6 +159,7 @@
 </template>
 
 <script setup lang="ts">
+import MenuItemIcon from "@/components/MenuItemIcon.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
 import {
   DropdownMenu,
@@ -174,8 +175,7 @@ import { ContextMenuDialogEvent, eventbus } from "@/plugins/eventbus";
 import api from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { Check } from "@lucide/vue";
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import { VIcon } from "vuetify/components";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 
 const show = ref<boolean>(false);
 const items = ref<ContextMenuItem[]>([]);
@@ -193,17 +193,6 @@ const reference = computed(() => {
 
 // a modal menu blocks the page behind it; the players menu keeps it clickable
 const modal = computed(() => !store.showPlayersMenu);
-
-const MenuItemIcon = (props: { icon?: string | Component; size?: number }) => {
-  if (!props.icon) return null;
-  return typeof props.icon === "string"
-    ? h(VIcon, {
-        icon: props.icon,
-        size: props.size ?? 20,
-        class: "shrink-0",
-      })
-    : h(props.icon, { class: "size-5 shrink-0 scale-90" });
-};
 
 const playerSubItems = computed<ContextMenuItem[]>(() => {
   const sortedPlayers = Object.values(api.players)
@@ -391,6 +380,7 @@ import {
 } from "@/helpers/favorites";
 import { genresShareTaxonomy } from "@/helpers/genreTaxonomy";
 import { backFromMediaDetails } from "@/helpers/navigation";
+import { readGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { openExternalItem } from "@/helpers/open_external_item";
 import {
@@ -490,7 +480,6 @@ import {
   ThumbsDown,
   Trash2,
 } from "@lucide/vue";
-import type { Component } from "vue";
 
 // The item type lives in a plain .ts module (editor-friendly); re-exported
 // here for convenience since most consumers already import from this file.
@@ -1209,18 +1198,20 @@ export const getContextMenuItems = async function (
     }
   }
   // add to playlist action (an item nothing can play has no place in one)
+  const availableItems = items.filter(itemIsAvailable) as MediaItemType[];
   if (
     canEditLibrary &&
-    canAddToPlaylist(firstItem) &&
-    itemIsAvailable(firstItem)
+    availableItems.length &&
+    canAddToPlaylist(availableItems[0])
   ) {
     contextMenuItems.push({
       label: "add_playlist",
       labelArgs: [],
       action: () => {
         eventbus.emit("playlistdialog", {
-          items: items.filter(itemIsAvailable) as MediaItemType[],
+          items: availableItems,
           parentItem: parentItem,
+          unavailableCount: items.length - availableItems.length,
         });
       },
       icon: PlusCircle,
@@ -1561,7 +1552,8 @@ export const getContextMenuItems = async function (
       (i) => i.media_type === MediaType.GENRE && i.provider === "library",
     ) &&
     genresShareTaxonomy(items.map((i) => (i as Genre).content_type)) &&
-    managesLibrary
+    managesLibrary &&
+    !(await readGenreTagsAsIs())
   ) {
     contextMenuItems.push({
       label: "merge_into",
@@ -1842,6 +1834,7 @@ const runProviderMenuAction = async function (
         uri,
         choice.requiresPlayer ? store.activePlayer?.player_id : undefined,
       ),
+      choice.instanceId,
       choice.instanceId,
     );
   } catch {

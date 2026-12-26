@@ -2,8 +2,8 @@
  * The card's own looks: the muted treatment a release that is not in the
  * library gets (instead of the harsh unavailable one) until a music service is
  * known to have it, the placeholder it
- * falls back to when its cover art can not be loaded, and the played state of
- * an episode.
+ * falls back to when its cover art can not be loaded, the played state of
+ * an episode, and the player a live source belongs to.
  */
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import ArtistIcon from "@/components/icons/ArtistIcon.vue";
@@ -18,6 +18,8 @@ import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { album } from "../../fixtures/album";
 import { artist } from "../../fixtures/artist";
+import { audioSource } from "../../fixtures/audioSource";
+import { player } from "../../fixtures/player";
 import { podcast } from "../../fixtures/podcast";
 import { podcastEpisode } from "../../fixtures/podcastEpisode";
 import { providerInstance } from "../../fixtures/providerInstance";
@@ -252,5 +254,23 @@ describe("EditorialMediaCard", () => {
     const wrapper = mountCard(podcastEpisode({ podcast: show }), true, show);
 
     expect(wrapper.get(".ed-card__sub").text()).toBe("podcast_episode");
+  });
+
+  describe("for a live source", () => {
+    beforeEach(() => {
+      api.players = { linein_wohnen: player({ name: "linein_wohnen" }) };
+    });
+
+    afterEach(() => {
+      api.players = {};
+    });
+
+    it("names the player it belongs to", () => {
+      const wrapper = mountCard(
+        audioSource({ name: "Line-in", owner_player_id: "linein_wohnen" }),
+      );
+
+      expect(wrapper.get(".ed-card__sub").text()).toBe("linein_wohnen");
+    });
   });
 });

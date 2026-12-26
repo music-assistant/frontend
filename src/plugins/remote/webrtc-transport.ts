@@ -193,6 +193,13 @@ export class WebRTCTransport extends BaseTransport {
     }
   }
 
+  /** Open the signaling socket without requesting a session until connect(). */
+  openSignaling(): void {
+    this.signaling.connect().catch(() => {
+      this.signaling.disconnect();
+    });
+  }
+
   disconnect(): void {
     this.intentionalClose = true;
     this.clearReconnectTimer();
@@ -210,8 +217,7 @@ export class WebRTCTransport extends BaseTransport {
       throw new MessageTooLargeError();
     }
     // Chunk only what cannot go whole: an older gateway closes the session on a chunk frame.
-    const limit =
-      this.peerConnection?.sctp?.maxMessageSize ?? DATA_CHANNEL_CHUNK_SIZE;
+    const limit = this.maxMessageSize();
     if (bytes.length <= limit) {
       this.dataChannel.send(data);
       return;
@@ -219,6 +225,11 @@ export class WebRTCTransport extends BaseTransport {
     for (const frame of this.buildChunkFrames(bytes, limit)) {
       this.dataChannel.send(frame);
     }
+  }
+
+  // the largest message the data channel sends whole
+  private maxMessageSize(): number {
+    return this.peerConnection?.sctp?.maxMessageSize ?? DATA_CHANNEL_CHUNK_SIZE;
   }
 
   private buildChunkFrames(bytes: Uint8Array, limit: number): string[] {
@@ -634,11 +645,14 @@ export class WebRTCTransport extends BaseTransport {
    * :param method: HTTP method (GET, POST, etc.)
    * :param path: Request path including query string
    * :param headers: Request headers
+   * :param body: Request body. The whole request has to fit in one message of
+   *   the channel, or it fails with a MessageTooLargeError without being sent.
    */
   async sendHttpProxyRequest(
     method: string,
     path: string,
     headers: Record<string, string> = {},
+    body?: Uint8Array,
   ): Promise<{
     status: number;
     headers: Record<string, string>;
@@ -655,6 +669,18 @@ export class WebRTCTransport extends BaseTransport {
 
     // Generate unique request ID
     const requestId = `req_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
+    const request = JSON.stringify({
+      type: "http-proxy-request",
+      id: requestId,
+      method,
+      path,
+      headers,
+      ...(body && { body: this.bytesToBase64(body) }),
+    });
+    // the gateway never reassembles a proxied request, so it has to go whole
+    if (new TextEncoder().encode(request).length > this.maxMessageSize()) {
+      throw new MessageTooLargeError();
+    }
 
     // Create promise for response
     const responsePromise = new Promise<{
@@ -682,16 +708,7 @@ export class WebRTCTransport extends BaseTransport {
       }, 30000);
     });
 
-    // Send request
-    const request = {
-      type: "http-proxy-request",
-      id: requestId,
-      method,
-      path,
-      headers,
-    };
-
-    channel.send(JSON.stringify(request));
+    channel.send(request);
 
     return responsePromise;
   }

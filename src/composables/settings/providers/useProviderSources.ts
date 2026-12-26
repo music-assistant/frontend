@@ -1,11 +1,7 @@
 import { isOwnMusicSource } from "@/helpers/provider_access";
-import { isBuiltinProvider } from "@/helpers/provider_config";
 import { getFilterLabels, type ProviderLabel } from "@/helpers/provider_labels";
+import { hasAddableProvider, listedProviders } from "@/helpers/provider_list";
 import { confirmProviderRemoval } from "@/helpers/provider_removal";
-import {
-  providerListType,
-  providerSettingsPageId,
-} from "@/helpers/settings_pages";
 import { api } from "@/plugins/api";
 import {
   EventType,
@@ -28,6 +24,12 @@ import { toast } from "vue-sonner";
 // a handful of providers is scanned faster than it is searched
 const MIN_PROVIDERS_FOR_SEARCH = 10;
 
+// the types whose list, while empty, tells what belongs in it
+const EMPTY_STATE_TYPES: readonly ProviderType[] = [
+  ProviderType.MUSIC,
+  ProviderType.AUTH,
+];
+
 export interface ProviderSection {
   key: string;
   label?: string;
@@ -37,7 +39,7 @@ export interface ProviderSection {
 // one list of providers on a settings page
 export interface ProviderList {
   // the list type, as providerListType gives it
-  type: string;
+  type: ProviderType;
   // the search narrowing the list down; empty while the list offers none
   searchQuery: string;
   // the labels the list can be filtered on; none while it offers no filter
@@ -49,15 +51,17 @@ export interface ProviderList {
   filteredProviders: ProviderConfig[];
   sections: ProviderSection[];
   showSearch: boolean;
-  // an empty music list invites a first source of one's own, or tells a viewer
-  // who cannot add any that nothing has been shared yet
-  showMusicEmptyState: boolean;
+  // whether there is a provider of the type to add
+  canAdd: boolean;
+  // an empty list of music sources or sign-in methods invites to add a first
+  // one, or tells a viewer who cannot add any how things stand
+  showEmptyState: boolean;
 }
 
 interface UseProviderSourcesOptions {
   managesAllSources: MaybeRefOrGetter<boolean>;
   // the list type, as providerListType gives it
-  listType: MaybeRefOrGetter<string>;
+  listType: MaybeRefOrGetter<ProviderType>;
   getProviderName: (config: ProviderConfig) => string;
   // what a provider offers
   getLabels: (config: ProviderConfig) => ProviderLabel[];
@@ -171,8 +175,13 @@ export function useProviderSources(options: UseProviderSourcesOptions) {
     },
   );
 
-  function buildList(type: string): ProviderList {
-    const listed = listedProviders(type);
+  function buildList(type: ProviderType): ProviderList {
+    const listed = listedProviders(
+      type,
+      providerConfigs.value,
+      api.providerManifests,
+      toValue(options.managesAllSources),
+    );
     const showSearch = listed.length >= MIN_PROVIDERS_FOR_SEARCH;
     // a search typed before the list shrank below the threshold would keep
     // narrowing it down unseen
@@ -200,28 +209,17 @@ export function useProviderSources(options: UseProviderSourcesOptions) {
         store.currentUser?.user_id,
       ),
       showSearch,
-      showMusicEmptyState:
+      canAdd: hasAddableProvider(
+        type,
+        providerConfigs.value,
+        api.providerManifests,
+      ),
+      showEmptyState:
         loaded.value &&
         filteredProviders.length === 0 &&
         !searchQuery &&
-        type === ProviderType.MUSIC,
+        EMPTY_STATE_TYPES.includes(type),
     };
-  }
-
-  // the providers of a list, before the search narrows them down
-  function listedProviders(type: string): ProviderConfig[] {
-    const managesAll = toValue(options.managesAllSources);
-    return providerConfigs.value.filter((item) => {
-      const manifest = api.providerManifests[item.domain];
-      return (
-        providerListType(item.type, manifest?.provides) === type &&
-        // a provider with a settings page of its own is managed from that page
-        !providerSettingsPageId(item.domain) &&
-        // a provider that ships with the server is not a source anyone chose,
-        // so a member is not shown it among the sources it may use
-        (managesAll || !isBuiltinProvider(manifest))
-      );
-    });
   }
 
   return {

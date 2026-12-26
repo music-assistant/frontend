@@ -84,7 +84,7 @@ describe("getQueueItemMenuItems", () => {
     });
 
     expect(wrapper.findAll("svg")).toHaveLength(items.length);
-    expect(wrapper.find(".v-icon").exists()).toBe(false);
+    expect(wrapper.find(".mdi").exists()).toBe(false);
     wrapper.unmount();
   });
 

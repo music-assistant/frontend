@@ -32,7 +32,8 @@ export async function togglePlayerPower(player: Player): Promise<void> {
  * member the server hands the music to.
  */
 export function passSelectionToRemainingMembers(player: Player): void {
-  if (canTransferGroupPlayback(player)) {
+  // unchecked in the member list, a leader also hands on a stopped queue
+  if (canTransferGroupPlayback(player, { includeStoppedQueue: true })) {
     followPlaybackTransfer(player);
     return;
   }
@@ -56,13 +57,16 @@ function selectRemainingGroupMember(player: Player): void {
   if (memberId) store.activePlayerId = memberId;
 }
 
-function canTransferGroupPlayback(player: Player): boolean {
+function canTransferGroupPlayback(
+  player: Player,
+  { includeStoppedQueue = false } = {},
+): boolean {
   const queue = resolvePlayerQueue(player);
   return (
     player.type !== PlayerType.GROUP &&
     player.synced_to === null &&
     queue !== undefined &&
-    queue.state !== PlaybackState.IDLE &&
+    (includeStoppedQueue || queue.state !== PlaybackState.IDLE) &&
     getAvailableGroupMembers(player).length > 0
   );
 }

@@ -70,7 +70,7 @@
             :aria-label="panelLabel"
             @click="emit('toggle-lyrics')"
           >
-            <MicVocal :class="{ 'mic-singing': lyricsActive }" />
+            <MicVocal />
             <span v-if="showLabel">{{ panelLabel }}</span>
           </Button>
         </TooltipTrigger>
@@ -141,7 +141,7 @@
             :aria-label="$t('autoplay')"
             @click="setAutoplay(!autoplayEnabled)"
           >
-            <AutoplayIcon :active="autoplayEnabled" />
+            <AutoplayIcon />
             <span v-if="showLabel">{{ $t("autoplay") }}</span>
           </Button>
         </TooltipTrigger>
@@ -405,28 +405,5 @@ const openOverlay = () => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-
-/* while the lyrics panel is open the mic gently sways, like it's being sung
-   into */
-.mic-singing {
-  transform-origin: 50% 85%;
-  animation: mic-sway 2.4s ease-in-out infinite;
-}
-
-@keyframes mic-sway {
-  0%,
-  100% {
-    transform: rotate(-8deg);
-  }
-  50% {
-    transform: rotate(8deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mic-singing {
-    animation: none;
-  }
 }
 </style>

@@ -2,9 +2,12 @@ import CommandCenter from "@/components/CommandCenter.vue";
 import { Command } from "@/components/ui/command";
 import { useCommandCenter } from "@/composables/useCommandCenter";
 import type { SearchTarget } from "@/composables/useProgressiveSearch";
+import { ApiCommandError } from "@/plugins/api/errors";
 import {
   ArtistType,
   MediaType,
+  type AISearchInfo,
+  type AISearchSuggestion,
   type Player,
   type PlayerSource,
 } from "@/plugins/api/interfaces";
@@ -36,6 +39,9 @@ const state = vi.hoisted(() => ({
   playBtnSpy: vi.fn(),
   menuBtnSpy: vi.fn(),
   loading: { value: false },
+  aiInfoSpy: vi.fn(),
+  aiSuggestionsSpy: vi.fn(),
+  isPartyGuest: false,
   storeMock: {
     isTouchscreen: false,
     dialogActive: false,
@@ -49,7 +55,12 @@ vi.mock("@/plugins/store", () => ({
 }));
 
 vi.mock("@/plugins/i18n", () => ({
-  $t: (key: string) => key,
+  $t: (key: string, values?: unknown[]) =>
+    values ? `${key}(${values.join(", ")})` : key,
+}));
+
+vi.mock("@/plugins/auth", () => ({
+  authManager: { isPartyGuest: () => state.isPartyGuest },
 }));
 
 vi.mock("@/plugins/router", () => ({ default: { push: vi.fn() } }));
@@ -63,7 +74,12 @@ vi.mock("vue-router", async () => {
 });
 
 vi.mock("@/plugins/api", () => {
-  const apiMock = { players: {}, providers: state.providers };
+  const apiMock = {
+    players: {},
+    providers: state.providers,
+    getAISearchInfo: state.aiInfoSpy,
+    getAISearchSuggestions: state.aiSuggestionsSpy,
+  };
   return { api: apiMock, default: apiMock };
 });
 
@@ -341,6 +357,27 @@ function mountPalette(attachTo?: Element) {
   });
 }
 
+/** The palette on the page with the real listbox, for focus and the enter key. */
+function mountWithRealList() {
+  return mount(CommandCenter, {
+    attachTo: document.body,
+    global: {
+      directives: { hold: {} },
+      stubs: {
+        CommandCenterShell: {
+          components: { Command },
+          props: ["open"],
+          template: '<Command v-if="open"><slot /></Command>',
+        },
+        MediaItemThumb: IconStub,
+        PlayerIcon: IconStub,
+        ProviderIcon: IconStub,
+        Spinner: IconStub,
+      },
+    },
+  });
+}
+
 /** Submit the current query the way the search button does. */
 async function submitSearch(wrapper: ReturnType<typeof mountPalette>) {
   // the button is hidden while scoped to pages, where results filter live
@@ -428,7 +465,10 @@ beforeEach(() => {
   state.storeMock.activePlayerId = undefined;
   state.storeMock.mobileLayout = false;
   state.storeMock.isTouchscreen = false;
+  state.isPartyGuest = false;
   vi.clearAllMocks();
+  state.aiInfoSpy.mockResolvedValue(null);
+  state.aiSuggestionsSpy.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -1948,23 +1988,7 @@ describe("CommandCenter", () => {
   it("lets enter play a live source that loads after a reopen", async () => {
     state.storeMock.activePlayerId = "p1";
     // the real listbox, so the highlight and enter run as in the app
-    const wrapper = mount(CommandCenter, {
-      attachTo: document.body,
-      global: {
-        directives: { hold: {} },
-        stubs: {
-          CommandCenterShell: {
-            components: { Command },
-            props: ["open"],
-            template: '<Command v-if="open"><slot /></Command>',
-          },
-          MediaItemThumb: IconStub,
-          PlayerIcon: IconStub,
-          ProviderIcon: IconStub,
-          Spinner: IconStub,
-        },
-      },
-    });
+    const wrapper = mountWithRealList();
     // vue ignores a handler attached in the same instant as the event, and the
     // clock is frozen here
     const settleClock = () => vi.advanceTimersByTime(1);
@@ -2012,6 +2036,494 @@ describe("CommandCenter", () => {
     // the search is not reset on close, so it is there on the next open
     expect(state.searchSpy).not.toHaveBeenCalledWith("");
     expect(state.storeMock.dialogActive).toBe(false);
+
+    wrapper.unmount();
+  });
+});
+
+describe("CommandCenter AI search", () => {
+  const TYPED = "the theme song of Titanic";
+  const HEART: AISearchSuggestion = {
+    media_type: MediaType.TRACK,
+    name: "My Heart Will Go On",
+    artist: "Céline Dion",
+    search_query: "my heart will go on céline dion",
+  };
+  const SOUNDTRACK: AISearchSuggestion = {
+    media_type: MediaType.ALBUM,
+    name: "Titanic",
+    artist: null,
+    search_query: "titanic soundtrack",
+  };
+
+  const AI_INFO: AISearchInfo = {
+    engine_name: "Gemini",
+    media_types: [MediaType.TRACK, MediaType.ALBUM, MediaType.ARTIST],
+  };
+
+  async function openWithAi(mountWindow = mountPalette) {
+    state.aiInfoSpy.mockResolvedValue(AI_INFO);
+    const wrapper = mountWindow();
+    useCommandCenter().open();
+    await flushPromises();
+    return wrapper;
+  }
+
+  function aiButtons(wrapper: ReturnType<typeof mountPalette>) {
+    return wrapper.findAll('button[title="ai_search_button_tooltip(Gemini)"]');
+  }
+
+  function inputText(wrapper: ReturnType<typeof mountPalette>) {
+    return wrapper.get<HTMLInputElement>('[data-testid="palette-input"]')
+      .element.value;
+  }
+
+  function aiLine(wrapper: ReturnType<typeof mountPalette>) {
+    return wrapper.find('[data-testid="ai-search-line"]');
+  }
+
+  function aiHint(wrapper: ReturnType<typeof mountPalette>) {
+    return wrapper.find('[data-testid="ai-search-hint"]');
+  }
+
+  function lineButton(wrapper: ReturnType<typeof mountPalette>, text: string) {
+    const button = aiLine(wrapper)
+      .findAll("button")
+      .find((candidate) => candidate.text() === text);
+    expect(button, `AI line button "${text}"`).toBeDefined();
+    return button!;
+  }
+
+  /** Type a text without submitting it and click the AI button. */
+  async function searchWithAi(wrapper: ReturnType<typeof mountPalette>) {
+    await wrapper.get('[data-testid="palette-input"]').setValue(TYPED);
+    await aiButtons(wrapper)[0].trigger("click");
+    await flushPromises();
+  }
+
+  it.each<[string, () => void]>([
+    ["there is no AI service", () => {}],
+    [
+      "the server gives an error",
+      () => state.aiInfoSpy.mockRejectedValue(new Error("Invalid command")),
+    ],
+    [
+      "the user is a party guest",
+      () => {
+        state.aiInfoSpy.mockResolvedValue(AI_INFO);
+        state.isPartyGuest = true;
+      },
+    ],
+  ])("shows nothing about AI when %s", async (_, prepare) => {
+    prepare();
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+    await typeQuery(wrapper, "nothing matches this");
+
+    expect(wrapper.text()).toContain("no_content");
+    expect(wrapper.html()).not.toContain("ai_search");
+
+    wrapper.unmount();
+  });
+
+  it("names the AI service on the button and needs a searchable text", async () => {
+    const wrapper = await openWithAi();
+    const [button] = aiButtons(wrapper);
+    expect(button.text()).toBe("ai_search_button");
+    expect(button.attributes("disabled")).toBeDefined();
+
+    await wrapper.get('[data-testid="palette-input"]').setValue("ab");
+    expect(button.attributes("disabled")).toBeUndefined();
+    // typing alone never reaches the AI service
+    expect(state.aiSuggestionsSpy).not.toHaveBeenCalled();
+
+    wrapper.unmount();
+  });
+
+  it("shows the button without a sources menu and not in the pages scope", async () => {
+    state.providerTargets.value = [];
+    const wrapper = await openWithAi();
+    expect(sourcesTrigger(wrapper).exists()).toBe(false);
+    expect(aiButtons(wrapper)).toHaveLength(1);
+
+    await pagesChip(wrapper).trigger("click");
+    expect(aiButtons(wrapper)).toHaveLength(0);
+
+    wrapper.unmount();
+  });
+
+  it.each([MediaType.PLAYLIST, MediaType.GENRE])(
+    "offers no AI for %s, which it can not suggest",
+    async (mediaType) => {
+      const wrapper = await openWithAi();
+      await typeQuery(wrapper, "nothing matches this");
+      expect(aiButtons(wrapper)).toHaveLength(2);
+
+      const chip = wrapper
+        .findAll("button.command-center-chip")
+        .find((candidate) => candidate.text() === `${mediaType}s`)!;
+      await chip.trigger("click");
+      await flushPromises();
+      expect(wrapper.text()).toContain("no_content");
+      expect(aiButtons(wrapper)).toHaveLength(0);
+      expect(aiHint(wrapper).exists()).toBe(false);
+
+      wrapper.unmount();
+    },
+  );
+
+  it("shows the icon alone with a label in the mobile layout", async () => {
+    state.storeMock.mobileLayout = true;
+    const wrapper = await openWithAi();
+
+    const [button] = aiButtons(wrapper);
+    expect(button.text()).toBe("");
+    expect(button.find("svg.lucide-sparkles").exists()).toBe(true);
+    expect(button.attributes("aria-label")).toBe(
+      "ai_search_button_tooltip(Gemini)",
+    );
+
+    wrapper.unmount();
+  });
+
+  it("searches for the first suggestion and offers the others", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledExactlyOnceWith(
+      TYPED,
+      undefined,
+    );
+    expect(inputText(wrapper)).toBe(HEART.search_query);
+    expect(state.searchSpy).toHaveBeenLastCalledWith(HEART.search_query);
+    expect(aiLine(wrapper).text()).toContain(
+      "ai_search_searched_for(My Heart Will Go On, Céline Dion)",
+    );
+    expect(
+      aiLine(wrapper)
+        .findAll("button")
+        .map((button) => button.text()),
+    ).toEqual(["Titanic", `ai_search_instead(${TYPED})`]);
+    // the results of the AI's own search get no second offer
+    expect(aiHint(wrapper).exists()).toBe(false);
+    expect(state.playBtnSpy).not.toHaveBeenCalled();
+
+    wrapper.unmount();
+  });
+
+  it("asks about the typed text again from the AI's own suggestion", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    await aiButtons(wrapper)[0].trigger("click");
+    await flushPromises();
+
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledTimes(2);
+    expect(state.aiSuggestionsSpy).toHaveBeenLastCalledWith(TYPED, undefined);
+    expect(inputText(wrapper)).toBe(HEART.search_query);
+    expect(lineButton(wrapper, `ai_search_instead(${TYPED})`).exists()).toBe(
+      true,
+    );
+
+    wrapper.unmount();
+  });
+
+  it("sends the media type of the chosen chip and leaves the chip as it is", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    state.aiInfoSpy.mockResolvedValue(AI_INFO);
+    const wrapper = mountPalette();
+    useCommandCenter().open({ mediaTypes: [MediaType.ALBUM] });
+    await flushPromises();
+
+    await searchWithAi(wrapper);
+
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledWith(TYPED, [
+      MediaType.ALBUM,
+    ]);
+    expect(wrapper.get('.command-center-chip[data-active="true"]').text()).toBe(
+      "albums",
+    );
+
+    wrapper.unmount();
+  });
+
+  it("searches for another suggestion from its button", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    await lineButton(wrapper, "Titanic").trigger("click");
+    await flushPromises();
+
+    expect(inputText(wrapper)).toBe(SOUNDTRACK.search_query);
+    expect(state.searchSpy).toHaveBeenLastCalledWith(SOUNDTRACK.search_query);
+    expect(aiLine(wrapper).text()).toContain("ai_search_searched_for(Titanic)");
+    expect(
+      lineButton(wrapper, "My Heart Will Go On, Céline Dion").exists(),
+    ).toBe(true);
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledOnce();
+
+    wrapper.unmount();
+  });
+
+  it("searches for the typed text instead", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    await lineButton(wrapper, `ai_search_instead(${TYPED})`).trigger("click");
+    await flushPromises();
+
+    expect(inputText(wrapper)).toBe(TYPED);
+    expect(state.searchSpy).toHaveBeenLastCalledWith(TYPED);
+    expect(aiLine(wrapper).exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it("removes the AI line on another search for the same text", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).exists()).toBe(true);
+
+    await submitSearch(wrapper);
+
+    expect(aiLine(wrapper).exists()).toBe(false);
+    // the text still came from the AI, so it is not offered again
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it("says when the AI found nothing better or did not answer", async () => {
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).text()).toBe("ai_search_no_suggestion");
+    expect(inputText(wrapper)).toBe(TYPED);
+
+    state.aiSuggestionsSpy.mockRejectedValue(new Error("timeout"));
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).text()).toBe("ai_search_failed");
+    expect(state.searchSpy).not.toHaveBeenCalledWith(TYPED);
+
+    wrapper.unmount();
+  });
+
+  it("shows the server's own reason when the AI was not asked", async () => {
+    const reason = "The AI engine is busy. Please try again in a minute.";
+    state.aiSuggestionsSpy.mockRejectedValue(
+      new ApiCommandError(reason, 21, reason),
+    );
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).text()).toBe(reason);
+
+    wrapper.unmount();
+  });
+
+  it("skips a suggestion that is too short to search for", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([
+      { ...HEART, name: "X", artist: null, search_query: "X" },
+      SOUNDTRACK,
+    ]);
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+
+    expect(state.searchSpy).toHaveBeenLastCalledWith(SOUNDTRACK.search_query);
+    expect(aiLine(wrapper).get('[role="status"]').text()).toBe(
+      "ai_search_searched_for(Titanic)",
+    );
+
+    wrapper.unmount();
+  });
+
+  it("announces the text of the AI line without its buttons", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    const status = aiLine(wrapper).get('[role="status"]');
+    expect(status.text()).toContain("ai_search_searched_for");
+    expect(status.findAll("button")).toHaveLength(0);
+
+    wrapper.unmount();
+  });
+
+  describe("with the keyboard", () => {
+    function searchBox(wrapper: ReturnType<typeof mountPalette>) {
+      return wrapper.get<HTMLInputElement>('[data-slot="command-input"]');
+    }
+
+    /** Press a button that was reached with the tab key. */
+    async function pressFocused(button: HTMLElement) {
+      button.focus();
+      expect(document.activeElement).toBe(button);
+      button.click();
+      await flushPromises();
+    }
+
+    /** The palette with the real listbox and the AI line in it. */
+    async function openWithAiLine() {
+      state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+      const wrapper = await openWithAi(mountWithRealList);
+      // vue ignores an event in the same instant its handler was attached
+      vi.advanceTimersByTime(1);
+      await searchBox(wrapper).setValue(TYPED);
+      await aiButtons(wrapper)[0].trigger("click");
+      await flushPromises();
+      return wrapper;
+    }
+
+    it.each(["Titanic", `ai_search_instead(${TYPED})`])(
+      "puts the focus back in the search box after %s",
+      async (label) => {
+        const wrapper = await openWithAiLine();
+
+        await pressFocused(lineButton(wrapper, label).element);
+
+        expect(document.activeElement).toBe(searchBox(wrapper).element);
+
+        wrapper.unmount();
+      },
+    );
+
+    it("puts the focus back in the search box after the button below few results", async () => {
+      state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+      const wrapper = await openWithAi(mountWithRealList);
+      await searchBox(wrapper).setValue(TYPED);
+      await submitSearch(wrapper);
+
+      await pressFocused(aiHint(wrapper).get("button").element);
+
+      expect(document.activeElement).toBe(searchBox(wrapper).element);
+      expect(aiLine(wrapper).exists()).toBe(true);
+
+      wrapper.unmount();
+    });
+
+    it("leaves the focus alone after a tap, which does not focus the button", async () => {
+      const wrapper = await openWithAiLine();
+      (document.activeElement as HTMLElement | null)?.blur();
+
+      lineButton(wrapper, "Titanic").element.click();
+      await flushPromises();
+
+      expect(document.activeElement).not.toBe(searchBox(wrapper).element);
+
+      wrapper.unmount();
+    });
+
+    it("keeps enter on a button of the AI line away from the results", async () => {
+      state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
+      const wrapper = await openWithAiLine();
+      expect(wrapper.find("[data-highlighted]").exists()).toBe(true);
+      vi.advanceTimersByTime(1);
+
+      const enter = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      lineButton(wrapper, "Titanic").element.dispatchEvent(enter);
+      await flushPromises();
+
+      // the browser turns an enter that nobody handled into a click
+      expect(enter.defaultPrevented).toBe(false);
+      expect(state.routerPush).not.toHaveBeenCalled();
+
+      wrapper.unmount();
+    });
+  });
+
+  it("spins while the AI is asked and drops an answer for an older text", async () => {
+    let answer!: (suggestions: AISearchSuggestion[]) => void;
+    state.aiSuggestionsSpy.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+    const [button] = aiButtons(wrapper);
+    expect(button.attributes("disabled")).toBeDefined();
+    expect(button.attributes("aria-busy")).toBe("true");
+
+    await wrapper.get('[data-testid="palette-input"]').setValue("abba");
+    answer([HEART]);
+    await flushPromises();
+
+    expect(inputText(wrapper)).toBe("abba");
+    expect(aiLine(wrapper).exists()).toBe(false);
+    expect(state.searchSpy).not.toHaveBeenCalledWith(HEART.search_query);
+    expect(button.attributes("disabled")).toBeUndefined();
+
+    wrapper.unmount();
+  });
+
+  it("offers the AI below fewer than three results", async () => {
+    const wrapper = await openWithAi();
+
+    await typeQuery(wrapper, "track");
+    expect(wrapper.text()).toContain("no_content");
+    expect(aiHint(wrapper).exists()).toBe(true);
+
+    state.resultsByType[MediaType.TRACK] = [
+      makeTrack("t1", "Track 1"),
+      makeTrack("t2", "Track 2"),
+    ];
+    state.bumpResults();
+    await flushPromises();
+    expect(aiHint(wrapper).exists()).toBe(true);
+
+    state.resultsByType[MediaType.ALBUM] = [
+      { ...makeTrack("a1", "Album 1"), media_type: MediaType.ALBUM },
+    ];
+    state.bumpResults();
+    await flushPromises();
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it("asks the AI from the button below few results", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    const wrapper = await openWithAi();
+    await typeQuery(wrapper, TYPED);
+
+    await aiHint(wrapper).get("button").trigger("click");
+    await flushPromises();
+
+    expect(state.searchSpy).toHaveBeenLastCalledWith(HEART.search_query);
+    expect(aiLine(wrapper).exists()).toBe(true);
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it("offers the AI only for a finished search of media", async () => {
+    const wrapper = await openWithAi();
+    // typed, not submitted
+    await wrapper.get('[data-testid="palette-input"]').setValue("track");
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    state.loading.value = true;
+    await submitSearch(wrapper);
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    state.loading.value = false;
+    await flushPromises();
+    expect(aiHint(wrapper).exists()).toBe(true);
+
+    await pagesChip(wrapper).trigger("click");
+    expect(aiHint(wrapper).exists()).toBe(false);
 
     wrapper.unmount();
   });
