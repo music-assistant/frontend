@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type {
   RoomCorrectionErrorCode,
   RoomCorrectionProfile,
   RoomCorrectionResult,
 } from "@/composables/room-correction/types";
+import api from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
+import { PlayerType } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
 import {
   commandErrorMessage,
@@ -16,6 +18,7 @@ import {
   withKeptRecordings,
   unlessGone,
 } from "./room_correction";
+import { player } from "../../tests/fixtures/player";
 
 const UNKNOWN = "Something went wrong. Try again.";
 
@@ -82,6 +85,40 @@ describe("errorMessage", () => {
       );
     },
   );
+});
+
+describe("the reason a player with more than two channels plays no correction", () => {
+  const CODE = "multi_channel_output";
+  const OUTPUT_TEXT =
+    "Room correction does not play while this speaker's output is 5.1 or 7.1. Set its output channels to stereo to use it.";
+  const SET_TEXT =
+    "Room correction does not play on a player with a center, surround or rear speaker.";
+
+  afterEach(() => {
+    delete api.players["player-1"];
+  });
+
+  it.each([
+    { type: PlayerType.PLAYER, text: OUTPUT_TEXT },
+    { type: PlayerType.MULTI_CHANNEL, text: SET_TEXT },
+  ])("fits a player of type $type", ({ type, text }) => {
+    api.players["player-1"] = player({ player_id: "player-1", type });
+    const err = new ApiCommandError(CODE, 12, undefined, { code: CODE });
+
+    expect(errorMessage(CODE, { player_id: "player-1" })).toBe(text);
+    expect(commandErrorMessage(err, "player-1")).toBe(text);
+  });
+
+  it("leaves the other errors of a set as they are", () => {
+    api.players["player-1"] = player({
+      player_id: "player-1",
+      type: PlayerType.MULTI_CHANNEL,
+    });
+
+    expect(errorMessage("grouped_player", { player_id: "player-1" })).toBe(
+      "This speaker plays in a group. Ungroup it first.",
+    );
+  });
 });
 
 describe("formatFrequency", () => {
