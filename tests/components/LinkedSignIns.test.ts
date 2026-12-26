@@ -256,7 +256,7 @@ describe("linking another sign-in", () => {
 
     expect(wrapper.find('[data-testid="link-sign-in"]').exists()).toBe(false);
     expect(wrapper.get('[data-testid="link-needs-other-address"]').text()).toBe(
-      "auth.linked_sign_ins.link_needs_https",
+      "auth.linked_sign_ins.link_needs_direct_address",
     );
   });
 

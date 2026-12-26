@@ -1490,13 +1490,10 @@ describe("the sign-in method buttons", () => {
 
     await other.trigger("click");
 
-    // the challenge comes from crypto.subtle, which trigger doesn't wait for
-    await vi.waitFor(() =>
-      expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
-        "oidc--abc123",
-        window.location.href,
-        { code_challenge: expect.any(String), redirect_target: "server" },
-      ),
+    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+      "oidc--abc123",
+      window.location.href,
+      { code_challenge: expect.any(String), redirect_target: "server" },
     );
     expect(other.attributes("aria-busy")).toBe("true");
     expect(other.find("[role=status]").exists()).toBe(true);
@@ -1834,8 +1831,6 @@ describe("Home Assistant sign in over Remote Access", () => {
       .findAll("button")
       .find((b) => b.text().includes("Sign in with Home Assistant"));
     await button!.trigger("click");
-    // the challenge comes from crypto.subtle, which flushPromises doesn't wait for
-    await vi.waitFor(() => expect(mocks.startAuthorization).toHaveBeenCalled());
     await flushPromises();
   }
 
@@ -1893,7 +1888,7 @@ describe("Home Assistant sign in over Remote Access", () => {
       "homeassistant",
       `${portal}/`,
       {
-        code_challenge: await createCodeChallenge(pending.verifier),
+        code_challenge: createCodeChallenge(pending.verifier),
         redirect_target: "app",
       },
     );

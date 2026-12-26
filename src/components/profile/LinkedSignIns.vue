@@ -91,7 +91,7 @@
         class="text-muted-foreground m-0 text-sm"
         data-testid="link-needs-other-address"
       >
-        {{ $t("auth.linked_sign_ins.link_needs_https") }}
+        {{ $t("auth.linked_sign_ins.link_needs_direct_address") }}
       </p>
     </CardFooter>
 

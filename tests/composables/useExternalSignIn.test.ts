@@ -263,7 +263,7 @@ describe("starting a sign-in on a direct connection", () => {
       otherProvider.provider_id,
       "https://music.example.com/ma/",
       {
-        code_challenge: await createCodeChallenge(pending.verifier),
+        code_challenge: createCodeChallenge(pending.verifier),
         redirect_target: "server",
       },
     );
@@ -285,22 +285,25 @@ describe("starting a sign-in on a direct connection", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it("keeps the token flow on a plain http page, which has no crypto.subtle", async () => {
+  it("returns with a one-time code to a plain http page, which has no crypto.subtle", async () => {
     vi.spyOn(crypto, "subtle", "get").mockReturnValue(
       undefined as unknown as SubtleCrypto,
     );
-    setLocation("http://192.168.1.2:8095/#/albums");
+    setLocation("http://music.example.com:8095/#/albums");
     const { options, signIn } = setup();
 
     await signIn.startExternalLogin(otherProvider.provider_id);
 
     expect(options.loginError.value).toBeNull();
+    const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY)!);
     expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
       otherProvider.provider_id,
-      "http://192.168.1.2:8095/#/albums",
-      undefined,
+      "http://music.example.com:8095/",
+      {
+        code_challenge: createCodeChallenge(pending.verifier),
+        redirect_target: "server",
+      },
     );
-    expect(sessionStorage.length).toBe(0);
   });
 
   it("keeps the token flow on a page of another scheme", async () => {

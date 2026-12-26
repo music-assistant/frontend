@@ -23,6 +23,9 @@ importers:
       '@mdi/font':
         specifier: 7.4.47
         version: 7.4.47
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
       '@scure/base':
         specifier: ^2.4.0
         version: 2.4.0

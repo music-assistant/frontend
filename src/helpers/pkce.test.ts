@@ -1,8 +1,4 @@
-import {
-  canCreateCodeChallenge,
-  createCodeChallenge,
-  createCodeVerifier,
-} from "./pkce";
+import { createCodeChallenge, createCodeVerifier } from "./pkce";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
@@ -10,9 +6,9 @@ afterEach(() => {
 });
 
 describe("pkce", () => {
-  it("derives the S256 challenge of the RFC 7636 appendix B example", async () => {
+  it("derives the S256 challenge of the RFC 7636 appendix B example", () => {
     expect(
-      await createCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+      createCodeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
     ).toBe("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
   });
 
@@ -23,13 +19,13 @@ describe("pkce", () => {
     expect(createCodeVerifier()).not.toBe(verifier);
   });
 
-  it("can not create a challenge without crypto.subtle", () => {
-    expect(canCreateCodeChallenge()).toBe(true);
-
+  it("creates a challenge on a plain http page, which has no crypto.subtle", () => {
     vi.spyOn(crypto, "subtle", "get").mockReturnValue(
       undefined as unknown as SubtleCrypto,
     );
 
-    expect(canCreateCodeChallenge()).toBe(false);
+    expect(createCodeChallenge("abc")).toBe(
+      "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0",
+    );
   });
 });
