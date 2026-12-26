@@ -1,0 +1,91 @@
+import { api, ApiCommandError } from "@/plugins/api";
+import {
+  type AuthPolicy,
+  EventType,
+  type SignInMethod,
+} from "@/plugins/api/interfaces";
+import { $t } from "@/plugins/i18n";
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { toast } from "vue-sonner";
+
+/**
+ * The sign-in policy of the server, kept up to date while the component that
+ * uses this is on screen.
+ */
+export function useSignInPolicy() {
+  // null until it is loaded, and when this user or server can not read it
+  const policy = ref<AuthPolicy | null>(null);
+  const loading = ref(true);
+  const saving = ref(false);
+  const methods = ref<SignInMethod[]>([]);
+  // the methods the login page can open by itself
+  const browserMethods = computed(() =>
+    methods.value.filter((method) => method.requires_redirect),
+  );
+  let latestLoad = 0;
+
+  /**
+   * Save a change of the policy and tell the user how that went.
+   *
+   * :param changes: The settings to change, the others stay as they are.
+   */
+  const savePolicy = async (
+    changes: Partial<
+      Pick<AuthPolicy, "password_login_enabled" | "auto_launch_provider_id">
+    >,
+  ) => {
+    if (!policy.value || saving.value) return;
+    const { password_login_enabled, auto_launch_provider_id } = {
+      ...policy.value,
+      ...changes,
+    };
+    saving.value = true;
+    try {
+      policy.value = await api.updateAuthPolicy(
+        password_login_enabled,
+        auto_launch_provider_id,
+      );
+      toast.success($t("settings.settings_saved"));
+    } catch (error) {
+      toast.error(
+        (error instanceof ApiCommandError && error.details) ||
+          $t("settings.save_failed"),
+      );
+      // a refusal means that something changed since the policy was loaded
+      await loadPolicy();
+    } finally {
+      saving.value = false;
+    }
+  };
+
+  let unsubscribe: (() => void) | undefined;
+  onMounted(() => {
+    unsubscribe = api.subscribe(
+      EventType.AUTH_SIGNIN_METHODS_UPDATED,
+      () => void loadPolicy(),
+    );
+    void loadPolicy();
+  });
+  onUnmounted(() => unsubscribe?.());
+
+  return { policy, loading, saving, browserMethods, savePolicy };
+
+  async function loadPolicy(): Promise<void> {
+    const load = ++latestLoad;
+    try {
+      // not everyone who gets here can read the policy, so a failure is no news
+      const [loadedPolicy, options] = await Promise.all([
+        api.getAuthPolicy({ suppressGlobalError: true }),
+        api.getSignInOptions({ suppressGlobalError: true }),
+      ]);
+      // a later load knows better
+      if (load !== latestLoad) return;
+      policy.value = loadedPolicy;
+      methods.value = options.methods;
+    } catch (error) {
+      console.warn("Failed to load the sign-in policy:", error);
+    } finally {
+      if (load === latestLoad) loading.value = false;
+    }
+  }
+}

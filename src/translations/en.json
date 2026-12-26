@@ -608,7 +608,25 @@
             "password_note": "Signing in with a username and password is always available.",
             "empty_title": "No other sign-in methods yet",
             "empty": "Add an identity provider, such as Authelia or Google, so people can sign in with an account they already have.",
-            "empty_nothing_to_add": "This server has no sign-in method to add."
+            "empty_nothing_to_add": "This server has no sign-in method to add.",
+            "policy": {
+                "title": "Signing in",
+                "description": "How everyone signs in to this server",
+                "allow_password": "Allow signing in with a username and password",
+                "allow_password_description": "When this is off, people sign in with one of the sign-in methods below. Administrators can always use their password.",
+                "link_admin_first": "You can turn this off once an administrator has linked one of the sign-in methods to their account, in their profile under Security.",
+                "open_security": "Open your security settings",
+                "not_in_force": "Signing in with a password is allowed again for now, because no administrator can sign in with another method.",
+                "confirm_title": "Turn off signing in with a password?",
+                "confirm_message": "People who only have a password can no longer sign in. Apps that only know a username and password, such as the Apple TV app and older versions of the mobile app, only let administrators sign in.",
+                "confirm": "Turn off",
+                "auto_launch": "Open a sign-in method automatically",
+                "auto_launch_description": "The login page goes straight to this sign-in method.",
+                "auto_launch_none": "None",
+                "auto_launch_unavailable": "Not available right now",
+                "login_page_description": "This address always shows the login page, for example to sign in with a password.",
+                "copy_login_page": "Copy the address of the login page"
+            }
         },
         "ai": {
             "title": "AI",
