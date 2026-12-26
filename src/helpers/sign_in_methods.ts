@@ -34,21 +34,29 @@ export const formatMethodChoice = (methods: readonly AuthProvider[]): string =>
   }).format(methods.map((method) => method.name ?? method.provider_id));
 
 /**
- * The sign-in methods a user signs in with next to a password, without the ones
- * the server no longer lists.
+ * The names of what a user signs in with next to a password, without the
+ * sign-in methods the server no longer lists.
  *
  * @param user - The user, as the server listed it.
  * @param methods - The sign-in methods the server listed.
  */
-export const linkedMethods = (
+export const linkedMethodNames = (
   user: User,
   methods: readonly AuthProvider[],
-): AuthProvider[] =>
-  methods.filter(
-    ({ name, provider_id }) =>
-      name && user.login_methods?.includes(provider_id),
-  );
+): string[] =>
+  (user.login_methods ?? []).flatMap((methodId) => {
+    const name =
+      methods.find(({ provider_id }) => provider_id === methodId)?.name ??
+      // the Home Assistant app signs its accounts in without a listed method
+      (methodId === AuthProviderType.HOME_ASSISTANT
+        ? i18n.global.t("settings.home_assistant.title")
+        : undefined);
+    return name ? [name] : [];
+  });
 
-/** Whether the user waits for its first sign-in at an identity provider. */
-export const awaitsFirstSignIn = (user: User): boolean =>
+/**
+ * Whether a sign-in at an identity provider can only find the user by its
+ * email address: nothing signs the user in right now.
+ */
+export const onlyFoundByEmail = (user: User): boolean =>
   !!user.email && user.login_methods?.length === 0;

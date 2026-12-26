@@ -342,8 +342,11 @@ const withoutPassword = computed(() => signInWith.value === "method");
 
 const setSignInWith = (choice: SignInWith) => {
   form.setFieldValue("signInWith", choice);
-  if (choice === "password") return;
   // what the other choice asked for no longer counts, nor holds up the form
+  if (choice === "password") {
+    void form.validateField("email", "change");
+    return;
+  }
   form.resetField("password");
   form.resetField("confirmPassword");
   if (roleRequiresPassword(form.getFieldValue("role"))) {

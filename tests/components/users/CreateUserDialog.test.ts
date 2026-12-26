@@ -225,6 +225,28 @@ describe("CreateUserDialog sign-in choice", () => {
     expect(apiMock.createUser).not.toHaveBeenCalled();
   });
 
+  it("no longer asks for the email address after a switch back to a password", async () => {
+    const wrapper = await mountWithIdentityProvider();
+    await wrapper.get('input[name="username"]').setValue("person");
+    await wrapper.get("#signInWith-method").trigger("click");
+    await submit(wrapper);
+    await wrapper.get("#signInWith-password").trigger("click");
+    await wrapper.get('input[name="password"]').setValue("password123");
+    await wrapper.get('input[name="confirmPassword"]').setValue("password123");
+    await submit(wrapper);
+
+    expect(wrapper.text()).not.toContain("auth.field_required");
+    expect(apiMock.createUser).toHaveBeenCalledExactlyOnceWith(
+      "person",
+      "password123",
+      "user",
+      undefined,
+      undefined,
+      undefined,
+      { suppressGlobalError: true },
+    );
+  });
+
   it("names what the user signs in with", async () => {
     apiMock.getAuthProviders.mockResolvedValue([
       passwordMethod,
