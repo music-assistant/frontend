@@ -1,10 +1,11 @@
 import {
-  awaitsFirstSignIn,
   formatMethodChoice,
   identityProviderMethods,
-  linkedMethods,
+  linkedMethodNames,
+  onlyFoundByEmail,
 } from "@/helpers/sign_in_methods";
 import { AuthProviderType } from "@/plugins/api/interfaces";
+import { i18n } from "@/plugins/i18n";
 import { describe, expect, it } from "vitest";
 import {
   exampleId,
@@ -37,28 +38,36 @@ describe("formatMethodChoice", () => {
   });
 });
 
-describe("linkedMethods", () => {
-  it("finds the methods the user signs in with, without the password", () => {
+describe("linkedMethodNames", () => {
+  it("names the methods the user signs in with, without the password", () => {
     const login_methods = ["password", "homeassistant", "oidc--one"];
 
-    expect(linkedMethods(user({ login_methods }), methods)).toEqual([
-      homeAssistantMethod,
-      exampleId,
+    expect(linkedMethodNames(user({ login_methods }), methods)).toEqual([
+      "Home Assistant",
+      "Example ID",
     ]);
+  });
+
+  it("names Home Assistant when the server lists no method for it", () => {
+    const login_methods = ["homeassistant"];
+
+    expect(
+      linkedMethodNames(user({ login_methods }), [passwordMethod, exampleId]),
+    ).toEqual([i18n.global.t("settings.home_assistant.title")]);
   });
 
   it("leaves out a method the server no longer lists", () => {
     expect(
-      linkedMethods(user({ login_methods: ["oidc--gone"] }), methods),
+      linkedMethodNames(user({ login_methods: ["oidc--gone"] }), methods),
     ).toEqual([]);
   });
 
   it("finds none when the server does not send them", () => {
-    expect(linkedMethods(user(), methods)).toEqual([]);
+    expect(linkedMethodNames(user(), methods)).toEqual([]);
   });
 });
 
-describe("awaitsFirstSignIn", () => {
+describe("onlyFoundByEmail", () => {
   const email = "person@example.com";
 
   it.each([
@@ -67,7 +76,7 @@ describe("awaitsFirstSignIn", () => {
     ["no email address", null, [], false],
     ["login methods the server does not send", email, undefined, false],
   ])("reads a user with %s", (_, address, login_methods, expected) => {
-    expect(awaitsFirstSignIn(user({ email: address, login_methods }))).toBe(
+    expect(onlyFoundByEmail(user({ email: address, login_methods }))).toBe(
       expected,
     );
   });

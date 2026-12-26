@@ -275,6 +275,18 @@ describe("EditUserDialog linked sign-ins", () => {
     expect(apiMock.updateUser).not.toHaveBeenCalled();
   });
 
+  it("says so when it is the last sign-in of a user without a password", async () => {
+    apiMock.getUserIdentities.mockResolvedValue([identity]);
+    const wrapper = mountDialog(user({ has_password: false }));
+    await flushPromises();
+
+    await wrapper.get('[data-testid="unlink-sign-in"]').trigger("click");
+
+    expect(wrapper.text()).toContain(
+      "auth.linked_sign_ins.unlink_confirm_last_of_user",
+    );
+  });
+
   it("has neither an email address nor linked sign-ins for the system account", async () => {
     const wrapper = mountDialog(systemAccount);
     await flushPromises();

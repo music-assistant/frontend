@@ -102,6 +102,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
+import { userHasPassword } from "@/helpers/users";
 import { api } from "@/plugins/api";
 import type { User, UserIdentity } from "@/plugins/api/interfaces";
 import { Unlink } from "@lucide/vue";
@@ -167,12 +168,15 @@ const unlinkIdentity = async () => {
 const unlinkQuestion = computed(() => {
   if (!identityToUnlink.value) return "";
   const name = identityLabel(identityToUnlink.value);
-  return props.user
-    ? t("auth.linked_sign_ins.unlink_confirm_user", {
-        name,
-        user: props.user.display_name || props.user.username,
-      })
-    : t("auth.linked_sign_ins.unlink_confirm", { name });
+  if (!props.user) return t("auth.linked_sign_ins.unlink_confirm", { name });
+  const isLastOfUser =
+    !userHasPassword(props.user) && identities.value?.length === 1;
+  return t(
+    isLastOfUser
+      ? "auth.linked_sign_ins.unlink_confirm_last_of_user"
+      : "auth.linked_sign_ins.unlink_confirm_user",
+    { name, user: props.user.display_name || props.user.username },
+  );
 });
 
 const accountName = (identity: UserIdentity) =>

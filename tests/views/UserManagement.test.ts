@@ -216,9 +216,9 @@ describe("UserManagement sign-ins", () => {
     );
   });
 
-  it("says that a user with an email address has not signed in yet", async () => {
+  it("says that a user with only an email address has no linked sign-in", async () => {
     expect(await badgesOf({ email, login_methods: [] })).toEqual([
-      "auth.not_signed_in_yet",
+      "auth.no_linked_sign_in",
     ]);
     expect(await badgesOf({ email: null, login_methods: [] })).toEqual([]);
   });

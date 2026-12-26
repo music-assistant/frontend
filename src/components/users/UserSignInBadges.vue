@@ -4,19 +4,19 @@
       {{ $t("auth.password") }}
     </Badge>
     <Badge
-      v-for="method in methods"
-      :key="method.provider_id"
+      v-for="(name, index) in methodNames"
+      :key="index"
       variant="secondary"
       class="max-w-full"
     >
-      <span class="truncate">{{ method.name }}</span>
+      <span class="truncate">{{ name }}</span>
     </Badge>
     <Badge
-      v-if="notSignedInYet"
+      v-if="hasNoLinkedSignIn"
       variant="outline"
       class="text-muted-foreground"
     >
-      {{ $t("auth.not_signed_in_yet") }}
+      {{ $t("auth.no_linked_sign_in") }}
     </Badge>
   </div>
 </template>
@@ -24,8 +24,8 @@
 <script setup lang="ts">
 import { Badge } from "@/components/ui/badge";
 import {
-  awaitsFirstSignIn,
-  linkedMethods,
+  linkedMethodNames,
+  onlyFoundByEmail,
   PASSWORD_LOGIN_METHOD,
 } from "@/helpers/sign_in_methods";
 import type { AuthProvider, User } from "@/plugins/api/interfaces";
@@ -41,12 +41,14 @@ const props = defineProps<{
 const signsInWithPassword = computed(
   () => props.user.login_methods?.includes(PASSWORD_LOGIN_METHOD) ?? false,
 );
-const methods = computed(() => linkedMethods(props.user, props.signInMethods));
-const notSignedInYet = computed(() => awaitsFirstSignIn(props.user));
+const methodNames = computed(() =>
+  linkedMethodNames(props.user, props.signInMethods),
+);
+const hasNoLinkedSignIn = computed(() => onlyFoundByEmail(props.user));
 const hasBadges = computed(
   () =>
     signsInWithPassword.value ||
-    methods.value.length > 0 ||
-    notSignedInYet.value,
+    methodNames.value.length > 0 ||
+    hasNoLinkedSignIn.value,
 );
 </script>
