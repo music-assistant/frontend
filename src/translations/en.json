@@ -2037,7 +2037,7 @@
         "sign_in_with_method": "Through a sign-in method",
         "sign_in_with_method_hint": "They sign in with this email address at {methods}. They can set a password later in their profile.",
         "role_needs_password_hint": "Administrators and guests can only be created with a password.",
-        "no_linked_sign_in": "No linked sign-in",
+        "no_active_sign_in": "No active sign-in",
         "password_optional_hint": "Leave blank to keep current password",
         "confirm_disable_user": "Are you sure you want to disable this user?",
         "confirm_delete_user": "Are you sure you want to delete this user? This action cannot be undone.",

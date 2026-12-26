@@ -12,11 +12,11 @@
       <span class="truncate">{{ name }}</span>
     </Badge>
     <Badge
-      v-if="hasNoLinkedSignIn"
+      v-if="hasNoActiveSignIn"
       variant="outline"
       class="text-muted-foreground"
     >
-      {{ $t("auth.no_linked_sign_in") }}
+      {{ $t("auth.no_active_sign_in") }}
     </Badge>
   </div>
 </template>
@@ -44,11 +44,11 @@ const signsInWithPassword = computed(
 const methodNames = computed(() =>
   linkedMethodNames(props.user, props.signInMethods),
 );
-const hasNoLinkedSignIn = computed(() => onlyFoundByEmail(props.user));
+const hasNoActiveSignIn = computed(() => onlyFoundByEmail(props.user));
 const hasBadges = computed(
   () =>
     signsInWithPassword.value ||
     methodNames.value.length > 0 ||
-    hasNoLinkedSignIn.value,
+    hasNoActiveSignIn.value,
 );
 </script>
