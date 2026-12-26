@@ -12,7 +12,7 @@ vi.mock("@/plugins/api", () => ({
 }));
 vi.mock("@/helpers/utils", () => ({
   getMediaItemImageUrl: (image: MediaItemImage, size?: number) =>
-    `${image.path}?size=${size ?? 0}`,
+    image.path ? `${image.path}?size=${size ?? 0}` : "",
 }));
 
 const ToolbarStub = { emits: ["title-clicked"], template: "<div />" };
@@ -38,9 +38,9 @@ const images: MediaItemImage[] = [
 ];
 let holdHandlers: Array<(event: Event) => void>;
 
-async function mountImages() {
+async function mountImages(modelValue = images) {
   const wrapper = mount(MediaItemImages, {
-    props: { modelValue: images },
+    props: { modelValue },
     global: {
       mocks: { $t: (key: string) => key },
       directives: {
@@ -81,6 +81,13 @@ describe("MediaItemImages", () => {
     await wrapper.findAll("img")[0].trigger("load");
     await wrapper.findAll("img")[1].trigger("error");
     expect(wrapper.findAll('[role="status"]')).toHaveLength(1);
+  });
+
+  it("does not show a loading spinner when an image URL is empty", async () => {
+    const wrapper = await mountImages([{ ...images[0], path: "" }]);
+
+    expect(wrapper.find("img").exists()).toBe(false);
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
   });
 
   it("offers the selected image as primary without losing other images", async () => {

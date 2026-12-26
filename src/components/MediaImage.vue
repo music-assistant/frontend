@@ -1,0 +1,83 @@
+<template>
+  <div class="media-image relative size-full">
+    <img
+      v-if="placeholderSrc && !imageLoaded"
+      :src="placeholderSrc"
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      class="media-image__placeholder absolute inset-0 size-full"
+      :class="[fitClass, placeholderClass]"
+    />
+    <img
+      v-if="src"
+      :key="src"
+      :src="src"
+      :alt="alt"
+      :loading="loading"
+      class="media-image__image absolute inset-0 size-full"
+      :class="[
+        fitClass,
+        imageClass,
+        { 'opacity-0': placeholderSrc && !imageLoaded },
+      ]"
+      @load="onLoad"
+      @error="onError"
+    />
+    <slot v-if="!imageLoaded && !imageFailed" name="placeholder" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+
+interface Props {
+  src?: string;
+  alt?: string;
+  placeholderSrc?: string;
+  fit?: "contain" | "cover";
+  loading?: "eager" | "lazy";
+  imageClass?: string;
+  placeholderClass?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  src: undefined,
+  alt: "",
+  placeholderSrc: undefined,
+  fit: "cover",
+  loading: "lazy",
+  imageClass: undefined,
+  placeholderClass: undefined,
+});
+
+const emit = defineEmits<{
+  load: [event: Event];
+  error: [event: Event];
+}>();
+
+const fitClass = computed(() =>
+  props.fit === "contain" ? "object-contain" : "object-cover",
+);
+const imageLoaded = ref(false);
+const imageFailed = ref(false);
+
+watch(
+  () => props.src,
+  () => {
+    imageLoaded.value = false;
+    imageFailed.value = false;
+  },
+);
+
+function onLoad(event: Event) {
+  imageLoaded.value = true;
+  imageFailed.value = false;
+  emit("load", event);
+}
+
+function onError(event: Event) {
+  imageFailed.value = true;
+  emit("error", event);
+}
+</script>
