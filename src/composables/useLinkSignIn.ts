@@ -1,7 +1,6 @@
 import {
   canReturnToRemoteApp,
   canReturnToThisPage,
-  HOME_ASSISTANT_PROVIDER_ID,
   openIdentityProvider,
 } from "@/composables/useExternalSignIn";
 import {
@@ -81,13 +80,11 @@ export function useLinkSignIn(onLinked: () => void) {
   }
 
   // A link is only completed with a one-time code, so the sign-in has to be able
-  // to return with one. Over Remote Access only Home Assistant can; Ingress
-  // offers no sign-in that redirects.
+  // to return with one. Ingress offers no sign-in that redirects.
   function canLink(provider: AuthProvider): boolean {
     if (store.isIngressSession) return false;
     return api.isRemoteConnection.value
-      ? provider.provider_id === HOME_ASSISTANT_PROVIDER_ID &&
-          canReturnToRemoteApp(provider)
+      ? canReturnToRemoteApp(provider)
       : canReturnToThisPage();
   }
 

@@ -48,6 +48,7 @@ vi.mock("vue-router", () => ({
   useRouter: () => ({ replace: mocks.routerReplace }),
 }));
 
+const PORTAL = "https://app.music-assistant.io";
 const REMOTE_ID = "ABCDEFGH1234512345ABCDEFGH";
 
 const homeAssistant = {
@@ -136,6 +137,30 @@ describe("the sign-in methods", () => {
     expect(signIn.authProviders.value).toEqual([]);
     expect(signIn.hasHomeAssistantAuth.value).toBe(false);
   });
+
+  it.each([
+    { supportsRemoteApp: true, origin: PORTAL, offered: true },
+    { supportsRemoteApp: false, origin: PORTAL, offered: false },
+    {
+      supportsRemoteApp: true,
+      origin: "https://music.example.com",
+      offered: false,
+    },
+  ])(
+    "offers an identity provider over Remote Access when it can return to the app ($supportsRemoteApp, $origin)",
+    ({ supportsRemoteApp, origin, offered }) => {
+      setLocation(`${origin}/`);
+      const { options, signIn } = setup();
+      options.isRemoteConnection.value = true;
+      const provider = {
+        ...otherProvider,
+        supports_remote_app: supportsRemoteApp,
+      };
+      signIn.authProviders.value = [provider];
+
+      expect(signIn.signInMethods.value).toEqual(offered ? [provider] : []);
+    },
+  );
 });
 
 describe("starting a sign-in", () => {

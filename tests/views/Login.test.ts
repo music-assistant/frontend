@@ -1445,14 +1445,26 @@ describe("the sign-in method buttons", () => {
     expect(labels(wrapper)).toEqual([]);
   });
 
-  it("offers only Home Assistant over Remote Access", async () => {
-    mockMethods(pocketId, { ...homeAssistant, supports_remote_app: true });
+  it("offers the methods that can return to the remote app over Remote Access", async () => {
+    mockMethods(
+      pocketId,
+      {
+        ...pocketId,
+        provider_id: "oidc--home",
+        name: "Home ID",
+        supports_remote_app: false,
+      },
+      { ...homeAssistant, supports_remote_app: true },
+    );
     setLocation(`?remote_id=${remoteId}`, "https://app.music-assistant.io");
 
     const wrapper = mountLogin();
 
     await flushPromises();
-    expect(labels(wrapper)).toEqual(["Sign in with Home Assistant"]);
+    expect(labels(wrapper)).toEqual([
+      "Sign in with Pocket ID",
+      "Sign in with Home Assistant",
+    ]);
   });
 
   it("offers every method for a standalone server behind ingress", async () => {
