@@ -252,59 +252,53 @@ describe("starting a sign-in on a direct connection", () => {
     });
   });
 
-  it("returns to this page with a one-time code", async () => {
-    setLocation("https://music.example.com/ma/?code=old&onboard=true#/albums");
-    const { signIn } = setup();
+  it.each([homeAssistant, otherProvider])(
+    "returns to this page with a one-time code for $provider_id",
+    async ({ provider_id }) => {
+      setLocation(
+        "https://music.example.com/ma/?code=old&onboard=true#/albums",
+      );
+      const { signIn } = setup();
 
-    await signIn.startExternalLogin(otherProvider.provider_id);
+      await signIn.startExternalLogin(provider_id);
 
-    const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY)!);
-    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
-      otherProvider.provider_id,
-      "https://music.example.com/ma/",
-      {
-        code_challenge: createCodeChallenge(pending.verifier),
-        redirect_target: "server",
-      },
-    );
-    expect(pending.returnPath).toBe("/ma/?onboard=true#/albums");
-    expect(pending).not.toHaveProperty("remoteId");
-  });
+      const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY)!);
+      expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+        provider_id,
+        "https://music.example.com/ma/",
+        {
+          code_challenge: createCodeChallenge(pending.verifier),
+          redirect_target: "server",
+        },
+      );
+      expect(pending.returnPath).toBe("/ma/?onboard=true#/albums");
+      expect(pending).not.toHaveProperty("remoteId");
+    },
+  );
 
-  it("keeps the token flow for Home Assistant", async () => {
-    setLocation("https://music.example.com/?onboard=true#/albums");
-    const { signIn } = setup();
+  it.each([homeAssistant, otherProvider])(
+    "returns with a one-time code for $provider_id to a plain http page, which has no crypto.subtle",
+    async ({ provider_id }) => {
+      vi.spyOn(crypto, "subtle", "get").mockReturnValue(
+        undefined as unknown as SubtleCrypto,
+      );
+      setLocation("http://music.example.com:8095/#/albums");
+      const { options, signIn } = setup();
 
-    await signIn.startExternalLogin(HOME_ASSISTANT_PROVIDER_ID);
+      await signIn.startExternalLogin(provider_id);
 
-    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
-      HOME_ASSISTANT_PROVIDER_ID,
-      "https://music.example.com/?onboard=true#/albums",
-      undefined,
-    );
-    expect(sessionStorage.length).toBe(0);
-  });
-
-  it("returns with a one-time code to a plain http page, which has no crypto.subtle", async () => {
-    vi.spyOn(crypto, "subtle", "get").mockReturnValue(
-      undefined as unknown as SubtleCrypto,
-    );
-    setLocation("http://music.example.com:8095/#/albums");
-    const { options, signIn } = setup();
-
-    await signIn.startExternalLogin(otherProvider.provider_id);
-
-    expect(options.loginError.value).toBeNull();
-    const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY)!);
-    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
-      otherProvider.provider_id,
-      "http://music.example.com:8095/",
-      {
-        code_challenge: createCodeChallenge(pending.verifier),
-        redirect_target: "server",
-      },
-    );
-  });
+      expect(options.loginError.value).toBeNull();
+      const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY)!);
+      expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+        provider_id,
+        "http://music.example.com:8095/",
+        {
+          code_challenge: createCodeChallenge(pending.verifier),
+          redirect_target: "server",
+        },
+      );
+    },
+  );
 
   it("keeps the token flow on a page of another scheme", async () => {
     setLocation("tauri://localhost/#/albums");
@@ -319,19 +313,22 @@ describe("starting a sign-in on a direct connection", () => {
     );
   });
 
-  it("sends no challenge for another method over Remote Access", async () => {
-    setLocation("https://music.example.com/?remote=1");
-    const { options, signIn } = setup();
-    options.isRemoteConnection.value = true;
+  it.each([homeAssistant, otherProvider])(
+    "sends no challenge for $provider_id over Remote Access without a return to the remote app",
+    async ({ provider_id }) => {
+      setLocation("https://music.example.com/?remote=1");
+      const { options, signIn } = setup();
+      options.isRemoteConnection.value = true;
 
-    await signIn.startExternalLogin(otherProvider.provider_id);
+      await signIn.startExternalLogin(provider_id);
 
-    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
-      otherProvider.provider_id,
-      "https://music.example.com/?remote=1",
-      undefined,
-    );
-  });
+      expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+        provider_id,
+        "https://music.example.com/?remote=1",
+        undefined,
+      );
+    },
+  );
 });
 
 describe("a sign-in that fails to start without a reason", () => {

@@ -6,7 +6,7 @@ import type { AuthProvider } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-// Sized like the x-large Vuetify buttons of the login form. Vuetify's .border
+// Sized like the large buttons of the login form. Vuetify's .border
 // sets a border colour too, so ours needs the stronger selector.
 // w-0 with min-w-full fills the card without letting a long name widen it.
 const BUTTON_CLASSES =

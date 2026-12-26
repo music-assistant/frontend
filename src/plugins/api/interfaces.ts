@@ -2383,6 +2383,8 @@ export interface User {
   created_at: string;
   display_name: string | null;
   avatar_url: string | null;
+  // email: only an administrator sets it
+  email?: string | null;
   preferences: Record<string, unknown>;
   // provider_filter: the music sources the user may use, derived by the server
   // from the access records of the sources (read-only)
@@ -2390,6 +2392,9 @@ export interface User {
   player_filter: string[];
   // has_password: read it with userHasPassword(), a server may leave it out
   has_password?: boolean;
+  // login_methods: "password" and the provider_id of each linked sign-in that
+  // works right now; only filled in the user listing
+  login_methods?: string[];
   // Use authManager.isPartyGuest() to check for party sessions.
 }
 

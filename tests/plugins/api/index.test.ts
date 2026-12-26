@@ -1035,6 +1035,7 @@ describe("MusicAssistantApi error handling", () => {
       UserRole.USER,
       undefined,
       undefined,
+      undefined,
       { suppressGlobalError: true },
     );
 

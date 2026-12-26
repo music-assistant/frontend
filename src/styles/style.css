@@ -167,6 +167,18 @@
   }
 }
 
+/* How far a dialog at top/left 50% moves back to sit centred. Half of an odd
+   size is a half pixel, on which the Linux desktop app blurs the text, so it is
+   rounded where the browser can; older Cast receivers lack round(). */
+:root {
+  --dialog-centering: -50%;
+}
+@supports (translate: round(-50%, 1px)) {
+  :root {
+    --dialog-centering: round(-50%, 1px);
+  }
+}
+
 .player-control-button {
   color: var(--muted-foreground) !important;
 }

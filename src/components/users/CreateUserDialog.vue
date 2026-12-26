@@ -30,6 +30,39 @@
               </template>
             </form.Field>
 
+            <form.Field v-if="identityProviders.length" name="signInWith">
+              <template #default="{ field }">
+                <FieldSet class="gap-3">
+                  <FieldLegend variant="label" class="mb-1.5">
+                    {{ $t("auth.sign_in_with") }}
+                  </FieldLegend>
+                  <RadioGroup
+                    :model-value="field.state.value"
+                    class="flex flex-wrap gap-x-6 gap-y-3"
+                    @update:model-value="setSignInWith($event as SignInWith)"
+                  >
+                    <Field
+                      v-for="(labelKey, choice) in SIGN_IN_WITH_LABEL_KEYS"
+                      :key="choice"
+                      orientation="horizontal"
+                      class="w-auto"
+                    >
+                      <RadioGroupItem
+                        :id="`${field.name}-${choice}`"
+                        :value="choice"
+                      />
+                      <FieldLabel
+                        :for="`${field.name}-${choice}`"
+                        class="font-normal"
+                      >
+                        {{ $t(labelKey) }}
+                      </FieldLabel>
+                    </Field>
+                  </RadioGroup>
+                </FieldSet>
+              </template>
+            </form.Field>
+
             <form.Field name="role">
               <template #default="{ field }">
                 <Field>
@@ -55,11 +88,26 @@
                       </SelectItem>
                     </SelectContent>
                   </Select>
+                  <FieldDescription v-if="withoutPassword">
+                    {{ $t("auth.role_needs_password_hint") }}
+                  </FieldDescription>
                 </Field>
               </template>
             </form.Field>
 
-            <form.Field name="password">
+            <form.Field name="email">
+              <template #default="{ field }">
+                <FormTextField
+                  :field="field"
+                  :label="$t('auth.email')"
+                  type="email"
+                  autocomplete="off"
+                  :description="emailHint"
+                />
+              </template>
+            </form.Field>
+
+            <form.Field v-if="!withoutPassword" name="password">
               <template #default="{ field }">
                 <FormTextField
                   :field="field"
@@ -70,7 +118,7 @@
               </template>
             </form.Field>
 
-            <form.Field name="confirmPassword">
+            <form.Field v-if="!withoutPassword" name="confirmPassword">
               <template #default="{ field }">
                 <FormTextField
                   :field="field"
@@ -135,7 +183,10 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -143,12 +194,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { assignableRoles, roleDisplayName } from "@/helpers/roles";
-import { createUserSchema } from "@/lib/forms/profile";
+import { useSignInMethods } from "@/composables/useSignInMethods";
+import {
+  assignableRoles,
+  roleDisplayName,
+  roleRequiresPassword,
+} from "@/helpers/roles";
+import {
+  formatMethodChoice,
+  identityProviderMethods,
+} from "@/helpers/sign_in_methods";
+import { createUserSchema, type SignInWith } from "@/lib/forms/profile";
 import { api, ApiCommandError } from "@/plugins/api";
 import { UserRole } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
 import MultiSelect from "./MultiSelect.vue";
+
+const SIGN_IN_WITH_LABEL_KEYS: Record<SignInWith, string> = {
+  password: "auth.sign_in_with_password",
+  method: "auth.sign_in_with_method",
+};
 
 const { t } = useI18n();
 
@@ -194,11 +259,29 @@ const handleFormSubmit = async () => {
   }
 };
 
+const { signInMethods, loadSignInMethods } = useSignInMethods();
+
+const identityProviders = computed(() =>
+  identityProviderMethods(signInMethods.value),
+);
+
 const roleOptions = computed(() =>
-  assignableRoles(store.roles).map((role) => ({
-    label: roleDisplayName(role.role_id, store.roles),
-    value: role.role_id,
-  })),
+  assignableRoles(store.roles)
+    .filter(
+      (role) => !withoutPassword.value || !roleRequiresPassword(role.role_id),
+    )
+    .map((role) => ({
+      label: roleDisplayName(role.role_id, store.roles),
+      value: role.role_id,
+    })),
+);
+
+const emailHint = computed(() =>
+  withoutPassword.value
+    ? t("auth.sign_in_with_method_hint", {
+        methods: formatMethodChoice(identityProviders.value),
+      })
+    : t("optional"),
 );
 
 const playerOptions = computed(() => {
@@ -214,6 +297,8 @@ const form = useForm({
   defaultValues: {
     username: "",
     displayName: "",
+    signInWith: "password" as SignInWith,
+    email: "",
     password: "",
     confirmPassword: "",
     role: UserRole.USER as string,
@@ -228,9 +313,10 @@ const form = useForm({
     try {
       await api.createUser(
         value.username,
-        value.password,
+        value.signInWith === "password" ? value.password : undefined,
         value.role,
         value.displayName || undefined,
+        value.email.trim() || undefined,
         value.playerFilter.length > 0 ? value.playerFilter : undefined,
         { suppressGlobalError: true },
       );
@@ -251,6 +337,23 @@ const form = useForm({
   },
 });
 
+const signInWith = form.useStore((state) => state.values.signInWith);
+const withoutPassword = computed(() => signInWith.value === "method");
+
+const setSignInWith = (choice: SignInWith) => {
+  form.setFieldValue("signInWith", choice);
+  // what the other choice asked for no longer counts, nor holds up the form
+  if (choice === "password") {
+    void form.validateField("email", "change");
+    return;
+  }
+  form.resetField("password");
+  form.resetField("confirmPassword");
+  if (roleRequiresPassword(form.getFieldValue("role"))) {
+    form.setFieldValue("role", UserRole.USER);
+  }
+};
+
 const handleClose = () => {
   form.reset();
   emit("update:modelValue", false);
@@ -259,9 +362,12 @@ const handleClose = () => {
 watch(
   () => props.modelValue,
   (newVal) => {
-    if (!newVal) {
+    if (newVal) {
+      void loadSignInMethods();
+    } else {
       form.reset();
     }
   },
+  { immediate: true },
 );
 </script>
