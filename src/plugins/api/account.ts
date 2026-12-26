@@ -106,20 +106,28 @@ export class AccountApi {
     }
   }
 
-  /** Get the accounts the current user signs in with, next to a password. */
-  public getUserIdentities(): Promise<UserIdentity[]> {
-    return this.sendCommand<UserIdentity[]>("auth/user/identities");
+  /**
+   * Get the accounts a user signs in with, next to a password.
+   *
+   * :param userId: The user, by default the current one.
+   */
+  public getUserIdentities(userId?: string): Promise<UserIdentity[]> {
+    return this.sendCommand<UserIdentity[]>(
+      "auth/user/identities",
+      userId ? { user_id: userId } : undefined,
+    );
   }
 
   /**
-   * Unlink an account the current user signs in with.
+   * Unlink an account a user signs in with.
    *
    * :param identityId: The identity_id of the account.
+   * :param userId: The user it is linked to, by default the current one.
    */
-  public unlinkIdentity(identityId: string): Promise<void> {
+  public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
     return this.sendCommand(
       "auth/user/identity/unlink",
-      { identity_id: identityId },
+      { identity_id: identityId, ...(userId && { user_id: userId }) },
       // callers show the reason the server gives; avoid a duplicate global toast
       { suppressGlobalError: true },
     );
@@ -225,9 +233,11 @@ export class AccountApi {
 
   public async createUser(
     username: string,
-    password: string,
+    // left out for a user who only signs in at an identity provider
+    password: string | undefined,
     role: string,
     displayName?: string,
+    email?: string,
     playerFilter?: string[],
     options?: CommandOptions,
   ): Promise<User> {
@@ -242,6 +252,7 @@ export class AccountApi {
           password,
           role,
           display_name: displayName,
+          email,
           player_filter: playerFilter,
         },
         options,
@@ -283,6 +294,7 @@ export class AccountApi {
     updates: {
       username?: string;
       displayName?: string;
+      email?: string;
       avatarUrl?: string;
       role?: string;
       password?: string;
@@ -296,9 +308,10 @@ export class AccountApi {
       const args: Record<string, unknown> = { user_id: userId };
 
       if (updates.username) args.username = updates.username;
-      // an empty display name or avatar url clears it on the account
+      // an empty display name, email or avatar url clears it on the account
       if (updates.displayName !== undefined)
         args.display_name = updates.displayName;
+      if (updates.email !== undefined) args.email = updates.email;
       if (updates.avatarUrl !== undefined) args.avatar_url = updates.avatarUrl;
       if (updates.role) args.role = updates.role;
       if (updates.password) args.password = updates.password;
