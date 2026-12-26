@@ -225,7 +225,10 @@
               :lyrics="currentLyrics.plain"
               :lrc-lyrics="currentLyrics.synced"
               :offset="lyricsOffset"
+              interactive
+              :can-seek="isTrack && timeline?.canSeek"
               :sync-disabled="isEpisode && !transcriptSyncEnabled"
+              @seek="seekToLyric"
             />
           </div>
           <!-- Unified queue list: played → now playing → up next (virtualized) -->
@@ -390,6 +393,7 @@
         <!-- timeline / progressbar-->
         <div class="row" style="margin-left: 5%; margin-right: 5%">
           <PlayerTimeline
+            ref="timeline"
             :show-labels="true"
             :color="sliderColor"
             :waveform="waveformData"
@@ -552,7 +556,7 @@ import {
   getPlayerName,
   isSpeakerPlayer,
 } from "@/helpers/players";
-import { ImageColorPalette, formatDuration } from "@/helpers/utils";
+import { ImageColorPalette } from "@/helpers/utils";
 import LyricsOffsetMenuControl from "@/layouts/default/PlayerOSD/LyricsOffsetMenuControl.vue";
 import PlaybackSpeedDialog from "@/layouts/default/PlayerOSD/PlaybackSpeedDialog.vue";
 import FavoriteMenuBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/FavoriteMenuBtn.vue";
@@ -812,6 +816,20 @@ const lyricsState = computed<
 // Lyrics are reached through a dedicated button in the header and shown in
 // their own panel, independent of the queue list (which has its own toggle).
 const showLyrics = ref(false);
+const timeline = ref<InstanceType<typeof PlayerTimeline>>();
+
+async function seekToLyric(position: number) {
+  const player = store.activePlayer;
+  if (!timeline.value?.canSeek || !player) return;
+  const target = Math.min(position, player.current_media?.duration ?? position);
+  try {
+    await api.playerCommandSeek(player.player_id, target, {
+      suppressGlobalError: true,
+    });
+  } catch {
+    toast.error($t("playback_seek_failed"));
+  }
+}
 
 // Whether the transcript auto-scrolls with playback. Only relevant for episodes;
 // the user can disconnect it when ad insertions drift the position out of sync.

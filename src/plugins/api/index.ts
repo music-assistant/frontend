@@ -2594,8 +2594,12 @@ export class MusicAssistantApi {
   public playerCommandPrevious(playerId: string): Promise<void> {
     return this.playerCommand(playerId, "previous");
   }
-  public playerCommandSeek(playerId: string, position: number) {
-    this.playerCommand(playerId, "seek", { position });
+  public playerCommandSeek(
+    playerId: string,
+    position: number,
+    options?: CommandOptions,
+  ) {
+    return this.playerCommand(playerId, "seek", { position }, options);
   }
   /**
    * Set shuffle on whatever a player is playing.
