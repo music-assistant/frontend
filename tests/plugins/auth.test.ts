@@ -216,6 +216,8 @@ describe("AuthManager guest sessions", () => {
 
     authManager.returnToFullApp();
 
+    // a guest who leaves is not taken to a sign-in method
+    expect(isAutoLaunchAllowed()).toBe(false);
     expect(window.location.search).not.toContain("join");
     expect(window.location.search).not.toContain("dashboard");
     expect(window.location.search).toContain("remote_id=REMOTE");
