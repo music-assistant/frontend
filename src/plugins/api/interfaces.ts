@@ -2831,6 +2831,8 @@ export interface AIRadioStation {
   max_duration_minutes?: number;
   shuffle_source_tracks?: boolean;
   host_id: string;
+  // the user-uploaded picture; set and removed only through its own commands
+  image?: MediaItemImage;
 }
 
 /**

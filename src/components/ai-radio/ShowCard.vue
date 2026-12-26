@@ -9,24 +9,7 @@
     @keydown.space.self.prevent="customize"
   >
     <div class="show-card__art">
-      <MediaItemThumb
-        v-if="artworkPlaylist"
-        :item="artworkPlaylist"
-        :size="320"
-        :rounded="false"
-        class="show-card__img"
-      />
-      <div
-        v-else
-        class="show-card__fallback"
-        :style="{ background: bannerBackground }"
-      >
-        <!-- the AI Radio icon of the navigation menu -->
-        <Sparkles
-          class="size-[40%] text-white/55 drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]"
-          aria-hidden="true"
-        />
-      </div>
+      <ShowArtwork :image="show.image" :playlist="playlist" :alt="show.name" />
 
       <Badge
         v-if="onAirQueue"
@@ -113,8 +96,7 @@
 </template>
 
 <script setup lang="ts">
-import { bannerBackground } from "@/components/discover/editorialArtwork";
-import MediaItemThumb from "@/components/MediaItemThumb.vue";
+import ShowArtwork from "@/components/ai-radio/ShowArtwork.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -133,13 +115,12 @@ import {
   slugify,
 } from "@/helpers/ai_radio";
 import { resolvePlayer } from "@/helpers/players";
-import { getMediaItemImage } from "@/helpers/utils";
 import { Scope, type AIRadioStation } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
-import { MoreVertical, Play, Sparkles, Square } from "@lucide/vue";
+import { MoreVertical, Play, Square } from "@lucide/vue";
 import { computed } from "vue";
 import { toast } from "vue-sonner";
 
@@ -184,13 +165,6 @@ const playlist = computed(() =>
     props.show.source_playlist_provider,
     props.show.source_playlist_id,
   ),
-);
-
-// a playlist without artwork leaves the card to the AI Radio icon
-const artworkPlaylist = computed(() =>
-  playlist.value && getMediaItemImage(playlist.value)
-    ? playlist.value
-    : undefined,
 );
 
 const onAirQueue = computed(() => onAirQueueId(props.show.id));
@@ -291,17 +265,6 @@ function onDelete() {
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.25),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-}
-.show-card__img {
-  width: 100%;
-  height: 100%;
-}
-.show-card__fallback {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .show-card__onair {
   position: absolute;
