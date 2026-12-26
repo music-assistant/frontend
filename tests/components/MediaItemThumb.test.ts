@@ -160,6 +160,8 @@ describe("MediaItemThumb", () => {
     const thumb = wrapper.get(".media-item-thumb");
 
     expect(thumb.classes()).toContain("aspect-square");
+    expect(thumb.classes()).toContain("max-h-full");
+    expect(thumb.classes()).toContain("max-w-full");
     expect(thumb.classes()).not.toContain("rounded");
     expect(thumb.attributes("style")).toContain("width: 50px");
     expect(thumb.attributes("style")).toContain("height: 50px");

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="media-item-thumb relative aspect-square overflow-hidden"
+    class="media-item-thumb relative aspect-square max-h-full max-w-full overflow-hidden"
     :class="{ rounded: rounded }"
     :style="containerStyle"
     :role="altText ? 'img' : undefined"
