@@ -2736,6 +2736,10 @@ export interface SmartPlaylistRules {
   max_duration?: number | null;
   last_played_before_value?: number | null;
   last_played_before_unit?: string | null;
+  included_playlist_uris?: string[];
+  excluded_playlist_uris?: string[];
+  included_playlist_names?: Record<string, string>;
+  excluded_playlist_names?: Record<string, string>;
 }
 
 export interface SmartPlaylistTrackStats {

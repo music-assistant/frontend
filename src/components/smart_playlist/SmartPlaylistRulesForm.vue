@@ -73,6 +73,8 @@ const props = withDefaults(defineProps<Props>(), {
   initialAlbumItems: () => [],
   initialExcludedArtistItems: () => [],
   initialExcludedAlbumItems: () => [],
+  initialPlaylistItems: () => [],
+  initialExcludedPlaylistItems: () => [],
   lockType: false,
 });
 

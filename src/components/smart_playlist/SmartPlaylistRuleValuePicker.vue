@@ -99,6 +99,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { parentBrowsePath } from "@/helpers/browse_path";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
+import { isSmartPlaylist } from "@/helpers/playlist_access";
 import { FILESYSTEM_DOMAIN_PREFIX } from "@/helpers/provider_domain";
 import api from "@/plugins/api";
 import {
@@ -110,6 +111,7 @@ import {
   ProviderFeature,
   type Album,
   type Artist,
+  type Playlist,
   type BrowseFolder,
   type Genre,
 } from "@/plugins/api/interfaces";
@@ -122,12 +124,13 @@ import { toast } from "vue-sonner";
 interface Option {
   id: number;
   name: string;
-  item?: Artist | Album | Genre;
+  item?: Artist | Album | Genre | Playlist;
   // folder source only: the browse path to open
   path?: string;
 }
 
-type Source = "genre" | "artist" | "album" | "album_type" | "folder";
+type Source =
+  "genre" | "artist" | "album" | "album_type" | "folder" | "playlist";
 
 const props = defineProps<{
   source: Source;
@@ -146,9 +149,12 @@ const remoteResults = ref<Option[]>([]);
 const isSearching = ref(false);
 
 // Genre and album_type options are preloaded and filtered client-side, folders are browsed;
-// artist/album are fetched remotely as the user types.
+// artist/album/playlist are fetched remotely as the user types.
 const isRemote = computed(
-  () => props.source === "artist" || props.source === "album",
+  () =>
+    props.source === "artist" ||
+    props.source === "album" ||
+    props.source === "playlist",
 );
 
 // null lists the filesystem music sources, otherwise the browse path of the open folder
@@ -200,6 +206,16 @@ const runSearch = useDebounceFn(async (q: string) => {
         name: a.name,
         item: a,
       }));
+    } else if (props.source === "playlist") {
+      const res = await api.getLibraryPlaylists(undefined, q, 20);
+      // a smart playlist cannot filter another one: the server refuses those rules
+      results = res
+        .filter((p) => !isSmartPlaylist(p))
+        .map((p) => ({
+          id: parseInt(p.item_id),
+          name: p.name,
+          item: p,
+        }));
     }
     if (query.value === q) {
       remoteResults.value = results;
