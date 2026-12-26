@@ -119,6 +119,12 @@ const BUILTIN_ROLE_TRANSLATION_KEYS = new Map<string, string>([
   [UserRole.SERVICE, "auth.service_role"],
 ]);
 
+const ROLES_REQUIRING_PASSWORD: ReadonlySet<string> = new Set([
+  UserRole.ADMIN,
+  UserRole.GUEST,
+  UserRole.SERVICE,
+]);
+
 // a custom role holds these along with the scope that is of no use without them
 const IMPLIED_SCOPES = new Map<string, readonly string[]>([
   [Scope.CONFIG_PLAYERS_WRITE, [Scope.CONFIG_PLAYERS_READ]],
@@ -157,6 +163,15 @@ export const assignableRoles = (
     (role) =>
       role.role_id !== UserRole.SERVICE || role.role_id === currentRoleId,
   );
+
+/**
+ * Whether a user can only get the role with a password: a sign-in at an identity
+ * provider never finds a user with one of these roles by its email address.
+ *
+ * @param roleId - The id of the role.
+ */
+export const roleRequiresPassword = (roleId: string): boolean =>
+  ROLES_REQUIRING_PASSWORD.has(roleId);
 
 /**
  * The scopes of each role, keyed by role id.
