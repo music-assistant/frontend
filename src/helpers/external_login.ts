@@ -28,8 +28,8 @@ export interface PendingExternalLogin {
 export interface ExternalLoginError {
   // the key of the reason: one of the server, or the OAuth error of the provider
   error: string;
-  // the reason in English, or the key again when none was given
-  errorDescription: string;
+  // the reason in the words of who refused it; absent when none was given
+  errorDescription?: string;
 }
 
 export type ExternalLoginResult = {
@@ -172,7 +172,12 @@ function toResult(
 ): ExternalLoginResult | null {
   if (code) return { state, pending, code };
   if (!error) return null;
-  return { state, pending, error, errorDescription: errorDescription || error };
+  return {
+    state,
+    pending,
+    error,
+    errorDescription: errorDescription || undefined,
+  };
 }
 
 function takePending(

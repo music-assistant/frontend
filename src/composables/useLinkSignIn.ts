@@ -8,7 +8,10 @@ import {
   listenForExternalLogin,
   takeReturnedLink,
 } from "@/helpers/external_login";
-import { getSignInErrorText } from "@/helpers/sign_in_errors";
+import {
+  getRefusedSignInText,
+  getSignInErrorText,
+} from "@/helpers/sign_in_errors";
 import { api, ApiCommandError } from "@/plugins/api";
 import type { AuthProvider } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
@@ -92,9 +95,7 @@ export function useLinkSignIn(onLinked: () => void) {
     startedProviderId.value = null;
     try {
       if ("error" in result) {
-        throw new Error(
-          getSignInErrorText(result.error, result.errorDescription),
-        );
+        throw new Error(getRefusedSignInText(result));
       }
       const exchange = await api.exchangeAuthCode(
         result.state,

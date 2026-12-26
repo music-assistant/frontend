@@ -2034,6 +2034,19 @@ describe("Home Assistant sign in over Remote Access", () => {
     expect(passwordError(wrapper)).toBeUndefined();
   });
 
+  it("shows a sentence when a refused sign-in has no description", async () => {
+    mockProviders(true);
+    savePending();
+    setLocation(`?error=access_denied&state=${state}`, portal);
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(signInError(wrapper)).toBe(
+      "The sign-in was cancelled or refused at the identity provider.",
+    );
+  });
+
   it("shows the connection error when the server can't be reached", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.connectRemote.mockRejectedValue(new Error("Server is offline"));

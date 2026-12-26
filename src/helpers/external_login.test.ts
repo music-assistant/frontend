@@ -118,13 +118,14 @@ describe("takeExternalLoginReturn", () => {
     expect(window.location.search).toBe("");
   });
 
-  it("describes a refusal without a description by its key", () => {
+  it("leaves out the description of a refusal that has none", () => {
     savePendingExternalLogin(STATE, pending());
     setLocation(`/?error=access_denied&state=${STATE}`);
 
-    expect(takeExternalLoginReturn()).toMatchObject({
+    expect(takeExternalLoginReturn()).toEqual({
+      state: STATE,
+      pending: pending(),
       error: "access_denied",
-      errorDescription: "access_denied",
     });
   });
 

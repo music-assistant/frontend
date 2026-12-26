@@ -3,6 +3,7 @@ import {
   type ExternalLoginResult,
   keepReturnedLink,
   savePendingExternalLogin,
+  takeExternalLoginReturn,
   takeReturnedLink,
 } from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
@@ -359,6 +360,18 @@ describe("completing a link", () => {
       expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(message);
     },
   );
+
+  it("shows a sentence when the identity provider gives no description", async () => {
+    savePendingExternalLogin(STATE, returned.pending);
+    setLocation(`${PORTAL}/?error=access_denied&state=${STATE}`);
+    keepReturnedLink(takeExternalLoginReturn()!);
+
+    await setup();
+
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The sign-in was cancelled or refused at the identity provider.",
+    );
+  });
 
   it("completes a link that finished in another tab, and no other sign-in", async () => {
     mocks.exchangeAuthCode.mockResolvedValue({ success: true });

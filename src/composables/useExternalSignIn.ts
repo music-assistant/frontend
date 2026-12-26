@@ -11,7 +11,10 @@ import {
   createCodeChallenge,
   createCodeVerifier,
 } from "@/helpers/pkce";
-import { getSignInErrorText } from "@/helpers/sign_in_errors";
+import {
+  getRefusedSignInText,
+  getSignInErrorText,
+} from "@/helpers/sign_in_errors";
 import { isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type {
@@ -261,9 +264,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
 
     try {
       if ("error" in result) {
-        throw new Error(
-          getSignInErrorText(result.error, result.errorDescription),
-        );
+        throw new Error(getRefusedSignInText(result));
       }
       connectionStatusMessage.value = t(
         "login.authenticating",
