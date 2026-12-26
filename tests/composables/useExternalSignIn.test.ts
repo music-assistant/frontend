@@ -426,6 +426,23 @@ describe("completing a sign-in", () => {
     expect(options.onAuthenticated).not.toHaveBeenCalled();
   });
 
+  it("translates why the server refused the code", async () => {
+    mocks.exchangeAuthCode.mockResolvedValue({
+      success: false,
+      error: "This sign-in is invalid or has expired",
+      translation_key: "sign_in_expired",
+    });
+    const { options, signIn } = setup();
+
+    await signIn.completeExternalLogin(returned);
+
+    expect(options.onRefused).toHaveBeenCalledWith(
+      new Error(
+        "This sign-in has expired or was already used. Please sign in again.",
+      ),
+    );
+  });
+
   it("doesn't send the code when the server can't be reached", async () => {
     const { options, signIn } = setup();
     options.connect.mockResolvedValue(false);

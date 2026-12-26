@@ -274,7 +274,10 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
         verifier,
       );
       if (!exchange.success || !exchange.access_token) {
-        throw new Error(exchange.error || "Invalid response from server");
+        throw new Error(
+          getSignInErrorText(exchange.translation_key, exchange.error) ||
+            "Invalid response from server",
+        );
       }
       const { user } = await api.authenticateWithToken(exchange.access_token);
       options.onAuthenticated({ token: exchange.access_token, user });

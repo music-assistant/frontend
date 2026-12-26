@@ -314,6 +314,21 @@ describe("completing a link", () => {
     expect(onLinked).not.toHaveBeenCalled();
   });
 
+  it("translates why the server refused it", async () => {
+    mocks.exchangeAuthCode.mockResolvedValue({
+      success: false,
+      error: "This sign-in is invalid or has expired",
+      translation_key: "sign_in_expired",
+    });
+    keepReturnedLink(returned);
+
+    await setup();
+
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "This sign-in has expired or was already used. Please sign in again.",
+    );
+  });
+
   it.each([
     { error: "access_denied", message: "Not allowed" },
     {

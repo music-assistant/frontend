@@ -104,7 +104,11 @@ export function useLinkSignIn(onLinked: () => void) {
         result.code,
         result.pending.verifier,
       );
-      if (!exchange.success) throw new Error(exchange.error);
+      if (!exchange.success) {
+        throw new Error(
+          getSignInErrorText(exchange.translation_key, exchange.error),
+        );
+      }
       toast.success(t("auth.linked_sign_ins.linked"));
       onLinked();
     } catch (error) {

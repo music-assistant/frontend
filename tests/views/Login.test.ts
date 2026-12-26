@@ -1999,7 +1999,9 @@ describe("Home Assistant sign in over Remote Access", () => {
     await flushPromises();
     expect(wrapper.emitted("authenticated")).toBeUndefined();
     expect(wrapper.text()).toContain("Sign in with Home Assistant");
-    expect(signInError(wrapper)).toBe("This sign-in is invalid or has expired");
+    expect(signInError(wrapper)).toBe(
+      "This sign-in has expired or was already used. Please sign in again.",
+    );
     expect(passwordError(wrapper)).toBeUndefined();
   });
 
