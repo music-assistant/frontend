@@ -1641,6 +1641,32 @@ describe("a sign-in returned on a direct connection", () => {
     );
   }
 
+  function mockHomeAssistant() {
+    mocks.sendCommand.mockImplementation((command: string) =>
+      Promise.resolve(
+        command === "auth/providers"
+          ? [{ provider_id: "homeassistant", requires_redirect: true }]
+          : [],
+      ),
+    );
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: "https://ha.example.com/auth/authorize?state=x",
+      state,
+    });
+  }
+
+  async function startHomeAssistantSignIn() {
+    const replaceLocation = vi
+      .spyOn(window.location, "replace")
+      .mockImplementation(() => {});
+    const wrapper = mountLogin();
+    await flushPromises();
+    await wrapper.findComponent(SignInMethodButton).trigger("click");
+    await flushPromises();
+    expect(replaceLocation).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  }
+
   beforeEach(() => {
     mockHostedFrontend();
     mocks.authenticateWithToken.mockResolvedValue({ user: signedInUser });
@@ -1705,6 +1731,50 @@ describe("a sign-in returned on a direct connection", () => {
       "/settings/profile/security",
     );
     expect(takeReturnedLink()).toMatchObject({ state, code: "the-code" });
+  });
+
+  it("signs in with Home Assistant and goes back to the page it was started on", async () => {
+    mockHomeAssistant();
+    setLocation("#/albums");
+
+    await startHomeAssistantSignIn();
+    setLocation(`?code=the-code&state=${state}`);
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+      "homeassistant",
+      "http://localhost:3000/",
+      { code_challenge: expect.any(String), redirect_target: "server" },
+    );
+    const [, , challenge] = mocks.startAuthorization.mock.calls[0];
+    const [, , sentVerifier] = mocks.exchangeAuthCode.mock.calls[0];
+    expect(createCodeChallenge(sentVerifier)).toBe(challenge!.code_challenge);
+    expect(wrapper.emitted("authenticated")).toEqual([
+      [{ token: "oidc-token", user: signedInUser }],
+    ]);
+    expect(mocks.setToken).not.toHaveBeenCalled();
+    expect(mocks.routerReplace).toHaveBeenCalledExactlyOnceWith("/albums");
+    expect(window.location.href).toBe("http://localhost:3000/#/albums");
+  });
+
+  it("shows why Home Assistant refused it and offers the button again", async () => {
+    mockHomeAssistant();
+    await startHomeAssistantSignIn();
+    setLocation(
+      `?error=idp_refused&error_description=Not+allowed&state=${state}`,
+    );
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+    expect(signInError(wrapper)).toBe(
+      "The sign-in was cancelled or refused at the identity provider.",
+    );
+    const button = wrapper.findComponent(SignInMethodButton);
+    expect(button.text()).toBe("Sign in with Home Assistant");
+    expect(button.attributes("disabled")).toBeUndefined();
   });
 
   it("is completed on the last used server when none serves the page", async () => {
