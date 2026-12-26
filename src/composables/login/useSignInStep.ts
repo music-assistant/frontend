@@ -1,4 +1,7 @@
-import type { useExternalSignIn } from "@/composables/useExternalSignIn";
+import {
+  canReturnToRemoteApp,
+  type useExternalSignIn,
+} from "@/composables/useExternalSignIn";
 import { isEmbedded } from "@/helpers/embedded";
 import { hasHomeAssistantIngressPath } from "@/helpers/ingress";
 import {
@@ -118,7 +121,7 @@ export function useSignInStep(options: SignInStepOptions) {
     return signInMethods.value.find(
       (method) =>
         method.provider_id === autoLaunchProviderId.value &&
-        (!isRemoteConnection.value || method.supports_remote_app),
+        (!isRemoteConnection.value || canReturnToRemoteApp(method)),
     );
   }
 }

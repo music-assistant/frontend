@@ -234,6 +234,13 @@ function setLocation(query: string, origin = "http://localhost:3000") {
   ).happyDOM.setURL(`${origin}/${query}`);
 }
 
+/** The keys of the started sign-ins that this tab keeps for their return. */
+function pendingSignIns() {
+  return Object.keys(sessionStorage).filter((key) =>
+    key.startsWith("ma.external_login."),
+  );
+}
+
 function mockStandaloneFrontend() {
   vi.stubGlobal(
     "fetch",
@@ -1960,7 +1967,7 @@ describe("Home Assistant sign in over Remote Access", () => {
     await clickHomeAssistant(wrapper);
 
     expect(mocks.startAuthorization.mock.calls[0][2]).toBeDefined();
-    expect(sessionStorage.length).toBe(0);
+    expect(pendingSignIns()).toEqual([]);
     expect(replaceLocation).toHaveBeenCalledWith(authorizationUrl);
   });
 
@@ -1985,7 +1992,7 @@ describe("Home Assistant sign in over Remote Access", () => {
       `${portal}/`,
       undefined,
     );
-    expect(sessionStorage.length).toBe(0);
+    expect(pendingSignIns()).toEqual([]);
     expect(replaceLocation).toHaveBeenCalledWith(authorizationUrl);
   });
 
@@ -2379,6 +2386,7 @@ describe("the sign-in policy of the server", () => {
       mockAutoLaunch();
       const first = await openPage();
       await letTimePass();
+      expect(mocks.startAuthorization).toHaveBeenCalledOnce();
       first.unmount();
       mocks.startAuthorization.mockClear();
 
@@ -2484,6 +2492,36 @@ describe("the sign-in policy of the server", () => {
       await expectNothingOpens(await openPage(query));
     });
 
+    it("opens nothing after the user chose a method, as from ?local=1", async () => {
+      mockAutoLaunch();
+      const first = await openPage("?local=1");
+      await first.getComponent(SignInMethodButton).trigger("click");
+      await flushPromises();
+      expect(mocks.startAuthorization).toHaveBeenCalledOnce();
+      first.unmount();
+      mocks.startAuthorization.mockClear();
+
+      // the server can send the user back to the plain address
+      await expectNothingOpens(await openPage());
+    });
+
+    it("shows why a sign-in was refused instead of opening it again", async () => {
+      mockAutoLaunch();
+      sessionStorage.setItem(
+        "ma.external_login.the-state",
+        JSON.stringify({
+          verifier: "v",
+          returnPath: "/",
+          createdAt: Date.now(),
+        }),
+      );
+
+      const wrapper = await openPage("?error=idp_refused&state=the-state");
+
+      expect(signInError(wrapper)).toBeDefined();
+      await expectNothingOpens(wrapper);
+    });
+
     it("signs in with the stored token instead", async () => {
       mockAutoLaunch();
       localStorage.setItem("ma_access_token", "stored-token");
@@ -2505,30 +2543,52 @@ describe("the sign-in policy of the server", () => {
       expect(mocks.startAuthorization).toHaveBeenCalledOnce();
     });
 
-    it("leaves a method that can't return to the remote app to its button", async () => {
-      // Home Assistant still has a button then, through the External URL
-      mockPolicy({
-        methods: [
-          {
-            ...pocketId,
-            provider_id: "homeassistant",
-            name: "Home Assistant",
-            supports_remote_app: false,
-          },
-        ],
-        auto_launch_provider_id: "homeassistant",
-      });
-      mocks.serverInfo.value = {
-        homeassistant_addon: false,
-        server_id: "server-id",
-        external_url: "https://music.example.com",
-      };
+    it.each([
+      {
+        place: "the remote app",
+        supportsRemoteApp: false,
+        open: () => openPage(`?remote_id=${remoteId}`, portal),
+      },
+      {
+        // the remote app is the only place a sign-in over Remote Access returns to
+        place: "an app on another address",
+        supportsRemoteApp: true,
+        open: () => {
+          // a session that ended, of a server reached by its Remote ID
+          mockStandaloneFrontend();
+          mocks.getStoredRemoteId.mockReturnValue(remoteId);
+          localStorage.setItem("ma_access_token", "old-token");
+          mocks.authenticateWithToken.mockRejectedValue(new Error("expired"));
+          return openPage();
+        },
+      },
+    ])(
+      "leaves a method that can't return to $place to its button",
+      async ({ supportsRemoteApp, open }) => {
+        // Home Assistant still has a button then, through the External URL
+        mockPolicy({
+          methods: [
+            {
+              ...pocketId,
+              provider_id: "homeassistant",
+              name: "Home Assistant",
+              supports_remote_app: supportsRemoteApp,
+            },
+          ],
+          auto_launch_provider_id: "homeassistant",
+        });
+        mocks.serverInfo.value = {
+          homeassistant_addon: false,
+          server_id: "server-id",
+          external_url: "https://music.example.com",
+        };
 
-      const wrapper = await openPage(`?remote_id=${remoteId}`, portal);
-      await letTimePass();
+        const wrapper = await open();
+        await letTimePass();
 
-      expect(wrapper.text()).toContain("Sign in with Home Assistant");
-      expect(mocks.startAuthorization).not.toHaveBeenCalled();
-    });
+        expect(wrapper.text()).toContain("Sign in with Home Assistant");
+        expect(mocks.startAuthorization).not.toHaveBeenCalled();
+      },
+    );
   });
 });

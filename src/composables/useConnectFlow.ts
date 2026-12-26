@@ -9,6 +9,7 @@ import { useHostingContext } from "@/composables/login/useHostingContext";
 import { useSignInStep } from "@/composables/login/useSignInStep";
 import { useExternalSignIn } from "@/composables/useExternalSignIn";
 import { listenForExternalLogin } from "@/helpers/external_login";
+import { preventAutoLaunch } from "@/helpers/login_page";
 import {
   PENDING_JOIN_CODE_STORAGE_KEY,
   PENDING_JOIN_TYPE_STORAGE_KEY,
@@ -231,6 +232,8 @@ export function useConnectFlow(emit: LoginEmit) {
   /** Sign in with a method that redirects the browser to its identity provider. */
   const signInWith = (providerId: string) => {
     passwordError.value = null;
+    // the user chose a method here, so none opens by itself in this tab anymore
+    preventAutoLaunch();
     return startExternalLogin(providerId);
   };
 
