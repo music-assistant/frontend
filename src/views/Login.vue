@@ -461,6 +461,16 @@ const { t } = useI18n();
 // Props and emits
 const emit = defineEmits<LoginEmit>();
 
+const showLoginUI = ref(false);
+
+// Registered before the mount hook of the connect flow, so the delay starts first.
+onMounted(() => {
+  // Delay showing login UI to prevent flash during auto-authentication
+  setTimeout(() => {
+    showLoginUI.value = true;
+  }, 300);
+});
+
 const {
   step,
   isRemoteOnlyMode,
@@ -507,7 +517,6 @@ const {
   onQrScannerError,
 } = useQrScanner({ setRemoteIdFromString, connectToRemote });
 
-const showLoginUI = ref(false);
 const remoteIdLayout = REMOTE_ID_GROUPS.map((length) => ({ length }));
 
 const showPassword = ref(false);
@@ -575,13 +584,6 @@ const guestSessionEndedMessage = computed(() => {
 defineExpose({
   handleAuthenticationError,
   handleConnectionError,
-});
-
-onMounted(() => {
-  // Delay showing login UI to prevent flash during auto-authentication
-  setTimeout(() => {
-    showLoginUI.value = true;
-  }, 300);
 });
 </script>
 
