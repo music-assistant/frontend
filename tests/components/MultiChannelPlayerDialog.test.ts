@@ -1,3 +1,4 @@
+import MultiChannelLayoutChoice from "@/components/MultiChannelLayoutChoice.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
 import type { MultiChannelLayouts } from "@/helpers/multi_channel";
 import {
@@ -67,23 +68,12 @@ const SelectStub = {
   name: "Select",
   props: ["modelValue", "disabled"],
   emits: ["update:modelValue"],
-  template: `<div class="speaker-select" :data-disabled="disabled"><slot /></div>`,
+  template: `<div class="select"><slot /></div>`,
 };
 const SelectItemStub = {
   name: "SelectItem",
   props: ["value", "disabled"],
-  template: `<div class="speaker-option"><slot /></div>`,
-};
-const RadioGroupStub = {
-  name: "RadioGroup",
-  props: ["modelValue", "disabled"],
-  emits: ["update:modelValue"],
-  template: `<div class="layout-choice"><slot /></div>`,
-};
-const RadioGroupItemStub = {
-  name: "RadioGroupItem",
-  props: ["value"],
-  template: `<span class="layout-option"></span>`,
+  template: `<div class="option"><slot /></div>`,
 };
 
 function mountDialog() {
@@ -102,16 +92,8 @@ function mountDialog() {
         DialogFooter: passthroughStub,
         DialogHeader: passthroughStub,
         DialogTitle: passthroughStub,
-        Field: passthroughStub,
-        FieldContent: passthroughStub,
-        FieldDescription: passthroughStub,
-        FieldLabel: passthroughStub,
-        FieldLegend: passthroughStub,
-        FieldSet: passthroughStub,
         Input: InputStub,
         Label: passthroughStub,
-        RadioGroup: RadioGroupStub,
-        RadioGroupItem: RadioGroupItemStub,
         Select: SelectStub,
         SelectContent: passthroughStub,
         SelectItem: SelectItemStub,
@@ -198,9 +180,7 @@ describe("MultiChannelPlayerDialog", () => {
     expect(
       wrapper.find('[data-testid="multi-channel-no-speakers"]').exists(),
     ).toBe(false);
-    expect(wrapper.get(".speaker-select").attributes("data-disabled")).toBe(
-      "true",
-    );
+    expect(speakerPickers(wrapper)[0].props("disabled")).toBe(true);
 
     answer(["attic"]);
     await flushPromises();
@@ -302,6 +282,24 @@ describe("MultiChannelPlayerDialog", () => {
     expect(createMultiChannelPlayer).not.toHaveBeenCalled();
   });
 
+  it("keeps the layout as it is while the player is created", async () => {
+    let answer: (player?: Player) => void = () => undefined;
+    createMultiChannelPlayer.mockReturnValueOnce(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    const wrapper = mountDialog();
+    await openDialog();
+    await pickSpeaker(wrapper, "studio-right");
+    expect(layoutSelect(wrapper).props("disabled")).toBe(false);
+
+    await wrapper.get("form").trigger("submit");
+    expect(layoutSelect(wrapper).props("disabled")).toBe(true);
+
+    answer();
+    await flushPromises();
+    expect(layoutSelect(wrapper).props("disabled")).toBe(false);
+  });
+
   it("stays open when the server refuses, to change the choice", async () => {
     createMultiChannelPlayer.mockResolvedValueOnce(undefined);
     const wrapper = mountDialog();
@@ -331,9 +329,7 @@ describe("MultiChannelPlayerDialog", () => {
       expect(
         wrapper.find('[data-testid="multi-channel-no-speakers"]').exists(),
       ).toBe(true);
-      expect(wrapper.get(".speaker-select").attributes("data-disabled")).toBe(
-        "true",
-      );
+      expect(speakerPickers(wrapper)[0].props("disabled")).toBe(true);
     },
   );
 
@@ -469,7 +465,7 @@ describe("MultiChannelPlayerDialog", () => {
       ],
     });
 
-    expect(wrapper.findComponent(RadioGroupStub).exists()).toBe(false);
+    expect(layoutSelect(wrapper).exists()).toBe(false);
     expect(channelRows(wrapper)).toEqual([
       "settings.multi_channel.main_speaker",
       "settings.multi_channel.this_speaker(Studio left)",
@@ -731,9 +727,7 @@ async function pickSpeaker(
   playerId: string,
   picker = 0,
 ) {
-  wrapper
-    .findAllComponents(SelectStub)
-    [picker].vm.$emit("update:modelValue", playerId);
+  speakerPickers(wrapper)[picker].vm.$emit("update:modelValue", playerId);
   await flushPromises();
 }
 
@@ -749,8 +743,7 @@ async function pickOffered(
 
 /** The option of a picker that clears its row, undefined when it has none. */
 function clearOption(wrapper: ReturnType<typeof mountDialog>, picker: number) {
-  return wrapper
-    .findAllComponents(SelectStub)
+  return speakerPickers(wrapper)
     [picker].findAllComponents(SelectItemStub)
     .find(
       (option) =>
@@ -767,36 +760,47 @@ async function clearRow(
   await pickSpeaker(wrapper, option!.props("value") as string, picker);
 }
 
+/** The pickers of the channel rows, in the order of the rows. */
+function speakerPickers(wrapper: ReturnType<typeof mountDialog>) {
+  const rows = wrapper.get('[data-testid="multi-channel-channels"]').element;
+  return wrapper
+    .findAllComponents(SelectStub)
+    .filter((select) => rows.contains(select.element));
+}
+
+function layoutSelect(wrapper: ReturnType<typeof mountDialog>) {
+  return wrapper
+    .getComponent(MultiChannelLayoutChoice)
+    .findComponent(SelectStub);
+}
+
 async function pickLayout(
   wrapper: ReturnType<typeof mountDialog>,
   layout: ChannelLayout,
 ) {
-  wrapper.getComponent(RadioGroupStub).vm.$emit("update:modelValue", layout);
+  layoutSelect(wrapper).vm.$emit("update:modelValue", layout);
   await flushPromises();
 }
 
 function layoutChoice(wrapper: ReturnType<typeof mountDialog>) {
   return {
-    picked: wrapper.getComponent(RadioGroupStub).props("modelValue"),
-    offered: wrapper
-      .findAllComponents(RadioGroupItemStub)
+    picked: layoutSelect(wrapper).props("modelValue"),
+    offered: layoutSelect(wrapper)
+      .findAllComponents(SelectItemStub)
       .map((option) => option.props("value")),
   };
 }
 
 /** The speakers the first picker offers. */
 function offeredSpeakers(wrapper: ReturnType<typeof mountDialog>): string[] {
-  return wrapper
-    .getComponent(SelectStub)
+  return speakerPickers(wrapper)[0]
     .findAllComponents(SelectItemStub)
     .map((option) => option.props("value") as string);
 }
 
 /** The speaker each picker holds, in the order of the rows. */
 function pickedSpeakers(wrapper: ReturnType<typeof mountDialog>) {
-  return wrapper
-    .findAllComponents(SelectStub)
-    .map((select) => select.props("modelValue"));
+  return speakerPickers(wrapper).map((select) => select.props("modelValue"));
 }
 
 /** The line with its speakers under each layout. */
@@ -815,8 +819,7 @@ function unavailableSpeakers(
   wrapper: ReturnType<typeof mountDialog>,
   picker: number,
 ): string[] {
-  return wrapper
-    .findAllComponents(SelectStub)
+  return speakerPickers(wrapper)
     [picker].findAllComponents(SelectItemStub)
     .filter((option) => option.props("disabled"))
     .map((option) => option.props("value") as string);
@@ -828,7 +831,7 @@ function channelRows(wrapper: ReturnType<typeof mountDialog>): string[] {
   return [...grid.children]
     .filter((cell) => cell.tagName !== "BUTTON")
     .map((cell) =>
-      cell.classList.contains("speaker-select")
+      cell.classList.contains("select")
         ? "select"
         : (cell.textContent ?? "").trim(),
     );

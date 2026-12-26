@@ -1,60 +1,47 @@
 <template>
   <!-- a single layout is no choice -->
-  <FieldSet
-    v-if="options.length > 1"
-    class="gap-3"
-    :class="{ 'pb-3': showSpeakers }"
-  >
-    <FieldLegend variant="label" class="mb-0">
+  <div v-if="options.length > 1" class="space-y-2">
+    <Label for="multi-channel-layout">
       {{ $t("settings.multi_channel.layout") }}
-    </FieldLegend>
-    <RadioGroup
+    </Label>
+    <Select
       :model-value="layout"
       :disabled="disabled"
-      class="gap-2"
       @update:model-value="layout = $event as ChannelLayout"
     >
-      <Field v-for="option in options" :key="option" orientation="horizontal">
-        <RadioGroupItem
-          :id="`multi-channel-layout-${option}`"
-          :value="option"
-        />
-        <FieldLabel
-          v-if="!showSpeakers"
-          :for="`multi-channel-layout-${option}`"
-          class="font-normal"
-        >
-          {{ getChannelLayoutLabel(option) }}
-        </FieldLabel>
-        <FieldContent v-else class="gap-0">
-          <FieldLabel
-            :for="`multi-channel-layout-${option}`"
-            class="font-normal"
-          >
-            {{ getChannelLayoutLabel(option) }}
-          </FieldLabel>
-          <FieldDescription
-            data-testid="multi-channel-layout-speakers"
-            class="text-xs"
-          >
-            {{ getSpeakersText(option) }}
-          </FieldDescription>
-        </FieldContent>
-      </Field>
-    </RadioGroup>
-  </FieldSet>
+      <SelectTrigger id="multi-channel-layout" class="w-full">
+        <!-- the name alone: the text of an option holds its speakers as well -->
+        <SelectValue>
+          {{ layout ? getChannelLayoutLabel(layout) : "" }}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent class="max-w-(--reka-select-trigger-width)">
+        <SelectItem v-for="option in options" :key="option" :value="option">
+          <div>
+            <div>{{ getChannelLayoutLabel(option) }}</div>
+            <div
+              v-if="showSpeakers"
+              data-testid="multi-channel-layout-speakers"
+              class="text-xs text-muted-foreground"
+            >
+              {{ getSpeakersText(option) }}
+            </div>
+          </div>
+        </SelectItem>
+      </SelectContent>
+    </Select>
+  </div>
 </template>
 
 <script setup lang="ts">
+import { Label } from "@/components/ui/label";
 import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   getLayoutChannelLabelKey,
   hasWideLayout,
