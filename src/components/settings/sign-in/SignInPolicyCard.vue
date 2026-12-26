@@ -178,6 +178,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useSignInPolicy } from "@/composables/settings/useSignInPolicy";
 import { isHomeAssistantIngressSession } from "@/helpers/ingress";
+import { FULL_LOGIN_PARAM } from "@/helpers/login_page";
 import { remoteAccessLink } from "@/helpers/remote_access";
 import { copyToClipboard } from "@/helpers/utils";
 import { api } from "@/plugins/api";
@@ -198,8 +199,6 @@ import { toast } from "vue-sonner";
 
 // a select item can not have an empty value
 const NO_AUTO_LAUNCH = "none";
-// keeps the login page from opening a sign-in method by itself
-const FULL_LOGIN_PARAM = "local";
 
 const { policy, loading, saving, browserMethods, savePolicy } =
   useSignInPolicy();
