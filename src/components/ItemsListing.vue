@@ -26,8 +26,7 @@
         :count="
           params.search ? pagedItems.length : (total ?? pagedItems.length)
         "
-        color="transparent"
-        class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
+        class="[&_.toolbar-title]:@container [&_.toolbar-append]:min-w-0"
         :menu-items="menuItems"
         :enforce-overflow-menu="true"
         :menu-active="hasActiveFilters && !libraryToolbar"
@@ -678,7 +677,7 @@ export interface Props {
   total?: number;
   infiniteScroll?: boolean;
   path?: string;
-  icon?: string | Component;
+  icon?: Component;
   // makes the toolbar icon a button, e.g. a back arrow for a full-page listing
   iconAction?: () => void;
   restoreState?: boolean;
