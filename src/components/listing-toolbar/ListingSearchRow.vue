@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="open && store.mobileLayout"
-    class="mx-2.5 mt-2.5 flex items-center gap-1"
+    class="mx-2.5 flex h-12 items-center gap-1"
   >
     <SearchInput
       ref="input"

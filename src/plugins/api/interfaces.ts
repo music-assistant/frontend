@@ -9,6 +9,13 @@ export enum AudioChannel {
   ALL = "ALL",
   FL = "FL",
   FR = "FR",
+  FC = "FC",
+  LFE = "LFE",
+  BL = "BL",
+  BR = "BR",
+  SL = "SL",
+  SR = "SR",
+  UNKNOWN = "unknown",
 }
 
 export enum DSPFilterType {
@@ -24,6 +31,7 @@ export enum DSPFilterType {
   STEREO_WIDTH = "stereo_width",
   CROSSFEED = "crossfeed",
   LOUDNESS = "loudness",
+  SPEAKER_DISTANCE = "speaker_distance",
 }
 
 export enum HighLowPassMode {
@@ -115,6 +123,8 @@ export interface HighLowPassFilter extends DSPFilterBase {
   mode: HighLowPassMode;
   frequency: number;
   slope: HighLowPassSlope;
+  // on a 5.1 or 7.1 stream ALL leaves the LFE alone
+  channel: AudioChannel;
 }
 
 // Applies a stored impulse response to the audio. `ir_id` references an entry
@@ -125,6 +135,16 @@ export interface ConvolutionFilter extends DSPFilterBase {
   type: DSPFilterType.CONVOLUTION;
   ir_id: string;
   gain: number;
+  // the impulse response of each speaker of a 5.1 or 7.1 stream, which leaves `ir_id` out; a
+  // speaker without one is not convolved
+  per_channel_irs: Partial<Record<AudioChannel, string>>;
+}
+
+// Distance from the listener to each speaker, in metres (0..50). The nearest speaker gets
+// the largest delay and the farthest none; a speaker without a distance is not delayed.
+export interface SpeakerDistanceFilter extends DSPFilterBase {
+  type: DSPFilterType.SPEAKER_DISTANCE;
+  distances: Partial<Record<AudioChannel, number>>;
 }
 
 // Metadata of a stored impulse response. Everything but `name` is probed from
@@ -170,7 +190,8 @@ export type DSPFilter =
   | ConvolutionFilter
   | StereoWidthFilter
   | CrossfeedFilter
-  | LoudnessFilter;
+  | LoudnessFilter
+  | SpeakerDistanceFilter;
 
 // Main DSP chain configuration
 export interface DSPConfig {
@@ -673,6 +694,7 @@ export enum ProviderType {
   METADATA = "metadata",
   PLUGIN = "plugin",
   AUDIO_ANALYSIS = "audio_analysis",
+  AUTH = "auth",
 }
 
 export enum ConfigEntryType {
@@ -959,6 +981,9 @@ export interface ConfigActionResult {
   // message: already localized server-side for the connection locale
   message: string | null;
   open_url: string | null;
+  // open_page: relative path (query allowed) inside the page the answering
+  // provider declares, opened at that path; an older server sends none
+  open_page?: string | null;
 }
 
 export enum FlowStepType {
@@ -1485,12 +1510,12 @@ export enum RecommendationFolderType {
 }
 
 export enum ArtistEntityType {
-  PERSON = "Person",
-  GROUP = "Group",
-  ORCHESTRA = "Orchestra",
-  CHOIR = "Choir",
-  CHARACTER = "Character",
-  OTHER = "Other",
+  PERSON = "person",
+  GROUP = "group",
+  ORCHESTRA = "orchestra",
+  CHOIR = "choir",
+  CHARACTER = "character",
+  OTHER = "other",
 }
 
 export interface LifeSpan {
@@ -1612,6 +1637,9 @@ export interface AudioDSPDetails {
   // the bass loudness adds at the player's current volume, null when no loudness plays; the
   // loudness filter itself is left out of the filters
   loudness_bass_db: number | null;
+  // the delay in milliseconds the speaker distances give each speaker, empty when none is
+  // delayed; the speaker distance filter itself is left out of the filters
+  speaker_delays_ms: Partial<Record<AudioChannel, number>>;
   // the saved room correction that plays on this output, null while a measurement previews one
   room_correction_name: string | null;
 }
@@ -2342,7 +2370,8 @@ export enum Scope {
 
 export enum AuthProviderType {
   BUILTIN = "builtin",
-  OAUTH_HOMEASSISTANT = "oauth_homeassistant",
+  HOME_ASSISTANT = "homeassistant",
+  OIDC = "oidc",
 }
 
 export interface User {
@@ -2390,12 +2419,44 @@ export interface AuthToken {
   is_long_lived: boolean;
 }
 
+/** An account at an identity provider, or at Home Assistant, that a user signs in with. */
+export interface UserIdentity {
+  identity_id: string;
+  user_id: string;
+  provider_type: AuthProviderType;
+  // the provider_id of its sign-in method
+  provider_id: string;
+  provider_name: string;
+  issuer: string;
+  // the profile the identity provider gave at the last sign-in
+  email: string | null;
+  email_verified: boolean;
+  display_name: string | null;
+  created_at: string;
+  // null until the first sign-in after linking, and always for Home Assistant
+  last_login_at: string | null;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;
   requires_redirect: boolean;
   // whether a sign-in can return to the remote app; servers before schema 87 omit it
   supports_remote_app?: boolean;
+  // the name and icon of the method; the username and password method has neither
+  name?: string;
+  icon?: string;
+}
+
+/** The PKCE challenge of a sign-in that the app completes itself. */
+export interface AuthorizationChallenge {
+  // the S256 challenge of the app's code verifier
+  code_challenge: string;
+  // where the browser returns to: the return URL ("server"), or the remote app
+  // ("app"), which is only accepted over Remote Access
+  redirect_target: "server" | "app";
+  // links the account to the signed-in user instead of signing a user in
+  purpose?: "link";
 }
 
 export interface AuthorizationStart {
@@ -2409,6 +2470,7 @@ export interface AuthorizationStart {
 
 export interface AuthExchangeResult {
   success: boolean;
+  // absent when the sign-in was started to link an account
   access_token?: string;
   error?: string;
   translation_key?: string;
@@ -2473,6 +2535,23 @@ export interface AIEngineUsage {
   follows_default: boolean;
   // the uid of the selected engine, null when it selects no available engine
   engine: string | null;
+}
+
+/** The AI search of the current user. */
+export interface AISearchInfo {
+  // the name of the AI engine that the typed text is sent to
+  engine_name: string;
+  // the media types it can suggest
+  media_types: MediaType[];
+}
+
+/** A concrete search the AI made of the typed text. */
+export interface AISearchSuggestion {
+  media_type: MediaType;
+  name: string;
+  artist: string | null;
+  // the text to search for
+  search_query: string;
 }
 
 // Remote Access interfaces

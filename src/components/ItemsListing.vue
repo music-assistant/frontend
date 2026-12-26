@@ -4,109 +4,131 @@
     v-if="!(hideOnEmpty && pagedItems.length == 0 && !hasActiveFilters)"
     ref="sectionEl"
     :class="{
+      'library-listing': libraryToolbar,
+      'library-listing--search': showSearchInput && store.mobileLayout,
       'flex min-h-full flex-1 flex-col': fillsHeight,
       'ps-[11px] pe-[18px] max-[769px]:ps-0 max-[769px]:pe-[6px]': detailRow,
     }"
   >
-    <!-- eslint-disable vue/no-template-shadow -->
-    <Toolbar
-      :icon="icon"
-      :icon-action="iconAction"
-      :title="title"
-      :subtitle="subtitle"
-      :count="params.search ? pagedItems.length : (total ?? pagedItems.length)"
-      color="transparent"
-      class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
-      :menu-items="menuItems"
-      :enforce-overflow-menu="true"
-      :menu-active="hasActiveFilters && !libraryToolbar"
-      @title-clicked="toggleExpand"
+    <div
+      :class="{
+        'listing-toolbar z-10 shrink-0 bg-background shadow-[0_1px_0_var(--border)]':
+          libraryToolbar,
+        contents: !libraryToolbar,
+      }"
     >
-      <template #title>
-        <!-- the name gives way first, so the count stays readable; a title
+      <!-- eslint-disable vue/no-template-shadow -->
+      <Toolbar
+        :icon="icon"
+        :icon-action="iconAction"
+        :title="title"
+        :subtitle="subtitle"
+        :count="
+          params.search ? pagedItems.length : (total ?? pagedItems.length)
+        "
+        color="transparent"
+        class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
+        :menu-items="menuItems"
+        :enforce-overflow-menu="true"
+        :menu-active="hasActiveFilters && !libraryToolbar"
+        @title-clicked="toggleExpand"
+      >
+        <template #title>
+          <!-- the name gives way first, so the count stays readable; a title
              squeezed too narrow to read hides instead of showing a clipped letter -->
-        <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
-          <!-- the detail pages' section title -->
-          <span
-            v-if="detailRow"
-            class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
-            >{{ title }}</span
-          >
-          <!-- a custom title truncates its own text, so trailing icons stay -->
-          <span v-else class="flex min-w-0 items-center">
-            <slot name="title">
-              <span class="min-w-0 truncate">{{ title }}</span>
-            </slot>
+          <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
+            <!-- the detail pages' section title -->
+            <span
+              v-if="detailRow"
+              class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
+              >{{ title }}</span
+            >
+            <!-- a custom title truncates its own text, so trailing icons stay -->
+            <span v-else class="flex min-w-0 items-center">
+              <slot name="title">
+                <span class="min-w-0 truncate">{{ title }}</span>
+              </slot>
+            </span>
+            <span
+              v-if="libraryToolbar && showCount && listingCount !== undefined"
+              class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
+            >
+              {{ listingCount }}
+            </span>
           </span>
-          <span
-            v-if="libraryToolbar && showCount && listingCount !== undefined"
-            class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
-          >
-            {{ listingCount }}
-          </span>
-        </span>
-      </template>
-
-      <template #append>
-        <template v-if="collapsed">
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            :title="$t('tooltip.collapse_expand')"
-            :aria-label="$t('tooltip.collapse_expand')"
-            aria-expanded="false"
-            @click="toggleExpand"
-          >
-            <ChevronDown class="size-[22px]" />
-          </Button>
-          <!-- holds the menu's place, so the button stays where it sits when expanded -->
-          <span
-            v-if="hasOverflowMenu"
-            class="size-10"
-            aria-hidden="true"
-          ></span>
         </template>
-        <LibrarySortControls
-          v-if="
-            !collapsed &&
-            !libraryToolbar &&
-            props.sortListing &&
-            sortOptionsLoaded &&
-            sortOptions.length
-          "
-          mode="menu"
-          :options="sortOptions"
-          :sort-by="params.sortBy"
-          @sort-by="changeSort"
-        />
-        <ListingSearch
-          ref="searchInputRef"
-          v-model="searchText"
-          :open="showSearchInput"
-          :placeholder="searchLabel"
-          :with-icon="libraryToolbar"
-          :icon-hidden="!searchAvailable || !expanded"
-          @toggle="toggleSearch"
-          @close="closeSearch"
-          @focus="searchHasFocus = true"
-          @blur="searchHasFocus = false"
-        />
-        <ListingToolbarControls
-          v-if="libraryToolbar && !collapsed"
-          :sort-options="sortOptionsLoaded ? sortOptions : []"
-          :sort-by="params.sortBy"
-          :view-mode="viewMode"
-          :show-view-modes="!forcedViewMode"
-          :grid-controls="gridControlProps"
-          :filters="listingFilters"
-          :active-filter-count="activeFilters"
-          :compact="store.mobileLayout"
-          @sort-by="changeSort"
-          @view-mode="selectViewMode"
-          @clear-filters="clearFilters"
-        />
-      </template>
-    </Toolbar>
+
+        <template #append>
+          <template v-if="collapsed">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              :title="$t('tooltip.collapse_expand')"
+              :aria-label="$t('tooltip.collapse_expand')"
+              aria-expanded="false"
+              @click="toggleExpand"
+            >
+              <ChevronDown class="size-[22px]" />
+            </Button>
+            <!-- holds the menu's place, so the button stays where it sits when expanded -->
+            <span
+              v-if="hasOverflowMenu"
+              class="size-10"
+              aria-hidden="true"
+            ></span>
+          </template>
+          <LibrarySortControls
+            v-if="
+              !collapsed &&
+              !libraryToolbar &&
+              props.sortListing &&
+              sortOptionsLoaded &&
+              sortOptions.length
+            "
+            mode="menu"
+            :options="sortOptions"
+            :sort-by="params.sortBy"
+            @sort-by="changeSort"
+          />
+          <ListingSearch
+            ref="searchInputRef"
+            v-model="searchText"
+            :open="showSearchInput"
+            :placeholder="searchLabel"
+            :with-icon="libraryToolbar"
+            :icon-hidden="!searchAvailable || !expanded"
+            @toggle="toggleSearch"
+            @close="closeSearch"
+            @focus="searchHasFocus = true"
+            @blur="searchHasFocus = false"
+          />
+          <ListingToolbarControls
+            v-if="libraryToolbar && !collapsed"
+            :sort-options="sortOptionsLoaded ? sortOptions : []"
+            :sort-by="params.sortBy"
+            :view-mode="viewMode"
+            :show-view-modes="!forcedViewMode"
+            :grid-controls="gridControlProps"
+            :filters="listingFilters"
+            :active-filter-count="activeFilters"
+            :compact="store.mobileLayout"
+            @sort-by="changeSort"
+            @view-mode="selectViewMode"
+            @clear-filters="clearFilters"
+          />
+        </template>
+      </Toolbar>
+
+      <ListingSearchRow
+        ref="searchRowRef"
+        v-model="searchText"
+        :open="showSearchInput"
+        :placeholder="searchLabel"
+        @close="closeSearch"
+        @focus="searchHasFocus = true"
+        @blur="searchHasFocus = false"
+      />
+    </div>
 
     <div v-if="showSortChipsRow" class="listing-sort-chips-row h-12">
       <LibrarySortControls
@@ -118,7 +140,7 @@
       />
     </div>
 
-    <v-divider v-if="!detailRow" />
+    <v-divider v-if="!detailRow && !libraryToolbar" />
 
     <slot name="header" />
 
@@ -140,16 +162,6 @@
         </TabsList>
       </Tabs>
     </div>
-
-    <ListingSearchRow
-      ref="searchRowRef"
-      v-model="searchText"
-      :open="showSearchInput"
-      :placeholder="searchLabel"
-      @close="closeSearch"
-      @focus="searchHasFocus = true"
-      @blur="searchHasFocus = false"
-    />
 
     <div
       v-if="expanded"
@@ -2821,6 +2833,27 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 </script>
 
 <style scoped>
+/* Leave room for rows above the player on short phones. */
+@media (min-width: 769px), (min-height: 480px) {
+  .listing-toolbar {
+    position: sticky;
+    top: var(--listing-inset, 0px);
+  }
+
+  /* Page-wide scroll padding would also move the pinned search field on focus. */
+  .library-listing :deep([data-listing-index]),
+  .library-listing :deep([data-reorder-index]),
+  .library-listing :deep([data-reorder-slot]) {
+    scroll-margin-top: calc(
+      var(--listing-inset, 0px) + 56px + var(--search-height, 0px)
+    );
+  }
+
+  .library-listing--search {
+    --search-height: 3rem;
+  }
+}
+
 .disc-header {
   display: flex;
   align-items: flex-end;

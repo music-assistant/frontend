@@ -184,7 +184,6 @@
         "enable_player": "Enable this player",
         "hide_in_ui": "Hide in the user interface",
         "show_in_ui": "Show in the user interface",
-        "invalid_input": "The input is invalid",
         "action_cannot_be_undone": "This cannot be undone.",
         "clear_value": "Clear {0}",
         "remove_value": "Remove {0}",
@@ -348,6 +347,8 @@
             },
             "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
             "multi_channel_skipped": "This filter is skipped while the player plays in 5.1 or 7.1.",
+            "multi_channel_set_skipped": "This filter is skipped on this player. It only works on a player with one or two main speakers.",
+            "multi_channel_only": "This filter only plays while the player plays in 5.1 or 7.1.",
             "reset_confirm": "This replaces your filters with the default ones and turns DSP off.",
             "filter": {
                 "add": "Add Filter",
@@ -372,6 +373,7 @@
                     "notch": "Notch"
                 },
                 "import_apo": "Import APO\/REW Preset",
+                "import_apo_empty": "This file has no equalizer bands or preamp to import",
                 "export_apo": "Export APO Preset",
                 "preamp": "Preamp",
                 "add_band_channel": "Add Band ({channel} only)",
@@ -407,16 +409,22 @@
                 "safety_limiter": "Safety Limiter",
                 "compressor": "Compressor",
                 "high_low_pass": "High\/Low-pass",
-                "loudness": "Loudness"
+                "loudness": "Loudness",
+                "speaker_distance": "Speaker distance"
             },
             "channels": {
                 "ALL": "All",
-                "FL": "Left",
-                "FR": "Right"
+                "unknown": "Unknown speaker"
             },
             "channels_compact": {
                 "FL": "L",
-                "FR": "R"
+                "FR": "R",
+                "FC": "C",
+                "LFE": "LFE",
+                "SL": "SL",
+                "SR": "SR",
+                "BL": "RL",
+                "BR": "RR"
             },
             "presets": {
                 "load": "Load DSP preset",
@@ -463,6 +471,9 @@
             "convolution": {
                 "help": "Reshapes the sound using a recorded impulse response, for example to correct a room or speaker, or to simulate headphones. Keep the gain at zero or lower, because an impulse response can make the sound louder.",
                 "impulse_response": "Impulse Response",
+                "stereo_stream": "Impulse response for stereo streams",
+                "stereo_stream_help": "Used while the player plays in stereo, for example after you set its output channel mode back to stereo.",
+                "speaker_responses": "Impulse response per speaker",
                 "none": "None selected",
                 "missing": "Unavailable impulse response",
                 "manage_irs": "Manage IR Files",
@@ -521,7 +532,12 @@
                     "12": "Gentle",
                     "24": "Medium",
                     "48": "Steep"
-                }
+                },
+                "channel": "This filter will be applied to",
+                "channel_lfe_help": "On a 5.1 or 7.1 stream, All leaves the subwoofer channel alone. To filter that channel, pick Subwoofer."
+            },
+            "speaker_distance": {
+                "help": "Enter how far each speaker is from where you listen. The nearer speakers are then delayed, so the sound of every speaker reaches you at the same moment. A speaker left at 0 is not delayed."
             }
         },
         "providers_total": "{count} total | {count} total",
@@ -584,6 +600,15 @@
             "remote_access_ha_cloud": "Home Assistant Link",
             "remote_access_without_ha_cloud": "Without Home Assistant Link",
       "remote_access_details": "Remote ID and QR code"
+        },
+        "sign_in_methods": {
+            "title": "Sign-in methods",
+            "description": "The ways to sign in to Music Assistant besides a username and password",
+            "add": "Add a sign-in method",
+            "password_note": "Signing in with a username and password is always available.",
+            "empty_title": "No other sign-in methods yet",
+            "empty": "Add an identity provider, such as Authelia or Google, so people can sign in with an account they already have.",
+            "empty_nothing_to_add": "This server has no sign-in method to add."
         },
         "ai": {
             "title": "AI",
@@ -1119,6 +1144,7 @@
         "download_diagnostics": "Download diagnostics",
         "download_diagnostics_privacy": "The diagnostics report leaves out your passwords, accounts, IP addresses and the names of your players, so it is safe to attach. Names of songs and artists can still appear in it.",
         "diagnostics": "Diagnostics",
+        "diagnostics_downloads_privacy": "Both downloads leave out your passwords, accounts, IP addresses and the names of your players, so they are safe to attach. Names of songs and artists can still appear in them. The log on this page still shows everything.",
         "diagnostics_description": "Server logs, log levels and a diagnostics report for troubleshooting",
         "log_levels": "Log levels",
         "customize_menu": {
@@ -1229,7 +1255,11 @@
                 "front_left": "Left",
                 "front_right": "Right",
                 "front_center": "Center",
-                "lfe": "Subwoofer"
+                "lfe": "Subwoofer",
+                "side_left": "Surround left",
+                "side_right": "Surround right",
+                "back_left": "Rear left",
+                "back_right": "Rear right"
             },
             "main_speaker": "Speaker",
             "this_speaker": "{0} (this speaker)",
@@ -1243,6 +1273,7 @@
             "created": "{0} created",
             "speaker_online": "Online",
             "speaker_offline": "Offline",
+            "speaker_unsupported": "Can't play",
             "take_apart": "Take apart",
             "take_apart_title": "Take {0} apart?",
             "take_apart_confirmation": "{0} disappears, with its settings. Its speakers come back as players of their own, with default settings.",
@@ -1256,7 +1287,34 @@
             "remove_subwoofer": "Remove subwoofer",
             "remove_subwoofer_title": "Remove the subwoofer from {0}?",
             "remove_subwoofer_confirmation": "{0} comes back as a player of its own, with default settings.",
-            "subwoofer_removed": "Subwoofer removed from {0}"
+            "subwoofer_removed": "Subwoofer removed from {0}",
+            "add_center": "Add center speaker…",
+            "add_center_title": "Add center speaker",
+            "add_center_description": "Pick the speaker that plays the center channel of {0}.",
+            "add_side": "Add surround speakers…",
+            "add_side_title": "Add surround speakers",
+            "add_side_description": "Pick the speakers beside your seat for {0}.",
+            "add_back": "Add rear speakers…",
+            "add_back_title": "Add rear speakers",
+            "add_back_description": "Pick the speakers behind your seat for {0}.",
+            "add_front": "Add front speakers…",
+            "add_front_title": "Add front speakers",
+            "add_front_description": "Pick the speakers that play the left and right channels of {0}.",
+            "make_description_shared": "{0} and the speakers you pick play as one player, each on its own channel or channels.",
+            "no_speaker": "No speaker",
+            "two_channels_note": "A speaker that plays stereo can take two channels: pick it for both.",
+            "more_channels_note": "A speaker can take as many channels as it plays together: pick it for each of them.",
+            "channel_count_misfit": "{0} can not play {1} channels together. It can play {2}.",
+            "add_speakers_note": "The {0} output of each speaker you add moves to {1}. A player without another output disappears, with its settings.",
+            "speakers_added": "Speaker added to {name} | Speakers added to {name}",
+            "remove_center": "Remove center speaker",
+            "remove_side": "Remove surround speakers",
+            "remove_back": "Remove rear speakers",
+            "remove_front": "Remove front speakers",
+            "remove_channels": "Remove {0}",
+            "remove_speakers_title": "Remove this speaker from {name}? | Remove these speakers from {name}?",
+            "remove_speakers_confirmation": "It leaves with every channel it plays and comes back as a player of its own, with default settings. | They leave with every channel they play and come back as players of their own, with default settings.",
+            "speakers_removed": "Speaker removed from {name} | Speakers removed from {name}"
         },
         "hide_unavailable_players": "Hide unavailable players",
         "remove_unavailable_players": "Remove unavailable players",
@@ -1401,6 +1459,7 @@
         },
         "remove_provider_confirm_music": "Remove \"{0}\"? All music that this source provides is removed from your library, along with its play history. This cannot be undone.",
         "remove_provider_confirm_player": "Remove \"{0}\"? Its players and their settings are removed too. This cannot be undone.",
+        "remove_provider_confirm_auth": "Remove \"{0}\"? Nobody can use it to sign in anymore. This cannot be undone.",
         "remove_provider_acknowledge": "I understand that this removes music from my library"
     },
     "show_info": "Show info",
@@ -1824,6 +1883,8 @@
             "dsp_preset_label": "DSP preset",
             "loudness": "Loudness: +{0} dB bass",
             "loudness_none": "Loudness: no added bass",
+            "speaker_delays": "Speaker distance",
+            "speaker_delay": "{0}: {1} ms",
             "dsp_title": "DSP",
             "bit_perfect_badge": "Bit-perfect",
             "bit_perfect_detail": "Bit-perfect: decoded source samples reach the output unchanged.",
@@ -1891,7 +1952,7 @@
             "device": "This device",
             "device_description": "Settings that only apply on this device",
             "security": "Security",
-            "security_description": "Password, active sessions and access tokens"
+            "security_description": "Password, linked sign-ins, active sessions and access tokens"
         },
         "edit_profile": "Edit profile",
         "change_password": "Change password",
@@ -1901,6 +1962,22 @@
         "password_changed": "Password changed successfully",
         "password_change_failed": "Failed to change password",
         "tokens": "Access tokens",
+        "linked_sign_ins": {
+            "title": "Linked sign-ins",
+            "description": "Accounts you can sign in with instead of your password",
+            "none": "No linked sign-ins",
+            "load_failed": "Failed to load the linked sign-ins",
+            "link": "Link {name}",
+            "link_needs_https": "To link a sign-in, open Music Assistant directly at an address that starts with https://.",
+            "linked": "Sign-in linked",
+            "linked_on": "Linked",
+            "link_failed": "Failed to link the sign-in",
+            "unlink": "Unlink",
+            "unlink_title": "Unlink sign-in",
+            "unlink_confirm": "Do you want to unlink {name} from your account? Devices that are signed in stay signed in.",
+            "unlinked": "Sign-in unlinked",
+            "unlink_failed": "Failed to unlink the sign-in"
+        },
         "active_sessions": "Active sessions",
         "manage_active_sessions": "View and manage your active login sessions",
         "active_sessions_description": "These are sessions created when you sign in. They automatically renew when used and expire after 30 days of inactivity.",
@@ -2041,6 +2118,7 @@
         "sign_in": "Sign In",
         "or_continue_with": "Or continue with",
         "sign_in_with_ha": "Sign in with Home Assistant",
+        "sign_in_with": "Sign in with {name}",
         "back": "Back",
         "cancel": "Cancel",
         "different_server": "Use different server",
@@ -2062,6 +2140,7 @@
         "error_unknown": "Unknown error occurred",
         "error_login_failed": "Login failed. Please check your credentials.",
         "error_oauth_failed": "Failed to authenticate with Home Assistant.",
+        "error_sign_in_start_failed": "Couldn't start the sign-in. Please try again.",
         "scan_qr": "Scan QR",
         "scan_qr_code": "Scan QR Code",
         "scan_qr_hint": "Point your camera at the QR code shown in your Music Assistant server settings.",
@@ -2083,6 +2162,14 @@
         "guest_ended_quiz_message": "Ask the host to share the quiz link or QR code again to rejoin.",
         "guest_ended_dashboard_title": "This dashboard session has ended",
         "guest_ended_dashboard_message": "Cast the dashboard again from Music Assistant to continue.",
+        "dashboard_failed_title": "This display can't reach Music Assistant",
+        "dashboard_failed_message": "Give Music Assistant an address that starts with https://, then show the dashboard again.",
+        "dashboard_failed_message_no_remote": "Turn on Remote Access or give Music Assistant an address that starts with https://, then show the dashboard again.",
+        "dashboard_direct_blocked": "Direct connection: blocked by this display",
+        "dashboard_direct_unreachable": "Direct connection: no answer from {address}",
+        "dashboard_remote_unsupported": "Remote Access: not supported by this display",
+        "dashboard_remote_failed": "Remote Access: could not connect to your server",
+        "dashboard_remote_not_set_up": "Remote Access: not set up",
         "continue_to_app": "Continue to Music Assistant",
         "scan_qr_hint_guest": "Point your camera at the QR code the host is showing.",
         "server_outdated_title": "The server needs an update",
@@ -3822,7 +3909,13 @@
     "provider_pages": {
         "heading": "Extras",
         "home_network": "The page opened on the home network address of Music Assistant, so it only loads while you are at home.",
-        "unavailable": "The page can only open on your home network, but the home network address of Music Assistant is unknown."
+        "unavailable": "The page can only open on your home network, but the home network address of Music Assistant is unknown.",
+        "open_in_window": "Open in its own window",
+        "left": "This page left Music Assistant",
+        "failed": "This page could not be loaded",
+        "pick_description": "Search for music to add to this page.",
+        "pick_nothing": "Nothing chosen yet",
+        "pick_remove": "Remove {0}"
     },
     "recent_searches": "Recent searches",
     "command_center_navigate": "navigate",
@@ -3830,6 +3923,13 @@
     "command_center_keep_typing": "Keep typing to search...",
     "command_center_press_enter": "Press Enter to search",
     "command_center_search": "search",
+    "ai_search_button": "Search with AI",
+    "ai_search_button_tooltip": "Search with AI ({0})",
+    "ai_search_searched_for": "AI searched for: {0}",
+    "ai_search_instead": "Search for \"{0}\" instead",
+    "ai_search_no_suggestion": "No AI suggestion for this search.",
+    "ai_search_failed": "The AI service did not answer. Try again in a moment.",
+    "ai_search_hint": "Not what you were looking for?",
     "onboarding": {
         "title": "Set up Music Assistant",
         "description": "Set up Music Assistant, one step at a time.",
@@ -4146,6 +4246,7 @@
             "measure": "Measure your room",
             "measure_again": "Measure again",
             "not_measured": "Not measured",
+            "not_active": "Not active",
             "about": "Your room changes how your speakers sound. Room correction measures this where you listen and corrects it.",
             "empty": "No correction yet.",
             "load_failed": "Room correction could not be loaded.",
@@ -4447,6 +4548,8 @@
         "errors": {
             "no_volume_control": "This speaker has no volume control, so the test tones cannot play at a safe level.",
             "grouped_player": "This speaker plays in a group. Ungroup it first.",
+            "multi_channel_output": "Room correction does not play while this speaker's output is 5.1 or 7.1. Set its output channels to stereo to use it.",
+            "multi_channel_output_set": "Room correction does not play on a player with a center, surround or rear speaker.",
             "room_mode": "Timing correction is only available for a single seat.",
             "quick": "With fewer than 3 spots, timing correction needs \"Correct more than the bass\" or \"Stronger correction\" turned on.",
             "phase_unusable": "Timing correction needs at least one spot where the microphone stays still. Rest it on something and measure again.",

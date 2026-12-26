@@ -409,6 +409,7 @@ describe("settings pages", () => {
     ["/settings/system/network/remote-access", "remoteaccesssettings"],
     ["/settings/system/storage", "storagesettings"],
     ["/settings/system/home-assistant", "homeassistantsettings"],
+    ["/settings/system/sign-in-methods", "authproviders"],
     ["/settings/system/tasks", "backgroundtasks"],
     ["/settings/system/diagnostics", "diagnostics"],
   ])("opens %s below the page above it in the menu", (path, name) => {
@@ -418,6 +419,7 @@ describe("settings pages", () => {
   it.each([
     ["/settings/players/support", ProviderType.PLAYER],
     ["/settings/plugins", ProviderType.PLUGIN],
+    ["/settings/system/sign-in-methods", ProviderType.AUTH],
   ])("hands %s the type of the providers it lists", (path, type) => {
     expect(resolveRoute(path).matched.at(-1)?.props.default).toEqual({
       type,

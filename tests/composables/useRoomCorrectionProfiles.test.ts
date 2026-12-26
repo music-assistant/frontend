@@ -127,6 +127,22 @@ describe("useRoomCorrectionProfiles", () => {
     wrapper.unmount();
   });
 
+  it("names no profile as playing while the player cannot play it", async () => {
+    listeners.length = 0;
+    client.listProfiles.mockResolvedValue([profile("sofa")]);
+    client.getRoomCorrection.mockResolvedValue({
+      ...setting(true, "sofa"),
+      unavailable_reason: "multi_channel_output",
+    });
+    const { profiles, wrapper } = mountProfiles();
+    await flushPromises();
+    expect(profiles.status.value).toBe("room_correction.profiles.not_active");
+
+    listeners.forEach((listener) => listener(setting(true, "sofa")));
+    expect(profiles.status.value).toBe("sofa");
+    wrapper.unmount();
+  });
+
   it("follows the profiles of the player that owns them", async () => {
     profileListeners.length = 0;
     client.listProfiles.mockResolvedValue([profile("sofa")]);

@@ -38,7 +38,7 @@
           <player-rename-dialog />
           <player-merge-dialog />
           <multi-channel-player-dialog />
-          <multi-channel-subwoofer-dialog />
+          <multi-channel-add-dialog />
           <add-group-dialog />
           <seasonal-wrap-dialog />
           <item-context-menu />
@@ -70,8 +70,8 @@ import DeleteGenreDialog from "@/components/genre/DeleteGenreDialog.vue";
 import GenreImageDialog from "@/components/genre/GenreImageDialog.vue";
 import LinkGenreDialog from "@/components/genre/LinkGenreDialog.vue";
 import MergeGenreDialog from "@/components/genre/MergeGenreDialog.vue";
+import MultiChannelAddDialog from "@/components/MultiChannelAddDialog.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
-import MultiChannelSubwooferDialog from "@/components/MultiChannelSubwooferDialog.vue";
 import AppSidebar from "@/components/navigation/AppSidebar.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
@@ -151,6 +151,10 @@ onMounted(() => {
   overflow-y: auto;
   overflow-x: hidden;
   min-height: 0;
+}
+
+.content-section:has(.detail-hero--phone) {
+  --listing-inset: 3.5rem;
 }
 
 .content-section--mobile {

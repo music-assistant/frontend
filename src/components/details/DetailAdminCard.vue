@@ -26,49 +26,18 @@ provideDetailAdminCard();
   letter-spacing: -0.4px;
 }
 .detail-admin :deep(.v-divider),
-.detail-admin :deep(.genre-management-separator) {
+.detail-admin :deep(.genre-management-separator),
+.detail-admin :deep(.media-images-separator) {
   display: none;
 }
 /* the lists and image tiles inside sit on the card instead of painting their own surface */
-.detail-admin :deep(.v-list),
-.detail-admin :deep(.panel-item) {
+.detail-admin :deep(.v-list) {
   background: transparent;
   box-shadow: none;
 }
 .detail-admin :deep(.v-list) {
   padding: 0;
 }
-/* uniform square image tiles instead of percentage columns, one row per image type */
-.detail-admin :deep(.v-row) {
-  margin: 0 0 12px;
-  gap: 12px;
-}
-.detail-admin :deep(.v-row:empty) {
-  display: none;
-}
-.detail-admin :deep(.v-col) {
-  flex: 0 0 auto;
-  width: 176px;
-  max-width: 176px;
-  padding: 0;
-}
-.detail-admin :deep(.panel-item) {
-  padding: 8px;
-  /* outweighs the equally-!important radius the card's tile utility carries */
-  border-radius: 12px !important;
-}
-.detail-admin :deep(.panel-item:hover) {
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  box-shadow: none;
-}
-.detail-admin :deep(.panel-item .v-img) {
-  aspect-ratio: 1 / 1;
-  border-radius: 8px;
-}
-.detail-admin :deep(.panel-item .v-img__img) {
-  object-fit: cover;
-}
-
 @media (max-width: 768px) {
   .detail-admin :deep(section) {
     margin: 12px 16px 0 !important;

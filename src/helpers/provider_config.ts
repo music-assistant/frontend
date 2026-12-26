@@ -1,3 +1,5 @@
+import { getCommunityLinkUrl } from "@/helpers/community_catalog";
+import { getExternalLinkUrl } from "@/helpers/utils";
 import {
   type ProviderConfig,
   type ProviderInstance,
@@ -124,6 +126,21 @@ export const getProviderSupportIssuesUrl = (domain: string) =>
  */
 export const isCommunityProvider = (manifest?: ProviderManifest): boolean =>
   manifest?.tier === ProviderTier.COMMUNITY;
+
+/**
+ * The link to the documentation of a provider, undefined when its manifest gives none
+ * that can be opened.
+ *
+ * @param manifest The manifest of the provider.
+ * @param community Whether it comes from the community; as its manifest says by default.
+ */
+export const getProviderDocumentationUrl = (
+  manifest?: ProviderManifest,
+  community: boolean = isCommunityProvider(manifest),
+): string | undefined =>
+  community
+    ? getCommunityLinkUrl(manifest?.documentation)
+    : getExternalLinkUrl(manifest?.documentation);
 
 /**
  * The handles of the people who maintain a provider, in manifest order.
