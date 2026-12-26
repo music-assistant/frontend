@@ -1,6 +1,6 @@
 <template>
   <div
-    class="detail-admin [&_.toolbar-title]:text-[22px] [&_.toolbar-title]:font-bold [&_.toolbar-title]:tracking-[-0.4px] max-md:[&_.toolbar-title]:text-[19px]"
+    class="detail-admin [&_.toolbar-title]:text-[22px] [&_.toolbar-title]:font-bold [&_.toolbar-title]:tracking-[-0.4px] max-[769px]:[&_.toolbar-title]:text-[19px]"
   >
     <slot />
   </div>
