@@ -140,6 +140,7 @@ describe("PlayerSettingsLinks", () => {
     expect(await description()).toContain(
       "room_correction.errors.multi_channel_output",
     );
+    expect(await description()).not.toContain("multi_channel_output_set");
     expect(await description()).not.toContain("room_correction.description");
   });
 
