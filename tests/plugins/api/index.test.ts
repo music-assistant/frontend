@@ -1004,6 +1004,29 @@ describe("MusicAssistantApi error handling", () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
+  it("changes the own password with the current one, and leaves the error to the caller", async () => {
+    const result = api.changePassword("new-secret", "old-secret");
+
+    expect(transport.lastCommand.command).toBe("auth/user/update");
+    expect(transport.lastCommand.args).toEqual({
+      password: "new-secret",
+      current_password: "old-secret",
+    });
+    const rejection = expect(result).rejects.toMatchObject({
+      details: "Your current password is not correct.",
+    });
+
+    transport.receive(
+      createErrorResult(
+        transport.lastCommand,
+        "Your current password is not correct.",
+      ),
+    );
+
+    await rejection;
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
   it("lets createUser suppress the global error toast for the caller", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const result = api.createUser(

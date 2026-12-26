@@ -106,6 +106,18 @@ describe("EditUserDialog", () => {
     expect(wrapper.get("#role").attributes("disabled")).toBeUndefined();
   });
 
+  it("sends the signed-in user to the profile for the own password", async () => {
+    const own = mountDialog(user({ user_id: "admin-1", username: "admin" }));
+
+    expect(own.find('input[type="password"]').exists()).toBe(false);
+    expect(own.text()).toContain("auth.own_password_hint");
+
+    const other = mountDialog(user({ username: "marcel" }));
+
+    expect(other.find('input[type="password"]').exists()).toBe(true);
+    expect(other.text()).not.toContain("auth.own_password_hint");
+  });
+
   it("sends only the changed display name for the system account", async () => {
     const wrapper = mountDialog(systemAccount);
 

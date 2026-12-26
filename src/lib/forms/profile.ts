@@ -3,7 +3,11 @@ import z from "zod";
 export const createPasswordSchema = (t: (key: string) => string) =>
   z
     .object({
-      newPassword: z.string().max(128, t("auth.password_max_length")),
+      currentPassword: z.string(),
+      newPassword: z
+        .string()
+        .min(8, t("auth.password_min_length"))
+        .max(128, t("auth.password_max_length")),
       confirmPassword: z.string(),
     })
     .refine((data) => data.newPassword === data.confirmPassword, {

@@ -4112,46 +4112,22 @@ export class MusicAssistantApi {
 
   // Auth related functions/commands
 
-  public async changePassword(newPassword: string): Promise<boolean> {
-    // Change password for current user using unified update command
-    try {
-      const result = await this.sendCommand<
-        { success?: boolean; user?: User } | boolean | null | undefined
-      >("auth/user/update", {
-        password: newPassword,
-      });
-
-      if (typeof result === "boolean") {
-        return result;
-      }
-
-      if (
-        result == null ||
-        (typeof result === "object" && Object.keys(result).length === 0)
-      ) {
-        return true;
-      }
-
-      if (
-        typeof result === "object" &&
-        "success" in result &&
-        result.success === false
-      ) {
-        return false;
-      }
-
-      if (
-        typeof result === "object" &&
-        (("success" in result && result.success === true) || "user" in result)
-      ) {
-        return true;
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Error changing password:", error);
-      return false;
-    }
+  /**
+   * Change or set the password of the signed-in user.
+   * @param newPassword - The new password
+   * @param currentPassword - The current password, needed when the user has one
+   * @returns Promise resolving to the updated user
+   */
+  public changePassword(
+    newPassword: string,
+    currentPassword?: string,
+  ): Promise<User> {
+    return this.sendCommand<User>(
+      "auth/user/update",
+      { password: newPassword, current_password: currentPassword },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
   }
 
   public async getCurrentUserInfo(): Promise<User | null> {
