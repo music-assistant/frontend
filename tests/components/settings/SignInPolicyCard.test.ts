@@ -43,7 +43,6 @@ const REFUSAL = "Link a sign-in to an administrator account first.";
 const NONE = "none";
 
 const CARD = '[data-testid="sign-in-policy"]';
-const NOTE = '[data-testid="password-sign-in-note"]';
 const PASSWORD_SWITCH = '[data-testid="sign-in-policy-password-switch"]';
 const LINK_ADMIN_HINT = '[data-testid="sign-in-policy-link-admin-first"]';
 const NOT_IN_FORCE = '[data-testid="sign-in-policy-not-in-force"]';
@@ -197,7 +196,6 @@ describe("signing in with a password", () => {
     const wrapper = await mountCard();
 
     expect(wrapper.find(CARD).exists()).toBe(true);
-    expect(wrapper.find(NOTE).exists()).toBe(false);
     expect(isOn(wrapper)).toBe(true);
     expect(wrapper.find(NOT_IN_FORCE).exists()).toBe(false);
     expect(launchSelect(wrapper).exists()).toBe(false);
@@ -414,14 +412,13 @@ describe("who can see and change the policy", () => {
     expect(launchSelect(wrapper).props("disabled")).toBe(true);
   });
 
-  it("shows the note about passwords when the policy can not be read", async () => {
+  it("is not shown when the policy can not be read", async () => {
     mocks.getAuthPolicy.mockRejectedValue(
       new ApiCommandError("Not allowed", 1, "Not allowed"),
     );
 
     const wrapper = await mountCard();
 
-    expect(wrapper.find(NOTE).exists()).toBe(true);
     expect(wrapper.find(CARD).exists()).toBe(false);
     expect(mocks.getAuthPolicy).toHaveBeenCalledWith({
       suppressGlobalError: true,

@@ -605,7 +605,6 @@
             "title": "Sign-in methods",
             "description": "The ways to sign in to Music Assistant besides a username and password",
             "add": "Add a sign-in method",
-            "password_note": "Signing in with a username and password is always available.",
             "empty_title": "No other sign-in methods yet",
             "empty": "Add an identity provider, such as Authelia or Google, so people can sign in with an account they already have.",
             "empty_nothing_to_add": "This server has no sign-in method to add.",

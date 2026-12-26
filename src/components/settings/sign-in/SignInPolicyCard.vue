@@ -137,12 +137,6 @@
     </AlertDialog>
   </Card>
   <Skeleton v-else-if="loading" class="h-40 rounded-xl" />
-  <Alert v-else variant="info" data-testid="password-sign-in-note">
-    <Info aria-hidden="true" />
-    <AlertDescription>
-      {{ $t("settings.sign_in_methods.password_note") }}
-    </AlertDescription>
-  </Alert>
 </template>
 
 <script setup lang="ts">
@@ -187,7 +181,7 @@ import { copyToClipboard } from "@/helpers/utils";
 import { Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
-import { Copy, Info, TriangleAlert } from "@lucide/vue";
+import { Copy, TriangleAlert } from "@lucide/vue";
 import type { AcceptableValue } from "reka-ui";
 import { computed, ref, useId } from "vue";
 import { RouterLink } from "vue-router";
