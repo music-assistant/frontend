@@ -73,6 +73,11 @@ describe("LoginSignIn", () => {
       .get('input[autocomplete="current-password"]')
       .trigger("keyup.enter");
     expect(wrapper.emitted("login")).toHaveLength(1);
+
+    await wrapper
+      .get('button[aria-label="Show password"]')
+      .trigger("keyup.enter");
+    expect(wrapper.emitted("login")).toHaveLength(1);
   });
 
   it("shows and hides the password", async () => {

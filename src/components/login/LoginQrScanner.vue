@@ -2,7 +2,7 @@
   <Dialog :open="open" @update:open="onOpenChange">
     <!-- only its own button closes the scanner, not a tap beside it or Escape -->
     <DialogContent
-      class="max-w-[min(400px,calc(100%-3rem))] rounded-[24px] bg-card sm:max-w-[400px]"
+      class="max-h-[calc(100dvh-2rem)] max-w-[min(400px,calc(100%-3rem))] overflow-y-auto rounded-[24px] bg-card sm:max-w-[400px]"
       @escape-key-down.prevent
       @pointer-down-outside.prevent
       @interact-outside.prevent

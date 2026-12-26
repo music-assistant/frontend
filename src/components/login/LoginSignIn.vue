@@ -23,40 +23,38 @@
       spellcheck="false"
     />
 
-    <!-- Enter signs in from anywhere in the field, its toggle included -->
-    <div @keyup.enter="emit('login')">
-      <LoginTextField
-        v-model="password"
-        :label="$t('login.password', 'Password')"
-        :placeholder="$t('login.password_placeholder', 'Enter your password')"
-        :type="showPassword ? 'text' : 'password'"
-        :error="passwordError"
-        :disabled="authenticating"
-        autocomplete="current-password"
-        autocapitalize="none"
-        autocorrect="off"
-        spellcheck="false"
-      >
-        <template #end>
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              type="button"
-              size="icon-sm"
-              :disabled="authenticating"
-              :aria-label="
-                showPassword
-                  ? $t('settings.hide_password', 'Hide password')
-                  : $t('settings.show_password', 'Show password')
-              "
-              @click="showPassword = !showPassword"
-            >
-              <EyeOff v-if="showPassword" class="size-5" />
-              <Eye v-else class="size-5" />
-            </InputGroupButton>
-          </InputGroupAddon>
-        </template>
-      </LoginTextField>
-    </div>
+    <LoginTextField
+      v-model="password"
+      :label="$t('login.password', 'Password')"
+      :placeholder="$t('login.password_placeholder', 'Enter your password')"
+      :type="showPassword ? 'text' : 'password'"
+      :error="passwordError"
+      :disabled="authenticating"
+      autocomplete="current-password"
+      autocapitalize="none"
+      autocorrect="off"
+      spellcheck="false"
+      @keyup.enter="emit('login')"
+    >
+      <template #end>
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            type="button"
+            size="icon-sm"
+            :disabled="authenticating"
+            :aria-label="
+              showPassword
+                ? $t('settings.hide_password', 'Hide password')
+                : $t('settings.show_password', 'Show password')
+            "
+            @click="showPassword = !showPassword"
+          >
+            <EyeOff v-if="showPassword" class="size-5" />
+            <Eye v-else class="size-5" />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </template>
+    </LoginTextField>
   </div>
 
   <!-- Sign In Button -->
