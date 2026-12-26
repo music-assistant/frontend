@@ -391,6 +391,7 @@ import {
 } from "@/helpers/favorites";
 import { genresShareTaxonomy } from "@/helpers/genreTaxonomy";
 import { backFromMediaDetails } from "@/helpers/navigation";
+import { readGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { openExternalItem } from "@/helpers/open_external_item";
 import {
@@ -1209,18 +1210,20 @@ export const getContextMenuItems = async function (
     }
   }
   // add to playlist action (an item nothing can play has no place in one)
+  const availableItems = items.filter(itemIsAvailable) as MediaItemType[];
   if (
     canEditLibrary &&
-    canAddToPlaylist(firstItem) &&
-    itemIsAvailable(firstItem)
+    availableItems.length &&
+    canAddToPlaylist(availableItems[0])
   ) {
     contextMenuItems.push({
       label: "add_playlist",
       labelArgs: [],
       action: () => {
         eventbus.emit("playlistdialog", {
-          items: items.filter(itemIsAvailable) as MediaItemType[],
+          items: availableItems,
           parentItem: parentItem,
+          unavailableCount: items.length - availableItems.length,
         });
       },
       icon: PlusCircle,
@@ -1561,7 +1564,8 @@ export const getContextMenuItems = async function (
       (i) => i.media_type === MediaType.GENRE && i.provider === "library",
     ) &&
     genresShareTaxonomy(items.map((i) => (i as Genre).content_type)) &&
-    managesLibrary
+    managesLibrary &&
+    !(await readGenreTagsAsIs())
   ) {
     contextMenuItems.push({
       label: "merge_into",
@@ -1842,6 +1846,7 @@ const runProviderMenuAction = async function (
         uri,
         choice.requiresPlayer ? store.activePlayer?.player_id : undefined,
       ),
+      choice.instanceId,
       choice.instanceId,
     );
   } catch {

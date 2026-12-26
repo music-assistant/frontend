@@ -12,6 +12,8 @@ import {
   SlidersHorizontal,
   TrendingDown,
   TrendingUp,
+  Timer,
+  Volume1,
   Waves,
 } from "@lucide/vue";
 import {
@@ -26,6 +28,7 @@ import {
   type DSPFilter,
   type GainFilter,
   type HighLowPassFilter,
+  type LoudnessFilter,
   type SafetyLimiterFilter,
   type ParametricEQBand,
   type ParametricEQFilter,
@@ -71,6 +74,30 @@ export function sanitizeDSPPresetConfig(config: DSPConfig): DSPConfig {
   };
 }
 
+/** Where a new filter goes: ahead of a Safety Limiter that ends the list. */
+export function newFilterIndex(filters: DSPFilter[]): number {
+  return filters.at(-1)?.type === DSPFilterType.SAFETY_LIMITER
+    ? filters.length - 1
+    : filters.length;
+}
+
+export function loudnessFilter(config: DSPConfig): LoudnessFilter | undefined {
+  return config.filters.find(
+    (filter): filter is LoudnessFilter =>
+      filter.type === DSPFilterType.LOUDNESS,
+  );
+}
+
+/** Where a new loudness filter goes: ahead of the first Safety Limiter or Compressor. */
+export function loudnessInsertIndex(filters: DSPFilter[]): number {
+  const index = filters.findIndex(
+    (filter) =>
+      filter.type === DSPFilterType.SAFETY_LIMITER ||
+      filter.type === DSPFilterType.COMPRESSOR,
+  );
+  return index === -1 ? filters.length : index;
+}
+
 export function areDSPConfigsEqual(left: DSPConfig, right: DSPConfig): boolean {
   return (
     left.enabled === right.enabled &&
@@ -85,19 +112,11 @@ export function areDSPSettingsEqual(
   left: DSPConfig,
   right: DSPConfig,
 ): boolean {
-  return (
-    left.input_gain === right.input_gain &&
-    left.output_gain === right.output_gain &&
-    areDspFiltersEqual(left.filters, right.filters)
-  );
+  return areDspFiltersEqual(left.filters, right.filters);
 }
 
 // The address query that opens the DSP settings page on a stage.
 export const DSP_STAGE_QUERY_KEY = "stage";
-
-// A stage of the DSP settings page: the input gain, a filter's position or
-// the output gain.
-export type DSPStage = "input" | "output" | number;
 
 /**
  * The position in a DSP config of a filter shown in the signal path, matched
@@ -123,7 +142,7 @@ export function dspFilterPosition(
 }
 
 /**
- * The stage an address query names, when the DSP config has it.
+ * The filter position an address query names, when the DSP config has it.
  *
  * :param value: The query value.
  * :param filterCount: The number of filters in the DSP config.
@@ -131,8 +150,7 @@ export function dspFilterPosition(
 export function parseDSPStage(
   value: unknown,
   filterCount: number,
-): DSPStage | undefined {
-  if (value === "input" || value === "output") return value;
+): number | undefined {
   if (typeof value !== "string" || !/^\d+$/.test(value)) return undefined;
   const position = Number(value);
   return position < filterCount ? position : undefined;
@@ -161,6 +179,8 @@ const filterIcons: Partial<Record<DSPFilterType, Component>> = {
   [DSPFilterType.SAFETY_LIMITER]: ArrowDownToLine,
   [DSPFilterType.COMPRESSOR]: ChevronsDownUp,
   [DSPFilterType.CONVOLUTION]: Waves,
+  [DSPFilterType.LOUDNESS]: Volume1,
+  [DSPFilterType.SPEAKER_DISTANCE]: Timer,
 };
 
 export function dspFilterIcon(filter: DSPFilter): Component {
@@ -254,6 +274,18 @@ export function areDspFilterEqual(left: DSPFilter, right: DSPFilter): boolean {
   ) {
     return areCrossfeedFiltersEqual(left, right);
   }
+  if (
+    left.type === DSPFilterType.LOUDNESS &&
+    right.type === DSPFilterType.LOUDNESS
+  ) {
+    return left.reference_volume === right.reference_volume;
+  }
+  if (
+    left.type === DSPFilterType.SPEAKER_DISTANCE &&
+    right.type === DSPFilterType.SPEAKER_DISTANCE
+  ) {
+    return areRecordsEqual(left.distances, right.distances);
+  }
   return false;
 }
 
@@ -281,7 +313,7 @@ function areParametricEqFiltersEqual(
 ): boolean {
   return (
     left.preamp === right.preamp &&
-    areNumberRecordsEqual(left.per_channel_preamp, right.per_channel_preamp) &&
+    areRecordsEqual(left.per_channel_preamp, right.per_channel_preamp) &&
     left.bands.length === right.bands.length &&
     left.bands.every((band, index) =>
       areParametricEqBandsEqual(band, right.bands[index]),
@@ -297,7 +329,11 @@ function areConvolutionFiltersEqual(
   left: ConvolutionFilter,
   right: ConvolutionFilter,
 ): boolean {
-  return left.ir_id === right.ir_id && left.gain === right.gain;
+  return (
+    left.ir_id === right.ir_id &&
+    left.gain === right.gain &&
+    areRecordsEqual(left.per_channel_irs, right.per_channel_irs)
+  );
 }
 
 function areBalanceFiltersEqual(
@@ -342,7 +378,8 @@ function areHighLowPassFiltersEqual(
   return (
     left.mode === right.mode &&
     left.frequency === right.frequency &&
-    left.slope === right.slope
+    left.slope === right.slope &&
+    left.channel === right.channel
   );
 }
 
@@ -376,10 +413,20 @@ function areParametricEqBandsEqual(
   );
 }
 
-function areNumberRecordsEqual(
-  left: Record<string, number | undefined>,
-  right: Record<string, number | undefined>,
+function areRecordsEqual<T extends number | string>(
+  left: Record<string, T | undefined>,
+  right: Record<string, T | undefined>,
 ): boolean {
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   return [...keys].every((key) => left[key] === right[key]);
+}
+
+export function formatNumber(
+  value: number,
+  maximumFractionDigits: number,
+  locale: string,
+): string {
+  return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
+    maximumFractionDigits,
+  }).format(value);
 }

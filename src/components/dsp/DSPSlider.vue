@@ -17,6 +17,7 @@
           :max="sliderMax"
           :step="sliderStep"
           :aria-label="config.label"
+          :thumb-label="config.label"
           @update:model-value="onSlide"
         />
       </div>
@@ -113,6 +114,8 @@ const displayValue = computed({
     return model.value.toFixed(2);
   },
   set: (value: string) => {
+    // A number field reports "" while its text is no number yet, such as "40." or "-"
+    if (value === "") return;
     const num = Number(value);
     if (Number.isNaN(num)) return;
     // Clamp to range so a typed readout can't push a (log) slider out of bounds.

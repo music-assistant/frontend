@@ -3,11 +3,13 @@ import SegmentedCodeInput, {
   type SegmentedCodeCell,
 } from "@/components/SegmentedCodeInput.vue";
 import { Input } from "@/components/ui/input";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import { sanitizeCode } from "@/helpers/segmented_code";
 import type { ConfigValueType } from "@/plugins/api/interfaces";
 import { computed, ref, useId, watch } from "vue";
 import AdvancedTag from "./AdvancedTag.vue";
+import FieldHelp from "./FieldHelp.vue";
 
 const props = defineProps<{
   entry: ConfigEntryUI;
@@ -48,6 +50,7 @@ const slotCount = computed(
 );
 
 const labelId = useId();
+const describedBy = useDescribedBy();
 
 // one entered character per code slot
 const cells = ref<string[]>([]);
@@ -110,10 +113,12 @@ function normalizeCode(value: unknown): string {
       v-if="label"
       :id="labelId"
       class="text-muted-foreground flex items-center gap-1.5 text-sm"
+      data-field-label
     >
       <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />
     </span>
+    <FieldHelp />
     <SegmentedCodeInput
       v-if="layout"
       ref="codeInput"
@@ -123,6 +128,7 @@ function normalizeCode(value: unknown): string {
       otp-autofill
       :aria-label="label || undefined"
       :aria-labelledby="label ? labelId : undefined"
+      :aria-describedby="describedBy"
       cell-class="pairing-code-input"
       separator-class="pairing-code-separator"
       @update:model-value="onCellsUpdate"
@@ -136,6 +142,7 @@ function normalizeCode(value: unknown): string {
       :placeholder="entry.default_value?.toString()"
       :disabled="disabled"
       :aria-labelledby="label ? labelId : undefined"
+      :aria-describedby="describedBy"
       @update:model-value="onFallbackInput"
     />
   </div>

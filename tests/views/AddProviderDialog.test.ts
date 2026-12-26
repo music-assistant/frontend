@@ -360,6 +360,32 @@ describe("AddProviderDialog", () => {
     expect(providerNames()).toEqual(["Spotify"]);
   });
 
+  it("offers the sign-in methods to add when asked for them", async () => {
+    apiMock.providerManifests = {
+      hass_auth: providerManifest({
+        domain: "hass_auth",
+        name: "Home Assistant",
+        type: ProviderType.AUTH,
+        builtin: true,
+        depends_on: "hass",
+      }),
+      oidc: providerManifest({
+        domain: "oidc",
+        name: "OpenID Connect",
+        type: ProviderType.AUTH,
+        multi_instance: true,
+      }),
+      spotify: providerManifest({ domain: "spotify", name: "Spotify" }),
+    };
+
+    await openDialog({ providerType: ProviderType.AUTH });
+
+    expect(
+      document.querySelector("[data-slot='dialog-title']")?.textContent,
+    ).toBe("settings.sign_in_methods.add");
+    expect(providerNames()).toEqual(["OpenID Connect"]);
+  });
+
   it("offers only multi-instance providers when restricted", async () => {
     apiMock.providerManifests = {
       filesystem_smb: providerManifest({

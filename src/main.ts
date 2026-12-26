@@ -17,8 +17,9 @@ import App from "./App.vue";
 import { createApp } from "vue";
 
 // Plugins
-import { isEmbedded } from "@/helpers/embedded";
+import { isEmbedded, releaseHomeAssistantMainWindow } from "@/helpers/embedded";
 import { registerPlugins } from "@/plugins";
+import { getStartLocale, switchLocale } from "@/plugins/i18n";
 
 // Install Sendspin WebSocket interceptor for authenticated connections
 import { installSendspinInterceptor } from "@/plugins/sendspin-connection";
@@ -34,8 +35,16 @@ if (isEmbedded()) {
   document.documentElement.setAttribute("data-embedded-layout", "");
 }
 
-const app = createApp(App);
+// Back from a Home Assistant sign-in: the frame no longer needs to pass for
+// Home Assistant's main window.
+releaseHomeAssistantMainWindow();
 
-registerPlugins(app);
+// Much of the app reads its strings only once, as it is set up, so the language
+// has to be there first. English comes with the app and needs no request.
+void switchLocale(getStartLocale()).then(() => {
+  const app = createApp(App);
 
-app.mount("#app");
+  registerPlugins(app);
+
+  app.mount("#app");
+});

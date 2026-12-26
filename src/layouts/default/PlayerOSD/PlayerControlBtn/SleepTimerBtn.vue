@@ -16,7 +16,7 @@
           v-bind="$attrs"
           @click.stop="openMenu"
         >
-          <Moon :size="16" class="moon-rocking" />
+          <Moon :size="16" />
           <span>{{ remaining || $t(modeLabel!) }}</span>
         </Button>
       </TooltipTrigger>
@@ -115,26 +115,3 @@ const openMenu = function (evt: MouseEvent) {
   });
 };
 </script>
-
-<style scoped>
-.moon-rocking {
-  transform-origin: 50% 50%;
-  animation: moon-rock 3.2s ease-in-out infinite;
-}
-
-@keyframes moon-rock {
-  0%,
-  100% {
-    transform: rotate(-10deg);
-  }
-  50% {
-    transform: rotate(10deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .moon-rocking {
-    animation: none;
-  }
-}
-</style>

@@ -1,10 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { readdirSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AVAILABLE_LOCALES,
   canonicalizeLocale,
   getLocaleDisplayName,
+  getStartLocale,
   i18n,
   resolveLocale,
+  switchLocale,
 } from "@/plugins/i18n";
+
+const { slowDownload } = vi.hoisted(() => ({
+  slowDownload: Promise.withResolvers<void>(),
+}));
+
+vi.mock("@/translations/es.json", async () => {
+  await slowDownload.promise;
+  return { default: {} };
+});
+
+vi.mock("@/translations/fr.json", () => {
+  throw new Error("offline");
+});
 
 // Mirrors the real translation filenames (POSIX `ll_CC` convention, as shipped by Lokalise).
 const AVAILABLE = [
@@ -61,6 +78,86 @@ describe("resolveLocale", () => {
   it("falls back to English for an unknown language", () => {
     expect(resolveLocale("ja", AVAILABLE)).toBe("en");
     expect(resolveLocale("xx-YY", AVAILABLE)).toBe("en");
+  });
+});
+
+describe("AVAILABLE_LOCALES", () => {
+  it("lists every translation file, whether it is loaded or not", () => {
+    const shipped = readdirSync("src/translations").map((file) =>
+      file.replace(".json", ""),
+    );
+
+    expect(AVAILABLE_LOCALES).toEqual(shipped.sort());
+    expect(i18n.global.availableLocales).toEqual(["en"]);
+  });
+});
+
+describe("getStartLocale", () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue("de-AT");
+  });
+
+  afterEach(() => {
+    localStorage.removeItem("frontend.settings.language");
+    vi.restoreAllMocks();
+  });
+
+  it("follows the language of the browser", () => {
+    expect(getStartLocale()).toBe("de");
+  });
+
+  it("puts a language saved in the browser first", () => {
+    localStorage.setItem("frontend.settings.language", "nl");
+    expect(getStartLocale()).toBe("nl");
+  });
+
+  it("follows the browser when the saved language is automatic", () => {
+    localStorage.setItem("frontend.settings.language", "auto");
+    expect(getStartLocale()).toBe("de");
+  });
+});
+
+describe("switchLocale", () => {
+  beforeEach(async () => {
+    await switchLocale("en");
+  });
+
+  afterEach(async () => {
+    await switchLocale("en");
+    vi.restoreAllMocks();
+  });
+
+  it("loads the language before it shows it", async () => {
+    expect(i18n.global.te("actions", "nl")).toBe(false);
+
+    const switched = switchLocale("nl");
+    expect(i18n.global.locale.value).toBe("en");
+    await switched;
+
+    expect(i18n.global.locale.value).toBe("nl");
+    expect(i18n.global.te("actions", "nl")).toBe(true);
+  });
+
+  it("shows the language asked for last when an earlier one arrives late", async () => {
+    const late = switchLocale("es");
+    await switchLocale("nl");
+    expect(i18n.global.locale.value).toBe("nl");
+
+    slowDownload.resolve();
+    await late;
+
+    expect(i18n.global.availableLocales).toContain("es");
+    expect(i18n.global.locale.value).toBe("nl");
+  });
+
+  it("keeps the current language when the other one cannot be loaded", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    await switchLocale("nl");
+
+    await switchLocale("fr");
+
+    expect(i18n.global.locale.value).toBe("nl");
+    expect(logged).toHaveBeenCalledOnce();
   });
 });
 
@@ -139,8 +236,8 @@ describe("one|few|other plural forms", () => {
   const nTracks = (n: number) =>
     i18n.global.t("n_tracks", n, { named: { count: n } });
 
-  it("picks the Slovak form for 1, few and many", () => {
-    i18n.global.locale.value = "sk_SK";
+  it("picks the Slovak form for 1, few and many", async () => {
+    await switchLocale("sk_SK");
     expect(nTracks(1)).toBe("1 skladba");
     expect(nTracks(3)).toBe("3 skladby");
     expect(nTracks(5)).toBe("5 skladieb");
@@ -149,8 +246,8 @@ describe("one|few|other plural forms", () => {
     ).toBe("Celkom 0 prehrávačov");
   });
 
-  it("picks the Serbian form for 1, few and many", () => {
-    i18n.global.locale.value = "sr_Latn";
+  it("picks the Serbian form for 1, few and many", async () => {
+    await switchLocale("sr_Latn");
     expect(nTracks(1)).toBe("1 numera");
     expect(nTracks(3)).toBe("3 numere");
     expect(nTracks(5)).toBe("5 numera");

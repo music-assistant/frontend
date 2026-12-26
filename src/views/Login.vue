@@ -217,35 +217,26 @@
                   block
                   rounded="lg"
                   class="mb-6 text-none"
-                  :loading="isAuthenticating"
-                  :disabled="!username.trim() || !password.trim()"
+                  :loading="isAuthenticating && !startedProviderId"
+                  :disabled="
+                    !!startedProviderId || !username.trim() || !password.trim()
+                  "
                   @click="login"
                 >
                   {{ $t("login.sign_in", "Sign In") }}
                 </v-btn>
 
-                <!-- Home Assistant OAuth Button -->
-                <v-btn
-                  v-if="hasHomeAssistantAuth"
-                  variant="outlined"
-                  size="x-large"
-                  block
-                  rounded="lg"
-                  class="text-none oauth-btn mt-4"
-                  :loading="isAuthenticating"
-                  @click="loginWithHomeAssistant"
-                >
-                  <img
-                    src="@/assets/home-assistant-logo.svg"
-                    alt="Home Assistant"
-                    width="24"
-                    height="24"
-                    style="margin-right: 8px"
+                <!-- External sign-in methods -->
+                <div v-if="signInMethods.length" class="flex flex-col gap-4">
+                  <SignInMethodButton
+                    v-for="method in signInMethods"
+                    :key="method.provider_id"
+                    :method="method"
+                    :loading="startedProviderId === method.provider_id"
+                    :disabled="isAuthenticating"
+                    @click="startExternalLogin(method.provider_id)"
                   />
-                  {{
-                    $t("login.sign_in_with_ha", "Sign in with Home Assistant")
-                  }}
-                </v-btn>
+                </div>
 
                 <!-- Back button (only show for remote connections or when not hosted with API) -->
                 <v-btn
@@ -295,10 +286,21 @@
                   </p>
                   <p
                     v-if="connectionError"
-                    class="text-body-2 text-medium-emphasis"
+                    class="text-medium-emphasis"
+                    :class="
+                      connectionErrorReasons.length ? 'text-lg' : 'text-body-2'
+                    "
                   >
                     {{ connectionError }}
                   </p>
+                  <ul
+                    v-if="connectionErrorReasons.length"
+                    class="mt-4 list-none space-y-1 p-0 text-lg break-words"
+                  >
+                    <li v-for="reason in connectionErrorReasons" :key="reason">
+                      {{ reason }}
+                    </li>
+                  </ul>
                   <p
                     v-if="connectionErrorDetail"
                     class="text-caption text-medium-emphasis mt-2"
@@ -432,11 +434,7 @@
 
 <script setup lang="ts">
 import { api, ConnectionLostError, ConnectionState } from "@/plugins/api";
-import type {
-  AuthProvider,
-  ServerInfoMessage,
-  User,
-} from "@/plugins/api/interfaces";
+import type { User } from "@/plugins/api/interfaces";
 import {
   clearGuestSessionEnded,
   DASHBOARD_VIEWER_PATH_STORAGE_KEY,
@@ -447,17 +445,19 @@ import {
   PENDING_JOIN_CODE_STORAGE_KEY,
   PENDING_JOIN_TYPE_STORAGE_KEY,
 } from "@/helpers/guest_session";
+import {
+  connectDashboardViewer,
+  type DashboardConnectionFailure,
+  type DashboardConnectionTarget,
+  type DashboardConnectors,
+  getDashboardConnectionTarget,
+} from "@/helpers/dashboard_connection";
 import { sanitizeDashboardViewerPath } from "@/helpers/dashboard_viewer_access";
 import {
-  canReturnExternalLogin,
-  type ExternalLoginResult,
-  getExternalLoginReturnPath,
   listenForExternalLogin,
-  savePendingExternalLogin,
   takeExternalLoginReturn,
 } from "@/helpers/external_login";
-import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
-import { isWebUrl } from "@/helpers/utils";
+import { useExternalSignIn } from "@/composables/useExternalSignIn";
 import {
   createLocalConnectionIdentity,
   createRemoteConnectionIdentity,
@@ -469,9 +469,12 @@ import {
 import type { ITransport } from "@/plugins/remote/transport";
 import { authManager } from "@/plugins/auth";
 import { remoteConnectionManager } from "@/plugins/remote";
+import { httpProxyBridge } from "@/plugins/remote/http-proxy";
+import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { until } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { QrcodeStream } from "vue-qrcode-reader";
 import { useRouter } from "vue-router";
@@ -598,6 +601,8 @@ const connectionError = ref<string | null>(null);
 const connectionErrorTitle = ref<string | null>(null);
 // Verbatim server-supplied reason shown under connectionError; not localized.
 const connectionErrorDetail = ref<string | null>(null);
+// Why each way to connect a dashboard viewer failed, one line per way.
+const connectionErrorReasons = ref<string[]>([]);
 const connectionStatusMessage = ref("");
 const isRemoteConnection = ref(false);
 const connectedServerName = ref<string | null>(null);
@@ -610,27 +615,27 @@ const isAuthenticating = ref(false);
 const loginError = ref<string | null>(null);
 
 // Auth providers state
-const authProviders = ref<AuthProvider[]>([]);
-const homeAssistantProvider = computed(() =>
-  authProviders.value.find((p) => p.provider_id === "homeassistant"),
-);
-// Home Assistant can return to the remote app itself when it is reachable from
-// the internet, which then completes the sign-in (completeExternalLogin).
-const canReturnToRemoteApp = computed(
-  () =>
-    isRemoteConnection.value &&
-    !!homeAssistantProvider.value?.supports_remote_app &&
-    canReturnExternalLogin(),
-);
-// Otherwise it returns to the server itself, which a remote connection can only
-// reach through the server's External URL.
-const hasHomeAssistantAuth = computed(
-  () =>
-    !!homeAssistantProvider.value &&
-    (!isRemoteConnection.value ||
-      canReturnToRemoteApp.value ||
-      !!api.serverInfo.value?.external_url),
-);
+const {
+  authProviders,
+  signInMethods,
+  startedProviderId,
+  fetchAuthProviders,
+  startExternalLogin,
+  setLinkAside,
+  completeExternalLogin,
+} = useExternalSignIn({
+  isRemoteConnection,
+  isAuthenticating,
+  loginError,
+  connectionStatusMessage,
+  connect: (remoteId) => connectForExternalLogin(remoteId),
+  onAuthenticated: (credentials) => emit("authenticated", credentials),
+  onRefused: async (error) => {
+    handleAuthenticationError(error);
+    await fetchAuthProviders();
+    step.value = "login";
+  },
+});
 
 // Computed
 const getSubtitle = computed(() => {
@@ -888,6 +893,7 @@ const completeDashboardAuth = async (
 
   const urlParams = new URLSearchParams(window.location.search);
   urlParams.delete("remote_id");
+  urlParams.delete("local_url");
   urlParams.delete("dashboard");
   urlParams.delete("path");
   const queryString = urlParams.toString();
@@ -902,6 +908,128 @@ const completeDashboardAuth = async (
 
   return true;
 };
+
+// The connection attempt of a dashboard viewer that waits for the server.
+let pendingConnection: {
+  resolve: (connected: boolean) => void;
+  reject: (error: unknown) => void;
+} | null = null;
+
+const dashboardConnectors: DashboardConnectors = {
+  direct: {
+    async connect(address, timeoutMs) {
+      // App.vue waits for this too; on a first visit it can outlast the timeout
+      await httpProxyBridge.ensureReady();
+      if (step.value !== "connecting") return false;
+      emit("local-connect", address);
+      return waitForDashboardServer(timeoutMs);
+    },
+    disconnect() {
+      api.disconnect();
+      authManager.setBaseUrl("");
+    },
+  },
+  remote: {
+    async connect(remoteId, timeoutMs) {
+      const transport = await connectRemote(remoteId);
+      if (!transport) return false;
+      emit("connected", transport);
+      return waitForDashboardServer(timeoutMs);
+    },
+    disconnect() {
+      remoteConnectionManager.disconnect();
+      api.disconnect();
+    },
+  },
+};
+
+/**
+ * Connect a dashboard viewer to its server, or show why no way to connect worked.
+ *
+ * :param target: Where the server can be found.
+ * :return: True once connected; otherwise the screen already shows what is next.
+ */
+async function connectDashboard(
+  target: DashboardConnectionTarget,
+): Promise<boolean> {
+  connectionStatusMessage.value = t(
+    "login.connecting_remote_party",
+    "Connecting to party...",
+  );
+  if (target.remoteId) setRemoteIdFromString(target.remoteId);
+  step.value = "connecting";
+
+  const result = await connectDashboardViewer(
+    target,
+    dashboardConnectors,
+    () => step.value !== "connecting",
+  );
+  if (result.status === "failed") {
+    showDashboardConnectionFailed(target, result.failures);
+  }
+  return result.status === "connected";
+}
+
+/**
+ * Wait for the server to answer. False when cancelled; rejects with the reason
+ * when the connection fails.
+ */
+function waitForDashboardServer(timeoutMs: number): Promise<boolean> {
+  return new Promise<boolean>((resolve, reject) => {
+    pendingConnection = { resolve, reject };
+    void waitForApiConnection(timeoutMs).then((connected) =>
+      connected
+        ? resolve(true)
+        : reject(new Error("Timeout waiting for the server")),
+    );
+  }).finally(() => {
+    pendingConnection = null;
+  });
+}
+
+function showDashboardConnectionFailed(
+  target: DashboardConnectionTarget,
+  failures: DashboardConnectionFailure[],
+): void {
+  connectionErrorTitle.value = t(
+    "login.dashboard_failed_title",
+    "This display can't reach Music Assistant",
+  );
+  connectionError.value = failures.includes("remote_not_set_up")
+    ? t(
+        "login.dashboard_failed_message_no_remote",
+        "Turn on Remote Access or give Music Assistant an address that starts with https://, then show the dashboard again.",
+      )
+    : t(
+        "login.dashboard_failed_message",
+        "Give Music Assistant an address that starts with https://, then show the dashboard again.",
+      );
+  const reasons: Record<DashboardConnectionFailure, string> = {
+    direct_blocked: t(
+      "login.dashboard_direct_blocked",
+      "Direct connection: blocked by this display",
+    ),
+    direct_unreachable: t(
+      "login.dashboard_direct_unreachable",
+      { address: target.localUrl },
+      "Direct connection: no answer from {address}",
+    ),
+    remote_unsupported: t(
+      "login.dashboard_remote_unsupported",
+      "Remote Access: not supported by this display",
+    ),
+    remote_failed: t(
+      "login.dashboard_remote_failed",
+      "Remote Access: could not connect to your server",
+    ),
+    remote_not_set_up: t(
+      "login.dashboard_remote_not_set_up",
+      "Remote Access: not set up",
+    ),
+  };
+  connectionErrorReasons.value = failures.map((failure) => reasons[failure]);
+  step.value = "error";
+}
 
 /**
  * Show the terminal screen for a guest session the server no longer accepts.
@@ -994,6 +1122,26 @@ function connectRemote(remoteId: string): Promise<ITransport | null> {
   return hasGuestConnectionContext()
     ? remoteConnectionManager.connectRemote(remoteId, { remember: false })
     : remoteConnectionManager.connectRemote(remoteId);
+}
+
+/** Keep where the server was found; only a known local address is picked up after a reload. */
+function rememberDashboardConnection({
+  localUrl,
+  remoteId,
+}: DashboardConnectionTarget): void {
+  if (!localUrl) return;
+  rememberServerAddress(localUrl);
+  if (remoteId) rememberRemoteId(remoteId);
+}
+
+/** Where the dashboard viewer of this tab found its server, for a reload. */
+function getRememberedDashboardConnection(): DashboardConnectionTarget | null {
+  const localUrl = sessionStorage.getItem(GUEST_SERVER_ADDRESS_STORAGE_KEY);
+  if (!authManager.isDashboardViewer() || !localUrl) return null;
+  return {
+    localUrl,
+    remoteId: sessionStorage.getItem(GUEST_REMOTE_ID_STORAGE_KEY),
+  };
 }
 
 function promoteGuestConnectionContext(): void {
@@ -1119,7 +1267,7 @@ const autoConnect = async () => {
   // A sign-in returning from its identity provider goes first, and its code
   // (taken from the URL here) is never mistaken for a token below.
   const externalLogin = takeExternalLoginReturn();
-  if (externalLogin) {
+  if (externalLogin && !setLinkAside(externalLogin)) {
     await completeExternalLogin(externalLogin);
     return;
   }
@@ -1221,48 +1369,21 @@ const autoConnect = async () => {
     }
   }
 
-  // Remote dashboard viewer (e.g. a Chromecast iframe); unlike guest codes, a mid-connection SW reload isn't recovered - re-cast for a fresh code.
-  if (urlRemoteId && urlDashboardCode) {
-    const cleanRemoteId = urlRemoteId.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // Dashboard viewer on the hosted app (e.g. a Chromecast iframe); unlike guest codes, a mid-connection SW reload isn't recovered - re-cast for a fresh code.
+  const viewerTarget = urlDashboardCode
+    ? getDashboardConnectionTarget(urlParams, isRemoteOnlyMode.value)
+    : null;
+  if (urlDashboardCode && viewerTarget) {
+    if (!(await connectDashboard(viewerTarget))) return;
 
-    if (cleanRemoteId.length === 26) {
-      connectionStatusMessage.value = t(
-        "login.connecting_remote_party",
-        "Connecting to party...",
-      );
-
-      try {
-        setRemoteIdFromString(cleanRemoteId);
-        step.value = "connecting";
-
-        const transport = await connectRemote(cleanRemoteId);
-        if (!transport) return;
-        emit("connected", transport);
-
-        if (await waitForApiConnection(15000)) {
-          if (
-            await completeDashboardAuth(urlDashboardCode, urlParams.get("path"))
-          ) {
-            return; // Success - App.vue will complete initialization
-          }
-        }
-
-        connectionError.value = t(
-          "login.connection_failed",
-          "Connection failed",
-        );
-        step.value = "error";
-        return;
-      } catch (error) {
-        console.error("[Login] Remote dashboard connection failed:", error);
-        connectionError.value =
-          error instanceof Error
-            ? error.message
-            : t("login.error_unknown", "Unknown error occurred");
-        step.value = "error";
-        return;
-      }
+    if (await completeDashboardAuth(urlDashboardCode, urlParams.get("path"))) {
+      rememberDashboardConnection(viewerTarget);
+      return; // Success - App.vue will complete initialization
     }
+
+    connectionError.value = t("login.connection_failed", "Connection failed");
+    step.value = "error";
+    return;
   }
 
   // If remote_id is in URL, pre-fill and auto-connect (when in remote-only mode).
@@ -1467,6 +1588,13 @@ const autoConnect = async () => {
       }
     } else if (hasPendingGuestCode) {
       clearPendingGuestAuth();
+    }
+
+    // A dashboard viewer reloading within its session
+    const rememberedTarget = getRememberedDashboardConnection();
+    if (rememberedTarget && !hasPendingGuestCode) {
+      if (await connectDashboard(rememberedTarget)) await tryStoredTokenAuth();
+      return;
     }
 
     // Use stored token for auto-login (only if no pending guest code)
@@ -1683,21 +1811,8 @@ const autoConnect = async () => {
   step.value = "select-mode";
 };
 
-/**
- * Wait for API to be connected
- */
-const waitForApiConnection = async (
-  timeoutMs: number = 10000,
-): Promise<boolean> => {
-  const startTime = Date.now();
-  while (Date.now() - startTime < timeoutMs) {
-    if (api.serverInfo.value) {
-      return true;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return false;
-};
+const waitForApiConnection = async (timeout = 10000): Promise<boolean> =>
+  Boolean(await until(api.serverInfo).toBeTruthy({ timeout }));
 
 /**
  * Set remote ID from a full string (e.g., from localStorage)
@@ -1858,35 +1973,6 @@ const connectToRemote = async () => {
   }
 };
 
-const fetchAuthProviders = async () => {
-  try {
-    // First, check if server info has auth provider hints
-    const serverInfo = api.serverInfo.value;
-    if (
-      serverInfo &&
-      "auth_providers" in serverInfo &&
-      (serverInfo as ServerInfoMessage & { auth_providers?: AuthProvider[] })
-        .auth_providers
-    ) {
-      authProviders.value = (
-        serverInfo as ServerInfoMessage & { auth_providers: AuthProvider[] }
-      ).auth_providers;
-      console.debug(
-        "[Login] Auth providers from serverInfo:",
-        authProviders.value,
-      );
-      return;
-    }
-
-    // Try to fetch auth providers (may require auth on some servers)
-    const providers = await api.sendCommand<AuthProvider[]>("auth/providers");
-    authProviders.value = providers || [];
-  } catch {
-    // Auth providers fetch failed - this is expected if server requires auth first
-    authProviders.value = [];
-  }
-};
-
 function getPendingGuestConnectionIdentity() {
   const type = sessionStorage.getItem(PENDING_JOIN_TYPE_STORAGE_KEY);
   if (type === "remote") {
@@ -1952,70 +2038,35 @@ const handleAuthenticationError = (error: unknown) => {
   isAuthenticating.value = false;
 };
 
-// Expose the method so App.vue can call it
-defineExpose({
-  handleAuthenticationError,
-});
-
-const loginWithHomeAssistant = async () => {
-  isAuthenticating.value = true;
-  loginError.value = null;
-
-  try {
-    const remoteId = canReturnToRemoteApp.value
-      ? remoteConnectionManager.currentRemoteId.value
-      : null;
-    const verifier = remoteId ? createCodeVerifier() : undefined;
-    const response = await api.startAuthorization(
-      "homeassistant",
-      window.location.href,
-      verifier && (await createCodeChallenge(verifier)),
-    );
-
-    const authorizationUrl = response.authorization_url;
-    if (!isWebUrl(authorizationUrl)) {
-      throw new Error(response.error || "Invalid response from server");
-    }
-    if (remoteId && verifier && response.state) {
-      savePendingExternalLogin(response.state, {
-        verifier,
-        remoteId,
-        returnPath: getExternalLoginReturnPath(),
-        createdAt: Date.now(),
-      });
-    }
-
-    window.location.replace(authorizationUrl);
-  } catch (error) {
-    console.error("[Login] Failed to start Home Assistant OAuth:", error);
-    loginError.value =
-      error instanceof Error
-        ? error.message
-        : t(
-            "login.error_oauth_failed",
-            "Failed to start Home Assistant authentication.",
-          );
-    isAuthenticating.value = false;
-  }
+/** Take the reason a connection failed from App.vue, which makes it. */
+const handleConnectionError = (error: unknown) => {
+  pendingConnection?.reject(error);
 };
 
-/**
- * Complete a sign-in that its identity provider returned to this app with.
- *
- * Connects to the server the sign-in was started on, unless already connected
- * to it, and signs in; a failed sign-in shows the login form with the reason.
- *
- * :param result: The returned sign-in.
- */
-const completeExternalLogin = async (result: ExternalLoginResult) => {
-  const { remoteId } = result.pending;
-  setRemoteIdFromString(remoteId);
-  isRemoteConnection.value = true;
-  connectedServerName.value = `Remote: ${remoteId}`;
-  isAuthenticating.value = true;
-  loginError.value = null;
+// Expose the methods so App.vue can call them
+defineExpose({
+  handleAuthenticationError,
+  handleConnectionError,
+});
 
+/**
+ * Connect to the server an external sign-in was started on, unless already
+ * connected to it; a failed connection shows the error step.
+ *
+ * :param remoteId: The remote ID of that server, or undefined for the server
+ *     this page connects to directly.
+ * :return: Whether the app is connected to it.
+ */
+const connectForExternalLogin = async (remoteId?: string): Promise<boolean> => {
   try {
+    if (!remoteId) {
+      await connectDirectForExternalLogin();
+      return true;
+    }
+
+    setRemoteIdFromString(remoteId);
+    isRemoteConnection.value = true;
+    connectedServerName.value = `Remote: ${remoteId}`;
     if (
       !api.serverInfo.value ||
       remoteConnectionManager.currentRemoteId.value !== remoteId
@@ -2029,48 +2080,52 @@ const completeExternalLogin = async (result: ExternalLoginResult) => {
         "Connecting to remote server...",
       );
       const transport = await connectRemote(remoteId);
-      if (!transport) {
-        isAuthenticating.value = false;
-        return;
-      }
+      if (!transport) return false;
       emit("connected", transport);
       if (!(await waitForApiConnection())) {
         throw new Error("Failed to establish API connection");
       }
     }
+    return true;
   } catch (error) {
-    console.error("[Login] Remote connection failed:", error);
+    console.error("[Login] Connection for a sign-in failed:", error);
     connectionError.value =
       error instanceof Error
         ? error.message
         : t("login.error_unknown", "Unknown error occurred");
     step.value = "error";
-    isAuthenticating.value = false;
-    return;
-  }
-
-  try {
-    if ("error" in result) throw new Error(result.error);
-    connectionStatusMessage.value = t(
-      "login.authenticating",
-      "Authenticating...",
-    );
-    const exchange = await api.exchangeAuthCode(
-      result.state,
-      result.code,
-      result.pending.verifier,
-    );
-    if (!exchange.success || !exchange.access_token) {
-      throw new Error(exchange.error || "Invalid response from server");
-    }
-    const { user } = await api.authenticateWithToken(exchange.access_token);
-    emit("authenticated", { token: exchange.access_token, user });
-  } catch (error) {
-    handleAuthenticationError(error);
-    await fetchAuthProviders();
-    step.value = "login";
+    return false;
   }
 };
+
+/** Connect to the server that serves this page, else to the last used address. */
+async function connectDirectForExternalLogin(): Promise<void> {
+  isRemoteConnection.value = false;
+  step.value = "connecting";
+  connectionStatusMessage.value = t(
+    "login.connecting_to_server",
+    "Connecting to server...",
+  );
+
+  isHostedWithAPI.value = await checkIfHostedWithAPI();
+  const address = isHostedWithAPI.value
+    ? window.location.origin + window.location.pathname.replace(/\/$/, "")
+    : getStoredServerAddress();
+  if (!address) {
+    throw new Error(t("login.connection_failed", "Connection failed"));
+  }
+  serverAddress.value = address;
+  try {
+    connectedServerName.value = new URL(address).hostname;
+  } catch {
+    connectedServerName.value = address;
+  }
+
+  emit("local-connect", address);
+  if (!(await waitForApiConnection())) {
+    throw new Error(t("login.connection_failed", "Connection failed"));
+  }
+}
 
 const goBack = () => {
   remoteConnectionManager.disconnect();
@@ -2085,6 +2140,7 @@ const goBack = () => {
 };
 
 const cancelConnection = () => {
+  pendingConnection?.resolve(false);
   remoteConnectionManager.disconnect();
   api.disconnect();
   isConnecting.value = false;
@@ -2095,6 +2151,7 @@ const retry = () => {
   connectionError.value = null;
   connectionErrorTitle.value = null;
   connectionErrorDetail.value = null;
+  connectionErrorReasons.value = [];
   remoteConnectionManager.disconnect();
   api.disconnect();
   step.value = "select-mode";
@@ -2238,9 +2295,9 @@ watch(
 );
 
 // A sign-in that finished in another tab is handed to this one
-const stopExternalLoginListener = listenForExternalLogin(
-  (result) => void completeExternalLogin(result),
-);
+const stopExternalLoginListener = listenForExternalLogin((result) => {
+  if (!setLinkAside(result)) void completeExternalLogin(result);
+});
 onUnmounted(stopExternalLoginListener);
 
 // Start auto-connect on mount; any other mount-time state is a reconnect
@@ -2381,15 +2438,6 @@ onMounted(() => {
     font-size: 0.8125rem;
     margin-top: 0.25rem;
   }
-}
-
-.oauth-btn {
-  border-color: var(--border) !important;
-}
-
-.oauth-btn:hover {
-  border-color: var(--primary) !important;
-  background: var(--input-focus-bg) !important;
 }
 
 :deep(.v-field) {

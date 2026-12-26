@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   activityGrid,
+  hourBlocks,
   hourlyTotals,
   isHourInWindow,
   listenerProfile,
+  peakIndex,
   peakListeningWindow,
+  weekdayTotals,
 } from "./statistics_activity";
 
 const hours = (values: Record<number, number>): number[] =>
@@ -126,5 +129,32 @@ describe("isHourInWindow", () => {
     expect(
       [11, 12, 13, 14, 15].map((hour) => isHourInWindow(hour, daytime)),
     ).toEqual([false, true, true, true, false]);
+  });
+});
+
+describe("weekdayTotals", () => {
+  it("sums each weekday over the hours, Monday first", () => {
+    expect(
+      weekdayTotals([
+        { weekday: 0, hour: 8, value: 2 },
+        { weekday: 0, hour: 22, value: 3 },
+        { weekday: 6, hour: 12, value: 4 },
+        { weekday: 7, hour: 12, value: 9 },
+      ]),
+    ).toEqual([5, 0, 0, 0, 0, 0, 4]);
+  });
+});
+
+describe("hourBlocks", () => {
+  it("sums the hours in blocks of three from midnight", () => {
+    expect(
+      hourBlocks(hours({ 0: 1, 2: 2, 3: 4, 16: 5, 17: 1, 23: 3 })),
+    ).toEqual([3, 4, 0, 0, 0, 6, 0, 3]);
+  });
+});
+
+describe("peakIndex", () => {
+  it("finds the highest value, the first one on a tie", () => {
+    expect(peakIndex([1, 4, 2, 4])).toBe(1);
   });
 });

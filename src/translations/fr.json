@@ -31,8 +31,8 @@
     "delete_db": "Supprimer l'élément de la base de données",
     "details": "Détails",
     "enter_url": "Entrez l'URL que vous souhaitez ajouter manuellement à la base de données",
-    "goto_album": "Aller à l'album {0}",
-    "goto_artist": "Aller à l'artiste {0}",
+    "goto_album": "Voir l'album {0}",
+    "goto_artist": "Voir l'artiste {0}",
     "items_selected": "{0} élément(s) sélectionné(s)",
     "items_total": "{0} article(s) au total",
     "library": "Bibliothèque",
@@ -91,25 +91,25 @@
         "enable": "Activer",
         "enable_player": "Activer ce lecteur",
         "invalid_input": "La saisie n'est pas valide",
-        "metadataproviders": "Fournisseurs de métadonnées",
+        "metadataproviders": "Sources de métadonnées",
         "player_disabled": "Ce lecteur est désactivé",
         "player_name": "Nom personnalisé du lecteur",
         "player_not_available": "Ce lecteur n’est pas (encore) disponible",
-        "player_provider": "Fournisseur",
+        "player_provider": "Prise en charge des lecteurs",
         "player_settings": "Paramètres du lecteur",
         "player_type_label": "Type de lecteur",
         "playerproviders": "Prise en charge des lecteurs",
         "players": "Lecteurs",
-        "provider_disabled": "Ce fournisseur d'entrées est désactivé",
-        "provider_name": "Nom personnalisé pour ce fournisseur d'entrées",
+        "provider_disabled": "Actuellement désactivé",
+        "provider_name": "Nom personnalisé",
         "reload": "Recharger",
         "save": "Sauvegarder",
         "settings": "Paramètres",
         "sync": "Synchronisez maintenant",
-        "sync_running": "Ce fournisseur est en cours de synchronisation",
+        "sync_running": "Cette source musicale est en cours de synchronisation",
         "server_info": "Informations sur le serveur",
         "server_version": "Version du serveur",
-        "server_as_addon": "Module complémentaire Home Assistant",
+        "server_as_addon": "Application Home Assistant",
         "artists_in_library": "Artistes dans la bibliothèque",
         "albums_in_library": "Albums dans la bibliothèque",
         "tracks_in_library": "Pistes dans la bibliothèque",
@@ -167,9 +167,7 @@
             }
         },
         "dsp": {
-            "disabled_message": "Le DSP est actuellement désactivé. Activez-le en utilisant l'interrupteur ci-dessus",
-            "input": "Entrée",
-            "output": "Sortie",
+            "disabled_message": "Le DSP est désactivé, ces filtres ne sont donc pas appliqués. Activez « Activer DSP » ci-dessus pour les utiliser.",
             "filter": {
                 "add": "Ajouter un filtre",
                 "type": "Type de filtre"
@@ -196,8 +194,8 @@
                 "preamp": "Préamplification",
                 "add_band_channel": "Ajouter une bande ({channel} uniquement)",
                 "band_channel": "Bande {index} ({channel} uniquement)",
-                "show_multichannel_controls": "Afficher les commandes multicanaux",
-                "edited_channel": "Tracez la réponse des égaliseurs pour ce(s) canal(aux)",
+                "show_multichannel_controls": "Activer les commandes multicanaux",
+                "edited_channel": "Afficher la réponse de l'égaliseur pour ce canal",
                 "channel": "Cette bande sera appliquée à",
                 "per_channel_preamp": "Gain supplémentaire du préampli pour {channel}",
                 "disable_multichannel_controls": "Désactiver les commandes multicanaux",
@@ -256,8 +254,6 @@
                 "concert_pitch_432": "La = 432 Hz",
                 "concert_pitch_432_hint": "Régler le diapason pour accorder le La à 432 Hz"
             },
-            "input_gain_help": "Règle le niveau en entrée de la chaîne. Baissez-le pour laisser de la marge aux filtres qui amplifient.",
-            "output_gain_help": "Ajuste le niveau en sortie de la chaîne, une fois tous les filtres appliqués. Le volume du lecteur est appliqué ensuite.",
             "gain": {
                 "help": "Augmente ou diminue le niveau de tout ce qui passe par ce point de la chaîne."
             },
@@ -282,7 +278,7 @@
                 }
             },
             "convolution": {
-                "help": "La convolution applique une réponse impulsionnelle enregistrée à l'audio — pour corriger une pièce ou une enceinte, ou simuler un casque. Le gain doit être négatif ou nul, car une réponse impulsionnelle modifie le volume global.",
+                "help": "Remodèle le son à l'aide d'une réponse impulsionnelle (l'empreinte acoustique d'une pièce ou d'un appareil), par exemple pour corriger une pièce ou une enceinte, ou pour simuler un casque. Gardez le gain à zéro ou en dessous, car une réponse impulsionnelle peut augmenter le volume.",
                 "impulse_response": "Réponse impulsionnelle",
                 "none": "Aucune sélection",
                 "missing": "Réponse impulsionnelle indisponible",
@@ -347,7 +343,7 @@
             "enable": "Activer DSP",
             "reset_confirm": "Cette opération supprime tous les filtres et désactive le DSP pour ce lecteur."
         },
-        "providers_total": "{count} fournisseur au total | {count} fournisseurs au total",
+        "providers_total": "{count} au total | {count} au total",
         "stage": {
             "label": "Status",
             "options": {
@@ -361,13 +357,13 @@
         },
         "force_mobile_layout": {
             "label": "Forcer la mise en page mobile",
-            "description": "Forcer la mise en page mobile (avec le menu de navigation en bas), même sur les écrans plus grands."
+            "description": "Utiliser la mise en page mobile, avec le menu de navigation en bas, même sur les grands écrans."
         },
-        "players_description": "Configurez et gérez vos appareils de sortie audio",
-        "profile_description": "Gérez les paramètres et préférences de votre compte personnel",
+        "players_description": "Vos lecteurs, éclairages, écrans et entrées audio, et leur façon de jouer",
+        "profile_description": "Votre compte, votre mot de passe, vos sessions et vos préférences d'interface",
         "users": "Utilisateurs",
         "users_description": "Gérer les comptes utilisateurs, les rôles et les autorisations",
-        "system_description": "Configurer les paramètres du serveur Music Assistant et les modules principaux",
+        "system_description": "Réseau, stockage, Home Assistant, tâches en arrière-plan et diagnostics du serveur",
         "system": "Système",
         "about": "À propos",
         "about_description": "Informations sur la version, crédits et autres",
@@ -410,7 +406,7 @@
         "remote_access": "Accès à distance",
         "remote_access_description": "Accéder à Music Assistant en toute sécurité, où que vous soyez.",
         "remote_access_explanation_intro": "L'accès à distance vous permet de vous connecter en toute sécurité à votre serveur Music Assistant depuis n'importe où dans le monde.",
-        "remote_access_explanation_ha_cloud": "Pour une expérience optimale et une fiabilité maximale, un abonnement à Home Assistant Link est requis.",
+        "remote_access_explanation_ha_cloud": "Fonctionne aussi sans abonnement. Un abonnement Home Assistant Link le rend plus fiable.",
         "remote_access_feature_webrtc": "Basé sur la technologie WebRTC pour les connexions pair à pair",
         "remote_access_feature_encrypted": "Chiffrement de bout en bout – vos données restent confidentielles",
         "remote_access_feature_no_port_forwarding": "Aucune redirection de port ni VPN requis",
@@ -448,11 +444,11 @@
         "view_players": "Voir les lecteurs",
         "players_total": "{count} lecteur au total | {count} lecteurs au total",
         "api_docs": "Documentation de l'API",
-        "provider_codeowners": "Ce fournisseur est fourni\/maintenu par",
+        "provider_codeowners": "Développé et maintenu par",
         "provider_credits": "Rendu possible par",
         "category": {
             "web_player": "Lecteur Web",
-            "protocol_settings": "Protocole(s) de sortie",
+            "protocol_settings": "Protocoles de sortie",
             "options": "Options du lecteur",
             "preferences": "Préférences",
             "display_settings": "Affichage",
@@ -469,8 +465,8 @@
         "unsaved_changes_message": "Vous avez des modifications non enregistrées. Êtes-vous sûr de vouloir quitter sans enregistrer ?",
         "stay": "Rester",
         "discard": "Rejeter les modifications",
-        "provider_requires_attention": "Ce fournisseur requiert une attention particulière",
-        "provider_requires_attention_detail": "Un ou plusieurs fournisseurs requièrent votre attention. Veuillez vérifier les paramètres des fournisseurs.",
+        "provider_requires_attention": "Nécessite une intervention",
+        "provider_requires_attention_detail": "Une ou plusieurs de vos sources musicales, lecteurs ou plugins ne fonctionnent pas.",
         "reconfigure": "Reconfigurer",
         "fix_now": "Corriger maintenant",
         "web_player_enabled": {
@@ -478,8 +474,8 @@
             "description": "Autoriser la lecture sur cet appareil\/navigateur à l'aide du lecteur Web Sendspin intégré."
         },
         "enable_browser_controls": {
-            "label": "Activer les commandes multimédias du navigateur",
-            "description": "Permettre le contrôle de la lecture à l'aide des commandes multimédias intégrées au navigateur (par exemple, les touches multimédias de votre clavier).",
+            "label": "Commandes multimédias du navigateur",
+            "description": "Permet de contrôler Music Assistant avec les touches multimédias et les commandes de l'écran de verrouillage de votre appareil. La lecture peut se mettre en pause quand l'appareil se met en veille ou reçoit un appel.",
             "options": {
                 "active_player": "Tout lecteur sélectionné",
                 "web_player": "Lecteur web intégré uniquement",
@@ -488,7 +484,7 @@
             "option_descriptions": {
                 "active_player": "Contrôler le lecteur sélectionné dans Music Assistant, y compris les enceintes situées ailleurs dans la maison.",
                 "web_player": "Contrôler uniquement l'audio lu par le lecteur web intégré sur cet appareil.",
-                "disabled": "Ne pas exposer la lecture de Music Assistant aux commandes du navigateur ou du système d'exploitation."
+                "disabled": "Les touches multimédias et les commandes de l'écran de verrouillage ne contrôlent pas Music Assistant."
             }
         },
         "settings_saved": "Paramètres enregistrés avec succès",
@@ -534,28 +530,28 @@
         "genre_table_rows_per_page": "Lignes par page",
         "missing_players_hint": "Des lecteurs manquent ? {0}",
         "add_player_providers": "Ajouter d'autres prises en charge de lecteurs",
-        "add_audio_analysis_provider": "Ajouter un fournisseur d'analyse audio",
+        "add_audio_analysis_provider": "Ajouter une analyse audio",
         "audio_analysis_providers": "Analyse audio",
         "provider_status_auth_required": "Authentification requise",
         "provider_status_incompatible": "Non pris en charge par ce système",
         "provider_status_error": "Échec de la configuration",
-        "remove_provider": "Supprimer ce fournisseur",
-        "remove_provider_confirm": "Supprimer ce fournisseur? Cette action est irréversible.",
-        "save_failed": "Impossible d'enregistrer les paramètres du fournisseur",
+        "remove_provider": "Supprimer",
+        "remove_provider_confirm": "Supprimer « {0} » ? Cette action est irréversible.",
+        "save_failed": "Impossible d'enregistrer vos modifications",
         "retry": "Réessayer",
         "abort_setup": "Annuler la configuration",
-        "provider_saved": "Paramètres du fournisseur enregistrés avec succès",
-        "provider_reloading": "Rechargement du fournisseur...",
-        "provider_removed": "Fournisseur retiré",
-        "queue_settings": "Paramètres de la liste de lecture",
+        "provider_saved": "Paramètres enregistrés",
+        "provider_reloading": "Rechargement…",
+        "provider_removed": "« {0} » supprimé",
+        "queue_settings": "Paramètres de lecture",
         "audio_analysis_failures": {
-            "description": "Les pistes dont l'analyse a échoué sont ignorées lors des scans suivants. Supprimez une entrée pour effacer l'échec et permettre une nouvelle analyse.",
+            "description": "L'analyse en arrière-plan ignore ces pistes jusqu'à leur prochaine tentative, ou jusqu'à ce que vous effaciez leur échec.",
             "col_item": "Élément",
             "col_reason": "Motif",
             "col_retry": "Prochaine tentative",
             "col_actions": "Actions",
-            "retry_blocked": "Bloquée",
-            "retry_eligible": "Possible maintenant",
+            "retry_blocked": "Pas de nouvelle tentative automatique",
+            "retry_eligible": "Nouvelle tentative imminente",
             "retry_in": "Nouvelle tentative dans {0}",
             "none": "Aucun échec d'analyse enregistré.",
             "count": "{0} échecs",
@@ -567,8 +563,10 @@
             "clear_error": "Impossible d'effacer les échecs. Veuillez réessayer.",
             "load_error": "Impossible de charger les échecs depuis le serveur.",
             "failed_tracks": "Pistes en échec",
-            "failed_tracks_description": "Pistes ignorées par l'analyse tant que leur échec n'est pas effacé",
-            "state_none": "Aucune"
+            "failed_tracks_description": "Pistes qui n'ont pas pu être analysées",
+            "state_none": "Aucune",
+            "col_module": "Module",
+            "clear_one": "Effacer l'échec : {0} ({1})"
         },
         "queue_global_settings_hint": "Ces paramètres ne s'appliquent qu'à ce lecteur. Vous pouvez aussi définir les valeurs par défaut pour tous les lecteurs.",
         "queue_global_settings_link": "Ouvrir les valeurs par défaut",
@@ -655,7 +653,7 @@
         "visualizer_description": "Qualité, préréglages et favoris du visualiseur musical MilkDrop",
         "visualizer_enabled": {
             "label": "Visualiseur MilkDrop",
-            "description": "Afficher un visualiseur MilkDrop derrière le lecteur plein écran, qui réagit en direct à la musique. Chaque lecteur peut modifier ce réglage depuis son menu plein écran. La forme d'onde est captée depuis le flux Sendspin : elle n'est donc proposée que pour les lecteurs disposant d'une sortie Sendspin."
+            "description": "Afficher derrière le lecteur plein écran un visualiseur MilkDrop qui réagit à la musique. Chaque lecteur peut modifier ce réglage depuis son menu plein écran."
         },
         "visualizer_blur": {
             "label": "Flou du visualiseur",
@@ -1005,7 +1003,11 @@
                 "dismiss": "Ignorer",
                 "new_title": "Nouveautés du catalogue communautaire",
                 "updated_title": "Mis à jour récemment",
-                "new_badge": "Nouveau"
+                "new_badge": "Nouveau",
+                "whats_new": "Nouveautés",
+                "whats_new_named": "Nouveautés de la mise à jour de {name}",
+                "whats_new_title": "Nouveautés de {name} {version}",
+                "release_notes_link": "Notes de version complètes sur GitHub"
             },
             "search": "Rechercher dans le Marketplace",
             "search_results": "Résultats de la recherche",
@@ -1186,7 +1188,7 @@
         "audio_analysis_settings_description": "Nombre de pistes analysées simultanément",
         "audio_analysis_coverage": {
             "up_to_date": "À jour",
-            "waiting": "{count} en attente"
+            "waiting": "{count} piste en attente | {count} pistes en attente"
         },
         "provider_columns": {
             "name": "Nom",
@@ -1226,13 +1228,13 @@
             "copy_failed": "Impossible de copier {0}"
         },
         "settings_save_failed_for": "Impossible d'enregistrer les paramètres de {0}",
-        "provider_documentation": "documentation",
+        "provider_documentation": "documentation de {name}",
         "action_cannot_be_undone": "Cette action ne pourra être annulée",
         "troubleshoot": "Dépannage",
         "troubleshoot_description": "Obtenir de l'aide pour un lecteur, une source musicale ou un plugin qui ne fonctionne pas correctement",
         "provider_needs": "Nécessite {0}",
         "unsupported_cpu_title": "Processeur non pris en charge",
-        "unsupported_cpu_description": "Le processeur de ce serveur ne prend pas en charge le jeu d'instructions x86-64-v2, requis par Music Assistant 2.12 et versions ultérieures. Si le serveur s'exécute dans une machine virtuelle (par exemple, sous Proxmox), modifiez le type de processeur de la machine virtuelle en « hôte » ou en « x86-64-v2 » (ou plus récent). Sur une machine physique, le matériel doit être remplacé avant la mise à jour vers la version 2.12.",
+        "unsupported_cpu_description": "Le processeur de ce serveur est trop ancien pour Music Assistant 2.12 et versions ultérieures, qui nécessitent la prise en charge de x86-64-v2. Si le serveur s'exécute dans une machine virtuelle (par exemple sous Proxmox), réglez le type de processeur de la machine virtuelle sur « host » ou sur « x86-64-v2 » (ou plus récent). Sur une machine physique, le matériel doit être remplacé avant la mise à jour vers la version 2.12.",
         "click_action_artist": {
             "label": "Clic sur un artiste",
             "options": {
@@ -1285,7 +1287,10 @@
         "play_and_queue": {
             "title": "Jouer et mettre en file d'attente",
             "description": "Ce que jouer un élément mets dans la file d'attente"
-        }
+        },
+        "hide_in_ui": "Masquer dans l'interface",
+        "show_in_ui": "Afficher dans l'interface",
+        "player_hidden": "Ce lecteur est masqué dans l'interface"
     },
     "show_info": "Afficher les informations",
     "show_select_boxes": "Afficher les cases de sélection",
@@ -1293,8 +1298,8 @@
     "sort": {
         "duration": "Durée",
         "position": "Position",
-        "provider": "Fournisseur",
-        "sort_name": "Titre",
+        "provider": "Source",
+        "sort_name": "Ordre alphabétique (nom de tri)",
         "track_number": "Numéro de piste",
         "year": "Année de sortie",
         "position_desc": "Position (décroissante)",
@@ -1305,7 +1310,7 @@
         "year_desc": "Année de sortie (décroissant)",
         "duration_desc": "Durée (décroissant)",
         "original": "Original",
-        "sort_name_desc": "Trier par nom (décroissant)",
+        "sort_name_desc": "Ordre alphabétique (nom de tri, décroissant)",
         "timestamp_added": "Date d'ajout",
         "timestamp_added_desc": "Date d'ajout (décroissante)",
         "timestamp_modified": "Date de mise à jour",
@@ -1339,7 +1344,7 @@
         "playing": "en cours de lecture"
     },
     "sync_now": "Synchroniser maintenant",
-    "sync_running": "Un ou plusieurs fournisseurs de musique sont en cours de synchronisation.",
+    "sync_running": "Une ou plusieurs sources musicales sont en cours de synchronisation.",
     "tooltip": {
         "album_artist_filter": "Basculer le filtre d'album-artiste",
         "explicit": "Explicite",
@@ -1353,7 +1358,7 @@
         "toggle_view_mode": "Basculer le mode d'affichage",
         "filter_favorites": "Afficher uniquement les favoris",
         "favorite": "Marquer\/retirer comme favori",
-        "open_provider_link": "Ouvrir cet élément sur le site web du fournisseur",
+        "open_provider_link": "Ouvrir cet élément sur le site de la source musicale",
         "collapse_expand": "Réduire\/développer cette liste",
         "back": "Précédent",
         "search_filter_active": "Les résultats de la recherche sont filtrés",
@@ -1363,15 +1368,15 @@
         "primary_image": "Ceci est l'image principale pour ce type d'image",
         "copy_uri": "Copier l'URI dans le presse-papiers",
         "select_all": "Sélectionner tous les éléments",
-        "filter_provider": "Filtrer par fournisseur de musique",
-        "in_provider_library": "Cet élément se trouve dans la bibliothèque du fournisseur",
+        "filter_provider": "Filtrer par source",
+        "in_provider_library": "Cet élément se trouve dans la bibliothèque de la source musicale",
         "hide_empty_genres": "Masquer les genres vides",
         "show_empty_genres": "Afficher les genres vides",
         "filter_genre": "Filtrer par genre",
         "show_only_default_genres": "Afficher uniquement les genres par défaut",
         "show_all_genres": "Afficher tous les genres",
         "filter_hide_fully_played": "Masquer les épisodes entièrement écoutés",
-        "select_provider": "Choisir le fournisseur",
+        "select_provider": "Choisir la source",
         "genre_content_type": "Type de média",
         "previous_page": "Page précédente",
         "next_page": "Page suivante",
@@ -1421,7 +1426,8 @@
         "unmute": "Rétablir le son",
         "view_mode": "Mode d'affichage",
         "view_all_count": "Voir tout : {name} ({count})",
-        "energy_level": "Niveau d'énergie, de 1 (le plus calme) à 10 (le plus énergique)"
+        "energy_level": "Niveau d'énergie, de 1 (le plus calme) à 10 (le plus énergique)",
+        "view_all_from_source": "Voir tout : {name} sur {source}"
     },
     "topresult": "Meilleurs résultats",
     "track": "Piste",
@@ -1466,7 +1472,7 @@
     "image_make_primary": "Définir comme principale",
     "update_metadata": "Mettre à jour les métadonnées",
     "cancel": "Annuler",
-    "transfer_queue": "Transférer la file d'attente",
+    "transfer_queue": "Transférer la file d'attente vers",
     "power_on_player": "Allumer",
     "power_off_player": "Éteindre",
     "powered_off_players": "Lecteurs éteints",
@@ -1506,8 +1512,6 @@
         "output_header": "Sortie",
         "eq_band_count": "{0} bandes",
         "eq_band_count_singular": "1 bande",
-        "input_gain": "Gain d'entrée ({0} dB)",
-        "output_gain": "Gain de sortie ({0} dB)",
         "file_info": {
             "container": "Conteneur : {0}",
             "codec": "Codec : {0}",
@@ -1542,7 +1546,7 @@
             "source_channel": "Canal source : {0}",
             "source_channel_left": "Gauche",
             "source_channel_right": "Droit",
-            "dsp_preset": "Préréglage DSP : {0}",
+            "dsp_preset": "Préréglage DSP : {0}",
             "bit_perfect": "Sortie bit-perfect",
             "not_bit_perfect": "Sortie traitée",
             "destination_unknown": "Destination {0}",
@@ -1556,11 +1560,11 @@
             },
             "normalization_mode": {
                 "disabled": "Désactivée",
-                "dynamic": "Dynamique",
+                "dynamic": "Automatique (niveau estimé)",
                 "measurement_only": "Volume sonore mesuré",
                 "fallback_fixed_gain": "Gain fixe (repli)",
                 "fixed_gain": "Gain fixe",
-                "fallback_dynamic": "Dynamique (repli)",
+                "fallback_dynamic": "Automatique",
                 "source": "Appliquée par {0}"
             },
             "measurement": {
@@ -1603,7 +1607,7 @@
             "dsp_preset_label": "Préréglage DSP",
             "dsp_title": "DSP",
             "bit_perfect_badge": "Bit-perfect",
-            "bit_perfect_detail": "Bit-perfect : les échantillons décodés de la source arrivent inchangés à la sortie.",
+            "bit_perfect_detail": "Bit-perfect : les échantillons décodés de la source arrivent inchangés à la sortie.",
             "samples_changed_detail": "Le traitement audio ou une conversion de format sans perte a modifié les échantillons audio. Ce n'est pas bit-perfect, mais cela ne devrait pas entraîner de perte de qualité audible.",
             "lossy_output_detail": "La sortie est encodée avec un codec avec perte. Elle n'est pas bit-perfect et peut réduire la qualité sonore.",
             "bit_perfect_unknown_detail": "L'état bit-perfect n'est pas disponible.",
@@ -1627,7 +1631,7 @@
     "select_all_confirmation": "Sélectionner tous les éléments ? Cette opération peut prendre un moment pour charger toutes les données.",
     "this_device": "Cet appareil",
     "homescreen_edit_enable": "Modifier la page d'accueil",
-    "homescreen_edit_disable": "Quitter le mode Modifier la page d'accueil",
+    "homescreen_edit_disable": "Quitter le mode édition",
     "lyrics_will_appear_soon": "Les paroles apparaîtront lorsque la chanson commencera...",
     "optional": "Facultatif",
     "created": "Créé",
@@ -1796,7 +1800,9 @@
             "security": "Sécurité",
             "security_description": "Mot de passe, sessions actives et jetons d'accès",
             "tap_and_play": "Clique & lecture",
-            "tap_and_play_description": "Ce que cliquer sur un élément fait"
+            "tap_and_play_description": "Ce que cliquer sur un élément fait",
+            "dashboards": "Tableaux de bord",
+            "dashboards_description": "Ce qu'affichent vos diffusions, sur chaque écran"
         },
         "edit_profile": "Modifier le profil"
     },
@@ -1845,7 +1851,7 @@
         "scan_qr": "Scanner le code QR",
         "scan_qr_code": "Scanner le code QR",
         "scan_qr_hint": "Pointez votre appareil photo vers le code QR affiché dans les paramètres de votre serveur Music Assistant.",
-        "qr_invalid": "Code QR invalide. Veuillez scanner un code QR d'ID d'accès distant Music Assistant.",
+        "qr_invalid": "QR Code invalide. Veuillez scanner un QR code d'ID d'accès distant Music Assistant.",
         "qr_camera_error": "Impossible d'accéder à la caméra. Veuillez vérifier les autorisations.",
         "error_party_auth_failed": "Impossible de rejoindre la soirée",
         "remote_only_info": "Connectez-vous à distance à votre serveur Music Assistant",
@@ -1871,12 +1877,12 @@
     "yes": "Oui",
     "no": "Non",
     "uri_copied": "URI copiée dans le presse-papiers",
-    "uri_copy_failed": "Échec de la copie de l'URI dans le presse-papiers",
-    "search_all_providers": "Rechercher des correspondances chez tous les fournisseurs",
-    "search_all_providers_confirm": "Êtes-vous sûr de vouloir rechercher des correspondances chez tous les fournisseurs ? Cette opération peut prendre un certain temps et sera effectuée en arrière-plan.",
-    "remove_provider_mapping": "Supprimer le mappage du fournisseur",
-    "remove_provider_mapping_confirm": "Êtes-vous sûr de vouloir supprimer ce mappage de fournisseur ? Cette action dissociera l'article de ses détails actuels. Il pourra réapparaître si vous effectuez une nouvelle analyse de tous les fournisseurs correspondants.",
-    "map_provider_mapping": "Associez cette entrée de fournisseur à l'élément actuel",
+    "uri_copy_failed": "Échec de la copie de l'URL dans le presse-papiers",
+    "search_all_providers": "Rechercher des correspondances dans toutes les sources musicales",
+    "search_all_providers_confirm": "Voulez-vous vraiment rechercher des correspondances dans toutes les sources musicales ? Cette opération peut prendre un certain temps et s'exécutera en arrière-plan.",
+    "remove_provider_mapping": "Dissocier cette source",
+    "remove_provider_mapping_confirm": "Voulez-vous vraiment dissocier cette source de l'élément ? Elle pourra réapparaître si vous relancez une recherche de correspondances dans toutes les sources musicales.",
+    "map_provider_mapping": "Associer cette entrée de la source à l'élément actuel",
     "player_tip": {
         "currently_playing": "Actuellement en cours de lecture sur",
         "click_to_change": "Cliquez ci-dessous pour modifier le périphérique de sortie",
@@ -1977,7 +1983,7 @@
                 "add_to_queue_failed": "Impossible d'ajouter à la file d'attente. Veuillez réessayer.",
                 "boost_available": "Boost disponible",
                 "boost_disabled": "Le boost est désactivé par l'hôte.",
-                "boost_limit_reached": "Limite de boosts atteinte. Prochain boost possible dans {0} minutes.",
+                "boost_limit_reached": "Limite de boosts atteinte. Prochain boost disponible dans {0} minutes.",
                 "current_queue": "File d'attente actuelle",
                 "filter_songs": "Morceaux",
                 "item_added_to_queue": "« {0} » ajouté à la file d'attente",
@@ -2249,8 +2255,8 @@
             "landing_continue": "Continuer",
             "timeline_result_placement": "Position choisie",
             "round_result_answer": "Réponse",
-            "game_type_title_reveal": "Révélation du Titre",
-            "game_type_title_reveal_description": "Un morceau est joué : tapez son titre pendant que ses lettres se dévoilent une à une.",
+            "game_type_title_reveal": "Titre mystère",
+            "game_type_title_reveal_description": "Un morceau est diffusé : tapez son titre pendant que ses lettres se dévoilent une à une.",
             "how_to_play_title_reveal_description": "Écoutez le morceau en cours et saisissez son titre. Des lettres se dévoilent au fil du temps et les petites fautes de frappe sont acceptées, mais plus vous trouvez vite, plus vous gagnez de points.",
             "title_reveal_hint_speed": "Vitesse des indices",
             "title_reveal_hint_speed_slow": "Lente (peu de lettres)",
@@ -2260,7 +2266,7 @@
             "title_reveal_typo_tolerance_strict": "Stricte",
             "title_reveal_typo_tolerance_normal": "Normale",
             "title_reveal_typo_tolerance_lenient": "Tolérant",
-            "title_reveal_mask_label": "Titre du morceau : {0}, {1} lettres encore cachées",
+            "title_reveal_mask_label": "Titre du morceau : {0}, {1} lettres encore cachées",
             "title_reveal_hints_progress": "{0} indice(s) sur {1} dévoilé(s)",
             "title_reveal_typos_allowed": "Jusqu'à {count} faute de frappe acceptée | Jusqu'à {count} fautes de frappe acceptées",
             "title_reveal_exact_spelling": "Orthographe exacte exigée",
@@ -2269,22 +2275,22 @@
             "title_reveal_submit_guess": "Proposer",
             "title_reveal_attempts_left": "{count} tentative restante | {count} tentatives restantes",
             "title_reveal_your_guesses": "Vos propositions",
-            "title_reveal_close": "Presque !",
-            "title_reveal_solved": "Trouvé !",
+            "title_reveal_close": "Presque !",
+            "title_reveal_solved": "Trouvé !",
             "title_reveal_points": "+{0} points",
             "title_reveal_solved_players": "Déjà trouvé",
             "title_reveal_first_bonus": "Premier ! +{0}",
             "title_reveal_first_bonus_result": "Première bonne réponse",
             "title_reveal_artist_bonus_setting": "Bonus artiste",
             "title_reveal_artist_bonus_setting_help": "Après avoir trouvé le titre, les joueurs ont un essai pour trouver l'artiste et gagner des points bonus.",
-            "title_reveal_artist_bonus_label": "Bonus : qui est l'artiste ?",
+            "title_reveal_artist_bonus_label": "Bonus : qui est l'artiste ?",
             "title_reveal_artist_bonus_help": "Un seul essai pour des points en plus.",
             "title_reveal_artist_placeholder": "Saisir l'artiste…",
             "title_reveal_artist_skip": "Passer",
             "title_reveal_artist_correct": "{0}, c'est ça ! +{1}",
             "title_reveal_artist_wrong": "Pas tout à fait, c'était {0}",
             "title_reveal_artist_skipped": "Pas de réponse, c'était {0}",
-            "listen_prompt_title": "Diffuser la musique sur ce téléphone ?",
+            "listen_prompt_title": "Diffuser la musique sur ce téléphone ?",
             "listen_prompt_body": "Dans ce jeu, chacun écoute la musique sur son propre appareil. Votre téléphone diffusera chaque morceau au rythme du jeu, alors montez le volume !",
             "listen_prompt_confirm": "Écouter sur ce téléphone",
             "listen_prompt_later": "Plus tard",
@@ -2301,15 +2307,15 @@
             "setup_step_rules": "Règles",
             "setup_step_plays_on": "Joue sur",
             "setup_step_check": "Vérifier et démarrer",
-            "setup_progress": "étape {0} sur {1}",
+            "setup_progress": "Étape {0} sur {1}",
             "setup_next": "Suivant",
             "setup_change": "Changer",
             "setup_change_item": "Changer {0}",
             "setup_create_game": "Créer une partie",
             "setup_speakers_note": "Les enceintes qui sont groupées ou éteintes ne sont pas listées.",
-            "setup_rules_rounds": "manche {count} | {count} manches",
+            "setup_rules_rounds": "{count} manche | {count} manches",
             "setup_rules_seconds": "{count} seconde pour répondre | {count} secondes pour répondre",
-            "setup_rules_choices": "{count} choix",
+            "setup_rules_choices": "{count} choix | {count} choix",
             "setup_rules_bonus": "{0} : {1}",
             "setup_music_more": "{0} + {1} autres",
             "result_not_this_time": "Pas cette fois-ci",
@@ -2352,7 +2358,22 @@
             "timeline_lock_in_hurry": "Verrouiller avant que le temps ne soit écoulé",
             "timeline_not_locked_in": "Votre place n'a pas été verrouillé, donc il n'a pas compté.",
             "title_reveal_send_hurry": "Envoies ta réponse avant la fin du temps imparti",
-            "title_reveal_not_sent": "Ta dernière réponse n'a pas été envoyée, elle n'a donc pas été prise en compte."
+            "title_reveal_not_sent": "Ta dernière réponse n'a pas été envoyée, elle n'a donc pas été prise en compte.",
+            "dashboard_scan_to_join": "Scannez pour rejoindre la partie",
+            "dashboard_step_scan": "Scannez",
+            "dashboard_step_name": "Choisissez un pseudo",
+            "dashboard_step_play": "Jouez sur votre téléphone",
+            "dashboard_join_anytime": "Rejoignez la partie à tout moment",
+            "dashboard_answer_on_phone": "Répondez sur votre téléphone",
+            "dashboard_answered": "ont répondu",
+            "dashboard_guessed": "ont trouvé",
+            "dashboard_time_left": "Temps restant",
+            "dashboard_next_round": "Manche suivante",
+            "dashboard_final_results": "Classement final",
+            "dashboard_picked_by": "Choisie par {0}",
+            "dashboard_rank_up": "Monte de {0}",
+            "dashboard_rank_down": "Baisse de {0}",
+            "dashboard_rank_same": "Même place"
         },
         "ai_radio": {
             "title": "Radio IA",
@@ -2407,9 +2428,9 @@
                 "select_section": "Sélectionnez au moins une section",
                 "section_order_required": "L'ordre des sections nécessite au moins une règle",
                 "rule_requires_flow": "La règle {0} nécessite au moins un élément d'enchaînement",
-                "must_needs_section": "Règle {0}, enchaînement {1} : MUST nécessite une section",
+                "must_needs_section": "Règle {0}, enchaînement {1} : MUST nécessite une section",
                 "alternative_needs_choice": "Règle {0}, enchaînement {1} : ALTERNATIVE doit contenir au moins un choix valide",
-                "optional_needs_section": "Règle {0}, enchaînement {1} : OPTIONAL nécessite une section",
+                "optional_needs_section": "Règle {0}, enchaînement {1} : OPTIONNEL nécessite une section",
                 "optional_chance_numeric": "Règle {0}, enchaînement {1} : la probabilité OPTIONAL doit être un nombre",
                 "section_name_required": "Le nom de la section est obligatoire",
                 "section_prompt_required": "Le prompt de la section est obligatoire",
@@ -2518,7 +2539,7 @@
                 "option_key": "Clé de l'option",
                 "option_key_placeholder": "ex. voice",
                 "option_value": "Valeur de l'option",
-                "option_value_placeholder": "ex. en_US-lessac-medium",
+                "option_value_placeholder": "ex. fr_FR-lessac-medium",
                 "add_option": "Ajouter une option",
                 "remove_option": "Retirer l'option"
             },
@@ -2560,7 +2581,9 @@
                 "manual": {
                     "badge": "Réglage manuel",
                     "title": "Certaines enceintes nécessitent un réglage manuel du retard",
-                    "description": "Music Assistant ne peut pas modifier le retard de {0}. Ajoutez la valeur indiquée au retard déjà réglé sur l'enceinte : s'il est de 20 ms et qu'il faut 43 ms de plus, réglez-le sur 63 ms. Sur une enceinte ESPHome, activez static_delay_adjustable et Music Assistant pourra le faire à votre place la prochaine fois."
+                    "description": "Music Assistant ne peut pas modifier le retard de {0}. Ajoutez la valeur indiquée au retard déjà réglé sur l'enceinte : s'il est de 20 ms et qu'il faut 43 ms de plus, réglez-le sur 63 ms. Sur une enceinte ESPHome, activez static_delay_adjustable et Music Assistant pourra le faire à votre place la prochaine fois.",
+                    "figure": "+{0} ms",
+                    "caption": "à ajouter manuellement"
                 },
                 "confidence": {
                     "good": "Bonne",
@@ -2587,7 +2610,7 @@
                         "description": "Les navigateurs n'autorisent l'accès au micro qu'en HTTPS. Pour utiliser cette fonction, ouvrez Music Assistant depuis Home Assistant ou via une connexion HTTPS."
                     },
                     "no_api": {
-                        "title": "La navigateur n'a pas pu utiliser le micro",
+                        "title": "Ce navigateur ne peut pas utiliser le micro",
                         "description": "Essayez avec une version récente de Chrome, Safari ou Firefox"
                     }
                 },
@@ -2596,17 +2619,85 @@
                         "title": "Music Assistant n'a pas pu effectuer cette action"
                     },
                     "unreachable": {
-                        "title": "Impossible de se connecter à Music Assistant"
+                        "title": "Impossible de se connecter à Music Assistant",
+                        "description": "Vos mesures sont conservées. Rapprochez-vous de votre routeur Wi-Fi et réessayez."
                     }
                 },
+                "in_progress": {
+                    "title": "Une synchronisation est déjà en cours",
+                    "description": "Une seule peut être en cours à la fois. Si c'est la vôtre sur un autre appareil ou une que vous avez quittée, vous pouvez y mettre fin ici.",
+                    "stop": "Y mettre fin",
+                    "confirm": "Touchez à nouveau pour y mettre fin"
+                },
+                "pick": {
+                    "title": "Choisissez vos enceintes",
+                    "legend": "Enceintes à synchroniser",
+                    "minimum": "Choisissez au moins deux enceintes.",
+                    "manual": "Vous réglerez vous-même le retard des enceintes marquées « Réglage manuel ». Incluez-les quand même pour que les autres s'alignent sur elles.",
+                    "some_manual": "{0} de vos {1} enceintes seront réglées automatiquement. Vous réglerez les autres vous-même.",
+                    "all_manual": "Vous réglerez vous-même le retard de chaque enceinte choisie.",
+                    "microphone": "Votre navigateur va demander l'accès au micro.",
+                    "busy": "En lecture",
+                    "start": "Démarrer",
+                    "start_takeover": "Arrêter la lecture et démarrer",
+                    "takeover": {
+                        "title": "Certaines enceintes sont en cours de lecture",
+                        "description": "La lecture sur {0} s'arrêtera et reprendra une fois que vous aurez terminé."
+                    },
+                    "none": {
+                        "title": "Aucune enceinte à synchroniser",
+                        "description": "La synchronisation des enceintes nécessite au moins deux enceintes allumées qui diffusent via Sendspin, comme des enceintes ESPHome ou les applications Music Assistant.",
+                        "action": "Ouvrir les paramètres du lecteur"
+                    },
+                    "intro": "Choisissez toutes les enceintes qui doivent jouer en rythme.",
+                    "select_all": "Tout sélectionner",
+                    "clear": "Tout désélectionner",
+                    "how": {
+                        "together": {
+                            "title": "Toutes les enceintes d'un coup",
+                            "description": "Synchroniser plus tard une partie seulement des enceintes décale les autres."
+                        },
+                        "visit": {
+                            "title": "Dix secondes chacune",
+                            "description": "Vous passez près de chaque enceinte, puis revenez à la première pour terminer."
+                        },
+                        "quiet": {
+                            "title": "Votre musique est mise en pause",
+                            "description": "Seule l'enceinte mesurée diffuse un son de test. Tout revient à la normale quand vous terminez ou quittez."
+                        }
+                    },
+                    "picked": "{count} enceinte sélectionnée | {count} enceintes sélectionnées",
+                    "silent_row": "Son coupé. Montez le volume pour la sélectionner."
+                },
                 "walk": {
+                    "measure": "Mesurer",
+                    "again": "Mesurer à nouveau",
+                    "not_measured": "Non mesurée",
+                    "found": "{0} sons entendus sur {1}",
+                    "again_hint": "Touchez pour mesurer à nouveau",
+                    "listening_left": "Écoute en cours… restez immobile. Encore {0} s.",
+                    "stop": "Arrêter",
+                    "clear": "Recommencer",
+                    "how": "Placez-vous là où vous écoutez d'habitude, touchez l'enceinte et restez immobile une dizaine de secondes. Reprenez le même emplacement si vous la mesurez à nouveau.",
+                    "listening": "Écoute en cours… restez immobile, écran allumé.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "en retard sur {0}",
+                        "ahead": "en avance sur {0}",
+                        "in_time": "en phase avec {0}",
+                        "reference": "enceinte de référence"
+                    },
                     "retry": {
-                        "action": "Mesure {0} encore"
+                        "weak": "{0} s'entendait mal",
+                        "poor": "{0} s'entendait à peine",
+                        "advice": "Montez le volume, rapprochez-vous ou faites moins de bruit dans la pièce, puis relancez la mesure.",
+                        "action": "Mesurer {0} à nouveau"
                     },
                     "step": {
                         "start": {
                             "title": "Allez à votre première enceinte",
-                            "description": "Les autres sont comparées à celle làn et vous y reviendrez à la fin"
+                            "description": "Les autres sont comparées à celle-là, et vous y reviendrez à la fin."
                         },
                         "next": {
                             "title": "Passez à l'enceinte suivante",
@@ -2614,17 +2705,18 @@
                         },
                         "repeat": {
                             "title": "Revenir à {0}",
-                            "description": "Mesure {0} À nouveau depuis le même endroit. Cela corrige les légères dérives de synchronisation de cet appareil."
+                            "description": "Mesurez {0} à nouveau depuis le même endroit. Cela corrige les légères dérives de synchronisation de cet appareil."
                         },
                         "check": {
-                            "title": "Mesure {0} à nouveau (facultatif)",
-                            "description": "Vous pouvez maintenant confirmer. Mesurer {0}permet de revérifier les résultats."
+                            "title": "Mesurez {0} à nouveau (facultatif)",
+                            "description": "Vous pouvez maintenant appliquer. Mesurer {0} une fois de plus permet de revérifier le résultat."
                         },
                         "done": {
                             "title": "Toutes les enceintes ont été mesurées.",
                             "description": "Voir les résultats ci-dessous."
                         }
-                    }
+                    },
+                    "checklist": "Gardez la pièce silencieuse, laissez les enceintes à leur volume habituel et gardez cette page ouverte, écran allumé."
                 },
                 "results": {
                     "measured_heading": {
@@ -2632,14 +2724,14 @@
                         "description": "Le délai que chaque enceinte a besoin. L'enceinte la plus en avance reste identique et les autres attendent leur tour."
                     },
                     "applied_heading": {
-                        "title": "Nouveaux délais sauvegardés",
-                        "description": "Finissez afin d'avoir vos enceintes, ou mesurez encore afin de vérifier le résultat."
+                        "title": "Nouveaux délais enregistrés",
+                        "description": "Terminez avant d'accéder à vos enceintes, ou continuez les mesures afin de vérifier le résultat."
                     },
                     "verify_heading": {
                         "title": "Vérifier",
                         "description": "Quelle est la différence entre les deux enceintes maintenant ? Une milliseconde ou deux signifie qu'elles sont synchronisées."
                     },
-                    "undo": "Pour annuler, revenez à chaque valeur précédente dans les réglages du délai Sendspin de l'enceinte.",
+                    "undo": "Pour annuler, revenez à chacune des valeurs précédentes dans les réglages du délai Sendspin de l'enceinte.",
                     "technical": "Détails techniques",
                     "done": "Terminer",
                     "verify_action": "Mesurer à nouveau pour vérifier",
@@ -2697,7 +2789,9 @@
                             "title": "Les mesures ne sont pas cohérentes",
                             "description": "Ils présentent un écart de {0} ms, ce qui dépasse la limite autorisée de {1} ms. Recommencez la procédure au lieu de valider."
                         }
-                    }
+                    },
+                    "new_delay": "nouveau délai",
+                    "saved": "enregistré"
                 },
                 "void": {
                     "restart": "Recommencer",
@@ -2709,6 +2803,11 @@
                         "title": "La synchronisation a pris fin",
                         "description": "Music Assistant a cessé de recevoir les données de cet appareil pendant quelques minutes, ou la synchronisation a été interrompue ailleurs. Les délais que vous avez déjà appliqués sont conservés. Reprenez la synchronisation lorsque vous serez prêt."
                     }
+                },
+                "steps": {
+                    "pick": "Choix des enceintes",
+                    "measure": "Mesure",
+                    "results": "Résultats"
                 }
             }
         }
@@ -2910,7 +3009,7 @@
         "type_library": "Depuis ma bibliothèque",
         "type_library_desc": "Composez-la à partir de la musique déjà présente dans votre bibliothèque.",
         "type_seed": "Découvrir",
-        "type_seed_desc": "Découvrir de la musique via vos services de diffusion en continu.",
+        "type_seed_desc": "Découvrir de la musique via vos sources musicales.",
         "add_seed": "Ajouter une valeur d'amorçage",
         "seed_label": "Valeur d'amorçage",
         "seed_album_pick": "Choisir un album",
@@ -2963,12 +3062,12 @@
     "artist_all_albums": "Tous les albums",
     "artist_all_tracks": "Toutes les pistes",
     "on_provider": "Activé {0}",
-    "open_queue_settings": "Ouvrir les paramètres de la liste de lecture",
+    "open_queue_settings": "Ouvrir les paramètres de lecture",
     "crossfade_enable": "Activer le fondu enchaîné",
     "crossfade_disable": "Désactiver le fondu enchaîné",
     "crossfade": "Fondu enchaîné",
     "crossfade_explanation": "Assure un fondu fluide entre la fin du morceau en cours et le début du suivant, éliminant les silences entre les chansons.",
-    "crossfade_active": "Le fondu enchaînée est activé.",
+    "crossfade_active": "Le fondu enchaîné est activé.",
     "crossfade_active_with_smart": "Le fondu enchaîné est activé avec les fondus intelligents.",
     "crossfade_smart_active": "La durée du fondu est automatiquement ajusté à chaque morceau.",
     "lyrics": "Paroles",
@@ -3013,8 +3112,8 @@
     "goto_playlist_radio": "Voir le mix infini de la playlist",
     "goto_radio": "Voir le mix infini",
     "goto_track_radio": "Voir le mix infini de la piste",
-    "shuffle_dynamic_active": "La lecture aléatoire intelligente est active car la file d'attente est en mode dynamique.",
-    "repeat_dynamic_unavailable": "La répétition n'est pas disponible quand la file d'attente est en mode dynamique.",
+    "shuffle_dynamic_active": "La lecture aléatoire intelligente est active car la file d'attente lit un mix infini.",
+    "repeat_dynamic_unavailable": "La répétition n'est pas disponible pendant la lecture d'un mix infini.",
     "audio_analysis": "Analyse audio",
     "bpm": "BPM",
     "musical_key": "Tonalité",
@@ -3081,8 +3180,14 @@
         "rename_player": "Renommer le lecteur",
         "rename_player_description": "Saisissez un nouveau nom pour ce lecteur.",
         "show_active_players_first": "Afficher d'abord les lecteurs actifs",
-        "show_grouped_players": "Afficher les membres des groupes",
-        "show_selected_player_first": "Afficher d'abord le lecteur sélectionné"
+        "show_grouped_players": "Afficher les noms des membres des groupes",
+        "show_selected_player_first": "Afficher d'abord le lecteur sélectionné",
+        "web_player_decline": "Non merci",
+        "web_player_failed": "Impossible de démarrer le lecteur sur cet appareil",
+        "web_player_prompt": "Utiliser ce navigateur comme lecteur.",
+        "list_grouped_players": "Afficher les lecteurs groupés",
+        "active_players": "Actifs",
+        "idle_players": "Inactifs"
     },
     "mark_played_partial_failure": "Impossible de mettre à jour {0} épisode(s)",
     "visualizer": {
@@ -3186,15 +3291,6 @@
         "collapse": "Réduire la barre latérale"
     },
     "loading_short": "Chargement",
-    "player_group_playback": {
-        "title": "Lecture en groupe",
-        "remove_message": "La lecture est en cours sur {0}. Retirer ce lecteur du groupe transférera la session de lecture aux autres lecteurs.",
-        "power_off_message": "La lecture est en cours sur {0}. L'éteindre transférera la session de lecture aux autres lecteurs.",
-        "keep_playing": "Continuer la lecture",
-        "stop_and_ungroup": "Arrêter et dissocier",
-        "remove_message_this_device": "La lecture est en cours sur cet appareil. Le retirer du groupe transférera la session de lecture aux autres lecteurs.",
-        "power_off_message_this_device": "La lecture est en cours sur cet appareil. L'éteindre transférera la session de lecture aux autres lecteurs."
-    },
     "play_shuffled": "Lecture aléatoire",
     "players_in_group": "Lecteurs du groupe",
     "audio_overlay_custom_sounds": "Sons personnalisés",
@@ -3325,7 +3421,7 @@
                 "title": "Ajouter des plugins",
                 "phone_apps_title": "Connectez vos applications musicales",
                 "connect": "Connecter une application musicale",
-                "phone_apps_instructions": "Ajoutez Spotify Connect ou le récepteur AirPlay, puis sélectionnez-le pour choisir les enceintes sur lesquelles il joue.",
+                "phone_apps_instructions": "Ajoutez Spotify Connect ou le récepteur AirPlay, puis choisissez les enceintes sur lesquelles il joue. Sélectionnez-le à nouveau pour les modifier.",
                 "features": {
                     "apps": "Continuez à choisir la musique dans les applications que vous connaissez",
                     "spotify_connect": "Lisez depuis Spotify avec Spotify Connect",
@@ -3487,8 +3583,8 @@
         "dismiss": "Ignorer",
         "music_sources_count": "{count} source musicale | {count} sources musicales",
         "plugins_count": "{count} plugin | {count} plugins",
-        "spotify_connect_hint": "Dans les paramètres de Spotify Connect, choisissez les enceintes à utiliser. Ouvrez ensuite le sélecteur d'appareils de Spotify et choisissez l'une de ces enceintes.",
-        "airplay_receiver_hint": "Dans les paramètres du récepteur AirPlay, choisissez les enceintes à utiliser. Ouvrez ensuite le sélecteur audio AirPlay sur votre appareil Apple et choisissez le récepteur de votre enceinte.",
+        "spotify_connect_hint": "Ouvrez le sélecteur d'appareils de Spotify et choisissez l'une des enceintes sélectionnées.",
+        "airplay_receiver_hint": "Ouvrez le sélecteur audio AirPlay sur votre appareil Apple et choisissez le récepteur de l'une des enceintes sélectionnées.",
         "show_all": "Affiche tous les {count}",
         "survey_title": "Nous serions ravis de recueillir votre avis",
         "survey_description": "Vous utilisez Music Assistant depuis quelque temps déjà. Aidez-nous à l'améliorer en répondant à notre sondage anonyme de 2 minutes.",
@@ -3511,7 +3607,8 @@
             "selected_no_owner": "Uniquement les utilisateurs sélectionnés ci-dessous.",
             "nobody": "Personne ne peut voir cette playlist tant qu'elle n'a pas de propriétaire ou n'est partagée avec personne."
         },
-        "updated": "Partage mis à jour"
+        "updated": "Partage mis à jour",
+        "collaborative_hint_smart": "Toutes les personnes avec qui la playlist est partagée peuvent aussi modifier ses règles."
     },
     "n_in_library": "{count} dans la bibliothèque",
     "search_sources": "Sources",
@@ -3554,7 +3651,7 @@
             },
             "player_select": {
                 "title": "Choisir un lecteur",
-                "description": "Choisissez où la musique est jouée. Sélectionnez un lecteur et appuyez sur lecture."
+                "description": "Chaque lecteur a sa propre musique. Choisissez celui que vous voulez contrôler : la lecture continue sur les autres. Pour emmener la musique avec vous, choisissez un autre lecteur, puis « Transférer ici »."
             },
             "player_group": {
                 "title": "Regrouper des lecteurs",
@@ -3624,7 +3721,8 @@
         "columns": "Colonnes",
         "choose_columns": "Choisir les colonnes",
         "hidden_at_width": "Masquée à cette largeur",
-        "reorder_track": "Faites glisser ou utilisez les flèches du clavier pour déplacer {0}"
+        "reorder_track": "Faites glisser ou utilisez les flèches du clavier pour déplacer {0}",
+        "sources": "Sources"
     },
     "selection_actions": "Actions sur la sélection",
     "n_selected": "{count} sélectionné | {count} sélectionnés",
@@ -3739,7 +3837,7 @@
     "delete_bookmark": "Supprimer le favori",
     "delete_bookmark_confirm": "Supprimer le favori \"{name}\"?",
     "bookmark_name": "Nom",
-    "bookmark_saved_in": "Enregistré dans",
+    "bookmark_saved_in": "Enregistré dans {name}",
     "play_from_position": "Lire à partir de {time}",
     "bookmark_added": "Favori ajouté",
     "bookmark_renamed": "Favori renommé",
@@ -3874,10 +3972,48 @@
         "find_sources": "Trouver des sources musicales",
         "browse_source": "Parcourir {0}",
         "hide_from_menu": "Vous ne l'utilisez pas ? Cachez-le du menu",
-        "hide_title": "Cacher {0} du menu ?",
+        "hide_title": "Masquer {0} du menu ?",
         "hide_description": "Vous pourrez toujours l'afficher à nouveau en éditant le menu",
         "hide_confirm": "Cacher",
         "hide_success": "{0} est caché du menu",
         "hide_failed": "Impossible de se cacher {0} du menu"
-    }
+    },
+    "custom_image": "Image personnalisée",
+    "custom_image_help": "Importez votre propre image pour ce genre. Elle remplace l'icône par défaut jusqu'à ce que vous la supprimiez.",
+    "choose_image": "Choisir une image",
+    "image_too_large": "Image trop volumineuse, la limite est de {0} Mo",
+    "custom_image_updated": "Image personnalisée mise à jour",
+    "custom_image_removed": "Image personnalisée supprimée",
+    "custom_image_upload_failed": "Impossible d'envoyer l'image",
+    "custom_image_remove_failed": "Impossible de supprimer l'image",
+    "remove_custom_image": "Supprimer l'image personnalisée",
+    "discover_row_empty_hidden": "Rien pour l'instant : cette rangée est masquée dans Découvrir tant qu'elle est vide.",
+    "autoplay_next": "Ensuite : lecture automatique",
+    "autoplay_off_queue_end": "Lecture automatique désactivée : la lecture s'arrête à la fin de la file d'attente.",
+    "autoplay_on_queue_end": "La lecture automatique continue après la fin de votre file d'attente.",
+    "queue_playing_from": "Lecture depuis",
+    "endless_mix_of": "Mix infini de",
+    "endless_mix_queue_end": "Mix infini : de nouvelles pistes sont ajoutées au fil de la lecture.",
+    "grouped_with": "Groupé avec {name}",
+    "nothing_playing": "Aucune lecture en cours",
+    "move_or_join": {
+        "offer": "Proposer de transférer ou de rejoindre la lecture",
+        "is_playing": "Lecture en cours sur {player}",
+        "is_playing_title": "Lecture de {title} sur {player}",
+        "is_playing_title_artist": "Lecture de {title} · {artist} sur {player}",
+        "join": "Rejoindre",
+        "move_here": "Transférer ici",
+        "hide": "Masquer",
+        "hidden": "Masqué",
+        "hidden_description": "Réactivez-le dans la liste des lecteurs, sous Options d'affichage.",
+        "undo": "Annuler",
+        "move_playback_here": "Transférer la lecture ici",
+        "hidden_for_now": "Masqué pour l'instant",
+        "hidden_for_now_description": "Réapparaîtra la prochaine fois que vous changerez de lecteur.",
+        "dont_show_again": "Ne plus afficher",
+        "select_player": "Basculer vers {player}",
+        "show_details": "Afficher les détails de {title}",
+        "show_artist": "Voir l'artiste {artist}"
+    },
+    "add_podcast_url": "Ajouter un podcast par URL"
 }

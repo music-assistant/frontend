@@ -1,5 +1,6 @@
 import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { createVuetify } from "vuetify";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
@@ -668,7 +669,7 @@ describe("ConfigEntryField", () => {
 
   it("flags a required dropdown once it is cleared", async () => {
     const wrapper = mountField({ ...dropdownEntry(), required: true });
-    expect(wrapper.text()).not.toContain("settings.invalid_input");
+    expect(wrapper.text()).not.toContain("auth.field_required");
 
     await wrapper.get(CLEAR_BUTTON).trigger("click");
     await wrapper.setProps({
@@ -676,7 +677,279 @@ describe("ConfigEntryField", () => {
     });
 
     expect(wrapper.emitted("update:value")).toEqual([[null]]);
-    expect(wrapper.text()).toContain("settings.invalid_input");
+    expect(wrapper.text()).toContain("auth.field_required");
+  });
+});
+
+describe("ConfigEntryField that must be filled in", () => {
+  const REQUIRED_FIELDS: [string, ConfigEntryUI, string][] = [
+    ["text", entry({ key: "name", type: ConfigEntryType.STRING }), "input"],
+    [
+      "secret",
+      entry({ key: "token", type: ConfigEntryType.SECURE_STRING }),
+      "input",
+    ],
+    ["number", entry({ key: "port", type: ConfigEntryType.INTEGER }), "input"],
+    [
+      "text area",
+      entry({
+        key: "notes",
+        type: ConfigEntryType.STRING,
+        format: "multiline",
+      }),
+      "textarea",
+    ],
+    [
+      "list of values",
+      entry({ key: "ips", type: ConfigEntryType.STRING, multi_value: true }),
+      "input",
+    ],
+    ["dropdown", { ...dropdownEntry(), value: null }, '[role="combobox"]'],
+  ];
+
+  it.each(REQUIRED_FIELDS)(
+    "flags a %s field once it is left, not when the window loses the focus",
+    async (_name, confEntry, control) => {
+      const wrapper = mount(ConfigEntryField, {
+        attachTo: document.body,
+        props: {
+          confEntry: { ...confEntry, required: true },
+          showPasswordValues: false,
+        },
+        global: { plugins: [vuetify] },
+      });
+      const { element } = wrapper.get<HTMLElement>(control);
+      element.focus();
+
+      // another tab or window: the field gets a blur and stays the active element
+      element.dispatchEvent(new FocusEvent("blur"));
+      await nextTick();
+      expect(document.activeElement).toBe(element);
+      expect(wrapper.text()).not.toContain("auth.field_required");
+
+      element.blur();
+      await nextTick();
+      expect(wrapper.text()).toContain("auth.field_required");
+      wrapper.unmount();
+    },
+  );
+
+  it("flags a dropdown that is closed without a pick", async () => {
+    const wrapper = mountField({
+      ...dropdownEntry(),
+      required: true,
+      value: null,
+    });
+
+    wrapper.getComponent({ name: "Select" }).vm.$emit("update:open", false);
+    await nextTick();
+
+    expect(wrapper.text()).toContain("auth.field_required");
+  });
+});
+
+// the row hands the help and the error over, so mount the field inside a real row
+describe("ConfigEntryField guidance", () => {
+  const DOCS = "https://example.com/docs";
+  const HELP = "[data-testid='field-help']";
+  const guided = { description: "Copy it from your profile.", help_link: DOCS };
+  const mountGuided = (
+    confEntry: ConfigEntryUI,
+    options: { error?: string; inlineHelp?: boolean; domain?: string } = {},
+  ) =>
+    mount(ConfigEntryRow, {
+      props: {
+        confEntry,
+        showPasswordValues: false,
+        disabled: false,
+        inlineHelp: options.inlineHelp ?? true,
+        error: options.error,
+        providerDomain: options.domain,
+      },
+      global: { plugins: [vuetify] },
+    });
+
+  // the selector finds what a screen reader announces the help with
+  const DESCRIBED_FIELDS: [string, ConfigEntryUI, string, string?][] = [
+    ["text", entry({ key: "name", type: ConfigEntryType.STRING }), "input"],
+    [
+      "secret",
+      entry({ key: "token", type: ConfigEntryType.SECURE_STRING }),
+      "input",
+    ],
+    ["number", numberEntry(ConfigEntryType.INTEGER), "input"],
+    ["select", dropdownEntry(), '[role="combobox"]'],
+    [
+      "text area",
+      entry({
+        key: "notes",
+        type: ConfigEntryType.STRING,
+        format: "multiline",
+      }),
+      "textarea",
+    ],
+    [
+      "list of values",
+      entry({ key: "ips", type: ConfigEntryType.STRING, multi_value: true }),
+      "input",
+    ],
+    ["icon", entry({ key: "icon", type: ConfigEntryType.ICON }), "input"],
+    ["slider", rangedEntry(ConfigEntryType.INTEGER), '[role="slider"]'],
+    ["pairing code", pairingCodeEntry(), '[role="group"]'],
+    ["expanded options", expandedOptionsEntry(), '[role="group"]'],
+    [
+      "folder",
+      entry({ key: "path", type: ConfigEntryType.FOLDER }),
+      '[role="group"]',
+    ],
+    ["Home Assistant controls", hassControlsEntry(), "*", "hass"],
+    [
+      "checkbox",
+      entry({ key: "flow", type: ConfigEntryType.BOOLEAN }),
+      '[role="checkbox"]',
+    ],
+    [
+      "action",
+      entry({ key: "sign_in", type: ConfigEntryType.ACTION, action: "go" }),
+      "button",
+    ],
+  ];
+
+  it.each(DESCRIBED_FIELDS)(
+    "writes the help of a %s field out and describes its control with it",
+    (_name, confEntry, control, domain) => {
+      const wrapper = mountGuided({ ...confEntry, ...guided }, { domain });
+
+      const help = wrapper.findAll(HELP);
+      expect(help).toHaveLength(1);
+      expect(help[0].get("a").attributes("href")).toBe(DOCS);
+      expect(help[0].get("a").attributes("target")).toBe("_blank");
+      expect(wrapper.text().split(guided.description)).toHaveLength(2);
+      const described = wrapper
+        .findAll(control)
+        .filter((el) =>
+          el
+            .attributes("aria-describedby")
+            ?.split(" ")
+            .includes(help[0].attributes("id")!),
+        );
+      expect(described).toHaveLength(1);
+      expect(wrapper.find("[aria-label='tooltip.help']").exists()).toBe(false);
+    },
+  );
+
+  it.each([
+    ["divider", {}],
+    ["label", {}],
+    ["alert", {}],
+    ["image", { value: IMAGE_DATA_URI }],
+  ])("writes the help of a %s out once", (type, overrides) => {
+    const wrapper = mountGuided(
+      entry({
+        key: type,
+        type: type as ConfigEntryUIType,
+        ...overrides,
+        ...guided,
+      }),
+    );
+
+    expect(wrapper.findAll(HELP)).toHaveLength(1);
+    expect(wrapper.text().split(guided.description)).toHaveLength(2);
+  });
+
+  it("has no help button beside the tag of an advanced field", () => {
+    const wrapper = mountGuided(
+      entry({
+        key: "icon",
+        type: ConfigEntryType.ICON,
+        advanced: true,
+        ...guided,
+      }),
+    );
+
+    expect(
+      wrapper.findAll("[data-testid='config-entry-advanced']"),
+    ).toHaveLength(1);
+    expect(wrapper.find("[aria-label='tooltip.help']").exists()).toBe(false);
+  });
+
+  it("puts the help between the label and the control", () => {
+    const wrapper = mountGuided(
+      entry({ key: "token", type: ConfigEntryType.SECURE_STRING, ...guided }),
+    );
+
+    const order = wrapper
+      .findAll(`[data-field-label], ${HELP}, input`)
+      .map((el) => el.attributes("data-testid") ?? el.element.tagName);
+    expect(order).toHaveLength(3);
+    expect(order[1]).toBe("field-help");
+    expect(order[2]).toBe("INPUT");
+  });
+
+  it("writes no help out for an entry that has none", () => {
+    const wrapper = mountGuided(
+      entry({ key: "token", type: ConfigEntryType.SECURE_STRING }),
+    );
+
+    expect(wrapper.find(HELP).exists()).toBe(false);
+    expect(wrapper.get("input").attributes("aria-describedby")).toBeUndefined();
+  });
+
+  it("keeps the help behind its button in a row that does not write it out", () => {
+    const wrapper = mountGuided(
+      entry({ key: "token", type: ConfigEntryType.SECURE_STRING, ...guided }),
+      { inlineHelp: false },
+    );
+
+    expect(wrapper.find(HELP).exists()).toBe(false);
+    expect(wrapper.find("[aria-label='tooltip.help']").exists()).toBe(true);
+    expect(wrapper.get("input").attributes("aria-describedby")).toBeUndefined();
+  });
+
+  it.each(DESCRIBED_FIELDS)(
+    "shows the server's error on a %s field once",
+    (_name, confEntry, _control, domain) => {
+      const wrapper = mountGuided(confEntry, { error: "Refused", domain });
+
+      expect(wrapper.text().split("Refused")).toHaveLength(2);
+    },
+  );
+
+  it("describes a control with its help and its error", () => {
+    const wrapper = mountGuided(
+      entry({
+        key: "token",
+        type: ConfigEntryType.SECURE_STRING,
+        value: "abc",
+        ...guided,
+      }),
+      { error: "Refused" },
+    );
+
+    const input = wrapper.get("input");
+    const texts = input
+      .attributes("aria-describedby")!
+      .split(" ")
+      .map((id) => wrapper.get(`[id="${id}"]`).text());
+    expect(texts).toHaveLength(2);
+    expect(texts[0]).toContain(guided.description);
+    expect(texts[1]).toBe("Refused");
+    expect(input.attributes("aria-invalid")).toBe("true");
+  });
+
+  it("shows one reason for an empty required field the server refused", async () => {
+    const wrapper = mountGuided(
+      entry({
+        key: "token",
+        type: ConfigEntryType.SECURE_STRING,
+        required: true,
+      }),
+      { error: "auth.field_required" },
+    );
+
+    await wrapper.get("input").trigger("blur");
+
+    expect(wrapper.text().split("auth.field_required")).toHaveLength(2);
   });
 });
 

@@ -9,6 +9,13 @@ export enum AudioChannel {
   ALL = "ALL",
   FL = "FL",
   FR = "FR",
+  FC = "FC",
+  LFE = "LFE",
+  BL = "BL",
+  BR = "BR",
+  SL = "SL",
+  SR = "SR",
+  UNKNOWN = "unknown",
 }
 
 export enum DSPFilterType {
@@ -23,6 +30,8 @@ export enum DSPFilterType {
   CONVOLUTION = "convolution",
   STEREO_WIDTH = "stereo_width",
   CROSSFEED = "crossfeed",
+  LOUDNESS = "loudness",
+  SPEAKER_DISTANCE = "speaker_distance",
 }
 
 export enum HighLowPassMode {
@@ -114,6 +123,8 @@ export interface HighLowPassFilter extends DSPFilterBase {
   mode: HighLowPassMode;
   frequency: number;
   slope: HighLowPassSlope;
+  // on a 5.1 or 7.1 stream ALL leaves the LFE alone
+  channel: AudioChannel;
 }
 
 // Applies a stored impulse response to the audio. `ir_id` references an entry
@@ -124,6 +135,16 @@ export interface ConvolutionFilter extends DSPFilterBase {
   type: DSPFilterType.CONVOLUTION;
   ir_id: string;
   gain: number;
+  // the impulse response of each speaker of a 5.1 or 7.1 stream, which leaves `ir_id` out; a
+  // speaker without one is not convolved
+  per_channel_irs: Partial<Record<AudioChannel, string>>;
+}
+
+// Distance from the listener to each speaker, in metres (0..50). The nearest speaker gets
+// the largest delay and the farthest none; a speaker without a distance is not delayed.
+export interface SpeakerDistanceFilter extends DSPFilterBase {
+  type: DSPFilterType.SPEAKER_DISTANCE;
+  distances: Partial<Record<AudioChannel, number>>;
 }
 
 // Metadata of a stored impulse response. Everything but `name` is probed from
@@ -148,6 +169,14 @@ export interface CrossfeedFilter extends DSPFilterBase {
   soundstage: number;
 }
 
+// Adds bass as the player's volume drops, at most one per list
+export interface LoudnessFilter extends DSPFilterBase {
+  type: DSPFilterType.LOUDNESS;
+  // volume (1-100) at which loudness adds no bass, null until loudness is switched on and the
+  // server sets it from the player's volume
+  reference_volume: number | null;
+}
+
 // Union type for all possible filters
 export type DSPFilter =
   | ParametricEQFilter
@@ -160,13 +189,20 @@ export type DSPFilter =
   | HighLowPassFilter
   | ConvolutionFilter
   | StereoWidthFilter
-  | CrossfeedFilter;
+  | CrossfeedFilter
+  | LoudnessFilter
+  | SpeakerDistanceFilter;
 
 // Main DSP chain configuration
 export interface DSPConfig {
   enabled: boolean;
   filters: DSPFilter[];
+  // deprecated: replaced by a Gain filter at the start of the filters, no longer applied
+  // TODO: remove after the 2.13 release
   input_gain: number;
+  // deprecated: replaced by a Gain filter at the end of the filters, ahead of a last Safety
+  // Limiter, no longer applied
+  // TODO: remove after the 2.13 release
   output_gain: number;
   preset_id?: string | null;
 }
@@ -555,9 +591,20 @@ export enum EventType {
   MUSIC_SYNC_COMPLETED = "music_sync_completed",
   PLAYER_CONFIG_UPDATED = "player_config_updated",
   PLAYER_DSP_CONFIG_UPDATED = "player_dsp_config_updated",
+  // the DSP config a user saved for a player is heard: object_id is the id of that player, data
+  // the seconds (float) from the event until the listener hears it
+  PLAYER_DSP_APPLIED = "player_dsp_applied",
   PLAYER_OPTIONS_UPDATED = "player_options_updated",
   DSP_PRESETS_UPDATED = "dsp_presets_updated",
   DSP_IRS_UPDATED = "dsp_irs_updated",
+  // object_id is the room correction session id, data the session
+  ROOM_CORRECTION_SESSION_UPDATED = "room_correction_session_updated",
+  // object_id is the player that owns the profiles, data its room correction profiles
+  ROOM_CORRECTION_PROFILES_UPDATED = "room_correction_profiles_updated",
+  // object_id is the player that owns the profiles, data its room correction setting
+  ROOM_CORRECTION_SETTING_UPDATED = "room_correction_setting_updated",
+  // data is every stored microphone calibration, newest first
+  ROOM_CORRECTION_CALIBRATIONS_UPDATED = "room_correction_calibrations_updated",
   AUTH_SESSION = "auth_session",
   // the profile, preferences or player access of a user changed; object_id is the user id
   USER_UPDATED = "user_updated",
@@ -647,6 +694,7 @@ export enum ProviderType {
   METADATA = "metadata",
   PLUGIN = "plugin",
   AUDIO_ANALYSIS = "audio_analysis",
+  AUTH = "auth",
 }
 
 export enum ConfigEntryType {
@@ -933,6 +981,9 @@ export interface ConfigActionResult {
   // message: already localized server-side for the connection locale
   message: string | null;
   open_url: string | null;
+  // open_page: relative path (query allowed) inside the page the answering
+  // provider declares, opened at that path; an older server sends none
+  open_page?: string | null;
 }
 
 export enum FlowStepType {
@@ -970,11 +1021,12 @@ export const TROUBLESHOOT_RECONFIGURE_STEP_ID = "reconfigure";
 export const TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID = "sendspin_sync";
 
 // step_ids of the FINISH steps the troubleshooter ends on once something is fixed: the
-// settings of the player or provider are saved, or the provider works again. Its other
-// endings explain how things stand, with nothing changed
+// settings of the player, provider or stream server are saved, or the provider works
+// again. Its other endings explain how things stand, with nothing changed
 export const TROUBLESHOOT_FIXED_STEP_IDS: readonly string[] = [
   "saved",
   "provider_saved",
+  "streams_saved",
   "fixed",
 ];
 
@@ -1268,6 +1320,44 @@ export interface StatisticsUsers {
 export interface StatisticsTopItemResult {
   item: ItemMapping;
   play_count: number;
+  // estimated, set by the commands that report it
+  listening_seconds?: number | null;
+  // a track's artists, set by the commands that include them
+  artists?: ItemMapping[] | null;
+}
+
+/** Completed track plays, listening time and unique counts of a period. */
+export interface StatisticsListeningSummary {
+  // the ISO date of the period's first day
+  period: string;
+  // Unix seconds, the end exclusive
+  period_start: number;
+  period_end: number;
+  total_listening_seconds: number;
+  total_plays: number;
+  unique_tracks: number;
+  unique_albums: number;
+  unique_artists: number;
+  top_genre?: string | null;
+}
+
+/** A recap of the current user's listening over the last three whole months. */
+export interface StatisticsSeasonalWrap {
+  // its period identifies the wrap
+  summary: StatisticsListeningSummary;
+  days_listened: number;
+  longest_streak: number;
+  busiest_day: StatisticsTimeSeriesPoint;
+  top_artists: StatisticsTopItemResult[];
+  top_tracks: StatisticsTopItemResult[];
+  genres: StatisticsDistributionItem[];
+  decades: StatisticsDistributionItem[];
+  listening_activity: StatisticsHeatmapPoint[];
+  // the three months before, only when the history covers them
+  previous_summary?: StatisticsListeningSummary | null;
+  // only when the history reaches back far enough to tell
+  new_artists?: number | null;
+  top_new_artist?: StatisticsTopItemResult | null;
 }
 
 export interface StatisticsDistributionItem {
@@ -1367,6 +1457,8 @@ export interface AudioSource extends MediaItem {
   can_next_previous: boolean;
   exclusive: boolean;
   allow_external_trigger: boolean;
+  // the player the source belongs to; null for a source of no player
+  owner_player_id: string | null;
 }
 
 export interface Audiobook extends MediaItem {
@@ -1418,12 +1510,12 @@ export enum RecommendationFolderType {
 }
 
 export enum ArtistEntityType {
-  PERSON = "Person",
-  GROUP = "Group",
-  ORCHESTRA = "Orchestra",
-  CHOIR = "Choir",
-  CHARACTER = "Character",
-  OTHER = "Other",
+  PERSON = "person",
+  GROUP = "group",
+  ORCHESTRA = "orchestra",
+  CHOIR = "choir",
+  CHARACTER = "character",
+  OTHER = "other",
 }
 
 export interface LifeSpan {
@@ -1532,11 +1624,24 @@ export interface AudioQueueProcessing {
 
 export interface AudioDSPDetails {
   state: DSPState;
+  // deprecated: always 0, the input gain is a Gain filter at the start of the filters
+  // TODO: remove after the 2.13 release
   input_gain: number;
   filters: DSPFilter[];
+  // deprecated: always 0, the output gain is a Gain filter at the end of the filters, ahead of
+  // a last Safety Limiter
+  // TODO: remove after the 2.13 release
   output_gain: number;
   // cleared when the user changes DSP settings manually
   preset_id: string | null;
+  // the bass loudness adds at the player's current volume, null when no loudness plays; the
+  // loudness filter itself is left out of the filters
+  loudness_bass_db: number | null;
+  // the delay in milliseconds the speaker distances give each speaker, empty when none is
+  // delayed; the speaker distance filter itself is left out of the filters
+  speaker_delays_ms: Partial<Record<AudioChannel, number>>;
+  // the saved room correction that plays on this output, null while a measurement previews one
+  room_correction_name: string | null;
 }
 
 export interface AudioOutputDetails {
@@ -2265,7 +2370,8 @@ export enum Scope {
 
 export enum AuthProviderType {
   BUILTIN = "builtin",
-  OAUTH_HOMEASSISTANT = "oauth_homeassistant",
+  HOME_ASSISTANT = "homeassistant",
+  OIDC = "oidc",
 }
 
 export interface User {
@@ -2313,12 +2419,44 @@ export interface AuthToken {
   is_long_lived: boolean;
 }
 
+/** An account at an identity provider, or at Home Assistant, that a user signs in with. */
+export interface UserIdentity {
+  identity_id: string;
+  user_id: string;
+  provider_type: AuthProviderType;
+  // the provider_id of its sign-in method
+  provider_id: string;
+  provider_name: string;
+  issuer: string;
+  // the profile the identity provider gave at the last sign-in
+  email: string | null;
+  email_verified: boolean;
+  display_name: string | null;
+  created_at: string;
+  // null until the first sign-in after linking, and always for Home Assistant
+  last_login_at: string | null;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;
   requires_redirect: boolean;
   // whether a sign-in can return to the remote app; servers before schema 87 omit it
   supports_remote_app?: boolean;
+  // the name and icon of the method; the username and password method has neither
+  name?: string;
+  icon?: string;
+}
+
+/** The PKCE challenge of a sign-in that the app completes itself. */
+export interface AuthorizationChallenge {
+  // the S256 challenge of the app's code verifier
+  code_challenge: string;
+  // where the browser returns to: the return URL ("server"), or the remote app
+  // ("app"), which is only accepted over Remote Access
+  redirect_target: "server" | "app";
+  // links the account to the signed-in user instead of signing a user in
+  purpose?: "link";
 }
 
 export interface AuthorizationStart {
@@ -2332,6 +2470,7 @@ export interface AuthorizationStart {
 
 export interface AuthExchangeResult {
   success: boolean;
+  // absent when the sign-in was started to link an account
   access_token?: string;
   error?: string;
   translation_key?: string;
@@ -2396,6 +2535,23 @@ export interface AIEngineUsage {
   follows_default: boolean;
   // the uid of the selected engine, null when it selects no available engine
   engine: string | null;
+}
+
+/** The AI search of the current user. */
+export interface AISearchInfo {
+  // the name of the AI engine that the typed text is sent to
+  engine_name: string;
+  // the media types it can suggest
+  media_types: MediaType[];
+}
+
+/** A concrete search the AI made of the typed text. */
+export interface AISearchSuggestion {
+  media_type: MediaType;
+  name: string;
+  artist: string | null;
+  // the text to search for
+  search_query: string;
 }
 
 // Remote Access interfaces

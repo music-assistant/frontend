@@ -394,6 +394,7 @@
             :color="sliderColor"
             :waveform="waveformData"
             :bookmarks="playingBookmarks"
+            :reserve-waveform-height="showWaveformPref"
           />
         </div>
 

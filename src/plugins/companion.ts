@@ -24,7 +24,10 @@ import {
   resolveActiveTiming,
   toElapsedTime,
 } from "@/helpers/activeElapsedTime";
-import { isPlayerGrouped } from "@/helpers/player_grouping";
+import {
+  groupSupportsVolume,
+  isPlayerGrouped,
+} from "@/helpers/player_grouping";
 import { getMediaImageUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
@@ -164,6 +167,58 @@ export const getCompanionPlayerId = async (): Promise<string | null> => {
   } catch {
     return null;
   }
+};
+
+// An input of the computer, as the desktop app lists it.
+export interface AudioInput {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  channels: number;
+}
+
+const LIST_INPUTS_COMMAND = "list_audio_inputs";
+
+/**
+ * List the computer's audio inputs for room correction, null where this client
+ * cannot record. Rejects when the desktop app could not list them.
+ */
+export const listCompanionAudioInputs = async (): Promise<
+  AudioInput[] | null
+> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke || api.isRemoteConnection.value) return null;
+
+  try {
+    return await invoke<AudioInput[]>(LIST_INPUTS_COMMAND);
+  } catch (err) {
+    // older companion app versions do not have this command, and refuse it by its name
+    if (String(err).includes(LIST_INPUTS_COMMAND)) return null;
+    throw err;
+  }
+};
+
+/** Record a room correction session through an input of the computer, once the server accepted it. */
+export const startCompanionCapture = async (
+  sessionId: string,
+  deviceId: string,
+  channel: number,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) throw new Error("Not running in the desktop app");
+  await invoke("start_room_correction_capture", {
+    sessionId,
+    deviceId,
+    channel,
+  });
+};
+
+export const stopCompanionCapture = async (
+  sessionId: string,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return;
+  await invoke("stop_room_correction_capture", { sessionId });
 };
 
 /**
@@ -336,15 +391,17 @@ export const executeCompanionVolume = async (
 ): Promise<number | null> => {
   const player = store.activePlayer;
   if (!player) throw new Error("No selected player");
+  const grouped = isPlayerGrouped(player);
   if (
     !player.available ||
     player.powered === false ||
-    !player.supported_features.includes(PlayerFeature.VOLUME_SET)
+    !(grouped
+      ? groupSupportsVolume(player, api.players)
+      : player.supported_features.includes(PlayerFeature.VOLUME_SET))
   ) {
     throw new Error("Selected player does not support volume control");
   }
   const playerId = player.player_id;
-  const grouped = isPlayerGrouped(player);
   if (operation === "set") {
     if (!Number.isInteger(value) || value! < 0 || value! > 100)
       throw new Error("Volume must be an integer from 0 to 100");

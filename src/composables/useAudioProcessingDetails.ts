@@ -2,6 +2,7 @@ import { computed, toValue, type Component, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RouteLocationRaw } from "vue-router";
 import {
+  Armchair,
   AudioLines,
   File as FileIcon,
   FileAudio,
@@ -24,9 +25,12 @@ import {
   dspFilterIcon,
   dspFilterPosition,
   dspFilterText,
-  type DSPStage,
+  formatNumber,
   LOSSLESS_CODECS,
+  loudnessInsertIndex,
+  newFilterIndex,
 } from "@/helpers/audioProcessing";
+import { channelLabelKey } from "@/helpers/dspChannels";
 import { expertMode } from "@/helpers/expert_mode";
 import { getPlayerDisplayName } from "@/helpers/players";
 import api from "@/plugins/api";
@@ -43,6 +47,8 @@ import {
   CrossfadeMode,
   type DSPConfig,
   type DSPFilter,
+  type LoudnessFilter,
+  type SpeakerDistanceFilter,
   DSPFilterType,
   DSPState,
   type ItemMapping,
@@ -421,6 +427,9 @@ function buildOutputDisplay(
   const stages: AudioProcessingDisplayStage[] = [];
   const dspPlayerId = dspSettingsPlayerId(playerIds, dependencies);
   const dspLink = dspSettingsLink(dspPlayerId, dependencies);
+  // with the DSP off the only filter is the limiter behind a room correction, which the DSP page does not have
+  const filterPlayerId =
+    dsp.state === DSPState.ENABLED ? dspPlayerId : undefined;
 
   if (shouldShowDSPState(dsp)) {
     stages.push({
@@ -428,6 +437,15 @@ function buildOutputDisplay(
       icon: SlidersHorizontal,
       title: dspStateLabel(dsp.state, translate),
       link: dspLink,
+    });
+  }
+  if (dsp.room_correction_name) {
+    stages.push({
+      key: `dsp-room-correction-${index}`,
+      icon: Armchair,
+      title: translate("room_correction.title"),
+      subtitleParts: [dsp.room_correction_name],
+      link: roomCorrectionSettingsLink(dspPlayerId, dependencies),
     });
   }
   if (dsp.preset_id) {
@@ -443,39 +461,67 @@ function buildOutputDisplay(
       link: dspLink,
     });
   }
-  if (dsp.input_gain) {
-    stages.push({
-      key: `dsp-input-gain-${index}`,
-      icon: Gauge,
-      title: translate("streamdetails.input_gain", [
-        formatNumber(dsp.input_gain, 1, dependencies.locale),
-      ]),
-      link: dspSettingsLink(dspPlayerId, dependencies, "input"),
-    });
-  }
+  const filterStages: AudioProcessingDisplayStage[] = [];
+  // a stream of more than two channels plays the impulse response of each speaker, not
+  // the stereo one
+  const playsStereoIR = (output.output_format?.channels ?? 2) <= 2;
   for (const [filterIndex, filter] of dsp.filters.entries()) {
     const irName =
-      filter.type === DSPFilterType.CONVOLUTION
+      filter.type === DSPFilterType.CONVOLUTION && playsStereoIR
         ? getIRName(filter.ir_id)
         : undefined;
-    stages.push({
+    filterStages.push({
       key: `dsp-filter-${index}-${filterIndex}`,
       icon: dspFilterIcon(filter),
-      title: dspFilterText(filter),
+      title: dspFilterStageTitle(filter, translate, dependencies.locale),
       subtitleParts: irName ? [irName] : undefined,
-      link: dspFilterLink(dspPlayerId, dsp.filters, filterIndex, dependencies),
+      link: dspFilterLink(
+        filterPlayerId,
+        dsp.filters,
+        filterIndex,
+        dependencies,
+      ),
     });
   }
-  if (dsp.output_gain) {
-    stages.push({
-      key: `dsp-output-gain-${index}`,
-      icon: Gauge,
-      title: translate("streamdetails.output_gain", [
-        formatNumber(dsp.output_gain, 1, dependencies.locale),
-      ]),
-      link: dspSettingsLink(dspPlayerId, dependencies, "output"),
+  const speakerDelays = speakerDelayEntries(dsp);
+  if (speakerDelays.length) {
+    // the details leave speaker distance out of the filters, so it goes where it is added by
+    // default, which is never ahead of loudness
+    filterStages.splice(newFilterIndex(dsp.filters), 0, {
+      key: `dsp-speaker-distance-${index}`,
+      icon: dspFilterIcon(SPEAKER_DISTANCE_STAGE_FILTER),
+      title: translate("streamdetails.audio_processing.speaker_delays"),
+      subtitleParts: speakerDelays.map(([channel, delayMs]) =>
+        translate("streamdetails.audio_processing.speaker_delay", [
+          translate(channelLabelKey(channel)),
+          formatNumber(delayMs, 1, dependencies.locale),
+        ]),
+      ),
+      link: dspFilterTypeLink(
+        filterPlayerId,
+        DSPFilterType.SPEAKER_DISTANCE,
+        dependencies,
+      ),
     });
   }
+  if (dsp.loudness_bass_db !== null) {
+    // the details leave loudness out of the filters, so it goes where it is added by default
+    filterStages.splice(loudnessInsertIndex(dsp.filters), 0, {
+      key: `dsp-loudness-${index}`,
+      icon: dspFilterIcon(LOUDNESS_STAGE_FILTER),
+      title: loudnessStageTitle(
+        dsp.loudness_bass_db,
+        translate,
+        dependencies.locale,
+      ),
+      link: dspFilterTypeLink(
+        filterPlayerId,
+        DSPFilterType.LOUDNESS,
+        dependencies,
+      ),
+    });
+  }
+  stages.push(...filterStages);
 
   if (output.source_channel) {
     // ALL marks the fold-down of both source channels, so there is no single
@@ -553,25 +599,58 @@ function dspSettingsPlayerId(
 function dspSettingsLink(
   playerId: string | undefined,
   dependencies: AudioProcessingDetailsDependencies,
-  stage?: DSPStage,
 ): AudioProcessingStageLink | undefined {
   if (!playerId) return undefined;
   return {
-    to: dspSettingsRoute(playerId, stage),
+    to: dspSettingsRoute(playerId),
     label: dependencies.translate("open_dsp_settings"),
   };
 }
 
-function dspSettingsRoute(
-  playerId: string,
-  stage?: DSPStage,
-): RouteLocationRaw {
+function roomCorrectionSettingsLink(
+  playerId: string | undefined,
+  dependencies: AudioProcessingDetailsDependencies,
+): AudioProcessingStageLink | undefined {
+  if (!playerId) return undefined;
+  return {
+    to: { name: "playerroomcorrection", params: { playerId } },
+    label: dependencies.translate("open_room_correction"),
+  };
+}
+
+function dspSettingsRoute(playerId: string, stage?: number): RouteLocationRaw {
   return {
     name: "editplayerdsp",
     params: { playerId },
     ...(stage === undefined
       ? {}
       : { query: { [DSP_STAGE_QUERY_KEY]: String(stage) } }),
+  };
+}
+
+// Opens the one filter of this type in the player's DSP config; without one the page opens
+// as it otherwise does.
+function dspFilterTypeLink(
+  playerId: string | undefined,
+  type: DSPFilterType,
+  dependencies: AudioProcessingDetailsDependencies,
+): AudioProcessingStageLink | undefined {
+  if (!playerId) return undefined;
+  const link = dspSettingsLink(playerId, dependencies)!;
+  return {
+    ...link,
+    resolve: async () => {
+      // the page loads the config again and reports a failure itself
+      const config = await dependencies
+        .loadDSPConfig(playerId)
+        .catch(() => undefined);
+      const position = config?.filters.findIndex(
+        (filter) => filter.type === type,
+      );
+      return position === undefined || position === -1
+        ? link.to
+        : dspSettingsRoute(playerId, position);
+    },
   };
 }
 
@@ -955,13 +1034,55 @@ function outputFidelityDetail(
   return translate("streamdetails.audio_processing.bit_perfect_unknown_detail");
 }
 
+function dspFilterStageTitle(
+  filter: DSPFilter,
+  translate: Translate,
+  locale: string,
+): string {
+  if (filter.type === DSPFilterType.GAIN) {
+    return translate("streamdetails.gain", [
+      formatNumber(filter.gain, 1, locale),
+    ]);
+  }
+  return dspFilterText(filter);
+}
+
+// stands in for the loudness filter the details leave out, to pick its icon
+const LOUDNESS_STAGE_FILTER: LoudnessFilter = {
+  type: DSPFilterType.LOUDNESS,
+  enabled: true,
+  reference_volume: null,
+};
+
+const SPEAKER_DISTANCE_STAGE_FILTER: SpeakerDistanceFilter = {
+  type: DSPFilterType.SPEAKER_DISTANCE,
+  enabled: true,
+  distances: {},
+};
+
+function speakerDelayEntries(dsp: AudioDSPDetails): [AudioChannel, number][] {
+  return Object.entries(dsp.speaker_delays_ms) as [AudioChannel, number][];
+}
+
+function loudnessStageTitle(
+  bassDb: number,
+  translate: Translate,
+  locale: string,
+): string {
+  return bassDb > 0
+    ? translate("streamdetails.audio_processing.loudness", [
+        formatNumber(bassDb, 1, locale),
+      ])
+    : translate("streamdetails.audio_processing.loudness_none");
+}
+
 function shouldShowDSPState(dsp: AudioDSPDetails): boolean {
   return dsp.state !== DSPState.DISABLED || hasDSPConfiguration(dsp);
 }
 
 function hasDSPConfiguration(dsp: AudioDSPDetails): boolean {
   return Boolean(
-    dsp.preset_id || dsp.input_gain || dsp.output_gain || dsp.filters.length,
+    dsp.preset_id || dsp.filters.length || dsp.loudness_bass_db !== null,
   );
 }
 
@@ -969,8 +1090,18 @@ function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
   return Boolean(
     dsp.state === DSPState.ENABLED &&
     (dsp.preset_id ||
-      dsp.input_gain ||
-      dsp.output_gain ||
+      dsp.loudness_bass_db !== null ||
+      speakerDelayEntries(dsp).length ||
+      dsp.filters.some((filter) => filter.enabled !== false)),
+  );
+}
+
+/** Whether a room correction plays, which it does with the DSP on or off. */
+function playsRoomCorrection(dsp: AudioDSPDetails): boolean {
+  return Boolean(
+    dsp.room_correction_name ||
+    // a preview has no name, but with the DSP off only its limiter is listed
+    (dsp.state !== DSPState.ENABLED &&
       dsp.filters.some((filter) => filter.enabled !== false)),
   );
 }
@@ -998,6 +1129,9 @@ function processingHeadroomReasons(
     reasons.add(translate("streamdetails.audio_processing.overlay_title"));
   }
   for (const output of chain.outputs) {
+    if (playsRoomCorrection(output.dsp)) {
+      reasons.add(translate("room_correction.title"));
+    }
     if (hasActiveDSPTransform(output.dsp)) {
       reasons.add(translate("streamdetails.audio_processing.dsp_title"));
     }
@@ -1383,14 +1517,4 @@ function sourceChannelLabel(channel: string, translate: Translate): string {
     default:
       return translate("streamdetails.audio_processing.unknown");
   }
-}
-
-function formatNumber(
-  value: number,
-  maximumFractionDigits: number,
-  locale: string,
-): string {
-  return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
-    maximumFractionDigits,
-  }).format(value);
 }

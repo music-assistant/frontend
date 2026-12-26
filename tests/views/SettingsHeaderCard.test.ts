@@ -8,6 +8,7 @@ const SlotStub = {
 };
 
 const headerStubs = {
+  Badge: { name: "Badge", template: "<div><slot /></div>" },
   Button: SlotStub,
   Card: SlotStub,
   CardContent: SlotStub,
@@ -30,6 +31,17 @@ describe("SettingsHeaderCard", () => {
 
     expect(wrapper.text()).toContain("Cache");
     expect(wrapper.text()).toContain("Everything cached");
+  });
+
+  it("shows a badge and more text only when it is given them", () => {
+    const wrapper = mountHeader(
+      { badge: "Experimental" },
+      { default: "What this page does" },
+    );
+
+    expect(wrapper.text()).toContain("Experimental");
+    expect(wrapper.text()).toContain("What this page does");
+    expect(mountHeader().findComponent({ name: "Badge" }).exists()).toBe(false);
   });
 
   it("asks the settings screen to reset the form", async () => {
@@ -90,9 +102,13 @@ describe("SettingsHeaderCard", () => {
   });
 });
 
-function mountHeader(props: Record<string, unknown> = {}) {
+function mountHeader(
+  props: Record<string, unknown> = {},
+  slots: Record<string, string> = {},
+) {
   return shallowMount(SettingsHeaderCard, {
     props: { icon: Settings2, title: "Cache", ...props },
+    slots,
     global: {
       mocks: { $t: (key: string) => key },
       stubs: headerStubs,

@@ -7,7 +7,7 @@ import {
   type AudioProcessingDetailsDependencies,
   useAudioProcessingDetails,
 } from "@/composables/useAudioProcessingDetails";
-import { $t, i18n } from "@/plugins/i18n";
+import { $t, i18n, switchLocale } from "@/plugins/i18n";
 import type { MusicAssistantApi } from "@/plugins/api";
 import {
   AudioChannel,
@@ -511,33 +511,41 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     }
   });
 
-  it("links the gain rows to their own DSP stages", () => {
+  it.each([
+    [DSPState.ENABLED, "editplayerdsp"],
+    // the limiter behind a room correction is none of the filters on the DSP page
+    [DSPState.DISABLED, undefined],
+  ])("links the filters of a %s DSP to %s", (state, page) => {
     const display = buildDisplay({
       outputs: [
         audioOutputDetails({
           player_ids: ["airplay-kitchen"],
           dsp: audioDSPDetails({
-            state: DSPState.ENABLED,
-            input_gain: -3,
-            output_gain: 2,
+            state,
+            room_correction_name: "Sofa",
+            loudness_bass_db: 3,
+            filters: [
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: 0,
+              },
+            ],
           }),
           output_format: makeFormat(),
         }),
       ],
     });
     const linkOf = (key: string) =>
-      display.outputPaths[0].stages.find((stage) => stage.key === key)?.link
+      display.outputPaths[0].stages.find((stage) => stage.key === key)!.link
         ?.to;
+    const target = page && { name: page, params: { playerId: "kitchen" } };
 
-    expect(linkOf("dsp-input-gain-0")).toEqual({
-      name: "editplayerdsp",
+    expect(linkOf("dsp-filter-0-0")).toEqual(target);
+    expect(linkOf("dsp-loudness-0")).toEqual(target);
+    expect(linkOf("dsp-room-correction-0")).toEqual({
+      name: "playerroomcorrection",
       params: { playerId: "kitchen" },
-      query: { stage: "input" },
-    });
-    expect(linkOf("dsp-output-gain-0")).toEqual({
-      name: "editplayerdsp",
-      params: { playerId: "kitchen" },
-      query: { stage: "output" },
     });
   });
 
@@ -611,6 +619,74 @@ describe("buildAudioProcessingDetailsDisplay", () => {
 
       expect(await link.resolve?.()).toEqual(dspPage());
     });
+
+    it("opens the loudness filter the signal path leaves out", async () => {
+      vi.mocked(dependencies.loadDSPConfig).mockResolvedValue({
+        enabled: true,
+        filters: [
+          peq(-2),
+          { type: DSPFilterType.LOUDNESS, enabled: true, reference_volume: 40 },
+        ],
+        input_gain: 0,
+        output_gain: 0,
+      });
+      const display = buildDisplay({
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["airplay-kitchen"],
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              filters: [peq(-2)],
+              loudness_bass_db: 3,
+            }),
+            output_format: makeFormat(),
+          }),
+        ],
+      });
+      const link = display.outputPaths[0].stages.find(
+        (stage) => stage.key === "dsp-loudness-0",
+      )!.link!;
+
+      expect(await link.resolve?.()).toEqual(dspPage("1"));
+    });
+
+    it("opens the speaker distance filter, not loudness, from the speaker delays", async () => {
+      vi.mocked(dependencies.loadDSPConfig).mockResolvedValue({
+        enabled: true,
+        filters: [
+          peq(-2),
+          { type: DSPFilterType.LOUDNESS, enabled: true, reference_volume: 40 },
+          {
+            type: DSPFilterType.SPEAKER_DISTANCE,
+            enabled: true,
+            distances: { FL: 3 },
+          },
+        ],
+        input_gain: 0,
+        output_gain: 0,
+      });
+      const display = buildDisplay({
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["airplay-kitchen"],
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              filters: [peq(-2)],
+              loudness_bass_db: 3,
+              speaker_delays_ms: { FR: 2.9 },
+            }),
+            output_format: makeFormat(),
+          }),
+        ],
+      });
+      const linkOf = (key: string) =>
+        display.outputPaths[0].stages.find((stage) => stage.key === key)!.link!;
+
+      expect(await linkOf("dsp-speaker-distance-0").resolve?.()).toEqual(
+        dspPage("2"),
+      );
+      expect(await linkOf("dsp-loudness-0").resolve?.()).toEqual(dspPage("1"));
+    });
   });
 
   it("does not link the DSP rows of an output to several speakers", () => {
@@ -674,7 +750,10 @@ describe("buildAudioProcessingDetailsDisplay", () => {
         outputs: [
           audioOutputDetails({
             player_ids: ["airplay-kitchen"],
-            dsp: audioDSPDetails({ state: DSPState.ENABLED }),
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              room_correction_name: "Sofa",
+            }),
             output_format: makeFormat(),
           }),
         ],
@@ -1094,7 +1173,10 @@ describe("buildAudioProcessingDetailsDisplay", () => {
           player_ids: ["kitchen"],
           output_format: makeFormat(),
           fidelity: audioFidelity({ bit_perfect: false }),
-          dsp: audioDSPDetails({ state: DSPState.ENABLED, output_gain: -3 }),
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            filters: [{ type: DSPFilterType.GAIN, enabled: true, gain: -3 }],
+          }),
         }),
       ],
     });
@@ -1104,6 +1186,318 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     expect(headroom.details).toContain(
       "Floating-point headroom is available for: DSP.",
     );
+  });
+
+  it.each([
+    [
+      "a correction with the DSP off",
+      DSPState.DISABLED,
+      "Sofa",
+      "Room correction.",
+    ],
+    ["a preview with the DSP off", DSPState.DISABLED, null, "Room correction."],
+    [
+      "a correction with the DSP on",
+      DSPState.ENABLED,
+      "Sofa",
+      "Room correction, DSP.",
+    ],
+  ])(
+    "names what plays as a headroom reason for %s",
+    (_, state, room_correction_name, reasons) => {
+      const display = buildDisplay({
+        queue_processing: audioQueueProcessing({
+          pcm_format: makeFormat({
+            content_type: ContentType.PCM_F32LE,
+            codec_type: ContentType.PCM_F32LE,
+            bit_depth: 32,
+          }),
+          normalization: audioNormalizationDetails({
+            mode: VolumeNormalizationMode.SOURCE,
+          }),
+          crossfade_mode: CrossfadeMode.SOURCE,
+        }),
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["kitchen"],
+            output_format: makeFormat(),
+            fidelity: audioFidelity({ bit_perfect: false }),
+            dsp: audioDSPDetails({
+              state,
+              filters: [
+                {
+                  type: DSPFilterType.SAFETY_LIMITER,
+                  enabled: true,
+                  ceiling: -2,
+                },
+              ],
+              room_correction_name,
+            }),
+          }),
+        ],
+      });
+
+      expect(display.processingStages[0].details).toContain(
+        `Floating-point headroom is available for: ${reasons}`,
+      );
+    },
+  );
+
+  it("counts no preset as a headroom reason while the DSP is off", () => {
+    const display = buildDisplay({
+      queue_processing: audioQueueProcessing({
+        pcm_format: makeFormat({
+          content_type: ContentType.PCM_F32LE,
+          codec_type: ContentType.PCM_F32LE,
+          bit_depth: 32,
+        }),
+      }),
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          output_format: makeFormat(),
+          dsp: audioDSPDetails({
+            state: DSPState.DISABLED,
+            preset_id: "preset-1",
+          }),
+        }),
+      ],
+    });
+
+    expect(JSON.stringify(display.processingStages)).not.toContain(
+      "headroom is available for",
+    );
+  });
+
+  it.each([
+    [4.5, "Loudness: +4.5 dB bass"],
+    [0, "Loudness: no added bass"],
+  ])(
+    "shows the boost loudness plays at %d dB ahead of the limiter",
+    (bass, title) => {
+      const display = buildDisplay({
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["kitchen"],
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              filters: [
+                { type: DSPFilterType.GAIN, enabled: true, gain: -3 },
+                {
+                  type: DSPFilterType.SAFETY_LIMITER,
+                  enabled: true,
+                  ceiling: -2,
+                },
+              ],
+              loudness_bass_db: bass,
+            }),
+          }),
+        ],
+      });
+
+      const keys = display.outputPaths[0].stages.map((item) => item.key);
+      expect(keys.slice(1, 4)).toEqual([
+        "dsp-filter-0-0",
+        "dsp-loudness-0",
+        "dsp-filter-0-1",
+      ]);
+      const stage = display.outputPaths[0].stages.find(
+        (item) => item.key === "dsp-loudness-0",
+      );
+      expect(stage?.title).toBe(title);
+    },
+  );
+
+  it("shows the speaker delays ahead of the limiter, with loudness first", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            filters: [
+              { type: DSPFilterType.GAIN, enabled: true, gain: -3 },
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            loudness_bass_db: 2,
+            speaker_delays_ms: { FC: 1.46, SL: 4.2 },
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages;
+    expect(stages.map((item) => item.key).slice(1, 5)).toEqual([
+      "dsp-filter-0-0",
+      "dsp-loudness-0",
+      "dsp-speaker-distance-0",
+      "dsp-filter-0-1",
+    ]);
+    const stage = stages.find((item) => item.key === "dsp-speaker-distance-0");
+    expect(stage?.title).toBe("Speaker distance");
+    expect(stage?.subtitleParts).toEqual([
+      "Center: 1.5 ms",
+      "Surround left: 4.2 ms",
+    ]);
+  });
+
+  it.each([
+    [2, ["Living room correction"]],
+    [6, undefined],
+  ])(
+    "names the stereo impulse response only on a stream of two channels (%i)",
+    (channels, subtitle) => {
+      const display = buildDisplay({
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["kitchen"],
+            output_format: makeFormat({ channels }),
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              filters: [
+                {
+                  type: DSPFilterType.CONVOLUTION,
+                  enabled: true,
+                  ir_id: "ir-1",
+                  gain: 0,
+                  per_channel_irs: { FC: "ir-1" },
+                },
+              ],
+            }),
+          }),
+        ],
+      });
+
+      const stage = display.outputPaths[0].stages.find(
+        (item) => item.key === "dsp-filter-0-0",
+      );
+      expect(stage?.subtitleParts).toEqual(subtitle);
+    },
+  );
+
+  it("counts speaker delays alone as DSP that changes the audio", () => {
+    const display = buildDisplay({
+      queue_processing: audioQueueProcessing({
+        pcm_format: makeFormat({
+          content_type: ContentType.PCM_F32LE,
+          codec_type: ContentType.PCM_F32LE,
+          bit_depth: 32,
+        }),
+      }),
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          output_format: makeFormat(),
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            speaker_delays_ms: { FL: 2 },
+          }),
+        }),
+      ],
+    });
+
+    expect(display.processingStages[0].details).toContain(
+      "Floating-point headroom is available for: DSP.",
+    );
+    expect(display.outputPaths[0].stages.map((item) => item.key)).toContain(
+      "dsp-speaker-distance-0",
+    );
+  });
+
+  it("shows no loudness when none plays", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            filters: [{ type: DSPFilterType.GAIN, enabled: true, gain: -3 }],
+          }),
+        }),
+      ],
+    });
+
+    expect(
+      display.outputPaths[0].stages.some((item) =>
+        item.key.startsWith("dsp-loudness"),
+      ),
+    ).toBe(false);
+  });
+
+  it("shows room correction ahead of the DSP preset and filters", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            preset_id: "preset-1",
+            filters: [
+              { type: DSPFilterType.GAIN, enabled: true, gain: -1.5 },
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            room_correction_name: "Sofa",
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages.filter((stage) =>
+      stage.key.startsWith("dsp-"),
+    );
+    expect(stages.map((stage) => stage.key)).toEqual([
+      "dsp-state-0",
+      "dsp-room-correction-0",
+      "dsp-preset-0",
+      "dsp-filter-0-0",
+      "dsp-filter-0-1",
+    ]);
+    expect(stages[1].title).toBe("Room correction");
+    expect(stages[1].subtitleParts).toEqual(["Sofa"]);
+    expect(stages[1].link?.to).toEqual({
+      name: "playerroomcorrection",
+      params: { playerId: "kitchen" },
+    });
+  });
+
+  it("shows the DSP as disabled while a room correction and its limiter play", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.DISABLED,
+            preset_id: "preset-1",
+            filters: [
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            room_correction_name: "Sofa",
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages.filter((stage) =>
+      stage.key.startsWith("dsp-"),
+    );
+    expect(stages.map((stage) => stage.title)).toEqual([
+      "DSP disabled",
+      "Room correction",
+      "Living room",
+      "Safety Limiter",
+    ]);
   });
 
   it("formats every numeric detail with the supplied locale", () => {
@@ -1127,8 +1521,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
           player_ids: ["kitchen"],
           dsp: audioDSPDetails({
             state: DSPState.ENABLED,
-            input_gain: -1.5,
-            output_gain: 2.25,
+            filters: [{ type: DSPFilterType.GAIN, enabled: true, gain: -1.5 }],
           }),
           output_format: makeFormat({ sample_rate: 44100 }),
         }),
@@ -1144,8 +1537,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       "Measured loudness: -12.5 LUFS",
     );
     expect(english.processingStages[1].title).toBe("Playback speed: 1.25x");
-    expect(english.outputPaths[0].stages[1].title).toBe("Input Gain (-1.5 dB)");
-    expect(english.outputPaths[0].stages[2].title).toBe("Output Gain (2.3 dB)");
+    expect(english.outputPaths[0].stages[1].title).toBe("Gain (-1.5 dB)");
 
     dependencies.locale = "de-DE";
     const german = buildDisplay(chain, format);
@@ -1157,8 +1549,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       "Measured loudness: -12,5 LUFS",
     );
     expect(german.processingStages[1].title).toBe("Playback speed: 1,25x");
-    expect(german.outputPaths[0].stages[1].title).toBe("Input Gain (-1,5 dB)");
-    expect(german.outputPaths[0].stages[2].title).toBe("Output Gain (2,3 dB)");
+    expect(german.outputPaths[0].stages[1].title).toBe("Gain (-1,5 dB)");
   });
 
   it.each([
@@ -1387,7 +1778,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     expect(wrapper.get('[data-testid="playback-speed"]').text()).toBe(
       $t("streamdetails.audio_processing.playback_speed", ["1.25"]),
     );
-    i18n.global.locale.value = "de";
+    await switchLocale("de");
     await nextTick();
     expect(wrapper.get('[data-testid="playback-speed"]').text()).toBe(
       $t("streamdetails.audio_processing.playback_speed", ["1,25"]),
