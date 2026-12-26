@@ -265,7 +265,10 @@ const draggedItem = computed(() =>
                 />
                 <span v-if="!isCollapsed" class="shortcut-label">
                   <span class="shortcut-name">{{ getDisplayName(item) }}</span>
-                  <span class="shortcut-type">{{ t(item.media_type) }}</span>
+                  <span
+                    class="shortcut-type text-sidebar-foreground/36 dark:text-sidebar-foreground/42"
+                    >{{ t(item.media_type) }}</span
+                  >
                 </span>
               </SidebarMenuButton>
               <Button
@@ -307,7 +310,10 @@ const draggedItem = computed(() =>
               <span class="shortcut-name">{{
                 getDisplayName(draggedItem)
               }}</span>
-              <span class="shortcut-type">{{ t(draggedItem.media_type) }}</span>
+              <span
+                class="shortcut-type text-sidebar-foreground/36 dark:text-sidebar-foreground/42"
+                >{{ t(draggedItem.media_type) }}</span
+              >
             </span>
           </div>
         </div>
@@ -403,15 +409,9 @@ const draggedItem = computed(() =>
   font-size: 0.8125rem;
   font-weight: 400;
   line-height: 1.3;
-  opacity: var(
-    --v-list-item-subtitle-opacity,
-    var(--v-medium-emphasis-opacity)
-  );
-  /* Match list subtitles (e.g., artist/album in item list) */
-  color: rgb(var(--v-theme-on-panel), 0.6);
 }
 
-/* mdi-dots-vertical v-btn — ensure it appears above the RouterLink */
+/* The menu button appears above the RouterLink. */
 :deep(.shortcut-action-btn) {
   z-index: 1;
 }
