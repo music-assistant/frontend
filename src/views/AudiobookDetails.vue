@@ -2,6 +2,7 @@
   <section>
     <AudiobookHero :item="itemDetails" @edit-rows="rowsEditorOpen = true" />
     <template v-if="itemDetails">
+      <AudiobookSeries :book="itemDetails" />
       <template v-for="rowId in visibleRows" :key="rowId">
         <DetailTextRow
           v-if="rowId === 'about' && description"
@@ -35,6 +36,7 @@
 
 <script setup lang="ts">
 import AudiobookHero from "@/components/audiobook/AudiobookHero.vue";
+import AudiobookSeries from "@/components/audiobook/AudiobookSeries.vue";
 import {
   AUDIOBOOK_ROWS,
   audiobookRows,
