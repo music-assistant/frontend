@@ -1970,6 +1970,7 @@
         "linked_sign_ins": {
             "title": "Linked sign-ins",
             "description": "Accounts you can sign in with instead of your password",
+            "description_no_password": "Accounts you can sign in with",
             "none": "No linked sign-ins",
             "load_failed": "Failed to load the linked sign-ins",
             "link": "Link {name}",
@@ -1980,6 +1981,7 @@
             "unlink": "Unlink",
             "unlink_title": "Unlink sign-in",
             "unlink_confirm": "Do you want to unlink {name} from your account? Devices that are signed in stay signed in.",
+            "unlink_confirm_user": "Do you want to unlink {name} from {user}? Devices that are signed in stay signed in.",
             "unlinked": "Sign-in unlinked",
             "unlink_failed": "Failed to unlink the sign-in"
         },
