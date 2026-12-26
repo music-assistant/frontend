@@ -87,4 +87,21 @@ describe("SecuritySettings", () => {
       );
     },
   );
+
+  it.each([
+    [UserRole.GUEST, false],
+    [UserRole.USER, true],
+    [UserRole.ADMIN, true],
+  ])("offers the %s role its own password: %s", async (role, offered) => {
+    apiMock.getUserTokens.mockResolvedValue([]);
+    store.currentUser = user({ role });
+    const wrapper = shallowMount(SecuritySettings, {
+      global: { mocks: { $t: (key: string) => key } },
+    });
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: "PasswordSettings" }).exists()).toBe(
+      offered,
+    );
+  });
 });

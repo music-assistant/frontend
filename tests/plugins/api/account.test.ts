@@ -94,6 +94,58 @@ describe("account API", () => {
     );
   });
 
+  it("reads and unlinks the accounts of another user", async () => {
+    const sendCommand = vi.fn().mockResolvedValue([]);
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.getUserIdentities("user-1");
+    await api.unlinkIdentity("identity-1", "user-1");
+
+    expect(sendCommand.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+      ["auth/user/identities", { user_id: "user-1" }],
+      [
+        "auth/user/identity/unlink",
+        { identity_id: "identity-1", user_id: "user-1" },
+      ],
+    ]);
+  });
+
+  it("creates a user without a password", async () => {
+    const sendCommand = vi.fn().mockResolvedValue({ user_id: "user-1" });
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.createUser(
+      "person",
+      undefined,
+      "user",
+      undefined,
+      "person@example.com",
+    );
+
+    const [command, args] = sendCommand.mock.calls[0];
+    expect(command).toBe("auth/user/create");
+    expect(JSON.parse(JSON.stringify(args))).toEqual({
+      username: "person",
+      role: "user",
+      email: "person@example.com",
+    });
+  });
+
+  it.each(["person@example.com", ""])(
+    "sends the email address '%s' of a user, an empty one clears it",
+    async (email) => {
+      const sendCommand = vi.fn().mockResolvedValue({ user_id: "user-1" });
+      const api = new AccountApi(sendCommand, () => "test-device");
+
+      await api.updateUser("user-1", { email });
+
+      expect(sendCommand.mock.calls[0].slice(0, 2)).toEqual([
+        "auth/user/update",
+        { user_id: "user-1", email },
+      ]);
+    },
+  );
+
   it("preserves token creation response validation", async () => {
     const api = new AccountApi(
       async <Result>(): Promise<Result> => {
