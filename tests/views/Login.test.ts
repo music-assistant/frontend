@@ -120,9 +120,16 @@ vi.mock("@/plugins/remote/http-proxy", () => ({
   httpProxyBridge: { ensureReady: mocks.proxyEnsureReady },
 }));
 
-vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
+vi.mock("@/plugins/i18n", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/plugins/i18n")>();
+  // the texts of a failed sign-in are the real ones
+  const $t = (key: string) =>
+    key.startsWith("login.sign_in_errors.") ? original.$t(key) : key;
+  return { ...original, $t };
+});
 
-vi.mock("vue-i18n", () => ({
+vi.mock("vue-i18n", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useI18n: () => ({
     t: (
       _key: string,
@@ -228,6 +235,17 @@ function mountLogin(attrs: Record<string, unknown> = {}): VueWrapper {
       },
     },
   });
+}
+
+function passwordError(wrapper: VueWrapper) {
+  return wrapper
+    .find('input[placeholder="Enter your password"]')
+    .attributes("error-messages");
+}
+
+function signInError(wrapper: VueWrapper) {
+  const alert = wrapper.find('[data-testid="sign-in-error"]');
+  return alert.exists() ? alert.text() : undefined;
 }
 
 function setLocation(query: string, origin = "http://localhost:3000") {
@@ -1511,15 +1529,88 @@ describe("the sign-in method buttons", () => {
     await flushPromises();
 
     expect(replaceLocation).not.toHaveBeenCalled();
-    expect(
-      wrapper
-        .find('input[placeholder="Enter your password"]')
-        .attributes("error-messages"),
-    ).toBe("Invalid response from server");
+    expect(signInError(wrapper)).toBe("Invalid response from server");
+    expect(passwordError(wrapper)).toBeUndefined();
     for (const button of methodButtons(wrapper)) {
       expect(button.attributes("disabled")).toBeUndefined();
       expect(button.attributes("aria-busy")).toBeUndefined();
     }
+  });
+});
+
+describe("a failed sign-in on the login form", () => {
+  async function mountForm() {
+    mocks.sendCommand.mockImplementation((command: string) =>
+      Promise.resolve(
+        command === "auth/providers"
+          ? [{ provider_id: "oidc--1", requires_redirect: true, name: "ID" }]
+          : [],
+      ),
+    );
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: null,
+      error: "Not available",
+    });
+    mockStandaloneFrontend();
+    const wrapper = mountLogin();
+    await flushPromises();
+    await wrapper.find("input").setValue("http://music-assistant.local:8095");
+    await wrapper.find("button").trigger("click");
+    await flushPromises();
+    return wrapper;
+  }
+
+  async function signInWithPassword(wrapper: VueWrapper) {
+    await wrapper
+      .find('input[placeholder="Enter your username"]')
+      .setValue("marcel");
+    await wrapper
+      .find('input[placeholder="Enter your password"]')
+      .setValue("wrong");
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "Sign In")!
+      .trigger("click");
+  }
+
+  async function refusePassword(wrapper: VueWrapper) {
+    await signInWithPassword(wrapper);
+    // App.vue signs in and hands back why that failed
+    (
+      wrapper.vm as unknown as {
+        handleAuthenticationError: (error: unknown) => void;
+      }
+    ).handleAuthenticationError(new Error("Login failed"));
+    await flushPromises();
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("shows a wrong password at the password field", async () => {
+    const wrapper = await mountForm();
+
+    await refusePassword(wrapper);
+
+    expect(passwordError(wrapper)).toBe("Login failed");
+    expect(signInError(wrapper)).toBeUndefined();
+  });
+
+  it("only shows why the last sign-in failed", async () => {
+    const wrapper = await mountForm();
+    await refusePassword(wrapper);
+
+    await wrapper.findComponent(SignInMethodButton).trigger("click");
+    await vi.waitFor(() => expect(signInError(wrapper)).toBe("Not available"));
+    expect(passwordError(wrapper)).toBeUndefined();
+
+    await signInWithPassword(wrapper);
+    expect(signInError(wrapper)).toBeUndefined();
   });
 });
 
@@ -1632,11 +1723,10 @@ describe("a sign-in returned on a direct connection", () => {
 
     await flushPromises();
     expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
-    expect(
-      wrapper
-        .find('input[placeholder="Enter your password"]')
-        .attributes("error-messages"),
-    ).toBe("Not allowed");
+    expect(signInError(wrapper)).toBe(
+      "The sign-in was cancelled or refused at the identity provider.",
+    );
+    expect(passwordError(wrapper)).toBeUndefined();
     expect(window.location.search).toBe("");
   });
 
@@ -1735,12 +1825,6 @@ describe("Home Assistant sign in over Remote Access", () => {
     // the challenge comes from crypto.subtle, which flushPromises doesn't wait for
     await vi.waitFor(() => expect(mocks.startAuthorization).toHaveBeenCalled());
     await flushPromises();
-  }
-
-  function passwordError(wrapper: VueWrapper) {
-    return wrapper
-      .find('input[placeholder="Enter your password"]')
-      .attributes("error-messages");
   }
 
   beforeEach(() => {
@@ -1915,9 +1999,8 @@ describe("Home Assistant sign in over Remote Access", () => {
     await flushPromises();
     expect(wrapper.emitted("authenticated")).toBeUndefined();
     expect(wrapper.text()).toContain("Sign in with Home Assistant");
-    expect(passwordError(wrapper)).toBe(
-      "This sign-in is invalid or has expired",
-    );
+    expect(signInError(wrapper)).toBe("This sign-in is invalid or has expired");
+    expect(passwordError(wrapper)).toBeUndefined();
   });
 
   it("shows why Home Assistant refused the sign-in", async () => {
@@ -1933,7 +2016,8 @@ describe("Home Assistant sign in over Remote Access", () => {
     await flushPromises();
     expect(mocks.connectRemote).toHaveBeenCalledExactlyOnceWith(remoteId);
     expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
-    expect(passwordError(wrapper)).toBe("Not allowed");
+    expect(signInError(wrapper)).toBe("Not allowed");
+    expect(passwordError(wrapper)).toBeUndefined();
   });
 
   it("shows the connection error when the server can't be reached", async () => {
