@@ -104,6 +104,7 @@ const THEME_LABEL_KEYS: Readonly<Record<ThemePreference, string>> = {
   auto: "settings.theme.automatic",
   light: "settings.theme.options.light",
   dark: "settings.theme.options.dark",
+  black: "settings.theme.options.black",
 };
 
 const reloading = ref(false);

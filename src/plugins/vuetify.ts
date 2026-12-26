@@ -73,6 +73,20 @@ export default createVuetify(
             "on-warning": "#000000",
           },
         },
+        // the dark theme on a true black background, for OLED screens
+        black: {
+          dark: true,
+          colors: {
+            fg: "#ffffff",
+            background: "#000000",
+            overlay: "#000000",
+            panel: "#232323",
+            default: "#000000",
+            primary: "#03a9f4",
+            secondary: "#2d2d2d",
+            "on-warning": "#000000",
+          },
+        },
       },
     },
   },
