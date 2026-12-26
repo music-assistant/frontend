@@ -236,9 +236,9 @@ function setLocation(query: string, origin = "http://localhost:3000") {
 
 /** The keys of the started sign-ins that this tab keeps for their return. */
 function pendingSignIns() {
-  return Object.keys(sessionStorage).filter((key) =>
-    key.startsWith("ma.external_login."),
-  );
+  return Array.from({ length: sessionStorage.length }, (_, index) =>
+    sessionStorage.key(index)!,
+  ).filter((key) => key.startsWith("ma.external_login."));
 }
 
 function mockStandaloneFrontend() {
