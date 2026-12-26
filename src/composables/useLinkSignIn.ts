@@ -9,6 +9,7 @@ import {
   listenForExternalLogin,
   takeReturnedLink,
 } from "@/helpers/external_login";
+import { getSignInErrorText } from "@/helpers/sign_in_errors";
 import { api, ApiCommandError } from "@/plugins/api";
 import type { AuthProvider } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
@@ -93,13 +94,21 @@ export function useLinkSignIn(onLinked: () => void) {
   async function completeLink(result: ExternalLoginResult): Promise<void> {
     startedProviderId.value = null;
     try {
-      if ("error" in result) throw new Error(result.error);
+      if ("error" in result) {
+        throw new Error(
+          getSignInErrorText(result.error, result.errorDescription),
+        );
+      }
       const exchange = await api.exchangeAuthCode(
         result.state,
         result.code,
         result.pending.verifier,
       );
-      if (!exchange.success) throw new Error(exchange.error);
+      if (!exchange.success) {
+        throw new Error(
+          getSignInErrorText(exchange.translation_key, exchange.error),
+        );
+      }
       toast.success(t("auth.linked_sign_ins.linked"));
       onLinked();
     } catch (error) {

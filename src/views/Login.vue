@@ -199,7 +199,7 @@
                     :append-inner-icon="
                       showPassword ? 'mdi-eye-off' : 'mdi-eye'
                     "
-                    :error-messages="loginError"
+                    :error-messages="passwordError"
                     :disabled="isAuthenticating"
                     autocomplete="current-password"
                     autocapitalize="none"
@@ -226,6 +226,17 @@
                   {{ $t("login.sign_in", "Sign In") }}
                 </v-btn>
 
+                <!-- Why a sign-in with one of the methods below failed -->
+                <Alert
+                  v-if="loginError"
+                  variant="destructive"
+                  class="mb-4"
+                  data-testid="sign-in-error"
+                >
+                  <TriangleAlert />
+                  <AlertDescription>{{ loginError }}</AlertDescription>
+                </Alert>
+
                 <!-- External sign-in methods -->
                 <div v-if="signInMethods.length" class="flex flex-col gap-4">
                   <SignInMethodButton
@@ -234,7 +245,7 @@
                     :method="method"
                     :loading="startedProviderId === method.provider_id"
                     :disabled="isAuthenticating"
-                    @click="startExternalLogin(method.provider_id)"
+                    @click="signInWith(method.provider_id)"
                   />
                 </div>
 
@@ -470,6 +481,7 @@ import type { ITransport } from "@/plugins/remote/transport";
 import { authManager } from "@/plugins/auth";
 import { remoteConnectionManager } from "@/plugins/remote";
 import { httpProxyBridge } from "@/plugins/remote/http-proxy";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
@@ -478,6 +490,7 @@ import { until } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { QrcodeStream } from "vue-qrcode-reader";
 import { useRouter } from "vue-router";
+import { TriangleAlert } from "@lucide/vue";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -612,6 +625,9 @@ const username = ref("");
 const password = ref("");
 const showPassword = ref(false);
 const isAuthenticating = ref(false);
+// why the server refused the username and password
+const passwordError = ref<string | null>(null);
+// why a sign-in with an identity provider failed
 const loginError = ref<string | null>(null);
 
 // Auth providers state
@@ -631,7 +647,10 @@ const {
   connect: (remoteId) => connectForExternalLogin(remoteId),
   onAuthenticated: (credentials) => emit("authenticated", credentials),
   onRefused: async (error) => {
-    handleAuthenticationError(error);
+    console.error("[Login] Sign-in refused:", error);
+    passwordError.value = null;
+    loginError.value = getAuthenticationErrorMessage(error);
+    isAuthenticating.value = false;
     await fetchAuthProviders();
     step.value = "login";
   },
@@ -1992,6 +2011,7 @@ const login = async () => {
   if (!username.value.trim() || !password.value.trim()) return;
 
   isAuthenticating.value = true;
+  passwordError.value = null;
   loginError.value = null;
 
   emit("authenticated", {
@@ -2000,13 +2020,13 @@ const login = async () => {
   });
 };
 
-/**
- * Handle authentication error from App.vue
- * This is called when the actual authentication fails in App.vue
- */
-const handleAuthenticationError = (error: unknown) => {
-  console.error("[Login] Authentication failed:", error);
+/** Sign in with a method that redirects the browser to its identity provider. */
+const signInWith = (providerId: string) => {
+  passwordError.value = null;
+  return startExternalLogin(providerId);
+};
 
+const getAuthenticationErrorMessage = (error: unknown): string => {
   // Extract error message from different error types
   let errorMessage: string;
   if (error instanceof Error) {
@@ -2034,7 +2054,16 @@ const handleAuthenticationError = (error: unknown) => {
     );
   }
 
-  loginError.value = errorMessage;
+  return errorMessage;
+};
+
+/**
+ * Handle authentication error from App.vue
+ * This is called when the actual authentication fails in App.vue
+ */
+const handleAuthenticationError = (error: unknown) => {
+  console.error("[Login] Authentication failed:", error);
+  passwordError.value = getAuthenticationErrorMessage(error);
   isAuthenticating.value = false;
 };
 
@@ -2131,6 +2160,7 @@ const goBack = () => {
   remoteConnectionManager.disconnect();
   api.disconnect();
   step.value = "select-mode";
+  passwordError.value = null;
   loginError.value = null;
   username.value = "";
   password.value = "";
