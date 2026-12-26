@@ -4264,9 +4264,8 @@
             "text_phone": "The Music Assistant app on this phone runs the measurement.",
             "qr_label": "QR code that opens room correction for this speaker in the Music Assistant app",
             "get_app": "Get the app",
-            "scan_hint": "Nothing opens when you scan? Your version of the app cannot measure yet. {0}",
-            "tap_hint": "Nothing opens when you tap? Your version of the app cannot measure yet. {0}",
-            "capable_app_link": "See how to get one that can."
+            "desktop_app": "Have a measurement microphone for your computer? Use it with the {0}.",
+            "desktop_app_link": "Music Assistant desktop app"
         },
         "profiles": {
             "off_text": "Play without room correction",
