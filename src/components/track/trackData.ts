@@ -119,6 +119,16 @@ export function releaseSubtitle(item: MediaItemType | ItemMapping): string {
   return parts.join(" · ");
 }
 
+/**
+ * "1,234 plays": how often the library has played this track, for the hero's
+ * fact line. Undefined for a track of a music source, which carries no count,
+ * and for a library track that has not been played yet.
+ */
+export function trackPlayCountLabel(track: Track): string | undefined {
+  if (track.provider !== "library" || !track.play_count) return undefined;
+  return `${track.play_count} ${$t("plays")}`;
+}
+
 /** The year the track came out: its album's, else the one of its release date. */
 export function trackReleaseYear(track: Track): number | undefined {
   if (track.album?.year) return track.album.year;

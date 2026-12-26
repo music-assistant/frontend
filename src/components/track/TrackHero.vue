@@ -82,6 +82,7 @@ import DetailHeroSourceBadge from "@/components/details/DetailHeroSourceBadge.vu
 import {
   audioFormatLabel,
   bestAudioFormat,
+  trackPlayCountLabel,
   trackReleaseYear,
 } from "@/components/track/trackData";
 import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
@@ -117,6 +118,8 @@ const albumFacts = computed(() => {
   const year = trackReleaseYear(track);
   if (year) parts.push(String(year));
   if (track.duration) parts.push(formatDuration(track.duration));
+  const plays = trackPlayCountLabel(track);
+  if (plays) parts.push(plays);
   return parts;
 });
 
