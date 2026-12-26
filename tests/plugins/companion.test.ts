@@ -1,5 +1,6 @@
 import {
   cleanupCompanionIntegration,
+  executeCompanionPlayPlaylist,
   executeCompanionVolume,
   initializeCompanionIntegration,
   listCompanionAudioInputs,
@@ -8,12 +9,16 @@ import {
   stopCompanionCapture,
 } from "@/plugins/companion";
 import {
+  type MediaItemType,
   PlaybackState,
   PlayerFeature,
   PlayerType,
+  type Playlist,
 } from "@/plugins/api/interfaces";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import { playlist } from "../fixtures/playlist";
+import { track } from "../fixtures/track";
 
 // Only the fields the companion payload and the timing resolver actually read.
 interface MockQueue {
@@ -70,6 +75,9 @@ const { apiMock, storeMock } = await vi.hoisted(async () => {
       playerCommandGroupVolume: vi.fn().mockResolvedValue(undefined),
       playerCommandGroupVolumeUp: vi.fn().mockResolvedValue(undefined),
       playerCommandGroupVolumeDown: vi.fn().mockResolvedValue(undefined),
+      getLibraryPlaylists: vi.fn<(...args: unknown[]) => Promise<Playlist[]>>(),
+      getItemByUri: vi.fn<(uri: string) => Promise<MediaItemType>>(),
+      playMedia: vi.fn<(...args: unknown[]) => Promise<void>>(),
       queues: {} as Record<string, MockQueue>,
       queueElapsedTime: {} as Record<
         string,
@@ -169,6 +177,9 @@ beforeEach(() => {
   apiMock.playerCommandGroupVolume.mockClear();
   apiMock.playerCommandGroupVolumeUp.mockClear();
   apiMock.playerCommandGroupVolumeDown.mockClear();
+  apiMock.getLibraryPlaylists.mockReset().mockResolvedValue([]);
+  apiMock.getItemByUri.mockReset();
+  apiMock.playMedia.mockReset().mockResolvedValue(undefined);
   invoke.mockClear();
   window.__COMPANION__ = { invoke };
 });
@@ -454,6 +465,137 @@ describe("companion selected-player volume", () => {
     });
     cleanupCompanionIntegration();
     expect(window.__COMPANION_VOLUME_COMMAND__).toBeUndefined();
+  });
+});
+
+describe("companion play playlist", () => {
+  const TIMEOUT_MS = 90_000;
+  // the clock is reset to NOW before each test
+  const DEADLINE = NOW * 1000 + TIMEOUT_MS;
+  const morning = playlist({ item_id: "1", name: "Morning" });
+
+  beforeEach(() => {
+    storeMock.activePlayer = { player_id: PLAYER_ID, available: true };
+  });
+
+  it("plays the library playlist with that name on the selected player", async () => {
+    apiMock.getLibraryPlaylists.mockResolvedValue([
+      playlist({ item_id: "2", name: "Morning run" }),
+      morning,
+    ]);
+    await executeCompanionPlayPlaylist("morning", DEADLINE);
+    expect(apiMock.playMedia).toHaveBeenCalledWith(morning.uri, undefined, {
+      queue_id: PLAYER_ID,
+    });
+  });
+
+  it("looks for the name beyond the first page of the library", async () => {
+    const firstPage = Array.from({ length: 500 }, (_, index) =>
+      playlist({ item_id: `other-${index}`, name: `Other ${index}` }),
+    );
+    apiMock.getLibraryPlaylists
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce([morning]);
+    await executeCompanionPlayPlaylist("Morning", DEADLINE);
+    expect(
+      apiMock.getLibraryPlaylists.mock.calls.map((call) => call[3]),
+    ).toEqual([0, 500]);
+    expect(apiMock.playMedia).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    "library://playlist/1",
+    "https://open.spotify.com/playlist/37i9dQ",
+    "spotify:playlist:37i9dQ",
+  ])("plays the playlist URI %s without listing the library", async (uri) => {
+    apiMock.getItemByUri.mockResolvedValue(morning);
+    await executeCompanionPlayPlaylist(uri, DEADLINE);
+    expect(apiMock.getItemByUri).toHaveBeenCalledWith(uri);
+    expect(apiMock.getLibraryPlaylists).not.toHaveBeenCalled();
+    expect(apiMock.playMedia).toHaveBeenCalledWith(morning.uri, undefined, {
+      queue_id: PLAYER_ID,
+    });
+  });
+
+  it("takes a name with colons for a name", async () => {
+    const mix = playlist({ item_id: "5", name: "Mix:playlist:90s" });
+    apiMock.getLibraryPlaylists.mockResolvedValue([mix]);
+    await executeCompanionPlayPlaylist("mix:playlist:90s", DEADLINE);
+    expect(apiMock.playMedia).toHaveBeenCalledOnce();
+  });
+
+  it("does not start playback once the companion app stopped waiting", async () => {
+    apiMock.getLibraryPlaylists.mockImplementationOnce(async () => {
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+      return [morning];
+    });
+    await expect(
+      executeCompanionPlayPlaylist("Morning", DEADLINE),
+    ).rejects.toThrow("took too long");
+    expect(apiMock.playMedia).not.toHaveBeenCalled();
+  });
+
+  it("keeps the player that was selected when the request began", async () => {
+    let resolvePage!: (page: Playlist[]) => void;
+    apiMock.getLibraryPlaylists.mockImplementationOnce(
+      () => new Promise((resolve) => (resolvePage = resolve)),
+    );
+    const result = executeCompanionPlayPlaylist("Morning", DEADLINE);
+    storeMock.activePlayer = { player_id: "other", available: true };
+    resolvePage([morning]);
+    await result;
+    expect(apiMock.playMedia).toHaveBeenCalledWith(morning.uri, undefined, {
+      queue_id: PLAYER_ID,
+    });
+  });
+
+  it("plays nothing when the request does not name one playlist", async () => {
+    const twin = playlist({ item_id: "9", name: "morning" });
+    apiMock.getLibraryPlaylists.mockResolvedValue([morning, twin]);
+    await expect(
+      executeCompanionPlayPlaylist("Evening", DEADLINE),
+    ).rejects.toThrow('Playlist "Evening" not found');
+    await expect(
+      executeCompanionPlayPlaylist("Morning", DEADLINE),
+    ).rejects.toThrow(
+      `More than one playlist is named "Morning", use a URI instead: ${morning.uri}, ${twin.uri}`,
+    );
+    const song = track();
+    apiMock.getItemByUri.mockResolvedValue(song);
+    await expect(
+      executeCompanionPlayPlaylist(song.uri, DEADLINE),
+    ).rejects.toThrow("is not a playlist");
+    expect(apiMock.playMedia).not.toHaveBeenCalled();
+  });
+
+  it("requires an available selected player", async () => {
+    storeMock.activePlayer = { player_id: PLAYER_ID, available: false };
+    await expect(
+      executeCompanionPlayPlaylist("Morning", DEADLINE),
+    ).rejects.toThrow("Selected player is not available");
+    storeMock.activePlayer = undefined;
+    await expect(
+      executeCompanionPlayPlaylist("Morning", DEADLINE),
+    ).rejects.toThrow("No selected player");
+    expect(apiMock.getLibraryPlaylists).not.toHaveBeenCalled();
+  });
+
+  it("reports the outcome to the companion app and clears the bridge on disconnect", async () => {
+    apiMock.getLibraryPlaylists.mockResolvedValue([morning]);
+    await initializeCompanionIntegration("");
+    await window.__COMPANION_PLAY_PLAYLIST__!("request-1", "Morning", DEADLINE);
+    expect(invoke).toHaveBeenCalledWith("complete_applescript_playlist", {
+      requestId: "request-1",
+      error: null,
+    });
+    apiMock.playMedia.mockRejectedValueOnce(new Error("server rejected"));
+    await window.__COMPANION_PLAY_PLAYLIST__!("request-2", "Morning", DEADLINE);
+    expect(invoke).toHaveBeenCalledWith("complete_applescript_playlist", {
+      requestId: "request-2",
+      error: "server rejected",
+    });
+    cleanupCompanionIntegration();
+    expect(window.__COMPANION_PLAY_PLAYLIST__).toBeUndefined();
   });
 });
 

@@ -28,13 +28,16 @@ import {
   groupSupportsVolume,
   isPlayerGrouped,
 } from "@/helpers/player_grouping";
+import { findPlaylistsByName } from "@/helpers/playlist_name";
 import { getMediaImageUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
+  MediaType,
   PlaybackState,
   Player,
   PlayerFeature,
   PlayerSource,
+  Playlist,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
@@ -54,6 +57,11 @@ declare global {
       requestId: string,
       operation: "get" | "set" | "up" | "down",
       value?: number,
+    ) => Promise<void>;
+    __COMPANION_PLAY_PLAYLIST__?: (
+      requestId: string,
+      playlist: string,
+      deadline: number,
     ) => Promise<void>;
   }
 }
@@ -458,6 +466,83 @@ const handleCompanionVolume = async (
   await invoke("complete_applescript_volume", { requestId, volume, error });
 };
 
+const PLAYLIST_PAGE_SIZE = 500;
+// provider://playlist/id, a share link, or Spotify's own spotify:playlist:id
+const URI_PATTERN = /:\/\/|^spotify:playlist:/;
+
+const getAllLibraryPlaylists = async (): Promise<Playlist[]> => {
+  const all: Playlist[] = [];
+  let page: Playlist[];
+  do {
+    page = await api.getLibraryPlaylists(
+      undefined,
+      undefined,
+      PLAYLIST_PAGE_SIZE,
+      all.length,
+    );
+    all.push(...page);
+  } while (page.length === PLAYLIST_PAGE_SIZE);
+  return all;
+};
+
+/** Resolve a playlist URI or the exact name of a library playlist to a URI. */
+const resolvePlaylistUri = async (playlist: string): Promise<string> => {
+  if (URI_PATTERN.test(playlist)) {
+    const item = await api.getItemByUri(playlist);
+    if (item.media_type !== MediaType.PLAYLIST)
+      throw new Error(`"${playlist}" is not a playlist`);
+    return item.uri;
+  }
+  // The server's search only finds a translated name when nothing else matches,
+  // so compare against the names as they are listed instead.
+  const matches = findPlaylistsByName(await getAllLibraryPlaylists(), playlist);
+  if (matches.length === 0)
+    throw new Error(`Playlist "${playlist}" not found in the library`);
+  if (matches.length > 1) {
+    const uris = matches.map((match) => match.uri).join(", ");
+    throw new Error(
+      `More than one playlist is named "${playlist}", use a URI instead: ${uris}`,
+    );
+  }
+  return matches[0].uri;
+};
+
+/**
+ * Play a playlist on the player selected when this call begins.
+ *
+ * From `deadline` on (ms since the epoch) the companion app has reported a failure,
+ * so playback must no longer start: it could replace what the user has chosen since.
+ */
+export const executeCompanionPlayPlaylist = async (
+  playlist: string,
+  deadline: number,
+): Promise<void> => {
+  const player = store.activePlayer;
+  if (!player) throw new Error("No selected player");
+  if (!player.available) throw new Error("Selected player is not available");
+  const playerId = player.player_id;
+  const uri = await resolvePlaylistUri(playlist);
+  if (Date.now() >= deadline)
+    throw new Error("Finding the playlist took too long");
+  await api.playMedia(uri, undefined, { queue_id: playerId });
+};
+
+const handleCompanionPlayPlaylist = async (
+  requestId: string,
+  playlist: string,
+  deadline: number,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return;
+  let error: string | null = null;
+  try {
+    await executeCompanionPlayPlaylist(playlist, deadline);
+  } catch (cause) {
+    error = cause instanceof Error ? cause.message : "Playing playlist failed";
+  }
+  await invoke("complete_applescript_playlist", { requestId, error });
+};
+
 /**
  * Register the global player command handler
  */
@@ -467,6 +552,7 @@ const registerPlayerCommandHandler = (): void => {
   // Expose the handler as a global function that Rust can call via eval
   window.__COMPANION_PLAYER_COMMAND__ = handlePlayerCommand;
   window.__COMPANION_VOLUME_COMMAND__ = handleCompanionVolume;
+  window.__COMPANION_PLAY_PLAYLIST__ = handleCompanionPlayPlaylist;
   console.log("[Companion] Registered player command handler");
 };
 
@@ -478,6 +564,7 @@ const unregisterPlayerCommandHandler = (): void => {
 
   delete window.__COMPANION_PLAYER_COMMAND__;
   delete window.__COMPANION_VOLUME_COMMAND__;
+  delete window.__COMPANION_PLAY_PLAYLIST__;
 };
 
 /**
