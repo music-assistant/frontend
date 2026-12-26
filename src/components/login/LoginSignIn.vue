@@ -113,7 +113,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
-import type { AuthProvider } from "@/plugins/api/interfaces";
+import type { SignInMethod } from "@/plugins/api/interfaces";
 import { CircleCheck, Eye, EyeOff, TriangleAlert } from "@lucide/vue";
 import { useIntersectionObserver } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
@@ -134,7 +134,7 @@ defineProps<{
   passwordError: string | null;
   /** Why a sign-in with a method failed. */
   loginError: string | null;
-  signInMethods: AuthProvider[];
+  signInMethods: SignInMethod[];
   /** Offers to sign in with a username and password. */
   showPasswordForm: boolean;
 }>();

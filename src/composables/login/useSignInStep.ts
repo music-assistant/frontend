@@ -1,4 +1,5 @@
 import type { useExternalSignIn } from "@/composables/useExternalSignIn";
+import { isEmbedded } from "@/helpers/embedded";
 import { hasHomeAssistantIngressPath } from "@/helpers/ingress";
 import {
   isAutoLaunchAllowed,
@@ -6,7 +7,7 @@ import {
   preventAutoLaunch,
 } from "@/helpers/login_page";
 import { hasGuestConnectionContext } from "@/helpers/remembered_connection";
-import type { AuthProvider } from "@/plugins/api/interfaces";
+import type { SignInMethod } from "@/plugins/api/interfaces";
 import { useTimeoutFn } from "@vueuse/core";
 import { computed, type Ref, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -103,11 +104,13 @@ export function useSignInStep(options: SignInStepOptions) {
 
   return { showPasswordForm, showLogin, showSignIn, stopAutoLaunch };
 
-  function getMethodToOpen(): AuthProvider | undefined {
+  function getMethodToOpen(): SignInMethod | undefined {
     if (
       !isAutoLaunchAllowed() ||
       isFullLoginRequested() ||
       hasHomeAssistantIngressPath() ||
+      // an identity provider can refuse to show its page in a frame
+      isEmbedded() ||
       hasGuestConnectionContext()
     ) {
       return undefined;

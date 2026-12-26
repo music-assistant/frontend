@@ -15,7 +15,7 @@ import { isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type {
   AuthProvider,
-  ServerInfoMessage,
+  SignInMethod,
   User,
 } from "@/plugins/api/interfaces";
 import { remoteConnectionManager } from "@/plugins/remote";
@@ -68,7 +68,9 @@ export function canReturnToThisPage(): boolean {
  * :param provider: The sign-in method, which has to be reachable from the
  *     internet.
  */
-export function canReturnToRemoteApp(provider?: AuthProvider): boolean {
+export function canReturnToRemoteApp(
+  provider?: Pick<AuthProvider, "supports_remote_app">,
+): boolean {
   return !!provider?.supports_remote_app && canReturnExternalLogin();
 }
 
@@ -145,7 +147,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
   const { t } = useI18n();
   const router = useRouter();
 
-  const authProviders = ref<AuthProvider[]>([]);
+  const authProviders = ref<SignInMethod[]>([]);
   // whether everyone can sign in with a password; administrators always can
   const passwordEnabled = ref(true);
   // the method the login page opens by itself, null for none
@@ -179,44 +181,17 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
    */
   const fetchAuthProviders = async () => {
     try {
-      const options = await api.getSignInOptions({ suppressGlobalError: true });
+      const options = await api.getSignInOptions();
       authProviders.value = options.methods.filter(
         (method) => method.available,
-      ) as AuthProvider[];
+      );
       passwordEnabled.value = options.password_enabled;
       autoLaunchProviderId.value = options.auto_launch_provider_id;
-      return;
     } catch {
-      // a server without a sign-in policy doesn't know the command
+      // without an answer the password form is what is left to sign in with
+      authProviders.value = [];
       passwordEnabled.value = true;
       autoLaunchProviderId.value = null;
-    }
-
-    try {
-      // First, check if server info has auth provider hints
-      const serverInfo = api.serverInfo.value;
-      if (
-        serverInfo &&
-        "auth_providers" in serverInfo &&
-        (serverInfo as ServerInfoMessage & { auth_providers?: AuthProvider[] })
-          .auth_providers
-      ) {
-        authProviders.value = (
-          serverInfo as ServerInfoMessage & { auth_providers: AuthProvider[] }
-        ).auth_providers;
-        console.debug(
-          "[Login] Auth providers from serverInfo:",
-          authProviders.value,
-        );
-        return;
-      }
-
-      // Try to fetch auth providers (may require auth on some servers)
-      const providers = await api.sendCommand<AuthProvider[]>("auth/providers");
-      authProviders.value = providers || [];
-    } catch {
-      // Auth providers fetch failed - this is expected if server requires auth first
-      authProviders.value = [];
     }
   };
 
@@ -345,7 +320,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     completeExternalLogin,
   };
 
-  function findProvider(providerId: string): AuthProvider | undefined {
+  function findProvider(providerId: string): SignInMethod | undefined {
     return authProviders.value.find((p) => p.provider_id === providerId);
   }
 

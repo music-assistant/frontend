@@ -26,6 +26,7 @@ import { HA_MAIN_WINDOW_NAME } from "@/helpers/embedded";
 import { takeReturnedLink } from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
 import { buttonWithText } from "../components/login/helpers";
+import { signInMethod } from "../fixtures/sign_in_methods";
 import { user } from "../fixtures/user";
 
 const mocks = vi.hoisted(() => ({
@@ -252,6 +253,15 @@ function mockHostedFrontend() {
   );
 }
 
+function mockSignInOptions(options: Partial<SignInOptions> = {}) {
+  mocks.getSignInOptions.mockResolvedValue({
+    methods: [],
+    password_enabled: true,
+    auto_launch_provider_id: null,
+    ...options,
+  });
+}
+
 function mockSuccessfulGuest(username = "party_guest") {
   const guestUser = user({
     user_id: "guest-id",
@@ -289,8 +299,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
   mocks.apiState.value = "disconnected";
-  // the server of most tests doesn't know the sign-in policy
-  mocks.getSignInOptions.mockRejectedValue(new Error("Invalid command"));
+  mockSignInOptions();
   mocks.routerReplace.mockResolvedValue(undefined);
   vi.stubGlobal("WebSocket", WebSocketMock);
   mocks.clearAuth.mockImplementation(() => {
@@ -1266,11 +1275,14 @@ describe("Home Assistant sign in", () => {
   const remoteId = "ABCDEFGH1234512345ABCDEFGH";
 
   beforeEach(() => {
-    mocks.sendCommand.mockImplementation((command: string) =>
-      Promise.resolve(
-        command === "auth/providers" ? [{ provider_id: "homeassistant" }] : [],
-      ),
-    );
+    mockSignInOptions({
+      methods: [
+        signInMethod({
+          provider_id: "homeassistant",
+          supports_remote_app: false,
+        }),
+      ],
+    });
   });
 
   afterEach(() => {
@@ -1346,29 +1358,22 @@ describe("Home Assistant sign in", () => {
 
 describe("the sign-in method buttons", () => {
   const remoteId = "ABCDEFGH1234512345ABCDEFGH";
-  const builtin = {
+  const builtin = signInMethod({
     provider_id: "builtin",
     provider_type: "builtin",
     requires_redirect: false,
-  };
-  const homeAssistant = {
+  });
+  const homeAssistant = signInMethod({
     provider_id: "homeassistant",
     provider_type: "homeassistant",
-    requires_redirect: true,
-  };
-  const pocketId = {
+  });
+  const pocketId = signInMethod({
     provider_id: "oidc--abc123",
-    provider_type: "oidc",
-    requires_redirect: true,
-    supports_remote_app: true,
     name: "Pocket ID",
-    icon: "pocket-id",
-  };
+  });
 
-  function mockMethods(...methods: object[]) {
-    mocks.sendCommand.mockImplementation((command: string) =>
-      Promise.resolve(command === "auth/providers" ? methods : []),
-    );
+  function mockMethods(...methods: SignInMethod[]) {
+    mockSignInOptions({ methods });
   }
 
   async function mountDirect() {
@@ -1442,7 +1447,7 @@ describe("the sign-in method buttons", () => {
         name: "Home ID",
         supports_remote_app: false,
       },
-      { ...homeAssistant, supports_remote_app: true },
+      homeAssistant,
     );
     setLocation(`?remote_id=${remoteId}`, "https://app.music-assistant.io");
 
@@ -1537,13 +1542,7 @@ describe("the sign-in method buttons", () => {
 
 describe("a failed sign-in on the login form", () => {
   async function mountForm() {
-    mocks.sendCommand.mockImplementation((command: string) =>
-      Promise.resolve(
-        command === "auth/providers"
-          ? [{ provider_id: "oidc--1", requires_redirect: true, name: "ID" }]
-          : [],
-      ),
-    );
+    mockSignInOptions({ methods: [signInMethod()] });
     mocks.startAuthorization.mockResolvedValue({
       authorization_url: null,
       error: "Not available",
@@ -1856,19 +1855,15 @@ describe("Home Assistant sign in over Remote Access", () => {
   });
   let replaceLocation: MockInstance<Location["replace"]>;
 
-  function mockProviders(supportsRemoteApp?: boolean) {
-    mocks.sendCommand.mockImplementation((command: string) =>
-      Promise.resolve(
-        command === "auth/providers"
-          ? [
-              {
-                provider_id: "homeassistant",
-                supports_remote_app: supportsRemoteApp,
-              },
-            ]
-          : [],
-      ),
-    );
+  function mockProviders(supportsRemoteApp: boolean) {
+    mockSignInOptions({
+      methods: [
+        signInMethod({
+          provider_id: "homeassistant",
+          supports_remote_app: supportsRemoteApp,
+        }),
+      ],
+    });
   }
 
   function savePending(overrides: object = {}) {
@@ -1970,7 +1965,7 @@ describe("Home Assistant sign in over Remote Access", () => {
   });
 
   it("returns to the server when only an External URL allows it", async () => {
-    mockProviders(undefined);
+    mockProviders(false);
     mocks.serverInfo.value = {
       homeassistant_addon: false,
       server_id: "server-id",
@@ -2230,25 +2225,14 @@ describe("the sign-in policy of the server", () => {
   const remoteId = "ABCDEFGH1234512345ABCDEFGH";
   const portal = "https://app.music-assistant.io";
   const authorizationUrl = "https://id.example.com/authorize";
-  const pocketId: SignInMethod = {
+  const pocketId = signInMethod({
     provider_id: "oidc--1",
-    provider_type: "oidc",
     name: "Pocket ID",
-    icon: "pocket-id",
-    requires_redirect: true,
-    available: true,
-    unavailable_reason: null,
-    supports_remote_app: true,
-  };
+  });
   let replaceLocation: MockInstance<Location["replace"]>;
 
   function mockPolicy(options: Partial<SignInOptions> = {}) {
-    mocks.getSignInOptions.mockResolvedValue({
-      methods: [pocketId],
-      password_enabled: true,
-      auto_launch_provider_id: null,
-      ...options,
-    });
+    mockSignInOptions({ methods: [pocketId], ...options });
   }
 
   function mockAutoLaunch(method: Partial<SignInMethod> = {}) {
@@ -2297,6 +2281,17 @@ describe("the sign-in policy of the server", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("shows the password form alone when the methods can't be loaded", async () => {
+    mocks.getSignInOptions.mockRejectedValue(new Error("Connection lost"));
+
+    const wrapper = await openPage();
+    await letTimePass();
+
+    expect(hasPasswordForm(wrapper)).toBe(true);
+    expect(wrapper.findComponent(SignInMethodButton).exists()).toBe(false);
+    expect(mocks.startAuthorization).not.toHaveBeenCalled();
   });
 
   describe("with password sign-in off", () => {
@@ -2461,6 +2456,13 @@ describe("the sign-in policy of the server", () => {
       mockAutoLaunch();
 
       await expectNothingOpens(await openPage("hassio_ingress/server/"));
+    });
+
+    it("opens nothing while another page frames the app", async () => {
+      mockAutoLaunch();
+      vi.spyOn(window, "top", "get").mockReturnValue({} as Window);
+
+      await expectNothingOpens(await openPage());
     });
 
     it("opens nothing for a dashboard code", async () => {
