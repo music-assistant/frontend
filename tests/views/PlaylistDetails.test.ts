@@ -142,6 +142,19 @@ describe("PlaylistDetails", () => {
     expect(editButton.attributes("type")).toBe("button");
   });
 
+  it("allows editing a smart playlist when its rules cannot be read", async () => {
+    apiMock.getSmartPlaylistRules.mockRejectedValue(new Error("unavailable"));
+    const wrapper = await mountDetails(playlistOf("smart_playlist"));
+
+    await wrapper
+      .get('button[aria-label="smart_playlist.edit_rules"]')
+      .trigger("click");
+
+    expect(
+      wrapper.findComponent({ name: "EditSmartPlaylistDialog" }).exists(),
+    ).toBe(true);
+  });
+
   it("renders the share action as a labelled button that opens the access dialog", async () => {
     const item = playlistOf("builtin");
     const wrapper = await mountDetails(item);
