@@ -2466,6 +2466,7 @@ export interface AuthorizationStart {
   state?: string;
   expires_at?: string;
   error?: string;
+  translation_key?: string;
 }
 
 export interface AuthExchangeResult {

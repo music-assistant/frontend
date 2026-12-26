@@ -11,6 +11,7 @@ import {
   createCodeChallenge,
   createCodeVerifier,
 } from "@/helpers/pkce";
+import { getSignInErrorText } from "@/helpers/sign_in_errors";
 import { isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type {
@@ -40,7 +41,7 @@ export interface ExternalSignInOptions {
   isRemoteConnection: Readonly<Ref<boolean>>;
   // set while a sign-in runs; stays set once it succeeded
   isAuthenticating: Ref<boolean>;
-  // why starting a sign-in failed
+  // why a sign-in with an identity provider could not be started
   loginError: Ref<string | null>;
   connectionStatusMessage: Ref<string>;
   // connects to the server a sign-in was started on, unless already connected
@@ -100,7 +101,10 @@ export async function openIdentityProvider(
 
   const authorizationUrl = response.authorization_url;
   if (!isWebUrl(authorizationUrl)) {
-    throw new Error(response.error || "Invalid response from server");
+    throw new Error(
+      getSignInErrorText(response.translation_key, response.error) ||
+        "Invalid response from server",
+    );
   }
   if (verifier && response.state) {
     savePendingExternalLogin(response.state, {
@@ -255,7 +259,11 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     }
 
     try {
-      if ("error" in result) throw new Error(result.error);
+      if ("error" in result) {
+        throw new Error(
+          getSignInErrorText(result.error, result.errorDescription),
+        );
+      }
       connectionStatusMessage.value = t(
         "login.authenticating",
         "Authenticating...",
@@ -266,7 +274,10 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
         verifier,
       );
       if (!exchange.success || !exchange.access_token) {
-        throw new Error(exchange.error || "Invalid response from server");
+        throw new Error(
+          getSignInErrorText(exchange.translation_key, exchange.error) ||
+            "Invalid response from server",
+        );
       }
       const { user } = await api.authenticateWithToken(exchange.access_token);
       options.onAuthenticated({ token: exchange.access_token, user });

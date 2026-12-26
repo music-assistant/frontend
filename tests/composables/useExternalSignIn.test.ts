@@ -39,7 +39,8 @@ vi.mock("@/helpers/embedded", () => ({
   claimHomeAssistantMainWindow: mocks.claimHomeAssistantMainWindow,
 }));
 
-vi.mock("vue-i18n", () => ({
+vi.mock("vue-i18n", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useI18n: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
 
@@ -178,6 +179,40 @@ describe("starting a sign-in", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(options.loginError.value).toBe("Invalid response from server");
     expect(options.isAuthenticating.value).toBe(false);
+  });
+});
+
+describe("a sign-in the server doesn't start", () => {
+  it.each([
+    {
+      reason: "translated when the app knows it",
+      translation_key: "idp_unreachable",
+      message:
+        "The identity provider is not available right now. Please try again later.",
+    },
+    {
+      reason: "as the server gives it when the app doesn't",
+      translation_key: "something_new",
+      message: "The reason in English",
+    },
+    {
+      reason: "as the server gives it without a key",
+      translation_key: undefined,
+      message: "The reason in English",
+    },
+  ])("shows the reason $reason", async ({ translation_key, message }) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: null,
+      error: "The reason in English",
+      translation_key,
+    });
+    const { options, signIn } = setup();
+
+    await signIn.startExternalLogin(otherProvider.provider_id);
+
+    expect(options.loginError.value).toBe(message);
+    expect(signIn.startedProviderId.value).toBeNull();
   });
 });
 
@@ -351,12 +386,30 @@ describe("completing a sign-in", () => {
     await signIn.completeExternalLogin({
       state: returnedDirectly.state,
       pending: returnedDirectly.pending,
-      error: "Not allowed",
+      error: "access_denied",
+      errorDescription: "Not allowed",
     });
 
     expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
     expect(options.onRefused).toHaveBeenCalledWith(new Error("Not allowed"));
     expect(mocks.routerReplace).toHaveBeenCalledWith("/albums?search=abba");
+  });
+
+  it("translates why a sign-in was refused when the app knows it", async () => {
+    const { options, signIn } = setup();
+
+    await signIn.completeExternalLogin({
+      state: returnedDirectly.state,
+      pending: returnedDirectly.pending,
+      error: "idp_refused",
+      errorDescription: "The identity provider refused the sign-in",
+    });
+
+    expect(options.onRefused).toHaveBeenCalledWith(
+      new Error(
+        "The sign-in was cancelled or refused at the identity provider.",
+      ),
+    );
   });
 
   it("refuses a state the server doesn't know", async () => {
@@ -371,6 +424,23 @@ describe("completing a sign-in", () => {
     expect(options.onRefused).toHaveBeenCalledWith(new Error("Unknown state"));
     expect(mocks.authenticateWithToken).not.toHaveBeenCalled();
     expect(options.onAuthenticated).not.toHaveBeenCalled();
+  });
+
+  it("translates why the server refused the code", async () => {
+    mocks.exchangeAuthCode.mockResolvedValue({
+      success: false,
+      error: "This sign-in is invalid or has expired",
+      translation_key: "sign_in_expired",
+    });
+    const { options, signIn } = setup();
+
+    await signIn.completeExternalLogin(returned);
+
+    expect(options.onRefused).toHaveBeenCalledWith(
+      new Error(
+        "This sign-in has expired or was already used. Please sign in again.",
+      ),
+    );
   });
 
   it("doesn't send the code when the server can't be reached", async () => {

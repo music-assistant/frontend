@@ -25,10 +25,17 @@ export interface PendingExternalLogin {
   purpose?: "link";
 }
 
+export interface ExternalLoginError {
+  // the key of the reason: one of the server, or the OAuth error of the provider
+  error: string;
+  // the reason in English, or the key again when none was given
+  errorDescription: string;
+}
+
 export type ExternalLoginResult = {
   state: string;
   pending: PendingExternalLogin;
-} & ({ code: string } | { error: string });
+} & ({ code: string } | ExternalLoginError);
 
 // a returned link, from the start of the app until its page is on screen
 let returnedLink: ExternalLoginResult | null = null;
@@ -100,7 +107,8 @@ export function takeExternalLoginReturn(): ExternalLoginResult | null {
     state,
     pending,
     params.get("code"),
-    params.get("error_description") || params.get("error"),
+    params.get("error"),
+    params.get("error_description"),
   );
 }
 
@@ -127,11 +135,10 @@ export function listenForExternalLogin(
       data.state,
       pending,
       typeof data.code === "string" ? data.code : null,
-      typeof data.error_description === "string" && data.error_description
+      typeof data.error === "string" ? data.error : null,
+      typeof data.error_description === "string"
         ? data.error_description
-        : typeof data.error === "string"
-          ? data.error
-          : null,
+        : null,
     );
     if (result) onResult(result);
   };
@@ -161,10 +168,11 @@ function toResult(
   pending: PendingExternalLogin,
   code: string | null,
   error: string | null,
+  errorDescription: string | null,
 ): ExternalLoginResult | null {
   if (code) return { state, pending, code };
-  if (error) return { state, pending, error };
-  return null;
+  if (!error) return null;
+  return { state, pending, error, errorDescription: errorDescription || error };
 }
 
 function takePending(
