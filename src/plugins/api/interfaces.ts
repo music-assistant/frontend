@@ -2388,6 +2388,8 @@ export interface User {
   // from the access records of the sources (read-only)
   provider_filter: string[];
   player_filter: string[];
+  // has_password: read it with userHasPassword(), a server may leave it out
+  has_password?: boolean;
   // Use authManager.isPartyGuest() to check for party sessions.
 }
 

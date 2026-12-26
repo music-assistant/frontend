@@ -1961,6 +1961,10 @@
         "new_password": "New password",
         "password_changed": "Password changed successfully",
         "password_change_failed": "Failed to change password",
+        "set_password": "Set a password",
+        "set_password_description": "Your account has no password. Set one to sign in with your username and password as well.",
+        "password_set": "Password set successfully",
+        "own_password_hint": "You change your own password in your profile, under Security.",
         "tokens": "Access tokens",
         "linked_sign_ins": {
             "title": "Linked sign-ins",
