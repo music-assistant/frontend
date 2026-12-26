@@ -2537,6 +2537,23 @@ export interface AIEngineUsage {
   engine: string | null;
 }
 
+/** The AI search of the current user. */
+export interface AISearchInfo {
+  // the name of the AI engine that the typed text is sent to
+  engine_name: string;
+  // the media types it can suggest
+  media_types: MediaType[];
+}
+
+/** A concrete search the AI made of the typed text. */
+export interface AISearchSuggestion {
+  media_type: MediaType;
+  name: string;
+  artist: string | null;
+  // the text to search for
+  search_query: string;
+}
+
 // Remote Access interfaces
 
 export interface RemoteAccessInfo {
