@@ -114,6 +114,7 @@ const emptyData = (): StatisticsData => ({
   podcastListeningTime: [],
   authorListeningTime: [],
   narratorListeningTime: [],
+  radioListeningTime: [],
 });
 
 beforeEach(() => {
@@ -224,7 +225,7 @@ describe("StatisticsView", () => {
 
     const options = useStatistics.mock.calls[0][0];
     expect(options.period.value).toBe("month");
-    expect(options.sections).toHaveLength(12);
+    expect(options.sections).toHaveLength(13);
   });
 
   it("shows the empty state of each section when nothing was played", () => {
@@ -301,6 +302,21 @@ describe("StatisticsView", () => {
     await flushPromises();
     expect(section.text()).toContain("Scott Brick");
     expect(section.text()).not.toContain("Frank Herbert");
+  });
+
+  it("shows the top radio stations only to those who listened", async () => {
+    const wrapper = mountView();
+    expect(wrapper.text()).not.toContain("Top radio stations");
+
+    statistics.data.value = {
+      ...emptyData(),
+      radioListeningTime: [{ name: "Radio One", minutes: 95 }],
+    };
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Top radio stations");
+    expect(wrapper.text()).toContain("Radio One1 h 35 min");
+    expect(wrapper.text()).not.toContain("Audiobooks and podcasts");
   });
 
   it("keeps a new period in the url", async () => {

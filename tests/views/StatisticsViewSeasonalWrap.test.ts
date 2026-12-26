@@ -66,6 +66,7 @@ beforeEach(() => {
     podcastListeningTime: [],
     authorListeningTime: [],
     narratorListeningTime: [],
+    radioListeningTime: [],
   });
   statistics.failed = shallowRef(new Set());
   statistics.loading = ref(false);
