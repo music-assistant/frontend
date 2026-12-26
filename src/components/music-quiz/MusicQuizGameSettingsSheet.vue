@@ -178,7 +178,7 @@ const rows = computed<SettingRow[]>(() => {
       ),
     });
     rows.push({
-      label: $t("providers.music_quiz.play_revealed_songs"),
+      label: $t("providers.music_quiz.trivia_music"),
       value: yesNo(state.play_reveal_audio),
     });
   }
