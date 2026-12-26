@@ -5,94 +5,83 @@
       :menu-items="toolbarMenuItems"
       @title-clicked="toggleExpand"
     />
-    <v-divider />
+    <Separator class="media-images-separator" />
     <div v-if="expanded" :class="bodyPadding">
-      <v-row v-for="imgType of ImageType" :key="imgType">
-        <v-col
-          v-for="(image, idx) in modelValue.filter((x) => x.type == imgType)"
+      <div
+        v-for="group in imageGroups"
+        :key="group.type"
+        class="mb-3 grid grid-cols-[repeat(auto-fill,176px)] gap-3"
+      >
+        <button
+          v-for="({ image, previewUrl }, idx) in group.images"
           :key="image.path"
-          cols="12"
-          :class="`col-${panelViewItemResponsive($vuetify.display.width)}`"
+          v-hold="(event: Event) => onHold(event, image)"
+          type="button"
+          class="relative w-44 cursor-pointer rounded-xl p-2 text-left hover:bg-[rgba(var(--v-theme-on-surface),0.08)] focus-visible:outline-2 focus-visible:outline-offset-2"
+          @touchstart.passive="onTouchStart"
+          @click.capture="swallowClickAfterHold"
+          @click="onClick(image)"
+          @contextmenu.prevent="onMenu($event, image)"
         >
-          <v-hover v-slot="{ props }">
-            <v-card
-              v-hold="
-                (e: PointerEvent | TouchEvent) => {
-                  onMenu(e, image);
-                }
-              "
-              v-bind="props"
-              tile
-              hover
-              class="panel-item"
-              @click="
-                (e: PointerEvent) => {
-                  onClick(e, image);
-                }
-              "
-              @click.right.prevent="
-                (e: PointerEvent | TouchEvent) => {
-                  onMenu(e, image);
-                }
-              "
+          <div
+            class="relative aspect-square overflow-hidden rounded-lg bg-[#e0e0e0]"
+          >
+            <Spinner
+              v-if="!loadedImages.has(previewUrl)"
+              class="absolute inset-0 m-auto size-8 text-white"
+            />
+            <img
+              :src="previewUrl"
+              :alt="$t('tooltip.artwork')"
+              class="relative size-full object-cover"
+              loading="lazy"
+              @load="loadedImages.add(previewUrl)"
+              @error="loadedImages.add(previewUrl)"
+            />
+          </div>
+          <div class="relative h-[50px] p-[5px] text-sm leading-5">
+            <div class="truncate font-medium tracking-[0.13125px]">
+              {{ $t("image_type") + ": " + image.type }}
+            </div>
+            <div
+              class="mr-[25px] overflow-hidden whitespace-nowrap tracking-[0.25px] opacity-70"
             >
-              <v-img
-                :src="getMediaItemImageUrl(image, 256)"
-                :alt="$t('tooltip.artwork')"
-                class="bg-grey-lighten-2"
-                width="100%"
+              {{ $t("image_source") + ": " + getProviderName(image.provider) }}
+            </div>
+            <span
+              v-if="idx == 0"
+              class="absolute right-0 bottom-[5px] flex size-8 items-center justify-center text-[#ff9800]"
+              role="img"
+              :aria-label="$t('tooltip.primary_image')"
+              :title="$t('tooltip.primary_image')"
+            >
+              <span
+                class="flex size-6 items-center justify-center rounded-sm bg-current"
               >
-                <template #placeholder>
-                  <v-row
-                    align="center"
-                    class="fill-height ma-0"
-                    justify="center"
-                  >
-                    <v-progress-circular color="grey-lighten-5" indeterminate />
-                  </v-row>
-                </template>
-              </v-img>
-
-              <v-list-item
-                variant="text"
-                slim
-                tile
-                density="compact"
-                class="panel-item-details"
-              >
-                <v-list-item-title width="95%">
-                  {{ $t("image_type") + ": " + image.type }}
-                </v-list-item-title>
-                <v-list-item-subtitle
-                  class="ma-line-clamp-1"
-                  style="margin-right: 25px"
-                >
-                  {{
-                    $t("image_source") + ": " + getProviderName(image.provider)
-                  }}
-                </v-list-item-subtitle>
-                <v-icon
-                  v-if="idx == 0"
-                  size="x-large"
-                  style="position: absolute; right: 0; bottom: 5px"
-                  color="orange"
-                  :title="$t('tooltip.primary_image')"
-                  >mdi-star-box</v-icon
-                >
-              </v-list-item>
-            </v-card>
-          </v-hover>
-        </v-col>
-      </v-row>
+                <Star
+                  class="size-4 text-white dark:text-black"
+                  fill="currentColor"
+                />
+              </span>
+            </span>
+          </div>
+        </button>
+      </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ChevronDown, ChevronUp } from "@lucide/vue";
-import { getMediaItemImageUrl, panelViewItemResponsive } from "@/helpers/utils";
+import { ChevronDown, ChevronUp, Star } from "@lucide/vue";
+import { getMediaItemImageUrl } from "@/helpers/utils";
 import Toolbar from "@/components/Toolbar.vue";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
+import {
+  getEventPosition,
+  useHoldToOpenMenu,
+} from "@/composables/useHoldToOpenMenu";
 import { api } from "@/plugins/api";
 import { ImageType, type MediaItemImage } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
@@ -104,7 +93,21 @@ export interface Props {
 const compProps = defineProps<Props>();
 
 const expanded = ref(false);
+const loadedImages = ref(new Set<string>());
 const bodyPadding = useSectionBodyPadding();
+const imageGroups = computed(() =>
+  Object.values(ImageType)
+    .map((type) => ({
+      type,
+      images: compProps.modelValue
+        .filter((image) => image.type === type)
+        .map((image) => ({
+          image,
+          previewUrl: getMediaItemImageUrl(image, 256),
+        })),
+    }))
+    .filter((group) => group.images.length),
+);
 
 const emit = defineEmits(["update:modelValue"]);
 
@@ -112,35 +115,33 @@ const openLinkInNewTab = function (url: string) {
   window.open(url, "_blank");
 };
 
-const onMenu = function (
-  evt: PointerEvent | TouchEvent,
-  image: MediaItemImage,
-) {
-  const posX = "clientX" in evt ? evt.clientX : evt.touches[0].clientX;
-  const posY = "clientY" in evt ? evt.clientY : evt.touches[0].clientY;
+const onMenu = function (evt: Event, image: MediaItemImage) {
+  const { x, y } = getEventPosition(evt);
 
   // open the contextmenu by emitting the event
   eventbus.emit("contextmenu", {
     items: [
       {
         label: "image_make_primary",
-        icon: "mdi-star-box",
+        icon: Star,
         action: () => {
           makeImagePrimary(image);
         },
       },
     ],
-    posX: posX,
-    posY: posY,
+    posX: x,
+    posY: y,
   });
 };
+const { onHold, onTouchStart, swallowClickAfterHold } =
+  useHoldToOpenMenu(onMenu);
 
 const getProviderName = function (provider: string) {
   if (api.getProvider(provider)) return api.getProvider(provider)!.name;
   return provider;
 };
 
-const onClick = function (evt: PointerEvent, image: MediaItemImage) {
+const onClick = function (image: MediaItemImage) {
   openLinkInNewTab(getMediaItemImageUrl(image));
 };
 
@@ -166,69 +167,3 @@ const toolbarMenuItems = computed(() => {
   ];
 });
 </script>
-
-<style scoped>
-/* ThumbView panel columns */
-.col-2 {
-  width: 50%;
-  max-width: 50%;
-  flex-basis: 50%;
-  padding: 8px;
-}
-.col-3 {
-  width: 33.3%;
-  max-width: 33.3%;
-  flex-basis: 33.3%;
-  padding: 8px;
-}
-.col-4 {
-  width: 25%;
-  max-width: 25%;
-  flex-basis: 25%;
-  padding: 8px;
-}
-.col-5 {
-  width: 20%;
-  max-width: 20%;
-  flex-basis: 20%;
-  padding: 8px;
-}
-.col-6 {
-  width: 16.6%;
-  max-width: 16.6%;
-  flex-basis: 16.6%;
-  padding: 8px;
-}
-.col-7 {
-  width: 14.2%;
-  max-width: 14.2%;
-  flex-basis: 14.2%;
-  padding: 8px;
-}
-.col-8 {
-  width: 12.5%;
-  max-width: 12.5%;
-  flex-basis: 12.5%;
-  padding: 8px;
-}
-.col-9 {
-  width: 11.1%;
-  max-width: 11.1%;
-  flex-basis: 11.1%;
-  padding: 8px;
-}
-.col-10 {
-  width: 10%;
-  max-width: 10%;
-  flex-basis: 10%;
-  padding: 8px;
-}
-
-.v-list-item--density-compact {
-  padding: 5px !important;
-}
-
-panel-item-details :deep(.v-list-item__content) {
-  height: 30px;
-}
-</style>
