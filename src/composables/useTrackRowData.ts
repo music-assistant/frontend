@@ -1,12 +1,13 @@
 import {
   loadSimilarTracks,
+  loadTrackPlaylists,
   loadTrackAlbums,
   loadTrackLyrics,
   loadTrackVersions,
 } from "@/components/track/trackData";
 import type { TrackRowId } from "@/components/track/trackRows";
 import { mappingsIdentity, useRowRequests } from "@/composables/useRowRequests";
-import type { Album, Track } from "@/plugins/api/interfaces";
+import type { Album, Playlist, Track } from "@/plugins/api/interfaces";
 import { ref, watch, type Ref } from "vue";
 
 /**
@@ -25,6 +26,7 @@ export function useTrackRowData(
   const appearsOnItems = ref<Album[]>();
   const versionItems = ref<Track[]>();
   const similarItems = ref<Track[]>();
+  const playlistItems = ref<Playlist[]>();
 
   // a new track, or new provider mappings, start from empty rows; anything
   // else (a favorite toggle, a metadata update) keeps what is already loaded
@@ -33,6 +35,7 @@ export function useTrackRowData(
     appearsOnItems.value = undefined;
     versionItems.value = undefined;
     similarItems.value = undefined;
+    playlistItems.value = undefined;
     loadRowData();
   });
 
@@ -68,6 +71,13 @@ export function useTrackRowData(
         (items) => (versionItems.value = items),
       );
     }
+    if (rows.includes("in_playlists")) {
+      fetchOnce(
+        "track_playlists",
+        loadTrackPlaylists,
+        (items) => (playlistItems.value = items),
+      );
+    }
     if (rows.includes("similar_tracks")) {
       fetchOnce(
         "similar",
@@ -77,5 +87,5 @@ export function useTrackRowData(
     }
   }
 
-  return { lyrics, appearsOnItems, versionItems, similarItems };
+  return { lyrics, appearsOnItems, versionItems, similarItems, playlistItems };
 }

@@ -26,6 +26,7 @@ const {
   mockLoadTrackAlbums,
   mockLoadTrackVersions,
   mockLoadSimilarTracks,
+  mockLoadTrackPlaylists,
 } = vi.hoisted(() => {
   const mockResolveTrackRows = vi.fn();
   return {
@@ -43,6 +44,7 @@ const {
     mockLoadTrackAlbums: vi.fn(),
     mockLoadTrackVersions: vi.fn(),
     mockLoadSimilarTracks: vi.fn(),
+    mockLoadTrackPlaylists: vi.fn(),
   };
 });
 
@@ -83,6 +85,7 @@ vi.mock("@/components/track/trackData", async (importOriginal) => ({
   loadTrackAlbums: mockLoadTrackAlbums,
   loadTrackVersions: mockLoadTrackVersions,
   loadSimilarTracks: mockLoadSimilarTracks,
+  loadTrackPlaylists: mockLoadTrackPlaylists,
 }));
 
 vi.mock("@/components/track/TrackHero.vue", () => ({

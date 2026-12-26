@@ -1,6 +1,6 @@
 import type { TrackRowId } from "@/components/track/trackRows";
 import { useTrackRowData } from "@/composables/useTrackRowData";
-import type { Album, Track } from "@/plugins/api/interfaces";
+import type { Album, Playlist, Track } from "@/plugins/api/interfaces";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, ref, type EffectScope } from "vue";
@@ -13,11 +13,13 @@ const {
   mockLoadTrackAlbums,
   mockLoadTrackVersions,
   mockLoadSimilarTracks,
+  mockLoadTrackPlaylists,
 } = vi.hoisted(() => ({
   mockLoadTrackLyrics: vi.fn<(track: Track) => Promise<string | undefined>>(),
   mockLoadTrackAlbums: vi.fn<(track: Track) => Promise<Album[]>>(),
   mockLoadTrackVersions: vi.fn<(track: Track) => Promise<Track[]>>(),
   mockLoadSimilarTracks: vi.fn<(track: Track) => Promise<Track[]>>(),
+  mockLoadTrackPlaylists: vi.fn<(track: Track) => Promise<Playlist[]>>(),
 }));
 
 vi.mock("@/components/track/trackData", () => ({
@@ -25,6 +27,7 @@ vi.mock("@/components/track/trackData", () => ({
   loadTrackAlbums: mockLoadTrackAlbums,
   loadTrackVersions: mockLoadTrackVersions,
   loadSimilarTracks: mockLoadSimilarTracks,
+  loadTrackPlaylists: mockLoadTrackPlaylists,
 }));
 
 const scopes: EffectScope[] = [];

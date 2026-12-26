@@ -39,6 +39,7 @@ import { track } from "../../fixtures/track";
 const ALL_ROWS: TrackRowId[] = [
   "lyrics",
   "appears_on",
+  "in_playlists",
   "other_versions",
   "similar_tracks",
   "provider_mappings",
@@ -72,6 +73,7 @@ describe("trackRows", () => {
       expect(availableTrackRowIds()).toEqual([
         "lyrics",
         "appears_on",
+        "in_playlists",
         "other_versions",
         "provider_mappings",
       ]);

@@ -8,6 +8,7 @@ import { ProviderFeature, type Track } from "@/plugins/api/interfaces";
 export type TrackRowId =
   | "lyrics"
   | "appears_on"
+  | "in_playlists"
   | "other_versions"
   | "similar_tracks"
   | "provider_mappings";
@@ -17,6 +18,7 @@ export type TrackRowId =
 export const TRACK_ROWS: readonly RowDefinition<TrackRowId>[] = [
   { id: "lyrics", labelKey: "lyrics" },
   { id: "appears_on", labelKey: "appears_on" },
+  { id: "in_playlists", labelKey: "in_playlists" },
   { id: "other_versions", labelKey: "other_versions" },
   { id: "similar_tracks", labelKey: "similar_tracks" },
   { id: "provider_mappings", labelKey: "source_details" },
