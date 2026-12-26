@@ -28,8 +28,9 @@
       ref="toolbarSentinel"
       class="pointer-events-none absolute inset-x-0 top-0 h-16"
     ></div>
+    <!-- the back button keeps the menu button's distance from the screen edge -->
     <Toolbar
-      class="detail-hero__toolbar"
+      class="detail-hero__toolbar [&_.toolbar-prepend]:ms-1.5"
       :enforce-overflow-menu="true"
       :menu-items="menuItems"
     >
@@ -333,16 +334,10 @@ async function buildMenu(item?: MediaItemType) {
   position: relative;
 }
 
-/* the back button keeps the menu button's distance from the screen edge;
-   the extra class outweighs Toolbar's own prepend margin */
-.detail-hero__toolbar.header.v-toolbar :deep(.v-toolbar__prepend) {
-  margin-inline-start: 6px !important;
-}
-
 /* the toolbar controls sit on the artwork, so they get their own backdrop
    instead of the toolbar's transparent one */
-.detail-hero__toolbar :deep(.v-toolbar__prepend > button),
-.detail-hero__toolbar :deep(.v-toolbar__append > button) {
+.detail-hero__toolbar :deep(.toolbar-prepend > button),
+.detail-hero__toolbar :deep(.toolbar-append > button) {
   background-color: rgba(0, 0, 0, 0.35);
   border-radius: 8px;
   opacity: 1;
