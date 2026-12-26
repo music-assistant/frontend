@@ -177,10 +177,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useSignInPolicy } from "@/composables/settings/useSignInPolicy";
+import { isHomeAssistantIngressSession } from "@/helpers/ingress";
+import { remoteAccessLink } from "@/helpers/remote_access";
 import { copyToClipboard } from "@/helpers/utils";
+import { api } from "@/plugins/api";
 import { Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
+import { remoteConnectionManager } from "@/plugins/remote/connection-manager";
 import { Copy, TriangleAlert } from "@lucide/vue";
 import type { AcceptableValue } from "reka-ui";
 import { computed, ref, useId } from "vue";
@@ -195,15 +199,18 @@ import { toast } from "vue-sonner";
 // a select item can not have an empty value
 const NO_AUTO_LAUNCH = "none";
 // keeps the login page from opening a sign-in method by itself
-const LOGIN_PAGE_QUERY = "?local=1";
+const FULL_LOGIN_PARAM = "local";
 
 const { policy, loading, saving, browserMethods, savePolicy } =
   useSignInPolicy();
 
 const formId = useId();
 const confirmingTurnOff = ref(false);
-const loginPageUrl =
-  window.location.origin + window.location.pathname + LOGIN_PAGE_QUERY;
+const loginPageUrl = computed(() => {
+  const url = new URL(getLoginPageAddress());
+  url.searchParams.set(FULL_LOGIN_PARAM, "1");
+  return url.toString();
+});
 
 const canChange = computed(
   () => authManager.hasScope(Scope.USERS_MANAGE) && !saving.value,
@@ -255,10 +262,24 @@ const setAutoLaunch = (value: AcceptableValue) => {
 };
 
 const copyLoginPageUrl = async () => {
-  if (await copyToClipboard(loginPageUrl)) {
+  if (await copyToClipboard(loginPageUrl.value)) {
     toast.success($t("settings.server_url.copied"));
   } else {
     toast.error($t("settings.server_url.copy_failed"));
   }
 };
+
+/**
+ * Return where a browser finds the login page of this server: the page the app
+ * is on, unless the remote app or Home Assistant shows it.
+ */
+function getLoginPageAddress(): string {
+  const remoteId = remoteConnectionManager.currentRemoteId.value;
+  if (remoteId) return remoteAccessLink(remoteId);
+  // Home Assistant signs its own user in, so its address has no login page
+  const serverAddress = isHomeAssistantIngressSession(api.serverInfo.value)
+    ? api.serverInfo.value?.internal_url
+    : null;
+  return serverAddress || window.location.origin + window.location.pathname;
+}
 </script>

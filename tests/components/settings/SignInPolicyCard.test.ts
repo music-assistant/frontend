@@ -5,6 +5,7 @@ import {
   AuthProviderType,
   EventType,
   Scope,
+  type ServerInfoMessage,
   type SignInMethod,
 } from "@/plugins/api/interfaces";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
@@ -13,9 +14,15 @@ import { signInMethod } from "../../fixtures/sign_in_methods";
 
 const mocks = vi.hoisted(() => ({
   copyToClipboard: vi.fn<(text: string) => Promise<boolean>>(),
+  currentRemoteId: { value: null as string | null },
   getAuthPolicy: vi.fn<MusicAssistantApi["getAuthPolicy"]>(),
   getSignInOptions: vi.fn<MusicAssistantApi["getSignInOptions"]>(),
   hasScope: vi.fn<(scope: Scope) => boolean>(),
+  serverInfo: {
+    value: undefined as
+      | Pick<ServerInfoMessage, "homeassistant_addon" | "internal_url">
+      | undefined,
+  },
   subscribe: vi.fn<MusicAssistantApi["subscribe"]>(),
   toast: { success: vi.fn(), error: vi.fn() },
   unsubscribe: vi.fn(),
@@ -27,9 +34,13 @@ vi.mock("@/plugins/api", async () => ({
   api: {
     getAuthPolicy: mocks.getAuthPolicy,
     getSignInOptions: mocks.getSignInOptions,
+    serverInfo: mocks.serverInfo,
     subscribe: mocks.subscribe,
     updateAuthPolicy: mocks.updateAuthPolicy,
   },
+}));
+vi.mock("@/plugins/remote/connection-manager", () => ({
+  remoteConnectionManager: { currentRemoteId: mocks.currentRemoteId },
 }));
 vi.mock("@/plugins/auth", () => ({
   authManager: { hasScope: mocks.hasScope },
@@ -48,6 +59,9 @@ const LINK_ADMIN_HINT = '[data-testid="sign-in-policy-link-admin-first"]';
 const NOT_IN_FORCE = '[data-testid="sign-in-policy-not-in-force"]';
 const CONFIRM = '[data-testid="sign-in-policy-confirm-turn-off"]';
 const CANCEL = '[data-testid="cancel"]';
+const LOGIN_PAGE = '[data-testid="sign-in-policy-login-page"]';
+const SERVER_ADDRESS = "http://192.168.1.10:8095";
+const REMOTE_ID = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const LAUNCH_LABEL = '[data-testid="launch-label"]';
 const LAUNCH_OPTION = '[data-testid="launch-option"]';
 
@@ -176,6 +190,11 @@ beforeEach(() => {
   mocks.hasScope.mockReturnValue(true);
   mocks.subscribe.mockReturnValue(mocks.unsubscribe);
   mocks.copyToClipboard.mockResolvedValue(true);
+  mocks.currentRemoteId.value = null;
+  mocks.serverInfo.value = {
+    homeassistant_addon: false,
+    internal_url: SERVER_ADDRESS,
+  };
   mocks.updateAuthPolicy.mockImplementation(async (enabled, providerId) =>
     policy({
       password_login_enabled: enabled,
@@ -187,6 +206,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  window.history.replaceState({}, "", "/");
 });
 
 describe("signing in with a password", () => {
@@ -387,9 +407,7 @@ describe("opening a sign-in method automatically", () => {
     const wrapper = await mountCard();
     const address = `${window.location.origin}${window.location.pathname}?local=1`;
 
-    expect(
-      wrapper.get('[data-testid="sign-in-policy-login-page"]').text(),
-    ).toBe(address);
+    expect(wrapper.get(LOGIN_PAGE).text()).toBe(address);
     await wrapper
       .get('[data-testid="sign-in-policy-copy-login-page"]')
       .trigger("click");
@@ -398,6 +416,28 @@ describe("opening a sign-in method automatically", () => {
     expect(mocks.copyToClipboard).toHaveBeenCalledWith(address);
     expect(mocks.toast.success).toHaveBeenCalledWith(
       "settings.server_url.copied",
+    );
+  });
+
+  it("shows the server's own address when Home Assistant shows the app", async () => {
+    window.history.replaceState({}, "", "/api/hassio_ingress/token/");
+    mocks.serverInfo.value = {
+      homeassistant_addon: true,
+      internal_url: SERVER_ADDRESS,
+    };
+
+    const wrapper = await mountCard();
+
+    expect(wrapper.get(LOGIN_PAGE).text()).toBe(`${SERVER_ADDRESS}/?local=1`);
+  });
+
+  it("shows the remote app with this server filled in over Remote Access", async () => {
+    mocks.currentRemoteId.value = REMOTE_ID;
+
+    const wrapper = await mountCard();
+
+    expect(wrapper.get(LOGIN_PAGE).text()).toBe(
+      `https://app.music-assistant.io/?remote_id=${REMOTE_ID}&local=1`,
     );
   });
 });
