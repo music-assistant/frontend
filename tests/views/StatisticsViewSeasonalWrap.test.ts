@@ -61,6 +61,11 @@ beforeEach(() => {
     listeningTime: [],
     genreDistribution: [],
     decadeDistribution: [],
+    audiobookPodcastListeningOverTime: [],
+    audiobookListeningTime: [],
+    podcastListeningTime: [],
+    authorListeningTime: [],
+    narratorListeningTime: [],
   });
   statistics.failed = shallowRef(new Set());
   statistics.loading = ref(false);
@@ -92,6 +97,7 @@ async function mountView(users: StatisticsUsers = {}, loadWrap = true) {
         StatisticsGenreCard: true,
         StatisticsDecadeCard: true,
         StatisticsArtistTimeCard: true,
+        StatisticsAudiobooksSection: true,
         ListeningHeatmapCard: true,
         StatisticsMostPlayed: true,
         StatisticsTopItemsTable: true,

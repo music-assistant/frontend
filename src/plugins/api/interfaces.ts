@@ -1303,11 +1303,12 @@ export interface ItemMapping extends _MediaItemBase {
 /** The time window a statistics command covers. */
 export type StatisticsPeriod = "today" | "week" | "month" | "year" | "all_time";
 
-/** The bucket size of `statistics/plays_over_time`. */
+/** The bucket size of the statistics time series. */
 export type StatisticsGranularity = "hour" | "day" | "week" | "month";
 
 /** How `statistics/listening_time` groups its minutes. */
-export type StatisticsGroupBy = "artist" | "genre";
+export type StatisticsGroupBy =
+  "artist" | "genre" | "audiobook" | "podcast" | "author" | "narrator";
 
 /** Whose plays the statistics commands combine; empty is the current user. */
 export interface StatisticsUsers {
@@ -1377,11 +1378,11 @@ export interface StatisticsHeatmapPoint {
   value: number;
 }
 
-/** Minutes of completed plays for one artist or genre. */
+/** Minutes of listening for one artist, genre, audiobook, podcast or person. */
 export interface StatisticsListeningTimeItem {
   name: string;
   minutes: number;
-  // the artist when grouped by artist, null for a genre
+  // the grouped item, null for a genre
   item?: ItemMapping | null;
 }
 
