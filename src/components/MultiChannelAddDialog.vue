@@ -26,8 +26,9 @@
               {{ getChannelsLabel([channel]) }}
             </span>
             <Select
-              v-model="speakers[channel]"
+              :model-value="speakers[channel]"
               :disabled="adding || candidates.length === 0"
+              @update:model-value="pickSpeaker(channel, $event)"
             >
               <SelectTrigger
                 class="w-full"
@@ -105,6 +106,7 @@ import {
 } from "@/components/ui/select";
 import { useCandidateSpeakers } from "@/composables/settings/players/useCandidateSpeakers";
 import {
+  assignChannelSpeaker,
   type ChannelSpeakers,
   getChannelsLabel,
   POSITION_CHANNELS,
@@ -112,6 +114,7 @@ import {
 } from "@/helpers/multi_channel";
 import { addSpeakers, getOutputName } from "@/helpers/player_settings_actions";
 import { api } from "@/plugins/api";
+import type { SpeakerChannel } from "@/plugins/api/interfaces";
 import { eventbus, type MultiChannelAddDialogEvent } from "@/plugins/eventbus";
 import { store } from "@/plugins/store";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -126,7 +129,8 @@ const position = ref<SpeakerPosition>("subwoofer");
 const speakers = ref<ChannelSpeakers>({});
 let onAdded: MultiChannelAddDialogEvent["onAdded"];
 
-const { candidates, noSpeakers, load } = useCandidateSpeakers(playerId);
+const { candidates, channelCounts, noSpeakers, load } =
+  useCandidateSpeakers(playerId);
 
 const outputName = computed(() =>
   getOutputName({
@@ -180,6 +184,16 @@ onBeforeUnmount(() => {
   eventbus.off("multiChannelAddDialog", onDialogRequested);
   if (open.value) store.dialogActive = false;
 });
+
+function pickSpeaker(channel: SpeakerChannel, speaker: unknown) {
+  if (typeof speaker !== "string") return;
+  speakers.value = assignChannelSpeaker(
+    speakers.value,
+    channel,
+    speaker,
+    (id, shared) => !!channelCounts.value[id]?.includes(shared.length),
+  );
+}
 
 async function add() {
   if (!canAdd.value) return;
