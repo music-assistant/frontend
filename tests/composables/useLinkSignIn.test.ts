@@ -3,6 +3,7 @@ import {
   type ExternalLoginResult,
   keepReturnedLink,
   savePendingExternalLogin,
+  takeExternalLoginReturn,
   takeReturnedLink,
 } from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
@@ -135,19 +136,24 @@ describe("the methods to link with", () => {
     expect(link.needsOtherAddress.value).toBe(true);
   });
 
-  it("offers only Home Assistant in the remote app", async () => {
+  it("offers every method that can return to the remote app", async () => {
     api.isRemoteConnection.value = true;
+    mocks.getAuthProviders.mockResolvedValue([
+      homeAssistant,
+      otherProvider,
+      { ...otherProvider, provider_id: "oidc--2", supports_remote_app: false },
+    ]);
     setLocation(`${PORTAL}/${SECURITY_PAGE}`);
 
     const { link } = await setup();
 
-    expect(link.linkMethods.value).toEqual([homeAssistant]);
+    expect(link.linkMethods.value).toEqual([homeAssistant, otherProvider]);
   });
 
   it.each([
     { reason: "on another origin", origin: "https://music.example.com" },
     {
-      reason: "when Home Assistant can't return to the app",
+      reason: "when no method can return to the app",
       origin: PORTAL,
       supportsRemoteApp: false,
     },
@@ -157,7 +163,7 @@ describe("the methods to link with", () => {
       api.isRemoteConnection.value = true;
       mocks.getAuthProviders.mockResolvedValue([
         { ...homeAssistant, supports_remote_app: supportsRemoteApp },
-        otherProvider,
+        { ...otherProvider, supports_remote_app: supportsRemoteApp },
       ]);
       setLocation(`${origin}/${SECURITY_PAGE}`);
 
@@ -220,22 +226,25 @@ describe("starting a link", () => {
     },
   );
 
-  it("returns to the remote app over Remote Access", async () => {
-    api.isRemoteConnection.value = true;
-    setLocation(`${PORTAL}/${SECURITY_PAGE}`);
-    const { link } = await setup();
+  it.each([homeAssistant, otherProvider])(
+    "returns to the remote app over Remote Access for $provider_id",
+    async ({ provider_id }) => {
+      api.isRemoteConnection.value = true;
+      setLocation(`${PORTAL}/${SECURITY_PAGE}`);
+      const { link } = await setup();
 
-    await link.startLink("homeassistant");
+      await link.startLink(provider_id);
 
-    expect(mocks.startAuthorization.mock.calls[0][2]).toMatchObject({
-      redirect_target: "app",
-      purpose: "link",
-    });
-    expect(pendingLink()).toMatchObject({
-      purpose: "link",
-      remoteId: "the-remote-id",
-    });
-  });
+      expect(mocks.startAuthorization.mock.calls[0][2]).toMatchObject({
+        redirect_target: "app",
+        purpose: "link",
+      });
+      expect(pendingLink()).toMatchObject({
+        purpose: "link",
+        remoteId: "the-remote-id",
+      });
+    },
+  );
 
   it("shows why the server doesn't start it", async () => {
     mocks.startAuthorization.mockResolvedValue({
@@ -351,6 +360,18 @@ describe("completing a link", () => {
       expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(message);
     },
   );
+
+  it("shows a sentence when the identity provider gives no description", async () => {
+    savePendingExternalLogin(STATE, returned.pending);
+    setLocation(`${PORTAL}/?error=access_denied&state=${STATE}`);
+    keepReturnedLink(takeExternalLoginReturn()!);
+
+    await setup();
+
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The sign-in was cancelled or refused at the identity provider.",
+    );
+  });
 
   it("completes a link that finished in another tab, and no other sign-in", async () => {
     mocks.exchangeAuthCode.mockResolvedValue({ success: true });

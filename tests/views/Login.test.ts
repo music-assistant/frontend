@@ -1445,14 +1445,26 @@ describe("the sign-in method buttons", () => {
     expect(labels(wrapper)).toEqual([]);
   });
 
-  it("offers only Home Assistant over Remote Access", async () => {
-    mockMethods(pocketId, { ...homeAssistant, supports_remote_app: true });
+  it("offers the methods that can return to the remote app over Remote Access", async () => {
+    mockMethods(
+      pocketId,
+      {
+        ...pocketId,
+        provider_id: "oidc--home",
+        name: "Home ID",
+        supports_remote_app: false,
+      },
+      { ...homeAssistant, supports_remote_app: true },
+    );
     setLocation(`?remote_id=${remoteId}`, "https://app.music-assistant.io");
 
     const wrapper = mountLogin();
 
     await flushPromises();
-    expect(labels(wrapper)).toEqual(["Sign in with Home Assistant"]);
+    expect(labels(wrapper)).toEqual([
+      "Sign in with Pocket ID",
+      "Sign in with Home Assistant",
+    ]);
   });
 
   it("offers every method for a standalone server behind ingress", async () => {
@@ -2020,6 +2032,19 @@ describe("Home Assistant sign in over Remote Access", () => {
     expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
     expect(signInError(wrapper)).toBe("Not allowed");
     expect(passwordError(wrapper)).toBeUndefined();
+  });
+
+  it("shows a sentence when a refused sign-in has no description", async () => {
+    mockProviders(true);
+    savePending();
+    setLocation(`?error=access_denied&state=${state}`, portal);
+
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(signInError(wrapper)).toBe(
+      "The sign-in was cancelled or refused at the identity provider.",
+    );
   });
 
   it("shows the connection error when the server can't be reached", async () => {

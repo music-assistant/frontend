@@ -11,7 +11,10 @@ import {
   createCodeChallenge,
   createCodeVerifier,
 } from "@/helpers/pkce";
-import { getSignInErrorText } from "@/helpers/sign_in_errors";
+import {
+  getRefusedSignInText,
+  getSignInErrorText,
+} from "@/helpers/sign_in_errors";
 import { isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type {
@@ -153,13 +156,14 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
         canReturnToRemoteApp(findProvider(HOME_ASSISTANT_PROVIDER_ID)) ||
         !!api.serverInfo.value?.external_url),
   );
-  // The methods to offer a button for, in the server's order. Only Home
-  // Assistant can return to the remote app.
+  // The methods to offer a button for, in the server's order. Over Remote Access
+  // the identity provider has to be able to return to the remote app.
   const signInMethods = computed(() =>
     authProviders.value.filter((provider) =>
       provider.provider_id === HOME_ASSISTANT_PROVIDER_ID
         ? hasHomeAssistantAuth.value
-        : provider.requires_redirect && !isRemoteConnection.value,
+        : provider.requires_redirect &&
+          (!isRemoteConnection.value || canReturnToRemoteApp(provider)),
     ),
   );
   // the provider_id of the method being signed in with, from its start on
@@ -260,9 +264,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
 
     try {
       if ("error" in result) {
-        throw new Error(
-          getSignInErrorText(result.error, result.errorDescription),
-        );
+        throw new Error(getRefusedSignInText(result));
       }
       connectionStatusMessage.value = t(
         "login.authenticating",

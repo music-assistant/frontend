@@ -1,4 +1,7 @@
-import { getSignInErrorText } from "@/helpers/sign_in_errors";
+import {
+  getRefusedSignInText,
+  getSignInErrorText,
+} from "@/helpers/sign_in_errors";
 import { i18n } from "@/plugins/i18n";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -33,4 +36,26 @@ describe("getSignInErrorText", () => {
       );
     },
   );
+});
+
+describe("getRefusedSignInText", () => {
+  it.each([
+    {
+      reason: "the text of a key it knows",
+      refusal: { error: "sign_in_expired", errorDescription: "Expired" },
+      text: "This sign-in has expired or was already used. Please sign in again.",
+    },
+    {
+      reason: "the description of any other key",
+      refusal: { error: "access_denied", errorDescription: "Not allowed" },
+      text: "Not allowed",
+    },
+    {
+      reason: "a sentence without a description",
+      refusal: { error: "access_denied" },
+      text: "The sign-in was cancelled or refused at the identity provider.",
+    },
+  ])("returns $reason", ({ refusal, text }) => {
+    expect(getRefusedSignInText(refusal)).toBe(text);
+  });
 });
