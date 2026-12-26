@@ -2250,6 +2250,7 @@ export class MusicAssistantApi {
     );
   }
 
+  /** Seconds of listening per weekday and hour. */
   public async getListeningActivity(
     period: StatisticsPeriod = "week",
     users?: StatisticsUsers,
