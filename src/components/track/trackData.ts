@@ -7,6 +7,7 @@ import {
   ContentType,
   type Album,
   type Artist,
+  type Playlist,
   type AudioFormat,
   type ItemMapping,
   type MediaItemType,
@@ -31,6 +32,25 @@ export async function loadTrackAlbums(track: Track): Promise<Album[]> {
 /** The other versions of the track, on any provider. */
 export async function loadTrackVersions(track: Track): Promise<Track[]> {
   return await api.getTrackVersions(track.item_id, track.provider);
+}
+
+/**
+ * The library playlists containing this track. Playlist membership is a
+ * library-side fact, so a provider track is first resolved to its library
+ * item; a track with no library item is in no library playlist.
+ */
+export async function loadTrackPlaylists(track: Track): Promise<Playlist[]> {
+  let libraryItemId = track.provider === "library" ? track.item_id : undefined;
+  if (!libraryItemId) {
+    try {
+      const resolved = await api.getItemByUri(track.uri);
+      if (resolved.provider !== "library") return [];
+      libraryItemId = resolved.item_id;
+    } catch {
+      return [];
+    }
+  }
+  return api.getTrackPlaylists(libraryItemId);
 }
 
 /** Tracks similar to this one, without the track itself. */

@@ -34,6 +34,15 @@
           </template>
         </MediaRowList>
 
+        <!-- in playlists -->
+        <MediaRowList
+          v-else-if="rowId === 'in_playlists' && showRow(playlistItems)"
+          :title="$t('in_playlists')"
+          :items="playlistItems"
+          :parent-item="itemDetails"
+          @edit-rows="rowsEditorOpen = true"
+        />
+
         <!-- other versions -->
         <MediaRowList
           v-else-if="rowId === 'other_versions' && showRow(versionItems)"
@@ -138,10 +147,8 @@ const visibleRows = computed(() => {
   return order.filter((rowId) => !hidden.has(rowId));
 });
 
-const { lyrics, appearsOnItems, versionItems, similarItems } = useTrackRowData(
-  itemDetails,
-  visibleRows,
-);
+const { lyrics, appearsOnItems, versionItems, similarItems, playlistItems } =
+  useTrackRowData(itemDetails, visibleRows);
 
 // the cover at first; the artist's fanart takes over once that lookup is done
 const backdrop = computed(() =>
@@ -163,6 +170,9 @@ const rowMeta = computed<Partial<Record<TrackRowId, string>>>(() => ({
     : undefined,
   similar_tracks: similarItems.value?.length
     ? String(similarItems.value.length)
+    : undefined,
+  in_playlists: playlistItems.value?.length
+    ? String(playlistItems.value.length)
     : undefined,
 }));
 
