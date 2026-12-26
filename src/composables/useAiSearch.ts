@@ -72,7 +72,9 @@ export function useAiSearch(options: AiSearchOptions) {
       normalize(query.value) === normalize(suggestedText.value),
   );
 
+  /** Remove the line and ignore an answer that is still on its way. */
   const dismissLine = function () {
+    contextId += 1;
     line.value = undefined;
   };
 
@@ -152,14 +154,7 @@ export function useAiSearch(options: AiSearchOptions) {
   });
 
   // sync, so a text that is changed and changed back still counts as a change
-  watch(
-    [query, filterKey, isOpen],
-    () => {
-      contextId += 1;
-      dismissLine();
-    },
-    { flush: "sync" },
-  );
+  watch([query, filterKey, isOpen], dismissLine, { flush: "sync" });
 
   onScopeDispose(() => {
     contextId += 1;

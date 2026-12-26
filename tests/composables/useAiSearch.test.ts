@@ -330,17 +330,18 @@ describe("useAiSearch search", () => {
   });
 
   it.each<[string, (context: Awaited<ReturnType<typeof setupTyped>>) => void]>([
-    ["the text", ({ query }) => (query.value = "something else")],
-    ["the filters", ({ filterKey }) => (filterKey.value = "album")],
-    ["the open state", ({ isOpen }) => (isOpen.value = false)],
+    ["the text changed", ({ query }) => (query.value = "something else")],
+    ["the filters changed", ({ filterKey }) => (filterKey.value = "album")],
+    ["the window closed", ({ isOpen }) => (isOpen.value = false)],
     [
-      "the text, even when it is changed back,",
+      "the text changed and changed back",
       ({ query }) => {
         query.value = "something else";
         query.value = TYPED;
       },
     ],
-  ])("drops an answer that arrives after %s changed", async (_, change) => {
+    ["another search ran", ({ dismissLine }) => dismissLine()],
+  ])("drops an answer that arrives after %s", async (_, change) => {
     const answer = holdAnswer();
     const context = await setupTyped();
     void context.searchWithAi();
