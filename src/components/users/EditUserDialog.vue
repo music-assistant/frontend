@@ -73,7 +73,11 @@
               </template>
             </form.Field>
 
-            <form.Field v-if="!isSystemAccount" name="password">
+            <FieldDescription v-if="isCurrentUser">
+              {{ $t("auth.own_password_hint") }}
+            </FieldDescription>
+
+            <form.Field v-if="canSetPassword" name="password">
               <template #default="{ field }">
                 <FormTextField
                   :field="field"
@@ -86,7 +90,7 @@
             </form.Field>
 
             <form.Field
-              v-if="!isSystemAccount && passwordValue"
+              v-if="canSetPassword && passwordValue"
               name="confirmPassword"
             >
               <template #default="{ field }">
@@ -240,6 +244,11 @@ const isSystemAccount = computed(() => {
   if (!props.user) return false;
   return isSystemUser(props.user);
 });
+
+// the own password takes the current one, which the profile asks for
+const canSetPassword = computed(
+  () => !isSystemAccount.value && !isCurrentUser.value,
+);
 
 const form = useForm({
   defaultValues: {
