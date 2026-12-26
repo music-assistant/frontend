@@ -24,8 +24,16 @@ withDefaults(defineProps<Props>(), { overlay: false });
 
 <style scoped>
 .explicit-badge {
-  --explicit-icon-square: rgba(var(--v-theme-on-surface), 0.12);
-  --explicit-icon-letter: rgba(var(--v-theme-on-surface), 0.7);
+  --explicit-icon-square: color-mix(
+    in srgb,
+    var(--foreground) 12%,
+    transparent
+  );
+  --explicit-icon-letter: color-mix(
+    in srgb,
+    var(--foreground) 70%,
+    transparent
+  );
 }
 .explicit-badge--overlay {
   --explicit-icon-square: rgba(0, 0, 0, 0.55);
