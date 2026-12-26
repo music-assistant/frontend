@@ -6,16 +6,26 @@ import {
   UserRole,
   type ConfigEntry,
   type CoreConfig,
+  type User,
 } from "@/plugins/api/interfaces";
 import UserManagement from "@/views/settings/UserManagement.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
+import {
+  exampleId,
+  homeAssistantMethod,
+  passwordMethod,
+} from "../fixtures/sign_in_methods";
 import { user } from "../fixtures/user";
 
 const { apiMock, hasScopeMock, routeMock, routerMock, storeMock } = vi.hoisted(
   () => ({
-    apiMock: { getAllUsers: vi.fn(), getCoreConfig: vi.fn() },
+    apiMock: {
+      getAllUsers: vi.fn(),
+      getAuthProviders: vi.fn(),
+      getCoreConfig: vi.fn(),
+    },
     hasScopeMock: vi.fn<(scope: Scope) => boolean>(),
     routeMock: { query: {} as Record<string, string> },
     routerMock: { push: vi.fn(), replace: vi.fn() },
@@ -57,15 +67,22 @@ const editConfigStub = {
   template: "<div data-testid='edit-config' />",
 };
 
-async function mountView() {
-  apiMock.getAllUsers.mockResolvedValue([
-    user({
-      user_id: "ha",
-      username: HOMEASSISTANT_SYSTEM_USER,
-      role: UserRole.SERVICE,
-      display_name: "Home Assistant Integration",
-    }),
-    user({ user_id: "marcel", username: "marcel", display_name: "Marcel" }),
+const accounts = () => [
+  user({
+    user_id: "ha",
+    username: HOMEASSISTANT_SYSTEM_USER,
+    role: UserRole.SERVICE,
+    display_name: "Home Assistant Integration",
+  }),
+  user({ user_id: "marcel", username: "marcel", display_name: "Marcel" }),
+];
+
+async function mountView(users: User[] = accounts()) {
+  apiMock.getAllUsers.mockResolvedValue(users);
+  apiMock.getAuthProviders.mockResolvedValue([
+    passwordMethod,
+    homeAssistantMethod,
+    exampleId,
   ]);
   const wrapper = mount(UserManagement, {
     global: {
@@ -153,6 +170,61 @@ describe("UserManagement", () => {
     expect(
       wrapper.get('[data-slot="tabs-list"]').attributes("data-variant"),
     ).toBe("default");
+  });
+});
+
+describe("UserManagement sign-ins", () => {
+  const email = "person@example.com";
+
+  beforeEach(() => {
+    hasScopeMock.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    apiMock.getCoreConfig.mockResolvedValue(webserverConfig());
+  });
+
+  async function badgesOf(overrides: Partial<User>) {
+    const wrapper = await mountView([user(overrides)]);
+    return wrapper
+      .get('[data-slot="card"]')
+      .findAll('[data-slot="badge"]')
+      .map((badge) => badge.text());
+  }
+
+  it("shows the email address of a user and finds the user by it", async () => {
+    const wrapper = await mountView([
+      user({ user_id: "1", username: "one", email }),
+      user({ user_id: "2", username: "two" }),
+    ]);
+    expect(wrapper.findAll('[data-slot="card"]')[0].text()).toContain(email);
+
+    await wrapper.get("input").setValue("person@");
+
+    expect(wrapper.findAll('[data-slot="card"]')).toHaveLength(1);
+  });
+
+  it("shows a badge for each way a user signs in, a method by its name", async () => {
+    expect(
+      await badgesOf({
+        email,
+        login_methods: ["password", "homeassistant", "oidc--one"],
+      }),
+    ).toEqual(["auth.password", "Home Assistant", "Example ID"]);
+  });
+
+  it("shows no badge for a method the server no longer lists", async () => {
+    expect(await badgesOf({ email, login_methods: ["oidc--gone"] })).toEqual(
+      [],
+    );
+  });
+
+  it("says that a user with an email address has not signed in yet", async () => {
+    expect(await badgesOf({ email, login_methods: [] })).toEqual([
+      "auth.not_signed_in_yet",
+    ]);
+    expect(await badgesOf({ email: null, login_methods: [] })).toEqual([]);
+  });
+
+  it("shows no badges when the server sends no login methods", async () => {
+    expect(await badgesOf({ email })).toEqual([]);
   });
 });
 
