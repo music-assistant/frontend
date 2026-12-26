@@ -82,6 +82,7 @@ export const editUserSchema = (t: (key: string) => string) =>
         .min(2, t("auth.username_min_length"))
         .max(50, t("auth.username_max_length")),
       displayName: z.string().max(100, t("auth.display_name_max_length")),
+      email: z.string(),
       avatarUrl: z
         .string()
         .refine((val) => !val || z.string().url().safeParse(val).success, {

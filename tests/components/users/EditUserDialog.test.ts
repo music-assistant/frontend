@@ -2,11 +2,16 @@ import EditUserDialog from "@/components/users/EditUserDialog.vue";
 import { HOMEASSISTANT_SYSTEM_USER } from "@/helpers/users";
 import { type User, UserRole } from "@/plugins/api/interfaces";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { user } from "../../fixtures/user";
 
 const { apiMock, storeMock } = vi.hoisted(() => ({
-  apiMock: { players: {}, updateUser: vi.fn() },
+  apiMock: {
+    players: {},
+    updateUser: vi.fn(),
+    getUserIdentities: vi.fn(),
+    unlinkIdentity: vi.fn(),
+  },
   storeMock: {
     currentUser: { user_id: "admin-1" },
     // the roles as the server lists them: the builtin ones and a custom one
@@ -72,12 +77,34 @@ function mountDialog(editedUser: User): VueWrapper {
         DialogFooter: passthrough,
         DialogHeader: passthrough,
         DialogTitle: passthrough,
-        Button: passthrough,
+        Button: { template: '<button type="button"><slot /></button>' },
         MultiSelect: true,
+        // opens in a portal, so plain stand-ins show it in place
+        AlertDialog: {
+          props: ["open"],
+          template: '<div v-if="open"><slot /></div>',
+        },
+        AlertDialogContent: passthrough,
+        AlertDialogHeader: passthrough,
+        AlertDialogFooter: passthrough,
+        AlertDialogTitle: passthrough,
+        AlertDialogDescription: passthrough,
+        AlertDialogCancel: passthrough,
+        AlertDialogAction: { template: "<button><slot /></button>" },
       },
     },
   });
 }
+
+async function submit(wrapper: VueWrapper): Promise<void> {
+  await wrapper.get("form").trigger("submit");
+  await flushPromises();
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  apiMock.getUserIdentities.mockResolvedValue([]);
+});
 
 describe("EditUserDialog", () => {
   it("locks the system account's username and role, and hides its password fields", async () => {
@@ -153,5 +180,109 @@ describe("EditUserDialog", () => {
     await flushPromises();
 
     expect(wrapper.get("#role").text()).toContain("Household member");
+  });
+
+  it.each([
+    ["sets", null, "Person@example.com", "Person@example.com"],
+    ["changes", "old@example.com", "person@example.com", "person@example.com"],
+    ["clears", "person@example.com", "", ""],
+  ])(
+    "%s the email address",
+    async (_, current: string | null, typed: string, sent: string) => {
+      const wrapper = mountDialog(user({ email: current }));
+      const input = wrapper.get<HTMLInputElement>('input[name="email"]');
+      expect(input.element.value).toBe(current ?? "");
+
+      await input.setValue(typed);
+      await submit(wrapper);
+
+      expect(apiMock.updateUser).toHaveBeenCalledExactlyOnceWith(
+        "user-id",
+        { email: sent },
+        { suppressGlobalError: true },
+      );
+    },
+  );
+
+  it("leaves an unchanged email address out", async () => {
+    const wrapper = mountDialog(user({ email: "person@example.com" }));
+    await wrapper.get('input[name="displayName"]').setValue("A Person");
+    await submit(wrapper);
+
+    expect(apiMock.updateUser).toHaveBeenCalledExactlyOnceWith(
+      "user-id",
+      { displayName: "A Person" },
+      { suppressGlobalError: true },
+    );
+  });
+
+  it("speaks of no current password for a user without one", () => {
+    const without = mountDialog(user({ has_password: false }));
+    expect(without.text()).not.toContain("auth.password_optional_hint");
+
+    const withOne = mountDialog(user({ has_password: true }));
+    expect(withOne.text()).toContain("auth.password_optional_hint");
+  });
+});
+
+describe("EditUserDialog linked sign-ins", () => {
+  const identity = {
+    identity_id: "identity-1",
+    user_id: "user-id",
+    provider_id: "oidc--one",
+    provider_name: "Example ID",
+    email: "person@example.com",
+    created_at: "2024-01-01T00:00:00Z",
+    last_login_at: null,
+  };
+
+  it("lists what the edited user signs in with, without a way to link", async () => {
+    apiMock.getUserIdentities.mockResolvedValue([identity]);
+    const wrapper = mountDialog(user());
+    await flushPromises();
+
+    expect(apiMock.getUserIdentities).toHaveBeenCalledExactlyOnceWith(
+      "user-id",
+    );
+    expect(wrapper.get('[data-testid="linked-sign-in"]').text()).toContain(
+      "Example ID",
+    );
+    expect(wrapper.find('[data-testid="link-sign-in"]').exists()).toBe(false);
+  });
+
+  it("unlinks one of the edited user, after asking", async () => {
+    apiMock.getUserIdentities.mockResolvedValueOnce([identity]);
+    const wrapper = mountDialog(user());
+    await flushPromises();
+
+    await wrapper.get('[data-testid="unlink-sign-in"]').trigger("click");
+    expect(wrapper.text()).toContain(
+      "auth.linked_sign_ins.unlink_confirm_user",
+    );
+    expect(apiMock.unlinkIdentity).not.toHaveBeenCalled();
+
+    await wrapper
+      .get('[data-testid="confirm-unlink-sign-in"]')
+      .trigger("click");
+    await flushPromises();
+
+    expect(apiMock.unlinkIdentity).toHaveBeenCalledExactlyOnceWith(
+      "identity-1",
+      "user-id",
+    );
+    expect(wrapper.emitted("updated")).toHaveLength(1);
+    expect(wrapper.find('[data-testid="linked-sign-in"]').exists()).toBe(false);
+    expect(apiMock.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("has neither an email address nor linked sign-ins for the system account", async () => {
+    const wrapper = mountDialog(systemAccount);
+    await flushPromises();
+
+    expect(wrapper.find('input[name="email"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="user-linked-sign-ins"]').exists()).toBe(
+      false,
+    );
+    expect(apiMock.getUserIdentities).not.toHaveBeenCalled();
   });
 });
