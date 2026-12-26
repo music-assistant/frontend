@@ -40,6 +40,9 @@ export const createTokenSchema = (t: (key: string) => string) =>
     tokenName: tokenNameSchema(t),
   });
 
+/** What a new user signs in with: a password, or an identity provider. */
+export type SignInWith = "password" | "method";
+
 export const createUserSchema = (t: (key: string) => string) =>
   z
     .object({
@@ -48,14 +51,24 @@ export const createUserSchema = (t: (key: string) => string) =>
         .min(2, t("auth.username_min_length"))
         .max(50, t("auth.username_max_length")),
       displayName: z.string().max(100, t("auth.display_name_max_length")),
-      password: z
-        .string()
-        .min(8, t("auth.password_min_length"))
-        .max(128, t("auth.password_max_length")),
+      signInWith: z.enum(["password", "method"]),
+      email: z.string(),
+      password: z.string().max(128, t("auth.password_max_length")),
       confirmPassword: z.string(),
       role: z.string().min(1),
       playerFilter: z.array(z.string()),
     })
+    .refine((data) => data.signInWith === "password" || data.email.trim(), {
+      message: t("auth.field_required"),
+      path: ["email"],
+    })
+    .refine(
+      (data) => data.signInWith !== "password" || data.password.length >= 8,
+      {
+        message: t("auth.password_min_length"),
+        path: ["password"],
+      },
+    )
     .refine((data) => data.password === data.confirmPassword, {
       message: t("auth.passwords_must_match"),
       path: ["confirmPassword"],
@@ -69,6 +82,7 @@ export const editUserSchema = (t: (key: string) => string) =>
         .min(2, t("auth.username_min_length"))
         .max(50, t("auth.username_max_length")),
       displayName: z.string().max(100, t("auth.display_name_max_length")),
+      email: z.string(),
       avatarUrl: z
         .string()
         .refine((val) => !val || z.string().url().safeParse(val).success, {

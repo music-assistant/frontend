@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <SettingsPageHeader page="security" />
-    <PasswordSettings />
+    <PasswordSettings v-if="canChangePassword" />
     <LinkedSignIns v-if="canLinkSignIns" />
     <SessionTokensList :tokens="sessionTokens" @revoke="confirmRevokeToken" />
     <LongLivedTokensList
@@ -85,6 +85,11 @@ const revokingToken = ref(false);
 
 const sessionTokens = computed(() =>
   tokens.value.filter((token) => !token.is_long_lived),
+);
+
+// the server refuses a password of its own to a guest, whose access is temporary
+const canChangePassword = computed(
+  () => store.currentUser?.role !== UserRole.GUEST,
 );
 
 // a guest or service account is not of one person, so nothing can be linked to it

@@ -4146,12 +4146,12 @@ export class MusicAssistantApi {
     return this.accountApi.revokeToken(tokenId);
   }
 
-  public getUserIdentities(): Promise<UserIdentity[]> {
-    return this.accountApi.getUserIdentities();
+  public getUserIdentities(userId?: string): Promise<UserIdentity[]> {
+    return this.accountApi.getUserIdentities(userId);
   }
 
-  public unlinkIdentity(identityId: string): Promise<void> {
-    return this.accountApi.unlinkIdentity(identityId);
+  public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
+    return this.accountApi.unlinkIdentity(identityId, userId);
   }
 
   public async getAuthProviders(): Promise<AuthProvider[]> {
@@ -4203,9 +4203,10 @@ export class MusicAssistantApi {
 
   public async createUser(
     username: string,
-    password: string,
+    password: string | undefined,
     role: string,
     displayName?: string,
+    email?: string,
     playerFilter?: string[],
     options?: CommandOptions,
   ): Promise<User> {
@@ -4214,6 +4215,7 @@ export class MusicAssistantApi {
       password,
       role,
       displayName,
+      email,
       playerFilter,
       options,
     );
@@ -4224,6 +4226,7 @@ export class MusicAssistantApi {
     updates: {
       username?: string;
       displayName?: string;
+      email?: string;
       avatarUrl?: string;
       role?: string;
       password?: string;
