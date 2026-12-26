@@ -1,7 +1,7 @@
 <template>
   <h1
     :class="{ 'line-clamp-2': clamp }"
-    class="m-0 text-[44px] leading-[1.2] font-medium tracking-[-1.1px] [overflow-wrap:anywhere] [text-shadow:0_2px_12px_rgba(0,0,0,0.5)] @max-3xl/detail-hero:text-[30px] @max-3xl/detail-hero:tracking-[-0.7px]"
+    class="m-0 select-text text-[44px] leading-[1.2] font-medium tracking-[-1.1px] [overflow-wrap:anywhere] [text-shadow:0_2px_12px_rgba(0,0,0,0.5)] [&_*]:select-text @max-3xl/detail-hero:text-[30px] @max-3xl/detail-hero:tracking-[-0.7px]"
   >
     <!-- the one h1 of the hero, which its pinned bar watches to show the name;
          a logo stands in for the name but the same h1 stays, so the bar keeps
