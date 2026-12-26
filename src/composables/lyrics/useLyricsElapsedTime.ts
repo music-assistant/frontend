@@ -15,16 +15,31 @@
 import { ref, watch, watchEffect, onScopeDispose, type Ref } from "vue";
 import { PlaybackState } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
-import { resolveQueueElapsedTime } from "@/helpers/activeElapsedTime";
+import {
+  resolvePlayerClockElapsedTime,
+  resolveQueueTiming,
+  toElapsedTime,
+} from "@/helpers/activeElapsedTime";
 
-export function useLyricsElapsedTime(enabled?: Ref<boolean>) {
+export function useLyricsElapsedTime(
+  enabled?: Ref<boolean>,
+  usePlayerClock?: Ref<boolean>,
+) {
   const elapsedTime = ref(0);
   let rafId: number | null = null;
 
   // Keeps the last known position when the queue reports no position, so the
   // lyrics do not snap back to the start of the track.
   const syncPosition = () => {
-    const elapsed = resolveQueueElapsedTime();
+    const queueTiming = resolveQueueTiming();
+    const queueElapsed = toElapsedTime(queueTiming);
+    // An announcement pins the queue at the point the music resumes from;
+    // keep that held position instead of following the player clock through it.
+    const elapsed = queueTiming?.positionHeld
+      ? queueElapsed
+      : ((usePlayerClock?.value
+          ? resolvePlayerClockElapsedTime()
+          : undefined) ?? queueElapsed);
     if (elapsed !== undefined) {
       elapsedTime.value = elapsed;
     }
@@ -71,6 +86,11 @@ export function useLyricsElapsedTime(enabled?: Ref<boolean>) {
       if (isEnabled) syncPosition();
     },
     { immediate: true },
+  );
+
+  watch(
+    () => usePlayerClock?.value,
+    () => syncPosition(),
   );
 
   // The queue's own state and active flag both change rarely, unlike the resolved

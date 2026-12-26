@@ -6,19 +6,30 @@ import {
   type EffectScope,
   type Ref,
 } from "vue";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PlaybackState } from "@/plugins/api/interfaces";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
+import { registerPlayerClock } from "@/helpers/playerClock";
+import { PlaybackState, PlayerFeature } from "@/plugins/api/interfaces";
 
 interface MockQueue {
   queue_id: string;
   state: PlaybackState;
   active: boolean;
+  extra_attributes?: { announcement_in_progress?: boolean };
 }
 
 interface MockPlayer {
   player_id: string;
   active_source?: string;
   playback_state?: PlaybackState;
+  supported_features?: PlayerFeature[];
   elapsed_time?: number;
   elapsed_time_last_updated?: number;
 }
@@ -135,11 +146,16 @@ function countingEnabled() {
 // subscribed to the shared store mock and corrupt the tests that follow.
 let activeScope: EffectScope | undefined;
 
-async function runComposable(enabled?: Ref<boolean>) {
+async function runComposable(
+  enabled?: Ref<boolean>,
+  usePlayerClock?: Ref<boolean>,
+) {
   const { useLyricsElapsedTime } =
     await import("@/composables/lyrics/useLyricsElapsedTime");
   activeScope = effectScope();
-  const composable = activeScope.run(() => useLyricsElapsedTime(enabled));
+  const composable = activeScope.run(() =>
+    useLyricsElapsedTime(enabled, usePlayerClock),
+  );
   if (!composable) throw new Error("useLyricsElapsedTime did not run");
   return { ...composable, scope: activeScope };
 }
@@ -365,5 +381,79 @@ describe("useLyricsElapsedTime", () => {
       "visibilitychange",
       visibilityHandler,
     );
+  });
+
+  it("takes the position from the player clock when it is requested", async () => {
+    seedQueue();
+    apiMock.queueElapsedTime["q1"] = {
+      elapsed_time: 10,
+      elapsed_time_last_updated: NOW,
+    };
+    seedPlayer({ supported_features: [PlayerFeature.ACCURATE_TIME] });
+    let position = 42.5;
+    const unregister = registerPlayerClock(PLAYER_ID, () => position);
+    onTestFinished(unregister);
+    const usePlayerClock = ref(true);
+
+    const { elapsedTime } = await runComposable(undefined, usePlayerClock);
+    await nextTick();
+    flushFrame();
+    expect(elapsedTime.value).toBe(42.5);
+
+    position = 43.5;
+    flushFrame();
+    expect(elapsedTime.value).toBe(43.5);
+  });
+
+  it("holds the queue position during an announcement even with a player clock", async () => {
+    seedQueue({ extra_attributes: { announcement_in_progress: true } });
+    apiMock.queueElapsedTime["q1"] = {
+      elapsed_time: 10,
+      elapsed_time_last_updated: NOW,
+    };
+    seedPlayer({ supported_features: [PlayerFeature.ACCURATE_TIME] });
+    const unregister = registerPlayerClock(PLAYER_ID, () => 42.5);
+    onTestFinished(unregister);
+    const usePlayerClock = ref(true);
+
+    const { elapsedTime } = await runComposable(undefined, usePlayerClock);
+    await nextTick();
+    flushFrame();
+    expect(elapsedTime.value).toBe(10);
+
+    serverNowMock.mockReturnValue(NOW + 50);
+    flushFrame();
+    expect(elapsedTime.value).toBe(10);
+  });
+
+  it("keeps the queue position when the player clock is not requested", async () => {
+    seedQueue();
+    apiMock.queueElapsedTime["q1"] = {
+      elapsed_time: 10,
+      elapsed_time_last_updated: NOW,
+    };
+    seedPlayer({ supported_features: [PlayerFeature.ACCURATE_TIME] });
+    const unregister = registerPlayerClock(PLAYER_ID, () => 42.5);
+    onTestFinished(unregister);
+    const usePlayerClock = ref(false);
+
+    const { elapsedTime } = await runComposable(undefined, usePlayerClock);
+    await nextTick();
+    flushFrame();
+    expect(elapsedTime.value).toBe(10);
+  });
+
+  it("falls back to the queue when the requested player clock has no position", async () => {
+    seedQueue();
+    apiMock.queueElapsedTime["q1"] = {
+      elapsed_time: 10,
+      elapsed_time_last_updated: NOW,
+    };
+    const usePlayerClock = ref(true);
+
+    const { elapsedTime } = await runComposable(undefined, usePlayerClock);
+    await nextTick();
+    flushFrame();
+    expect(elapsedTime.value).toBe(10);
   });
 });
