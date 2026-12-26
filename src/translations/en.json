@@ -4235,9 +4235,12 @@
         },
         "mic": {
             "title": "Connect a microphone",
-            "intro": "The test tones are recorded with a microphone.",
+            "intro": "The test tones are recorded with a microphone. A phone works well.",
             "lost": "The microphone disconnected. Connect it again, or finish with the spots you have.",
             "use_this_device": "Use this microphone",
+            "phone": "Your phone",
+            "phone_description": "Scan the code with your phone to open the Music Assistant app.",
+            "qr_label": "QR code that opens this measurement in the Music Assistant app",
             "waiting": "Waiting for the microphone",
             "pick": "Pick a microphone to continue",
             "connected": "Connected",
@@ -4256,7 +4259,14 @@
             "use_another": "Use another microphone"
         },
         "handover": {
-            "not_available": "Measuring isn't available yet. Support in the Music Assistant mobile and desktop apps is still in development."
+            "open_link": "Open in the app",
+            "text": "Measuring runs in the Music Assistant app on your phone. Scan the code with your phone's camera.",
+            "text_phone": "The Music Assistant app on this phone runs the measurement.",
+            "qr_label": "QR code that opens room correction for this speaker in the Music Assistant app",
+            "get_app": "Get the app",
+            "scan_hint": "Nothing opens when you scan? Your version of the app cannot measure yet. {0}",
+            "tap_hint": "Nothing opens when you tap? Your version of the app cannot measure yet. {0}",
+            "capable_app_link": "See how to get one that can."
         },
         "profiles": {
             "off_text": "Play without room correction",
@@ -4271,6 +4281,7 @@
             "empty": "No correction yet.",
             "load_failed": "Room correction could not be loaded.",
             "time_note": "Measuring takes about 5 to 10 minutes.",
+            "phone_hint": "You can also measure with your phone: pick it as the microphone once you start.",
             "menu": "More options for {0}",
             "rename": "Rename",
             "name": "Name",
