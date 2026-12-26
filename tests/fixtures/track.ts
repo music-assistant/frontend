@@ -17,6 +17,7 @@ export function track(overrides: Partial<Track> = {}): Track {
     provider_mappings: [],
     metadata: {},
     favorite: null,
+    play_count: 0,
     duration: 200,
     artists: [],
     album: null,

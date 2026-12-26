@@ -1416,6 +1416,9 @@ export interface Track extends MediaItem {
   track_number: number;
   // only populated when the full track is requested (get_track), never on listings
   audio_metadata?: AudioMetadata | null;
+  // times the track has been played; library tracks only, omitted on slim
+  // listings and for tracks of a music source
+  play_count?: number;
 }
 
 export interface Playlist extends MediaItem {
