@@ -197,18 +197,6 @@ class StorageMock implements Storage {
   }
 }
 
-const layoutStub = { template: "<div><slot /></div>" };
-const buttonStub = {
-  emits: ["click"],
-  template: '<button type="button" @click="$emit(\'click\')"><slot /></button>',
-};
-const textFieldStub = {
-  props: ["modelValue"],
-  emits: ["update:modelValue"],
-  template:
-    '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
-};
-
 function mountLogin(attrs: Record<string, unknown> = {}): VueWrapper {
   return mount(Login, {
     attrs,
@@ -216,31 +204,13 @@ function mountLogin(attrs: Record<string, unknown> = {}): VueWrapper {
       mocks: {
         $t: (_key: string, fallback: string) => fallback,
       },
-      stubs: {
-        VAlert: layoutStub,
-        VApp: layoutStub,
-        VBtn: buttonStub,
-        VCard: layoutStub,
-        VCardText: layoutStub,
-        VCardTitle: layoutStub,
-        VChip: layoutStub,
-        VCol: layoutStub,
-        VContainer: layoutStub,
-        VDialog: layoutStub,
-        VIcon: layoutStub,
-        VMain: layoutStub,
-        VProgressCircular: true,
-        VRow: layoutStub,
-        VTextField: textFieldStub,
-      },
     },
   });
 }
 
 function passwordError(wrapper: VueWrapper) {
-  return wrapper
-    .find('input[placeholder="Enter your password"]')
-    .attributes("error-messages");
+  const error = wrapper.find('[data-slot="field-error"]');
+  return error.exists() ? error.text() : undefined;
 }
 
 function signInError(wrapper: VueWrapper) {
@@ -544,7 +514,9 @@ describe("guest join login", () => {
 
     await flushPromises();
     expect(wrapper.text()).toContain("Couldn't join the party");
-    expect(wrapper.get(".text-h6").text()).toBe("Couldn't join the party");
+    expect(wrapper.get("[data-slot='login-status-title']").text()).toBe(
+      "Couldn't join the party",
+    );
     expect(wrapper.text()).toContain("Invalid or expired join code");
     expect(wrapper.text()).not.toContain("Connection Failed");
     expect(sessionStorage.getItem("ma_pending_join_code")).toBeNull();
@@ -571,7 +543,9 @@ describe("guest join login", () => {
 
     await flushPromises();
     expect(wrapper.text()).toContain("Couldn't join the party");
-    expect(wrapper.get(".text-h6").text()).toBe("Couldn't join the party");
+    expect(wrapper.get("[data-slot='login-status-title']").text()).toBe(
+      "Couldn't join the party",
+    );
     expect(wrapper.text()).toContain(
       "Too many failed attempts. Please try again in 120 seconds.",
     );
@@ -1409,6 +1383,10 @@ describe("the sign-in method buttons", () => {
     return wrapper.findAll("button").find((b) => b.text() === "Sign In")!;
   }
 
+  function passwordLoading(wrapper: VueWrapper) {
+    return passwordButton(wrapper).attributes("aria-busy") ?? "false";
+  }
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -1500,7 +1478,7 @@ describe("the sign-in method buttons", () => {
     expect(ha.attributes("aria-busy")).toBeUndefined();
     expect(ha.find("[role=status]").exists()).toBe(false);
     expect(ha.attributes("disabled")).toBeDefined();
-    expect(passwordButton(wrapper).attributes("loading")).toBe("false");
+    expect(passwordLoading(wrapper)).toBe("false");
     expect(passwordButton(wrapper).attributes("disabled")).toBeDefined();
   });
 
@@ -1517,7 +1495,7 @@ describe("the sign-in method buttons", () => {
     await passwordButton(wrapper).trigger("click");
 
     const [ha] = methodButtons(wrapper);
-    expect(passwordButton(wrapper).attributes("loading")).toBe("true");
+    expect(passwordLoading(wrapper)).toBe("true");
     expect(ha.attributes("disabled")).toBeDefined();
     expect(ha.attributes("aria-busy")).toBeUndefined();
   });
