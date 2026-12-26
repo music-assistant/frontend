@@ -23,7 +23,10 @@ import {
 } from "vitest";
 import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import { HA_MAIN_WINDOW_NAME } from "@/helpers/embedded";
-import { takeReturnedLink } from "@/helpers/external_login";
+import {
+  type ExternalLoginAnswer,
+  takeReturnedLink,
+} from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
 import { buttonWithText } from "../components/login/helpers";
 import { signInMethod } from "../fixtures/sign_in_methods";
@@ -2448,6 +2451,126 @@ describe("the sign-in policy of the server", () => {
 
       expect(mocks.startAuthorization).not.toHaveBeenCalled();
       expect(wrapper.text()).toContain("Reconnecting");
+    });
+
+    describe("in the desktop app", () => {
+      const invoke = vi.fn();
+      let answer: PromiseWithResolvers<ExternalLoginAnswer | null>;
+
+      beforeEach(() => {
+        answer = Promise.withResolvers();
+        invoke.mockReset().mockImplementation((command: string) => {
+          if (command === "start_sign_in_listener") {
+            return Promise.resolve("http://127.0.0.1:50123/auth/callback");
+          }
+          return command === "wait_for_sign_in_return"
+            ? answer.promise
+            : Promise.resolve(null);
+        });
+        window.__TAURI__ = { core: { invoke } };
+        mockAutoLaunch();
+      });
+
+      afterEach(() => {
+        delete window.__TAURI__;
+      });
+
+      it("opens the system browser once and shows the normal page", async () => {
+        const wrapper = await openPage();
+        expect(wrapper.text()).toContain("Taking you to Pocket ID…");
+        await letTimePass();
+
+        const pagesOpened = () =>
+          invoke.mock.calls.filter(
+            ([command]) => command === "open_sign_in_page",
+          );
+        expect(pagesOpened()).toEqual([
+          ["open_sign_in_page", { url: authorizationUrl }],
+        ]);
+        expect(replaceLocation).not.toHaveBeenCalled();
+        expect(hasPasswordForm(wrapper)).toBe(true);
+        expect(wrapper.text()).toContain("Complete sign-in in your browser");
+        expect(
+          wrapper.getComponent(SignInMethodButton).attributes("disabled"),
+        ).toBeUndefined();
+
+        // nobody signed in for as long as the app listens
+        answer.resolve(null);
+        await flushPromises();
+        expect(wrapper.text()).not.toContain("Complete sign-in");
+        mocks.startAuthorization.mockClear();
+        await expectNothingOpens(wrapper);
+        expect(pagesOpened()).toHaveLength(1);
+      });
+
+      it("stays out of the browser when the user takes another way", async () => {
+        const start = Promise.withResolvers<AuthorizationStart>();
+        mocks.startAuthorization.mockReturnValue(start.promise);
+        const wrapper = await openPage();
+        await letTimePass();
+
+        await buttonWithText(wrapper, "Use another way to sign in")!.trigger(
+          "click",
+        );
+        start.resolve({
+          authorization_url: authorizationUrl,
+          state: "the-state",
+        });
+        await flushPromises();
+
+        const commands = invoke.mock.calls.map(([command]) => command);
+        expect(commands).toEqual([
+          "start_sign_in_listener",
+          "stop_sign_in_listener",
+        ]);
+        expect(pendingSignIns()).toEqual([]);
+        expect(hasPasswordForm(wrapper)).toBe(true);
+      });
+
+      it("shows why the sign-in was refused, as on a return to the page", async () => {
+        const wrapper = await openPage();
+        await letTimePass();
+
+        answer.resolve({
+          state: "the-state",
+          code: null,
+          error: "idp_refused",
+          error_description: "In English",
+        });
+        await letTimePass();
+
+        expect(signInError(wrapper)).toBe(
+          "The sign-in was cancelled or refused at the identity provider.",
+        );
+        expect(hasPasswordForm(wrapper)).toBe(true);
+      });
+
+      it("signs in with the code the browser returned with", async () => {
+        mocks.exchangeAuthCode.mockResolvedValue({
+          success: true,
+          access_token: "the-token",
+        });
+        mocks.authenticateWithToken.mockResolvedValue({ user: user() });
+        const wrapper = await openPage();
+        await letTimePass();
+
+        answer.resolve({
+          state: "the-state",
+          code: "the-code",
+          error: null,
+          error_description: null,
+        });
+        await letTimePass();
+
+        expect(mocks.exchangeAuthCode).toHaveBeenCalledExactlyOnceWith(
+          "the-state",
+          "the-code",
+          expect.any(String),
+        );
+        expect(wrapper.emitted("authenticated")).toEqual([
+          [{ token: "the-token", user: user() }],
+        ]);
+      });
     });
 
     it("opens nothing that isn't among the buttons", async () => {

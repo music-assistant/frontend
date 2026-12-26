@@ -32,6 +32,7 @@ function mountSignIn(
       canGoBack: false,
       authenticating: false,
       startedProviderId: null,
+      openInBrowser: false,
       passwordError: null,
       loginError: null,
       signInMethods: [],
