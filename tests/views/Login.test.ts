@@ -1636,13 +1636,15 @@ describe("a sign-in returned on a direct connection", () => {
   }
 
   function mockHomeAssistant() {
-    mocks.sendCommand.mockImplementation((command: string) =>
-      Promise.resolve(
-        command === "auth/providers"
-          ? [{ provider_id: "homeassistant", requires_redirect: true }]
-          : [],
-      ),
-    );
+    mockSignInOptions({
+      methods: [
+        signInMethod({
+          provider_id: "homeassistant",
+          provider_type: "homeassistant",
+          name: "Home Assistant",
+        }),
+      ],
+    });
     mocks.startAuthorization.mockResolvedValue({
       authorization_url: "https://ha.example.com/auth/authorize?state=x",
       state,
