@@ -1,23 +1,34 @@
 <template>
-  <v-img
-    loading="lazy"
-    :height="size || '100%'"
-    :width="size || '100%'"
-    aspect-ratio="1"
-    :src="imgData"
-    :alt="alt ?? item?.name ?? ''"
+  <div
+    class="media-item-thumb relative aspect-square overflow-hidden"
     :class="{ rounded: rounded }"
-    :style="imageStyle"
-    contain
-    :lazy-src="isDark ? imgCoverDark : imgCoverLight"
+    :style="containerStyle"
+    :role="altText ? 'img' : undefined"
+    :aria-label="altText || undefined"
   >
-    <div
-      v-if="placeholderIcon"
-      class="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground"
+    <MediaImage
+      class="absolute inset-0"
+      :src="imgData"
+      :alt="altText"
+      :placeholder-src="lazySrc"
+      fit="contain"
+      placeholder-class="blur-[4px]"
+      loading="lazy"
     >
-      <component :is="placeholderIcon" class="size-[45%]" aria-hidden="true" />
-    </div>
-  </v-img>
+      <template #placeholder>
+        <div
+          v-if="placeholderIcon"
+          class="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground"
+        >
+          <component
+            :is="placeholderIcon"
+            class="size-[45%]"
+            aria-hidden="true"
+          />
+        </div>
+      </template>
+    </MediaImage>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -32,6 +43,7 @@ import {
   imgCoverDark,
   imgCoverLight,
 } from "@/components/QualityDetailsBtn.vue";
+import MediaImage from "@/components/MediaImage.vue";
 import { getBrowseFolderIcon } from "@/helpers/browse_folder_icon";
 import { getMediaTypeIcon } from "@/helpers/media_type_icon";
 import { getImageThumbForItem } from "@/helpers/utils";
@@ -59,10 +71,19 @@ const props = withDefaults(defineProps<Props>(), {
   alt: undefined,
 });
 
-const imageStyle = computed(() => ({
+const sizeStyle = computed(() => {
+  const size = props.size?.toString().trim();
+  if (!size) return "100%";
+  return /^\d+(?:\.\d+)?$/.test(size) ? `${size}px` : size;
+});
+const containerStyle = computed(() => ({
+  width: sizeStyle.value,
+  height: sizeStyle.value,
   transform: `scale(${props.scale})`,
   transformOrigin: "bottom left",
 }));
+const altText = computed(() => props.alt ?? props.item?.name ?? "");
+const lazySrc = computed(() => (isDark.value ? imgCoverDark : imgCoverLight));
 
 function getThumbSize() {
   if (typeof props.size === "number") {
@@ -105,10 +126,3 @@ const placeholderIcon = computed(() => {
   return getMediaTypeIcon(mediaType);
 });
 </script>
-
-<style scoped>
-.v-avatar.v-avatar--density-default {
-  height: 100% !important;
-  width: 100% !important;
-}
-</style>

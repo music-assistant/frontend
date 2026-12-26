@@ -42,17 +42,13 @@ vi.mock("@/components/QualityDetailsBtn.vue", () => ({
 const COVER = "data:image/png;base64,iVBORw0KGgo=";
 const FALLBACK = "fallback.png";
 
-function mountThumb(item: MediaItemType | QueueItem, fallback?: string) {
+function mountThumb(
+  item: MediaItemType | QueueItem,
+  fallback?: string,
+  size: string | number = "100%",
+) {
   return mount(MediaItemThumb, {
-    props: { item, fallback },
-    global: {
-      stubs: {
-        VImg: {
-          props: ["src"],
-          template: '<div class="v-img" :data-src="src"><slot /></div>',
-        },
-      },
-    },
+    props: { item, fallback, size },
   });
 }
 
@@ -61,7 +57,14 @@ describe("MediaItemThumb", () => {
     const wrapper = mountThumb(album());
 
     expect(wrapper.findComponent(Disc3).exists()).toBe(true);
-    expect(wrapper.get(".v-img").attributes("data-src")).toBe("");
+    expect(wrapper.get(".media-item-thumb").attributes("role")).toBe("img");
+    expect(wrapper.get(".media-image__placeholder").attributes("src")).toBe(
+      "cover_light.png",
+    );
+    expect(wrapper.find(".media-item-thumb img[loading='lazy']").exists()).toBe(
+      true,
+    );
+    expect(wrapper.find(".media-item-thumb img[alt='']").exists()).toBe(true);
   });
 
   it("shows the icon of a queue item's media item", () => {
@@ -70,7 +73,7 @@ describe("MediaItemThumb", () => {
     expect(wrapper.findComponent(Music2).exists()).toBe(true);
   });
 
-  it("shows the artwork without an icon when there is some", () => {
+  it("shows the artwork without an icon when there is some", async () => {
     const wrapper = mountThumb(
       album({
         metadata: {
@@ -86,8 +89,51 @@ describe("MediaItemThumb", () => {
       }),
     );
 
-    expect(wrapper.get(".v-img").attributes("data-src")).toBe(COVER);
+    const image = wrapper.get(".media-image__image");
+    expect(image.attributes("src")).toBe(COVER);
+    expect(image.classes()).toContain("opacity-0");
+    await image.trigger("load");
+    expect(image.classes()).not.toContain("opacity-0");
+    expect(wrapper.find(".media-image__placeholder").exists()).toBe(false);
     expect(wrapper.findComponent(Disc3).exists()).toBe(false);
+  });
+
+  it("restores the loading cover when the artwork changes", async () => {
+    const wrapper = mountThumb(
+      album({
+        metadata: {
+          images: [
+            {
+              type: ImageType.THUMB,
+              path: COVER,
+              provider: "builtin",
+              remotely_accessible: true,
+            },
+          ],
+        },
+      }),
+    );
+    await wrapper.get(".media-image__image").trigger("load");
+
+    await wrapper.setProps({
+      item: album({
+        metadata: {
+          images: [
+            {
+              type: ImageType.THUMB,
+              path: FALLBACK,
+              provider: "builtin",
+              remotely_accessible: true,
+            },
+          ],
+        },
+      }),
+    });
+
+    const image = wrapper.get(".media-image__image");
+    expect(image.attributes("src")).toBe(FALLBACK);
+    expect(image.classes()).toContain("opacity-0");
+    expect(wrapper.find(".media-image__placeholder").exists()).toBe(true);
   });
 
   it("shows the folder icon for a folder", () => {
@@ -103,7 +149,26 @@ describe("MediaItemThumb", () => {
   it("prefers the given fallback image over the icon", () => {
     const wrapper = mountThumb(album(), FALLBACK);
 
-    expect(wrapper.get(".v-img").attributes("data-src")).toBe(FALLBACK);
+    expect(wrapper.get(".media-image__image").attributes("src")).toBe(FALLBACK);
     expect(wrapper.findComponent(Disc3).exists()).toBe(false);
+  });
+
+  it("keeps square sizing and rounded corners configurable", () => {
+    const wrapper = mount(MediaItemThumb, {
+      props: { item: album(), size: 50, rounded: false },
+    });
+    const thumb = wrapper.get(".media-item-thumb");
+
+    expect(thumb.classes()).toContain("aspect-square");
+    expect(thumb.classes()).not.toContain("rounded");
+    expect(thumb.attributes("style")).toContain("width: 50px");
+    expect(thumb.attributes("style")).toContain("height: 50px");
+
+    const stringSizedWrapper = mount(MediaItemThumb, {
+      props: { item: album(), size: "50" },
+    });
+    expect(
+      stringSizedWrapper.get(".media-item-thumb").attributes("style"),
+    ).toContain("width: 50px");
   });
 });
