@@ -2142,7 +2142,6 @@
         "error_oauth_failed": "Failed to authenticate with Home Assistant.",
         "error_sign_in_start_failed": "Couldn't start the sign-in. Please try again.",
         "sign_in_errors": {
-            "authentication_failed": "The sign-in could not be completed.",
             "https_external_url_required": "This sign-in only returns to an https address. An administrator has to set an External URL that starts with https in the web server settings.",
             "id_token_invalid": "The answer of the identity provider could not be verified. An administrator finds the reason in the Music Assistant log.",
             "idp_iss_mismatch": "The sign-in came back from another identity provider than it was started with. Please sign in again.",
