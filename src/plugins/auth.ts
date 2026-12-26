@@ -10,6 +10,7 @@ import {
   type GuestSessionKind,
   setGuestSessionEnded,
 } from "@/helpers/guest_session";
+import { preventAutoLaunch } from "@/helpers/login_page";
 import type { ConnectionIdentity } from "@/helpers/connection_identity";
 import { api } from "./api";
 import { Scope, type User } from "./api/interfaces";
@@ -290,6 +291,9 @@ export class AuthManager {
    * Logout current user
    */
   async logout(): Promise<void> {
+    // a method that opens by itself would sign the user right back in
+    preventAutoLaunch();
+
     if (this.isGuestAccessSession()) {
       this.leaveGuestSession();
       return;

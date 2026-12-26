@@ -8,9 +8,12 @@ vi.mock("vue-i18n", async (importOriginal) => ({
   useI18n: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
 
-function mountProgress(step: "auto-connect" | "connecting" | "reconnecting") {
+function mountProgress(
+  step: InstanceType<typeof LoginProgress>["$props"]["step"],
+  statusMessage = "Checking local server...",
+) {
   return mount(LoginProgress, {
-    props: { step, statusMessage: "Checking local server..." },
+    props: { step, statusMessage },
     global: withFallbackTexts,
   });
 }
@@ -29,6 +32,19 @@ describe("LoginProgress", () => {
     expect(wrapper.text()).toContain("Connecting...");
     expect(wrapper.text()).toContain("Checking local server...");
     await buttonWithText(wrapper, "Cancel")!.trigger("click");
+
+    expect(wrapper.emitted("cancel")).toHaveLength(1);
+  });
+
+  it("says where the browser is going, with a way out", async () => {
+    const wrapper = mountProgress("auto-launch", "Taking you to Pocket ID…");
+
+    expect(wrapper.get("[data-slot=login-status-title]").text()).toBe(
+      "Taking you to Pocket ID…",
+    );
+    await buttonWithText(wrapper, "Use another way to sign in")!.trigger(
+      "click",
+    );
 
     expect(wrapper.emitted("cancel")).toHaveLength(1);
   });

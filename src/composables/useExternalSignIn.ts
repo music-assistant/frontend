@@ -32,6 +32,8 @@ export interface ExternalAuthorizationOptions {
   redirectTarget?: "server" | "app";
   // links the account to the signed-in user instead of signing a user in
   purpose?: "link";
+  // keeps the browser on this page once it is aborted
+  signal?: AbortSignal;
 }
 
 /** What the login page shares with its external sign-ins. */
@@ -80,7 +82,7 @@ export function canReturnToRemoteApp(provider?: AuthProvider): boolean {
  */
 export async function openIdentityProvider(
   providerId: string,
-  { redirectTarget, purpose }: ExternalAuthorizationOptions = {},
+  { redirectTarget, purpose, signal }: ExternalAuthorizationOptions = {},
 ): Promise<void> {
   const verifier = redirectTarget ? createCodeVerifier() : undefined;
   const response = await api.startAuthorization(
@@ -97,6 +99,7 @@ export async function openIdentityProvider(
         }
       : undefined,
   );
+  if (signal?.aborted) return;
 
   const authorizationUrl = response.authorization_url;
   if (!isWebUrl(authorizationUrl)) {
@@ -143,6 +146,10 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
   const router = useRouter();
 
   const authProviders = ref<AuthProvider[]>([]);
+  // whether everyone can sign in with a password; administrators always can
+  const passwordEnabled = ref(true);
+  // the method the login page opens by itself, null for none
+  const autoLaunchProviderId = ref<string | null>(null);
   // Without a return to the remote app it returns to the server itself, which a
   // remote connection can only reach through the server's External URL.
   const hasHomeAssistantAuth = computed(
@@ -164,9 +171,27 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
   );
   // the provider_id of the method being signed in with, from its start on
   const startedProviderId = ref<string | null>(null);
+  let startedSignIn: AbortController | undefined;
 
-  /** Load the sign-in methods of the connected server into authProviders. */
+  /**
+   * Load the sign-in methods of the connected server into authProviders, and
+   * what the login page does with them.
+   */
   const fetchAuthProviders = async () => {
+    try {
+      const options = await api.getSignInOptions({ suppressGlobalError: true });
+      authProviders.value = options.methods.filter(
+        (method) => method.available,
+      ) as AuthProvider[];
+      passwordEnabled.value = options.password_enabled;
+      autoLaunchProviderId.value = options.auto_launch_provider_id;
+      return;
+    } catch {
+      // a server without a sign-in policy doesn't know the command
+      passwordEnabled.value = true;
+      autoLaunchProviderId.value = null;
+    }
+
     try {
       // First, check if server info has auth provider hints
       const serverInfo = api.serverInfo.value;
@@ -206,18 +231,32 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     isAuthenticating.value = true;
     startedProviderId.value = providerId;
     loginError.value = null;
+    const { signal } = (startedSignIn = new AbortController());
 
     try {
       await openIdentityProvider(providerId, {
         redirectTarget: getRedirectTarget(providerId),
+        signal,
       });
     } catch (error) {
+      if (signal.aborted) return;
       console.error(`[Login] Failed to start sign-in ${providerId}:`, error);
       loginError.value =
         error instanceof Error ? error.message : startErrorMessage(providerId);
       isAuthenticating.value = false;
       startedProviderId.value = null;
     }
+  };
+
+  /** Stop a started sign-in for as long as the browser is still on this page. */
+  const cancelExternalLogin = () => {
+    if (!startedSignIn) return;
+    startedSignIn.abort();
+    startedSignIn = undefined;
+    // the browser can already be on its way to the identity provider
+    window.stop();
+    isAuthenticating.value = false;
+    startedProviderId.value = null;
   };
 
   /**
@@ -279,20 +318,29 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
       }
       const { user } = await api.authenticateWithToken(exchange.access_token);
       options.onAuthenticated({ token: exchange.access_token, user });
+      restorePage();
     } catch (error) {
+      // first, as the address says which login page to show
+      restorePage();
       await options.onRefused(error);
     }
-    // the callback page of the remote app already returned to that path
-    if (!remoteId) restoreReturnPath(returnPath);
+
+    function restorePage() {
+      // the callback page of the remote app already returned to that path
+      if (!remoteId) restoreReturnPath(returnPath);
+    }
   };
 
   return {
     authProviders,
     hasHomeAssistantAuth,
     signInMethods,
+    passwordEnabled,
+    autoLaunchProviderId,
     startedProviderId,
     fetchAuthProviders,
     startExternalLogin,
+    cancelExternalLogin,
     setLinkAside,
     completeExternalLogin,
   };

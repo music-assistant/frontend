@@ -9,7 +9,7 @@
     </Badge>
   </div>
 
-  <div class="mb-6 flex flex-col gap-4">
+  <div v-if="showPasswordForm" class="mb-6 flex flex-col gap-4">
     <LoginTextField
       ref="usernameField"
       v-model="username"
@@ -60,6 +60,7 @@
 
   <!-- Sign In Button -->
   <Button
+    v-if="showPasswordForm"
     type="button"
     class="mb-6 flex h-13 w-full rounded-lg text-lg tracking-[0.0892857143em] max-[500px]:text-[0.9375rem]"
     :loading="authenticating && !startedProviderId"
@@ -134,6 +135,8 @@ defineProps<{
   /** Why a sign-in with a method failed. */
   loginError: string | null;
   signInMethods: AuthProvider[];
+  /** Offers to sign in with a username and password. */
+  showPasswordForm: boolean;
 }>();
 
 const emit = defineEmits<{

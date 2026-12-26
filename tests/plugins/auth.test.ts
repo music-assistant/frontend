@@ -1,3 +1,4 @@
+import { isAutoLaunchAllowed } from "@/helpers/login_page";
 import { Scope, UserRole } from "@/plugins/api/interfaces";
 import { AuthManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
@@ -235,6 +236,9 @@ describe("AuthManager guest sessions", () => {
       .mockImplementation(() => {});
 
     await authManager.logout();
+
+    // signing out is not followed by a sign-in that opens by itself
+    expect(isAutoLaunchAllowed()).toBe(false);
 
     expect(window.location.hash).toBe("#/discover");
     expect(window.location.search).toContain("remote_id=REMOTE");

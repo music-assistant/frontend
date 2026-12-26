@@ -6,16 +6,16 @@
         :class="step === 'reconnecting' ? 'text-warning' : 'text-primary'"
       />
     </template>
-    <p class="text-sm text-muted-foreground">{{ message }}</p>
+    <p v-if="message" class="text-sm text-muted-foreground">{{ message }}</p>
   </LoginStatus>
   <Button
-    v-if="step === 'connecting'"
+    v-if="cancelLabel"
     type="button"
     variant="ghost"
     class="w-full tracking-[0.0892857143em] uppercase"
     @click="emit('cancel')"
   >
-    {{ $t("login.cancel", "Cancel") }}
+    {{ cancelLabel }}
   </Button>
 </template>
 
@@ -28,7 +28,10 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 const props = defineProps<{
-  step: Extract<Step, "auto-connect" | "connecting" | "reconnecting">;
+  step: Extract<
+    Step,
+    "auto-connect" | "connecting" | "auto-launch" | "reconnecting"
+  >;
   /** What the page is doing right now; a reconnect has a text of its own. */
   statusMessage: string;
 }>();
@@ -44,15 +47,26 @@ const title = computed(() => {
   if (props.step === "reconnecting") {
     return t("login.reconnecting", "Reconnecting");
   }
+  // where the browser is going is all there is to say
+  if (props.step === "auto-launch") return props.statusMessage;
   return undefined;
 });
 
-const message = computed(() =>
-  props.step === "reconnecting"
-    ? t(
-        "login.reconnecting_message",
-        "Attempting to reconnect to the server...",
-      )
-    : props.statusMessage,
-);
+const message = computed(() => {
+  if (props.step === "reconnecting") {
+    return t(
+      "login.reconnecting_message",
+      "Attempting to reconnect to the server...",
+    );
+  }
+  return props.step === "auto-launch" ? undefined : props.statusMessage;
+});
+
+const cancelLabel = computed(() => {
+  if (props.step === "connecting") return t("login.cancel", "Cancel");
+  if (props.step === "auto-launch") {
+    return t("login.use_another_way", "Use another way to sign in");
+  }
+  return undefined;
+});
 </script>

@@ -1,6 +1,11 @@
 import Login from "@/views/Login.vue";
 import type { MusicAssistantApi } from "@/plugins/api";
-import { UserRole } from "@/plugins/api/interfaces";
+import {
+  type AuthorizationStart,
+  type SignInMethod,
+  type SignInOptions,
+  UserRole,
+} from "@/plugins/api/interfaces";
 import {
   enableAutoUnmount,
   flushPromises,
@@ -20,6 +25,7 @@ import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import { HA_MAIN_WINDOW_NAME } from "@/helpers/embedded";
 import { takeReturnedLink } from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
+import { buttonWithText } from "../components/login/helpers";
 import { user } from "../fixtures/user";
 
 const mocks = vi.hoisted(() => ({
@@ -34,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   endRejectedGuestSession: vi.fn(),
   exchangeAuthCode: vi.fn<MusicAssistantApi["exchangeAuthCode"]>(),
   getCurrentUserInfo: vi.fn<MusicAssistantApi["getCurrentUserInfo"]>(),
+  getSignInOptions: vi.fn<MusicAssistantApi["getSignInOptions"]>(),
   getPersistentToken: vi.fn(),
   getToken: vi.fn(),
   getStoredRemoteId: vi.fn(),
@@ -81,6 +88,7 @@ vi.mock("@/plugins/api", async () => {
       disconnect: mocks.apiDisconnect,
       exchangeAuthCode: mocks.exchangeAuthCode,
       getCurrentUserInfo: mocks.getCurrentUserInfo,
+      getSignInOptions: mocks.getSignInOptions,
       sendCommand: mocks.sendCommand,
       serverInfo: mocks.serverInfo,
       startAuthorization: mocks.startAuthorization,
@@ -281,6 +289,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
   mocks.apiState.value = "disconnected";
+  // the server of most tests doesn't know the sign-in policy
+  mocks.getSignInOptions.mockRejectedValue(new Error("Invalid command"));
   mocks.routerReplace.mockResolvedValue(undefined);
   vi.stubGlobal("WebSocket", WebSocketMock);
   mocks.clearAuth.mockImplementation(() => {
@@ -2212,6 +2222,311 @@ describe("credentials field input behavior", () => {
       autocapitalize: "none",
       autocorrect: "off",
       spellcheck: "false",
+    });
+  });
+});
+
+describe("the sign-in policy of the server", () => {
+  const remoteId = "ABCDEFGH1234512345ABCDEFGH";
+  const portal = "https://app.music-assistant.io";
+  const authorizationUrl = "https://id.example.com/authorize";
+  const pocketId: SignInMethod = {
+    provider_id: "oidc--1",
+    provider_type: "oidc",
+    name: "Pocket ID",
+    icon: "pocket-id",
+    requires_redirect: true,
+    available: true,
+    unavailable_reason: null,
+    supports_remote_app: true,
+  };
+  let replaceLocation: MockInstance<Location["replace"]>;
+
+  function mockPolicy(options: Partial<SignInOptions> = {}) {
+    mocks.getSignInOptions.mockResolvedValue({
+      methods: [pocketId],
+      password_enabled: true,
+      auto_launch_provider_id: null,
+      ...options,
+    });
+  }
+
+  function mockAutoLaunch(method: Partial<SignInMethod> = {}) {
+    mockPolicy({
+      methods: [{ ...pocketId, ...method }],
+      auto_launch_provider_id: "oidc--1",
+    });
+  }
+
+  async function openPage(query = "", origin?: string) {
+    setLocation(query, origin);
+    const wrapper = mountLogin();
+    await flushPromises();
+    return wrapper;
+  }
+
+  async function letTimePass() {
+    await vi.advanceTimersByTimeAsync(5000);
+    await flushPromises();
+  }
+
+  function hasPasswordForm(wrapper: VueWrapper) {
+    return wrapper.find('input[autocomplete="username"]').exists();
+  }
+
+  async function expectNothingOpens(wrapper: VueWrapper) {
+    expect(wrapper.text()).toContain("Sign in with Pocket ID");
+    await letTimePass();
+    expect(mocks.startAuthorization).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain("Sign in with Pocket ID");
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("stop", vi.fn());
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    replaceLocation = vi
+      .spyOn(window.location, "replace")
+      .mockImplementation(() => {});
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: authorizationUrl,
+      state: "the-state",
+    });
+    mockHostedFrontend();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe("with password sign-in off", () => {
+    it("shows only the buttons of the methods", async () => {
+      mockPolicy({ password_enabled: false });
+
+      const wrapper = await openPage();
+
+      expect(wrapper.text()).toContain("Sign in with Pocket ID");
+      expect(hasPasswordForm(wrapper)).toBe(false);
+    });
+
+    it("shows the form for ?local=1, which stays in the address", async () => {
+      mockPolicy({ password_enabled: false });
+
+      const wrapper = await openPage("?local=1");
+
+      expect(hasPasswordForm(wrapper)).toBe(true);
+      expect(wrapper.text()).toContain("Sign in with Pocket ID");
+      expect(window.location.search).toBe("?local=1");
+    });
+
+    it("shows the form when no method is available", async () => {
+      mockPolicy({
+        methods: [{ ...pocketId, available: false }],
+        password_enabled: false,
+      });
+
+      const wrapper = await openPage();
+
+      expect(hasPasswordForm(wrapper)).toBe(true);
+      expect(wrapper.text()).not.toContain("Sign in with Pocket ID");
+    });
+
+    it("keeps the form when a sign-in started from ?local=1 is refused", async () => {
+      mockPolicy({ password_enabled: false });
+      sessionStorage.setItem(
+        "ma.external_login.the-state",
+        JSON.stringify({
+          verifier: "v",
+          returnPath: "/?local=1#/albums",
+          createdAt: Date.now(),
+        }),
+      );
+
+      const wrapper = await openPage("?error=idp_refused&state=the-state");
+
+      expect(signInError(wrapper)).toBeDefined();
+      expect(hasPasswordForm(wrapper)).toBe(true);
+    });
+
+    it("joins a party without asking for anything", async () => {
+      mockPolicy({
+        password_enabled: false,
+        auto_launch_provider_id: "oidc--1",
+      });
+
+      const wrapper = await openPage("?join=abcd1234");
+
+      expect(wrapper.emitted("authenticated")).toHaveLength(1);
+      expect(mocks.getSignInOptions).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("with a method that opens by itself", () => {
+    it("says where it goes and starts the sign-in after a moment", async () => {
+      mockAutoLaunch();
+
+      const wrapper = await openPage();
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(wrapper.text()).toContain("Taking you to Pocket ID…");
+      expect(mocks.startAuthorization).not.toHaveBeenCalled();
+      await letTimePass();
+      expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+        "oidc--1",
+        "http://localhost:3000/",
+        { code_challenge: expect.any(String), redirect_target: "server" },
+      );
+      expect(replaceLocation).toHaveBeenCalledWith(authorizationUrl);
+      expect(wrapper.text()).toContain("Taking you to Pocket ID…");
+    });
+
+    it("does so once per tab", async () => {
+      mockAutoLaunch();
+      const first = await openPage();
+      await letTimePass();
+      first.unmount();
+      mocks.startAuthorization.mockClear();
+
+      await expectNothingOpens(await openPage());
+    });
+
+    it("stops on request and shows the normal page", async () => {
+      mockAutoLaunch();
+      const wrapper = await openPage();
+
+      await buttonWithText(wrapper, "Use another way to sign in")!.trigger(
+        "click",
+      );
+
+      expect(hasPasswordForm(wrapper)).toBe(true);
+      await expectNothingOpens(wrapper);
+    });
+
+    it("stops on request while the server is still starting it", async () => {
+      mockAutoLaunch();
+      const answer = Promise.withResolvers<AuthorizationStart>();
+      mocks.startAuthorization.mockReturnValue(answer.promise);
+      const wrapper = await openPage();
+      await letTimePass();
+
+      await buttonWithText(wrapper, "Use another way to sign in")!.trigger(
+        "click",
+      );
+      answer.resolve({ authorization_url: authorizationUrl });
+      await flushPromises();
+
+      expect(replaceLocation).not.toHaveBeenCalled();
+      expect(hasPasswordForm(wrapper)).toBe(true);
+      const method = wrapper.getComponent(SignInMethodButton);
+      expect(method.attributes("disabled")).toBeUndefined();
+    });
+
+    it("shows why it could not be started", async () => {
+      mockAutoLaunch();
+      mocks.startAuthorization.mockResolvedValue({
+        authorization_url: null,
+        error: "Not available",
+      });
+
+      const wrapper = await openPage();
+      await letTimePass();
+
+      expect(signInError(wrapper)).toBe("Not available");
+    });
+
+    it("does not start it once the connection dropped", async () => {
+      mockAutoLaunch();
+      const wrapper = await openPage();
+
+      mocks.apiState.value = "reconnecting";
+      await letTimePass();
+
+      expect(mocks.startAuthorization).not.toHaveBeenCalled();
+      expect(wrapper.text()).toContain("Reconnecting");
+    });
+
+    it("opens nothing that isn't among the buttons", async () => {
+      mockPolicy({ auto_launch_provider_id: "oidc--gone" });
+
+      await expectNothingOpens(await openPage());
+    });
+
+    it("opens nothing with ?local=1", async () => {
+      mockAutoLaunch();
+
+      await expectNothingOpens(await openPage("?local=1"));
+    });
+
+    it("opens nothing on Home Assistant ingress", async () => {
+      mockAutoLaunch();
+
+      await expectNothingOpens(await openPage("hassio_ingress/server/"));
+    });
+
+    it("opens nothing for a dashboard code", async () => {
+      mockAutoLaunch();
+      mockStandaloneFrontend();
+      localStorage.setItem("mass_server_address", "http://localhost:3000");
+
+      await expectNothingOpens(await openPage("?dashboard=abcd1234"));
+    });
+
+    it.each([
+      "?error=idp_refused&state=unknown",
+      "?code=the-code&state=unknown",
+      "?error=access_denied",
+    ])("opens nothing after a sign-in returned with %s", async (query) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      mockAutoLaunch();
+
+      await expectNothingOpens(await openPage(query));
+    });
+
+    it("signs in with the stored token instead", async () => {
+      mockAutoLaunch();
+      localStorage.setItem("ma_access_token", "stored-token");
+
+      const wrapper = await openPage();
+      await letTimePass();
+
+      expect(wrapper.emitted("authenticated")).toHaveLength(1);
+      expect(mocks.startAuthorization).not.toHaveBeenCalled();
+    });
+
+    it("opens a method that can return to the remote app over Remote Access", async () => {
+      mockAutoLaunch();
+
+      const wrapper = await openPage(`?remote_id=${remoteId}`, portal);
+
+      expect(wrapper.text()).toContain("Taking you to Pocket ID…");
+      await letTimePass();
+      expect(mocks.startAuthorization).toHaveBeenCalledOnce();
+    });
+
+    it("leaves a method that can't return to the remote app to its button", async () => {
+      // Home Assistant still has a button then, through the External URL
+      mockPolicy({
+        methods: [
+          {
+            ...pocketId,
+            provider_id: "homeassistant",
+            name: "Home Assistant",
+            supports_remote_app: false,
+          },
+        ],
+        auto_launch_provider_id: "homeassistant",
+      });
+      mocks.serverInfo.value = {
+        homeassistant_addon: false,
+        server_id: "server-id",
+        external_url: "https://music.example.com",
+      };
+
+      const wrapper = await openPage(`?remote_id=${remoteId}`, portal);
+      await letTimePass();
+
+      expect(wrapper.text()).toContain("Sign in with Home Assistant");
+      expect(mocks.startAuthorization).not.toHaveBeenCalled();
     });
   });
 });

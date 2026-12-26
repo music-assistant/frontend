@@ -7,6 +7,7 @@ import { computed, ref } from "vue";
 export type Step =
   | "auto-connect"
   | "select-mode"
+  | "auto-launch"
   | "login"
   | "connecting"
   | "reconnecting"

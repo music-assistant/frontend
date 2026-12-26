@@ -75,6 +75,7 @@ import {
   createRemoteConnectionIdentity,
 } from "@/helpers/connection_identity";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
+import { FULL_LOGIN_PARAM } from "@/helpers/login_page";
 import { shouldOpenWelcome } from "@/helpers/onboarding_access";
 import {
   isMediaSessionDisabled,
@@ -337,11 +338,13 @@ async function migrateLocalStorageToUserPreferences() {
 const completeInitialization = async (signedInUser?: User) => {
   // Read the onboarding request before anything can return early: the server's
   // setup flow appends ?onboard=true, and dropping it right away keeps a reload
-  // from sending the user back into the wizard.
+  // from sending the user back into the wizard. The request for the complete
+  // login page has served its purpose too.
   const urlParams = new URLSearchParams(window.location.search);
   const onboardRequested = urlParams.get("onboard") === "true";
-  if (onboardRequested) {
+  if (onboardRequested || urlParams.has(FULL_LOGIN_PARAM)) {
     urlParams.delete("onboard");
+    urlParams.delete(FULL_LOGIN_PARAM);
     const cleanUrl =
       window.location.pathname +
       (urlParams.toString() ? "?" + urlParams.toString() : "") +

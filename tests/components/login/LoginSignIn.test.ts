@@ -1,4 +1,6 @@
 import LoginSignIn from "@/components/login/LoginSignIn.vue";
+import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
+import { AuthProviderType } from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonWithText, withFallbackTexts } from "./helpers";
@@ -33,6 +35,7 @@ function mountSignIn(
       passwordError: null,
       loginError: null,
       signInMethods: [],
+      showPasswordForm: true,
       ...props,
     },
     global: withFallbackTexts,
@@ -112,6 +115,28 @@ describe("LoginSignIn", () => {
     comeIntoView();
 
     expect(document.activeElement).toBe(username);
+  });
+
+  it("leaves out the password form and keeps the reason and the methods", () => {
+    const wrapper = mountSignIn({
+      showPasswordForm: false,
+      loginError: "Not allowed",
+      signInMethods: [
+        {
+          provider_id: "oidc--1",
+          provider_type: AuthProviderType.OIDC,
+          requires_redirect: true,
+          name: "Pocket ID",
+        },
+      ],
+    });
+
+    expect(wrapper.find("input").exists()).toBe(false);
+    expect(buttonWithText(wrapper, "Sign In")).toBeUndefined();
+    expect(wrapper.get('[data-testid="sign-in-error"]').text()).toBe(
+      "Not allowed",
+    );
+    expect(wrapper.findAllComponents(SignInMethodButton)).toHaveLength(1);
   });
 
   it("goes back only where another server is on offer", async () => {
