@@ -1,10 +1,12 @@
 import {
   canReturnExternalLogin,
   getExternalLoginReturnPath,
+  keepReturnedLink,
   listenForExternalLogin,
   type PendingExternalLogin,
   savePendingExternalLogin,
   takeExternalLoginReturn,
+  takeReturnedLink,
 } from "./external_login";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -111,6 +113,16 @@ describe("takeExternalLoginReturn", () => {
     expect(window.location.search).toBe("");
   });
 
+  it("returns a sign-in on a direct connection, which has no remote ID", () => {
+    savePendingExternalLogin(STATE, pending({ remoteId: undefined }));
+    setLocation(`/?code=the-code&state=${STATE}`);
+
+    const result = takeExternalLoginReturn();
+
+    expect(result).toMatchObject({ code: "the-code" });
+    expect(result!.pending.remoteId).toBeUndefined();
+  });
+
   it("uses the localStorage mirror for a sign-in from another tab", () => {
     localStorage.setItem(KEY, JSON.stringify(pending()));
     setLocation(`/?code=the-code&state=${STATE}`);
@@ -142,6 +154,20 @@ describe("takeExternalLoginReturn", () => {
 
     expect(takeExternalLoginReturn()).toBeNull();
     expect(window.location.search).toBe("?code=legacy-token");
+  });
+});
+
+describe("takeReturnedLink", () => {
+  it("returns the link that was kept, once", () => {
+    const result = {
+      state: STATE,
+      pending: pending({ purpose: "link" }),
+      code: "the-code",
+    };
+    keepReturnedLink(result);
+
+    expect(takeReturnedLink()).toEqual(result);
+    expect(takeReturnedLink()).toBeNull();
   });
 });
 

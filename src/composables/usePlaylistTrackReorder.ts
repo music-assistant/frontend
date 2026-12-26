@@ -236,6 +236,7 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
   // virtualized; the page scrolls, not the virtual scroller itself
   const scrollRowSlotIntoView = (list: HTMLElement, index: number) => {
     const slot = document.createElement("div");
+    slot.dataset.reorderSlot = "";
     slot.style.cssText = `position:absolute;left:0;right:0;top:${index * rowHeight}px;height:${rowHeight}px`;
     list.append(slot);
     slot.scrollIntoView({ block: "nearest" });

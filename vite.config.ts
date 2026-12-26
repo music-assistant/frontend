@@ -1,19 +1,15 @@
 import VueI18nPlugin from "@intlify/unplugin-vue-i18n/vite";
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
+import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import path from "path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
 import webfontDownload from "vite-plugin-webfont-dl";
-
-// Vitest's module runner gets each module's AST from Rust as one string, and
-// every locale compiled into one messages module passes V8's string length
-// limit, so tests load only the locales they switch to.
-const TRANSLATIONS = process.env.VITEST
-  ? "./src/translations/{en,de,sk_SK,sr_Latn}.json"
-  : "./src/translations/**";
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -70,8 +66,9 @@ export default defineConfig({
       },
     }),
     VueI18nPlugin({
-      include: [path.resolve(__dirname, TRANSLATIONS)],
+      include: [path.resolve(__dirname, "./src/translations/**")],
     }),
+    compressAssets(),
   ],
   define: { "process.env": {} },
   resolve: {
@@ -129,3 +126,36 @@ export default defineConfig({
     },
   },
 });
+
+/**
+ * Write a gzip copy next to every text file in the assets folder.
+ *
+ * The server picks `<file>.gz` by itself for a browser that accepts gzip.
+ */
+function compressAssets(): Plugin {
+  const compressible = /^assets\/.*\.(js|css|svg)$/;
+  // below this a compressed file saves no network packet
+  const minBytes = 1400;
+  return {
+    name: "compress-assets",
+    apply: "build",
+    writeBundle: {
+      order: "post",
+      async handler({ dir }, bundle) {
+        const files = Object.keys(bundle)
+          .filter((fileName) => compressible.test(fileName))
+          .map((fileName) => path.join(dir!, fileName));
+        await Promise.all(
+          files.map(async (file) => {
+            const content = await readFile(file);
+            if (content.length < minBytes) return;
+            await writeFile(
+              `${file}.gz`,
+              await promisify(gzip)(content, { level: 9 }),
+            );
+          }),
+        );
+      },
+    },
+  };
+}

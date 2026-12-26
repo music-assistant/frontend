@@ -7,7 +7,7 @@
     :title="title"
     @search="setSearchQuery"
     @filter-label="setLabelFilter"
-    @add="openCatalog"
+    @add="addProvider"
     @toggle-view-mode="providersViewMode.toggleViewMode()"
   >
     <template #row="{ item }">
@@ -51,6 +51,12 @@
     :can-change-owner="managesAllSources()"
     @saved="loadItems"
   />
+
+  <AddProviderDialog
+    v-if="!isCatalogType(type)"
+    v-model:show="showAddDialog"
+    :provider-type="type"
+  />
 </template>
 
 <script setup lang="ts">
@@ -63,7 +69,7 @@ import { useBackgroundTasks } from "@/composables/background-tasks/useBackground
 import { useProviderAccess } from "@/composables/settings/providers/useProviderAccess";
 import { useProviderSources } from "@/composables/settings/providers/useProviderSources";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
-import { getCatalogRoute } from "@/helpers/provider_catalog";
+import { getCatalogRoute, isCatalogType } from "@/helpers/provider_catalog";
 import {
   getProviderStatusTranslationKey,
   isCommunityProvider,
@@ -82,10 +88,15 @@ import {
 import { getProviderLabels, getShownLabels } from "@/helpers/provider_labels";
 import { getProviderSettingsMenuItems } from "@/helpers/provider_settings_actions";
 import { api } from "@/plugins/api";
-import { type ProviderConfig, ProviderStatus } from "@/plugins/api/interfaces";
+import {
+  type ProviderConfig,
+  ProviderStatus,
+  type ProviderType,
+} from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
-import { computed, inject } from "vue";
+import AddProviderDialog from "@/views/settings/AddProviderDialog.vue";
+import { computed, inject, ref } from "vue";
 import { useRouter } from "vue-router";
 
 /**
@@ -94,7 +105,7 @@ import { useRouter } from "vue-router";
  */
 const props = defineProps<{
   // the list type, as providerListType gives it
-  type: string;
+  type: ProviderType;
   // in place of the name the Marketplace gives the type
   title?: string;
 }>();
@@ -199,8 +210,15 @@ const {
   openAccessDialog,
 } = useProviderAccess({ managesAllSources, canOwnSources });
 
-// the Catalog opens on the type of the list and only offers what the viewer may add
-const openCatalog = function () {
+const showAddDialog = ref(false);
+
+// the Catalog opens on the type of the list and only offers what the viewer may
+// add; a type it does not offer is added from a dialog
+const addProvider = function () {
+  if (!isCatalogType(props.type)) {
+    showAddDialog.value = true;
+    return;
+  }
   void router.push(getCatalogRoute(props.type));
 };
 

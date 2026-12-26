@@ -46,67 +46,61 @@
     <div
       :class="[
         'flex shrink-0 items-center gap-1.5 border-b py-2.5',
-        sourcesPickable && 'pr-4',
+        hasFixedControls && 'pr-4',
       ]"
     >
-      <!-- only the chips scroll, so the sources picker stays in view on a phone -->
+      <!-- only the chips scroll, so the buttons after them stay in view on a phone -->
       <div
         :class="[
           'flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-4',
-          sourcesPickable
+          hasFixedControls
             ? 'pr-6 [mask-image:linear-gradient(to_left,transparent,black_24px)]'
             : 'pr-4',
         ]"
       >
-        <button
-          type="button"
+        <CommandCenterChip
           tabindex="-1"
-          class="command-center-chip"
-          :data-active="!selectedMediaTypes.length && !pagesOnly"
-          @mousedown.prevent
+          :active="!selectedMediaTypes.length && !pagesOnly"
           @click="selectAllScope"
         >
           {{ $t("searchtype_all") }}
-        </button>
+        </CommandCenterChip>
         <template v-for="mediaType in SEARCHABLE_MEDIA_TYPES" :key="mediaType">
-          <button
-            type="button"
+          <CommandCenterChip
             tabindex="-1"
-            class="command-center-chip"
-            :data-active="
-              selectedMediaTypes[0] === mediaType && !selectedArtistType
-            "
-            @mousedown.prevent
+            :active="selectedMediaTypes[0] === mediaType && !selectedArtistType"
             @click="toggleMediaType(mediaType)"
           >
             {{ $t(mediaType + "s") }}
-          </button>
+          </CommandCenterChip>
           <template v-if="mediaType === MediaType.ARTIST">
-            <button
+            <CommandCenterChip
               v-for="artistType in supportedAudiobookArtistTypes"
               :key="artistType"
-              type="button"
               tabindex="-1"
-              class="command-center-chip"
-              :data-active="selectedArtistType === artistType"
-              @mousedown.prevent
+              :active="selectedArtistType === artistType"
               @click="toggleArtistType(artistType)"
             >
               {{ $t(artistType + "s") }}
-            </button>
+            </CommandCenterChip>
           </template>
         </template>
-        <button
-          type="button"
+        <CommandCenterChip
           tabindex="-1"
-          class="command-center-chip"
-          :data-active="pagesOnly"
-          @mousedown.prevent
+          :active="pagesOnly"
           @click="togglePagesOnly"
         >
           {{ $t("pages") }}
-        </button>
+        </CommandCenterChip>
       </div>
+      <AiSearchButton
+        v-if="aiSearchOffered"
+        :engine-name="aiEngineName"
+        :loading="aiRequesting"
+        :disabled="!queryActive"
+        :icon-only="mobileLayout"
+        @click="onAiButton($event, searchWithAi)"
+      />
       <DropdownMenu v-if="sourcesPickable">
         <DropdownMenuTrigger as-child>
           <Button
@@ -160,6 +154,16 @@
       "
       @scroll.passive="onListScroll"
     >
+      <AiSearchLine
+        v-if="aiLine"
+        :line="aiLine"
+        @search-suggestion="
+          (suggestion, event) =>
+            onAiButton(event, () => searchSuggestion(suggestion))
+        "
+        @search-typed-text="onAiButton($event, searchTypedText)"
+      />
+
       <CommandGroup
         v-if="recentResults.length"
         :heading="$t('recent_searches')"
@@ -333,6 +337,21 @@
       >
         {{ statusNote }}
       </p>
+
+      <!-- the list would open its highlighted row on an enter meant for this button -->
+      <div
+        v-if="showAiHint"
+        data-testid="ai-search-hint"
+        class="text-muted-foreground flex flex-wrap items-center justify-center gap-x-1.5 px-4 py-3 text-sm"
+        @keydown.enter.stop
+      >
+        {{ $t("ai_search_hint") }}
+        <AiSearchButton
+          :engine-name="aiEngineName"
+          :loading="aiRequesting"
+          @click="onAiButton($event, searchWithAi)"
+        />
+      </div>
     </CommandList>
 
     <div
@@ -360,6 +379,9 @@
 </template>
 
 <script setup lang="ts">
+import AiSearchButton from "@/components/AiSearchButton.vue";
+import AiSearchLine from "@/components/AiSearchLine.vue";
+import CommandCenterChip from "@/components/CommandCenterChip.vue";
 import CommandCenterLiveSources from "@/components/CommandCenterLiveSources.vue";
 import CommandCenterShell from "@/components/CommandCenterShell.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
@@ -382,6 +404,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
+import { useAiSearch } from "@/composables/useAiSearch";
 import {
   commandCenterHotkeyLabel,
   useCommandCenter,
@@ -447,6 +470,8 @@ const RESULTS_SINGLE_PAGE = 20;
 const FETCH_PER_TYPE = 15;
 const FETCH_SINGLE_TYPE = 50;
 const MAX_RECENT_SEARCHES = 5;
+// a finished search with fewer media results than this offers to ask the AI
+const FEW_RESULTS_THRESHOLD = 3;
 const RECENT_SEARCHES_PREF_KEY = "search.recent";
 const SOURCES_PREF_KEY = "search.sources";
 
@@ -499,9 +524,20 @@ const {
   limits: { single: FETCH_SINGLE_TYPE, multi: FETCH_PER_TYPE },
 });
 
-const queryActive = computed(
-  () => query.value.trim().length >= MIN_QUERY_LENGTH,
+// changes with every filter of the search
+const filterKey = computed(() =>
+  [
+    selectedMediaTypes.value.join(","),
+    selectedArtistType.value,
+    pagesOnly.value,
+    selectedProviders.value.join(","),
+  ].join("|"),
 );
+
+const isSearchable = (text: string): boolean =>
+  text.trim().length >= MIN_QUERY_LENGTH;
+
+const queryActive = computed(() => isSearchable(query.value));
 
 // the fetched results belong to the last submitted term, so they only show
 // while the box holds that term
@@ -571,9 +607,38 @@ const togglePagesOnly = function () {
 
 // search runs on demand (the button or the return key), not while typing
 const runSearch = function () {
-  const trimmed = query.value.trim();
-  if (pagesOnly.value || trimmed.length < MIN_QUERY_LENGTH) return;
-  search(trimmed);
+  if (pagesOnly.value || !queryActive.value) return;
+  dismissAiLine();
+  search(query.value.trim());
+};
+
+const {
+  engineName: aiEngineName,
+  available: aiAvailable,
+  requesting: aiRequesting,
+  line: aiLine,
+  isSuggestedText,
+  dismissLine: dismissAiLine,
+  searchWithAi,
+  searchSuggestion,
+  searchTypedText,
+} = useAiSearch({
+  isOpen,
+  query,
+  mediaTypes: selectedMediaTypes,
+  filterKey,
+  canSearch: isSearchable,
+  search: runSearch,
+});
+
+const aiSearchOffered = computed(() => aiAvailable.value && !pagesOnly.value);
+
+// The button disappears, changes or is disabled by its own action. Only a
+// button used with the keyboard holds the focus, so a tap on a phone does not
+// bring up the on-screen keyboard.
+const onAiButton = function (event: MouseEvent, action: () => void) {
+  if (event.currentTarget === document.activeElement) focusInput();
+  action();
 };
 
 const onListScroll = function (event: Event) {
@@ -600,6 +665,10 @@ const sourcesPickable = computed(
     providerTargets.value.length > 0 &&
     !pagesOnly.value &&
     singleType.value !== MediaType.GENRE,
+);
+
+const hasFixedControls = computed(
+  () => sourcesPickable.value || aiSearchOffered.value,
 );
 
 const sourcesLabel = computed(() => {
@@ -775,6 +844,19 @@ useIntersectionObserver(
 
 const hasMediaResults = computed(() =>
   mediaSections.value.some((section) => section.items.length),
+);
+
+const showAiHint = computed(
+  () =>
+    aiSearchOffered.value &&
+    !aiLine.value &&
+    !isSuggestedText.value &&
+    resultsMatchQuery.value &&
+    !loading.value &&
+    mediaSections.value.reduce(
+      (total, section) => total + section.items.length,
+      0,
+    ) < FEW_RESULTS_THRESHOLD,
 );
 
 // one spinner at a time: the results area shows its own until the first results
@@ -1032,20 +1114,15 @@ watch(query, () => {
 // a new search lands at the top; a reopened search keeps its saved offset
 watch(activeSearchTerm, scrollResultsToTop);
 
-watch(
-  () =>
-    [
-      query.value,
-      selectedMediaTypes.value.join(","),
-      selectedArtistType.value,
-      pagesOnly.value,
-      selectedProviders.value.join(","),
-    ].join("|"),
-  () => {
-    revealedPerType.value = {};
-    revealedSingle.value = RESULTS_SINGLE_PAGE;
-  },
-);
+// the AI line is the first thing in the list
+watch(aiLine, (shown) => {
+  if (shown) scrollResultsToTop();
+});
+
+watch([query, filterKey], () => {
+  revealedPerType.value = {};
+  revealedSingle.value = RESULTS_SINGLE_PAGE;
+});
 
 // highlight the first row as results land so a desktop enter opens the top
 // hit, including live sources that load after a reopen; on the mobile sheet on
@@ -1117,30 +1194,6 @@ useTopHitHighlight({
 
 .command-center-more:hover {
   color: var(--foreground);
-}
-
-.command-center-chip {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 0.75rem;
-  line-height: 1.25;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
-}
-
-.command-center-chip:hover {
-  color: var(--foreground);
-}
-
-.command-center-chip[data-active="true"] {
-  background: var(--primary);
-  border-color: transparent;
-  color: var(--primary-foreground);
 }
 
 /* hover-capable devices: play over the dimmed artwork on the active row,

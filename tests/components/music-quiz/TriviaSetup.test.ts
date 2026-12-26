@@ -9,18 +9,15 @@ import {
   selectOptions,
 } from "../../fixtures/rekaSelect";
 
-const { mockI18n } = vi.hoisted(() => ({
-  mockI18n: {
-    global: {
-      locale: { value: "en" },
-      availableLocales: ["de", "en", "en_AU", "pt_BR", "sr", "sr_Latn"],
-    },
-  },
+const { mockI18n, mockLocales } = vi.hoisted(() => ({
+  mockI18n: { global: { locale: { value: "en" } } },
+  mockLocales: ["de", "en", "en_AU", "pt_BR", "sr", "sr_Latn"],
 }));
 
 vi.mock("@/plugins/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/plugins/i18n")>()),
   $t: (key: string) => key,
+  AVAILABLE_LOCALES: mockLocales,
   i18n: mockI18n,
 }));
 
@@ -32,10 +29,7 @@ const SOURCE_URIS = ["library://playlist/1", "library://genre/rock"];
 
 // the localized label reka shows for a locale, so a test can pick it by sight
 const localeLabels = () =>
-  getLocaleOptions(
-    mockI18n.global.availableLocales,
-    mockI18n.global.locale.value,
-  );
+  getLocaleOptions(mockLocales, mockI18n.global.locale.value);
 const localeLabel = (locale: string) =>
   localeLabels().find((option) => option.value === locale)!.label;
 
@@ -142,7 +136,7 @@ describe("TriviaSetup", () => {
     });
 
     expect(options.map((option) => option.value).sort()).toEqual(
-      [...mockI18n.global.availableLocales].sort(),
+      [...mockLocales].sort(),
     );
     expect(labelByValue).toMatchObject({
       de: displayNames.of("de"),

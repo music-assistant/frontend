@@ -61,6 +61,20 @@ describe("confirmProviderRemoval", () => {
     expect(payload.acknowledgement).toBeUndefined();
   });
 
+  it("warns that nobody can sign in with a sign-in method anymore", () => {
+    confirmProviderRemoval(
+      providerConfig({ type: ProviderType.AUTH }),
+      "Authelia",
+      vi.fn(),
+    );
+
+    const payload = emittedPayload();
+    expect(payload.message).toBe(
+      "settings.remove_provider_confirm_auth:Authelia",
+    );
+    expect(payload.acknowledgement).toBeUndefined();
+  });
+
   it.each([ProviderType.METADATA, ProviderType.PLUGIN])(
     "uses the generic message for a %s provider",
     (type) => {

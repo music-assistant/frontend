@@ -16,6 +16,7 @@ import {
   type ProviderConfig,
   ProviderFeature,
   type ProviderInstance,
+  type ProviderManifest,
   ProviderSharing,
   ProviderStage,
   ProviderStatus,
@@ -29,6 +30,7 @@ import {
 import type { MusicAssistantApi } from "@/plugins/api";
 import CommunityMovedNotice from "@/components/settings/catalog/CommunityMovedNotice.vue";
 import SettingsListPanel from "@/components/settings/SettingsListPanel.vue";
+import AddProviderDialog from "@/views/settings/AddProviderDialog.vue";
 import AudioAnalysis from "@/views/settings/AudioAnalysis.vue";
 import MetadataSettings from "@/views/settings/MetadataSettings.vue";
 import MusicSettings from "@/views/settings/MusicSettings.vue";
@@ -1377,6 +1379,7 @@ describe("Providers on the page of a type", () => {
     ProviderType.AUDIO_ANALYSIS,
     ProviderType.PLAYER,
     ProviderType.PLUGIN,
+    ProviderType.AUTH,
   ];
 
   // a provider of every type on the page lists
@@ -1405,6 +1408,147 @@ describe("Providers on the page of a type", () => {
       ).toEqual([type]);
     },
   );
+
+  describe("on the page of the sign-in methods", () => {
+    const manifests = apiMock.providerManifests as unknown as Record<
+      string,
+      ProviderManifest
+    >;
+    const hassAuth = providerConfig({
+      domain: "hass_auth",
+      instance_id: "hass_auth",
+      type: ProviderType.AUTH,
+    });
+    const oidc = (index = 0) =>
+      providerConfig({
+        domain: "oidc",
+        instance_id: `oidc--${index}`,
+        name: `Provider ${index}`,
+        type: ProviderType.AUTH,
+      });
+
+    beforeEach(() => {
+      pageType = ProviderType.AUTH;
+      manifests.oidc = providerManifest({
+        domain: "oidc",
+        type: ProviderType.AUTH,
+        multi_instance: true,
+      });
+      manifests.hass_auth = providerManifest({
+        domain: "hass_auth",
+        type: ProviderType.AUTH,
+        builtin: true,
+        depends_on: "hass",
+      });
+    });
+
+    afterEach(() => {
+      delete manifests.oidc;
+      delete manifests.hass_auth;
+    });
+
+    it("names them and says that a password always works", async () => {
+      const wrapper = await mountWithConfigs([]);
+
+      expect(panels(wrapper).map(({ title }) => title)).toEqual([
+        "settings.sign_in_methods.title",
+      ]);
+      expect(
+        wrapper.find('[data-testid="password-sign-in-note"]').exists(),
+      ).toBe(true);
+    });
+
+    it("adds one from a dialog instead of the Marketplace", async () => {
+      const wrapper = await mountWithConfigs([oidc()]);
+      const dialog = wrapper.getComponent(AddProviderDialog);
+      expect(dialog.props()).toMatchObject({
+        providerType: ProviderType.AUTH,
+        show: false,
+      });
+
+      const button = wrapper.get('[data-testid="add-provider"]');
+      expect(button.text()).toBe("settings.sign_in_methods.add");
+      await button.trigger("click");
+
+      expect(dialog.props("show")).toBe(true);
+      expect(routerMock.push).not.toHaveBeenCalled();
+    });
+
+    it("invites to add a first one while none is listed", async () => {
+      const wrapper = await mountWithConfigs([hassAuth]);
+
+      const empty = wrapper.get('[data-testid="sign-in-methods-empty"]');
+      expect(empty.text()).toContain("settings.sign_in_methods.empty_title");
+      expect(wrapper.find('[data-testid="add-provider"]').exists()).toBe(false);
+      expect(wrapper.find("[data-testid=providers-empty]").exists()).toBe(
+        false,
+      );
+
+      const button = empty.get('[data-testid="add-provider-empty"]');
+      expect(button.text()).toBe("settings.sign_in_methods.add");
+      await button.trigger("click");
+      expect(wrapper.getComponent(AddProviderDialog).props("show")).toBe(true);
+    });
+
+    it("offers no add button in the empty list of a server without one to add", async () => {
+      delete manifests.oidc;
+
+      const wrapper = await mountWithConfigs([hassAuth]);
+
+      expect(
+        wrapper.get('[data-testid="sign-in-methods-empty"]').text(),
+      ).toContain("settings.sign_in_methods.empty_nothing_to_add");
+      expect(wrapper.find('[data-testid^="add-provider"]').exists()).toBe(
+        false,
+      );
+    });
+
+    it("offers no add button beside the listed one when there is no other", async () => {
+      delete manifests.oidc;
+
+      const wrapper = await mountWithConfigs([
+        hassAuth,
+        providerConfig({
+          domain: "hass",
+          instance_id: "hass",
+          type: ProviderType.PLUGIN,
+        }),
+      ]);
+
+      expect(onlyRow(wrapper).props("config").domain).toBe("hass_auth");
+      expect(wrapper.find('[data-testid^="add-provider"]').exists()).toBe(
+        false,
+      );
+    });
+
+    it("keeps the filter empty state for a search without a hit", async () => {
+      const wrapper = await mountWithConfigs(
+        Array.from({ length: 10 }, (_, index) => oidc(index)),
+      );
+
+      wrapper
+        .findComponent({ name: "ProviderFilters" })
+        .vm.$emit("update:search", "nothing matches this");
+      await flushPromises();
+
+      expect(wrapper.find("[data-testid=providers-empty]").exists()).toBe(true);
+      expect(
+        wrapper.find('[data-testid="sign-in-methods-empty"]').exists(),
+      ).toBe(false);
+      expect(wrapper.find('[data-testid="add-provider"]').exists()).toBe(true);
+    });
+  });
+
+  it("says nothing about passwords with the other types", async () => {
+    pageType = ProviderType.PLUGIN;
+
+    const wrapper = await mountWithConfigs([]);
+
+    expect(wrapper.find('[data-testid="password-sign-in-note"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.findComponent(AddProviderDialog).exists()).toBe(false);
+  });
 
   it("lists another type once its route hands it one", async () => {
     pageType = ProviderType.PLUGIN;

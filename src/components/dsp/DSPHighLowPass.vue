@@ -85,26 +85,94 @@
       </div>
     </div>
 
+    <div class="hlp-group">
+      <Label for="hlp-channel" class="hlp-label">
+        {{ $t("settings.dsp.high_low_pass.channel") }}
+      </Label>
+      <div class="grid gap-2 px-4 pb-4">
+        <Select
+          :model-value="filter.channel"
+          @update:model-value="
+            (value) => (filter.channel = value as AudioChannel)
+          "
+        >
+          <SelectTrigger
+            id="hlp-channel"
+            class="w-full"
+            :aria-describedby="hasSubwoofer ? 'hlp-channel-help' : undefined"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="channel in channelTypes"
+              :key="channel.value"
+              :value="channel.value"
+            >
+              {{ channel.title }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <p
+          v-if="hasSubwoofer"
+          id="hlp-channel-help"
+          class="text-sm text-muted-foreground"
+        >
+          {{ $t("settings.dsp.high_low_pass.channel_lfe_help") }}
+        </p>
+      </div>
+    </div>
+
     <DSPHelp :text="$t('settings.dsp.high_low_pass.help')" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import {
+  AudioChannel,
   HighLowPassFilter,
   HighLowPassMode,
   HighLowPassSlope,
 } from "@/plugins/api/interfaces";
+import { $t } from "@/plugins/i18n";
 import DSPHelp from "./DSPHelp.vue";
 import DSPSlider from "./DSPSlider.vue";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   HIGH_LOW_PASS_SLOPES,
   DEFAULT_HIGH_PASS_FREQUENCY,
   DEFAULT_LOW_PASS_FREQUENCY,
 } from "./highLowPass";
+import {
+  channelLabelKey,
+  channelsIncludingStored,
+} from "@/helpers/dspChannels";
+
+const props = defineProps<{
+  // the speakers of the player
+  speakers: AudioChannel[];
+}>();
 
 const filter = defineModel<HighLowPassFilter>({ required: true });
+
+const channelTypes = computed(() =>
+  channelsIncludingStored(
+    [AudioChannel.ALL, ...props.speakers],
+    [filter.value.channel],
+  ).map((channel) => ({
+    title: $t(channelLabelKey(channel)),
+    value: channel,
+  })),
+);
+const hasSubwoofer = computed(() => props.speakers.includes(AudioChannel.LFE));
 
 const modes = [HighLowPassMode.HIGH_PASS, HighLowPassMode.LOW_PASS];
 const slopes = HIGH_LOW_PASS_SLOPES;

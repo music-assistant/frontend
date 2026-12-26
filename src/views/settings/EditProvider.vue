@@ -759,6 +759,7 @@ const { onAction } = useConfigAction({
       config.value!.instance_id,
     ),
   answeredBy: () => config.value!.domain,
+  pageInstance: () => config.value!.instance_id,
 });
 
 const getAuthorsMarkdown = function (authors: string[]) {

@@ -1,17 +1,23 @@
 import SecuritySettings from "@/views/profile/SecuritySettings.vue";
-import { type AuthToken } from "@/plugins/api/interfaces";
+import { type AuthToken, UserRole } from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
 import {
   enableAutoUnmount,
   flushPromises,
   shallowMount,
 } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { user } from "../fixtures/user";
 
 const { apiMock } = vi.hoisted(() => ({
   apiMock: { getUserTokens: vi.fn() },
 }));
 
 vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
+vi.mock("@/plugins/store", async () => {
+  const { reactive } = await vi.importActual<typeof import("vue")>("vue");
+  return { store: reactive({ currentUser: undefined }) };
+});
 vi.mock("vue-i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: (key: string) => key }),
@@ -32,7 +38,11 @@ function token(overrides: Partial<AuthToken>): AuthToken {
 }
 
 describe("SecuritySettings", () => {
-  it("shows the password, the sessions and the long-lived tokens of the account", async () => {
+  beforeEach(() => {
+    store.currentUser = user();
+  });
+
+  it("shows the password, the linked sign-ins, the sessions and the long-lived tokens of the account", async () => {
     apiMock.getUserTokens.mockResolvedValue([
       token({ token_id: "session", is_long_lived: false }),
       token({ token_id: "api", is_long_lived: true }),
@@ -50,6 +60,7 @@ describe("SecuritySettings", () => {
     ).toEqual([
       "settings-page-header-stub",
       "password-settings-stub",
+      "linked-sign-ins-stub",
       "session-tokens-list-stub",
       "long-lived-tokens-list-stub",
     ]);
@@ -60,4 +71,20 @@ describe("SecuritySettings", () => {
     expect(tokenIds("SessionTokensList")).toEqual(["session"]);
     expect(tokenIds("LongLivedTokensList")).toEqual(["api"]);
   });
+
+  it.each([UserRole.GUEST, UserRole.SERVICE])(
+    "leaves the linked sign-ins out for the %s role, which can have none",
+    async (role) => {
+      apiMock.getUserTokens.mockResolvedValue([]);
+      store.currentUser = user({ role });
+      const wrapper = shallowMount(SecuritySettings, {
+        global: { mocks: { $t: (key: string) => key } },
+      });
+      await flushPromises();
+
+      expect(wrapper.findComponent({ name: "LinkedSignIns" }).exists()).toBe(
+        false,
+      );
+    },
+  );
 });

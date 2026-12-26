@@ -5,6 +5,13 @@
  */
 
 /**
+ * Return whether this page can create a code challenge.
+ */
+export function canCreateCodeChallenge(): boolean {
+  return !!globalThis.crypto?.subtle;
+}
+
+/**
  * Return a new random code verifier of 43 characters.
  */
 export function createCodeVerifier(): string {

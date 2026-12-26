@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   TrendingDown,
   TrendingUp,
+  Timer,
   Volume1,
   Waves,
 } from "@lucide/vue";
@@ -179,6 +180,7 @@ const filterIcons: Partial<Record<DSPFilterType, Component>> = {
   [DSPFilterType.COMPRESSOR]: ChevronsDownUp,
   [DSPFilterType.CONVOLUTION]: Waves,
   [DSPFilterType.LOUDNESS]: Volume1,
+  [DSPFilterType.SPEAKER_DISTANCE]: Timer,
 };
 
 export function dspFilterIcon(filter: DSPFilter): Component {
@@ -278,6 +280,12 @@ export function areDspFilterEqual(left: DSPFilter, right: DSPFilter): boolean {
   ) {
     return left.reference_volume === right.reference_volume;
   }
+  if (
+    left.type === DSPFilterType.SPEAKER_DISTANCE &&
+    right.type === DSPFilterType.SPEAKER_DISTANCE
+  ) {
+    return areRecordsEqual(left.distances, right.distances);
+  }
   return false;
 }
 
@@ -305,7 +313,7 @@ function areParametricEqFiltersEqual(
 ): boolean {
   return (
     left.preamp === right.preamp &&
-    areNumberRecordsEqual(left.per_channel_preamp, right.per_channel_preamp) &&
+    areRecordsEqual(left.per_channel_preamp, right.per_channel_preamp) &&
     left.bands.length === right.bands.length &&
     left.bands.every((band, index) =>
       areParametricEqBandsEqual(band, right.bands[index]),
@@ -321,7 +329,11 @@ function areConvolutionFiltersEqual(
   left: ConvolutionFilter,
   right: ConvolutionFilter,
 ): boolean {
-  return left.ir_id === right.ir_id && left.gain === right.gain;
+  return (
+    left.ir_id === right.ir_id &&
+    left.gain === right.gain &&
+    areRecordsEqual(left.per_channel_irs, right.per_channel_irs)
+  );
 }
 
 function areBalanceFiltersEqual(
@@ -366,7 +378,8 @@ function areHighLowPassFiltersEqual(
   return (
     left.mode === right.mode &&
     left.frequency === right.frequency &&
-    left.slope === right.slope
+    left.slope === right.slope &&
+    left.channel === right.channel
   );
 }
 
@@ -400,9 +413,9 @@ function areParametricEqBandsEqual(
   );
 }
 
-function areNumberRecordsEqual(
-  left: Record<string, number | undefined>,
-  right: Record<string, number | undefined>,
+function areRecordsEqual<T extends number | string>(
+  left: Record<string, T | undefined>,
+  right: Record<string, T | undefined>,
 ): boolean {
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   return [...keys].every((key) => left[key] === right[key]);

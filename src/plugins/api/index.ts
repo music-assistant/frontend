@@ -40,6 +40,7 @@ import {
   type StatisticsHeatmapPoint,
   type StatisticsListeningTimeItem,
   type StatisticsPeriod,
+  type StatisticsSeasonalWrap,
   type StatisticsTimeSeriesPoint,
   type Genre,
   type MassEvent,
@@ -62,12 +63,16 @@ import {
   type Track,
   type SortOptionInfo,
   type User,
+  type UserIdentity,
   type UserSummary,
   type AIEngine,
   type AIEngineUsage,
+  type AISearchInfo,
+  type AISearchSuggestion,
   AlbumType,
   Audiobook,
   AuthExchangeResult,
+  AuthorizationChallenge,
   AuthorizationStart,
   AuthProvider,
   CatalogRecommendation,
@@ -1239,18 +1244,27 @@ export class MusicAssistantApi {
     });
   }
 
+  /**
+   * Add items to a playlist as a background task, and tell the user it runs.
+   *
+   * @param parent_uri the playlist the items were picked from, if any
+   * @param note shown below the message that the task runs
+   */
   public addPlaylistTracks(
     db_playlist_id: string | number,
     uris: string[],
+    parent_uri?: string,
+    note?: string,
   ): Promise<BackgroundTask> {
     return this.sendCommand<BackgroundTask>(
       "music/playlists/add_playlist_tracks",
       {
         db_playlist_id,
         uris,
+        parent_uri,
       },
     ).then((task) => {
-      this._notifyBackgroundTaskStarted(task);
+      this._notifyBackgroundTaskStarted(task, note);
       return task;
     });
   }
@@ -1959,11 +1973,18 @@ export class MusicAssistantApi {
     });
   }
 
-  public getItemByUri(uri: string): Promise<MediaItemType> {
+  public getItemByUri(
+    uri: string,
+    options?: CommandOptions,
+  ): Promise<MediaItemType> {
     // Get single music item providing a mediaitem uri.
-    return this.sendCommand("music/item_by_uri", {
-      uri,
-    });
+    return this.sendCommand(
+      "music/item_by_uri",
+      {
+        uri,
+      },
+      options,
+    );
   }
 
   public refreshItem(
@@ -2246,6 +2267,10 @@ export class MusicAssistantApi {
     users?: StatisticsUsers,
   ): Promise<StatisticsDistributionItem[]> {
     return this.statisticsApi.getDecadeDistribution(period, limit, users);
+  }
+
+  public async getSeasonalWrap(): Promise<StatisticsSeasonalWrap | null> {
+    return this.statisticsApi.getSeasonalWrap();
   }
 
   /**
@@ -2923,8 +2948,7 @@ export class MusicAssistantApi {
    * @param provider The instance id of the provider whose speakers to combine.
    * @param name The name of the new player.
    * @param members The channel each speaker plays, by the player id of the speaker: one
-   *   channel, or front left and front right as a list for a speaker that takes two-channel
-   *   audio.
+   *   channel, or a list of them for a speaker that can play that many together.
    */
   public createMultiChannelPlayer(
     provider: string,
@@ -2940,38 +2964,49 @@ export class MusicAssistantApi {
 
   /**
    * Add a speaker to a multi-channel player, on channels of its own. The output of the
-   * speaker on the provider of that player moves into it.
+   * speaker on the provider of that player moves into it. Two speakers that only together
+   * make up a layout with the player are added in one call, both or none of them.
    *
    * @param playerId The player id of the multi-channel player.
    * @param speaker The player id of the speaker.
-   * @param channel The channel the speaker plays, or front left and front right as a list for
-   *   a speaker that takes two-channel audio.
+   * @param channel The channel the speaker plays, or a list of them for a speaker that can
+   *   play that many together.
+   * @param secondSpeaker The player id of a second speaker, another one than the first.
+   * @param secondChannel The channel or channels the second speaker plays.
    */
   public addMultiChannelSpeaker(
     playerId: string,
     speaker: string,
     channel: SpeakerChannel | SpeakerChannel[],
+    secondSpeaker?: string,
+    secondChannel?: SpeakerChannel | SpeakerChannel[],
   ): Promise<void> {
     return this.sendCommand("players/add_multi_channel_speaker", {
       player_id: playerId,
       speaker,
       channel,
+      second_speaker: secondSpeaker,
+      second_channel: secondChannel,
     });
   }
 
   /**
    * Remove a speaker from a multi-channel player, which comes back as a player of its own.
+   * Two speakers that can only go together are removed in one call, both or none of them.
    *
    * @param playerId The player id of the multi-channel player.
    * @param number The number of the speaker, as its config entries name it (speaker_<number>_*).
+   * @param secondNumber The number of a second speaker, another one than the first.
    */
   public removeMultiChannelSpeaker(
     playerId: string,
     number: number,
+    secondNumber?: number,
   ): Promise<void> {
     return this.sendCommand("players/remove_multi_channel_speaker", {
       player_id: playerId,
       number,
+      second_number: secondNumber,
     });
   }
 
@@ -2991,6 +3026,20 @@ export class MusicAssistantApi {
       { provider },
       options,
     );
+  }
+
+  /**
+   * Return how many channels the speaker of each candidate can play together, by the ids
+   * getMultiChannelCandidates returns: a speaker with 1, 2 and 6 can not play 3, 4 or 5.
+   *
+   * @param provider The instance id of the provider that combines the speakers.
+   */
+  public getMultiChannelCandidateChannelCounts(
+    provider: string,
+  ): Promise<Record<string, number[]>> {
+    return this.sendCommand("players/multi_channel_candidate_channel_counts", {
+      provider,
+    });
   }
 
   /**
@@ -3681,6 +3730,7 @@ export class MusicAssistantApi {
 
   private _notifyBackgroundTaskStarted(
     taskOrTasks: BackgroundTask | BackgroundTask[],
+    note?: string,
   ): void {
     const tasks = Array.isArray(taskOrTasks) ? taskOrTasks : [taskOrTasks];
     if (tasks.length === 0) {
@@ -3696,6 +3746,7 @@ export class MusicAssistantApi {
       .catch(() => false)
       .then((mayOpenTasks) => {
         toast.info($t("background_tasks.toast.added"), {
+          description: note,
           action: mayOpenTasks
             ? {
                 label: $t("background_tasks.open"),
@@ -4119,6 +4170,14 @@ export class MusicAssistantApi {
     return this.accountApi.revokeToken(tokenId);
   }
 
+  public getUserIdentities(): Promise<UserIdentity[]> {
+    return this.accountApi.getUserIdentities();
+  }
+
+  public unlinkIdentity(identityId: string): Promise<void> {
+    return this.accountApi.unlinkIdentity(identityId);
+  }
+
   public async getAuthProviders(): Promise<AuthProvider[]> {
     return this.accountApi.getAuthProviders();
   }
@@ -4126,13 +4185,9 @@ export class MusicAssistantApi {
   public async startAuthorization(
     providerId: string,
     returnUrl: string,
-    codeChallenge?: string,
+    challenge?: AuthorizationChallenge,
   ): Promise<AuthorizationStart> {
-    return this.accountApi.startAuthorization(
-      providerId,
-      returnUrl,
-      codeChallenge,
-    );
+    return this.accountApi.startAuthorization(providerId, returnUrl, challenge);
   }
 
   public async exchangeAuthCode(
@@ -4226,6 +4281,27 @@ export class MusicAssistantApi {
   public async getAIUsage(): Promise<AIEngineUsage[]> {
     // Return each engine setting of the core modules and providers, with its engine.
     return this.sendCommand<AIEngineUsage[]>("ai/usage");
+  }
+
+  public async getAISearchInfo(): Promise<AISearchInfo | null> {
+    // Return the AI search of the current user, null when there is none.
+    return this.sendCommand<AISearchInfo | null>("ai/search/info", undefined, {
+      suppressGlobalError: true,
+    });
+  }
+
+  public async getAISearchSuggestions(
+    search_query: string,
+    media_types?: MediaType[],
+  ): Promise<AISearchSuggestion[]> {
+    // Ask the AI service which searches (at most three) fit the given text.
+    // Empty when it found no better search; rejects when it did not answer.
+    // media_types: the media types to suggest; omit for all.
+    return this.sendCommand<AISearchSuggestion[]>(
+      "ai/search/suggestions",
+      { search_query, media_types },
+      { suppressGlobalError: true },
+    );
   }
 
   // Remote Access methods
@@ -4538,6 +4614,31 @@ export class MusicAssistantApi {
         (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (num / 4)))
       ).toString(16);
     });
+  }
+
+  /**
+   * Send an HTTP request to the server over the Remote Access connection. It
+   * fails on any other connection.
+   *
+   * @param method - The request method.
+   * @param path - The path on the server, query included.
+   * @param headers - The request headers.
+   * @param body - The request body, if any.
+   */
+  public async sendHttpProxyRequest(
+    method: string,
+    path: string,
+    headers: Record<string, string>,
+    body?: Uint8Array,
+  ): Promise<{
+    status: number;
+    headers: Record<string, string>;
+    body: Uint8Array;
+  }> {
+    if (!this.transport?.sendHttpProxyRequest) {
+      throw new Error("Not connected over Remote Access");
+    }
+    return this.transport.sendHttpProxyRequest(method, path, headers, body);
   }
 
   /**
