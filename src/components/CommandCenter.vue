@@ -58,54 +58,40 @@
             : 'pr-4',
         ]"
       >
-        <button
-          type="button"
+        <CommandCenterChip
           tabindex="-1"
-          class="command-center-chip"
-          :data-active="!selectedMediaTypes.length && !pagesOnly"
-          @mousedown.prevent
+          :active="!selectedMediaTypes.length && !pagesOnly"
           @click="selectAllScope"
         >
           {{ $t("searchtype_all") }}
-        </button>
+        </CommandCenterChip>
         <template v-for="mediaType in SEARCHABLE_MEDIA_TYPES" :key="mediaType">
-          <button
-            type="button"
+          <CommandCenterChip
             tabindex="-1"
-            class="command-center-chip"
-            :data-active="
-              selectedMediaTypes[0] === mediaType && !selectedArtistType
-            "
-            @mousedown.prevent
+            :active="selectedMediaTypes[0] === mediaType && !selectedArtistType"
             @click="toggleMediaType(mediaType)"
           >
             {{ $t(mediaType + "s") }}
-          </button>
+          </CommandCenterChip>
           <template v-if="mediaType === MediaType.ARTIST">
-            <button
+            <CommandCenterChip
               v-for="artistType in supportedAudiobookArtistTypes"
               :key="artistType"
-              type="button"
               tabindex="-1"
-              class="command-center-chip"
-              :data-active="selectedArtistType === artistType"
-              @mousedown.prevent
+              :active="selectedArtistType === artistType"
               @click="toggleArtistType(artistType)"
             >
               {{ $t(artistType + "s") }}
-            </button>
+            </CommandCenterChip>
           </template>
         </template>
-        <button
-          type="button"
+        <CommandCenterChip
           tabindex="-1"
-          class="command-center-chip"
-          :data-active="pagesOnly"
-          @mousedown.prevent
+          :active="pagesOnly"
           @click="togglePagesOnly"
         >
           {{ $t("pages") }}
-        </button>
+        </CommandCenterChip>
       </div>
       <AiSearchButton
         v-if="aiSearchOffered"
@@ -168,38 +154,15 @@
       "
       @scroll.passive="onListScroll"
     >
-      <!-- the list would open its highlighted row on an enter meant for these buttons -->
-      <div
+      <AiSearchLine
         v-if="aiLine"
-        data-testid="ai-search-line"
-        class="flex flex-wrap items-center gap-1.5 px-3 pt-3 pb-1 text-sm"
-        @keydown.enter.stop
-      >
-        <Sparkles class="text-primary size-4 shrink-0" aria-hidden="true" />
-        <span role="status" class="mr-1 min-w-0 break-words">
-          {{ aiLineText }}
-        </span>
-        <template v-if="aiLine.kind === 'searched'">
-          <button
-            v-for="(suggestion, index) in otherAiSuggestions"
-            :key="index"
-            type="button"
-            class="command-center-chip max-w-full truncate"
-            @mousedown.prevent
-            @click="onAiButton($event, () => searchSuggestion(suggestion))"
-          >
-            {{ suggestionLabel(suggestion) }}
-          </button>
-          <button
-            type="button"
-            class="command-center-chip max-w-full truncate"
-            @mousedown.prevent
-            @click="onAiButton($event, searchTypedText)"
-          >
-            {{ $t("ai_search_instead", [aiLine.typedText.trim()]) }}
-          </button>
-        </template>
-      </div>
+        :line="aiLine"
+        @search-suggestion="
+          (suggestion, event) =>
+            onAiButton(event, () => searchSuggestion(suggestion))
+        "
+        @search-typed-text="onAiButton($event, searchTypedText)"
+      />
 
       <CommandGroup
         v-if="recentResults.length"
@@ -375,6 +338,7 @@
         {{ statusNote }}
       </p>
 
+      <!-- the list would open its highlighted row on an enter meant for this button -->
       <div
         v-if="showAiHint"
         data-testid="ai-search-hint"
@@ -416,6 +380,8 @@
 
 <script setup lang="ts">
 import AiSearchButton from "@/components/AiSearchButton.vue";
+import AiSearchLine from "@/components/AiSearchLine.vue";
+import CommandCenterChip from "@/components/CommandCenterChip.vue";
 import CommandCenterLiveSources from "@/components/CommandCenterLiveSources.vue";
 import CommandCenterShell from "@/components/CommandCenterShell.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
@@ -478,7 +444,6 @@ import { getListItemProviderIconDomain } from "@/plugins/api/helpers";
 import {
   ArtistType,
   MediaType,
-  type AISearchSuggestion,
   type MediaItemTypeOrItemMapping,
   type Player,
   type PlayerSource,
@@ -492,7 +457,6 @@ import {
   Play,
   Search,
   SlidersHorizontal,
-  Sparkles,
 } from "@lucide/vue";
 import { useIntersectionObserver, useMediaQuery } from "@vueuse/core";
 import { ListboxFilter } from "reka-ui";
@@ -668,26 +632,6 @@ const {
 });
 
 const aiSearchOffered = computed(() => aiAvailable.value && !pagesOnly.value);
-
-const otherAiSuggestions = computed(() => {
-  const shown = aiLine.value;
-  if (shown?.kind !== "searched") return [];
-  return shown.suggestions.filter((suggestion) => suggestion !== shown.current);
-});
-
-const suggestionLabel = (suggestion: AISearchSuggestion): string =>
-  suggestion.artist
-    ? `${suggestion.name}, ${suggestion.artist}`
-    : suggestion.name;
-
-const aiLineText = computed(() => {
-  const shown = aiLine.value;
-  if (!shown) return "";
-  if (shown.kind === "searched")
-    return $t("ai_search_searched_for", [suggestionLabel(shown.current)]);
-  if (shown.kind === "failed") return shown.reason ?? $t("ai_search_failed");
-  return $t("ai_search_no_suggestion");
-});
 
 // The button disappears, changes or is disabled by its own action. Only a
 // button used with the keyboard holds the focus, so a tap on a phone does not
@@ -1250,30 +1194,6 @@ useTopHitHighlight({
 
 .command-center-more:hover {
   color: var(--foreground);
-}
-
-.command-center-chip {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 0.75rem;
-  line-height: 1.25;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
-}
-
-.command-center-chip:hover {
-  color: var(--foreground);
-}
-
-.command-center-chip[data-active="true"] {
-  background: var(--primary);
-  border-color: transparent;
-  color: var(--primary-foreground);
 }
 
 /* hover-capable devices: play over the dimmed artwork on the active row,
