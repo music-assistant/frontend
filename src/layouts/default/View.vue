@@ -153,6 +153,10 @@ onMounted(() => {
   min-height: 0;
 }
 
+.content-section:has(.detail-hero--phone) {
+  --listing-inset: 3.5rem;
+}
+
 .content-section--mobile {
   /* clears the bottom navigation plus the floating player bar above it */
   padding-bottom: var(--mobile-page-clearance);
