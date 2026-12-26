@@ -142,7 +142,7 @@ function measureClamp() {
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.4px;
-  color: rgb(var(--v-theme-on-background));
+  color: var(--foreground);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -151,7 +151,7 @@ function measureClamp() {
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
-  color: rgba(var(--v-theme-on-surface), 0.72);
+  color: color-mix(in srgb, var(--foreground) 72%, transparent);
   display: -webkit-box;
   -webkit-line-clamp: var(--detail-text-lines);
   line-clamp: var(--detail-text-lines);
@@ -171,7 +171,7 @@ function measureClamp() {
   padding: 0;
   border: 0;
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;

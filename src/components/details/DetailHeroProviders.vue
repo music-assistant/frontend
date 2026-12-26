@@ -53,7 +53,7 @@ const props = defineProps<Props>();
 
 const ICON_SIZE = 20;
 const FOCUS_CLASS =
-  "focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--v-theme-primary))]";
+  "focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const LINK_CLASS = "hover:opacity-80";
 
 // one entry per music service, however many accounts of it hold the item

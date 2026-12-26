@@ -74,8 +74,8 @@ import { api } from "@/plugins/api";
 import { Genre, MediaType, Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { eventbus } from "@/plugins/eventbus";
-import { ChevronDown, ChevronUp, EllipsisVertical } from "@lucide/vue";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { ChevronDown, ChevronUp, EllipsisVertical, Trash2 } from "@lucide/vue";
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 interface Props {
@@ -141,7 +141,7 @@ const onMenu = (evt: Event, genre: Genre) => {
     items: [
       {
         label: "remove_genre_exclusion",
-        icon: "mdi-delete",
+        icon: markRaw(Trash2),
         action: () => removeExclusion(genre),
         disabled: operationInProgress.value,
       },
