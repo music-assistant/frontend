@@ -1972,7 +1972,7 @@
             "none": "No linked sign-ins",
             "load_failed": "Failed to load the linked sign-ins",
             "link": "Link {name}",
-            "link_needs_https": "To link a sign-in, open Music Assistant directly at an address that starts with https://.",
+            "link_needs_direct_address": "To link a sign-in, open Music Assistant in your browser at the address of the server itself, not through Home Assistant or Remote Access.",
             "linked": "Sign-in linked",
             "linked_on": "Linked",
             "link_failed": "Failed to link the sign-in",

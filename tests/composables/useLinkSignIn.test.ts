@@ -116,10 +116,20 @@ describe("the methods to link with", () => {
     expect(link.needsOtherAddress.value).toBe(false);
   });
 
-  it("offers none on a plain http page, which has no crypto.subtle", async () => {
+  it("offers every method on a plain http page, which has no crypto.subtle", async () => {
     vi.spyOn(crypto, "subtle", "get").mockReturnValue(
       undefined as unknown as SubtleCrypto,
     );
+    setLocation(`http://music.example.com:8095/${SECURITY_PAGE}`);
+
+    const { link } = await setup();
+
+    expect(link.linkMethods.value).toEqual([homeAssistant, otherProvider]);
+    expect(link.needsOtherAddress.value).toBe(false);
+  });
+
+  it("offers none on a page of another scheme", async () => {
+    setLocation(`tauri://localhost/${SECURITY_PAGE}`);
 
     const { link } = await setup();
 
@@ -212,7 +222,7 @@ describe("starting a link", () => {
         provider_id,
         "https://music.example.com/",
         {
-          code_challenge: await createCodeChallenge(pending.verifier),
+          code_challenge: createCodeChallenge(pending.verifier),
           redirect_target: "server",
           purpose: "link",
         },

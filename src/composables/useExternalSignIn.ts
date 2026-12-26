@@ -6,11 +6,7 @@ import {
   keepReturnedLink,
   savePendingExternalLogin,
 } from "@/helpers/external_login";
-import {
-  canCreateCodeChallenge,
-  createCodeChallenge,
-  createCodeVerifier,
-} from "@/helpers/pkce";
+import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
 import {
   getRefusedSignInText,
   getSignInErrorText,
@@ -58,10 +54,10 @@ export interface ExternalSignInOptions {
 
 /**
  * Return whether a sign-in on a direct connection can return to this page with
- * a one-time code, which only a page that can create a challenge can complete.
+ * a one-time code, which the server only sends to a web address.
  */
 export function canReturnToThisPage(): boolean {
-  return canCreateCodeChallenge() && isWebUrl(window.location.origin);
+  return isWebUrl(window.location.origin);
 }
 
 /**
@@ -95,7 +91,7 @@ export async function openIdentityProvider(
       : window.location.href,
     verifier && redirectTarget
       ? {
-          code_challenge: await createCodeChallenge(verifier),
+          code_challenge: createCodeChallenge(verifier),
           redirect_target: redirectTarget,
           ...(purpose && { purpose }),
         }
