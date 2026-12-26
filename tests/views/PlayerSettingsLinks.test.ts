@@ -1,9 +1,10 @@
 import type { getPlayerSettingsSections as readPlayerSettingsSections } from "@/helpers/player_settings_actions";
 import type { MusicAssistantApi } from "@/plugins/api";
-import { EventType } from "@/plugins/api/interfaces";
+import { EventType, type Player, PlayerType } from "@/plugins/api/interfaces";
 import PlayerSettingsLinks from "@/views/settings/PlayerSettingsLinks.vue";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
 
 const {
   apiMock,
@@ -16,6 +17,7 @@ const {
     value: null as { unavailable_reason?: string | null } | null,
   },
   apiMock: {
+    players: {} as Record<string, Player>,
     getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
     subscribe: vi.fn(),
   },
@@ -60,6 +62,7 @@ describe("PlayerSettingsLinks", () => {
     apiMock.getDSPConfig.mockResolvedValue(dspConfig());
     getPlayerSettingsSections.mockReturnValue(sections());
     correctionSetting.value = null;
+    apiMock.players = {};
   });
 
   it("lists a row for every section the player has", async () => {
@@ -138,6 +141,19 @@ describe("PlayerSettingsLinks", () => {
       "room_correction.errors.multi_channel_output",
     );
     expect(await description()).not.toContain("room_correction.description");
+  });
+
+  it("says of a set of speakers why it plays no room correction", async () => {
+    apiMock.players = { kitchen: player({ type: PlayerType.MULTI_CHANNEL }) };
+    correctionSetting.value = { unavailable_reason: "multi_channel_output" };
+
+    const wrapper = await mountLinks();
+
+    expect(
+      wrapper
+        .get('[data-testid="player-settings-link-room-correction"]')
+        .text(),
+    ).toContain("room_correction.errors.multi_channel_output_set");
   });
 
   it("loads room correction only for a player with its row", async () => {

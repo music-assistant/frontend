@@ -9,8 +9,10 @@ import {
   restoreSession,
   setMinimizedCorrection,
 } from "@/composables/room-correction/useMinimizedSession";
+import { PlayerType } from "@/plugins/api/interfaces";
 import type { RoomCorrectionSession } from "@/composables/room-correction/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
 import {
   roomCorrectionResult,
   roomCorrectionSession,
@@ -38,10 +40,8 @@ vi.mock("@/plugins/api", async () => {
   const { ref } = await import("vue");
   const { ConnectionState } =
     await vi.importActual<typeof import("@/plugins/api")>("@/plugins/api");
-  return {
-    api: { state: ref(ConnectionState.INITIALIZED) },
-    ConnectionState,
-  };
+  const api = { state: ref(ConnectionState.INITIALIZED), players: {} };
+  return { api, default: api, ConnectionState };
 });
 
 const COMPARING = roomCorrectionSession({
@@ -69,6 +69,23 @@ describe("setMinimizedCorrection", () => {
       ["session-1", "off"],
       ["session-1", "detailed"],
     ]);
+  });
+
+  it("words a refusal for the set of speakers it is about", async () => {
+    api.players["player-1"] = player({ type: PlayerType.MULTI_CHANNEL });
+    client.preview.mockRejectedValue(
+      new ApiCommandError("refused", 12, undefined, {
+        code: "multi_channel_output",
+      }),
+    );
+    minimizeSession({ ...COMPARING, preview: "detailed" });
+
+    await setMinimizedCorrection(false);
+    delete api.players["player-1"];
+
+    expect(toastError).toHaveBeenCalledWith(
+      "Room correction does not play on a player with a center, surround or rear speaker.",
+    );
   });
 
   it("plays the version picked while Off played, until the session selects another", async () => {

@@ -4542,6 +4542,7 @@
             "no_volume_control": "This speaker has no volume control, so the test tones cannot play at a safe level.",
             "grouped_player": "This speaker plays in a group. Ungroup it first.",
             "multi_channel_output": "Room correction does not play while this speaker's output is 5.1 or 7.1. Set its output channels to stereo to use it.",
+            "multi_channel_output_set": "Room correction does not play on a player with a center, surround or rear speaker.",
             "room_mode": "Timing correction is only available for a single seat.",
             "quick": "With fewer than 3 spots, timing correction needs \"Correct more than the bass\" or \"Stronger correction\" turned on.",
             "phase_unusable": "Timing correction needs at least one spot where the microphone stays still. Rest it on something and measure again.",
