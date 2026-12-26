@@ -2149,7 +2149,7 @@
             "idp_misconfigured": "The identity provider can no longer be used the way it is set up. An administrator finds the reason in the Music Assistant log.",
             "idp_refused": "The sign-in was cancelled or refused at the identity provider.",
             "idp_unreachable": "The identity provider is not available right now. Please try again later.",
-            "login_admin_not_linked": "An administrator account has your email address, and this sign-in is not linked to it yet. Sign in another way, for example with your password, and link this sign-in in your profile.",
+            "login_admin_not_linked": "An administrator account has your email address, and this sign-in is not linked to it yet. Sign in another way, for example with your password, and link this sign-in in your profile or in the settings of this sign-in method.",
             "login_email_linked_elsewhere": "The Music Assistant account with your email address already belongs to another account at this sign-in service. Sign out there and sign in with that one, or ask an administrator.",
             "login_identity_linked_elsewhere": "This sign-in is already linked to another user.",
             "login_no_account": "No Music Assistant account belongs to this sign-in. Please ask an administrator. To use another account, sign out at the identity provider first.",
