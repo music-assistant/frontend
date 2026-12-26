@@ -33,7 +33,10 @@ vi.mock("@/plugins/remote", () => ({
   remoteConnectionManager: { currentRemoteId: { value: "the-remote-id" } },
 }));
 vi.mock("@/plugins/store", () => ({ store: mocks.store }));
-vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock("vue-i18n", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useI18n: () => ({ t: (key: string) => key }),
+}));
 vi.mock("vue-router", () => ({ useRouter: () => ({}) }));
 vi.mock("vue-sonner", () => ({ toast: mocks.toast }));
 
@@ -250,6 +253,21 @@ describe("starting a link", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("translates the reason when the app knows it", async () => {
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: null,
+      error: "The identity provider is not available right now",
+      translation_key: "idp_unreachable",
+    });
+    const { link } = await setup();
+
+    await link.startLink(otherProvider.provider_id);
+
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The identity provider is not available right now. Please try again later.",
+    );
+  });
+
   it("leaves the message of a failed command to the api", async () => {
     mocks.startAuthorization.mockRejectedValue(
       new ApiCommandError("Too many sign-ins", 1),
@@ -296,18 +314,28 @@ describe("completing a link", () => {
     expect(onLinked).not.toHaveBeenCalled();
   });
 
-  it("shows why the identity provider refused it", async () => {
-    keepReturnedLink({
-      state: STATE,
-      pending: returned.pending,
-      error: "Not allowed",
-    });
+  it.each([
+    { error: "access_denied", message: "Not allowed" },
+    {
+      error: "idp_refused",
+      message: "The sign-in was cancelled or refused at the identity provider.",
+    },
+  ])(
+    "shows why the identity provider refused it for $error",
+    async ({ error, message }) => {
+      keepReturnedLink({
+        state: STATE,
+        pending: returned.pending,
+        error,
+        errorDescription: "Not allowed",
+      });
 
-    await setup();
+      await setup();
 
-    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
-    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith("Not allowed");
-  });
+      expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+      expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(message);
+    },
+  );
 
   it("completes a link that finished in another tab, and no other sign-in", async () => {
     mocks.exchangeAuthCode.mockResolvedValue({ success: true });

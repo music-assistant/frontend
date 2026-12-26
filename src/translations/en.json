@@ -2141,6 +2141,18 @@
         "error_login_failed": "Login failed. Please check your credentials.",
         "error_oauth_failed": "Failed to authenticate with Home Assistant.",
         "error_sign_in_start_failed": "Couldn't start the sign-in. Please try again.",
+        "sign_in_errors": {
+            "authentication_failed": "The sign-in could not be completed.",
+            "https_external_url_required": "This sign-in only returns to an https address. An administrator has to set an External URL that starts with https in the web server settings.",
+            "id_token_invalid": "The answer of the identity provider could not be verified. An administrator finds the reason in the Music Assistant log.",
+            "idp_iss_mismatch": "The sign-in came back from another identity provider than it was started with. Please sign in again.",
+            "idp_misconfigured": "The identity provider can no longer be used the way it is set up. An administrator finds the reason in the Music Assistant log.",
+            "idp_refused": "The sign-in was cancelled or refused at the identity provider.",
+            "idp_unreachable": "The identity provider is not available right now. Please try again later.",
+            "rate_limited": "Too many people are signing in right now. Please try again later.",
+            "token_exchange_failed": "The identity provider did not accept the sign-in of Music Assistant. An administrator finds the reason in the Music Assistant log.",
+            "userinfo_failed": "The identity provider did not give the profile of the user. An administrator finds the reason in the Music Assistant log."
+        },
         "scan_qr": "Scan QR",
         "scan_qr_code": "Scan QR Code",
         "scan_qr_hint": "Point your camera at the QR code shown in your Music Assistant server settings.",

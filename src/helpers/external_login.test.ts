@@ -103,14 +103,29 @@ describe("takeExternalLoginReturn", () => {
     expect(takeExternalLoginReturn()).toBeNull();
   });
 
-  it("returns the error description of a refused sign-in", () => {
+  it("returns why a sign-in was refused", () => {
     savePendingExternalLogin(STATE, pending());
     setLocation(
       `/?error=access_denied&error_description=Not+allowed&state=${STATE}`,
     );
 
-    expect(takeExternalLoginReturn()).toMatchObject({ error: "Not allowed" });
+    expect(takeExternalLoginReturn()).toEqual({
+      state: STATE,
+      pending: pending(),
+      error: "access_denied",
+      errorDescription: "Not allowed",
+    });
     expect(window.location.search).toBe("");
+  });
+
+  it("describes a refusal without a description by its key", () => {
+    savePendingExternalLogin(STATE, pending());
+    setLocation(`/?error=access_denied&state=${STATE}`);
+
+    expect(takeExternalLoginReturn()).toMatchObject({
+      error: "access_denied",
+      errorDescription: "access_denied",
+    });
   });
 
   it("returns a sign-in on a direct connection, which has no remote ID", () => {
