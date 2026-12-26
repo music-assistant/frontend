@@ -231,7 +231,7 @@ const launchChoices = computed(() => {
     name,
   }));
   const chosenId = policy.value?.auto_launch_provider_id;
-  // the server keeps the choice while its provider is not loaded
+  // the server keeps the choice while its method can not be used
   if (chosenId && !choices.some(({ id }) => id === chosenId)) {
     choices.push({
       id: chosenId,

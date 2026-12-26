@@ -8,6 +8,8 @@ import { $t } from "@/plugins/i18n";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { toast } from "vue-sonner";
 
+const INSUFFICIENT_PERMISSIONS_ERROR_CODE = 22;
+
 /**
  * The sign-in policy of the server, kept up to date while the component that
  * uses this is on screen.
@@ -20,7 +22,9 @@ export function useSignInPolicy() {
   const methods = ref<SignInMethod[]>([]);
   // the methods the login page can open by itself
   const browserMethods = computed(() =>
-    methods.value.filter((method) => method.requires_redirect),
+    methods.value.filter(
+      (method) => method.requires_redirect && method.available,
+    ),
   );
   let latestLoad = 0;
 
@@ -52,7 +56,7 @@ export function useSignInPolicy() {
           $t("settings.save_failed"),
       );
       // a refusal means that something changed since the policy was loaded
-      await loadPolicy();
+      await loadPolicy({ quiet: true });
     } finally {
       saving.value = false;
     }
@@ -70,10 +74,9 @@ export function useSignInPolicy() {
 
   return { policy, loading, saving, browserMethods, savePolicy };
 
-  async function loadPolicy(): Promise<void> {
+  async function loadPolicy({ quiet = false } = {}): Promise<void> {
     const load = ++latestLoad;
     try {
-      // not everyone who gets here can read the policy, so a failure is no news
       const [loadedPolicy, options] = await Promise.all([
         api.getAuthPolicy({ suppressGlobalError: true }),
         api.getSignInOptions({ suppressGlobalError: true }),
@@ -84,6 +87,14 @@ export function useSignInPolicy() {
       methods.value = options.methods;
     } catch (error) {
       console.warn("Failed to load the sign-in policy:", error);
+      // not everyone who gets here can read the policy, which is no news
+      const isAllowed = !(
+        error instanceof ApiCommandError &&
+        error.error_code === INSUFFICIENT_PERMISSIONS_ERROR_CODE
+      );
+      if (isAllowed && !quiet && load === latestLoad) {
+        toast.error($t("settings.settings_load_failed"));
+      }
     } finally {
       if (load === latestLoad) loading.value = false;
     }

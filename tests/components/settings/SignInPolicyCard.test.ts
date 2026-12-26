@@ -50,6 +50,7 @@ vi.mock("@/helpers/utils", () => ({ copyToClipboard: mocks.copyToClipboard }));
 vi.mock("vue-sonner", () => ({ toast: mocks.toast }));
 
 const INVALID_DATA_ERROR_CODE = 3;
+const INSUFFICIENT_PERMISSIONS_ERROR_CODE = 22;
 const REFUSAL = "Link a sign-in to an administrator account first.";
 const NONE = "none";
 
@@ -357,6 +358,29 @@ describe("opening a sign-in method automatically", () => {
     ]);
   });
 
+  it("leaves out a method that can not be used right now", async () => {
+    const offline = signInMethod({ available: false });
+    serverHas({}, [homeAssistant, offline]);
+
+    const wrapper = await mountCard();
+
+    expect(launchOptions(wrapper)).toEqual([
+      [NONE, "settings.sign_in_methods.policy.auto_launch_none"],
+      ["homeassistant", "Home Assistant"],
+    ]);
+  });
+
+  it("shows that the chosen method can not be used right now", async () => {
+    const offline = signInMethod({ available: false });
+    serverHas({ auto_launch_provider_id: offline.provider_id }, [offline]);
+
+    const wrapper = await mountCard();
+
+    expect(wrapper.get(LAUNCH_LABEL).text()).toBe(
+      "settings.sign_in_methods.policy.auto_launch_unavailable",
+    );
+  });
+
   it("is not offered without a method that signs in through the browser", async () => {
     serverHas({}, [directory]);
 
@@ -452,9 +476,13 @@ describe("who can see and change the policy", () => {
     expect(launchSelect(wrapper).props("disabled")).toBe(true);
   });
 
-  it("is not shown when the policy can not be read", async () => {
+  it("is not shown to someone who may not read the policy", async () => {
     mocks.getAuthPolicy.mockRejectedValue(
-      new ApiCommandError("Not allowed", 1, "Not allowed"),
+      new ApiCommandError(
+        "Not allowed",
+        INSUFFICIENT_PERMISSIONS_ERROR_CODE,
+        "Not allowed",
+      ),
     );
 
     const wrapper = await mountCard();
@@ -464,6 +492,17 @@ describe("who can see and change the policy", () => {
       suppressGlobalError: true,
     });
     expect(mocks.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("tells when the policy could not be loaded", async () => {
+    mocks.getAuthPolicy.mockRejectedValue(new Error("Connection lost"));
+
+    const wrapper = await mountCard();
+
+    expect(wrapper.find(CARD).exists()).toBe(false);
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "settings.settings_load_failed",
+    );
   });
 });
 
