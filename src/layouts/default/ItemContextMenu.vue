@@ -1258,18 +1258,9 @@ export const getContextMenuItems = async function (
             message: $t("mark_older_played_confirm", [item.name]),
             confirmLabel: $t("mark_played"),
             destructive: false,
-            onConfirm: () => {
-              // not awaited: the music sources can take a while for a long podcast
-              const slowNotice = setTimeout(
-                () => toast.info($t("background_tasks.toast.added")),
-                1000,
-              );
-              api
-                .markOlderEpisodesPlayed(item)
-                .then((marked) => {
-                  toast.success($t("mark_older_played_done", [marked]));
-                })
-                .finally(() => clearTimeout(slowNotice));
+            onConfirm: async () => {
+              const marked = await api.markOlderEpisodesPlayed(item);
+              toast.success($t("mark_older_played_done", [marked]));
             },
           });
         },

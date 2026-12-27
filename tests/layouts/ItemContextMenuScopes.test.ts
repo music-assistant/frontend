@@ -14,7 +14,7 @@ import {
   ProviderFeature,
   type Scope,
 } from "@/plugins/api/interfaces";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { genre } from "../fixtures/genre";
 import { playlist } from "../fixtures/playlist";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
@@ -72,7 +72,7 @@ vi.mock("@/plugins/eventbus", () => ({
 }));
 vi.mock("@/plugins/i18n", () => ({ $t: i18nMock }));
 vi.mock("vue-sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 const LIBRARY_CHANGES = [
@@ -218,33 +218,6 @@ describe("marking older episodes as played", () => {
       expect(toast.success).toHaveBeenCalledWith("mark_older_played_done"),
     );
   });
-
-  it.each([
-    { duration: 900, notices: [] },
-    { duration: 5000, notices: [["background_tasks.toast.added"]] },
-  ])(
-    "tells that it runs in the background when it takes $duration ms",
-    async ({ duration, notices }) => {
-      vi.useFakeTimers();
-      onTestFinished(() => void vi.useRealTimers());
-      hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.user));
-      apiMock.markOlderEpisodesPlayed.mockImplementation(
-        () => new Promise((resolve) => setTimeout(() => resolve(3), duration)),
-      );
-      const entries = await getContextMenuItems([episode]);
-      await entries.find((x) => x.label === "mark_older_played")?.action?.();
-      const [, dialog] = vi.mocked(eventbus.emit).mock.lastCall as unknown as [
-        string,
-        DeleteConfirmationDialogEvent,
-      ];
-
-      await dialog.onConfirm?.();
-      await vi.advanceTimersByTimeAsync(10000);
-
-      expect(vi.mocked(toast.info).mock.calls).toEqual(notices);
-      expect(toast.success).toHaveBeenCalledOnce();
-    },
-  );
 
   it("is not offered to a guest", async () => {
     hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.guest));
