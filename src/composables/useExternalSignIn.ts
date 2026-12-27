@@ -1,10 +1,12 @@
 import { claimHomeAssistantMainWindow } from "@/helpers/embedded";
 import {
   canReturnExternalLogin,
+  dropPendingExternalLogin,
   type ExternalLoginResult,
   getExternalLoginReturnPath,
   keepReturnedLink,
   savePendingExternalLogin,
+  takeExternalLogin,
 } from "@/helpers/external_login";
 import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
 import {
@@ -18,7 +20,15 @@ import type {
   SignInMethod,
   User,
 } from "@/plugins/api/interfaces";
+import {
+  isCompanionApp,
+  openCompanionSignIn,
+  startCompanionSignInListener,
+  stopCompanionSignInListener,
+  waitForCompanionSignIn,
+} from "@/plugins/companion";
 import { remoteConnectionManager } from "@/plugins/remote";
+import { tryOnScopeDispose } from "@vueuse/core";
 import { computed, type Ref, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -84,51 +94,28 @@ export function canReturnToRemoteApp(
  */
 export async function openIdentityProvider(
   providerId: string,
-  { redirectTarget, purpose, signal }: ExternalAuthorizationOptions = {},
+  options: ExternalAuthorizationOptions = {},
 ): Promise<void> {
-  const verifier = redirectTarget ? createCodeVerifier() : undefined;
-  const response = await api.startAuthorization(
+  const started = await startAuthorization(
     providerId,
     // the server adds the code to this query, so the current one stays out
-    redirectTarget === "server"
+    options.redirectTarget === "server"
       ? window.location.origin + window.location.pathname
       : window.location.href,
-    verifier && redirectTarget
-      ? {
-          code_challenge: createCodeChallenge(verifier),
-          redirect_target: redirectTarget,
-          ...(purpose && { purpose }),
-        }
-      : undefined,
+    options,
   );
-  if (signal?.aborted) return;
-
-  const authorizationUrl = response.authorization_url;
-  if (!isWebUrl(authorizationUrl)) {
-    throw new Error(
-      getSignInErrorText(response.translation_key, response.error) ||
-        "Invalid response from server",
-    );
-  }
-  if (verifier && response.state) {
-    savePendingExternalLogin(response.state, {
-      verifier,
-      remoteId:
-        redirectTarget === "app"
-          ? (remoteConnectionManager.currentRemoteId.value ?? undefined)
-          : undefined,
-      returnPath: getExternalLoginReturnPath(),
-      createdAt: Date.now(),
-      purpose,
-    });
-  }
+  if (!started) return;
 
   if (providerId === HOME_ASSISTANT_PROVIDER_ID) {
     // In a Home Assistant Webpage dashboard, make its sign-in page read
     // its own URL rather than the dashboard's.
     claimHomeAssistantMainWindow();
   }
-  window.location.replace(authorizationUrl);
+  // the browser can already be on its way to the identity provider
+  options.signal?.addEventListener("abort", () => window.stop(), {
+    once: true,
+  });
+  window.location.replace(started.authorizationUrl);
 }
 
 /**
@@ -173,6 +160,8 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
   );
   // the provider_id of the method being signed in with, from its start on
   const startedProviderId = ref<string | null>(null);
+  // whether a sign-in is open in the system browser, while this page stays usable
+  const isOpenInBrowser = ref(false);
   let startedSignIn: AbortController | undefined;
 
   /**
@@ -198,21 +187,33 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
   /**
    * Send the browser to the identity provider of a sign-in method.
    *
-   * A sign-in that can't be started leaves its reason in loginError.
+   * The desktop app opens it in the system browser, where it replaces a sign-in
+   * that is still open. A sign-in that can't be started leaves its reason in
+   * loginError.
    *
    * :param providerId: The provider_id of the method to sign in with.
    */
   const startExternalLogin = async (providerId: string) => {
+    startedSignIn?.abort();
+    isOpenInBrowser.value = false;
     isAuthenticating.value = true;
     startedProviderId.value = providerId;
     loginError.value = null;
     const { signal } = (startedSignIn = new AbortController());
 
     try {
-      await openIdentityProvider(providerId, {
-        redirectTarget: getRedirectTarget(providerId),
-        signal,
-      });
+      const returnUrl =
+        isCompanionApp() && !isRemoteConnection.value
+          ? await startCompanionSignInListener()
+          : null;
+      if (returnUrl) {
+        await openInSystemBrowser(providerId, returnUrl, signal);
+      } else if (!signal.aborted) {
+        await openIdentityProvider(providerId, {
+          redirectTarget: getRedirectTarget(providerId),
+          signal,
+        });
+      }
     } catch (error) {
       if (signal.aborted) return;
       console.error(`[Login] Failed to start sign-in ${providerId}:`, error);
@@ -223,13 +224,15 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     }
   };
 
-  /** Stop a started sign-in for as long as the browser is still on this page. */
+  /**
+   * Stop a started sign-in, for as long as the browser is still on this page or
+   * when it is open in the system browser.
+   */
   const cancelExternalLogin = () => {
     if (!startedSignIn) return;
     startedSignIn.abort();
     startedSignIn = undefined;
-    // the browser can already be on its way to the identity provider
-    window.stop();
+    isOpenInBrowser.value = false;
     isAuthenticating.value = false;
     startedProviderId.value = null;
   };
@@ -306,6 +309,11 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     }
   };
 
+  // the user signed in another way in the meantime
+  tryOnScopeDispose(() => {
+    if (isOpenInBrowser.value) cancelExternalLogin();
+  });
+
   return {
     authProviders,
     hasHomeAssistantAuth,
@@ -313,6 +321,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     passwordEnabled,
     autoLaunchProviderId,
     startedProviderId,
+    isOpenInBrowser,
     fetchAuthProviders,
     startExternalLogin,
     cancelExternalLogin,
@@ -344,10 +353,115 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     return canReturnToThisPage() ? "server" : undefined;
   }
 
+  /**
+   * Open the identity provider in the system browser and complete the sign-in
+   * once that returns to the desktop app. The page is free to use until then.
+   */
+  async function openInSystemBrowser(
+    providerId: string,
+    returnUrl: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const stopListening = () => void stopCompanionSignInListener(returnUrl);
+    if (signal.aborted) return stopListening();
+    signal.addEventListener("abort", stopListening, { once: true });
+
+    let state: string | undefined;
+    try {
+      const started = await startAuthorization(providerId, returnUrl, {
+        redirectTarget: "server",
+        signal,
+      });
+      if (!started) return;
+      state = started.state;
+      if (!state) throw new Error("Invalid response from server");
+      await openCompanionSignIn(started.authorizationUrl);
+    } catch (error) {
+      stopListening();
+      if (state) dropPendingExternalLogin(state);
+      throw error;
+    }
+    void completeFromSystemBrowser(returnUrl, state, signal);
+    if (signal.aborted) return;
+    isAuthenticating.value = false;
+    startedProviderId.value = null;
+    isOpenInBrowser.value = true;
+  }
+
+  async function completeFromSystemBrowser(
+    returnUrl: string,
+    state: string,
+    signal: AbortSignal,
+  ): Promise<void> {
+    // null when it was cancelled, or nobody signed in for as long as the app listens
+    const answer = await waitForCompanionSignIn(returnUrl);
+    const result =
+      answer?.state === state && !signal.aborted
+        ? takeExternalLogin(answer)
+        : null;
+    dropPendingExternalLogin(state);
+    if (signal.aborted) return;
+    startedSignIn = undefined;
+    isOpenInBrowser.value = false;
+    if (result) await completeExternalLogin(result);
+  }
+
   function restoreReturnPath(returnPath: string): void {
     const url = new URL(window.location.origin + returnPath);
     window.history.replaceState(window.history.state, "", url.href);
     // not awaited: a route that needs a scope waits until the app is signed in
     void router.replace(url.hash.slice(1) || "/");
   }
+}
+
+/**
+ * Start a sign-in on the server and remember it until its identity provider returns.
+ *
+ * Rejects with the reason when the sign-in can't be started.
+ *
+ * :param providerId: The provider_id of the method.
+ * :param returnUrl: Where the sign-in returns to.
+ * :param options: How the app completes the sign-in, and what it is for.
+ * :return: The page to sign in on with the state of the sign-in, or null when
+ *     it is aborted.
+ */
+async function startAuthorization(
+  providerId: string,
+  returnUrl: string,
+  { redirectTarget, purpose, signal }: ExternalAuthorizationOptions,
+): Promise<{ authorizationUrl: string; state?: string } | null> {
+  const verifier = redirectTarget ? createCodeVerifier() : undefined;
+  const response = await api.startAuthorization(
+    providerId,
+    returnUrl,
+    verifier && redirectTarget
+      ? {
+          code_challenge: createCodeChallenge(verifier),
+          redirect_target: redirectTarget,
+          ...(purpose && { purpose }),
+        }
+      : undefined,
+  );
+  if (signal?.aborted) return null;
+
+  const authorizationUrl = response.authorization_url;
+  if (!isWebUrl(authorizationUrl)) {
+    throw new Error(
+      getSignInErrorText(response.translation_key, response.error) ||
+        "Invalid response from server",
+    );
+  }
+  if (verifier && response.state) {
+    savePendingExternalLogin(response.state, {
+      verifier,
+      remoteId:
+        redirectTarget === "app"
+          ? (remoteConnectionManager.currentRemoteId.value ?? undefined)
+          : undefined,
+      returnPath: getExternalLoginReturnPath(),
+      createdAt: Date.now(),
+      purpose,
+    });
+  }
+  return { authorizationUrl, state: response.state };
 }

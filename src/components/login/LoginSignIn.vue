@@ -81,6 +81,15 @@
     <AlertDescription>{{ loginError }}</AlertDescription>
   </Alert>
 
+  <!-- A sign-in that goes on outside the app -->
+  <p
+    v-if="openInBrowser"
+    role="status"
+    class="mb-4 text-center text-sm text-muted-foreground"
+  >
+    {{ $t("login.complete_in_browser", "Complete sign-in in your browser") }}
+  </p>
+
   <!-- External sign-in methods -->
   <div v-if="signInMethods.length" class="flex flex-col gap-4">
     <SignInMethodButton
@@ -130,6 +139,8 @@ defineProps<{
   authenticating: boolean;
   /** The method a sign-in was started with, null for the password. */
   startedProviderId: string | null;
+  /** Whether a sign-in with a method is open in the system browser. */
+  openInBrowser: boolean;
   /** Why the server refused the username and password. */
   passwordError: string | null;
   /** Why a sign-in with a method failed. */

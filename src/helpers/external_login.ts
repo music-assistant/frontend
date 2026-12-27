@@ -1,7 +1,8 @@
 /**
  * Pending sign-ins with an external identity provider that the app completes
  * itself. Over Remote Access they return through the app.music-assistant.io
- * callback page, on a direct connection the server returns them to the app.
+ * callback page, on a direct connection the server returns them to the app, or
+ * to the desktop app that opened them in the system browser.
  *
  * The key, the channel and the message shapes are shared with the callback page
  * (music-assistant/app.music-assistant.io, public/auth/callback/index.html).
@@ -36,6 +37,14 @@ export type ExternalLoginResult = {
   state: string;
   pending: PendingExternalLogin;
 } & ({ code: string } | ExternalLoginError);
+
+/** What an identity provider returned with, as the query of its return gives it. */
+export interface ExternalLoginAnswer {
+  state: string;
+  code: string | null;
+  error: string | null;
+  error_description: string | null;
+}
 
 // a returned link, from the start of the app until its page is on screen
 let returnedLink: ExternalLoginResult | null = null;
@@ -94,6 +103,25 @@ export function takeExternalLoginReturn(): ExternalLoginResult | null {
   for (const name of CALLBACK_PARAMS) url.searchParams.delete(name);
   window.history.replaceState(window.history.state, "", url.href);
 
+  return takeExternalLogin({
+    state,
+    code: params.get("code"),
+    error: params.get("error"),
+    error_description: params.get("error_description"),
+  });
+}
+
+/**
+ * Take the pending sign-in that an answer belongs to; it is no longer pending.
+ *
+ * :param answer: What the identity provider returned with.
+ * :return: The result with its pending sign-in, or null when the answer is
+ *     empty or this browser did not start the sign-in.
+ */
+export function takeExternalLogin(
+  answer: ExternalLoginAnswer,
+): ExternalLoginResult | null {
+  const { state, code, error, error_description } = answer;
   const ownPending = takePending(sessionStorage, state);
   const mirroredPending = takePending(localStorage, state);
   const pending = ownPending ?? mirroredPending;
@@ -103,13 +131,17 @@ export function takeExternalLoginReturn(): ExternalLoginResult | null {
     );
     return null;
   }
-  return toResult(
-    state,
-    pending,
-    params.get("code"),
-    params.get("error"),
-    params.get("error_description"),
-  );
+  return toResult(state, pending, code, error, error_description);
+}
+
+/**
+ * Forget a started sign-in that will not return anymore.
+ *
+ * :param state: The state the server returned for the sign-in.
+ */
+export function dropPendingExternalLogin(state: string): void {
+  sessionStorage.removeItem(STORAGE_KEY_PREFIX + state);
+  localStorage.removeItem(STORAGE_KEY_PREFIX + state);
 }
 
 /**

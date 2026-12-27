@@ -88,8 +88,10 @@ export function useConnectFlow(emit: LoginEmit) {
     authProviders,
     signInMethods,
     startedProviderId,
+    isOpenInBrowser,
     fetchAuthProviders,
     startExternalLogin,
+    cancelExternalLogin,
     setLinkAside,
     completeExternalLogin,
   } = externalSignIn;
@@ -248,6 +250,7 @@ export function useConnectFlow(emit: LoginEmit) {
   };
 
   const goBack = () => {
+    cancelExternalLogin();
     remoteConnectionManager.disconnect();
     api.disconnect();
     step.value = "select-mode";
@@ -507,6 +510,7 @@ export function useConnectFlow(emit: LoginEmit) {
     signInMethods,
     showPasswordForm,
     startedProviderId,
+    isOpenInBrowser,
     guestSessionEndedKind: guestJoin.guestSessionEndedKind,
     dismissGuestSessionEnded: guestJoin.dismissGuestSessionEnded,
     connectToLocal,

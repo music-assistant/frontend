@@ -35,6 +35,7 @@
       :can-go-back="canChangeServer"
       :authenticating="isAuthenticating"
       :started-provider-id="startedProviderId"
+      :open-in-browser="isOpenInBrowser"
       :password-error="passwordError"
       :login-error="loginError"
       :sign-in-methods="signInMethods"
@@ -121,6 +122,7 @@ const {
   signInMethods,
   showPasswordForm,
   startedProviderId,
+  isOpenInBrowser,
   guestSessionEndedKind,
   dismissGuestSessionEnded,
   setRemoteIdFromString,

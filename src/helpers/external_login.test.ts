@@ -1,10 +1,12 @@
 import {
   canReturnExternalLogin,
+  dropPendingExternalLogin,
   getExternalLoginReturnPath,
   keepReturnedLink,
   listenForExternalLogin,
   type PendingExternalLogin,
   savePendingExternalLogin,
+  takeExternalLogin,
   takeExternalLoginReturn,
   takeReturnedLink,
 } from "./external_login";
@@ -72,6 +74,52 @@ describe("savePendingExternalLogin", () => {
     savePendingExternalLogin(STATE, pending());
 
     expect(localStorage.getItem(expired)).toBeNull();
+  });
+});
+
+describe("dropPendingExternalLogin", () => {
+  it("forgets that sign-in only", () => {
+    const other = "w.other";
+    savePendingExternalLogin(STATE, pending());
+    savePendingExternalLogin(other, pending());
+
+    dropPendingExternalLogin(STATE);
+
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(sessionStorage.getItem(`ma.external_login.${other}`)).not.toBeNull();
+    expect(localStorage.getItem(`ma.external_login.${other}`)).not.toBeNull();
+  });
+});
+
+describe("takeExternalLogin", () => {
+  const answer = {
+    state: STATE,
+    code: "the-code",
+    error: null,
+    error_description: null,
+  };
+
+  it("returns an answer with its pending sign-in, once", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    savePendingExternalLogin(STATE, pending());
+
+    expect(takeExternalLogin(answer)).toEqual({
+      state: STATE,
+      pending: pending(),
+      code: "the-code",
+    });
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(takeExternalLogin(answer)).toBeNull();
+  });
+
+  it("leaves the address of the page alone", () => {
+    savePendingExternalLogin(STATE, pending());
+    setLocation("/?code=another&state=w.another");
+
+    takeExternalLogin(answer);
+
+    expect(window.location.search).toBe("?code=another&state=w.another");
   });
 });
 
