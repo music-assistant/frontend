@@ -28,6 +28,7 @@ vi.mock("@/plugins/api", async () => ({
     getAuthPolicy: mocks.getAuthPolicy,
     getPasskeyAddresses: mocks.getPasskeyAddresses,
     getSignInOptions: mocks.getSignInOptions,
+    providers: {},
     serverInfo: { value: undefined },
     subscribe: mocks.subscribe,
     updateAuthPolicy: mocks.updateAuthPolicy,

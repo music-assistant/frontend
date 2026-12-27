@@ -61,7 +61,7 @@
       </Field>
     </CardContent>
   </Card>
-  <Skeleton v-else-if="loading" class="h-40 rounded-xl" />
+  <Skeleton v-else-if="loading && hasSignInProvider" class="h-40 rounded-xl" />
 </template>
 
 <script setup lang="ts">
@@ -90,6 +90,7 @@ import { copyToClipboard } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
   type AuthPolicy,
+  ProviderType,
   Scope,
   type SignInMethod,
 } from "@/plugins/api/interfaces";
@@ -131,6 +132,10 @@ const loginPageUrl = computed(() => {
 
 const canChange = computed(
   () => authManager.hasScope(Scope.USERS_MANAGE) && !props.saving,
+);
+// without one the login page has nothing to open, so no card will come
+const hasSignInProvider = computed(() =>
+  Object.values(api.providers).some(({ type }) => type === ProviderType.AUTH),
 );
 const launchChoices = computed(() => {
   const choices = props.browserMethods.map(({ provider_id, name }) => ({

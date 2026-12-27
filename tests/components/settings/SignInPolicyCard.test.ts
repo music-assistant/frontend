@@ -3,6 +3,8 @@ import {
   type AuthPolicy,
   AuthProviderType,
   EventType,
+  type ProviderInstance,
+  ProviderType,
   Scope,
   type ServerInfoMessage,
   type SignInMethod,
@@ -20,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   getPasskeyAddresses: vi.fn<MusicAssistantApi["getPasskeyAddresses"]>(),
   getSignInOptions: vi.fn<MusicAssistantApi["getSignInOptions"]>(),
   hasScope: vi.fn<(scope: Scope) => boolean>(),
+  providers: {} as Record<string, Pick<ProviderInstance, "type">>,
   serverInfo: {
     value: undefined as
       | Pick<ServerInfoMessage, "homeassistant_addon" | "internal_url">
@@ -37,6 +40,9 @@ vi.mock("@/plugins/api", async () => ({
     getAuthPolicy: mocks.getAuthPolicy,
     getPasskeyAddresses: mocks.getPasskeyAddresses,
     getSignInOptions: mocks.getSignInOptions,
+    get providers() {
+      return mocks.providers;
+    },
     serverInfo: mocks.serverInfo,
     subscribe: mocks.subscribe,
     updateAuthPolicy: mocks.updateAuthPolicy,
@@ -148,6 +154,7 @@ beforeEach(() => {
   mocks.getPasskeyAddresses.mockResolvedValue([]);
   mocks.copyToClipboard.mockResolvedValue(true);
   mocks.currentRemoteId.value = null;
+  mocks.providers = {};
   mocks.serverInfo.value = {
     homeassistant_addon: false,
     internal_url: SERVER_ADDRESS,
@@ -306,6 +313,30 @@ describe("opening a sign-in method automatically", () => {
     expect(wrapper.get(LOGIN_PAGE).text()).toBe(
       `https://app.music-assistant.io/?remote_id=${REMOTE_ID}&local=1`,
     );
+  });
+});
+
+describe("while the policy loads", () => {
+  const PLACEHOLDER = '[data-slot="skeleton"]';
+
+  beforeEach(() => {
+    mocks.getAuthPolicy.mockReturnValue(new Promise(() => {}));
+  });
+
+  it("keeps room for the card on a server with a sign-in provider", async () => {
+    mocks.providers = { "oidc--one": { type: ProviderType.AUTH } };
+
+    const wrapper = await mountCard();
+
+    expect(wrapper.find(PLACEHOLDER).exists()).toBe(true);
+  });
+
+  it("keeps no room on a server without one, where no card will come", async () => {
+    mocks.providers = { "spotify--one": { type: ProviderType.MUSIC } };
+
+    const wrapper = await mountCard();
+
+    expect(wrapper.find(PLACEHOLDER).exists()).toBe(false);
   });
 });
 
