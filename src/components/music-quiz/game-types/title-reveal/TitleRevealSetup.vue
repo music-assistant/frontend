@@ -98,33 +98,11 @@
         />
       </Field>
     </div>
-
-    <slot name="before-sources" />
-
-    <MusicQuizSourceSelector
-      v-model="sourceUris"
-      input-id="quiz-source-search"
-    />
-
-    <Button
-      size="lg"
-      :disabled="busy || !canCreate || !sharedConfigValid"
-      @click="create"
-    >
-      <Plus class="size-4" />
-      {{ $t("create") }}
-    </Button>
   </div>
 </template>
 
 <script setup lang="ts">
-import MusicQuizSourceSelector from "@/components/music-quiz/MusicQuizSourceSelector.vue";
-import type {
-  MusicQuizSetupAdapterEmits,
-  MusicQuizSetupAdapterProps,
-  MusicQuizSetupAdapterSlots,
-} from "@/components/music-quiz/adapter_contracts";
-import { Button } from "@/components/ui/button";
+import type { MusicQuizSetupAdapterProps } from "@/components/music-quiz/adapter_contracts";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   NumberField,
@@ -142,6 +120,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import type {
+  MusicQuizCreateRequest,
   MusicQuizHintSpeed,
   MusicQuizTitleRevealConfig,
   MusicQuizTypoTolerance,
@@ -151,7 +130,6 @@ import {
   getMusicQuizTypoToleranceOptions,
 } from "@/helpers/music_quiz_hint_text";
 import { $t } from "@/plugins/i18n";
-import { Plus } from "@lucide/vue";
 import { computed, ref } from "vue";
 
 const MIN_ROUNDS = 2;
@@ -161,19 +139,17 @@ const MIN_SECONDS = 10;
 const MAX_SECONDS = 120;
 const DEFAULT_SECONDS = 45;
 
-const props = withDefaults(defineProps<MusicQuizSetupAdapterProps>(), {
-  sharedConfigValid: true,
-});
-defineSlots<MusicQuizSetupAdapterSlots>();
-const emit = defineEmits<MusicQuizSetupAdapterEmits>();
+const props = defineProps<MusicQuizSetupAdapterProps>();
 
 const roundCount = ref(5);
 const answerDuration = ref(DEFAULT_SECONDS);
 const hintSpeed = ref<MusicQuizHintSpeed>("normal");
 const typoTolerance = ref<MusicQuizTypoTolerance>("normal");
 const artistBonus = ref(true);
-const sourceUris = ref<string[]>([]);
-const canCreate = computed(() => sourceUris.value.length > 0);
+// A cleared number field leaves its value undefined.
+const rulesValid = computed(() =>
+  [roundCount.value, answerDuration.value].every(Number.isFinite),
+);
 const hintSpeedOptions = computed(() => getMusicQuizHintSpeedOptions());
 const typoToleranceOptions = computed(() => getMusicQuizTypoToleranceOptions());
 const hintSpeedLabel = computed(
@@ -188,21 +164,23 @@ const typoToleranceLabel = computed(
     )?.label ?? "",
 );
 
-function create() {
-  if (!canCreate.value || !props.sharedConfigValid) return;
+/** These settings as a create request for the given music. */
+function buildRequest(uris: string[]): MusicQuizCreateRequest {
   const config: MusicQuizTitleRevealConfig = {
     round_count: roundCount.value,
     answer_duration: answerDuration.value,
     hint_speed: hintSpeed.value,
     typo_tolerance: typoTolerance.value,
     artist_bonus_mode: artistBonus.value ? "free_text" : "off",
-    source_uris: sourceUris.value,
+    source_uris: uris,
     include_similar_music: props.includeSimilarMusic,
   };
-  emit("create", {
+  return {
     quiz_type: "title_reveal",
     answer_type: "hint_text",
     config,
-  });
+  };
 }
+
+defineExpose({ buildRequest, rulesValid });
 </script>

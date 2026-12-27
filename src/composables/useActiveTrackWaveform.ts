@@ -4,7 +4,10 @@ import {
   getCurrentScope,
   onScopeDispose,
   ref,
+  shallowReactive,
+  toValue,
   watch,
+  type MaybeRefOrGetter,
   type WatchStopHandle,
 } from "vue";
 import api from "@/plugins/api";
@@ -20,11 +23,11 @@ const trackDurationSecs = ref<number>(0);
 
 const showWaveformPref = computed(() => expertModeSetting("show_waveform"));
 
-// Consumers that asked for the waveform regardless of the setting; while one
-// of them is alive the bins are fetched anyway.
-const forcedConsumerCount = ref(0);
+// The choices of consumers that decide for themselves instead of following the
+// setting; while one of them wants the waveform the bins are fetched anyway.
+const ownChoices = shallowReactive(new Set<() => boolean>());
 const wanted = computed(
-  () => forcedConsumerCount.value > 0 || showWaveformPref.value,
+  () => showWaveformPref.value || [...ownChoices].some((show) => show()),
 );
 
 // Survives a watcher restart so that a consumer remounting on an unchanged
@@ -43,22 +46,23 @@ const watcherScope = effectScope(true);
  *
  * The data is shared between all callers and fetched once per track. Fetching
  * only runs while at least one caller is alive. A caller sees the bins only
- * while the user's waveform setting is on, unless it passes `ignorePreference`
- * to get them regardless; a fetch made for such a caller stays hidden from the
- * ones that follow the setting.
+ * while the user's waveform setting is on, unless it passes `show` to decide
+ * for itself; a fetch made for such a caller stays hidden from the ones that
+ * follow the setting.
  */
 export function useActiveTrackWaveform(options?: {
-  ignorePreference?: boolean;
+  show?: MaybeRefOrGetter<boolean>;
 }) {
-  const ignorePreference = options?.ignorePreference === true;
-  if (ignorePreference) forcedConsumerCount.value++;
+  const show = options?.show;
+  const ownChoice = show === undefined ? undefined : () => toValue(show);
+  if (ownChoice) ownChoices.add(ownChoice);
   if (++consumerCount === 1) startWatcher();
 
   // A caller outside an effect scope cannot signal teardown, so it keeps the
   // watcher alive for the lifetime of the module.
   if (getCurrentScope()) {
     onScopeDispose(() => {
-      if (ignorePreference) forcedConsumerCount.value--;
+      if (ownChoice) ownChoices.delete(ownChoice);
       if (--consumerCount === 0) {
         stopWatcher?.();
         stopWatcher = undefined;
@@ -66,10 +70,12 @@ export function useActiveTrackWaveform(options?: {
     });
   }
 
-  // the shared bins, unless they were only fetched for a caller that ignores
-  // the setting while this one follows it
+  // the shared bins, unless this caller's choice or the setting it follows
+  // hides them
   const visibleBins = computed(() =>
-    ignorePreference || showWaveformPref.value ? waveformBins.value : null,
+    (ownChoice ? ownChoice() : showWaveformPref.value)
+      ? waveformBins.value
+      : null,
   );
 
   return { waveformBins: visibleBins, trackDurationSecs };

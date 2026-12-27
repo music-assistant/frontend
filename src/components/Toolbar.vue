@@ -1,7 +1,10 @@
 <template>
-  <v-toolbar :color="color" class="header">
-    <template v-if="icon" #prepend>
+  <!-- one inset for every view, lined up with the list rows' artwork and menus -->
+  <v-toolbar :color="color" class="header ps-[5px] pe-[7px]">
+    <template v-if="icon || $slots.prepend" #prepend>
+      <slot name="prepend" />
       <v-btn
+        v-if="icon"
         :icon="typeof icon === 'string' ? icon : undefined"
         size="small"
         :disabled="iconAction == null"
@@ -24,7 +27,9 @@
             {{ title || (isDiscoverPage ? $t("discover") : "") }}
           </button>
         </slot>
-        <span v-if="subtitle" class="toolbar-subtitle">{{ subtitle }}</span>
+        <span v-if="subtitle" class="toolbar-subtitle max-w-full truncate">{{
+          subtitle
+        }}</span>
       </div>
     </template>
 

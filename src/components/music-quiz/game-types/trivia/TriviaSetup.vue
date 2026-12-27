@@ -101,10 +101,10 @@
       >
         <div class="flex flex-col gap-1">
           <FieldLabel for="trivia-play-reveal-audio">
-            {{ $t("providers.music_quiz.play_revealed_songs") }}
+            {{ $t("providers.music_quiz.trivia_music") }}
           </FieldLabel>
           <FieldDescription>
-            {{ $t("providers.music_quiz.play_revealed_songs_help") }}
+            {{ $t("providers.music_quiz.trivia_music_help") }}
           </FieldDescription>
         </div>
         <Switch
@@ -114,33 +114,11 @@
         />
       </Field>
     </div>
-
-    <slot name="before-sources" />
-
-    <MusicQuizSourceSelector
-      v-model="sourceUris"
-      input-id="trivia-source-search"
-    />
-
-    <Button
-      size="lg"
-      :disabled="busy || !canCreate || !sharedConfigValid"
-      @click="create"
-    >
-      <Plus class="size-4" />
-      {{ $t("create") }}
-    </Button>
   </div>
 </template>
 
 <script setup lang="ts">
-import MusicQuizSourceSelector from "@/components/music-quiz/MusicQuizSourceSelector.vue";
-import type {
-  MusicQuizSetupAdapterEmits,
-  MusicQuizSetupAdapterProps,
-  MusicQuizSetupAdapterSlots,
-} from "@/components/music-quiz/adapter_contracts";
-import { Button } from "@/components/ui/button";
+import type { MusicQuizSetupAdapterProps } from "@/components/music-quiz/adapter_contracts";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -158,12 +136,18 @@ import {
 } from "@/components/ui/number-field";
 import { Switch } from "@/components/ui/switch";
 import type {
+  MusicQuizCreateRequest,
   MusicQuizDifficulty,
   MusicQuizTriviaConfig,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { getMusicQuizDifficultyOptions } from "@/helpers/music_quiz";
-import { $t, canonicalizeLocale, getLocaleOptions, i18n } from "@/plugins/i18n";
-import { Plus } from "@lucide/vue";
+import {
+  $t,
+  AVAILABLE_LOCALES,
+  canonicalizeLocale,
+  getLocaleOptions,
+  i18n,
+} from "@/plugins/i18n";
 import { computed, ref } from "vue";
 
 const MIN_ROUNDS = 1;
@@ -173,11 +157,7 @@ const MAX_CHOICES = 8;
 const MIN_SECONDS = 1;
 const MAX_SECONDS = 300;
 
-const props = withDefaults(defineProps<MusicQuizSetupAdapterProps>(), {
-  sharedConfigValid: true,
-});
-defineSlots<MusicQuizSetupAdapterSlots>();
-const emit = defineEmits<MusicQuizSetupAdapterEmits>();
+const props = defineProps<MusicQuizSetupAdapterProps>();
 
 const roundCount = ref(5);
 const suggestionCount = ref(4);
@@ -185,10 +165,14 @@ const answerDuration = ref(30);
 const difficulty = ref<MusicQuizDifficulty>("normal");
 const language = ref(i18n.global.locale.value);
 const playRevealAudio = ref(true);
-const sourceUris = ref<string[]>([]);
-const canCreate = computed(() => sourceUris.value.length > 0);
+// A cleared number field leaves its value undefined.
+const rulesValid = computed(() =>
+  [roundCount.value, suggestionCount.value, answerDuration.value].every(
+    Number.isFinite,
+  ),
+);
 const languageOptions = computed(() =>
-  getLocaleOptions(i18n.global.availableLocales, i18n.global.locale.value),
+  getLocaleOptions(AVAILABLE_LOCALES, i18n.global.locale.value),
 );
 const difficultyOptions = computed(() => getMusicQuizDifficultyOptions());
 const difficultyLabel = computed(
@@ -202,8 +186,8 @@ const languageLabel = computed(
       ?.label ?? "",
 );
 
-function create() {
-  if (!canCreate.value || !props.sharedConfigValid) return;
+/** These settings as a create request for the given music. */
+function buildRequest(uris: string[]): MusicQuizCreateRequest {
   const config: MusicQuizTriviaConfig = {
     language: canonicalizeLocale(language.value),
     play_reveal_audio: playRevealAudio.value,
@@ -211,13 +195,15 @@ function create() {
     suggestion_count: suggestionCount.value,
     answer_duration: answerDuration.value,
     difficulty: difficulty.value,
-    source_uris: sourceUris.value,
+    source_uris: uris,
     include_similar_music: props.includeSimilarMusic,
   };
-  emit("create", {
+  return {
     quiz_type: "trivia",
     answer_type: "multiple_choice",
     config,
-  });
+  };
 }
+
+defineExpose({ buildRequest, rulesValid });
 </script>

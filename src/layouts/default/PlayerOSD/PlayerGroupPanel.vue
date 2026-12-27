@@ -9,9 +9,7 @@
         <h2 class="text-base font-semibold">
           {{ $t("settings.group_members") }}
         </h2>
-        <p class="text-muted-foreground truncate text-xs">
-          {{ getPlayerName(player, 36) }}
-        </p>
+        <PlayerName :player="player" class="text-muted-foreground text-xs" />
       </div>
     </div>
     <DropdownMenu>
@@ -64,6 +62,7 @@
 <script setup lang="ts">
 import PanelDragHandle from "@/components/PanelDragHandle.vue";
 import PlayerGroupMembers from "@/components/PlayerGroupMembers.vue";
+import PlayerName from "@/components/PlayerName.vue";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -79,7 +78,6 @@ import {
   type PlayerGroupFilter,
 } from "@/helpers/player_group";
 import type { PlayerSectionKind } from "@/helpers/player_sections";
-import { getPlayerName } from "@/helpers/players";
 import type { Player } from "@/plugins/api/interfaces";
 import { EllipsisVertical } from "@lucide/vue";
 

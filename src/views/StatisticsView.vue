@@ -2,7 +2,7 @@
   <section
     :class="
       cn(
-        'px-7 pt-7 pb-16 text-foreground max-md:px-4 max-md:pt-4',
+        'pb-16 text-foreground md:px-7 md:pt-7 max-md:px-4 max-md:pt-4',
         store.mobileLayout && 'pb-0',
       )
     "
@@ -17,7 +17,9 @@
         >
           <ArrowLeft class="size-[22px]" aria-hidden="true" />
         </Button>
-        <div class="flex flex-[1_1_280px] flex-col gap-0.5">
+        <div
+          class="flex flex-col gap-0.5 max-md:min-w-0 max-md:flex-[1_1_200px] md:flex-[1_1_280px]"
+        >
           <h1 class="m-0 text-[28px] font-bold">{{ $t("statistics") }}</h1>
           <p class="m-0 text-sm text-muted-foreground">
             {{
@@ -29,13 +31,26 @@
             }}
           </p>
         </div>
-        <StatisticsUserSelect
-          v-if="canSelectUsers"
-          v-model="users"
-          :users="allUsers"
-        />
-        <StatisticsPeriodSelect v-model="period" />
+        <!-- the filters wrap as one group on desktop; on a phone each wraps on its own -->
+        <div
+          class="flex flex-wrap items-center justify-end gap-3 max-md:contents md:ml-auto"
+        >
+          <StatisticsUserSelect
+            v-if="canSelectUsers"
+            v-model="users"
+            :users="allUsers"
+          />
+          <StatisticsPeriodSelect v-model="period" />
+        </div>
       </header>
+
+      <SeasonalWrapBanner v-if="wrap" :wrap="wrap" />
+      <!-- holds the banner's place, so the cards do not move when it arrives -->
+      <Skeleton
+        v-else-if="wrapLoading"
+        class="min-h-[104px] rounded-2xl border md:min-h-28"
+        data-testid="seasonal-wrap-placeholder"
+      />
 
       <StatisticsHeroCard
         :points="data.playsOverTime"
@@ -48,7 +63,7 @@
 
       <!-- two by two until all four fit in a row, so none sits alone -->
       <div
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1600px]:grid-cols-4"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[100rem]:grid-cols-4"
       >
         <StatisticsTopArtistCard
           :top-artists="data.topArtists"
@@ -123,8 +138,11 @@ import StatisticsPeriodSelect from "@/components/statistics/StatisticsPeriodSele
 import StatisticsTopArtistCard from "@/components/statistics/StatisticsTopArtistCard.vue";
 import StatisticsTopItemsTable from "@/components/statistics/StatisticsTopItemsTable.vue";
 import StatisticsUserSelect from "@/components/statistics/StatisticsUserSelect.vue";
+import SeasonalWrapBanner from "@/components/statistics/wrap/SeasonalWrapBanner.vue";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useEscapeBack } from "@/composables/useEscapeBack";
+import { useSeasonalWrap } from "@/composables/useSeasonalWrap";
 import { useStatistics, useStatisticsUsers } from "@/composables/useStatistics";
 import { goBack } from "@/helpers/navigation";
 import { cn } from "@/lib/utils";
@@ -244,6 +262,8 @@ const {
     "decadeDistribution",
   ],
 });
+// the wrap is the signed-in user's own, whichever users are shown
+const { wrap, loading: wrapLoading } = useSeasonalWrap();
 const loading = computed(() => statisticsLoading.value || !usersReady.value);
 
 const totalPlays = computed(

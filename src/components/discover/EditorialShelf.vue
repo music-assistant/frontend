@@ -9,7 +9,10 @@
     <div v-if="$slots.heading" class="mb-[10px] px-[var(--ed-gutter)]">
       <slot name="heading" />
     </div>
-    <div class="ed-shelf__head">
+    <div
+      class="ed-shelf__head"
+      :class="{ 'ed-shelf__head--titled': !$slots.header }"
+    >
       <slot name="header">
         <div class="ed-shelf__titles">
           <div class="ed-shelf__title-row">
@@ -31,14 +34,19 @@
         />
         <div v-if="$slots.actions || viewAllTo" class="ed-shelf__actions">
           <slot name="actions" />
-          <ViewAllLink v-if="viewAllTo" :to="viewAllTo" :name="title" />
+          <ViewAllLink
+            v-if="viewAllTo"
+            :to="viewAllTo"
+            :name="title"
+            :source="viewAllSource"
+          />
         </div>
       </div>
     </div>
 
     <div
       class="ed-shelf__viewport"
-      :style="{ '--ed-nav-top': navTop + 'px' }"
+      :style="{ '--ed-nav-top': navTop }"
       @wheel="onWheel"
     >
       <!-- prev -->
@@ -110,11 +118,16 @@ interface Props {
   subtitle?: string | null;
   provider?: string;
   gap?: number;
-  navCenter?: number;
+  // where the arrows sit, in px from the top of the row, or "middle" to
+  // centre them on the row
+  navCenter?: number | "middle";
   dimmed?: boolean;
   tilesPerView?: number;
   // adds a "View all" link, e.g. to the full listing of the shelf's items
   viewAllTo?: RouteLocationRaw;
+  // where the "View all" items come from, for screen readers, when another
+  // shelf shares the title
+  viewAllSource?: string;
 }
 const props = withDefaults(defineProps<Props>(), {
   title: "",
@@ -125,6 +138,7 @@ const props = withDefaults(defineProps<Props>(), {
   dimmed: false,
   tilesPerView: 0,
   viewAllTo: undefined,
+  viewAllSource: undefined,
 });
 
 const CARD_PAD = 16;
@@ -146,9 +160,10 @@ const rightEdgeOpacity = ref(0);
 const gutterWidth = ref(DEFAULT_GUTTER);
 const tileArt = ref<number | null>(null);
 
-const navTop = computed(() =>
-  tileArt.value != null ? ART_TOP_OFFSET + tileArt.value / 2 : props.navCenter,
-);
+const navTop = computed(() => {
+  if (tileArt.value != null) return `${ART_TOP_OFFSET + tileArt.value / 2}px`;
+  return props.navCenter === "middle" ? "50%" : `${props.navCenter}px`;
+});
 const leftNavVisible = computed(
   () => leftEdgeOpacity.value > 0 && (!canHover || hovering.value),
 );
@@ -288,6 +303,7 @@ onBeforeUnmount(() => {
 .ed-shelf {
   --ed-gutter: 28px;
   --ed-card-pad: 8px;
+  --ed-title-line: 28px;
   position: relative;
   margin-bottom: 32px;
 }
@@ -312,6 +328,7 @@ onBeforeUnmount(() => {
 .ed-shelf__title {
   margin: 0;
   font-size: 22px;
+  line-height: var(--ed-title-line);
   font-weight: 700;
   letter-spacing: -0.4px;
   color: rgb(var(--v-theme-on-background));
@@ -330,6 +347,11 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
+}
+/* centred on the title's line, whatever the subtitle or icons beside it */
+.ed-shelf__head--titled .ed-shelf__aside {
+  align-self: flex-start;
+  min-height: var(--ed-title-line);
 }
 .ed-shelf__provider {
   flex-shrink: 0;
@@ -435,7 +457,8 @@ onBeforeUnmount(() => {
     --ed-card-pad: 4px;
   }
   .ed-shelf__track {
-    gap: 4px;
+    /* cards without inner padding set a wider gap so they don't touch */
+    gap: var(--ed-phone-gap, 4px);
   }
 }
 </style>

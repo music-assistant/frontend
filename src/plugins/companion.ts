@@ -24,8 +24,12 @@ import {
   resolveActiveTiming,
   toElapsedTime,
 } from "@/helpers/activeElapsedTime";
-import { isPlayerGrouped } from "@/helpers/player_grouping";
-import { getMediaImageUrl } from "@/helpers/utils";
+import type { ExternalLoginAnswer } from "@/helpers/external_login";
+import {
+  groupSupportsVolume,
+  isPlayerGrouped,
+} from "@/helpers/player_grouping";
+import { getMediaImageUrl, isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
   PlaybackState,
@@ -35,6 +39,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
+import { promiseTimeout } from "@vueuse/core";
 import { ref, watch } from "vue";
 
 declare global {
@@ -163,6 +168,131 @@ export const getCompanionPlayerId = async (): Promise<string | null> => {
     return await invoke<string | null>("get_sendspin_player_id");
   } catch {
     return null;
+  }
+};
+
+// An input of the computer, as the desktop app lists it.
+export interface AudioInput {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  channels: number;
+}
+
+const LIST_INPUTS_COMMAND = "list_audio_inputs";
+
+/**
+ * List the computer's audio inputs for room correction, null where this client
+ * cannot record. Rejects when the desktop app could not list them.
+ */
+export const listCompanionAudioInputs = async (): Promise<
+  AudioInput[] | null
+> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke || api.isRemoteConnection.value) return null;
+
+  try {
+    return await invoke<AudioInput[]>(LIST_INPUTS_COMMAND);
+  } catch (err) {
+    // older companion app versions do not have this command, and refuse it by its name
+    if (String(err).includes(LIST_INPUTS_COMMAND)) return null;
+    throw err;
+  }
+};
+
+/** Record a room correction session through an input of the computer, once the server accepted it. */
+export const startCompanionCapture = async (
+  sessionId: string,
+  deviceId: string,
+  channel: number,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) throw new Error("Not running in the desktop app");
+  await invoke("start_room_correction_capture", {
+    sessionId,
+    deviceId,
+    channel,
+  });
+};
+
+export const stopCompanionCapture = async (
+  sessionId: string,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return;
+  await invoke("stop_room_correction_capture", { sessionId });
+};
+
+// The app only has to open a port on the computer itself.
+const SIGN_IN_LISTENER_TIMEOUT_MS = 3000;
+
+/**
+ * Have the desktop app receive a sign-in that runs in the system browser.
+ *
+ * @returns The address the sign-in has to return to, or null when this client
+ *   can't receive it, as a browser or an older desktop app
+ */
+export const startCompanionSignInListener = async (): Promise<
+  string | null
+> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return null;
+
+  try {
+    const returnUrl = await Promise.race([
+      invoke<string>("start_sign_in_listener"),
+      promiseTimeout(SIGN_IN_LISTENER_TIMEOUT_MS),
+    ]);
+    return typeof returnUrl === "string" && isWebUrl(returnUrl)
+      ? returnUrl
+      : null;
+  } catch {
+    // older companion app versions do not have this command
+    return null;
+  }
+};
+
+/** Open the page of a sign-in in the system browser. */
+export const openCompanionSignIn = async (url: string): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) throw new Error("Not running in the desktop app");
+  await invoke("open_sign_in_page", { url });
+};
+
+/**
+ * Wait for the system browser to return from a sign-in
+ *
+ * @param returnUrl - The address startCompanionSignInListener gave
+ * @returns What it returned with, or null once the app stopped listening
+ */
+export const waitForCompanionSignIn = async (
+  returnUrl: string,
+): Promise<ExternalLoginAnswer | null> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return null;
+
+  try {
+    return await invoke<ExternalLoginAnswer | null>("wait_for_sign_in_return", {
+      returnUrl,
+    });
+  } catch (error) {
+    console.warn("[Companion] Failed to wait for the sign-in:", error);
+    return null;
+  }
+};
+
+/** Have the desktop app stop listening on an address for a sign-in. */
+export const stopCompanionSignInListener = async (
+  returnUrl: string,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return;
+
+  try {
+    await invoke("stop_sign_in_listener", { returnUrl });
+  } catch (error) {
+    // the app stops by itself after a while
+    console.warn("[Companion] Failed to stop the sign-in listener:", error);
   }
 };
 
@@ -336,15 +466,17 @@ export const executeCompanionVolume = async (
 ): Promise<number | null> => {
   const player = store.activePlayer;
   if (!player) throw new Error("No selected player");
+  const grouped = isPlayerGrouped(player);
   if (
     !player.available ||
     player.powered === false ||
-    !player.supported_features.includes(PlayerFeature.VOLUME_SET)
+    !(grouped
+      ? groupSupportsVolume(player, api.players)
+      : player.supported_features.includes(PlayerFeature.VOLUME_SET))
   ) {
     throw new Error("Selected player does not support volume control");
   }
   const playerId = player.player_id;
-  const grouped = isPlayerGrouped(player);
   if (operation === "set") {
     if (!Number.isInteger(value) || value! < 0 || value! > 100)
       throw new Error("Volume must be an integer from 0 to 100");

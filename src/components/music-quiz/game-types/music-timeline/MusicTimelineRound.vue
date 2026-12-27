@@ -47,7 +47,7 @@
           :class="
             compact
               ? 'max-w-32 rounded-lg'
-              : 'max-w-[min(11rem,22dvh)] rounded-xl'
+              : 'max-w-[min(11rem,22vh)] supports-[height:100dvh]:max-w-[min(11rem,22dvh)] rounded-xl'
           "
         />
         <div
@@ -56,14 +56,16 @@
           :class="
             compact
               ? 'max-w-32 rounded-lg'
-              : 'max-w-[min(11rem,22dvh)] rounded-xl'
+              : 'max-w-[min(11rem,22vh)] supports-[height:100dvh]:max-w-[min(11rem,22dvh)] rounded-xl'
           "
           aria-hidden="true"
         >
           <Music2 :class="compact ? 'size-8' : 'size-12'" />
         </div>
+        <!-- max-sm:text-center, not text-center sm:text-left: Vuetify's own
+             .text-center loads after Tailwind and would win on wide screens. -->
         <div
-          class="flex min-w-0 flex-col text-center sm:text-left"
+          class="flex min-w-0 flex-col max-sm:text-center"
           :class="compact ? 'gap-1' : 'gap-2'"
         >
           <Badge class="w-fit self-center sm:self-start">

@@ -2,9 +2,11 @@
 // menu on the sources list and the menu on the settings page of a source. Both build
 // their menu from here so the two never drift apart.
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
+import { providerDisplayName } from "@/helpers/provider_config";
 import { LOCAL_FILES_DOMAIN } from "@/helpers/provider_domain";
 import {
   canConfigureSourceAccess,
+  canManageSource,
   canReconfigureSource,
   canToggleSource,
   managesAllSources,
@@ -18,6 +20,7 @@ import {
   Scope,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
+import { eventbus } from "@/plugins/eventbus";
 import router from "@/plugins/router";
 import {
   BookOpen,
@@ -29,6 +32,7 @@ import {
   RotateCw,
   Settings,
   Speaker,
+  Toolbox,
   Trash2,
   Wrench,
 } from "@lucide/vue";
@@ -73,7 +77,7 @@ export const getProviderAccessLabel = () =>
 
 /**
  * Menu entries acting on a provider instance the viewer manages: its settings
- * sections, (re)configuring, enabling, reloading and removing it.
+ * sections, (re)configuring, enabling, reloading, troubleshooting and removing it.
  */
 export const getProviderSettingsMenuItems = (
   config: ProviderConfig,
@@ -134,11 +138,25 @@ export const getProviderSettingsMenuItems = (
     );
   }
 
-  menuItems.push({
-    label: "settings.reload",
-    action: () => options.onReload(instanceId),
-    icon: markRaw(RotateCw),
-  });
+  menuItems.push(
+    {
+      label: "settings.reload",
+      action: () => options.onReload(instanceId),
+      icon: markRaw(RotateCw),
+    },
+    {
+      label: "settings.troubleshoot",
+      action: () =>
+        eventbus.emit("setupFlowDialog", {
+          kind: "troubleshoot",
+          instanceId,
+          name: providerDisplayName(config, provider, manifest),
+        }),
+      icon: markRaw(Toolbox),
+      // a disabled provider does not run, so it has nothing to troubleshoot
+      hide: !config.enabled || !canManageSource(config),
+    },
+  );
 
   if (options.includeSections && sections.players) {
     menuItems.push({
@@ -158,7 +176,7 @@ export const getProviderSettingsMenuItems = (
   ) {
     menuItems.push({
       label: "settings.add_group_player",
-      action: () => router.push(`/settings/addgroup/${instanceId}`),
+      action: () => eventbus.emit("addGroupDialog", { provider: instanceId }),
       icon: markRaw(Copy),
     });
   }

@@ -2,6 +2,7 @@
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <SettingsPageHeader page="about" />
     <UnsupportedInstallBanner />
+    <UnsupportedCpuBanner />
 
     <!-- Server Information -->
     <Card>
@@ -21,7 +22,8 @@
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent class="space-y-2">
+      <!-- people copy these details into a problem report -->
+      <CardContent class="space-y-2 select-text [&_*]:select-text">
         <Item variant="outline" size="sm" class="justify-between">
           <ItemContent>
             <ItemTitle>{{ $t("settings.server_name") }}</ItemTitle>
@@ -158,7 +160,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryArtistsCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.artists) }}
             </span>
           </ItemContent>
         </Item>
@@ -169,7 +171,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryAlbumsCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.albums) }}
             </span>
           </ItemContent>
         </Item>
@@ -180,7 +182,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryTracksCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.tracks) }}
             </span>
           </ItemContent>
         </Item>
@@ -191,7 +193,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryPlaylistsCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.playlists) }}
             </span>
           </ItemContent>
         </Item>
@@ -202,7 +204,7 @@
           </ItemContent>
           <ItemContent class="flex-none text-right">
             <span class="text-sm font-medium">
-              {{ (store.libraryRadiosCount || 0).toLocaleString() }}
+              {{ formatCount(libraryCounts.radios) }}
             </span>
           </ItemContent>
         </Item>
@@ -211,10 +213,10 @@
 
     <!-- Links -->
     <Card>
-      <CardHeader class="pb-2">
+      <CardHeader>
         <CardTitle>{{ $t("settings.links") }}</CardTitle>
       </CardHeader>
-      <CardContent class="space-y-2 p-4">
+      <CardContent class="space-y-2">
         <a
           :href="changelogUrl"
           target="_blank"
@@ -404,6 +406,7 @@
 
 <script setup lang="ts">
 import openHomeFoundationLogo from "@/assets/open-home-foundation-logo.svg";
+import UnsupportedCpuBanner from "@/components/UnsupportedCpuBanner.vue";
 import UnsupportedInstallBanner from "@/components/UnsupportedInstallBanner.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import { Badge } from "@/components/ui/badge";
@@ -416,12 +419,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
+import { useListingTotal } from "@/composables/useListingTotal";
 import { useServerTime } from "@/composables/useServerTime";
 import { settingsPageRoute } from "@/helpers/settings_sections";
 import { api } from "@/plugins/api";
 import { Scope } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
-import { store } from "@/plugins/store";
 import {
   Braces,
   Bug,
@@ -433,7 +436,7 @@ import {
   Pencil,
   ScrollText,
 } from "@lucide/vue";
-import { computed, onMounted } from "vue";
+import { computed, onMounted, reactive } from "vue";
 import { useRouter } from "vue-router";
 
 // Above this, the offset is a real misconfiguration on one of the two machines rather
@@ -444,6 +447,14 @@ const LARGE_CLOCK_OFFSET_SECONDS = 10;
 const router = useRouter();
 
 const { offsetSeconds: clockOffsetSeconds } = useServerTime();
+
+const libraryCounts = reactive({
+  artists: useLibraryCount(() => api.getLibraryArtistsCount()),
+  albums: useLibraryCount(() => api.getLibraryAlbumsCount()),
+  tracks: useLibraryCount(() => api.getLibraryTracksCount()),
+  playlists: useLibraryCount(() => api.getLibraryPlaylistsCount()),
+  radios: useLibraryCount(() => api.getLibraryRadiosCount()),
+});
 
 const canEditServerConfig = computed(() =>
   authManager.hasScope(Scope.CONFIG_CORE_WRITE),
@@ -489,15 +500,14 @@ const apiDocsUrl = computed(() => {
   return `${baseUrl}/api-docs`;
 });
 
-onMounted(async () => {
-  // Refresh/read the library counts
-  store.libraryArtistsCount = await api.getLibraryArtistsCount();
-  store.libraryAlbumsCount = await api.getLibraryAlbumsCount();
-  store.libraryTracksCount = await api.getLibraryTracksCount();
-  store.libraryPlaylistsCount = await api.getLibraryPlaylistsCount();
-  store.libraryRadiosCount = await api.getLibraryRadiosCount();
-  store.libraryGenresCount = await api.getLibraryGenresCount();
-});
+const formatCount = (count: number | undefined): string =>
+  count === undefined ? "—" : count.toLocaleString();
+
+function useLibraryCount(load: () => Promise<number>) {
+  const { total, loadTotal } = useListingTotal();
+  onMounted(() => loadTotal(load()));
+  return total;
+}
 </script>
 
 <style scoped>

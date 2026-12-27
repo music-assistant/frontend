@@ -1,9 +1,8 @@
 /**
- * Tests for the click/play-button behaviour that is now steered by the
- * player_queues core config (default_play_action_*_track and
- * default_click_action_*): handlePlayBtnClick and handleMediaItemClick both
- * became async so they can read the setting before deciding what to do, and
- * must keep today's default behaviour when that read fails.
+ * Tests for the click/play-button behaviour: handlePlayBtnClick follows the
+ * play actions of the player_queues core config (default_play_action_*_track)
+ * and keeps its default behaviour when that read fails; handleMediaItemClick
+ * follows the click actions the user chose in their preferences (click_action_*).
  */
 import type { MusicAssistantApi } from "@/plugins/api";
 import { describe, expect, it, vi, beforeEach } from "vitest";
@@ -15,6 +14,7 @@ const {
   mockRouterPush,
   mockCurrentRoute,
   mockItemIsAvailable,
+  mockCurrentUser,
 } = vi.hoisted(() => ({
   mockPlayMedia: vi.fn<MusicAssistantApi["playMedia"]>(),
   mockGetCoreConfigValue: vi.fn(),
@@ -22,6 +22,7 @@ const {
   mockRouterPush: vi.fn(),
   mockCurrentRoute: { value: { fullPath: "" } },
   mockItemIsAvailable: vi.fn(() => true),
+  mockCurrentUser: { preferences: {} as Record<string, unknown> },
 }));
 
 vi.mock("@/plugins/api", () => ({
@@ -42,6 +43,7 @@ vi.mock("@/plugins/store", () => ({
       items: 10,
       state: "playing",
     },
+    currentUser: mockCurrentUser,
   },
 }));
 
@@ -114,6 +116,7 @@ beforeEach(() => {
   mockGetItem.mockReset();
   mockCurrentRoute.value.fullPath = "/artists/library/1";
   mockItemIsAvailable.mockReset().mockReturnValue(true);
+  mockCurrentUser.preferences = {};
   vi.mocked(showContextMenuForMediaItem).mockClear();
   vi.mocked(authManager.hasScope).mockImplementation(
     scopeChecker(BUILTIN_ROLE_SCOPES.user),
@@ -179,31 +182,35 @@ describe("handlePlayBtnClick honours default_play_action_*_track", () => {
   });
 });
 
-describe("handleMediaItemClick honours default_click_action_*", () => {
+describe("handleMediaItemClick honours the user's click_action_*", () => {
   it.each([
-    { item: album({ item_id: "a1" }), key: "default_click_action_album" },
-    { item: artist({ item_id: "ar1" }), key: "default_click_action_artist" },
+    { item: album({ item_id: "a1" }), key: "click_action_album" },
+    { item: artist({ item_id: "ar1" }), key: "click_action_artist" },
     {
       item: playlist({ item_id: "pl2" }),
-      key: "default_click_action_playlist",
+      key: "click_action_playlist",
     },
-    { item: track({ item_id: "t1" }), key: "default_click_action_track" },
+    { item: track({ item_id: "t1" }), key: "click_action_track" },
     {
       item: genre({ item_id: "g1", is_playable: true }),
-      key: "default_click_action_genre",
+      key: "click_action_genre",
     },
     {
       item: radio({ item_id: "r1" }),
-      key: "default_click_action_radio",
+      key: "click_action_radio",
+    },
+    {
+      item: podcastEpisode({ item_id: "ep1" }),
+      key: "click_action_podcast_episode",
     },
   ])(
-    "plays $item.media_type directly when its click-action setting is 'play'",
+    "plays $item.media_type directly when its click action is 'play'",
     async ({ item, key }) => {
-      mockGetCoreConfigValue.mockResolvedValue("play");
+      mockCurrentUser.preferences = { [key]: "play" };
 
       await handleMediaItemClick(item, 0, 0);
 
-      expect(mockGetCoreConfigValue).toHaveBeenCalledWith("player_queues", key);
+      expect(mockGetCoreConfigValue).not.toHaveBeenCalled();
       expect(mockPlayMedia).toHaveBeenCalledWith(item);
       expect(mockRouterPush).not.toHaveBeenCalled();
     },
@@ -219,9 +226,9 @@ describe("handleMediaItemClick honours default_click_action_*", () => {
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
-  it("keeps a non-playable genre on the details view even when its setting is 'play'", async () => {
+  it("keeps a non-playable genre on the details view even when its click action is 'play'", async () => {
     const nonPlayableGenre = genre({ item_id: "g2" });
-    mockGetCoreConfigValue.mockResolvedValue("play");
+    mockCurrentUser.preferences = { click_action_genre: "play" };
 
     await handleMediaItemClick(nonPlayableGenre, 0, 0);
 
@@ -236,16 +243,23 @@ describe("handleMediaItemClick honours default_click_action_*", () => {
   });
 
   it.each([
-    { item: album({ item_id: "a1" }) },
-    { item: artist({ item_id: "ar1" }) },
-    { item: playlist({ item_id: "pl2" }) },
-    { item: track({ item_id: "t1" }) },
-    { item: genre({ item_id: "g1", is_playable: true }) },
-    { item: radio({ item_id: "r1" }) },
+    { item: album({ item_id: "a1" }), key: "click_action_album" },
+    { item: artist({ item_id: "ar1" }), key: "click_action_artist" },
+    { item: playlist({ item_id: "pl2" }), key: "click_action_playlist" },
+    { item: track({ item_id: "t1" }), key: "click_action_track" },
+    {
+      item: genre({ item_id: "g1", is_playable: true }),
+      key: "click_action_genre",
+    },
+    { item: radio({ item_id: "r1" }), key: "click_action_radio" },
+    {
+      item: podcastEpisode({ item_id: "ep1" }),
+      key: "click_action_podcast_episode",
+    },
   ])(
-    "opens the details view for $item.media_type when the setting is 'browse'",
-    async ({ item }) => {
-      mockGetCoreConfigValue.mockResolvedValue("browse");
+    "opens the details view for $item.media_type when its click action is 'browse'",
+    async ({ item, key }) => {
+      mockCurrentUser.preferences = { [key]: "browse" };
 
       await handleMediaItemClick(item, 0, 0);
 
@@ -260,9 +274,9 @@ describe("handleMediaItemClick honours default_click_action_*", () => {
     },
   );
 
-  it("opens the details view when the setting resolves to an unexpected value", async () => {
+  it("opens the details view when the click action holds an unexpected value", async () => {
     const theAlbum = album({ item_id: "a1" });
-    mockGetCoreConfigValue.mockResolvedValue("something_else");
+    mockCurrentUser.preferences = { click_action_album: "something_else" };
 
     await handleMediaItemClick(theAlbum, 0, 0);
 
@@ -276,35 +290,21 @@ describe("handleMediaItemClick honours default_click_action_*", () => {
     expect(mockPlayMedia).not.toHaveBeenCalled();
   });
 
-  it("falls back to the details view when the config read rejects", async () => {
+  it("plays a track and opens an artist until the user chooses", async () => {
+    const theTrack = track({ item_id: "t1" });
     const theArtist = artist({ item_id: "ar1" });
-    mockGetCoreConfigValue.mockRejectedValue(new Error("no connection"));
 
+    await handleMediaItemClick(theTrack, 0, 0);
     await handleMediaItemClick(theArtist, 0, 0);
 
-    expect(mockRouterPush).toHaveBeenCalledWith({
+    expect(mockPlayMedia).toHaveBeenCalledExactlyOnceWith(theTrack);
+    expect(mockRouterPush).toHaveBeenCalledExactlyOnceWith({
       name: theArtist.media_type,
       params: {
         itemId: theArtist.item_id,
         provider: theArtist.provider,
       },
     });
-    expect(mockPlayMedia).not.toHaveBeenCalled();
-  });
-});
-
-describe("handleMediaItemClick on a podcast episode", () => {
-  it("opens the episode page without reading a click-action setting", async () => {
-    const episode = podcastEpisode({ item_id: "ep1", provider: "rss" });
-
-    await handleMediaItemClick(episode, 0, 0);
-
-    expect(mockGetCoreConfigValue).not.toHaveBeenCalled();
-    expect(mockRouterPush).toHaveBeenCalledWith({
-      name: "podcast_episode",
-      params: { itemId: "ep1", provider: "rss" },
-    });
-    expect(mockPlayMedia).not.toHaveBeenCalled();
   });
 });
 
@@ -347,8 +347,8 @@ describe("handleMediaItemClick on an external item", () => {
     expect(mockPlayMedia).not.toHaveBeenCalled();
   });
 
-  it("never plays an album, whatever the click-action setting says", async () => {
-    mockGetCoreConfigValue.mockResolvedValue("play");
+  it("never plays an album, whatever its click action says", async () => {
+    mockCurrentUser.preferences = { click_action_album: "play" };
     mockGetItem.mockResolvedValue(resolvedAlbum);
 
     await handleMediaItemClick(release, 0, 0);
@@ -357,22 +357,18 @@ describe("handleMediaItemClick on an external item", () => {
     expect(mockRouterPush).toHaveBeenCalledTimes(1);
   });
 
-  it("plays a track when the click-action setting says play", async () => {
-    mockGetCoreConfigValue.mockResolvedValue("play");
+  it("plays a track when its click action says play", async () => {
+    mockCurrentUser.preferences = { click_action_track: "play" };
 
     await handleMediaItemClick(topTrack, 0, 0);
 
-    expect(mockGetCoreConfigValue).toHaveBeenCalledWith(
-      "player_queues",
-      "default_click_action_track",
-    );
     expect(mockPlayMedia).toHaveBeenCalledWith(topTrack);
     expect(mockGetItem).not.toHaveBeenCalled();
     expect(showContextMenuForMediaItem).not.toHaveBeenCalled();
   });
 
-  it("opens the page of the track it is found as by default", async () => {
-    mockGetCoreConfigValue.mockResolvedValue("browse");
+  it("opens the page of the track it is found as when tracks open", async () => {
+    mockCurrentUser.preferences = { click_action_track: "browse" };
     mockGetItem.mockResolvedValue(track({ item_id: "5", provider: "library" }));
 
     await handleMediaItemClick(topTrack, 0, 0);
@@ -391,7 +387,7 @@ describe("handleMediaItemClick on an external item", () => {
   });
 });
 
-describe("click behaviour for a role that may not read the core settings", () => {
+describe("click behaviour for a guest", () => {
   beforeEach(() => {
     vi.mocked(authManager.hasScope).mockImplementation(
       scopeChecker(BUILTIN_ROLE_SCOPES.guest),
@@ -408,12 +404,14 @@ describe("click behaviour for a role that may not read the core settings", () =>
     });
   });
 
-  it("opens the details view without asking the server", async () => {
-    const item = album({ item_id: "a1" });
+  it("opens the details view, whatever the click action says", async () => {
+    const item = track({ item_id: "t1" });
+    mockCurrentUser.preferences = { click_action_track: "play" };
 
     await handleMediaItemClick(item, 0, 0);
 
     expect(mockGetCoreConfigValue).not.toHaveBeenCalled();
+    expect(mockPlayMedia).not.toHaveBeenCalled();
     expect(mockRouterPush).toHaveBeenCalledWith({
       name: item.media_type,
       params: { itemId: item.item_id, provider: item.provider },

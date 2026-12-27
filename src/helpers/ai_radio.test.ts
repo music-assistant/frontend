@@ -6,7 +6,7 @@ import {
   rowsToOptions,
   uniqueHostName,
 } from "./ai_radio";
-import type { HostDraft } from "./ai_radio";
+import type { HostDraft, ShowSegment } from "./ai_radio";
 import type { AIRadioHost } from "@/plugins/api/interfaces";
 import { describe, expect, it, vi } from "vitest";
 
@@ -193,6 +193,41 @@ describe("options field round-trip", () => {
   it("carries a host's options through decompileHost", () => {
     const draft = decompileHost(makeHost({ options: { speed: 0.9 } }), []);
     expect(draft.options).toEqual({ speed: 0.9 });
+  });
+});
+
+describe("every_n_min round-trip", () => {
+  const timedSegment = (n: number): ShowSegment => ({
+    id: "news",
+    name: "News",
+    prompt: "Read the news.",
+    webSearch: "disabled",
+    allowPost: false,
+    maxChars: 500,
+    plays: { kind: "every_n_min", n },
+  });
+  const compileTimed = (n: number) =>
+    compileHost(makeDraft({ segments: [timedSegment(n)] }));
+
+  it.each([45, 120, 180])("keeps a gap of %i minutes", (n) => {
+    const { host, sections } = compileTimed(n);
+    expect(decompileHost(host, sections).segments[0].plays).toEqual({
+      kind: "every_n_min",
+      n,
+    });
+  });
+
+  it("compiles to a min_gap_minutes guard", () => {
+    const { host } = compileTimed(120);
+    const between = host.section_order.find((r) => r.when === "between_songs");
+    const item = between?.flow[0];
+    expect(
+      item && "OPTIONAL" in item ? item.OPTIONAL.guards : undefined,
+    ).toEqual({
+      min_gap_songs: 0,
+      min_gap_minutes: 120,
+      require_placeholders_present: [],
+    });
   });
 });
 

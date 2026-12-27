@@ -48,6 +48,7 @@ const vuetify = createVuetify({ components, directives });
 
 const OVERLAY_HEIGHT = "--player-bar-overlay-height";
 const OVERLAY_MARKER = "data-player-bar-overlay";
+const MARKER = "data-player-bar";
 
 function overlayHeight() {
   return document.documentElement.style.getPropertyValue(OVERLAY_HEIGHT);
@@ -60,6 +61,7 @@ function overlayMarked() {
 function clearOverlay() {
   document.documentElement.style.removeProperty(OVERLAY_HEIGHT);
   document.documentElement.removeAttribute(OVERLAY_MARKER);
+  document.documentElement.removeAttribute(MARKER);
 }
 
 let wrapper: VueWrapper | undefined;
@@ -169,6 +171,25 @@ describe("Footer", () => {
     expect(overlayMarked()).toBe(false);
     expect(overlayHeight()).toBe("");
   });
+
+  it.each([
+    ["desktop", false],
+    ["mobile", true],
+  ])(
+    "marks the player bar as on screen in the %s layout, so toasts clear it",
+    async (_layout, mobileLayout) => {
+      store.mobileLayout = mobileLayout;
+      mountFooter();
+      await nextTick();
+
+      expect(document.documentElement.hasAttribute(MARKER)).toBe(true);
+
+      wrapper?.unmount();
+      wrapper = undefined;
+
+      expect(document.documentElement.hasAttribute(MARKER)).toBe(false);
+    },
+  );
 
   it("measures the rendered player bar, borders included", () => {
     mountFooter();

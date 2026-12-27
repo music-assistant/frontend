@@ -2,6 +2,7 @@ import type { MusicAssistantApi } from "@/plugins/api";
 import type { LoadDataParams } from "@/composables/useItemsListing";
 import type {
   ListingType,
+  Podcast,
   PodcastEpisode,
   SortDirection,
   SortField,
@@ -78,6 +79,12 @@ const LIBRARY_SHOW = podcast({
   provider: "library",
   total_episodes: 99,
   metadata: { description: "About the show" },
+});
+// a podcast of a service that gives no episode count
+const UNCOUNTED_SHOW = podcast({
+  item_id: "abc",
+  provider: "rss",
+  total_episodes: 0,
 });
 const EPISODES = [1, 2, 3].map((position) =>
   podcastEpisode({ item_id: `ep${position}`, position }),
@@ -179,7 +186,7 @@ describe("PodcastDetails", () => {
     expect(editor(wrapper).props("subtitle")).toBe(
       "Applies to every podcast page",
     );
-    expect(editor(wrapper).props("rowMeta").episodes).toBe("3 episodes");
+    expect(editor(wrapper).props("rowMeta").episodes).toBe("99 episodes");
   });
 
   it("closes the rows editor when another podcast opens", async () => {
@@ -199,7 +206,42 @@ describe("PodcastDetails", () => {
     expect(listing(wrapper).props("path")).toBe("podcast.7.library");
   });
 
+  it("shows the stored episode count without loading the episodes", async () => {
+    const wrapper = await mountDetails();
+
+    expect(hero(wrapper).props("episodeCount")).toBe(99);
+    expect(mockGetPodcastEpisodes).not.toHaveBeenCalled();
+  });
+
+  it("leaves a stored count to the podcast when the listing refreshes", async () => {
+    const wrapper = await mountDetails();
+
+    await loadEpisodes(wrapper, {
+      offset: 0,
+      limit: 20,
+      sortBy: "position:desc",
+      search: "",
+      refresh: true,
+    });
+    await flushPromises();
+
+    expect(mockGetPodcastEpisodes).toHaveBeenCalledTimes(1);
+    expect(hero(wrapper).props("episodeCount")).toBe(99);
+  });
+
+  it.each([0, null, undefined])(
+    "counts the episodes of a podcast with a stored count of %s",
+    async (total_episodes) => {
+      mockGetPodcast.mockResolvedValue({ ...UNCOUNTED_SHOW, total_episodes });
+
+      const wrapper = await mountDetails();
+
+      expect(hero(wrapper).props("episodeCount")).toBe(EPISODES.length);
+    },
+  );
+
   it("counts every episode for the hero without the listing loading them", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
     const episodes = deferred<PodcastEpisode[]>();
     mockGetPodcastEpisodes.mockReturnValue(episodes.promise);
 
@@ -243,11 +285,67 @@ describe("PodcastDetails", () => {
       40,
       "name",
       "asc",
+      undefined,
+      undefined,
     );
     expect(mockGetPodcastEpisodes).toHaveBeenCalledTimes(1);
   });
 
+  it("asks the server to fetch the episodes anew when the listing refreshes", async () => {
+    const wrapper = await mountDetails();
+    await loadEpisodes(wrapper, {
+      offset: 0,
+      limit: 20,
+      sortBy: "position:desc",
+      search: "",
+      refresh: true,
+    });
+
+    expect(mockGetPodcastEpisodes).toHaveBeenCalledWith(
+      "abc",
+      "rss",
+      undefined,
+      "",
+      20,
+      0,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
+  });
+
+  it("counts the episodes once the refreshed episodes are loaded", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
+    const wrapper = await mountDetails();
+    const page = deferred<PodcastEpisode[]>();
+    mockGetPodcastEpisodes.mockClear().mockReturnValueOnce(page.promise);
+
+    const loading = loadEpisodes(wrapper, {
+      offset: 0,
+      limit: 20,
+      sortBy: "position:desc",
+      search: "",
+      refresh: true,
+    });
+    await flushPromises();
+    expect(mockGetPodcastEpisodes).toHaveBeenCalledTimes(1);
+
+    page.resolve(EPISODES);
+    await loading;
+    await flushPromises();
+    expect(mockGetPodcastEpisodes).toHaveBeenCalledTimes(2);
+    expect(mockGetPodcastEpisodes).toHaveBeenLastCalledWith(
+      "abc",
+      "rss",
+      undefined,
+      undefined,
+      0,
+    );
+  });
+
   it("counts the episodes again when the listing refreshes", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
     const wrapper = await mountDetails();
     const params: LoadDataParams = {
       offset: 0,
@@ -269,6 +367,7 @@ describe("PodcastDetails", () => {
   });
 
   it("clears the count when another podcast opens", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
     const wrapper = await mountDetails();
     expect(hero(wrapper).props("episodeCount")).toBe(EPISODES.length);
     mockGetPodcastEpisodes.mockReturnValue(new Promise(() => {}));
@@ -279,6 +378,7 @@ describe("PodcastDetails", () => {
   });
 
   it("ignores a late episode reply of the previous podcast", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
     const previous = deferred<PodcastEpisode[]>();
     const current = deferred<PodcastEpisode[]>();
     mockGetPodcastEpisodes
@@ -296,11 +396,32 @@ describe("PodcastDetails", () => {
     expect(hero(wrapper).props("episodeCount")).toBe(2);
   });
 
+  it("ignores a late count of the previous podcast while the next one loads", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
+    const previousCount = deferred<PodcastEpisode[]>();
+    mockGetPodcastEpisodes.mockReturnValueOnce(previousCount.promise);
+    const wrapper = await mountDetails();
+    const next = deferred<Podcast>();
+    mockGetPodcast.mockReturnValue(next.promise);
+
+    await wrapper.setProps({ itemId: "def" });
+    previousCount.resolve(EPISODES);
+    await flushPromises();
+    next.resolve({ ...UNCOUNTED_SHOW, item_id: "def" });
+    mockGetPodcastEpisodes.mockReturnValue(new Promise(() => {}));
+    await flushPromises();
+
+    expect(hero(wrapper).props("episodeCount")).toBeUndefined();
+  });
+
   it("keeps the newest count when an older count finishes last", async () => {
+    mockGetPodcast.mockResolvedValue(UNCOUNTED_SHOW);
     const first = deferred<PodcastEpisode[]>();
     const second = deferred<PodcastEpisode[]>();
     mockGetPodcastEpisodes
       .mockReturnValueOnce(first.promise)
+      // the refreshed page, which the second count follows
+      .mockResolvedValueOnce(EPISODES)
       .mockReturnValueOnce(second.promise);
     const wrapper = await mountDetails();
     await loadEpisodes(wrapper, {

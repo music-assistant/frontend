@@ -7,6 +7,7 @@ import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import SettingsViewModeToggle from "@/components/settings/SettingsViewModeToggle.vue";
 import type { ToolbarHeadingItem } from "@/components/ToolbarHeading.vue";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
+import { useSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { useSettingsPageBack } from "@/composables/useSettingsPageBack";
 import { useSettingsPageMenu } from "@/composables/useSettingsPageMenu";
 import {
@@ -86,7 +87,10 @@ Object.assign(apiMock, {
     preset_id: null,
   })),
   getDSPPresets: vi.fn(async () => []),
+  getPlayerConfig: vi.fn(async () => ({ values: {} })),
   subscribe: vi.fn(() => () => {}),
+  // the documentation link of the page depends on the server version
+  serverInfo: { value: undefined },
 });
 
 vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
@@ -205,6 +209,34 @@ describe("Settings breadcrumbs on the options of a player", () => {
   );
 });
 
+describe("Settings breadcrumbs on the other settings pages of a player", () => {
+  afterEach(() => {
+    routeState.name = "editplayeroptions";
+  });
+
+  it.each([
+    ["editplayeroutputs", "settings.category.protocol_settings"],
+    ["editplayercontrols", "settings.category.player_controls"],
+  ])("lead from %s back to the settings of the player", (name, title) => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    routeState.name = name;
+
+    expect(playerOptionsTrail()).toEqual([
+      {
+        title: "settings.players",
+        disabled: false,
+        to: { name: "playersettings" },
+      },
+      {
+        title: "Kitchen",
+        disabled: false,
+        to: { name: "editplayer", params: { playerId: "kitchen" } },
+      },
+      { title, disabled: true },
+    ]);
+  });
+});
+
 /**
  * The trail the settings page hands its heading on the settings of a provider,
  * with the page below it stubbed by `providerPage`.
@@ -264,6 +296,54 @@ describe("Settings breadcrumbs on the settings of a provider", () => {
     const trail = await providerTrail(true);
 
     expect(trail.at(-1)).toEqual({ title: "Spotify", disabled: true });
+  });
+});
+
+describe("Settings breadcrumbs while adjusting the sound of a player", () => {
+  afterEach(() => {
+    routeState.name = "editplayeroptions";
+  });
+
+  /**
+   * The last crumb, with the page below the trail stubbed by `page`.
+   */
+  async function lastCrumb(page: Component | boolean) {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    routeState.name = "adjustplayersound";
+    const wrapper = mount(Settings, {
+      global: {
+        stubs: {
+          Toolbar: { template: '<div><slot name="title" /></div>' },
+          ToolbarHeading: ToolbarHeadingStub,
+          RouterView: page,
+          VBtn: true,
+          VDivider: true,
+        },
+      },
+    });
+    await nextTick();
+    const items = wrapper.getComponent(ToolbarHeadingStub).props("items");
+    wrapper.unmount();
+    return items.at(-1);
+  }
+
+  it("follow the title of the page below them", async () => {
+    const page = {
+      setup: () => useSettingsPageTitle(ref("Measure your room")),
+      template: "<div />",
+    };
+
+    expect(await lastCrumb(page)).toEqual({
+      title: "Measure your room",
+      disabled: true,
+    });
+  });
+
+  it("name the page themselves until it has a title", async () => {
+    expect(await lastCrumb(true)).toEqual({
+      title: "room_correction.adjust_sound",
+      disabled: true,
+    });
   });
 });
 
@@ -370,6 +450,13 @@ describe("Settings breadcrumbs on the System pages", () => {
     expect(pageTrail("storagesettings")).toEqual([
       SYSTEM,
       { title: "settings.storage.title", disabled: true },
+    ]);
+  });
+
+  it("hang the sign-in methods under the System settings", () => {
+    expect(pageTrail("authproviders")).toEqual([
+      SYSTEM,
+      { title: "settings.sign_in_methods.title", disabled: true },
     ]);
   });
 
@@ -523,6 +610,7 @@ describe("Settings breadcrumbs on the pages below the players", () => {
     routeState.params = { playerId: "kitchen" };
     routeState.query = {};
     delete apiMock.providerManifests.sonos;
+    delete apiMock.providerManifests.sendspin;
   });
 
   it("hang the playback defaults under the players", () => {
@@ -532,17 +620,17 @@ describe("Settings breadcrumbs on the pages below the players", () => {
     ]);
   });
 
+  it("hang Play & queue under the players", () => {
+    expect(pageTrail("playandqueuesettings")).toEqual([
+      players,
+      { title: "settings.play_and_queue.title", disabled: true },
+    ]);
+  });
+
   it("hang the player providers under the players", () => {
     expect(pageTrail("playerproviders")).toEqual([
       players,
       { title: "settings.playerproviders", disabled: true },
-    ]);
-  });
-
-  it("hang adding a group player under the players", () => {
-    expect(pageTrail("addgroup", { provider: "sonos--kitchen" })).toEqual([
-      players,
-      { title: "settings.add_group_player", disabled: true },
     ]);
   });
 
@@ -562,6 +650,33 @@ describe("Settings breadcrumbs on the pages below the players", () => {
         to: { name: "playerproviders" },
       },
       { title: "Sonos", disabled: true },
+    ]);
+  });
+
+  it("hang speaker sync under the settings of the Sendspin provider", () => {
+    apiMock.getProvider.mockReturnValue(undefined);
+    apiMock.providerManifests.sendspin = {
+      name: "Sendspin",
+      type: ProviderType.PLAYER,
+      provides: [],
+    };
+    Object.assign(apiMock, {
+      providers: { sendspin: { domain: "sendspin", instance_id: "sendspin" } },
+    });
+
+    expect(pageTrail("sendspin-sync")).toEqual([
+      players,
+      {
+        title: "settings.playerproviders",
+        disabled: false,
+        to: { name: "playerproviders" },
+      },
+      {
+        title: "Sendspin",
+        disabled: false,
+        to: { name: "editprovider", params: { instanceId: "sendspin" } },
+      },
+      { title: "providers.sendspin.calibration.title", disabled: true },
     ]);
   });
 });
@@ -584,6 +699,7 @@ describe("Settings breadcrumbs on the profile pages", () => {
 
   it.each([
     ["profileinterface", "auth.profile_pages.interface"],
+    ["profiletapandplay", "auth.profile_pages.tap_and_play"],
     ["profiledevice", "auth.profile_pages.device"],
     ["profilesecurity", "auth.profile_pages.security"],
   ])("hang %s under the profile", (name, title) => {
@@ -1127,7 +1243,8 @@ describe("the way back from the DSP settings of a player", () => {
     return wrapper;
   }
 
-  const stageOpen = () => wrapper!.find("h3").exists();
+  const stageOpen = () =>
+    wrapper!.find('[data-testid="dsp-editor"] h3').exists();
   const stagesShown = () =>
     wrapper!.find('[data-testid="dsp-stages"]').exists();
   const pressBack = () =>

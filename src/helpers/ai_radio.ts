@@ -198,10 +198,10 @@ const detectRequiredPlaceholders = (prompt: string): string[] => {
 const buildOptionalGuards = (
   prompt: string,
   minGapSongs: number,
-  maxPer60min: number,
+  minGapMinutes: number,
 ): AIRadioOptionalGuards => ({
   min_gap_songs: minGapSongs,
-  max_per_60min: maxPer60min,
+  min_gap_minutes: minGapMinutes,
   require_placeholders_present: detectRequiredPlaceholders(prompt),
 });
 
@@ -224,7 +224,7 @@ const flowItemForBetweenSegment = (segment: ShowSegment): AIRadioFlowItem => {
         OPTIONAL: {
           section: segment.id,
           chance: 1,
-          guards: buildOptionalGuards(segment.prompt, 0, Math.round(60 / n)),
+          guards: buildOptionalGuards(segment.prompt, 0, n),
         },
       };
     }
@@ -438,13 +438,10 @@ const decompileSectionOrder = (
     // possible, otherwise fall back to a plain "occasionally" percent.
     const { section: sectionId, chance = 0, guards } = item.OPTIONAL;
     const minGap = guards?.min_gap_songs || 0;
-    const maxPer60 = guards?.max_per_60min || 0;
+    const minGapMinutes = guards?.min_gap_minutes || 0;
     let plays: PlaysRule;
-    if (maxPer60 > 0 && Math.abs(chance - 1) < 1e-6) {
-      plays = {
-        kind: "every_n_min",
-        n: Math.max(1, Math.round(60 / maxPer60)),
-      };
+    if (minGapMinutes > 0 && Math.abs(chance - 1) < 1e-6) {
+      plays = { kind: "every_n_min", n: minGapMinutes };
     } else if (
       minGap > 1 &&
       Math.abs(chance - Math.min(1, 2 / minGap)) < 1e-6

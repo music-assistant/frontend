@@ -6,7 +6,9 @@
   <!-- bottom navigation for mobile layout -->
   <BottomNavigation v-if="store.mobileLayout" />
 
+  <!-- the popouts find the top edge of the desktop bar to hang above by its id -->
   <v-footer
+    :id="store.mobileLayout ? undefined : 'player-bar'"
     ref="playerBar"
     app
     color="default"
@@ -32,6 +34,7 @@ import { useElementSize } from "@vueuse/core";
 import {
   type ComponentPublicInstance,
   onBeforeUnmount,
+  onMounted,
   ref,
   watchEffect,
 } from "vue";
@@ -39,11 +42,18 @@ import Player from "./PlayerOSD/Player.vue";
 
 const OVERLAY_HEIGHT_PROPERTY = "--player-bar-overlay-height";
 const OVERLAY_MARKER_ATTRIBUTE = "data-player-bar-overlay";
+const MARKER_ATTRIBUTE = "data-player-bar";
 
 const playerBar = ref<ComponentPublicInstance>();
 const { height: playerBarHeight } = useElementSize(playerBar, undefined, {
   box: "border-box",
 });
+
+// the toasts read this marker to float above the bar while it is on screen
+onMounted(() => document.documentElement.setAttribute(MARKER_ATTRIBUTE, ""));
+onBeforeUnmount(() =>
+  document.documentElement.removeAttribute(MARKER_ATTRIBUTE),
+);
 
 // on mobile the player bar floats on top of the player bar popouts, which read
 // this marker and height to keep their content clear of it
@@ -113,6 +123,8 @@ function clearOverlay() {
 }
 
 .v-footer.mediacontrols-player-default {
+  /* the offer to move or join music sits on top of the bar */
+  flex-direction: column;
   padding-right: var(--device-inset-right) !important;
   padding-left: var(--device-inset-left) !important;
 }

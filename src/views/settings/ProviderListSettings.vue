@@ -2,6 +2,8 @@
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <SettingsPageHeader :page="page" />
     <CommunityMovedTypeNotice :type="type" />
+    <!-- what a page has to set besides its providers -->
+    <slot />
     <ProviderList :key="type" :type="type" />
   </div>
 </template>

@@ -11,21 +11,26 @@ import {
   ProviderType,
   Scope,
 } from "@/plugins/api/interfaces";
+import type { SetupFlowDialogEvent } from "@/plugins/eventbus";
 import {
   AudioWaveform,
   Blocks,
+  Cast,
   CirclePlay,
   CloudCog,
   FileCode,
   HardDrive,
   House,
   Info,
+  KeyRound,
   Library,
   ListChecks,
+  ListPlus,
   MonitorSmartphone,
   Music,
   Network,
   PanelsTopLeft,
+  Pointer,
   Puzzle,
   Server,
   ShieldCheck,
@@ -33,29 +38,43 @@ import {
   Sparkles,
   Speaker,
   Stethoscope,
+  Toolbox,
   UserCog,
   Users,
 } from "@lucide/vue";
 import type { Component } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
-// a page of the settings menu: a section of the settings overview, or a page
-// below one
-export interface SettingsMenuPage {
+// what an entry of the settings menu shows on its card or tile
+interface SettingsMenuEntry {
   key: string;
-  // the key of the page above it; left out on a section of the overview
-  parent?: string;
-  // the heading of the page, as its card or tile in the menu shows it
   label: string;
   description: string;
   icon: Component;
   color: SettingsColor;
+}
+
+// a page of the settings menu: a section of the settings overview, or a page
+// below one; its card or tile shows the heading of the page
+export interface SettingsMenuPage extends SettingsMenuEntry {
+  // the key of the page above it; left out on a section of the overview
+  parent?: string;
   route: { name: string };
   // only a role granting this scope may open the page
   requiresScope?: Scope;
   // the type of the providers the page lists, whose tile says how many run
   providerType?: ProviderType;
 }
+
+// a section of the settings overview that opens a dialog instead of a page
+export interface SettingsMenuDialog extends SettingsMenuEntry {
+  dialog: SetupFlowDialogEvent;
+  // only a role granting one of these scopes may open it
+  requiresAnyScope: readonly Scope[];
+}
+
+// a section of the settings overview
+export type SettingsSection = SettingsMenuPage | SettingsMenuDialog;
 
 // what heads a settings page
 export type SettingsHeading = Pick<
@@ -64,7 +83,7 @@ export type SettingsHeading = Pick<
 >;
 
 // the sections of the settings overview, in display order
-export const SETTINGS_SECTIONS: readonly SettingsMenuPage[] = [
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     key: "catalog",
     label: "settings.catalog.title",
@@ -139,6 +158,16 @@ export const SETTINGS_SECTIONS: readonly SettingsMenuPage[] = [
     requiresScope: Scope.CONFIG_CORE_WRITE,
   },
   {
+    key: "troubleshoot",
+    label: "settings.troubleshoot",
+    description: "settings.troubleshoot_description",
+    icon: Toolbox,
+    color: "orange",
+    dialog: { kind: "troubleshoot" },
+    // it helps with the players or the providers the user may change
+    requiresAnyScope: [Scope.CONFIG_PLAYERS_WRITE, Scope.CONFIG_PROVIDERS_OWN],
+  },
+  {
     key: "about",
     label: "settings.about",
     description: "settings.about_description",
@@ -205,6 +234,16 @@ export const SECTION_PAGES: readonly SettingsMenuPage[] = [
     requiresScope: Scope.CONFIG_CORE_WRITE,
   },
   {
+    key: "play_and_queue",
+    parent: "players",
+    icon: ListPlus,
+    color: "orange",
+    label: "settings.play_and_queue.title",
+    description: "settings.play_and_queue.description",
+    route: { name: "playandqueuesettings" },
+    requiresScope: Scope.CONFIG_CORE_WRITE,
+  },
+  {
     key: "player_support",
     parent: "players",
     icon: Speaker,
@@ -256,6 +295,17 @@ export const SECTION_PAGES: readonly SettingsMenuPage[] = [
     requiresScope: Scope.CONFIG_PROVIDERS_WRITE,
   },
   {
+    key: "sign_in_methods",
+    parent: "system",
+    icon: KeyRound,
+    color: "indigo",
+    label: "settings.sign_in_methods.title",
+    description: "settings.sign_in_methods.description",
+    route: { name: "authproviders" },
+    requiresScope: Scope.CONFIG_PROVIDERS_WRITE,
+    providerType: ProviderType.AUTH,
+  },
+  {
     key: "background_tasks",
     parent: "system",
     icon: ListChecks,
@@ -283,6 +333,28 @@ export const SECTION_PAGES: readonly SettingsMenuPage[] = [
     label: "auth.profile_pages.interface",
     description: "auth.profile_pages.interface_description",
     route: { name: "profileinterface" },
+  },
+  {
+    key: "tap_and_play",
+    parent: "profile",
+    icon: Pointer,
+    color: "indigo",
+    label: "auth.profile_pages.tap_and_play",
+    description: "auth.profile_pages.tap_and_play_description",
+    route: { name: "profiletapandplay" },
+    // a role that may not play has nothing to choose here
+    requiresScope: Scope.QUEUES_CONTROL,
+  },
+  {
+    key: "dashboards",
+    parent: "profile",
+    icon: Cast,
+    color: "indigo",
+    label: "auth.profile_pages.dashboards",
+    description: "auth.profile_pages.dashboards_description",
+    route: { name: "profiledashboards" },
+    // only a role that may cast a dashboard has one to set up
+    requiresScope: Scope.USERS_INVITE,
   },
   {
     key: "device",
@@ -316,14 +388,29 @@ const PROVIDER_TYPE_SECTIONS: Readonly<Partial<Record<ProviderType, string>>> =
 const DEFAULT_PROVIDER_LIST = "music";
 
 /**
+ * Whether a section of the settings overview opens a dialog instead of a page.
+ *
+ * @param section - The section.
+ */
+export function isSettingsDialog(
+  section: SettingsSection,
+): section is SettingsMenuDialog {
+  return "dialog" in section;
+}
+
+/**
  * The settings sections the current user may open.
  *
  * @param hasScope - Whether the role of the current user grants the given scope.
  */
 export function availableSettingsSections(
   hasScope: (scope: Scope) => boolean,
-): SettingsMenuPage[] {
-  return SETTINGS_SECTIONS.filter((section) => mayOpen(section, hasScope));
+): SettingsSection[] {
+  return SETTINGS_SECTIONS.filter((section) =>
+    isSettingsDialog(section)
+      ? section.requiresAnyScope.some(hasScope)
+      : mayOpen(section, hasScope),
+  );
 }
 
 /**
@@ -463,7 +550,10 @@ export function settingsHeading(
 }
 
 function menuPages(): readonly SettingsMenuPage[] {
-  return [...SETTINGS_SECTIONS, ...SECTION_PAGES];
+  const sections = SETTINGS_SECTIONS.filter(
+    (section): section is SettingsMenuPage => !isSettingsDialog(section),
+  );
+  return [...sections, ...SECTION_PAGES];
 }
 
 function mayOpen(

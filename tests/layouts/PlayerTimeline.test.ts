@@ -1,12 +1,23 @@
 import PlayerTimeline from "@/layouts/default/PlayerOSD/PlayerTimeline.vue";
 import apiDefault, { type MusicAssistantApi } from "@/plugins/api";
-import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
+import { MediaType, PlaybackState, Scope } from "@/plugins/api/interfaces";
 import { store as storeModule } from "@/plugins/store";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
-const { setPreference } = vi.hoisted(() => ({ setPreference: vi.fn() }));
+const { hasScope, setPreference, track } = vi.hoisted(() => ({
+  hasScope: vi.fn<(scope: Scope) => boolean>(),
+  setPreference: vi.fn(),
+  track: { width: 0 },
+}));
+vi.mock("@vueuse/core", async (importOriginal) => {
+  const { ref } = await vi.importActual<typeof import("vue")>("vue");
+  return {
+    ...(await importOriginal<typeof import("@vueuse/core")>()),
+    useElementSize: () => ({ width: ref(track.width), height: ref(0) }),
+  };
+});
 vi.mock("@/composables/userPreferences", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/composables/userPreferences")>();
@@ -42,6 +53,8 @@ vi.mock("@/plugins/store", async () => {
     }),
   };
 });
+
+vi.mock("@/plugins/auth", () => ({ authManager: { hasScope } }));
 
 // The timeline only consults the sources to decide whether seeking is allowed,
 // which is unrelated to the tick.
@@ -106,31 +119,12 @@ const store = storeModule as unknown as TestStore;
 const NOW = 1_700_000_000;
 
 let wrapper: VueWrapper | undefined;
-// fake timers fake requestAnimationFrame as well, so a scheduled frame counts
-// towards vi.getTimerCount(); the outstanding frames are tracked separately to
-// tell the two tickers apart.
-let pendingFrames: Set<number>;
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW * 1000);
-  pendingFrames = new Set();
-  const scheduleFrame = globalThis.requestAnimationFrame;
-  const cancelFrame = globalThis.cancelAnimationFrame;
-  vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(
-    (callback) => {
-      const id = scheduleFrame((time) => {
-        pendingFrames.delete(id);
-        callback(time);
-      });
-      pendingFrames.add(id);
-      return id;
-    },
-  );
-  vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
-    pendingFrames.delete(id);
-    cancelFrame(id);
-  });
+  hasScope.mockReturnValue(true);
+  track.width = 0;
   api.queues = {};
   api.queueElapsedTime = {};
   store.activePlayer = undefined;
@@ -328,6 +322,39 @@ describe("PlayerTimeline", () => {
     },
   );
 
+  it("shows the position but offers no seeking to a user who may not control the player", async () => {
+    hasScope.mockImplementation((scope) => scope !== Scope.PLAYERS_CONTROL);
+    playTwoChapterBook(false, 75);
+    api.playerCommandSeek.mockClear();
+
+    mountTimeline({
+      SliderRoot: {
+        props: ["disabled"],
+        template:
+          '<div class="slider-root" :data-disabled="disabled"><slot /></div>',
+      },
+      SliderTrack: { template: "<div><slot /></div>" },
+    });
+    await wrapper!.setProps({
+      bookmarks: [
+        {
+          provider_instance: "audiobookshelf--1",
+          item_id: "book1",
+          stored_by_music_assistant: false,
+          name: "In the first",
+          start: 30,
+        },
+      ],
+    });
+    await wrapper!.get('[data-testid="bookmark-tick"]').trigger("click");
+
+    expect(elapsedLabel()).toBe("01:15");
+    expect(wrapper!.get(".slider-root").attributes("data-disabled")).toBe(
+      "true",
+    );
+    expect(api.playerCommandSeek).not.toHaveBeenCalled();
+  });
+
   it("keeps the final chapter-relative position at exact media completion", async () => {
     playTwoChapterBook(true, 120);
 
@@ -381,7 +408,7 @@ describe("PlayerTimeline", () => {
   it.each([
     ["there is no current_media", undefined],
     ["current_media reports no duration", {}],
-  ])("only runs the label timer when %s", async (_case, currentMedia) => {
+  ])("keeps the label running when %s", async (_case, currentMedia) => {
     store.activePlayer = {
       player_id: "p1",
       playback_state: PlaybackState.PLAYING,
@@ -391,51 +418,62 @@ describe("PlayerTimeline", () => {
     };
 
     mountTimeline();
-    // the slider cannot move without a duration, so the label is all that is
-    // left to refresh and the rAF loop would repaint an unchanged track
     expect(await elapsedLabelAfter(6)).toBe("00:36");
-    expect(timerCount()).toEqual({ raf: 0, interval: 1 });
   });
 
-  // the duration is changed in place in both tests below: replacing current_media
-  // would move the timing fields the tick already watches, and the tick has to
-  // follow the duration on its own
-  it("starts the smooth tick once a duration arrives", async () => {
-    store.activePlayer = {
-      player_id: "p1",
-      playback_state: PlaybackState.PLAYING,
-      elapsed_time: 30,
-      elapsed_time_last_updated: NOW,
-      current_media: {},
-    };
+  it.each([
+    ["for every pixel the bar moves", { duration: 300 }, 20],
+    ["every second when a pixel takes longer", { duration: 36000 }, 10],
+    ["every second without a duration", {}, 10],
+    ["every second on a hidden page", { duration: 300, hidden: true }, 10],
+    ["every second the media plays", { duration: 36000, speed: 1.5 }, 15],
+  ])(
+    "updates %s",
+    async (
+      _case,
+      {
+        duration,
+        hidden = false,
+        speed = 1,
+      }: { duration?: number; hidden?: boolean; speed?: number },
+      updates,
+    ) => {
+      track.width = 600;
+      vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+      api.queues["q1"] = {
+        queue_id: "q1",
+        state: PlaybackState.PLAYING,
+        active: true,
+        current_item: { extra_attributes: { playback_speed: speed } },
+      };
+      api.queueElapsedTime["q1"] = {
+        elapsed_time: 30,
+        elapsed_time_last_updated: NOW,
+      };
+      store.activePlayer = {
+        player_id: "p1",
+        active_source: "q1",
+        playback_state: PlaybackState.PLAYING,
+        current_media: { duration },
+      };
+      const positions: number[] = [];
+      mountTimeline({
+        SliderRoot: {
+          props: ["modelValue"],
+          watch: {
+            modelValue: ([position]: number[]) => positions.push(position),
+          },
+          template: "<div><slot /></div>",
+        },
+      });
+      // the first tick only aligns the next ones to the position
+      await vi.advanceTimersByTimeAsync(100);
+      positions.length = 0;
 
-    mountTimeline();
-    await elapsedLabelAfter(1);
-    expect(timerCount()).toEqual({ raf: 0, interval: 1 });
-
-    // e.g. a radio stream handing over to a track with a known length
-    store.activePlayer!.current_media!.duration = 300;
-    await nextTick();
-    expect(timerCount()).toEqual({ raf: 1, interval: 1 });
-  });
-
-  it("stops the smooth tick once the duration goes away", async () => {
-    store.activePlayer = {
-      player_id: "p1",
-      playback_state: PlaybackState.PLAYING,
-      elapsed_time: 30,
-      elapsed_time_last_updated: NOW,
-      current_media: { duration: 300 },
-    };
-
-    mountTimeline();
-    await elapsedLabelAfter(1);
-    expect(timerCount()).toEqual({ raf: 1, interval: 1 });
-
-    store.activePlayer!.current_media!.duration = undefined;
-    await nextTick();
-    expect(timerCount()).toEqual({ raf: 0, interval: 1 });
-  });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(positions).toHaveLength(updates);
+    },
+  );
 
   it("does not start the tick for a source that is paused", async () => {
     store.activePlayer = {
@@ -448,7 +486,7 @@ describe("PlayerTimeline", () => {
 
     mountTimeline();
     expect(await elapsedLabelAfter(10)).toBe("00:30");
-    expect(timerCount()).toEqual({ raf: 0, interval: 0 });
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("stops ticking once playback stops", async () => {
@@ -471,8 +509,8 @@ describe("PlayerTimeline", () => {
       current_media: { duration: 300 },
     };
     await nextTick();
-    // the timers are released rather than left spinning behind a frozen label
-    expect(timerCount()).toEqual({ raf: 0, interval: 0 });
+    // the timer is released rather than left running behind a frozen label
+    expect(vi.getTimerCount()).toBe(0);
     expect(await elapsedLabelAfter(20)).toBe("00:34");
   });
 
@@ -496,7 +534,7 @@ describe("PlayerTimeline", () => {
       playback_state: PlaybackState.IDLE,
     };
     await nextTick();
-    expect(timerCount()).toEqual({ raf: 0, interval: 0 });
+    expect(vi.getTimerCount()).toBe(0);
     expect(elapsedLabel()).toBe("Live");
   });
 
@@ -561,7 +599,7 @@ describe("PlayerTimeline", () => {
 
     mountTimeline();
     expect(await elapsedLabelAfter(10)).toBe("00:00");
-    expect(timerCount()).toEqual({ raf: 0, interval: 0 });
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("releases the tick on unmount", async () => {
@@ -575,10 +613,39 @@ describe("PlayerTimeline", () => {
 
     mountTimeline();
     await elapsedLabelAfter(1);
-    expect(timerCount()).toEqual({ raf: 1, interval: 1 });
+    expect(vi.getTimerCount()).toBe(1);
 
     wrapper!.unmount();
-    expect(timerCount()).toEqual({ raf: 0, interval: 0 });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps the waveform's height for a flat track when asked to", () => {
+    store.activePlayer = {
+      player_id: "p1",
+      playback_state: PlaybackState.PAUSED,
+      elapsed_time: 30,
+      elapsed_time_last_updated: NOW,
+      current_media: { duration: 300 },
+    };
+    // the height classes of the timeline box and of its slider
+    const heights = (props: Record<string, unknown>) => {
+      wrapper?.unmount();
+      wrapper = mount(PlayerTimeline, {
+        props,
+        global: { stubs: { WaveformTrack: true } },
+      });
+      const heightClasses = (classes: string[]) =>
+        classes.filter((c) => /(^|:)h-/.test(c));
+      return [
+        heightClasses(wrapper.classes()),
+        heightClasses(wrapper.get('[data-slot="slider"]').classes()),
+      ];
+    };
+
+    const waveform = heights({ waveform: [0.5, 0.5] });
+
+    expect(heights({ reserveWaveformHeight: true })).toEqual(waveform);
+    expect(heights({})).not.toEqual(waveform);
   });
 
   it("seeks to the pointer position when the pointer moves during a waveform click", async () => {
@@ -683,23 +750,12 @@ function elapsedLabel(): string {
 }
 
 /**
- * The tickers the mounted timeline is currently running: the rAF loop that
- * animates the slider, and everything else it has scheduled, which with no seek
- * in flight is just the 1s interval that refreshes the time labels.
- */
-function timerCount(): { raf: number; interval: number } {
-  return {
-    raf: pendingFrames.size,
-    interval: vi.getTimerCount() - pendingFrames.size,
-  };
-}
-
-/**
  * The elapsed-time label after `seconds` of wall-clock time have passed with no
- * store update in between, so only the component's own tick can move it.
+ * store update in between, so only the component's own tick can move it. The
+ * tick lands within a few milliseconds after each whole second.
  */
 async function elapsedLabelAfter(seconds: number): Promise<string> {
-  await vi.advanceTimersByTimeAsync(seconds * 1000);
+  await vi.advanceTimersByTimeAsync(seconds * 1000 + 5);
   await nextTick();
   return elapsedLabel();
 }

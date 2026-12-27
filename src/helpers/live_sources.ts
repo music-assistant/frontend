@@ -37,23 +37,39 @@ export function getLiveSourceIcon(source: PlayerSource): Component {
 export type ProviderNameResolver = (providerId: string) => string | undefined;
 
 /**
- * The line below the name of a live source, which tells where it comes from:
- * the current name of the player it belongs to, or else the name of its
- * provider, such as for a device that is only an input or a source of no player.
+ * The current name of the player a source belongs to, to show below the
+ * source's own name; undefined for a source of no player the app knows, or of
+ * a device that is only an input.
  *
- * @param source - The entry in the list of live sources.
+ * @param source - The source, from a player's source list or the list of live sources.
  * @param players - The players the app knows, by id.
- * @param providerName - Gives the name of a provider instance.
  */
-export function getLiveSourceSubtitle(
-  source: PlayerSource,
+export function getSourceOwnerName(
+  source: Pick<PlayerSource, "owner_player_id">,
   players: Readonly<Record<string, Player>>,
-  providerName: ProviderNameResolver,
 ): string | undefined {
   const owner = source.owner_player_id
     ? players[source.owner_player_id]
     : undefined;
-  if (owner && owner.type !== PlayerType.SOURCE) return owner.name;
+  return owner && owner.type !== PlayerType.SOURCE ? owner.name : undefined;
+}
+
+/**
+ * The line below the name of a live source, which tells where it comes from:
+ * the current name of the player it belongs to, or else the name of its
+ * provider, such as for a device that is only an input or a source of no player.
+ *
+ * @param source - The entry in the list of live sources, or the uri and owner of a live source.
+ * @param players - The players the app knows, by id.
+ * @param providerName - Gives the name of a provider instance.
+ */
+export function getLiveSourceSubtitle(
+  source: Pick<PlayerSource, "id" | "owner_player_id">,
+  players: Readonly<Record<string, Player>>,
+  providerName: ProviderNameResolver,
+): string | undefined {
+  const ownerName = getSourceOwnerName(source, players);
+  if (ownerName !== undefined) return ownerName;
   const providerId = sourceProviderId(source.id);
   return providerId ? providerName(providerId) : undefined;
 }

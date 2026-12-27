@@ -188,6 +188,7 @@
 import { Slider } from "@/components/ui/slider";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { deviceInset } from "@/helpers/device";
+import { groupSupportsVolume } from "@/helpers/player_grouping";
 import { getPlayerDisplayName } from "@/helpers/players";
 import { getVolumeIconComponent, truncateString } from "@/helpers/utils";
 import { cn } from "@/lib/utils";
@@ -221,7 +222,6 @@ export interface Props {
   width?: string;
   step?: number;
   allowWheel?: boolean;
-  color?: string;
   class?: string;
 }
 
@@ -236,7 +236,6 @@ const props = withDefaults(defineProps<Props>(), {
   width: "100%",
   step: 2,
   allowWheel: false,
-  color: "secondary",
   class: "",
 });
 
@@ -283,7 +282,9 @@ const isDisabled = computed(() => {
   return (
     !props.player.available ||
     props.player.powered == false ||
-    !props.player.supported_features.includes(PlayerFeature.VOLUME_SET)
+    !(useGroupVolume.value
+      ? groupSupportsVolume(props.player, api.players)
+      : props.player.supported_features.includes(PlayerFeature.VOLUME_SET))
   );
 });
 

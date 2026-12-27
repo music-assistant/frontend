@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CommandOptions } from "@/plugins/api/commandOptions";
 import { AccountApi } from "@/plugins/api/account";
 
@@ -31,6 +31,120 @@ describe("account API", () => {
       },
     ]);
   });
+
+  it.each(["server", "app"] as const)(
+    "starts a sign-in with a challenge that returns to the %s",
+    async (redirectTarget) => {
+      const sendCommand = vi.fn().mockResolvedValue({});
+      const api = new AccountApi(sendCommand, () => "test-device");
+
+      await api.startAuthorization("oidc--1", "https://music.example.com/", {
+        code_challenge: "the-challenge",
+        redirect_target: redirectTarget,
+      });
+
+      expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
+        "auth/authorization_url",
+        {
+          provider_id: "oidc--1",
+          return_url: "https://music.example.com/",
+          code_challenge: "the-challenge",
+          code_challenge_method: "S256",
+          redirect_target: redirectTarget,
+        },
+      );
+    },
+  );
+
+  it("starts a sign-in without a challenge", async () => {
+    const sendCommand = vi.fn().mockResolvedValue({});
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.startAuthorization("oidc--1", "http://192.168.1.2:8095/");
+
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
+      "auth/authorization_url",
+      { provider_id: "oidc--1", return_url: "http://192.168.1.2:8095/" },
+    );
+  });
+
+  it("starts a sign-in that links an account to the user", async () => {
+    const sendCommand = vi.fn().mockResolvedValue({});
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.startAuthorization("oidc--1", "https://music.example.com/", {
+      code_challenge: "the-challenge",
+      redirect_target: "server",
+      purpose: "link",
+    });
+
+    expect(sendCommand.mock.calls[0][1]).toMatchObject({ purpose: "link" });
+  });
+
+  it("unlinks an account, leaving the reason of a refusal to its caller", async () => {
+    const sendCommand = vi.fn().mockResolvedValue(null);
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.unlinkIdentity("identity-1");
+
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
+      "auth/user/identity/unlink",
+      { identity_id: "identity-1" },
+      { suppressGlobalError: true },
+    );
+  });
+
+  it("reads and unlinks the accounts of another user", async () => {
+    const sendCommand = vi.fn().mockResolvedValue([]);
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.getUserIdentities("user-1");
+    await api.unlinkIdentity("identity-1", "user-1");
+
+    expect(sendCommand.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+      ["auth/user/identities", { user_id: "user-1" }],
+      [
+        "auth/user/identity/unlink",
+        { identity_id: "identity-1", user_id: "user-1" },
+      ],
+    ]);
+  });
+
+  it("creates a user without a password", async () => {
+    const sendCommand = vi.fn().mockResolvedValue({ user_id: "user-1" });
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.createUser(
+      "person",
+      undefined,
+      "user",
+      undefined,
+      "person@example.com",
+    );
+
+    const [command, args] = sendCommand.mock.calls[0];
+    expect(command).toBe("auth/user/create");
+    expect(JSON.parse(JSON.stringify(args))).toEqual({
+      username: "person",
+      role: "user",
+      email: "person@example.com",
+    });
+  });
+
+  it.each(["person@example.com", ""])(
+    "sends the email address '%s' of a user, an empty one clears it",
+    async (email) => {
+      const sendCommand = vi.fn().mockResolvedValue({ user_id: "user-1" });
+      const api = new AccountApi(sendCommand, () => "test-device");
+
+      await api.updateUser("user-1", { email });
+
+      expect(sendCommand.mock.calls[0].slice(0, 2)).toEqual([
+        "auth/user/update",
+        { user_id: "user-1", email },
+      ]);
+    },
+  );
 
   it("preserves token creation response validation", async () => {
     const api = new AccountApi(

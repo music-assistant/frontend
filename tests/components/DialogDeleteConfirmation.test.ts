@@ -115,6 +115,20 @@ describe("DialogDeleteConfirmation", () => {
     expect(event.onConfirm).toHaveBeenCalledOnce();
   });
 
+  it("closes without confirming on cancel", async () => {
+    const wrapper = mountDialog();
+    const event = await openDialog();
+
+    const cancel = wrapper.findAll("button").find((b) => b.text() === "cancel");
+    await cancel!.trigger("click");
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-testid="delete-confirmation-confirm"]').exists(),
+    ).toBe(false);
+    expect(event.onConfirm).not.toHaveBeenCalled();
+  });
+
   it("lists the items below the message", async () => {
     const wrapper = mountDialog();
     await openDialog({ items: ["Kitchen", "Garage"] });

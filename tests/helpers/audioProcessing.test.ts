@@ -4,6 +4,8 @@ import {
   areDSPConfigsEqual,
   areDSPSettingsEqual,
   dspFilterPosition,
+  loudnessInsertIndex,
+  newFilterIndex,
   parseDSPStage,
   sanitizeDSPPresetConfig,
 } from "@/helpers/audioProcessing";
@@ -83,8 +85,6 @@ describe("sanitizeDSPPresetConfig", () => {
 
       expect(areDSPSettingsEqual(left, right)).toBe(true);
       expect(areDSPConfigsEqual(left, right)).toBe(false);
-      right.input_gain = -3;
-      expect(areDSPSettingsEqual(left, right)).toBe(false);
     });
   });
 });
@@ -119,14 +119,61 @@ describe("dspFilterPosition", () => {
     expect(dspFilterPosition([peq(-2)], peq(-3), 0)).toBeUndefined();
     expect(dspFilterPosition([peq(-2)], peq(-2), 1)).toBeUndefined();
   });
+
+  it("finds loudness by its reference volume", () => {
+    const loudness = (referenceVolume: number): DSPFilter => ({
+      type: DSPFilterType.LOUDNESS,
+      enabled: true,
+      reference_volume: referenceVolume,
+    });
+    expect(dspFilterPosition([peq(-2), loudness(40)], loudness(40), 0)).toBe(1);
+    expect(dspFilterPosition([loudness(55)], loudness(40), 0)).toBeUndefined();
+  });
+});
+
+describe("loudnessInsertIndex", () => {
+  it("places loudness ahead of the first Safety Limiter or Compressor", () => {
+    const gain = { type: DSPFilterType.GAIN, enabled: true, gain: 0 } as const;
+    const limiter = {
+      type: DSPFilterType.SAFETY_LIMITER,
+      enabled: true,
+      ceiling: -2,
+    } as const;
+
+    const compressor = {
+      type: DSPFilterType.COMPRESSOR,
+      enabled: true,
+      threshold: -20,
+      ratio: 4,
+      attack: 10,
+      release: 100,
+      knee: 2,
+      makeup: 0,
+    } as const;
+
+    expect(loudnessInsertIndex([gain, limiter, gain])).toBe(1);
+    expect(loudnessInsertIndex([gain, gain, compressor, limiter])).toBe(2);
+    expect(loudnessInsertIndex([gain])).toBe(1);
+  });
+});
+
+describe("newFilterIndex", () => {
+  it("places a filter ahead of a Safety Limiter only when it ends the list", () => {
+    const gain = { type: DSPFilterType.GAIN, enabled: true, gain: 0 } as const;
+    const limiter = {
+      type: DSPFilterType.SAFETY_LIMITER,
+      enabled: true,
+      ceiling: -2,
+    } as const;
+
+    expect(newFilterIndex([gain, limiter])).toBe(1);
+    expect(newFilterIndex([limiter, gain])).toBe(2);
+    expect(newFilterIndex([])).toBe(0);
+  });
 });
 
 describe("parseDSPStage", () => {
-  it.each([
-    ["input", "input"],
-    ["output", "output"],
-    ["1", 1],
-  ])("reads %s", (value, expected) => {
+  it.each([["1", 1]])("reads %s", (value, expected) => {
     expect(parseDSPStage(value, 2)).toBe(expected);
   });
 

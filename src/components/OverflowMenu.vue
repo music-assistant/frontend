@@ -4,7 +4,10 @@
       <slot />
     </DropdownMenuTrigger>
     <!-- capped as the menu of an item, so a long entry is cut off on a phone -->
-    <DropdownMenuContent align="end" class="min-w-56 max-w-[350px]">
+    <DropdownMenuContent
+      align="end"
+      class="min-w-56 max-w-[min(350px,var(--reka-dropdown-menu-content-available-width))]"
+    >
       <template v-for="(menuItem, index) in items" :key="index">
         <DropdownMenuSub v-if="menuItem.subItems?.length">
           <DropdownMenuSubTrigger

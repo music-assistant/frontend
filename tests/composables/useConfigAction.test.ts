@@ -33,6 +33,11 @@ vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
 }));
 
+// a page the result opens would otherwise load the app's real routes
+vi.mock("@/plugins/router", () => ({
+  default: { push: vi.fn() },
+}));
+
 vi.mock("@/helpers/action_result", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/helpers/action_result")>();
@@ -151,6 +156,21 @@ describe("useConfigAction", () => {
     expect(showActionResultMock).toHaveBeenCalledExactlyOnceWith(
       answer,
       "domain_of_do_thing",
+      undefined,
+    );
+  });
+
+  it("tells the result handling whose page the result may open", async () => {
+    const { invokeAction, onAction } = setup(undefined, () => "tonie--1");
+    const answer = { message: null, open_url: null, open_page: "add" };
+    invokeAction.mockResolvedValueOnce(answer);
+
+    await onAction("do_thing", {}, false);
+
+    expect(showActionResultMock).toHaveBeenCalledExactlyOnceWith(
+      answer,
+      undefined,
+      "tonie--1",
     );
   });
 
@@ -272,7 +292,10 @@ describe("useConfigAction", () => {
   });
 });
 
-function setup(answeredBy?: (action: string) => string | undefined) {
+function setup(
+  answeredBy?: (action: string) => string | undefined,
+  pageInstance?: () => string | undefined,
+) {
   const config = ref<{ values: Record<string, ConfigEntry> }>({
     values: { existing: entry() },
   });
@@ -292,6 +315,7 @@ function setup(answeredBy?: (action: string) => string | undefined) {
     invokeAction,
     saveValues,
     answeredBy,
+    pageInstance,
   });
 
   return { config, loading, invokeAction, saveValues, onAction };

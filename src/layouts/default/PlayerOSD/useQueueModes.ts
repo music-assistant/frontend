@@ -1,8 +1,8 @@
 // Shared reactive state for the queue's "keep playing" behaviour — dynamic mode
 // (the queue refills itself from one or more dynamic sources, e.g. a radio
 // playlist) and autoplay (more tracks are appended when a finite queue runs
-// out). The fullscreen header controls and the queue mode banner both read
-// these, so the (mutually exclusive) logic lives in one place instead of being
+// out). The fullscreen header controls and the queue list both read these, so
+// the (mutually exclusive) logic lives in one place instead of being
 // duplicated per component.
 import api from "@/plugins/api";
 import { isQueueInfiniteStream } from "@/plugins/api/helpers";

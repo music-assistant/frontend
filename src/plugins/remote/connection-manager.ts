@@ -139,12 +139,12 @@ class RemoteConnectionManager {
   }
 
   /**
-   * Connect to a remote Music Assistant instance via WebRTC
+   * Prepare a remote transport, or return null if cancelled or superseded.
    */
   async connectRemote(
     remoteId: string,
     options: RemoteConnectionOptions = {},
-  ): Promise<ITransport> {
+  ): Promise<ITransport | null> {
     const remember = options.remember ?? true;
     this.rememberCurrentConnection = remember;
     if (remember) {
@@ -160,22 +160,23 @@ class RemoteConnectionManager {
       localStorage.setItem(CURRENT_REMOTE_ID_STORAGE_KEY, remoteId);
     }
 
-    // Ensure the service worker is ready and controlling before proceeding
-    // This prevents race conditions where images load before the SW can intercept them
-    await httpProxyBridge.ensureReady();
+    const transport = new WebRTCTransport({
+      signalingServerUrl: this.config.signalingServerUrl,
+      remoteId: remoteId,
+    });
+    this.transport?.disconnect();
+    this.transport = transport;
 
     try {
-      const transport = new WebRTCTransport({
-        signalingServerUrl: this.config.signalingServerUrl,
-        remoteId: remoteId,
-      });
-
-      this.transport = transport;
+      transport.openSignaling();
+      await httpProxyBridge.ensureReady();
+      if (this.transport !== transport) return null;
       this.setupTransportHandlers();
 
       // Set up HTTP proxy bridge for remote connections
       // This must be awaited to ensure SW has remote mode set before images load
       await httpProxyBridge.setTransport(transport, remoteId);
+      if (this.transport !== transport) return null;
 
       if (remember) {
         localStorage.setItem(LEGACY_REMOTE_ID_STORAGE_KEY, remoteId);
@@ -184,6 +185,9 @@ class RemoteConnectionManager {
 
       return transport;
     } catch (err) {
+      if (this.transport !== transport) return null;
+      transport.disconnect();
+      this.transport = null;
       this.state.value = RemoteConnectionState.FAILED;
       this.error.value =
         err instanceof Error ? err.message : "Connection failed";

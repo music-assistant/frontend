@@ -21,6 +21,7 @@
     <div
       ref="scrollBox"
       class="flex min-h-0 flex-1 flex-col overflow-y-auto"
+      :class="fadeClass"
       data-testid="chapter-scroll-box"
     >
       <template
@@ -89,6 +90,7 @@ import {
   type NewBookmark,
 } from "@/composables/useBookmarks";
 import { useFollowActiveRow } from "@/composables/useFollowActiveRow";
+import { useScrollFade } from "@/composables/useScrollFade";
 import type { ChapterBookmarks } from "@/helpers/chapters";
 import { formatDuration } from "@/helpers/utils";
 import QueueBookmarkRow from "@/layouts/default/PlayerOSD/QueueBookmarkRow.vue";
@@ -129,10 +131,13 @@ const activeStart = computed(
 const isPlayed = (chapter: MediaItemChapter) =>
   activeStart.value !== undefined && chapter.start < activeStart.value;
 
+const scrollBox = useTemplateRef<HTMLElement>("scrollBox");
+const fadeClass = useScrollFade(scrollBox, "y");
+
 const ROWS_ABOVE_ACTIVE = 2;
 // the closed player keeps the list mounted, so reopening it scrolls back too
 useFollowActiveRow(
-  useTemplateRef<HTMLElement>("scrollBox"),
+  scrollBox,
   () => [props.activePosition, store.showFullscreenPlayer],
   ROWS_ABOVE_ACTIVE,
 );

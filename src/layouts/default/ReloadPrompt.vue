@@ -30,10 +30,10 @@ const close = async () => {
 <style>
 .pwa-toast {
   position: fixed;
-  /* The margin below sets the gap, so these only have to clear the bars pinned
-     to the bottom of the screen and a side cutout. */
+  /* The margin below sets the gap, so these only have to clear the bars and
+     the banner at the bottom of the screen and a side cutout. */
   right: var(--device-inset-right);
-  bottom: var(--bottom-bars-height);
+  bottom: var(--bottom-obscured-height);
   margin: 16px;
   padding: 12px;
   border: 1px solid #8885;

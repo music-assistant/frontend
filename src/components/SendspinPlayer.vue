@@ -336,9 +336,10 @@ onMounted(() => {
           ),
           manufacturer: navigator.vendor || "Unknown",
           softwareVersion: navigator.userAgent || "Unknown",
+          productName: "Web Player",
           // How the server recognizes us as its built-in player rather than a
           // third-party client that has to be paired by hand.
-          productName: "Web Player",
+          applicationRoles: [{ id: "_ma_builtin_client@v1" }],
           codecs,
           syncDelay,
           requiredLeadTimeMs: 250,
@@ -388,7 +389,10 @@ onMounted(() => {
         // setVolume reports the SDK's restored mute back; keep a mute set before the player existed
         if (mutedBeforeStart) player.setMuted(true);
 
-        return player.connect().then(registerPairing);
+        return player.connect().then(() => {
+          if (!unmounted) webPlayer.audio_ready = true;
+          return registerPairing();
+        });
       })
       .catch((error) => {
         console.error("Sendspin: Failed to connect", error);
@@ -421,6 +425,7 @@ onMounted(() => {
 // Cleanup on unmount
 onBeforeUnmount(() => {
   unmounted = true;
+  webPlayer.audio_ready = false;
   clearWebPlayerAudioUnlock(primeAudio);
   if (player) {
     // The server holds a player registered for minutes after a "restart"

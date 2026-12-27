@@ -31,7 +31,6 @@ interface NavItem {
   title: string;
   url: string;
   icon?: Component;
-  disabled?: boolean;
   hidden?: boolean;
   openInNewTab?: boolean;
   action?: () => void;
@@ -204,25 +203,17 @@ const draggedItem = computed(() =>
         >
           <SidebarMenuButton
             :as="
-              item.disabled || item.openInNewTab || item.action
-                ? 'button'
-                : RouterLinkComponent
+              item.openInNewTab || item.action ? 'button' : RouterLinkComponent
             "
-            v-bind="
-              item.disabled || item.openInNewTab || item.action
-                ? {}
-                : { to: item.url }
-            "
+            v-bind="item.openInNewTab || item.action ? {} : { to: item.url }"
             :is-active="itemActive(item)"
             :tooltip="item.title"
-            :disabled="item.disabled"
             :data-tour="tourMarker(item)"
-            :class="[
+            :class="
               itemActive(item)
                 ? 'no-underline font-bold text-sm'
-                : 'no-underline font-medium text-sm',
-              item.disabled ? 'opacity-50 cursor-not-allowed' : '',
-            ]"
+                : 'no-underline font-medium text-sm'
+            "
             @click="(e: Event) => handleClick(item, e)"
           >
             <component

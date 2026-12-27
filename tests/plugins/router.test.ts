@@ -1,9 +1,11 @@
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
 import { backFromMediaDetails } from "@/helpers/navigation";
 import {
+  isSettingsDialog,
   SECTION_PAGES,
   SETTINGS_SECTIONS,
   settingsPageRoute,
+  type SettingsMenuPage,
 } from "@/helpers/settings_sections";
 import { ConnectionState } from "@/plugins/api";
 import { ProviderType, Scope } from "@/plugins/api/interfaces";
@@ -128,6 +130,16 @@ const PLAYER_SETTINGS_ROUTES = [
   {
     name: "editplayeroptions",
     path: "/settings/editplayer/player-1/options",
+    params: { playerId: "player-1" },
+  },
+  {
+    name: "editplayeroutputs",
+    path: "/settings/editplayer/player-1/outputs",
+    params: { playerId: "player-1" },
+  },
+  {
+    name: "editplayercontrols",
+    path: "/settings/editplayer/player-1/controls",
     params: { playerId: "player-1" },
   },
   {
@@ -319,6 +331,15 @@ describe("AI Radio guard", () => {
   });
 });
 
+describe("Sendspin Sync page", () => {
+  it("opens under settings for who may change player settings", () => {
+    const route = resolveRoute("/settings/sendspin/sync");
+
+    expect(route.name).toBe("sendspin-sync");
+    expect(route.meta.requiresScope).toBe(Scope.CONFIG_PLAYERS_WRITE);
+  });
+});
+
 describe("audiobook artist routes", () => {
   it.each([
     ["/audiobooks/authors/deezer/author_1", "audiobookartist"],
@@ -347,11 +368,22 @@ describe("player settings routes", () => {
       expect(route.params).toMatchObject(params);
     },
   );
+
+  it("has no page to add a group, a dialog adds it", () => {
+    expect(resolveRoute("/settings/addgroup/sync_group").name).toBe(
+      "not-found",
+    );
+  });
 });
 
 describe("settings pages", () => {
   it.each(
-    [...SETTINGS_SECTIONS, ...SECTION_PAGES].map((page) => [page.key, page]),
+    [
+      ...SETTINGS_SECTIONS.filter(
+        (section): section is SettingsMenuPage => !isSettingsDialog(section),
+      ),
+      ...SECTION_PAGES,
+    ].map((page) => [page.key, page]),
   )("opens the %s page of the menu on a route of the router", (_key, page) => {
     if (!mocks.router) {
       throw new Error("The router module did not create a router");
@@ -370,12 +402,14 @@ describe("settings pages", () => {
     ["/settings/music/metadata", "metadataproviders"],
     ["/settings/music/audio-analysis", "audioanalysisproviders"],
     ["/settings/players/playback", "playbacksettings"],
+    ["/settings/players/play-and-queue", "playandqueuesettings"],
     ["/settings/players/support", "playerproviders"],
     ["/settings/plugins", "pluginproviders"],
     ["/settings/system/network", "networksettings"],
     ["/settings/system/network/remote-access", "remoteaccesssettings"],
     ["/settings/system/storage", "storagesettings"],
     ["/settings/system/home-assistant", "homeassistantsettings"],
+    ["/settings/system/sign-in-methods", "authproviders"],
     ["/settings/system/tasks", "backgroundtasks"],
     ["/settings/system/diagnostics", "diagnostics"],
   ])("opens %s below the page above it in the menu", (path, name) => {
@@ -396,8 +430,13 @@ describe("settings pages", () => {
   });
 
   it.each([
-    ["/settings/profile/interface", "profileinterface", { storage: "account" }],
-    ["/settings/profile/device", "profiledevice", { storage: "device" }],
+    ["/settings/profile/interface", "profileinterface", { page: "interface" }],
+    [
+      "/settings/profile/tap-and-play",
+      "profiletapandplay",
+      { page: "tap_and_play" },
+    ],
+    ["/settings/profile/device", "profiledevice", { page: "device" }],
   ])("opens %s on the interface settings kept there", (path, name, props) => {
     const route = resolveRoute(path);
 
@@ -421,7 +460,7 @@ describe("settings pages", () => {
     expect(route.meta.requiresScope).toBe(Scope.CONFIG_PROVIDERS_WRITE);
   });
 
-  it.each(["library", "playback"] as const)(
+  it.each(["library", "playback", "play_and_queue"] as const)(
     "hands the %s page to the view showing its form",
     (id) => {
       if (!mocks.router) {
@@ -724,7 +763,8 @@ describe("global navigation guard", () => {
 
 describe("scope-gated routes", () => {
   // the builtin roles, a custom role that manages its own music sources on top
-  // of the guest scopes, and a member role that only reads the source settings
+  // of what every custom role holds, and a member role that only reads the
+  // source settings
   const ROLE_SCOPES = {
     ...BUILTIN_ROLE_SCOPES,
     own_sources: OWN_SOURCES_ROLE_SCOPES,
@@ -743,13 +783,15 @@ describe("scope-gated routes", () => {
     ["/settings/players", ["admin"]],
     ["/settings/editplayer/player-1", ["admin"]],
     ["/settings/editplayer/player-1/dsp", ["admin"]],
+    ["/settings/editplayer/player-1/outputs", ["admin"]],
+    ["/settings/editplayer/player-1/controls", ["admin"]],
     ["/settings/editqueue/player-1", ["admin"]],
-    ["/settings/addgroup/sonos--abc", ["admin"]],
     [
       "/settings/editplayer/player-1/options",
-      ["admin", "user", "guest", "own_sources", "reads_sources"],
+      ["admin", "user", "own_sources", "reads_sources"],
     ],
     ["/settings/players/playback", ["admin"]],
+    ["/settings/players/play-and-queue", ["admin"]],
     ["/settings/system", ["admin"]],
     ["/settings/system/network", ["admin"]],
     ["/settings/music/library", ["admin"]],
@@ -769,6 +811,10 @@ describe("scope-gated routes", () => {
     [
       "/settings/profile/interface",
       ["admin", "user", "guest", "own_sources", "reads_sources"],
+    ],
+    [
+      "/settings/profile/tap-and-play",
+      ["admin", "user", "own_sources", "reads_sources"],
     ],
     [
       "/settings/profile/device",
@@ -971,6 +1017,20 @@ describe("chunk loading recovery", () => {
     expect(location.steps).toEqual(["hash", "reload"]);
   });
 
+  it.each([
+    // Firefox
+    "error loading dynamically imported module: /assets/index-Bq1xY2z3.js",
+    // Safari
+    "Importing a module script failed.",
+    // Vite, for a file the chunk depends on
+    "Unable to preload CSS for /assets/ArtistSimilarShelf-Bw8HQASD.css",
+  ])("reloads when the failure reads '%s'", async (message) => {
+    await failNavigationWithChunkError("/artists", message);
+
+    expect(location.hash).toBe("#/artists");
+    expect(location.steps).toEqual(["hash", "reload"]);
+  });
+
   it("stops reloading while the chunk keeps failing", async () => {
     await failNavigationWithChunkError("/artists");
     location.steps.length = 0;
@@ -1071,14 +1131,15 @@ function locationStub() {
 /**
  * Navigate to a route whose chunk is no longer on the server.
  */
-async function failNavigationWithChunkError(fullPath: string) {
+async function failNavigationWithChunkError(
+  fullPath: string,
+  message = "Failed to fetch dynamically imported module: /assets/index-Bq1xY2z3.js",
+) {
   if (!mocks.router) {
     throw new Error("The router module did not create a router");
   }
   const removeGuard = mocks.router.beforeEach(() => {
-    throw new Error(
-      "Failed to fetch dynamically imported module: /assets/index-Bq1xY2z3.js",
-    );
+    throw new Error(message);
   });
   await mocks.router.push(fullPath).catch(() => {});
   removeGuard();

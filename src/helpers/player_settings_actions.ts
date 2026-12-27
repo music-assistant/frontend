@@ -5,22 +5,34 @@
 // each output on the player settings page.
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
-  canAddSubwoofer,
   canCombineSpeakers,
-  canRemoveSubwoofer,
+  type ChannelSpeakers,
+  getAddablePositions,
   getComposableProtocol,
-  getSubwoofer,
+  getPosition,
+  getRemovableChannels,
+  getSpeakerChannelsLabel,
+  getSpeakerMembers,
+  getSpeakersOnChannels,
   type MultiChannelCandidates,
   type MultiChannelLayouts,
+  type SpeakerPosition,
 } from "@/helpers/multi_channel";
 import { getPlayerName } from "@/helpers/player_config";
 import { getSplittableProtocols } from "@/helpers/player_merge";
 import { getPlayerSetupMenuItem } from "@/helpers/player_menu_items";
-import { isSelectablePlayer } from "@/helpers/players";
+import {
+  canHidePlayer,
+  canPlayAudio,
+  getGroupedWithPlayerId,
+  isSelectablePlayer,
+  isSpeakerPlayer,
+} from "@/helpers/players";
 import { openLinkInNewTab } from "@/helpers/utils";
 import { setUserPreference } from "@/composables/userPreferences";
 import { api } from "@/plugins/api";
 import {
+  type ChannelLayout,
   OutputProtocol,
   Player,
   PlayerConfig,
@@ -35,12 +47,15 @@ import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 import {
+  Armchair,
   AudioLines,
   BookOpen,
   CircleMinus,
   CircleOff,
   CirclePlay,
   Cog,
+  Eye,
+  EyeOff,
   Group,
   Merge,
   Pencil,
@@ -49,11 +64,15 @@ import {
   SlidersHorizontal,
   Speaker,
   Split,
+  Toolbox,
   Trash2,
   Ungroup,
 } from "@lucide/vue";
 import { markRaw } from "vue";
 import { toast } from "vue-sonner";
+
+// the key of the setting that hides a player in the user interface
+const CONF_HIDE_IN_UI = "hide_in_ui";
 
 // the players a command of this app is removing right now, such as the speakers that go
 // up in a new multi-channel player
@@ -68,7 +87,7 @@ export interface PlayerSettingsMenuOptions {
   // called with the id of the player it was merged into
   onMerged?: (targetPlayerId: string) => void;
   // the layouts of a multi-channel player on each provider, as the server lists them; a
-  // set offers to add or remove a subwoofer only when they hold the layout it leads to
+  // set offers to add or remove speakers only when they hold the layout it leads to
   multiChannelLayouts?: Record<string, MultiChannelLayouts>;
   // called once a speaker joined or left the multi-channel player
   onSpeakersChanged?: () => void;
@@ -94,20 +113,27 @@ export interface OutputMenuOptions {
 export const isPlayerBeingRemoved = (playerId: string): boolean =>
   playersBeingRemoved.has(playerId);
 
+/**
+ * Whether a player can be troubleshot: it is enabled, the server knows it and it can play
+ * audio. The troubleshooter deals with playback problems only.
+ */
+export const canTroubleshootPlayer = (config: PlayerConfig): boolean =>
+  config.enabled && canPlayAudio(api.players[config.player_id]);
+
 /** Which settings sections a player has something to show for. */
 export const getPlayerSettingsSections = (playerId: string) => {
   const player = api.players[playerId];
   return {
     player: true,
-    queue: playerId in api.queues,
-    dsp: !!player && player.type !== PlayerType.GROUP,
+    queue: canPlayAudio(player) && playerId in api.queues,
+    dsp: isSpeakerPlayer(player),
     options: !!player && player.options.length > 0,
   };
 };
 
 /**
  * Menu entries acting on a player: its settings sections, renaming, (re)configuring,
- * merging it into another player, enabling and removing it.
+ * troubleshooting it, merging it into another player, hiding, enabling and removing it.
  */
 export const getPlayerSettingsMenuItems = (
   config: PlayerConfig,
@@ -117,6 +143,7 @@ export const getPlayerSettingsMenuItems = (
   const player = api.players[playerId];
   const provider = api.getProvider(config.provider);
   const manifest = api.getProviderManifest(config.provider);
+  const providerName = provider?.name ?? manifest?.name ?? config.provider;
   // a multi-channel player its provider composed is taken apart rather than deleted,
   // and is no device that shows up as two players; a disabled one has no live state
   const composedSet =
@@ -141,6 +168,12 @@ export const getPlayerSettingsMenuItems = (
       });
     }
     if (sections.dsp) {
+      menuItems.push({
+        label: "open_room_correction",
+        action: () =>
+          router.push(`/settings/editplayer/${playerId}/room-correction`),
+        icon: markRaw(Armchair),
+      });
       menuItems.push({
         label: "open_dsp_settings",
         action: () => router.push(`/settings/editplayer/${playerId}/dsp`),
@@ -167,8 +200,15 @@ export const getPlayerSettingsMenuItems = (
 
   menuItems.push(
     {
+      label: "settings.troubleshoot",
+      action: () =>
+        eventbus.emit("setupFlowDialog", { kind: "troubleshoot", playerId }),
+      icon: markRaw(Toolbox),
+      hide: !canTroubleshootPlayer(config),
+    },
+    {
       label: "settings.provider_settings",
-      labelArgs: { name: provider?.name ?? manifest?.name ?? config.provider },
+      labelArgs: { name: providerName },
       action: () =>
         router.push(
           `/settings/editprovider/${provider?.instance_id ?? config.provider}`,
@@ -178,7 +218,8 @@ export const getPlayerSettingsMenuItems = (
       hide: !provider || !authManager.hasScope(Scope.CONFIG_PROVIDERS_WRITE),
     },
     {
-      label: "settings.documentation",
+      label: "settings.provider_documentation",
+      labelArgs: { name: providerName },
       action: () => openLinkInNewTab(manifest?.documentation || ""),
       icon: markRaw(BookOpen),
       disabled: !manifest?.documentation,
@@ -195,6 +236,12 @@ export const getPlayerSettingsMenuItems = (
       hide: config.player_type === PlayerType.GROUP || composedSet,
     },
     {
+      label: player?.hide_in_ui ? "settings.show_in_ui" : "settings.hide_in_ui",
+      action: () => void setPlayerHidden(playerId, !player?.hide_in_ui),
+      icon: markRaw(player?.hide_in_ui ? Eye : EyeOff),
+      hide: !canHidePlayer(player),
+    },
+    {
       label: config.enabled ? "settings.disable" : "settings.enable",
       action: () => {
         if (!config.enabled) {
@@ -205,29 +252,7 @@ export const getPlayerSettingsMenuItems = (
       },
       icon: markRaw(config.enabled ? CircleOff : Power),
     },
-    {
-      label: "settings.multi_channel.add_subwoofer",
-      action: () =>
-        eventbus.emit("multiChannelSubwooferDialog", {
-          playerId,
-          playerName: getPlayerName(config),
-          provider: config.provider,
-          onAdded: options.onSpeakersChanged,
-        }),
-      icon: markRaw(Speaker),
-      hide: !layout || !canAddSubwoofer(layouts, layout),
-    },
-    {
-      label: "settings.multi_channel.remove_subwoofer",
-      action: () =>
-        void confirmRemoveSubwoofer(
-          playerId,
-          getPlayerName(config),
-          options.onSpeakersChanged,
-        ),
-      icon: markRaw(CircleMinus),
-      hide: !layout || !canRemoveSubwoofer(layouts, layout),
-    },
+    ...(layout ? getSpeakerMenuItems(config, layouts, layout, options) : []),
     {
       label: "settings.multi_channel.take_apart",
       action: () =>
@@ -342,7 +367,7 @@ export const getSetupRequiredPlayerMenuItems = (
         store.showPlayersMenu = false;
         router.push(`/settings/editplayer/${playerId}`);
       },
-      icon: "mdi-cog-outline",
+      icon: markRaw(Settings),
     },
     {
       label: "settings.disable",
@@ -424,12 +449,12 @@ export const mergePlayer = async (
  *
  * @param provider The instance id of the provider whose speakers to combine.
  * @param name The name of the new player.
- * @param members The channel each speaker plays, by the player id of the speaker.
+ * @param members The channel or channels each speaker plays, by the player id of the speaker.
  */
 export const createMultiChannelPlayer = async (
   provider: string,
   name: string,
-  members: Record<string, SpeakerChannel>,
+  members: Record<string, SpeakerChannel | SpeakerChannel[]>,
 ): Promise<Player | undefined> => {
   let player: Player;
   try {
@@ -450,32 +475,43 @@ export const createMultiChannelPlayer = async (
 };
 
 /**
- * Add a subwoofer to a multi-channel player, and say whether it joined. The player bar
- * follows the speaker to that player.
+ * Add the speakers of a position to a multi-channel player, and say whether they joined. The
+ * player bar follows a speaker to that player.
  *
  * @param playerId The player id of the multi-channel player.
  * @param playerName The name of the multi-channel player.
- * @param speakerId The player id of the speaker that becomes its subwoofer.
+ * @param position The position the speakers join on.
+ * @param speakers The speaker on each channel of that position; one speaker can be on both
+ *   channels of a pair.
  */
-export const addSubwoofer = async (
+export const addSpeakers = async (
   playerId: string,
   playerName: string,
-  speakerId: string,
+  position: SpeakerPosition,
+  speakers: ChannelSpeakers,
 ): Promise<boolean> => {
+  const [first, second] = Object.entries(getSpeakerMembers(speakers));
+  const speakerIds = [first[0], ...(second ? [second[0]] : [])];
   try {
-    await whileRemoving([speakerId], () =>
-      api.addMultiChannelSpeaker(playerId, speakerId, SpeakerChannel.LFE),
+    await whileRemoving(speakerIds, () =>
+      api.addMultiChannelSpeaker(playerId, ...first, ...(second ?? [])),
     );
   } catch {
     // a failed command is already reported by the api layer, with the
-    // server's reason why the speaker can not join
+    // server's reason why the speakers can not join
     return false;
   }
-  if (store.activePlayerId === speakerId) {
+  if (store.activePlayerId && speakerIds.includes(store.activePlayerId)) {
     store.activePlayerId = playerId;
     void setUserPreference("activePlayerId", playerId);
   }
-  toast.success($t("settings.multi_channel.subwoofer_added", [playerName]));
+  toast.success(
+    position === "subwoofer"
+      ? $t("settings.multi_channel.subwoofer_added", [playerName])
+      : $t("settings.multi_channel.speakers_added", speakerIds.length, {
+          named: { name: playerName },
+        }),
+  );
   return true;
 };
 
@@ -500,6 +536,19 @@ export const setPlayerEnabled = async (
   } catch {
     // a failed command is already reported by the api layer
     return false;
+  }
+};
+
+/** Hide a player in the user interface, or show it again. */
+const setPlayerHidden = async (
+  playerId: string,
+  hidden: boolean,
+): Promise<void> => {
+  try {
+    await api.savePlayerConfig(playerId, { [CONF_HIDE_IN_UI]: hidden });
+    toast.success($t("settings.player_saved"));
+  } catch {
+    // a failed command is already reported by the api layer
   }
 };
 
@@ -579,37 +628,111 @@ function confirmTakeApart(
   });
 }
 
-async function confirmRemoveSubwoofer(
+/** The menu entries that add speakers to a multi-channel player or let some of them go. */
+function getSpeakerMenuItems(
+  config: PlayerConfig,
+  layouts: MultiChannelLayouts,
+  layout: ChannelLayout,
+  options: PlayerSettingsMenuOptions,
+): ContextMenuItem[] {
+  const playerName = getPlayerName(config);
+  const entries = Object.values(config.values);
+  return [
+    ...getAddablePositions(layouts, layout).map((position) => ({
+      label: `settings.multi_channel.add_${position}`,
+      action: () =>
+        eventbus.emit("multiChannelAddDialog", {
+          position,
+          playerId: config.player_id,
+          playerName,
+          provider: config.provider,
+          onAdded: options.onSpeakersChanged,
+        }),
+      icon: markRaw(Speaker),
+    })),
+    ...getRemovableChannels(layouts, entries).map((channels) => {
+      const position = getPosition(channels);
+      return {
+        label: `settings.multi_channel.remove_${position ?? "channels"}`,
+        labelArgs: position
+          ? undefined
+          : [
+              getSpeakersOnChannels(entries, channels)
+                .map(getSpeakerChannelsLabel)
+                .join(" + "),
+            ],
+        action: () =>
+          void confirmRemoveSpeakers(
+            config.player_id,
+            playerName,
+            channels,
+            options.onSpeakersChanged,
+          ),
+        icon: markRaw(CircleMinus),
+      };
+    }),
+  ];
+}
+
+async function confirmRemoveSpeakers(
   playerId: string,
   playerName: string,
+  channels: SpeakerChannel[],
   onRemoved?: () => void,
 ) {
   let config: PlayerConfig;
   try {
     // the form writes its unsaved changes into the config it shows, so the stored one
-    // says which speaker is the subwoofer
+    // says which speakers play the channels
     config = await api.getPlayerConfig(playerId);
   } catch {
     // a failed command is already reported by the api layer
     return;
   }
-  const subwoofer = getSubwoofer(Object.values(config.values));
-  if (!subwoofer) return;
+  const speakers = getSpeakersOnChannels(
+    Object.values(config.values),
+    channels,
+  );
+  if (speakers.length === 0) return;
+  // one speaker, or two that go together
+  const numbers = speakers.map((speaker) => speaker.number) as [
+    number,
+    number?,
+  ];
+  const isSubwoofer = getPosition(channels) === "subwoofer";
+  const plural = [speakers.length, { named: { name: playerName } }] as const;
   eventbus.emit("deleteConfirmationDialog", {
-    title: $t("settings.multi_channel.remove_subwoofer_title", [playerName]),
-    message: $t("settings.multi_channel.remove_subwoofer_confirmation", [
-      subwoofer.name,
-    ]),
+    ...(isSubwoofer
+      ? {
+          title: $t("settings.multi_channel.remove_subwoofer_title", [
+            playerName,
+          ]),
+          message: $t("settings.multi_channel.remove_subwoofer_confirmation", [
+            speakers[0].name,
+          ]),
+        }
+      : {
+          title: $t("settings.multi_channel.remove_speakers_title", ...plural),
+          message: $t(
+            "settings.multi_channel.remove_speakers_confirmation",
+            ...plural,
+          ),
+          items: speakers.map(
+            (speaker) => `${speaker.name}: ${getSpeakerChannelsLabel(speaker)}`,
+          ),
+        }),
     confirmLabel: $t("remove"),
     onConfirm: async () => {
       try {
-        await api.removeMultiChannelSpeaker(playerId, subwoofer.number);
+        await api.removeMultiChannelSpeaker(playerId, ...numbers);
       } catch {
         // a failed command is already reported by the api layer
         return;
       }
       toast.success(
-        $t("settings.multi_channel.subwoofer_removed", [playerName]),
+        isSubwoofer
+          ? $t("settings.multi_channel.subwoofer_removed", [playerName])
+          : $t("settings.multi_channel.speakers_removed", ...plural),
       );
       onRemoved?.();
     },
@@ -681,7 +804,7 @@ function selectFallbackPlayer(playerId: string) {
       candidate.player_id !== playerId &&
       isSelectablePlayer(candidate) &&
       !candidate.hide_in_ui &&
-      !candidate.synced_to,
+      !getGroupedWithPlayerId(candidate),
   )?.player_id;
   // a remembered player that never registers again leaves the next visit
   // waiting for it instead of picking a player that is there

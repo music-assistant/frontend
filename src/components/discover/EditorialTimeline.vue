@@ -2,6 +2,7 @@
   <EditorialShelf
     :title="title"
     :view-all-to="viewAllTo"
+    :view-all-source="viewAllSource"
     :provider="provider"
     :dimmed="dimmed"
     :tiles-per-view="tilesPerView"
@@ -52,6 +53,7 @@ const props = defineProps<{
   maxDays?: number;
   gap?: number;
   viewAllTo?: RouteLocationRaw;
+  viewAllSource?: string;
 }>();
 
 const MAX_DAYS = computed(() => props.maxDays ?? 15);

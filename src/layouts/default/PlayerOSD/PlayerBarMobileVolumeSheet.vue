@@ -1,12 +1,32 @@
 <template>
-  <Sheet v-model:open="open">
+  <Teleport to="body">
+    <Transition
+      enter-active-class="transition-opacity duration-200"
+      enter-from-class="opacity-0"
+      leave-active-class="transition-opacity duration-200"
+      leave-to-class="opacity-0"
+    >
+      <button
+        v-if="open"
+        data-player-volume-backdrop
+        type="button"
+        class="modal-backdrop fixed inset-x-0 top-0 bottom-(--mobile-navigation-height) z-[997]"
+        :aria-label="$t('close')"
+        @click.stop.prevent="open = false"
+      ></button>
+    </Transition>
+  </Teleport>
+
+  <!-- not modal, so the player bar floating over it stays usable, as it does
+       over the other player bar popouts -->
+  <Sheet v-model:open="open" :modal="false">
     <SheetContent
       data-player-panel
       side="bottom"
       :show-close="false"
       class="player-bar-popout mobile-group-volume-sheet z-[998] gap-0 overflow-hidden rounded-xl p-0"
-      overlay-class="mobile-group-volume-overlay z-[997]"
       @open-auto-focus="preventAutoFocus"
+      @interact-outside="handleInteractOutside"
     >
       <PanelDragHandle @dismiss="open = false" />
       <SheetTitle class="sr-only">
@@ -43,6 +63,22 @@ const open = defineModel<boolean>("open", {
 function preventAutoFocus(event: Event) {
   event.preventDefault();
 }
+
+// the bar's volume slider toggles this sheet itself and a drag on it moves the
+// grouped volume the sheet shows; the backdrop closes it on its own click, so
+// the press never falls through to the page below
+function handleInteractOutside(event: Event) {
+  const target = (event as CustomEvent<{ originalEvent?: Event }>).detail
+    ?.originalEvent?.target;
+  if (
+    target instanceof Element &&
+    target.closest(
+      "[data-player-volume-trigger], [data-player-volume-backdrop]",
+    )
+  ) {
+    event.preventDefault();
+  }
+}
 </script>
 
 <style>
@@ -61,10 +97,5 @@ function preventAutoFocus(event: Event) {
     100dvh - var(--mobile-navigation-height) - var(--player-bar-popout-gap) -
       var(--player-bar-popout-top-gap) - var(--device-inset-top)
   );
-}
-
-/* :root lifts this above the equally-!important inset-0 the backdrop carries */
-:root .mobile-group-volume-overlay {
-  bottom: var(--mobile-navigation-height) !important;
 }
 </style>

@@ -13,6 +13,7 @@ import { ApiCommandError } from "@/plugins/api/errors";
 import {
   EventType,
   Scope,
+  type AudioSource,
   type EventMessage,
   type Player,
   type PlayerSource,
@@ -139,6 +140,20 @@ export function useLiveSources(playerId: MaybeRefOrGetter<string | undefined>) {
  */
 export function liveSourceSubtitle(source: PlayerSource): string | undefined {
   return getLiveSourceSubtitle(source, api.players, providerName);
+}
+
+/**
+ * The line below the name of a live source in a list of media items, the same
+ * as on the Live sources page: the player it belongs to, or else its provider.
+ *
+ * @param source - The live source.
+ */
+export function audioSourceSubtitle(source: AudioSource): string | undefined {
+  return getLiveSourceSubtitle(
+    { id: source.uri, owner_player_id: source.owner_player_id },
+    api.players,
+    providerName,
+  );
 }
 
 /**

@@ -221,7 +221,11 @@ const columns: ColumnDef<GenreRow>[] = [
           ),
           h(
             "span",
-            { class: "font-medium group-hover/genre:underline" },
+            {
+              class:
+                "font-medium group-hover/genre:underline md:max-w-80 md:truncate",
+              title: r.displayName,
+            },
             r.displayName,
           ),
         ],
@@ -306,6 +310,14 @@ const columns: ColumnDef<GenreRow>[] = [
       }),
   },
 ];
+
+// the table can be wider than its panel, so the row actions stay pinned to the
+// right edge, with a left border showing the counts scroll beneath them
+const STICKY_ACTIONS = "sticky right-0 border-l border-border";
+// opaque so the counts scrolling beneath do not show through; matches the row's
+// translucent hover and its selected background
+const STICKY_ROW_BG =
+  "bg-card transition-colors group-hover/row:bg-[color-mix(in_srgb,var(--color-muted)_50%,var(--color-card))] group-data-[state=selected]/row:bg-muted";
 
 const table = useVueTable({
   get data() {
@@ -431,7 +443,10 @@ const table = useVueTable({
                 v-for="header in headerGroup.headers"
                 :key="header.id"
                 :col-span="header.colSpan"
-                :class="header.id === 'genre' ? 'pl-6' : ''"
+                :class="{
+                  'pl-6': header.id === 'genre',
+                  [`${STICKY_ACTIONS} bg-muted`]: header.id === 'actions',
+                }"
               >
                 <FlexRender
                   v-if="!header.isPlaceholder"
@@ -446,12 +461,17 @@ const table = useVueTable({
               <TableRow
                 v-for="row in table.getRowModel().rows"
                 :key="row.id"
+                class="group/row"
                 :data-state="row.getIsSelected() && 'selected'"
               >
                 <TableCell
                   v-for="cell in row.getVisibleCells()"
                   :key="cell.id"
-                  :class="cell.column.id === 'genre' ? 'pl-4' : ''"
+                  :class="{
+                    'pl-4': cell.column.id === 'genre',
+                    [`${STICKY_ACTIONS} ${STICKY_ROW_BG}`]:
+                      cell.column.id === 'actions',
+                  }"
                 >
                   <FlexRender
                     :render="cell.column.columnDef.cell"
@@ -465,7 +485,7 @@ const table = useVueTable({
               <TableRow
                 v-for="row in excludedData"
                 :key="`excl-${row.id}`"
-                class="opacity-60"
+                class="group/row [&>td:not(:last-child)]:opacity-60"
               >
                 <TableCell />
                 <TableCell>
@@ -481,7 +501,10 @@ const table = useVueTable({
                       />
                       <GenreIcon v-else class="size-4 text-muted-foreground" />
                     </div>
-                    <span class="font-medium line-through">
+                    <span
+                      class="font-medium line-through md:max-w-80 md:truncate"
+                      :title="row.displayName"
+                    >
                       {{ row.displayName }}
                     </span>
                   </div>
@@ -493,7 +516,10 @@ const table = useVueTable({
                 >
                   —
                 </TableCell>
-                <TableCell>
+                <!-- dims its button only, so the pinned cell stays opaque -->
+                <TableCell
+                  :class="`${STICKY_ACTIONS} ${STICKY_ROW_BG} [&>*]:opacity-60`"
+                >
                   <Tooltip>
                     <TooltipTrigger as-child>
                       <Button

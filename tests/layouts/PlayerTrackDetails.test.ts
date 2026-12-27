@@ -5,6 +5,8 @@ import type { Player, PlayerQueue, QueueItem } from "@/plugins/api/interfaces";
 import { store as storeModule } from "@/plugins/store";
 import { EMPTY_COLOR_PALETTE } from "@/helpers/utils";
 import { mount, type VueWrapper } from "@vue/test-utils";
+import { player } from "../fixtures/player";
+import { playerQueue } from "../fixtures/playerQueue";
 import { playerSource } from "../fixtures/playerSource";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
@@ -272,6 +274,41 @@ describe("PlayerTrackDetails compact mode", () => {
   );
 });
 
+describe("PlayerTrackDetails artwork", () => {
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    store.activePlayer!.current_media!.image_url = null;
+  });
+
+  it("falls back to the player icon when the cover art fails to load", async () => {
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/missing.jpg";
+    const details = mountDetails(false);
+
+    details.findComponent({ name: "VImg" }).vm.$emit("error");
+    await nextTick();
+
+    expect(details.findComponent({ name: "VImg" }).exists()).toBe(false);
+    expect(details.find(".icon-thumb").exists()).toBe(true);
+  });
+
+  it("shows cover art again when the next track has other artwork", async () => {
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/missing.jpg";
+    const details = mountDetails(false);
+    details.findComponent({ name: "VImg" }).vm.$emit("error");
+    await nextTick();
+
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/next.jpg";
+    await nextTick();
+
+    expect(details.findComponent({ name: "VImg" }).exists()).toBe(true);
+    expect(details.find(".icon-thumb").exists()).toBe(false);
+  });
+});
+
 describe("PlayerTrackDetails title", () => {
   afterEach(() => {
     wrapper?.unmount();
@@ -310,6 +347,37 @@ describe("PlayerTrackDetails title", () => {
 
     expect(openCurrentTrackDetails).not.toHaveBeenCalled();
     expect(store.showFullscreenPlayer).toBe(true);
+  });
+});
+
+describe("PlayerTrackDetails without a track", () => {
+  const originalPlayer = store.activePlayer;
+
+  beforeEach(() => {
+    store.activePlayer = player({ name: "Kitchen" });
+  });
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    store.activePlayer = originalPlayer;
+    store.activePlayerQueue = undefined;
+  });
+
+  it("names the player and says nothing is playing when its queue is empty", () => {
+    store.activePlayerQueue = playerQueue({ items: 0 });
+    const details = mountDetails(false);
+
+    expect(details.get(".v-list-item-title").text()).toBe("Kitchen");
+    expect(details.get(".v-list-item-subtitle").text()).toBe("nothing_playing");
+  });
+
+  it("names the player and says playback finished when the queue played through", () => {
+    store.activePlayerQueue = playerQueue({ items: 3, ended: true });
+    const details = mountDetails(true);
+
+    expect(details.get(".v-list-item-title").text()).toBe("Kitchen");
+    expect(details.get(".v-list-item-subtitle").text()).toBe("queue_ended");
   });
 });
 
@@ -382,18 +450,14 @@ describe("PlayerTrackDetails source badge", () => {
     ).toBe(true);
   });
 
-  // the compact bar keeps its two shallow lines, so the badge shrinks to its
-  // icon beside the metadata and hands the name to the tooltip
-  it("shrinks the badge to its icon on the compact bar", () => {
+  // the compact bar keeps its two shallow lines for the track; the full screen
+  // player still names the source
+  it("leaves the source off the compact bar", () => {
     playExternalSource();
 
     const details = mountDetails(true);
 
-    const badge = details.get(
-      ".player-track-subtitle-line .player-track-source",
-    );
-    expect(badge.text()).toBe("");
-    expect(badge.attributes("title")).toContain("Line In");
+    expect(details.find(".player-track-source").exists()).toBe(false);
   });
 
   it("leaves an ordinary album on the metadata line", () => {

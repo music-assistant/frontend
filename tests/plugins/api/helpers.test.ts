@@ -34,6 +34,7 @@ import {
   isAudioSource,
   isExternalItem,
   isQueueInfiniteStream,
+  isUnmatchedExternalItem,
   queueSourceCrossfadeProvider,
   resolvePlayerQueue,
   waitForApiInitialization,
@@ -56,6 +57,7 @@ import { album } from "../../fixtures/album";
 import { itemMapping } from "../../fixtures/itemMapping";
 import { playerQueue } from "../../fixtures/playerQueue";
 import { playlist } from "../../fixtures/playlist";
+import { providerInstance } from "../../fixtures/providerInstance";
 import { providerMapping } from "../../fixtures/providerMapping";
 import { queueItem } from "../../fixtures/queueItem";
 import { track } from "../../fixtures/track";
@@ -105,6 +107,44 @@ describe("isExternalItem", () => {
   it("is false for items of the library and of a music service", () => {
     expect(isExternalItem(album({ provider: "library" }))).toBe(false);
     expect(isExternalItem(track({ provider: "spotify" }))).toBe(false);
+  });
+});
+
+describe("isUnmatchedExternalItem", () => {
+  const release = (mappings: ProviderMapping[] = []) =>
+    album({
+      item_id: "musicbrainz_releasegroupid:rg-1",
+      provider: "external",
+      provider_mappings: mappings,
+    });
+
+  beforeEach(() => {
+    api.providers["test_provider--1"] = providerInstance();
+  });
+
+  afterEach(() => {
+    delete api.providers["test_provider--1"];
+  });
+
+  it("is true for an external item no music service is known to have", () => {
+    expect(isUnmatchedExternalItem(release())).toBe(true);
+    expect(
+      isUnmatchedExternalItem(release([providerMapping({ available: false })])),
+    ).toBe(true);
+  });
+
+  it("is false for an external item one of the user's services has", () => {
+    expect(isUnmatchedExternalItem(release([providerMapping()]))).toBe(false);
+  });
+
+  it("is true while that service is unavailable", () => {
+    api.providers["test_provider--1"] = providerInstance({ available: false });
+
+    expect(isUnmatchedExternalItem(release([providerMapping()]))).toBe(true);
+  });
+
+  it("is false for items of the library and of a music service", () => {
+    expect(isUnmatchedExternalItem(album({ provider: "library" }))).toBe(false);
   });
 });
 
@@ -423,10 +463,13 @@ describe("getPlaylistMigrationProviders", () => {
 describe("mappedServices", () => {
   const SPOTIFY = { name: "Spotify", domain: "spotify" };
 
-  const item = (...mappings: Array<{ domain: string; instance: string }>) => ({
-    provider_mappings: mappings.map(({ domain, instance }) => ({
+  const item = (
+    ...mappings: Array<{ domain: string; instance: string; url?: string }>
+  ) => ({
+    provider_mappings: mappings.map(({ domain, instance, url = null }) => ({
       provider_domain: domain,
       provider_instance: instance,
+      url,
     })) as ProviderMapping[],
   });
 
@@ -463,6 +506,32 @@ describe("mappedServices", () => {
     expect(
       mappedServices(item({ domain: "filesystem_smb", instance: "smb--one" })),
     ).toEqual([{ domain: "filesystem_smb", name: "My files" }]);
+  });
+
+  it("links to the first web page any account of the service has", () => {
+    mocks.getProviderManifest.mockReturnValue(SPOTIFY);
+
+    expect(
+      mappedServices(
+        item(
+          { domain: "spotify", instance: "spotify--one" },
+          { domain: "spotify", instance: "spotify--path", url: "/music/a" },
+          { domain: "spotify", instance: "spotify--two", url: "https://a" },
+          { domain: "spotify", instance: "spotify--three", url: "https://b" },
+        ),
+      ),
+    ).toEqual([{ domain: "spotify", name: "Spotify", url: "https://a" }]);
+  });
+
+  // a local file's link is its path, which a browser cannot open
+  it("does not link a path", () => {
+    mocks.getProvider.mockReturnValue({ name: "Local files" });
+
+    expect(
+      mappedServices(
+        item({ domain: "filesystem_local", instance: "fs", url: "ZZ Top" }),
+      ),
+    ).toEqual([{ domain: "filesystem_local", name: "Local files" }]);
   });
 
   // the server sends mappings whose provider fields are the string "None";

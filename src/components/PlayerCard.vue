@@ -74,16 +74,16 @@
 
           <div class="min-w-0 flex-1 py-0.5">
             <PlayerCardTitle
-              :player-name="cardPlayerName"
+              :player-name="getPlayerDisplayName(player)"
+              :synced-count="cardSyncedCount"
               :selected="isSelectedPlayer"
             >
               <PlayerDeviceBadge v-if="isBuiltinPlayer(player)" />
             </PlayerCardTitle>
             <Badge
               v-if="player.needs_setup"
-              variant="secondary"
+              variant="warning"
               class="mt-0.5 gap-1 text-[10px]"
-              :style="{ color: 'rgb(var(--v-theme-warning))' }"
             >
               <TriangleAlert class="size-3" />
               {{ setupReason ?? $t("settings.setup_required") }}
@@ -100,6 +100,12 @@
             >
               {{ memberSummary }}
             </p>
+            <p
+              v-if="groupedWithLabel"
+              class="player-card-grouped-with text-muted-foreground truncate text-xs"
+            >
+              {{ groupedWithLabel }}
+            </p>
             <div
               v-if="mediaSummary || (stackMediaDetails && isPlaying)"
               class="player-card-media-summary flex min-w-0 items-center gap-1.5 text-xs"
@@ -111,7 +117,10 @@
                 role="img"
                 :aria-label="$t('state.playing')"
               >
-                <NowPlayingBadge :show-badge="false" />
+                <NowPlayingBadge
+                  :show-badge="false"
+                  :animated="stackMediaDetails"
+                />
               </div>
               <span v-if="mediaSummary" class="truncate">
                 {{ mediaSummary }}
@@ -145,8 +154,10 @@
           <Power class="size-5" />
         </Button>
 
+        <!-- a list may offer another action where play/pause sits -->
+        <slot name="play-action" />
         <Button
-          v-if="canPlayPause"
+          v-if="canPlayPause && !$slots['play-action']"
           variant="ghost"
           size="icon-sm"
           :disabled="!player.available || playActionInProgress"
@@ -187,7 +198,9 @@
           v-if="showMenuButton"
           variant="ghost"
           size="icon-sm"
-          :class="{ '-ml-1': showGroupControl || canPlayPause }"
+          :class="{
+            '-ml-1': showGroupControl || canPlayPause || $slots['play-action'],
+          }"
           :disabled="menuDisabled"
           :aria-label="$t('tooltip.more_options')"
           @click.stop="openPlayerMenu"
@@ -230,10 +243,11 @@ import { getPlayerMenuItems } from "@/helpers/player_menu_items";
 import { getSetupRequiredPlayerMenuItems } from "@/helpers/player_settings_actions";
 import {
   canEditPlayerGroup,
+  getGroupedWithLabel,
   getPlayerDisplayName,
   getPlayerGroupMemberCount,
-  getPlayerName,
   getPlayerSetupReason,
+  getSyncedPlayerCount,
   isBuiltinPlayer,
   isSpeakerPlayer,
 } from "@/helpers/players";
@@ -326,8 +340,8 @@ const mediaByline = computed(() =>
     .join(" • "),
 );
 
-// panel cards show what is playing on one line under the player name,
-// other cards show the title here and the byline below it
+// panel cards show what is playing on one line under the player name, led by a
+// moving icon; other cards show the title here and the byline below it
 const mediaSummary = computed(() => {
   if (props.player.powered === false) return "";
   const title = props.player.current_media?.title;
@@ -394,11 +408,17 @@ const groupMemberNames = computed(() => {
 
 const memberSummary = computed(() => groupMemberNames.value.join(" • "));
 
-const cardPlayerName = computed(() => getPlayerName(props.player, 27));
+const groupedWithLabel = computed(() => getGroupedWithLabel(props.player));
+
+const cardSyncedCount = computed(() => {
+  const count = getSyncedPlayerCount(props.player);
+  return count ? `+${count}` : "";
+});
 
 const accessiblePlayerLabel = computed(() =>
   [
     getPlayerDisplayName(props.player),
+    groupedWithLabel.value,
     ...groupMemberNames.value,
     props.player.current_media?.title,
     mediaByline.value,

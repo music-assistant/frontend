@@ -265,7 +265,10 @@ const draggedItem = computed(() =>
                 />
                 <span v-if="!isCollapsed" class="shortcut-label">
                   <span class="shortcut-name">{{ getDisplayName(item) }}</span>
-                  <span class="shortcut-type">{{ t(item.media_type) }}</span>
+                  <span
+                    class="shortcut-type text-sidebar-foreground/36 dark:text-sidebar-foreground/42"
+                    >{{ t(item.media_type) }}</span
+                  >
                 </span>
               </SidebarMenuButton>
               <Button
@@ -307,7 +310,10 @@ const draggedItem = computed(() =>
               <span class="shortcut-name">{{
                 getDisplayName(draggedItem)
               }}</span>
-              <span class="shortcut-type">{{ t(draggedItem.media_type) }}</span>
+              <span
+                class="shortcut-type text-sidebar-foreground/36 dark:text-sidebar-foreground/42"
+                >{{ t(draggedItem.media_type) }}</span
+              >
             </span>
           </div>
         </div>
@@ -338,7 +344,7 @@ const draggedItem = computed(() =>
 
 /* Make room for the drag handle on the left while editing */
 :deep([data-sidebar="menu-button"].shortcut-button-editing) {
-  margin-left: 1.5rem !important;
+  margin-left: 1.875rem !important;
   cursor: default;
 }
 
@@ -367,12 +373,10 @@ const draggedItem = computed(() =>
   margin-right: 0;
 }
 
-/* The fallback icon renders as a direct-child <svg>, which AppSidebar's global
-   `[data-sidebar="menu-button"] > svg { width: 1.6rem !important }` rule (meant
-   for nav icons) shrinks — making icon-only shortcuts indent their label
-   differently from image ones. Match the image thumb size. `!important` plus
-   the extra .shortcut-thumb class (higher specificity) is required to beat that
-   global rule across its height breakpoints. */
+/* The fallback icon renders as a direct-child <svg>, which the menu button
+   sizes and AppSidebar spaces as a nav icon. Match the image thumb instead, so
+   icon-only shortcuts indent their label like image ones; `!important` plus the
+   extra .shortcut-thumb class is needed to beat those rules. */
 :deep([data-sidebar="menu-button"] > svg.shortcut-thumb) {
   width: 2rem !important;
   height: 2rem !important;
@@ -405,15 +409,9 @@ const draggedItem = computed(() =>
   font-size: 0.8125rem;
   font-weight: 400;
   line-height: 1.3;
-  opacity: var(
-    --v-list-item-subtitle-opacity,
-    var(--v-medium-emphasis-opacity)
-  );
-  /* Match list subtitles (e.g., artist/album in item list) */
-  color: rgb(var(--v-theme-on-panel), 0.6);
 }
 
-/* mdi-dots-vertical v-btn — ensure it appears above the RouterLink */
+/* The menu button appears above the RouterLink. */
 :deep(.shortcut-action-btn) {
   z-index: 1;
 }
@@ -436,9 +434,10 @@ const draggedItem = computed(() =>
   opacity: 0.35;
 }
 
+/* same column as the menu items' handles in NavMain */
 .shortcut-drag-handle {
   position: absolute;
-  left: 0.25rem;
+  left: 0.75rem;
   top: 50%;
   transform: translateY(-50%);
   z-index: 1;

@@ -1,3 +1,4 @@
+import { getCustomImage } from "@/helpers/customImage";
 import { getMediaTypeIcon } from "@/helpers/media_type_icon";
 import { getImageThumbForItem } from "@/helpers/utils";
 import {
@@ -15,14 +16,15 @@ type AnyItem = MediaItemType | ItemMapping;
 // home screen). Exported so non-media cards (e.g. AI Radio shows) can use
 // the same fallback treatment.
 export const bannerArtwork = new URL(
-  "@/assets/logo/banner-no-logo.png",
+  "@/assets/logo/banner-no-logo.webp",
   import.meta.url,
 ).href;
 
 export const bannerBackground = `url("${bannerArtwork}") center / cover no-repeat`;
 
 /** Flat tile background for art that should not sit on the banner. */
-export const placeholderBackground = "rgba(var(--v-theme-on-surface), 0.08)";
+export const placeholderBackground =
+  "color-mix(in srgb, var(--foreground) 8%, transparent)";
 
 /**
  * Resolve the real cover-art URL for a media item, falling back to the MA
@@ -47,11 +49,22 @@ export function itemArtwork(
 
   return {
     image,
-    gradient:
-      item.media_type === MediaType.GENRE
-        ? bannerBackground
-        : placeholderBackground,
+    gradient: usesGenreIconTreatment(item)
+      ? bannerBackground
+      : placeholderBackground,
   };
+}
+
+/**
+ * Whether an item is a genre shown as an icon over the banner. Genres
+ * normally are (their images are icons), unless the user uploaded a custom
+ * image, which is real cover art.
+ */
+export function usesGenreIconTreatment(item: AnyItem): boolean {
+  return (
+    item.media_type === MediaType.GENRE &&
+    !("metadata" in item && getCustomImage(item))
+  );
 }
 
 /**

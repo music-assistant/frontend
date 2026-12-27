@@ -297,7 +297,6 @@ describe("decompileHost", () => {
                 chance: 2 / 3,
                 guards: {
                   min_gap_songs: 2,
-                  max_per_60min: 0,
                   require_placeholders_present: [],
                 },
               },

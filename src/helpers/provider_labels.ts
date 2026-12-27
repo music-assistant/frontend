@@ -1,5 +1,6 @@
 import {
   getPluginLabels,
+  OTHER_PLUGIN_LABEL,
   PLUGIN_LABEL_KEYS,
   PLUGIN_LABELS,
   type PluginLabel,
@@ -11,7 +12,11 @@ import {
   SOURCE_LABELS,
   type SourceLabel,
 } from "@/helpers/source_labels";
-import { type ProviderManifest, ProviderType } from "@/plugins/api/interfaces";
+import {
+  type ProviderInstance,
+  type ProviderManifest,
+  ProviderType,
+} from "@/plugins/api/interfaces";
 
 /** What a provider offers as a label: a music source's or a plugin's. */
 export type ProviderLabel = SourceLabel | PluginLabel;
@@ -42,23 +47,37 @@ export const isProviderLabel = (value: unknown): value is ProviderLabel =>
 /**
  * What a provider offers as its manifest says, as the labels of the list it
  * shows in: those of a music source, those of a plugin, and none for any other
- * provider.
+ * provider. A music source that is set up only gets the labels of what it
+ * really offers when its instance is given.
  *
  * @param manifest - The manifest of the provider.
+ * @param instance - The provider instance of a provider that is set up and running.
  */
 export function getProviderLabels(
   manifest?: ProviderManifest,
+  instance?: ProviderInstance,
 ): ProviderLabel[] {
   if (!manifest) return [];
   switch (providerListType(manifest.type, manifest.provides)) {
     case ProviderType.MUSIC:
-      return getSourceLabels(manifest);
+      return getSourceLabels(manifest, instance);
     case ProviderType.PLUGIN:
       return getPluginLabels(manifest);
     default:
       return [];
   }
 }
+
+/**
+ * The labels that say what a provider offers: all of them but other, which
+ * only gathers the plugins without a label for the filter, so it tells nothing
+ * about one.
+ *
+ * @param labels - The labels of the provider.
+ */
+export const getShownLabels = (
+  labels: readonly ProviderLabel[],
+): ProviderLabel[] => labels.filter((label) => label !== OTHER_PLUGIN_LABEL);
 
 /**
  * The labels a list of providers can be filtered on: those at least one of

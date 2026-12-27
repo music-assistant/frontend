@@ -6,6 +6,7 @@ import type {
   StatisticsHeatmapPoint,
   StatisticsListeningTimeItem,
   StatisticsPeriod,
+  StatisticsSeasonalWrap,
   StatisticsTimeSeriesPoint,
   StatisticsTopItemResult,
   StatisticsUsers,
@@ -93,6 +94,11 @@ export class StatisticsApi {
       limit,
       ...users,
     });
+  }
+
+  /** The current user's wrap of the last three whole months, null when there is none. */
+  public async getSeasonalWrap(): Promise<StatisticsSeasonalWrap | null> {
+    return this.sendStatisticsCommand("statistics/seasonal_wrap", {});
   }
 
   private sendStatisticsCommand<T>(

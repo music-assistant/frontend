@@ -25,6 +25,7 @@
           v-model="selectedProviderStages"
           :title="$t('settings.stage.label')"
           :options="providerStageOptions"
+          align="end"
         />
       </div>
 
@@ -56,8 +57,15 @@
                 >
                   {{ provider.name }}
                 </button>
-                <ProviderStageBadge :stage="provider.stage" />
+                <ProviderStageTag :stage="provider.stage" />
               </ItemTitle>
+              <p
+                v-if="provider.depends_on"
+                class="text-muted-foreground text-xs"
+                data-testid="provider-needs"
+              >
+                {{ getDependencyHint(provider) }}
+              </p>
               <ItemDescription>{{ provider.description }}</ItemDescription>
               <ProviderMaintainerMarker
                 v-if="
@@ -93,7 +101,7 @@
 import FacetedFilter from "@/components/FacetedFilter.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
-import ProviderStageBadge from "@/components/settings/providers/ProviderStageBadge.vue";
+import ProviderStageTag from "@/components/settings/providers/ProviderStageTag.vue";
 import {
   Dialog,
   DialogContent,
@@ -118,7 +126,7 @@ import {
 } from "@/components/ui/item";
 import { SearchInput } from "@/components/ui/search-input";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
-import { startAddProvider } from "@/helpers/provider_add";
+import { getDependencyHint, startAddProvider } from "@/helpers/provider_add";
 import {
   ADDABLE_PROVIDER_STAGES,
   buildCatalogEntries,
@@ -186,6 +194,7 @@ const dialogTitle = computed(() =>
         .with(ProviderType.AUDIO_ANALYSIS, () =>
           $t("settings.add_audio_analysis_provider"),
         )
+        .with(ProviderType.AUTH, () => $t("settings.sign_in_methods.add"))
         .otherwise(() => $t("settings.add_new")),
 );
 
@@ -203,6 +212,7 @@ const availableProviders = computed(() =>
       Object.values(api.providerManifests),
       providerConfigs.value,
       {
+        types: props.providerType && [props.providerType],
         multiInstanceOnly: props.multiInstanceOnly,
         selfServiceOnly: props.selfServiceOnly,
         audioSourceOnly: props.audioSourceOnly,
@@ -236,7 +246,7 @@ const loadItems = async function () {
 };
 
 const addProvider = function (provider: ProviderManifest) {
-  startAddProvider(provider, close);
+  void startAddProvider(provider, close);
 };
 
 const handleOpenChange = (open: boolean) => {

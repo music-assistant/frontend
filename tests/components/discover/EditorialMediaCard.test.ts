@@ -1,8 +1,9 @@
 /**
  * The card's own looks: the muted treatment a release that is not in the
- * library gets (instead of the harsh unavailable one), the placeholder it
- * falls back to when its cover art can not be loaded, and the played state of
- * an episode.
+ * library gets (instead of the harsh unavailable one) until a music service is
+ * known to have it, the placeholder it
+ * falls back to when its cover art can not be loaded, the played state of
+ * an episode, and the player a live source belongs to.
  */
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import ArtistIcon from "@/components/icons/ArtistIcon.vue";
@@ -12,12 +13,17 @@ import {
   type MediaItemType,
 } from "@/plugins/api/interfaces";
 import { Disc3, Podcast } from "@lucide/vue";
+import { api } from "@/plugins/api";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { album } from "../../fixtures/album";
 import { artist } from "../../fixtures/artist";
+import { audioSource } from "../../fixtures/audioSource";
+import { player } from "../../fixtures/player";
 import { podcast } from "../../fixtures/podcast";
 import { podcastEpisode } from "../../fixtures/podcastEpisode";
+import { providerInstance } from "../../fixtures/providerInstance";
+import { providerMapping } from "../../fixtures/providerMapping";
 import { track } from "../../fixtures/track";
 
 vi.mock("@/plugins/api", () => {
@@ -107,6 +113,26 @@ describe("EditorialMediaCard", () => {
     const wrapper = mountCard(release());
 
     expect(wrapper.get(".ed-card__sub").text()).toBe("not_in_library");
+  });
+
+  describe("once a music service is known to have it", () => {
+    beforeEach(() => {
+      api.providers["test_provider--1"] = providerInstance();
+    });
+
+    afterEach(() => {
+      delete api.providers["test_provider--1"];
+    });
+
+    it("shows the release in colour, still as not in the library", () => {
+      const wrapper = mountCard(
+        release({ provider_mappings: [providerMapping()] }),
+      );
+
+      expect(wrapper.classes()).not.toContain("ed-card--not-in-library");
+      expect(wrapper.classes()).not.toContain("ed-card--unavailable");
+      expect(wrapper.get(".ed-card__sub").text()).toBe("not_in_library");
+    });
   });
 
   it("keeps the unavailable treatment for anything else", () => {
@@ -228,5 +254,23 @@ describe("EditorialMediaCard", () => {
     const wrapper = mountCard(podcastEpisode({ podcast: show }), true, show);
 
     expect(wrapper.get(".ed-card__sub").text()).toBe("podcast_episode");
+  });
+
+  describe("for a live source", () => {
+    beforeEach(() => {
+      api.players = { linein_wohnen: player({ name: "linein_wohnen" }) };
+    });
+
+    afterEach(() => {
+      api.players = {};
+    });
+
+    it("names the player it belongs to", () => {
+      const wrapper = mountCard(
+        audioSource({ name: "Line-in", owner_player_id: "linein_wohnen" }),
+      );
+
+      expect(wrapper.get(".ed-card__sub").text()).toBe("linein_wohnen");
+    });
   });
 });

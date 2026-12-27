@@ -20,7 +20,7 @@
         <li v-for="player in orderedStatuses" :key="player.name">
           <MusicQuizPlayerTile :name="player.name">
             <template #trailing>
-              <Badge v-if="player.solved_rank !== null" variant="secondary">
+              <Badge v-if="player.solved_rank !== null">
                 #{{ player.solved_rank }}
               </Badge>
               <Clock v-else class="text-muted-foreground size-4 shrink-0" />

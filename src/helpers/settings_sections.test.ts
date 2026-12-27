@@ -13,6 +13,7 @@ import {
 } from "../../tests/fixtures/scopes";
 import {
   availableSettingsSections,
+  isSettingsDialog,
   providerListingRoute,
   providerListName,
   providerListPage,
@@ -26,6 +27,7 @@ import {
   settingsMenuPage,
   settingsPageRoute,
   settingsTrail,
+  type SettingsMenuPage,
 } from "./settings_sections";
 
 // the menu, in display order
@@ -38,10 +40,16 @@ const ALL_SECTIONS = [
   "profile",
   "users",
   "system",
+  "troubleshoot",
   "about",
 ];
 
-const MENU_PAGES = [...SETTINGS_SECTIONS, ...SECTION_PAGES];
+const MENU_PAGES = [
+  ...SETTINGS_SECTIONS.filter(
+    (section): section is SettingsMenuPage => !isSettingsDialog(section),
+  ),
+  ...SECTION_PAGES,
+];
 
 function sectionNames(scopes: readonly Scope[]): string[] {
   return availableSettingsSections(scopeChecker(scopes)).map(
@@ -54,8 +62,10 @@ function pageKeys(parent: string, scopes: readonly Scope[]): string[] {
 }
 
 describe("the settings menu", () => {
-  it("names each page by a key of its own", () => {
-    const keys = MENU_PAGES.map((page) => page.key);
+  it("names each page and section by a key of its own", () => {
+    const keys = [...SETTINGS_SECTIONS, ...SECTION_PAGES].map(
+      (page) => page.key,
+    );
     expect(new Set(keys).size).toBe(keys.length);
   });
 
@@ -85,11 +95,12 @@ describe("availableSettingsSections", () => {
     expect(sectionNames(BUILTIN_ROLE_SCOPES.admin)).toEqual(ALL_SECTIONS);
   });
 
-  it("lists a member the catalog, its own music sources and its personal settings", () => {
+  it("lists a member the catalog, its own music sources, its personal settings and the troubleshooter", () => {
     expect(sectionNames(BUILTIN_ROLE_SCOPES.user)).toEqual([
       "catalog",
       "music",
       "profile",
+      "troubleshoot",
       "about",
     ]);
   });
@@ -106,8 +117,31 @@ describe("availableSettingsSections", () => {
       "catalog",
       "music",
       "profile",
+      "troubleshoot",
       "about",
     ]);
+  });
+
+  it("lists the troubleshooter to a role that may only change the players", () => {
+    expect(
+      sectionNames([...BUILTIN_ROLE_SCOPES.guest, Scope.CONFIG_PLAYERS_WRITE]),
+    ).toContain("troubleshoot");
+  });
+
+  it("leaves the troubleshooter out for a role that may change neither players nor music sources", () => {
+    expect(sectionNames(MEMBER_WITHOUT_OWN_SCOPES)).not.toContain(
+      "troubleshoot",
+    );
+  });
+
+  it("opens the troubleshooter from its start", () => {
+    const section = SETTINGS_SECTIONS.find(
+      (candidate) => candidate.key === "troubleshoot",
+    );
+
+    expect(section && isSettingsDialog(section) && section.dialog).toEqual({
+      kind: "troubleshoot",
+    });
   });
 
   it("leaves the catalog out for a role that may not add music sources", () => {
@@ -137,9 +171,10 @@ describe("sectionPages", () => {
     ]);
   });
 
-  it("leads the players to the playback defaults and the player support for an admin", () => {
+  it("leads the players to the playback defaults, Play & queue and the player support for an admin", () => {
     expect(pageKeys("players", BUILTIN_ROLE_SCOPES.admin)).toEqual([
       "playback",
+      "play_and_queue",
       "player_support",
     ]);
   });
@@ -149,9 +184,17 @@ describe("sectionPages", () => {
       "network",
       "storage",
       "home_assistant",
+      "sign_in_methods",
       "background_tasks",
       "diagnostics",
     ]);
+  });
+
+  it("leads System to the sign-in methods only for a role that may set up providers", () => {
+    expect(pageKeys("system", [Scope.CONFIG_CORE_WRITE])).toEqual(["network"]);
+    expect(pageKeys("system", [Scope.CONFIG_PROVIDERS_WRITE])).toContain(
+      "sign_in_methods",
+    );
   });
 
   it("leads the network to the remote access for an admin", () => {
@@ -168,6 +211,22 @@ describe("sectionPages", () => {
     ]);
   });
 
+  it("shows Tap & play and Dashboards in a member's profile", () => {
+    expect(pageKeys("profile", BUILTIN_ROLE_SCOPES.user)).toEqual([
+      "interface",
+      "tap_and_play",
+      "dashboards",
+      "device",
+      "security",
+    ]);
+  });
+
+  it("keeps Dashboards out of a playback-only profile", () => {
+    expect(pageKeys("profile", [Scope.QUEUES_CONTROL])).not.toContain(
+      "dashboards",
+    );
+  });
+
   it("leads a member nowhere from its music sources", () => {
     expect(pageKeys("music", BUILTIN_ROLE_SCOPES.user)).toEqual([]);
   });
@@ -182,7 +241,7 @@ describe("sectionPages", () => {
     );
   });
 
-  it("leaves the playback defaults out for a role that may not change server settings", () => {
+  it("leaves the playback defaults and Play & queue out for a role that may not change server settings", () => {
     expect(pageKeys("players", [Scope.CONFIG_PLAYERS_WRITE])).toEqual([]);
   });
 
@@ -202,9 +261,12 @@ describe("settingsTrail", () => {
     ["library", ["music", "library"]],
     ["metadata", ["music", "metadata"]],
     ["audio_analysis", ["music", "audio_analysis"]],
+    ["play_and_queue", ["players", "play_and_queue"]],
     ["player_support", ["players", "player_support"]],
     ["remote_access", ["system", "network", "remote_access"]],
+    ["sign_in_methods", ["system", "sign_in_methods"]],
     ["background_tasks", ["system", "background_tasks"]],
+    ["tap_and_play", ["profile", "tap_and_play"]],
     ["security", ["profile", "security"]],
   ])("leads down to %s from its section", (key, trail) => {
     expect(settingsTrail(key).map((page) => page.key)).toEqual(trail);
@@ -220,9 +282,11 @@ describe("routeSettingsPage", () => {
   it.each([
     ["musicsettings", "music"],
     ["pluginproviders", "plugin_providers"],
+    ["playandqueuesettings", "play_and_queue"],
     ["playerproviders", "player_support"],
     ["audioanalysisproviders", "audio_analysis"],
     ["remoteaccesssettings", "remote_access"],
+    ["profiletapandplay", "tap_and_play"],
     ["profilesecurity", "security"],
   ])("finds the page %s shows", (routeName, key) => {
     expect(routeSettingsPage(routeName)?.key).toBe(key);
@@ -237,6 +301,7 @@ describe("routeSettingsPage", () => {
 describe("settingsPageRoute", () => {
   it.each([
     ["playback", "playbacksettings"],
+    ["play_and_queue", "playandqueuesettings"],
     ["network", "networksettings"],
     ["users", "usersettings"],
   ] as const)("opens the %s settings on their own route", (id, name) => {
@@ -260,6 +325,7 @@ describe("providerListPage", () => {
     [ProviderType.PLAYER, "player_support"],
     [ProviderType.METADATA, "metadata"],
     [ProviderType.AUDIO_ANALYSIS, "audio_analysis"],
+    [ProviderType.AUTH, "sign_in_methods"],
   ])("lists the %s providers on a page below a section", (type, key) => {
     expect(providerListPage(type)?.key).toBe(key);
   });
@@ -284,6 +350,7 @@ describe("providerListName", () => {
     [ProviderType.METADATA, "metadata"],
     [ProviderType.AUDIO_ANALYSIS, "audio_analysis"],
     [ProviderType.PLAYER, "player_support"],
+    [ProviderType.AUTH, "sign_in_methods"],
   ])("names the page listing the %s providers", (type, name) => {
     expect(providerListName(type)).toBe(name);
   });
@@ -302,6 +369,7 @@ describe("providerListRoute", () => {
     [ProviderType.PLAYER, "playerproviders"],
     [ProviderType.METADATA, "metadataproviders"],
     [ProviderType.AUDIO_ANALYSIS, "audioanalysisproviders"],
+    [ProviderType.AUTH, "authproviders"],
   ])("leads the %s list to the %s page", (type, name) => {
     expect(providerListRoute(type)).toEqual({ name });
   });
@@ -351,12 +419,23 @@ describe("providerListingRoute", () => {
       providerListingRoute({ domain: "lastfm", type: ProviderType.PLUGIN }),
     ).toEqual({ name: "pluginproviders" });
   });
+
+  it("leads a sign-in method to the sign-in methods", () => {
+    expect(
+      providerListingRoute({ domain: "oidc", type: ProviderType.AUTH }),
+    ).toEqual({ name: "authproviders" });
+  });
 });
 
 describe("settingsHeading", () => {
   it.each([
     ["music", "settings.music", "settings.music_description"],
     ["players", "settings.players", "settings.players_description"],
+    [
+      "play_and_queue",
+      "settings.play_and_queue.title",
+      "settings.play_and_queue.description",
+    ],
     ["system", "settings.system", "settings.system_description"],
     ["metadata", "metadata", "settings.metadata_description"],
     [

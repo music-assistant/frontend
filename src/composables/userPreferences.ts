@@ -31,8 +31,9 @@ export interface ItemsListingPreferences {
 export async function setUserPreference(
   key: string,
   value: unknown,
+  options?: CommandOptions,
 ): Promise<boolean> {
-  return await setUserPreferences({ [key]: value });
+  return await setUserPreferences({ [key]: value }, options);
 }
 
 /**
@@ -59,6 +60,40 @@ export async function runAfterPreferenceWrites<T>(
   // something that went wrong is nothing for the next one to wait on forever
   pendingWrite = queued.catch(() => {});
   return await queued;
+}
+
+/**
+ * Bring the signed-in user up to date with the server's copy. Says whether the
+ * store holds that copy afterwards: not when the user could not be fetched, nor
+ * when another account was signed in meanwhile.
+ */
+export async function refreshCurrentUser(): Promise<boolean> {
+  // The refresh takes its turn among the preference writes: it waits for the ones on
+  // their way out and holds up the ones after it until it is in, so nothing is
+  // written from a snapshot older than the last write.
+  // It is about the account it was asked for: a copy fetched for a session that has
+  // since been signed out of must not land on whoever is signed in now.
+  const userId = store.currentUser?.user_id;
+  return await runAfterPreferenceWrites(async () => {
+    if (store.currentUser?.user_id !== userId) {
+      return false;
+    }
+    const userInfo = await api.getCurrentUserInfo();
+    if (!userInfo) {
+      return false;
+    }
+    if (store.currentUser?.user_id !== userId || userInfo.user_id !== userId) {
+      return false;
+    }
+    // an equal copy would give every preference a new identity and re-fire whatever
+    // watches one; the server hands the keys back in the order they were written
+    if (JSON.stringify(userInfo) === JSON.stringify(store.currentUser)) {
+      return true;
+    }
+    authManager.setCurrentUser(userInfo);
+    store.currentUser = userInfo;
+    return true;
+  });
 }
 
 /**

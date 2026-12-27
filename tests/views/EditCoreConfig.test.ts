@@ -275,41 +275,37 @@ describe("EditCoreConfig", () => {
     ]);
   });
 
-  it("keeps the other changes when one applies at once", async () => {
-    const config = coreConfig();
-    config.values.log_level = {
-      ...config.values.clear_on_start,
-      key: "log_level",
-      type: ConfigEntryType.STRING,
+  it("keeps the other changes when one applies at once, and shows what the server stores for the rest", async () => {
+    const config = radioTunerConfig();
+    config.values.region = stringEntry("region", "generic");
+    config.values.mode = {
+      ...stringEntry("mode", "generic"),
       immediate_apply: true,
-      value: "info",
     };
+    const stored = structuredClone(config);
+    stored.values.region.value = "changed on the server";
+    stored.values.mode.value = "fm";
     apiMock.getCoreConfig.mockResolvedValueOnce(structuredClone(config));
-    apiMock.saveCoreConfig.mockResolvedValueOnce({
-      ...structuredClone(config),
-      values: {
-        ...structuredClone(config.values),
-        log_level: { ...config.values.log_level, value: "debug" },
-      },
-    });
-    const wrapper = shallowMount(EditCoreConfig, {
-      props: { domain: "cache" },
-      global: { mocks: { $t: (key: string) => key } },
-    });
-    await flushPromises();
-    const editConfig = wrapper.findComponent({ name: "EditConfig" });
-    const formEntry = (key: string) =>
-      (editConfig.props("configEntries") as ConfigEntry[]).find(
-        (entry) => entry.key === key,
-      )!;
-    formEntry("clear_on_start").value = "a draft";
-    formEntry("log_level").value = "debug";
-
-    editConfig.vm.$emit("immediateApply", { log_level: "debug" });
+    apiMock.saveCoreConfig.mockResolvedValueOnce(stored);
+    const wrapper = mountWithForm("radio_tuner");
     await flushPromises();
 
-    expect(formEntry("clear_on_start").value).toBe("a draft");
-    expect(formEntry("log_level").value).toBe("debug");
+    editRow(wrapper, "band", "a draft");
+    editRow(wrapper, "mode", "fm");
+    await flushPromises();
+
+    expect(apiMock.saveCoreConfig).toHaveBeenCalledExactlyOnceWith(
+      "radio_tuner",
+      { mode: "fm" },
+    );
+    expect(formValue(wrapper, "band")).toBe("a draft");
+    expect(formValue(wrapper, "region")).toBe("changed on the server");
+    expect(formValue(wrapper, "mode")).toBe("fm");
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(true);
   });
 
   it("saves the kept values, not the empty ones, on an immediate_apply action", async () => {
@@ -425,6 +421,24 @@ describe("EditCoreConfig", () => {
       wrapper.findComponent({ name: "SettingsHeaderCard" }).props("title"),
     ).toBe("Radio tuner");
   });
+
+  it("starts with nothing unsaved on the page of another module", async () => {
+    apiMock.getCoreConfig
+      .mockResolvedValueOnce(coreConfig())
+      .mockResolvedValueOnce(radioTunerConfig());
+    const wrapper = mountWithForm("cache");
+    await flushPromises();
+
+    await wrapper.setProps({ domain: "radio_tuner" });
+    await flushPromises();
+
+    expect(renderedKeys(wrapper)).toEqual(["band"]);
+    expect(
+      wrapper
+        .findComponent({ name: "SettingsSaveBar" })
+        .props("unsavedChanges"),
+    ).toBe(false);
+  });
 });
 
 // with the real form, so what it saves and guards can be read
@@ -450,6 +464,26 @@ function renderedKeys(wrapper: ReturnType<typeof mountWithForm>) {
   return wrapper
     .findAllComponents({ name: "ConfigEntryRow" })
     .map((row) => (row.props("confEntry") as ConfigEntry).key);
+}
+
+// what a user changing the field of an entry leaves behind
+function editRow(
+  wrapper: ReturnType<typeof mountWithForm>,
+  key: string,
+  value: string,
+) {
+  wrapper
+    .findAllComponents({ name: "ConfigEntryRow" })
+    .find((row) => (row.props("confEntry") as ConfigEntry).key === key)!
+    .vm.$emit("update:value", value);
+}
+
+function formValue(wrapper: ReturnType<typeof mountWithForm>, key: string) {
+  return (
+    wrapper
+      .findComponent({ name: "EditConfig" })
+      .props("configEntries") as ConfigEntry[]
+  ).find((entry) => entry.key === key)?.value;
 }
 
 function stringEntry(key: string, category: string): ConfigEntry {

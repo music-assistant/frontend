@@ -500,12 +500,13 @@ describe("HomeAssistantSettings while Home Assistant is connected", () => {
 });
 
 describe("HomeAssistantSettings menu", () => {
-  it("disables, reloads, documents and removes the connection", async () => {
+  it("disables, reloads, troubleshoots, documents and removes the connection", async () => {
     await mountPage();
 
     expect(visibleMenuLabels()).toEqual([
       "settings.disable",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.documentation",
       "settings.remove_provider",
     ]);

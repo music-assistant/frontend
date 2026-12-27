@@ -6,7 +6,7 @@
   operational settings live on the milkdrop_visualizer provider page.
 -->
 <template>
-  <div class="space-y-6 p-6">
+  <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <Card>
       <CardHeader>
         <div class="flex items-center gap-4">

@@ -4,9 +4,18 @@
       <component :is="iconComponent" :size="14" />
       <span class="badge-count">{{ tokens }}/{{ maxTokens }}</span>
     </div>
-    <div class="badge-right" :style="rightStyle">
-      <span class="badge-label">{{ label }}</span>
-      <span v-if="countdown" class="badge-countdown">
+    <div
+      class="badge-right"
+      :class="{ '[@media(max-width:768px)]:hidden': !countdown }"
+      :style="rightStyle"
+    >
+      <span class="badge-label [@media(max-width:768px)]:hidden">{{
+        label
+      }}</span>
+      <span
+        v-if="countdown"
+        class="badge-countdown [@media(max-width:768px)]:border-l-0 [@media(max-width:768px)]:pl-0"
+      >
         <Clock :size="11" />
         {{ countdown }}
       </span>
@@ -106,10 +115,6 @@ const rightStyle = computed(() => {
 }
 
 @media (max-width: 768px) {
-  .badge-label {
-    display: none;
-  }
-
   .badge-right {
     padding: 0.45rem 0.55rem;
   }

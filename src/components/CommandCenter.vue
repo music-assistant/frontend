@@ -44,62 +44,69 @@
     </div>
 
     <div
-      class="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b px-4 py-2.5"
+      :class="[
+        'flex shrink-0 items-center gap-1.5 border-b py-2.5',
+        hasFixedControls && 'pr-4',
+      ]"
     >
-      <button
-        type="button"
-        tabindex="-1"
-        class="command-center-chip"
-        :data-active="!selectedMediaTypes.length && !pagesOnly"
-        @mousedown.prevent
-        @click="selectAllScope"
+      <!-- only the chips scroll, so the buttons after them stay in view on a phone -->
+      <div
+        :class="[
+          'flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-4',
+          hasFixedControls
+            ? 'pr-6 [mask-image:linear-gradient(to_left,transparent,black_24px)]'
+            : 'pr-4',
+        ]"
       >
-        {{ $t("searchtype_all") }}
-      </button>
-      <template v-for="mediaType in SEARCHABLE_MEDIA_TYPES" :key="mediaType">
-        <button
-          type="button"
+        <CommandCenterChip
           tabindex="-1"
-          class="command-center-chip"
-          :data-active="
-            selectedMediaTypes[0] === mediaType && !selectedArtistType
-          "
-          @mousedown.prevent
-          @click="toggleMediaType(mediaType)"
+          :active="!selectedMediaTypes.length && !pagesOnly"
+          @click="selectAllScope"
         >
-          {{ $t(mediaType + "s") }}
-        </button>
-        <template v-if="mediaType === MediaType.ARTIST">
-          <button
-            v-for="artistType in supportedAudiobookArtistTypes"
-            :key="artistType"
-            type="button"
+          {{ $t("searchtype_all") }}
+        </CommandCenterChip>
+        <template v-for="mediaType in SEARCHABLE_MEDIA_TYPES" :key="mediaType">
+          <CommandCenterChip
             tabindex="-1"
-            class="command-center-chip"
-            :data-active="selectedArtistType === artistType"
-            @mousedown.prevent
-            @click="toggleArtistType(artistType)"
+            :active="selectedMediaTypes[0] === mediaType && !selectedArtistType"
+            @click="toggleMediaType(mediaType)"
           >
-            {{ $t(artistType + "s") }}
-          </button>
+            {{ $t(mediaType + "s") }}
+          </CommandCenterChip>
+          <template v-if="mediaType === MediaType.ARTIST">
+            <CommandCenterChip
+              v-for="artistType in supportedAudiobookArtistTypes"
+              :key="artistType"
+              tabindex="-1"
+              :active="selectedArtistType === artistType"
+              @click="toggleArtistType(artistType)"
+            >
+              {{ $t(artistType + "s") }}
+            </CommandCenterChip>
+          </template>
         </template>
-      </template>
-      <button
-        type="button"
-        tabindex="-1"
-        class="command-center-chip"
-        :data-active="pagesOnly"
-        @mousedown.prevent
-        @click="togglePagesOnly"
-      >
-        {{ $t("pages") }}
-      </button>
+        <CommandCenterChip
+          tabindex="-1"
+          :active="pagesOnly"
+          @click="togglePagesOnly"
+        >
+          {{ $t("pages") }}
+        </CommandCenterChip>
+      </div>
+      <AiSearchButton
+        v-if="aiSearchOffered"
+        :engine-name="aiEngineName"
+        :loading="aiRequesting"
+        :disabled="!queryActive"
+        :icon-only="mobileLayout"
+        @click="onAiButton($event, searchWithAi)"
+      />
       <DropdownMenu v-if="sourcesPickable">
         <DropdownMenuTrigger as-child>
           <Button
             variant="ghost"
             size="sm"
-            class="ml-auto shrink-0"
+            class="shrink-0"
             :aria-label="sourcesLabel"
             :title="sourcesLabel"
           >
@@ -147,6 +154,16 @@
       "
       @scroll.passive="onListScroll"
     >
+      <AiSearchLine
+        v-if="aiLine"
+        :line="aiLine"
+        @search-suggestion="
+          (suggestion, event) =>
+            onAiButton(event, () => searchSuggestion(suggestion))
+        "
+        @search-typed-text="onAiButton($event, searchTypedText)"
+      />
+
       <CommandGroup
         v-if="recentResults.length"
         :heading="$t('recent_searches')"
@@ -291,14 +308,22 @@
 
       <CommandGroup v-if="playerResults.length" :heading="$t('players')">
         <CommandItem
-          v-for="player in playerResults"
+          v-for="{ player, groupedWith } in playerResults"
           :key="`player:${player.player_id}`"
           :value="`player:${player.player_id}`"
           class="py-2"
           @select="selectPlayer(player)"
         >
           <PlayerIcon :icon="player.icon" :size="16" />
-          <span class="truncate">{{ getPlayerName(player) }}</span>
+          <div class="flex min-w-0 flex-col">
+            <PlayerName :player="player" />
+            <span
+              v-if="groupedWith"
+              class="text-muted-foreground truncate text-xs"
+            >
+              {{ groupedWith }}
+            </span>
+          </div>
           <Check
             v-if="player.player_id === store.activePlayerId"
             class="ml-auto size-4"
@@ -312,6 +337,21 @@
       >
         {{ statusNote }}
       </p>
+
+      <!-- the list would open its highlighted row on an enter meant for this button -->
+      <div
+        v-if="showAiHint"
+        data-testid="ai-search-hint"
+        class="text-muted-foreground flex flex-wrap items-center justify-center gap-x-1.5 px-4 py-3 text-sm"
+        @keydown.enter.stop
+      >
+        {{ $t("ai_search_hint") }}
+        <AiSearchButton
+          :engine-name="aiEngineName"
+          :loading="aiRequesting"
+          @click="onAiButton($event, searchWithAi)"
+        />
+      </div>
     </CommandList>
 
     <div
@@ -339,10 +379,14 @@
 </template>
 
 <script setup lang="ts">
+import AiSearchButton from "@/components/AiSearchButton.vue";
+import AiSearchLine from "@/components/AiSearchLine.vue";
+import CommandCenterChip from "@/components/CommandCenterChip.vue";
 import CommandCenterLiveSources from "@/components/CommandCenterLiveSources.vue";
 import CommandCenterShell from "@/components/CommandCenterShell.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
+import PlayerName from "@/components/PlayerName.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -360,6 +404,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
+import { useAiSearch } from "@/composables/useAiSearch";
 import {
   commandCenterHotkeyLabel,
   useCommandCenter,
@@ -379,6 +424,7 @@ import {
   SEARCHABLE_MEDIA_TYPES,
   useProgressiveSearch,
 } from "@/composables/useProgressiveSearch";
+import { useTopHitHighlight } from "@/composables/useTopHitHighlight";
 import { useUserPreferences } from "@/composables/userPreferences";
 import {
   AUDIOBOOK_ARTIST_TYPES,
@@ -391,7 +437,7 @@ import {
   handleMenuBtnClick,
   handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
-import { getPlayerDisplayName, getPlayerName } from "@/helpers/players";
+import { getGroupedWithLabel, getPlayerDisplayName } from "@/helpers/players";
 import { getArtistsString } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import { getListItemProviderIconDomain } from "@/plugins/api/helpers";
@@ -424,6 +470,8 @@ const RESULTS_SINGLE_PAGE = 20;
 const FETCH_PER_TYPE = 15;
 const FETCH_SINGLE_TYPE = 50;
 const MAX_RECENT_SEARCHES = 5;
+// a finished search with fewer media results than this offers to ask the AI
+const FEW_RESULTS_THRESHOLD = 3;
 const RECENT_SEARCHES_PREF_KEY = "search.recent";
 const SOURCES_PREF_KEY = "search.sources";
 
@@ -455,6 +503,12 @@ const savedScrollTop = ref(0);
 // provider (the composable drops ids of providers that no longer exist)
 const savedSources = getPreference<string[]>(SOURCES_PREF_KEY, []);
 
+// the Pages scope lists no media, so the search keeps its media types until the
+// user leaves it
+const searchedMediaTypes = computed<MediaType[]>((previous) =>
+  pagesOnly.value ? (previous ?? []) : selectedMediaTypes.value,
+);
+
 const {
   loading,
   search,
@@ -463,16 +517,27 @@ const {
   providerTargets,
   selectedProviders,
 } = useProgressiveSearch({
-  mediaTypes: selectedMediaTypes,
+  mediaTypes: searchedMediaTypes,
   providers: computed(() =>
     Array.isArray(savedSources.value) ? savedSources.value : [],
   ),
   limits: { single: FETCH_SINGLE_TYPE, multi: FETCH_PER_TYPE },
 });
 
-const queryActive = computed(
-  () => query.value.trim().length >= MIN_QUERY_LENGTH,
+// changes with every filter of the search
+const filterKey = computed(() =>
+  [
+    selectedMediaTypes.value.join(","),
+    selectedArtistType.value,
+    pagesOnly.value,
+    selectedProviders.value.join(","),
+  ].join("|"),
 );
+
+const isSearchable = (text: string): boolean =>
+  text.trim().length >= MIN_QUERY_LENGTH;
+
+const queryActive = computed(() => isSearchable(query.value));
 
 // the fetched results belong to the last submitted term, so they only show
 // while the box holds that term
@@ -483,8 +548,11 @@ const resultsMatchQuery = computed(
 );
 
 // only the submitted term drives the loading UI; a term typed over a still
-// pending search shows the submit prompt, not the old search's spinner
-const isSearching = computed(() => resultsMatchQuery.value && loading.value);
+// pending search shows the submit prompt, not the old search's spinner, and the
+// Pages scope has nothing to load
+const isSearching = computed(
+  () => !pagesOnly.value && resultsMatchQuery.value && loading.value,
+);
 
 // the footer's return-key hint reflects what enter does now: submit a typed
 // term (never in the Pages scope, where enter opens the highlighted page), or
@@ -539,9 +607,38 @@ const togglePagesOnly = function () {
 
 // search runs on demand (the button or the return key), not while typing
 const runSearch = function () {
-  const trimmed = query.value.trim();
-  if (pagesOnly.value || trimmed.length < MIN_QUERY_LENGTH) return;
-  search(trimmed);
+  if (pagesOnly.value || !queryActive.value) return;
+  dismissAiLine();
+  search(query.value.trim());
+};
+
+const {
+  engineName: aiEngineName,
+  available: aiAvailable,
+  requesting: aiRequesting,
+  line: aiLine,
+  isSuggestedText,
+  dismissLine: dismissAiLine,
+  searchWithAi,
+  searchSuggestion,
+  searchTypedText,
+} = useAiSearch({
+  isOpen,
+  query,
+  mediaTypes: selectedMediaTypes,
+  filterKey,
+  canSearch: isSearchable,
+  search: runSearch,
+});
+
+const aiSearchOffered = computed(() => aiAvailable.value && !pagesOnly.value);
+
+// The button disappears, changes or is disabled by its own action. Only a
+// button used with the keyboard holds the focus, so a tap on a phone does not
+// bring up the on-screen keyboard.
+const onAiButton = function (event: MouseEvent, action: () => void) {
+  if (event.currentTarget === document.activeElement) focusInput();
+  action();
 };
 
 const onListScroll = function (event: Event) {
@@ -568,6 +665,10 @@ const sourcesPickable = computed(
     providerTargets.value.length > 0 &&
     !pagesOnly.value &&
     singleType.value !== MediaType.GENRE,
+);
+
+const hasFixedControls = computed(
+  () => sourcesPickable.value || aiSearchOffered.value,
 );
 
 const sourcesLabel = computed(() => {
@@ -745,6 +846,19 @@ const hasMediaResults = computed(() =>
   mediaSections.value.some((section) => section.items.length),
 );
 
+const showAiHint = computed(
+  () =>
+    aiSearchOffered.value &&
+    !aiLine.value &&
+    !isSuggestedText.value &&
+    resultsMatchQuery.value &&
+    !loading.value &&
+    mediaSections.value.reduce(
+      (total, section) => total + section.items.length,
+      0,
+    ) < FEW_RESULTS_THRESHOLD,
+);
+
 // one spinner at a time: the results area shows its own until the first results
 // land, and a single type keeps loading behind the spinner below its results
 const showInputSpinner = computed(
@@ -805,7 +919,7 @@ const { onHold, onTouchStart, swallowClickAfterHold } =
 const recentSearches = getPreference<string[]>(RECENT_SEARCHES_PREF_KEY, []);
 
 const recentResults = computed(() => {
-  if (queryActive.value) return [];
+  if (pagesOnly.value || queryActive.value) return [];
 
   const term = query.value.trim().toLowerCase();
   const recents = recentSearches.value.slice(0, MAX_RECENT_SEARCHES);
@@ -838,7 +952,7 @@ const pageResults = computed(() => {
   if (!pagesOnly.value && selectedMediaTypes.value.length) return [];
 
   const pages = getMenuItems()
-    .filter((item) => !item.hidden && !item.disabled && !item.action)
+    .filter((item) => !item.hidden && !item.action)
     .map((item) => ({ ...item, title: $t(item.label) }));
   const term = query.value.trim().toLowerCase();
 
@@ -863,7 +977,8 @@ const playerResults = computed(() => {
     .filter((player) =>
       getPlayerDisplayName(player).toLowerCase().includes(term),
     )
-    .slice(0, 6);
+    .slice(0, 6)
+    .map((player) => ({ player, groupedWith: getGroupedWithLabel(player) }));
 });
 
 const selectPlayer = function (player: Player) {
@@ -999,45 +1114,35 @@ watch(query, () => {
 // a new search lands at the top; a reopened search keeps its saved offset
 watch(activeSearchTerm, scrollResultsToTop);
 
-watch(
-  () =>
-    [
-      query.value,
-      selectedMediaTypes.value.join(","),
-      selectedArtistType.value,
-      pagesOnly.value,
-      selectedProviders.value.join(","),
-    ].join("|"),
-  () => {
-    revealedPerType.value = {};
-    revealedSingle.value = RESULTS_SINGLE_PAGE;
-  },
-);
+// the AI line is the first thing in the list
+watch(aiLine, (shown) => {
+  if (shown) scrollResultsToTop();
+});
+
+watch([query, filterKey], () => {
+  revealedPerType.value = {};
+  revealedSingle.value = RESULTS_SINGLE_PAGE;
+});
 
 // highlight the first row as results land so a desktop enter opens the top
 // hit, including live sources that load after a reopen; on the mobile sheet on
 // a touch screen the on-screen keyboard drives the interaction — there is no
 // enter contract there and the phantom highlight would read as a selection
 // nobody made
-watch(
-  () =>
+useTopHitHighlight({
+  list: () => listRef.value?.$el as HTMLElement | undefined,
+  input: () => filterRef.value?.$el as HTMLElement | undefined,
+  topRowKey: () =>
     [
       ...mediaSections.value.map((section) => section.items[0]?.uri ?? ""),
       liveSourceResults.value[0]?.id ?? "",
     ].join("|"),
-  async () => {
-    if (store.isTouchscreen && store.mobileLayout) return;
-    if (!isOpen.value || !queryActive.value) return;
-    await nextTick();
-    const listEl = listRef.value?.$el as HTMLElement | undefined;
-    const inputEl = filterRef.value?.$el as HTMLElement | undefined;
-    if (!listEl || !inputEl) return;
-    if (listEl.querySelector("[data-highlighted]")) return;
-    inputEl.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
-    );
-  },
-);
+  resetKey: () => [query.value, isOpen.value, activeSearchTerm.value],
+  enabled: () =>
+    !(store.isTouchscreen && store.mobileLayout) &&
+    isOpen.value &&
+    queryActive.value,
+});
 </script>
 
 <style scoped>
@@ -1089,30 +1194,6 @@ watch(
 
 .command-center-more:hover {
   color: var(--foreground);
-}
-
-.command-center-chip {
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 0.75rem;
-  line-height: 1.25;
-  white-space: nowrap;
-  color: var(--muted-foreground);
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
-}
-
-.command-center-chip:hover {
-  color: var(--foreground);
-}
-
-.command-center-chip[data-active="true"] {
-  background: var(--primary);
-  border-color: transparent;
-  color: var(--primary-foreground);
 }
 
 /* hover-capable devices: play over the dimmed artwork on the active row,

@@ -9,6 +9,13 @@ export enum AudioChannel {
   ALL = "ALL",
   FL = "FL",
   FR = "FR",
+  FC = "FC",
+  LFE = "LFE",
+  BL = "BL",
+  BR = "BR",
+  SL = "SL",
+  SR = "SR",
+  UNKNOWN = "unknown",
 }
 
 export enum DSPFilterType {
@@ -23,6 +30,8 @@ export enum DSPFilterType {
   CONVOLUTION = "convolution",
   STEREO_WIDTH = "stereo_width",
   CROSSFEED = "crossfeed",
+  LOUDNESS = "loudness",
+  SPEAKER_DISTANCE = "speaker_distance",
 }
 
 export enum HighLowPassMode {
@@ -114,6 +123,8 @@ export interface HighLowPassFilter extends DSPFilterBase {
   mode: HighLowPassMode;
   frequency: number;
   slope: HighLowPassSlope;
+  // on a 5.1 or 7.1 stream ALL leaves the LFE alone
+  channel: AudioChannel;
 }
 
 // Applies a stored impulse response to the audio. `ir_id` references an entry
@@ -124,6 +135,16 @@ export interface ConvolutionFilter extends DSPFilterBase {
   type: DSPFilterType.CONVOLUTION;
   ir_id: string;
   gain: number;
+  // the impulse response of each speaker of a 5.1 or 7.1 stream, which leaves `ir_id` out; a
+  // speaker without one is not convolved
+  per_channel_irs: Partial<Record<AudioChannel, string>>;
+}
+
+// Distance from the listener to each speaker, in metres (0..50). The nearest speaker gets
+// the largest delay and the farthest none; a speaker without a distance is not delayed.
+export interface SpeakerDistanceFilter extends DSPFilterBase {
+  type: DSPFilterType.SPEAKER_DISTANCE;
+  distances: Partial<Record<AudioChannel, number>>;
 }
 
 // Metadata of a stored impulse response. Everything but `name` is probed from
@@ -148,6 +169,14 @@ export interface CrossfeedFilter extends DSPFilterBase {
   soundstage: number;
 }
 
+// Adds bass as the player's volume drops, at most one per list
+export interface LoudnessFilter extends DSPFilterBase {
+  type: DSPFilterType.LOUDNESS;
+  // volume (1-100) at which loudness adds no bass, null until loudness is switched on and the
+  // server sets it from the player's volume
+  reference_volume: number | null;
+}
+
 // Union type for all possible filters
 export type DSPFilter =
   | ParametricEQFilter
@@ -160,13 +189,20 @@ export type DSPFilter =
   | HighLowPassFilter
   | ConvolutionFilter
   | StereoWidthFilter
-  | CrossfeedFilter;
+  | CrossfeedFilter
+  | LoudnessFilter
+  | SpeakerDistanceFilter;
 
 // Main DSP chain configuration
 export interface DSPConfig {
   enabled: boolean;
   filters: DSPFilter[];
+  // deprecated: replaced by a Gain filter at the start of the filters, no longer applied
+  // TODO: remove after the 2.13 release
   input_gain: number;
+  // deprecated: replaced by a Gain filter at the end of the filters, ahead of a last Safety
+  // Limiter, no longer applied
+  // TODO: remove after the 2.13 release
   output_gain: number;
   preset_id?: string | null;
 }
@@ -351,6 +387,7 @@ export enum ContentType {
   WMA = "wma", // Windows Media Audio
   WMAV2 = "wmav2", // Windows Media Audio v2
   WMAPRO = "wmapro", // Windows Media Audio Professional
+  WMALOSSLESS = "wmalossless", // Windows Media Audio Lossless
   WAVPACK = "wavpack", // WavPack lossless
   TAK = "tak", // Tom's Lossless Audio Kompressor
   APE = "ape", // Monkey's Audio
@@ -554,10 +591,25 @@ export enum EventType {
   MUSIC_SYNC_COMPLETED = "music_sync_completed",
   PLAYER_CONFIG_UPDATED = "player_config_updated",
   PLAYER_DSP_CONFIG_UPDATED = "player_dsp_config_updated",
+  // the DSP config a user saved for a player is heard: object_id is the id of that player, data
+  // the seconds (float) from the event until the listener hears it
+  PLAYER_DSP_APPLIED = "player_dsp_applied",
   PLAYER_OPTIONS_UPDATED = "player_options_updated",
   DSP_PRESETS_UPDATED = "dsp_presets_updated",
   DSP_IRS_UPDATED = "dsp_irs_updated",
+  // object_id is the room correction session id, data the session
+  ROOM_CORRECTION_SESSION_UPDATED = "room_correction_session_updated",
+  // object_id is the player that owns the profiles, data its room correction profiles
+  ROOM_CORRECTION_PROFILES_UPDATED = "room_correction_profiles_updated",
+  // object_id is the player that owns the profiles, data its room correction setting
+  ROOM_CORRECTION_SETTING_UPDATED = "room_correction_setting_updated",
+  // data is every stored microphone calibration, newest first
+  ROOM_CORRECTION_CALIBRATIONS_UPDATED = "room_correction_calibrations_updated",
   AUTH_SESSION = "auth_session",
+  // the sign-in policy or the list of sign-in methods changed
+  AUTH_SIGNIN_METHODS_UPDATED = "auth_signin_methods_updated",
+  // the profile, preferences or player access of a user changed; object_id is the user id
+  USER_UPDATED = "user_updated",
   PROVIDER_EVENT = "provider_event",
   DASHBOARD_SESSIONS_UPDATED = "dashboard_sessions_updated",
   DASHBOARD_SHOW = "dashboard_show",
@@ -644,6 +696,7 @@ export enum ProviderType {
   METADATA = "metadata",
   PLUGIN = "plugin",
   AUDIO_ANALYSIS = "audio_analysis",
+  AUTH = "auth",
 }
 
 export enum ConfigEntryType {
@@ -807,6 +860,7 @@ export interface ServerInfoMessage {
   external_url: string | null;
   has_remote_access: boolean;
   unsupported_install: boolean;
+  unsupported_cpu: boolean;
 }
 
 export type MessageType =
@@ -865,9 +919,12 @@ export interface ConfigEntry {
   options: ConfigValueOption[];
   // range [optional]: select values within range
   range?: number[] | null;
+  // step [optional]: step size of the slider for a ranged entry; without it a float moves
+  // in steps of 0.5 and an integer in whole steps
+  step?: number | null;
   // format [optional]: for PAIRING_CODE entries — '#' digit box, 'X' alphanumeric
   // (uppercase) box, any other character a rendered separator; the value is the code
-  // without separators
+  // without separators. For STRING entries, 'multiline' shows a text area.
   format?: string | null;
   // description [optional]: extended description of the setting.
   description?: string | null;
@@ -908,6 +965,8 @@ export interface ConfigEntry {
   category_label?: string | null;
   // advanced: indicates this is an advanced setting (hidden by default)
   advanced?: boolean;
+  // destructive: an action that removes data the user cannot get back; ask to confirm it first
+  destructive?: boolean;
 
   value?: ConfigValueType;
 }
@@ -924,6 +983,9 @@ export interface ConfigActionResult {
   // message: already localized server-side for the connection locale
   message: string | null;
   open_url: string | null;
+  // open_page: relative path (query allowed) inside the page the answering
+  // provider declares, opened at that path; an older server sends none
+  open_page?: string | null;
 }
 
 export enum FlowStepType {
@@ -945,6 +1007,34 @@ export enum FlowStepType {
 // step_id a FINISH step carries when there is nothing to report (e.g. a one-click
 // device approval); the setup dialog closes instead of showing a success screen
 export const SILENT_FINISH_STEP_ID = "finish_silent";
+
+// step_id of the FINISH step the troubleshooter ends on when nothing helps: nothing is
+// saved, and its result holds the player_id, the domain and instance_id of the provider
+// the problem is about (each empty when it does not apply), the problem, an English
+// summary of it (empty when not listed) and the English details
+export const REPORT_ISSUE_STEP_ID = "report_issue";
+
+// step_id of the FINISH step the troubleshooter hands a provider that needs a new sign-in
+// over with: its result holds the instance_id to reconfigure
+export const TROUBLESHOOT_RECONFIGURE_STEP_ID = "reconfigure";
+
+// step_id of the FINISH step the troubleshooter hands a player that is out of sync over
+// to Sendspin Sync with: nothing is saved, and its result holds the player_id
+export const TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID = "sendspin_sync";
+
+// step_ids of the FINISH steps the troubleshooter ends on once something is fixed: the
+// settings of the player, provider or stream server are saved, or the provider works
+// again. Its other endings explain how things stand, with nothing changed
+export const TROUBLESHOOT_FIXED_STEP_IDS: readonly string[] = [
+  "saved",
+  "provider_saved",
+  "streams_saved",
+  "fixed",
+];
+
+// where the troubleshooter starts besides a player or provider: at picking a player, or
+// at picking a provider the user may manage
+export type TroubleshootArea = "player" | "provider";
 
 export interface SetupFlowStep {
   // A single step of a running setup flow (add/reconfigure a provider or set up a player).
@@ -995,17 +1085,36 @@ export enum ProviderSharing {
   EVERYONE = "everyone",
 }
 
-export interface ProviderAccess {
-  // Who a music source serves: its owner and the users it is shared with.
-  // owner: user_id of the member the source belongs to; null = a household
-  // source managed by admins, and then sharing alone decides who may use it
+export enum SharedPlayback {
+  // When a shared account of a streaming service plays for others than its owner.
+  // only its owner plays from it
+  NEVER = "never",
+  // a user it is shared with who has no account of the service closer to them:
+  // one of their own comes before one shared with them by name, and that before
+  // one shared with all
+  WITHOUT_OWN = "without_own",
+  // as above, and also a user whose closer accounts are all busy
+  WHEN_BUSY = "when_busy",
+}
+
+export interface AccessRecord {
+  // Who a shareable object serves: its owner and the users it is shared with.
+  // owner: user_id of the member the object belongs to; null = managed by
+  // admins, and then sharing alone decides who may use it
   owner: string | null;
   sharing: ProviderSharing;
   // shared_users: only consulted with ProviderSharing.SELECTED
   shared_users: string[];
 }
 
-export interface PlaylistAccess extends ProviderAccess {
+export interface ProviderAccess extends AccessRecord {
+  // Who a music source serves: its owner and the users it is shared with.
+  // shared_playback: when the users it is shared with may play from it, only
+  // consulted for an account of a streaming service
+  shared_playback: SharedPlayback;
+}
+
+export interface PlaylistAccess extends AccessRecord {
   // Who a Music Assistant playlist serves: its owner, who may see it and who may edit it.
   // collaborative: everyone the playlist is shared with may also add and remove its
   // items; otherwise only the owner may
@@ -1213,6 +1322,44 @@ export interface StatisticsUsers {
 export interface StatisticsTopItemResult {
   item: ItemMapping;
   play_count: number;
+  // estimated, set by the commands that report it
+  listening_seconds?: number | null;
+  // a track's artists, set by the commands that include them
+  artists?: ItemMapping[] | null;
+}
+
+/** Completed track plays, listening time and unique counts of a period. */
+export interface StatisticsListeningSummary {
+  // the ISO date of the period's first day
+  period: string;
+  // Unix seconds, the end exclusive
+  period_start: number;
+  period_end: number;
+  total_listening_seconds: number;
+  total_plays: number;
+  unique_tracks: number;
+  unique_albums: number;
+  unique_artists: number;
+  top_genre?: string | null;
+}
+
+/** A recap of the current user's listening over the last three whole months. */
+export interface StatisticsSeasonalWrap {
+  // its period identifies the wrap
+  summary: StatisticsListeningSummary;
+  days_listened: number;
+  longest_streak: number;
+  busiest_day: StatisticsTimeSeriesPoint;
+  top_artists: StatisticsTopItemResult[];
+  top_tracks: StatisticsTopItemResult[];
+  genres: StatisticsDistributionItem[];
+  decades: StatisticsDistributionItem[];
+  listening_activity: StatisticsHeatmapPoint[];
+  // the three months before, only when the history covers them
+  previous_summary?: StatisticsListeningSummary | null;
+  // only when the history reaches back far enough to tell
+  new_artists?: number | null;
+  top_new_artist?: StatisticsTopItemResult | null;
 }
 
 export interface StatisticsDistributionItem {
@@ -1267,6 +1414,7 @@ export interface Track extends MediaItem {
   // tracks that are not album tracks
   album?: ItemMapping | Album | null;
   disc_number: number;
+  disc_subtitle?: string | null;
   track_number: number;
   // only populated when the full track is requested (get_track), never on listings
   audio_metadata?: AudioMetadata | null;
@@ -1278,10 +1426,11 @@ export interface Playlist extends MediaItem {
   supported_mediatypes: MediaType[];
   is_dynamic: boolean;
   // access: only Music Assistant's own (builtin) playlists carry a record. null
-  // means everyone: a playlist without a record, or a playlist of a music
-  // source, which follows the access of that source. Its owner is a user id,
-  // unrelated to the display name in owner
-  access: PlaylistAccess | null;
+  // or omitted means everyone: a playlist without a record, or a playlist of a
+  // music source, which follows the access of that source. Listings send
+  // summaries that leave out null fields, so the key may be missing. Its owner
+  // is a user id, unrelated to the display name in owner
+  access?: PlaylistAccess | null;
 }
 
 // track matching tier accepted when matching playlist tracks against a
@@ -1310,6 +1459,8 @@ export interface AudioSource extends MediaItem {
   can_next_previous: boolean;
   exclusive: boolean;
   allow_external_trigger: boolean;
+  // the player the source belongs to; null for a source of no player
+  owner_player_id: string | null;
 }
 
 export interface Audiobook extends MediaItem {
@@ -1361,12 +1512,12 @@ export enum RecommendationFolderType {
 }
 
 export enum ArtistEntityType {
-  PERSON = "Person",
-  GROUP = "Group",
-  ORCHESTRA = "Orchestra",
-  CHOIR = "Choir",
-  CHARACTER = "Character",
-  OTHER = "Other",
+  PERSON = "person",
+  GROUP = "group",
+  ORCHESTRA = "orchestra",
+  CHOIR = "choir",
+  CHARACTER = "character",
+  OTHER = "other",
 }
 
 export interface LifeSpan {
@@ -1475,11 +1626,24 @@ export interface AudioQueueProcessing {
 
 export interface AudioDSPDetails {
   state: DSPState;
+  // deprecated: always 0, the input gain is a Gain filter at the start of the filters
+  // TODO: remove after the 2.13 release
   input_gain: number;
   filters: DSPFilter[];
+  // deprecated: always 0, the output gain is a Gain filter at the end of the filters, ahead of
+  // a last Safety Limiter
+  // TODO: remove after the 2.13 release
   output_gain: number;
   // cleared when the user changes DSP settings manually
   preset_id: string | null;
+  // the bass loudness adds at the player's current volume, null when no loudness plays; the
+  // loudness filter itself is left out of the filters
+  loudness_bass_db: number | null;
+  // the delay in milliseconds the speaker distances give each speaker, empty when none is
+  // delayed; the speaker distance filter itself is left out of the filters
+  speaker_delays_ms: Partial<Record<AudioChannel, number>>;
+  // the saved room correction that plays on this output, null while a measurement previews one
+  room_correction_name: string | null;
 }
 
 export interface AudioOutputDetails {
@@ -1552,6 +1716,8 @@ export interface QueueItem {
   available: boolean;
   // where the item was played from, null when not recorded
   origin: QueueItemOrigin | null;
+  // Autoplay added the item after what was picked to play; an older server leaves it out
+  added_by_autoplay?: boolean;
   // Party: extra_attributes for guest-added items
   extra_attributes?: {
     party_guest?: boolean; // true if added by party guest
@@ -1585,6 +1751,10 @@ export interface PlayerQueue {
   // smart_fades_active: whether the effective crossfade is currently smart crossfade (server-derived,
   // read-only). Lets clients show a smart-fades indicator when crossfade is on and smart is active.
   smart_fades_active: boolean;
+  // crossfade_available: whether crossfade can be switched on with the playback method of the
+  // queue's player (server-derived, read-only); for a sync group that of its leader. An older
+  // server leaves it out, which counts as available.
+  crossfade_available?: boolean;
   // audio overlay: a looping sound effect mixed into this queue's playback.
   // overlay_source holds the selected sound effect (kept when the overlay is
   // disabled so it can be re-enabled with the same sound), overlay_volume is
@@ -1594,6 +1764,9 @@ export interface PlayerQueue {
   overlay_volume: number;
   current_index: number | null;
   index_in_buffer: number | null;
+  // last_locked_index: the items up to and including this index are held by the player and
+  // can't be moved or removed (server-derived, read-only). Null while nothing is locked.
+  last_locked_index: number | null;
   // ended: whether the queue played all the way to its end and is waiting to be restarted
   // (server-derived, read-only). The position stays on the last item, so this flag is what
   // tells a finished queue apart from one that is merely stopped on that item. Pressing play
@@ -2013,6 +2186,9 @@ export interface CommunityProvider {
   // ISO dates: when it entered the catalog, and when latest_version was released
   added: string | null;
   released: string | null;
+  // the GitHub release page of latest_version, and its release notes as markdown while an update to it is on offer
+  release_url?: string | null;
+  release_notes?: string | null;
   // what the catalog says about a provider it blocked or withdrew, and where it explains it
   reason: string | null;
   reason_url: string | null;
@@ -2196,7 +2372,8 @@ export enum Scope {
 
 export enum AuthProviderType {
   BUILTIN = "builtin",
-  OAUTH_HOMEASSISTANT = "oauth_homeassistant",
+  HOME_ASSISTANT = "homeassistant",
+  OIDC = "oidc",
 }
 
 export interface User {
@@ -2208,11 +2385,18 @@ export interface User {
   created_at: string;
   display_name: string | null;
   avatar_url: string | null;
+  // email: only an administrator sets it
+  email?: string | null;
   preferences: Record<string, unknown>;
   // provider_filter: the music sources the user may use, derived by the server
   // from the access records of the sources (read-only)
   provider_filter: string[];
   player_filter: string[];
+  // has_password: read it with userHasPassword(), a server may leave it out
+  has_password?: boolean;
+  // login_methods: "password" and the provider_id of each linked sign-in that
+  // works right now; only filled in the user listing
+  login_methods?: string[];
   // Use authManager.isPartyGuest() to check for party sessions.
 }
 
@@ -2244,12 +2428,76 @@ export interface AuthToken {
   is_long_lived: boolean;
 }
 
+/** An account at an identity provider, or at Home Assistant, that a user signs in with. */
+export interface UserIdentity {
+  identity_id: string;
+  user_id: string;
+  provider_type: AuthProviderType;
+  // the provider_id of its sign-in method
+  provider_id: string;
+  provider_name: string;
+  issuer: string;
+  // the profile the identity provider gave at the last sign-in
+  email: string | null;
+  email_verified: boolean;
+  display_name: string | null;
+  created_at: string;
+  // null until the first sign-in after linking, and always for Home Assistant
+  last_login_at: string | null;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;
   requires_redirect: boolean;
   // whether a sign-in can return to the remote app; servers before schema 87 omit it
   supports_remote_app?: boolean;
+  // the name and icon of the method; the username and password method has neither
+  name?: string;
+  icon?: string;
+}
+
+/** The sign-in policy of the server, as an administrator set it. */
+export interface AuthPolicy {
+  // whether everyone may sign in with a password; administrators always can
+  password_login_enabled: boolean;
+  // the sign-in method the login page opens right away, also while it is not loaded
+  auto_launch_provider_id: string | null;
+  // whether password sign-in can be off right now; while it is stored as off and
+  // this is false, the server lets everyone sign in with a password again
+  can_disable_password_login: boolean;
+  cannot_disable_reason: string | null;
+}
+
+/** A way to sign in that the login page can offer next to the password form. */
+export interface SignInMethod {
+  provider_id: string;
+  provider_type: string;
+  name: string;
+  icon: string;
+  requires_redirect: boolean;
+  available: boolean;
+  unavailable_reason: string | null;
+  supports_remote_app: boolean;
+}
+
+/** What the login page offers right now. */
+export interface SignInOptions {
+  methods: SignInMethod[];
+  password_enabled: boolean;
+  // null while the chosen method can not be used
+  auto_launch_provider_id: string | null;
+}
+
+/** The PKCE challenge of a sign-in that the app completes itself. */
+export interface AuthorizationChallenge {
+  // the S256 challenge of the app's code verifier
+  code_challenge: string;
+  // where the browser returns to: the return URL ("server"), or the remote app
+  // ("app"), which is only accepted over Remote Access
+  redirect_target: "server" | "app";
+  // links the account to the signed-in user instead of signing a user in
+  purpose?: "link";
 }
 
 export interface AuthorizationStart {
@@ -2259,10 +2507,12 @@ export interface AuthorizationStart {
   state?: string;
   expires_at?: string;
   error?: string;
+  translation_key?: string;
 }
 
 export interface AuthExchangeResult {
   success: boolean;
+  // absent when the sign-in was started to link an account
   access_token?: string;
   error?: string;
   translation_key?: string;
@@ -2327,6 +2577,23 @@ export interface AIEngineUsage {
   follows_default: boolean;
   // the uid of the selected engine, null when it selects no available engine
   engine: string | null;
+}
+
+/** The AI search of the current user. */
+export interface AISearchInfo {
+  // the name of the AI engine that the typed text is sent to
+  engine_name: string;
+  // the media types it can suggest
+  media_types: MediaType[];
+}
+
+/** A concrete search the AI made of the typed text. */
+export interface AISearchSuggestion {
+  media_type: MediaType;
+  name: string;
+  artist: string | null;
+  // the text to search for
+  search_query: string;
 }
 
 // Remote Access interfaces
@@ -2540,7 +2807,7 @@ export interface AIRadioSection {
 
 export interface AIRadioOptionalGuards {
   min_gap_songs?: number;
-  max_per_60min?: number;
+  min_gap_minutes?: number;
   require_placeholders_present?: string[];
 }
 
@@ -2622,3 +2889,40 @@ export type AIRadioEventName =
   | "stations_updated"
   | "sections_updated"
   | "queue_dj_updated";
+
+// Sendspin Sync interfaces
+
+export interface CalibrationPlayer {
+  player_id: string;
+  name: string;
+  // whether the speaker is busy with the user's own content, so a client can warn
+  // before a session takes it over
+  busy: boolean;
+  // whether the server can write a delay to this speaker. A speaker that cannot
+  // take one is still worth measuring — the number is set on the device by hand
+  adjustable: boolean;
+  // whether the speaker is muted or turned all the way down, which the server
+  // refuses to start a session over
+  silent: boolean;
+}
+
+export interface CalibrationApplyResult {
+  // the absolute delay the server wrote to each speaker, replacing what it held
+  applied: Record<string, number>;
+  // the delay each of those speakers carried before the session, which is what
+  // to set it back to by hand to undo the correction
+  previous: Record<string, number>;
+  // for each speaker the server could not write to, the delay to ADD to whatever
+  // the device already applies — not a value to set. The server does not read the
+  // device's own delay, because the figure it can read is a configured default the
+  // device may not be carrying, and trusting it would move the reference every
+  // other speaker is normalised against
+  manual: Record<string, number>;
+}
+
+export interface CalibrationSessionState {
+  anchor_player_id: string;
+  player_ids: string[];
+  soloed_player_id: string | null;
+  streaming: boolean;
+}

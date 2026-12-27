@@ -39,3 +39,18 @@ export function isRecommendationRowVisible(
   if (hasActiveFilter) return true;
   return items === undefined || items.length > 0;
 }
+
+/**
+ * Whether the statistics row should render, given whether the user has any play.
+ * `hasPlays` is `undefined` while that is not known yet.
+ * - Edit mode: the row always renders so it stays toggleable.
+ * - Normal mode: a shown row renders unless the user is known to have no plays.
+ */
+export function isStatisticsRowVisible(
+  row: RecommendationRowState,
+  hasPlays: boolean | undefined,
+  editMode: boolean,
+): boolean {
+  if (editMode) return true;
+  return !row.hidden && hasPlays !== false;
+}

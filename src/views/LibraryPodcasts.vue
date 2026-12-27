@@ -14,18 +14,37 @@
     :title="$t('podcasts')"
     :allow-key-hooks="true"
     :show-search-button="true"
+    :extra-menu-items="extraMenuItems"
     :icon="Podcast"
     :restore-state="true"
     :total="total"
     :show-provider-filter="true"
     :show-genre-filter="true"
-  />
+  >
+    <template #empty>
+      <LibraryEmptyState
+        :media-type="MediaType.PODCAST"
+        :actions="extraMenuItems"
+      />
+    </template>
+  </ItemsListing>
 </template>
 
 <script setup lang="ts">
 import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
+import LibraryEmptyState from "@/components/LibraryEmptyState.vue";
+import type { ToolBarMenuItem } from "@/components/Toolbar.vue";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
 import { useListingTotal } from "@/composables/useListingTotal";
+import { startAddProvider } from "@/helpers/provider_add";
+import {
+  isOfferable,
+  MEMBER_ADD_RESTRICTIONS,
+} from "@/helpers/provider_catalog";
+import {
+  canOwnSources,
+  managesAllSources,
+} from "@/helpers/provider_permissions";
 import api from "@/plugins/api";
 import {
   EventMessage,
@@ -33,18 +52,38 @@ import {
   ListingType,
   MediaType,
 } from "@/plugins/api/interfaces";
-import { store } from "@/plugins/store";
-import { Podcast } from "@lucide/vue";
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { ListPlus, Podcast } from "@lucide/vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 defineOptions({
   name: "Podcasts",
 });
 
 const updateAvailable = ref(false);
-const { total, setTotal, loadTotal } = useListingTotal(
-  store.libraryPodcastsCount,
-);
+const { total, setTotal, loadTotal } = useListingTotal();
+
+const PODCAST_FEED_DOMAIN = "podcastfeed";
+
+// a podcast added by its url is a source of the podcast feed provider, so only
+// who may add that source gets the option
+const extraMenuItems = computed<ToolBarMenuItem[]>(() => {
+  const manifest = api.providerManifests[PODCAST_FEED_DOMAIN];
+  if (
+    !manifest ||
+    !canOwnSources() ||
+    !isOfferable(manifest, managesAllSources() ? {} : MEMBER_ADD_RESTRICTIONS)
+  ) {
+    return [];
+  }
+  return [
+    {
+      label: "add_podcast_url",
+      labelArgs: [],
+      action: () => startAddProvider(manifest),
+      icon: ListPlus,
+    },
+  ];
+});
 
 const loadItems = async function (params: LoadDataParams) {
   updateAvailable.value = false;
@@ -65,10 +104,6 @@ const loadItems = async function (params: LoadDataParams) {
 };
 
 const setTotals = async function (params: LoadDataParams) {
-  if (!params.favoritesOnly && !params.provider) {
-    setTotal(store.libraryPodcastsCount);
-    return;
-  }
   // When provider filter is active, we can't get accurate count from the count endpoint
   // The total will be determined by the actual results returned
   if (params.provider && params.provider.length > 0) {

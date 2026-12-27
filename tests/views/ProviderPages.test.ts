@@ -16,6 +16,7 @@ import {
   type ProviderConfig,
   ProviderFeature,
   type ProviderInstance,
+  type ProviderManifest,
   ProviderSharing,
   ProviderStage,
   ProviderStatus,
@@ -24,10 +25,12 @@ import {
   Scope,
   type User,
   UserRole,
+  SharedPlayback,
 } from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import CommunityMovedNotice from "@/components/settings/catalog/CommunityMovedNotice.vue";
 import SettingsListPanel from "@/components/settings/SettingsListPanel.vue";
+import AddProviderDialog from "@/views/settings/AddProviderDialog.vue";
 import AudioAnalysis from "@/views/settings/AudioAnalysis.vue";
 import MetadataSettings from "@/views/settings/MetadataSettings.vue";
 import MusicSettings from "@/views/settings/MusicSettings.vue";
@@ -219,6 +222,7 @@ const ProviderRowStub = {
   props: [
     "config",
     "variant",
+    "columns",
     "manageable",
     "reconfigurable",
     "syncing",
@@ -538,6 +542,7 @@ describe("Providers", () => {
       access: {
         owner: "user-marcel",
         shared_users: ["user-sam"],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
         sharing: ProviderSharing.SELECTED,
       },
     });
@@ -552,6 +557,7 @@ describe("Providers", () => {
       access: {
         owner: null,
         shared_users: ["user-sam"],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
         sharing: ProviderSharing.SELECTED,
       },
     });
@@ -568,7 +574,12 @@ describe("Providers", () => {
     "says nobody can use a music source without an owner that is %s",
     async (_label, sharing) => {
       const wrapper = await mountProviders(ProviderStatus.LOADED, true, true, {
-        access: { owner: null, shared_users: [], sharing },
+        access: {
+          owner: null,
+          shared_users: [],
+          sharing,
+          shared_playback: SharedPlayback.WITHOUT_OWN,
+        },
       });
 
       expect(onlyRow(wrapper).props("accessSummary")).toBe(
@@ -582,6 +593,7 @@ describe("Providers", () => {
       access: {
         owner: "user-gone",
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
         sharing: ProviderSharing.PRIVATE,
       },
     });
@@ -596,6 +608,7 @@ describe("Providers", () => {
       access: {
         owner: "user-marcel",
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
         sharing: ProviderSharing.PRIVATE,
       },
     });
@@ -610,6 +623,7 @@ describe("Providers", () => {
       access: {
         owner: "user-sam",
         shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
         sharing: ProviderSharing.PRIVATE,
       },
     });
@@ -691,6 +705,22 @@ describe("Providers", () => {
     );
     expect(accessItem.hide).toBe(true);
     expect(onlyRow(wrapper).props("accessSummary")).toBeNull();
+  });
+
+  it("gives a list of providers that offer nothing and serve nobody no columns", async () => {
+    pageType = ProviderType.PLAYER;
+
+    const wrapper = await mountProviders(ProviderStatus.LOADED, true, true, {
+      type: ProviderType.PLAYER,
+    });
+
+    expect(wrapper.find('[data-testid="provider-columns"]').exists()).toBe(
+      false,
+    );
+    expect(onlyRow(wrapper).props("columns")).toEqual({
+      offers: false,
+      access: false,
+    });
   });
 
   it("lists remove as the last menu item, marked as destructive", async () => {
@@ -1079,6 +1109,7 @@ describe("Providers labelled with what they offer", () => {
       "spotify--own": providerInstance({
         domain: "spotify",
         instance_id: "spotify--own",
+        is_streaming_provider: true,
         supported_features: [
           ProviderFeature.LIBRARY_TRACKS,
           ProviderFeature.LIBRARY_AUDIOBOOKS,
@@ -1129,7 +1160,7 @@ describe("Providers labelled with what they offer", () => {
       .trigger("click");
   }
 
-  it("hands each row what its manifest says it offers, whatever a running source reports", async () => {
+  it("hands each row what its manifest says it offers, not what a running source reports on top", async () => {
     const wrapper = await mountWithConfigs(labelledSources());
 
     expect(rowFor(wrapper, "spotify--own").props("labels")).toEqual([
@@ -1142,6 +1173,24 @@ describe("Providers labelled with what they offer", () => {
     expect(rowFor(wrapper, "airplay_receiver--1").props("labels")).toEqual([
       "live",
     ]);
+  });
+
+  it("gives the list a column for what its sources offer and who can use them", async () => {
+    const wrapper = await mountWithConfigs(labelledSources());
+
+    expect(
+      wrapper
+        .findAll('[data-testid="provider-columns"] span')
+        .map((column) => column.text()),
+    ).toEqual([
+      "settings.provider_columns.name",
+      "settings.provider_columns.offers",
+      "settings.provider_columns.access",
+    ]);
+    expect(rowFor(wrapper, "spotify--own").props("columns")).toEqual({
+      offers: true,
+      access: true,
+    });
   });
 
   it("offers a chip for every label a listed source has, after All", async () => {
@@ -1330,6 +1379,7 @@ describe("Providers on the page of a type", () => {
     ProviderType.AUDIO_ANALYSIS,
     ProviderType.PLAYER,
     ProviderType.PLUGIN,
+    ProviderType.AUTH,
   ];
 
   // a provider of every type on the page lists
@@ -1358,6 +1408,141 @@ describe("Providers on the page of a type", () => {
       ).toEqual([type]);
     },
   );
+
+  describe("on the page of the sign-in methods", () => {
+    const manifests = apiMock.providerManifests as unknown as Record<
+      string,
+      ProviderManifest
+    >;
+    const hassAuth = providerConfig({
+      domain: "hass_auth",
+      instance_id: "hass_auth",
+      type: ProviderType.AUTH,
+    });
+    const oidc = (index = 0) =>
+      providerConfig({
+        domain: "oidc",
+        instance_id: `oidc--${index}`,
+        name: `Provider ${index}`,
+        type: ProviderType.AUTH,
+      });
+
+    beforeEach(() => {
+      pageType = ProviderType.AUTH;
+      manifests.oidc = providerManifest({
+        domain: "oidc",
+        type: ProviderType.AUTH,
+        multi_instance: true,
+      });
+      manifests.hass_auth = providerManifest({
+        domain: "hass_auth",
+        type: ProviderType.AUTH,
+        builtin: true,
+        depends_on: "hass",
+      });
+    });
+
+    afterEach(() => {
+      delete manifests.oidc;
+      delete manifests.hass_auth;
+    });
+
+    it("names them", async () => {
+      const wrapper = await mountWithConfigs([]);
+
+      expect(panels(wrapper).map(({ title }) => title)).toEqual([
+        "settings.sign_in_methods.title",
+      ]);
+    });
+
+    it("adds one from a dialog instead of the Marketplace", async () => {
+      const wrapper = await mountWithConfigs([oidc()]);
+      const dialog = wrapper.getComponent(AddProviderDialog);
+      expect(dialog.props()).toMatchObject({
+        providerType: ProviderType.AUTH,
+        show: false,
+      });
+
+      const button = wrapper.get('[data-testid="add-provider"]');
+      expect(button.text()).toBe("settings.sign_in_methods.add");
+      await button.trigger("click");
+
+      expect(dialog.props("show")).toBe(true);
+      expect(routerMock.push).not.toHaveBeenCalled();
+    });
+
+    it("invites to add a first one while none is listed", async () => {
+      const wrapper = await mountWithConfigs([hassAuth]);
+
+      const empty = wrapper.get('[data-testid="sign-in-methods-empty"]');
+      expect(empty.text()).toContain("settings.sign_in_methods.empty_title");
+      expect(wrapper.find('[data-testid="add-provider"]').exists()).toBe(false);
+      expect(wrapper.find("[data-testid=providers-empty]").exists()).toBe(
+        false,
+      );
+
+      const button = empty.get('[data-testid="add-provider-empty"]');
+      expect(button.text()).toBe("settings.sign_in_methods.add");
+      await button.trigger("click");
+      expect(wrapper.getComponent(AddProviderDialog).props("show")).toBe(true);
+    });
+
+    it("offers no add button in the empty list of a server without one to add", async () => {
+      delete manifests.oidc;
+
+      const wrapper = await mountWithConfigs([hassAuth]);
+
+      expect(
+        wrapper.get('[data-testid="sign-in-methods-empty"]').text(),
+      ).toContain("settings.sign_in_methods.empty_nothing_to_add");
+      expect(wrapper.find('[data-testid^="add-provider"]').exists()).toBe(
+        false,
+      );
+    });
+
+    it("offers no add button beside the listed one when there is no other", async () => {
+      delete manifests.oidc;
+
+      const wrapper = await mountWithConfigs([
+        hassAuth,
+        providerConfig({
+          domain: "hass",
+          instance_id: "hass",
+          type: ProviderType.PLUGIN,
+        }),
+      ]);
+
+      expect(onlyRow(wrapper).props("config").domain).toBe("hass_auth");
+      expect(wrapper.find('[data-testid^="add-provider"]').exists()).toBe(
+        false,
+      );
+    });
+
+    it("keeps the filter empty state for a search without a hit", async () => {
+      const wrapper = await mountWithConfigs(
+        Array.from({ length: 10 }, (_, index) => oidc(index)),
+      );
+
+      wrapper
+        .findComponent({ name: "ProviderFilters" })
+        .vm.$emit("update:search", "nothing matches this");
+      await flushPromises();
+
+      expect(wrapper.find("[data-testid=providers-empty]").exists()).toBe(true);
+      expect(
+        wrapper.find('[data-testid="sign-in-methods-empty"]').exists(),
+      ).toBe(false);
+      expect(wrapper.find('[data-testid="add-provider"]').exists()).toBe(true);
+    });
+  });
+
+  it("adds no plugin from a dialog", async () => {
+    pageType = ProviderType.PLUGIN;
+
+    const wrapper = await mountWithConfigs([]);
+
+    expect(wrapper.findComponent(AddProviderDialog).exists()).toBe(false);
+  });
 
   it("lists another type once its route hands it one", async () => {
     pageType = ProviderType.PLUGIN;
@@ -1650,6 +1835,7 @@ describe("Providers for a member", () => {
       "settings.disable",
       "settings.documentation",
       "settings.reload",
+      "settings.troubleshoot",
       "settings.remove_provider",
     ]);
     expect(
@@ -2018,6 +2204,7 @@ function ownSource() {
     access: {
       owner: owner.user_id,
       shared_users: [],
+      shared_playback: SharedPlayback.WITHOUT_OWN,
       sharing: ProviderSharing.PRIVATE,
     },
     domain: "spotify",
@@ -2032,6 +2219,7 @@ function otherSource() {
     access: {
       owner: member.user_id,
       shared_users: [],
+      shared_playback: SharedPlayback.WITHOUT_OWN,
       sharing: ProviderSharing.PRIVATE,
     },
     domain: "spotify",
@@ -2047,6 +2235,7 @@ function householdSource() {
     access: {
       owner: null,
       shared_users: [],
+      shared_playback: SharedPlayback.WITHOUT_OWN,
       sharing: ProviderSharing.EVERYONE,
     },
     domain: "spotify",

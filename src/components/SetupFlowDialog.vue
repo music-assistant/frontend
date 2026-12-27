@@ -12,6 +12,7 @@
       >
         <span class="flex shrink-0 items-center justify-center">
           <ProviderIcon v-if="iconDomain" :domain="iconDomain" :size="32" />
+          <Toolbox v-else-if="launch?.kind === 'troubleshoot'" :size="28" />
           <Settings2 v-else :size="28" />
         </span>
         <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -26,7 +27,24 @@
       </DialogHeader>
 
       <!-- Body -->
-      <div class="min-h-[120px] flex-1 overflow-y-auto px-5 py-5">
+      <div
+        ref="bodyRef"
+        class="min-h-[120px] flex-1 overflow-y-auto px-5 py-5"
+        @mousedown="keepFocusInField"
+        @blur.capture="ignorePressOnText"
+      >
+        <Alert
+          v-if="dependencyNotice"
+          variant="info"
+          class="mb-4"
+          data-testid="setup-flow-dependency-notice"
+        >
+          <Info />
+          <AlertDescription class="text-current">
+            {{ dependencyNotice }}
+          </AlertDescription>
+        </Alert>
+
         <!-- Starting / loading state (no step yet) -->
         <div v-if="!step" class="flex items-center justify-center py-8">
           <Spinner class="text-primary size-11" />
@@ -54,7 +72,7 @@
             v-if="step.copy_text"
             class="mb-4 flex w-full max-w-full items-center gap-2 rounded-md border px-3 py-2"
           >
-            <code class="min-w-0 flex-1 break-all font-mono text-sm">{{
+            <code class="min-w-0 flex-1 break-words font-mono text-sm">{{
               step.copy_text
             }}</code>
             <Button
@@ -64,6 +82,7 @@
               class="shrink-0"
               :aria-label="$t('settings.setup_flow.copy')"
               :title="$t('settings.setup_flow.copy')"
+              data-keep-focus
               @click="copyExternalText"
             >
               <Copy :size="16" />
@@ -71,25 +90,25 @@
           </div>
 
           <form ref="formRef" @submit.prevent="submit">
-            <div
+            <ConfigEntryRow
               v-for="entry in visibleFormEntries"
               :key="entry.key"
-              class="mb-1"
-            >
-              <ConfigEntryRow
-                :conf-entry="entry"
-                :show-password-values="showPasswordValues"
-                :disabled="busy || isDisabled(entry)"
-                @update:value="onValueUpdate(entry, $event)"
-                @toggle-password="showPasswordValues = !showPasswordValues"
-              />
-              <div
-                v-if="step.errors && step.errors[entry.key]"
-                class="text-destructive mb-2.5 ml-0.5 text-xs"
-              >
-                {{ step.errors[entry.key] }}
-              </div>
-            </div>
+              :conf-entry="entry"
+              :show-password-values="showPasswordValues"
+              :disabled="busy || isDisabled(entry)"
+              :error="step.errors?.[entry.key]"
+              inline-help
+              @update:value="onValueUpdate(entry, $event)"
+              @toggle-password="showPasswordValues = !showPasswordValues"
+            />
+            <AdvancedSettingsToggle
+              v-if="showAdvancedToggle"
+              :show-advanced-settings="showAdvancedSettings"
+              test-id="setup-flow-advanced-settings"
+              class="mb-6"
+              data-keep-focus
+              @update:show-advanced-settings="onToggleAdvanced"
+            />
             <!-- enables implicit (Enter) submission on multi-field forms -->
             <button
               type="submit"
@@ -116,7 +135,7 @@
               v-if="step.copy_text"
               class="flex w-full max-w-full items-center gap-2 rounded-md border px-3 py-2"
             >
-              <code class="min-w-0 flex-1 break-all font-mono text-sm">{{
+              <code class="min-w-0 flex-1 break-words font-mono text-sm">{{
                 step.copy_text
               }}</code>
               <Button
@@ -159,6 +178,11 @@
 
         <!-- PROGRESS step -->
         <template v-else-if="step.type === FlowStepType.PROGRESS">
+          <MarkdownText
+            v-if="step.description"
+            :text="step.description"
+            class="text-muted-foreground mb-4 text-sm leading-relaxed select-text [&_*]:select-text"
+          />
           <div
             class="flex w-full flex-col items-center justify-center gap-4 py-3 text-center"
           >
@@ -192,9 +216,18 @@
             class="flex flex-col items-center justify-center gap-3 py-3 text-center"
           >
             <span
+              v-if="finishedWithSuccess"
               class="flex size-[72px] items-center justify-center rounded-full bg-green-500/15 text-green-600 dark:text-green-500"
             >
               <CircleCheck :size="40" />
+            </span>
+            <!-- an ending that changed nothing gets a neutral icon -->
+            <span
+              v-else
+              class="bg-muted text-muted-foreground flex size-[72px] items-center justify-center rounded-full"
+            >
+              <LifeBuoy v-if="problemReport" :size="40" />
+              <Info v-else :size="40" />
             </span>
             <h3 class="text-base font-semibold">
               {{ step.title ?? $t("settings.setup_flow.success_title") }}
@@ -204,7 +237,55 @@
               :text="step.description"
               class="text-muted-foreground w-full text-sm leading-relaxed select-text [&_*]:select-text"
             />
+            <SetupFlowProblemReport
+              v-if="problemReport"
+              :domain="problemReport.domain ?? ''"
+              :summary="problemReport.summary ?? ''"
+              :details="problemReport.details ?? ''"
+              :description="problemReport.description ?? ''"
+              :ai-analysis="problemReport.ai_analysis ?? ''"
+              class="mt-2"
+            />
           </div>
+          <section
+            v-if="dependents.length"
+            class="mt-4 flex flex-col gap-2"
+            data-testid="setup-flow-dependents"
+          >
+            <h4 class="text-sm font-medium">
+              {{ $t("settings.setup_flow.dependents_title", [providerName]) }}
+            </h4>
+            <ItemGroup class="gap-2">
+              <Item
+                v-for="dependent in dependents"
+                :key="dependent.domain"
+                variant="outline"
+                size="sm"
+              >
+                <ItemMedia>
+                  <ProviderIcon :domain="dependent.domain" :size="32" />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{{ dependent.name }}</ItemTitle>
+                  <ItemDescription>{{ dependent.description }}</ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    :aria-label="
+                      $t('settings.catalog.add_named', { name: dependent.name })
+                    "
+                    data-testid="setup-flow-add-dependent"
+                    @click="addDependent(dependent.domain)"
+                  >
+                    <Plus class="size-4" aria-hidden="true" />
+                    {{ $t("add") }}
+                  </Button>
+                </ItemActions>
+              </Item>
+            </ItemGroup>
+          </section>
         </template>
 
         <!-- ABORT step -->
@@ -238,13 +319,20 @@
             />
           </div>
         </template>
+
+        <SetupFlowDocsLink
+          v-if="documentedDomain"
+          :domain="documentedDomain"
+          class="mt-4"
+        />
       </div>
 
       <!-- Actions -->
       <DialogFooter v-if="step" class="border-t px-4 py-3 sm:items-center">
+        <!-- the footer stacks in reverse on a phone; order-last keeps this above the buttons -->
         <div
           v-if="countdownText"
-          class="text-muted-foreground mr-auto flex items-center gap-1.5 text-xs"
+          class="text-muted-foreground mr-auto flex items-center gap-1.5 text-xs max-sm:order-last"
         >
           <Clock :size="14" />
           <span>{{ countdownText }}</span>
@@ -308,6 +396,8 @@
 <script setup lang="ts">
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import SetupFlowDocsLink from "@/components/SetupFlowDocsLink.vue";
+import SetupFlowProblemReport from "@/components/SetupFlowProblemReport.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -318,10 +408,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { serverNow } from "@/composables/useServerTime";
+import { useStepAdvancedEntries } from "@/composables/useStepAdvancedEntries";
 import { copyToClipboard, isEmbeddedImage } from "@/helpers/utils";
+import { getAddableDependents } from "@/helpers/provider_add";
+import { embeddedProviderDomain } from "@/helpers/provider_domain";
+import { getMicrophoneBlock } from "@/helpers/sendspin-sync/microphone";
 import { isInVuetifyOverlay } from "@/helpers/vuetify_overlay";
 import {
   allRequiredValuesPresent,
@@ -335,9 +438,14 @@ import {
   ConfigEntryType,
   type ConfigValueType,
   FlowStepType,
+  type ProviderManifest,
+  REPORT_ISSUE_STEP_ID,
   SECURE_STRING_SUBSTITUTE,
   SILENT_FINISH_STEP_ID,
   type SetupFlowStep,
+  TROUBLESHOOT_FIXED_STEP_IDS,
+  TROUBLESHOOT_RECONFIGURE_STEP_ID,
+  TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
 } from "@/plugins/api/interfaces";
 import { eventbus, type SetupFlowDialogEvent } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
@@ -348,8 +456,11 @@ import {
   Copy,
   ExternalLink,
   Info,
+  LifeBuoy,
+  Plus,
   Settings2,
   ShieldCheck,
+  Toolbox,
   TriangleAlert,
 } from "@lucide/vue";
 import {
@@ -362,6 +473,7 @@ import {
 } from "vue";
 import { START_LOCATION, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
+import AdvancedSettingsToggle from "@/views/settings/AdvancedSettingsToggle.vue";
 import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
 
 const router = useRouter();
@@ -372,10 +484,22 @@ const step = ref<SetupFlowStep | null>(null);
 const launch = ref<SetupFlowDialogEvent | null>(null);
 const formEntries = ref<ConfigEntry[]>([]);
 const showPasswordValues = ref(false);
+// the providers that depend on the one just set up and can be added next
+const dependents = ref<ProviderManifest[]>([]);
 // on the server's clock, since the step's `expires_at` is a server timestamp
 const now = ref(serverNow());
 
+const bodyRef = ref<HTMLElement | null>(null);
 const formRef = ref<HTMLFormElement | null>(null);
+
+const {
+  showAdvancedSettings,
+  showAdvancedToggle,
+  onToggleAdvanced,
+  resetShowAdvancedSettings,
+  keepNeededShown,
+  isTuckedAway,
+} = useStepAdvancedEntries(formEntries, () => step.value?.errors);
 
 // monotonically increasing launch token; guards async step application
 let launchSeq = 0;
@@ -395,6 +519,12 @@ let expiryReconciledFor: string | null = null;
 // step_id of the abort step this dialog synthesizes when the flow is gone after a
 // reconnect; the double underscores keep it out of reach of server-sent slugs
 const SESSION_ENDED_STEP_ID = "__session_ended__";
+
+const DOCUMENTED_STEP_TYPES = [
+  FlowStepType.FORM,
+  FlowStepType.EXTERNAL,
+  FlowStepType.ABORT,
+];
 
 // terminal steps: closing them must not abort (the flow already ended server-side)
 const isTerminal = computed(
@@ -418,22 +548,37 @@ const iconDomain = computed(() => {
   if (!launch.value) return undefined;
   if (launch.value.kind === "provider") return launch.value.domain;
   if (launch.value.kind === "reconfigure")
-    return api.providers[launch.value.instanceId]?.domain;
-  if (launch.value.kind === "player")
-    return api.players[launch.value.playerId]?.provider
-      ? api.getProviderManifest(api.players[launch.value.playerId].provider)
-          ?.domain
-      : undefined;
-  return undefined;
+    return instanceDomain(launch.value.instanceId);
+  if (launch.value.kind === "troubleshoot" && launch.value.instanceId) {
+    return instanceDomain(launch.value.instanceId);
+  }
+  const playerId = launch.value.playerId;
+  const playerProvider = playerId ? api.players[playerId]?.provider : undefined;
+  return playerProvider
+    ? api.getProviderManifest(playerProvider)?.domain
+    : undefined;
 });
+
+// the provider whose documentation helps with the step, on the steps the user acts on
+// or got stuck at; the troubleshooter gives directions of its own
+const documentedDomain = computed(() =>
+  launch.value?.kind !== "troubleshoot" &&
+  step.value &&
+  DOCUMENTED_STEP_TYPES.includes(step.value.type)
+    ? iconDomain.value
+    : undefined,
+);
+
+// the name of the provider a provider flow sets up
+const providerName = computed(() =>
+  launch.value?.kind === "provider" ? manifestName(launch.value.domain) : "",
+);
 
 // names what the flow is setting up; heads the dialog for every step
 const flowTitle = computed(() => {
   if (!launch.value) return "";
   if (launch.value.kind === "provider") {
-    const name =
-      api.getProviderManifest(launch.value.domain)?.name || launch.value.domain;
-    return $t("settings.setup_flow.setup_title", [name]);
+    return $t("settings.setup_flow.setup_title", [providerName.value]);
   }
   // neither instance nor player is guaranteed to be in the store; both fall
   // back to an unnamed title
@@ -444,26 +589,43 @@ const flowTitle = computed(() => {
       ? $t("settings.setup_flow.reconfigure_title", [name])
       : $t("settings.reconfigure");
   }
+  if (launch.value.kind === "troubleshoot") {
+    const { playerId, instanceId } = launch.value;
+    const name = playerId
+      ? api.players[playerId]?.name
+      : instanceId && (launch.value.name || api.providers[instanceId]?.name);
+    return name
+      ? $t("settings.setup_flow.troubleshoot_title", [name])
+      : $t("settings.troubleshoot");
+  }
   const player = api.players[launch.value.playerId];
   return player
     ? $t("settings.setup_flow.setup_title", [player.name])
     : $t("settings.setup_flow.setup_player_title");
 });
 
-// the step's own title, shown under the flow title. Only the steps the user acts on
-// hoist it; the finish and abort screens keep theirs next to their status icon
+// the step's own title, shown under the flow title unless it repeats it. The finish and
+// abort screens keep theirs next to their status icon
 const stepTitle = computed(() => {
-  if (step.value?.type === FlowStepType.FORM) return step.value.title || "";
-  if (step.value?.type === FlowStepType.EXTERNAL) {
-    return step.value.title ?? $t("settings.setup_flow.external_default_title");
+  let title = "";
+  if (
+    step.value?.type === FlowStepType.FORM ||
+    step.value?.type === FlowStepType.PROGRESS
+  ) {
+    title = step.value.title || "";
   }
-  return "";
+  if (step.value?.type === FlowStepType.EXTERNAL) {
+    title =
+      step.value.title ?? $t("settings.setup_flow.external_default_title");
+  }
+  return title === flowTitle.value ? "" : title;
 });
 
 const visibleFormEntries = computed(() =>
   formEntries.value.filter(
     (entry) =>
       !entry.hidden &&
+      !isTuckedAway(entry) &&
       // an unmet dependency can only be expressed by hiding these types
       !(NON_INTERACTIVE_ENTRY_TYPES.includes(entry.type) && isDisabled(entry)),
   ),
@@ -484,6 +646,35 @@ const autoAdvanceEntry = computed(() => {
   const isExpandedChoice =
     entry.options.length > 0 && entry.expanded_options && !entry.multi_value;
   return entry.required && isExpandedChoice ? entry : undefined;
+});
+
+// the troubleshooter ends with the problem to report when nothing helps
+const problemReport = computed(() =>
+  launch.value?.kind === "troubleshoot" &&
+  step.value?.type === FlowStepType.FINISH &&
+  step.value.step_id === REPORT_ISSUE_STEP_ID
+    ? step.value.result
+    : undefined,
+);
+
+// a setup always succeeds once it finishes; the troubleshooter only where it fixed
+// something, its other endings explain how things stand
+const finishedWithSuccess = computed(
+  () =>
+    launch.value?.kind !== "troubleshoot" ||
+    TROUBLESHOOT_FIXED_STEP_IDS.includes(step.value?.step_id ?? ""),
+);
+
+// why a flow sets up another provider than the one the user picked
+const dependencyNotice = computed(() => {
+  if (launch.value?.kind !== "provider" || isTerminal.value) return "";
+  const { continueWith } = launch.value;
+  return continueWith
+    ? $t("settings.setup_flow.dependency_first", [
+        manifestName(continueWith.domain),
+        providerName.value,
+      ])
+    : "";
 });
 
 const canOpenInstanceSettings = computed(
@@ -596,17 +787,24 @@ function startFlow(evt: SetupFlowDialogEvent): Promise<SetupFlowStep> {
   if (evt.kind === "provider") return api.setupProvider(evt.domain);
   if (evt.kind === "reconfigure")
     return api.reconfigureProvider(evt.instanceId);
+  if (evt.kind === "troubleshoot") {
+    return api.troubleshoot({
+      player_id: evt.playerId,
+      instance_id: evt.instanceId,
+      area: evt.area,
+    });
+  }
   return api.setupPlayer(evt.playerId);
 }
 
 function applyStep(newStep: SetupFlowStep) {
   const prevFlowId = step.value?.flow_id;
   const prevStepId = step.value?.step_id;
+  const sameStep =
+    prevFlowId === newStep.flow_id && prevStepId === newStep.step_id;
   // only a real step change invalidates in-flight requests: the same step being
   // re-served (reconcile, validation errors) must not discard their responses
-  if (prevFlowId !== newStep.flow_id || prevStepId !== newStep.step_id) {
-    stepSeq++;
-  }
+  if (!sameStep) stepSeq++;
   step.value = newStep;
 
   // subscribe to push updates for non-terminal flows (external/progress advance this way)
@@ -615,15 +813,24 @@ function applyStep(newStep: SetupFlowStep) {
     newStep.type !== FlowStepType.ABORT &&
     !unsubscribeFlow
   ) {
-    unsubscribeFlow = api.subscribeSetupFlow(newStep.flow_id, applyStep);
+    unsubscribeFlow = api.subscribeSetupFlow(newStep.flow_id, applyPushedStep);
   }
   if (isTerminal.value && unsubscribeFlow) {
     unsubscribeFlow();
     unsubscribeFlow = null;
   }
+  if (handOverToReconfigure(newStep)) return;
+  if (handOverToSendspinSync(newStep)) return;
   if (isTerminal.value && !completionNotified && launch.value) {
     completionNotified = true;
     launch.value.onFlowEnded?.(newStep.type === FlowStepType.FINISH);
+  }
+  if (
+    newStep.type === FlowStepType.FINISH &&
+    launch.value?.kind === "provider"
+  ) {
+    if (continueWithDependent(launch.value)) return;
+    void loadDependents(launch.value.domain);
   }
 
   // a silent finish (e.g. a one-click device approval) needs no success screen
@@ -637,20 +844,133 @@ function applyStep(newStep: SetupFlowStep) {
 
   if (newStep.type === FlowStepType.FORM) {
     // preserve typed values when the same form is re-served with validation errors
-    const sameForm =
-      prevFlowId === newStep.flow_id && prevStepId === newStep.step_id;
-    buildForm(newStep, sameForm);
-    if (!sameForm) {
-      // move focus into the fresh form for keyboard/screen-reader users
-      nextTick(() => {
-        formRef.value
-          ?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")
-          ?.focus();
-      });
-    }
+    buildForm(newStep, sameStep);
   } else {
     formEntries.value = [];
   }
+  if (!sameStep) nextTick(startAtTop);
+}
+
+// show a new step from its top, where its text is. On a form, also move focus into it for
+// keyboard/screen-reader users, without scrolling to it: the text can fill the whole dialog
+function startAtTop() {
+  if (bodyRef.value) bodyRef.value.scrollTop = 0;
+  formRef.value
+    ?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")
+    ?.focus({ preventScroll: true });
+}
+
+/**
+ * Replace the troubleshooter with the reconfigure flow of the provider it hands over;
+ * that flow reports to whoever launched the troubleshooter once it ends.
+ *
+ * @returns Whether the step handed over.
+ */
+function handOverToReconfigure(newStep: SetupFlowStep): boolean {
+  const instanceId = newStep.result?.instance_id;
+  if (
+    launch.value?.kind !== "troubleshoot" ||
+    newStep.type !== FlowStepType.FINISH ||
+    newStep.step_id !== TROUBLESHOOT_RECONFIGURE_STEP_ID ||
+    !instanceId
+  ) {
+    return false;
+  }
+  const { name, onFlowEnded } = launch.value;
+  void onLaunch({
+    kind: "reconfigure",
+    instanceId,
+    // the name the launch gave is that of the provider it started at
+    name: launch.value.instanceId === instanceId ? name : undefined,
+    onFlowEnded,
+  });
+  return true;
+}
+
+/**
+ * Leave the troubleshooter for the Sendspin Sync page, which picks its own speakers;
+ * whoever launched it hears that it finished, as on its other endings that save nothing.
+ *
+ * @returns Whether the step handed over.
+ */
+function handOverToSendspinSync(newStep: SetupFlowStep): boolean {
+  if (
+    launch.value?.kind !== "troubleshoot" ||
+    newStep.type !== FlowStepType.FINISH ||
+    newStep.step_id !== TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID
+  ) {
+    return false;
+  }
+  if (!completionNotified) {
+    completionNotified = true;
+    launch.value.onFlowEnded?.(true);
+  }
+  close(false);
+  void router.push({ name: "sendspin-sync" });
+  return true;
+}
+
+/**
+ * The answer to a step that offers Sendspin Sync next to one other option, where this
+ * browser can not open a microphone: that other option, as nothing can be measured here.
+ *
+ * @returns The values to submit, undefined for a step that is shown to the user.
+ */
+function getSendspinSyncChoiceAnswer(
+  candidate: SetupFlowStep,
+): Record<string, ConfigValueType> | undefined {
+  if (
+    launch.value?.kind !== "troubleshoot" ||
+    candidate.type !== FlowStepType.FORM ||
+    getMicrophoneBlock() === null
+  ) {
+    return undefined;
+  }
+  for (const entry of candidate.entries) {
+    const others = entry.options.filter(
+      (option) => option.value !== TROUBLESHOOT_SENDSPIN_SYNC_STEP_ID,
+    );
+    if (entry.options.length === 2 && others.length === 1) {
+      return { [entry.key]: others[0].value };
+    }
+  }
+  return undefined;
+}
+
+function applyPushedStep(pushedStep: SetupFlowStep) {
+  // the request that receives such a step answers it and applies what follows
+  if (getSendspinSyncChoiceAnswer(pushedStep)) return;
+  applyStep(pushedStep);
+}
+
+/**
+ * Replace a finished provider flow with the setup flow of the provider the launch
+ * continues with.
+ *
+ * @returns Whether the flow continued.
+ */
+function continueWithDependent(
+  providerLaunch: Extract<SetupFlowDialogEvent, { kind: "provider" }>,
+): boolean {
+  const { continueWith } = providerLaunch;
+  if (!continueWith) return false;
+  void onLaunch({ kind: "provider", ...continueWith });
+  return true;
+}
+
+// a late answer must not offer the dependents on a step the dialog moved past
+async function loadDependents(domain: string) {
+  const seq = stepSeq;
+  try {
+    const manifests = await getAddableDependents(domain);
+    if (open.value && seq === stepSeq) dependents.value = manifests;
+  } catch {
+    // the api reports the failure itself; the finish screen stands without them
+  }
+}
+
+function addDependent(domain: string) {
+  void onLaunch({ kind: "provider", domain });
 }
 
 function buildForm(formStep: SetupFlowStep, preserveValues: boolean) {
@@ -673,6 +993,7 @@ function buildForm(formStep: SetupFlowStep, preserveValues: boolean) {
     }
     return copy;
   });
+  keepNeededShown(preserveValues);
 }
 
 function onValueUpdate(entry: ConfigEntry, value: ConfigValueType) {
@@ -702,16 +1023,23 @@ async function submit() {
   busy.value = true;
   const flowId = step.value.flow_id;
   const seq = stepSeq;
+  let pushedAhead = false;
   try {
-    const nextStep = await api.submitSetupFlow(flowId, values);
+    let nextStep = await api.submitSetupFlow(flowId, values);
+    // where Sendspin Sync can not run, go straight on with the other option
+    const answer = getSendspinSyncChoiceAnswer(nextStep);
+    if (answer) nextStep = await api.submitSetupFlow(flowId, answer);
     // the dialog may have been closed, a new flow started, or a pushed update
     // already advanced us past this step while the request ran
-    if (!open.value || seq !== stepSeq) return;
-    applyStep(nextStep);
+    if (!open.value || step.value?.flow_id !== flowId) return;
+    pushedAhead = seq !== stepSeq;
+    if (!pushedAhead) applyStep(nextStep);
   } catch (err) {
     toast.error(String(err));
   } finally {
     busy.value = false;
+    // the fields of a pushed step were disabled until now and could not take the focus
+    if (pushedAhead) nextTick(startAtTop);
   }
 }
 
@@ -734,6 +1062,24 @@ function openExternal() {
   a.setAttribute("target", "_blank");
   a.setAttribute("rel", "noopener");
   a.click();
+}
+
+// a link or button that helps to fill the step in is no reason to leave the field: that
+// can show its error, which also moves what is pressed from under the pointer
+function keepFocusInField(event: MouseEvent) {
+  const target = event.target as Element;
+  if (target.closest("a, [data-keep-focus]")) event.preventDefault();
+}
+
+// pressing the text of the step, to select it, does not leave an empty field either;
+// only the dialog itself can take the focus then
+function ignorePressOnText(event: FocusEvent) {
+  const field = event.target as HTMLInputElement;
+  const next = event.relatedTarget as Element | null;
+  const pressed = (event.currentTarget as Element).matches(":active");
+  if (pressed && !field.value && (!next || next.contains(field))) {
+    event.stopPropagation();
+  }
 }
 
 async function copyExternalText() {
@@ -810,8 +1156,10 @@ function close(sendAbort = true) {
   launch.value = null;
   initialValues = null;
   formEntries.value = [];
+  dependents.value = [];
   busy.value = false;
   showPasswordValues.value = false;
+  resetShowAdvancedSettings();
 }
 
 function cleanupFlow() {
@@ -823,5 +1171,16 @@ function cleanupFlow() {
 
 function isDisabled(entry: ConfigEntry): boolean {
   return isEntryDisabled(entry, formEntries.value);
+}
+
+// a provider that failed to load is not in the store, its id still names it
+function instanceDomain(instanceId: string): string {
+  return (
+    api.providers[instanceId]?.domain ?? embeddedProviderDomain(instanceId)
+  );
+}
+
+function manifestName(domain: string): string {
+  return api.getProviderManifest(domain)?.name || domain;
 }
 </script>

@@ -64,19 +64,19 @@ const isPhone = computed(() => isPhoneSizedScreen());
     border-color 0.15s ease;
 }
 .detail-hero-button:hover:not(:disabled) {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.3);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
 }
 .detail-hero-button:disabled {
   cursor: default;
   opacity: 0.5;
 }
 .detail-hero-button:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 .detail-hero-button--pressed svg {
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
 }
 .detail-hero-button--phone {
   width: 44px;
@@ -87,8 +87,7 @@ const isPhone = computed(() => isPhoneSizedScreen());
 
 /* below a wide hero the labels go, leaving icon-only buttons; the play button
    is a separate component and keeps its label as the primary action. Phone
-   buttons already carry their own square, larger touch target.
-   Keep the 1156px width in sync with DetailHeroProviders' pill breakpoint. */
+   buttons already carry their own square, larger touch target. */
 @container detail-hero (max-width: 1156px) {
   .detail-hero-button__label {
     display: none;

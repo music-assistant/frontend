@@ -1,28 +1,17 @@
 <template>
-  <section class="edit-provider">
+  <section class="p-6 max-md:px-3 max-md:py-4">
     <div v-if="config && providerManifest">
-      <!-- Disabled banner -->
-      <v-alert
+      <PlayerStatusBanner
         v-if="!config.enabled"
-        type="warning"
-        variant="tonal"
-        class="mb-4"
-        closable
-      >
-        <div class="disabled-banner">
-          <span>{{ $t("settings.provider_disabled") }}</span>
-          <v-btn
-            v-if="canToggleSource(config)"
-            size="small"
-            color="warning"
-            variant="flat"
-            :loading="toggleLoading"
-            @click="toggleEnabled"
-          >
-            {{ $t("settings.enable") }}
-          </v-btn>
-        </div>
-      </v-alert>
+        class="max-md:mb-4 md:mb-6"
+        :message="$t('settings.provider_disabled')"
+        :action-label="
+          canToggleSource(config) ? $t('settings.enable') : undefined
+        "
+        :loading="toggleLoading"
+        dismissible
+        @action="toggleEnabled"
+      />
 
       <!-- Error banner: shows why the provider failed to load -->
       <div
@@ -30,7 +19,7 @@
           config.enabled &&
           (config.last_error || config.status === ProviderStatus.AUTH_REQUIRED)
         "
-        class="mb-4 flex gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-destructive"
+        class="flex gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-destructive max-md:mb-4 md:mb-6"
       >
         <TriangleAlert class="size-5 shrink-0" />
         <div class="min-w-0 flex-1">
@@ -45,14 +34,7 @@
               $t('settings.provider_status_auth_required')
             "
           />
-          <div
-            v-if="
-              config.status === ProviderStatus.INCOMPATIBLE ||
-              canReconfigure ||
-              config.status === ProviderStatus.ERROR
-            "
-            class="mt-3 flex gap-2"
-          >
+          <div class="mt-3 flex flex-wrap gap-2">
             <!-- incompatible: nothing to fix, offer to remove the provider -->
             <Button
               v-if="config.status === ProviderStatus.INCOMPATIBLE"
@@ -85,17 +67,33 @@
                 {{ $t("settings.reload") }}
               </Button>
             </template>
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="provider-error-troubleshoot"
+              @click="onTroubleshoot"
+            >
+              <Toolbox class="size-4" />
+              {{ $t("settings.troubleshoot") }}
+            </Button>
           </div>
         </div>
       </div>
 
       <!-- Header card -->
-      <Card class="mb-4 gap-0 py-0">
-        <CardHeader class="relative flex flex-col gap-4 p-6 pr-16 sm:flex-row">
-          <ProviderIcon :domain="config.domain" :size="48" class="shrink-0" />
+      <Card class="gap-0 py-0 max-md:mb-4 md:mb-6">
+        <!-- not pr-14: Vuetify has a class of that name, which ignores the breakpoint -->
+        <CardHeader
+          class="relative flex items-center gap-3 p-4 pr-[3.5rem] sm:items-start sm:gap-4 sm:p-6 sm:pr-16"
+        >
+          <ProviderIcon
+            :domain="config.domain"
+            :size="48"
+            class="shrink-0 max-sm:[--provider-icon-size:40px]"
+          />
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-xl leading-tight font-semibold">
+              <h2 class="text-lg leading-tight font-semibold sm:text-xl">
                 {{ providerName }}
               </h2>
               <Button
@@ -126,21 +124,23 @@
                 variant="icon"
               />
             </div>
-            <CardDescription class="mt-2 max-w-3xl leading-relaxed">
+            <CardDescription
+              class="mt-0.5 max-w-3xl leading-snug max-sm:line-clamp-2 sm:mt-2 sm:leading-relaxed"
+            >
               {{ providerManifest.description }}
             </CardDescription>
             <!-- eslint-disable vue/no-v-html -- providerMarkdownToHtml sanitizes with DOMPurify -->
             <div
               v-if="showCodeowners"
               data-testid="provider-codeowners"
-              class="mt-3 text-xs text-muted-foreground [&_a]:text-primary [&_a]:hover:underline"
+              class="mt-3 text-xs text-muted-foreground max-sm:hidden [&_a]:text-primary [&_a]:hover:underline"
               v-html="
                 providerMarkdownToHtml(getAuthorsMarkdown(providerMaintainers))
               "
             ></div>
             <div
               v-if="providerManifest.credits.length"
-              class="text-xs text-muted-foreground [&_a]:text-primary [&_a]:hover:underline"
+              class="text-xs text-muted-foreground max-sm:hidden [&_a]:text-primary [&_a]:hover:underline"
               :class="showCodeowners ? 'mt-1' : 'mt-3'"
               v-html="
                 providerMarkdownToHtml(
@@ -162,8 +162,9 @@
             <MoreVertical class="size-4" />
           </Button>
         </CardHeader>
+        <!-- a phone has no room for these actions, the page menu offers them there -->
         <CardContent
-          class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4"
+          class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4 max-sm:hidden"
         >
           <Button
             v-if="canReconfigure"
@@ -172,6 +173,15 @@
           >
             <Wrench class="size-4" />
             {{ $t("settings.reconfigure") }}
+          </Button>
+          <Button
+            v-if="canCalibrateSendspinSync"
+            data-testid="provider-sendspin-sync-calibrate"
+            variant="outline"
+            @click="openSendspinSyncCalibration"
+          >
+            <AudioLines class="size-4" />
+            {{ $t("providers.sendspin.calibration.open") }}
           </Button>
           <Button
             v-if="documentationUrl"
@@ -186,6 +196,7 @@
             {{ $t("settings.documentation") }}
           </Button>
           <Button
+            v-if="knownIssuesUrl"
             as="a"
             data-testid="provider-known-issues"
             variant="outline"
@@ -213,7 +224,7 @@
       <ProviderSettingsLinks
         :config="config"
         :access-summary="accessSummary(config)"
-        class="mb-4"
+        class="max-md:mb-4 md:mb-6"
         @access="openAccessDialog(config)"
       />
 
@@ -223,8 +234,10 @@
       />
     </div>
 
+    <!-- the form compares against the values it first got, so another provider gets a form of its own -->
     <edit-config
       v-if="config"
+      :key="config.instance_id"
       ref="editConfig"
       :config-entries="allConfigEntries"
       :disabled="!config.enabled"
@@ -235,49 +248,42 @@
     />
 
     <!-- Rename dialog -->
-    <v-dialog v-model="showRenameDialog" max-width="400">
-      <v-card>
-        <v-card-title>{{ $t("settings.provider_name") }}</v-card-title>
-        <v-card-text>
-          <v-text-field
+    <Dialog v-model:open="showRenameDialog">
+      <DialogContent class="sm:max-w-[400px]" :aria-describedby="undefined">
+        <DialogHeader>
+          <DialogTitle>{{ $t("settings.provider_name") }}</DialogTitle>
+        </DialogHeader>
+        <form @submit.prevent="saveRename">
+          <Input
             v-model="editName"
+            :aria-label="$t('settings.provider_name')"
             :placeholder="
               api.getProvider(config?.instance_id ?? '')?.name ||
               api.providerManifests[config?.domain ?? '']?.name
             "
-            variant="outlined"
-            density="comfortable"
-            autofocus
-            clearable
-            @keyup.enter="saveRename"
           />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="showRenameDialog = false">
+        </form>
+        <DialogFooter>
+          <Button variant="outline" @click="showRenameDialog = false">
             {{ $t("close") }}
-          </v-btn>
-          <v-btn
+          </Button>
+          <Button
             data-testid="provider-rename-save"
-            color="primary"
-            variant="flat"
             :loading="renameLoading"
-            :disabled="renameLoading"
             @click="saveRename"
           >
             {{ $t("settings.save") }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-    <v-overlay
-      :model-value="loading || toggleLoading"
-      scrim="true"
-      persistent
-      style="display: flex; align-items: center; justify-content: center"
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    <div
+      v-if="loading || toggleLoading"
+      data-testid="loading-overlay"
+      class="fixed inset-0 z-[2100] flex items-center justify-center bg-black/[0.565]"
     >
-      <v-progress-circular indeterminate size="64" color="primary" />
-    </v-overlay>
+      <Spinner class="text-primary size-16" />
+    </div>
 
     <ProviderAccessDialog
       v-model:open="showAccessDialog"
@@ -298,9 +304,11 @@
 </template>
 
 <script setup lang="ts">
+import { SENDSPIN_DOMAIN } from "@/constants";
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import ProviderAccessDialog from "@/components/settings/providers/ProviderAccessDialog.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import ProviderSettingsLinks from "@/components/settings/providers/ProviderSettingsLinks.vue";
@@ -312,11 +320,20 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { useProviderAccess } from "@/composables/settings/providers/useProviderAccess";
 import { useConfigAction } from "@/composables/useConfigAction";
 import { useEditedProviderName } from "@/composables/useEditedProviderName";
 import { getEventPosition } from "@/composables/useHoldToOpenMenu";
-import { mergeConfigEntries } from "@/helpers/config_entry_ui";
+import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
   getProviderHelpUrl,
   getProviderMaintainers,
@@ -341,17 +358,24 @@ import {
   providerListingRoute,
   providerListRoute,
 } from "@/helpers/settings_sections";
-import { getExternalLinkUrl, providerMarkdownToHtml } from "@/helpers/utils";
+import {
+  getExternalLinkUrl,
+  openLinkInNewTab,
+  providerMarkdownToHtml,
+} from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
+  ConfigEntry,
   ConfigValueType,
   EventType,
   ProviderConfig,
   ProviderStatus,
   ProviderType,
+  Scope,
 } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import {
+  AudioLines,
   BookOpen,
   CircleAlert,
   LifeBuoy,
@@ -359,27 +383,34 @@ import {
   Pencil,
   RotateCw,
   RotateCcw,
+  Toolbox,
   Trash2,
   TriangleAlert,
   Wrench,
 } from "@lucide/vue";
+import { useMediaQuery } from "@vueuse/core";
 import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
+import { authManager } from "@/plugins/auth";
 import AmbientSoundsCustomSounds from "./AmbientSoundsCustomSounds.vue";
 import EditConfig from "./EditConfig.vue";
+
+// Tailwind's max-sm, below which the header card hides its footer
+const FOOTER_HIDDEN_QUERY = "(width < 40rem)";
 
 // global refs
 const router = useRouter();
 const { t } = useI18n();
+const footerHidden = useMediaQuery(FOOTER_HIDDEN_QUERY);
 const config = ref<ProviderConfig>();
 const editConfig = ref<InstanceType<typeof EditConfig>>();
 const loading = ref(false);
 const toggleLoading = ref(false);
 const showRenameDialog = ref(false);
 const renameLoading = ref(false);
-const editName = ref<string | null>(null);
+const editName = ref("");
 const saveErrorOpen = ref(false);
 const saveErrorMessage = ref("");
 const lastSubmitValues = ref<Record<string, ConfigValueType>>();
@@ -452,8 +483,11 @@ const providerStatusClass = computed(() =>
   getProviderStatusBadgeClass(config.value?.status),
 );
 
+// a community provider's issues are with its maintainer, where Get help links to
 const knownIssuesUrl = computed(() =>
-  getProviderSupportIssuesUrl(config.value?.domain ?? ""),
+  isCommunityProvider(providerManifest.value)
+    ? undefined
+    : getProviderSupportIssuesUrl(config.value?.domain ?? ""),
 );
 
 const helpUrl = computed(() =>
@@ -470,6 +504,14 @@ const showCodeowners = computed(() => providerMaintainers.value.length > 0);
 const documentationUrl = computed(() => {
   return getExternalLinkUrl(providerManifest.value?.documentation);
 });
+
+// mirrors the sendspin-sync route guard, so the link is only offered when
+// following it reaches the calibration page
+const canCalibrateSendspinSync = computed(
+  () =>
+    config.value?.domain === SENDSPIN_DOMAIN &&
+    authManager.hasScope(Scope.CONFIG_PLAYERS_WRITE),
+);
 
 // watchers
 // hidden from the form, while it still saves and guards their values; hidden
@@ -503,7 +545,7 @@ watch(
 
 watch(showRenameDialog, (val) => {
   if (val && config.value) {
-    editName.value = config.value.name || null;
+    editName.value = config.value.name || "";
   }
 });
 
@@ -531,6 +573,10 @@ const backToProviders = function () {
   goBack(router, providersRoute());
 };
 
+const openSendspinSyncCalibration = function () {
+  router.push({ name: "sendspin-sync" });
+};
+
 const resetToDefaults = function () {
   editConfig.value?.resetToDefaults();
 };
@@ -550,6 +596,7 @@ const openProviderMenu = function (evt: MouseEvent) {
     icon: markRaw(RotateCcw),
     disabled: !config.value.enabled,
   });
+  if (footerHidden.value) menuItems.unshift(...getFooterMenuItems());
   // a click from the keyboard carries no coordinates, so fall back to the
   // button itself and the menu opens against it rather than in the corner
   const { x, y } = getEventPosition(evt);
@@ -618,6 +665,15 @@ const onReconfigure = function () {
     onFlowEnded: () => {
       void refreshProviderConfig(instanceId);
     },
+  });
+};
+
+const onTroubleshoot = function () {
+  if (!config.value) return;
+  eventbus.emit("setupFlowDialog", {
+    kind: "troubleshoot",
+    instanceId: config.value.instance_id,
+    name: providerName.value,
   });
 };
 
@@ -690,9 +746,9 @@ const onImmediateApply = async function (
     values,
     config.value!.instance_id,
   );
-  for (const [key, entry] of Object.entries(updatedConfig.values)) {
-    config.value!.values[key] = entry;
-  }
+  // a refresh asked before this save landed may answer with the value it replaced
+  configRefreshRequestId++;
+  config.value!.values = mergeStoredEntries(updatedConfig.values);
 };
 
 const { onAction } = useConfigAction({
@@ -707,6 +763,7 @@ const { onAction } = useConfigAction({
       config.value!.instance_id,
     ),
   answeredBy: () => config.value!.domain,
+  pageInstance: () => config.value!.instance_id,
 });
 
 const getAuthorsMarkdown = function (authors: string[]) {
@@ -789,16 +846,53 @@ async function refreshProviderConfig(instanceId: string) {
       config.value.enabled = updatedConfig.enabled;
       config.value.status = updatedConfig.status;
       config.value.last_error = updatedConfig.last_error;
-      config.value.values = mergeConfigEntries(
-        config.value.values,
-        updatedConfig.values,
-      );
+      config.value.values = mergeStoredEntries(updatedConfig.values);
     }
   } catch (err) {
     if (requestId === configRefreshRequestId) {
       toast.error(String(err));
     }
   }
+}
+
+// the edits that wait for a save stay; without a form there are none
+function mergeStoredEntries(stored: Record<string, ConfigEntry>) {
+  return editConfig.value?.mergeStoredEntries(stored) ?? stored;
+}
+
+// the actions of the header card's footer, for the page menu while it is hidden
+function getFooterMenuItems(): ContextMenuItem[] {
+  return [
+    {
+      label: "settings.reconfigure",
+      action: onReconfigure,
+      icon: markRaw(Wrench),
+      hide: !canReconfigure.value,
+    },
+    {
+      label: "providers.sendspin.calibration.open",
+      action: openSendspinSyncCalibration,
+      icon: markRaw(AudioLines),
+      hide: !canCalibrateSendspinSync.value,
+    },
+    {
+      label: "settings.documentation",
+      action: () => openLinkInNewTab(documentationUrl.value ?? ""),
+      icon: markRaw(BookOpen),
+      hide: !documentationUrl.value,
+    },
+    {
+      label: "settings.known_issues",
+      action: () => openLinkInNewTab(knownIssuesUrl.value ?? ""),
+      icon: markRaw(CircleAlert),
+      hide: !knownIssuesUrl.value,
+    },
+    {
+      label: "settings.provider_get_help",
+      action: () => openLinkInNewTab(helpUrl.value),
+      icon: markRaw(LifeBuoy),
+    },
+  ];
 }
 
 function getProviderStatusBadgeClass(status?: ProviderStatus | null) {
@@ -823,16 +917,3 @@ function isCurrentProvider(instanceId: string) {
   );
 }
 </script>
-
-<style scoped>
-.edit-provider {
-  padding: 16px;
-}
-
-.disabled-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-</style>

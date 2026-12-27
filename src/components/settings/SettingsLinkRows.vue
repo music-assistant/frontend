@@ -11,7 +11,7 @@
       :key="row.key"
       v-bind="rowAttrs(row, controlled)"
       :data-testid="`${testIdPrefix}-link-${row.key}`"
-      class="flex w-full items-center gap-4 border-b px-6 py-4 text-left no-underline last:border-b-0"
+      class="group/row flex w-full items-center gap-4 border-b px-6 py-4 text-left no-underline last:border-b-0"
       :class="{
         'hover:bg-accent/50 focus-visible:ring-ring transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none':
           !controlled && (row.to || row.action),

@@ -37,7 +37,7 @@
         class="rows-loading h-1 w-full"
       />
 
-      <div class="overview-container">
+      <div class="py-4">
         <EditorialShelf
           v-for="row in displayRows"
           :key="row.title"
@@ -74,16 +74,17 @@
           :show-count="false"
           :allow-collapse="true"
           :show-favorites-only-filter="true"
+          :show-album-artists-only-filter="rowId === 'artists'"
           :show-track-number="rowId !== 'tracks'"
           :hide-on-empty="true"
           :forced-view-mode="itemsViewMode"
           :hide-actions-by-default="wasCompact"
         >
           <template #title>
-            <span>{{ $t(rowId) }}</span>
+            <span class="min-w-0 truncate">{{ $t(rowId) }}</span>
             <SquareArrowRightEnter
               :size="18"
-              class="navigate-icon"
+              class="navigate-icon shrink-0"
               :aria-label="$t('tooltip.view_all', { name: $t(rowId) })"
               @click.stop="navigateTo(rowId)"
             />
@@ -102,18 +103,21 @@
       :subtitle="$t('edit_rows_subtitle_genre')"
     />
 
-    <GenreAliasManager
-      v-if="itemDetails && canManageLibrary"
-      :genre="itemDetails"
-      :existing-genre-names="existingGenreNames"
-      @reload="loadItemDetails"
-    />
+    <DetailAdminCard v-if="itemDetails && canManageLibrary">
+      <GenreAliasManager
+        :genre="itemDetails"
+        :existing-genre-names="existingGenreNames"
+        @reload="loadItemDetails"
+      />
+    </DetailAdminCard>
+    <br />
   </section>
 </template>
 
 <script setup lang="ts">
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import EditorialShelf from "@/components/discover/EditorialShelf.vue";
+import DetailAdminCard from "@/components/details/DetailAdminCard.vue";
 import DetailTextRow from "@/components/details/DetailTextRow.vue";
 import RowsEditor from "@/components/details/RowsEditor.vue";
 import GenreAliasManager from "@/components/genre/GenreAliasManager.vue";
@@ -351,7 +355,7 @@ const loadGenreArtists = async (params: LoadDataParams) => {
     params.offset,
     params.sortField,
     params.sortDirection,
-    undefined,
+    params.albumArtistsFilter,
     params.provider?.length ? params.provider : undefined,
     genreId(),
     undefined,
@@ -488,14 +492,6 @@ useDetailItemUpdates(itemDetails);
 }
 .overview-row__nav:hover {
   opacity: 1;
-}
-
-.overview-container {
-  padding: 16px 10px 16px 10px;
-}
-
-.overview-container :deep(.ed-shelf) {
-  --ed-gutter: 16px;
 }
 
 .navigate-icon {

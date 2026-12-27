@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isRecommendationRowVisible,
+  isStatisticsRowVisible,
   rowIdsNeedingItems,
   type RecommendationRowState,
 } from "@/components/discover/utils/rowItems";
@@ -62,5 +63,31 @@ describe("isRecommendationRowVisible", () => {
   it("keeps a shown row with an active filter visible even if it resolves to no items", () => {
     const row = { id: "a", hidden: false };
     expect(isRecommendationRowVisible(row, [], false, true)).toBe(true);
+  });
+});
+
+describe("isStatisticsRowVisible", () => {
+  it.each<[string, boolean, boolean | undefined, boolean, boolean]>([
+    ["shows a hidden row in edit mode", true, false, true, true],
+    ["never shows a hidden row in normal mode", true, true, false, false],
+    [
+      "shows a shown row while plays are unknown",
+      false,
+      undefined,
+      false,
+      true,
+    ],
+    [
+      "hides a shown row once known to have no plays",
+      false,
+      false,
+      false,
+      false,
+    ],
+    ["shows a shown row with plays", false, true, false, true],
+  ])("%s", (_name, hidden, hasPlays, editMode, expected) => {
+    expect(
+      isStatisticsRowVisible({ id: "statistics", hidden }, hasPlays, editMode),
+    ).toBe(expected);
   });
 });

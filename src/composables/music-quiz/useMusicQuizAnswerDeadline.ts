@@ -8,6 +8,9 @@ import {
   type MaybeRefOrGetter,
 } from "vue";
 
+/** Share of the answer time left below which a countdown turns urgent. */
+export const MUSIC_QUIZ_URGENT_FRACTION = 0.25;
+
 export interface MusicQuizAnswerDeadlineOptions {
   active: MaybeRefOrGetter<boolean>;
   deadline: MaybeRefOrGetter<number | null | undefined>;

@@ -4,6 +4,7 @@ import {
   ProviderSharing,
   UserRole,
 } from "@/plugins/api/interfaces";
+import { SMART_PLAYLIST_PROVIDER_DOMAIN } from "@/components/smart_playlist/constants";
 import { describe, expect, it } from "vitest";
 import { playlist } from "../../tests/fixtures/playlist";
 import { providerMapping } from "../../tests/fixtures/providerMapping";
@@ -11,6 +12,7 @@ import { track } from "../../tests/fixtures/track";
 import { user } from "../../tests/fixtures/user";
 import {
   canAddToPlaylist,
+  canEditPlaylistContents,
   canEditPlaylistItems,
   canManagePlaylist,
   canReorderPlaylistItems,
@@ -44,6 +46,23 @@ const spotifyPlaylist = (overrides = {}) =>
     provider_mappings: [providerMapping({ provider_domain: "spotify" })],
     ...overrides,
   });
+
+const smartPlaylist = (overrides = {}) =>
+  playlist({
+    is_editable: true,
+    is_dynamic: true,
+    provider_mappings: [
+      providerMapping({ provider_domain: SMART_PLAYLIST_PROVIDER_DOMAIN }),
+    ],
+    ...overrides,
+  });
+
+// a summary from a library listing leaves out the access key without a record
+const summaryWithoutRecord = () => {
+  const item = spotifyPlaylist();
+  delete item.access;
+  return item;
+};
 
 describe("getPlaylistSharingHintTranslationKey", () => {
   it.each(Object.values(ProviderSharing))(
@@ -97,6 +116,10 @@ describe("isMusicAssistantPlaylist", () => {
   it("is false for a playlist of a music source", () => {
     expect(isMusicAssistantPlaylist(spotifyPlaylist())).toBe(false);
   });
+
+  it("is true for a smart playlist", () => {
+    expect(isMusicAssistantPlaylist(smartPlaylist())).toBe(true);
+  });
 });
 
 describe("canSharePlaylist", () => {
@@ -118,6 +141,24 @@ describe("canSharePlaylist", () => {
 
   it("does not share a playlist of a music source", () => {
     expect(canSharePlaylist(spotifyPlaylist(), member, true)).toBe(false);
+  });
+
+  it("lets the owner share its own smart playlist", () => {
+    const item = smartPlaylist({ access: access() });
+
+    expect(canSharePlaylist(item, owner, false)).toBe(true);
+  });
+
+  it("only shares the library playlist, which holds the access record", () => {
+    const item = smartPlaylist({ provider: SMART_PLAYLIST_PROVIDER_DOMAIN });
+
+    expect(canSharePlaylist(item, owner, true)).toBe(false);
+  });
+
+  it("does not let another member share a smart playlist", () => {
+    const item = smartPlaylist({ access: access() });
+
+    expect(canSharePlaylist(item, member, false)).toBe(false);
   });
 });
 
@@ -141,11 +182,21 @@ describe("canManagePlaylist", () => {
     expect(canManagePlaylist(item, member, false)).toBe(false);
     expect(canManagePlaylist(item, undefined, false)).toBe(false);
   });
+
+  it("lets everyone manage a playlist whose summary leaves out the record", () => {
+    expect(canManagePlaylist(summaryWithoutRecord(), member, false)).toBe(true);
+  });
 });
 
 describe("canEditPlaylistItems", () => {
   it("lets everyone edit a playlist without a record", () => {
     expect(canEditPlaylistItems(maPlaylist(), guest, false)).toBe(true);
+  });
+
+  it("lets everyone edit a playlist whose summary leaves out the record", () => {
+    expect(canEditPlaylistItems(summaryWithoutRecord(), member, false)).toBe(
+      true,
+    );
   });
 
   it("never edits a playlist that is not editable", () => {
@@ -196,6 +247,33 @@ describe("canEditPlaylistItems", () => {
     });
 
     expect(canEditPlaylistItems(item, member, false)).toBe(false);
+  });
+});
+
+describe("canEditPlaylistContents", () => {
+  it("lets a member a smart playlist is shared with change it only while collaborative", () => {
+    const shared = access({ sharing: ProviderSharing.MEMBERS });
+    const collaborative = access({
+      sharing: ProviderSharing.MEMBERS,
+      collaborative: true,
+    });
+
+    expect(
+      canEditPlaylistContents(smartPlaylist({ access: shared }), member, false),
+    ).toBe(false);
+    expect(
+      canEditPlaylistContents(
+        smartPlaylist({ access: collaborative }),
+        member,
+        false,
+      ),
+    ).toBe(true);
+  });
+
+  it("does not depend on the playlist taking items", () => {
+    expect(
+      canEditPlaylistContents(maPlaylist({ is_editable: false }), owner, false),
+    ).toBe(true);
   });
 });
 

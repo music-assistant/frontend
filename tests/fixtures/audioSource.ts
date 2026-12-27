@@ -23,6 +23,7 @@ export function audioSource(overrides: Partial<AudioSource> = {}): AudioSource {
     can_next_previous: false,
     exclusive: false,
     allow_external_trigger: false,
+    owner_player_id: null,
     ...overrides,
   });
 }

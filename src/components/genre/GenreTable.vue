@@ -38,7 +38,6 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-const emit = defineEmits<{ "data-changed": [] }>();
 
 const router = useRouter();
 const { t } = useI18n();
@@ -204,7 +203,6 @@ const restoreGenre = async (exclusion: Genre) => {
     allGenres.value = [...allGenres.value, restored].sort((a, b) =>
       (a.sort_name ?? a.name).localeCompare(b.sort_name ?? b.name),
     );
-    emit("data-changed");
     scheduleGenreScan();
   } finally {
     restorePendingId.value = null;
@@ -219,7 +217,6 @@ const scheduleTableReload = () => {
   tableReloadTimer = setTimeout(async () => {
     tableReloadTimer = null;
     await loadData();
-    emit("data-changed");
   }, 1500);
 };
 

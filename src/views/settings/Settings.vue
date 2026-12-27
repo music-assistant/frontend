@@ -29,7 +29,7 @@
       class="mx-auto max-w-(--settings-column-width)"
       data-testid="settings-column"
     >
-      <div v-if="isOverview" class="p-5 max-md:px-3 max-md:py-4">
+      <div v-if="isOverview" class="p-6 max-md:px-3 max-md:py-4">
         <SettingsOverview
           :sections="settingsSections"
           :view-mode="settingsViewMode"
@@ -66,11 +66,13 @@ import { Separator } from "@/components/ui/separator";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
 import { provideSettingsPageBack } from "@/composables/useSettingsPageBack";
 import { provideSettingsPageMenu } from "@/composables/useSettingsPageMenu";
+import { provideSettingsPageTitle } from "@/composables/useSettingsPageTitle";
 import { useOnboarding } from "@/composables/useOnboarding";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { hasOnboardingTrack, isAdminTrack } from "@/helpers/onboarding_access";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
 import { coreModuleName } from "@/helpers/core_modules";
+import { SENDSPIN_DOMAIN } from "@/constants";
 import { providerListType } from "@/helpers/settings_pages";
 import {
   availableSettingsSections,
@@ -104,6 +106,9 @@ provideSettingsPageMenu();
 
 // the page on screen may handle back itself, such as closing a panel first
 const pageBack = provideSettingsPageBack();
+
+// a page whose title follows what it shows publishes it for its crumb
+const pageTitle = provideSettingsPageTitle();
 
 const settingsViewMode = ref<"list" | "card">("card");
 const savedSettingsViewMode = getPreference<"list" | "card">(
@@ -300,14 +305,32 @@ const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
         },
       ];
     })
-    .with("addgroup", () => [
-      ...pageCrumbs("players"),
-      { title: t("settings.add_group_player"), disabled: true },
-    ])
+    .with("sendspin-sync", () => {
+      const instanceId =
+        Object.values(api.providers).find(
+          (provider) => provider.domain === SENDSPIN_DOMAIN,
+        )?.instance_id ?? SENDSPIN_DOMAIN;
+      return [
+        ...pageCrumbs(providerPageOf(instanceId)),
+        {
+          title: api.getProviderName(instanceId),
+          disabled: false,
+          to: { name: "editprovider", params: { instanceId } },
+        },
+        {
+          title: t("providers.sendspin.calibration.title"),
+          disabled: true,
+        },
+      ];
+    })
     .with(
       "editplayer",
       "editplayerdsp",
+      "playerroomcorrection",
+      "adjustplayersound",
       "editplayeroptions",
+      "editplayeroutputs",
+      "editplayercontrols",
       "editqueue",
       () => {
         // a queue is identified by the player id of the player owning it
@@ -327,9 +350,30 @@ const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
         const section = match(name)
           .with("editplayerdsp", () => t("settings.category.dsp"))
           .with("editplayeroptions", () => t("settings.category.options"))
+          .with("editplayeroutputs", () =>
+            t("settings.category.protocol_settings"),
+          )
+          .with("editplayercontrols", () =>
+            t("settings.category.player_controls"),
+          )
           .with("editqueue", () => t("settings.playback.title"))
+          .with("playerroomcorrection", () => t("room_correction.title"))
           .otherwise(() => undefined);
-        if (section) items.push({ title: section, disabled: true });
+        if (name === "adjustplayersound") {
+          items.push(
+            {
+              title: t("room_correction.title"),
+              disabled: false,
+              to: { name: "playerroomcorrection", params: { playerId } },
+            },
+            {
+              title: pageTitle.value || t("room_correction.adjust_sound"),
+              disabled: true,
+            },
+          );
+        } else if (section) {
+          items.push({ title: section, disabled: true });
+        }
         return items;
       },
     )

@@ -87,7 +87,7 @@ export function useHomeAssistantConnection() {
     onFlowEnded?: SetupFlowEndedCallback,
   ) {
     const manifest = api.providerManifests[domain];
-    if (manifest) startAddProvider(manifest, undefined, onFlowEnded);
+    if (manifest) void startAddProvider(manifest, undefined, onFlowEnded);
   };
 
   void load();

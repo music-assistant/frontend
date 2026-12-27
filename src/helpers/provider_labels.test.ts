@@ -1,9 +1,15 @@
-import { ProviderOffering, ProviderType } from "@/plugins/api/interfaces";
+import {
+  ProviderFeature,
+  ProviderOffering,
+  ProviderType,
+} from "@/plugins/api/interfaces";
 import { describe, expect, it } from "vitest";
+import { providerInstance } from "../../tests/fixtures/providerInstance";
 import { providerManifest } from "../../tests/fixtures/providerManifest";
 import {
   getFilterLabels,
   getProviderLabels,
+  getShownLabels,
   isProviderLabel,
 } from "./provider_labels";
 
@@ -16,6 +22,18 @@ describe("what a provider offers", () => {
         }),
       ),
     ).toEqual(["library", "podcasts"]);
+  });
+
+  it("labels a music source that is set up with what it really offers", () => {
+    const manifest = providerManifest({
+      provides: [ProviderOffering.TRACK, ProviderOffering.PODCAST],
+    });
+    const provider = providerInstance({
+      is_streaming_provider: false,
+      supported_features: [ProviderFeature.LIBRARY_PODCASTS],
+    });
+
+    expect(getProviderLabels(manifest, provider)).toEqual(["podcasts"]);
   });
 
   it("labels a plugin playing audio into Music Assistant as a live source", () => {
@@ -56,6 +74,17 @@ describe("what a provider offers", () => {
 
   it("gives no labels without a manifest", () => {
     expect(getProviderLabels(undefined)).toEqual([]);
+  });
+});
+
+describe("the labels shown for a provider", () => {
+  it("are its labels in their order", () => {
+    expect(getShownLabels(["library", "radio"])).toEqual(["library", "radio"]);
+  });
+
+  it("leave out other, which says nothing about a plugin", () => {
+    expect(getShownLabels(["ai", "other"])).toEqual(["ai"]);
+    expect(getShownLabels(["other"])).toEqual([]);
   });
 });
 

@@ -7,6 +7,7 @@
     "add_queue": "Add to Queue",
     "add_queue_to_playlist": "Add queue to playlist...",
     "add_url_item": "Add item from URL",
+    "add_podcast_url": "Add podcast by URL",
     "album": "Album",
     "album_tracks": "Album tracks",
     "album_type": {
@@ -80,7 +81,25 @@
     "no_content": "No items found.",
     "no_content_filter": "No items found for the current filter\/search conditions.",
     "no_content_filter_hint": "Try a different search or change the filters.",
+    "discover_row_empty_hidden": "Nothing here yet, so this row is hidden on Discover until it has items.",
+    "library_empty": {
+        "title": "Nothing here yet",
+        "no_source": "Add a music source that offers {0} to get started.",
+        "no_source_member": "Ask an administrator to add a music source that offers {0}.",
+        "has_source": "Items you add to your library show up here. Browse or search your music sources to find them.",
+        "syncing_title": "Your library is syncing",
+        "syncing": "Items from {0} show up here once the sync is done.",
+        "find_sources": "Find music sources",
+        "browse_source": "Browse {0}",
+        "hide_from_menu": "Don't use this? Hide it from the menu",
+        "hide_title": "Hide {0} from the menu?",
+        "hide_description": "You can always show it again by editing the menu.",
+        "hide_confirm": "Hide",
+        "hide_success": "{0} is hidden from the menu",
+        "hide_failed": "Could not hide {0} from the menu"
+    },
     "no_player": "No player selected",
+    "nothing_playing": "Nothing playing",
     "off": "Off",
     "on": "On",
     "other_episodes": "Other episodes",
@@ -114,6 +133,9 @@
         "stereo": "Stereo pair",
         "speaker_with_subwoofer": "Speaker with subwoofer",
         "stereo_with_subwoofer": "Stereo pair with subwoofer"
+    },
+    "player_channel_layout": {
+        "stereo_with_subwoofer": "Stereo with subwoofer"
     },
     "players": "Players",
     "players_need_setup": "A new device was discovered that needs to be set up | {count} new devices were discovered that need to be set up",
@@ -155,16 +177,30 @@
     "search": "Search",
     "settings": {
         "add_new": "Add new",
-        "configure": "Configure",
         "delete": "Delete",
         "disable": "Disable",
         "documentation": "Documentation",
         "enable": "Enable",
         "enable_player": "Enable this player",
-        "invalid_input": "The input is invalid",
+        "hide_in_ui": "Hide in the user interface",
+        "show_in_ui": "Show in the user interface",
+        "action_cannot_be_undone": "This cannot be undone.",
+        "clear_value": "Clear {0}",
+        "remove_value": "Remove {0}",
+        "show_password": "Show password",
+        "hide_password": "Hide password",
         "metadataproviders": "Metadata sources",
         "player_disabled": "This player is disabled",
+        "player_hidden": "This player is hidden in the user interface",
         "player_name": "Custom player name",
+        "player_details": {
+            "id": "Player ID",
+            "ip_address": "IP address",
+            "mac_address": "MAC address",
+            "copy": "Copy {0}",
+            "copied": "{0} copied",
+            "copy_failed": "Couldn't copy {0}"
+        },
         "player_not_available": "This player is not (yet) available",
         "player_option_error": "Error while setting player option: {key} {value}",
         "server_logs_load_failed": "Failed to load server logs",
@@ -224,6 +260,8 @@
         "unsupported_install_title": "Unsupported installation",
         "unsupported_install_description": "This server is not installed through one of the {0}. Some features may not work as expected, and issues reported from it may be closed without support.",
         "unsupported_install_link": "supported installation methods",
+        "unsupported_cpu_title": "Unsupported CPU",
+        "unsupported_cpu_description": "The CPU of this server is too old for Music Assistant 2.12 and later, which need x86-64-v2 support. If the server runs in a virtual machine (for example on Proxmox), change the CPU type of the virtual machine to 'host' or to 'x86-64-v2' or newer. On a physical machine, the hardware needs to be replaced before updating to 2.12.",
         "artists_in_library": "Artists in library",
         "albums_in_library": "Albums in library",
         "tracks_in_library": "Tracks in library",
@@ -231,9 +269,23 @@
         "radio_in_library": "Radio in library",
         "download_log": "Download logfile",
         "add_group_player": "Add group player",
+        "add_group": {
+            "title": "Add a group",
+            "kind": "Kind of group",
+            "name": "Name",
+            "name_required": "Give the group a name",
+            "members": "Speakers in this group",
+            "members_required": "Pick at least one speaker, or let speakers join and leave the group",
+            "no_speakers": "No speaker can join this kind of group. A speaker shows up here while it is switched on and connected.",
+            "missing_speaker": "Missing a speaker? One that plays in another group is not always listed. Ungroup your speakers and it shows up here.",
+            "dynamic": "Let speakers join and leave",
+            "dynamic_description": "Speakers can join or leave the group while it plays, as when you group them by hand. The group keeps its own queue.",
+            "created": "{0} created",
+            "failed": "The group could not be created"
+        },
         "group_members": "Group members",
         "default": "default",
-        "provider_depends_on_confirm": "Before you can set up {0}, you need to have {1} configured, do you want to do that now?",
+        "provider_needs": "Needs {0}",
         "theme": {
             "label": "Theme",
             "automatic": "Automatic",
@@ -281,18 +333,27 @@
                 "bg_BG": "Bulgarian"
             }
         },
-        "dynamic_members": {
-            "label": "Dynamic group members",
-            "description": "Allow members to (temporarily) join\/leave the group dynamically, so the group more or less behaves the same as manually syncing players together, with the main difference being that the group player will hold the queue."
-        },
         "dsp": {
-            "configure_on": "Configuring DSP on: {name}",
-            "disabled_message": "DSP is currently disabled. Enable it using the switch above",
-            "input": "Input",
-            "output": "Output",
+            "enable": "Enable DSP",
+            "applying": "Applying",
+            "loudness": {
+                "reference_volume": "Full sound at this volume and louder",
+                "automatic": "Set automatically",
+                "use_current": "Use current volume",
+                "now": "Loudness adds {bass} dB of bass now.",
+                "now_none": "Loudness adds no bass now.",
+                "no_volume": "This speaker does not report its volume, so loudness adds no bass.",
+                "help": "Bass is lifted when you listen below this volume. With loudness on, your music plays quieter. That leaves room for the added bass. Turn the volume up if you like."
+            },
+            "disabled_message": "DSP is off, so these filters are not applied. Turn on \"Enable DSP\" above to use them.",
+            "multi_channel_skipped": "This filter is skipped while the player plays in 5.1 or 7.1.",
+            "multi_channel_set_skipped": "This filter is skipped on this player. It only works on a player with one or two main speakers.",
+            "multi_channel_only": "This filter only plays while the player plays in 5.1 or 7.1.",
+            "reset_confirm": "This replaces your filters with the default ones and turns DSP off.",
             "filter": {
                 "add": "Add Filter",
-                "type": "Filter Type"
+                "type": "Filter Type",
+                "already_added": "{0} (already added)"
             },
             "move_up": "Move Up",
             "move_down": "Move Down",
@@ -312,12 +373,13 @@
                     "notch": "Notch"
                 },
                 "import_apo": "Import APO\/REW Preset",
+                "import_apo_empty": "This file has no equalizer bands or preamp to import",
                 "export_apo": "Export APO Preset",
                 "preamp": "Preamp",
                 "add_band_channel": "Add Band ({channel} only)",
                 "band_channel": "Band {index} ({channel} only)",
                 "show_multichannel_controls": "Enable Multi-Channel controls",
-                "edited_channel": "Plot the EQs response for this channel(s)",
+                "edited_channel": "Show the EQ response for this channel",
                 "channel": "This band will be applied to",
                 "per_channel_preamp": "Additional preamp gain for {channel}",
                 "disable_multichannel_controls": "Disable Multi-Channel controls",
@@ -346,21 +408,28 @@
                 "convolution": "Convolution",
                 "safety_limiter": "Safety Limiter",
                 "compressor": "Compressor",
-                "high_low_pass": "High\/Low-pass"
+                "high_low_pass": "High\/Low-pass",
+                "loudness": "Loudness",
+                "speaker_distance": "Speaker distance"
             },
             "channels": {
                 "ALL": "All",
-                "FL": "Left",
-                "FR": "Right"
+                "unknown": "Unknown speaker"
             },
             "channels_compact": {
                 "FL": "L",
-                "FR": "R"
+                "FR": "R",
+                "FC": "C",
+                "LFE": "LFE",
+                "SL": "SL",
+                "SR": "SR",
+                "BL": "RL",
+                "BR": "RR"
             },
             "presets": {
-                "load": "Load DSP Preset",
+                "load": "Load DSP preset",
                 "empty_warning": "No DSP presets available",
-                "save": "Save DSP Preset",
+                "save": "Save DSP preset",
                 "name": "Preset Name",
                 "name_placeholder": "My new preset",
                 "remove_confirm": "Are you sure you want to remove this DSP preset?",
@@ -376,8 +445,6 @@
                 "concert_pitch_432": "A = 432 Hz",
                 "concert_pitch_432_hint": "Set the concert pitch so A is tuned to 432 Hz"
             },
-            "input_gain_help": "Sets the level going into the pipeline. Lower it to leave headroom for filters that boost.",
-            "output_gain_help": "Adjusts the level leaving the pipeline, after every filter has been applied. Player volume is applied later.",
             "gain": {
                 "help": "Raises or lowers the level of everything passing through this point in the pipeline."
             },
@@ -402,8 +469,11 @@
                 }
             },
             "convolution": {
-                "help": "Convolution applies a recorded impulse response to the audio — used for room or speaker correction and headphone simulation. Gain should be negative or zero, as an impulse response changes overall loudness.",
+                "help": "Reshapes the sound using a recorded impulse response, for example to correct a room or speaker, or to simulate headphones. Keep the gain at zero or lower, because an impulse response can make the sound louder.",
                 "impulse_response": "Impulse Response",
+                "stereo_stream": "Impulse response for stereo streams",
+                "stereo_stream_help": "Used while the player plays in stereo, for example after you set its output channel mode back to stereo.",
+                "speaker_responses": "Impulse response per speaker",
                 "none": "None selected",
                 "missing": "Unavailable impulse response",
                 "manage_irs": "Manage IR Files",
@@ -462,17 +532,14 @@
                     "12": "Gentle",
                     "24": "Medium",
                     "48": "Steep"
-                }
+                },
+                "channel": "This filter will be applied to",
+                "channel_lfe_help": "On a 5.1 or 7.1 stream, All leaves the subwoofer channel alone. To filter that channel, pick Subwoofer."
+            },
+            "speaker_distance": {
+                "help": "Enter how far each speaker is from where you listen. The nearer speakers are then delayed, so the sound of every speaker reaches you at the same moment. A speaker left at 0 is not delayed."
             }
         },
-        "dsp_note_multi_device_group": {
-            "label": "You can configure the DSP for each player individually."
-        },
-        "dsp_note_multi_device_group_unsupported": {
-            "label": "This group type does not support DSP when playing to multiple devices."
-        },
-        "add_group_player_desc_universal": "By creating a Universal Player Group, you can group players from different ecosystems together. \nThis will distribute the same audio to all member players (but not in sync).",
-        "playerprovider": "Player support",
         "providers_total": "{count} total | {count} total",
         "providers_active": "{count} active | {count} active",
         "stage": {
@@ -488,7 +555,7 @@
         },
         "force_mobile_layout": {
             "label": "Force mobile layout",
-            "description": "Force the mobile layout (with the menu-navigation at the bottom), even on larger screens."
+            "description": "Use the mobile layout, with the navigation menu at the bottom, even on larger screens."
         },
         "players_description": "Your players, lights, screens and audio inputs, and how they play",
         "music": "Music",
@@ -498,6 +565,8 @@
         "users_description": "Manage user accounts, roles, and permissions",
         "system_description": "The network, storage, Home Assistant, background tasks and diagnostics of the server",
         "system": "System",
+        "troubleshoot": "Troubleshoot",
+        "troubleshoot_description": "Get help with a player, music source or plugin that does not work as it should",
         "network": {
             "title": "Network",
             "description": "Remote access, addresses, ports and discovery",
@@ -532,6 +601,32 @@
             "remote_access_without_ha_cloud": "Without Home Assistant Link",
       "remote_access_details": "Remote ID and QR code"
         },
+        "sign_in_methods": {
+            "title": "Sign-in methods",
+            "description": "The ways to sign in to Music Assistant besides a username and password",
+            "add": "Add a sign-in method",
+            "empty_title": "No other sign-in methods yet",
+            "empty": "Add an identity provider, such as Authelia or Google, so people can sign in with an account they already have.",
+            "empty_nothing_to_add": "This server has no sign-in method to add.",
+            "policy": {
+                "title": "Signing in",
+                "description": "How everyone signs in to this server",
+                "allow_password": "Allow signing in with a username and password",
+                "allow_password_description": "When this is off, people sign in with one of the sign-in methods below. Administrators can always use their password.",
+                "link_admin_first": "You can turn this off once an administrator has linked one of the sign-in methods to their account, in their profile under Security.",
+                "open_security": "Open your security settings",
+                "not_in_force": "Signing in with a password is allowed again for now, because no administrator can sign in with another method.",
+                "confirm_title": "Turn off signing in with a password?",
+                "confirm_message": "People who only have a password can no longer sign in. Apps that only know a username and password, such as the Apple TV app and older versions of the mobile app, only let administrators sign in.",
+                "confirm": "Turn off",
+                "auto_launch": "Open a sign-in method automatically",
+                "auto_launch_description": "The login page goes straight to this sign-in method.",
+                "auto_launch_none": "None",
+                "auto_launch_unavailable": "Not available right now",
+                "login_page_description": "This address always shows the login page, for example to sign in with a password.",
+                "copy_login_page": "Copy the address of the login page"
+            }
+        },
         "ai": {
             "title": "AI",
             "description": "The AI engines Music Assistant uses, what uses them and access for AI assistants",
@@ -562,7 +657,11 @@
         },
         "playback": {
             "title": "Playback",
-            "description": "Crossfade, volume normalization, autoplay and what happens when you press play"
+            "description": "Crossfade, volume normalization, smart shuffle and autoplay"
+        },
+        "play_and_queue": {
+            "title": "Play & queue",
+            "description": "What playing an item puts in the queue"
         },
         "library": {
             "title": "Library settings",
@@ -611,7 +710,7 @@
         "remote_access": "Remote Access",
         "remote_access_description": "Securely access Music Assistant from anywhere",
         "remote_access_explanation_intro": "Remote Access allows you to securely connect to your Music Assistant server from anywhere in the world.",
-        "remote_access_explanation_ha_cloud": "For the best experience and reliability, a Home Assistant Link subscription is required.",
+        "remote_access_explanation_ha_cloud": "Works without a subscription too. A Home Assistant Link subscription makes it more reliable.",
         "remote_access_feature_webrtc": "Based on WebRTC technology for peer-to-peer connections",
         "remote_access_feature_encrypted": "End-to-end encrypted - your data stays private",
         "remote_access_feature_no_port_forwarding": "No port forwarding or VPN required",
@@ -649,7 +748,6 @@
         "view_players": "View players",
         "players_total": "{count} total player | {count} total players",
         "api_docs": "API Documentation",
-        "no_group_providers": "The player support you added cannot create groups",
         "provider_codeowners": "Contributed\/maintained by",
         "provider_credits": "Made possible by",
         "provider_community": "Community",
@@ -659,8 +757,10 @@
         "category": {
             "web_player": "Web Player",
             "volume_control": "Volume control",
-            "protocol_settings": "Output Protocol(s)",
+            "protocol_settings": "Output protocols",
+            "group_members": "Group members",
             "options": "Player options",
+            "player_controls": "Player controls",
             "preferences": "Preferences",
             "display_settings": "Display",
             "dsp": "DSP",
@@ -683,19 +783,20 @@
         },
         "enable_browser_controls": {
             "label": "Browser media controls",
-            "description": "Expose Music Assistant playback to browser and operating-system media controls, such as media keys and lock-screen controls. Device events such as phone calls, sleep, or closing a laptop lid may pause the controlled player.",
+            "description": "Lets the media keys and lock-screen controls of your device control Music Assistant. The player may pause when the device sleeps or gets a call.",
             "options": {
                 "active_player": "Any actively selected player",
                 "web_player": "Built-in web player only",
                 "disabled": "Disabled"
             },
             "option_descriptions": {
-                "active_player": "Control the player currently selected in Music Assistant, including speakers elsewhere in your home.",
-                "web_player": "Control only audio played by the built-in web player on this device.",
-                "disabled": "Do not expose Music Assistant playback to browser or operating-system controls."
+                "active_player": "Controls the player you have selected in Music Assistant, including speakers elsewhere in your home.",
+                "web_player": "Controls only the built-in web player on this device.",
+                "disabled": "Media keys and lock-screen controls don't control Music Assistant."
             }
         },
         "settings_saved": "Settings saved successfully",
+        "settings_save_failed_for": "Couldn't save the settings of {0}",
         "settings_load_failed": "Couldn't load these settings",
         "protocol_no_settings": "This output protocol does not have any additional configuration",
         "protocol_no_settings_with_advanced": "No settings visible. Enable advanced settings to see more configuration options.",
@@ -703,7 +804,7 @@
         "advanced": "Advanced",
         "mobile_sidebar_side": {
             "label": "Mobile sidebar side",
-            "description": "Which side the navigation menu (sheet) opens from on mobile. Default is left.",
+            "description": "Which side the navigation menu opens from on mobile. The default is left.",
             "options": {
                 "left": "Left",
                 "right": "Right"
@@ -725,19 +826,22 @@
             "label": "Volume haptic feedback",
             "description": "Vibrate while adjusting the volume slider. Touch devices with a vibration motor only."
         },
-        "add_group_player_desc_sync": "Create a permanent SyncGroup with players that are sync-compatible. When you play to this Player Group, the member players will be automatically synchronized.",
         "genre_management": "Genre management",
         "genre_management_description": "Manage default genres and restore genre defaults",
         "restore_missing_defaults": "Restore Missing Defaults",
         "restore_missing_defaults_description": "Adds any missing default genres without affecting your existing genres or custom mappings.",
         "full_restore_genres": "Full Restore (Reset All)",
         "full_restore_genres_description": "Deletes all genres and aliases, recreates the defaults, and remaps all existing media items. Use with caution!",
+        "full_restore_genres_as_is_description": "Deletes all genres and aliases and rebuilds the genres from the genre tags of your media items, without adding the default genres. Use with caution!",
+        "genre_tags_as_is_notice": "Genres are kept exactly as tagged, so aliases, merging genres and restoring missing defaults are unavailable.",
         "confirm_restore_defaults": "Restore missing default genres? This will add any missing default genres without deleting or modifying your existing genres.",
         "confirm_full_restore": "This will DELETE ALL existing genres and aliases, recreate only the defaults, and remap all existing media items to the new genres. All custom genres, alias mappings, and media associations will be lost.",
+        "confirm_full_restore_as_is": "This will DELETE ALL existing genres and aliases and rebuild the genres from the genre tags of your media items.",
         "confirm_full_restore_2": "Are you absolutely sure? This action cannot be undone.",
         "restore_success": "Restored {0} missing genre(s).",
         "restore_all_present": "All default genres are already present.",
         "full_restore_success": "Full restore complete. {0} default genre(s) restored.",
+        "full_restore_as_is_success": "Full restore complete. Genres were rebuilt from your genre tags.",
         "genre_statistics": "Genre Library Administration",
         "restore_defaults_failed": "Failed to restore genre defaults",
         "full_restore_failed": "Failed to perform full genre restore",
@@ -755,6 +859,7 @@
             "description": "Extend Music Assistant with more music sources, support for more players and powerful plugins.",
             "search": "Search the Marketplace",
             "search_results": "Search results",
+            "choose_section": "Choose what to browse",
             "discover": "Discover",
             "installed": "Installed",
             "popular": "Popular",
@@ -772,8 +877,6 @@
             "suggest_again_failed": "Could not suggest {name} again",
             "undo": "Undo",
             "show_pick": "Show {name}",
-            "previous": "Previous",
-            "next": "Next",
             "browse_everything": "Browse everything",
             "to_choose_from": "{count} to choose from",
             "shown_of": "{shown} of {total}",
@@ -783,7 +886,6 @@
             "manage": "Manage",
             "manage_named": "Manage {name}",
             "by_maintainers": "by {maintainers}",
-            "by_team": "by the Music Assistant team",
             "created_by": "Created and maintained by {maintainers}",
             "created_by_team": "Created and maintained by the Music Assistant team",
             "request_change": "Request a change",
@@ -849,6 +951,10 @@
                 "update_all": "Update all",
                 "updating": "Updating…",
                 "update_available": "Version {version} is available.",
+                "whats_new": "What's new",
+                "whats_new_named": "What's new in the update of {name}",
+                "whats_new_title": "What's new in {name} {version}",
+                "release_notes_link": "Full release notes on GitHub",
                 "update_released": "Version {version} is available, released on {date}.",
                 "updated_toast": "{name} is updated",
                 "update_failed_toast": "Version {version} of {name} did not load on your server, so Music Assistant put the previous version back.",
@@ -910,7 +1016,18 @@
                 "nobody": "Nobody can use this source until it has an owner or is shared with someone."
             },
             "updated": "Access updated",
-            "nobody": "Nobody can use this source"
+            "nobody": "Nobody can use this source",
+            "shared_playback": "Playback by others",
+            "shared_playback_options": {
+              "never": "Only the owner",
+              "without_own": "Users without an account of their own",
+              "when_busy": "Also when their own account is busy"
+            },
+            "shared_playback_hints": {
+              "never": "Others can browse this account but never play from it.",
+              "without_own": "Plays for users who have no account of this service of their own and none shared with them by name.",
+              "when_busy": "Also plays for users whose own account is busy or unavailable."
+            }
         },
         "player_providers_description": "Configure player support for your audio output devices",
         "metadata_description": "Metadata sources, language, online lookups, genres and the artwork cache",
@@ -927,10 +1044,10 @@
         "audio_analysis_providers": "Audio analysis",
         "audio_analysis_description": "Analysis progress, failed tracks, analysis modules and settings",
         "audio_analysis_modules": "Analysis modules",
-        "audio_analysis_settings_description": "How many tracks are analyzed at the same time",
+        "audio_analysis_settings_description": "How many tracks are analyzed at once",
         "audio_analysis_coverage": {
             "up_to_date": "Up to date",
-            "waiting": "{count} waiting"
+            "waiting": "{count} track waiting | {count} tracks waiting"
         },
         "provider_status_auth_required": "Authentication required",
         "provider_status_incompatible": "Not supported on this system",
@@ -948,19 +1065,20 @@
         "queue_settings": "Playback settings",
         "audio_analysis_failures": {
             "failed_tracks": "Failed tracks",
-            "failed_tracks_description": "Tracks the analysis skips until you clear them",
+            "failed_tracks_description": "Tracks that could not be analyzed",
             "state_none": "None",
-            "description": "Tracks that failed analysis are skipped on future scans. Delete an entry to clear the failure and let it be analyzed again.",
+            "description": "The background scan skips these tracks until their retry is due or you clear them.",
             "col_item": "Item",
+            "col_module": "Module",
             "col_reason": "Reason",
             "col_retry": "Next retry",
             "col_actions": "Actions",
-            "retry_blocked": "Blocked",
-            "retry_eligible": "Eligible now",
+            "retry_blocked": "No automatic retry",
+            "retry_eligible": "Retry due",
             "retry_in": "Retries in {0}",
             "none": "No recorded analysis failures.",
             "count": "{0} failures",
-            "delete": "Delete failure (force re-run)",
+            "clear_one": "Clear failure: {0} ({1})",
             "clear_all": "Clear all",
             "clear_all_confirm": "Clear all failures?",
             "clear_all_description": "This removes all {0} recorded failures so the tracks will be analyzed again on the next scan.",
@@ -975,6 +1093,10 @@
         "protocol_multi_info": "This player supports multiple output protocols. Music Assistant combines them into a single player. Select a protocol below to configure how it is used.",
         "protocol_configure_title": "Configure {name}",
         "protocol_configure_title_via": "Configure {name} (over {base})",
+        "expert_mode": {
+            "label": "Expert mode",
+            "description": "Show every option and technical detail, such as the full play menu, the audio details of each source and the advanced settings. Turn it off for a clean interface with just the essentials."
+        },
         "show_waveform": {
             "label": "Prefer waveform progress bar",
             "description": "Show a waveform-style progress bar in the fullscreen player when audio analysis data is available for the playing track."
@@ -987,8 +1109,59 @@
             "label": "Show chapter progress",
             "description": "Show elapsed and remaining time for the current chapter of an audiobook or podcast episode instead of the whole item."
         },
+        "click_action_artist": {
+            "label": "Clicking an artist",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_album": {
+            "label": "Clicking an album",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_playlist": {
+            "label": "Clicking a playlist",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_genre": {
+            "label": "Clicking a genre",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_track": {
+            "label": "Clicking a track",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_radio": {
+            "label": "Clicking a radio station",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
+        "click_action_podcast_episode": {
+            "label": "Clicking a podcast episode",
+            "options": {
+                "browse": "Open it",
+                "play": "Play it"
+            }
+        },
         "download_diagnostics": "Download diagnostics",
+        "download_diagnostics_privacy": "The diagnostics report leaves out your passwords, accounts, IP addresses and the names of your players, so it is safe to attach. Names of songs and artists can still appear in it.",
         "diagnostics": "Diagnostics",
+        "diagnostics_downloads_privacy": "Both downloads leave out your passwords, accounts, IP addresses and the names of your players, so they are safe to attach. Names of songs and artists can still appear in them. The log on this page still shows everything.",
         "diagnostics_description": "Server logs, log levels and a diagnostics report for troubleshooting",
         "log_levels": "Log levels",
         "customize_menu": {
@@ -1008,9 +1181,12 @@
             "aborted_title": "Setup cancelled",
             "aborted_text": "The setup did not complete.",
             "open_settings": "Open settings",
+            "dependency_first": "{0} needs {1}, which is set up first. After that the setup continues with {0}.",
+            "dependents_title": "Also available for {0}",
             "setup_player_title": "Set up player",
             "setup_title": "Set up {0}",
             "reconfigure_title": "Reconfigure {0}",
+            "troubleshoot_title": "Troubleshoot {0}",
             "expires_in": "Expires in {0}",
             "external_default_title": "Continue in your browser",
             "external_default_text": "A new browser window will open so you can sign in and authorize Music Assistant. Come back here once you're done — this dialog continues automatically.",
@@ -1019,7 +1195,9 @@
             "session_ended_text": "The setup session ended — it may have completed. Check your providers or players to confirm.",
             "copy": "Copy",
             "copy_success": "Copied to clipboard",
-            "copy_failed": "Failed to copy to clipboard"
+            "copy_failed": "Failed to copy to clipboard",
+            "report_on_github": "Report on GitHub",
+            "report_to_maintainer": "{0} is made by a member of the community, so your report goes to them and not to the Music Assistant team."
         },
         "options": "Options",
         "server_clock_offset": "Clock offset (server vs this device)",
@@ -1055,11 +1233,12 @@
         "provider_status_unknown": "Unknown",
         "player_saved": "Player settings saved",
         "provider_settings": "{name} settings",
+        "provider_documentation": "{name} documentation",
         "protocol_native_badge": "Native",
         "visualizer_description": "Quality, presets and favorites for the MilkDrop music visualizer",
         "visualizer_enabled": {
             "label": "MilkDrop visualizer",
-            "description": "Show a MilkDrop visualizer behind the fullscreen player, reacting live to the music. Each player can override this from its fullscreen menu. The waveform is tapped from the Sendspin stream, so it is only offered for players with a Sendspin output."
+            "description": "Show a MilkDrop visualizer behind the fullscreen player that reacts to the music. Each player can override this from its fullscreen menu."
         },
         "visualizer_blur": {
             "label": "Visualizer blur",
@@ -1093,8 +1272,13 @@
                 "front_left": "Left",
                 "front_right": "Right",
                 "front_center": "Center",
-                "lfe": "Subwoofer"
+                "lfe": "Subwoofer",
+                "side_left": "Surround left",
+                "side_right": "Surround right",
+                "back_left": "Rear left",
+                "back_right": "Rear right"
             },
+            "main_speaker": "Speaker",
             "this_speaker": "{0} (this speaker)",
             "channel": "Channel",
             "output_delay": "Output delay (ms)",
@@ -1106,6 +1290,7 @@
             "created": "{0} created",
             "speaker_online": "Online",
             "speaker_offline": "Offline",
+            "speaker_unsupported": "Can't play",
             "take_apart": "Take apart",
             "take_apart_title": "Take {0} apart?",
             "take_apart_confirmation": "{0} disappears, with its settings. Its speakers come back as players of their own, with default settings.",
@@ -1119,7 +1304,34 @@
             "remove_subwoofer": "Remove subwoofer",
             "remove_subwoofer_title": "Remove the subwoofer from {0}?",
             "remove_subwoofer_confirmation": "{0} comes back as a player of its own, with default settings.",
-            "subwoofer_removed": "Subwoofer removed from {0}"
+            "subwoofer_removed": "Subwoofer removed from {0}",
+            "add_center": "Add center speaker…",
+            "add_center_title": "Add center speaker",
+            "add_center_description": "Pick the speaker that plays the center channel of {0}.",
+            "add_side": "Add surround speakers…",
+            "add_side_title": "Add surround speakers",
+            "add_side_description": "Pick the speakers beside your seat for {0}.",
+            "add_back": "Add rear speakers…",
+            "add_back_title": "Add rear speakers",
+            "add_back_description": "Pick the speakers behind your seat for {0}.",
+            "add_front": "Add front speakers…",
+            "add_front_title": "Add front speakers",
+            "add_front_description": "Pick the speakers that play the left and right channels of {0}.",
+            "make_description_shared": "{0} and the speakers you pick play as one player, each on its own channel or channels.",
+            "no_speaker": "No speaker",
+            "two_channels_note": "A speaker that plays stereo can take two channels: pick it for both.",
+            "more_channels_note": "A speaker can take as many channels as it plays together: pick it for each of them.",
+            "channel_count_misfit": "{0} can not play {1} channels together. It can play {2}.",
+            "add_speakers_note": "The {0} output of each speaker you add moves to {1}. A player without another output disappears, with its settings.",
+            "speakers_added": "Speaker added to {name} | Speakers added to {name}",
+            "remove_center": "Remove center speaker",
+            "remove_side": "Remove surround speakers",
+            "remove_back": "Remove rear speakers",
+            "remove_front": "Remove front speakers",
+            "remove_channels": "Remove {0}",
+            "remove_speakers_title": "Remove this speaker from {name}? | Remove these speakers from {name}?",
+            "remove_speakers_confirmation": "It leaves with every channel it plays and comes back as a player of its own, with default settings. | They leave with every channel they play and come back as players of their own, with default settings.",
+            "speakers_removed": "Speaker removed from {name} | Speakers removed from {name}"
         },
         "hide_unavailable_players": "Hide unavailable players",
         "remove_unavailable_players": "Remove unavailable players",
@@ -1130,12 +1342,19 @@
         "queue_settings_description": "Crossfade, volume normalization and autoplay for this player",
         "dsp_description": "Filters and gain applied to everything this player plays",
         "player_options_description": "Options and readings the player itself offers",
+        "output_protocols_description": "The protocols this player plays through and their settings",
+        "player_controls_description": "Power, volume and mute control for this player",
         "music_sources_own": "Your sources",
         "music_sources_shared": "Shared with you",
         "music_sources_shared_empty": "No music sources have been shared with you yet.",
         "provider_labels": {
             "filter": "Filter on what they offer",
             "all": "All"
+        },
+        "provider_columns": {
+            "name": "Name",
+            "offers": "Offers",
+            "access": "Who can use it"
         },
         "source_labels": {
             "library": "Library",
@@ -1257,6 +1476,7 @@
         },
         "remove_provider_confirm_music": "Remove \"{0}\"? All music that this source provides is removed from your library, along with its play history. This cannot be undone.",
         "remove_provider_confirm_player": "Remove \"{0}\"? Its players and their settings are removed too. This cannot be undone.",
+        "remove_provider_confirm_auth": "Remove \"{0}\"? Nobody can use it to sign in anymore. This cannot be undone.",
         "remove_provider_acknowledge": "I understand that this removes music from my library"
     },
     "show_info": "Show info",
@@ -1399,6 +1619,7 @@
         "user_options": "User options",
         "help": "Help",
         "view_all": "View all {name}",
+        "view_all_from_source": "View all {name} from {source}",
         "view_all_count": "View all {name} ({count})",
         "artwork": "Artwork",
         "import_file": "Import file",
@@ -1424,6 +1645,7 @@
         "columns": "Columns",
         "choose_columns": "Choose columns",
         "hidden_at_width": "Hidden at this width",
+        "sources": "Sources",
         "reorder_track": "Drag or press the arrow keys to move {0}"
     },
     "tracks": "Tracks",
@@ -1486,19 +1708,29 @@
     "image_make_primary": "Make primary",
     "update_metadata": "Update metadata",
     "cancel": "Cancel",
-    "transfer_queue": "Transfer queue",
+    "transfer_queue": "Move queue to",
     "transfer_queue_no_audio": "Audio isn't available on this device yet.",
+    "move_or_join": {
+        "offer": "Offer to move or join music",
+        "is_playing": "{player} is playing",
+        "is_playing_title": "{player} is playing {title}",
+        "is_playing_title_artist": "{player} is playing {title} · {artist}",
+        "join": "Join",
+        "move_here": "Move here",
+        "move_playback_here": "Move playback here",
+        "select_player": "Switch to {player}",
+        "show_details": "Show details of {title}",
+        "show_artist": "View artist {artist}",
+        "hide": "Hide",
+        "hidden": "Hidden",
+        "hidden_description": "Turn it back on in the player list, under Display options.",
+        "hidden_for_now": "Hidden for now",
+        "hidden_for_now_description": "Back the next time you switch players.",
+        "dont_show_again": "Don't show again",
+        "undo": "Undo"
+    },
     "power_on_player": "Power on",
     "power_off_player": "Power off",
-    "player_group_playback": {
-        "title": "Group playback",
-        "remove_message": "Playback is active on {0}. Removing this player from the group will move the playback session to the remaining players.",
-        "power_off_message": "Playback is active on {0}. Powering it off will move the playback session to the remaining players.",
-        "keep_playing": "Keep playing",
-        "stop_and_ungroup": "Stop and ungroup",
-        "remove_message_this_device": "Playback is active on this device. Removing it from the group will move the playback session to the remaining players.",
-        "power_off_message_this_device": "Playback is active on this device. Powering it off will move the playback session to the remaining players."
-    },
     "stream_held": {
         "title": "Play here instead?",
         "message": "{0} is already playing on {1}. It can only play on one player at a time.",
@@ -1515,6 +1747,7 @@
     "shuffle_disable": "Disable shuffle",
     "shuffle_enable": "Enable shuffle",
     "open_dsp_settings": "Open DSP settings",
+    "open_room_correction": "Open room correction",
     "audiobook": "Audiobook",
     "audiobooks": "Audiobooks",
     "chapter": "Chapter",
@@ -1565,8 +1798,7 @@
         "output_header": "Output",
         "eq_band_count": "{0} bands",
         "eq_band_count_singular": "1 band",
-        "input_gain": "Input Gain ({0} dB)",
-        "output_gain": "Output Gain ({0} dB)",
+        "gain": "Gain ({0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Codec: {0}",
@@ -1613,13 +1845,19 @@
                 "hi_res": "Hi-res",
                 "unknown": "Quality unknown"
             },
+            "playback_quality": {
+                "lossless_uncompressed": "Lossless, uncompressed",
+                "lossless_compressed": "Lossless, compressed",
+                "compressed": "High quality, compressed",
+                "compressed_source": "Compressed"
+            },
             "normalization_mode": {
                 "disabled": "Disabled",
-                "dynamic": "Dynamic",
+                "dynamic": "Automatic (estimated level)",
                 "measurement_only": "Measured loudness",
                 "fallback_fixed_gain": "Fallback fixed gain",
                 "fixed_gain": "Fixed gain",
-                "fallback_dynamic": "Fallback dynamic",
+                "fallback_dynamic": "Automatic",
                 "source": "Applied by {0}"
             },
             "measurement": {
@@ -1660,6 +1898,10 @@
             "crossfade_title": "Crossfade",
             "overlay_title": "Audio overlay",
             "dsp_preset_label": "DSP preset",
+            "loudness": "Loudness: +{0} dB bass",
+            "loudness_none": "Loudness: no added bass",
+            "speaker_delays": "Speaker distance",
+            "speaker_delay": "{0}: {1} ms",
             "dsp_title": "DSP",
             "bit_perfect_badge": "Bit-perfect",
             "bit_perfect_detail": "Bit-perfect: decoded source samples reach the output unchanged.",
@@ -1695,6 +1937,7 @@
         "password": "Password",
         "confirm_password": "Confirm password",
         "display_name": "Display name",
+        "email": "Email",
         "display_name_readonly": "Display name editing not yet available",
         "login": "Sign in",
         "logout": "Sign out",
@@ -1720,10 +1963,14 @@
             "theme_language": "Theme and language",
             "interface": "Interface",
             "interface_description": "Preferences that follow your account on every device",
+            "tap_and_play": "Tap & play",
+            "tap_and_play_description": "What clicking an item does",
+            "dashboards": "Dashboards",
+            "dashboards_description": "What your casts show, on every display",
             "device": "This device",
             "device_description": "Settings that only apply on this device",
             "security": "Security",
-            "security_description": "Password, active sessions and access tokens"
+            "security_description": "Password, linked sign-ins, active sessions and access tokens"
         },
         "edit_profile": "Edit profile",
         "change_password": "Change password",
@@ -1732,7 +1979,30 @@
         "new_password": "New password",
         "password_changed": "Password changed successfully",
         "password_change_failed": "Failed to change password",
+        "set_password": "Set a password",
+        "set_password_description": "Your account has no password. Set one to sign in with your username and password as well.",
+        "password_set": "Password set successfully",
+        "own_password_hint": "You change your own password in your profile, under Security.",
         "tokens": "Access tokens",
+        "linked_sign_ins": {
+            "title": "Linked sign-ins",
+            "description": "Accounts you can sign in with instead of your password",
+            "description_no_password": "Accounts you can sign in with",
+            "none": "No linked sign-ins",
+            "load_failed": "Failed to load the linked sign-ins",
+            "link": "Link {name}",
+            "link_needs_direct_address": "To link a sign-in, open Music Assistant in your browser at the address of the server itself, not through Home Assistant or Remote Access.",
+            "linked": "Sign-in linked",
+            "linked_on": "Linked",
+            "link_failed": "Failed to link the sign-in",
+            "unlink": "Unlink",
+            "unlink_title": "Unlink sign-in",
+            "unlink_confirm": "Do you want to unlink {name} from your account? Devices that are signed in stay signed in.",
+            "unlink_confirm_user": "Do you want to unlink {name} from {user}? Devices that are signed in stay signed in.",
+            "unlink_confirm_last_of_user": "Do you want to unlink {name} from {user}? {user} has no password and no other linked sign-in. Devices that are signed in stay signed in.",
+            "unlinked": "Sign-in unlinked",
+            "unlink_failed": "Failed to unlink the sign-in"
+        },
         "active_sessions": "Active sessions",
         "manage_active_sessions": "View and manage your active login sessions",
         "active_sessions_description": "These are sessions created when you sign in. They automatically renew when used and expire after 30 days of inactivity.",
@@ -1779,6 +2049,12 @@
         "user_disable_failed": "Failed to disable user",
         "user_enabled": "User enabled successfully",
         "user_enable_failed": "Failed to enable user",
+        "sign_in_with": "How will they sign in?",
+        "sign_in_with_password": "With a password",
+        "sign_in_with_method": "Through a sign-in method",
+        "sign_in_with_method_hint": "They sign in with this email address at {methods}. They can set a password later in their profile.",
+        "role_needs_password_hint": "Administrators and guests can only be created with a password.",
+        "no_active_sign_in": "No active sign-in",
         "password_optional_hint": "Leave blank to keep current password",
         "confirm_disable_user": "Are you sure you want to disable this user?",
         "confirm_delete_user": "Are you sure you want to delete this user? This action cannot be undone.",
@@ -1873,9 +2149,16 @@
         "sign_in": "Sign In",
         "or_continue_with": "Or continue with",
         "sign_in_with_ha": "Sign in with Home Assistant",
+        "sign_in_with": "Sign in with {name}",
+        "taking_you_to": "Taking you to {name}…",
+        "use_another_way": "Use another way to sign in",
         "back": "Back",
         "cancel": "Cancel",
         "different_server": "Use different server",
+        "new_server_title": "New server on this device",
+        "new_server_message": "You have not signed in to this Music Assistant server on this device before. Continue only if this is the server you expect.",
+        "new_server_hint": "The Remote ID of your own server is shown in its settings, under Remote Access.",
+        "continue_to_sign_in": "Continue to sign in",
         "connecting": "Connecting...",
         "connecting_to_server": "Connecting to server...",
         "connecting_to_signaling": "Connecting to signaling server...",
@@ -1894,6 +2177,27 @@
         "error_unknown": "Unknown error occurred",
         "error_login_failed": "Login failed. Please check your credentials.",
         "error_oauth_failed": "Failed to authenticate with Home Assistant.",
+        "error_sign_in_start_failed": "Couldn't start the sign-in. Please try again.",
+        "sign_in_errors": {
+            "home_assistant_link_refused": "This Home Assistant account can not be linked to the Music Assistant account with the same username. Please ask an administrator.",
+            "https_external_url_required": "This sign-in only returns to an https address. An administrator has to set an External URL that starts with https in the web server settings.",
+            "id_token_invalid": "The answer of the identity provider could not be verified. An administrator finds the reason in the Music Assistant log.",
+            "idp_iss_mismatch": "The sign-in came back from another identity provider than it was started with. Please sign in again.",
+            "idp_misconfigured": "The identity provider can no longer be used the way it is set up. An administrator finds the reason in the Music Assistant log.",
+            "idp_refused": "The sign-in was cancelled or refused at the identity provider.",
+            "idp_unreachable": "The identity provider is not available right now. Please try again later.",
+            "login_admin_not_linked": "An administrator account has your email address, and this sign-in is not linked to it yet. Sign in another way, for example with your password, and link this sign-in in your profile or in the settings of this sign-in method.",
+            "login_email_linked_elsewhere": "The Music Assistant account with your email address already belongs to another account at this sign-in service. Sign out there and sign in with that one, or ask an administrator.",
+            "login_identity_linked_elsewhere": "This sign-in is already linked to another user.",
+            "login_no_account": "No Music Assistant account belongs to this sign-in. Please ask an administrator. To use another account, sign out at the identity provider first.",
+            "login_role_unavailable": "No account could be created the way this sign-in method is set up. An administrator finds the reason in the Music Assistant log.",
+            "rate_limited": "Too many sign-in attempts right now. Please try again later.",
+            "self_registration_disabled": "Self-registration is disabled. Please contact an administrator.",
+            "sign_in_expired": "This sign-in has expired or was already used. Please sign in again.",
+            "token_exchange_failed": "The identity provider did not accept the sign-in of Music Assistant. An administrator finds the reason in the Music Assistant log.",
+            "user_account_disabled": "This user account is disabled.",
+            "userinfo_failed": "The identity provider did not give the profile of the user. An administrator finds the reason in the Music Assistant log."
+        },
         "scan_qr": "Scan QR",
         "scan_qr_code": "Scan QR Code",
         "scan_qr_hint": "Point your camera at the QR code shown in your Music Assistant server settings.",
@@ -1915,6 +2219,14 @@
         "guest_ended_quiz_message": "Ask the host to share the quiz link or QR code again to rejoin.",
         "guest_ended_dashboard_title": "This dashboard session has ended",
         "guest_ended_dashboard_message": "Cast the dashboard again from Music Assistant to continue.",
+        "dashboard_failed_title": "This display can't reach Music Assistant",
+        "dashboard_failed_message": "Give Music Assistant an address that starts with https://, then show the dashboard again.",
+        "dashboard_failed_message_no_remote": "Turn on Remote Access or give Music Assistant an address that starts with https://, then show the dashboard again.",
+        "dashboard_direct_blocked": "Direct connection: blocked by this display",
+        "dashboard_direct_unreachable": "Direct connection: no answer from {address}",
+        "dashboard_remote_unsupported": "Remote Access: not supported by this display",
+        "dashboard_remote_failed": "Remote Access: could not connect to your server",
+        "dashboard_remote_not_set_up": "Remote Access: not set up",
         "continue_to_app": "Continue to Music Assistant",
         "scan_qr_hint_guest": "Point your camera at the QR code the host is showing.",
         "server_outdated_title": "The server needs an update",
@@ -1944,6 +2256,7 @@
     "queue_move_end": "Move to end",
     "discover": "Discover",
     "playlist_created": "Playlist created",
+    "playlist_unavailable_left_out": "One greyed-out item was left out because it can't be played right now | {count} greyed-out items were left out because they can't be played right now",
     "open_playlist": "Open playlist",
     "add": "Add",
     "add_alias": "Add alias",
@@ -1968,6 +2281,7 @@
     "link": "Link",
     "link_alias": "Link alias",
     "link_alias_failed": "Failed to link alias",
+    "link_alias_search_hint": "Type to search for an alias",
     "alias_linked_successfully": "Alias linked successfully",
     "mapped_aliases": "Mapped Aliases",
     "no_aliases": "No aliases linked yet.",
@@ -1981,6 +2295,15 @@
     "delete_genres": "Delete {0} genres",
     "confirm_delete_genres": "Are you sure you want to delete {0} genres? The genres will be removed, along with their alias mappings.",
     "genres_deleted": "{0} genres deleted successfully",
+    "custom_image": "Custom image",
+    "custom_image_help": "Upload your own image for this genre. It replaces the default icon until you remove it again.",
+    "choose_image": "Choose image",
+    "image_too_large": "Image is too large, the limit is {0} MB",
+    "custom_image_updated": "Custom image updated",
+    "custom_image_removed": "Custom image removed",
+    "custom_image_upload_failed": "Failed to upload image",
+    "custom_image_remove_failed": "Failed to remove image",
+    "remove_custom_image": "Remove custom image",
     "merge_into": "Merge into existing genre",
     "merge_genres": "Merge Genres",
     "merge_genres_description": "Select a target genre to merge into. All aliases and mapped media from the source genres will be transferred to the target.",
@@ -2000,8 +2323,8 @@
     "link_to_genre_failed": "Failed to link to genre",
     "player_options": {
         "open": "Open player options",
-        "settable": "Settable player options for player {0}",
-        "read_only": "Read-only player options for player {0}"
+        "settable_section": "Settable",
+        "read_only_section": "Read-only"
     },
     "select_sound_mode": "Select sound mode",
     "refresh": "Refresh",
@@ -2011,7 +2334,8 @@
         "next": "Play next (keep queue)",
         "replace": "Play now (replace queue)",
         "replace_next": "Play next (replace queue)",
-        "add": "Add to the queue"
+        "add": "Add to the queue",
+        "add_to_mix": "Add to the mix"
     },
     "playlist_create_media_types": "The {0} music source supports these media types:",
     "playlist_mix_allowed": "These media types can be mixed.",
@@ -2101,10 +2425,11 @@
         "music_quiz": {
             "title": "Music Quiz",
             "create_intro": "Create a new quiz game to test your music knowledge!",
-            "loading": "Loading...",
+            "loading": "Loading…",
             "no_active_game": "No active game",
             "game_ended": "Game Ended",
             "game_ended_detail": "The quiz you joined has ended.",
+            "your_answer": "Your answer",
             "start": "Start Quiz",
             "phase_reveal": "Reveal answer",
             "next": "Next Round",
@@ -2116,22 +2441,48 @@
             "phase_finished": "Quiz finished",
             "players": "Players",
             "players_count": "{0} player(s)",
-            "rounds_count": "{0} round(s)",
             "round_label": "Round",
             "enter_name": "Enter your name",
             "join": "Join Quiz",
-            "waiting_for_start": "Waiting for the host to start the quiz...",
+            "waiting_for_start": "Waiting for the host to start the quiz…",
+            "youre_in": "You're in!",
             "choose_answer": "Choose your answer!",
-            "answered": "Answer submitted! Waiting for others...",
+            "answered": "Answer submitted! Waiting for others…",
             "answer_was": "The answer was",
             "correct": "Correct!",
             "incorrect": "Incorrect",
-            "no_answer_submitted": "No answer submitted",
+            "result_not_this_time": "Not this time",
+            "result_times_up": "Time's up",
+            "result_points": "+{0} points",
+            "result_missed_detail": "You didn't answer this round",
+            "locked_in_waiting": "Locked in · waiting for {0} more",
+            "locked_in_everyone": "Locked in · everyone has answered",
+            "game_settings_title": "This game's settings",
+            "game_settings_game": "Game",
+            "game_settings_name": "Name",
+            "game_settings_locked": "These were set when the game was created. To change them, set up a new game.",
+            "player_ready": "Ready",
+            "player_not_ready": "Not ready yet",
+            "stats_round_fastest": "Fastest: {0}",
+            "stats_title": "Game stats",
+            "award_fastest": "Fastest answer",
+            "award_most_correct": "Most correct",
+            "award_streak": "Longest streak",
+            "award_closest_call": "Closest call",
+            "award_correct_count": "{0} correct",
+            "award_streak_count": "{0} in a row",
+            "award_spare": "{0} to spare",
+            "personal_title": "Your game",
+            "personal_correct": "Correct",
+            "music_from": "From {0}",
+            "music_from_more": "From {0} + {1} more",
+            "personal_no_fastest": "No correct answer",
             "ready": "Ready for next round",
-            "waiting_for_next": "Waiting for next round...",
+            "waiting_for_next": "Waiting for next round…",
             "game_over": "Game Over!",
             "final_leaderboard": "Final leaderboard",
-            "connection_lost": "Connection lost, reconnecting...",
+            "finale_other_players": "Other players",
+            "connection_lost": "Connection lost, reconnecting…",
             "rounds": "Rounds",
             "answer_seconds": "Answer time (seconds)",
             "selected_music": "Selected music",
@@ -2153,7 +2504,6 @@
             "copy_link": "Copy link",
             "copy_join_link_failed": "Couldn't copy join link",
             "now_playing": "Now playing",
-            "current_music": "Current music",
             "copy_music_name": "Copy song title",
             "copy_music_name_failed": "Couldn't copy song title",
             "no_winner": "No winner this time",
@@ -2183,6 +2533,17 @@
             "error_stop_listen_in": "Couldn't stop listen-in",
             "listen_in_active": "You're listening",
             "listen_in_tap": "Tap to listen",
+            "listen_prompt_title": "Play the music on this phone?",
+            "listen_prompt_body": "In this game, everyone hears the music on their own device. Your phone will play each song in time with the game, so turn your volume up.",
+            "listen_prompt_confirm": "Listen on this phone",
+            "listen_prompt_later": "Not now",
+            "listen_connecting": "Connecting…",
+            "question_number": "Question {0}",
+            "strip_song_hidden": "Hidden until the reveal",
+            "strip_round_result_eyebrow": "Round {0} results",
+            "strip_round_result": "{0} of {1} got it right",
+            "strip_round_result_all": "Everyone got it right!",
+            "strip_round_result_none": "Nobody got it right this time",
             "listen_in_stop": "Stop listening",
             "listen_in_powered_by": "Powered by Sendspin",
             "difficulty": "Difficulty",
@@ -2190,7 +2551,22 @@
             "difficulty_normal": "Normal",
             "difficulty_hard": "Hard",
             "choose_game_type": "Choose a game type",
-            "configure_game": "Configure your game",
+            "setup_step_game": "Game",
+            "setup_step_music": "Music",
+            "setup_step_rules": "Rules",
+            "setup_step_plays_on": "Plays on",
+            "setup_step_check": "Check & start",
+            "setup_progress": "Step {0} of {1}",
+            "setup_next": "Next",
+            "setup_change": "Change",
+            "setup_change_item": "Change {0}",
+            "setup_create_game": "Create game",
+            "setup_speakers_note": "Speakers that are grouped or switched off aren't listed.",
+            "setup_rules_rounds": "{count} round | {count} rounds",
+            "setup_rules_seconds": "{count} second to answer | {count} seconds to answer",
+            "setup_rules_choices": "{count} choice | {count} choices",
+            "setup_rules_bonus": "{0}: {1}",
+            "setup_music_more": "{0} + {1} more",
             "answer_choices": "Answer choices",
             "game_type_guess_the_song": "Guess the Song",
             "game_type_guess_the_song_description": "Play a track and be the first to pick its title from the options.",
@@ -2208,8 +2584,17 @@
             "timeline_place_before": "Place before {0}: {1}",
             "timeline_place_after": "Place after {0}: {1}",
             "timeline_place_between": "Place between {0}: {1} and {2}: {3}",
-            "timeline_choose_position": "Where does this song belong?",
-            "timeline_placement_locked": "Placement locked",
+            "timeline_position_before": "Before {0}: {1}",
+            "timeline_position_after": "After {0}: {1}",
+            "timeline_position_between": "Between {0}: {1} and {2}: {3}",
+            "timeline_drag_song": "This song",
+            "timeline_drag_hint": "Drag or tap to place it",
+            "timeline_tap_hint": "Tap a space to place it",
+            "timeline_drag_keys": "Use the up and down arrow keys to move it.",
+            "timeline_lock_in": "Lock in",
+            "timeline_lock_in_hurry": "Lock in before time runs out",
+            "timeline_not_locked_in": "Your spot wasn't locked in, so it didn't count.",
+            "timeline_locked_in": "Locked in",
             "timeline_progress": "Round progress",
             "timeline_placed_count": "{0} placed",
             "timeline_complete": "Answer complete",
@@ -2242,7 +2627,7 @@
             "error_load_game_types": "Couldn't load available quiz types",
             "game_ended_wait": "Ask the host to start a new game when everyone is ready.",
             "ready_for_final_results": "Ready for final results",
-            "waiting_for_final_results": "Waiting for final results...",
+            "waiting_for_final_results": "Waiting for final results…",
             "next_round_in": "Next round in {0}",
             "final_results_in": "Final results in {0}",
             "timeline_skip_remaining_bonuses": "Skip remaining bonuses",
@@ -2252,8 +2637,6 @@
             "game_type_music_timeline_description": "Place songs in chronological order, then earn bonus points by identifying the artist and title.",
             "music_timeline_listen_title": "Listen closely",
             "music_timeline_listen_description": "Place the playing song on the timeline. Its details stay hidden until the reveal.",
-            "music_timeline_session_summary": "Music Timeline settings",
-            "music_timeline_song_hidden": "The current song stays hidden until the reveal.",
             "start_now_countdown": "Start now · {0}",
             "start_now_waiting": "Start now · Waiting…",
             "game_starts_in": "Game starts in {0}",
@@ -2265,10 +2648,8 @@
             "waiting_for_final_results_countdown": "Waiting for final results · {0}",
             "next_round_countdown": "Next Round · {0}",
             "finish_quiz_countdown": "Finish Quiz · {0}",
-            "play_revealed_songs": "Play revealed songs",
-            "play_revealed_songs_help": "Music plays only after the answer is revealed.",
-            "reveal_audio_on": "On",
-            "reveal_audio_off": "Off",
+            "trivia_music": "Play music",
+            "trivia_music_help": "The song of each answer plays on under the next question.",
             "include_similar_music": "Include similar music",
             "include_similar_music_help": "Add recommended tracks beyond your selected sources for more variety.",
             "playback": "Playback",
@@ -2286,7 +2667,7 @@
             "choose_player": "Choose a player",
             "no_available_players": "No available players found. Use Remote mode or check player settings.",
             "no_playback_modes": "No playback modes are available. Check your Music Quiz settings.",
-            "loading_playback_options": "Loading playback options...",
+            "loading_playback_options": "Loading playback options…",
             "error_load_playback_options": "Couldn't load playback options",
             "playback_options_unavailable": "Playback options couldn't be loaded. Try again before creating the game.",
             "preparing_game": "Preparing your game",
@@ -2308,6 +2689,21 @@
             "host_controls": "Host controls",
             "return_to_host_panel": "Return to host panel",
             "dashboard_waiting": "Waiting for the quiz to start",
+            "dashboard_scan_to_join": "Scan to join",
+            "dashboard_step_scan": "Scan",
+            "dashboard_step_name": "Pick a name",
+            "dashboard_step_play": "Play on your phone",
+            "dashboard_join_anytime": "Join anytime",
+            "dashboard_answer_on_phone": "Answer on your phone",
+            "dashboard_answered": "answered",
+            "dashboard_guessed": "guessed",
+            "dashboard_time_left": "Time left",
+            "dashboard_next_round": "Next round",
+            "dashboard_final_results": "Final results",
+            "dashboard_picked_by": "Picked by {0}",
+            "dashboard_rank_up": "Up {0}",
+            "dashboard_rank_down": "Down {0}",
+            "dashboard_rank_same": "Same place",
             "name_that_track": "Name that track",
             "how_to_play_guess_the_song_description": "Listen to the song that's playing and pick the correct title from the options before time runs out.",
             "how_to_play_trivia_description": "Answer trivia questions about music. Pick the answer you think is right before time runs out.",
@@ -2332,10 +2728,11 @@
             "title_reveal_attempts_left": "{count} guess left | {count} guesses left",
             "title_reveal_your_guesses": "Your guesses",
             "title_reveal_close": "So close!",
+            "title_reveal_send_hurry": "Send your guess before time runs out",
+            "title_reveal_not_sent": "Your last guess wasn't sent, so it didn't count.",
             "title_reveal_solved": "You got it!",
             "title_reveal_points": "+{0} points",
             "title_reveal_solved_players": "Guessed",
-            "title_reveal_not_solved": "You didn't guess the title this round",
             "title_reveal_first_bonus": "First! +{0}",
             "title_reveal_first_bonus_result": "First correct guess",
             "title_reveal_artist_bonus_setting": "Artist bonus",
@@ -2348,6 +2745,251 @@
             "title_reveal_artist_wrong": "Not quite, it was {0}",
             "title_reveal_artist_skipped": "Skipped, it was {0}",
             "landing_continue": "Continue"
+        },
+        "sendspin": {
+            "calibration": {
+                "title": "Speaker sync",
+                "open": "Sync speaker timing",
+                "subtitle": "Play a test sound on each speaker and let this device listen, so all your speakers play in time.",
+                "toast": {
+                    "started": "Started. Go to your first speaker.",
+                    "applied": "Speaker delays updated.",
+                    "manual": "Done. Add the delays shown on the speakers yourself.",
+                    "released": "Your speakers are back to normal.",
+                    "release_failed": "Couldn't reach Music Assistant, so your speakers are still in sync mode. Try again, or wait a few minutes and they go back on their own."
+                },
+                "manual": {
+                    "badge": "Set by hand",
+                    "figure": "+{0} ms",
+                    "caption": "add by hand",
+                    "title": "Some speakers need their delay set by hand",
+                    "description": "Music Assistant can't change the delay of {0}. Add the amount shown to the delay the speaker already has: if it's at 20 ms and needs 43 ms more, set it to 63 ms. On an ESPHome speaker, turn on static_delay_adjustable and Music Assistant can do this for you next time."
+                },
+                "confidence": {
+                    "good": "Good",
+                    "weak": "Weak",
+                    "poor": "Poor"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "Microphone access is blocked",
+                        "description": "Allow the microphone for this site in your browser settings, then start again. Nothing changed on your speakers."
+                    },
+                    "no_device": {
+                        "title": "No microphone found",
+                        "description": "Check that no other app, like a call or a voice recorder, is using the microphone, then start again. Nothing changed on your speakers."
+                    },
+                    "other": {
+                        "title": "The microphone didn't start",
+                        "description": "Close other apps that might use the microphone, reload this page and start again. Nothing changed on your speakers."
+                    }
+                },
+                "microphone_blocked": {
+                    "insecure": {
+                        "title": "Needs a secure connection",
+                        "description": "Browsers only allow the microphone over HTTPS. Open Music Assistant through Home Assistant, or over HTTPS, to use this."
+                    },
+                    "no_api": {
+                        "title": "This browser can't use the microphone",
+                        "description": "Try a recent version of Chrome, Safari or Firefox."
+                    }
+                },
+                "problem": {
+                    "refused": {
+                        "title": "Music Assistant couldn't do that"
+                    },
+                    "unreachable": {
+                        "title": "Couldn't reach Music Assistant",
+                        "description": "Your readings are kept. Move closer to your Wi-Fi router and try again."
+                    }
+                },
+                "in_progress": {
+                    "title": "A sync is already running",
+                    "description": "Only one can run at a time. If it's yours on another device or one you left, you can end it here.",
+                    "stop": "End it",
+                    "confirm": "Tap again to end it"
+                },
+                "steps": {
+                    "pick": "Pick speakers",
+                    "measure": "Measure",
+                    "results": "Results"
+                },
+                "pick": {
+                    "title": "Pick your speakers",
+                    "intro": "Pick every speaker that should play in time.",
+                    "select_all": "Select all",
+                    "clear": "Clear",
+                    "how": {
+                        "together": {
+                            "title": "All in one go",
+                            "description": "Syncing only some of them later puts the rest out of time."
+                        },
+                        "visit": {
+                            "title": "Ten seconds each",
+                            "description": "You visit each speaker, and finish at the first one again."
+                        },
+                        "quiet": {
+                            "title": "Your music pauses",
+                            "description": "Only the speaker you're measuring plays a test sound. Everything goes back to normal when you finish or leave."
+                        }
+                    },
+                    "legend": "Speakers to sync",
+                    "minimum": "Pick at least two speakers.",
+                    "picked": "{count} speaker picked | {count} speakers picked",
+                    "manual": "You'll set the delay of speakers marked \"Set by hand\" yourself. Include them anyway so the others line up with them.",
+                    "some_manual": "{0} of your {1} speakers will be set for you. You'll set the rest by hand.",
+                    "all_manual": "You'll set the delay of every speaker you picked by hand.",
+                    "silent_row": "Muted. Turn it up to pick it.",
+                    "microphone": "Your browser will ask to use the microphone.",
+                    "busy": "Playing",
+                    "start": "Start",
+                    "start_takeover": "Stop playback and start",
+                    "takeover": {
+                        "title": "Some speakers are playing",
+                        "description": "{0} will stop playing and resume when you're done."
+                    },
+                    "none": {
+                        "title": "No speakers to sync",
+                        "description": "Speaker sync needs at least two speakers that play over Sendspin and are switched on, like ESPHome speakers or the Music Assistant apps.",
+                        "action": "Open player settings"
+                    }
+                },
+                "walk": {
+                    "measure": "Measure",
+                    "again": "Measure again",
+                    "not_measured": "Not measured",
+                    "found": "Heard {0} of {1} sounds",
+                    "again_hint": "Tap to measure again",
+                    "listening_left": "Listening… keep still. {0} s left.",
+                    "stop": "Stop",
+                    "clear": "Start over",
+                    "how": "Stand where you usually listen, tap the speaker and hold still for about ten seconds. Use the same spot if you measure it again.",
+                    "listening": "Listening… keep still and the screen on.",
+                    "checklist": "Keep the room quiet, leave speakers at their normal volume, and keep this page open with the screen on.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "behind {0}",
+                        "ahead": "ahead of {0}",
+                        "in_time": "in time with {0}",
+                        "reference": "reference speaker"
+                    },
+                    "retry": {
+                        "weak": "{0} was hard to hear",
+                        "poor": "{0} was barely heard",
+                        "advice": "Turn it up, move closer or make the room quieter, then measure it again.",
+                        "action": "Measure {0} again"
+                    },
+                    "step": {
+                        "start": {
+                            "title": "Go to your first speaker",
+                            "description": "The others are compared to this one, and you'll come back to it at the end."
+                        },
+                        "next": {
+                            "title": "Go to the next speaker",
+                            "description": "{0} of {1} measured. Any order works."
+                        },
+                        "repeat": {
+                            "title": "Go back to {0}",
+                            "description": "Measure {0} again from the same spot. This corrects for small timing drift in this device."
+                        },
+                        "check": {
+                            "title": "Measure {0} again (optional)",
+                            "description": "You can apply now. Measuring {0} once more double-checks the result."
+                        },
+                        "done": {
+                            "title": "All speakers measured",
+                            "description": "See the results below."
+                        }
+                    }
+                },
+                "results": {
+                    "measured_heading": {
+                        "title": "Results",
+                        "description": "The delay each speaker needs. The earliest speaker stays as it is and the others wait for it."
+                    },
+                    "applied_heading": {
+                        "title": "New delays saved",
+                        "description": "Finish to get your speakers back, or measure again to check the result."
+                    },
+                    "verify_heading": {
+                        "title": "Check",
+                        "description": "How far apart the speakers are now. A millisecond or two means they're in sync."
+                    },
+                    "new_delay": "new delay",
+                    "undo": "To undo, set each speaker's Sendspin delay back to the \"was\" value in its player settings.",
+                    "technical": "Technical details",
+                    "done": "Finish",
+                    "verify_action": "Measure again to check",
+                    "milliseconds": "{0} ms",
+                    "unheard": "not heard",
+                    "saved": "saved",
+                    "was": "was {0} ms",
+                    "offsets": "Measured offsets",
+                    "clock": "Clock drift",
+                    "ppm": "{0} ppm",
+                    "scatter": "Reading spread",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Test sounds",
+                    "used": "{0} used, {1} ignored",
+                    "gaps": "Recording gaps",
+                    "lost": "{0} gaps, {1}% of a reading",
+                    "apply": "Apply delays",
+                    "check": {
+                        "lossy": {
+                            "title": "The recording had gaps",
+                            "description": "{0}% of a reading was lost (the limit is {1}%). Close other apps, keep the screen on and this page open, then start over."
+                        },
+                        "unindexable": {
+                            "title": "The speakers are too far apart",
+                            "description": "They are {0} ms apart, more than the {1} ms this can measure. Leave out the slowest speaker, often a Bluetooth one, and try again."
+                        },
+                        "irreconcilable": {
+                            "title": "The readings don't add up",
+                            "description": "The readings point to a clock drift of {0} ppm, far beyond the {1} ppm a real device has. Try again without your slowest speaker, or with another device."
+                        },
+                        "unmeasured": {
+                            "title": "A speaker wasn't heard",
+                            "description": "Nothing was heard from {0}. Turn it up or stand closer, then measure it again."
+                        },
+                        "short_bracket": {
+                            "title": "Measured again too soon",
+                            "description": "{0} was measured twice too quickly. Measure it again now, at the end."
+                        },
+                        "unbracketed": {
+                            "title": "Measure the first speaker again",
+                            "description": "Measure {0} once more to finish."
+                        },
+                        "scattered": {
+                            "title": "The readings are uneven",
+                            "description": "They vary by {0} ms, more than the {1} ms allowed. The device probably moved, or something was noisy. Start over and hold still while it listens."
+                        },
+                        "pinned": {
+                            "title": "The readings line up",
+                            "description": "Measuring another speaker twice would double-check them, but isn't needed."
+                        },
+                        "checked": {
+                            "title": "Checked and ready",
+                            "description": "The repeat readings agree within {0} ms."
+                        },
+                        "disagrees": {
+                            "title": "The repeat readings don't match",
+                            "description": "They differ by {0} ms, more than the {1} ms allowed. Start over instead of applying."
+                        }
+                    }
+                },
+                "void": {
+                    "restart": "Start again",
+                    "suspended": {
+                        "title": "Recording stopped",
+                        "description": "The device stopped recording, usually because the screen locked or another app took the microphone. Your speakers are back to normal and nothing changed. Keep the screen on and start again."
+                    },
+                    "expired": {
+                        "title": "The sync ended",
+                        "description": "Music Assistant stopped hearing from this device for a few minutes, or the sync was ended elsewhere. Delays you already applied are kept. Start again when you're ready."
+                    }
+                }
+            }
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -2707,6 +3349,7 @@
         "shared": "Shared",
         "collaborative": "Collaborative",
         "collaborative_hint": "Everyone the playlist is shared with may also add and remove items.",
+        "collaborative_hint_smart": "Everyone the playlist is shared with may also change its rules.",
         "hints": {
             "private": "Only the owner can see this playlist.",
             "selected": "The owner and the users selected below.",
@@ -2919,7 +3562,7 @@
     "statistics_artist_time": "Top artists by listening time",
     "statistics_artist_time_subtitle": "Minutes of completed plays",
     "statistics_minutes": "{count} min | {count} min",
-    "statistics_listening_time_empty": "No completed plays with a known library track duration were found in this period.",
+    "statistics_artist_time_empty": "No completed plays of tracks with a known length were found in this period.",
     "statistics_heatmap": "Your week by the hour",
     "statistics_heatmap_other_users": "The week by the hour",
     "statistics_heatmap_subtitle": "Plays by weekday and hour",
@@ -2936,7 +3579,6 @@
     "statistics_library_based_albums": "Includes plays linked to library tracks with album information. Other plays may be missing.",
     "statistics_library_based_genres": "Includes plays linked to library tracks with genre information. Other plays may be missing.",
     "statistics_library_based_decades": "Includes plays linked to library tracks with an album release year. Other plays may be missing.",
-    "statistics_library_based_listening_time": "Calculated from completed plays linked to library tracks with a known duration. Other plays may be missing.",
     "statistics_top_artists": "Top artists",
     "statistics_top_playlists": "Top playlists",
     "statistics_column_rank": "#",
@@ -2946,10 +3588,50 @@
     "statistics_section_empty": "Nothing played in this period",
     "statistics_section_failed": "These statistics could not be loaded.",
     "statistics_load_failed": "Some statistics could not be loaded.",
+    "statistics_wrap_months": "{first} to {last}",
+    "statistics_wrap_title": "Your {months} wrap",
+    "statistics_wrap_ready": "Your {months} wrap is ready",
+    "statistics_wrap_view": "View",
+    "statistics_wrap_banner_summary": "{hours}, {plays}",
+    "statistics_wrap_description": "A recap of your listening over the last three months.",
+    "statistics_wrap_headline_kind": "Three months of listening",
+    "statistics_wrap_hours": "About {count} hour | About {count} hours",
+    "statistics_wrap_days_listened": "You listened on {count} of these {days} days.",
+    "statistics_wrap_top_track_kind": "Your most played track",
+    "statistics_wrap_carousel": "carousel",
+    "statistics_wrap_slide": "slide",
+    "statistics_wrap_slide_position": "{index} of {count}",
+    "statistics_wrap_slide_announcement": "Slide {index} of {count}: {title}",
+    "statistics_wrap_show_slide": "Show slide {index}",
+    "statistics_wrap_previous": "Previous slide",
+    "statistics_wrap_next": "Next slide",
+    "statistics_wrap_more_than": "{percent}% more than {months}",
+    "statistics_wrap_less_than": "{percent}% less than {months}",
+    "statistics_wrap_same_as": "About the same as {months}",
+    "statistics_wrap_listener_profile": "Listener profile",
+    "statistics_wrap_hours_accessible": "Plays by time of day, in blocks of three hours: {values}",
+    "statistics_wrap_weekdays_accessible": "Plays by weekday: {values}",
+    "statistics_wrap_busiest_day": "{date} was your busiest day, with {plays}.",
+    "statistics_wrap_longest_streak": "Longest streak",
+    "statistics_wrap_streak_days": "{count} day | {count} days",
+    "statistics_wrap_busiest_weekday": "Busiest weekday",
+    "statistics_wrap_taste": "Your taste",
+    "statistics_wrap_genre_share": "{share}% of your genre mix",
+    "statistics_wrap_new_artists": "{count} new artist: {name} | {count} new artists, led by {name}",
+    "statistics_wrap_in_short": "{months} in short",
+    "statistics_wrap_that_was": "That was {months}",
+    "statistics_wrap_mix": "Your {months} mix",
+    "statistics_wrap_mix_tracks": "Your most played track | Your {count} most played tracks",
+    "statistics_wrap_listening": "Listening",
+    "statistics_wrap_play_mix": "Play my mix",
+    "statistics_wrap_save_playlist": "Save as playlist",
+    "statistics_wrap_playlist_name": "{months} {year} mix",
+    "statistics_wrap_save_failed": "Your mix could not be saved as a playlist.",
     "no_statistics_data": "No listening history yet",
     "top_picks_for_you": "Top Picks for You",
     "with_artists": "with {artists}",
     "disc": "Disc {number}",
+    "disc_with_subtitle": "Disc {number} - {subtitle}",
     "album_type_label": "Album type",
     "now_playing": "Now playing",
     "artist_topalbums": "Top albums",
@@ -3041,6 +3723,8 @@
     "crossfade_disable": "Disable crossfade",
     "crossfade": "Crossfade",
     "crossfade_explanation": "Smoothly blends the end of the current track into the start of the next, removing silent gaps between songs.",
+    "crossfade_unavailable": "Crossfade needs the \"Continuous stream\" playback method on this player. Change it in the settings of the player.",
+    "crossfade_unavailable_group": "Crossfade needs the \"Continuous stream\" playback method on the player that leads this group. Change it in the settings of that player.",
     "crossfade_active": "Crossfade is active.",
     "crossfade_active_with_smart": "Crossfade is active with smart fades.",
     "crossfade_smart_active": "The fade timing is chosen automatically to suit each track.",
@@ -3060,6 +3744,9 @@
     "autoplay_explanation": "When your queue runs out, additional tracks are added automatically so the music will not stop.",
     "autoplay_repeat_disabled": "Autoplay has been automatically turned off because repeat is on",
     "autoplay_active": "Autoplay is on.",
+    "autoplay_next": "Next: Autoplay",
+    "autoplay_off_queue_end": "Autoplay is off: playback stops when the queue ends.",
+    "autoplay_on_queue_end": "Autoplay keeps playing after your queue ends.",
     "genre_content_type": {
         "all": "All",
         "audiobooks": "Audiobooks",
@@ -3067,18 +3754,19 @@
         "music": "Music"
     },
     "up_next": "Up next",
+    "queue_playing_from": "Playing from",
+    "endless_mix_of": "Endless mix of",
+    "endless_mix_queue_end": "Endless mix: more tracks are added as it plays.",
     "queue_buffered_explanation": "This track is already buffered by the player to play next.",
     "queue_reorder": "Drag to reorder",
     "lyrics_show": "Show lyrics for this track",
     "lyrics_hide": "Hide lyrics for this track",
     "lyrics_loading": "Lyrics are being fetched...",
     "show_audio_chain_details": "Show audio pipeline details",
+    "all_genres": "All {count} genres",
+    "genres_of_item": "Every genre of {name}",
     "show_less": "Show less",
     "show_more": "Show more",
-    "autoplay_on_title": "Autoplay is enabled",
-    "autoplay_on_desc": "After your selection has played, Autoplay keeps the music going by automatically adding more content based on your preferences.",
-    "autoplay_off_title": "Autoplay is disabled",
-    "autoplay_off_desc": "Your music will stop once the queue has finished. Enable Autoplay to automatically keep it going with more content based on your preferences.",
     "open_player_settings": "Open player settings",
     "sleep_timer": "Sleep timer",
     "sleep_timer_active": "Sleep timer · {0}",
@@ -3105,13 +3793,8 @@
     "goto_playlist_radio": "View playlist endless mix",
     "goto_radio": "View endless mix",
     "goto_track_radio": "View track endless mix",
-    "autoplay_dynamic_title": "Autoplay is active",
-    "autoplay_dynamic_lead": "Your queue is being dynamically filled based on your selection:",
-    "autoplay_dynamic_desc": "Your queue is being dynamically filled based on your selection.",
-    "autoplay_on_desc_sources": "Your queue is playing {0}. When it reaches the end, Autoplay keeps the music going by adding more content based on your preferences.",
-    "autoplay_off_desc_sources": "Your queue is playing {0} and will stop once it finishes. Enable Autoplay to keep the music going automatically with more content.",
-    "shuffle_dynamic_active": "Smart shuffle is active because the queue is playing in dynamic mode.",
-    "repeat_dynamic_unavailable": "Repeat isn't available while the queue is playing in dynamic mode.",
+    "shuffle_dynamic_active": "Smart shuffle is active because the queue is playing an endless mix.",
+    "repeat_dynamic_unavailable": "Repeat isn't available while the queue is playing an endless mix.",
     "audio_analysis": "Audio analysis",
     "bpm": "BPM",
     "musical_key": "Key",
@@ -3205,16 +3888,23 @@
     "players_in_group": "Players in group",
     "volume": "Volume",
     "grouped_volume": "Grouped volume",
+    "grouped_with": "Grouped with {name}",
     "player_select": {
         "active_player_volume_only": "Only show volume sliders for active players",
+        "active_players": "Active",
+        "idle_players": "Idle",
         "disable_player_confirmation": "This player will be hidden until it is enabled again in player settings.",
         "disable_player_title": "Disable {0}?",
         "display_options": "Display options",
+        "list_grouped_players": "Show grouped players",
         "rename_player": "Rename player",
         "rename_player_description": "Enter a new name for this player.",
         "show_active_players_first": "Show active players first",
-        "show_grouped_players": "Show group members",
-        "show_selected_player_first": "Show selected player first"
+        "show_grouped_players": "Show group member names",
+        "show_selected_player_first": "Show selected player first",
+        "web_player_decline": "No thanks",
+        "web_player_failed": "Couldn't start the player on this device",
+        "web_player_prompt": "Use this browser as a player."
     },
     "mark_played_partial_failure": "Could not update {0} episode(s)",
     "visualizer": {
@@ -3278,7 +3968,13 @@
     "provider_pages": {
         "heading": "Extras",
         "home_network": "The page opened on the home network address of Music Assistant, so it only loads while you are at home.",
-        "unavailable": "The page can only open on your home network, but the home network address of Music Assistant is unknown."
+        "unavailable": "The page can only open on your home network, but the home network address of Music Assistant is unknown.",
+        "open_in_window": "Open in its own window",
+        "left": "This page left Music Assistant",
+        "failed": "This page could not be loaded",
+        "pick_description": "Search for music to add to this page.",
+        "pick_nothing": "Nothing chosen yet",
+        "pick_remove": "Remove {0}"
     },
     "recent_searches": "Recent searches",
     "command_center_navigate": "navigate",
@@ -3286,6 +3982,13 @@
     "command_center_keep_typing": "Keep typing to search...",
     "command_center_press_enter": "Press Enter to search",
     "command_center_search": "search",
+    "ai_search_button": "Search with AI",
+    "ai_search_button_tooltip": "Search with AI ({0})",
+    "ai_search_searched_for": "AI searched for: {0}",
+    "ai_search_instead": "Search for \"{0}\" instead",
+    "ai_search_no_suggestion": "No AI suggestion for this search.",
+    "ai_search_failed": "The AI service did not answer. Try again in a moment.",
+    "ai_search_hint": "Not what you were looking for?",
     "onboarding": {
         "title": "Set up Music Assistant",
         "description": "Set up Music Assistant, one step at a time.",
@@ -3293,12 +3996,13 @@
         "step_completed": "{step}, completed",
         "next": "Next",
         "skip": "Skip for now",
+        "show_all": "Show all {count}",
         "finish": "Finish",
         "finish_failed": "Could not finish. Please try again.",
         "needs_attention": "Needs attention",
         "still_to_do": "Still to do",
-        "spotify_connect_hint": "In Spotify Connect's settings, choose the speakers you want to use. Then open Spotify's device picker and select one of those speakers.",
-        "airplay_receiver_hint": "In AirPlay Receiver's settings, choose the speakers you want to use. Then open the AirPlay audio picker on your Apple device and select the receiver for your speaker.",
+        "spotify_connect_hint": "Open Spotify's device picker and select one of the speakers you chose.",
+        "airplay_receiver_hint": "Open the AirPlay audio picker on your Apple device and select the receiver for one of the speakers you chose.",
         "players_count": "{count} player | {count} players",
         "music_sources_count": "{count} music source | {count} music sources",
         "plugins_count": "{count} plugin | {count} plugins",
@@ -3312,6 +4016,9 @@
         "welcome_title": "Welcome to Music Assistant",
         "welcome_description": "A quick look around Music Assistant.",
         "welcome_again": "Show the welcome again",
+        "survey_title": "We'd love to hear what you think",
+        "survey_description": "You've been using Music Assistant for a little while now. Help us improve it with our anonymous 2-minute survey.",
+        "survey_action": "Take survey",
         "more_count": "+{count} more",
         "steps": {
             "get_started": {
@@ -3381,7 +4088,7 @@
             "plugins": {
                 "title": "Add plugins",
                 "phone_apps_title": "Connect your music apps",
-                "phone_apps_instructions": "Add Spotify Connect or the AirPlay receiver, then select it to choose the speakers it plays on.",
+                "phone_apps_instructions": "Add Spotify Connect or the AirPlay receiver and choose the speakers it plays on. Select it again to change them.",
                 "connect": "Connect a music app",
                 "features": {
                     "apps": "Keep choosing music in the apps you know",
@@ -3407,7 +4114,7 @@
                     "builtin": {
                         "id": "Your remote access ID",
                         "copy": "Copy the remote access ID",
-                        "hint": "Use it in the Music Assistant app or at app.music-assistant.io. The QR code is under Settings › {system} › {network} › {remote_access}."
+                        "hint": "Use it in the Music Assistant app or at app.music-assistant.io. You can find it again under Settings › {system} › {network} › {remote_access}."
                     }
                 }
             },
@@ -3521,7 +4228,7 @@
             },
             "player_select": {
                 "title": "Pick a player",
-                "description": "Choose where the music plays. Pick a player and press play."
+                "description": "Every player has its own music. Pick the one you want to control; what plays on the others keeps playing. To take the music with you, pick another player and choose Move here."
             },
             "player_group": {
                 "title": "Group players",
@@ -3532,5 +4239,594 @@
     "web_player_name": "{owner}'s {device} ({client})",
     "play_on_this_device": "Play on this device",
     "play_announcement_explanation_this_device": "Speak a message out loud on this device.",
-    "play_announcement_sent_this_device": "Announcement sent to this device"
+    "play_announcement_sent_this_device": "Announcement sent to this device",
+    "room_correction": {
+        "title": "Room correction",
+        "description": "Corrects how this speaker sounds in your room",
+        "adjust_sound": "Adjust the sound",
+        "steps": {
+            "setup": "Setup",
+            "phone_check": "Microphone check",
+            "measuring": "Measuring",
+            "result": "Result",
+            "label": "Steps"
+        },
+        "setup": {
+            "listening": "Listening area",
+            "mode_seat": "My seat",
+            "mode_seat_description": "Best sound where you usually sit. Five spots around your head.",
+            "mode_room": "Whole room",
+            "mode_room_description": "Measure every spot where you listen.",
+            "mode_room_note": "Ear height, not right next to a wall.",
+            "time_note": "Measuring takes about 5 to 10 minutes. Pick a quiet moment.",
+            "volume_note": "The test tones play at the volume you set in the next step.",
+            "mono": "Mono speaker",
+            "mono_description": "Measures and corrects one channel only. For speakers that play mono.",
+            "next": "Next",
+            "checklist_title": "Before you start",
+            "checklist": {
+                "speaker_eq": "Turn off the speaker's own EQ and sound effects.",
+                "volume": "Do not change the volume while it measures.",
+                "music": "Your music stops while it measures and continues afterwards."
+            },
+            "keep_recordings": "Keep the recordings",
+            "keep_recordings_description": "Stores the microphone's recordings on your server until you delete the saved correction. If the measurement stops or is discarded, they are deleted after 7 days at most."
+        },
+        "mic": {
+            "title": "Connect a microphone",
+            "intro": "The test tones are recorded with a microphone.",
+            "lost": "The microphone disconnected. Connect it again, or finish with the spots you have.",
+            "use_this_device": "Use this microphone",
+            "waiting": "Waiting for the microphone",
+            "pick": "Pick a microphone to continue",
+            "connected": "Connected",
+            "computer": "This computer",
+            "computer_description": "Record with a microphone connected to this computer.",
+            "device": "Device",
+            "input": "Input",
+            "input_number": "Input {number}",
+            "no_inputs": "This computer has no audio inputs.",
+            "look_again": "Look again",
+            "list_failed": "The microphones of this computer could not be listed.",
+            "computer_failed": "Could not record with this input.",
+            "rate_too_high": "Set this input to 48 kHz in your system's sound settings.",
+            "permission_denied": "Allow Music Assistant to use the microphone in System Settings, under Privacy & Security, Microphone.",
+            "stop_failed": "The microphone could not be stopped.",
+            "use_another": "Use another microphone"
+        },
+        "handover": {
+            "not_available": "Measuring isn't available yet. Support in the Music Assistant mobile and desktop apps is still in development."
+        },
+        "profiles": {
+            "off_text": "Play without room correction",
+            "switched_on": "Switched to {0}",
+            "switched_off": "Room correction turned off",
+            "saved": "Saved corrections",
+            "measure": "Measure your room",
+            "measure_again": "Measure again",
+            "not_measured": "Not measured",
+            "not_active": "Not active",
+            "about": "Your room changes how your speakers sound. Room correction measures this where you listen and corrects it.",
+            "empty": "No correction yet.",
+            "load_failed": "Room correction could not be loaded.",
+            "time_note": "Measuring takes about 5 to 10 minutes.",
+            "menu": "More options for {0}",
+            "rename": "Rename",
+            "name": "Name",
+            "renamed": "Room correction renamed",
+            "delete_title": "Delete {0}?",
+            "delete_text": "This can't be undone.",
+            "delete_text_recordings": "This can't be undone. The kept recordings of its measurement are deleted too.",
+            "deleted": "Room correction deleted",
+            "adjust": "Adjust",
+            "download_wav": "Download the correction (WAV)",
+            "download_apo": "Download for Equalizer APO",
+            "download_no_virtual_bass": "Without virtual bass",
+            "exported": "File downloaded",
+            "download_recordings": "Download recordings",
+            "download_failed": "The recordings could not be downloaded.",
+            "downloading_recordings": "Downloading the recordings…",
+            "export_failed": "The file could not be downloaded.",
+            "experimental": "Room correction is experimental. After an update you may need to measure again."
+        },
+        "calibration": {
+            "title": "Microphone calibration",
+            "description": "If your microphone came with a calibration file, add it for a more accurate result.",
+            "label": "Calibration file",
+            "none": "No calibration",
+            "add": "Add file",
+            "delete": "Delete file",
+            "delete_title": "Delete {0}?",
+            "delete_text": "The file is removed from your server and from this list. This measurement then continues without a calibration.",
+            "in_use": "Calibrated with {0}",
+            "added": "Calibration file added",
+            "picked": "Calibration file selected",
+            "picked_none": "Measuring without a calibration",
+            "deleted": "Calibration file deleted",
+            "too_large": "This file is too large to be a calibration file."
+        },
+        "volume": {
+            "label": "Test volume",
+            "note": "The test tones play at this volume. Your speaker goes back to its own volume afterwards.",
+            "too_loud": "The test tones were louder than needed. You can turn the volume down.",
+            "too_quiet": "Turning the test volume up would measure more accurately."
+        },
+        "level": {
+            "title": "Set the test volume",
+            "intro": "The speaker plays a steady noise. Turn it up until the microphone hears it well.",
+            "meter": "How well the microphone hears the speaker",
+            "snr": "{value} dB",
+            "seconds_left": "{seconds} s left",
+            "noise_off": "Noise off",
+            "usual_volume": "A normal listening volume usually works.",
+            "start": "Start noise",
+            "start_again": "Start noise again",
+            "stop": "Stop noise",
+            "continue": "Continue",
+            "status": {
+                "idle": {
+                    "title": "Start the noise",
+                    "text": "It plays for up to a minute while you set the volume."
+                },
+                "starting": {
+                    "title": "Starting the noise",
+                    "text": "Some speakers take a few seconds to start."
+                },
+                "settling": {
+                    "title": "Checking the new volume",
+                    "text": "This takes a few seconds."
+                },
+                "not_heard": {
+                    "title": "Speaker not heard yet",
+                    "text": "Turn the volume up slowly. Check that it is on and not muted."
+                },
+                "too_quiet": {
+                    "title": "Too quiet",
+                    "text": "Turn the volume up until the level is good."
+                },
+                "good": {
+                    "title": "Good level",
+                    "text": "Continue when you are ready."
+                },
+                "too_loud": {
+                    "title": "Too loud for the microphone",
+                    "text": "Turn the volume down a little."
+                }
+            }
+        },
+        "check": {
+            "title": "Check the microphone",
+            "intro": "A short check that the room is quiet enough and that the microphone hears the speaker.",
+            "posture": "Take the case off. Hold the phone at ear height, away from your chest.",
+            "posture_stand": "Put the microphone on a stand at ear height.",
+            "quiet": "Quiet check",
+            "mic_test": "Microphone test",
+            "volume": "Volume",
+            "pending": "Waiting",
+            "running": "Running",
+            "ok": "OK",
+            "failed": "Not OK",
+            "not_checked": "Not checked",
+            "compensated": "OK, volume changes corrected",
+            "running_note": "Some speakers take a few seconds to start playing.",
+            "continue_anyway_note": "If you continue anyway, the result may be less accurate.",
+            "room_noise": "Room noise",
+            "room_noise_limit": "Quiet enough while the bar stays left of the mark."
+        },
+        "measure": {
+            "spot": "Spot {current}",
+            "recommended": "{count} spots recommended",
+            "hints": {
+                "seat": "Sit in your usual spot and hold the phone at ear height, away from your chest.",
+                "seat_mic": "Put the microphone where your head is when you sit in your usual spot.",
+                "left": "Move the microphone about 20 cm (8 in) to the left of your first spot.",
+                "right": "Move the microphone about 20 cm (8 in) to the right of your first spot.",
+                "forward": "Move the microphone about 20 cm (8 in) in front of your first spot.",
+                "back": "Move the microphone about 20 cm (8 in) behind your first spot.",
+                "room_first": "Go to a spot where you listen to music.",
+                "room_other": "Go to another spot where you listen.",
+                "unknown": "Move the microphone to the next spot."
+            },
+            "keep_still": "Measuring. Keep the microphone still.",
+            "pilot_note": "A soft steady sound plays along with the test tones. That is intended.",
+            "level_check": "Checking how the {speaker} sounds when it plays quieter",
+            "spot_done": "Spot {index} recorded. Move to the next spot.",
+            "spot_done_room": "Spot {index} recorded. Move to another spot where you listen, or finish.",
+            "spot_repeat": "Spot {index} needs another try. Stay where you are and measure it again.",
+            "spot_go_back": "Spot {index} needs another try. Go back to that spot and measure it again.",
+            "spot_try_again": "Spot {index} needs another try.",
+            "spot_redo": "Go back to spot {index} and measure it again.",
+            "spot_left_out": "Spot {index} is left out. Move to the next spot.",
+            "continue_anyway_note": "If you continue anyway, this spot is left out of the result.",
+            "measure_spot": "Measure spot {index}",
+            "measure_again": "Measure spot {index} again",
+            "skip": "Skip this spot",
+            "change_volume": "Change the test volume",
+            "finish_now": "Finish now",
+            "finish": "Finish",
+            "bass_only": "With fewer than {count} spots only the bass gets corrected.",
+            "stop": "Stop",
+            "computing": "Working out the correction",
+            "level": "Microphone level",
+            "dbfs": "{value} dBFS",
+            "channels": {
+                "FL": "Left",
+                "FR": "Right",
+                "ALL": "Speaker"
+            },
+            "spot_status": {
+                "analyzing": "Spot {index}: recorded, checking",
+                "ok": "Spot {index}: done",
+                "dropped": "Spot {index}: skipped",
+                "repeat": "Spot {index}: repeat",
+                "failed": "Spot {index}: did not pass, left out",
+                "current": "Spot {index}: now",
+                "pending": "Spot {index}: to do"
+            }
+        },
+        "result": {
+            "quick": "Quick result: bass only. Measure {count} spots for the full correction.",
+            "listen": {
+                "title": "Listen",
+                "volume": "Volume",
+                "switch": "Room correction",
+                "switched": "This is what you hear now.",
+                "switching": "Switching. Some speakers take a few seconds to change.",
+                "switching_short": "Switching, one moment.",
+                "updating": "Updating. Some speakers take a few seconds to change.",
+                "updating_short": "Updating, one moment.",
+                "updating_off": "Updating the correction.",
+                "not_playing": "Start music on this speaker to hear it.",
+                "quieter": "Your music plays a little quieter than before.",
+                "much_quieter": "Your music plays noticeably quieter than before. Turn the volume up if you like.",
+                "save": "Sounds good, save it",
+                "save_unheard": "Save this correction",
+                "choose_music": "Choose music",
+                "playing_on": "playing on {name}",
+                "nothing_playing": "Nothing is playing",
+                "preview_off": "Off: no correction",
+                "preview_blind": "A blind comparison is running"
+            },
+            "variants": {
+                "off": {
+                    "title": "No correction"
+                },
+                "parametric": {
+                    "title": "Recommended"
+                },
+                "detailed": {
+                    "title": "More detail"
+                },
+                "bass_timing": {
+                    "title": "Bass timing"
+                },
+                "full_timing": {
+                    "title": "Full timing"
+                }
+            },
+            "compare": "Compare blindly",
+            "discard": "Discard",
+            "discard_title": "Discard this measurement?",
+            "discard_text": "You have to measure again to get it back.",
+            "save": "Save",
+            "applied_title": "Room correction is on",
+            "applied_text": "Measure again when you move the speakers or the furniture.",
+            "updated_title": "Changes saved",
+            "updated_text": "The saved correction has the new sound."
+        },
+        "save": {
+            "title": "Save this correction",
+            "text": "It becomes the active room correction of {0}.",
+            "name": "Name (optional)",
+            "name_hint": "Leave empty to name it by date.",
+            "submit": "Save and use",
+            "saved": "Saved as {0}",
+            "updated": "{0} updated"
+        },
+        "minimized": {
+            "title": "Comparing room correction on {0}",
+            "back": "Back to room correction",
+            "stop": "Stop comparing",
+            "hide": "Hide comparison bar",
+            "not_playing": "Play something on {0} to compare.",
+            "idle": "Select Off or On to compare.",
+            "on": "Now playing with room correction. Select Off to hear the difference."
+        },
+        "blind": {
+            "intro": "Compare {sound} with one other sound. You hear them as 1 and 2 and see which was which at the end. It takes 9 rounds, about 3 minutes.",
+            "compare_with": "Compare with",
+            "start": "Start",
+            "show": "Show",
+            "running": "A blind comparison is running. Finish or stop it to save.",
+            "round": "Round {index} of {count}",
+            "progress": "Rounds answered",
+            "play": "Play sound {index}",
+            "question": "Which do you prefer?",
+            "listen_first": "Listen to each for {seconds} seconds without switching, then answer.",
+            "paused": "The comparison waits for music. Close this and press play.",
+            "dropped": "The comparison stopped because the sound or the speaker's group changed.",
+            "pick": "Pick sound {index}",
+            "no_difference": "No difference",
+            "stop": "Stop",
+            "needs_music": "Play some music first.",
+            "picks": "{count} pick | {count} picks",
+            "verdict_prefers": "You preferred {sound} in {picks} of {trials}. This is unlikely to be chance.",
+            "verdict_none": "No clear preference: {first} to {second}, no difference: {same}.",
+            "verdict_chance": "No clear preference: {first} to {second}, no difference: {same}. This could still be chance.",
+            "verdict_incomplete": "Stopped before the end: {first} to {second}, no difference: {same}.",
+            "identical_rounds": "{count} more round played the same sound as 1 and 2. It does not count. | {count} more rounds played the same sound as 1 and 2. They do not count.",
+            "another_block": "New comparison",
+            "use_this": "Use this one",
+            "toggles": {
+                "full_range_on": "{variant} correcting more than the bass",
+                "full_range_off": "{variant} correcting only the bass",
+                "strong_correction_on": "{variant} with stronger correction",
+                "strong_correction_off": "{variant} with the usual correction",
+                "ringing_correction_on": "{variant} with ringing bass notes tamed",
+                "ringing_correction_off": "{variant} without taming ringing bass notes",
+                "dip_lift_on": "{variant} with wide dips filled",
+                "dip_lift_off": "{variant} without filling wide dips",
+                "pair_cancel_on": "{variant} with both speakers cancelling ringing",
+                "pair_cancel_off": "{variant} without both speakers cancelling ringing",
+                "respect_speaker_bass_on": "{variant} leaving the speaker's own bass alone",
+                "respect_speaker_bass_off": "{variant} correcting the speaker's own bass",
+                "ignore_mic_limits_on": "{variant} trusting the microphone fully",
+                "ignore_mic_limits_off": "{variant} within the microphone's limits",
+                "virtual_bass_on": "{variant} with virtual bass",
+                "virtual_bass_off": "{variant} without virtual bass"
+            }
+        },
+        "issues": {
+            "speaker_not_heard": "We could not hear the {speaker}. Check that it is on and not muted.",
+            "clipping": "That was too loud for the microphone.",
+            "impulse_noise": "Something made a noise during the measurement.",
+            "recording_hiccup": "The recording had a gap. Measure again.",
+            "phone_moved": "Keep the microphone still until the test tones stop.",
+            "too_noisy": "It is too noisy right now. Turn off fans or the TV and try again.",
+            "too_noisy_sudden_sounds": "Short sounds covered the test tones. Try again.",
+            "too_noisy_steady_noise": "Steady noise covers {low} to {high}. Turn it off and try again.",
+            "too_noisy_weak_speaker": "The {speaker} plays little below {high}, so the correction starts from there.",
+            "too_noisy_quiet_check": "Something made a noise during the quiet check.",
+            "sudden_sound": "A short loud sound happened during the quiet check.",
+            "gain_control_uncorrectable": "The microphone or speaker changes the sound by itself. Turn off sound processing on the speaker, or lower the test volume.",
+            "gain_control_compensated": "The microphone or speaker adjusts its volume by itself. We corrected for it.",
+            "gain_control_unchecked": "We could not check the microphone's own volume control. The result may be less accurate.",
+            "same_spot": "The microphone has not moved since spot {spot}. Move it about 20 cm (8 in), then measure again.",
+            "same_spot_room": "The microphone has not moved since spot {spot}. Move it about 1 m (3 ft), then measure again.",
+            "phone_unsteady": "The microphone moved a little. Rest it on something steady for the next spots.",
+            "speaker_limiter": "The {speaker} turns itself down when it plays loud. Use a lower test volume next time.",
+            "speaker_limiter_repeat": "The {speaker} turns itself down when it plays loud. Lower the test volume and measure this spot again.",
+            "speaker_limiter_repeat_kept": "The {speaker} turns itself down when it plays loud. Measure this spot again, or leave it out with Continue anyway.",
+            "recording_repaired": "Part of the recording got lost and was repaired. No need to measure again.",
+            "level_dependent": "The sound of the {speaker} changes with its volume, mostly in {band}. Turn off loudness or dynamic bass on the speaker.",
+            "level_dependent_any": "The sound of the {speaker} changes with its volume. Turn off loudness or dynamic bass on the speaker.",
+            "speaker_changed": "The {speaker} changed its sound while measuring, as an adaptive EQ does. Turn that off and measure again, or keep this result.",
+            "speaker_rate_unsteady": "The speaker's playback speed wavers. The spot is kept.",
+            "unknown": "Something went wrong with this measurement. Try again."
+        },
+        "errors": {
+            "no_volume_control": "This speaker has no volume control, so the test tones cannot play at a safe level.",
+            "grouped_player": "This speaker plays in a group. Ungroup it first.",
+            "multi_channel_output": "Room correction does not play while this speaker's output is 5.1 or 7.1. Set its output channels to stereo to use it.",
+            "multi_channel_output_set": "Room correction does not play on a player with a center, surround or rear speaker.",
+            "room_mode": "Timing correction is only available for a single seat.",
+            "quick": "With fewer than 3 spots, timing correction needs \"Correct more than the bass\" or \"Stronger correction\" turned on.",
+            "phase_unusable": "Timing correction needs at least one spot where the microphone stays still. Rest it on something and measure again.",
+            "no_capture": "The microphone is not connected yet. Wait a moment, then try again.",
+            "capture_lost": "The microphone stopped sending sound. Check its connection, then measure this step again.",
+            "invalid_state": "That step is not possible right now. Wait for the current step to end.",
+            "invalid_state_adjust": "This speaker is being measured right now. Finish or stop that first.",
+            "unknown_session": "This measurement is no longer available.",
+            "unknown_session_adjust": "This adjustment is no longer open. Try again to open the saved correction.",
+            "unknown_profile": "This room correction is no longer there.",
+            "unknown_variant": "That correction is not available for this measurement.",
+            "too_few_spots": "None of the spots could be used. Measure again.",
+            "playback_failed": "The speaker did not play the test tones. Check that it is on, then measure this step again.",
+            "analysis_failed": "Something went wrong while working out the result.",
+            "replaced": "Another device started or reopened a measurement for this speaker.",
+            "replaced_adjust": "Another device started measuring or adjusting this speaker.",
+            "invalid_calibration": "This file cannot be read as a calibration file. It needs a frequency and a dB value on each line.",
+            "no_pair_cancel": "These speakers cannot cancel any ringing together.",
+            "not_adjustable": "This room correction can no longer be adjusted. Measure again to change it.",
+            "unsaved_result": "This speaker has an unsaved measurement. Continue or discard it first.",
+            "idle_closed": "The measurement closed after 30 minutes without activity.",
+            "idle_closed_adjust": "Adjusting closed after 30 minutes without activity.",
+            "listen_longer": "Listen to both sounds a little longer, then answer.",
+            "between_tracks": "This track is about to end. Try again when the next one plays.",
+            "restarting_player": "This speaker pauses the music at every switch, so it cannot compare blindly.",
+            "unknown": "Something went wrong. Try again."
+        },
+        "kept_recordings_stay": "{text} Any kept recordings stay on your server for up to 7 days.",
+        "stopped_title": "Measurement stopped",
+        "stopped_title_adjust": "Adjusting stopped",
+        "stopped_elsewhere": "Stopped on another device.",
+        "running": {
+            "open": "Open",
+            "replace_title": "Start a new measurement?",
+            "replace_text": "This speaker already has a measurement or an unsaved result. Starting a new one ends it.",
+            "replace": "Start here"
+        },
+        "try_again": "Try again",
+        "continue_anyway": "Continue anyway",
+        "leave": {
+            "title": "Stop measuring?",
+            "text": "If you leave now, the measurement stops on every device and you have to start again.",
+            "stop": "Stop measuring"
+        },
+        "speakers": {
+            "FL": "left speaker",
+            "FR": "right speaker",
+            "ALL": "speaker"
+        },
+        "sound_bands": {
+            "bass": "the bass",
+            "midrange": "the midrange",
+            "treble": "the treble"
+        },
+        "adjust": {
+            "loading": "Loading the room correction"
+        },
+        "about": {
+            "title": "About your room",
+            "subtitle": "What we measured in your room, and what the correction does about it.",
+            "updating": "Updating",
+            "other_version": "You picked {picked}. This still shows {shown} until you switch the room correction to On.",
+            "corrected": "Corrected",
+            "not_corrected": "Not corrected",
+            "response": {
+                "title": "How even your speakers sound at your seat",
+                "title_room": "How even your speakers sound in your room",
+                "label": "The level at your seat from low to high notes, per speaker. {state}: {levels}",
+                "label_room": "The level in your room from low to high notes, per speaker. {state}: {levels}",
+                "levels": "{speaker} {low} to {high} dB",
+                "axis": "dB",
+                "note": "What we measured. A flat line would be a perfect room.",
+                "note_after": "What we expect after correction, calculated from the measurement.",
+                "switch": "Show the room",
+                "before": "Before",
+                "after": "After correction"
+            },
+            "unchanged": {
+                "legend": "Not corrected"
+            },
+            "ringing": {
+                "label": "Ringing at {freq}",
+                "title": "A bass note rings at {freq}",
+                "text": "The room keeps this note going for {before} s. The correction shortens it to {after} s.",
+                "title_after": "The bass note at {freq} is under control",
+                "text_after": "Now fades in {after} s. Before correction it kept going for {before} s."
+            },
+            "echo": {
+                "label": "Echo, {cm} cm longer path",
+                "text": "A hard surface sends the sound a second time. It travels {cm} cm further and arrives {ms} ms late.",
+                "chip": "Something soft there can weaken it",
+                "where_left": "Echo near the left speaker",
+                "where_right": "Echo near the right speaker",
+                "where_both": "Echo, often from the floor, ceiling or wall behind you",
+                "where_single": "Echo from a nearby surface",
+                "spots": "Heard at {spots} of {total} spots."
+            },
+            "early": {
+                "title": "The first moments after a sound",
+                "label": "The sound at your seat in its first 20 ms, per speaker",
+                "label_room": "The sound in your room in its first 20 ms, per speaker",
+                "note": "A bump after the start is an echo from a nearby surface.",
+                "axis": "dB relative to the direct sound",
+                "direct": "direct",
+                "ms": "{ms} ms",
+                "limit": "Correction cannot remove echoes. Something soft on that surface can weaken them."
+            },
+            "also": {
+                "title": "Also found",
+                "louder": "The {speaker} is louder.",
+                "louder_text": "By {db} dB, combined over the spots you measured.",
+                "louder_text_corrected": "By {db} dB at your seat. The correction turns it down to match.",
+                "arrival": "The {speaker} reaches you first.",
+                "arrival_text": "The {speaker} is heard {ms} ms before the {other}. The correction holds it back to match.",
+                "bass_timing": "The bass arrives late.",
+                "bass_timing_text": "{left} ms on the left, {right} ms on the right. {version} brings it to about {after} ms.",
+                "bass_timing_text_single": "By about {before} ms. {version} brings it to about {after} ms.",
+                "optional": "Optional, in Advanced settings",
+                "speaker_bass": "The speaker changes its own bass.",
+                "speaker_bass_text": "Turn off its loudness or extra bass setting for the best result."
+            }
+        },
+        "advanced": {
+            "title": "Advanced settings",
+            "changed": "{count} changed",
+            "reset": "Reset advanced settings",
+            "reset_title": "Reset advanced settings?",
+            "reset_text": "They go back to the recommended defaults. The other sound settings stay as they are.",
+            "high_cpu": "Needs a fast server",
+            "intro": "You do not need any of this for a good result.",
+            "corrected": "What gets corrected",
+            "precision": "Precision",
+            "precision_hint": "Each step builds on the one before it.",
+            "steps": {
+                "detailed": {
+                    "description": "A finer correction that follows the room more closely."
+                },
+                "bass_timing": {
+                    "description": "Corrects the timing of the bass only."
+                },
+                "full_timing": {
+                    "description": "Corrects the timing of all notes."
+                }
+            },
+            "check": "Check",
+            "compare_hint": "Hear two settings without knowing which is which."
+        },
+        "sound": {
+            "presets": {
+                "neutral": "Neutral",
+                "warm": "Warm",
+                "bright": "Bright",
+                "reference": "Reference",
+                "neutral_hint": "even and balanced",
+                "warm_hint": "fuller, softer",
+                "bright_hint": "clearer, crisper",
+                "reference_hint": "favored in listening tests"
+            },
+            "bass": "Bass",
+            "treble": "Treble",
+            "bass_value": "bass {0} dB",
+            "treble_value": "treble {0} dB",
+            "db": "{value} dB",
+            "character": "Character",
+            "bass_and_treble": "Bass and treble"
+        },
+        "options": {
+            "full_range": "Correct more than the bass",
+            "full_range_description": "Corrects the higher notes too, even after only one or two spots.",
+            "strong_correction": "Stronger correction",
+            "strong_correction_description": "Corrects every measured note and cuts deeper, also where the measurement is less sure.",
+            "ignore_mic_limits": "Trust my microphone fully",
+            "ignore_mic_limits_description": "Corrects the highest notes too. Only for a measurement microphone you know is accurate.",
+            "ringing_correction": "Tame ringing bass notes",
+            "ringing_correction_description": "Shortens notes that the room keeps going.",
+            "respect_speaker_bass": "Leave the speaker's own bass alone",
+            "respect_speaker_bass_description": "Does not fight what the speaker does on purpose.",
+            "dip_lift": "Fill wide dips",
+            "dip_lift_description": "Lifts wide dips every spot shows, by up to 6 dB.",
+            "pair_cancel": "Cancel ringing with both speakers",
+            "pair_cancel_description": "One speaker helps stop a note the other started.",
+            "virtual_bass": "Virtual bass",
+            "virtual_bass_description": "Makes missing bass easier to hear. Recommended because this speaker can't play the lowest notes."
+        },
+        "phone": {
+            "measuring": "Measuring on your phone",
+            "measuring_mic": "Measuring in the desktop app",
+            "measuring_other": "Measuring on another device",
+            "stop": "Stop measuring",
+            "stop_title": "Stop the measurement?",
+            "stop_text": "The measurement on your phone ends and its spots are lost.",
+            "stop_text_mic": "The measurement in the desktop app ends and its spots are lost.",
+            "stop_text_other": "The measurement on the other device ends and its spots are lost."
+        },
+        "unsaved": {
+            "title": "Unsaved measurement",
+            "title_adjust": "Adjustment still open",
+            "text": "The measurement from {0} is not saved yet. Continue to compare and save it, or discard it.",
+            "text_adjust": "A saved correction was being adjusted. Continue, or discard the adjustment.",
+            "text_adjust_named": "\"{0}\" was being adjusted. Continue, or discard the adjustment.",
+            "continue": "Continue",
+            "discard": "Discard",
+            "discard_title_adjust": "Discard the changes?",
+            "discard_text": "Its result is lost. The room correction stays as it is.",
+            "discarded": "Measurement discarded",
+            "discarded_adjust": "Adjustment discarded",
+            "discard_text_adjust": "The saved correction stays as it is.",
+            "replace_text": "Starting a new measurement discards the unsaved one.",
+            "replace_text_adjust": "A saved correction is being adjusted. Starting a new measurement discards the unsaved changes."
+        },
+        "progress": {
+            "measuring": "Recording",
+            "analyzing": "Checking the recordings",
+            "combining": "Combining the spots",
+            "designing": "Designing the correction",
+            "unknown": "Working",
+            "seconds_left": "About {0} s left",
+            "minutes_left": "About {0} min left"
+        }
+    }
 }

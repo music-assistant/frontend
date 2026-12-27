@@ -1,35 +1,18 @@
 <template>
   <div class="dsp-chain">
-    <!-- Input -->
-    <div class="dsp-chain-stage dsp-chain-stage--start">
-      <span class="dsp-chain-connector" aria-hidden="true">
-        <span class="dsp-chain-tick"></span>
-        <span class="dsp-chain-dot" :class="dotClass('input')"></span>
-      </span>
-      <button
-        type="button"
-        class="dsp-chain-item"
-        :class="{ 'dsp-chain-item--selected': selected === 'input' }"
-        :aria-current="selected === 'input' ? 'true' : undefined"
-        @click="handleSelect('input')"
-      >
-        <AudioLines :size="18" class="dsp-chain-icon" />
-        <span class="dsp-chain-title">{{ $t("settings.dsp.input") }}</span>
-      </button>
-    </div>
-
     <!-- DSP Filters -->
     <div
       v-for="(filter, index) in dsp.filters"
       :key="index"
       v-hold="(e: Event) => onHold(e, index)"
       class="dsp-chain-stage"
+      :class="railClass(index)"
       @click.capture="swallowClickAfterHold"
       @contextmenu.prevent="(e: MouseEvent) => openFilterContextMenu(e, index)"
       @touchstart.passive="onTouchStart"
     >
       <!-- A deactivated filter leaves the chain: the rail runs past it with no
-           dot and no tick. -->
+           dot and no tick, and stops at the first and last active filter. -->
       <span class="dsp-chain-connector" aria-hidden="true">
         <template v-if="!isDisabled(index)">
           <span class="dsp-chain-tick"></span>
@@ -56,7 +39,7 @@
     </div>
 
     <!-- Add Filter -->
-    <div class="dsp-chain-stage">
+    <div class="dsp-chain-stage dsp-chain-stage--outside">
       <span class="dsp-chain-connector" aria-hidden="true"></span>
       <button
         type="button"
@@ -65,24 +48,6 @@
       >
         <Plus :size="18" class="dsp-chain-icon" />
         <span class="dsp-chain-title">{{ $t("settings.dsp.filter.add") }}</span>
-      </button>
-    </div>
-
-    <!-- Output -->
-    <div class="dsp-chain-stage dsp-chain-stage--end">
-      <span class="dsp-chain-connector" aria-hidden="true">
-        <span class="dsp-chain-tick"></span>
-        <span class="dsp-chain-dot" :class="dotClass('output')"></span>
-      </span>
-      <button
-        type="button"
-        class="dsp-chain-item"
-        :class="{ 'dsp-chain-item--selected': selected === 'output' }"
-        :aria-current="selected === 'output' ? 'true' : undefined"
-        @click="handleSelect('output')"
-      >
-        <Speaker :size="18" class="dsp-chain-icon" />
-        <span class="dsp-chain-title">{{ $t("settings.dsp.output") }}</span>
       </button>
     </div>
   </div>
@@ -96,41 +61,42 @@ import {
 import { DSPConfig } from "@/plugins/api/interfaces";
 import { dspFilterIcon, dspFilterTypeLabel } from "@/helpers/audioProcessing";
 import { eventbus } from "@/plugins/eventbus";
-import {
-  ArrowDown,
-  ArrowUp,
-  AudioLines,
-  Plus,
-  Speaker,
-  Trash2,
-} from "@lucide/vue";
-
-type SelectionType = number | "input" | "output";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "@lucide/vue";
+import { computed } from "vue";
 
 const props = defineProps<{
   dsp: DSPConfig;
-  selected: SelectionType | null;
+  selected: number | null;
 }>();
 
 const emit = defineEmits<{
-  (e: "onSelect", selected: SelectionType): void;
+  (e: "onSelect", selected: number): void;
   (e: "onAddFilter"): void;
   (e: "onMoveFilter", data: { index: number; direction: "up" | "down" }): void;
   (e: "onDeleteFilter", index: number): void;
 }>();
 
-const dotClass = (value: SelectionType) =>
+const dotClass = (value: number) =>
   props.selected === value ? "dsp-chain-dot--active" : "";
 
-const isDisabled = (value: SelectionType): boolean => {
-  if (value === "input" || value === "output") {
-    return false;
-  } else {
-    return !props.dsp.filters[value].enabled;
-  }
-};
+const isDisabled = (value: number): boolean =>
+  !props.dsp.filters[value].enabled;
 
-const handleSelect = (value: SelectionType): void => {
+const firstEnabled = computed(() =>
+  props.dsp.filters.findIndex((filter) => filter.enabled),
+);
+const lastEnabled = computed(() =>
+  props.dsp.filters.findLastIndex((filter) => filter.enabled),
+);
+
+const railClass = (index: number) => ({
+  "dsp-chain-stage--start": index === firstEnabled.value,
+  "dsp-chain-stage--end": index === lastEnabled.value,
+  "dsp-chain-stage--outside":
+    index < firstEnabled.value || index > lastEnabled.value,
+});
+
+const handleSelect = (value: number): void => {
   emit("onSelect", value);
 };
 
@@ -223,7 +189,9 @@ const { onHold, onTouchStart, swallowClickAfterHold } = useHoldToOpenMenu(
 }
 
 .dsp-chain-stage--start .dsp-chain-connector::before,
-.dsp-chain-stage--end .dsp-chain-connector::after {
+.dsp-chain-stage--end .dsp-chain-connector::after,
+.dsp-chain-stage--outside .dsp-chain-connector::before,
+.dsp-chain-stage--outside .dsp-chain-connector::after {
   display: none;
 }
 
@@ -241,6 +209,7 @@ const { onHold, onTouchStart, swallowClickAfterHold } = useHoldToOpenMenu(
   left: -2.5px;
   width: 7px;
   height: 7px;
+  z-index: 1;
   border-radius: 50%;
   background: var(--muted-foreground);
   opacity: 0.7;

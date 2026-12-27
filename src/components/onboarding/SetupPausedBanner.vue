@@ -2,7 +2,7 @@
   <Alert
     v-if="showPausedBanner"
     role="status"
-    class="fixed right-(--device-inset-right) bottom-(--bottom-bars-height) z-2002 m-4 flex w-auto max-w-md items-center gap-3 py-3 pr-3 pl-4 shadow-lg max-sm:left-(--device-inset-left) [&>svg]:translate-y-0"
+    class="fixed right-(--device-inset-right) bottom-(--bottom-obscured-height) z-2002 m-4 flex w-auto max-w-md items-center gap-3 py-3 pr-3 pl-4 shadow-lg max-sm:left-(--device-inset-left) [&>svg]:translate-y-0"
     data-testid="setup-paused-banner"
   >
     <CirclePause class="size-5 shrink-0" />

@@ -209,6 +209,6 @@ function shelfTilesPerView(): number {
   align-self: center;
   padding: 8px 4px;
   font-size: 14px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 </style>

@@ -6,6 +6,7 @@ import FolderPickerLocations from "@/components/settings/storage/FolderPickerLoc
 import StoragePath from "@/components/settings/storage/StoragePath.vue";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import { useStorageInfo } from "@/composables/useStorageInfo";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import {
@@ -24,6 +25,8 @@ import { $t } from "@/plugins/i18n";
 import { FolderCheck, RefreshCw } from "@lucide/vue";
 import { computed, onMounted, ref, useId } from "vue";
 import { toast } from "vue-sonner";
+import AdvancedTag from "./AdvancedTag.vue";
+import FieldHelp from "./FieldHelp.vue";
 
 /**
  * Picks a folder on one of the server's media locations: the folder that is open is
@@ -39,6 +42,7 @@ const props = defineProps<{
 const emit = defineEmits<{ "update:value": [value: ConfigValueType] }>();
 
 const labelId = useId();
+const describedBy = useDescribedBy();
 const {
   info,
   loading,
@@ -172,9 +176,15 @@ onMounted(refresh);
 <template>
   <div class="flex w-full flex-col gap-2 py-1">
     <div class="flex items-center gap-2">
-      <span v-if="label" :id="labelId" class="text-muted-foreground text-sm">{{
-        label
-      }}</span>
+      <span
+        v-if="label"
+        :id="labelId"
+        class="text-muted-foreground flex items-center gap-1.5 text-sm"
+        data-field-label
+      >
+        <span class="min-w-0">{{ label }}</span>
+        <AdvancedTag />
+      </span>
       <Button
         type="button"
         variant="ghost"
@@ -189,9 +199,11 @@ onMounted(refresh);
         <RefreshCw :class="{ 'animate-spin': loading }" />
       </Button>
     </div>
+    <FieldHelp />
     <div
       role="group"
       :aria-labelledby="label ? labelId : undefined"
+      :aria-describedby="describedBy"
       class="flex flex-col gap-3 rounded-md border p-3"
     >
       <!-- a stored folder outside every location is only shown here -->

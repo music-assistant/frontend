@@ -186,6 +186,30 @@ describe("SettingsPlayerCard", () => {
     expect(wrapper.classes()).toContain("player-disabled");
   });
 
+  it("marks a player that is hidden in the user interface", () => {
+    apiMock.players = {
+      kitchen: {
+        available: true,
+        hide_in_ui: true,
+        output_protocols: [],
+      },
+    };
+    const wrapper = mountCard();
+
+    expect(
+      wrapper.get('[data-testid="player-hidden"]').attributes("aria-label"),
+    ).toBe("This player is hidden in the user interface");
+  });
+
+  it("does not mark a player that is shown", () => {
+    apiMock.players = {
+      kitchen: { available: true, hide_in_ui: false, output_protocols: [] },
+    };
+    const wrapper = mountCard();
+
+    expect(wrapper.find('[data-testid="player-hidden"]').exists()).toBe(false);
+  });
+
   it("opens the player from its name, a button the keyboard can reach", async () => {
     apiMock.players = {
       kitchen: { available: true, needs_setup: false, output_protocols: [] },

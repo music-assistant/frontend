@@ -6,6 +6,7 @@ import { $t } from "@/plugins/i18n";
 const REMOVAL_MESSAGE_KEYS: Partial<Record<ProviderType, string>> = {
   [ProviderType.MUSIC]: "settings.remove_provider_confirm_music",
   [ProviderType.PLAYER]: "settings.remove_provider_confirm_player",
+  [ProviderType.AUTH]: "settings.remove_provider_confirm_auth",
 };
 
 /**
