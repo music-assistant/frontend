@@ -414,7 +414,7 @@ function chipTexts(wrapper: ReturnType<typeof mountPalette>) {
 
 function activeChips(wrapper: ReturnType<typeof mountPalette>) {
   return filterChips(wrapper)
-    .filter((chip) => chip.attributes("data-active") === "true")
+    .filter((chip) => chip.attributes("aria-pressed") === "true")
     .map((chip) => chip.text());
 }
 
@@ -947,6 +947,58 @@ describe("CommandCenter", () => {
     await flushPromises();
     expect(activeChips(wrapper)).toEqual(["playlists"]);
     expect(scrollLeft()).toBe(playlistsInView);
+
+    wrapper.unmount();
+  });
+
+  it("changes the filter with the keyboard", async () => {
+    state.resultsByType[MediaType.ARTIST] = [
+      { ...makeTrack("a1", "ABBA"), media_type: MediaType.ARTIST },
+    ];
+    const wrapper = mountWithRealList();
+    useCommandCenter().open();
+    await flushPromises();
+    // vue ignores an event in the same instant its handler was attached
+    vi.advanceTimersByTime(1);
+    await wrapper.get('[data-slot="command-input"]').setValue("abba");
+    await submitSearch(wrapper);
+    const row = wrapper.get<HTMLElement>('[role="group"][aria-label]');
+    const focused = () => document.activeElement?.textContent?.trim();
+    const pressKey = async (key: string) => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+      await flushPromises();
+    };
+
+    // the tab key stops at the row, which hands the focus to the chosen filter
+    expect(row.element.tabIndex).toBe(0);
+    row.element.focus();
+    expect(focused()).toBe("tracks");
+
+    // the arrow keys only move, so passing a filter does not search
+    await pressKey("ArrowRight");
+    await pressKey("ArrowRight");
+    await pressKey("ArrowLeft");
+    expect(focused()).toBe("artists");
+    expect(activeChips(wrapper)).toEqual(["tracks"]);
+
+    // the browser turns enter and space on a button into a click
+    (document.activeElement as HTMLElement).click();
+    await flushPromises();
+    expect(activeChips(wrapper)).toEqual(["artists"]);
+    expect(focused()).toBe("artists");
+    expect(wrapper.text()).toContain("ABBA");
+
+    // back in the row it starts from the chosen filter again
+    wrapper.get<HTMLElement>('[data-slot="command-input"]').element.focus();
+    row.element.focus();
+    expect(focused()).toBe("artists");
+
+    // from the first filter on to the last one
+    await pressKey("Home");
+    await pressKey("ArrowLeft");
+    expect(focused()).toBe("searchtype_all");
 
     wrapper.unmount();
   });
@@ -2276,9 +2328,9 @@ describe("CommandCenter AI search", () => {
     expect(state.aiSuggestionsSpy).toHaveBeenCalledWith(TYPED, [
       MediaType.ALBUM,
     ]);
-    expect(wrapper.get('.command-center-chip[data-active="true"]').text()).toBe(
-      "albums",
-    );
+    expect(
+      wrapper.get('.command-center-chip[aria-pressed="true"]').text(),
+    ).toBe("albums");
 
     wrapper.unmount();
   });

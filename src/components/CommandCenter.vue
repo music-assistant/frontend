@@ -48,33 +48,39 @@
         sourcesPickable && 'pr-4',
       ]"
     >
-      <!-- only the chips scroll, so the button after them stays in view on a phone -->
-      <div
-        ref="chipRow"
-        :class="[
-          'relative flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-4 motion-safe:scroll-smooth',
-          sourcesPickable
-            ? 'pr-6 [mask-image:linear-gradient(to_left,transparent,black_24px)]'
-            : 'pr-4',
-        ]"
-      >
-        <CommandCenterChip
-          v-for="{ mediaType, artistType } in filterChips"
-          :key="artistType ?? mediaType ?? 'all'"
-          tabindex="-1"
-          :active="
-            selectedMediaTypes[0] === mediaType &&
-            selectedArtistType === artistType
-          "
-          @click="selectFilter(mediaType, artistType)"
+      <!-- only the chips scroll, so the button after them stays in view on a phone;
+           their vertical padding leaves room for the focus ring of a chip -->
+      <RovingFocusGroup as-child orientation="horizontal" loop>
+        <div
+          ref="chipRow"
+          role="group"
+          :aria-label="$t('media_type')"
+          :class="[
+            'relative -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 pl-4 motion-safe:scroll-smooth',
+            sourcesPickable
+              ? 'pr-6 [mask-image:linear-gradient(to_left,transparent,black_24px)]'
+              : 'pr-4',
+          ]"
         >
-          {{
-            mediaType
-              ? $t((artistType ?? mediaType) + "s")
-              : $t("searchtype_all")
-          }}
-        </CommandCenterChip>
-      </div>
+          <RovingFocusItem
+            v-for="{ mediaType, artistType, active } in filterChips"
+            :key="artistType ?? mediaType ?? 'all'"
+            as-child
+            :active="active"
+          >
+            <CommandCenterChip
+              :active="active"
+              @click="selectFilter(mediaType, artistType)"
+            >
+              {{
+                mediaType
+                  ? $t((artistType ?? mediaType) + "s")
+                  : $t("searchtype_all")
+              }}
+            </CommandCenterChip>
+          </RovingFocusItem>
+        </div>
+      </RovingFocusGroup>
       <DropdownMenu v-if="sourcesPickable">
         <DropdownMenuTrigger as-child>
           <Button
@@ -426,7 +432,7 @@ import {
   SlidersHorizontal,
 } from "@lucide/vue";
 import { useIntersectionObserver, useMediaQuery } from "@vueuse/core";
-import { ListboxFilter } from "reka-ui";
+import { ListboxFilter, RovingFocusGroup, RovingFocusItem } from "reka-ui";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getMenuItems, type MenuItem } from "./navigation/utils/getMenuItems";
@@ -556,7 +562,12 @@ const filterChips = computed(() => {
   // only a caller that opens the window can pick genres
   if (singleType.value === MediaType.GENRE)
     chips.push({ mediaType: MediaType.GENRE });
-  return [...chips, {}];
+  return [...chips, {}].map((chip) => ({
+    ...chip,
+    active:
+      selectedMediaTypes.value[0] === chip.mediaType &&
+      selectedArtistType.value === chip.artistType,
+  }));
 });
 
 const selectFilter = function (mediaType?: MediaType, artistType?: ArtistType) {
@@ -567,7 +578,7 @@ const selectFilter = function (mediaType?: MediaType, artistType?: ArtistType) {
 // on a phone the row is wider than the screen, so the chosen chip can be out of view
 const centerChosenChip = function () {
   const row = chipRow.value;
-  const chip = row?.querySelector<HTMLElement>('[data-active="true"]');
+  const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
   if (!row || !chip) return;
   row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
 };
