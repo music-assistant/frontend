@@ -2198,7 +2198,7 @@ export class MusicAssistantApi {
     // providers: source provider instance ids to include (only rows with
     // supports_provider_filter accept this); omit for the unfiltered row.
     // hidePlayed: leave out fully played podcast episodes and audiobooks.
-    // includeNextInCollection: add the next audiobook of started collections.
+    // includeNextInCollection: add the next audiobook of collections with a finished one.
     return this.sendCommand(
       "music/recommendations/items",
       {

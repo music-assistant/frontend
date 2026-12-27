@@ -13,7 +13,7 @@ export function rowNextInCollectionKey(rowId: string): string {
   return `${NEXT_IN_COLLECTION_PREFERENCE_PREFIX}${rowId}`;
 }
 
-/** Set whether the given row lists the next audiobook of started collections. */
+/** Set whether the given row lists the next audiobook of collections with a finished one. */
 export async function setRowNextInCollection(
   rowId: string,
   include: boolean,
@@ -31,7 +31,7 @@ export function rowSupportsNextInCollection(
   );
 }
 
-/** Whether the given row lists the next audiobook of started collections. */
+/** Whether the given row lists the next audiobook of collections with a finished one. */
 export function rowIncludesNextInCollection(
   folder: RecommendationFolder,
   rowId: string,
