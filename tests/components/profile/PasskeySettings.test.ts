@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     renamePasskey: vi.fn<MusicAssistantApi["renamePasskey"]>(),
     startPasskeyRegistration:
       vi.fn<MusicAssistantApi["startPasskeyRegistration"]>(),
+    serverInfo: { value: null as { external_url: string } | null },
   },
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -129,6 +130,7 @@ beforeEach(() => {
   });
   createCredential.mockResolvedValue(createdCredential);
   serverWorksOn(HOST);
+  mocks.api.serverInfo.value = null;
   mocks.api.getPasskeys.mockResolvedValue([laptop, phone]);
   mocks.api.startPasskeyRegistration.mockResolvedValue({
     challenge_id: "challenge-1",
@@ -284,7 +286,18 @@ describe("where no passkey can be added", () => {
     serverWorksOn("other.example.com");
 
     expect(await obstacle()).toBe(
-      "auth.passkeys.needs_other_address other.example.com",
+      "auth.passkeys.needs_other_address https://other.example.com",
+    );
+  });
+
+  it("names the External URL of the server when that is the address", async () => {
+    serverWorksOn("other.example.com");
+    mocks.api.serverInfo.value = {
+      external_url: "https://other.example.com:8443",
+    };
+
+    expect(await obstacle()).toBe(
+      "auth.passkeys.needs_other_address https://other.example.com:8443",
     );
   });
 

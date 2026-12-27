@@ -1,4 +1,5 @@
 import { isEmbedded } from "@/helpers/embedded";
+import { isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type {
   PasskeyInfo,
@@ -42,6 +43,21 @@ export function getPasskeyObstacle(
  */
 export function canUsePasskeys(rpId: string | null): boolean {
   return getPasskeyObstacle(rpId) === null;
+}
+
+/**
+ * Get the address to open in a browser to create and use passkeys.
+ *
+ * :param rpId: The host name passkeys work on over this connection.
+ */
+export function getPasskeyAddress(rpId: string): string {
+  // the External URL of the server also has its port and path
+  const externalUrl = api.serverInfo.value?.external_url;
+  if (isWebUrl(externalUrl)) {
+    const { protocol, hostname } = new URL(externalUrl);
+    if (protocol === "https:" && hostname === rpId) return externalUrl;
+  }
+  return `https://${rpId}`;
 }
 
 /**

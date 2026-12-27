@@ -6,6 +6,7 @@ import type {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canUsePasskeys,
+  getPasskeyAddress,
   getPasskeyObstacle,
   PASSKEY_NAME_MAX_LENGTH,
   registerPasskey,
@@ -13,6 +14,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   isCompanionApp: vi.fn(),
+  serverInfo: { value: null as { external_url: string | null } | null },
   startPasskeyRegistration:
     vi.fn<MusicAssistantApi["startPasskeyRegistration"]>(),
   finishPasskeyRegistration:
@@ -106,6 +108,7 @@ beforeEach(() => {
   vi.stubGlobal("PublicKeyCredential", class {});
   vi.stubGlobal("navigator", { credentials: { create: createCredential } });
   mocks.isCompanionApp.mockReturnValue(false);
+  mocks.serverInfo.value = null;
   createCredential.mockResolvedValue(createdCredential());
   mocks.startPasskeyRegistration.mockResolvedValue({
     challenge_id: "challenge-1",
@@ -167,6 +170,30 @@ describe("whether passkeys work on this page", () => {
 
     expect(getPasskeyObstacle(HOST)).toBe("unsupported_browser");
     expect(canUsePasskeys(HOST)).toBe(false);
+  });
+});
+
+describe("the address to open for passkeys", () => {
+  it.each([
+    ["with its port", "https://music.example.com:8443"],
+    ["with its path", "https://music.example.com/music"],
+  ])("is the External URL of the server, %s", (_what, externalUrl) => {
+    mocks.serverInfo.value = { external_url: externalUrl };
+
+    expect(getPasskeyAddress(HOST)).toBe(externalUrl);
+  });
+
+  it.each([
+    ["no External URL is known", null],
+    [
+      "the External URL is on another address",
+      "https://other.example.com:8443",
+    ],
+    ["the External URL is not secure", "http://music.example.com:8095"],
+  ])("is the host name of the passkeys when %s", (_when, externalUrl) => {
+    mocks.serverInfo.value = { external_url: externalUrl };
+
+    expect(getPasskeyAddress(HOST)).toBe("https://music.example.com");
   });
 });
 

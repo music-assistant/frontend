@@ -171,7 +171,11 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
-import { getPasskeyObstacle, registerPasskey } from "@/helpers/passkeys";
+import {
+  getPasskeyAddress,
+  getPasskeyObstacle,
+  registerPasskey,
+} from "@/helpers/passkeys";
 import { api, ApiCommandError } from "@/plugins/api";
 import { getDeviceName } from "@/plugins/api/helpers";
 import type { PasskeyInfo, SignInOptions } from "@/plugins/api/interfaces";
@@ -199,12 +203,14 @@ const selectedPasskey = ref<PasskeyInfo | null>(null);
 
 // why no passkey can be added here, and what to do about it
 const obstacleText = computed(() => {
-  const address = signInOptions.value?.passkey_rp_id ?? null;
-  switch (getPasskeyObstacle(address)) {
+  const rpId = signInOptions.value?.passkey_rp_id ?? null;
+  switch (getPasskeyObstacle(rpId)) {
     case "no_secure_address":
       return t("auth.passkeys.needs_secure_address");
     case "other_address":
-      return t("auth.passkeys.needs_other_address", { address });
+      return t("auth.passkeys.needs_other_address", {
+        address: getPasskeyAddress(rpId!),
+      });
     case "unsupported_browser":
       return t("auth.passkeys.unsupported_browser");
     default:
