@@ -11,6 +11,7 @@
 // the callback page hands a sign-in back only to an app on its own origin
 const CALLBACK_ORIGIN = "https://app.music-assistant.io";
 const STORAGE_KEY_PREFIX = "ma.external_login.";
+const REMOTE_SIGN_IN_STORAGE_KEY = "ma.remote_sign_in";
 const CHANNEL_NAME = "ma-external-login";
 const PENDING_LIFETIME_MS = 10 * 60 * 1000;
 const CALLBACK_PARAMS = ["code", "state", "error", "error_description"];
@@ -145,6 +146,38 @@ export function dropPendingExternalLogin(state: string): void {
 }
 
 /**
+ * Remember the server of a sign-in that leaves this tab over Remote Access and
+ * returns with a login token instead of a state.
+ *
+ * :param remoteId: The remote ID the app is connected to.
+ */
+export function saveRemoteSignIn(remoteId: string): void {
+  sessionStorage.setItem(
+    REMOTE_SIGN_IN_STORAGE_KEY,
+    JSON.stringify({ remoteId, createdAt: Date.now() }),
+  );
+}
+
+/**
+ * Take the remote ID of the sign-in that left this tab over Remote Access; it is
+ * no longer remembered.
+ *
+ * :return: The remote ID, or null when none left recently.
+ */
+export function takeRemoteSignIn(): string | null {
+  const value = sessionStorage.getItem(REMOTE_SIGN_IN_STORAGE_KEY);
+  dropRemoteSignIn();
+  if (!value) return null;
+  const signIn: { remoteId: string; createdAt: number } = JSON.parse(value);
+  return isExpired(signIn) ? null : signIn.remoteId;
+}
+
+/** Forget the server of a sign-in that left this tab over Remote Access. */
+export function dropRemoteSignIn(): void {
+  sessionStorage.removeItem(REMOTE_SIGN_IN_STORAGE_KEY);
+}
+
+/**
  * Listen for the callback page handing a sign-in this tab started to it.
  *
  * :param onResult: Called with the result; the sign-in is no longer pending.
@@ -239,7 +272,7 @@ function readPending(
   }
 }
 
-function isExpired(pending: PendingExternalLogin): boolean {
+function isExpired(pending: Pick<PendingExternalLogin, "createdAt">): boolean {
   return Date.now() - pending.createdAt > PENDING_LIFETIME_MS;
 }
 

@@ -1,6 +1,10 @@
 import type { useExternalSignIn } from "@/composables/useExternalSignIn";
+import { createRemoteConnectionIdentity } from "@/helpers/connection_identity";
 import { getDashboardConnectionTarget } from "@/helpers/dashboard_connection";
-import { takeExternalLoginReturn } from "@/helpers/external_login";
+import {
+  takeExternalLoginReturn,
+  takeRemoteSignIn,
+} from "@/helpers/external_login";
 import {
   clearGuestSessionEnded,
   clearPendingGuestAuth,
@@ -26,6 +30,7 @@ import {
 } from "@/helpers/server_address";
 import {
   connectRemote,
+  getCurrentConnectionIdentity,
   tryConnect,
   waitForApiConnection,
 } from "@/helpers/server_connection";
@@ -263,10 +268,20 @@ export function useAutoConnect(options: AutoConnectOptions) {
       }
     }
 
+    // The server this tab started a sign-in on that returned with an auth code
+    let signInRemoteId: string | null = null;
+
     // Handle auth code from OAuth flow (long codes, not 8-character guest codes)
     if (authCode && authCode.length > 8) {
       // Store the token and clean up the URL
-      authManager.setToken(authCode);
+      signInRemoteId = takeRemoteSignIn();
+      // remote-only mode takes a code only from a sign-in this tab started
+      if (signInRemoteId || !isRemoteOnlyMode.value) {
+        authManager.setToken(
+          authCode,
+          createRemoteConnectionIdentity(signInRemoteId),
+        );
+      }
       urlParams.delete("code");
       const queryString = urlParams.toString();
       const newUrl =
@@ -458,6 +473,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
       // or if we have stored credentials
       const remoteIdToConnect =
         urlRemoteIdForAutoConnect ||
+        signInRemoteId ||
         (storedRemoteId && storedToken ? storedRemoteId : null);
 
       if (remoteIdToConnect) {
@@ -623,7 +639,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
     }
 
     // 4. Try stored remote ID + token (auto-connect remote)
-    const storedRemoteId = getStoredRemoteId();
+    const storedRemoteId = signInRemoteId || getStoredRemoteId();
     const hasPendingJoinCode =
       sessionStorage.getItem(PENDING_JOIN_CODE_STORAGE_KEY) !== null;
     if (storedRemoteId && storedToken && !hasPendingJoinCode) {
@@ -664,6 +680,8 @@ export function useAutoConnect(options: AutoConnectOptions) {
   /**
    * Try to authenticate with stored token after connection
    *
+   * A token stored for another server is left alone, as if none is stored.
+   *
    * :param token: Token to use instead of the stored one; passing it also skips
    *     the cleanup of a rejected stored session.
    * :return: The outcome; only "failed" leaves the caller anything to do, as
@@ -672,7 +690,8 @@ export function useAutoConnect(options: AutoConnectOptions) {
   const tryStoredTokenAuth = async (
     token?: string,
   ): Promise<StoredTokenAuthResult> => {
-    const authToken = token || authManager.getToken();
+    const authToken =
+      token || authManager.getTokenFor(getCurrentConnectionIdentity());
     if (!authToken) {
       return "failed";
     }

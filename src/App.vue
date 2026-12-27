@@ -70,10 +70,6 @@ import {
   readDeviceSetting,
   subscribeToDeviceSetting,
 } from "@/helpers/device_settings";
-import {
-  createLocalConnectionIdentity,
-  createRemoteConnectionIdentity,
-} from "@/helpers/connection_identity";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
 import { FULL_LOGIN_PARAM } from "@/helpers/login_page";
 import { shouldOpenWelcome } from "@/helpers/onboarding_access";
@@ -81,6 +77,7 @@ import {
   isMediaSessionDisabled,
   resetMediaSession,
 } from "@/helpers/mediaSession";
+import { getCurrentConnectionIdentity } from "@/helpers/server_connection";
 import { api, ConnectionState } from "@/plugins/api";
 import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
@@ -260,7 +257,7 @@ const handleRemoteAuthenticated = async (credentials: {
       ));
     }
     if (!user) throw new Error("Invalid authentication credentials");
-    if (token) authManager.setToken(token, getCurrentAuthConnectionIdentity());
+    if (token) authManager.setToken(token, getCurrentConnectionIdentity());
 
     // Update remote connection manager
     if (
@@ -400,7 +397,7 @@ const completeInitialization = async (signedInUser?: User) => {
 
   const isGuestAccessSession = authManager.isGuestAccessSession();
   const isDashboardViewer = authManager.isDashboardViewer();
-  const connectionIdentity = getCurrentAuthConnectionIdentity();
+  const connectionIdentity = getCurrentConnectionIdentity();
   if (!isGuestAccessSession && !isDashboardViewer && connectionIdentity) {
     authManager.bindPersistentToken(connectionIdentity);
   }
@@ -625,7 +622,9 @@ onMounted(async () => {
           }
         } else {
           // Normal mode: use token authentication
-          const storedToken = authManager.getToken();
+          const storedToken = authManager.getTokenFor(
+            getCurrentConnectionIdentity(),
+          );
 
           if (storedToken) {
             try {
@@ -705,14 +704,6 @@ function applyLanguagePreference(): Promise<void> {
 function publishAuthenticated(user: User) {
   authManager.setCurrentUser(user);
   api.state.value = ConnectionState.AUTHENTICATED;
-}
-
-function getCurrentAuthConnectionIdentity() {
-  return api.isRemoteConnection.value
-    ? createRemoteConnectionIdentity(
-        remoteConnectionManager.currentRemoteId.value,
-      )
-    : createLocalConnectionIdentity(api.baseUrl);
 }
 </script>
 

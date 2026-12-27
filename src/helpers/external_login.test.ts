@@ -1,13 +1,16 @@
 import {
   canReturnExternalLogin,
   dropPendingExternalLogin,
+  dropRemoteSignIn,
   getExternalLoginReturnPath,
   keepReturnedLink,
   listenForExternalLogin,
   type PendingExternalLogin,
   savePendingExternalLogin,
+  saveRemoteSignIn,
   takeExternalLogin,
   takeExternalLoginReturn,
+  takeRemoteSignIn,
   takeReturnedLink,
 } from "./external_login";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -232,6 +235,41 @@ describe("takeReturnedLink", () => {
 
     expect(takeReturnedLink()).toEqual(result);
     expect(takeReturnedLink()).toBeNull();
+  });
+});
+
+describe("takeRemoteSignIn", () => {
+  const remoteId = "ABCDEFGH1234512345ABCDEFGH";
+
+  it("gives the remote ID of the sign-in once", () => {
+    saveRemoteSignIn(remoteId);
+
+    expect(takeRemoteSignIn()).toBe(remoteId);
+    expect(takeRemoteSignIn()).toBeNull();
+  });
+
+  it("gives nothing after ten minutes", () => {
+    vi.useFakeTimers();
+    saveRemoteSignIn(remoteId);
+
+    vi.advanceTimersByTime(10 * 60 * 1000 + 1);
+
+    expect(takeRemoteSignIn()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("gives nothing for a sign-in that was dropped", () => {
+    saveRemoteSignIn(remoteId);
+
+    dropRemoteSignIn();
+
+    expect(takeRemoteSignIn()).toBeNull();
+  });
+
+  it("keeps the remote ID to this tab", () => {
+    saveRemoteSignIn(remoteId);
+
+    expect(localStorage.length).toBe(0);
   });
 });
 
