@@ -68,6 +68,7 @@ import DetailHeroMetaLine from "@/components/details/DetailHeroMetaLine.vue";
 import DetailHeroPlayButton from "@/components/details/DetailHeroPlayButton.vue";
 import DetailHeroProviders from "@/components/details/DetailHeroProviders.vue";
 import DetailHeroSourceBadge from "@/components/details/DetailHeroSourceBadge.vue";
+import { favoriteDateLabel } from "@/helpers/favoriteDate";
 import { playMedia } from "@/helpers/play_media";
 import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
 import { formatTotalDuration } from "@/helpers/duration";
@@ -122,6 +123,8 @@ const facts = computed(() => {
     );
   }
   if (props.duration) parts.push(formatTotalDuration(props.duration));
+  const favorited = favoriteDateLabel(album);
+  if (favorited) parts.push(favorited);
   return parts;
 });
 

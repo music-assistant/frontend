@@ -1297,6 +1297,9 @@ export interface MediaItem extends _MediaItemBase {
   // nothing at all. Every user has their own. A summary listing leaves the key
   // out of the items it returns when there is no state, so absent reads as null.
   favorite?: boolean | null;
+  // when the signed-in user liked the item, as an ISO timestamp; only set
+  // while the item is liked, and absent when there is no state
+  date_favorited?: string | null;
   position?: number | null; //required for playlist tracks, optional for all other
   date_added?: string | null;
 }

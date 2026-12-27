@@ -33,9 +33,24 @@ describe("visibleTrackColumns", () => {
       "energy",
       "sources",
       "favorite",
+      "favorite_date",
       "duration",
       "menu",
     ]);
+  });
+
+  it("starts with the favorite date switched off", () => {
+    const columns = visibleTrackColumns(DEFAULT_TRACK_COLUMNS, 1400);
+    expect(columns).not.toContain("favorite_date");
+  });
+
+  it("shows the favorite date once switched on and wide enough", () => {
+    expect(visibleTrackColumns(["favorite_date"], 2000)).toContain(
+      "favorite_date",
+    );
+    expect(visibleTrackColumns(["favorite_date"], 849)).not.toContain(
+      "favorite_date",
+    );
   });
 
   it("starts with BPM, key, energy and sources switched off", () => {

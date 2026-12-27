@@ -164,6 +164,13 @@
       </div>
 
       <div
+        v-else-if="column === 'favorite_date'"
+        class="truncate text-sm tabular-nums text-muted-foreground"
+      >
+        {{ favoriteDate }}
+      </div>
+
+      <div
         v-else-if="column === 'duration'"
         class="text-right text-sm tabular-nums text-muted-foreground"
       >
@@ -209,6 +216,7 @@ import {
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
 import { canHoldFavorite, favoriteState } from "@/helpers/favorites";
+import { favoriteDateLabel } from "@/helpers/favoriteDate";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -292,6 +300,11 @@ const album = computed(() =>
 
 const audioMetadata = computed(() =>
   "audio_metadata" in props.item ? props.item.audio_metadata : undefined,
+);
+
+const favoriteDate = computed(() =>
+  // BrowseFolder has no favorite state; every real media item does
+  "favorite" in props.item ? favoriteDateLabel(props.item) : undefined,
 );
 
 const bpm = computed(() =>

@@ -84,6 +84,7 @@ import {
   bestAudioFormat,
   trackReleaseYear,
 } from "@/components/track/trackData";
+import { favoriteDateLabel } from "@/helpers/favoriteDate";
 import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
 import { formatDuration } from "@/helpers/utils";
 import type { Track } from "@/plugins/api/interfaces";
@@ -117,6 +118,8 @@ const albumFacts = computed(() => {
   const year = trackReleaseYear(track);
   if (year) parts.push(String(year));
   if (track.duration) parts.push(formatDuration(track.duration));
+  const favorited = favoriteDateLabel(track);
+  if (favorited) parts.push(favorited);
   return parts;
 });
 

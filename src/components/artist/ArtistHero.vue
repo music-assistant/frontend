@@ -9,6 +9,14 @@
       <DetailHeroTitle :item="item" :logo="artistLogo" />
     </template>
 
+    <template v-if="item" #meta>
+      <DetailHeroFacts
+        v-if="favoriteDate"
+        :icon="Disc"
+        :facts="[favoriteDate]"
+      />
+    </template>
+
     <template v-if="item" #actions>
       <DetailHeroPlayButton :item="item" />
       <DetailHeroButton
@@ -44,6 +52,8 @@ import DetailHeroPlayButton from "@/components/details/DetailHeroPlayButton.vue"
 import DetailHeroProviders from "@/components/details/DetailHeroProviders.vue";
 import DetailHeroSourceBadge from "@/components/details/DetailHeroSourceBadge.vue";
 import DetailHeroTitle from "@/components/details/DetailHeroTitle.vue";
+import DetailHeroFacts from "@/components/details/DetailHeroFacts.vue";
+import { favoriteDateLabel } from "@/helpers/favoriteDate";
 import { heroBackdrop } from "@/helpers/hero_backdrop";
 import { playMedia } from "@/helpers/play_media";
 import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
@@ -51,7 +61,7 @@ import { getImageThumbForItem } from "@/helpers/utils";
 import { ImageType, type Artist } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
-import { Orbit, Shuffle } from "@lucide/vue";
+import { Disc, Orbit, Shuffle } from "@lucide/vue";
 import { computed } from "vue";
 
 export interface Props {
@@ -67,6 +77,10 @@ const emit = defineEmits<{
 // square thumb
 const backdrop = computed(() =>
   props.item ? heroBackdrop(props.item).url : undefined,
+);
+
+const favoriteDate = computed(() =>
+  props.item ? favoriteDateLabel(props.item) : undefined,
 );
 
 const artistLogo = computed(() =>
