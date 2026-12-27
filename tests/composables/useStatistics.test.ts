@@ -231,6 +231,7 @@ describe("useStatistics", () => {
       "week",
       500,
       users,
+      true,
     );
     expect(api.getListeningTime.mock.calls).toEqual([
       ["week", "audiobook", 10, users],

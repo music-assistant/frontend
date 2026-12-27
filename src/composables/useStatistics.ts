@@ -121,6 +121,7 @@ const REQUESTS: StatisticsRequests = {
       period,
       FINISHED_AUDIOBOOKS_LIMIT,
       users,
+      true,
     ),
   audiobookListeningTime: (period, _limit, users) =>
     api.getListeningTime(period, "audiobook", DISTRIBUTION_LIMIT, users),
