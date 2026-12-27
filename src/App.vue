@@ -70,16 +70,13 @@ import {
   readDeviceSetting,
   subscribeToDeviceSetting,
 } from "@/helpers/device_settings";
-import {
-  createLocalConnectionIdentity,
-  createRemoteConnectionIdentity,
-} from "@/helpers/connection_identity";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
 import { shouldOpenWelcome } from "@/helpers/onboarding_access";
 import {
   isMediaSessionDisabled,
   resetMediaSession,
 } from "@/helpers/mediaSession";
+import { getCurrentConnectionIdentity } from "@/helpers/server_connection";
 import { api, ConnectionState } from "@/plugins/api";
 import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
@@ -245,10 +242,7 @@ const handleRemoteAuthenticated = async (credentials: {
       authManager.setCurrentUser(credentials.user);
       api.state.value = ConnectionState.AUTHENTICATED;
     } else if (credentials.token && credentials.user) {
-      authManager.setToken(
-        credentials.token,
-        getCurrentAuthConnectionIdentity(),
-      );
+      authManager.setToken(credentials.token, getCurrentConnectionIdentity());
       authManager.setCurrentUser(credentials.user);
     } else if (credentials.username && credentials.password) {
       const result = await api.loginWithCredentials(
@@ -256,7 +250,7 @@ const handleRemoteAuthenticated = async (credentials: {
         credentials.password,
         getDeviceName(),
       );
-      authManager.setToken(result.token, getCurrentAuthConnectionIdentity());
+      authManager.setToken(result.token, getCurrentConnectionIdentity());
       user = result.user;
       if (user) {
         authManager.setCurrentUser(user);
@@ -399,7 +393,7 @@ const completeInitialization = async () => {
 
   const isGuestAccessSession = authManager.isGuestAccessSession();
   const isDashboardViewer = authManager.isDashboardViewer();
-  const connectionIdentity = getCurrentAuthConnectionIdentity();
+  const connectionIdentity = getCurrentConnectionIdentity();
   if (!isGuestAccessSession && !isDashboardViewer && connectionIdentity) {
     authManager.bindPersistentToken(connectionIdentity);
   }
@@ -642,7 +636,9 @@ onMounted(async () => {
           }
         } else {
           // Normal mode: use token authentication
-          const storedToken = authManager.getToken();
+          const storedToken = authManager.getTokenFor(
+            getCurrentConnectionIdentity(),
+          );
 
           if (storedToken) {
             try {
@@ -705,14 +701,6 @@ onUnmounted(() => {
 
 function applyForceMobileLayout() {
   store.forceMobileLayout = readDeviceSetting(FORCE_MOBILE_LAYOUT) === "true";
-}
-
-function getCurrentAuthConnectionIdentity() {
-  return api.isRemoteConnection.value
-    ? createRemoteConnectionIdentity(
-        remoteConnectionManager.currentRemoteId.value,
-      )
-    : createLocalConnectionIdentity(api.baseUrl);
 }
 </script>
 
