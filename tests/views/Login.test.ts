@@ -55,7 +55,7 @@ const mocks = vi.hoisted(() => ({
   getStoredRemoteId: vi.fn(),
   isDashboardViewer: vi.fn(),
   guestSessionKind: vi.fn(),
-  isGuestToken: vi.fn(),
+  isGuestSessionToken: vi.fn(),
   leaveGuestSession: vi.fn(),
   returnToFullApp: vi.fn(),
   routerReplace: vi.fn(),
@@ -117,7 +117,7 @@ vi.mock("@/plugins/auth", () => ({
     getToken: mocks.getToken,
     getTokenFor: mocks.getTokenFor,
     guestSessionKind: mocks.guestSessionKind,
-    isGuestToken: mocks.isGuestToken,
+    isGuestSessionToken: mocks.isGuestSessionToken,
     isDashboardViewer: mocks.isDashboardViewer,
     isGuestAccessSession: () =>
       sessionStorage.getItem("ma_guest_access_token") !== null,
@@ -378,7 +378,7 @@ beforeEach(() => {
   mocks.setToken.mockImplementation((token: string) => {
     sessionStorage.setItem("ma_guest_access_token", token);
   });
-  mocks.isGuestToken.mockReturnValue(true);
+  mocks.isGuestSessionToken.mockReturnValue(true);
   mocks.getStoredRemoteId.mockReturnValue(null);
   mocks.isDashboardViewer.mockReturnValue(false);
   mocks.proxyEnsureReady.mockResolvedValue(undefined);
@@ -2876,7 +2876,7 @@ describe("a server that is new on this device", () => {
   });
 
   it("takes only the session of a guest for a join code", async () => {
-    mocks.isGuestToken.mockReturnValue(false);
+    mocks.isGuestSessionToken.mockReturnValue(false);
 
     const wrapper = await openPage(
       `?remote_id=${remoteId}&join=abcd1234`,
@@ -2886,7 +2886,7 @@ describe("a server that is new on this device", () => {
     expect(mocks.setToken).not.toHaveBeenCalled();
     expect(wrapper.emitted("authenticated")).toBeUndefined();
     expect(wrapper.text()).toContain("Couldn't join the party");
-    expect(mocks.isGuestToken).toHaveBeenCalledWith("guest-token");
+    expect(mocks.isGuestSessionToken).toHaveBeenCalledWith("guest-token");
   });
 });
 

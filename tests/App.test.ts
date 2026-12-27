@@ -100,7 +100,7 @@ const {
     guestSessionKind: vi.fn(),
     hasScope: vi.fn(),
     isDashboardViewer: vi.fn(),
-    isGuestToken: vi.fn(),
+    isGuestSessionToken: vi.fn(),
     isGuestAccessSession: vi.fn(),
     isMusicQuizGuest: vi.fn(),
     isPartyGuest: vi.fn(),
@@ -1209,7 +1209,7 @@ describe("App initialization", () => {
         credentials: { username: "regular-user", password: "secret" },
       },
     ])("include one signed in to with $how", async ({ credentials }) => {
-      authManagerMock.isGuestToken.mockReturnValue(false);
+      authManagerMock.isGuestSessionToken.mockReturnValue(false);
 
       await signIn(credentials, true);
 
@@ -1219,7 +1219,7 @@ describe("App initialization", () => {
     });
 
     it("leave out one that refuses the password", async () => {
-      authManagerMock.isGuestToken.mockReturnValue(false);
+      authManagerMock.isGuestSessionToken.mockReturnValue(false);
       vi.spyOn(console, "error").mockImplementationOnce(() => {});
       apiMock.loginWithCredentials.mockRejectedValueOnce(new Error("Wrong"));
 
@@ -1229,16 +1229,18 @@ describe("App initialization", () => {
     });
 
     it("leave out one joined as a guest", async () => {
-      authManagerMock.isGuestToken.mockReturnValue(true);
+      authManagerMock.isGuestSessionToken.mockReturnValue(true);
 
       await signIn(token, true);
 
       expect(mockRememberKnownServer).not.toHaveBeenCalled();
-      expect(authManagerMock.isGuestToken).toHaveBeenCalledWith("the-token");
+      expect(authManagerMock.isGuestSessionToken).toHaveBeenCalledWith(
+        "the-token",
+      );
     });
 
     it("leave out one on a direct connection", async () => {
-      authManagerMock.isGuestToken.mockReturnValue(false);
+      authManagerMock.isGuestSessionToken.mockReturnValue(false);
 
       await signIn(token, false);
 

@@ -3,8 +3,8 @@ import { createRemoteConnectionIdentity } from "@/helpers/connection_identity";
 const STORAGE_KEY = "ma_known_servers";
 
 /**
- * Whether a regular user has signed in to a server over Remote Access on this
- * device before.
+ * Whether an account has signed in to a server over Remote Access on this
+ * device before. A guest session does not count.
  *
  * :param remoteId: The remote ID of the server, in any notation.
  */
@@ -14,7 +14,7 @@ export function isKnownServer(remoteId: string | null): boolean {
 }
 
 /**
- * Remember that a regular user has signed in to a server over Remote Access.
+ * Remember that an account has signed in to a server over Remote Access.
  *
  * :param remoteId: The remote ID of the server, in any notation.
  */

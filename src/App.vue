@@ -260,7 +260,10 @@ const handleRemoteAuthenticated = async (credentials: {
     if (!user) throw new Error("Invalid authentication credentials");
     if (token) {
       authManager.setToken(token, getCurrentConnectionIdentity());
-      if (api.isRemoteConnection.value && !authManager.isGuestToken(token)) {
+      if (
+        api.isRemoteConnection.value &&
+        !authManager.isGuestSessionToken(token)
+      ) {
         rememberKnownServer(remoteConnectionManager.currentRemoteId.value);
       }
     }

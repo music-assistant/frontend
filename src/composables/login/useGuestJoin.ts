@@ -88,9 +88,9 @@ export function useGuestJoin(options: GuestJoinOptions) {
         return { authenticated: false, error: result.error };
       }
 
-      // a code only ever signs a guest in
-      if (!authManager.isGuestToken(result.access_token)) {
-        console.error("[Login] Guest code gave a session of a regular user");
+      // a code only ever starts a guest session
+      if (!authManager.isGuestSessionToken(result.access_token)) {
+        console.error("[Login] Guest code did not give a guest session");
         return { authenticated: false };
       }
       authManager.setToken(result.access_token);

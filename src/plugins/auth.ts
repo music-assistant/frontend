@@ -13,7 +13,7 @@ import {
 import { preventAutoLaunch } from "@/helpers/login_page";
 import type { ConnectionIdentity } from "@/helpers/connection_identity";
 import { api } from "./api";
-import { Scope, type User, UserRole } from "./api/interfaces";
+import { Scope, type User } from "./api/interfaces";
 import { store } from "./store";
 
 const TOKEN_STORAGE_KEY = "ma_access_token";
@@ -157,12 +157,11 @@ export class AuthManager {
   }
 
   /**
-   * Whether a token is one of a guest: a party or quiz guest, a dashboard
-   * viewer, or an account with the guest role.
+   * Whether a token is one of a guest session: a party or quiz guest, or a
+   * dashboard viewer.
    */
-  isGuestToken(token: string): boolean {
-    const claims = this.decodeJWT(token);
-    return isGuestSessionClaims(claims) || claims?.role === UserRole.GUEST;
+  isGuestSessionToken(token: string): boolean {
+    return isGuestSessionClaims(this.decodeJWT(token));
   }
 
   /**
