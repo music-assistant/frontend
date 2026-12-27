@@ -4,7 +4,7 @@
       {{ heading }}
     </h2>
     <StatisticsCard
-      v-if="hasContent('audiobookPodcastListeningOverTime')"
+      v-if="showListeningTime"
       prominent
       :title="$t('statistics_listening_time_over_time')"
       :loading="loading"
@@ -36,7 +36,7 @@
         class="m-0 text-[40px] leading-none font-extrabold tracking-[-1px]"
         data-testid="finished-count"
       >
-        {{ formatCount(data.finishedAudiobooks.length, locale) }}
+        {{ finishedCountLabel }}
       </p>
       <ul
         class="ma-scroll m-0 flex list-none gap-2 overflow-x-auto overscroll-x-contain p-0 pb-1"
@@ -114,9 +114,10 @@ import StatisticsTimeRankingCard from "@/components/statistics/StatisticsTimeRan
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import { useMediaPlayState } from "@/composables/useMediaPlayState";
-import type {
-  StatisticsData,
-  StatisticsSection,
+import {
+  FINISHED_AUDIOBOOKS_LIMIT,
+  type StatisticsData,
+  type StatisticsSection,
 } from "@/composables/useStatistics";
 import { formatTotalDuration } from "@/helpers/duration";
 import { formatCount } from "@/helpers/statistics_format";
@@ -152,7 +153,7 @@ const PEOPLE = [
   },
 ] as const;
 
-/** The number counts every finished book, the covers stop here. */
+/** The number counts the finished books, the covers stop here. */
 const FINISHED_COVERS_LIMIT = 20;
 
 const libraryArtistTypes = ref<ArtistType[]>([]);
@@ -188,6 +189,12 @@ const { connected, playActionInProgress } = useMediaPlayState();
 const shownFinishedAudiobooks = computed(() =>
   props.data.finishedAudiobooks.slice(0, FINISHED_COVERS_LIMIT),
 );
+const finishedCountLabel = computed(() => {
+  const count = props.data.finishedAudiobooks.length;
+  const label = formatCount(count, locale.value);
+  // the server lists no more, so there can be others
+  return count >= FINISHED_AUDIOBOOKS_LIMIT ? `${label}+` : label;
+});
 
 const totalSeconds = computed(() =>
   props.data.audiobookPodcastListeningOverTime.reduce(
@@ -195,12 +202,18 @@ const totalSeconds = computed(() =>
     0,
   ),
 );
+// the server also lists the days without any listening
+const showListeningTime = computed(
+  () =>
+    totalSeconds.value >= 60 ||
+    props.failed.has("audiobookPodcastListeningOverTime"),
+);
 // shown only to those who listened to audiobooks or podcasts in the period,
 // for at least a minute, or finished a book, which can happen in another app;
 // the previous period's data keeps it in place while a new one loads
 const visible = computed(
   () =>
-    totalSeconds.value >= 60 ||
+    showListeningTime.value ||
     props.data.finishedAudiobooks.length > 0 ||
     sections.value.some((section) => props.failed.has(section)),
 );

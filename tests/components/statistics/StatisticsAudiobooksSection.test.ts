@@ -12,6 +12,7 @@ import {
 import { i18n } from "@/plugins/i18n";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { itemMapping } from "../../fixtures/itemMapping";
 
 const { getLibraryArtistTypes } = vi.hoisted(() => ({
   getLibraryArtistTypes: vi.fn(),
@@ -88,16 +89,13 @@ async function mountSection(
 
 const finishedBooks = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
-    item: {
+    item: itemMapping({
       item_id: `${index}`,
-      provider: "library",
       name: `Book ${index}`,
-      uri: `library://audiobook/${index}`,
       media_type: MediaType.AUDIOBOOK,
-      available: true,
-    },
+    }),
     play_count: 1,
-  })) as StatisticsData["finishedAudiobooks"];
+  }));
 
 const cardTitles = (wrapper: Awaited<ReturnType<typeof mountSection>>) =>
   wrapper.findAll("header h2").map((title) => title.text());
@@ -139,19 +137,29 @@ describe("StatisticsAudiobooksSection", () => {
     expect(wrapper.html()).toBe("<!--v-if-->");
   });
 
-  it("counts every finished book but shows only the first covers", async () => {
-    // finished in another app, so there is no listening time
-    const wrapper = await mountSection({
-      finishedAudiobooks: finishedBooks(25),
-    });
+  it.each([
+    { finished: 25, count: "25" },
+    // as many as the server lists
+    { finished: 500, count: "500+" },
+  ])(
+    "counts $finished finished books as $count but shows only the first covers",
+    async ({ finished, count }) => {
+      // finished in another app, so there is no listening time
+      const wrapper = await mountSection({
+        audiobookPodcastListeningOverTime: [
+          { timestamp: "2026-10-14", value: 0 },
+        ],
+        finishedAudiobooks: finishedBooks(finished),
+      });
 
-    expect(wrapper.get("h2").text()).toBe("Audiobooks");
-    expect(cardTitles(wrapper)).toEqual(["Finished audiobooks"]);
-    expect(wrapper.get('[data-testid="finished-count"]').text()).toBe("25");
-    const covers = wrapper.findAll('[data-testid="cover"]');
-    expect(covers).toHaveLength(20);
-    expect(covers[0].text()).toBe("Book 0");
-  });
+      expect(wrapper.get("h2").text()).toBe("Audiobooks");
+      expect(cardTitles(wrapper)).toEqual(["Finished audiobooks"]);
+      expect(wrapper.get('[data-testid="finished-count"]').text()).toBe(count);
+      const covers = wrapper.findAll('[data-testid="cover"]');
+      expect(covers).toHaveLength(20);
+      expect(covers[0].text()).toBe("Book 0");
+    },
+  );
 
   it("keeps its place while another period loads", async () => {
     const wrapper = await mountSection({
