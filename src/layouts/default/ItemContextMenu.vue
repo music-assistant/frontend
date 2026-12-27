@@ -1260,9 +1260,16 @@ export const getContextMenuItems = async function (
             destructive: false,
             onConfirm: () => {
               // not awaited: the music sources can take a while for a long podcast
-              api.markOlderEpisodesPlayed(item).then((marked) => {
-                toast.success($t("mark_older_played_done", [marked]));
-              });
+              const slowNotice = setTimeout(
+                () => toast.info($t("background_tasks.toast.added")),
+                1000,
+              );
+              api
+                .markOlderEpisodesPlayed(item)
+                .then((marked) => {
+                  toast.success($t("mark_older_played_done", [marked]));
+                })
+                .finally(() => clearTimeout(slowNotice));
             },
           });
         },
