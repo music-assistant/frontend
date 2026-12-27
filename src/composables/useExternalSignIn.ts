@@ -6,6 +6,7 @@ import {
   getExternalLoginReturnPath,
   keepReturnedLink,
   savePendingExternalLogin,
+  saveRemoteSignIn,
   takeExternalLogin,
 } from "@/helpers/external_login";
 import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
@@ -462,6 +463,10 @@ async function startAuthorization(
       createdAt: Date.now(),
       purpose,
     });
+  }
+  const currentRemoteId = remoteConnectionManager.currentRemoteId.value;
+  if (purpose !== "link" && api.isRemoteConnection.value && currentRemoteId) {
+    saveRemoteSignIn(currentRemoteId);
   }
   return { authorizationUrl, state: response.state };
 }

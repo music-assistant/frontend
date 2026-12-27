@@ -95,6 +95,7 @@ const {
     clearGuestSession: vi.fn(),
     endRejectedGuestSession: vi.fn(),
     getToken: vi.fn(),
+    getTokenFor: vi.fn(),
     guestSessionKind: vi.fn(),
     hasScope: vi.fn(),
     isDashboardViewer: vi.fn(),
@@ -410,6 +411,9 @@ describe("App initialization", () => {
     vi.stubGlobal("localStorage", createStorage());
     vi.stubGlobal("sessionStorage", createStorage());
     authManagerMock.getToken.mockReturnValue(null);
+    authManagerMock.getTokenFor.mockImplementation(() =>
+      authManagerMock.getToken(),
+    );
     authManagerMock.setCurrentUser.mockImplementation((currentUser) => {
       storeMock.currentUser = currentUser;
     });
@@ -1308,6 +1312,21 @@ describe("App initialization", () => {
 
     expect(sessionStorage.getItem("ma_guest_session_ended")).toBeNull();
     expect(authManagerMock.clearGuestSession).not.toHaveBeenCalled();
+    expect(apiMock.requireAuthentication).toHaveBeenCalledOnce();
+  });
+
+  it("asks to sign in on a reconnect when the token is for another server", async () => {
+    wrapper = await mountApp();
+    authManagerMock.getToken.mockReturnValue("admin-token");
+    authManagerMock.getTokenFor.mockReturnValue(null);
+
+    await startReconnect();
+    await flushPromises();
+
+    expect(authManagerMock.getTokenFor).toHaveBeenCalledExactlyOnceWith(
+      "local:http://music-assistant.test",
+    );
+    expect(apiMock.authenticateWithToken).not.toHaveBeenCalled();
     expect(apiMock.requireAuthentication).toHaveBeenCalledOnce();
   });
 

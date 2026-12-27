@@ -4,6 +4,7 @@ import {
   keepReturnedLink,
   savePendingExternalLogin,
   takeExternalLoginReturn,
+  takeRemoteSignIn,
   takeReturnedLink,
 } from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
@@ -253,6 +254,8 @@ describe("starting a link", () => {
         purpose: "link",
         remoteId: "the-remote-id",
       });
+      // only a sign-in is remembered for a login token to return
+      expect(takeRemoteSignIn()).toBeNull();
     },
   );
 

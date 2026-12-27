@@ -1,5 +1,6 @@
 import {
   connectRemote,
+  getCurrentConnectionIdentity,
   tryConnect,
   waitForApiConnection,
 } from "@/helpers/server_connection";
@@ -9,15 +10,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   connectRemote: vi.fn(),
+  currentRemoteId: { value: null as string | null },
   hasGuestConnectionContext: vi.fn(),
 }));
 
 vi.mock("@/plugins/api", async () => {
   const { ref } = await import("vue");
-  return { api: { serverInfo: ref() } };
+  return {
+    api: { baseUrl: "", isRemoteConnection: ref(false), serverInfo: ref() },
+  };
 });
 vi.mock("@/plugins/remote", () => ({
-  remoteConnectionManager: { connectRemote: mocks.connectRemote },
+  remoteConnectionManager: {
+    connectRemote: mocks.connectRemote,
+    currentRemoteId: mocks.currentRemoteId,
+  },
 }));
 vi.mock("@/helpers/remembered_connection", () => ({
   hasGuestConnectionContext: mocks.hasGuestConnectionContext,
@@ -114,5 +121,32 @@ describe("connectRemote", () => {
     expect(mocks.connectRemote).toHaveBeenCalledExactlyOnceWith("REMOTE-ID", {
       remember: false,
     });
+  });
+});
+
+describe("getCurrentConnectionIdentity", () => {
+  it("is the address of a direct connection", () => {
+    api.isRemoteConnection.value = false;
+    api.baseUrl = "https://ma.local/music/";
+    mocks.currentRemoteId.value = "ABCDEFGH1234512345ABCDEFGH";
+
+    expect(getCurrentConnectionIdentity()).toBe("local:https://ma.local/music");
+  });
+
+  it("is the remote ID of a connection over Remote Access", () => {
+    api.isRemoteConnection.value = true;
+    api.baseUrl = "";
+    mocks.currentRemoteId.value = "ABCDEFGH1234512345ABCDEFGH";
+
+    expect(getCurrentConnectionIdentity()).toBe(
+      "remote:ABCDEFGH1234512345ABCDEFGH",
+    );
+  });
+
+  it("is undefined without a connection", () => {
+    api.isRemoteConnection.value = false;
+    api.baseUrl = "";
+
+    expect(getCurrentConnectionIdentity()).toBeUndefined();
   });
 });

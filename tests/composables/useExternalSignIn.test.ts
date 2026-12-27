@@ -39,6 +39,7 @@ vi.mock("@/plugins/api", () => ({
     authenticateWithToken: mocks.authenticateWithToken,
     exchangeAuthCode: mocks.exchangeAuthCode,
     getSignInOptions: mocks.getSignInOptions,
+    isRemoteConnection: { value: false },
     serverInfo: { value: { server_id: "server-id" } },
     startAuthorization: mocks.startAuthorization,
   },

@@ -1,6 +1,10 @@
 import type { useExternalSignIn } from "@/composables/useExternalSignIn";
+import { createRemoteConnectionIdentity } from "@/helpers/connection_identity";
 import { getDashboardConnectionTarget } from "@/helpers/dashboard_connection";
-import { takeExternalLoginReturn } from "@/helpers/external_login";
+import {
+  takeExternalLoginReturn,
+  takeRemoteSignIn,
+} from "@/helpers/external_login";
 import {
   clearGuestSessionEnded,
   clearPendingGuestAuth,
@@ -26,6 +30,7 @@ import {
 } from "@/helpers/server_address";
 import {
   connectRemote,
+  getCurrentConnectionIdentity,
   tryConnect,
   waitForApiConnection,
 } from "@/helpers/server_connection";
@@ -266,7 +271,18 @@ export function useAutoConnect(options: AutoConnectOptions) {
     // Handle auth code from OAuth flow (long codes, not 8-character guest codes)
     if (authCode && authCode.length > 8) {
       // Store the token and clean up the URL
-      authManager.setToken(authCode);
+      if (isRemoteOnlyMode.value) {
+        // it is for the server that this tab started the sign-in on
+        const signInRemoteId = takeRemoteSignIn();
+        if (signInRemoteId) {
+          authManager.setToken(
+            authCode,
+            createRemoteConnectionIdentity(signInRemoteId),
+          );
+        }
+      } else {
+        authManager.setToken(authCode);
+      }
       urlParams.delete("code");
       const queryString = urlParams.toString();
       const newUrl =
@@ -664,6 +680,8 @@ export function useAutoConnect(options: AutoConnectOptions) {
   /**
    * Try to authenticate with stored token after connection
    *
+   * A token stored for another server is left alone, as if none is stored.
+   *
    * :param token: Token to use instead of the stored one; passing it also skips
    *     the cleanup of a rejected stored session.
    * :return: The outcome; only "failed" leaves the caller anything to do, as
@@ -672,7 +690,8 @@ export function useAutoConnect(options: AutoConnectOptions) {
   const tryStoredTokenAuth = async (
     token?: string,
   ): Promise<StoredTokenAuthResult> => {
-    const authToken = token || authManager.getToken();
+    const authToken =
+      token || authManager.getTokenFor(getCurrentConnectionIdentity());
     if (!authToken) {
       return "failed";
     }

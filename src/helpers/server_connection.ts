@@ -1,3 +1,8 @@
+import {
+  type ConnectionIdentity,
+  createLocalConnectionIdentity,
+  createRemoteConnectionIdentity,
+} from "@/helpers/connection_identity";
 import { hasGuestConnectionContext } from "@/helpers/remembered_connection";
 import { api } from "@/plugins/api";
 import { remoteConnectionManager } from "@/plugins/remote";
@@ -46,4 +51,13 @@ export function connectRemote(remoteId: string): Promise<ITransport | null> {
   return hasGuestConnectionContext()
     ? remoteConnectionManager.connectRemote(remoteId, { remember: false })
     : remoteConnectionManager.connectRemote(remoteId);
+}
+
+/** The identity of the server the API is connected to, if it has one. */
+export function getCurrentConnectionIdentity(): ConnectionIdentity | undefined {
+  return api.isRemoteConnection.value
+    ? createRemoteConnectionIdentity(
+        remoteConnectionManager.currentRemoteId.value,
+      )
+    : createLocalConnectionIdentity(api.baseUrl);
 }
