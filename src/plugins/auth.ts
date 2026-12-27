@@ -156,6 +156,14 @@ export class AuthManager {
   }
 
   /**
+   * Whether a token is one of a guest session: a party or quiz guest, or a
+   * dashboard viewer.
+   */
+  isGuestSessionToken(token: string): boolean {
+    return isGuestSessionClaims(this.decodeJWT(token));
+  }
+
+  /**
    * Get decoded JWT claims
    */
   getClaims(): JWTClaims | null {
