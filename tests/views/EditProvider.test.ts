@@ -287,7 +287,7 @@ describe("EditProvider", () => {
     );
   });
 
-  it("marks a community provider, names its maintainers and sends Get help to them", async () => {
+  it("marks a community provider, names its maintainers and links to their support only", async () => {
     apiMock.providerManifests.spotify.tier = ProviderTier.COMMUNITY;
     apiMock.providerManifests.spotify.codeowners = [
       "@jane",
@@ -321,6 +321,9 @@ describe("EditProvider", () => {
     expect(
       wrapper.get('[data-testid="provider-get-help"]').attributes("href"),
     ).toBe("https://github.com/jane/spotify/issues");
+    expect(wrapper.find('[data-testid="provider-known-issues"]').exists()).toBe(
+      false,
+    );
   });
 
   it("names the maintainers of a core provider without marking it community", async () => {
@@ -2145,6 +2148,18 @@ describe("EditProvider header menu on a phone", () => {
     expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
       "settings.reconfigure",
       "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("leaves the known issues out for a community provider", async () => {
+    apiMock.providerManifests.spotify.tier = ProviderTier.COMMUNITY;
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.reconfigure",
+      "settings.documentation",
       "settings.provider_get_help",
     ]);
   });
