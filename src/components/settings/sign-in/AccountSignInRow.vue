@@ -15,7 +15,9 @@
       </div>
     </div>
 
-    <FieldGroup v-if="policy || passkeyAddresses" class="gap-4 md:pl-12">
+    <!-- about as high as the fields, which come in together -->
+    <Skeleton v-if="loading" class="h-32 md:ml-12" />
+    <FieldGroup v-else-if="policy || passkeyAddresses" class="gap-4 md:pl-12">
       <template v-if="policy">
         <Alert
           v-if="notInForce"
@@ -143,6 +145,7 @@ import {
   FieldTitle,
 } from "@/components/ui/field";
 import { Item } from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import type { AuthPolicyChanges } from "@/composables/settings/useSignInPolicy";
@@ -160,6 +163,8 @@ import { RouterLink } from "vue-router";
 const props = defineProps<{
   // null until it is loaded, and when this user can not read it
   policy: AuthPolicy | null;
+  // the policy or the passkey addresses are not loaded yet
+  loading: boolean;
   // a change of the policy is being saved
   saving: boolean;
   // null while they are not known

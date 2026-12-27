@@ -10,6 +10,7 @@
     <template #leading>
       <AccountSignInRow
         :policy="policy"
+        :loading="loading || loadingPasskeyAddresses"
         :saving="saving"
         :passkey-addresses="passkeyAddresses"
         @save="savePolicy"
@@ -36,12 +37,15 @@ const { policy, loading, saving, browserMethods, savePolicy } =
 
 // null until they are loaded, and when that failed
 const passkeyAddresses = ref<string[] | null>(null);
+const loadingPasskeyAddresses = ref(true);
 
 onMounted(async () => {
   try {
     passkeyAddresses.value = await api.getPasskeyAddresses();
   } catch {
     // the api already reports the failure
+  } finally {
+    loadingPasskeyAddresses.value = false;
   }
 });
 </script>

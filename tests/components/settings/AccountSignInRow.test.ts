@@ -48,6 +48,7 @@ const INSUFFICIENT_PERMISSIONS_ERROR_CODE = 22;
 const REFUSAL = "Link a sign-in to an administrator account first.";
 
 const ROW = '[data-testid="account-sign-in"]';
+const PLACEHOLDER = '[data-slot="skeleton"]';
 const PASSKEYS = '[data-testid="account-passkeys"]';
 const NOT_SET_UP = '[data-testid="passkeys-not-set-up"]';
 const PASSWORD_SWITCH = '[data-testid="sign-in-policy-password-switch"]';
@@ -351,6 +352,40 @@ describe("who can see and change it", () => {
     expect(wrapper.find(PASSWORD_SWITCH).exists()).toBe(false);
     expect(addresses(wrapper)).toEqual([REMOTE_APP]);
     expect(mocks.toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("while it loads", () => {
+  it("keeps room for its fields, which come in together", async () => {
+    let answer!: (addresses: string[]) => void;
+    mocks.getPasskeyAddresses.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+
+    // the policy is there, the passkey addresses are not
+    const wrapper = await mountRow();
+
+    expect(wrapper.get(ROW).find(PLACEHOLDER).exists()).toBe(true);
+    expect(wrapper.find(PASSWORD_SWITCH).exists()).toBe(false);
+
+    answer([REMOTE_APP]);
+    await flushPromises();
+
+    expect(wrapper.get(ROW).find(PLACEHOLDER).exists()).toBe(false);
+    expect(wrapper.find(PASSWORD_SWITCH).exists()).toBe(true);
+    expect(addresses(wrapper)).toEqual([REMOTE_APP]);
+  });
+
+  it("keeps that room while only the policy is missing", async () => {
+    mocks.getAuthPolicy.mockReturnValue(new Promise(() => {}));
+    mocks.getPasskeyAddresses.mockResolvedValue([REMOTE_APP]);
+
+    const wrapper = await mountRow();
+
+    expect(wrapper.get(ROW).find(PLACEHOLDER).exists()).toBe(true);
+    expect(wrapper.find(PASSKEYS).exists()).toBe(false);
   });
 });
 
