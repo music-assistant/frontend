@@ -1447,15 +1447,12 @@ describe("Providers on the page of a type", () => {
       delete manifests.hass_auth;
     });
 
-    it("names them and says that a password always works", async () => {
+    it("names them", async () => {
       const wrapper = await mountWithConfigs([]);
 
       expect(panels(wrapper).map(({ title }) => title)).toEqual([
         "settings.sign_in_methods.title",
       ]);
-      expect(
-        wrapper.find('[data-testid="password-sign-in-note"]').exists(),
-      ).toBe(true);
     });
 
     it("adds one from a dialog instead of the Marketplace", async () => {
@@ -1539,14 +1536,11 @@ describe("Providers on the page of a type", () => {
     });
   });
 
-  it("says nothing about passwords with the other types", async () => {
+  it("adds no plugin from a dialog", async () => {
     pageType = ProviderType.PLUGIN;
 
     const wrapper = await mountWithConfigs([]);
 
-    expect(wrapper.find('[data-testid="password-sign-in-note"]').exists()).toBe(
-      false,
-    );
     expect(wrapper.findComponent(AddProviderDialog).exists()).toBe(false);
   });
 
