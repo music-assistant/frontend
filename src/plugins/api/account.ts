@@ -8,6 +8,7 @@ import type {
   AuthorizationStart,
   PasskeyInfo,
   PasskeyRegistration,
+  PasskeyRegistrationResponse,
   Role,
   SignInOptions,
   User,
@@ -168,7 +169,7 @@ export class AccountApi {
    */
   public finishPasskeyRegistration(
     challengeId: string,
-    credential: RegistrationResponseJSON,
+    credential: PasskeyRegistrationResponse,
     name: string,
   ): Promise<PasskeyInfo> {
     return this.sendCommand<PasskeyInfo>(

@@ -47,6 +47,7 @@ import {
   type MediaItemType,
   type PasskeyInfo,
   type PasskeyRegistration,
+  type PasskeyRegistrationResponse,
   type Player,
   type PlayerOptionValueType,
   type PlayerQueue,
@@ -4168,7 +4169,7 @@ export class MusicAssistantApi {
 
   public finishPasskeyRegistration(
     challengeId: string,
-    credential: RegistrationResponseJSON,
+    credential: PasskeyRegistrationResponse,
     name: string,
   ): Promise<PasskeyInfo> {
     return this.accountApi.finishPasskeyRegistration(

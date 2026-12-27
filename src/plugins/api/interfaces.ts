@@ -2466,6 +2466,21 @@ export interface PasskeyRegistration {
   options: PublicKeyCredentialCreationOptionsJSON;
 }
 
+/** The passkey a browser created, its binary values in base64url. */
+export interface PasskeyRegistrationResponse {
+  id: string;
+  rawId: string;
+  type: string;
+  response: {
+    clientDataJSON: string;
+    attestationObject: string;
+    // how the browser reaches the passkey; left out when it doesn't tell
+    transports?: string[];
+  };
+  authenticatorAttachment?: string;
+  clientExtensionResults: AuthenticationExtensionsClientOutputs;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;

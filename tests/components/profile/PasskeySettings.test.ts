@@ -22,6 +22,7 @@ vi.mock("@/plugins/api", async () => ({
   ...(await vi.importActual<object>("@/plugins/api/errors")),
   api: mocks.api,
 }));
+vi.mock("@/plugins/companion", () => ({ isCompanionApp: () => false }));
 vi.mock("@/plugins/api/helpers", () => ({
   getDeviceName: () => "Web (Chrome on Mac)",
 }));
@@ -54,7 +55,16 @@ const phone: PasskeyInfo = {
   usable: false,
   last_used_at: null,
 };
-const credentialJson = { id: "credential-3" } as RegistrationResponseJSON;
+const createdCredential = {
+  id: "AQ",
+  rawId: Uint8Array.of(1).buffer,
+  type: "public-key",
+  response: {
+    clientDataJSON: Uint8Array.of(2).buffer,
+    attestationObject: Uint8Array.of(3).buffer,
+  },
+  getClientExtensionResults: () => ({}),
+};
 
 const createCredential = vi.fn();
 const slotStub = { template: "<div><slot /></div>" };
@@ -112,20 +122,22 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubGlobal("location", new URL(`https://${HOST}/`));
   vi.stubGlobal("isSecureContext", true);
-  vi.stubGlobal("PublicKeyCredential", {
-    parseCreationOptionsFromJSON: (options: object) => options,
-    parseRequestOptionsFromJSON: (options: object) => options,
-  });
+  vi.stubGlobal("PublicKeyCredential", class {});
   Object.defineProperty(navigator, "credentials", {
     configurable: true,
     value: { create: createCredential },
   });
-  createCredential.mockResolvedValue({ toJSON: () => credentialJson });
+  createCredential.mockResolvedValue(createdCredential);
   serverWorksOn(HOST);
   mocks.api.getPasskeys.mockResolvedValue([laptop, phone]);
   mocks.api.startPasskeyRegistration.mockResolvedValue({
     challenge_id: "challenge-1",
-    options: {} as PublicKeyCredentialCreationOptionsJSON,
+    options: {
+      rp: { id: HOST, name: "Music Assistant" },
+      user: { id: "AQ", name: "me", displayName: "Me" },
+      challenge: "AQ",
+      pubKeyCredParams: [],
+    },
   });
 });
 
@@ -195,7 +207,7 @@ describe("adding a passkey", () => {
 
     expect(mocks.api.finishPasskeyRegistration).toHaveBeenCalledExactlyOnceWith(
       "challenge-1",
-      credentialJson,
+      expect.objectContaining({ id: "AQ", rawId: "AQ" }),
       "Web (Chrome on Mac)",
     );
     expect(mocks.toast.success).toHaveBeenCalledExactlyOnceWith(
@@ -277,7 +289,7 @@ describe("where no passkey can be added", () => {
   });
 
   it("blames a browser that can't create one", async () => {
-    vi.stubGlobal("PublicKeyCredential", {});
+    vi.stubGlobal("PublicKeyCredential", undefined);
 
     expect(await obstacle()).toBe("auth.passkeys.unsupported_browser");
   });

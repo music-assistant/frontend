@@ -1,6 +1,10 @@
 import { isEmbedded } from "@/helpers/embedded";
 import { api } from "@/plugins/api";
-import type { PasskeyInfo } from "@/plugins/api/interfaces";
+import type {
+  PasskeyInfo,
+  PasskeyRegistrationResponse,
+} from "@/plugins/api/interfaces";
+import { isCompanionApp } from "@/plugins/companion";
 
 /** The most characters the server takes in the name of a passkey. */
 export const PASSKEY_NAME_MAX_LENGTH = 64;
@@ -22,11 +26,13 @@ export function getPasskeyObstacle(
   if (
     !window.isSecureContext ||
     window.location.hostname !== rpId ||
-    isEmbedded()
+    isEmbedded() ||
+    // the webview of an app can't create a passkey for the address of the server
+    isCompanionApp()
   ) {
     return "other_address";
   }
-  return browserConvertsPasskeys() ? null : "unsupported_browser";
+  return browserHasPasskeys() ? null : "unsupported_browser";
 }
 
 /**
@@ -53,7 +59,7 @@ export async function registerPasskey(
   if (!credential) return null;
   return await api.finishPasskeyRegistration(
     registration.challenge_id,
-    credential.toJSON() as RegistrationResponseJSON,
+    toRegistrationResponse(credential),
     name.slice(0, PASSKEY_NAME_MAX_LENGTH),
   );
 }
@@ -63,7 +69,7 @@ async function createCredential(
 ): Promise<PublicKeyCredential | null> {
   try {
     return (await navigator.credentials.create({
-      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+      publicKey: toCreationOptions(options),
     })) as PublicKeyCredential | null;
   } catch (error) {
     // also what the browser reports when the prompt timed out
@@ -74,10 +80,57 @@ async function createCredential(
   }
 }
 
-function browserConvertsPasskeys(): boolean {
-  return (
-    typeof window.PublicKeyCredential?.parseCreationOptionsFromJSON ===
-      "function" &&
-    typeof window.PublicKeyCredential.parseRequestOptionsFromJSON === "function"
-  );
+function browserHasPasskeys(): boolean {
+  return !!window.PublicKeyCredential && !!navigator.credentials;
+}
+
+// Converted here and not with parseCreationOptionsFromJSON, which older iPhones
+// lack, and toJSON, which fails on the credential of a password manager that
+// takes the place of the browser.
+function toCreationOptions(
+  options: PublicKeyCredentialCreationOptionsJSON,
+): PublicKeyCredentialCreationOptions {
+  return {
+    ...options,
+    challenge: fromBase64Url(options.challenge),
+    user: { ...options.user, id: fromBase64Url(options.user.id) },
+    excludeCredentials: options.excludeCredentials?.map((excluded) => ({
+      ...excluded,
+      id: fromBase64Url(excluded.id),
+    })),
+  } as PublicKeyCredentialCreationOptions;
+}
+
+function toRegistrationResponse(
+  credential: PublicKeyCredential,
+): PasskeyRegistrationResponse {
+  const response = credential.response as AuthenticatorAttestationResponse;
+  return {
+    id: credential.id,
+    rawId: toBase64Url(credential.rawId),
+    type: credential.type,
+    response: {
+      clientDataJSON: toBase64Url(response.clientDataJSON),
+      attestationObject: toBase64Url(response.attestationObject),
+      ...(typeof response.getTransports === "function" && {
+        transports: response.getTransports(),
+      }),
+    },
+    ...(credential.authenticatorAttachment && {
+      authenticatorAttachment: credential.authenticatorAttachment,
+    }),
+    clientExtensionResults: credential.getClientExtensionResults(),
+  };
+}
+
+function fromBase64Url(value: string): ArrayBuffer {
+  const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0)).buffer;
+}
+
+function toBase64Url(buffer: ArrayBuffer): string {
+  return btoa(String.fromCharCode(...new Uint8Array(buffer)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }

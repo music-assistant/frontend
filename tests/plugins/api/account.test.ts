@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CommandOptions } from "@/plugins/api/commandOptions";
 import { AccountApi } from "@/plugins/api/account";
+import type { PasskeyRegistrationResponse } from "@/plugins/api/interfaces";
 
 describe("account API", () => {
   it("sends role updates with the shared error-handling options", async () => {
@@ -113,7 +114,7 @@ describe("account API", () => {
   it("manages the passkeys of the user, leaving the reason of a refusal to its caller", async () => {
     const sendCommand = vi.fn().mockResolvedValue(null);
     const api = new AccountApi(sendCommand, () => "test-device");
-    const credential = { id: "credential-1" } as RegistrationResponseJSON;
+    const credential = { id: "credential-1" } as PasskeyRegistrationResponse;
     const quiet = { suppressGlobalError: true };
 
     await api.getPasskeys();
