@@ -25,6 +25,14 @@
       @scan-qr="openQrScanner"
     />
 
+    <LoginNewServer
+      v-else-if="step === 'new-server'"
+      :server-name="api.serverInfo.value?.name ?? null"
+      :remote-id="remoteConnectionManager.currentRemoteId.value ?? ''"
+      @continue="continueToLogin"
+      @back="goBack"
+    />
+
     <!-- After connection. Another server is only on offer for remote
          connections or when not hosted with API -->
     <LoginSignIn
@@ -75,6 +83,7 @@
 <script setup lang="ts">
 import LoginError from "@/components/login/LoginError.vue";
 import LoginGuestEnded from "@/components/login/LoginGuestEnded.vue";
+import LoginNewServer from "@/components/login/LoginNewServer.vue";
 import LoginProgress from "@/components/login/LoginProgress.vue";
 import LoginQrScanner from "@/components/login/LoginQrScanner.vue";
 import LoginServerSelect from "@/components/login/LoginServerSelect.vue";
@@ -83,6 +92,8 @@ import LoginSignIn from "@/components/login/LoginSignIn.vue";
 import type { LoginEmit } from "@/composables/login/useConnectState";
 import { useQrScanner } from "@/composables/login/useQrScanner";
 import { useConnectFlow } from "@/composables/useConnectFlow";
+import { api } from "@/plugins/api";
+import { remoteConnectionManager } from "@/plugins/remote";
 import { computed, onMounted, ref } from "vue";
 
 // Props and emits
@@ -130,6 +141,7 @@ const {
   connectToRemote,
   login,
   signInWith,
+  continueToLogin,
   stopAutoLaunch,
   goBack,
   cancelConnection,

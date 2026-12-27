@@ -95,13 +95,18 @@ export function useConnectFlow(emit: LoginEmit) {
     setLinkAside,
     completeExternalLogin,
   } = externalSignIn;
-  const { showPasswordForm, showLogin, showSignIn, stopAutoLaunch } =
-    useSignInStep({
-      state,
-      externalSignIn,
-      isAuthenticating,
-      signInWith: (providerId) => signInWith(providerId),
-    });
+  const {
+    showPasswordForm,
+    showLogin,
+    showSignIn,
+    continueToLogin,
+    stopAutoLaunch,
+  } = useSignInStep({
+    state,
+    externalSignIn,
+    isAuthenticating,
+    signInWith: (providerId) => signInWith(providerId),
+  });
 
   const guestJoin = useGuestJoin({
     state,
@@ -443,11 +448,15 @@ export function useConnectFlow(emit: LoginEmit) {
           // BUT: don't kick back to select-mode if we're in the login flow
           // (this happens when login fails - handleAuthenticationError will show the error)
           // Check for both 'login' and 'connecting' steps since AUTHENTICATING changes step to 'connecting'
-          if (step.value !== "login" && step.value !== "connecting") {
+          if (
+            step.value !== "login" &&
+            step.value !== "new-server" &&
+            step.value !== "connecting"
+          ) {
             step.value = "select-mode";
           } else {
             // Go back to login step to show the error
-            step.value = "login";
+            showLogin();
           }
         } else {
           // In Ingress mode, stay on reconnecting screen
@@ -517,6 +526,7 @@ export function useConnectFlow(emit: LoginEmit) {
     connectToRemote,
     login,
     signInWith,
+    continueToLogin,
     stopAutoLaunch,
     goBack,
     cancelConnection,

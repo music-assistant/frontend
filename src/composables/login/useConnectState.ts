@@ -8,6 +8,7 @@ export type Step =
   | "auto-connect"
   | "select-mode"
   | "auto-launch"
+  | "new-server"
   | "login"
   | "connecting"
   | "reconnecting"

@@ -77,6 +77,7 @@ import {
   isMediaSessionDisabled,
   resetMediaSession,
 } from "@/helpers/mediaSession";
+import { rememberKnownServer } from "@/helpers/known_servers";
 import { getCurrentConnectionIdentity } from "@/helpers/server_connection";
 import { api, ConnectionState } from "@/plugins/api";
 import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
@@ -257,7 +258,15 @@ const handleRemoteAuthenticated = async (credentials: {
       ));
     }
     if (!user) throw new Error("Invalid authentication credentials");
-    if (token) authManager.setToken(token, getCurrentConnectionIdentity());
+    if (token) {
+      authManager.setToken(token, getCurrentConnectionIdentity());
+      if (
+        api.isRemoteConnection.value &&
+        !authManager.isGuestSessionToken(token)
+      ) {
+        rememberKnownServer(remoteConnectionManager.currentRemoteId.value);
+      }
+    }
 
     // Update remote connection manager
     if (
