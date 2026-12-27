@@ -164,6 +164,13 @@
       </div>
 
       <div
+        v-else-if="column === 'plays'"
+        class="text-sm tabular-nums text-muted-foreground"
+      >
+        {{ plays }}
+      </div>
+
+      <div
         v-else-if="column === 'duration'"
         class="text-right text-sm tabular-nums text-muted-foreground"
       >
@@ -209,6 +216,8 @@ import {
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
 import { canHoldFavorite, favoriteState } from "@/helpers/favorites";
+import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
+import { formatCount } from "@/helpers/statistics_format";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -292,6 +301,13 @@ const album = computed(() =>
 
 const audioMetadata = computed(() =>
   "audio_metadata" in props.item ? props.item.audio_metadata : undefined,
+);
+
+const locale = useCanonicalLocale();
+const plays = computed(() =>
+  "play_count" in props.item && props.item.play_count
+    ? formatCount(props.item.play_count, locale.value)
+    : undefined,
 );
 
 const bpm = computed(() =>

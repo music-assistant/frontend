@@ -103,6 +103,7 @@ import { Button } from "@/components/ui/button";
 import { playMedia } from "@/helpers/play_media";
 import { isMusicAssistantPlaylist } from "@/helpers/playlist_access";
 import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
+import { trackPlayCountLabel } from "@/components/track/trackData";
 import { formatTotalDuration } from "@/helpers/duration";
 import type {
   Playlist,
@@ -157,6 +158,8 @@ const facts = computed(() => {
     );
   }
   if (props.duration) parts.push(formatTotalDuration(props.duration));
+  const plays = props.item ? trackPlayCountLabel(props.item) : undefined;
+  if (plays) parts.push(plays);
   return parts;
 });
 </script>

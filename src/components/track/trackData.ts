@@ -124,9 +124,11 @@ export function releaseSubtitle(item: MediaItemType | ItemMapping): string {
  * fact line. Undefined for a track of a music source, which carries no count,
  * and for a library track that has not been played yet.
  */
-export function trackPlayCountLabel(track: Track): string | undefined {
-  if (track.provider !== "library" || !track.play_count) return undefined;
-  return `${track.play_count} ${$t("plays")}`;
+export function trackPlayCountLabel(
+  item: Pick<Track, "play_count">,
+): string | undefined {
+  if (!item.play_count) return undefined;
+  return `${item.play_count} ${$t("plays")}`;
 }
 
 /** The year the track came out: its album's, else the one of its release date. */

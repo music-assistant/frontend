@@ -19,9 +19,15 @@ describe("trackPlayCountLabel", () => {
     ).toBeUndefined();
   });
 
-  it("is undefined for a track of a music source", () => {
+  it("labels a music-source copy stamped with its library twin's count", () => {
     expect(
       trackPlayCountLabel(makeTrack({ provider: "spotify--1", play_count: 5 })),
+    ).toBe("5 plays");
+  });
+
+  it("is undefined at zero plays for a music-source copy too", () => {
+    expect(
+      trackPlayCountLabel(makeTrack({ provider: "spotify--1", play_count: 0 })),
     ).toBeUndefined();
   });
 });

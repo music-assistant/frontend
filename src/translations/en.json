@@ -1660,6 +1660,7 @@
     "track": "Track",
     "track_number": "Disc {0} Track {1}",
     "track_table": {
+        "plays": "Plays",
         "title": "Title",
         "track_number": "Track number",
         "year": "Year",
