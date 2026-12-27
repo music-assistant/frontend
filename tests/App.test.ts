@@ -637,6 +637,15 @@ describe("App initialization", () => {
       );
     };
 
+    it("drops the request for the complete login page once signed in", async () => {
+      window.history.replaceState({}, "", "/?local=1&theme=dark#/albums");
+
+      wrapper = await mountApp();
+
+      expect(window.location.search).toBe("?theme=dark");
+      expect(window.location.hash).toBe("#/albums");
+    });
+
     it("welcomes a member who has just been given an account", async () => {
       asNewMember();
 

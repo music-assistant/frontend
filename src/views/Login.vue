@@ -4,11 +4,12 @@
       v-if="
         step === 'auto-connect' ||
         step === 'connecting' ||
+        step === 'auto-launch' ||
         step === 'reconnecting'
       "
       :step="step"
       :status-message="connectionStatusMessage"
-      @cancel="cancelConnection"
+      @cancel="step === 'auto-launch' ? stopAutoLaunch() : cancelConnection()"
     />
 
     <LoginServerSelect
@@ -37,6 +38,7 @@
       :password-error="passwordError"
       :login-error="loginError"
       :sign-in-methods="signInMethods"
+      :show-password-form="showPasswordForm"
       @login="login"
       @sign-in-with="signInWith"
       @back="goBack"
@@ -117,6 +119,7 @@ const {
   passwordError,
   loginError,
   signInMethods,
+  showPasswordForm,
   startedProviderId,
   guestSessionEndedKind,
   dismissGuestSessionEnded,
@@ -125,6 +128,7 @@ const {
   connectToRemote,
   login,
   signInWith,
+  stopAutoLaunch,
   goBack,
   cancelConnection,
   retry,

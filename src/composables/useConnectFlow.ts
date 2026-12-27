@@ -6,8 +6,10 @@ import {
 import { useDashboardConnect } from "@/composables/login/useDashboardConnect";
 import { useGuestJoin } from "@/composables/login/useGuestJoin";
 import { useHostingContext } from "@/composables/login/useHostingContext";
+import { useSignInStep } from "@/composables/login/useSignInStep";
 import { useExternalSignIn } from "@/composables/useExternalSignIn";
 import { listenForExternalLogin } from "@/helpers/external_login";
+import { preventAutoLaunch } from "@/helpers/login_page";
 import {
   PENDING_JOIN_CODE_STORAGE_KEY,
   PENDING_JOIN_TYPE_STORAGE_KEY,
@@ -66,15 +68,7 @@ export function useConnectFlow(emit: LoginEmit) {
   const loginError = ref<string | null>(null);
 
   // Auth providers state
-  const {
-    authProviders,
-    signInMethods,
-    startedProviderId,
-    fetchAuthProviders,
-    startExternalLogin,
-    setLinkAside,
-    completeExternalLogin,
-  } = useExternalSignIn({
+  const externalSignIn = useExternalSignIn({
     isRemoteConnection,
     isAuthenticating,
     loginError,
@@ -87,9 +81,25 @@ export function useConnectFlow(emit: LoginEmit) {
       loginError.value = getAuthenticationErrorMessage(error);
       isAuthenticating.value = false;
       await fetchAuthProviders();
-      step.value = "login";
+      showLogin();
     },
   });
+  const {
+    authProviders,
+    signInMethods,
+    startedProviderId,
+    fetchAuthProviders,
+    startExternalLogin,
+    setLinkAside,
+    completeExternalLogin,
+  } = externalSignIn;
+  const { showPasswordForm, showLogin, showSignIn, stopAutoLaunch } =
+    useSignInStep({
+      state,
+      externalSignIn,
+      isAuthenticating,
+      signInWith: (providerId) => signInWith(providerId),
+    });
 
   const guestJoin = useGuestJoin({
     state,
@@ -110,7 +120,8 @@ export function useConnectFlow(emit: LoginEmit) {
     hosting,
     guestJoin,
     dashboard,
-    externalSignIn: { fetchAuthProviders, setLinkAside, completeExternalLogin },
+    externalSignIn: { setLinkAside, completeExternalLogin },
+    showSignIn,
     getIngressUser,
     performLocalConnect: (address) => performLocalConnect(address),
   });
@@ -191,11 +202,8 @@ export function useConnectFlow(emit: LoginEmit) {
         if (pendingGuestAuthResult === "failed") return;
       }
 
-      // Fetch available auth providers
-      await fetchAuthProviders();
-
       connectedServerName.value = `Remote: ${cleanRemoteId}`;
-      step.value = "login";
+      await showSignIn();
     } catch (error) {
       console.error("[Login] Remote connection failed:", error);
       connectionError.value =
@@ -224,6 +232,8 @@ export function useConnectFlow(emit: LoginEmit) {
   /** Sign in with a method that redirects the browser to its identity provider. */
   const signInWith = (providerId: string) => {
     passwordError.value = null;
+    // the user chose a method here, so none opens by itself in this tab anymore
+    preventAutoLaunch();
     return startExternalLogin(providerId);
   };
 
@@ -303,9 +313,6 @@ export function useConnectFlow(emit: LoginEmit) {
         return;
       }
 
-      // Try to fetch auth providers (may fail if server requires auth first)
-      await fetchAuthProviders();
-
       // Extract server name from address for display
       try {
         const url = new URL(address);
@@ -314,7 +321,7 @@ export function useConnectFlow(emit: LoginEmit) {
         connectedServerName.value = address;
       }
 
-      step.value = "login";
+      await showSignIn();
     } catch (error) {
       console.error("[Login] Local connection failed:", error);
       connectionError.value =
@@ -498,6 +505,7 @@ export function useConnectFlow(emit: LoginEmit) {
     passwordError,
     loginError,
     signInMethods,
+    showPasswordForm,
     startedProviderId,
     guestSessionEndedKind: guestJoin.guestSessionEndedKind,
     dismissGuestSessionEnded: guestJoin.dismissGuestSessionEnded,
@@ -505,6 +513,7 @@ export function useConnectFlow(emit: LoginEmit) {
     connectToRemote,
     login,
     signInWith,
+    stopAutoLaunch,
     goBack,
     cancelConnection,
     retry,

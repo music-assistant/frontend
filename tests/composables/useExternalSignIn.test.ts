@@ -6,9 +6,10 @@ import {
 import type { ExternalLoginResult } from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
 import type { MusicAssistantApi } from "@/plugins/api";
-import type { AuthProvider } from "@/plugins/api/interfaces";
+import type { AuthorizationStart } from "@/plugins/api/interfaces";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
+import { signInMethod } from "../fixtures/sign_in_methods";
 import { user } from "../fixtures/user";
 import { withSetup } from "./withSetup";
 
@@ -16,8 +17,8 @@ const mocks = vi.hoisted(() => ({
   authenticateWithToken: vi.fn<MusicAssistantApi["authenticateWithToken"]>(),
   claimHomeAssistantMainWindow: vi.fn(),
   exchangeAuthCode: vi.fn<MusicAssistantApi["exchangeAuthCode"]>(),
+  getSignInOptions: vi.fn<MusicAssistantApi["getSignInOptions"]>(),
   routerReplace: vi.fn(),
-  sendCommand: vi.fn(),
   startAuthorization: vi.fn<MusicAssistantApi["startAuthorization"]>(),
 }));
 
@@ -25,7 +26,7 @@ vi.mock("@/plugins/api", () => ({
   api: {
     authenticateWithToken: mocks.authenticateWithToken,
     exchangeAuthCode: mocks.exchangeAuthCode,
-    sendCommand: mocks.sendCommand,
+    getSignInOptions: mocks.getSignInOptions,
     serverInfo: { value: { server_id: "server-id" } },
     startAuthorization: mocks.startAuthorization,
   },
@@ -51,14 +52,14 @@ vi.mock("vue-router", () => ({
 const PORTAL = "https://app.music-assistant.io";
 const REMOTE_ID = "ABCDEFGH1234512345ABCDEFGH";
 
-const homeAssistant = {
+const homeAssistant = signInMethod({
   provider_id: HOME_ASSISTANT_PROVIDER_ID,
-  requires_redirect: true,
-} as AuthProvider;
-const otherProvider = {
+  supports_remote_app: false,
+});
+const otherProvider = signInMethod({
   provider_id: "oidc--1",
-  requires_redirect: true,
-} as AuthProvider;
+  supports_remote_app: false,
+});
 
 const returned: ExternalLoginResult = {
   state: "the-state",
@@ -116,26 +117,41 @@ afterEach(() => {
 });
 
 describe("the sign-in methods", () => {
-  it("lists the methods of the server", async () => {
-    mocks.sendCommand.mockResolvedValue([homeAssistant, otherProvider]);
+  it("follows the sign-in policy, with the methods that are available", async () => {
+    mocks.getSignInOptions.mockResolvedValue({
+      methods: [
+        homeAssistant,
+        otherProvider,
+        { ...otherProvider, provider_id: "oidc--2", available: false },
+      ],
+      password_enabled: false,
+      auto_launch_provider_id: "oidc--1",
+    });
     const { signIn } = setup();
 
     await signIn.fetchAuthProviders();
 
-    expect(mocks.sendCommand).toHaveBeenCalledWith("auth/providers");
-    expect(signIn.authProviders.value).toEqual([homeAssistant, otherProvider]);
+    // the api tells the user when this fails
+    expect(mocks.getSignInOptions).toHaveBeenCalledExactlyOnceWith();
+    expect(signIn.signInMethods.value).toEqual([homeAssistant, otherProvider]);
     expect(signIn.hasHomeAssistantAuth.value).toBe(true);
+    expect(signIn.passwordEnabled.value).toBe(false);
+    expect(signIn.autoLaunchProviderId.value).toBe("oidc--1");
   });
 
-  it("lists none when the server refuses to tell", async () => {
-    mocks.sendCommand.mockRejectedValue(new Error("Authentication required"));
+  it("offers passwords only and opens nothing when they can't be loaded", async () => {
+    mocks.getSignInOptions.mockRejectedValue(new Error("Connection lost"));
     const { signIn } = setup();
     signIn.authProviders.value = [homeAssistant];
+    signIn.passwordEnabled.value = false;
+    signIn.autoLaunchProviderId.value = "homeassistant";
 
     await signIn.fetchAuthProviders();
 
-    expect(signIn.authProviders.value).toEqual([]);
+    expect(signIn.signInMethods.value).toEqual([]);
     expect(signIn.hasHomeAssistantAuth.value).toBe(false);
+    expect(signIn.passwordEnabled.value).toBe(true);
+    expect(signIn.autoLaunchProviderId.value).toBeNull();
   });
 
   it.each([
@@ -204,6 +220,65 @@ describe("starting a sign-in", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(options.loginError.value).toBe("Invalid response from server");
     expect(options.isAuthenticating.value).toBe(false);
+  });
+});
+
+describe("cancelling a started sign-in", () => {
+  let stop: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    stop = vi.fn();
+    vi.stubGlobal("stop", stop);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    { answer: "starts", settle: "resolve" },
+    { answer: "fails", settle: "reject" },
+  ] as const)(
+    "stays on the page when the server $answer it afterwards",
+    async ({ settle }) => {
+      const replace = vi
+        .spyOn(window.location, "replace")
+        .mockImplementation(() => {});
+      const answer = Promise.withResolvers<AuthorizationStart>();
+      mocks.startAuthorization.mockReturnValue(answer.promise);
+      const { options, signIn } = setup();
+      const started = signIn.startExternalLogin(otherProvider.provider_id);
+
+      signIn.cancelExternalLogin();
+      expect(options.isAuthenticating.value).toBe(false);
+      expect(signIn.startedProviderId.value).toBeNull();
+      if (settle === "reject") answer.reject(new Error("Too late"));
+      else {
+        answer.resolve({
+          authorization_url: "https://id.example.com/authorize",
+          state: "the-state",
+        });
+      }
+      await started;
+
+      expect(replace).not.toHaveBeenCalled();
+      expect(sessionStorage.length).toBe(0);
+      expect(options.loginError.value).toBeNull();
+    },
+  );
+
+  it("stops the browser on its way to the identity provider", async () => {
+    vi.spyOn(window.location, "replace").mockImplementation(() => {});
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: "https://id.example.com/authorize",
+    });
+    const { signIn } = setup();
+    await signIn.startExternalLogin(otherProvider.provider_id);
+    expect(stop).not.toHaveBeenCalled();
+
+    signIn.cancelExternalLogin();
+
+    expect(stop).toHaveBeenCalledOnce();
   });
 });
 
@@ -407,6 +482,10 @@ describe("completing a sign-in", () => {
 
   it("goes back to the page of a refused sign-in on a direct connection", async () => {
     const { options, signIn } = setup();
+    // the address already says which login page to show
+    options.onRefused.mockImplementation(async () =>
+      expect(window.location.search).toBe("?onboard=true"),
+    );
 
     await signIn.completeExternalLogin({
       state: returnedDirectly.state,

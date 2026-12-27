@@ -10,6 +10,7 @@ import {
   setPendingGuestAuth,
 } from "@/helpers/guest_session";
 import { hasHomeAssistantIngressPath } from "@/helpers/ingress";
+import { hasSignInReturned, preventAutoLaunch } from "@/helpers/login_page";
 import {
   getRememberedDashboardConnection,
   getStoredRemoteId,
@@ -45,8 +46,10 @@ export interface AutoConnectOptions {
   dashboard: DashboardConnect;
   externalSignIn: Pick<
     ReturnType<typeof useExternalSignIn>,
-    "fetchAuthProviders" | "setLinkAside" | "completeExternalLogin"
+    "setLinkAside" | "completeExternalLogin"
   >;
+  // loads how the server signs users in and shows that
+  showSignIn: () => Promise<void>;
   // the user Home Assistant signs in, if any
   getIngressUser: () => Promise<User | undefined>;
   // connects to a server address and shows its sign-in form
@@ -63,7 +66,7 @@ type StoredTokenAuthResult =
  *     connect.
  */
 export function useAutoConnect(options: AutoConnectOptions) {
-  const { emit, getIngressUser, performLocalConnect } = options;
+  const { emit, showSignIn, getIngressUser, performLocalConnect } = options;
   const {
     step,
     serverAddress,
@@ -87,8 +90,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
     restoreGuestSessionEnded,
   } = options.guestJoin;
   const { connectDashboard, completeDashboardAuth } = options.dashboard;
-  const { fetchAuthProviders, setLinkAside, completeExternalLogin } =
-    options.externalSignIn;
+  const { setLinkAside, completeExternalLogin } = options.externalSignIn;
   const { t } = useI18n();
 
   /**
@@ -100,6 +102,9 @@ export function useAutoConnect(options: AutoConnectOptions) {
       "login.checking_stored",
       "Checking for saved connection...",
     );
+
+    // Opening a method again would hide why a returned sign-in failed.
+    if (hasSignInReturned()) preventAutoLaunch();
 
     // A sign-in returning from its identity provider goes first, and its code
     // (taken from the URL here) is never mistaken for a token below.
@@ -489,8 +494,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
           console.debug("[Login] Showing login form for remote connection");
           connectedServerName.value = `Remote: ${cleanRemoteId}`;
           isRemoteConnection.value = true;
-          await fetchAuthProviders();
-          step.value = "login";
+          await showSignIn();
           return;
         } catch (error) {
           // Fall through to show selection screen
@@ -559,8 +563,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
         } catch {
           connectedServerName.value = address;
         }
-        await fetchAuthProviders();
-        step.value = "login";
+        await showSignIn();
         return;
       }
     }
@@ -599,8 +602,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
         } catch {
           connectedServerName.value = storedAddress;
         }
-        await fetchAuthProviders();
-        step.value = "login";
+        await showSignIn();
         return;
       }
     }
@@ -646,8 +648,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
         // Token auth failed, show login form
         connectedServerName.value = `Remote: ${cleanRemoteId}`;
         isRemoteConnection.value = true;
-        await fetchAuthProviders();
-        step.value = "login";
+        await showSignIn();
         return;
       } catch {
         // Fall through to show selection screen

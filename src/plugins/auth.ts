@@ -10,6 +10,7 @@ import {
   type GuestSessionKind,
   setGuestSessionEnded,
 } from "@/helpers/guest_session";
+import { preventAutoLaunch } from "@/helpers/login_page";
 import type { ConnectionIdentity } from "@/helpers/connection_identity";
 import { api } from "./api";
 import { Scope, type User } from "./api/interfaces";
@@ -263,6 +264,8 @@ export class AuthManager {
    * Reload the tab into the full application, dropping any guest join context.
    */
   returnToFullApp(): void {
+    // a guest who leaves is not sent on to a sign-in method that opens by itself
+    preventAutoLaunch();
     const returnUrl = new URL(window.location.href);
     // Both codes would start a fresh guest session on the way back in. remote_id
     // stays: the full application still needs it to reach a remote server.
@@ -294,6 +297,9 @@ export class AuthManager {
       this.leaveGuestSession();
       return;
     }
+
+    // a method that opens by itself would sign the user right back in
+    preventAutoLaunch();
 
     // Send logout command to server first (best effort)
     if (this.token) {
