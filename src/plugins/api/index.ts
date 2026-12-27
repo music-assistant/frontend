@@ -45,6 +45,8 @@ import {
   type Genre,
   type MassEvent,
   type MediaItemType,
+  type PasskeyInfo,
+  type PasskeyRegistration,
   type Player,
   type PlayerOptionValueType,
   type PlayerQueue,
@@ -4154,6 +4156,34 @@ export class MusicAssistantApi {
 
   public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
     return this.accountApi.unlinkIdentity(identityId, userId);
+  }
+
+  public getPasskeys(userId?: string): Promise<PasskeyInfo[]> {
+    return this.accountApi.getPasskeys(userId);
+  }
+
+  public startPasskeyRegistration(): Promise<PasskeyRegistration> {
+    return this.accountApi.startPasskeyRegistration();
+  }
+
+  public finishPasskeyRegistration(
+    challengeId: string,
+    credential: RegistrationResponseJSON,
+    name: string,
+  ): Promise<PasskeyInfo> {
+    return this.accountApi.finishPasskeyRegistration(
+      challengeId,
+      credential,
+      name,
+    );
+  }
+
+  public renamePasskey(credentialId: string, name: string): Promise<void> {
+    return this.accountApi.renamePasskey(credentialId, name);
+  }
+
+  public deletePasskey(credentialId: string, userId?: string): Promise<void> {
+    return this.accountApi.deletePasskey(credentialId, userId);
   }
 
   public async getAuthProviders(): Promise<AuthProvider[]> {

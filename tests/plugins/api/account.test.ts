@@ -110,6 +110,51 @@ describe("account API", () => {
     ]);
   });
 
+  it("manages the passkeys of the user, leaving the reason of a refusal to its caller", async () => {
+    const sendCommand = vi.fn().mockResolvedValue(null);
+    const api = new AccountApi(sendCommand, () => "test-device");
+    const credential = { id: "credential-1" } as RegistrationResponseJSON;
+    const quiet = { suppressGlobalError: true };
+
+    await api.getPasskeys();
+    await api.startPasskeyRegistration();
+    await api.finishPasskeyRegistration("challenge-1", credential, "Laptop");
+    await api.renamePasskey("credential-1", "Work");
+    await api.deletePasskey("credential-1");
+
+    expect(sendCommand.mock.calls).toEqual([
+      ["auth/passkey/list", undefined],
+      ["auth/passkey/register/options", undefined, quiet],
+      [
+        "auth/passkey/register/verify",
+        { challenge_id: "challenge-1", credential, name: "Laptop" },
+        quiet,
+      ],
+      [
+        "auth/passkey/rename",
+        { credential_id: "credential-1", name: "Work" },
+        quiet,
+      ],
+      ["auth/passkey/delete", { credential_id: "credential-1" }, quiet],
+    ]);
+  });
+
+  it("reads and removes the passkeys of another user", async () => {
+    const sendCommand = vi.fn().mockResolvedValue([]);
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await api.getPasskeys("user-1");
+    await api.deletePasskey("credential-1", "user-1");
+
+    expect(sendCommand.mock.calls.map((call) => call.slice(0, 2))).toEqual([
+      ["auth/passkey/list", { user_id: "user-1" }],
+      [
+        "auth/passkey/delete",
+        { credential_id: "credential-1", user_id: "user-1" },
+      ],
+    ]);
+  });
+
   it("creates a user without a password", async () => {
     const sendCommand = vi.fn().mockResolvedValue({ user_id: "user-1" });
     const api = new AccountApi(sendCommand, () => "test-device");

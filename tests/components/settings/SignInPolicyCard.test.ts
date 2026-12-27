@@ -160,6 +160,7 @@ function serverHas(
     methods,
     password_enabled: true,
     auto_launch_provider_id: null,
+    passkey_rp_id: null,
   });
 }
 
