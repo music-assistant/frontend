@@ -77,6 +77,7 @@ export function useAiSearch(options: AiSearchOptions) {
   /** Remove the line and ignore an answer that is still on its way. */
   const dismissLine = function () {
     contextId += 1;
+    requesting.value = false;
     line.value = undefined;
   };
 
@@ -98,10 +99,9 @@ export function useAiSearch(options: AiSearchOptions) {
         kind: "failed",
         reason: err instanceof ApiCommandError ? err.details : undefined,
       };
-    } finally {
-      requesting.value = false;
     }
     if (askedContextId !== contextId) return;
+    requesting.value = false;
     const usable = suggestions.filter((suggestion) =>
       canSearch(suggestion.search_query),
     );
@@ -169,7 +169,6 @@ export function useAiSearch(options: AiSearchOptions) {
     available,
     requesting,
     line,
-    isSuggestedText,
     dismissLine,
     searchWithAi,
     searchSuggestion,
