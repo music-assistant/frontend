@@ -207,6 +207,7 @@
             {{ $t("settings.documentation") }}
           </Button>
           <Button
+            v-if="knownIssuesUrl"
             as="a"
             data-testid="provider-known-issues"
             variant="outline"
@@ -492,8 +493,11 @@ const providerStatusClass = computed(() =>
   getProviderStatusBadgeClass(config.value?.status),
 );
 
+// a community provider's issues are with its maintainer, where Get help links to
 const knownIssuesUrl = computed(() =>
-  getProviderSupportIssuesUrl(config.value?.domain ?? ""),
+  isCommunityProvider(providerManifest.value)
+    ? undefined
+    : getProviderSupportIssuesUrl(config.value?.domain ?? ""),
 );
 
 const helpUrl = computed(() =>
@@ -888,8 +892,9 @@ function getFooterMenuItems(): ContextMenuItem[] {
     },
     {
       label: "settings.known_issues",
-      action: () => openLinkInNewTab(knownIssuesUrl.value),
+      action: () => openLinkInNewTab(knownIssuesUrl.value ?? ""),
       icon: markRaw(CircleAlert),
+      hide: !knownIssuesUrl.value,
     },
     {
       label: "settings.provider_get_help",
