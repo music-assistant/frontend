@@ -299,6 +299,26 @@ describe("AuthManager guest sessions", () => {
     });
   });
 
+  it.each([
+    { username: "party_guest", isGuest: true },
+    { username: "music_quiz_guest", isGuest: true },
+    { username: "dashboard_viewer", isGuest: true },
+    { username: "someone", role: "guest", isGuest: false },
+    { username: "someone", role: "user", isGuest: false },
+    { username: "someone", isGuest: false },
+  ])(
+    "tells whether a token is one of a guest session: %o",
+    ({ isGuest, ...claims }) => {
+      const token = `header.${btoa(JSON.stringify(claims))}.signature`;
+
+      expect(new AuthManager().isGuestSessionToken(token)).toBe(isGuest);
+    },
+  );
+
+  it("does not take a token without claims for one of a guest session", () => {
+    expect(new AuthManager().isGuestSessionToken("not-a-jwt")).toBe(false);
+  });
+
   it("drops both join codes but keeps the remote id when returning to the app", () => {
     window.history.replaceState(
       {},

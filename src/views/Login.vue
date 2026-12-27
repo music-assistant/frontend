@@ -144,6 +144,15 @@
                 </v-btn>
               </template>
 
+              <!-- New server on this device (before its login form) -->
+              <LoginNewServer
+                v-if="step === 'new-server'"
+                :server-name="api.serverInfo.value?.name ?? null"
+                :remote-id="remoteConnectionManager.currentRemoteId.value ?? ''"
+                @continue="continueToLogin"
+                @back="goBack"
+              />
+
               <!-- Login Form (after connection) -->
               <template v-if="step === 'login'">
                 <!-- Connected server info (only show for remote connections) -->
@@ -469,10 +478,12 @@ import {
   hasHomeAssistantIngressPath,
   isHomeAssistantIngressSession,
 } from "@/helpers/ingress";
+import { isKnownServer } from "@/helpers/known_servers";
 import { getCurrentConnectionIdentity } from "@/helpers/server_connection";
 import type { ITransport } from "@/plugins/remote/transport";
 import { authManager } from "@/plugins/auth";
 import { remoteConnectionManager } from "@/plugins/remote";
+import LoginNewServer from "@/components/login/LoginNewServer.vue";
 import SegmentedCodeInput from "@/components/SegmentedCodeInput.vue";
 import { REMOTE_ID_GROUPS, splitCode } from "@/helpers/segmented_code";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
@@ -574,12 +585,15 @@ const checkIfHostedWithAPI = async (): Promise<boolean> => {
 type Step =
   | "auto-connect"
   | "select-mode"
+  | "new-server"
   | "login"
   | "connecting"
   | "reconnecting"
   | "guest-ended"
   | "error";
 const step = ref<Step>("auto-connect");
+// the server of the last new-server step the user went on from
+let confirmedRemoteId: string | null | undefined;
 const guestSessionEndedKind = ref<GuestSessionKind | null>(null);
 const showLoginUI = ref(false);
 
@@ -856,6 +870,11 @@ const tryGuestCodeAuth = async (
       return { authenticated: false, error: result.error };
     }
 
+    // a code only ever starts a guest session
+    if (!authManager.isGuestSessionToken(result.access_token)) {
+      console.error("[Login] Guest code did not give a guest session");
+      return { authenticated: false };
+    }
     authManager.setToken(result.access_token);
 
     // Authenticate the WebSocket session with the JWT
@@ -1526,8 +1545,7 @@ const autoConnect = async () => {
         console.debug("[Login] Showing login form for remote connection");
         connectedServerName.value = `Remote: ${cleanRemoteId}`;
         isRemoteConnection.value = true;
-        await fetchAuthProviders();
-        step.value = "login";
+        await showSignIn();
         return;
       } catch (error) {
         // Fall through to show selection screen
@@ -1596,8 +1614,7 @@ const autoConnect = async () => {
       } catch {
         connectedServerName.value = address;
       }
-      await fetchAuthProviders();
-      step.value = "login";
+      await showSignIn();
       return;
     }
   }
@@ -1636,8 +1653,7 @@ const autoConnect = async () => {
       } catch {
         connectedServerName.value = storedAddress;
       }
-      await fetchAuthProviders();
-      step.value = "login";
+      await showSignIn();
       return;
     }
   }
@@ -1682,8 +1698,7 @@ const autoConnect = async () => {
       // Token auth failed, show login form
       connectedServerName.value = `Remote: ${cleanRemoteId}`;
       isRemoteConnection.value = true;
-      await fetchAuthProviders();
-      step.value = "login";
+      await showSignIn();
       return;
     } catch {
       // Fall through to show selection screen
@@ -1754,9 +1769,6 @@ const performLocalConnect = async (address: string) => {
       return;
     }
 
-    // Try to fetch auth providers (may fail if server requires auth first)
-    await fetchAuthProviders();
-
     // Extract server name from address for display
     try {
       const url = new URL(address);
@@ -1765,7 +1777,8 @@ const performLocalConnect = async (address: string) => {
       connectedServerName.value = address;
     }
 
-    step.value = "login";
+    // Try to fetch auth providers (may fail if server requires auth first)
+    await showSignIn();
   } catch (error) {
     console.error("[Login] Local connection failed:", error);
     connectionError.value =
@@ -1853,11 +1866,9 @@ const connectToRemote = async () => {
       if (pendingGuestAuthResult === "failed") return;
     }
 
-    // Fetch available auth providers
-    await fetchAuthProviders();
-
     connectedServerName.value = `Remote: ${cleanRemoteId}`;
-    step.value = "login";
+    // Fetch available auth providers
+    await showSignIn();
   } catch (error) {
     console.error("[Login] Remote connection failed:", error);
     connectionError.value =
@@ -1868,6 +1879,28 @@ const connectToRemote = async () => {
   } finally {
     isConnecting.value = false;
   }
+};
+
+/** Load the sign-in methods of the connected server and show the sign-in step. */
+const showSignIn = async () => {
+  await fetchAuthProviders();
+  showLogin();
+};
+
+/** Show the login form; a server that is new on this device gets its step first. */
+const showLogin = () => {
+  const remoteId = remoteConnectionManager.currentRemoteId.value;
+  const isNewServer =
+    (isRemoteConnection.value || api.isRemoteConnection.value) &&
+    !isKnownServer(remoteId);
+  step.value =
+    isNewServer && confirmedRemoteId !== remoteId ? "new-server" : "login";
+};
+
+/** Go on from the new-server step to the login form. */
+const continueToLogin = () => {
+  confirmedRemoteId = remoteConnectionManager.currentRemoteId.value;
+  showLogin();
 };
 
 const fetchAuthProviders = async () => {
@@ -2079,8 +2112,7 @@ const completeExternalLogin = async (result: ExternalLoginResult) => {
     emit("authenticated", { token: exchange.access_token, user });
   } catch (error) {
     handleAuthenticationError(error);
-    await fetchAuthProviders();
-    step.value = "login";
+    await showSignIn();
   }
 };
 
@@ -2210,11 +2242,15 @@ watch(
         // BUT: don't kick back to select-mode if we're in the login flow
         // (this happens when login fails - handleAuthenticationError will show the error)
         // Check for both 'login' and 'connecting' steps since AUTHENTICATING changes step to 'connecting'
-        if (step.value !== "login" && step.value !== "connecting") {
+        if (
+          step.value !== "login" &&
+          step.value !== "new-server" &&
+          step.value !== "connecting"
+        ) {
           step.value = "select-mode";
         } else {
           // Go back to login step to show the error
-          step.value = "login";
+          showLogin();
         }
       } else {
         // In Ingress mode, stay on reconnecting screen
