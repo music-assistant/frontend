@@ -215,7 +215,7 @@ describe("marking older episodes as played", () => {
     await dialog.onConfirm?.();
     expect(apiMock.markOlderEpisodesPlayed).toHaveBeenCalledWith(episode);
     await vi.waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("mark_older_played_done"),
+      expect(toast.success).toHaveBeenCalledWith("mark_played_done"),
     );
   });
 
@@ -227,19 +227,38 @@ describe("marking older episodes as played", () => {
 });
 
 describe("marking a selection of episodes as played", () => {
-  it("sends them in batches and counts the ones that failed", async () => {
+  const selection = Array.from({ length: 30 }, (_, i) =>
+    podcastEpisode({
+      item_id: String(i),
+      provider_mappings: [providerMapping()],
+    }),
+  );
+
+  beforeEach(() => {
     hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.user));
     storeMock.activePlayer = {};
+  });
+
+  it.each([
+    { action: "mark_played", fully_played: false, done: "mark_played_done" },
+    { action: "mark_unplayed", fully_played: true, done: "mark_unplayed_done" },
+  ])("tells how many it did: $done", async ({ action, fully_played, done }) => {
+    apiMock.markEpisodesPlayed.mockResolvedValue(undefined);
+    const entries = await getPlaybackContextMenuItems(
+      selection.map((episode) => ({ ...episode, fully_played })),
+    );
+
+    await entries.find((x) => x.label === action)?.action?.();
+
+    expect(i18nMock).toHaveBeenCalledWith(done, [30]);
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith(done);
+  });
+
+  it("sends them in batches and counts the ones that failed", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     apiMock.markEpisodesPlayed
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new ConnectionLostError());
-    const selection = Array.from({ length: 30 }, (_, i) =>
-      podcastEpisode({
-        item_id: String(i),
-        provider_mappings: [providerMapping()],
-      }),
-    );
     const entries = await getPlaybackContextMenuItems(selection);
 
     await entries.find((x) => x.label === "mark_played")?.action?.();
@@ -254,6 +273,7 @@ describe("marking a selection of episodes as played", () => {
       [5, true],
     ]);
     expect(i18nMock).toHaveBeenCalledWith("mark_played_partial_failure", [5]);
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });
 

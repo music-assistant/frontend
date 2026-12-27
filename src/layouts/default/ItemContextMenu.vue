@@ -1260,7 +1260,7 @@ export const getContextMenuItems = async function (
             destructive: false,
             onConfirm: async () => {
               const marked = await api.markOlderEpisodesPlayed(item);
-              toast.success($t("mark_older_played_done", [marked]));
+              toast.success($t("mark_played_done", [marked]));
             },
           });
         },
@@ -1783,6 +1783,12 @@ export const getPlaybackContextMenuItems = async function (
       });
       if (failed) {
         toast.error($t("mark_played_partial_failure", [failed]));
+      } else {
+        toast.success(
+          $t(played ? "mark_played_done" : "mark_unplayed_done", [
+            podcastEpisodes.length,
+          ]),
+        );
       }
     };
     const markAllPlayed = () => markAll(true);
