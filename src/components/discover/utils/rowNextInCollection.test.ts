@@ -21,7 +21,7 @@ import {
 const ROW_ID = "library://folder/in_progress";
 
 const folder = (
-  supports_include_next_in_collection?: boolean,
+  supports_include_next_in_collection: boolean,
   type: RecommendationFolderType = RecommendationFolderType.DEFAULT,
 ): RecommendationFolder =>
   ({ supports_include_next_in_collection, type }) as RecommendationFolder;
@@ -40,7 +40,6 @@ describe("rowIncludesNextInCollection", () => {
   });
 
   it.each([
-    ["an older server", folder()],
     ["a row without support", folder(false)],
     ["a timeline row", folder(true, RecommendationFolderType.TIMELINE)],
   ])("ignores a saved choice on %s", (_name, row) => {

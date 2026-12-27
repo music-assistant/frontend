@@ -26,7 +26,7 @@ export function rowSupportsNextInCollection(
   folder: RecommendationFolder,
 ): boolean {
   return (
-    !!folder.supports_include_next_in_collection &&
+    folder.supports_include_next_in_collection &&
     folder.type !== RecommendationFolderType.TIMELINE
   );
 }
