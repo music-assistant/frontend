@@ -4182,6 +4182,10 @@ export class MusicAssistantApi {
     );
   }
 
+  public getPasskeyAddresses(): Promise<string[]> {
+    return this.accountApi.getPasskeyAddresses();
+  }
+
   public startPasskeySignIn(): Promise<PasskeySignIn> {
     return this.accountApi.startPasskeySignIn();
   }
