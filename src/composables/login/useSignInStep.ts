@@ -4,13 +4,16 @@ import {
 } from "@/composables/useExternalSignIn";
 import { isEmbedded } from "@/helpers/embedded";
 import { hasHomeAssistantIngressPath } from "@/helpers/ingress";
+import { isKnownServer } from "@/helpers/known_servers";
 import {
   isAutoLaunchAllowed,
   isFullLoginRequested,
   preventAutoLaunch,
 } from "@/helpers/login_page";
 import { hasGuestConnectionContext } from "@/helpers/remembered_connection";
+import { api } from "@/plugins/api";
 import type { SignInMethod } from "@/plugins/api/interfaces";
+import { remoteConnectionManager } from "@/plugins/remote";
 import { useTimeoutFn } from "@vueuse/core";
 import { computed, type Ref, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -60,6 +63,9 @@ export function useSignInStep(options: SignInStepOptions) {
       passwordEnabled.value || fullLogin.value || !signInMethods.value.length,
   );
 
+  // the server of the last new-server step the user went on from
+  let confirmedRemoteId: string | null | undefined;
+
   const { start: startCountdown } = useTimeoutFn(
     async (providerId: string) => {
       // the user can take the way out in the meantime, or the connection drop
@@ -72,8 +78,18 @@ export function useSignInStep(options: SignInStepOptions) {
     { immediate: false },
   );
 
-  /** Show the sign-in step with every way to sign in that is on offer. */
+  /**
+   * Show the sign-in step with every way to sign in that is on offer. A server
+   * that is new on this device gets the new-server step first.
+   */
   const showLogin = () => {
+    if (
+      isNewServer() &&
+      confirmedRemoteId !== remoteConnectionManager.currentRemoteId.value
+    ) {
+      step.value = "new-server";
+      return;
+    }
     fullLogin.value = isFullLoginRequested();
     step.value = "login";
   };
@@ -99,13 +115,33 @@ export function useSignInStep(options: SignInStepOptions) {
     startCountdown(method.provider_id);
   };
 
+  /** Go on from the new-server step to the sign-in step. */
+  const continueToLogin = () => {
+    confirmedRemoteId = remoteConnectionManager.currentRemoteId.value;
+    showLogin();
+  };
+
   /** Stop the sign-in that opens by itself and show the other ways. */
   const stopAutoLaunch = () => {
     cancelExternalLogin();
     showLogin();
   };
 
-  return { showPasswordForm, showLogin, showSignIn, stopAutoLaunch };
+  return {
+    showPasswordForm,
+    showLogin,
+    showSignIn,
+    continueToLogin,
+    stopAutoLaunch,
+  };
+
+  /** Whether nobody signed in to the connected remote server here before. */
+  function isNewServer(): boolean {
+    return (
+      (isRemoteConnection.value || api.isRemoteConnection.value) &&
+      !isKnownServer(remoteConnectionManager.currentRemoteId.value)
+    );
+  }
 
   function getMethodToOpen(): SignInMethod | undefined {
     if (
@@ -114,7 +150,8 @@ export function useSignInStep(options: SignInStepOptions) {
       hasHomeAssistantIngressPath() ||
       // an identity provider can refuse to show its page in a frame
       isEmbedded() ||
-      hasGuestConnectionContext()
+      hasGuestConnectionContext() ||
+      isNewServer()
     ) {
       return undefined;
     }

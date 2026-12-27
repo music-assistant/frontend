@@ -88,6 +88,11 @@ export function useGuestJoin(options: GuestJoinOptions) {
         return { authenticated: false, error: result.error };
       }
 
+      // a code only ever signs a guest in
+      if (!authManager.isGuestToken(result.access_token)) {
+        console.error("[Login] Guest code gave a session of a regular user");
+        return { authenticated: false };
+      }
       authManager.setToken(result.access_token);
 
       // Authenticate the WebSocket session with the JWT
