@@ -43,6 +43,8 @@ export type EndedGuestSession =
 export class AuthManager {
   private token: string | null = null;
   private claims: JWTClaims | null = null;
+  // the server the token was stored for; null when none is recorded
+  private tokenConnection: string | null = null;
   private baseUrl: string = "";
 
   constructor() {
@@ -71,6 +73,25 @@ export class AuthManager {
    */
   getToken(): string | null {
     return this.token;
+  }
+
+  /**
+   * Get the current token for use on a connection.
+   *
+   * :param connectionIdentity: The connection to use the token on.
+   * :return: The token, or null when there is none for this connection. A token
+   *     stored for a server is only for that server. A regular token without a
+   *     recorded server is only for a direct connection, while the token of a
+   *     guest or dashboard viewer is for any connection.
+   */
+  getTokenFor(
+    connectionIdentity: ConnectionIdentity | undefined,
+  ): string | null {
+    const isAllowed = this.tokenConnection
+      ? this.tokenConnection === connectionIdentity
+      : this.guestSessionKind() !== null ||
+        connectionIdentity?.startsWith("local:");
+    return isAllowed ? this.token : null;
   }
 
   /**
@@ -116,6 +137,7 @@ export class AuthManager {
   setToken(token: string, connectionIdentity?: ConnectionIdentity): void {
     this.token = token;
     this.claims = this.decodeJWT(token);
+    this.tokenConnection = null;
     if (this.isGuestAccessSession() || this.isDashboardViewer()) {
       sessionStorage.setItem(GUEST_TOKEN_STORAGE_KEY, token);
       if (localStorage.getItem(TOKEN_STORAGE_KEY) === token) {
@@ -125,6 +147,7 @@ export class AuthManager {
       clearGuestSessionStorage();
       localStorage.setItem(TOKEN_STORAGE_KEY, token);
       if (connectionIdentity) {
+        this.tokenConnection = connectionIdentity;
         localStorage.setItem(TOKEN_CONNECTION_STORAGE_KEY, connectionIdentity);
       } else {
         localStorage.removeItem(TOKEN_CONNECTION_STORAGE_KEY);
@@ -203,11 +226,14 @@ export class AuthManager {
   }
 
   /**
-   * Bind the current regular token to its authenticated connection.
+   * Bind the current regular token to its authenticated connection, unless it
+   * is already bound to one.
    */
   bindPersistentToken(connectionIdentity: ConnectionIdentity): void {
     if (!this.token || this.isGuestAccessSession()) return;
+    if (this.tokenConnection) return;
     if (localStorage.getItem(TOKEN_STORAGE_KEY) !== this.token) return;
+    this.tokenConnection = connectionIdentity;
     localStorage.setItem(TOKEN_CONNECTION_STORAGE_KEY, connectionIdentity);
   }
 
@@ -279,6 +305,7 @@ export class AuthManager {
   clearAuth(): void {
     this.token = null;
     this.claims = null;
+    this.tokenConnection = null;
     store.currentUser = undefined;
     clearGuestSessionStorage();
     clearGuestSessionEnded();
@@ -352,6 +379,7 @@ export class AuthManager {
     }
     this.token = persistentToken;
     this.claims = persistentClaims;
+    this.tokenConnection = localStorage.getItem(TOKEN_CONNECTION_STORAGE_KEY);
   }
 
   private restorePersistentToken(): void {
@@ -363,10 +391,12 @@ export class AuthManager {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       this.token = null;
       this.claims = null;
+      this.tokenConnection = null;
       return;
     }
     this.token = persistentToken;
     this.claims = persistentClaims;
+    this.tokenConnection = localStorage.getItem(TOKEN_CONNECTION_STORAGE_KEY);
   }
 
   /**
