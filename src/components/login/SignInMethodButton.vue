@@ -2,6 +2,7 @@
 import SignInMethodIcon from "@/components/login/SignInMethodIcon.vue";
 import { Button } from "@/components/ui/button";
 import { HOME_ASSISTANT_PROVIDER_ID } from "@/composables/useExternalSignIn";
+import { PASSKEY_LOGIN_METHOD } from "@/helpers/sign_in_methods";
 import type { SignInMethod } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
@@ -23,19 +24,20 @@ const props = defineProps<Props>();
 
 const { t } = useI18n();
 
-const isHomeAssistant = computed(
-  () => props.method.provider_id === HOME_ASSISTANT_PROVIDER_ID,
-);
-
-const label = computed(() =>
-  isHomeAssistant.value
-    ? t("login.sign_in_with_ha", "Sign in with Home Assistant")
-    : t(
+const label = computed(() => {
+  switch (props.method.provider_id) {
+    case HOME_ASSISTANT_PROVIDER_ID:
+      return t("login.sign_in_with_ha", "Sign in with Home Assistant");
+    case PASSKEY_LOGIN_METHOD:
+      return t("login.sign_in_with_passkey", "Sign in with a passkey");
+    default:
+      return t(
         "login.sign_in_with",
         { name: props.method.name },
         "Sign in with {name}",
-      ),
-);
+      );
+  }
+});
 </script>
 
 <template>

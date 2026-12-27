@@ -56,6 +56,14 @@ describe("linkedMethodNames", () => {
     ).toEqual([i18n.global.t("settings.home_assistant.title")]);
   });
 
+  it("names a passkey, which the server lists on the login page only", () => {
+    const login_methods = ["password", "passkey"];
+
+    expect(linkedMethodNames(user({ login_methods }), methods)).toEqual([
+      "Passkey",
+    ]);
+  });
+
   it("leaves out a method the server no longer lists", () => {
     expect(
       linkedMethodNames(user({ login_methods: ["oidc--gone"] }), methods),

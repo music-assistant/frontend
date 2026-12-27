@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CommandOptions } from "@/plugins/api/commandOptions";
 import { AccountApi } from "@/plugins/api/account";
-import type { PasskeyRegistrationResponse } from "@/plugins/api/interfaces";
+import type {
+  PasskeyRegistrationResponse,
+  PasskeySignInResponse,
+} from "@/plugins/api/interfaces";
 
 describe("account API", () => {
   it("sends role updates with the shared error-handling options", async () => {
@@ -137,6 +140,29 @@ describe("account API", () => {
         quiet,
       ],
       ["auth/passkey/delete", { credential_id: "credential-1" }, quiet],
+    ]);
+  });
+
+  it("signs in with a passkey, naming the device", async () => {
+    const sendCommand = vi.fn().mockResolvedValue({});
+    const api = new AccountApi(sendCommand, () => "test-device");
+    const credential = { id: "credential-1" } as PasskeySignInResponse;
+    const quiet = { suppressGlobalError: true };
+
+    await api.startPasskeySignIn();
+    await api.finishPasskeySignIn("challenge-1", credential);
+
+    expect(sendCommand.mock.calls).toEqual([
+      ["auth/passkey/login/options", undefined, quiet],
+      [
+        "auth/passkey/login/verify",
+        {
+          challenge_id: "challenge-1",
+          credential,
+          device_name: "test-device",
+        },
+        quiet,
+      ],
     ]);
   });
 

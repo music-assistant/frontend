@@ -210,6 +210,12 @@ describe("UserManagement sign-ins", () => {
     ).toEqual(["auth.password", "Home Assistant", "Example ID"]);
   });
 
+  it("shows a badge for a passkey", async () => {
+    expect(await badgesOf({ email, login_methods: ["passkey"] })).toEqual([
+      "Passkey",
+    ]);
+  });
+
   it("shows no badge for a method the server no longer lists", async () => {
     expect(await badgesOf({ email, login_methods: ["oidc--gone"] })).toEqual(
       [],

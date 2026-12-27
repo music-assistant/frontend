@@ -2,19 +2,27 @@ import { ApiCommandError, type MusicAssistantApi } from "@/plugins/api";
 import type {
   PasskeyInfo,
   PasskeyRegistrationResponse,
+  PasskeySignInResponse,
 } from "@/plugins/api/interfaces";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  canSignInWithPasskey,
   canUsePasskeys,
   getPasskeyAddress,
   getPasskeyObstacle,
   PASSKEY_NAME_MAX_LENGTH,
   registerPasskey,
+  signInWithPasskey,
 } from "./passkeys";
 
 const mocks = vi.hoisted(() => ({
+  baseUrl: "",
+  currentRemoteId: { value: null as string | null },
   isCompanionApp: vi.fn(),
   serverInfo: { value: null as { external_url: string | null } | null },
+  isRemoteConnection: { value: false },
+  startPasskeySignIn: vi.fn<MusicAssistantApi["startPasskeySignIn"]>(),
+  finishPasskeySignIn: vi.fn<MusicAssistantApi["finishPasskeySignIn"]>(),
   startPasskeyRegistration:
     vi.fn<MusicAssistantApi["startPasskeyRegistration"]>(),
   finishPasskeyRegistration:
@@ -24,6 +32,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/plugins/api", async () => ({
   ...(await vi.importActual<object>("@/plugins/api/errors")),
   api: mocks,
+}));
+vi.mock("@/plugins/remote", () => ({
+  remoteConnectionManager: { currentRemoteId: mocks.currentRemoteId },
 }));
 vi.mock("@/plugins/companion", () => ({
   isCompanionApp: mocks.isCompanionApp,
@@ -109,6 +120,9 @@ beforeEach(() => {
   vi.stubGlobal("navigator", { credentials: { create: createCredential } });
   mocks.isCompanionApp.mockReturnValue(false);
   mocks.serverInfo.value = null;
+  mocks.baseUrl = `https://${HOST}`;
+  mocks.isRemoteConnection.value = false;
+  mocks.currentRemoteId.value = null;
   createCredential.mockResolvedValue(createdCredential());
   mocks.startPasskeyRegistration.mockResolvedValue({
     challenge_id: "challenge-1",
@@ -290,5 +304,158 @@ describe("adding a passkey", () => {
     await expect(registerPasskey("My phone")).rejects.toBe(refusal);
 
     expect(createCredential).not.toHaveBeenCalled();
+  });
+});
+
+describe("whether this page can sign in to the server with a passkey", () => {
+  it("does on the address of the server", () => {
+    mocks.baseUrl = `https://${HOST}/music`;
+
+    expect(canSignInWithPasskey(HOST)).toBe(true);
+  });
+
+  it("does over Remote Access", () => {
+    mocks.isRemoteConnection.value = true;
+    mocks.baseUrl = "";
+
+    expect(canSignInWithPasskey(HOST)).toBe(true);
+  });
+
+  it.each(["https://other.example.com", `https://${HOST}:8443`, ""])(
+    "does not while connected directly to another server (%s)",
+    (baseUrl) => {
+      mocks.baseUrl = baseUrl;
+
+      expect(canSignInWithPasskey(HOST)).toBe(false);
+    },
+  );
+
+  it("does not where passkeys don't work", () => {
+    expect(canSignInWithPasskey(null)).toBe(false);
+  });
+});
+
+describe("signing in with a passkey", () => {
+  // the bytes 0 to 31, as in the test of the server
+  const SIGN_IN_CHALLENGE = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+  const REMOTE_ID = "ABCDEFGHIJKLMNOPQRSTUVWXY9";
+  const signedIn = { success: true, access_token: "the-token" };
+  const getCredential = vi.fn();
+
+  function pickedCredential() {
+    return {
+      ...createdCredential(),
+      response: {
+        clientDataJSON: buffer(CLIENT_DATA),
+        authenticatorData: buffer(ATTESTATION),
+        signature: buffer(CHALLENGE),
+        userHandle: buffer(USER_ID) as ArrayBuffer | null,
+      },
+    };
+  }
+
+  const askedOptions = () =>
+    getCredential.mock.calls[0][0]
+      .publicKey as PublicKeyCredentialRequestOptions;
+
+  beforeEach(() => {
+    vi.stubGlobal("navigator", { credentials: { get: getCredential } });
+    getCredential.mockResolvedValue(pickedCredential());
+    mocks.startPasskeySignIn.mockResolvedValue({
+      challenge_id: "challenge-2",
+      options: {
+        challenge: SIGN_IN_CHALLENGE,
+        rpId: HOST,
+        timeout: 300000,
+        userVerification: "required",
+      },
+    });
+    mocks.finishPasskeySignIn.mockResolvedValue(signedIn);
+  });
+
+  it("sends the answer of the passkey to the server", async () => {
+    await expect(signInWithPasskey()).resolves.toEqual(signedIn);
+
+    const answer: PasskeySignInResponse = {
+      id: "-__-BQ",
+      rawId: "-__-BQ",
+      type: "public-key",
+      response: {
+        clientDataJSON: "_---Bgc",
+        authenticatorData: "--__CA",
+        signature: "-__-AQ",
+        userHandle: "_---Ag",
+      },
+      authenticatorAttachment: "platform",
+      clientExtensionResults: { credProps: { rk: true } },
+    };
+    expect(mocks.finishPasskeySignIn).toHaveBeenCalledExactlyOnceWith(
+      "challenge-2",
+      answer,
+    );
+  });
+
+  it("leaves out a user that the passkey doesn't name", async () => {
+    const credential = pickedCredential();
+    credential.response.userHandle = null;
+    getCredential.mockResolvedValue(credential);
+
+    await signInWithPasskey();
+
+    expect(
+      mocks.finishPasskeySignIn.mock.calls[0][1].response,
+    ).not.toHaveProperty("userHandle");
+  });
+
+  it("uses the challenge as it is on a direct connection", async () => {
+    // still set from an earlier connection
+    mocks.currentRemoteId.value = REMOTE_ID;
+
+    await signInWithPasskey();
+
+    const { challenge, ...others } = askedOptions();
+    expect(challenge).toBeInstanceOf(ArrayBuffer);
+    expect(bytes(challenge)).toEqual([...Array(32).keys()]);
+    expect(others).toEqual({
+      rpId: HOST,
+      timeout: 300000,
+      userVerification: "required",
+    });
+  });
+
+  it("binds the challenge to the Remote ID over Remote Access", async () => {
+    mocks.isRemoteConnection.value = true;
+    mocks.currentRemoteId.value = REMOTE_ID;
+
+    await signInWithPasskey();
+
+    expect(Buffer.from(bytes(askedOptions().challenge))).toEqual(
+      Buffer.from("2u21sAg7OdZ5gHAegMHgjEaXrntDO0fKvO-FvkxLzao", "base64url"),
+    );
+  });
+
+  it("asks for no passkey over Remote Access without a Remote ID", async () => {
+    mocks.isRemoteConnection.value = true;
+
+    await expect(signInWithPasskey()).rejects.toThrow("Remote ID");
+
+    expect(getCredential).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when the user closes the prompt", async () => {
+    getCredential.mockRejectedValue(
+      new DOMException("Not allowed", "NotAllowedError"),
+    );
+
+    await expect(signInWithPasskey()).resolves.toBeNull();
+
+    expect(mocks.finishPasskeySignIn).not.toHaveBeenCalled();
+  });
+
+  it("passes on any other failure of the browser", async () => {
+    const failure = new DOMException("Wrong address", "SecurityError");
+    getCredential.mockRejectedValue(failure);
+
+    await expect(signInWithPasskey()).rejects.toBe(failure);
   });
 });

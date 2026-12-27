@@ -48,6 +48,9 @@ import {
   type PasskeyInfo,
   type PasskeyRegistration,
   type PasskeyRegistrationResponse,
+  type PasskeySignIn,
+  type PasskeySignInResponse,
+  type PasskeySignInResult,
   type Player,
   type PlayerOptionValueType,
   type PlayerQueue,
@@ -4177,6 +4180,17 @@ export class MusicAssistantApi {
       credential,
       name,
     );
+  }
+
+  public startPasskeySignIn(): Promise<PasskeySignIn> {
+    return this.accountApi.startPasskeySignIn();
+  }
+
+  public finishPasskeySignIn(
+    challengeId: string,
+    credential: PasskeySignInResponse,
+  ): Promise<PasskeySignInResult> {
+    return this.accountApi.finishPasskeySignIn(challengeId, credential);
   }
 
   public renamePasskey(credentialId: string, name: string): Promise<void> {
