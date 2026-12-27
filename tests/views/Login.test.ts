@@ -25,6 +25,8 @@ import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
 import { HA_MAIN_WINDOW_NAME } from "@/helpers/embedded";
 import {
   type ExternalLoginAnswer,
+  saveRemoteSignIn,
+  takeRemoteSignIn,
   takeReturnedLink,
 } from "@/helpers/external_login";
 import { createCodeChallenge } from "@/helpers/pkce";
@@ -1850,7 +1852,10 @@ describe("a sign-in returned on a direct connection", () => {
     const wrapper = mountLogin();
 
     await flushPromises();
-    expect(mocks.setToken).toHaveBeenCalledExactlyOnceWith("the-login-token");
+    expect(mocks.setToken).toHaveBeenCalledExactlyOnceWith(
+      "the-login-token",
+      undefined,
+    );
     expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
     expect(wrapper.emitted("authenticated")).toHaveLength(1);
   });
@@ -2056,17 +2061,21 @@ describe("a stored token and the server it was stored for", () => {
     },
   );
 
-  describe("a login token in the address in remote mode", () => {
+  describe("a login token in the address", () => {
     const portal = "https://app.music-assistant.io";
 
     /** Leave the app for Home Assistant, which only the External URL allows by default. */
-    async function startSignIn(
-      remoteId: string,
-      {
-        state,
-        canReturnToApp = false,
-      }: { state?: string; canReturnToApp?: boolean } = {},
-    ) {
+    async function startSignIn({
+      query = `stable/?remote_id=${remoteIdA}`,
+      origin = portal,
+      state,
+      canReturnToApp = false,
+    }: {
+      query?: string;
+      origin?: string;
+      state?: string;
+      canReturnToApp?: boolean;
+    } = {}) {
       mockSignInOptions({
         methods: [
           signInMethod({
@@ -2087,7 +2096,7 @@ describe("a stored token and the server it was stored for", () => {
       const replaceLocation = vi
         .spyOn(window.location, "replace")
         .mockImplementation(() => {});
-      setLocation(`stable/?remote_id=${remoteId}`, portal);
+      setLocation(query, origin);
       const wrapper = await visit();
       await wrapper
         .findAll("button")
@@ -2095,8 +2104,7 @@ describe("a stored token and the server it was stored for", () => {
         .trigger("click");
       await flushPromises();
       expect(replaceLocation).toHaveBeenCalledOnce();
-      const [, returnUrl, challenge] = mocks.startAuthorization.mock.calls[0];
-      expect(challenge !== undefined).toBe(canReturnToApp);
+      const [, returnUrl] = mocks.startAuthorization.mock.calls[0];
       wrapper.unmount();
       mocks.authenticateWithToken.mockClear();
       mocks.connectRemote.mockClear();
@@ -2157,7 +2165,9 @@ describe("a stored token and the server it was stored for", () => {
     ])(
       "signs in on the server of a sign-in started $name",
       async ({ start }) => {
-        const returnAddress = await startSignIn(remoteIdA, start);
+        const returnAddress = await startSignIn(start);
+        const [, , challenge] = mocks.startAuthorization.mock.calls[0];
+        expect(challenge !== undefined).toBe("canReturnToApp" in start);
         mocks.getStoredRemoteId.mockReturnValue(remoteIdA);
 
         const wrapper = await returnTo(returnAddress);
@@ -2171,8 +2181,68 @@ describe("a stored token and the server it was stored for", () => {
       },
     );
 
+    it("signs in over the stored remote ID on a page outside remote mode", async () => {
+      // a session of another server, so this one asks to sign in
+      storeToken(`remote:${remoteIdB}`);
+      mocks.getStoredRemoteId.mockReturnValue(remoteIdA);
+      mockStandaloneFrontend();
+      const returnAddress = await startSignIn({
+        query: "",
+        origin: "http://localhost:3000",
+      });
+
+      const wrapper = await returnTo(returnAddress);
+
+      expect(mocks.connectRemote).toHaveBeenCalledExactlyOnceWith(remoteIdA);
+      expect(mocks.authenticateWithToken).toHaveBeenCalledExactlyOnceWith(
+        "the-login-token",
+      );
+      expect(wrapper.emitted("authenticated")).toHaveLength(1);
+      expectStoredForA("the-login-token");
+    });
+
+    it.each([
+      { page: "in remote mode", query: undefined, origin: undefined },
+      {
+        page: "outside remote mode",
+        query: "",
+        origin: "http://localhost:3000",
+      },
+    ])(
+      "returns to the server of the sign-in when another is stored meanwhile, $page",
+      async ({ query, origin }) => {
+        storeToken(`remote:${remoteIdB}`);
+        mocks.getStoredRemoteId.mockReturnValue(remoteIdA);
+        mockStandaloneFrontend();
+        const returnAddress = await startSignIn({ query, origin });
+        mocks.getStoredRemoteId.mockReturnValue(remoteIdB);
+
+        const wrapper = await returnTo(returnAddress);
+
+        expect(mocks.connectRemote).toHaveBeenCalledExactlyOnceWith(remoteIdA);
+        expect(wrapper.emitted("authenticated")).toHaveLength(1);
+        expectStoredForA("the-login-token");
+      },
+    );
+
+    it("is not expected from a sign-in that returns with a state", async () => {
+      await startSignIn({ canReturnToApp: true, state: "the-state" });
+
+      expect(takeRemoteSignIn()).toBeNull();
+    });
+
+    it("is not for an earlier remote server after a sign-in on a direct connection", async () => {
+      saveRemoteSignIn(remoteIdA);
+      mockHostedFrontend();
+
+      await startSignIn({ query: "", origin: "http://localhost:3000" });
+
+      expect(mocks.api.isRemoteConnection.value).toBe(false);
+      expect(takeRemoteSignIn()).toBeNull();
+    });
+
     it("is kept for the server of the sign-in when the address names another", async () => {
-      const returnAddress = await startSignIn(remoteIdA);
+      const returnAddress = await startSignIn();
 
       const wrapper = await returnTo(returnAddress, { remote_id: remoteIdB });
 
@@ -2183,7 +2253,7 @@ describe("a stored token and the server it was stored for", () => {
     });
 
     it("is dropped when the sign-in was started over ten minutes ago", async () => {
-      const returnAddress = await startSignIn(remoteIdA);
+      const returnAddress = await startSignIn();
       const now = Date.now();
       vi.spyOn(Date, "now").mockReturnValue(now + 10 * 60 * 1000 + 1);
 
@@ -2194,7 +2264,7 @@ describe("a stored token and the server it was stored for", () => {
     });
 
     it("is taken once per started sign-in", async () => {
-      const returnAddress = await startSignIn(remoteIdA);
+      const returnAddress = await startSignIn();
       const first = await returnTo(returnAddress, { remote_id: remoteIdA });
       expect(first.emitted("authenticated")).toHaveLength(1);
       first.unmount();

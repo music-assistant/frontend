@@ -146,7 +146,8 @@ export function dropPendingExternalLogin(state: string): void {
 }
 
 /**
- * Remember the server of a sign-in that leaves this tab over Remote Access.
+ * Remember the server of a sign-in that leaves this tab over Remote Access and
+ * returns with a login token instead of a state.
  *
  * :param remoteId: The remote ID the app is connected to.
  */
@@ -165,10 +166,15 @@ export function saveRemoteSignIn(remoteId: string): void {
  */
 export function takeRemoteSignIn(): string | null {
   const value = sessionStorage.getItem(REMOTE_SIGN_IN_STORAGE_KEY);
-  sessionStorage.removeItem(REMOTE_SIGN_IN_STORAGE_KEY);
+  dropRemoteSignIn();
   if (!value) return null;
   const signIn: { remoteId: string; createdAt: number } = JSON.parse(value);
   return isExpired(signIn) ? null : signIn.remoteId;
+}
+
+/** Forget the server of a sign-in that left this tab over Remote Access. */
+export function dropRemoteSignIn(): void {
+  sessionStorage.removeItem(REMOTE_SIGN_IN_STORAGE_KEY);
 }
 
 /**

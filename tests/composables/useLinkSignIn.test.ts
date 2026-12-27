@@ -254,7 +254,7 @@ describe("starting a link", () => {
         purpose: "link",
         remoteId: "the-remote-id",
       });
-      // only a sign-in is remembered for a login token to return
+      // it returns with a state, not with a login token
       expect(takeRemoteSignIn()).toBeNull();
     },
   );

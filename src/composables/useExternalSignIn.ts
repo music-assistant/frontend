@@ -2,6 +2,7 @@ import { claimHomeAssistantMainWindow } from "@/helpers/embedded";
 import {
   canReturnExternalLogin,
   dropPendingExternalLogin,
+  dropRemoteSignIn,
   type ExternalLoginResult,
   getExternalLoginReturnPath,
   keepReturnedLink,
@@ -452,20 +453,19 @@ async function startAuthorization(
         "Invalid response from server",
     );
   }
+  // only a sign-in without an exchange returns with a login token
+  dropRemoteSignIn();
+  const currentRemoteId = remoteConnectionManager.currentRemoteId.value;
   if (verifier && response.state) {
     savePendingExternalLogin(response.state, {
       verifier,
       remoteId:
-        redirectTarget === "app"
-          ? (remoteConnectionManager.currentRemoteId.value ?? undefined)
-          : undefined,
+        redirectTarget === "app" ? (currentRemoteId ?? undefined) : undefined,
       returnPath: getExternalLoginReturnPath(),
       createdAt: Date.now(),
       purpose,
     });
-  }
-  const currentRemoteId = remoteConnectionManager.currentRemoteId.value;
-  if (purpose !== "link" && api.isRemoteConnection.value && currentRemoteId) {
+  } else if (api.isRemoteConnection.value && currentRemoteId) {
     saveRemoteSignIn(currentRemoteId);
   }
   return { authorizationUrl, state: response.state };

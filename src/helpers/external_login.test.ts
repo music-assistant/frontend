@@ -1,6 +1,7 @@
 import {
   canReturnExternalLogin,
   dropPendingExternalLogin,
+  dropRemoteSignIn,
   getExternalLoginReturnPath,
   keepReturnedLink,
   listenForExternalLogin,
@@ -255,6 +256,14 @@ describe("takeRemoteSignIn", () => {
 
     expect(takeRemoteSignIn()).toBeNull();
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it("gives nothing for a sign-in that was dropped", () => {
+    saveRemoteSignIn(remoteId);
+
+    dropRemoteSignIn();
+
+    expect(takeRemoteSignIn()).toBeNull();
   });
 
   it("keeps the remote ID to this tab", () => {

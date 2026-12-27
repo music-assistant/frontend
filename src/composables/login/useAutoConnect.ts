@@ -268,20 +268,19 @@ export function useAutoConnect(options: AutoConnectOptions) {
       }
     }
 
+    // The server this tab started a sign-in on that returned with an auth code
+    let signInRemoteId: string | null = null;
+
     // Handle auth code from OAuth flow (long codes, not 8-character guest codes)
     if (authCode && authCode.length > 8) {
       // Store the token and clean up the URL
-      if (isRemoteOnlyMode.value) {
-        // it is for the server that this tab started the sign-in on
-        const signInRemoteId = takeRemoteSignIn();
-        if (signInRemoteId) {
-          authManager.setToken(
-            authCode,
-            createRemoteConnectionIdentity(signInRemoteId),
-          );
-        }
-      } else {
-        authManager.setToken(authCode);
+      signInRemoteId = takeRemoteSignIn();
+      // remote-only mode takes a code only from a sign-in this tab started
+      if (signInRemoteId || !isRemoteOnlyMode.value) {
+        authManager.setToken(
+          authCode,
+          createRemoteConnectionIdentity(signInRemoteId),
+        );
       }
       urlParams.delete("code");
       const queryString = urlParams.toString();
@@ -474,6 +473,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
       // or if we have stored credentials
       const remoteIdToConnect =
         urlRemoteIdForAutoConnect ||
+        signInRemoteId ||
         (storedRemoteId && storedToken ? storedRemoteId : null);
 
       if (remoteIdToConnect) {
@@ -639,7 +639,7 @@ export function useAutoConnect(options: AutoConnectOptions) {
     }
 
     // 4. Try stored remote ID + token (auto-connect remote)
-    const storedRemoteId = getStoredRemoteId();
+    const storedRemoteId = signInRemoteId || getStoredRemoteId();
     const hasPendingJoinCode =
       sessionStorage.getItem(PENDING_JOIN_CODE_STORAGE_KEY) !== null;
     if (storedRemoteId && storedToken && !hasPendingJoinCode) {
