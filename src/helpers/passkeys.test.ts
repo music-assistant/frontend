@@ -124,12 +124,27 @@ afterEach(() => {
 });
 
 describe("whether passkeys work on this page", () => {
-  it("does on the address of the server, whatever its port", () => {
-    openPage(`https://${HOST}:8443/#/profile`);
+  it("does on the address of the server, with the port of its External URL", () => {
+    mocks.serverInfo.value = { external_url: `https://${HOST}:8443/music` };
+    openPage(`https://${HOST}:8443/music/#/profile`);
 
     expect(getPasskeyObstacle(HOST)).toBeNull();
     expect(canUsePasskeys(HOST)).toBe(true);
   });
+
+  it.each([
+    [`https://${HOST}:8443`, `https://${HOST}/`],
+    [`https://${HOST}`, `https://${HOST}:8443/`],
+  ])(
+    "does not on another port than the External URL %s has",
+    (externalUrl, page) => {
+      mocks.serverInfo.value = { external_url: externalUrl };
+      openPage(page);
+
+      expect(getPasskeyObstacle(HOST)).toBe("other_address");
+      expect(canUsePasskeys(HOST)).toBe(false);
+    },
+  );
 
   it("does not without an address that passkeys work on", () => {
     expect(getPasskeyObstacle(null)).toBe("no_secure_address");

@@ -26,7 +26,8 @@ export function getPasskeyObstacle(
   // checked before the browser: it hides PublicKeyCredential from an insecure page
   if (
     !window.isSecureContext ||
-    window.location.hostname !== rpId ||
+    // the server only takes a passkey from the exact address, port included
+    window.location.origin !== new URL(getPasskeyAddress(rpId)).origin ||
     isEmbedded() ||
     // the webview of an app can't create a passkey for the address of the server
     isCompanionApp()
