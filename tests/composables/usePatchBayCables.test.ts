@@ -8,7 +8,10 @@ import { genreTag, genreTagGenre } from "../fixtures/genreTag";
 
 vi.mock("vue-i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
-  useI18n: () => ({ t: (key: string) => key }),
+  useI18n: () => ({
+    t: (key: string, params?: { count?: string }) =>
+      params?.count ? `${key}:${params.count}` : key,
+  }),
 }));
 
 const ROCK = genreTagGenre();
@@ -52,8 +55,8 @@ describe("usePatchBayCables", () => {
     const { mainCables } = setup();
 
     expect(mainCables.value.map((c) => c.label)).toEqual([
-      "genre_manage.patchbay_cable_renamed",
-      "genre_manage.patchbay_cable_same",
+      "genre_manage.patchbay_cable_renamed:1",
+      "genre_manage.patchbay_cable_same:1",
     ]);
   });
 
@@ -80,7 +83,6 @@ describe("usePatchBayCables", () => {
       tags: ref([
         genreTag({
           tag: "Heavy",
-          count: 0,
           excluded: { track: 0, album: 0, artist: 1 },
           genres: [ROCK, METAL],
         }),
@@ -100,5 +102,34 @@ describe("usePatchBayCables", () => {
       label: "genre_manage.patchbay_cable_removed",
     });
     expect(fanOutCables.value[0].removed).toBe(false);
+  });
+
+  it("takes excluded items off the cable to this genre only", () => {
+    const { mainCables, fanOutCables } = usePatchBayCables({
+      tags: ref([
+        genreTag({
+          tag: "Heavy",
+          count: 50,
+          excluded: { track: 0, album: 0, artist: 20 },
+          genres: [ROCK, METAL],
+        }),
+      ]),
+      selection: ref(null),
+      jacks: ref({
+        "tag:Heavy": { x: 0, y: 0 },
+        in: { x: 100, y: 0 },
+        "genre:2": { x: 200, y: 0 },
+      }),
+      genreId: ref(1),
+      vertical: ref(false),
+    });
+
+    expect(mainCables.value[0].label).toBe(
+      "genre_manage.patchbay_cable_renamed:30",
+    );
+    expect(fanOutCables.value[0].label).toBe(
+      "genre_manage.patchbay_cable_renamed:50",
+    );
+    expect(mainCables.value[0].width).toBeLessThan(fanOutCables.value[0].width);
   });
 });

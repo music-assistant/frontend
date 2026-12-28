@@ -69,8 +69,9 @@ export const useBayTags = function (
   watch(
     genreItemId,
     () => {
+      // a changed limit loads through its own watcher
+      if (limit.value === PAGE_SIZE) return load();
       limit.value = PAGE_SIZE;
-      return load();
     },
     { immediate: true },
   );

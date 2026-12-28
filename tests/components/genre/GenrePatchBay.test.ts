@@ -217,7 +217,6 @@ describe("GenrePatchBay", () => {
       items: [
         genreTag({
           tag: "Ska",
-          count: 0,
           excluded: { track: 0, album: 0, artist: 1 },
           genres: [genreTagGenre()],
         }),

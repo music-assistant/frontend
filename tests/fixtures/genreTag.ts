@@ -13,14 +13,17 @@ export function genreTagGenre(
 }
 
 export function genreTag(overrides: Partial<GenreTag> = {}): GenreTag {
-  const count = overrides.count ?? 1;
+  const excluded = overrides.excluded ?? { track: 0, album: 0, artist: 0 };
+  const { album, artist } = excluded;
+  // the excluded items are part of the counts
+  const count = overrides.count ?? Math.max(1, excluded.track + album + artist);
   return {
     tag: "Hard Rock",
     count,
-    counts: { track: count, album: 0, artist: 0 },
+    counts: { track: count - album - artist, album, artist },
     genres: [genreTagGenre()],
     status: "mapped",
-    excluded: { track: 0, album: 0, artist: 0 },
+    excluded,
     ...overrides,
   };
 }

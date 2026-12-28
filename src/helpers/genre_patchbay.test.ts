@@ -5,6 +5,7 @@ import {
   cablePath,
   cableWidth,
   fanOutGenres,
+  inGenreCount,
   isAliasTag,
   isGenreName,
   isRemovedTag,
@@ -134,11 +135,20 @@ describe("tagColour", () => {
   });
 });
 
+describe("inGenreCount", () => {
+  it("takes the excluded items off the count", () => {
+    const excluded = { track: 2, album: 1, artist: 1 };
+
+    expect(inGenreCount({ ...tag("Rap", 10, []), excluded })).toBe(6);
+    expect(inGenreCount(tag("Rap", 10, []))).toBe(10);
+  });
+});
+
 describe("isRemovedTag", () => {
   const excluded = { track: 0, album: 0, artist: 1 };
 
-  it("needs no items left and some excluded", () => {
-    expect(isRemovedTag({ ...tag("Rap", 0, []), excluded })).toBe(true);
+  it("needs every carrying item excluded", () => {
+    expect(isRemovedTag({ ...tag("Rap", 1, []), excluded })).toBe(true);
     expect(isRemovedTag({ ...tag("Rap", 2, []), excluded })).toBe(false);
     expect(isRemovedTag(tag("Rap", 0, []))).toBe(false);
   });

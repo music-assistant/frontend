@@ -17,7 +17,7 @@ function mountTag(
     slots: {
       default: () =>
         h(GenrePatchBayTag, {
-          tag: genreTag({ tag: "Rap", count: 3, ...overrides }),
+          tag: genreTag({ tag: "Rap", ...overrides }),
           colour: "red",
           selected,
           dim: false,
@@ -49,7 +49,6 @@ describe("GenrePatchBayTag", () => {
 
   it("fades and dashes a source genre removed from the genre", () => {
     const removed = mountTag(null, false, {
-      count: 0,
       excluded: { track: 0, album: 0, artist: 1 },
     });
 

@@ -135,6 +135,25 @@ describe("useBayTags", () => {
     expect(toastMock.error).not.toHaveBeenCalled();
   });
 
+  it("loads once on a genre switch, also from a longer page", async () => {
+    const { itemId, showMore } = await setup();
+
+    itemId.value = "2";
+    await flushPromises();
+    expect(apiMock.getGenreTags).toHaveBeenCalledTimes(1);
+
+    showMore();
+    await flushPromises();
+    apiMock.getGenreTags.mockClear();
+    itemId.value = "3";
+    await flushPromises();
+
+    expect(apiMock.getGenreTags).toHaveBeenCalledTimes(1);
+    expect(apiMock.getGenreTags).toHaveBeenCalledWith(
+      expect.objectContaining({ genre_id: 3, limit: 40 }),
+    );
+  });
+
   it("unsubscribes and drops a pending reload on dispose", async () => {
     await setup();
 

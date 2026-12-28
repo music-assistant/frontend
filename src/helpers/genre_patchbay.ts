@@ -127,9 +127,16 @@ export const isGenreName = function (tag: GenreTag): boolean {
   return tag.genres.some((genre) => genre.via === "name");
 };
 
+const excludedTotal = ({ excluded }: GenreTag): number =>
+  excluded.track + excluded.album + excluded.artist;
+
+/** The items carrying the source genre that are still in the requested genre. */
+export const inGenreCount = (tag: GenreTag): number =>
+  tag.count - excludedTotal(tag);
+
 /** Whether every item carrying the source genre was removed from this genre. */
 export const isRemovedTag = function (tag: GenreTag): boolean {
-  return tag.count === 0 && Object.values(tag.excluded).some(Boolean);
+  return inGenreCount(tag) <= 0 && excludedTotal(tag) > 0;
 };
 
 /** How many of the shown tags match the genre by name and by alias. */

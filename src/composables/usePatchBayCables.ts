@@ -2,6 +2,7 @@ import type { PatchCable } from "@/components/genre/GenrePatchBayCables.vue";
 import {
   cablePath,
   cableWidth,
+  inGenreCount,
   isRemovedTag,
   tagColour,
 } from "@/helpers/genre_patchbay";
@@ -75,7 +76,8 @@ export const usePatchBayCables = function ({
         const lit =
           selection.value?.id === tag.tag ||
           selection.value?.id === String(genre.genre_id);
-        const count = tag.count.toLocaleString();
+        const items = own ? inGenreCount(tag) : tag.count;
+        const count = items.toLocaleString();
         const removed = own && isRemovedTag(tag);
         let label: string;
         if (removed)
@@ -95,7 +97,7 @@ export const usePatchBayCables = function ({
           key: `${tag.tag}:${genre.genre_id}`,
           tag: tag.tag,
           path: cablePath(from.x, from.y, to.x, to.y, vertical.value),
-          width: cableWidth(tag.count, maxCount.value, lit),
+          width: cableWidth(items, maxCount.value, lit),
           colour: tagColour(row),
           selected: lit,
           dim: !!hot.value && !lit,
