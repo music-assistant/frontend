@@ -465,7 +465,7 @@ const useLightChrome = computed(
   () => darkBackground.value || gradientNeedsLightText.value,
 );
 const chromeTextColor = computed(() =>
-  useLightChrome.value ? "#FFFFFF" : "rgba(var(--v-theme-on-surface), 0.9)",
+  useLightChrome.value ? "#FFFFFF" : "rgba(var(--foreground-rgb), 0.9)",
 );
 const maLogoSrc = computed(() =>
   useLightChrome.value ? logoSrc : logoDarkSrc,
@@ -1120,12 +1120,12 @@ watch(
   font-size: 2rem;
   font-weight: 600;
   margin-bottom: 1rem;
-  color: rgba(var(--v-theme-on-surface), 0.9);
+  color: rgba(var(--foreground-rgb), 0.9);
 }
 
 .empty-message {
   font-size: 1.25rem;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--foreground-rgb), 0.7);
   max-width: 500px;
 }
 
@@ -1249,12 +1249,12 @@ watch(
 .access-error-title {
   font-size: 1.5rem;
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.9);
+  color: rgba(var(--foreground-rgb), 0.9);
 }
 
 .access-error-message {
   font-size: 1rem;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--foreground-rgb), 0.7);
   max-width: 400px;
 }
 
