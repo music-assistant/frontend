@@ -21,7 +21,7 @@
         :blur="visualizerBlurPref"
         :opacity="visualizerOpacityPref"
         :player-id="store.activePlayer?.player_id"
-        :force-dark-palette="visualizerOpacityPref > 50"
+        :force-dark-palette="visualizerDominant"
       />
       <PanelDragHandle
         v-if="store.mobileLayout"
@@ -1043,6 +1043,7 @@ const {
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerActive,
+  visualizerDominant,
 } = useVisualizer(() => store.activePlayer?.player_id);
 
 const titleFontSize = computed(() => {
@@ -1416,11 +1417,7 @@ watchEffect(() => {
   // theme/palette treatment instead of forcing the dark look. This component is
   // permanently mounted via the OSD footer, so gate on the fullscreen player
   // actually being open, or --text-color would stay forced app-wide.
-  if (
-    store.showFullscreenPlayer &&
-    visualizerActive.value &&
-    visualizerOpacityPref.value > 50
-  ) {
+  if (store.showFullscreenPlayer && visualizerDominant.value) {
     document.documentElement.style.setProperty("--text-color", "#ffffff");
     document.documentElement.style.setProperty(
       "--text-color-inverse",
