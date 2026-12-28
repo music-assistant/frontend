@@ -1239,9 +1239,9 @@ onBeforeUnmount(() => {
   height: 44px;
   padding: 0 14px;
   border-radius: 12px;
-  background: rgb(var(--v-theme-panel));
-  color: rgb(var(--v-theme-on-background));
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   font-size: 15px;
   font-weight: 600;
@@ -1282,7 +1282,7 @@ onBeforeUnmount(() => {
 }
 .ed-players__count {
   font-size: 12px;
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: color-mix(in srgb, var(--foreground) 45%, transparent);
 }
 .ed-player-slot {
   display: flex;
@@ -1299,10 +1299,6 @@ onBeforeUnmount(() => {
   margin-bottom: 0;
   max-width: 100%;
 }
-.ed-player-slot :deep(.panel-item-details .v-list-item__content) {
-  min-width: 0;
-  overflow: hidden;
-}
 
 .ed-dimmed {
   opacity: 0.4;
@@ -1311,7 +1307,7 @@ onBeforeUnmount(() => {
   min-width: 100%;
   padding: 8px 4px;
   font-size: 0.875rem;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 .ed-hero-row__title-group {
   display: flex;
@@ -1324,7 +1320,7 @@ onBeforeUnmount(() => {
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.6px;
-  color: rgb(var(--v-theme-on-background));
+  color: var(--foreground);
 }
 .ed-hero-refresh--spinning {
   animation: ed-hero-refresh-spin 0.8s linear infinite;
@@ -1377,7 +1373,7 @@ onBeforeUnmount(() => {
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.4px;
-  color: rgb(var(--v-theme-on-background));
+  color: var(--foreground);
 }
 .ed-genres__grid {
   display: grid;
