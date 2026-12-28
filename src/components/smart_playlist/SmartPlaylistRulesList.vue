@@ -47,6 +47,12 @@
         @change-year="(v) => onChangeYear(rule, v)"
         @change-duration="(v) => onChangeDuration(rule, v)"
         @change-last-played="(v) => onChangeLastPlayed(rule, v)"
+        @change-rating="(v) => onChangeRating(rule, v)"
+        @change-play-count="(v) => onChangePlayCount(rule, v)"
+        @change-bpm="(v) => onChangeBpm(rule, v)"
+        @change-energy="(v) => onChangeEnergy(rule, v)"
+        @change-favorited-within="(v) => onChangeFavoritedWithin(rule, v)"
+        @change-musical-keys="(v) => onChangeMusicalKeys(rule, v)"
         @add-value="(v) => onAddValue(rule, v)"
         @remove-value="(id) => onRemoveValue(rule, id)"
         @remove="emit('remove-rule', rule.uid)"
@@ -171,6 +177,12 @@ function fieldLabel(field: RuleField): string {
     .with("year", () => $t("smart_playlist.field_year"))
     .with("duration", () => $t("smart_playlist.field_duration"))
     .with("last_played", () => $t("smart_playlist.field_last_played"))
+    .with("rating", () => $t("smart_playlist.field_rating"))
+    .with("play_count", () => $t("smart_playlist.field_play_count"))
+    .with("bpm", () => $t("smart_playlist.field_bpm"))
+    .with("musical_key", () => $t("smart_playlist.field_musical_key"))
+    .with("energy", () => $t("smart_playlist.field_energy"))
+    .with("favorited_within", () => $t("smart_playlist.field_favorited_within"))
     .exhaustive();
 }
 
@@ -185,6 +197,14 @@ function onChangeField(rule: RuleRow, field: RuleField) {
     maxDuration: undefined,
     lastPlayedBeforeValue: undefined,
     lastPlayedBeforeUnit: undefined,
+    minRating: undefined,
+    minPlayCount: undefined,
+    maxPlayCount: undefined,
+    bpmMin: undefined,
+    bpmMax: undefined,
+    minEnergy: undefined,
+    favoritedWithinValue: undefined,
+    favoritedWithinUnit: undefined,
   });
 }
 
@@ -208,6 +228,36 @@ function onChangeLastPlayed(
     lastPlayedBeforeValue: v.value,
     lastPlayedBeforeUnit: v.unit as "hours" | "days" | "weeks" | "months",
   });
+}
+
+function onChangeRating(rule: RuleRow, v: { min?: number }) {
+  emit("update-rule", rule.uid, { minRating: v.min });
+}
+
+function onChangePlayCount(rule: RuleRow, v: { min?: number; max?: number }) {
+  emit("update-rule", rule.uid, { minPlayCount: v.min, maxPlayCount: v.max });
+}
+
+function onChangeBpm(rule: RuleRow, v: { min?: number; max?: number }) {
+  emit("update-rule", rule.uid, { bpmMin: v.min, bpmMax: v.max });
+}
+
+function onChangeEnergy(rule: RuleRow, v: { min?: number }) {
+  emit("update-rule", rule.uid, { minEnergy: v.min });
+}
+
+function onChangeFavoritedWithin(
+  rule: RuleRow,
+  v: { value?: number; unit?: string },
+) {
+  emit("update-rule", rule.uid, {
+    favoritedWithinValue: v.value,
+    favoritedWithinUnit: v.unit as "hours" | "days" | "weeks" | "months",
+  });
+}
+
+function onChangeMusicalKeys(rule: RuleRow, v: RuleValue[]) {
+  emit("update-rule", rule.uid, { values: v });
 }
 
 function onAddValue(rule: RuleRow, v: RuleValue) {

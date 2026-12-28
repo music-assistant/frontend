@@ -35,7 +35,8 @@
         v-if="
           rule.field !== 'favorite' &&
           rule.field !== 'explicit' &&
-          rule.field !== 'last_played'
+          rule.field !== 'last_played' &&
+          rule.field !== 'favorited_within'
         "
         :key="`operator-${rule.field}`"
         :model-value="rule.operator"
@@ -53,10 +54,22 @@
         <SelectContent>
           <SelectItem value="is" class="text-xs">
             {{
-              rule.field === "year" || rule.field === "duration"
+              rule.field === "year" ||
+              rule.field === "duration" ||
+              rule.field === "play_count" ||
+              rule.field === "bpm"
                 ? $t("smart_playlist.op_between")
-                : $t("smart_playlist.op_is")
+                : rule.field === "rating" || rule.field === "energy"
+                  ? $t("smart_playlist.op_at_least")
+                  : $t("smart_playlist.op_is")
             }}
+          </SelectItem>
+          <SelectItem
+            v-if="rule.field === 'rating' || rule.field === 'energy'"
+            value="greater_than"
+            class="text-xs"
+          >
+            {{ $t("smart_playlist.op_at_least") }}
           </SelectItem>
           <SelectItem v-if="!hasFixedOperator" value="is_not" class="text-xs">
             {{ $t("smart_playlist.op_is_not") }}
@@ -215,6 +228,168 @@
         }}</span>
       </template>
 
+      <template v-else-if="rule.field === 'musical_key'">
+        <input
+          type="text"
+          :value="rule.values.map((v) => v.name).join(', ')"
+          :placeholder="$t('smart_playlist.musical_key_placeholder')"
+          class="h-7 w-[180px] rounded-md border border-input bg-transparent px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          @input="(e) => handleMusicalKeyInput(e)"
+          @blur="(e) => handleMusicalKeyBlur(e)"
+        />
+        <span class="text-xs text-muted-foreground">{{
+          $t("smart_playlist.camelot_codes")
+        }}</span>
+      </template>
+
+      <template v-else-if="rule.field === 'rating'">
+        <NumberField
+          :model-value="rule.minRating"
+          class="w-[70px]"
+          :min="0.5"
+          :max="5"
+          :step="0.5"
+          :format-options="{ useGrouping: false, maximumFractionDigits: 1 }"
+          @update:model-value="(v) => emit('change-rating', { min: v })"
+          @keydown.stop
+        >
+          <NumberFieldContent>
+            <NumberFieldInput class="h-7 text-xs" placeholder="4.5" />
+          </NumberFieldContent>
+        </NumberField>
+        <span class="text-xs text-muted-foreground">{{
+          $t("smart_playlist.stars_or_higher")
+        }}</span>
+      </template>
+
+      <template v-else-if="rule.field === 'play_count'">
+        <NumberField
+          :model-value="rule.minPlayCount"
+          class="w-[70px]"
+          :min="0"
+          :format-options="{ useGrouping: false, maximumFractionDigits: 0 }"
+          @update:model-value="
+            (v) => emit('change-play-count', { min: v, max: rule.maxPlayCount })
+          "
+          @keydown.stop
+        >
+          <NumberFieldContent>
+            <NumberFieldInput class="h-7 text-xs" placeholder="0" />
+          </NumberFieldContent>
+        </NumberField>
+        <span class="text-xs text-muted-foreground">–</span>
+        <NumberField
+          :model-value="rule.maxPlayCount"
+          class="w-[70px]"
+          :min="0"
+          :format-options="{ useGrouping: false, maximumFractionDigits: 0 }"
+          @update:model-value="
+            (v) => emit('change-play-count', { min: rule.minPlayCount, max: v })
+          "
+          @keydown.stop
+        >
+          <NumberFieldContent>
+            <NumberFieldInput class="h-7 text-xs" placeholder="∞" />
+          </NumberFieldContent>
+        </NumberField>
+        <span class="text-xs text-muted-foreground">{{
+          $t("smart_playlist.plays")
+        }}</span>
+      </template>
+
+      <template v-else-if="rule.field === 'bpm'">
+        <NumberField
+          :model-value="rule.bpmMin"
+          class="w-[70px]"
+          :min="1"
+          :max="300"
+          :format-options="{ useGrouping: false, maximumFractionDigits: 0 }"
+          @update:model-value="
+            (v) => emit('change-bpm', { min: v, max: rule.bpmMax })
+          "
+          @keydown.stop
+        >
+          <NumberFieldContent>
+            <NumberFieldInput class="h-7 text-xs" placeholder="100" />
+          </NumberFieldContent>
+        </NumberField>
+        <span class="text-xs text-muted-foreground">–</span>
+        <NumberField
+          :model-value="rule.bpmMax"
+          class="w-[70px]"
+          :min="1"
+          :max="300"
+          :format-options="{ useGrouping: false, maximumFractionDigits: 0 }"
+          @update:model-value="
+            (v) => emit('change-bpm', { min: rule.bpmMin, max: v })
+          "
+          @keydown.stop
+        >
+          <NumberFieldContent>
+            <NumberFieldInput class="h-7 text-xs" placeholder="140" />
+          </NumberFieldContent>
+        </NumberField>
+        <span class="text-xs text-muted-foreground">BPM</span>
+      </template>
+
+      <template v-else-if="rule.field === 'energy'">
+        <NumberField
+          :model-value="rule.minEnergy"
+          class="w-[70px]"
+          :min="1"
+          :max="10"
+          :format-options="{ useGrouping: false, maximumFractionDigits: 0 }"
+          @update:model-value="(v) => emit('change-energy', { min: v })"
+          @keydown.stop
+        >
+          <NumberFieldContent>
+            <NumberFieldInput class="h-7 text-xs" placeholder="7" />
+          </NumberFieldContent>
+        </NumberField>
+        <span class="text-xs text-muted-foreground">{{
+          $t("smart_playlist.energy_or_higher")
+        }}</span>
+      </template>
+
+      <template v-else-if="rule.field === 'favorited_within'">
+        <NumberField
+          :model-value="rule.favoritedWithinValue"
+          class="w-[70px]"
+          :format-options="{ useGrouping: false, maximumFractionDigits: 0 }"
+          @update:model-value="(v) => handleFavoritedValueChange(v)"
+          @keydown.stop
+        >
+          <NumberFieldContent>
+            <NumberFieldInput class="h-7 text-xs" placeholder="30" />
+          </NumberFieldContent>
+        </NumberField>
+        <Select
+          :model-value="rule.favoritedWithinUnit || 'days'"
+          @update:model-value="(v) => handleFavoritedUnitChange(v)"
+        >
+          <SelectTrigger class="w-[90px] text-xs data-[size=default]:h-7">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="hours" class="text-xs">{{
+              $t("smart_playlist.unit_hours")
+            }}</SelectItem>
+            <SelectItem value="days" class="text-xs">{{
+              $t("smart_playlist.unit_days")
+            }}</SelectItem>
+            <SelectItem value="weeks" class="text-xs">{{
+              $t("smart_playlist.unit_weeks")
+            }}</SelectItem>
+            <SelectItem value="months" class="text-xs">{{
+              $t("smart_playlist.unit_months")
+            }}</SelectItem>
+          </SelectContent>
+        </Select>
+        <span class="text-xs text-muted-foreground">{{
+          $t("smart_playlist.favorited_ago")
+        }}</span>
+      </template>
+
       <template v-else>
         <Badge
           v-for="v in rule.values"
@@ -310,6 +485,12 @@ const emit = defineEmits<{
   "change-year": [value: { from?: number; to?: number }];
   "change-duration": [value: { min?: number; max?: number }];
   "change-last-played": [value: { value?: number; unit?: string }];
+  "change-rating": [value: { min?: number }];
+  "change-play-count": [value: { min?: number; max?: number }];
+  "change-bpm": [value: { min?: number; max?: number }];
+  "change-energy": [value: { min?: number }];
+  "change-favorited-within": [value: { value?: number; unit?: string }];
+  "change-musical-keys": [values: RuleValue[]];
   "add-value": [value: RuleValue];
   "remove-value": [id: number];
   remove: [];
@@ -317,7 +498,16 @@ const emit = defineEmits<{
 
 // these fields only take "is" (between for a range), so their operator cannot be changed
 const hasFixedOperator = computed(() =>
-  ["year", "duration", "folder"].includes(props.rule.field),
+  [
+    "year",
+    "duration",
+    "folder",
+    "rating",
+    "play_count",
+    "bpm",
+    "musical_key",
+    "energy",
+  ].includes(props.rule.field),
 );
 
 const fieldOptions = computed(() => {
@@ -332,6 +522,15 @@ const fieldOptions = computed(() => {
     { value: "year", label: $t("smart_playlist.field_year") },
     { value: "duration", label: $t("smart_playlist.field_duration") },
     { value: "last_played", label: $t("smart_playlist.field_last_played") },
+    { value: "rating", label: $t("smart_playlist.field_rating") },
+    { value: "play_count", label: $t("smart_playlist.field_play_count") },
+    { value: "bpm", label: $t("smart_playlist.field_bpm") },
+    { value: "musical_key", label: $t("smart_playlist.field_musical_key") },
+    { value: "energy", label: $t("smart_playlist.field_energy") },
+    {
+      value: "favorited_within",
+      label: $t("smart_playlist.field_favorited_within"),
+    },
   ];
   return all.filter(
     (o) =>
@@ -403,6 +602,44 @@ function handleLastPlayedValueChange(value: number | undefined) {
   emit("change-last-played", {
     value,
     unit: props.rule.lastPlayedBeforeUnit || "days",
+  });
+}
+
+const musicalKeyBuffer: { text?: string } = {};
+
+function handleMusicalKeyInput(e: Event) {
+  musicalKeyBuffer.text = (e.target as HTMLInputElement).value;
+}
+
+function handleMusicalKeyBlur(e: Event) {
+  const text = (e.target as HTMLInputElement).value.trim();
+  const codes = text
+    ? text
+        .split(",")
+        .map((code) => code.trim().toUpperCase())
+        .filter((code) => code.length > 0)
+    : [];
+  emit(
+    "change-musical-keys",
+    codes.map((code, i) => ({ id: i, name: code })),
+  );
+  delete musicalKeyBuffer.text;
+}
+
+function handleFavoritedValueChange(value: number | undefined) {
+  emit("change-favorited-within", {
+    value,
+    unit: props.rule.favoritedWithinUnit || "days",
+  });
+}
+
+function handleFavoritedUnitChange(
+  unit: string | number | bigint | boolean | object | null,
+) {
+  const unitStr = typeof unit === "string" ? unit : "days";
+  emit("change-favorited-within", {
+    value: props.rule.favoritedWithinValue,
+    unit: unitStr,
   });
 }
 

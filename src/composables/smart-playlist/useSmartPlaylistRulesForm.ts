@@ -22,7 +22,13 @@ export type RuleField =
   | "explicit"
   | "year"
   | "duration"
-  | "last_played";
+  | "last_played"
+  | "rating"
+  | "play_count"
+  | "bpm"
+  | "musical_key"
+  | "energy"
+  | "favorited_within";
 
 // Stable numeric id ↔ string value mapping for album types.
 // These ids are UI-only and are never persisted; the API receives the string value.
@@ -79,6 +85,14 @@ export interface RuleRow {
   maxDuration?: number;
   lastPlayedBeforeValue?: number;
   lastPlayedBeforeUnit?: "hours" | "days" | "weeks" | "months";
+  minRating?: number;
+  minPlayCount?: number;
+  maxPlayCount?: number;
+  bpmMin?: number;
+  bpmMax?: number;
+  minEnergy?: number;
+  favoritedWithinValue?: number;
+  favoritedWithinUnit?: "hours" | "days" | "weeks" | "months";
 }
 
 export interface SmartPlaylistRulesFormInit {
@@ -153,6 +167,31 @@ export function useSmartPlaylistRulesForm(
       row.lastPlayedBeforeValue = undefined;
       row.lastPlayedBeforeUnit = undefined;
       list.push(row);
+    } else if (field === "rating") {
+      const row = newRule("rating", "greater_than");
+      row.minRating = undefined;
+      list.push(row);
+    } else if (field === "play_count") {
+      const row = newRule("play_count", "between");
+      row.minPlayCount = undefined;
+      row.maxPlayCount = undefined;
+      list.push(row);
+    } else if (field === "bpm") {
+      const row = newRule("bpm", "between");
+      row.bpmMin = undefined;
+      row.bpmMax = undefined;
+      list.push(row);
+    } else if (field === "musical_key") {
+      list.push(newRule("musical_key", "is"));
+    } else if (field === "energy") {
+      const row = newRule("energy", "greater_than");
+      row.minEnergy = undefined;
+      list.push(row);
+    } else if (field === "favorited_within") {
+      const row = newRule("favorited_within", "is");
+      row.favoritedWithinValue = undefined;
+      row.favoritedWithinUnit = undefined;
+      list.push(row);
     } else if (field === "favorite") {
       list.push(newRule("favorite", mode.value === "seed" ? "is_not" : "is"));
     } else if (field === "explicit") {
@@ -172,7 +211,13 @@ export function useSmartPlaylistRulesForm(
       field === "explicit" ||
       field === "year" ||
       field === "duration" ||
-      field === "last_played"
+      field === "last_played" ||
+      field === "rating" ||
+      field === "play_count" ||
+      field === "bpm" ||
+      field === "musical_key" ||
+      field === "energy" ||
+      field === "favorited_within"
     ) {
       return rules.value.some((r) => r.field === field);
     }
@@ -376,6 +421,53 @@ export function useSmartPlaylistRulesForm(
       fresh.push(row);
     }
 
+    if (initial.min_rating != null) {
+      const row = newRule("rating", "greater_than");
+      row.minRating = initial.min_rating;
+      fresh.push(row);
+    }
+    if (initial.min_play_count != null || initial.max_play_count != null) {
+      const row = newRule("play_count", "between");
+      row.minPlayCount = initial.min_play_count ?? undefined;
+      row.maxPlayCount = initial.max_play_count ?? undefined;
+      fresh.push(row);
+    }
+    if (initial.bpm_min != null || initial.bpm_max != null) {
+      const row = newRule("bpm", "between");
+      row.bpmMin = initial.bpm_min ?? undefined;
+      row.bpmMax = initial.bpm_max ?? undefined;
+      fresh.push(row);
+    }
+    if (initial.musical_keys?.length) {
+      const row = newRule("musical_key", "is");
+      row.values = initial.musical_keys.map((code, i) => ({
+        id: i,
+        name: code,
+      }));
+      fresh.push(row);
+    }
+    if (initial.min_energy != null) {
+      const row = newRule("energy", "greater_than");
+      row.minEnergy = initial.min_energy;
+      fresh.push(row);
+    }
+    if (
+      initial.favorited_within_value != null &&
+      initial.favorited_within_unit != null
+    ) {
+      const row = newRule("favorited_within", "is");
+      row.favoritedWithinValue = initial.favorited_within_value;
+      const unit = initial.favorited_within_unit;
+      row.favoritedWithinUnit =
+        unit === "hours" ||
+        unit === "days" ||
+        unit === "weeks" ||
+        unit === "months"
+          ? (unit as "hours" | "days" | "weeks" | "months")
+          : "days";
+      fresh.push(row);
+    }
+
     return fresh;
   }
 
@@ -482,6 +574,30 @@ export function useSmartPlaylistRulesForm(
     return rules.value.find((r) => r.field === "last_played");
   }
 
+  function ratingRule(): RuleRow | undefined {
+    return rules.value.find((r) => r.field === "rating");
+  }
+
+  function playCountRule(): RuleRow | undefined {
+    return rules.value.find((r) => r.field === "play_count");
+  }
+
+  function bpmRule(): RuleRow | undefined {
+    return rules.value.find((r) => r.field === "bpm");
+  }
+
+  function musicalKeyRule(): RuleRow | undefined {
+    return rules.value.find((r) => r.field === "musical_key");
+  }
+
+  function energyRule(): RuleRow | undefined {
+    return rules.value.find((r) => r.field === "energy");
+  }
+
+  function favoritedWithinRule(): RuleRow | undefined {
+    return rules.value.find((r) => r.field === "favorited_within");
+  }
+
   function buildFinalRules(): SmartPlaylistRules {
     const isSeed = mode.value === "seed";
 
@@ -558,6 +674,36 @@ export function useSmartPlaylistRulesForm(
       final.last_played_before_unit = lastPlayed.lastPlayedBeforeUnit;
     }
 
+    // metadata bounds: an edit round-trips stored bounds the form does not show
+    final.min_rating =
+      ratingRule()?.minRating ?? props.initialRules?.min_rating;
+    final.min_play_count =
+      playCountRule()?.minPlayCount ?? props.initialRules?.min_play_count;
+    final.max_play_count =
+      playCountRule()?.maxPlayCount ?? props.initialRules?.max_play_count;
+    final.bpm_min = bpmRule()?.bpmMin ?? props.initialRules?.bpm_min;
+    final.bpm_max = bpmRule()?.bpmMax ?? props.initialRules?.bpm_max;
+    final.musical_keys =
+      musicalKeyRule()?.values.map((v) => v.name) ??
+      props.initialRules?.musical_keys;
+    final.min_energy =
+      energyRule()?.minEnergy ?? props.initialRules?.min_energy;
+    const favorited = favoritedWithinRule();
+    if (
+      favorited?.favoritedWithinValue != null &&
+      favorited?.favoritedWithinUnit != null
+    ) {
+      final.favorited_within_value = favorited.favoritedWithinValue;
+      final.favorited_within_unit = favorited.favoritedWithinUnit;
+    } else if (favorited) {
+      // row present but incomplete: send nothing for this bound
+      final.favorited_within_value = undefined;
+      final.favorited_within_unit = undefined;
+    } else {
+      final.favorited_within_value = props.initialRules?.favorited_within_value;
+      final.favorited_within_unit = props.initialRules?.favorited_within_unit;
+    }
+
     if (isSeed) {
       const trackUris: string[] = [];
       const artistUris: string[] = [];
@@ -596,6 +742,12 @@ export function useSmartPlaylistRulesForm(
           "year",
           "duration",
           "last_played",
+          "rating",
+          "play_count",
+          "bpm",
+          "musical_key",
+          "energy",
+          "favorited_within",
         ] as RuleField[]
       ).filter((f) => !fieldAlreadyUsed(f));
     }
@@ -611,6 +763,12 @@ export function useSmartPlaylistRulesForm(
         "year",
         "duration",
         "last_played",
+        "rating",
+        "play_count",
+        "bpm",
+        "musical_key",
+        "energy",
+        "favorited_within",
       ] as RuleField[]
     ).filter((f) => !fieldAlreadyUsed(f));
   });
@@ -640,6 +798,17 @@ export function useSmartPlaylistRulesForm(
       return (
         r.lastPlayedBeforeValue === undefined ||
         r.lastPlayedBeforeUnit === undefined
+      );
+    if (r.field === "rating") return r.minRating === undefined;
+    if (r.field === "energy") return r.minEnergy === undefined;
+    if (r.field === "play_count")
+      return r.minPlayCount === undefined && r.maxPlayCount === undefined;
+    if (r.field === "bpm")
+      return r.bpmMin === undefined && r.bpmMax === undefined;
+    if (r.field === "favorited_within")
+      return (
+        r.favoritedWithinValue === undefined ||
+        r.favoritedWithinUnit === undefined
       );
     if (r.field === "favorite" || r.field === "explicit") return false;
     return r.values.length === 0;

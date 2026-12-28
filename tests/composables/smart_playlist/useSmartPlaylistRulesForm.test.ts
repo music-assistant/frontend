@@ -140,3 +140,81 @@ describe("smart playlist rules the form has no control for", () => {
     expect(final.min_popularity).toBeUndefined();
   });
 });
+
+describe("smart playlist metadata rules", () => {
+  it("round-trips the stored metadata bounds through the form", async () => {
+    const form = createForm({
+      ...baseRules,
+      min_rating: 4.5,
+      min_play_count: 3,
+      max_play_count: 20,
+      bpm_min: 100,
+      bpm_max: 140,
+      musical_keys: ["8A", "11A"],
+      min_energy: 7,
+      favorited_within_value: 30,
+      favorited_within_unit: "days",
+    });
+    await flushPromises();
+
+    const fields = form.rules.value.map((r) => r.field).sort();
+    expect(fields).toEqual(
+      [
+        "bpm",
+        "energy",
+        "favorited_within",
+        "musical_key",
+        "play_count",
+        "rating",
+      ].sort(),
+    );
+    expect(form.getFinalRules()).toMatchObject({
+      min_rating: 4.5,
+      min_play_count: 3,
+      max_play_count: 20,
+      bpm_min: 100,
+      bpm_max: 140,
+      musical_keys: ["8A", "11A"],
+      min_energy: 7,
+      favorited_within_value: 30,
+      favorited_within_unit: "days",
+    });
+    expect(form.hasChanges.value).toBe(false);
+    expect(form.validate()).toEqual([]);
+  });
+
+  it("builds metadata bounds from new rules and clears them on removal", () => {
+    const form = createForm();
+    form.addRule("rating");
+    form.rules.value[0].minRating = 3.5;
+    form.addRule("play_count");
+    form.rules.value[1].minPlayCount = 1;
+    form.rules.value[1].maxPlayCount = 0;
+    form.addRule("favorited_within");
+    form.rules.value[2].favoritedWithinValue = 7;
+    form.rules.value[2].favoritedWithinUnit = "days";
+
+    expect(form.getFinalRules()).toMatchObject({
+      min_rating: 3.5,
+      min_play_count: 1,
+      max_play_count: 0,
+      favorited_within_value: 7,
+      favorited_within_unit: "days",
+    });
+    expect(form.availableFields.value).not.toContain("rating");
+    expect(form.availableFields.value).not.toContain("play_count");
+    expect(form.validate()).toEqual([]);
+
+    form.removeRule(form.rules.value[0].uid);
+    expect(form.getFinalRules().min_rating).toBeUndefined();
+  });
+
+  it("sends no favorited-within bound while the rule is incomplete", () => {
+    const form = createForm();
+    form.addRule("favorited_within");
+    form.rules.value[0].favoritedWithinValue = 7;
+    // no unit picked yet: the both-or-neither invariant drops the bound
+    expect(form.getFinalRules().favorited_within_value).toBeUndefined();
+    expect(form.getFinalRules().favorited_within_unit).toBeUndefined();
+  });
+});

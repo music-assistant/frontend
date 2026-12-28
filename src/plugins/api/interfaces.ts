@@ -2817,6 +2817,15 @@ export interface PartyConfig {
 }
 
 export interface SmartPlaylistRules {
+  min_rating?: number | null;
+  min_play_count?: number | null;
+  max_play_count?: number | null;
+  bpm_min?: number | null;
+  bpm_max?: number | null;
+  musical_keys?: string[];
+  min_energy?: number | null;
+  favorited_within_value?: number | null;
+  favorited_within_unit?: string | null;
   genre_ids: number[];
   artist_ids: number[];
   album_ids: number[];
