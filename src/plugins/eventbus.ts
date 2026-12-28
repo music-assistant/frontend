@@ -98,6 +98,10 @@ export type PlaylistAccessDialogEvent = {
   playlist: Playlist;
 };
 
+export type PlaylistFolderDialogEvent = {
+  playlist: Playlist;
+};
+
 export type ShareLinkPreviewEvent = {
   uri: string;
 };
@@ -211,6 +215,7 @@ export type Events = {
   importPlaylistDialog: ImportPlaylistEvent;
   migratePlaylistDialog: MigratePlaylistDialogEvent;
   playlistAccessDialog: PlaylistAccessDialogEvent;
+  playlistFolderDialog: PlaylistFolderDialogEvent;
   shareLinkPreview: ShareLinkPreviewEvent;
   createSmartPlaylist: CreateSmartPlaylistEvent;
   audioOverlayDialog: AudioOverlayDialogEvent;

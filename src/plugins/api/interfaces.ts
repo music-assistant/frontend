@@ -1426,6 +1426,9 @@ export interface Track extends MediaItem {
 }
 
 export interface Playlist extends MediaItem {
+  // the name of the folder this playlist is filed under (Music Assistant's
+  // own playlists only); null/absent when unfiled
+  folder?: string | null;
   owner: string;
   is_editable: boolean;
   supported_mediatypes: MediaType[];

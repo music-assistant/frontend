@@ -450,6 +450,7 @@ import type { Component } from "vue";
 
 import AlphabetIndexBar from "@/components/AlphabetIndexBar.vue";
 import GenreIcon from "@/components/icons/GenreIcon.vue";
+import { folderFilterOptions } from "@/helpers/playlist_folders";
 import ListViewSkeleton from "@/components/skeletons/ListViewSkeleton.vue";
 import PanelViewSkeleton from "@/components/skeletons/PanelViewSkeleton.vue";
 import { SMART_PLAYLIST_PROVIDER_DOMAIN } from "@/components/smart_playlist/constants";
@@ -569,6 +570,7 @@ import {
   LayoutList,
   LibraryBig,
   ListChecks,
+  Folder,
   ListMusic,
   MicVocal,
   Package,
@@ -660,6 +662,7 @@ export interface Props {
   fillHeight?: boolean;
   showLibraryOnlyFilter?: boolean;
   showGenreFilter?: boolean;
+  showFolderFilter?: boolean;
   showHideEmptyFilter?: boolean;
   showHideFullyPlayedFilter?: boolean;
   allowCollapse?: boolean;
@@ -731,6 +734,7 @@ const props = withDefaults(defineProps<Props>(), {
   subtitle: undefined,
   showLibraryOnlyFilter: false,
   showGenreFilter: false,
+  showFolderFilter: false,
   showHideEmptyFilter: false,
   showHideFullyPlayedFilter: false,
   extraMenuItems: undefined,
@@ -892,6 +896,7 @@ const selectedItems = ref<MediaItemTypeOrItemMapping[]>([]);
 const showCheckboxes = ref(false);
 const expanded = ref(true);
 const genreOptions = ref<{ label: string; value: number }[]>([]);
+const folderOptions = ref<{ label: string; value: string }[]>([]);
 
 // below this item count, the per-listing search option is hidden to reduce
 // clutter (consumers can force it on/off via the showSearchButton prop).
@@ -993,6 +998,26 @@ const applyQueryGenreFilter = function () {
   params.value.genreIds = nextGenreIds;
   return changed;
 };
+const applyQueryFolderFilter = function () {
+  const queryFolder = route.query.folder;
+  const next = typeof queryFolder === "string" ? queryFolder : undefined;
+  const changed = params.value.folder !== next;
+  params.value.folder = next;
+  return changed;
+};
+
+const setFolderFilter = function (value: string | undefined) {
+  params.value.folder = value;
+  const query = { ...route.query };
+  if (value !== undefined) {
+    query.folder = value;
+  } else {
+    delete query.folder;
+  }
+  router.replace({ query });
+  loadData(true, undefined, true);
+};
+
 const toggleExpand = function () {
   // If a custom title click handler is provided, use it
   if (props.onTitleClick) {
@@ -1977,6 +2002,30 @@ const filterMenuItems = function () {
     });
   }
 
+  // folder filter (playlists filed under a folder name)
+  if (props.showFolderFilter === true && folderOptions.value.length > 0) {
+    const current = params.value.folder;
+    items.push({
+      label: "tooltip.filter_folder",
+      icon: Folder,
+      disabled: loading.value,
+      active: current !== undefined,
+      closeOnContentClick: false,
+      overflowAllowed: true,
+      subItems: folderOptions.value.map((folder) => {
+        const selected = current === folder.value;
+        return {
+          label: folder.label,
+          selected,
+          action: () => {
+            // picking the active folder again clears the filter
+            setFolderFilter(selected ? undefined : folder.value);
+          },
+        };
+      }),
+    });
+  }
+
   // favorites only filter
   if (props.showFavoritesOnlyFilter === true) {
     items.push({
@@ -2608,6 +2657,15 @@ const loadGenreOptions = async () => {
   }
 };
 
+const loadFolderOptions = async () => {
+  if (!props.showFolderFilter) return;
+  try {
+    folderOptions.value = folderFilterOptions(await api.getPlaylistFolders());
+  } catch {
+    folderOptions.value = folderFilterOptions([]);
+  }
+};
+
 let _unsubscribeMediaEvents: (() => void) | undefined;
 let _unsubscribeFavorites: (() => void) | undefined;
 
@@ -2699,15 +2757,17 @@ onMounted(async () => {
       });
     }
     loading.value = false;
-    if (applyQueryGenreFilter() || switchFilters) {
+    if (applyQueryGenreFilter() || applyQueryFolderFilter() || switchFilters) {
       loadData(true, undefined, true);
     }
   } else {
-    applyQueryGenreFilter();
+    const folderChanged = applyQueryFolderFilter();
+    void folderChanged;
     loadData(true);
   }
 
   await loadGenreOptions();
+  await loadFolderOptions();
   // The await can outlast the listing, and the unmount hook only reaches what
   // was already set up by the time it ran.
   if (isDisposed()) return;
@@ -2765,7 +2825,7 @@ onMounted(async () => {
 watch(
   () => route.query,
   () => {
-    if (applyQueryGenreFilter()) {
+    if (applyQueryGenreFilter() || applyQueryFolderFilter()) {
       loadData(true, undefined, true);
     }
   },

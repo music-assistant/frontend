@@ -21,6 +21,18 @@
         <Settings2 class="size-5" />
       </Button>
       <Button
+        v-if="canFolder"
+        type="button"
+        variant="ghost-icon"
+        size="icon-lg"
+        class="mr-2 rounded-lg bg-black/35 hover:bg-black/45"
+        :aria-label="$t('playlist_folder.move')"
+        :title="$t('playlist_folder.move')"
+        @click="emit('folder')"
+      >
+        <FolderOpen class="size-5" />
+      </Button>
+      <Button
         v-if="canShare"
         type="button"
         variant="ghost-icon"
@@ -51,6 +63,13 @@
         <template v-else>{{ item.owner }}</template>
       </DetailHeroMetaLine>
       <DetailHeroFacts :icon="ListMusic" :facts="facts" />
+      <DetailHeroMetaLine v-if="isFiledPlaylist(item)" :icon="Folder">
+        {{
+          $t("playlist_folder.filed_in", {
+            folder: item.folder ?? "",
+          })
+        }}
+      </DetailHeroMetaLine>
     </template>
 
     <template v-if="item" #actions>
@@ -100,6 +119,7 @@ import DetailHeroPlayButton from "@/components/details/DetailHeroPlayButton.vue"
 import DetailHeroSourceBadge from "@/components/details/DetailHeroSourceBadge.vue";
 import PlaylistAccessSummary from "@/components/PlaylistAccessSummary.vue";
 import { Button } from "@/components/ui/button";
+import { isFiledPlaylist } from "@/helpers/playlist_folders";
 import { playMedia } from "@/helpers/play_media";
 import { isMusicAssistantPlaylist } from "@/helpers/playlist_access";
 import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
@@ -112,6 +132,8 @@ import type {
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import {
+  Folder,
+  FolderOpen,
   ListFilter,
   ListMusic,
   Orbit,
@@ -138,6 +160,8 @@ export interface Props {
   hasRules?: boolean;
   canEditRules?: boolean;
   canShare?: boolean;
+  // filing the playlist under a folder (Music Assistant playlists only)
+  canFolder?: boolean;
 }
 const props = defineProps<Props>();
 
@@ -146,6 +170,7 @@ const emit = defineEmits<{
   (e: "show-rules"): void;
   (e: "edit-rules"): void;
   (e: "share"): void;
+  (e: "folder"): void;
 }>();
 
 // "Playlist · 32 tracks · 2 h 1 min", without whatever is not known yet

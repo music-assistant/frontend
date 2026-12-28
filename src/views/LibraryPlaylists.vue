@@ -16,6 +16,7 @@
     :allow-key-hooks="true"
     :show-search-button="true"
     :show-genre-filter="true"
+    :show-folder-filter="true"
     :extra-menu-items="extraMenuItems"
     :icon="ListMusic"
     :restore-state="true"
@@ -78,6 +79,7 @@ const loadItems = async function (params: LoadDataParams) {
     params.provider && params.provider.length > 0 ? params.provider : undefined,
     params.genreIds,
     params.randomSeed,
+    params.folder,
   );
 };
 

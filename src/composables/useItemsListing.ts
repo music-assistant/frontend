@@ -37,6 +37,8 @@ export interface LoadDataParams {
   sortDirection?: SortDirection;
   search: string;
   genreIds?: number | number[];
+  // playlists only: filter to one folder name ("" = unfiled playlists only)
+  folder?: string;
   favoritesOnly?: boolean;
   albumArtistsFilter?: boolean;
   libraryOnly?: boolean;

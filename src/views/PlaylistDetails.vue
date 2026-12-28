@@ -11,10 +11,12 @@
       :has-rules="!!smartRules"
       :can-edit-rules="canEditRules"
       :can-share="canShare"
+      :can-folder="canFolder"
       @edit-rows="rowsEditorOpen = true"
       @show-rules="showRulesDialog = true"
       @edit-rules="showEditDialog = true"
       @share="openAccessDialog"
+      @folder="openFolderDialog"
     />
 
     <template v-if="itemDetails">
@@ -148,8 +150,10 @@ import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
 import { usePlaylistTracks } from "@/composables/usePlaylistTracks";
 import {
   canEditPlaylistContents,
+  canManagePlaylist,
   canReorderPlaylistItems,
   canSharePlaylist,
+  isMusicAssistantPlaylist,
 } from "@/helpers/playlist_access";
 import EditSmartPlaylistDialog from "@/layouts/default/EditSmartPlaylistDialog.vue";
 import { api } from "@/plugins/api";
@@ -265,6 +269,24 @@ const rowMeta = computed<Partial<Record<PlaylistRowId, string>>>(() => ({
       })
     : undefined,
 }));
+
+// filing under a folder is library state of Music Assistant's own playlists
+const canFolder = computed(
+  () =>
+    canEditLibrary.value &&
+    itemDetails.value !== undefined &&
+    isMusicAssistantPlaylist(itemDetails.value) &&
+    canManagePlaylist(
+      itemDetails.value,
+      store.currentUser,
+      authManager.hasScope(Scope.LIBRARY_MANAGE),
+    ),
+);
+
+const openFolderDialog = function () {
+  if (!itemDetails.value) return;
+  eventbus.emit("playlistFolderDialog", { playlist: itemDetails.value });
+};
 
 const openAccessDialog = function () {
   if (!itemDetails.value) return;

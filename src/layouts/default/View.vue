@@ -27,6 +27,7 @@
           <import-playlist-dialog />
           <migrate-playlist-dialog />
           <playlist-access-dialog />
+          <playlist-folder-dialog />
           <share-link-dialog />
           <play-announcement-dialog />
           <merge-genre-dialog />
@@ -103,6 +104,7 @@ import MigratePlaylistDialog from "./MigratePlaylistDialog.vue";
 import PlayAnnouncementDialog from "./PlayAnnouncementDialog.vue";
 import PlayerSelect from "./PlayerSelect.vue";
 import PlaylistAccessDialog from "./PlaylistAccessDialog.vue";
+import PlaylistFolderDialog from "./PlaylistFolderDialog.vue";
 import ShareLinkDialog from "./ShareLinkDialog.vue";
 
 const route = useRoute();

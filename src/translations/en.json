@@ -1609,6 +1609,7 @@
         "hide_empty_genres": "Hide empty genres",
         "show_empty_genres": "Show empty genres",
         "filter_genre": "Filter by genre",
+        "filter_folder": "Filter by folder",
         "show_only_default_genres": "Show only default genres",
         "show_all_genres": "Show all genres",
         "filter_hide_fully_played": "Hide fully-played episodes",
@@ -3412,6 +3413,17 @@
     "party_mode": "Party",
     "edit_playlist": "Edit playlist",
     "share_playlist": "Share playlist",
+    "playlist_folder": {
+        "title": "Folder for {name}",
+        "description": "File this playlist under a folder to keep the library tidy. Folders only organize Music Assistant's own playlists.",
+        "name": "Folder",
+        "name_hint": "Pick an existing folder or type a name to create one. Leave empty to unfile the playlist.",
+        "none": "No folder",
+        "unfiled": "Unfiled",
+        "move": "Move to folder...",
+        "updated": "Playlist folder updated",
+        "filed_in": "Filed in {folder}"
+    },
     "playlist_access": {
         "title": "Share {name}",
         "description": "Who this playlist belongs to, who may see it and who may edit it.",
