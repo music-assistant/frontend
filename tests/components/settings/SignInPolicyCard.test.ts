@@ -10,7 +10,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { signInMethod } from "../../fixtures/sign_in_methods";
+import { passkeyMethod, signInMethod } from "../../fixtures/sign_in_methods";
 
 const mocks = vi.hoisted(() => ({
   copyToClipboard: vi.fn<(text: string) => Promise<boolean>>(),
@@ -355,6 +355,20 @@ describe("opening a sign-in method automatically", () => {
     expect(launchOptions(wrapper)).toEqual([
       [NONE, "settings.sign_in_methods.policy.auto_launch_none"],
       ["homeassistant", "Home Assistant"],
+      ["oidc--one", "Example ID"],
+    ]);
+  });
+
+  it("never offers to open a passkey by itself", async () => {
+    serverHas({}, [
+      { ...passkeyMethod, requires_redirect: true },
+      signInMethod(),
+    ]);
+
+    const wrapper = await mountCard();
+
+    expect(launchOptions(wrapper)).toEqual([
+      [NONE, "settings.sign_in_methods.policy.auto_launch_none"],
       ["oidc--one", "Example ID"],
     ]);
   });

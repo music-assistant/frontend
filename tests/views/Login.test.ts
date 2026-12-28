@@ -32,13 +32,15 @@ import {
 import { isKnownServer, rememberKnownServer } from "@/helpers/known_servers";
 import { createCodeChallenge } from "@/helpers/pkce";
 import { buttonWithText } from "../components/login/helpers";
-import { signInMethod } from "../fixtures/sign_in_methods";
+import { passkeyMethod, signInMethod } from "../fixtures/sign_in_methods";
 import { user } from "../fixtures/user";
 
 const mocks = vi.hoisted(() => ({
   api: { baseUrl: "", isRemoteConnection: { value: false } },
   apiDisconnect: vi.fn<MusicAssistantApi["disconnect"]>(),
   apiState: { value: "disconnected" as string },
+  finishPasskeySignIn: vi.fn<MusicAssistantApi["finishPasskeySignIn"]>(),
+  startPasskeySignIn: vi.fn<MusicAssistantApi["startPasskeySignIn"]>(),
   authenticateWithToken: vi.fn<MusicAssistantApi["authenticateWithToken"]>(),
   clearAuth: vi.fn(),
   clearGuestSession: vi.fn(),
@@ -96,6 +98,8 @@ vi.mock("@/plugins/api", async () => {
     },
     api: Object.assign(mocks.api, {
       authenticateWithToken: mocks.authenticateWithToken,
+      finishPasskeySignIn: mocks.finishPasskeySignIn,
+      startPasskeySignIn: mocks.startPasskeySignIn,
       disconnect: mocks.apiDisconnect,
       exchangeAuthCode: mocks.exchangeAuthCode,
       getCurrentUserInfo: mocks.getCurrentUserInfo,
@@ -1564,6 +1568,213 @@ describe("the sign-in method buttons", () => {
       expect(button.attributes("disabled")).toBeUndefined();
       expect(button.attributes("aria-busy")).toBeUndefined();
     }
+  });
+});
+
+describe("signing in with a passkey", () => {
+  const HOST = "music.example.com";
+  const remoteId = "ABCDEFGH1234512345ABCDEFGH";
+  const pocketId = signInMethod({ name: "Pocket ID" });
+  const redirecting = { ...passkeyMethod, requires_redirect: true };
+  const getCredential = vi.fn();
+  const buffer = (...bytes: number[]) => Uint8Array.from(bytes).buffer;
+
+  async function mountServerPage(method = passkeyMethod) {
+    mockSignInOptions({
+      methods: [method, pocketId],
+      passkey_rp_id: HOST,
+    });
+    mockHostedFrontend();
+    const wrapper = mountLogin();
+    await flushPromises();
+    return wrapper;
+  }
+
+  const buttons = (wrapper: VueWrapper) =>
+    wrapper.findAllComponents(SignInMethodButton);
+  const labels = (wrapper: VueWrapper) =>
+    buttons(wrapper).map((button) => button.text());
+
+  async function pressPasskey(wrapper: VueWrapper) {
+    await buttonWithText(wrapper, "Sign in with a passkey")!.trigger("click");
+    await flushPromises();
+  }
+
+  function expectReady(wrapper: VueWrapper) {
+    for (const button of buttons(wrapper)) {
+      expect(button.attributes("disabled")).toBeUndefined();
+      expect(button.attributes("aria-busy")).toBeUndefined();
+    }
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    setLocation("", `https://${HOST}`);
+    mocks.api.baseUrl = `https://${HOST}`;
+    mocks.api.isRemoteConnection.value = false;
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("PublicKeyCredential", class {});
+    Object.defineProperty(navigator, "credentials", {
+      configurable: true,
+      value: { get: getCredential },
+    });
+    getCredential.mockResolvedValue({
+      id: "AQ",
+      rawId: buffer(1),
+      type: "public-key",
+      response: {
+        clientDataJSON: buffer(2),
+        authenticatorData: buffer(3),
+        signature: buffer(4),
+        userHandle: buffer(5),
+      },
+      getClientExtensionResults: () => ({}),
+    });
+    mocks.startPasskeySignIn.mockResolvedValue({
+      challenge_id: "challenge-1",
+      options: { challenge: "AQ", rpId: HOST },
+    });
+  });
+
+  afterEach(() => {
+    // uncovers the browser's own again
+    Reflect.deleteProperty(navigator, "credentials");
+    mocks.api.baseUrl = "";
+    mocks.api.isRemoteConnection.value = false;
+    mocks.currentRemoteId.value = null;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("offers it first, with an icon of its own", async () => {
+    const wrapper = await mountServerPage();
+
+    expect(labels(wrapper)).toEqual([
+      "Sign in with a passkey",
+      "Sign in with Pocket ID",
+    ]);
+    expect(buttons(wrapper)[0].find(".lucide-fingerprint").exists()).toBe(true);
+    expect(getCredential).not.toHaveBeenCalled();
+  });
+
+  it("signs in on the page itself, also when the server offers a redirect", async () => {
+    const person = user({ user_id: "person" });
+    mocks.finishPasskeySignIn.mockResolvedValue({
+      success: true,
+      access_token: "the-token",
+    });
+    mocks.authenticateWithToken.mockResolvedValue({ user: person });
+    const wrapper = await mountServerPage(redirecting);
+
+    await pressPasskey(wrapper);
+
+    expect(mocks.startAuthorization).not.toHaveBeenCalled();
+    expect(mocks.authenticateWithToken).toHaveBeenCalledExactlyOnceWith(
+      "the-token",
+    );
+    expect(wrapper.emitted("authenticated")).toEqual([
+      [{ token: "the-token", user: person }],
+    ]);
+  });
+
+  it("shows progress while the prompt is open and nothing once it is closed", async () => {
+    let closePrompt!: () => void;
+    getCredential.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        closePrompt = () => reject(new DOMException("", "NotAllowedError"));
+      }),
+    );
+    const wrapper = await mountServerPage();
+
+    await pressPasskey(wrapper);
+    const [passkey, other] = buttons(wrapper);
+    expect(passkey.attributes("aria-busy")).toBe("true");
+    expect(other.attributes("disabled")).toBeDefined();
+    expect(other.attributes("aria-busy")).toBeUndefined();
+
+    closePrompt();
+    await flushPromises();
+    expectReady(wrapper);
+    expect(signInError(wrapper)).toBeUndefined();
+    expect(mocks.finishPasskeySignIn).not.toHaveBeenCalled();
+  });
+
+  it("shows why the server refused the passkey", async () => {
+    mocks.finishPasskeySignIn.mockResolvedValue({
+      success: false,
+      error: "Refused",
+      translation_key: "passkey_sign_in_failed",
+    });
+    const wrapper = await mountServerPage();
+
+    await pressPasskey(wrapper);
+
+    expect(signInError(wrapper)).toContain("Choose another one");
+    expect(wrapper.emitted("authenticated")).toBeUndefined();
+    expectReady(wrapper);
+  });
+
+  it("puts a failure of the browser in plain words", async () => {
+    getCredential.mockRejectedValue(new DOMException("Jargon", "UnknownError"));
+    const wrapper = await mountServerPage();
+
+    await pressPasskey(wrapper);
+
+    expect(signInError(wrapper)).toBe(
+      "Couldn't start the sign-in. Please try again.",
+    );
+    expectReady(wrapper);
+  });
+
+  describe("on a page that is not on the address of the passkeys", () => {
+    beforeEach(() => {
+      setLocation("", "https://music.lan");
+      mocks.api.baseUrl = "https://music.lan";
+    });
+
+    it("offers none when the server can't take it to that address", async () => {
+      expect(labels(await mountServerPage())).toEqual([
+        "Sign in with Pocket ID",
+      ]);
+    });
+
+    it("sends the browser there like any other method", async () => {
+      mocks.startAuthorization.mockReturnValue(new Promise(() => {}));
+      const wrapper = await mountServerPage(redirecting);
+
+      await pressPasskey(wrapper);
+
+      expect(mocks.startPasskeySignIn).not.toHaveBeenCalled();
+      expect(mocks.startAuthorization).toHaveBeenCalledExactlyOnceWith(
+        "passkey",
+        "https://music.lan/",
+        { code_challenge: expect.any(String), redirect_target: "server" },
+      );
+      expect(buttons(wrapper)[0].attributes("aria-busy")).toBe("true");
+    });
+  });
+
+  it("asks for none on the page of another server than the connected one", async () => {
+    mocks.api.baseUrl = "https://other.example.com";
+
+    expect(labels(await mountServerPage())).toEqual(["Sign in with Pocket ID"]);
+  });
+
+  it("signs in over Remote Access, where no identity provider has to return", async () => {
+    const app = "app.music-assistant.io";
+    setLocation(`?remote_id=${remoteId}`, `https://${app}`);
+    rememberKnownServer(remoteId);
+    mocks.api.isRemoteConnection.value = true;
+    mocks.currentRemoteId.value = remoteId;
+    mocks.api.baseUrl = "";
+    mocks.finishPasskeySignIn.mockResolvedValue({ success: false });
+    mockSignInOptions({ methods: [passkeyMethod], passkey_rp_id: app });
+    const wrapper = mountLogin();
+    await flushPromises();
+
+    await pressPasskey(wrapper);
+
+    expect(mocks.finishPasskeySignIn).toHaveBeenCalledOnce();
   });
 });
 

@@ -4,8 +4,13 @@ import { api } from "@/plugins/api";
 import type {
   PasskeyInfo,
   PasskeyRegistrationResponse,
+  PasskeyResponse,
+  PasskeySignInResponse,
+  PasskeySignInResult,
 } from "@/plugins/api/interfaces";
 import { isCompanionApp } from "@/plugins/companion";
+import { remoteConnectionManager } from "@/plugins/remote";
+import { sha256 } from "@noble/hashes/sha2.js";
 
 /** The most characters the server takes in the name of a passkey. */
 export const PASSKEY_NAME_MAX_LENGTH = 64;
@@ -62,6 +67,18 @@ export function getPasskeyAddress(rpId: string): string {
 }
 
 /**
+ * Whether this page can sign in to the connected server with a passkey.
+ *
+ * :param rpId: The host name passkeys work on over this connection, null for none.
+ */
+export function canSignInWithPasskey(rpId: string | null): boolean {
+  return (
+    canUsePasskeys(rpId) &&
+    (api.isRemoteConnection.value || isServerOfThisPage())
+  );
+}
+
+/**
  * Let the user create a passkey and add it to their account.
  *
  * Returns the added passkey, or null when the user closed the browser's prompt.
@@ -72,7 +89,10 @@ export async function registerPasskey(
   name: string,
 ): Promise<PasskeyInfo | null> {
   const registration = await api.startPasskeyRegistration();
-  const credential = await createCredential(registration.options);
+  const publicKey = toCreationOptions(registration.options);
+  const credential = await promptForPasskey(() =>
+    navigator.credentials.create({ publicKey }),
+  );
   if (!credential) return null;
   return await api.finishPasskeyRegistration(
     registration.challenge_id,
@@ -81,13 +101,33 @@ export async function registerPasskey(
   );
 }
 
-async function createCredential(
-  options: PublicKeyCredentialCreationOptionsJSON,
+/**
+ * Let the user pick a passkey and sign in to the connected server with it.
+ *
+ * Returns what the server answers, or null when the user closed the browser's
+ * prompt.
+ */
+export async function signInWithPasskey(): Promise<PasskeySignInResult | null> {
+  const { challenge_id, options } = await api.startPasskeySignIn();
+  const publicKey = {
+    ...options,
+    challenge: getChallengeToSign(fromBase64Url(options.challenge)),
+  } as PublicKeyCredentialRequestOptions;
+  const credential = await promptForPasskey(() =>
+    navigator.credentials.get({ publicKey }),
+  );
+  if (!credential) return null;
+  return await api.finishPasskeySignIn(
+    challenge_id,
+    toSignInResponse(credential),
+  );
+}
+
+async function promptForPasskey(
+  prompt: () => Promise<Credential | null>,
 ): Promise<PublicKeyCredential | null> {
   try {
-    return (await navigator.credentials.create({
-      publicKey: toCreationOptions(options),
-    })) as PublicKeyCredential | null;
+    return (await prompt()) as PublicKeyCredential | null;
   } catch (error) {
     // also what the browser reports when the prompt timed out
     if (error instanceof DOMException && error.name === "NotAllowedError") {
@@ -95,6 +135,30 @@ async function createCredential(
     }
     throw error;
   }
+}
+
+// A passkey answers for the address of this page, so only the server on that
+// address gets to ask for it.
+function isServerOfThisPage(): boolean {
+  return (
+    !!api.baseUrl && new URL(api.baseUrl).origin === window.location.origin
+  );
+}
+
+// All servers share the address of the remote app, so there the challenge carries
+// the Remote ID of the server it is for.
+function getChallengeToSign(challenge: ArrayBuffer): ArrayBuffer {
+  if (!api.isRemoteConnection.value) return challenge;
+  const remoteId = remoteConnectionManager.currentRemoteId.value;
+  if (!remoteId) throw new Error("The Remote ID of the server is not known");
+  return Uint8Array.from(
+    sha256(
+      Uint8Array.of(
+        ...new Uint8Array(challenge),
+        ...new TextEncoder().encode(remoteId),
+      ),
+    ),
+  ).buffer;
 }
 
 function browserHasPasskeys(): boolean {
@@ -123,9 +187,7 @@ function toRegistrationResponse(
 ): PasskeyRegistrationResponse {
   const response = credential.response as AuthenticatorAttestationResponse;
   return {
-    id: credential.id,
-    rawId: toBase64Url(credential.rawId),
-    type: credential.type,
+    ...toPasskeyResponse(credential),
     response: {
       clientDataJSON: toBase64Url(response.clientDataJSON),
       attestationObject: toBase64Url(response.attestationObject),
@@ -133,6 +195,31 @@ function toRegistrationResponse(
         transports: response.getTransports(),
       }),
     },
+  };
+}
+
+function toSignInResponse(
+  credential: PublicKeyCredential,
+): PasskeySignInResponse {
+  const response = credential.response as AuthenticatorAssertionResponse;
+  return {
+    ...toPasskeyResponse(credential),
+    response: {
+      clientDataJSON: toBase64Url(response.clientDataJSON),
+      authenticatorData: toBase64Url(response.authenticatorData),
+      signature: toBase64Url(response.signature),
+      ...(response.userHandle && {
+        userHandle: toBase64Url(response.userHandle),
+      }),
+    },
+  };
+}
+
+function toPasskeyResponse(credential: PublicKeyCredential): PasskeyResponse {
+  return {
+    id: credential.id,
+    rawId: toBase64Url(credential.rawId),
+    type: credential.type,
     ...(credential.authenticatorAttachment && {
       authenticatorAttachment: credential.authenticatorAttachment,
     }),
