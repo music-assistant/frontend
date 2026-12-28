@@ -49,6 +49,9 @@ import {
 
 const UNSUPPORTED_REASON = "WebGL2 or WebAssembly unavailable in this browser";
 
+// Up to this opacity the visualizer is only a faint overlay on its host view.
+const FAINT_OPACITY_MAX = 50;
+
 // Why this session never mounts a canvas, or null when it can render.
 function unrenderableReason(): string | null {
   return isVisualizerSupported() ? null : UNSUPPORTED_REASON;
@@ -161,6 +164,13 @@ export function useVisualizer(
       visualizerCanRender(),
   );
 
+  // A dominant visualizer is dark content in any theme, so its host view needs
+  // light text and dark palette colors.
+  const visualizerDominant = computed(
+    () =>
+      visualizerActive.value && visualizerOpacityPref.value > FAINT_OPACITY_MAX,
+  );
+
   const toggleVisualizer = () => {
     toggleVisualizerForPlayer(toValue(playerId));
   };
@@ -172,6 +182,7 @@ export function useVisualizer(
     visualizerOpacityPref,
     visualizerAvailable,
     visualizerActive,
+    visualizerDominant,
     toggleVisualizer,
   };
 }

@@ -152,10 +152,10 @@
         />
       </SliderRoot>
 
-      <div v-if="showLabels" class="time-text-row">
+      <div v-if="showLabels" class="time-text-row text-xs/5 tracking-wide">
         <!-- current time detail -->
         <div
-          class="text-caption time-text-left"
+          class="time-text-left"
           @click="
             showRemainingTime
               ? (showRemainingTime = false)
@@ -170,7 +170,7 @@
             <TooltipTrigger as-child>
               <button
                 type="button"
-                class="text-caption relative z-[1] -mb-2.5 min-w-0 self-start truncate px-3 pb-2.5 text-center hover:underline"
+                class="relative z-[1] tracking-wide -mb-2.5 min-w-0 self-start truncate px-3 pb-2.5 text-center hover:underline"
                 :aria-label="chapterToggleLabel"
                 data-testid="timeline-chapter-name"
                 @click="toggleChapterProgress"
@@ -185,7 +185,7 @@
         </TooltipProvider>
 
         <!-- end time detail -->
-        <div class="text-caption time-text-right">
+        <div class="time-text-right">
           {{ playerTotalTimeStr }}
         </div>
       </div>

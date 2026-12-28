@@ -36,7 +36,7 @@
       <div v-if="showEqualizer" class="qitem__eq" aria-hidden="true">
         <MiniEqualizer
           v-if="waveformBins"
-          color="rgb(var(--v-theme-primary))"
+          color="var(--primary)"
           :bars="4"
           :height="16"
         />

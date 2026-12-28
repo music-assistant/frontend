@@ -90,70 +90,18 @@
             :sort-by="params.sortBy"
             @sort-by="changeSort"
           />
-          <Button
-            v-if="
-              libraryToolbar &&
-              searchAvailable &&
-              expanded &&
-              !searchButtonCloses &&
-              !searchSlotShown
-            "
-            ref="searchButtonRef"
-            variant="ghost"
-            size="icon-lg"
-            :title="$t('search')"
-            :aria-label="$t('search')"
-            :aria-expanded="showSearchInput"
-            @click="toggleSearch"
-          >
-            <Search class="size-[22px]" />
-          </Button>
-          <Transition
-            v-if="!store.mobileLayout"
-            name="listing-search"
-            @before-enter="searchSlotShown = true"
-            @before-leave="onSearchSlotLeave"
-            @after-leave="onSearchSlotLeft"
-          >
-            <!-- the input follows the slot's edge as it opens, and the padding
-               keeps its 3px focus ring inside the clipped area. With the title
-               bar controls it grows out of the search icon's width and shrinks
-               back to it, so the controls beside it do not jump -->
-            <div
-              v-if="showSearchInput"
-              class="listing-search-slot -m-[3px] box-content p-[3px]"
-              :class="{
-                '[&.listing-search-enter-from]:w-10 [&.listing-search-leave-to]:w-10':
-                  libraryToolbar,
-              }"
-            >
-              <SearchInput
-                ref="searchInputRef"
-                v-model="searchText"
-                :clearable="!libraryToolbar"
-                class="listing-search listing-search--inline"
-                :placeholder="searchLabel"
-                :aria-label="searchLabel"
-                @focus="searchHasFocus = true"
-                @blur="searchHasFocus = false"
-              >
-                <!-- the search icon gives way to the field, so it closes here -->
-                <template v-if="libraryToolbar" #append>
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                      size="icon-xs"
-                      class="text-muted-foreground"
-                      :title="$t('close')"
-                      :aria-label="$t('close')"
-                      @click="closeSearch"
-                    >
-                      <X />
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                </template>
-              </SearchInput>
-            </div>
-          </Transition>
+          <ListingSearch
+            ref="searchInputRef"
+            v-model="searchText"
+            :open="showSearchInput"
+            :placeholder="searchLabel"
+            :with-icon="libraryToolbar"
+            :icon-hidden="!searchAvailable || !expanded"
+            @toggle="toggleSearch"
+            @close="closeSearch"
+            @focus="searchHasFocus = true"
+            @blur="searchHasFocus = false"
+          />
           <ListingToolbarControls
             v-if="libraryToolbar && !collapsed"
             :sort-options="sortOptionsLoaded ? sortOptions : []"
@@ -171,31 +119,15 @@
         </template>
       </Toolbar>
 
-      <div
-        v-if="showSearchInput && store.mobileLayout"
-        class="mx-2.5 flex h-12 items-center gap-1"
-      >
-        <SearchInput
-          ref="searchInputRef"
-          v-model="searchText"
-          clearable
-          class="listing-search listing-search--row min-w-0 flex-1"
-          :placeholder="searchLabel"
-          :aria-label="searchLabel"
-          @focus="searchHasFocus = true"
-          @blur="searchHasFocus = false"
-        />
-        <Button
-          variant="ghost"
-          size="icon"
-          class="size-10 shrink-0"
-          :aria-label="$t('close')"
-          :title="$t('close')"
-          @click="closeSearch"
-        >
-          <X class="size-[22px]" />
-        </Button>
-      </div>
+      <ListingSearchRow
+        ref="searchRowRef"
+        v-model="searchText"
+        :open="showSearchInput"
+        :placeholder="searchLabel"
+        @close="closeSearch"
+        @focus="searchHasFocus = true"
+        @blur="searchHasFocus = false"
+      />
     </div>
 
     <div v-if="showSortChipsRow" class="listing-sort-chips-row h-12">
@@ -540,6 +472,8 @@ import {
 } from "@/components/track-table/trackTableColumns";
 import LibrarySortControls from "@/components/LibrarySortControls.vue";
 import ListingSelectionBar from "@/components/ListingSelectionBar.vue";
+import ListingSearch from "@/components/listing-toolbar/ListingSearch.vue";
+import ListingSearchRow from "@/components/listing-toolbar/ListingSearchRow.vue";
 import ListingToolbarControls from "@/components/listing-toolbar/ListingToolbarControls.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -550,8 +484,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
-import { SearchInput } from "@/components/ui/search-input";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import GridSizeSlider from "@/components/GridSizeSlider.vue";
@@ -572,6 +504,7 @@ import { useListingWindow } from "@/composables/useListingWindow";
 import { useTopListingRow } from "@/composables/useTopListingRow";
 import { useCurrentLetter } from "@/composables/useCurrentLetter";
 import { usePlaylistTrackReorder } from "@/composables/usePlaylistTrackReorder";
+import { useListingSearchToggle } from "@/composables/useListingSearchToggle";
 import type {
   LoadDataParams,
   LoadPagedDataFn,
@@ -944,9 +877,15 @@ const supportsGridActions = computed(() =>
     props.itemtype,
   ),
 );
-const showSearch = ref(false);
+const {
+  open: showSearch,
+  field: searchInputRef,
+  row: searchRowRef,
+  focus: focusSearch,
+  toggle: toggleSearch,
+  close: closeSearch,
+} = useListingSearchToggle(searchText, () => showSearchInput.value);
 const searchHasFocus = ref(false);
-const searchInputRef = ref<InstanceType<typeof SearchInput>>();
 const listingMediaType = computed(() => MEDIA_TYPE_BY_ITEMTYPE[props.itemtype]);
 const searchLabel = computed(() => {
   const mediaType = listingMediaType.value;
@@ -1059,24 +998,6 @@ const applyQueryGenreFilter = function () {
   params.value.genreIds = nextGenreIds;
   return changed;
 };
-const closeSearch = function () {
-  searchText.value = "";
-  showSearch.value = false;
-};
-const focusSearch = function () {
-  nextTick(() => {
-    searchInputRef.value?.focus();
-  });
-};
-const toggleSearch = function () {
-  if (showSearch.value) {
-    closeSearch();
-  } else {
-    showSearch.value = true;
-    focusSearch();
-  }
-};
-
 const toggleExpand = function () {
   // If a custom title click handler is provided, use it
   if (props.onTitleClick) {
@@ -1809,32 +1730,6 @@ const showSearchInput = computed(() => {
   return searchAvailable.value && showSearch.value && expanded.value;
 });
 
-// the field stays on screen while it closes, and its icon waits for it to go
-const searchSlotShown = ref(false);
-const searchButtonRef = ref<InstanceType<typeof Button>>();
-// focus was in the field as it closed, so it goes to the icon that replaces it
-let refocusSearchButton = false;
-
-const onSearchSlotLeave = (el: Element) => {
-  refocusSearchButton = el.contains(document.activeElement);
-};
-const onSearchSlotLeft = () => {
-  searchSlotShown.value = false;
-  if (!refocusSearchButton) return;
-  refocusSearchButton = false;
-  nextTick(() =>
-    (searchButtonRef.value?.$el as HTMLElement | undefined)?.focus(),
-  );
-};
-
-// a phone drops the inline field without letting it finish closing
-watch(
-  () => store.mobileLayout,
-  (mobile) => {
-    if (mobile) searchSlotShown.value = false;
-  },
-);
-
 const searchButtonCloses = computed(
   () => showSearchInput.value && !store.mobileLayout,
 );
@@ -2490,13 +2385,6 @@ const restoreSettings = async function () {
 // lifecycle hooks
 const keyListener = function (e: KeyboardEvent) {
   if (store.dialogActive || store.showPlayersMenu) return;
-  if (e.key === "Escape") {
-    if (showSearchInput.value) {
-      e.preventDefault();
-      closeSearch();
-    }
-    return;
-  }
   if (!props.allowKeyHooks || loading.value) return;
   // Let searchInput handle this.
   if (searchHasFocus.value) return;
@@ -2531,8 +2419,6 @@ const keyListener = function (e: KeyboardEvent) {
   }
 };
 
-// Always listen: an open search claims Escape before the window-level
-// back navigation (useEscapeBack) sees it, even without key hooks
 document.addEventListener("keydown", keyListener);
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", keyListener);
@@ -2568,7 +2454,6 @@ if (props.restoreState) {
 watch(
   () => params.value.search,
   (newVal) => {
-    if (newVal) showSearch.value = true;
     loadData(undefined, undefined, true);
     if (props.restoreState) {
       setItemsListingPreference(
@@ -2966,39 +2851,6 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 
   .library-listing--search {
     --search-height: 3rem;
-  }
-}
-
-.listing-search-slot {
-  /* the title gives way first (it only takes the space left), then the field down to its minimum */
-  display: flex;
-  width: 280px;
-  min-width: 160px;
-}
-
-.listing-search-enter-active,
-.listing-search-leave-active {
-  overflow: hidden;
-  transition-property: width, min-width;
-  transition-duration: 320ms;
-  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.listing-search-enter-from,
-.listing-search-leave-to {
-  width: 0;
-  min-width: 0;
-}
-
-.listing-search--inline {
-  font-size: 0.9375rem;
-  font-weight: 400;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .listing-search-enter-active,
-  .listing-search-leave-active {
-    transition: none;
   }
 }
 

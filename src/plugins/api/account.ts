@@ -6,6 +6,9 @@ import type {
   AuthProvider,
   AuthToken,
   AuthorizationStart,
+  PasskeyInfo,
+  PasskeyRegistration,
+  PasskeyRegistrationResponse,
   Role,
   SignInOptions,
   User,
@@ -131,6 +134,75 @@ export class AccountApi {
       "auth/user/identity/unlink",
       { identity_id: identityId, ...(userId && { user_id: userId }) },
       // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Get the passkeys of a user.
+   *
+   * :param userId: The user, by default the current one.
+   */
+  public getPasskeys(userId?: string): Promise<PasskeyInfo[]> {
+    return this.sendCommand<PasskeyInfo[]>(
+      "auth/passkey/list",
+      userId ? { user_id: userId } : undefined,
+    );
+  }
+
+  /** Start adding a passkey to the current user. */
+  public startPasskeyRegistration(): Promise<PasskeyRegistration> {
+    return this.sendCommand<PasskeyRegistration>(
+      "auth/passkey/register/options",
+      undefined,
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Add the passkey that the browser created to the current user.
+   *
+   * :param challengeId: The challenge_id of the registration.
+   * :param credential: The created passkey.
+   * :param name: The name to show for it, 1 to 64 characters.
+   */
+  public finishPasskeyRegistration(
+    challengeId: string,
+    credential: PasskeyRegistrationResponse,
+    name: string,
+  ): Promise<PasskeyInfo> {
+    return this.sendCommand<PasskeyInfo>(
+      "auth/passkey/register/verify",
+      { challenge_id: challengeId, credential, name },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Rename a passkey of the current user.
+   *
+   * :param credentialId: The credential_id of the passkey.
+   * :param name: The new name, 1 to 64 characters.
+   */
+  public renamePasskey(credentialId: string, name: string): Promise<void> {
+    return this.sendCommand(
+      "auth/passkey/rename",
+      { credential_id: credentialId, name },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Remove a passkey of a user.
+   *
+   * :param credentialId: The credential_id of the passkey.
+   * :param userId: The user it belongs to, by default the current one.
+   */
+  public deletePasskey(credentialId: string, userId?: string): Promise<void> {
+    return this.sendCommand(
+      "auth/passkey/delete",
+      { credential_id: credentialId, ...(userId && { user_id: userId }) },
       { suppressGlobalError: true },
     );
   }

@@ -709,7 +709,7 @@ const onPlayClick = function (evt: PointerEvent) {
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
 }
 
@@ -722,7 +722,7 @@ const onPlayClick = function (evt: PointerEvent) {
     width: 32px;
     height: 32px;
     border-radius: 999px;
-    background: rgb(var(--v-theme-primary));
+    background: var(--primary);
     color: #fff;
     opacity: 0;
     pointer-events: none;

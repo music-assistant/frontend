@@ -2446,6 +2446,41 @@ export interface UserIdentity {
   last_login_at: string | null;
 }
 
+/** A passkey a user signs in with. */
+export interface PasskeyInfo {
+  credential_id: string;
+  user_id: string;
+  // the host name the passkey works on
+  rp_id: string;
+  name: string;
+  // false when the server is not reachable at rp_id (any more)
+  usable: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** What the browser needs to create a passkey. */
+export interface PasskeyRegistration {
+  // identifies this registration when the created passkey is sent back
+  challenge_id: string;
+  options: PublicKeyCredentialCreationOptionsJSON;
+}
+
+/** The passkey a browser created, its binary values in base64url. */
+export interface PasskeyRegistrationResponse {
+  id: string;
+  rawId: string;
+  type: string;
+  response: {
+    clientDataJSON: string;
+    attestationObject: string;
+    // how the browser reaches the passkey; left out when it doesn't tell
+    transports?: string[];
+  };
+  authenticatorAttachment?: string;
+  clientExtensionResults: AuthenticationExtensionsClientOutputs;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;
@@ -2487,6 +2522,9 @@ export interface SignInOptions {
   password_enabled: boolean;
   // null while the chosen method can not be used
   auto_launch_provider_id: string | null;
+  // the host name a client can create and use a passkey on over this connection,
+  // null when the connection has none
+  passkey_rp_id: string | null;
 }
 
 /** The PKCE challenge of a sign-in that the app completes itself. */

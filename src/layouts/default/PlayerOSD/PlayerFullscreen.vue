@@ -21,7 +21,7 @@
         :blur="visualizerBlurPref"
         :opacity="visualizerOpacityPref"
         :player-id="store.activePlayer?.player_id"
-        :force-dark-palette="visualizerOpacityPref > 50"
+        :force-dark-palette="visualizerDominant"
       />
       <PanelDragHandle
         v-if="store.mobileLayout"
@@ -146,7 +146,7 @@
             <!-- SUBTITLE: player powered off -->
             <v-card-subtitle
               v-if="store.activePlayer?.powered == false"
-              class="text-h6 text-md-h5 text-lg-h4"
+              class="text-[1.25rem] font-medium tracking-normal min-[960px]:text-[1.5rem] min-[960px]:font-normal min-[1280px]:text-[2.125rem]"
             >
               {{ $t("off") }}
             </v-card-subtitle>
@@ -1043,6 +1043,7 @@ const {
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerActive,
+  visualizerDominant,
 } = useVisualizer(() => store.activePlayer?.player_id);
 
 const titleFontSize = computed(() => {
@@ -1416,11 +1417,7 @@ watchEffect(() => {
   // theme/palette treatment instead of forcing the dark look. This component is
   // permanently mounted via the OSD footer, so gate on the fullscreen player
   // actually being open, or --text-color would stay forced app-wide.
-  if (
-    store.showFullscreenPlayer &&
-    visualizerActive.value &&
-    visualizerOpacityPref.value > 50
-  ) {
+  if (store.showFullscreenPlayer && visualizerDominant.value) {
     document.documentElement.style.setProperty("--text-color", "#ffffff");
     document.documentElement.style.setProperty(
       "--text-color-inverse",
@@ -1915,7 +1912,7 @@ button {
   max-width: 400px;
   margin: 0 auto;
   border-radius: 10px;
-  background-color: rgba(var(--v-theme-on-surface), 0.08);
+  background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;

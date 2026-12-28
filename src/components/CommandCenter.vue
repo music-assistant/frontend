@@ -1182,7 +1182,7 @@ useTopHitHighlight({
     width: 26px;
     height: 26px;
     border-radius: 999px;
-    background: rgb(var(--v-theme-primary));
+    background: var(--primary);
     color: #fff;
     opacity: 0;
     pointer-events: none;
@@ -1205,7 +1205,7 @@ useTopHitHighlight({
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
 }
 
