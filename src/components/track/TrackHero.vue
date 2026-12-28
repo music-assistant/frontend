@@ -7,6 +7,7 @@
   >
     <template #toolbar-append>
       <DetailHeroFavorite v-if="item" :item="item" />
+      <DetailHeroStar v-if="item" :item="item" />
     </template>
 
     <template v-if="item" #cover>
@@ -74,6 +75,7 @@ import DetailHeroButton from "@/components/details/DetailHeroButton.vue";
 import DetailHeroCover from "@/components/details/DetailHeroCover.vue";
 import DetailHeroFacts from "@/components/details/DetailHeroFacts.vue";
 import DetailHeroFavorite from "@/components/details/DetailHeroFavorite.vue";
+import DetailHeroStar from "@/components/details/DetailHeroStar.vue";
 import DetailHeroGenres from "@/components/details/DetailHeroGenres.vue";
 import DetailHeroLink from "@/components/details/DetailHeroLink.vue";
 import DetailHeroMetaLine from "@/components/details/DetailHeroMetaLine.vue";

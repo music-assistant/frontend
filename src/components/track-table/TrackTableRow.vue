@@ -164,6 +164,16 @@
       </div>
 
       <div
+        v-else-if="column === 'rating'"
+        class="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground"
+      >
+        <template v-if="rating != null && 'provider_mappings' in item">
+          <StarRating :item="item" readonly />
+          <span>{{ rating }}</span>
+        </template>
+      </div>
+
+      <div
         v-else-if="column === 'duration'"
         class="text-right text-sm tabular-nums text-muted-foreground"
       >
@@ -209,6 +219,10 @@ import {
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
 import { canHoldFavorite, favoriteState } from "@/helpers/favorites";
+import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
+import StarRating from "@/components/StarRating.vue";
+import { effectiveRating } from "@/helpers/rating";
+import { formatCount } from "@/helpers/statistics_format";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -292,6 +306,12 @@ const album = computed(() =>
 
 const audioMetadata = computed(() =>
   "audio_metadata" in props.item ? props.item.audio_metadata : undefined,
+);
+
+const locale = useCanonicalLocale();
+
+const rating = computed(() =>
+  "metadata" in props.item ? effectiveRating(props.item) : null,
 );
 
 const bpm = computed(() =>

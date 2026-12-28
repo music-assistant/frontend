@@ -848,6 +848,9 @@ export interface FavoriteUpdate {
   // the user the change applies to; the server only sends the event to that
   // user, but it is checked anyway
   user_id: string;
+  // the user's new star rating; absent when only the favorite changed, and
+  // null when the user cleared their rating (the source rating applies again)
+  rating?: number | null;
 }
 
 export interface ServerInfoMessage {
@@ -1245,6 +1248,10 @@ export interface TranscriptCue {
 }
 
 export interface MediaItemMetadata {
+  // star rating the (music) source holds for the item, 0.5-5.0 in half-star
+  // steps; the signed-in user's own rating (see MediaItem.user_rating) wins
+  // over it when set
+  rating?: number | null;
   description?: string | null;
   // ISO 639-1 language code of `description`
   description_language?: string | null;
@@ -1297,6 +1304,13 @@ export interface MediaItem extends _MediaItemBase {
   // nothing at all. Every user has their own. A summary listing leaves the key
   // out of the items it returns when there is no state, so absent reads as null.
   favorite?: boolean | null;
+  // the signed-in user's own star rating (0.5-5.0), when they hold one;
+  // absent on slim listings and for users without metadata access
+  user_rating?: number | null;
+  // when the signed-in user liked the item, as an ISO timestamp; only set
+  // while the item is liked, and absent when there is no state
+  // times the item has been played in the library; only present on full
+  // items (never on slim listings), 0/absent when never played
   position?: number | null; //required for playlist tracks, optional for all other
   date_added?: string | null;
 }

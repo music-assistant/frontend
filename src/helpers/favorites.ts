@@ -134,3 +134,19 @@ export async function clearFavorite(item: FavoritableItem): Promise<boolean> {
 function carriesFavorite(value: unknown): value is FavoriteHolder {
   return typeof value === "object" && value !== null && "favorite" in value;
 }
+
+/**
+ * Show a rating on the copy of an item the caller holds, before the server
+ * confirms the change (mirrors setFavoriteState).
+ *
+ * :param item: The item to show it on.
+ * :param rating: The user's stars, or null for no rating of their own.
+ */
+export function setRatingState(
+  item: MediaItemTypeOrItemMapping | undefined,
+  rating: number | null,
+): void {
+  if (item && "provider_mappings" in item) {
+    (item as MediaItem).user_rating = rating;
+  }
+}

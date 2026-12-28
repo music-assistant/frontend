@@ -3,6 +3,7 @@
   <DetailHero :item="item" :backdrop="backdrop" @edit-rows="emit('edit-rows')">
     <template #toolbar-append>
       <DetailHeroFavorite v-if="item" :item="item" />
+      <DetailHeroStar v-if="item" :item="item" />
     </template>
 
     <template v-if="item" #title>
@@ -39,6 +40,7 @@
 import DetailHero from "@/components/details/DetailHero.vue";
 import DetailHeroButton from "@/components/details/DetailHeroButton.vue";
 import DetailHeroFavorite from "@/components/details/DetailHeroFavorite.vue";
+import DetailHeroStar from "@/components/details/DetailHeroStar.vue";
 import DetailHeroGenres from "@/components/details/DetailHeroGenres.vue";
 import DetailHeroPlayButton from "@/components/details/DetailHeroPlayButton.vue";
 import DetailHeroProviders from "@/components/details/DetailHeroProviders.vue";

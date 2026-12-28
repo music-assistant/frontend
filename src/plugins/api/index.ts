@@ -2145,6 +2145,28 @@ export class MusicAssistantApi {
     });
   }
 
+  /**
+   * Set the signed-in user's own star rating on a media item.
+   *
+   * :param item: The item (uri or media item) to rate.
+   * :param rating: The rating in stars (0.5-5.0 in half-star steps), or null
+   *   to clear the user's rating (the source rating applies again).
+   */
+  public async setItemRating(
+    item: string | MediaItemType | ItemMapping,
+    rating: number | null,
+  ): Promise<void> {
+    // optimistically set the value on the caller's copy, which only a media
+    // item holds (see setFavorite)
+    if (typeof item !== "string" && "provider_mappings" in item) {
+      item.user_rating = rating;
+    }
+    return this.sendCommand("music/ratings/set_item", {
+      item,
+      rating,
+    });
+  }
+
   public browse(
     path?: string,
     player_id?: string,

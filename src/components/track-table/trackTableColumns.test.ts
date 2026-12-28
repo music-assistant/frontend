@@ -33,9 +33,20 @@ describe("visibleTrackColumns", () => {
       "energy",
       "sources",
       "favorite",
+      "rating",
       "duration",
       "menu",
     ]);
+  });
+
+  it("starts with the rating switched off", () => {
+    const columns = visibleTrackColumns(DEFAULT_TRACK_COLUMNS, 1400);
+    expect(columns).not.toContain("rating");
+  });
+
+  it("shows the rating once switched on and wide enough", () => {
+    expect(visibleTrackColumns(["rating"], 2000)).toContain("rating");
+    expect(visibleTrackColumns(["rating"], 849)).not.toContain("rating");
   });
 
   it("starts with BPM, key, energy and sources switched off", () => {
