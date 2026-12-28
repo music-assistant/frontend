@@ -312,6 +312,7 @@ function mockSuccessfulGuest(username = "party_guest") {
 }
 
 beforeEach(() => {
+  vi.stubEnv("VITE_MA_SERVER_URL", "");
   vi.stubGlobal("localStorage", new StorageMock());
   vi.stubGlobal("sessionStorage", new StorageMock());
   setLocation("");
@@ -393,6 +394,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("guest join login", () => {
@@ -1866,6 +1868,104 @@ describe("a sign-in returned on a direct connection", () => {
     );
     expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
     expect(wrapper.emitted("authenticated")).toHaveLength(1);
+  });
+});
+
+describe("the server address set for the dev server", () => {
+  const devAddress = "http://dev-server.local:8095";
+
+  async function visit() {
+    const wrapper = mountLogin();
+    await flushPromises();
+    return wrapper;
+  }
+
+  function expectServerSelection(wrapper: VueWrapper) {
+    expect(wrapper.emitted("local-connect")).toBeUndefined();
+    expect(wrapper.text()).not.toContain("Username");
+    expect(wrapper.find("input").exists()).toBe(true);
+  }
+
+  beforeEach(() => {
+    mockStandaloneFrontend();
+    vi.stubEnv("VITE_MA_SERVER_URL", devAddress);
+  });
+
+  it("goes straight to the login form in a fresh browser", async () => {
+    const wrapper = await visit();
+
+    expect(wrapper.emitted("local-connect")).toEqual([[devAddress]]);
+    expect(wrapper.text()).toContain("Username");
+    expect(localStorage.getItem("mass_server_address")).toBe(devAddress);
+  });
+
+  it("gives way to a saved server, also when that can't be reached", async () => {
+    localStorage.setItem("mass_server_address", "http://saved.local:8095");
+    vi.stubGlobal(
+      "WebSocket",
+      class {
+        onerror: (() => void) | null = null;
+        onopen: (() => void) | null = null;
+
+        constructor(url: string) {
+          const isSaved = url.includes("saved.local");
+          queueMicrotask(() => (isSaved ? this.onerror : this.onopen)?.());
+        }
+
+        close() {}
+      },
+    );
+
+    expectServerSelection(await visit());
+  });
+
+  it("gives way to a saved remote ID", async () => {
+    mocks.getStoredRemoteId.mockReturnValue("ABCDEFGH1234512345ABCDEFGH");
+
+    expect((await visit()).emitted("local-connect")).toBeUndefined();
+  });
+
+  it.each(["?join=abcd1234", "?dashboard=abcd1234", "?remote=1"])(
+    "is not used for %s",
+    async (query) => {
+      setLocation(query);
+
+      expect((await visit()).emitted("local-connect")).toBeUndefined();
+    },
+  );
+
+  it("shows the server selection when it can't be reached", async () => {
+    vi.stubGlobal(
+      "WebSocket",
+      class {
+        onerror: (() => void) | null = null;
+
+        constructor() {
+          queueMicrotask(() => this.onerror?.());
+        }
+      },
+    );
+
+    expectServerSelection(await visit());
+  });
+
+  it("shows the server selection when it is no valid address", async () => {
+    vi.stubGlobal(
+      "WebSocket",
+      class {
+        constructor() {
+          throw new SyntaxError("Invalid URL");
+        }
+      },
+    );
+
+    expectServerSelection(await visit());
+  });
+
+  it("is ignored in a production build", async () => {
+    vi.stubEnv("DEV", false);
+
+    expectServerSelection(await visit());
   });
 });
 
