@@ -74,14 +74,15 @@
         class="ed-card__select"
         :class="{ 'ed-card__select--on': isSelected }"
       >
-        <v-icon
-          size="30"
-          :icon="
-            isSelected
-              ? 'mdi-check-circle'
-              : 'mdi-checkbox-blank-circle-outline'
+        <!-- the grey ring keeps the white circle visible on light artwork -->
+        <span
+          class="grid size-[25px] place-items-center rounded-full border-[2.5px] border-white"
+          :class="
+            isSelected ? 'bg-white text-black' : 'ring-2 ring-[#c0c0c0]/85'
           "
-        />
+        >
+          <Check v-if="isSelected" :size="20" :stroke-width="3" />
+        </span>
       </div>
     </div>
     <div class="ed-card__meta">
@@ -464,29 +465,12 @@ const onMenu = (e: MouseEvent) => {
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
-  padding: 8px;
+  padding: 10.5px;
   z-index: 3;
-  color: #fff;
   transition: background 0.15s ease;
 }
 .ed-card__select--on {
   background: rgba(0, 0, 0, 0.45);
-}
-/* subtle grey ring on the outside so the white unselected circle stays visible on light thumbs */
-.ed-card__select:not(.ed-card__select--on) .v-icon {
-  position: relative;
-}
-.ed-card__select:not(.ed-card__select--on) .v-icon::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 83%;
-  height: 83%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(192, 192, 192, 0.85);
-  pointer-events: none;
 }
 .ed-card__play {
   position: absolute;
