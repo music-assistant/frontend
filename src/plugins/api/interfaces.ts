@@ -2315,24 +2315,6 @@ export enum MobileDeviceType {
   PHONE,
 }
 
-export interface IconProps {
-  height?: string;
-  width?: string;
-  size?: number;
-  icon?: string;
-  color?: string;
-}
-
-export interface ButtonProps {
-  height?: string;
-  width?: string;
-  ripple?: boolean;
-  class?: string;
-  size?: number;
-  icon?: string;
-  iconOptions?: IconProps; //Experimental
-}
-
 // Authentication interfaces
 
 export enum UserRole {

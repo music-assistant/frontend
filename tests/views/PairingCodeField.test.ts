@@ -6,9 +6,6 @@ import {
 } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import { ConfigEntryType, type ConfigEntry } from "@/plugins/api/interfaces";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import PairingCodeField from "@/views/settings/fields/PairingCodeField.vue";
@@ -16,8 +13,6 @@ import PairingCodeField from "@/views/settings/fields/PairingCodeField.vue";
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
 }));
-
-const vuetify = createVuetify({ components, directives });
 
 // the field moves real focus between its boxes, so it needs to live in the document
 enableAutoUnmount(afterEach);
@@ -210,7 +205,6 @@ function mountField(overrides: Partial<ConfigEntry> = {}, disabled = false) {
   return mount(PairingCodeField, {
     props: { entry: pairingEntry(overrides), label: "Pairing code", disabled },
     attachTo: document.body,
-    global: { plugins: [vuetify] },
   });
 }
 

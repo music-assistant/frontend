@@ -437,7 +437,6 @@ import { copyToClipboard, isEmbeddedImage } from "@/helpers/utils";
 import { getAddableDependents } from "@/helpers/provider_add";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
 import { getMicrophoneBlock } from "@/helpers/sendspin-sync/microphone";
-import { isInVuetifyOverlay } from "@/helpers/vuetify_overlay";
 import {
   allRequiredValuesPresent,
   isEntryDisabled,
@@ -1158,15 +1157,7 @@ function onOpenChange(value: boolean) {
 // block accidental dismissal (escape / click-outside) while a submit is in flight;
 // the explicit close button stays active, matching the previous behaviour
 function onGuardedClose(event: Event) {
-  if (isBusyStep.value) {
-    event.preventDefault();
-    return;
-  }
-  // Vuetify menus/overlays (e.g. a select dropdown or date picker inside a form
-  // step) teleport OUTSIDE the dialog DOM, so Reka would treat interacting with
-  // them as an outside click and dismiss the whole dialog. Keep it open when the
-  // interaction lands inside a Vuetify overlay.
-  if (isInVuetifyOverlay(event)) event.preventDefault();
+  if (isBusyStep.value) event.preventDefault();
 }
 
 function close(sendAbort = true) {
