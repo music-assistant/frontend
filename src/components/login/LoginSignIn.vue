@@ -90,7 +90,7 @@
     {{ $t("login.complete_in_browser", "Complete sign-in in your browser") }}
   </p>
 
-  <!-- External sign-in methods -->
+  <!-- The other sign-in methods -->
   <div v-if="signInMethods.length" class="flex flex-col gap-4">
     <SignInMethodButton
       v-for="method in signInMethods"

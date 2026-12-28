@@ -45,3 +45,13 @@ export const signInMethod = (
   supports_remote_app: true,
   ...overrides,
 });
+
+/** Signing in with a passkey, as auth/signin_methods lists it. */
+export const passkeyMethod = signInMethod({
+  provider_id: "passkey",
+  provider_type: "passkey",
+  name: "Passkey",
+  icon: "mdi-fingerprint",
+  requires_redirect: false,
+  supports_remote_app: false,
+});

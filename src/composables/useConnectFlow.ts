@@ -6,6 +6,7 @@ import {
 import { useDashboardConnect } from "@/composables/login/useDashboardConnect";
 import { useGuestJoin } from "@/composables/login/useGuestJoin";
 import { useHostingContext } from "@/composables/login/useHostingContext";
+import { usePasskeySignIn } from "@/composables/login/usePasskeySignIn";
 import { useSignInStep } from "@/composables/login/useSignInStep";
 import { useExternalSignIn } from "@/composables/useExternalSignIn";
 import { listenForExternalLogin } from "@/helpers/external_login";
@@ -14,6 +15,7 @@ import {
   PENDING_JOIN_CODE_STORAGE_KEY,
   PENDING_JOIN_TYPE_STORAGE_KEY,
 } from "@/helpers/guest_session";
+import { PASSKEY_LOGIN_METHOD } from "@/helpers/sign_in_methods";
 import {
   getStoredServerAddress,
   rememberRemoteId,
@@ -87,6 +89,7 @@ export function useConnectFlow(emit: LoginEmit) {
   const {
     authProviders,
     signInMethods,
+    passkeyWorksHere,
     startedProviderId,
     isOpenInBrowser,
     fetchAuthProviders,
@@ -95,6 +98,12 @@ export function useConnectFlow(emit: LoginEmit) {
     setLinkAside,
     completeExternalLogin,
   } = externalSignIn;
+  const { startPasskeySignIn } = usePasskeySignIn({
+    isAuthenticating,
+    startedProviderId,
+    loginError,
+    onAuthenticated: (credentials) => emit("authenticated", credentials),
+  });
   const {
     showPasswordForm,
     showLogin,
@@ -236,12 +245,14 @@ export function useConnectFlow(emit: LoginEmit) {
     });
   };
 
-  /** Sign in with a method that redirects the browser to its identity provider. */
+  /** Sign in with a method other than the password, as its button does. */
   const signInWith = (providerId: string) => {
     passwordError.value = null;
     // the user chose a method here, so none opens by itself in this tab anymore
     preventAutoLaunch();
-    return startExternalLogin(providerId);
+    return providerId === PASSKEY_LOGIN_METHOD && passkeyWorksHere.value
+      ? startPasskeySignIn()
+      : startExternalLogin(providerId);
   };
 
   /**

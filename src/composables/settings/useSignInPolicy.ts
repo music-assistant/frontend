@@ -1,3 +1,4 @@
+import { PASSKEY_LOGIN_METHOD } from "@/helpers/sign_in_methods";
 import { api, ApiCommandError } from "@/plugins/api";
 import {
   type AuthPolicy,
@@ -23,7 +24,10 @@ export function useSignInPolicy() {
   // the methods the login page can open by itself
   const browserMethods = computed(() =>
     methods.value.filter(
-      (method) => method.requires_redirect && method.available,
+      (method) =>
+        method.requires_redirect &&
+        method.available &&
+        method.provider_id !== PASSKEY_LOGIN_METHOD,
     ),
   );
   let latestLoad = 0;

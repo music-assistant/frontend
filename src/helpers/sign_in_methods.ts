@@ -8,6 +8,9 @@ import { canonicalizeLocale, i18n } from "@/plugins/i18n";
 /** The entry of User.login_methods for a password. */
 export const PASSWORD_LOGIN_METHOD = "password";
 
+/** The provider_id of signing in with a passkey, also in User.login_methods. */
+export const PASSKEY_LOGIN_METHOD = "passkey";
+
 /**
  * The sign-in methods of identity providers. These find a user by its email
  * address at the first sign-in, which a password and Home Assistant don't.
@@ -47,10 +50,7 @@ export const linkedMethodNames = (
   (user.login_methods ?? []).flatMap((methodId) => {
     const name =
       methods.find(({ provider_id }) => provider_id === methodId)?.name ??
-      // the Home Assistant app signs its accounts in without a listed method
-      (methodId === AuthProviderType.HOME_ASSISTANT
-        ? i18n.global.t("settings.home_assistant.title")
-        : undefined);
+      unlistedMethodName(methodId);
     return name ? [name] : [];
   });
 
@@ -60,3 +60,13 @@ export const linkedMethodNames = (
  */
 export const onlyFoundByEmail = (user: User): boolean =>
   !!user.email && user.login_methods?.length === 0;
+
+function unlistedMethodName(methodId: string): string | undefined {
+  // the Home Assistant app signs its accounts in without a listed method
+  if (methodId === AuthProviderType.HOME_ASSISTANT) {
+    return i18n.global.t("settings.home_assistant.title");
+  }
+  // no auth provider, so only the login page gets it listed
+  if (methodId === PASSKEY_LOGIN_METHOD) return i18n.global.t("auth.passkey");
+  return undefined;
+}

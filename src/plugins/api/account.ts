@@ -9,6 +9,9 @@ import type {
   PasskeyInfo,
   PasskeyRegistration,
   PasskeyRegistrationResponse,
+  PasskeySignIn,
+  PasskeySignInResponse,
+  PasskeySignInResult,
   Role,
   SignInOptions,
   User,
@@ -175,6 +178,37 @@ export class AccountApi {
     return this.sendCommand<PasskeyInfo>(
       "auth/passkey/register/verify",
       { challenge_id: challengeId, credential, name },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /** Start signing in with a passkey. */
+  public startPasskeySignIn(): Promise<PasskeySignIn> {
+    return this.sendCommand<PasskeySignIn>(
+      "auth/passkey/login/options",
+      undefined,
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Complete a sign-in with the answer of a passkey.
+   *
+   * :param challengeId: The challenge_id of the sign-in.
+   * :param credential: The answer of the passkey.
+   */
+  public finishPasskeySignIn(
+    challengeId: string,
+    credential: PasskeySignInResponse,
+  ): Promise<PasskeySignInResult> {
+    return this.sendCommand<PasskeySignInResult>(
+      "auth/passkey/login/verify",
+      {
+        challenge_id: challengeId,
+        credential,
+        device_name: this.getDeviceName(),
+      },
       { suppressGlobalError: true },
     );
   }
