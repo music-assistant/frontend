@@ -3,11 +3,13 @@ import { usePasskeyOffer } from "@/composables/usePasskeyOffer";
 import { isPasskeyOfferDeclined } from "@/helpers/passkey_offer";
 import { registerPasskey } from "@/helpers/passkeys";
 import type { PasskeyInfo } from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
 import {
   DOMWrapper,
   enableAutoUnmount,
   flushPromises,
   mount,
+  type VueWrapper,
 } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "vue-sonner";
@@ -20,7 +22,7 @@ vi.mock("@/plugins/api/helpers", () => ({
   getDeviceName: () => "Web (Chrome on Mac)",
 }));
 vi.mock("@/plugins/store", () => ({
-  store: { currentUser: { user_id: "user-1" } },
+  store: { currentUser: { user_id: "user-1" }, dialogActive: false },
 }));
 vi.mock("@/helpers/passkeys", () => ({ registerPasskey: vi.fn() }));
 vi.mock("vue-i18n", async (importOriginal) => ({
@@ -35,6 +37,7 @@ describe("PasskeyOfferDialog", () => {
   const { open } = usePasskeyOffer();
   const page = new DOMWrapper(document.body);
   const isDeclined = () => isPasskeyOfferDeclined("server-a", "user-1");
+  let wrapper: VueWrapper;
 
   async function click(selector: string) {
     await page.get(selector).trigger("click");
@@ -44,11 +47,12 @@ describe("PasskeyOfferDialog", () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     localStorage.clear();
-    open.value = true;
-    mount(PasskeyOfferDialog, {
+    store.dialogActive = false;
+    wrapper = mount(PasskeyOfferDialog, {
       attachTo: document.body,
       global: { mocks: { $t: (key: string) => key } },
     });
+    open.value = true;
     await flushPromises();
   });
 
@@ -103,5 +107,21 @@ describe("PasskeyOfferDialog", () => {
     expect(open.value).toBe(false);
     expect(isDeclined()).toBe(true);
     expect(registerPasskey).not.toHaveBeenCalled();
+  });
+
+  it("keeps the shortcuts of the page away while it is open", async () => {
+    expect(store.dialogActive).toBe(true);
+
+    await click('[data-testid="decline-passkey-offer"]');
+
+    expect(store.dialogActive).toBe(false);
+  });
+
+  it("closes, and not for good, when it is removed while open", () => {
+    wrapper.unmount();
+
+    expect(open.value).toBe(false);
+    expect(store.dialogActive).toBe(false);
+    expect(isDeclined()).toBe(false);
   });
 });

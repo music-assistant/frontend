@@ -35,11 +35,25 @@ import {
 } from "@/components/ui/dialog";
 import { useAddPasskey } from "@/composables/useAddPasskey";
 import { usePasskeyOffer } from "@/composables/usePasskeyOffer";
+import { store } from "@/plugins/store";
+import { onBeforeUnmount, watch } from "vue";
 
 /** The offer to add a passkey, after a sign-in with a password. */
 
 const { open, decline } = usePasskeyOffer();
 const { addPasskey } = useAddPasskey();
+
+// the flag keeps the global shortcuts (search, play/pause) away while the offer
+// is open
+watch(open, (isOpen) => {
+  store.dialogActive = isOpen;
+});
+
+onBeforeUnmount(() => {
+  if (!open.value) return;
+  open.value = false;
+  store.dialogActive = false;
+});
 
 const accept = () => {
   // closed first, as a password manager shows its own prompt on the page, where
