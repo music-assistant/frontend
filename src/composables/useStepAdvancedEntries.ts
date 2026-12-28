@@ -1,4 +1,3 @@
-import { useShowAdvancedSettings } from "@/composables/useShowAdvancedSettings";
 import {
   hasAdvancedEntries,
   VALUELESS_ENTRY_TYPES,
@@ -17,14 +16,11 @@ export function useStepAdvancedEntries(
   entries: Ref<ConfigEntry[]>,
   errors: () => Record<string, string> | undefined,
 ) {
-  const {
-    showAdvancedSettings,
-    setShowAdvancedSettings,
-    resetShowAdvancedSettings,
-  } = useShowAdvancedSettings();
+  // whether the user asked for the advanced entries of this step
+  const revealed = ref(false);
 
-  // the advanced entries that show whatever the choice. Picked when a step starts and
-  // when the toggle goes off, not while typing: a field must not go away once filled in
+  // the advanced entries that show whatever the choice. Picked when a step is served, not
+  // while typing: a field must not go away once filled in
   const keptShown = ref(new Set<string>());
 
   const needsUser = (entry: ConfigEntry) => {
@@ -37,11 +33,12 @@ export function useStepAdvancedEntries(
   };
 
   /**
-   * Pick the advanced entries of the step that need the user.
+   * Tuck the advanced entries of the step away, but for those that need the user.
    *
    * @param sameStep Whether the step is served again, so what showed keeps showing.
    */
-  const keepNeededShown = (sameStep: boolean) => {
+  const tuckAdvancedAway = (sameStep: boolean) => {
+    if (!sameStep) revealed.value = false;
     const needed = entries.value
       .filter((entry) => entry.advanced && needsUser(entry))
       .map((entry) => entry.key);
@@ -51,28 +48,22 @@ export function useStepAdvancedEntries(
     ]);
   };
 
-  const isTuckedAway = (entry: ConfigEntry) =>
-    !!entry.advanced &&
-    !showAdvancedSettings.value &&
-    !keptShown.value.has(entry.key);
-
-  const showAdvancedToggle = computed(() =>
-    hasAdvancedEntries(
-      entries.value.filter((entry) => !keptShown.value.has(entry.key)),
-    ),
-  );
-
-  const onToggleAdvanced = (show: boolean) => {
-    if (!show) keepNeededShown(true);
-    setShowAdvancedSettings(show);
+  /** Show the advanced entries for as long as the step lasts. */
+  const revealAdvanced = () => {
+    revealed.value = true;
   };
 
+  const isTuckedAway = (entry: ConfigEntry) =>
+    !!entry.advanced && !revealed.value && !keptShown.value.has(entry.key);
+
+  const hasTuckedAway = computed(() =>
+    hasAdvancedEntries(entries.value.filter(isTuckedAway)),
+  );
+
   return {
-    showAdvancedSettings,
-    showAdvancedToggle,
-    onToggleAdvanced,
-    resetShowAdvancedSettings,
-    keepNeededShown,
+    hasTuckedAway,
     isTuckedAway,
+    revealAdvanced,
+    tuckAdvancedAway,
   };
 }

@@ -22,14 +22,5 @@ export function useShowAdvancedSettings() {
     void setUserPreference(ADVANCED_SETTINGS_PREFERENCE, show);
   };
 
-  /** Go back to the choice on the profile, for a form that starts anew. */
-  const resetShowAdvancedSettings = () => {
-    choice.value = undefined;
-  };
-
-  return {
-    showAdvancedSettings,
-    setShowAdvancedSettings,
-    resetShowAdvancedSettings,
-  };
+  return { showAdvancedSettings, setShowAdvancedSettings };
 }
