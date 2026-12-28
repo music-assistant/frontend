@@ -6,16 +6,16 @@
     class="mx-7 mt-4 flex items-center justify-end gap-2 text-sm"
   >
     <label
-      for="genre-tags-view"
+      :for="VIEW_SWITCH_ID"
       class="cursor-pointer"
       :class="isListView ? 'text-muted-foreground' : 'font-semibold'"
       @click.prevent="isListView = false"
     >
       {{ $t("genre_manage.view_patch_bay") }}
     </label>
-    <Switch id="genre-tags-view" v-model="isListView" />
+    <Switch :id="VIEW_SWITCH_ID" v-model="isListView" />
     <label
-      for="genre-tags-view"
+      :for="VIEW_SWITCH_ID"
       class="cursor-pointer"
       :class="isListView ? 'font-semibold' : 'text-muted-foreground'"
       @click.prevent="isListView = true"
@@ -29,7 +29,7 @@
     :key="genre.item_id"
     :genre="genre"
     @reload="emit('reload')"
-    @open-list="isListView = true"
+    @open-list="openList"
   />
   <GenreAliasManager
     v-else
@@ -46,10 +46,11 @@ import { Switch } from "@/components/ui/switch";
 import { useGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import type { Genre } from "@/plugins/api/interfaces";
 import { useStorage } from "@vueuse/core";
-import { computed } from "vue";
+import { computed, nextTick } from "vue";
 
 const TAGS_VIEW_PATCH_BAY = "patch_bay";
 const TAGS_VIEW_LIST = "list";
+const VIEW_SWITCH_ID = "genre-tags-view";
 
 defineProps<{ genre: Genre; existingGenreNames: Set<string> }>();
 const emit = defineEmits<{ reload: [] }>();
@@ -64,4 +65,11 @@ const isListView = computed({
     tagsView.value = list ? TAGS_VIEW_LIST : TAGS_VIEW_PATCH_BAY;
   },
 });
+
+const openList = async () => {
+  isListView.value = true;
+  await nextTick();
+  // after the closing overflow list has let go of the focus
+  setTimeout(() => document.getElementById(VIEW_SWITCH_ID)?.focus());
+};
 </script>

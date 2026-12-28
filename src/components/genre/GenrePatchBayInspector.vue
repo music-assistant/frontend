@@ -161,6 +161,8 @@ const props = defineProps<{
   genreId: number;
   genreName: string;
   tags: GenreTag[];
+  // the source genres with a pill, their order gives the colours
+  visibleTags: GenreTag[];
   fanOut: FanOutGenre[];
   unusedCount: number;
   selection: PatchBaySelection | null;
@@ -185,11 +187,14 @@ const stats = computed(() => [
   { key: "unused", value: props.unusedCount },
 ]);
 
-const pickedTagRow = computed(() =>
-  props.tags.findIndex((tag) => tag.tag === props.selection?.id),
+const pickedTag = computed(() =>
+  props.tags.find((tag) => tag.tag === props.selection?.id),
 );
-const pickedTag = computed(() => props.tags[pickedTagRow.value]);
-const pickedTagColour = computed(() => tagColour(pickedTagRow.value));
+const pickedTagColour = computed(() =>
+  tagColour(
+    props.visibleTags.findIndex((tag) => tag.tag === props.selection?.id),
+  ),
+);
 const excludedCounts = computed(() =>
   pickedTag.value ? formatMediaCounts(pickedTag.value.excluded) : "",
 );

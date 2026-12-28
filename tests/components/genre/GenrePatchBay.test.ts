@@ -6,6 +6,7 @@ import {
   type VueWrapper,
 } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GenreTag } from "@/plugins/api/interfaces";
 import { genre } from "../../fixtures/genre";
 import { genreTag, genreTagGenre } from "../../fixtures/genreTag";
 
@@ -281,36 +282,62 @@ describe("GenrePatchBay", () => {
       expect(overflow(wrapper).props("hiddenCount")).toBe(hidden);
     });
 
+    const pickRow = async (wrapper: VueWrapper, tag: GenreTag) => {
+      overflow(wrapper).vm.$emit("pick", tag);
+      await flushPromises();
+    };
+    const escape = (wrapper: VueWrapper) =>
+      wrapper.find("section").trigger("keydown", { key: "Escape" });
+
     it("patches in a picked one until the selection is cleared", async () => {
       const wrapper = await mountBay(1280);
 
-      overflow(wrapper).vm.$emit("pick", "Sub 10");
-      await flushPromises();
+      await pickRow(wrapper, many(12)[10]);
 
       expect(pills(wrapper).at(-1)).toBe("Sub 10");
       expect(overflow(wrapper).props("hiddenCount")).toBe(3);
       expect(wrapper.find("aside").text()).toContain("Sub 10");
 
-      await wrapper.find("section").trigger("keydown", { key: "Escape" });
+      await escape(wrapper);
 
       expect(pills(wrapper)).toHaveLength(8);
       expect(overflow(wrapper).props("hiddenCount")).toBe(4);
     });
 
-    it("loads the rest to patch in one that is not loaded yet", async () => {
+    it("gives the picked one a colour of its own", async () => {
+      const wrapper = await mountBay(1280);
+
+      await pickRow(wrapper, many(12)[10]);
+
+      const colours = wrapper
+        .findAllComponents({ name: "GenrePatchBayTag" })
+        .map((pill) => pill.props("colour"));
+      expect(new Set(colours).size).toBe(9);
+    });
+
+    it("patches in one that is not loaded without another request", async () => {
       apiMock.getGenreTags.mockResolvedValue({
         ...PAGE,
         items: many(40),
-        total: 41,
+        total: 50,
       });
       const wrapper = await mountBay(1280);
+      apiMock.getGenreTags.mockClear();
 
-      overflow(wrapper).vm.$emit("pick", "Sub 40");
-      await flushPromises();
+      await pickRow(wrapper, genreTag({ tag: "Zydeco" }));
 
-      expect(apiMock.getGenreTags).toHaveBeenLastCalledWith(
-        expect.objectContaining({ limit: 41 }),
-      );
+      expect(pills(wrapper).at(-1)).toBe("Zydeco");
+      expect(wrapper.find("aside").text()).toContain("Zydeco");
+      expect(overflow(wrapper).props()).toMatchObject({
+        hiddenCount: 41,
+        hasMore: true,
+      });
+
+      await escape(wrapper);
+
+      expect(pills(wrapper)).not.toContain("Zydeco");
+      expect(overflow(wrapper).props("tags")).toHaveLength(40);
+      expect(apiMock.getGenreTags).not.toHaveBeenCalled();
     });
 
     it("loads a longer page from the list", async () => {

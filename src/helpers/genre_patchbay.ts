@@ -8,7 +8,7 @@ const SELECTED_WIDTH_BONUS = 1.5;
 export const REMOVED_CABLE_DASH = "2 8";
 // counts below this never reach full width, so 2 items next to 1 stays a thin cable
 const CABLE_FULL_WIDTH_COUNT = 100;
-// the theme's chart hues plus three more, all at least 2.2:1 on white and 3:1 on the dark card
+// the theme's chart hues plus four more, one above the cabled cap for a picked one, all at least 2.2:1 on white and 3:1 on the dark card
 const TAG_PALETTE = [
   "var(--chart-1)",
   "var(--chart-5)",
@@ -18,6 +18,7 @@ const TAG_PALETTE = [
   "#e91e63",
   "#009688",
   "#7986cb",
+  "#a1887f",
 ];
 
 // a flat socket, each jack adds its own border colour

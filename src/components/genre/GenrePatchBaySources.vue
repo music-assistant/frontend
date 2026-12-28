@@ -5,10 +5,10 @@
       vertical ? 'flex flex-wrap items-start gap-x-2 gap-y-4' : 'space-y-2.5'
     "
   >
-    <li v-for="tag in visible" :key="tag.tag">
+    <li v-for="(tag, row) in visible" :key="tag.tag">
       <GenrePatchBayTag
         :tag="tag"
-        :colour="colourOf(tag)"
+        :colour="tagColour(row)"
         :selected="selectedTag === tag.tag"
         :lit="hovered === tag.tag || !!hotTags?.has(tag.tag)"
         :dim="!!hotTags && !hotTags.has(tag.tag) && hovered !== tag.tag"
@@ -26,6 +26,7 @@
         :hidden-count="hiddenCount"
         :tags="tags"
         :total="total"
+        :has-more="hasMore"
         :genre-id="genreId"
         :vertical="vertical"
         @pick="emit('pick', $event)"
@@ -43,12 +44,13 @@ import { isAliasTag, tagColour } from "@/helpers/genre_patchbay";
 import type { GenreTag } from "@/plugins/api/interfaces";
 
 const props = defineProps<{
-  // every loaded source genre, the colours follow its order
+  // every source genre at hand, for the overflow list
   tags: GenreTag[];
   // the ones with a pill of their own
   visible: GenreTag[];
   hiddenCount: number;
   total: number;
+  hasMore: boolean;
   genreId: number;
   genreName: string;
   selectedTag: string | null;
@@ -62,12 +64,11 @@ const emit = defineEmits<{
   click: [tag: string];
   press: [event: PointerEvent, tag: string];
   hover: [tag: string | null];
-  pick: [tag: string];
+  pick: [tag: GenreTag];
   showMore: [];
   openList: [];
 }>();
 
-const colourOf = (tag: GenreTag) => tagColour(props.tags.indexOf(tag));
 const renamedTo = (tag: GenreTag) =>
   isAliasTag(tag, props.genreId, props.genreName) ? props.genreName : null;
 </script>

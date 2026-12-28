@@ -38,7 +38,7 @@ enableAutoUnmount(afterEach);
 const global = { mocks: { $t: (key: string) => key } };
 const mountList = (total = TAGS.length) =>
   mount(GenrePatchBayOverflowList, {
-    props: { tags: TAGS, total, genreId: 1 },
+    props: { tags: TAGS, total, hasMore: total > TAGS.length, genreId: 1 },
     global,
   });
 const rows = (wrapper: ReturnType<typeof mountList>) => wrapper.findAll("li");
@@ -78,7 +78,7 @@ describe("GenrePatchBayOverflowList", () => {
       .find((b) => b.text() === "genre_manage.patchbay_open_list")!
       .trigger("click");
 
-    expect(wrapper.emitted("pick")).toEqual([["Grunge"]]);
+    expect(wrapper.emitted("pick")).toEqual([[TAGS[0]]]);
     expect(wrapper.emitted("openList")).toHaveLength(1);
   });
 
@@ -121,13 +121,18 @@ describe("GenrePatchBayOverflow", () => {
           hiddenCount: 2,
           tags: TAGS,
           total: 3,
+          hasMore: false,
           genreId: 1,
           vertical,
         },
         global,
       });
 
-      await wrapper.find("button").trigger("click");
+      const pill = wrapper.find("button");
+      expect(pill.attributes("aria-label")).toBe(
+        "genre_manage.patchbay_overflow_label",
+      );
+      await pill.trigger("click");
       await flushPromises();
       const list = wrapper.findComponent(GenrePatchBayOverflowList);
       expect(list.exists()).toBe(true);
@@ -135,7 +140,7 @@ describe("GenrePatchBayOverflow", () => {
       await new DOMWrapper(list.find("li button").element).trigger("click");
       await flushPromises();
 
-      expect(wrapper.emitted("pick")).toEqual([["Ska"]]);
+      expect(wrapper.emitted("pick")).toEqual([[TAGS[1]]]);
       expect(wrapper.find("button").attributes("aria-expanded")).toBe("false");
     },
   );

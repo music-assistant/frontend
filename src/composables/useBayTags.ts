@@ -31,12 +31,17 @@ export const useBayTags = function (
 ) {
   const { t } = useI18n();
   const limit = ref(PAGE_SIZE);
-  const tags = ref<GenreTag[]>([]);
+  const loaded = ref<GenreTag[]>([]);
+  // one picked from a search, beyond the loaded page
+  const pinned = ref<GenreTag | null>(null);
+  const tags = computed(() =>
+    pinned.value ? [...loaded.value, pinned.value] : loaded.value,
+  );
   const total = ref(0);
   const unusedAliases = ref<string[]>([]);
   const inherited = ref<GenreTagMediaCounts>(NO_ITEMS);
   const loading = ref(true);
-  const hasMore = computed(() => tags.value.length < total.value);
+  const hasMore = computed(() => loaded.value.length < total.value);
 
   // only the answer to the newest request counts
   let latestLoad = 0;
@@ -50,7 +55,9 @@ export const useBayTags = function (
         limit: limit.value,
       });
       if (current !== latestLoad) return;
-      tags.value = page.items;
+      loaded.value = page.items;
+      if (page.items.some((row) => row.tag === pinned.value?.tag))
+        pinned.value = null;
       total.value = page.total;
       unusedAliases.value = page.unused_aliases;
       inherited.value = page.inherited;
@@ -69,6 +76,7 @@ export const useBayTags = function (
   watch(
     genreItemId,
     () => {
+      pinned.value = null;
       // a changed limit loads through its own watcher
       if (limit.value === PAGE_SIZE) return load();
       limit.value = PAGE_SIZE;
@@ -103,8 +111,11 @@ export const useBayTags = function (
     unsubscribeTasks();
   });
 
-  const showAll = () => {
-    limit.value = Math.max(limit.value, total.value);
+  const pin = (tag: GenreTag) => {
+    if (!loaded.value.some((row) => row.tag === tag.tag)) pinned.value = tag;
+  };
+  const unpinUnless = (name: string | null) => {
+    if (pinned.value && pinned.value.tag !== name) pinned.value = null;
   };
 
   return {
@@ -116,6 +127,7 @@ export const useBayTags = function (
     hasMore,
     load,
     showMore,
-    showAll,
+    pin,
+    unpinUnless,
   };
 };

@@ -24,6 +24,8 @@ export const useOverflowSearch = function ({
   const { t } = useI18n();
   const query = ref("");
   const found = ref<GenreTag[]>([]);
+  // a server search is typed but not answered yet
+  const pending = ref(false);
 
   const search = async function () {
     const text = query.value.trim();
@@ -35,8 +37,12 @@ export const useOverflowSearch = function ({
         limit: SEARCH_LIMIT,
       });
       // a stale answer must not replace the one for what is typed now
-      if (text === query.value.trim()) found.value = page.items;
+      if (text !== query.value.trim()) return;
+      found.value = page.items;
+      pending.value = false;
     } catch {
+      if (text !== query.value.trim()) return;
+      pending.value = false;
       toast.error(t("genre_manage.patchbay_load_failed"));
     }
   };
@@ -44,10 +50,12 @@ export const useOverflowSearch = function ({
     immediate: false,
   });
 
+  // the previous answer stays up while the next one is on its way
   watch(query, () => {
+    pending.value = !!query.value.trim() && hasMore();
+    if (pending.value) return start();
     found.value = [];
-    if (query.value.trim() && hasMore()) start();
-    else stop();
+    stop();
   });
 
   const matches = computed(() => {
@@ -56,5 +64,5 @@ export const useOverflowSearch = function ({
     return tags().filter((tag) => tag.tag.toLowerCase().includes(text));
   });
 
-  return { query, matches };
+  return { query, matches, pending };
 };

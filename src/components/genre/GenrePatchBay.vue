@@ -53,6 +53,7 @@
               :visible="visible"
               :hidden-count="hiddenCount"
               :total="total"
+              :has-more="hasMore"
               :genre-id="genreId"
               :genre-name="genre.name"
               :selected-tag="selection?.kind === 'tag' ? selection.id : null"
@@ -111,6 +112,7 @@
               :genre-id="genreId"
               :genre-name="genre.name"
               :tags="tags"
+              :visible-tags="visible"
               :fan-out="fanOut"
               :unused-count="unusedAliases.length"
               :selection="selection"
@@ -200,7 +202,7 @@ import { usePatchBayCables } from "@/composables/usePatchBayCables";
 import { usePatchBayText } from "@/composables/usePatchBayText";
 import { useGenreThumbs } from "@/composables/useGenreThumbs";
 import { fanOutGenres, type FanOutGenre } from "@/helpers/genre_patchbay";
-import type { Genre } from "@/plugins/api/interfaces";
+import type { Genre, GenreTag } from "@/plugins/api/interfaces";
 import { useMediaQuery } from "@vueuse/core";
 import { computed, ref, useTemplateRef, watch } from "vue";
 
@@ -238,8 +240,10 @@ const {
   inherited,
   loading,
   load,
+  hasMore,
   showMore,
-  showAll,
+  pin,
+  unpinUnless,
 } = useBayTags(
   () => props.genre.item_id,
   () => props.genre.uri,
@@ -290,8 +294,9 @@ const jacks = useBayJacks(bay, [
   showInspector,
 ]);
 
+// only the visible ones have cables, and their order gives the colours
 const { hot, mainCables, fanOutCables } = usePatchBayCables({
-  tags,
+  tags: visible,
   selection,
   jacks,
   genreId,
@@ -301,11 +306,13 @@ const { hot, mainCables, fanOutCables } = usePatchBayCables({
 });
 
 // picking from the list only ever selects, it never toggles off
-const pickFromOverflow = (tag: string) => {
-  // a searched one may not be loaded yet
-  if (!tags.value.some((row) => row.tag === tag)) showAll();
-  if (selection.value?.id !== tag) selectTag(tag);
+const pickFromOverflow = (tag: GenreTag) => {
+  pin(tag);
+  if (selection.value?.id !== tag.tag) selectTag(tag.tag);
 };
+watch(selection, (picked) =>
+  unpinUnless(picked?.kind === "tag" ? picked.id : null),
+);
 
 const { tagSummary, barText } = usePatchBayText({
   genreName: () => props.genre.name,

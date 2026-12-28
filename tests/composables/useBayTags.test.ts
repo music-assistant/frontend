@@ -135,6 +135,23 @@ describe("useBayTags", () => {
     expect(toastMock.error).not.toHaveBeenCalled();
   });
 
+  it("keeps a pinned one until a reload brings its own copy", async () => {
+    const { tags, pin, load } = await setup();
+    const names = () => tags.value.map((tag) => tag.tag);
+
+    pin(genreTag({ tag: "Zydeco" }));
+    await load();
+    expect(names()).toEqual(["Ska", "Zydeco"]);
+
+    apiMock.getGenreTags.mockResolvedValue(page("Zydeco"));
+    await load();
+    expect(names()).toEqual(["Zydeco"]);
+
+    apiMock.getGenreTags.mockResolvedValue(page("Ska"));
+    await load();
+    expect(names()).toEqual(["Ska"]);
+  });
+
   it("loads once on a genre switch, also from a longer page", async () => {
     const { itemId, showMore } = await setup();
 

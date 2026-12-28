@@ -4794,6 +4794,7 @@
         "patchbay_empty": "No source genre feeds this genre.",
         "patchbay_show_more": "Show more source genres",
         "patchbay_overflow": "+{count} more",
+        "patchbay_overflow_label": "Show {count} more source genres",
         "patchbay_overflow_title": "All source genres",
         "patchbay_overflow_search": "Search {count} source genres...",
         "patchbay_overflow_none": "No source genre matches.",

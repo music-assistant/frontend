@@ -5,7 +5,11 @@
   >
     <Sheet v-if="vertical" v-model:open="open">
       <SheetTrigger as-child>
-        <button type="button" :class="[PILL_CLASS, VERTICAL_CLASS]">
+        <button
+          type="button"
+          :class="[PILL_CLASS, VERTICAL_CLASS]"
+          :aria-label="ariaLabel"
+        >
           {{ label }}
         </button>
       </SheetTrigger>
@@ -20,6 +24,7 @@
         <GenrePatchBayOverflowList
           :tags="tags"
           :total="total"
+          :has-more="hasMore"
           :genre-id="genreId"
           @pick="pick"
           @show-more="emit('showMore')"
@@ -32,14 +37,21 @@
         <button
           type="button"
           :class="[PILL_CLASS, 'rounded-2xl px-3.5 py-1.5 text-base']"
+          :aria-label="ariaLabel"
         >
           {{ label }}
         </button>
       </PopoverTrigger>
-      <PopoverContent side="right" align="end" class="w-96">
+      <PopoverContent
+        side="right"
+        align="end"
+        class="w-96"
+        :aria-label="$t('genre_manage.patchbay_overflow_title')"
+      >
         <GenrePatchBayOverflowList
           :tags="tags"
           :total="total"
+          :has-more="hasMore"
           :genre-id="genreId"
           @pick="pick"
           @show-more="emit('showMore')"
@@ -89,11 +101,12 @@ const props = defineProps<{
   hiddenCount: number;
   tags: GenreTag[];
   total: number;
+  hasMore: boolean;
   genreId: number;
   vertical: boolean;
 }>();
 const emit = defineEmits<{
-  pick: [tag: string];
+  pick: [tag: GenreTag];
   showMore: [];
   openList: [];
 }>();
@@ -104,7 +117,11 @@ const label = computed(() =>
   t("genre_manage.patchbay_overflow", { count: props.hiddenCount }),
 );
 
-const pick = (tag: string) => {
+const ariaLabel = computed(() =>
+  t("genre_manage.patchbay_overflow_label", { count: props.hiddenCount }),
+);
+
+const pick = (tag: GenreTag) => {
   open.value = false;
   emit("pick", tag);
 };

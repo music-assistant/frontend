@@ -15,13 +15,9 @@
           type="button"
           class="focus-visible:ring-ring/50 flex min-h-10 w-full items-center gap-2 rounded-md px-1 text-left outline-none hover:bg-accent focus-visible:ring-[3px]"
           :class="row.removed ? 'opacity-50' : ''"
-          @click="emit('pick', row.tag.tag)"
+          @click="emit('pick', row.tag)"
         >
-          <span
-            class="shrink-0"
-            :class="[JACK_CLASS, row.colour ? '' : MUTED_JACK_CLASS]"
-            :style="{ borderColor: row.colour }"
-          ></span>
+          <span class="shrink-0" :class="[JACK_CLASS, MUTED_JACK_CLASS]"></span>
           <span class="flex min-w-0 flex-1 flex-col">
             <span class="truncate">{{ row.tag.tag }}</span>
             <span
@@ -44,7 +40,7 @@
         </button>
       </li>
     </ul>
-    <p v-if="!rows.length" class="m-0 text-muted-foreground">
+    <p v-if="!rows.length && !pending" class="m-0 text-muted-foreground">
       {{ $t("genre_manage.patchbay_overflow_none") }}
     </p>
     <Button
@@ -69,7 +65,6 @@ import {
   isRemovedTag,
   JACK_CLASS,
   MUTED_JACK_CLASS,
-  tagColour,
 } from "@/helpers/genre_patchbay";
 import type { GenreTag } from "@/plugins/api/interfaces";
 import { computed } from "vue";
@@ -77,36 +72,32 @@ import { computed } from "vue";
 const GENRE_SEPARATOR = ", ";
 
 const props = defineProps<{
-  // the loaded source genres, the colours follow their order
   tags: GenreTag[];
   total: number;
+  // whether the server holds source genres that are not loaded yet
+  hasMore: boolean;
   genreId: number;
 }>();
 const emit = defineEmits<{
-  pick: [tag: string];
+  pick: [tag: GenreTag];
   showMore: [];
   openList: [];
 }>();
 
-const hasMore = computed(() => props.tags.length < props.total);
-const { query, matches } = useOverflowSearch({
+const { query, matches, pending } = useOverflowSearch({
   tags: () => props.tags,
-  hasMore: () => hasMore.value,
+  hasMore: () => props.hasMore,
   genreId: () => props.genreId,
 });
 
 const rows = computed(() => {
   const sorted = [...matches.value].sort((a, b) => b.count - a.count);
   const largest = Math.max(1, ...sorted.map((tag) => tag.count));
-  return sorted.map((tag) => {
-    const index = props.tags.findIndex((loaded) => loaded.tag === tag.tag);
-    return {
-      tag,
-      colour: index < 0 ? undefined : tagColour(index),
-      target: tag.genres.map((genre) => genre.name).join(GENRE_SEPARATOR),
-      width: `${(tag.count / largest) * 100}%`,
-      removed: isRemovedTag(tag),
-    };
-  });
+  return sorted.map((tag) => ({
+    tag,
+    target: tag.genres.map((genre) => genre.name).join(GENRE_SEPARATOR),
+    width: `${(tag.count / largest) * 100}%`,
+    removed: isRemovedTag(tag),
+  }));
 });
 </script>

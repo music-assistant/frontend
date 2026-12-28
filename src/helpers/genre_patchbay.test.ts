@@ -132,7 +132,7 @@ describe("bayOverview", () => {
 describe("tagColour", () => {
   it("gives neighbouring rows different colours and repeats the palette", () => {
     expect(tagColour(0)).not.toBe(tagColour(1));
-    expect(tagColour(8)).toBe(tagColour(0));
+    expect(tagColour(9)).toBe(tagColour(0));
   });
 });
 

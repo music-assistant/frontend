@@ -1,7 +1,7 @@
 import GenreTagsAdmin from "@/components/genre/GenreTagsAdmin.vue";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nextTick, ref } from "vue";
+import { ref } from "vue";
 import { genre } from "../../fixtures/genre";
 
 const { asIs } = vi.hoisted(() => ({ asIs: { value: false } }));
@@ -22,8 +22,9 @@ afterEach(() => {
   asIs.value = false;
 });
 
-const mountAdmin = () =>
+const mountAdmin = (options: { attachTo?: HTMLElement } = {}) =>
   mount(GenreTagsAdmin, {
+    ...options,
     props: { genre: genre(), existingGenreNames: new Set<string>() },
     global: { mocks: { $t: (key: string) => key } },
   });
@@ -41,12 +42,15 @@ describe("GenreTagsAdmin", () => {
     expect(shown(mountAdmin(), "GenreAliasManager")).toBe(true);
   });
 
-  it("switches to the list when the patch bay asks for it", async () => {
-    const wrapper = mountAdmin();
+  it("switches to the list and its switch when the patch bay asks", async () => {
+    const wrapper = mountAdmin({ attachTo: document.body });
 
     wrapper.findComponent({ name: "GenrePatchBay" }).vm.$emit("openList");
-    await nextTick();
-
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        wrapper.find("button[role='switch']").element,
+      ),
+    );
     expect(shown(wrapper, "GenreAliasManager")).toBe(true);
   });
 
