@@ -8,8 +8,9 @@ import type {
 import { authManager } from "@/plugins/auth";
 import { computed, onScopeDispose, ref, watch, type Ref } from "vue";
 
-/** What the search window says about the last answer of the AI service. */
+/** What the search window says about the AI service and its last answer. */
 export type AiSearchLine =
+  | { kind: "asking" }
   | {
       kind: "searched";
       typedText: string;
@@ -31,32 +32,29 @@ export interface AiSearchOptions {
   filterKey: Ref<string>;
   // whether the ordinary search accepts a text
   canSearch: (text: string) => boolean;
-  // runs the ordinary search for the text in the search box
-  search: () => void;
+  // runs the ordinary search for a text
+  search: (text: string) => void;
 }
 
 /**
  * Turns the text in the search box into a concrete search with the AI service
- * of the user.
+ * of the user. The text in the box stays as the user typed it.
  *
  * Nothing is sent to that service until `searchWithAi` is called. `line` holds
- * what to show about its answer and goes away once the text, the filters or the
- * open state change; call `dismissLine` when the user runs another search.
+ * what to show about the request and its answer. It goes away once the text
+ * changes; call `dismissLine` when the user runs another search. A change of the
+ * filters or the open state keeps only a line about results that are shown.
  */
 export function useAiSearch(options: AiSearchOptions) {
   const { isOpen, query, mediaTypes, filterKey, canSearch, search } = options;
 
   // null = no AI search for this user
   const info = ref<AISearchInfo | null>(null);
-  const requesting = ref(false);
   const line = ref<AiSearchLine>();
-  // the text the AI last put in the search box
-  const suggestedText = ref<string>();
-  // the typed text that suggestion stands for
-  let describedText = "";
   // guards late answers: bumped when what the answer was asked for is gone
   let contextId = 0;
 
+  const requesting = computed(() => line.value?.kind === "asking");
   const engineName = computed(() => info.value?.engine_name);
   // whether the AI service can suggest something for the selected media types
   const available = computed(() => {
@@ -67,26 +65,18 @@ export function useAiSearch(options: AiSearchOptions) {
       mediaTypes.value.some((mediaType) => suggestedTypes.includes(mediaType))
     );
   });
-  // whether the text in the search box came from the AI service
-  const isSuggestedText = computed(
-    () =>
-      suggestedText.value !== undefined &&
-      normalize(query.value) === normalize(suggestedText.value),
-  );
 
   /** Remove the line and ignore an answer that is still on its way. */
   const dismissLine = function () {
     contextId += 1;
-    requesting.value = false;
     line.value = undefined;
   };
 
   const searchWithAi = async function () {
-    // the AI's own suggestion in the box stands for the text the user typed
-    const typedText = isSuggestedText.value ? describedText : query.value;
+    const typedText = query.value;
     if (requesting.value || !canSearch(typedText)) return;
     const askedContextId = contextId;
-    requesting.value = true;
+    line.value = { kind: "asking" };
     let suggestions: AISearchSuggestion[] = [];
     let failure: AiSearchLine | undefined;
     try {
@@ -101,7 +91,6 @@ export function useAiSearch(options: AiSearchOptions) {
       };
     }
     if (askedContextId !== contextId) return;
-    requesting.value = false;
     const usable = suggestions.filter((suggestion) =>
       canSearch(suggestion.search_query),
     );
@@ -123,9 +112,8 @@ export function useAiSearch(options: AiSearchOptions) {
   /** Search for the text the user typed instead of what the AI made of it. */
   const searchTypedText = function () {
     if (line.value?.kind !== "searched") return;
-    query.value = line.value.typedText;
     dismissLine();
-    search();
+    search(query.value);
   };
 
   const showSuggestion = function (
@@ -133,12 +121,8 @@ export function useAiSearch(options: AiSearchOptions) {
     suggestions: AISearchSuggestion[],
     current: AISearchSuggestion,
   ) {
-    suggestedText.value = current.search_query;
-    describedText = typedText;
-    query.value = current.search_query;
-    search();
-    // last, as the new text and the search each dismiss the line
     line.value = { kind: "searched", typedText, suggestions, current };
+    search(current.search_query);
   };
 
   const checkAvailability = async function () {
@@ -158,7 +142,14 @@ export function useAiSearch(options: AiSearchOptions) {
   });
 
   // sync, so a text that is changed and changed back still counts as a change
-  watch([query, filterKey, isOpen], dismissLine, { flush: "sync" });
+  watch(query, dismissLine, { flush: "sync" });
+  watch(
+    [filterKey, isOpen],
+    () => {
+      if (line.value?.kind !== "searched") dismissLine();
+    },
+    { flush: "sync" },
+  );
 
   onScopeDispose(() => {
     contextId += 1;
@@ -175,5 +166,3 @@ export function useAiSearch(options: AiSearchOptions) {
     searchTypedText,
   };
 }
-
-const normalize = (text: string): string => text.trim().toLowerCase();
