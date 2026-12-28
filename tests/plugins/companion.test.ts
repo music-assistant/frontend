@@ -5,8 +5,12 @@ import {
   initializeCompanionIntegration,
   listCompanionAudioInputs,
   NowPlaying,
+  openCompanionSignIn,
   startCompanionCapture,
+  startCompanionSignInListener,
   stopCompanionCapture,
+  stopCompanionSignInListener,
+  waitForCompanionSignIn,
 } from "@/plugins/companion";
 import {
   type MediaItemType,
@@ -188,6 +192,70 @@ afterEach(() => {
   cleanupCompanionIntegration();
   delete window.__COMPANION__;
   vi.useRealTimers();
+});
+
+describe("a sign-in in the system browser", () => {
+  const returnUrl = "http://127.0.0.1:50123/auth/callback";
+
+  it("gives the address the desktop app listens on", async () => {
+    invoke.mockResolvedValueOnce(returnUrl);
+
+    expect(await startCompanionSignInListener()).toBe(returnUrl);
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("start_sign_in_listener");
+  });
+
+  it.each([
+    "Command start_sign_in_listener not found",
+    "Command start_sign_in_listener not allowed by ACL",
+  ])("is not possible when an older app answers %s", async (answer) => {
+    invoke.mockRejectedValueOnce(answer);
+
+    expect(await startCompanionSignInListener()).toBeNull();
+  });
+
+  it("is not possible when the app gives no address", async () => {
+    invoke.mockResolvedValueOnce(undefined);
+
+    expect(await startCompanionSignInListener()).toBeNull();
+  });
+
+  it("is not possible when the app never answers", async () => {
+    invoke.mockReturnValueOnce(new Promise(() => {}));
+    const started = startCompanionSignInListener();
+
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(await started).toBeNull();
+  });
+
+  it("is not possible in a browser", async () => {
+    delete window.__COMPANION__;
+
+    expect(await startCompanionSignInListener()).toBeNull();
+    await expect(openCompanionSignIn("https://a")).rejects.toThrow();
+    expect(await waitForCompanionSignIn(returnUrl)).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("names the arguments as the app expects them", async () => {
+    const answer = {
+      state: "w.1",
+      code: "the-code",
+      error: null,
+      error_description: null,
+    };
+    await openCompanionSignIn("https://id.example.com/authorize");
+    invoke.mockResolvedValueOnce(answer);
+
+    expect(await waitForCompanionSignIn(returnUrl)).toEqual(answer);
+    await stopCompanionSignInListener(returnUrl);
+
+    expect(invoke.mock.calls).toEqual([
+      ["open_sign_in_page", { url: "https://id.example.com/authorize" }],
+      ["wait_for_sign_in_return", { returnUrl }],
+      ["stop_sign_in_listener", { returnUrl }],
+    ]);
+  });
 });
 
 describe("companion room correction inputs", () => {

@@ -10,6 +10,7 @@ import {
   isImpliedScope,
   neededByLabelKey,
   roleDisplayName,
+  roleRequiresPassword,
   roleScopesById,
   roleTemplateScopes,
   sameScopes,
@@ -70,6 +71,18 @@ describe("roleDisplayName", () => {
 
   it("falls back to the id of a role that is not listed", () => {
     expect(roleDisplayName("unknown-id", [admin, kids])).toBe("unknown-id");
+  });
+});
+
+describe("roleRequiresPassword", () => {
+  it.each([
+    [UserRole.ADMIN, true],
+    [UserRole.GUEST, true],
+    [UserRole.SERVICE, true],
+    [UserRole.USER, false],
+    ["kids", false],
+  ])("reads the %s role as %s", (roleId, expected) => {
+    expect(roleRequiresPassword(roleId)).toBe(expected);
   });
 });
 

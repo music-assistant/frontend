@@ -70,16 +70,15 @@ import {
   readDeviceSetting,
   subscribeToDeviceSetting,
 } from "@/helpers/device_settings";
-import {
-  createLocalConnectionIdentity,
-  createRemoteConnectionIdentity,
-} from "@/helpers/connection_identity";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
+import { FULL_LOGIN_PARAM } from "@/helpers/login_page";
 import { shouldOpenWelcome } from "@/helpers/onboarding_access";
 import {
   isMediaSessionDisabled,
   resetMediaSession,
 } from "@/helpers/mediaSession";
+import { rememberKnownServer } from "@/helpers/known_servers";
+import { getCurrentConnectionIdentity } from "@/helpers/server_connection";
 import { api, ConnectionState } from "@/plugins/api";
 import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
@@ -220,7 +219,7 @@ const showMainApp = computed(() => {
 
 const interactedHandler = function () {
   webPlayer.setInteracted();
-  window.removeEventListener("click", interactedHandler);
+  window.removeEventListener("click", interactedHandler, { capture: true });
 };
 
 /**
@@ -259,7 +258,15 @@ const handleRemoteAuthenticated = async (credentials: {
       ));
     }
     if (!user) throw new Error("Invalid authentication credentials");
-    if (token) authManager.setToken(token, getCurrentAuthConnectionIdentity());
+    if (token) {
+      authManager.setToken(token, getCurrentConnectionIdentity());
+      if (
+        api.isRemoteConnection.value &&
+        !authManager.isGuestSessionToken(token)
+      ) {
+        rememberKnownServer(remoteConnectionManager.currentRemoteId.value);
+      }
+    }
 
     // Update remote connection manager
     if (
@@ -337,11 +344,13 @@ async function migrateLocalStorageToUserPreferences() {
 const completeInitialization = async (signedInUser?: User) => {
   // Read the onboarding request before anything can return early: the server's
   // setup flow appends ?onboard=true, and dropping it right away keeps a reload
-  // from sending the user back into the wizard.
+  // from sending the user back into the wizard. The request for the complete
+  // login page has served its purpose too.
   const urlParams = new URLSearchParams(window.location.search);
   const onboardRequested = urlParams.get("onboard") === "true";
-  if (onboardRequested) {
+  if (onboardRequested || urlParams.has(FULL_LOGIN_PARAM)) {
     urlParams.delete("onboard");
+    urlParams.delete(FULL_LOGIN_PARAM);
     const cleanUrl =
       window.location.pathname +
       (urlParams.toString() ? "?" + urlParams.toString() : "") +
@@ -397,7 +406,7 @@ const completeInitialization = async (signedInUser?: User) => {
 
   const isGuestAccessSession = authManager.isGuestAccessSession();
   const isDashboardViewer = authManager.isDashboardViewer();
-  const connectionIdentity = getCurrentAuthConnectionIdentity();
+  const connectionIdentity = getCurrentConnectionIdentity();
   if (!isGuestAccessSession && !isDashboardViewer && connectionIdentity) {
     authManager.bindPersistentToken(connectionIdentity);
   }
@@ -577,7 +586,8 @@ onMounted(async () => {
     .matchMedia("(prefers-color-scheme: dark)")
     .addEventListener("change", setTheme);
 
-  window.addEventListener("click", interactedHandler);
+  // captured, as a toast keeps its clicks from reaching the window
+  window.addEventListener("click", interactedHandler, { capture: true });
 
   let recoveringToastId: string | number | undefined;
   watch(recovering, (isRecovering) => {
@@ -622,7 +632,9 @@ onMounted(async () => {
           }
         } else {
           // Normal mode: use token authentication
-          const storedToken = authManager.getToken();
+          const storedToken = authManager.getTokenFor(
+            getCurrentConnectionIdentity(),
+          );
 
           if (storedToken) {
             try {
@@ -702,14 +714,6 @@ function applyLanguagePreference(): Promise<void> {
 function publishAuthenticated(user: User) {
   authManager.setCurrentUser(user);
   api.state.value = ConnectionState.AUTHENTICATED;
-}
-
-function getCurrentAuthConnectionIdentity() {
-  return api.isRemoteConnection.value
-    ? createRemoteConnectionIdentity(
-        remoteConnectionManager.currentRemoteId.value,
-      )
-    : createLocalConnectionIdentity(api.baseUrl);
 }
 </script>
 

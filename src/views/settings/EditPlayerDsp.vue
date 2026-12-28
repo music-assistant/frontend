@@ -251,6 +251,7 @@
               "
               v-model="dsp.filters[selectedStage] as ConvolutionFilter"
               :speakers="speakers"
+              :only-speakers="!!wideLayoutChannels"
             />
             <DSPSpeakerDistance
               v-else-if="
@@ -259,6 +260,7 @@
               "
               v-model="dsp.filters[selectedStage] as SpeakerDistanceFilter"
               :speakers="speakers"
+              :only-speakers="!!wideLayoutChannels"
             />
             <DSPStereoWidth
               v-else-if="
@@ -292,7 +294,13 @@
               <Alert variant="warning" data-testid="dsp-multi-channel-note">
                 <TriangleAlert />
                 <AlertDescription>
-                  {{ $t("settings.dsp.multi_channel_skipped") }}
+                  {{
+                    $t(
+                      wideLayoutChannels
+                        ? "settings.dsp.multi_channel_set_skipped"
+                        : "settings.dsp.multi_channel_skipped",
+                    )
+                  }}
                 </AlertDescription>
               </Alert>
             </div>
@@ -426,6 +434,7 @@ import {
 } from "@/plugins/api/interfaces";
 import {
   layoutSpeakers,
+  multiChannelSpeakers,
   outputChannelLayout,
   type OutputChannelLayout,
 } from "@/helpers/dspChannels";
@@ -484,6 +493,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { useDSPPresets } from "@/composables/useDSPPresets";
+import { useWideLayoutChannels } from "@/composables/settings/players/useWideLayoutChannels";
 import { useDSPApplying } from "@/composables/useDSPApplying";
 import { useSettingsPageBack } from "@/composables/useSettingsPageBack";
 import {
@@ -532,8 +542,18 @@ const { getPresetName, presets: dspPresets } = useDSPPresets();
 const selectedStage = ref<number | null>(null);
 // the layout of the player's stream, after the "Output channel mode" of its outputs
 const outputLayout = ref<OutputChannelLayout>("stereo");
-const multiChannelOutput = computed(() => outputLayout.value !== "stereo");
-const speakers = computed(() => layoutSpeakers(outputLayout.value));
+// a multi-channel player made of speakers has no such setting, its speakers say it
+const wideLayoutChannels = useWideLayoutChannels(
+  () => api.players[props.playerId ?? ""],
+);
+const multiChannelOutput = computed(
+  () => !!wideLayoutChannels.value || outputLayout.value !== "stereo",
+);
+const speakers = computed(() =>
+  wideLayoutChannels.value
+    ? multiChannelSpeakers(wideLayoutChannels.value)
+    : layoutSpeakers(outputLayout.value),
+);
 const showAddFilterDialog = ref(false);
 const showSavePresetDialog = ref(false);
 const newFilterType = ref(DSPFilterType.PARAMETRIC_EQ);

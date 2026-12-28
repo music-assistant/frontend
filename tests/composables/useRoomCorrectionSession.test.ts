@@ -8,10 +8,12 @@ import {
 } from "@/composables/room-correction/useRoomCorrectionSession";
 import { ConnectionLostError, ConnectionState } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
+import { type Player, PlayerType } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { flushPromises } from "@vue/test-utils";
 import { ref, type Ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
 import {
   roomCorrectionResult,
   roomCorrectionSession,
@@ -41,7 +43,10 @@ vi.mock("vue-sonner", () => ({
 }));
 
 const { api } = vi.hoisted(() => ({
-  api: { state: undefined as unknown as Ref<string> },
+  api: {
+    state: undefined as unknown as Ref<string>,
+    players: {} as Record<string, Player>,
+  },
 }));
 
 vi.mock("@/plugins/api", () => ({
@@ -67,6 +72,7 @@ let sendEvent: (updated: RoomCorrectionSession) => void;
 beforeEach(() => {
   vi.clearAllMocks();
   api.state = ref(ConnectionState.INITIALIZED);
+  api.players = {};
   client.cancel.mockResolvedValue(undefined);
   client.discard.mockResolvedValue(undefined);
   client.preview.mockResolvedValue(undefined);
@@ -138,6 +144,25 @@ describe("starting a session", () => {
       "Room correction needs 4 GB of memory",
     );
     expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("words a refusal for the set of speakers it is about", async () => {
+    const text =
+      "Room correction does not play on a player with a center, surround or rear speaker.";
+    api.players["player-1"] = player({ type: PlayerType.MULTI_CHANNEL });
+    const { roomCorrection } = mountSession();
+    const refused = refusal("multi_channel_output");
+    client.start.mockRejectedValue(refused);
+    client.editProfile.mockRejectedValue(refused);
+
+    await roomCorrection.start(SEAT);
+    expect(roomCorrection.refusal.value).toBe(text);
+
+    await roomCorrection.edit("profile-1");
+    expect(roomCorrection.refusal.value).toBe(text);
+
+    await roomCorrection.run(() => Promise.reject(refused));
+    expect(toastError).toHaveBeenCalledWith(text);
   });
 
   it("cancels a session the server started after the wizard closed", async () => {

@@ -331,14 +331,14 @@ onBeforeUnmount(() => {
   line-height: var(--ed-title-line);
   font-weight: 700;
   letter-spacing: -0.4px;
-  color: rgb(var(--v-theme-on-background));
+  color: var(--foreground);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .ed-shelf__subtitle {
   font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   white-space: nowrap;
   margin-left: 1px;
 }
@@ -415,16 +415,11 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: rgb(var(--v-theme-on-background));
-  background: rgb(var(--v-theme-panel));
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-.ed-shelf__nav:hover {
-  background: rgb(var(--v-theme-surface));
+  transition: transform 0.15s ease;
 }
 .ed-shelf__nav:active {
   transform: translateY(-50%) scale(0.94);

@@ -24,7 +24,7 @@
           {{ line }}
         </AlertDescription>
         <ButtonGroup
-          v-if="session?.variant && preview !== 'unknown'"
+          v-if="session?.variant && preview !== 'unknown' && !unavailableReason"
           class="mt-2"
           :aria-label="$t('room_correction.result.listen.switch')"
         >
@@ -45,6 +45,7 @@
       <Button
         size="sm"
         class="shrink-0 max-sm:order-1 max-sm:w-full"
+        :disabled="!!unavailableReason"
         @click="back"
       >
         {{ $t("room_correction.minimized.back") }}
@@ -82,6 +83,8 @@ import {
   minimizedSession as session,
   setMinimizedCorrection,
 } from "@/composables/room-correction/useMinimizedSession";
+import { useRoomCorrectionProfiles } from "@/composables/room-correction/useRoomCorrectionProfiles";
+import { errorMessage } from "@/helpers/room_correction";
 import { api } from "@/plugins/api";
 import { PlaybackState } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -110,7 +113,19 @@ const correctionOn = computed(() => {
   if (preview.value === null || preview.value === "unknown") return null;
   return preview.value !== "off";
 });
+// why the player cannot play a correction as it is set up now, which leaves nothing to compare
+const { setting } = useRoomCorrectionProfiles(
+  () => session.value?.playerId ?? null,
+);
+const unavailableReason = computed(
+  () => setting.value?.unavailable_reason ?? null,
+);
 const line = computed(() => {
+  if (unavailableReason.value) {
+    return errorMessage(unavailableReason.value, {
+      player_id: session.value?.playerId,
+    });
+  }
   // the server starts the comparison itself once music plays
   if (player.value?.playback_state !== PlaybackState.PLAYING) {
     return $t("room_correction.minimized.not_playing", [playerName.value]);

@@ -63,6 +63,18 @@
               </template>
             </form.Field>
 
+            <form.Field v-if="!isSystemAccount" name="email">
+              <template #default="{ field }">
+                <FormTextField
+                  :field="field"
+                  :label="$t('auth.email')"
+                  type="email"
+                  autocomplete="off"
+                  :description="$t('optional')"
+                />
+              </template>
+            </form.Field>
+
             <form.Field name="avatarUrl">
               <template #default="{ field }">
                 <FormTextField
@@ -73,20 +85,28 @@
               </template>
             </form.Field>
 
-            <form.Field v-if="!isSystemAccount" name="password">
+            <FieldDescription v-if="isCurrentUser">
+              {{ $t("auth.own_password_hint") }}
+            </FieldDescription>
+
+            <form.Field v-if="canSetPassword" name="password">
               <template #default="{ field }">
                 <FormTextField
                   :field="field"
                   :label="$t('auth.new_password')"
                   type="password"
                   autocomplete="new-password"
-                  :description="$t('auth.password_optional_hint')"
+                  :description="
+                    user && !userHasPassword(user)
+                      ? $t('optional')
+                      : $t('auth.password_optional_hint')
+                  "
                 />
               </template>
             </form.Field>
 
             <form.Field
-              v-if="!isSystemAccount && passwordValue"
+              v-if="canSetPassword && passwordValue"
               name="confirmPassword"
             >
               <template #default="{ field }">
@@ -119,6 +139,20 @@
             </form.Field>
           </FieldGroup>
         </form>
+        <FieldSet
+          v-if="user && !isSystemAccount"
+          class="mt-7 gap-3 pb-1"
+          data-testid="user-linked-sign-ins"
+        >
+          <FieldLegend variant="label" class="mb-1.5">
+            {{ $t("auth.linked_sign_ins.title") }}
+          </FieldLegend>
+          <LinkedSignInList
+            :key="user.user_id"
+            :user="user"
+            @unlinked="emit('updated')"
+          />
+        </FieldSet>
       </div>
       <DialogFooter class="px-6 pb-6 pt-4 border-t shrink-0">
         <Button variant="outline" @click="handleClose">
@@ -140,6 +174,7 @@ import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 
 import FormTextField from "@/components/forms/FormTextField.vue";
+import LinkedSignInList from "@/components/profile/LinkedSignInList.vue";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -153,6 +188,8 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "@/components/ui/field";
 import {
   Select,
@@ -162,7 +199,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { assignableRoles, roleDisplayName } from "@/helpers/roles";
-import { isSystemUser } from "@/helpers/users";
+import { isSystemUser, userHasPassword } from "@/helpers/users";
 import { editUserSchema } from "@/lib/forms/profile";
 import { api, ApiCommandError } from "@/plugins/api";
 import type { User } from "@/plugins/api/interfaces";
@@ -241,10 +278,16 @@ const isSystemAccount = computed(() => {
   return isSystemUser(props.user);
 });
 
+// the own password takes the current one, which the profile asks for
+const canSetPassword = computed(
+  () => !isSystemAccount.value && !isCurrentUser.value,
+);
+
 const form = useForm({
   defaultValues: {
     username: props.user?.username || "",
     displayName: props.user?.display_name || "",
+    email: props.user?.email || "",
     avatarUrl: props.user?.avatar_url || "",
     role: props.user?.role || UserRole.USER,
     password: "",
@@ -263,6 +306,7 @@ const form = useForm({
       const updates: {
         username?: string;
         displayName?: string;
+        email?: string;
         avatarUrl?: string;
         role?: string;
         password?: string;
@@ -274,6 +318,10 @@ const form = useForm({
       }
       if (value.displayName !== (props.user.display_name || "")) {
         updates.displayName = value.displayName;
+      }
+      // an empty address clears it
+      if (value.email.trim() !== (props.user.email || "")) {
+        updates.email = value.email.trim();
       }
       if (value.avatarUrl !== (props.user.avatar_url || "")) {
         updates.avatarUrl = value.avatarUrl;
@@ -317,6 +365,7 @@ const resetForm = () => {
   if (props.user) {
     form.setFieldValue("username", props.user.username);
     form.setFieldValue("displayName", props.user.display_name || "");
+    form.setFieldValue("email", props.user.email || "");
     form.setFieldValue("avatarUrl", props.user.avatar_url || "");
     form.setFieldValue("role", props.user.role);
     form.setFieldValue("password", "");

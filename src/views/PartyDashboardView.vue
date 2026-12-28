@@ -350,6 +350,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
 import { usePartyConfig } from "@/composables/usePartyConfig";
+import { isDark } from "@/composables/useThemePreference";
 import { useVisualizer } from "@/composables/visualizer/useVisualizer";
 import {
   ImageColorPalette,
@@ -379,7 +380,6 @@ import {
   WifiIcon,
   WifiOff,
 } from "@lucide/vue";
-import { useColorMode } from "@vueuse/core";
 import Color from "color";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -450,8 +450,6 @@ const toggleGuestAccess = async () => {
 const requestBadgeColor = ref("");
 const boostBadgeColor = ref("");
 const isFullscreen = computed(() => store.frameless);
-const colorMode = useColorMode();
-const isDark = computed(() => colorMode.value === "dark");
 const darkBackground = computed(
   () => useAlbumArtBackground.value && !!albumArtUrl.value,
 );
@@ -467,7 +465,7 @@ const useLightChrome = computed(
   () => darkBackground.value || gradientNeedsLightText.value,
 );
 const chromeTextColor = computed(() =>
-  useLightChrome.value ? "#FFFFFF" : "rgba(var(--v-theme-on-surface), 0.9)",
+  useLightChrome.value ? "#FFFFFF" : "rgba(var(--foreground-rgb), 0.9)",
 );
 const maLogoSrc = computed(() =>
   useLightChrome.value ? logoSrc : logoDarkSrc,
@@ -1122,12 +1120,12 @@ watch(
   font-size: 2rem;
   font-weight: 600;
   margin-bottom: 1rem;
-  color: rgba(var(--v-theme-on-surface), 0.9);
+  color: rgba(var(--foreground-rgb), 0.9);
 }
 
 .empty-message {
   font-size: 1.25rem;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--foreground-rgb), 0.7);
   max-width: 500px;
 }
 
@@ -1251,12 +1249,12 @@ watch(
 .access-error-title {
   font-size: 1.5rem;
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.9);
+  color: rgba(var(--foreground-rgb), 0.9);
 }
 
 .access-error-message {
   font-size: 1rem;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--foreground-rgb), 0.7);
   max-width: 400px;
 }
 

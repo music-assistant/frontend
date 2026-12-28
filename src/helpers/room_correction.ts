@@ -6,7 +6,9 @@ import type {
   RoomCorrectionSound,
   RoomCorrectionState,
 } from "@/composables/room-correction/types";
+import api from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
+import { PlayerType } from "@/plugins/api/interfaces";
 import { $t, i18n } from "@/plugins/i18n";
 import { formatNumber } from "./audioProcessing";
 
@@ -34,14 +36,22 @@ export function textOr(
   return $t(hasText(key) ? key : fallback, values);
 }
 
+/**
+ * Text for a room correction error code.
+ *
+ * @param code The code; one without a text gets a general one.
+ * @param about The session or the player the error is about.
+ */
 export function errorMessage(
   code: string | null,
-  session?: Pick<RoomCorrectionSession, "profile_id"> | null,
+  about?: Partial<
+    Pick<RoomCorrectionSession, "player_id" | "profile_id">
+  > | null,
 ): string {
-  const key = `room_correction.errors.${code}`;
+  const key = errorKey(code, about?.player_id);
   // an adjust session measures nothing, so some errors read differently for it
   const adjustKey = `${key}_adjust`;
-  if (session?.profile_id && i18n.global.te(adjustKey, "en")) {
+  if (about?.profile_id && i18n.global.te(adjustKey, "en")) {
     return $t(adjustKey);
   }
   return textOr(key, "room_correction.errors.unknown");
@@ -62,11 +72,11 @@ export async function unlessGone(ending: Promise<unknown>) {
   }
 }
 
-/** Text for a failed room correction command: this client's for a code it knows, else the server's. */
-export function commandErrorMessage(err: unknown): string {
+/** Text for a failed room correction command of a player: this client's for a code it knows, else the server's. */
+export function commandErrorMessage(err: unknown, playerId?: string): string {
   if (!(err instanceof ApiCommandError)) return errorMessage(null);
   const code = commandErrorCode(err);
-  const key = `room_correction.errors.${code}`;
+  const key = errorKey(code, playerId);
   return code && hasText(key) ? $t(key) : err.message;
 }
 
@@ -163,4 +173,15 @@ export function formatMeasuredAt(epochSeconds: number): string {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+/** The key of the text of an error code, for the player it is about. */
+function errorKey(code: string | null | undefined, playerId?: string): string {
+  const key = `room_correction.errors.${code}`;
+  // a set made of speakers has no output channels to set back to stereo
+  return code === "multi_channel_output" &&
+    playerId &&
+    api.players[playerId]?.type === PlayerType.MULTI_CHANNEL
+    ? `${key}_set`
+    : key;
 }

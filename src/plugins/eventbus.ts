@@ -1,7 +1,10 @@
 // Global, simple eventbus
 
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
-import type { MultiChannelLayouts } from "@/helpers/multi_channel";
+import type {
+  MultiChannelLayouts,
+  SpeakerPosition,
+} from "@/helpers/multi_channel";
 import mitt, { Emitter } from "mitt";
 import {
   ConfigValueType,
@@ -146,13 +149,15 @@ export type AddGroupDialogEvent = {
   onCreated?: (playerId: string) => void;
 };
 
-export type MultiChannelSubwooferDialogEvent = {
-  // the multi-channel player the subwoofer joins
+export type MultiChannelAddDialogEvent = {
+  // the position of the multi-channel player to pick speakers for
+  position: SpeakerPosition;
+  // the multi-channel player the speakers join
   playerId: string;
   playerName: string;
   // the instance id of the provider that combines its speakers
   provider: string;
-  // called once the subwoofer joined
+  // called once the speakers joined
   onAdded?: () => void;
 };
 
@@ -213,7 +218,7 @@ export type Events = {
   playerRenameDialog: PlayerRenameDialogEvent;
   playerMergeDialog: PlayerMergeDialogEvent;
   multiChannelPlayerDialog: MultiChannelPlayerDialogEvent;
-  multiChannelSubwooferDialog: MultiChannelSubwooferDialogEvent;
+  multiChannelAddDialog: MultiChannelAddDialogEvent;
   addGroupDialog: AddGroupDialogEvent;
   setupFlowDialog: SetupFlowDialogEvent;
   editItemDialog: Radio | Track | Playlist;

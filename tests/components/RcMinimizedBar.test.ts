@@ -5,7 +5,7 @@ import {
   restoreSession,
 } from "@/composables/room-correction/useMinimizedSession";
 import { api } from "@/plugins/api";
-import { PlaybackState } from "@/plugins/api/interfaces";
+import { PlaybackState, PlayerType } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
 import {
   enableAutoUnmount,
@@ -22,7 +22,14 @@ import {
 } from "../fixtures/roomCorrection";
 
 const { client } = vi.hoisted(() => ({
-  client: { subscribe: vi.fn(() => () => {}), preview: vi.fn() },
+  client: {
+    subscribe: vi.fn(() => () => {}),
+    subscribeProfiles: vi.fn(() => () => {}),
+    subscribeRoomCorrection: vi.fn(() => () => {}),
+    listProfiles: vi.fn(),
+    getRoomCorrection: vi.fn(),
+    preview: vi.fn(),
+  },
 }));
 
 vi.mock("@/composables/room-correction/serverClient", () => ({
@@ -41,6 +48,8 @@ const COMPARING = roomCorrectionSession({
 
 beforeEach(() => {
   client.preview.mockReset().mockResolvedValue(undefined);
+  client.listProfiles.mockReset().mockResolvedValue([]);
+  client.getRoomCorrection.mockReset().mockResolvedValue(setting(null));
   setPlayer(PlaybackState.PLAYING);
 });
 
@@ -49,11 +58,24 @@ afterEach(() => {
   delete api.players["player-1"];
 });
 
-function setPlayer(playback_state: PlaybackState) {
+function setting(unavailable_reason: "multi_channel_output" | null) {
+  return {
+    player_id: "player-1",
+    enabled: true,
+    profile_id: "profile-1",
+    unavailable_reason,
+  };
+}
+
+function setPlayer(
+  playback_state: PlaybackState,
+  type: PlayerType = PlayerType.PLAYER,
+) {
   api.players["player-1"] = player({
     player_id: "player-1",
     name: "Living room",
     playback_state,
+    type,
   });
 }
 
@@ -93,6 +115,35 @@ describe("RcMinimizedBar", () => {
 
     expect(client.preview).toHaveBeenCalledWith("session-7", "off");
     expect(button(wrapper, "Off").attributes("aria-pressed")).toBe("true");
+  });
+
+  it("offers no comparison and no way back while the player cannot play a correction", async () => {
+    client.getRoomCorrection.mockResolvedValue(setting("multi_channel_output"));
+    minimizeSession(COMPARING);
+    const { router, wrapper } = await mountBar();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(
+      "Room correction does not play while this speaker's output is 5.1 or 7.1.",
+    );
+    expect(button(wrapper, "On")).toBeUndefined();
+    const back = button(wrapper, "Back to room correction");
+    expect(back.attributes("disabled")).toBeDefined();
+    await back.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).not.toBe("adjustplayersound");
+  });
+
+  it("says why a set of speakers plays no correction", async () => {
+    setPlayer(PlaybackState.PLAYING, PlayerType.MULTI_CHANNEL);
+    client.getRoomCorrection.mockResolvedValue(setting("multi_channel_output"));
+    minimizeSession(COMPARING);
+    const { wrapper } = await mountBar();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(
+      "Room correction does not play on a player with a center, surround or rear speaker.",
+    );
   });
 
   it("asks for music while the speaker plays nothing", async () => {
