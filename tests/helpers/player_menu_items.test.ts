@@ -318,6 +318,7 @@ describe("getPlayerMenuItems settings shortcuts", () => {
     expect(subItems.map((item) => item.label)).toEqual([
       "settings.queue_settings",
       "settings.player_settings",
+      "room_correction.title",
       "settings.category.dsp",
     ]);
     for (const subItem of subItems) subItem.action?.();
@@ -325,6 +326,7 @@ describe("getPlayerMenuItems settings shortcuts", () => {
     expect(routerPush.mock.calls.flat()).toEqual([
       "/settings/editqueue/kitchen",
       "/settings/editplayer/kitchen",
+      "/settings/editplayer/kitchen/room-correction",
       "/settings/editplayer/kitchen/dsp",
     ]);
     expect(storeMock.showFullscreenPlayer).toBe(false);
@@ -363,7 +365,11 @@ describe("getPlayerMenuItems settings shortcuts", () => {
 
     expect(
       openSettingsItem(menuItems)?.subItems?.map((item) => item.label),
-    ).toEqual(["settings.player_settings", "settings.category.dsp"]);
+    ).toEqual([
+      "settings.player_settings",
+      "room_correction.title",
+      "settings.category.dsp",
+    ]);
   });
 
   it("keeps the settings out of a member's menu", () => {

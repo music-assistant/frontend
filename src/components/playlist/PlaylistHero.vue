@@ -63,7 +63,7 @@
         :icon="Shuffle"
         :label="$t('shuffle')"
         :disabled="!store.activePlayer"
-        @click="api.playMedia(item, undefined, { shuffle: true })"
+        @click="playMedia(item, undefined, { shuffle: true })"
       />
       <DetailHeroButton
         v-if="radioRelevant(item)"
@@ -100,10 +100,10 @@ import DetailHeroPlayButton from "@/components/details/DetailHeroPlayButton.vue"
 import DetailHeroSourceBadge from "@/components/details/DetailHeroSourceBadge.vue";
 import PlaylistAccessSummary from "@/components/PlaylistAccessSummary.vue";
 import { Button } from "@/components/ui/button";
+import { playMedia } from "@/helpers/play_media";
 import { isMusicAssistantPlaylist } from "@/helpers/playlist_access";
 import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
 import { formatTotalDuration } from "@/helpers/duration";
-import { api } from "@/plugins/api";
 import type {
   Playlist,
   SortDirection,

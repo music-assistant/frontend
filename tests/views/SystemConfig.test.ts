@@ -1,18 +1,23 @@
 import SettingsTiles, {
   type SettingsTile,
 } from "@/components/settings/SettingsTiles.vue";
-import { Scope, type CoreConfig } from "@/plugins/api/interfaces";
+import {
+  type CoreConfig,
+  type ProviderManifest,
+  ProviderType,
+  Scope,
+} from "@/plugins/api/interfaces";
 import SystemConfig from "@/views/settings/SystemConfig.vue";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { providerConfig } from "../fixtures/providerConfig";
+import { providerManifest } from "../fixtures/providerManifest";
 
 const { apiMock, hasScope } = vi.hoisted(() => ({
   apiMock: {
     getCoreConfigs: vi.fn(),
-    providerManifests: {
-      radio_tuner: { name: "Radio tuner", description: "Tunes the radio" },
-      metrics: { name: "Metrics", description: "Counts things" },
-    } as Record<string, { name: string; description: string }>,
+    getProviderConfigs: vi.fn(),
+    providerManifests: {} as Record<string, ProviderManifest>,
   },
   hasScope: vi.fn<(scope: Scope) => boolean>(),
 }));
@@ -38,6 +43,34 @@ const KNOWN_MODULES = [
   "webserver",
 ];
 
+const MODULE_MANIFESTS = {
+  radio_tuner: providerManifest({
+    domain: "radio_tuner",
+    type: "core" as ProviderType,
+    name: "Radio tuner",
+    description: "Tunes the radio",
+  }),
+  metrics: providerManifest({
+    domain: "metrics",
+    type: "core" as ProviderType,
+    name: "Metrics",
+    description: "Counts things",
+  }),
+};
+
+const OIDC = providerManifest({
+  domain: "oidc",
+  type: ProviderType.AUTH,
+  multi_instance: true,
+});
+
+const HASS_AUTH = providerManifest({
+  domain: "hass_auth",
+  type: ProviderType.AUTH,
+  builtin: true,
+  depends_on: "hass",
+});
+
 const RouterLinkStub = {
   props: ["to"],
   template: '<a :href="JSON.stringify(to)"><slot /></a>',
@@ -47,6 +80,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   hasScope.mockReturnValue(true);
   apiMock.getCoreConfigs.mockResolvedValue(KNOWN_MODULES.map(coreConfig));
+  apiMock.getProviderConfigs.mockResolvedValue([]);
+  apiMock.providerManifests = { ...MODULE_MANIFESTS, oidc: OIDC };
 });
 
 describe("SystemConfig", () => {
@@ -78,19 +113,21 @@ describe("SystemConfig", () => {
       ["network", "blue"],
       ["storage", "orange"],
       ["home_assistant", "cyan"],
+      ["sign_in_methods", "indigo"],
       ["background_tasks", "green"],
       ["diagnostics", "red"],
       ["core_radio_tuner", "grey-darken-1"],
     ]);
   });
 
-  it("leads to the network, the storage, Home Assistant, the background tasks and the diagnostics", async () => {
+  it("leads to the network, the storage, Home Assistant, the sign-in methods, the background tasks and the diagnostics", async () => {
     const wrapper = await mountPage();
 
     expect(rowKeys(wrapper)).toEqual([
       "network",
       "storage",
       "home_assistant",
+      "sign_in_methods",
       "background_tasks",
       "diagnostics",
     ]);
@@ -98,6 +135,9 @@ describe("SystemConfig", () => {
     expect(linkOf(wrapper, "storage")).toEqual({ name: "storagesettings" });
     expect(linkOf(wrapper, "home_assistant")).toEqual({
       name: "homeassistantsettings",
+    });
+    expect(linkOf(wrapper, "sign_in_methods")).toEqual({
+      name: "authproviders",
     });
     expect(linkOf(wrapper, "background_tasks")).toEqual({
       name: "backgroundtasks",
@@ -126,6 +166,7 @@ describe("SystemConfig", () => {
       "network",
       "storage",
       "home_assistant",
+      "sign_in_methods",
       "background_tasks",
       "diagnostics",
       "core_metrics",
@@ -142,7 +183,10 @@ describe("SystemConfig", () => {
 
   it.each([
     [Scope.CONFIG_CORE_WRITE, ["network"]],
-    [Scope.CONFIG_PROVIDERS_WRITE, ["storage", "home_assistant"]],
+    [
+      Scope.CONFIG_PROVIDERS_WRITE,
+      ["storage", "home_assistant", "sign_in_methods"],
+    ],
     [Scope.SYSTEM_READ, ["background_tasks"]],
     [Scope.SYSTEM_MANAGE, ["diagnostics"]],
   ])(
@@ -152,10 +196,52 @@ describe("SystemConfig", () => {
 
       const wrapper = await mountPage();
 
-      expect(rowKeys(wrapper)).toHaveLength(5 - keys.length);
+      expect(rowKeys(wrapper)).toHaveLength(6 - keys.length);
       for (const key of keys) expect(rowKeys(wrapper)).not.toContain(key);
     },
   );
+
+  describe("the tile of the sign-in methods", () => {
+    const hassAuth = providerConfig({
+      domain: "hass_auth",
+      instance_id: "hass_auth",
+      type: ProviderType.AUTH,
+    });
+    const hass = providerConfig({
+      domain: "hass",
+      instance_id: "hass",
+      type: ProviderType.PLUGIN,
+    });
+
+    it("is left out on a server that knows none", async () => {
+      apiMock.providerManifests = { ...MODULE_MANIFESTS };
+
+      expect(rowKeys(await mountPage())).not.toContain("sign_in_methods");
+    });
+
+    it("is left out while the only one is not listed", async () => {
+      apiMock.providerManifests = { hass_auth: HASS_AUTH };
+      apiMock.getProviderConfigs.mockResolvedValue([hassAuth]);
+
+      expect(rowKeys(await mountPage())).not.toContain("sign_in_methods");
+    });
+
+    it("shows once one that ships with the server is listed", async () => {
+      apiMock.providerManifests = { hass_auth: HASS_AUTH };
+      apiMock.getProviderConfigs.mockResolvedValue([hassAuth, hass]);
+
+      expect(rowKeys(await mountPage())).toContain("sign_in_methods");
+    });
+
+    it("shows while one can be added, even when the providers do not load", async () => {
+      apiMock.getProviderConfigs.mockRejectedValue(new Error("offline"));
+
+      const keys = rowKeys(await mountPage());
+
+      expect(keys).toContain("sign_in_methods");
+      expect(keys).toContain("storage");
+    });
+  });
 });
 
 async function mountPage() {

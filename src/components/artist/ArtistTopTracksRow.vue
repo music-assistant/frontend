@@ -297,7 +297,7 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
   flex: none;
   font-size: 13px;
   font-weight: 500;
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -328,10 +328,10 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
   min-width: 0;
 }
 .artist-top-tracks__track:hover {
-  background: rgba(var(--v-theme-on-surface), 0.05);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 .artist-top-tracks__track--playing {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 .artist-top-tracks__art {
   width: 40px;
@@ -354,15 +354,15 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
   text-overflow: ellipsis;
 }
 .artist-top-tracks__track--playing .artist-top-tracks__name {
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
 }
 .artist-top-tracks__version {
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 .artist-top-tracks__album {
   display: block;
   font-size: 12px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -372,7 +372,7 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
 }
 .artist-top-tracks__duration {
   font-size: 12px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   font-variant-numeric: tabular-nums;
   flex: none;
 }
@@ -384,7 +384,7 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
   justify-content: center;
   border: 0;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   cursor: pointer;
 }
 .artist-top-tracks__skeleton-text {
@@ -396,7 +396,7 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
   align-self: center;
   padding: 8px;
   font-size: 14px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 
 @media (max-width: 768px) {
@@ -414,7 +414,8 @@ function releaseYear(album?: Album | ItemMapping | null): number | undefined {
   .artist-top-tracks__track {
     padding: 0;
     border-radius: 0;
-    border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--foreground) 8%, transparent);
   }
 }
 </style>

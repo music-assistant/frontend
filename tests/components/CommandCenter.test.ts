@@ -2,9 +2,12 @@ import CommandCenter from "@/components/CommandCenter.vue";
 import { Command } from "@/components/ui/command";
 import { useCommandCenter } from "@/composables/useCommandCenter";
 import type { SearchTarget } from "@/composables/useProgressiveSearch";
+import { ApiCommandError } from "@/plugins/api/errors";
 import {
   ArtistType,
   MediaType,
+  type AISearchInfo,
+  type AISearchSuggestion,
   type Player,
   type PlayerSource,
 } from "@/plugins/api/interfaces";
@@ -36,6 +39,9 @@ const state = vi.hoisted(() => ({
   playBtnSpy: vi.fn(),
   menuBtnSpy: vi.fn(),
   loading: { value: false },
+  aiInfoSpy: vi.fn(),
+  aiSuggestionsSpy: vi.fn(),
+  isPartyGuest: false,
   storeMock: {
     isTouchscreen: false,
     dialogActive: false,
@@ -49,7 +55,12 @@ vi.mock("@/plugins/store", () => ({
 }));
 
 vi.mock("@/plugins/i18n", () => ({
-  $t: (key: string) => key,
+  $t: (key: string, values?: unknown[]) =>
+    values ? `${key}(${values.join(", ")})` : key,
+}));
+
+vi.mock("@/plugins/auth", () => ({
+  authManager: { isPartyGuest: () => state.isPartyGuest },
 }));
 
 vi.mock("@/plugins/router", () => ({ default: { push: vi.fn() } }));
@@ -63,7 +74,12 @@ vi.mock("vue-router", async () => {
 });
 
 vi.mock("@/plugins/api", () => {
-  const apiMock = { players: {}, providers: state.providers };
+  const apiMock = {
+    players: {},
+    providers: state.providers,
+    getAISearchInfo: state.aiInfoSpy,
+    getAISearchSuggestions: state.aiSuggestionsSpy,
+  };
   return { api: apiMock, default: apiMock };
 });
 
@@ -229,6 +245,18 @@ const FILES_TARGET: SearchTarget = {
   iconDomain: "filesystem_local",
 };
 
+// the filter chips as they always show
+const FILTERS = [
+  "tracks",
+  "artists",
+  "albums",
+  "playlists",
+  "radios",
+  "podcasts",
+  "audiobooks",
+  "searchtype_all",
+];
+
 function makePlayer(id: string, name: string): Player {
   return {
     player_id: id,
@@ -341,11 +369,30 @@ function mountPalette(attachTo?: Element) {
   });
 }
 
+/** The palette on the page with the real listbox, for focus and the enter key. */
+function mountWithRealList() {
+  return mount(CommandCenter, {
+    attachTo: document.body,
+    global: {
+      directives: { hold: {} },
+      stubs: {
+        CommandCenterShell: {
+          components: { Command },
+          props: ["open"],
+          template: '<Command v-if="open"><slot /></Command>',
+        },
+        MediaItemThumb: IconStub,
+        PlayerIcon: IconStub,
+        ProviderIcon: IconStub,
+        Spinner: IconStub,
+      },
+    },
+  });
+}
+
 /** Submit the current query the way the search button does. */
 async function submitSearch(wrapper: ReturnType<typeof mountPalette>) {
-  // the button is hidden while scoped to pages, where results filter live
-  const button = wrapper.find('button[aria-label="search"]');
-  if (button.exists()) await button.trigger("click");
+  await wrapper.get('button[aria-label="search"]').trigger("click");
   await flushPromises();
 }
 
@@ -357,14 +404,31 @@ async function typeQuery(
   await submitSearch(wrapper);
 }
 
-/** The chip that narrows the palette to the app's own pages. */
-function pagesChip(wrapper: ReturnType<typeof mountPalette>) {
-  return wrapper
-    .findAll("button.command-center-chip")
-    .find((chip) => chip.text() === "pages")!;
+function filterChips(wrapper: ReturnType<typeof mountPalette>) {
+  return wrapper.findAll("button.command-center-chip");
 }
 
-/** The button at the end of the field that opens the sources menu. */
+function chipTexts(wrapper: ReturnType<typeof mountPalette>) {
+  return filterChips(wrapper).map((chip) => chip.text());
+}
+
+function activeChips(wrapper: ReturnType<typeof mountPalette>) {
+  return filterChips(wrapper)
+    .filter((chip) => chip.attributes("aria-pressed") === "true")
+    .map((chip) => chip.text());
+}
+
+async function chooseFilter(
+  wrapper: ReturnType<typeof mountPalette>,
+  text: string,
+) {
+  const chip = filterChips(wrapper).find((item) => item.text() === text);
+  expect(chip, `filter chip "${text}"`).toBeDefined();
+  await chip!.trigger("click");
+  await flushPromises();
+}
+
+/** The button at the end of the filter row that opens the sources menu. */
 function sourcesTrigger(wrapper: ReturnType<typeof mountPalette>) {
   return wrapper.find('button[aria-label^="search_sources"]');
 }
@@ -428,12 +492,16 @@ beforeEach(() => {
   state.storeMock.activePlayerId = undefined;
   state.storeMock.mobileLayout = false;
   state.storeMock.isTouchscreen = false;
+  state.isPartyGuest = false;
   vi.clearAllMocks();
+  state.aiInfoSpy.mockResolvedValue(null);
+  state.aiSuggestionsSpy.mockResolvedValue([]);
 });
 
 afterEach(() => {
   useCommandCenter().close();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("CommandCenter", () => {
@@ -506,7 +574,7 @@ describe("CommandCenter", () => {
       makeTrack(`t${i}`, `Track ${i}`),
     );
     const wrapper = mountPalette();
-    useCommandCenter().open();
+    useCommandCenter().open({ mediaTypes: [] });
     await flushPromises();
 
     await typeQuery(wrapper, "track");
@@ -530,7 +598,7 @@ describe("CommandCenter", () => {
       makeTrack(`t${i}`, `Track ${i}`),
     );
     const wrapper = mountPalette();
-    useCommandCenter().open();
+    useCommandCenter().open({ mediaTypes: [] });
     await flushPromises();
 
     await typeQuery(wrapper, "track");
@@ -776,27 +844,250 @@ describe("CommandCenter", () => {
       },
     ];
     const wrapper = mountPalette();
-    useCommandCenter().open();
+    useCommandCenter().open({ mediaTypes: [] });
     await flushPromises();
 
     await typeQuery(wrapper, "queen");
     expect(wrapper.text()).toContain("Bohemian Rhapsody");
     expect(wrapper.text()).toContain("Queen");
 
-    const artistChip = wrapper
-      .findAll("button.command-center-chip")
-      .find((chip) => chip.text() === "artists");
-    expect(artistChip).toBeDefined();
-    await artistChip!.trigger("click");
+    await chooseFilter(wrapper, "artists");
 
-    // only the chosen type remains; pages/players are media-irrelevant now
+    // only the chosen type remains
     expect(groupHeadings(wrapper)).toEqual(["artists"]);
     expect(wrapper.text()).toContain("Queen");
     expect(wrapper.text()).not.toContain("Bohemian Rhapsody");
 
-    // clicking the active chip again restores the full view
-    await artistChip!.trigger("click");
+    await chooseFilter(wrapper, "searchtype_all");
     expect(wrapper.text()).toContain("Bohemian Rhapsody");
+
+    wrapper.unmount();
+  });
+
+  it("starts on tracks and offers all types last", async () => {
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+
+    expect(chipTexts(wrapper)).toEqual(FILTERS);
+    expect(activeChips(wrapper)).toEqual(["tracks"]);
+
+    wrapper.unmount();
+  });
+
+  it.each([
+    [{}, "searchtype_all"],
+    [{ query: "queen" }, "searchtype_all"],
+    [{ mediaTypes: [] }, "searchtype_all"],
+    [{ mediaTypes: [MediaType.RADIO] }, "radios"],
+  ])("opens with %j on %s and reopens there", async (options, filter) => {
+    const wrapper = mountPalette();
+    useCommandCenter().open(options);
+    await flushPromises();
+    expect(activeChips(wrapper)).toEqual([filter]);
+
+    useCommandCenter().close();
+    await flushPromises();
+    useCommandCenter().open();
+    await flushPromises();
+    expect(activeChips(wrapper)).toEqual([filter]);
+
+    wrapper.unmount();
+  });
+
+  it("marks the chosen filter and changes nothing when it is pressed again", async () => {
+    state.providers.audiobookshelf = {
+      supported_artist_types: [ArtistType.AUTHOR, ArtistType.NARRATOR],
+    };
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+    await typeQuery(wrapper, "queen");
+
+    for (const filter of [...FILTERS, "audiobooks", "authors", "narrators"]) {
+      await chooseFilter(wrapper, filter);
+      expect(activeChips(wrapper)).toEqual([filter]);
+
+      state.rerunSpy.mockClear();
+      await chooseFilter(wrapper, filter);
+      expect(activeChips(wrapper)).toEqual([filter]);
+      expect(state.rerunSpy).not.toHaveBeenCalled();
+    }
+
+    wrapper.unmount();
+  });
+
+  it("brings the chosen filter into view, also on open", async () => {
+    // jsdom has no layout: a row of 300px with chips of 100px next to each other
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return [...this.parentElement!.children].indexOf(this) * 100;
+      },
+    );
+    const wrapper = mountPalette();
+    const scrollLeft = () =>
+      filterChips(wrapper)[0].element.parentElement!.scrollLeft;
+
+    // opened with a term only, so on the last filter
+    useCommandCenter().open({ query: "abba" });
+    await flushPromises();
+    expect(activeChips(wrapper)).toEqual(["searchtype_all"]);
+    expect(scrollLeft()).toBe(FILTERS.indexOf("searchtype_all") * 100 - 100);
+
+    await chooseFilter(wrapper, "playlists");
+    const playlistsInView = FILTERS.indexOf("playlists") * 100 - 100;
+    expect(scrollLeft()).toBe(playlistsInView);
+
+    // a reopened window starts with a new row
+    useCommandCenter().close();
+    await flushPromises();
+    useCommandCenter().open();
+    await flushPromises();
+    expect(activeChips(wrapper)).toEqual(["playlists"]);
+    expect(scrollLeft()).toBe(playlistsInView);
+
+    wrapper.unmount();
+  });
+
+  it("changes the filter with the keyboard", async () => {
+    state.resultsByType[MediaType.ARTIST] = [
+      { ...makeTrack("a1", "ABBA"), media_type: MediaType.ARTIST },
+    ];
+    const wrapper = mountWithRealList();
+    useCommandCenter().open();
+    await flushPromises();
+    // vue ignores an event in the same instant its handler was attached
+    vi.advanceTimersByTime(1);
+    await wrapper.get('[data-slot="command-input"]').setValue("abba");
+    await submitSearch(wrapper);
+    const row = wrapper.get<HTMLElement>('[role="group"][aria-label]');
+    const focused = () => document.activeElement?.textContent?.trim();
+    const pressKey = async (key: string) => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+      await flushPromises();
+    };
+
+    // the tab key stops at the row, which hands the focus to the chosen filter
+    expect(row.element.tabIndex).toBe(0);
+    row.element.focus();
+    expect(focused()).toBe("tracks");
+
+    // the arrow keys only move, so passing a filter does not search
+    await pressKey("ArrowRight");
+    await pressKey("ArrowRight");
+    await pressKey("ArrowLeft");
+    expect(focused()).toBe("artists");
+    expect(activeChips(wrapper)).toEqual(["tracks"]);
+
+    // the browser turns enter and space on a button into a click
+    (document.activeElement as HTMLElement).click();
+    await flushPromises();
+    expect(activeChips(wrapper)).toEqual(["artists"]);
+    expect(focused()).toBe("artists");
+    expect(wrapper.text()).toContain("ABBA");
+
+    // back in the row it starts from the chosen filter again
+    wrapper.get<HTMLElement>('[data-slot="command-input"]').element.focus();
+    row.element.focus();
+    expect(focused()).toBe("artists");
+
+    // from the first filter on to the last one
+    await pressKey("Home");
+    await pressKey("ArrowLeft");
+    expect(focused()).toBe("searchtype_all");
+
+    wrapper.unmount();
+  });
+
+  it("offers authors and narrators after audiobooks, only from there", async () => {
+    state.providers.audiobookshelf = {
+      supported_artist_types: [ArtistType.AUTHOR, ArtistType.NARRATOR],
+    };
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+    const withRoles = [
+      ...FILTERS.slice(0, -1),
+      "authors",
+      "narrators",
+      "searchtype_all",
+    ];
+
+    for (const filter of ["audiobooks", "authors", "narrators"]) {
+      await chooseFilter(wrapper, filter);
+      expect(chipTexts(wrapper), filter).toEqual(withRoles);
+    }
+    for (const filter of FILTERS.filter((item) => item !== "audiobooks")) {
+      await chooseFilter(wrapper, "audiobooks");
+      await chooseFilter(wrapper, filter);
+      expect(chipTexts(wrapper), filter).toEqual(FILTERS);
+    }
+
+    wrapper.unmount();
+  });
+
+  it("shows a genres chip only while a caller's genre search is chosen", async () => {
+    const wrapper = mountPalette();
+    useCommandCenter().open({ mediaTypes: [MediaType.GENRE] });
+    await flushPromises();
+    expect(chipTexts(wrapper)).toEqual([
+      ...FILTERS.slice(0, -1),
+      "genres",
+      "searchtype_all",
+    ]);
+    expect(activeChips(wrapper)).toEqual(["genres"]);
+
+    await chooseFilter(wrapper, "searchtype_all");
+    expect(chipTexts(wrapper)).toEqual(FILTERS);
+
+    wrapper.unmount();
+  });
+
+  it.each([...FILTERS, "genres"])(
+    "shows matching pages, players and live sources on %s",
+    async (filter) => {
+      state.storeMock.activePlayerId = "p1";
+      state.players = [makePlayer("p1", "Disco room")];
+      state.liveSources = [playerSource({ id: "phono", name: "Disco deck" })];
+      const wrapper = mountPalette();
+      useCommandCenter().open({
+        mediaTypes: filter === "genres" ? [MediaType.GENRE] : [],
+      });
+      await flushPromises();
+      await chooseFilter(wrapper, filter);
+
+      // while typing and after the search
+      await wrapper.get('[data-testid="palette-input"]').setValue("disco");
+      const local = ["live_sources", "pages", "players"];
+      expect(groupHeadings(wrapper)).toEqual(local);
+      await submitSearch(wrapper);
+      expect(groupHeadings(wrapper)).toEqual(local);
+
+      wrapper.unmount();
+    },
+  );
+
+  it("lists all pages with an empty box on the all filter only", async () => {
+    state.prefs["search.recent"] = ["queen"];
+    state.storeMock.activePlayerId = "p1";
+    state.players = [makePlayer("p1", "Kitchen")];
+    state.liveSources = [playerSource({ id: "phono", name: "Record player" })];
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+
+    for (const filter of FILTERS) {
+      await chooseFilter(wrapper, filter);
+      expect(groupHeadings(wrapper), filter).toEqual(
+        filter === "searchtype_all"
+          ? ["recent_searches", "pages"]
+          : ["recent_searches"],
+      );
+    }
 
     wrapper.unmount();
   });
@@ -813,14 +1104,13 @@ describe("CommandCenter", () => {
     async (supported, chips) => {
       state.providers.audiobookshelf = { supported_artist_types: supported };
       const wrapper = mountPalette();
-      useCommandCenter().open();
+      useCommandCenter().open({ mediaTypes: [MediaType.AUDIOBOOK] });
       await flushPromises();
 
-      const chipTexts = wrapper
-        .findAll("button.command-center-chip")
-        .map((chip) => chip.text());
       expect(
-        chipTexts.filter((text) => ["authors", "narrators"].includes(text)),
+        chipTexts(wrapper).filter((text) =>
+          ["authors", "narrators"].includes(text),
+        ),
       ).toEqual(chips);
 
       wrapper.unmount();
@@ -847,7 +1137,7 @@ describe("CommandCenter", () => {
       artist("r1", "Conni Reader", ArtistType.NARRATOR),
     ];
     const wrapper = mountPalette();
-    useCommandCenter().open();
+    useCommandCenter().open({ mediaTypes: [] });
     await flushPromises();
 
     const section = (heading: string) =>
@@ -856,10 +1146,6 @@ describe("CommandCenter", () => {
         .find((candidate) => candidate.find("h3").text() === heading)!;
     const rows = (heading: string) =>
       section(heading).findAll('[data-testid="palette-item"]');
-    const chip = (text: string) =>
-      wrapper
-        .findAll("button.command-center-chip")
-        .find((candidate) => candidate.text() === text)!;
 
     await typeQuery(wrapper, "conni");
     expect(groupHeadings(wrapper)).toEqual(["artists", "authors", "narrators"]);
@@ -871,19 +1157,19 @@ describe("CommandCenter", () => {
     expect(rows("authors")).toHaveLength(7);
     expect(rows("artists")).toHaveLength(1);
 
-    await chip("authors").trigger("click");
+    await chooseFilter(wrapper, "audiobooks");
+    await chooseFilter(wrapper, "authors");
     expect(groupHeadings(wrapper)).toEqual(["authors"]);
     expect(wrapper.text()).not.toContain("Conni Reader");
 
-    await chip("narrators").trigger("click");
+    await chooseFilter(wrapper, "narrators");
     expect(groupHeadings(wrapper)).toEqual(["narrators"]);
     expect(wrapper.text()).not.toContain("Conni Writer");
 
-    // the active chip goes back to all results
-    await chip("narrators").trigger("click");
+    await chooseFilter(wrapper, "searchtype_all");
     expect(groupHeadings(wrapper)).toEqual(["artists", "authors", "narrators"]);
 
-    await chip("artists").trigger("click");
+    await chooseFilter(wrapper, "artists");
     expect(groupHeadings(wrapper)).toEqual(["artists"]);
 
     wrapper.unmount();
@@ -940,7 +1226,7 @@ describe("CommandCenter", () => {
       genesis("a3", "spotify"),
     ];
     const wrapper = mountPalette();
-    useCommandCenter().open();
+    useCommandCenter().open({ mediaTypes: [] });
     await flushPromises();
 
     await typeQuery(wrapper, "genesis");
@@ -1179,44 +1465,12 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
-  it("opens the highlighted page on enter in the pages scope", async () => {
-    const wrapper = mountPalette();
-    useCommandCenter().open();
-    await flushPromises();
-
-    // pages scope has no search button and no media search, so the return key
-    // opens the highlighted page
-    await pagesChip(wrapper).trigger("click");
-    await wrapper.get('[data-testid="palette-input"]').setValue("settings");
-
-    // reka marks the arrow-highlighted row; stand that in on the rendered item
-    wrapper
-      .get('[data-testid="palette-item"]')
-      .element.setAttribute("data-highlighted", "");
-
-    const input = wrapper.get('[data-testid="palette-input"]')
-      .element as HTMLInputElement;
-    const reachedInput: string[] = [];
-    input.addEventListener("keydown", (event) => reachedInput.push(event.key));
-
-    input.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
-    await flushPromises();
-
-    // the enter reaches reka to open the row rather than starting a search
-    expect(reachedInput).toContain("Enter");
-    expect(state.searchSpy).not.toHaveBeenCalled();
-
-    wrapper.unmount();
-  });
-
   it("searches on enter even when reka auto-highlights a matching page", async () => {
     const wrapper = mountPalette();
     useCommandCenter().open();
     await flushPromises();
 
-    // default scope: a query that matches a nav page shows it, and reka
+    // a query that matches a nav page shows it, and reka
     // auto-highlights the first row on every keystroke — which must NOT be
     // treated as a deliberate pick that hijacks enter away from searching
     await wrapper.get('[data-testid="palette-input"]').setValue("discover");
@@ -1385,132 +1639,9 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
-  // a query buries the pages under seven media sections, so the chip is the
-  // way back to just them
-  it("scopes to the app's own pages from the pages chip", async () => {
-    state.resultsByType[MediaType.TRACK] = [
-      makeTrack("t1", "Bohemian Rhapsody"),
-    ];
-    const wrapper = mountPalette();
-    useCommandCenter().open();
-    await flushPromises();
-
-    await typeQuery(wrapper, "disco");
-    expect(wrapper.text()).toContain("Bohemian Rhapsody");
-
-    await pagesChip(wrapper).trigger("click");
-
-    expect(groupHeadings(wrapper)).toEqual(["pages"]);
-    expect(wrapper.text()).toContain("discover");
-    expect(wrapper.text()).not.toContain("Bohemian Rhapsody");
-
-    // and back out again
-    await pagesChip(wrapper).trigger("click");
-    expect(wrapper.text()).toContain("Bohemian Rhapsody");
-
-    wrapper.unmount();
-  });
-
-  it("asks no provider for a search while scoped to pages", async () => {
-    const wrapper = mountPalette();
-    useCommandCenter().open();
-    await flushPromises();
-
-    await pagesChip(wrapper).trigger("click");
-    await typeQuery(wrapper, "settings");
-
-    // pages are matched against the menu, so nothing goes out over the wire
-    expect(state.searchSpy).not.toHaveBeenCalledWith("settings");
-    expect(wrapper.text()).toContain("settings.settings");
-
-    wrapper.unmount();
-  });
-
-  it("lists no recent searches while scoped to pages", async () => {
-    state.prefs["search.recent"] = ["discotheque", "queen"];
-    const wrapper = mountPalette();
-    useCommandCenter().open();
-    await flushPromises();
-    expect(groupHeadings(wrapper)).toEqual(["recent_searches", "pages"]);
-
-    await pagesChip(wrapper).trigger("click");
-    expect(groupHeadings(wrapper)).toEqual(["pages"]);
-
-    // a single letter that a recent search holds too
-    await wrapper.get('[data-testid="palette-input"]').setValue("d");
-    expect(groupHeadings(wrapper)).toEqual(["pages"]);
-
-    await pagesChip(wrapper).trigger("click");
-    expect(groupHeadings(wrapper)).toEqual(["recent_searches", "pages"]);
-
-    wrapper.unmount();
-  });
-
-  it("reruns the search when the pages scope is left, not when it is chosen", async () => {
-    const wrapper = mountPalette();
-    useCommandCenter().open();
-    await flushPromises();
-    const artistChip = wrapper
-      .findAll("button.command-center-chip")
-      .find((chip) => chip.text() === "artists")!;
-    await artistChip.trigger("click");
-    await typeQuery(wrapper, "queen");
-    state.rerunSpy.mockClear();
-
-    // the results of the searched type are still there to go back to
-    await pagesChip(wrapper).trigger("click");
-    await artistChip.trigger("click");
-    expect(state.rerunSpy).not.toHaveBeenCalled();
-
-    // going back to all types takes a search, which waits until then
-    await pagesChip(wrapper).trigger("click");
-    expect(state.rerunSpy).not.toHaveBeenCalled();
-    await pagesChip(wrapper).trigger("click");
-    expect(state.rerunSpy.mock.calls).toEqual([[""]]);
-
-    wrapper.unmount();
-  });
-
-  it("shows no search spinner while scoped to pages", async () => {
-    const wrapper = mountPalette();
-    useCommandCenter().open();
-    await flushPromises();
-    const spinners = () => wrapper.findAll('[data-testid="palette-spinner"]');
-
-    state.loading.value = true;
-    await typeQuery(wrapper, "disco");
-    expect(spinners()).toHaveLength(1);
-
-    await pagesChip(wrapper).trigger("click");
-    expect(spinners()).toHaveLength(0);
-
-    // the search is still out, so it spins again for the results
-    await pagesChip(wrapper).trigger("click");
-    expect(spinners()).toHaveLength(1);
-
-    wrapper.unmount();
-  });
-
-  it("drops the pages scope when a media type is chosen", async () => {
-    const wrapper = mountPalette();
-    useCommandCenter().open();
-    await flushPromises();
-
-    await pagesChip(wrapper).trigger("click");
-    const artistChip = wrapper
-      .findAll("button.command-center-chip")
-      .find((chip) => chip.text() === "artists");
-    await artistChip!.trigger("click");
-
-    expect(pagesChip(wrapper).attributes("data-active")).toBe("false");
-    expect(artistChip!.attributes("data-active")).toBe("true");
-
-    wrapper.unmount();
-  });
-
   it("filters pages by the query and never lists hidden ones", async () => {
     const wrapper = mountPalette();
-    useCommandCenter().open();
+    useCommandCenter().open({ mediaTypes: [] });
     await flushPromises();
 
     // empty query: all visible pages are offered
@@ -1527,6 +1658,24 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
+  it.each([false, true])(
+    "shows the sources button as an icon with a label (mobile layout: %s)",
+    async (mobileLayout) => {
+      state.storeMock.mobileLayout = mobileLayout;
+      const wrapper = mountPalette();
+      useCommandCenter().open();
+      await flushPromises();
+
+      const button = sourcesTrigger(wrapper);
+      expect(button.text()).toBe("");
+      expect(button.find("svg").exists()).toBe(true);
+      expect(button.attributes("aria-label")).toBe("search_sources");
+      expect(button.attributes("title")).toBe("search_sources");
+
+      wrapper.unmount();
+    },
+  );
+
   it("lists the library and each service in the sources menu", async () => {
     const wrapper = mountPalette();
     useCommandCenter().open();
@@ -1535,7 +1684,6 @@ describe("CommandCenter", () => {
     // closed until asked for, and nothing picked yet: everything is searched
     expect(wrapper.find('[data-testid="sources-menu"]').exists()).toBe(false);
     expect(sourcesTrigger(wrapper).attributes("title")).toBe("search_sources");
-    expect(sourcesTrigger(wrapper).text()).toBe("search_sources");
 
     const items = await openSources(wrapper);
     expect(items.map((item) => item.text())).toEqual([
@@ -1567,24 +1715,14 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
-  it("hides the sources menu while scoped to pages or to genres", async () => {
+  it("hides the sources menu for genres, which only the library has", async () => {
     const wrapper = mountPalette();
-    useCommandCenter().open();
+    useCommandCenter().open({ mediaTypes: [MediaType.GENRE] });
     await flushPromises();
-    expect(sourcesTrigger(wrapper).exists()).toBe(true);
-
-    // pages come from the menu, not from a source
-    await pagesChip(wrapper).trigger("click");
     expect(sourcesTrigger(wrapper).exists()).toBe(false);
-    await pagesChip(wrapper).trigger("click");
-    expect(sourcesTrigger(wrapper).exists()).toBe(true);
 
-    // and genres only from the library
-    const genresChip = wrapper
-      .findAll("button.command-center-chip")
-      .find((chip) => chip.text() === "genres")!;
-    await genresChip.trigger("click");
-    expect(sourcesTrigger(wrapper).exists()).toBe(false);
+    await chooseFilter(wrapper, "tracks");
+    expect(sourcesTrigger(wrapper).exists()).toBe(true);
 
     wrapper.unmount();
   });
@@ -1789,17 +1927,12 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
-  it.each([
-    ["without a player", undefined, false],
-    ["in the pages scope", "p1", true],
-  ])("leaves live sources out %s", async (_, playerId, pagesOnly) => {
-    state.storeMock.activePlayerId = playerId;
+  it("leaves live sources out without a player", async () => {
     state.liveSources = [playerSource({ id: "phono", name: "Record player" })];
     const wrapper = mountPalette();
     useCommandCenter().open();
     await flushPromises();
 
-    if (pagesOnly) await pagesChip(wrapper).trigger("click");
     await wrapper.get('[data-testid="palette-input"]').setValue("record");
     expect(wrapper.text()).not.toContain("Record player");
 
@@ -1948,23 +2081,7 @@ describe("CommandCenter", () => {
   it("lets enter play a live source that loads after a reopen", async () => {
     state.storeMock.activePlayerId = "p1";
     // the real listbox, so the highlight and enter run as in the app
-    const wrapper = mount(CommandCenter, {
-      attachTo: document.body,
-      global: {
-        directives: { hold: {} },
-        stubs: {
-          CommandCenterShell: {
-            components: { Command },
-            props: ["open"],
-            template: '<Command v-if="open"><slot /></Command>',
-          },
-          MediaItemThumb: IconStub,
-          PlayerIcon: IconStub,
-          ProviderIcon: IconStub,
-          Spinner: IconStub,
-        },
-      },
-    });
+    const wrapper = mountWithRealList();
     // vue ignores a handler attached in the same instant as the event, and the
     // clock is frozen here
     const settleClock = () => vi.advanceTimersByTime(1);
@@ -2012,6 +2129,534 @@ describe("CommandCenter", () => {
     // the search is not reset on close, so it is there on the next open
     expect(state.searchSpy).not.toHaveBeenCalledWith("");
     expect(state.storeMock.dialogActive).toBe(false);
+
+    wrapper.unmount();
+  });
+});
+
+describe("CommandCenter AI search", () => {
+  const TYPED = "the theme song of Titanic";
+  const HEART: AISearchSuggestion = {
+    media_type: MediaType.TRACK,
+    name: "My Heart Will Go On",
+    artist: "Céline Dion",
+    search_query: "my heart will go on céline dion",
+  };
+  const SOUNDTRACK: AISearchSuggestion = {
+    media_type: MediaType.ALBUM,
+    name: "Titanic",
+    artist: null,
+    search_query: "titanic soundtrack",
+  };
+
+  const AI_INFO: AISearchInfo = {
+    engine_name: "Gemini",
+    media_types: [MediaType.TRACK, MediaType.ALBUM, MediaType.ARTIST],
+  };
+
+  async function openWithAi(mountWindow = mountPalette) {
+    state.aiInfoSpy.mockResolvedValue(AI_INFO);
+    const wrapper = mountWindow();
+    useCommandCenter().open();
+    await flushPromises();
+    return wrapper;
+  }
+
+  function aiButtons(wrapper: ReturnType<typeof mountPalette>) {
+    return wrapper.findAll('button[title="ai_search_button_tooltip(Gemini)"]');
+  }
+
+  function inputText(wrapper: ReturnType<typeof mountPalette>) {
+    return wrapper.get<HTMLInputElement>('[data-testid="palette-input"]')
+      .element.value;
+  }
+
+  function aiLine(wrapper: ReturnType<typeof mountPalette>) {
+    return wrapper.find('[data-testid="ai-search-line"]');
+  }
+
+  function aiHint(wrapper: ReturnType<typeof mountPalette>) {
+    return wrapper.find('[data-testid="ai-search-hint"]');
+  }
+
+  function lineButton(wrapper: ReturnType<typeof mountPalette>, text: string) {
+    const button = aiLine(wrapper)
+      .findAll("button")
+      .find((candidate) => candidate.text() === text);
+    expect(button, `AI line button "${text}"`).toBeDefined();
+    return button!;
+  }
+
+  /** Search for a text and ask the AI from the line below the results. */
+  async function searchWithAi(wrapper: ReturnType<typeof mountPalette>) {
+    await typeQuery(wrapper, TYPED);
+    await askAi(wrapper);
+  }
+
+  async function askAi(wrapper: ReturnType<typeof mountPalette>) {
+    await aiHint(wrapper).get("button").trigger("click");
+    await flushPromises();
+  }
+
+  it.each<[string, () => void]>([
+    ["there is no AI service", () => {}],
+    [
+      "the server gives an error",
+      () => state.aiInfoSpy.mockRejectedValue(new Error("Invalid command")),
+    ],
+    [
+      "the user is a party guest",
+      () => {
+        state.aiInfoSpy.mockResolvedValue(AI_INFO);
+        state.isPartyGuest = true;
+      },
+    ],
+  ])("shows nothing about AI when %s", async (_, prepare) => {
+    prepare();
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+    await typeQuery(wrapper, "nothing matches this");
+
+    expect(wrapper.text()).toContain("no_content");
+    expect(wrapper.html()).not.toContain("ai_search");
+
+    wrapper.unmount();
+  });
+
+  it("names the AI service on its only button and never asks it by itself", async () => {
+    const wrapper = await openWithAi();
+    expect(aiButtons(wrapper)).toHaveLength(0);
+
+    await typeQuery(wrapper, "ab");
+    expect(aiButtons(wrapper)).toHaveLength(1);
+    expect(aiHint(wrapper).get("button").text()).toBe("ai_search_button");
+    expect(state.aiSuggestionsSpy).not.toHaveBeenCalled();
+
+    wrapper.unmount();
+  });
+
+  it.each([MediaType.PLAYLIST, MediaType.GENRE])(
+    "offers no AI for %s, which it can not suggest",
+    async (mediaType) => {
+      state.aiInfoSpy.mockResolvedValue(AI_INFO);
+      const wrapper = mountPalette();
+      useCommandCenter().open({
+        query: "nothing matches this",
+        mediaTypes: [mediaType],
+      });
+      await flushPromises();
+      expect(wrapper.text()).toContain("no_content");
+      expect(aiButtons(wrapper)).toHaveLength(0);
+      expect(aiHint(wrapper).exists()).toBe(false);
+
+      await chooseFilter(wrapper, "tracks");
+      expect(aiHint(wrapper).exists()).toBe(true);
+
+      wrapper.unmount();
+    },
+  );
+
+  it("searches for the first suggestion and offers the others", async () => {
+    state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledExactlyOnceWith(TYPED, [
+      MediaType.TRACK,
+    ]);
+    expect(inputText(wrapper)).toBe(TYPED);
+    expect(state.searchSpy).toHaveBeenLastCalledWith(HEART.search_query);
+    expect(trackRowCount(wrapper)).toBe(1);
+    expect(aiLine(wrapper).text()).toContain(
+      "ai_search_searched_for(My Heart Will Go On, Céline Dion)",
+    );
+    expect(
+      aiLine(wrapper)
+        .findAll("button")
+        .map((button) => button.text()),
+    ).toEqual(["Titanic", `ai_search_instead(${TYPED})`]);
+    // the results of the AI's own search get no second offer
+    expect(aiHint(wrapper).exists()).toBe(false);
+    expect(state.playBtnSpy).not.toHaveBeenCalled();
+
+    wrapper.unmount();
+  });
+
+  it.each<[string, (wrapper: ReturnType<typeof mountPalette>) => unknown]>([
+    ["another filter", (wrapper) => chooseFilter(wrapper, "searchtype_all")],
+    [
+      "a reopen",
+      async () => {
+        useCommandCenter().close();
+        await flushPromises();
+        useCommandCenter().open();
+        await flushPromises();
+      },
+    ],
+  ])("keeps the results of the AI after %s", async (_, change) => {
+    state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    await change(wrapper);
+
+    expect(aiLine(wrapper).text()).toContain("ai_search_searched_for");
+    await itemByText(wrapper, "Track 1").trigger("click");
+    expect(state.prefs["search.recent"]).toEqual([HEART.search_query]);
+
+    wrapper.unmount();
+  });
+
+  it("sends the media type of the chosen chip and leaves the chip as it is", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    state.aiInfoSpy.mockResolvedValue(AI_INFO);
+    const wrapper = mountPalette();
+    useCommandCenter().open({ mediaTypes: [MediaType.ALBUM] });
+    await flushPromises();
+
+    await searchWithAi(wrapper);
+
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledWith(TYPED, [
+      MediaType.ALBUM,
+    ]);
+    expect(
+      wrapper.get('.command-center-chip[aria-pressed="true"]').text(),
+    ).toBe("albums");
+
+    wrapper.unmount();
+  });
+
+  it("searches for another suggestion from its button", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    await lineButton(wrapper, "Titanic").trigger("click");
+    await flushPromises();
+
+    expect(inputText(wrapper)).toBe(TYPED);
+    expect(state.searchSpy).toHaveBeenLastCalledWith(SOUNDTRACK.search_query);
+    expect(aiLine(wrapper).text()).toContain("ai_search_searched_for(Titanic)");
+    expect(
+      lineButton(wrapper, "My Heart Will Go On, Céline Dion").exists(),
+    ).toBe(true);
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledOnce();
+
+    wrapper.unmount();
+  });
+
+  it.each<[string, (wrapper: ReturnType<typeof mountPalette>) => unknown]>([
+    [
+      "its button",
+      (wrapper) =>
+        lineButton(wrapper, `ai_search_instead(${TYPED})`).trigger("click"),
+    ],
+    ["the search button", submitSearch],
+  ])("goes back to the typed text with %s", async (_, goBack) => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    await goBack(wrapper);
+    await flushPromises();
+
+    expect(inputText(wrapper)).toBe(TYPED);
+    expect(state.searchSpy).toHaveBeenLastCalledWith(TYPED);
+    expect(aiLine(wrapper).exists()).toBe(false);
+    expect(aiHint(wrapper).exists()).toBe(true);
+
+    wrapper.unmount();
+  });
+
+  it("says when the AI found nothing better or did not answer", async () => {
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).text()).toBe("ai_search_no_suggestion");
+    expect(aiHint(wrapper).exists()).toBe(false);
+    expect(inputText(wrapper)).toBe(TYPED);
+
+    state.aiSuggestionsSpy.mockRejectedValue(new Error("timeout"));
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).text()).toBe("ai_search_failed");
+    expect(inputText(wrapper)).toBe(TYPED);
+
+    wrapper.unmount();
+  });
+
+  it("offers to ask the AI again after a failure", async () => {
+    state.aiSuggestionsSpy.mockRejectedValueOnce(new Error("timeout"));
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).text()).toBe("ai_search_failed");
+
+    await askAi(wrapper);
+
+    expect(state.aiSuggestionsSpy).toHaveBeenCalledTimes(2);
+    expect(aiLine(wrapper).text()).toContain("ai_search_searched_for");
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it("shows the server's own reason when the AI was not asked", async () => {
+    const reason = "The AI engine is busy. Please try again in a minute.";
+    state.aiSuggestionsSpy.mockRejectedValue(
+      new ApiCommandError(reason, 21, reason),
+    );
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+    expect(aiLine(wrapper).text()).toBe(reason);
+
+    wrapper.unmount();
+  });
+
+  it("skips a suggestion that is too short to search for", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([
+      { ...HEART, name: "X", artist: null, search_query: "X" },
+      SOUNDTRACK,
+    ]);
+    const wrapper = await openWithAi();
+
+    await searchWithAi(wrapper);
+
+    expect(state.searchSpy).toHaveBeenLastCalledWith(SOUNDTRACK.search_query);
+    expect(aiLine(wrapper).get('[role="status"]').text()).toBe(
+      "ai_search_searched_for(Titanic)",
+    );
+
+    wrapper.unmount();
+  });
+
+  it("announces the text of the AI line without its buttons", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    const status = aiLine(wrapper).get('[role="status"]');
+    expect(status.text()).toContain("ai_search_searched_for");
+    expect(status.findAll("button")).toHaveLength(0);
+
+    wrapper.unmount();
+  });
+
+  describe("with the keyboard", () => {
+    function searchBox(wrapper: ReturnType<typeof mountPalette>) {
+      return wrapper.get<HTMLInputElement>('[data-slot="command-input"]');
+    }
+
+    /** Press a button that was reached with the tab key. */
+    async function pressFocused(button: HTMLElement) {
+      button.focus();
+      expect(document.activeElement).toBe(button);
+      button.click();
+      await flushPromises();
+    }
+
+    /** The palette with the real listbox and the AI line in it. */
+    async function openWithAiLine(
+      answer = Promise.resolve([HEART, SOUNDTRACK]),
+    ) {
+      state.aiSuggestionsSpy.mockReturnValue(answer);
+      const wrapper = await openWithAi(mountWithRealList);
+      // vue ignores an event in the same instant its handler was attached
+      vi.advanceTimersByTime(1);
+      await searchBox(wrapper).setValue(TYPED);
+      await submitSearch(wrapper);
+      vi.advanceTimersByTime(1);
+      await askAi(wrapper);
+      return wrapper;
+    }
+
+    it.each(["Titanic", `ai_search_instead(${TYPED})`])(
+      "puts the focus back in the search box after %s",
+      async (label) => {
+        const wrapper = await openWithAiLine();
+
+        await pressFocused(lineButton(wrapper, label).element);
+
+        expect(document.activeElement).toBe(searchBox(wrapper).element);
+
+        wrapper.unmount();
+      },
+    );
+
+    it("puts the focus back in the search box after the button below the results", async () => {
+      state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+      const wrapper = await openWithAi(mountWithRealList);
+      await searchBox(wrapper).setValue(TYPED);
+      await submitSearch(wrapper);
+
+      await pressFocused(aiHint(wrapper).get("button").element);
+
+      expect(document.activeElement).toBe(searchBox(wrapper).element);
+      expect(aiLine(wrapper).exists()).toBe(true);
+
+      wrapper.unmount();
+    });
+
+    it("opens no older result with enter while the AI is asked", async () => {
+      state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
+      const answer = Promise.withResolvers<AISearchSuggestion[]>();
+      const wrapper = await openWithAiLine(answer.promise);
+      expect(wrapper.find("[data-highlighted]").exists()).toBe(true);
+
+      await searchBox(wrapper).trigger("keydown", { key: "Enter" });
+      expect(state.routerPush).not.toHaveBeenCalled();
+      expect(aiLine(wrapper).text()).toBe("ai_search_asking");
+
+      answer.resolve([HEART]);
+      await flushPromises();
+      await searchBox(wrapper).trigger("keydown", { key: "Enter" });
+      expect(state.routerPush).toHaveBeenCalledOnce();
+
+      wrapper.unmount();
+    });
+
+    it("leaves the focus alone after a tap, which does not focus the button", async () => {
+      const wrapper = await openWithAiLine();
+      (document.activeElement as HTMLElement | null)?.blur();
+
+      lineButton(wrapper, "Titanic").element.click();
+      await flushPromises();
+
+      expect(document.activeElement).not.toBe(searchBox(wrapper).element);
+
+      wrapper.unmount();
+    });
+
+    it.each(["of the AI line", "below the results"])(
+      "keeps enter on a button %s away from the results",
+      async (place) => {
+        state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
+        const wrapper = await openWithAiLine();
+        if (place === "below the results") await submitSearch(wrapper);
+        const button =
+          place === "below the results"
+            ? aiHint(wrapper).get("button")
+            : lineButton(wrapper, "Titanic");
+        expect(wrapper.find("[data-highlighted]").exists()).toBe(true);
+        vi.advanceTimersByTime(1);
+
+        const enter = new KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+          cancelable: true,
+        });
+        button.element.dispatchEvent(enter);
+        await flushPromises();
+
+        // the browser turns an enter that nobody handled into a click
+        expect(enter.defaultPrevented).toBe(false);
+        expect(state.routerPush).not.toHaveBeenCalled();
+
+        wrapper.unmount();
+      },
+    );
+  });
+
+  it("says that the AI is asked, also when the same text is searched again", async () => {
+    const answer = Promise.withResolvers<AISearchSuggestion[]>();
+    state.aiSuggestionsSpy.mockReturnValue(answer.promise);
+    const wrapper = await openWithAi();
+    await typeQuery(wrapper, TYPED);
+    expect(wrapper.text()).toContain("no_content");
+
+    await askAi(wrapper);
+    await submitSearch(wrapper);
+
+    expect(aiLine(wrapper).text()).toBe("ai_search_asking");
+    expect(aiHint(wrapper).exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("no_content");
+    expect(wrapper.get('[data-testid="command-list"]').classes()).toContain(
+      "[&_[data-slot=command-group]]:opacity-40",
+    );
+    expect(state.searchSpy).toHaveBeenCalledExactlyOnceWith(TYPED);
+
+    answer.resolve([HEART]);
+    await flushPromises();
+    expect(state.searchSpy).toHaveBeenLastCalledWith(HEART.search_query);
+
+    wrapper.unmount();
+  });
+
+  it("drops an answer for an older text", async () => {
+    const answer = Promise.withResolvers<AISearchSuggestion[]>();
+    state.aiSuggestionsSpy.mockReturnValue(answer.promise);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
+
+    // an ordinary search does not wait for the AI
+    state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Waterloo")];
+    await typeQuery(wrapper, "abba");
+    expect(state.searchSpy).toHaveBeenLastCalledWith("abba");
+    expect(wrapper.text()).toContain("Waterloo");
+    expect(aiHint(wrapper).exists()).toBe(true);
+
+    answer.resolve([HEART]);
+    await flushPromises();
+
+    expect(inputText(wrapper)).toBe("abba");
+    expect(aiLine(wrapper).exists()).toBe(false);
+    expect(state.searchSpy).not.toHaveBeenCalledWith(HEART.search_query);
+
+    wrapper.unmount();
+  });
+
+  it.each([0, 1, 50])(
+    "offers the AI below the list after a search with %i results",
+    async (count) => {
+      state.resultsByType[MediaType.TRACK] = Array.from(
+        { length: count },
+        (_, i) => makeTrack(`t${i}`, `Track ${i}`),
+      );
+      const wrapper = await openWithAi();
+
+      await typeQuery(wrapper, "track");
+
+      // not in the list, where it would scroll out of view
+      const list = wrapper.get('[data-testid="command-list"]').element;
+      expect(aiHint(wrapper).element.previousElementSibling).toBe(list);
+      expect(aiHint(wrapper).text()).toContain("ai_search_hint");
+
+      wrapper.unmount();
+    },
+  );
+
+  it("asks the AI from the button below the results", async () => {
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    const wrapper = await openWithAi();
+    await typeQuery(wrapper, TYPED);
+
+    await aiHint(wrapper).get("button").trigger("click");
+    await flushPromises();
+
+    expect(state.searchSpy).toHaveBeenLastCalledWith(HEART.search_query);
+    expect(aiLine(wrapper).exists()).toBe(true);
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it("offers the AI only for a finished search", async () => {
+    const wrapper = await openWithAi();
+    // typed, not submitted
+    await wrapper.get('[data-testid="palette-input"]').setValue("track");
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    state.loading.value = true;
+    await submitSearch(wrapper);
+    expect(aiHint(wrapper).exists()).toBe(false);
+
+    state.loading.value = false;
+    await flushPromises();
+    expect(aiHint(wrapper).exists()).toBe(true);
 
     wrapper.unmount();
   });

@@ -2,7 +2,7 @@
   <div
     class="now-playing-view"
     :class="{ 'cursor-pointer': onDevice }"
-    :style="{ background: backgroundGradient }"
+    :style="{ background: backgroundGradient, color: textColor }"
     @click="leave"
   >
     <!-- the click-anywhere and Escape exits are invisible to screen readers,
@@ -24,6 +24,7 @@
       :opacity="visualizerOpacityPref"
       :player-id="store.activePlayer?.player_id"
       covered-when-fullscreen
+      :force-dark-palette="visualizerDominant"
     />
     <div v-if="!store.activePlayer" class="now-playing-empty">
       {{ $t("no_player") }}
@@ -63,10 +64,13 @@
       </div>
 
       <!-- seeking or switching the time display is not a way out -->
-      <div class="now-playing-timeline" @click.stop>
+      <div
+        class="now-playing-timeline [&_.time-text-row]:text-[clamp(0.75rem,1.3vw,0.9375rem)]"
+        @click.stop
+      >
         <PlayerTimeline
           :show-labels="true"
-          :color="timelineColor"
+          :color="textColor"
           :waveform="waveformData"
         />
       </div>
@@ -82,6 +86,7 @@ import { Button } from "@/components/ui/button";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
 import { useDashboardPreferences } from "@/composables/useDashboardPreferences";
 import { useEscapeBack } from "@/composables/useEscapeBack";
+import { isDark } from "@/composables/useThemePreference";
 import { useVisualizer } from "@/composables/visualizer/useVisualizer";
 import {
   DASHBOARD_SHOW_WAVEFORM,
@@ -99,7 +104,6 @@ import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
-import { useColorMode } from "@vueuse/core";
 import Color from "color";
 import { X } from "@lucide/vue";
 import { computed, onMounted, onUnmounted } from "vue";
@@ -178,20 +182,20 @@ const {
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerActive,
+  visualizerDominant,
 } = useVisualizer(() => store.activePlayer?.player_id, "now_playing");
-
-const colorMode = useColorMode();
-const isDark = computed(() => colorMode.value === "dark");
 
 const colorPalette = computed<ImageColorPalette>(() =>
   paletteFromServer(store.activePlayer?.current_media?.palette),
 );
 
-const timelineColor = computed(() => (isDark.value ? "#ffffff" : "#000000"));
+const darkView = computed(() => isDark.value || visualizerDominant.value);
+
+const textColor = computed(() => (darkView.value ? "#ffffff" : "#000000"));
 
 // Same gradient treatment as the fullscreen player background.
 const backgroundGradient = computed(() => {
-  const bgHex = isDark.value
+  const bgHex = darkView.value
     ? colorPalette.value.darkColor || "#000"
     : colorPalette.value.lightColor || "#fff";
   const bgColor = Color(bgHex);
@@ -214,7 +218,6 @@ const backgroundGradient = computed(() => {
   /* Deeper bottom padding lifts the timeline clear of the screen edge. */
   padding: 5vh 5vw 9vh;
   box-sizing: border-box;
-  color: var(--text-color, #fff);
 }
 
 /* Lift content above the visualizer layer (z-index 0). Tailwind's utilities
@@ -300,11 +303,5 @@ const backgroundGradient = computed(() => {
   flex: 0 0 auto;
   width: 100%;
   max-width: 900px;
-}
-
-/* The timeline's elapsed/total labels come from a shared Vuetify caption class;
-   scale them here only, so the rest of the app keeps its 12px captions. */
-.now-playing-timeline :deep(.text-caption) {
-  font-size: clamp(0.75rem, 1.3vw, 0.9375rem);
 }
 </style>

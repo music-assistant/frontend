@@ -12,6 +12,7 @@ import {
   ProviderFeature,
   SpeakerChannel,
 } from "@/plugins/api/interfaces";
+import { $t } from "@/plugins/i18n";
 
 // the entries of a speaker of a multi-channel player: speaker_<number>_<field>
 const SPEAKER_KEY = /^speaker_(\d+)_([a-z_]+)$/;
@@ -20,18 +21,51 @@ const SPEAKER_STATE = "state";
 const SPEAKER_CHANNEL = "channel_setting";
 const SPEAKER_NAME = "display_name";
 const SPEAKER_ONLINE = "online";
+const SPEAKER_UNSUPPORTED = "unsupported";
 // the separator of the channels in the value of a speaker that plays more than one
 const CHANNEL_SEPARATOR = "||";
-// the channels in the order the server lists them
-const CHANNEL_ORDER: string[] = Object.values(SpeakerChannel);
+// the channels a layout can have, in the order they show; a stream has another order
+const CHANNEL_ORDER: string[] = [
+  SpeakerChannel.FRONT_LEFT,
+  SpeakerChannel.FRONT_RIGHT,
+  SpeakerChannel.FRONT_CENTER,
+  SpeakerChannel.LFE,
+  SpeakerChannel.SIDE_LEFT,
+  SpeakerChannel.SIDE_RIGHT,
+  SpeakerChannel.BACK_LEFT,
+  SpeakerChannel.BACK_RIGHT,
+];
 // a set of fewer speakers is no multi-channel player
 const MIN_SET_SPEAKERS = 2;
+// the layouts that play from a stereo stream; the speakers of any other one are picked from
+// a stream that carries every channel
+const STEREO_LAYOUTS: ChannelLayout[] = [
+  ChannelLayout.STEREO,
+  ChannelLayout.LAYOUT_1_1,
+  ChannelLayout.LAYOUT_2_1,
+];
+// the channels one speaker of a layout that plays from a stereo stream can play together
+const STEREO_PAIR = [SpeakerChannel.FRONT_LEFT, SpeakerChannel.FRONT_RIGHT];
+const SIDE_PAIR = [SpeakerChannel.SIDE_LEFT, SpeakerChannel.SIDE_RIGHT];
+const { FRONT_CENTER, LFE } = SpeakerChannel;
+// the layouts of three channels or more, short names of a speaker that plays all of them
+const NAMED_LAYOUTS: Partial<Record<ChannelLayout, SpeakerChannel[]>> = {
+  [ChannelLayout.LAYOUT_2_1]: [...STEREO_PAIR, LFE],
+  [ChannelLayout.LAYOUT_3_0]: [...STEREO_PAIR, FRONT_CENTER],
+  [ChannelLayout.LAYOUT_3_1]: [...STEREO_PAIR, FRONT_CENTER, LFE],
+  [ChannelLayout.LAYOUT_4_0]: [...STEREO_PAIR, ...SIDE_PAIR],
+  [ChannelLayout.LAYOUT_4_1]: [...STEREO_PAIR, LFE, ...SIDE_PAIR],
+  [ChannelLayout.LAYOUT_5_0]: [...STEREO_PAIR, FRONT_CENTER, ...SIDE_PAIR],
+  [ChannelLayout.LAYOUT_5_1]: [...STEREO_PAIR, FRONT_CENTER, LFE, ...SIDE_PAIR],
+};
 
 export interface MultiChannelSpeaker {
   // the number of the speaker in the entries of its player
   number: number;
   name: string;
   online: boolean;
+  // connected, but its device no longer takes the channels it is on
+  unsupported: boolean;
   // the entry that holds the channel the speaker plays
   channel?: ConfigEntryUI;
   // the entries to show for the speaker, in the order the server gave them
@@ -60,6 +94,42 @@ export type MultiChannelLayouts = Partial<
 
 // the player id of the speaker on each channel of a multi-channel player to be
 export type ChannelSpeakers = Partial<Record<SpeakerChannel, string>>;
+
+// how many channels each speaker can play together, by its player id: one with 1, 2 and 6
+// can not play 3, 4 or 5
+export type SpeakerChannelCounts = Record<string, readonly number[]>;
+
+// whether a speaker, by its player id, can be on these channels together, given in the order
+// they show
+export type CanPlayTogether = (
+  playerId: string,
+  channels: readonly SpeakerChannel[],
+) => boolean;
+
+// a place of a layout that is added to and taken from a multi-channel player as a whole
+export type SpeakerPosition =
+  "front" | "center" | "subwoofer" | "side" | "back";
+
+// the channels of each position, in the order they show
+export const POSITION_CHANNELS: Record<
+  SpeakerPosition,
+  readonly SpeakerChannel[]
+> = {
+  front: STEREO_PAIR,
+  center: [SpeakerChannel.FRONT_CENTER],
+  subwoofer: [SpeakerChannel.LFE],
+  side: SIDE_PAIR,
+  back: [SpeakerChannel.BACK_LEFT, SpeakerChannel.BACK_RIGHT],
+};
+
+// the positions in the order they are offered to add
+const ADD_ORDER: SpeakerPosition[] = [
+  "center",
+  "subwoofer",
+  "side",
+  "back",
+  "front",
+];
 
 /** Whether a provider (instance) can combine its speakers into a multi-channel player. */
 export const canCombineSpeakers = function (
@@ -147,51 +217,156 @@ export const suggestMultiChannelName = function (...names: string[]): string {
 };
 
 /**
- * The speakers on the channels after a speaker moves to a channel: the speaker that was on
- * that channel takes the one the moving speaker leaves, if it had one.
+ * The speakers on the channels after a speaker is picked on a channel. A speaker that can play
+ * that channel together with the ones it has stays on those too. Any other one moves: the
+ * speaker that was on that channel takes the one the moving speaker leaves, if it had one.
  *
  * @param speakers The speaker on each channel.
- * @param channel The channel the speaker moves to.
+ * @param channel The channel the speaker is picked on.
  * @param playerId The player id of the speaker.
+ * @param canPlayTogether Which channels one speaker can share; none when left out.
  */
 export const assignChannelSpeaker = function (
   speakers: ChannelSpeakers,
   channel: SpeakerChannel,
   playerId: string,
+  canPlayTogether: CanPlayTogether = () => false,
 ): ChannelSpeakers {
   const result = { ...speakers, [channel]: playerId };
-  const left = (Object.keys(speakers) as SpeakerChannel[]).find(
-    (candidate) => candidate !== channel && speakers[candidate] === playerId,
+  const left = getChannelsOf(speakers, playerId).filter(
+    (candidate) => candidate !== channel,
   );
-  if (left) {
-    if (speakers[channel] === undefined) delete result[left];
-    else result[left] = speakers[channel];
+  if (
+    left.length === 0 ||
+    canPlayTogether(playerId, getChannelsOf(result, playerId))
+  ) {
+    return result;
+  }
+  for (const other of left) delete result[other];
+  const replaced = speakers[channel];
+  if (replaced !== undefined && replaced !== playerId) {
+    const swapped = { ...result, [left[0]]: replaced };
+    const channels = getChannelsOf(swapped, replaced);
+    if (channels.length === 1 || canPlayTogether(replaced, channels)) {
+      return swapped;
+    }
   }
   return result;
 };
 
 /**
- * The speakers on the channels of another layout: each keeps its channel when the layout has
- * it, and the speaker that has to stay takes the first free channel, else the first one.
+ * The speakers on the channels of another layout: each keeps the channels the layout has and
+ * it can play there, and the speaker that has to stay takes the first free channel, else the
+ * first one.
  *
  * @param speakers The speaker on each channel of the previous layout.
  * @param channels The channels of the new layout.
  * @param keep The player id of the speaker that has to stay.
+ * @param canPlayTogether Which channels one speaker of the new layout can share; none when
+ *   left out.
  */
 export const changeChannelLayout = function (
   speakers: ChannelSpeakers,
   channels: readonly SpeakerChannel[],
   keep: string,
+  canPlayTogether: CanPlayTogether = () => false,
 ): ChannelSpeakers {
   const result: ChannelSpeakers = {};
   for (const channel of channels) {
-    if (speakers[channel] !== undefined) result[channel] = speakers[channel];
+    const speaker = speakers[channel];
+    if (speaker === undefined) continue;
+    const taken = getChannelsOf(result, speaker);
+    if (taken.length === 0 || canPlayTogether(speaker, [...taken, channel])) {
+      result[channel] = speaker;
+    }
   }
   if (!Object.values(result).includes(keep)) {
     const free = channels.find((channel) => result[channel] === undefined);
     result[free ?? channels[0]] = keep;
   }
   return result;
+};
+
+/** The channels a speaker is on, in the order they show. */
+export const getChannelsOf = function (
+  speakers: ChannelSpeakers,
+  playerId: string,
+): SpeakerChannel[] {
+  return sortChannels(
+    (Object.keys(speakers) as SpeakerChannel[]).filter(
+      (channel) => speakers[channel] === playerId,
+    ),
+  );
+};
+
+/**
+ * The channels of each speaker by its player id, as the server takes them: one channel, or a
+ * list for a speaker that plays more than one.
+ *
+ * @param speakers The speaker on each channel.
+ */
+export const getSpeakerMembers = function (
+  speakers: ChannelSpeakers,
+): Record<string, SpeakerChannel | SpeakerChannel[]> {
+  const members: Record<string, SpeakerChannel | SpeakerChannel[]> = {};
+  // the server numbers the speakers in this order
+  for (const channel of sortChannels(
+    Object.keys(speakers) as SpeakerChannel[],
+  )) {
+    const playerId = speakers[channel];
+    if (playerId === undefined || playerId in members) continue;
+    const channels = getChannelsOf(speakers, playerId);
+    members[playerId] = channels.length === 1 ? channels[0] : channels;
+  }
+  return members;
+};
+
+/** Whether the speakers of a layout play from a stream that carries more than stereo. */
+export const isWideLayout = function (layout: ChannelLayout): boolean {
+  return !STEREO_LAYOUTS.includes(layout) && layout !== ChannelLayout.UNKNOWN;
+};
+
+/** Whether a provider offers a layout wider than a stereo pair with a subwoofer. */
+export const hasWideLayout = function (layouts: MultiChannelLayouts): boolean {
+  return (Object.keys(layouts) as ChannelLayout[]).some(isWideLayout);
+};
+
+/**
+ * Whether one speaker of a layout can play these channels: a single one, any of a wide layout,
+ * or left and right of a stereo pair with a subwoofer. Whether the device takes that many
+ * channels is up to the server.
+ *
+ * @param layout The layout.
+ * @param channels The channels of the speaker, in the order it plays them.
+ */
+export const canHoldChannels = function (
+  layout: ChannelLayout,
+  channels: readonly SpeakerChannel[],
+): boolean {
+  if (channels.length === 1 || isWideLayout(layout)) return true;
+  return (
+    layout === ChannelLayout.LAYOUT_2_1 &&
+    channels.length === STEREO_PAIR.length &&
+    channels.every((channel, index) => channel === STEREO_PAIR[index])
+  );
+};
+
+/**
+ * The channels a speaker plays as one text, such as "Center + Subwoofer". More than two that
+ * make up a layout go by its name, such as "5.1".
+ */
+export const getChannelsLabel = function (
+  channels: readonly SpeakerChannel[],
+): string {
+  const layout = findLayout(NAMED_LAYOUTS, channels);
+  if (layout) return layout;
+  return channels
+    .map((channel) =>
+      CHANNEL_ORDER.includes(channel)
+        ? $t(`settings.multi_channel.channels.${channel}`)
+        : channel,
+    )
+    .join(" + ");
 };
 
 /**
@@ -215,60 +390,117 @@ export const getLayoutChannelLabelKey = function (
 };
 
 /**
- * Whether a multi-channel player can take a subwoofer: one of the layouts of its provider has
- * the channels of the player and a subwoofer.
+ * The positions a multi-channel player can take speakers on: those that make up one of the
+ * layouts of its provider together with the channels it has.
  *
  * @param layouts The layouts of the provider of the player.
  * @param layout The layout of the player.
  */
-export const canAddSubwoofer = function (
+export const getAddablePositions = function (
   layouts: MultiChannelLayouts,
   layout: ChannelLayout,
-): boolean {
+): SpeakerPosition[] {
   const channels = layouts[layout];
-  return (
-    !!channels &&
-    !channels.includes(SpeakerChannel.LFE) &&
-    isLayout(layouts, [...channels, SpeakerChannel.LFE])
-  );
+  if (!channels) return [];
+  return ADD_ORDER.filter((position) => {
+    const added = POSITION_CHANNELS[position];
+    return (
+      !added.some((channel) => channels.includes(channel)) &&
+      !!findLayout(layouts, [...channels, ...added])
+    );
+  });
 };
 
 /**
- * Whether a multi-channel player can let its subwoofer go: it keeps a set of speakers, and one
- * of the layouts of its provider has the channels of the player without the subwoofer.
+ * The channels a multi-channel player can let go, each group with every speaker on it: one
+ * speaker, or two that can only go together. The speakers that stay are a set of their own,
+ * in one of the layouts of the provider.
  *
  * @param layouts The layouts of the provider of the player.
- * @param layout The layout of the player.
  * @param entries Every entry of the config of the player.
  */
-export const canRemoveSubwoofer = function (
+export const getRemovableChannels = function (
   layouts: MultiChannelLayouts,
-  layout: ChannelLayout,
-  entries: Pick<ConfigEntryUI, "key">[],
-): boolean {
-  const channels = layouts[layout];
-  return (
-    !!channels?.includes(SpeakerChannel.LFE) &&
-    isLayout(
-      layouts,
-      channels.filter((channel) => channel !== SpeakerChannel.LFE),
-    ) &&
-    getSpeakerNumbers(entries).size - 1 >= MIN_SET_SPEAKERS
-  );
-};
-
-/**
- * The subwoofer of a multi-channel player: the speaker on the LFE channel. Undefined for a
- * player without one.
- *
- * @param entries Every entry of the config of the player.
- */
-export const getSubwoofer = function (
   entries: ConfigEntryUI[],
-): MultiChannelSpeaker | undefined {
-  return groupSpeakerEntries(entries, entries).speakers.find(
-    (speaker) => speaker.channel?.value === SpeakerChannel.LFE,
+): SpeakerChannel[][] {
+  const speakers = getSpeakers(entries);
+  const canGo = (...leaving: MultiChannelSpeaker[]) => {
+    const rest = speakers
+      .filter((speaker) => !leaving.includes(speaker))
+      .map(getSpeakerChannels);
+    const layout = findLayout(layouts, rest.flat());
+    return (
+      rest.length >= MIN_SET_SPEAKERS &&
+      !!layout &&
+      rest.every((channels) => canHoldChannels(layout, channels))
+    );
+  };
+  const single = speakers.filter((speaker) => canGo(speaker));
+  const bound = speakers.filter((speaker) => !single.includes(speaker));
+  const pairs = bound.flatMap((first, index) =>
+    bound
+      .slice(index + 1)
+      .filter((second) => canGo(first, second))
+      .map((second) => [first, second]),
   );
+  return [...single.map((speaker) => [speaker]), ...pairs]
+    .map((leaving) => sortChannels(leaving.flatMap(getSpeakerChannels)))
+    .sort((a, b) => channelOrder(a[0]) - channelOrder(b[0]));
+};
+
+/**
+ * The speakers of a multi-channel player that play these channels and no other ones. Empty
+ * when no speakers do.
+ *
+ * @param entries Every entry of the config of the player.
+ * @param channels The channels.
+ */
+export const getSpeakersOnChannels = function (
+  entries: ConfigEntryUI[],
+  channels: readonly SpeakerChannel[],
+): MultiChannelSpeaker[] {
+  const speakers = getSpeakers(entries).filter((speaker) =>
+    getSpeakerChannels(speaker).every((channel) => channels.includes(channel)),
+  );
+  const played = speakers.flatMap(getSpeakerChannels);
+  return channels.every((channel) => played.includes(channel)) ? speakers : [];
+};
+
+/** The position these channels are, undefined when they are no single position. */
+export const getPosition = function (
+  channels: readonly SpeakerChannel[],
+): SpeakerPosition | undefined {
+  return ADD_ORDER.find((position) =>
+    isSameChannels(POSITION_CHANNELS[position], channels),
+  );
+};
+
+/** The channels in the value of a channel choice, in the order a speaker plays them. */
+export const getChoiceChannels = function (
+  value: ConfigValueType | undefined,
+): SpeakerChannel[] {
+  return String(value ?? "")
+    .split(CHANNEL_SEPARATOR)
+    .filter(Boolean) as SpeakerChannel[];
+};
+
+/** The channels a speaker of a multi-channel player plays, in the order it plays them. */
+export const getSpeakerChannels = function (
+  speaker: Pick<MultiChannelSpeaker, "channel">,
+): SpeakerChannel[] {
+  return getChoiceChannels(speaker.channel?.value);
+};
+
+/**
+ * What a speaker of a multi-channel player plays as one text, such as "Center + subwoofer":
+ * the title the server gives its channel choice, else the names of the channels.
+ */
+export const getSpeakerChannelsLabel = function (
+  speaker: Pick<MultiChannelSpeaker, "channel">,
+): string {
+  const channel = speaker.channel;
+  const option = channel?.options.find(({ value }) => value === channel.value);
+  return option?.title ?? getChannelsLabel(getSpeakerChannels(speaker));
 };
 
 /**
@@ -287,11 +519,13 @@ export const groupSpeakerEntries = function (
     entries.find((entry) => entry.key === `speaker_${number}_${field}`);
   const speakers = new Map<number, MultiChannelSpeaker>();
   for (const number of getSpeakerNumbers(entries)) {
-    const state = valueOf(number, SPEAKER_STATE);
+    const stateEntry = valueOf(number, SPEAKER_STATE);
+    const state = stateEntry?.value ?? stateEntry?.default_value;
     speakers.set(number, {
       number,
       name: String(valueOf(number, SPEAKER_NAME)?.value ?? ""),
-      online: (state?.value ?? state?.default_value) === SPEAKER_ONLINE,
+      online: state === SPEAKER_ONLINE,
+      unsupported: state === SPEAKER_UNSUPPORTED,
       entries: [],
     });
   }
@@ -313,7 +547,9 @@ export const groupSpeakerEntries = function (
   }
   return {
     speakers: [...speakers.values()].sort(
-      (a, b) => channelOrder(a) - channelOrder(b) || a.number - b.number,
+      (a, b) =>
+        channelOrder(getSpeakerChannels(a)[0]) -
+          channelOrder(getSpeakerChannels(b)[0]) || a.number - b.number,
     ),
     others,
   };
@@ -340,15 +576,31 @@ export const getChannelSwap = function (
   return other ? { entry: other, value: entry.value ?? null } : undefined;
 };
 
-/** Whether the channels are those of one of the layouts, in any order. */
-function isLayout(
+/** The layout with these channels, in any order. */
+function findLayout(
   layouts: MultiChannelLayouts,
   channels: readonly SpeakerChannel[],
+): ChannelLayout | undefined {
+  return (Object.keys(layouts) as ChannelLayout[]).find((layout) =>
+    isSameChannels(layouts[layout] ?? [], channels),
+  );
+}
+
+/** Whether two lists hold the same channels, in any order. */
+function isSameChannels(
+  left: readonly SpeakerChannel[],
+  right: readonly SpeakerChannel[],
 ): boolean {
-  return Object.values(layouts).some(
-    (other) =>
-      other?.length === channels.length &&
-      channels.every((channel) => other.includes(channel)),
+  return (
+    left.length === right.length &&
+    left.every((channel) => right.includes(channel))
+  );
+}
+
+/** Every speaker in the config of a multi-channel player, in the order of their channels. */
+function getSpeakers(entries: ConfigEntryUI[]): MultiChannelSpeaker[] {
+  return groupSpeakerEntries(entries, entries).speakers.filter(
+    (speaker) => getSpeakerChannels(speaker).length > 0,
   );
 }
 
@@ -373,9 +625,13 @@ function getSpeakerNumbers(entries: Pick<ConfigEntryUI, "key">[]): Set<number> {
   );
 }
 
-/** The place of the (first) channel of a speaker among all channels, unknown ones last. */
-function channelOrder(speaker: MultiChannelSpeaker): number {
-  const [first] = String(speaker.channel?.value ?? "").split(CHANNEL_SEPARATOR);
-  const index = CHANNEL_ORDER.indexOf(first);
-  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+/** These channels in the order they show. */
+function sortChannels(channels: SpeakerChannel[]): SpeakerChannel[] {
+  return [...channels].sort((a, b) => channelOrder(a) - channelOrder(b));
+}
+
+/** The place of a channel in the order they show, unknown ones last. */
+function channelOrder(channel: SpeakerChannel | undefined): number {
+  const index = CHANNEL_ORDER.indexOf(channel ?? "");
+  return index === -1 ? CHANNEL_ORDER.length : index;
 }

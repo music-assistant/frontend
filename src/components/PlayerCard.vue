@@ -117,7 +117,10 @@
                 role="img"
                 :aria-label="$t('state.playing')"
               >
-                <NowPlayingBadge :show-badge="false" />
+                <NowPlayingBadge
+                  :show-badge="false"
+                  :animated="stackMediaDetails"
+                />
               </div>
               <span v-if="mediaSummary" class="truncate">
                 {{ mediaSummary }}
@@ -337,8 +340,8 @@ const mediaByline = computed(() =>
     .join(" • "),
 );
 
-// panel cards show what is playing on one line under the player name,
-// other cards show the title here and the byline below it
+// panel cards show what is playing on one line under the player name, led by a
+// moving icon; other cards show the title here and the byline below it
 const mediaSummary = computed(() => {
   if (props.player.powered === false) return "";
   const title = props.player.current_media?.title;

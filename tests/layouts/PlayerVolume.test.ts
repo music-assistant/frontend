@@ -326,6 +326,79 @@ describe("PlayerVolume group expansion", () => {
     expect(wrapper.emitted("toggle-group-expansion")).toBeUndefined();
   });
 
+  describe("with a leader that has no volume of its own", () => {
+    const createLeader = (overrides: Partial<Player> = {}) =>
+      createPlayer({
+        group_members: ["parent", "child"],
+        supported_features: [PlayerFeature.VOLUME_MUTE],
+        volume_level: null,
+        volume_control: "none",
+        ...overrides,
+      });
+
+    it("controls the volume and mute of the members", async () => {
+      const leader = createLeader();
+      const child = createPlayer({ player_id: "child", name: "Office" });
+      api.players = { parent: leader, child };
+      const wrapper = mountGroupVolume(leader);
+      const container = wrapper.get(".player-volume-container");
+
+      expect(container.classes()).not.toContain("disabled");
+
+      await container.trigger("touchstart", {
+        touches: [{ clientX: 50, clientY: 10 }],
+      });
+      await container.trigger("touchmove", {
+        touches: [{ clientX: 80, clientY: 10 }],
+      });
+      await container.trigger("touchend", {
+        changedTouches: [{ clientX: 80, clientY: 10 }],
+      });
+      expect(api.playerCommandGroupVolume).toHaveBeenCalledWith(
+        leader.player_id,
+        expect.any(Number),
+      );
+
+      await wrapper.get(".volume-icon-btn").trigger("click");
+      expect(api.playerCommandGroupVolumeMute).toHaveBeenCalledWith(
+        leader.player_id,
+        true,
+      );
+    });
+
+    it("stays disabled when no member has a volume either", () => {
+      const leader = createLeader({ group_volume: 0 });
+      const child = createPlayer({
+        player_id: "child",
+        name: "Office",
+        supported_features: [],
+        volume_control: "none",
+      });
+      api.players = { parent: leader, child };
+
+      expect(
+        mountGroupVolume(leader).get(".player-volume-container").classes(),
+      ).toContain("disabled");
+    });
+
+    it("keeps the leader's own slider disabled", () => {
+      const leader = createLeader();
+      const child = createPlayer({ player_id: "child", name: "Office" });
+      api.players = { parent: leader, child };
+      const wrapper = mount(PlayerVolume, {
+        props: { player: leader },
+        global: {
+          mocks: { $t: (key: string) => key },
+          stubs: sliderStub,
+        },
+      });
+
+      expect(wrapper.get(".player-volume-container").classes()).toContain(
+        "disabled",
+      );
+    });
+  });
+
   it("uses group mute state for the group volume icon and button label", async () => {
     const child = createPlayer({
       player_id: "child",

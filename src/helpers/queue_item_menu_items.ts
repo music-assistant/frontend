@@ -7,6 +7,7 @@ import {
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import { openExternalItem } from "@/helpers/open_external_item";
+import { reportPlayError } from "@/helpers/play_media";
 import api from "@/plugins/api";
 import { isExternalItem } from "@/plugins/api/helpers";
 import { MediaType, QueueItem } from "@/plugins/api/interfaces";
@@ -39,7 +40,10 @@ export const getQueueItemMenuItems = (
     {
       label: "play_now",
       labelArgs: [],
-      action: () => api.queueCommandPlayIndex(queueId, item.queue_item_id),
+      action: () =>
+        api
+          .queueCommandPlayIndex(queueId, item.queue_item_id)
+          .catch(reportPlayError),
       icon: markRaw(CirclePlay),
       disabled: index === queue.current_index || index === lockedIndex,
     },

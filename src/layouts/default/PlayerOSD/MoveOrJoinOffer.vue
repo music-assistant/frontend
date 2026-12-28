@@ -10,7 +10,7 @@
         'text-foreground/70 relative flex h-10 w-full shrink-0 items-center gap-2.5 border-b pr-2.5 pl-[15px] text-[13px]',
         // without a tint: the bar's own surface, a shade lighter or darker
         !tintBackground &&
-          'bg-[color-mix(in_srgb,var(--foreground)_5%,rgb(var(--v-theme-overlay)))]',
+          'bg-[color-mix(in_srgb,var(--foreground)_5%,var(--player-bar-background))]',
         floating && 'h-9 gap-2 pl-3 text-xs',
       )
     "
@@ -198,7 +198,7 @@ const tint = computed(() => {
 const tintBackground = computed(() => {
   if (!tint.value) return undefined;
   const mix = (percent: number) =>
-    `color-mix(in srgb, ${tint.value} ${percent}%, rgb(var(--v-theme-overlay)))`;
+    `color-mix(in srgb, ${tint.value} ${percent}%, var(--player-bar-background))`;
   return {
     background: `linear-gradient(to right, ${mix(TINT_START_PERCENT)}, ${mix(TINT_END_PERCENT)})`,
   };

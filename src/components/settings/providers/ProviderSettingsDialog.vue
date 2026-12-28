@@ -151,6 +151,7 @@ const { onAction } = useConfigAction({
   saveValues: (values) =>
     api.saveProviderConfig(config.value!.domain, values, props.instanceId),
   answeredBy: () => config.value?.domain,
+  pageInstance: () => props.instanceId,
 });
 
 const keepOpenForOverlays = function (event: Event) {

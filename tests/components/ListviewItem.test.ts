@@ -86,7 +86,6 @@ function mountRow(item: MediaItemType, isAvailable = true) {
       plugins: [TouchEvents],
       mocks: {
         $t: (key: string) => key,
-        $vuetify: { display: { mobile: false } },
       },
     },
   });
@@ -305,7 +304,6 @@ describe("ListviewItem for a track that is not in the library", () => {
       global: {
         mocks: {
           $t: (key: string) => key,
-          $vuetify: { display: { mobile: false } },
         },
         plugins: [TouchEvents],
         stubs: { VItemGroup: true, VItem: true },

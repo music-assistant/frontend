@@ -2,6 +2,7 @@ import { computed, toValue, type Component, type MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import type { RouteLocationRaw } from "vue-router";
 import {
+  Armchair,
   AudioLines,
   File as FileIcon,
   FileAudio,
@@ -27,7 +28,9 @@ import {
   formatNumber,
   LOSSLESS_CODECS,
   loudnessInsertIndex,
+  newFilterIndex,
 } from "@/helpers/audioProcessing";
+import { channelLabelKey } from "@/helpers/dspChannels";
 import { expertMode } from "@/helpers/expert_mode";
 import { getPlayerDisplayName } from "@/helpers/players";
 import api from "@/plugins/api";
@@ -45,6 +48,7 @@ import {
   type DSPConfig,
   type DSPFilter,
   type LoudnessFilter,
+  type SpeakerDistanceFilter,
   DSPFilterType,
   DSPState,
   type ItemMapping,
@@ -423,6 +427,9 @@ function buildOutputDisplay(
   const stages: AudioProcessingDisplayStage[] = [];
   const dspPlayerId = dspSettingsPlayerId(playerIds, dependencies);
   const dspLink = dspSettingsLink(dspPlayerId, dependencies);
+  // with the DSP off the only filter is the limiter behind a room correction, which the DSP page does not have
+  const filterPlayerId =
+    dsp.state === DSPState.ENABLED ? dspPlayerId : undefined;
 
   if (shouldShowDSPState(dsp)) {
     stages.push({
@@ -430,6 +437,15 @@ function buildOutputDisplay(
       icon: SlidersHorizontal,
       title: dspStateLabel(dsp.state, translate),
       link: dspLink,
+    });
+  }
+  if (dsp.room_correction_name) {
+    stages.push({
+      key: `dsp-room-correction-${index}`,
+      icon: Armchair,
+      title: translate("room_correction.title"),
+      subtitleParts: [dsp.room_correction_name],
+      link: roomCorrectionSettingsLink(dspPlayerId, dependencies),
     });
   }
   if (dsp.preset_id) {
@@ -446,9 +462,12 @@ function buildOutputDisplay(
     });
   }
   const filterStages: AudioProcessingDisplayStage[] = [];
+  // a stream of more than two channels plays the impulse response of each speaker, not
+  // the stereo one
+  const playsStereoIR = (output.output_format?.channels ?? 2) <= 2;
   for (const [filterIndex, filter] of dsp.filters.entries()) {
     const irName =
-      filter.type === DSPFilterType.CONVOLUTION
+      filter.type === DSPFilterType.CONVOLUTION && playsStereoIR
         ? getIRName(filter.ir_id)
         : undefined;
     filterStages.push({
@@ -456,7 +475,33 @@ function buildOutputDisplay(
       icon: dspFilterIcon(filter),
       title: dspFilterStageTitle(filter, translate, dependencies.locale),
       subtitleParts: irName ? [irName] : undefined,
-      link: dspFilterLink(dspPlayerId, dsp.filters, filterIndex, dependencies),
+      link: dspFilterLink(
+        filterPlayerId,
+        dsp.filters,
+        filterIndex,
+        dependencies,
+      ),
+    });
+  }
+  const speakerDelays = speakerDelayEntries(dsp);
+  if (speakerDelays.length) {
+    // the details leave speaker distance out of the filters, so it goes where it is added by
+    // default, which is never ahead of loudness
+    filterStages.splice(newFilterIndex(dsp.filters), 0, {
+      key: `dsp-speaker-distance-${index}`,
+      icon: dspFilterIcon(SPEAKER_DISTANCE_STAGE_FILTER),
+      title: translate("streamdetails.audio_processing.speaker_delays"),
+      subtitleParts: speakerDelays.map(([channel, delayMs]) =>
+        translate("streamdetails.audio_processing.speaker_delay", [
+          translate(channelLabelKey(channel)),
+          formatNumber(delayMs, 1, dependencies.locale),
+        ]),
+      ),
+      link: dspFilterTypeLink(
+        filterPlayerId,
+        DSPFilterType.SPEAKER_DISTANCE,
+        dependencies,
+      ),
     });
   }
   if (dsp.loudness_bass_db !== null) {
@@ -469,7 +514,11 @@ function buildOutputDisplay(
         translate,
         dependencies.locale,
       ),
-      link: dspLoudnessLink(dspPlayerId, dependencies),
+      link: dspFilterTypeLink(
+        filterPlayerId,
+        DSPFilterType.LOUDNESS,
+        dependencies,
+      ),
     });
   }
   stages.push(...filterStages);
@@ -558,6 +607,17 @@ function dspSettingsLink(
   };
 }
 
+function roomCorrectionSettingsLink(
+  playerId: string | undefined,
+  dependencies: AudioProcessingDetailsDependencies,
+): AudioProcessingStageLink | undefined {
+  if (!playerId) return undefined;
+  return {
+    to: { name: "playerroomcorrection", params: { playerId } },
+    label: dependencies.translate("open_room_correction"),
+  };
+}
+
 function dspSettingsRoute(playerId: string, stage?: number): RouteLocationRaw {
   return {
     name: "editplayerdsp",
@@ -568,9 +628,11 @@ function dspSettingsRoute(playerId: string, stage?: number): RouteLocationRaw {
   };
 }
 
-// Opens the player's loudness filter; without one the page opens as it otherwise does.
-function dspLoudnessLink(
+// Opens the one filter of this type in the player's DSP config; without one the page opens
+// as it otherwise does.
+function dspFilterTypeLink(
   playerId: string | undefined,
+  type: DSPFilterType,
   dependencies: AudioProcessingDetailsDependencies,
 ): AudioProcessingStageLink | undefined {
   if (!playerId) return undefined;
@@ -583,7 +645,7 @@ function dspLoudnessLink(
         .loadDSPConfig(playerId)
         .catch(() => undefined);
       const position = config?.filters.findIndex(
-        (filter) => filter.type === DSPFilterType.LOUDNESS,
+        (filter) => filter.type === type,
       );
       return position === undefined || position === -1
         ? link.to
@@ -992,6 +1054,16 @@ const LOUDNESS_STAGE_FILTER: LoudnessFilter = {
   reference_volume: null,
 };
 
+const SPEAKER_DISTANCE_STAGE_FILTER: SpeakerDistanceFilter = {
+  type: DSPFilterType.SPEAKER_DISTANCE,
+  enabled: true,
+  distances: {},
+};
+
+function speakerDelayEntries(dsp: AudioDSPDetails): [AudioChannel, number][] {
+  return Object.entries(dsp.speaker_delays_ms) as [AudioChannel, number][];
+}
+
 function loudnessStageTitle(
   bassDb: number,
   translate: Translate,
@@ -1019,6 +1091,17 @@ function hasActiveDSPTransform(dsp: AudioDSPDetails): boolean {
     dsp.state === DSPState.ENABLED &&
     (dsp.preset_id ||
       dsp.loudness_bass_db !== null ||
+      speakerDelayEntries(dsp).length ||
+      dsp.filters.some((filter) => filter.enabled !== false)),
+  );
+}
+
+/** Whether a room correction plays, which it does with the DSP on or off. */
+function playsRoomCorrection(dsp: AudioDSPDetails): boolean {
+  return Boolean(
+    dsp.room_correction_name ||
+    // a preview has no name, but with the DSP off only its limiter is listed
+    (dsp.state !== DSPState.ENABLED &&
       dsp.filters.some((filter) => filter.enabled !== false)),
   );
 }
@@ -1046,6 +1129,9 @@ function processingHeadroomReasons(
     reasons.add(translate("streamdetails.audio_processing.overlay_title"));
   }
   for (const output of chain.outputs) {
+    if (playsRoomCorrection(output.dsp)) {
+      reasons.add(translate("room_correction.title"));
+    }
     if (hasActiveDSPTransform(output.dsp)) {
       reasons.add(translate("streamdetails.audio_processing.dsp_title"));
     }

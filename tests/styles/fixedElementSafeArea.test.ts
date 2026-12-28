@@ -20,6 +20,8 @@ const INSET_BOTTOM = "11px";
 // Taller than the bottom inset it already folds in, so an element measuring
 // from the wrong one cannot read as the right number.
 const BARS_HEIGHT = "158px";
+// The bars with a banner floating above them.
+const OBSCURED_HEIGHT = "241px";
 
 // The unscoped blocks ship as written; a scoped one arrives without the
 // [data-v-hash] compound the compiler pairs each of its selectors with, so it
@@ -134,6 +136,10 @@ beforeEach(() => {
     "--bottom-bars-height",
     BARS_HEIGHT,
   );
+  document.documentElement.style.setProperty(
+    "--bottom-obscured-height",
+    OBSCURED_HEIGHT,
+  );
 });
 
 afterEach(() => {
@@ -194,11 +200,11 @@ describe("update toast", () => {
     expect(normalize(getComputedStyle(element).marginRight)).toBe("16px");
   });
 
-  it("sits its margin clear of the bars pinned to the bottom", () => {
+  it("sits its margin clear of the bars and a banner above them", () => {
     const element = render(reloadPromptSource, "pwa-toast");
 
-    // Those rest on the bottom edge, so clearing them clears its inset too.
-    expect(normalize(getComputedStyle(element).bottom)).toBe(BARS_HEIGHT);
+    // The bars rest on the bottom edge, so clearing them clears its inset too.
+    expect(normalize(getComputedStyle(element).bottom)).toBe(OBSCURED_HEIGHT);
     expect(normalize(getComputedStyle(element).marginBottom)).toBe("16px");
   });
 

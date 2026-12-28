@@ -18,7 +18,7 @@ import {
 import Diagnostics from "@/views/settings/Diagnostics.vue";
 import { nextTick } from "vue";
 
-const { apiMock, toastMock } = vi.hoisted(() => ({
+const { apiMock, saveFileMock, toastMock } = vi.hoisted(() => ({
   apiMock: {
     sendCommand: vi.fn<MusicAssistantApi["sendCommand"]>(),
     getCoreConfig: vi.fn<MusicAssistantApi["getCoreConfig"]>(),
@@ -26,6 +26,7 @@ const { apiMock, toastMock } = vi.hoisted(() => ({
     saveCoreConfig: vi.fn<MusicAssistantApi["saveCoreConfig"]>(),
     providerManifests: {} as Record<string, { name: string }>,
   },
+  saveFileMock: vi.fn<(blob: Blob, filename: string) => void>(),
   toastMock: { error: vi.fn(), success: vi.fn() },
 }));
 
@@ -33,6 +34,7 @@ vi.mock("@/plugins/api", () => ({
   api: apiMock,
   default: apiMock,
 }));
+vi.mock("@/helpers/save_file", () => ({ saveFile: saveFileMock }));
 vi.mock("@/plugins/auth", () => ({ authManager: { hasScope: () => true } }));
 // a text with arguments shows them, so a test can tell what it names
 vi.mock("@/plugins/i18n", () => ({
@@ -144,12 +146,64 @@ describe("Diagnostics log refresh", () => {
   });
 });
 
+describe("Diagnostics log download", () => {
+  const BUTTON = '[data-testid="download-log"]';
+
+  it("saves the log that the server cleaned up, not the one on the page", async () => {
+    let deliverLog: (text: string) => void = () => {};
+    const wrapper = mountView();
+    await flushPromises();
+    apiMock.sendCommand.mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        deliverLog = resolve;
+      }) as never,
+    );
+
+    await wrapper.get(BUTTON).trigger("click");
+
+    expect(apiMock.sendCommand).toHaveBeenLastCalledWith("diagnostics/get_log");
+    expect(wrapper.get(BUTTON).attributes("disabled")).toBe("true");
+
+    deliverLog("<player-1a2b3c4d> started");
+    await flushPromises();
+
+    const [blob, filename] = saveFileMock.mock.calls[0];
+    expect(filename).toBe("music-assistant.log");
+    expect(await blob.text()).toBe("<player-1a2b3c4d> started");
+    expect(wrapper.get(BUTTON).attributes("disabled")).toBe("false");
+    wrapper.unmount();
+  });
+
+  // the api layer tells the user why the command failed
+  it("saves nothing when the server does not hand the log over", async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    apiMock.sendCommand.mockRejectedValueOnce(new Error("refused"));
+
+    await wrapper.get(BUTTON).trigger("click");
+    await flushPromises();
+
+    expect(saveFileMock).not.toHaveBeenCalled();
+    expect(wrapper.get(BUTTON).attributes("disabled")).toBe("false");
+    wrapper.unmount();
+  });
+});
+
 describe("Diagnostics settings", () => {
   it("heads the page with the header of the diagnostics", () => {
     const wrapper = mountView();
 
     expect(wrapper.getComponent(SettingsPageHeader).props("page")).toBe(
       "diagnostics",
+    );
+    wrapper.unmount();
+  });
+
+  it("says what the diagnostics report leaves out", () => {
+    const wrapper = mountView();
+
+    expect(wrapper.get('[data-testid="diagnostics-privacy"]').text()).toBe(
+      "settings.diagnostics_downloads_privacy",
     );
     wrapper.unmount();
   });

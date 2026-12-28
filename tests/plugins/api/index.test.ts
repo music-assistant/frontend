@@ -1004,12 +1004,36 @@ describe("MusicAssistantApi error handling", () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
+  it("changes the own password with the current one, and leaves the error to the caller", async () => {
+    const result = api.changePassword("new-secret", "old-secret");
+
+    expect(transport.lastCommand.command).toBe("auth/user/update");
+    expect(transport.lastCommand.args).toEqual({
+      password: "new-secret",
+      current_password: "old-secret",
+    });
+    const rejection = expect(result).rejects.toMatchObject({
+      details: "Your current password is not correct.",
+    });
+
+    transport.receive(
+      createErrorResult(
+        transport.lastCommand,
+        "Your current password is not correct.",
+      ),
+    );
+
+    await rejection;
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
   it("lets createUser suppress the global error toast for the caller", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const result = api.createUser(
       "bob",
       "hunter2",
       UserRole.USER,
+      undefined,
       undefined,
       undefined,
       { suppressGlobalError: true },
@@ -1941,6 +1965,34 @@ describe("MusicAssistantApi error handling", () => {
       expect(mockToastInfo).toHaveBeenCalledWith(
         "background_tasks.toast.added",
         expect.anything(),
+      ),
+    );
+  });
+
+  it("shows the note of the caller in the task toast", async () => {
+    const result = api.addPlaylistTracks(
+      "42",
+      ["spotify://track/1"],
+      "spotify://playlist/1",
+      "3 items were left out",
+    );
+
+    expect(transport.lastCommand.args).toEqual({
+      db_playlist_id: "42",
+      uris: ["spotify://track/1"],
+      parent_uri: "spotify://playlist/1",
+    });
+
+    transport.receive({
+      message_id: transport.lastCommand.message_id!,
+      result: { id: "task-1" },
+      partial: false,
+    });
+    await result;
+    await vi.waitFor(() =>
+      expect(mockToastInfo).toHaveBeenCalledWith(
+        "background_tasks.toast.added",
+        expect.objectContaining({ description: "3 items were left out" }),
       ),
     );
   });

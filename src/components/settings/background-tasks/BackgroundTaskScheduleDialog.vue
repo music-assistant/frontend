@@ -435,7 +435,7 @@ const onSave = () => {
   align-items: center;
   gap: 10px;
   font-size: 14px;
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
   cursor: pointer;
 }
 

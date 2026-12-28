@@ -9,6 +9,13 @@ export enum AudioChannel {
   ALL = "ALL",
   FL = "FL",
   FR = "FR",
+  FC = "FC",
+  LFE = "LFE",
+  BL = "BL",
+  BR = "BR",
+  SL = "SL",
+  SR = "SR",
+  UNKNOWN = "unknown",
 }
 
 export enum DSPFilterType {
@@ -24,6 +31,7 @@ export enum DSPFilterType {
   STEREO_WIDTH = "stereo_width",
   CROSSFEED = "crossfeed",
   LOUDNESS = "loudness",
+  SPEAKER_DISTANCE = "speaker_distance",
 }
 
 export enum HighLowPassMode {
@@ -115,6 +123,8 @@ export interface HighLowPassFilter extends DSPFilterBase {
   mode: HighLowPassMode;
   frequency: number;
   slope: HighLowPassSlope;
+  // on a 5.1 or 7.1 stream ALL leaves the LFE alone
+  channel: AudioChannel;
 }
 
 // Applies a stored impulse response to the audio. `ir_id` references an entry
@@ -125,6 +135,16 @@ export interface ConvolutionFilter extends DSPFilterBase {
   type: DSPFilterType.CONVOLUTION;
   ir_id: string;
   gain: number;
+  // the impulse response of each speaker of a 5.1 or 7.1 stream, which leaves `ir_id` out; a
+  // speaker without one is not convolved
+  per_channel_irs: Partial<Record<AudioChannel, string>>;
+}
+
+// Distance from the listener to each speaker, in metres (0..50). The nearest speaker gets
+// the largest delay and the farthest none; a speaker without a distance is not delayed.
+export interface SpeakerDistanceFilter extends DSPFilterBase {
+  type: DSPFilterType.SPEAKER_DISTANCE;
+  distances: Partial<Record<AudioChannel, number>>;
 }
 
 // Metadata of a stored impulse response. Everything but `name` is probed from
@@ -170,7 +190,8 @@ export type DSPFilter =
   | ConvolutionFilter
   | StereoWidthFilter
   | CrossfeedFilter
-  | LoudnessFilter;
+  | LoudnessFilter
+  | SpeakerDistanceFilter;
 
 // Main DSP chain configuration
 export interface DSPConfig {
@@ -576,7 +597,17 @@ export enum EventType {
   PLAYER_OPTIONS_UPDATED = "player_options_updated",
   DSP_PRESETS_UPDATED = "dsp_presets_updated",
   DSP_IRS_UPDATED = "dsp_irs_updated",
+  // object_id is the room correction session id, data the session
+  ROOM_CORRECTION_SESSION_UPDATED = "room_correction_session_updated",
+  // object_id is the player that owns the profiles, data its room correction profiles
+  ROOM_CORRECTION_PROFILES_UPDATED = "room_correction_profiles_updated",
+  // object_id is the player that owns the profiles, data its room correction setting
+  ROOM_CORRECTION_SETTING_UPDATED = "room_correction_setting_updated",
+  // data is every stored microphone calibration, newest first
+  ROOM_CORRECTION_CALIBRATIONS_UPDATED = "room_correction_calibrations_updated",
   AUTH_SESSION = "auth_session",
+  // the sign-in policy or the list of sign-in methods changed
+  AUTH_SIGNIN_METHODS_UPDATED = "auth_signin_methods_updated",
   // the profile, preferences or player access of a user changed; object_id is the user id
   USER_UPDATED = "user_updated",
   PROVIDER_EVENT = "provider_event",
@@ -665,6 +696,7 @@ export enum ProviderType {
   METADATA = "metadata",
   PLUGIN = "plugin",
   AUDIO_ANALYSIS = "audio_analysis",
+  AUTH = "auth",
 }
 
 export enum ConfigEntryType {
@@ -951,6 +983,9 @@ export interface ConfigActionResult {
   // message: already localized server-side for the connection locale
   message: string | null;
   open_url: string | null;
+  // open_page: relative path (query allowed) inside the page the answering
+  // provider declares, opened at that path; an older server sends none
+  open_page?: string | null;
 }
 
 export enum FlowStepType {
@@ -1287,6 +1322,44 @@ export interface StatisticsUsers {
 export interface StatisticsTopItemResult {
   item: ItemMapping;
   play_count: number;
+  // estimated, set by the commands that report it
+  listening_seconds?: number | null;
+  // a track's artists, set by the commands that include them
+  artists?: ItemMapping[] | null;
+}
+
+/** Completed track plays, listening time and unique counts of a period. */
+export interface StatisticsListeningSummary {
+  // the ISO date of the period's first day
+  period: string;
+  // Unix seconds, the end exclusive
+  period_start: number;
+  period_end: number;
+  total_listening_seconds: number;
+  total_plays: number;
+  unique_tracks: number;
+  unique_albums: number;
+  unique_artists: number;
+  top_genre?: string | null;
+}
+
+/** A recap of the current user's listening over the last three whole months. */
+export interface StatisticsSeasonalWrap {
+  // its period identifies the wrap
+  summary: StatisticsListeningSummary;
+  days_listened: number;
+  longest_streak: number;
+  busiest_day: StatisticsTimeSeriesPoint;
+  top_artists: StatisticsTopItemResult[];
+  top_tracks: StatisticsTopItemResult[];
+  genres: StatisticsDistributionItem[];
+  decades: StatisticsDistributionItem[];
+  listening_activity: StatisticsHeatmapPoint[];
+  // the three months before, only when the history covers them
+  previous_summary?: StatisticsListeningSummary | null;
+  // only when the history reaches back far enough to tell
+  new_artists?: number | null;
+  top_new_artist?: StatisticsTopItemResult | null;
 }
 
 export interface StatisticsDistributionItem {
@@ -1439,12 +1512,12 @@ export enum RecommendationFolderType {
 }
 
 export enum ArtistEntityType {
-  PERSON = "Person",
-  GROUP = "Group",
-  ORCHESTRA = "Orchestra",
-  CHOIR = "Choir",
-  CHARACTER = "Character",
-  OTHER = "Other",
+  PERSON = "person",
+  GROUP = "group",
+  ORCHESTRA = "orchestra",
+  CHOIR = "choir",
+  CHARACTER = "character",
+  OTHER = "other",
 }
 
 export interface LifeSpan {
@@ -1566,6 +1639,11 @@ export interface AudioDSPDetails {
   // the bass loudness adds at the player's current volume, null when no loudness plays; the
   // loudness filter itself is left out of the filters
   loudness_bass_db: number | null;
+  // the delay in milliseconds the speaker distances give each speaker, empty when none is
+  // delayed; the speaker distance filter itself is left out of the filters
+  speaker_delays_ms: Partial<Record<AudioChannel, number>>;
+  // the saved room correction that plays on this output, null while a measurement previews one
+  room_correction_name: string | null;
 }
 
 export interface AudioOutputDetails {
@@ -2294,7 +2372,8 @@ export enum Scope {
 
 export enum AuthProviderType {
   BUILTIN = "builtin",
-  OAUTH_HOMEASSISTANT = "oauth_homeassistant",
+  HOME_ASSISTANT = "homeassistant",
+  OIDC = "oidc",
 }
 
 export interface User {
@@ -2306,11 +2385,18 @@ export interface User {
   created_at: string;
   display_name: string | null;
   avatar_url: string | null;
+  // email: only an administrator sets it
+  email?: string | null;
   preferences: Record<string, unknown>;
   // provider_filter: the music sources the user may use, derived by the server
   // from the access records of the sources (read-only)
   provider_filter: string[];
   player_filter: string[];
+  // has_password: read it with userHasPassword(), a server may leave it out
+  has_password?: boolean;
+  // login_methods: "password" and the provider_id of each linked sign-in that
+  // works right now; only filled in the user listing
+  login_methods?: string[];
   // Use authManager.isPartyGuest() to check for party sessions.
 }
 
@@ -2342,12 +2428,142 @@ export interface AuthToken {
   is_long_lived: boolean;
 }
 
+/** An account at an identity provider, or at Home Assistant, that a user signs in with. */
+export interface UserIdentity {
+  identity_id: string;
+  user_id: string;
+  provider_type: AuthProviderType;
+  // the provider_id of its sign-in method
+  provider_id: string;
+  provider_name: string;
+  issuer: string;
+  // the profile the identity provider gave at the last sign-in
+  email: string | null;
+  email_verified: boolean;
+  display_name: string | null;
+  created_at: string;
+  // null until the first sign-in after linking, and always for Home Assistant
+  last_login_at: string | null;
+}
+
+/** A passkey a user signs in with. */
+export interface PasskeyInfo {
+  credential_id: string;
+  user_id: string;
+  // the host name the passkey works on
+  rp_id: string;
+  name: string;
+  // false when the server is not reachable at rp_id (any more)
+  usable: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** What the browser needs to create a passkey. */
+export interface PasskeyRegistration {
+  // identifies this registration when the created passkey is sent back
+  challenge_id: string;
+  options: PublicKeyCredentialCreationOptionsJSON;
+}
+
+/** What a browser answers about a passkey, its binary values in base64url. */
+export interface PasskeyResponse {
+  id: string;
+  rawId: string;
+  type: string;
+  authenticatorAttachment?: string;
+  clientExtensionResults: AuthenticationExtensionsClientOutputs;
+}
+
+/** The passkey a browser created. */
+export interface PasskeyRegistrationResponse extends PasskeyResponse {
+  response: {
+    clientDataJSON: string;
+    attestationObject: string;
+    // how the browser reaches the passkey; left out when it doesn't tell
+    transports?: string[];
+  };
+}
+
+/** What the browser needs to sign in with a passkey. */
+export interface PasskeySignIn {
+  // identifies this sign-in when the answer is sent back
+  challenge_id: string;
+  options: PublicKeyCredentialRequestOptionsJSON;
+}
+
+/** The answer of the passkey that the user picked to sign in with. */
+export interface PasskeySignInResponse extends PasskeyResponse {
+  response: {
+    clientDataJSON: string;
+    authenticatorData: string;
+    signature: string;
+    userHandle?: string;
+  };
+}
+
+export interface PasskeySignInResult {
+  success: boolean;
+  access_token?: string;
+  error?: string;
+  translation_key?: string;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;
   requires_redirect: boolean;
   // whether a sign-in can return to the remote app; servers before schema 87 omit it
   supports_remote_app?: boolean;
+  // the name and icon of the method; the username and password method has neither
+  name?: string;
+  icon?: string;
+}
+
+/** The sign-in policy of the server, as an administrator set it. */
+export interface AuthPolicy {
+  // whether everyone may sign in with a password; administrators always can
+  password_login_enabled: boolean;
+  // the sign-in method the login page opens right away, also while it is not loaded
+  auto_launch_provider_id: string | null;
+  // whether password sign-in can be off right now; while it is stored as off and
+  // this is false, the server lets everyone sign in with a password again
+  can_disable_password_login: boolean;
+  cannot_disable_reason: string | null;
+}
+
+/** A way to sign in that the login page can offer next to the password form. */
+export interface SignInMethod {
+  provider_id: string;
+  provider_type: string;
+  name: string;
+  icon: string;
+  requires_redirect: boolean;
+  available: boolean;
+  unavailable_reason: string | null;
+  supports_remote_app: boolean;
+}
+
+/** What the login page offers right now. */
+export interface SignInOptions {
+  methods: SignInMethod[];
+  password_enabled: boolean;
+  // null while the chosen method can not be used
+  auto_launch_provider_id: string | null;
+  // the host name a client can create and use a passkey on over this connection,
+  // null when the connection has none
+  passkey_rp_id: string | null;
+}
+
+/** The PKCE challenge of a sign-in that the app completes itself. */
+export interface AuthorizationChallenge {
+  // the S256 challenge of the app's code verifier
+  code_challenge: string;
+  // where the browser returns to: the return URL ("server"), or the remote app
+  // ("app"), which is only accepted over Remote Access
+  redirect_target: "server" | "app";
+  // links the account to the signed-in user instead of signing a user in
+  purpose?: "link";
 }
 
 export interface AuthorizationStart {
@@ -2357,10 +2573,12 @@ export interface AuthorizationStart {
   state?: string;
   expires_at?: string;
   error?: string;
+  translation_key?: string;
 }
 
 export interface AuthExchangeResult {
   success: boolean;
+  // absent when the sign-in was started to link an account
   access_token?: string;
   error?: string;
   translation_key?: string;
@@ -2425,6 +2643,23 @@ export interface AIEngineUsage {
   follows_default: boolean;
   // the uid of the selected engine, null when it selects no available engine
   engine: string | null;
+}
+
+/** The AI search of the current user. */
+export interface AISearchInfo {
+  // the name of the AI engine that the typed text is sent to
+  engine_name: string;
+  // the media types it can suggest
+  media_types: MediaType[];
+}
+
+/** A concrete search the AI made of the typed text. */
+export interface AISearchSuggestion {
+  media_type: MediaType;
+  name: string;
+  artist: string | null;
+  // the text to search for
+  search_query: string;
 }
 
 // Remote Access interfaces

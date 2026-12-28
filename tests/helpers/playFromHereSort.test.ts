@@ -307,6 +307,16 @@ describe("handlePlayBtnClick with tracksSortBy", () => {
   });
 });
 
+describe("handlePlayBtnClick with several items", () => {
+  it("plays them together on the active player", async () => {
+    const tracks = [makePlaylistTrack("track1"), makePlaylistTrack("track2")];
+
+    await handlePlayBtnClick(tracks, 0, 0);
+
+    expect(mockPlayMedia).toHaveBeenCalledWith(tracks);
+  });
+});
+
 describe("handleMenuBtnClick with sortBy", () => {
   it("passes sortBy to showContextMenuForMediaItem", () => {
     const playedTrack = makePlaylistTrack("track1");

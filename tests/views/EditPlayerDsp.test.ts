@@ -6,9 +6,17 @@ import type {
   DSPConfigPreset,
   DSPFilter,
   GainFilter,
+  ParametricEQFilter,
+  PlayerConfig,
   ToneControlFilter,
 } from "@/plugins/api/interfaces";
-import { DSPFilterType, EventType } from "@/plugins/api/interfaces";
+import {
+  AudioChannel,
+  ChannelLayout,
+  DSPFilterType,
+  EventType,
+  ProviderFeature,
+} from "@/plugins/api/interfaces";
 import type { MusicAssistantApi } from "@/plugins/api";
 import EditPlayerDsp from "@/views/settings/EditPlayerDsp.vue";
 import SettingsHeaderCard from "@/views/settings/SettingsHeaderCard.vue";
@@ -17,16 +25,33 @@ import {
   eventbus,
   type DeleteConfirmationDialogEvent,
 } from "@/plugins/eventbus";
+import { WIDE_LAYOUTS } from "../fixtures/multiChannelLayouts";
+import {
+  SENDSPIN_OUTPUT_ID,
+  playerSettingsConfig,
+} from "../fixtures/playerSettingsConfig";
 
 const apiMock = vi.hoisted(() => ({
   applyDSPPreset: vi.fn<MusicAssistantApi["applyDSPPreset"]>(),
   getDSPConfig: vi.fn<MusicAssistantApi["getDSPConfig"]>(),
+  getMultiChannelLayouts: vi.fn<MusicAssistantApi["getMultiChannelLayouts"]>(),
+  getPlayerConfig: vi.fn<MusicAssistantApi["getPlayerConfig"]>(),
+  getProvider: vi.fn(),
   listeners: [] as {
     event: EventType;
     objectId: string;
     callback: (event: { data: unknown }) => void;
   }[],
-  players: { "player-1": {} },
+  players: { "player-1": {} } as Record<
+    string,
+    {
+      active_output_protocol?: string;
+      channel_layout?: ChannelLayout;
+      group_members?: string[];
+      name?: string;
+      provider?: string;
+    }
+  >,
   removeDSPPreset: vi.fn<MusicAssistantApi["removeDSPPreset"]>(),
   saveDSPConfig: vi.fn<MusicAssistantApi["saveDSPConfig"]>(),
   saveDSPPreset: vi.fn<MusicAssistantApi["saveDSPPreset"]>(),
@@ -107,6 +132,9 @@ beforeEach(() => {
     },
   );
   apiMock.getDSPConfig.mockResolvedValue(makeConfig());
+  apiMock.getPlayerConfig.mockResolvedValue(
+    makePlayerConfig({ output_channels: "stereo" }),
+  );
   apiMock.applyDSPPreset.mockResolvedValue(
     makeConfig({ preset_id: "preset-1" }),
   );
@@ -133,6 +161,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   store.forceMobileLayout = undefined;
   config.global.renderStubDefaultSlot = false;
 });
@@ -994,6 +1023,404 @@ describe("EditPlayerDsp switched off", () => {
   });
 });
 
+describe("EditPlayerDsp multi-channel player made of speakers", () => {
+  const { FL, FR, FC, LFE, SL, SR } = AudioChannel;
+
+  beforeEach(() => {
+    apiMock.getProvider.mockReturnValue({
+      supported_features: [ProviderFeature.CREATE_MULTI_CHANNEL_PLAYER],
+    });
+    apiMock.getMultiChannelLayouts.mockResolvedValue(
+      WIDE_LAYOUTS as Awaited<
+        ReturnType<MusicAssistantApi["getMultiChannelLayouts"]>
+      >,
+    );
+  });
+
+  it.each([
+    [ChannelLayout.LAYOUT_3_0, [FL, FR, FC]],
+    [ChannelLayout.LAYOUT_4_1, [FL, FR, LFE, SL, SR]],
+  ])(
+    "sets distances for the speakers a %s player has",
+    async (layout, speakers) => {
+      setPlayerLayout(layout);
+      apiMock.getDSPConfig.mockResolvedValue(
+        makeConfig({ filters: [speakerDistanceFilter()] }),
+      );
+      const wrapper = await mountEditor();
+
+      expect(apiMock.getMultiChannelLayouts).toHaveBeenCalledExactlyOnceWith(
+        "sendspin",
+      );
+      expect(
+        wrapper.getComponent({ name: "DSPSpeakerDistance" }).props("speakers"),
+      ).toEqual(speakers);
+      expect(stereoNote(wrapper)).toBe(false);
+    },
+  );
+
+  it("tells that a filter for two channels is skipped on the player", async () => {
+    config.global.renderStubDefaultSlot = true;
+    setPlayerLayout(ChannelLayout.LAYOUT_3_0);
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [balanceFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(wrapper.get('[data-testid="dsp-multi-channel-note"]').text()).toBe(
+      "settings.dsp.multi_channel_set_skipped",
+    );
+  });
+
+  it.each([ChannelLayout.STEREO, ChannelLayout.LAYOUT_2_1])(
+    "keeps left and right for a %s player, without asking for the layouts",
+    async (layout) => {
+      setPlayerLayout(layout);
+      apiMock.getDSPConfig.mockResolvedValue(
+        makeConfig({ filters: [speakerDistanceFilter()] }),
+      );
+      const wrapper = await mountEditor();
+
+      expect(apiMock.getMultiChannelLayouts).not.toHaveBeenCalled();
+      expect(
+        wrapper.getComponent({ name: "DSPSpeakerDistance" }).props("speakers"),
+      ).toEqual([FL, FR]);
+    },
+  );
+
+  it("follows the output setting of a device that is a set of its own", async () => {
+    setPlayerLayout(ChannelLayout.LAYOUT_5_1);
+    apiMock.getProvider.mockReturnValue({ supported_features: [] });
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [speakerDistanceFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(apiMock.getMultiChannelLayouts).not.toHaveBeenCalled();
+    expect(
+      wrapper.getComponent({ name: "DSPSpeakerDistance" }).props("speakers"),
+    ).toEqual([FL, FR]);
+  });
+
+  it("sets the distances of its own speakers and keeps the stored ones of others", async () => {
+    setPlayerLayout(ChannelLayout.LAYOUT_3_0);
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          {
+            type: DSPFilterType.SPEAKER_DISTANCE,
+            enabled: true,
+            distances: { [SL]: 2 },
+          },
+        ],
+      }),
+    );
+    const wrapper = await mountEditor({
+      DSPSpeakerDistance: false,
+      DSPSlider: false,
+      Input: false,
+    });
+    expect(
+      wrapper
+        .findAllComponents({ name: "DSPSlider" })
+        .map((slider) => slider.props("type").label),
+    ).toEqual([
+      "settings.multi_channel.channels.front_left",
+      "settings.multi_channel.channels.front_right",
+      "settings.multi_channel.channels.front_center",
+    ]);
+
+    await wrapper
+      .get('input[aria-label="settings.multi_channel.channels.front_left"]')
+      .setValue("3.5");
+    await vi.advanceTimersByTimeAsync(2100);
+
+    expect(apiMock.saveDSPConfig).toHaveBeenLastCalledWith(
+      "player-1",
+      expect.objectContaining({
+        filters: [
+          expect.objectContaining({ distances: { [FL]: 3.5, [SL]: 2 } }),
+        ],
+      }),
+    );
+  });
+
+  it.each([
+    [ChannelLayout.LAYOUT_5_1, true],
+    [undefined, false],
+  ])(
+    "leaves out the impulse responses of other speakers only for a set of speakers (%s)",
+    async (layout, onlySpeakers) => {
+      setPlayerLayout(layout);
+      apiMock.getDSPConfig.mockResolvedValue(
+        makeConfig({
+          filters: [
+            {
+              type: DSPFilterType.CONVOLUTION,
+              enabled: true,
+              ir_id: "",
+              gain: 0,
+              per_channel_irs: {},
+            },
+          ],
+        }),
+      );
+      const wrapper = await mountEditor();
+
+      expect(
+        wrapper.getComponent({ name: "DSPConvolution" }).props("onlySpeakers"),
+      ).toBe(onlySpeakers);
+    },
+  );
+
+  function setPlayerLayout(layout?: ChannelLayout) {
+    apiMock.players = {
+      "player-1": { provider: "sendspin", channel_layout: layout },
+    };
+  }
+});
+
+describe("EditPlayerDsp multi-channel note", () => {
+  it.each([
+    DSPFilterType.BALANCE,
+    DSPFilterType.STEREO_WIDTH,
+    DSPFilterType.CROSSFEED,
+  ])("tells that %s is skipped on a 5.1 or 7.1 output", async (type) => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [{ type, enabled: true } as DSPFilter] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledWith("player-1");
+    expect(multiChannelNote(wrapper)).toBe(true);
+  });
+
+  it("reads the setting of an output other than the native one", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [balanceFilter()] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({
+        output_channels: "stereo",
+        [`${SENDSPIN_OUTPUT_ID}||protocol||output_channels`]: "7.1",
+      }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(multiChannelNote(wrapper)).toBe(true);
+  });
+
+  it("says nothing on a stereo output", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [balanceFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(multiChannelNote(wrapper)).toBe(false);
+  });
+
+  it("says nothing on convolution, which plays per speaker there", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({
+        filters: [
+          {
+            type: DSPFilterType.CONVOLUTION,
+            enabled: true,
+            ir_id: "",
+            gain: 0,
+            per_channel_irs: {},
+          },
+        ],
+      }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(multiChannelNote(wrapper)).toBe(false);
+  });
+
+  it("says nothing on a filter that plays on every channel", async () => {
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(multiChannelNote(wrapper)).toBe(false);
+  });
+
+  it("tells that speaker distance plays on a 5.1 or 7.1 output only", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [speakerDistanceFilter()] }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(stereoNote(wrapper)).toBe(true);
+  });
+
+  it("says nothing on speaker distance on a 5.1 output", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [speakerDistanceFilter()] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(stereoNote(wrapper)).toBe(false);
+  });
+});
+
+describe("EditPlayerDsp Equalizer APO import", () => {
+  it("saves after a file for each speaker is imported in turn", async () => {
+    stubEqualizerBrowserApis();
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    const wrapper = await mountEditor({ DSPParametricEQ: false });
+
+    importApoFile(
+      wrapper,
+      "Channel: L\nFilter 1: ON PK Fc 100 Hz Gain -3 dB Q 1",
+    );
+    await vi.advanceTimersByTimeAsync(2100);
+    importApoFile(
+      wrapper,
+      "Channel: R\nFilter 1: ON PK Fc 200 Hz Gain -2 dB Q 2",
+    );
+    await vi.advanceTimersByTimeAsync(2100);
+
+    expect(apiMock.saveDSPConfig).toHaveBeenLastCalledWith(
+      "player-1",
+      expect.objectContaining({
+        filters: [
+          expect.objectContaining({
+            bands: [
+              expect.objectContaining({ channel: AudioChannel.FL }),
+              expect.objectContaining({ channel: AudioChannel.FR }),
+            ],
+          }),
+        ],
+      }),
+    );
+  });
+});
+
+describe("EditPlayerDsp speakers", () => {
+  const { FL, FR, FC, LFE, SL, SR, BL, BR } = AudioChannel;
+
+  it.each([
+    [{ output_channels: "stereo" }, [FL, FR]],
+    [{ output_channels: "mono" }, [FL, FR]],
+    [{ output_channels: "5.1" }, [FL, FR, FC, LFE, SL, SR]],
+    [
+      {
+        output_channels: "5.1",
+        [`${SENDSPIN_OUTPUT_ID}||protocol||output_channels`]: "7.1",
+      },
+      [FL, FR, FC, LFE, SL, SR, BL, BR],
+    ],
+  ])("gives the filters the speakers of %j", async (modes, speakers) => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(makePlayerConfig(modes));
+    const wrapper = await mountEditor();
+
+    expect(peqSpeakers(wrapper)).toEqual(speakers);
+  });
+
+  it("reads the speakers again when the player's settings change, not on a player update", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    const wrapper = await mountEditor();
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR]);
+
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    emitEvent(EventType.PLAYER_CONFIG_UPDATED, {});
+    await flushPromises();
+
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR, FC, LFE, SL, SR]);
+    expect(apiMock.getPlayerConfig).toHaveBeenCalledTimes(2);
+    expect(
+      apiMock.listeners.some(
+        (listener) => listener.event === EventType.PLAYER_UPDATED,
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps the layout of a newer read when an older one answers late", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    const firstRead = Promise.withResolvers<PlayerConfig>();
+    apiMock.getPlayerConfig.mockReturnValueOnce(firstRead.promise);
+    const wrapper = await mountEditor();
+
+    apiMock.getPlayerConfig.mockResolvedValueOnce(
+      makePlayerConfig({ output_channels: "7.1" }),
+    );
+    emitEvent(EventType.PLAYER_CONFIG_UPDATED, {});
+    await flushPromises();
+    firstRead.resolve(makePlayerConfig({ output_channels: "5.1" }));
+    await flushPromises();
+
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR, FC, LFE, SL, SR, BL, BR]);
+  });
+
+  it("keeps the speakers it has when a read fails", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    apiMock.getPlayerConfig.mockRejectedValueOnce(new Error("offline"));
+    emitEvent(EventType.PLAYER_CONFIG_UPDATED, {});
+    await flushPromises();
+
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR, FC, LFE, SL, SR]);
+  });
+
+  it("follows only the player it shows after a switch", async () => {
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [peqFilter()] }),
+    );
+    const firstPlayerRead = Promise.withResolvers<PlayerConfig>();
+    apiMock.getPlayerConfig.mockReturnValueOnce(firstPlayerRead.promise);
+    const wrapper = await mountEditor();
+
+    apiMock.getPlayerConfig.mockResolvedValueOnce(
+      makePlayerConfig({ output_channels: "7.1" }),
+    );
+    await wrapper.setProps({ playerId: "player-2" });
+    await flushPromises();
+    firstPlayerRead.resolve(makePlayerConfig({ output_channels: "5.1" }));
+    await flushPromises();
+
+    expect(peqSpeakers(wrapper)).toEqual([FL, FR, FC, LFE, SL, SR, BL, BR]);
+    expect(playerConfigListeners()).toEqual(["player-2"]);
+  });
+
+  it("stops following the player's settings once it closes", async () => {
+    const wrapper = await mountEditor();
+    expect(playerConfigListeners()).toEqual(["player-1"]);
+
+    wrapper.unmount();
+
+    expect(playerConfigListeners()).toEqual([]);
+  });
+});
+
 describe("EditPlayerDsp add filter", () => {
   it("adds a filter ahead of a Safety Limiter that ends the list", async () => {
     config.global.renderStubDefaultSlot = true;
@@ -1058,6 +1485,83 @@ describe("EditPlayerDsp add filter", () => {
     expect(
       wrapper.getComponent({ name: "Select" }).props("modelValue"),
     ).not.toBe(DSPFilterType.LOUDNESS);
+  });
+
+  it("offers speaker distance as the only new filter type", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    expect(addListTypes(wrapper)).toContain(DSPFilterType.SPEAKER_DISTANCE);
+    expect(addListTypes(wrapper)).toHaveLength(13);
+  });
+
+  it("offers no speaker distance on a stereo output", async () => {
+    config.global.renderStubDefaultSlot = true;
+    const wrapper = await mountEditor();
+
+    expect(addListTypes(wrapper)).not.toContain(DSPFilterType.SPEAKER_DISTANCE);
+    expect(addListTypes(wrapper)).toHaveLength(12);
+  });
+
+  it("preselects another filter once the output turns stereo", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+    wrapper
+      .getComponent({ name: "Select" })
+      .vm.$emit("update:modelValue", DSPFilterType.SPEAKER_DISTANCE);
+
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "stereo" }),
+    );
+    emitEvent(EventType.PLAYER_CONFIG_UPDATED, {});
+    await flushPromises();
+    await wrapper.get(".open-add-filter").trigger("click");
+    await nextTick();
+
+    expect(
+      wrapper.getComponent({ name: "Select" }).props("modelValue"),
+    ).not.toBe(DSPFilterType.SPEAKER_DISTANCE);
+  });
+
+  it("adds speaker distance without a distance for any speaker", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [gainFilter()] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    await addFilterOfType(wrapper, DSPFilterType.SPEAKER_DISTANCE);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(apiMock.saveDSPConfig.mock.lastCall?.[1].filters).toEqual([
+      gainFilter(),
+      { type: DSPFilterType.SPEAKER_DISTANCE, enabled: true, distances: {} },
+    ]);
+  });
+
+  it("offers no second speaker distance filter, which the server rejects", async () => {
+    config.global.renderStubDefaultSlot = true;
+    apiMock.getDSPConfig.mockResolvedValue(
+      makeConfig({ filters: [speakerDistanceFilter()] }),
+    );
+    apiMock.getPlayerConfig.mockResolvedValue(
+      makePlayerConfig({ output_channels: "5.1" }),
+    );
+    const wrapper = await mountEditor();
+
+    const distanceItem = wrapper
+      .findAllComponents({ name: "SelectItem" })
+      .find((item) => item.props("value") === DSPFilterType.SPEAKER_DISTANCE);
+    expect(distanceItem?.props("disabled")).toBe(true);
   });
 
   it("offers no second loudness filter, which the server rejects", async () => {
@@ -1268,34 +1772,111 @@ function confirmationRequest() {
   return calls.find(([event]) => event === "deleteConfirmationDialog")?.[1];
 }
 
-async function mountEditor() {
+function editorStubs() {
+  return {
+    Badge: { template: "<span><slot /></span>" },
+    Button: { template: "<button><slot /></button>" },
+    Card: { template: "<div><slot /></div>" },
+    DropdownMenu: { template: "<div><slot /></div>" },
+    DropdownMenuContent: { template: "<div><slot /></div>" },
+    DropdownMenuItem: {
+      template: '<button class="preset-item"><slot /></button>',
+    },
+    DropdownMenuTrigger: { template: "<div><slot /></div>" },
+    DSPParametricEQ: true,
+    DSPPipeline: PipelineStub,
+    DSPSlider: true,
+    DSPToneControl: ToneControlStub,
+    Switch: SwitchStub,
+  };
+}
+
+async function mountEditor(stubs: Record<string, unknown> = {}) {
   const wrapper = shallowMount(EditPlayerDsp, {
     props: { playerId: "player-1" },
     global: {
       mocks: {
         $t: translate,
       },
-      stubs: {
-        Badge: { template: "<span><slot /></span>" },
-        Button: { template: "<button><slot /></button>" },
-        Card: { template: "<div><slot /></div>" },
-        DropdownMenu: { template: "<div><slot /></div>" },
-        DropdownMenuContent: { template: "<div><slot /></div>" },
-        DropdownMenuItem: {
-          template: '<button class="preset-item"><slot /></button>',
-        },
-        DropdownMenuTrigger: { template: "<div><slot /></div>" },
-        DSPParametricEQ: true,
-        DSPPipeline: PipelineStub,
-        DSPSlider: true,
-        DSPToneControl: ToneControlStub,
-        Switch: SwitchStub,
-      },
+      stubs: { ...editorStubs(), ...stubs },
     },
   });
   await flushPromises();
   await nextTick();
   return wrapper;
+}
+
+// the equalizer draws through the Web Audio API and reads files, which happy-dom lacks or
+// runs on timers
+function stubEqualizerBrowserApis(): void {
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      createBiquadFilter() {
+        return {
+          frequency: { value: 0 },
+          Q: { value: 0 },
+          gain: { value: 0 },
+          getFrequencyResponse: () => undefined,
+        };
+      }
+    },
+  );
+  vi.stubGlobal(
+    "FileReader",
+    class {
+      onload: ((event: { target: { result: string } }) => void) | null = null;
+      readAsText(file: { content: string }) {
+        this.onload?.({ target: { result: file.content } });
+      }
+    },
+  );
+}
+
+function importApoFile(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+  content: string,
+): void {
+  const input = wrapper.get<HTMLInputElement>('input[type="file"]');
+  Object.defineProperty(input.element, "files", {
+    value: [{ content }],
+    configurable: true,
+  });
+  input.element.dispatchEvent(new Event("change"));
+}
+
+function peqFilter(): ParametricEQFilter {
+  return {
+    type: DSPFilterType.PARAMETRIC_EQ,
+    enabled: true,
+    preamp: 0,
+    per_channel_preamp: {},
+    bands: [],
+  };
+}
+
+function peqSpeakers(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+): AudioChannel[] {
+  return wrapper
+    .getComponent({ name: "DSPParametricEQ" })
+    .props("speakers") as AudioChannel[];
+}
+
+function playerConfigListeners(): string[] {
+  return apiMock.listeners
+    .filter((listener) => listener.event === EventType.PLAYER_CONFIG_UPDATED)
+    .map((listener) => listener.objectId);
+}
+
+function addListTypes(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+): DSPFilterType[] {
+  const types: string[] = Object.values(DSPFilterType);
+  return wrapper
+    .findAllComponents({ name: "SelectItem" })
+    .map((item) => item.props("value") as DSPFilterType)
+    .filter((value) => types.includes(value));
 }
 
 function selectedPresetBadge(
@@ -1321,6 +1902,24 @@ async function addFilterOfType(
   await nextTick();
   await addButton(wrapper).trigger("click");
   await nextTick();
+}
+
+function multiChannelNote(
+  wrapper: Awaited<ReturnType<typeof mountEditor>>,
+): boolean {
+  return wrapper.find('[data-testid="dsp-multi-channel-note"]').exists();
+}
+
+function stereoNote(wrapper: Awaited<ReturnType<typeof mountEditor>>): boolean {
+  return wrapper.find('[data-testid="dsp-stereo-note"]').exists();
+}
+
+function speakerDistanceFilter(): DSPFilter {
+  return { type: DSPFilterType.SPEAKER_DISTANCE, enabled: true, distances: {} };
+}
+
+function balanceFilter(): DSPFilter {
+  return { type: DSPFilterType.BALANCE, enabled: true, balance: 0 };
 }
 
 function gainFilter(): DSPFilter {
@@ -1411,6 +2010,17 @@ function makeConfig(overrides: Partial<DSPConfig> = {}): DSPConfig {
     preset_id: null,
     ...overrides,
   };
+}
+
+// the player's settings as the server sends them, with these output channel modes
+function makePlayerConfig(
+  outputChannels: Record<string, string>,
+): PlayerConfig {
+  const config = playerSettingsConfig({ player_id: "player-1" });
+  for (const [key, value] of Object.entries(outputChannels)) {
+    config.values[key].value = value;
+  }
+  return config;
 }
 
 function makePreset(

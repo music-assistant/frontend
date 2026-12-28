@@ -11,6 +11,7 @@ import { providerConfig } from "../../tests/fixtures/providerConfig";
 import { providerManifest } from "../../tests/fixtures/providerManifest";
 import {
   canReconfigureProvider,
+  getProviderDocumentationUrl,
   getProviderHelpUrl,
   getProviderMaintainers,
   getProviderStageTranslationKey,
@@ -548,5 +549,43 @@ describe("who maintains a provider", () => {
 
       expect(url.searchParams.get("title")).toBe("");
     });
+  });
+});
+
+describe("provider documentation", () => {
+  it("links to the documentation of the manifest", () => {
+    expect(
+      getProviderDocumentationUrl(
+        providerManifest({ documentation: "http://example.com/docs" }),
+      ),
+    ).toBe("http://example.com/docs");
+  });
+
+  it.each([null, "", "javascript:alert(1)"])(
+    "gives no link when the documentation is %j",
+    (documentation) => {
+      expect(
+        getProviderDocumentationUrl(providerManifest({ documentation })),
+      ).toBeUndefined();
+    },
+  );
+
+  it("gives no link for an unknown provider", () => {
+    expect(getProviderDocumentationUrl(undefined)).toBeUndefined();
+  });
+
+  it.each([
+    ["https://example.com/docs", "https://example.com/docs"],
+    ["http://example.com/docs", undefined],
+  ])("opens %s of a community provider as %s", (documentation, url) => {
+    const manifest = providerManifest({ documentation });
+
+    expect(
+      getProviderDocumentationUrl({
+        ...manifest,
+        tier: ProviderTier.COMMUNITY,
+      }),
+    ).toBe(url);
+    expect(getProviderDocumentationUrl(manifest, true)).toBe(url);
   });
 });

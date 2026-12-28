@@ -11,7 +11,7 @@
 
     <!-- the filters, the count and the tasks stay together as one block -->
     <div>
-      <div class="tasks-header w-100">
+      <div class="tasks-header">
         <BackgroundTaskFilters @update:search="searchQuery = $event" />
 
         <div class="flex shrink-0 items-center gap-2">
@@ -31,7 +31,7 @@
         </div>
       </div>
 
-      <div class="font-weight-medium">
+      <div class="font-medium">
         {{
           t("background_tasks.total", filteredTasks.length, {
             named: { count: filteredTasks.length },

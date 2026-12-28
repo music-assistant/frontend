@@ -73,6 +73,12 @@
                         {{ user.username }} •
                         {{ roleDisplayName(user.role, store.roles) }}
                       </p>
+                      <p
+                        v-if="user.email"
+                        class="text-xs text-muted-foreground truncate"
+                      >
+                        {{ user.email }}
+                      </p>
                     </div>
                     <DropdownMenu v-if="canManageUsers">
                       <DropdownMenuTrigger as-child>
@@ -139,6 +145,10 @@
                       {{ $t("auth.system_user") }}
                     </Badge>
                   </div>
+                  <UserSignInBadges
+                    :user="user"
+                    :sign-in-methods="signInMethods"
+                  />
                 </div>
               </div>
             </CardContent>
@@ -222,7 +232,9 @@ import EditUserDialog from "@/components/users/EditUserDialog.vue";
 import ManageTokensDialog from "@/components/users/ManageTokensDialog.vue";
 import RevokeTokenDialog from "@/components/users/RevokeTokenDialog.vue";
 import RoleManagement from "@/components/users/RoleManagement.vue";
+import UserSignInBadges from "@/components/users/UserSignInBadges.vue";
 import { loadRoles } from "@/composables/roles";
+import { useSignInMethods } from "@/composables/useSignInMethods";
 import { roleDisplayName } from "@/helpers/roles";
 import { isSystemUser } from "@/helpers/users";
 import { api } from "@/plugins/api";
@@ -235,6 +247,7 @@ const route = useRoute();
 const router = useRouter();
 
 const users = ref<User[]>([]);
+const { signInMethods, loadSignInMethods } = useSignInMethods();
 const searchQuery = ref("");
 const activeTab = ref("users");
 const showCreateDialog = ref(false);
@@ -258,7 +271,11 @@ const filteredUsers = computed(() => {
   return users.value.filter((user) => {
     const displayName = (user.display_name || user.username).toLowerCase();
     const username = user.username.toLowerCase();
-    return displayName.includes(query) || username.includes(query);
+    return (
+      displayName.includes(query) ||
+      username.includes(query) ||
+      !!user.email?.toLowerCase().includes(query)
+    );
   });
 });
 
@@ -357,6 +374,7 @@ const enableUser = async (user: User) => {
 
 onMounted(() => {
   void loadUsers();
+  void loadSignInMethods();
   // a role created elsewhere since the app started needs its name here and a place in
   // the pickers; the list loaded at startup stays when this fails
   void loadRoles({ suppressGlobalError: true }).catch((error) =>

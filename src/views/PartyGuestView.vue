@@ -15,7 +15,7 @@
     </div>
 
     <!-- Artist Tracks View (when drilling into an artist) -->
-    <div v-if="selectedArtist" class="results-section">
+    <div v-if="selectedArtist" class="results-section mt-4">
       <div class="section-header">
         <Button
           variant="ghost"
@@ -87,7 +87,10 @@
 
     <!-- Picked track: shows the boost/request actions for a track chosen
          from the search dropdown -->
-    <div v-else-if="pickedTrack" class="results-section picked-track-section">
+    <div
+      v-else-if="pickedTrack"
+      class="results-section picked-track-section mt-4 flex-none"
+    >
       <div class="section-header">
         <Button
           variant="ghost"
@@ -650,7 +653,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
   margin: 0;
   padding-bottom: 0.5rem;
-  border-bottom: 2px solid rgba(var(--v-theme-primary), 0.2);
+  border-bottom: 2px solid color-mix(in srgb, var(--primary) 20%, transparent);
   flex: 1;
 }
 
@@ -722,10 +725,6 @@ onBeforeUnmount(() => {
   .guest-view {
     padding: 0.75rem;
     padding-bottom: 0.75rem;
-  }
-
-  .section-header {
-    margin-bottom: 0.5rem;
   }
 
   .section-title {

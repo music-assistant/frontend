@@ -159,7 +159,7 @@ const artistName = computed(() => {
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem;
-  background: rgba(var(--v-theme-surface-variant), 0.07);
+  background: color-mix(in srgb, var(--surface-variant) 7%, transparent);
   border-radius: 12px;
   min-height: 72px;
   transition: background 0.2s ease;
@@ -170,11 +170,11 @@ const artistName = computed(() => {
 }
 
 .result-item--clickable:hover:not(.result-item--expanded) {
-  background: rgba(var(--v-theme-surface-variant), 0.14);
+  background: color-mix(in srgb, var(--surface-variant) 14%, transparent);
 }
 
 .result-item--expanded {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 .result-info {
@@ -196,7 +196,7 @@ const artistName = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 .result-text {
@@ -247,7 +247,7 @@ const artistName = computed(() => {
 .action-btn.boost-btn,
 .action-btn.add-btn {
   background-color: var(--btn-bg) !important;
-  color: rgb(var(--v-theme-on-primary)) !important;
+  color: var(--primary-foreground) !important;
 }
 
 .action-btn:disabled {
@@ -260,7 +260,7 @@ const artistName = computed(() => {
   gap: 0.375rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
   opacity: 0.8;
 }
 </style>
