@@ -1,5 +1,9 @@
+import MultiChannelLayoutChoice from "@/components/MultiChannelLayoutChoice.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
-import type { MultiChannelLayouts } from "@/helpers/multi_channel";
+import type {
+  MultiChannelLayouts,
+  SpeakerChannelCounts,
+} from "@/helpers/multi_channel";
 import {
   ChannelLayout,
   type Player,
@@ -14,7 +18,7 @@ import { STEREO_LAYOUTS, WIDE_LAYOUTS } from "../fixtures/multiChannelLayouts";
 
 const { apiMock, createMultiChannelPlayer, storeMock } = vi.hoisted(() => ({
   apiMock: {
-    getMultiChannelCandidates: vi.fn(),
+    getMultiChannelCandidateChannelCounts: vi.fn(),
     players: {} as Record<string, Player>,
   },
   createMultiChannelPlayer: vi.fn(),
@@ -67,23 +71,12 @@ const SelectStub = {
   name: "Select",
   props: ["modelValue", "disabled"],
   emits: ["update:modelValue"],
-  template: `<div class="speaker-select" :data-disabled="disabled"><slot /></div>`,
+  template: `<div class="select"><slot /></div>`,
 };
 const SelectItemStub = {
   name: "SelectItem",
   props: ["value", "disabled"],
-  template: `<div class="speaker-option"><slot /></div>`,
-};
-const RadioGroupStub = {
-  name: "RadioGroup",
-  props: ["modelValue", "disabled"],
-  emits: ["update:modelValue"],
-  template: `<div class="layout-choice"><slot /></div>`,
-};
-const RadioGroupItemStub = {
-  name: "RadioGroupItem",
-  props: ["value"],
-  template: `<span class="layout-option"></span>`,
+  template: `<div class="option"><slot /></div>`,
 };
 
 function mountDialog() {
@@ -102,16 +95,8 @@ function mountDialog() {
         DialogFooter: passthroughStub,
         DialogHeader: passthroughStub,
         DialogTitle: passthroughStub,
-        Field: passthroughStub,
-        FieldContent: passthroughStub,
-        FieldDescription: passthroughStub,
-        FieldLabel: passthroughStub,
-        FieldLegend: passthroughStub,
-        FieldSet: passthroughStub,
         Input: InputStub,
         Label: passthroughStub,
-        RadioGroup: RadioGroupStub,
-        RadioGroupItem: RadioGroupItemStub,
         Select: SelectStub,
         SelectContent: passthroughStub,
         SelectItem: SelectItemStub,
@@ -141,11 +126,9 @@ describe("MultiChannelPlayerDialog", () => {
         speaker("office", "Office"),
       ].map((player) => [player.player_id, player]),
     );
-    apiMock.getMultiChannelCandidates.mockResolvedValue([
-      "studio-right",
-      "studio-left",
-      "attic",
-    ]);
+    apiMock.getMultiChannelCandidateChannelCounts.mockResolvedValue(
+      stereoSpeakers("studio-right", "studio-left", "attic"),
+    );
     createMultiChannelPlayer.mockResolvedValue({ player_id: "studio" });
   });
 
@@ -157,7 +140,9 @@ describe("MultiChannelPlayerDialog", () => {
 
     expect(wrapper.find(".multi-channel-dialog").exists()).toBe(true);
     expect(storeMock.dialogActive).toBe(true);
-    expect(apiMock.getMultiChannelCandidates).toHaveBeenCalledWith("sendspin");
+    expect(apiMock.getMultiChannelCandidateChannelCounts).toHaveBeenCalledWith(
+      "sendspin",
+    );
     // the layouts the server lists, in its order, on the first one
     expect(layoutChoice(wrapper)).toEqual({
       picked: ChannelLayout.STEREO,
@@ -187,8 +172,8 @@ describe("MultiChannelPlayerDialog", () => {
   });
 
   it("offers nothing and says nothing while the list loads", async () => {
-    let answer: (ids: string[]) => void = () => undefined;
-    apiMock.getMultiChannelCandidates.mockReturnValueOnce(
+    let answer: (counts: SpeakerChannelCounts) => void = () => undefined;
+    apiMock.getMultiChannelCandidateChannelCounts.mockReturnValueOnce(
       new Promise((resolve) => (answer = resolve)),
     );
     const wrapper = mountDialog();
@@ -198,25 +183,23 @@ describe("MultiChannelPlayerDialog", () => {
     expect(
       wrapper.find('[data-testid="multi-channel-no-speakers"]').exists(),
     ).toBe(false);
-    expect(wrapper.get(".speaker-select").attributes("data-disabled")).toBe(
-      "true",
-    );
+    expect(speakerPickers(wrapper)[0].props("disabled")).toBe(true);
 
-    answer(["attic"]);
+    answer(stereoSpeakers("attic"));
     await flushPromises();
     expect(offeredSpeakers(wrapper)).toEqual(["studio-left", "attic"]);
   });
 
   it("offers the list of the latest opening when an earlier one answers late", async () => {
-    let answerFirst: (ids: string[]) => void = () => undefined;
-    apiMock.getMultiChannelCandidates
+    let answerFirst: (counts: SpeakerChannelCounts) => void = () => undefined;
+    apiMock.getMultiChannelCandidateChannelCounts
       .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
-      .mockResolvedValueOnce(["attic"]);
+      .mockResolvedValueOnce(stereoSpeakers("attic"));
     const wrapper = mountDialog();
     await openDialog();
     await openDialog();
 
-    answerFirst(["studio-right", "attic"]);
+    answerFirst(stereoSpeakers("studio-right", "attic"));
     await flushPromises();
 
     expect(offeredSpeakers(wrapper)).toEqual(["studio-left", "attic"]);
@@ -302,6 +285,24 @@ describe("MultiChannelPlayerDialog", () => {
     expect(createMultiChannelPlayer).not.toHaveBeenCalled();
   });
 
+  it("keeps the layout as it is while the player is created", async () => {
+    let answer: (player?: Player) => void = () => undefined;
+    createMultiChannelPlayer.mockReturnValueOnce(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    const wrapper = mountDialog();
+    await openDialog();
+    await pickSpeaker(wrapper, "studio-right");
+    expect(layoutSelect(wrapper).props("disabled")).toBe(false);
+
+    await wrapper.get("form").trigger("submit");
+    expect(layoutSelect(wrapper).props("disabled")).toBe(true);
+
+    answer();
+    await flushPromises();
+    expect(layoutSelect(wrapper).props("disabled")).toBe(false);
+  });
+
   it("stays open when the server refuses, to change the choice", async () => {
     createMultiChannelPlayer.mockResolvedValueOnce(undefined);
     const wrapper = mountDialog();
@@ -318,12 +319,17 @@ describe("MultiChannelPlayerDialog", () => {
   });
 
   it.each([
-    ["lists only this speaker", () => Promise.resolve(["studio-left"])],
+    [
+      "lists only this speaker",
+      () => Promise.resolve(stereoSpeakers("studio-left")),
+    ],
     ["can not answer", () => Promise.reject(new Error("Refused"))],
   ])(
     "says so when no other speaker can join, as the server %s",
     async (_, answer) => {
-      apiMock.getMultiChannelCandidates.mockImplementationOnce(answer);
+      apiMock.getMultiChannelCandidateChannelCounts.mockImplementationOnce(
+        answer,
+      );
       const wrapper = mountDialog();
       await openDialog();
 
@@ -331,9 +337,7 @@ describe("MultiChannelPlayerDialog", () => {
       expect(
         wrapper.find('[data-testid="multi-channel-no-speakers"]').exists(),
       ).toBe(true);
-      expect(wrapper.get(".speaker-select").attributes("data-disabled")).toBe(
-        "true",
-      );
+      expect(speakerPickers(wrapper)[0].props("disabled")).toBe(true);
     },
   );
 
@@ -469,7 +473,7 @@ describe("MultiChannelPlayerDialog", () => {
       ],
     });
 
-    expect(wrapper.findComponent(RadioGroupStub).exists()).toBe(false);
+    expect(layoutSelect(wrapper).exists()).toBe(false);
     expect(channelRows(wrapper)).toEqual([
       "settings.multi_channel.main_speaker",
       "settings.multi_channel.this_speaker(Studio left)",
@@ -713,6 +717,80 @@ describe("MultiChannelPlayerDialog", () => {
     expect(pickedSpeakers(wrapper)).toEqual(["attic", undefined]);
   });
 
+  it("puts a speaker on as many rows as it plays together", async () => {
+    speakersPlay({ "studio-left": [1, 2], attic: [1, 2, 6] });
+    const wrapper = mountDialog();
+    await openDialog(WIDE_LAYOUTS);
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_7_1);
+    expect(shareNote(wrapper)).toBe(
+      "settings.multi_channel.more_channels_note",
+    );
+    // this speaker moves to the rear pair; its only row has no picker, so 6 is both of them
+    await pickOffered(wrapper, "studio-left", 6);
+    await clearRow(wrapper, 0);
+    await pickOffered(wrapper, "studio-left", 6);
+    await wrapper.get("input").setValue("Studio");
+
+    for (const row of [0, 1]) await pickOffered(wrapper, "attic", row);
+    expect(misfits(wrapper)).toEqual([]);
+    for (const [row, count] of [
+      [2, 3],
+      [3, 4],
+      [4, 5],
+    ]) {
+      await pickOffered(wrapper, "attic", row);
+      expect(misfits(wrapper)).toEqual([
+        `settings.multi_channel.channel_count_misfit(Attic,${count},1, 2, or 6)`,
+      ]);
+      expect(createButton(wrapper).attributes("disabled")).toBeDefined();
+    }
+    await pickOffered(wrapper, "attic", 5);
+    expect(misfits(wrapper)).toEqual([]);
+    // six is all it plays
+    expect(unavailableSpeakers(wrapper, 6)).toContain("attic");
+    expect(createButton(wrapper).attributes("disabled")).toBeUndefined();
+
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(createMultiChannelPlayer).toHaveBeenCalledWith(
+      "sendspin",
+      "Studio",
+      {
+        attic: WIDE_LAYOUTS[ChannelLayout.LAYOUT_5_1],
+        "studio-left": [SpeakerChannel.BACK_LEFT, SpeakerChannel.BACK_RIGHT],
+      },
+    );
+  });
+
+  it("creates nothing while a speaker is on a count it can not play", async () => {
+    speakersPlay({ "studio-left": [1, 2], attic: [1, 2, 4] });
+    const wrapper = mountDialog();
+    await openDialog(WIDE_LAYOUTS);
+    await pickLayout(wrapper, ChannelLayout.LAYOUT_5_0);
+    await wrapper.get("input").setValue("Studio");
+    for (const row of [0, 1, 2]) await pickOffered(wrapper, "attic", row);
+    await pickOffered(wrapper, "studio-left", 3);
+    // every row has a speaker, so the count alone is what is left
+    expect(pickedSpeakers(wrapper)).toEqual([
+      "studio-left",
+      "attic",
+      "attic",
+      "attic",
+      "studio-left",
+    ]);
+    expect(misfits(wrapper)).toHaveLength(1);
+    expect(createButton(wrapper).attributes("disabled")).toBeDefined();
+
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(createMultiChannelPlayer).not.toHaveBeenCalled();
+  });
+
+  function speakersPlay(counts: SpeakerChannelCounts) {
+    apiMock.getMultiChannelCandidateChannelCounts.mockResolvedValue(counts);
+  }
+
   function openDialog(layouts: MultiChannelLayouts = STEREO_LAYOUTS) {
     eventbus.emit("multiChannelPlayerDialog", {
       playerId: "studio-left",
@@ -731,9 +809,7 @@ async function pickSpeaker(
   playerId: string,
   picker = 0,
 ) {
-  wrapper
-    .findAllComponents(SelectStub)
-    [picker].vm.$emit("update:modelValue", playerId);
+  speakerPickers(wrapper)[picker].vm.$emit("update:modelValue", playerId);
   await flushPromises();
 }
 
@@ -743,14 +819,16 @@ async function pickOffered(
   playerId: string,
   picker: number,
 ) {
-  expect(unavailableSpeakers(wrapper, picker)).not.toContain(playerId);
+  const option = speakerPickers(wrapper)
+    [picker].findAllComponents(SelectItemStub)
+    .find((item) => item.props("value") === playerId);
+  expect(option?.props("disabled")).toBe(false);
   await pickSpeaker(wrapper, playerId, picker);
 }
 
 /** The option of a picker that clears its row, undefined when it has none. */
 function clearOption(wrapper: ReturnType<typeof mountDialog>, picker: number) {
-  return wrapper
-    .findAllComponents(SelectStub)
+  return speakerPickers(wrapper)
     [picker].findAllComponents(SelectItemStub)
     .find(
       (option) =>
@@ -767,36 +845,47 @@ async function clearRow(
   await pickSpeaker(wrapper, option!.props("value") as string, picker);
 }
 
+/** The pickers of the channel rows, in the order of the rows. */
+function speakerPickers(wrapper: ReturnType<typeof mountDialog>) {
+  const rows = wrapper.get('[data-testid="multi-channel-channels"]').element;
+  return wrapper
+    .findAllComponents(SelectStub)
+    .filter((select) => rows.contains(select.element));
+}
+
+function layoutSelect(wrapper: ReturnType<typeof mountDialog>) {
+  return wrapper
+    .getComponent(MultiChannelLayoutChoice)
+    .findComponent(SelectStub);
+}
+
 async function pickLayout(
   wrapper: ReturnType<typeof mountDialog>,
   layout: ChannelLayout,
 ) {
-  wrapper.getComponent(RadioGroupStub).vm.$emit("update:modelValue", layout);
+  layoutSelect(wrapper).vm.$emit("update:modelValue", layout);
   await flushPromises();
 }
 
 function layoutChoice(wrapper: ReturnType<typeof mountDialog>) {
   return {
-    picked: wrapper.getComponent(RadioGroupStub).props("modelValue"),
-    offered: wrapper
-      .findAllComponents(RadioGroupItemStub)
+    picked: layoutSelect(wrapper).props("modelValue"),
+    offered: layoutSelect(wrapper)
+      .findAllComponents(SelectItemStub)
       .map((option) => option.props("value")),
   };
 }
 
 /** The speakers the first picker offers. */
 function offeredSpeakers(wrapper: ReturnType<typeof mountDialog>): string[] {
-  return wrapper
-    .getComponent(SelectStub)
+  return speakerPickers(wrapper)[0]
     .findAllComponents(SelectItemStub)
     .map((option) => option.props("value") as string);
 }
 
 /** The speaker each picker holds, in the order of the rows. */
 function pickedSpeakers(wrapper: ReturnType<typeof mountDialog>) {
-  return wrapper
-    .findAllComponents(SelectStub)
-    .map((select) => select.props("modelValue"));
+  return speakerPickers(wrapper).map((select) => select.props("modelValue"));
 }
 
 /** The line with its speakers under each layout. */
@@ -806,8 +895,23 @@ function layoutSpeakers(wrapper: ReturnType<typeof mountDialog>): string[] {
     .map((line) => line.text());
 }
 
+/** The line that says a speaker can take more channels, undefined when there is none. */
+function shareNote(
+  wrapper: ReturnType<typeof mountDialog>,
+): string | undefined {
+  const note = wrapper.find('[data-testid="multi-channel-share-note"]');
+  return note.exists() ? note.text() : undefined;
+}
+
+/** The lines on speakers that can not play as many channels as they are on. */
+function misfits(wrapper: ReturnType<typeof mountDialog>): string[] {
+  return wrapper
+    .findAll('[data-testid="multi-channel-misfit"]')
+    .map((line) => line.text());
+}
+
 function twoChannelsNote(wrapper: ReturnType<typeof mountDialog>): boolean {
-  return wrapper.find('[data-testid="multi-channel-two-channels"]').exists();
+  return shareNote(wrapper) === "settings.multi_channel.two_channels_note";
 }
 
 /** The speakers a picker shows but does not let the user pick. */
@@ -815,8 +919,7 @@ function unavailableSpeakers(
   wrapper: ReturnType<typeof mountDialog>,
   picker: number,
 ): string[] {
-  return wrapper
-    .findAllComponents(SelectStub)
+  return speakerPickers(wrapper)
     [picker].findAllComponents(SelectItemStub)
     .filter((option) => option.props("disabled"))
     .map((option) => option.props("value") as string);
@@ -828,7 +931,7 @@ function channelRows(wrapper: ReturnType<typeof mountDialog>): string[] {
   return [...grid.children]
     .filter((cell) => cell.tagName !== "BUTTON")
     .map((cell) =>
-      cell.classList.contains("speaker-select")
+      cell.classList.contains("select")
         ? "select"
         : (cell.textContent ?? "").trim(),
     );
@@ -850,6 +953,11 @@ function sendspinProtocol(
     active: false,
     ...overrides,
   };
+}
+
+/** The answer of the server for speakers that play one or two channels. */
+function stereoSpeakers(...playerIds: string[]): SpeakerChannelCounts {
+  return Object.fromEntries(playerIds.map((id) => [id, [1, 2]]));
 }
 
 // the dialog names the speakers the server lists, so a name is all a player needs here

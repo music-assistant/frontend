@@ -1,3 +1,4 @@
+import type { SpeakerChannelCounts } from "@/helpers/multi_channel";
 import { getPlayerDisplayName } from "@/helpers/players";
 import { api } from "@/plugins/api";
 import { computed, ref, type Ref } from "vue";
@@ -9,17 +10,22 @@ export interface CandidateSpeaker {
 
 /**
  * The speakers a dialog offers to add to a multi-channel player: those the server lists for
- * the provider, in the order of their names.
+ * the provider, in the order of their names. With how many channels each speaker the server
+ * lists can play together, the one the list leaves out too.
  *
  * @param exclude The player id of a speaker the list leaves out.
  */
 export function useCandidateSpeakers(exclude: Ref<string | undefined>) {
   // undefined while the list loads
-  const candidateIds = ref<string[]>();
+  const listed = ref<SpeakerChannelCounts>();
   let requestId = 0;
 
+  const channelCounts = computed<SpeakerChannelCounts>(
+    () => listed.value ?? {},
+  );
+
   const candidates = computed<CandidateSpeaker[]>(() =>
-    (candidateIds.value ?? [])
+    Object.keys(channelCounts.value)
       .filter((id) => id !== exclude.value)
       .flatMap((id) => {
         const player = api.players[id];
@@ -33,23 +39,23 @@ export function useCandidateSpeakers(exclude: Ref<string | undefined>) {
   );
 
   const noSpeakers = computed(
-    () => candidateIds.value !== undefined && candidates.value.length === 0,
+    () => listed.value !== undefined && candidates.value.length === 0,
   );
 
   /** Load the list of a provider (instance), replacing the one shown. */
   async function load(provider: string) {
     const request = ++requestId;
-    candidateIds.value = undefined;
-    let ids: string[];
+    listed.value = undefined;
+    let counts: SpeakerChannelCounts;
     try {
-      ids = await api.getMultiChannelCandidates(provider);
+      counts = await api.getMultiChannelCandidateChannelCounts(provider);
     } catch {
       // a failed command is already reported by the api layer
-      ids = [];
+      counts = {};
     }
     // a dialog opened again meanwhile asked for the speakers of another player
-    if (request === requestId) candidateIds.value = ids;
+    if (request === requestId) listed.value = counts;
   }
 
-  return { candidates, noSpeakers, load };
+  return { candidates, channelCounts, noSpeakers, load };
 }

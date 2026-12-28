@@ -4,161 +4,199 @@
     v-if="!(hideOnEmpty && pagedItems.length == 0 && !hasActiveFilters)"
     ref="sectionEl"
     :class="{
+      'library-listing': libraryToolbar,
+      'library-listing--search': showSearchInput && store.mobileLayout,
       'flex min-h-full flex-1 flex-col': fillsHeight,
       'ps-[11px] pe-[18px] max-[769px]:ps-0 max-[769px]:pe-[6px]': detailRow,
     }"
   >
-    <!-- eslint-disable vue/no-template-shadow -->
-    <Toolbar
-      :icon="icon"
-      :icon-action="iconAction"
-      :title="title"
-      :subtitle="subtitle"
-      :count="params.search ? pagedItems.length : (total ?? pagedItems.length)"
-      color="transparent"
-      class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
-      :menu-items="menuItems"
-      :enforce-overflow-menu="true"
-      :menu-active="hasActiveFilters && !libraryToolbar"
-      @title-clicked="toggleExpand"
+    <div
+      :class="{
+        'listing-toolbar z-10 shrink-0 bg-background shadow-[0_1px_0_var(--border)]':
+          libraryToolbar,
+        contents: !libraryToolbar,
+      }"
     >
-      <template #title>
-        <!-- the name gives way first, so the count stays readable; a title
+      <!-- eslint-disable vue/no-template-shadow -->
+      <Toolbar
+        :icon="icon"
+        :icon-action="iconAction"
+        :title="title"
+        :subtitle="subtitle"
+        :count="
+          params.search ? pagedItems.length : (total ?? pagedItems.length)
+        "
+        color="transparent"
+        class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
+        :menu-items="menuItems"
+        :enforce-overflow-menu="true"
+        :menu-active="hasActiveFilters && !libraryToolbar"
+        @title-clicked="toggleExpand"
+      >
+        <template #title>
+          <!-- the name gives way first, so the count stays readable; a title
              squeezed too narrow to read hides instead of showing a clipped letter -->
-        <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
-          <!-- the detail pages' section title -->
-          <span
-            v-if="detailRow"
-            class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
-            >{{ title }}</span
-          >
-          <!-- a custom title truncates its own text, so trailing icons stay -->
-          <span v-else class="flex min-w-0 items-center">
-            <slot name="title">
-              <span class="min-w-0 truncate">{{ title }}</span>
-            </slot>
+          <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
+            <!-- the detail pages' section title -->
+            <span
+              v-if="detailRow"
+              class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
+              >{{ title }}</span
+            >
+            <!-- a custom title truncates its own text, so trailing icons stay -->
+            <span v-else class="flex min-w-0 items-center">
+              <slot name="title">
+                <span class="min-w-0 truncate">{{ title }}</span>
+              </slot>
+            </span>
+            <span
+              v-if="libraryToolbar && showCount && listingCount !== undefined"
+              class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
+            >
+              {{ listingCount }}
+            </span>
           </span>
-          <span
-            v-if="libraryToolbar && showCount && listingCount !== undefined"
-            class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
-          >
-            {{ listingCount }}
-          </span>
-        </span>
-      </template>
+        </template>
 
-      <template #append>
-        <template v-if="collapsed">
+        <template #append>
+          <template v-if="collapsed">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              :title="$t('tooltip.collapse_expand')"
+              :aria-label="$t('tooltip.collapse_expand')"
+              aria-expanded="false"
+              @click="toggleExpand"
+            >
+              <ChevronDown class="size-[22px]" />
+            </Button>
+            <!-- holds the menu's place, so the button stays where it sits when expanded -->
+            <span
+              v-if="hasOverflowMenu"
+              class="size-10"
+              aria-hidden="true"
+            ></span>
+          </template>
+          <LibrarySortControls
+            v-if="
+              !collapsed &&
+              !libraryToolbar &&
+              props.sortListing &&
+              sortOptionsLoaded &&
+              sortOptions.length
+            "
+            mode="menu"
+            :options="sortOptions"
+            :sort-by="params.sortBy"
+            @sort-by="changeSort"
+          />
           <Button
+            v-if="
+              libraryToolbar &&
+              searchAvailable &&
+              expanded &&
+              !searchButtonCloses &&
+              !searchSlotShown
+            "
+            ref="searchButtonRef"
             variant="ghost"
             size="icon-lg"
-            :title="$t('tooltip.collapse_expand')"
-            :aria-label="$t('tooltip.collapse_expand')"
-            aria-expanded="false"
-            @click="toggleExpand"
+            :title="$t('search')"
+            :aria-label="$t('search')"
+            :aria-expanded="showSearchInput"
+            @click="toggleSearch"
           >
-            <ChevronDown class="size-[22px]" />
+            <Search class="size-[22px]" />
           </Button>
-          <!-- holds the menu's place, so the button stays where it sits when expanded -->
-          <span
-            v-if="hasOverflowMenu"
-            class="size-10"
-            aria-hidden="true"
-          ></span>
-        </template>
-        <LibrarySortControls
-          v-if="
-            !collapsed &&
-            !libraryToolbar &&
-            props.sortListing &&
-            sortOptionsLoaded &&
-            sortOptions.length
-          "
-          mode="menu"
-          :options="sortOptions"
-          :sort-by="params.sortBy"
-          @sort-by="changeSort"
-        />
-        <Button
-          v-if="
-            libraryToolbar &&
-            searchAvailable &&
-            expanded &&
-            !searchButtonCloses &&
-            !searchSlotShown
-          "
-          ref="searchButtonRef"
-          variant="ghost"
-          size="icon-lg"
-          :title="$t('search')"
-          :aria-label="$t('search')"
-          :aria-expanded="showSearchInput"
-          @click="toggleSearch"
-        >
-          <Search class="size-[22px]" />
-        </Button>
-        <Transition
-          v-if="!store.mobileLayout"
-          name="listing-search"
-          @before-enter="searchSlotShown = true"
-          @before-leave="onSearchSlotLeave"
-          @after-leave="onSearchSlotLeft"
-        >
-          <!-- the input follows the slot's edge as it opens, and the padding
+          <Transition
+            v-if="!store.mobileLayout"
+            name="listing-search"
+            @before-enter="searchSlotShown = true"
+            @before-leave="onSearchSlotLeave"
+            @after-leave="onSearchSlotLeft"
+          >
+            <!-- the input follows the slot's edge as it opens, and the padding
                keeps its 3px focus ring inside the clipped area. With the title
                bar controls it grows out of the search icon's width and shrinks
                back to it, so the controls beside it do not jump -->
-          <div
-            v-if="showSearchInput"
-            class="listing-search-slot -m-[3px] box-content p-[3px]"
-            :class="{
-              '[&.listing-search-enter-from]:w-10 [&.listing-search-leave-to]:w-10':
-                libraryToolbar,
-            }"
-          >
-            <SearchInput
-              ref="searchInputRef"
-              v-model="searchText"
-              :clearable="!libraryToolbar"
-              class="listing-search listing-search--inline"
-              :placeholder="searchLabel"
-              :aria-label="searchLabel"
-              @focus="searchHasFocus = true"
-              @blur="searchHasFocus = false"
+            <div
+              v-if="showSearchInput"
+              class="listing-search-slot -m-[3px] box-content p-[3px]"
+              :class="{
+                '[&.listing-search-enter-from]:w-10 [&.listing-search-leave-to]:w-10':
+                  libraryToolbar,
+              }"
             >
-              <!-- the search icon gives way to the field, so it closes here -->
-              <template v-if="libraryToolbar" #append>
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    size="icon-xs"
-                    class="text-muted-foreground"
-                    :title="$t('close')"
-                    :aria-label="$t('close')"
-                    @click="closeSearch"
-                  >
-                    <X />
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </template>
-            </SearchInput>
-          </div>
-        </Transition>
-        <ListingToolbarControls
-          v-if="libraryToolbar && !collapsed"
-          :sort-options="sortOptionsLoaded ? sortOptions : []"
-          :sort-by="params.sortBy"
-          :view-mode="viewMode"
-          :show-view-modes="!forcedViewMode"
-          :grid-controls="gridControlProps"
-          :filters="listingFilters"
-          :active-filter-count="activeFilters"
-          :compact="store.mobileLayout"
-          @sort-by="changeSort"
-          @view-mode="selectViewMode"
-          @clear-filters="clearFilters"
+              <SearchInput
+                ref="searchInputRef"
+                v-model="searchText"
+                :clearable="!libraryToolbar"
+                class="listing-search listing-search--inline"
+                :placeholder="searchLabel"
+                :aria-label="searchLabel"
+                @focus="searchHasFocus = true"
+                @blur="searchHasFocus = false"
+              >
+                <!-- the search icon gives way to the field, so it closes here -->
+                <template v-if="libraryToolbar" #append>
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      size="icon-xs"
+                      class="text-muted-foreground"
+                      :title="$t('close')"
+                      :aria-label="$t('close')"
+                      @click="closeSearch"
+                    >
+                      <X />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </template>
+              </SearchInput>
+            </div>
+          </Transition>
+          <ListingToolbarControls
+            v-if="libraryToolbar && !collapsed"
+            :sort-options="sortOptionsLoaded ? sortOptions : []"
+            :sort-by="params.sortBy"
+            :view-mode="viewMode"
+            :show-view-modes="!forcedViewMode"
+            :grid-controls="gridControlProps"
+            :filters="listingFilters"
+            :active-filter-count="activeFilters"
+            :compact="store.mobileLayout"
+            @sort-by="changeSort"
+            @view-mode="selectViewMode"
+            @clear-filters="clearFilters"
+          />
+        </template>
+      </Toolbar>
+
+      <div
+        v-if="showSearchInput && store.mobileLayout"
+        class="mx-2.5 flex h-12 items-center gap-1"
+      >
+        <SearchInput
+          ref="searchInputRef"
+          v-model="searchText"
+          clearable
+          class="listing-search listing-search--row min-w-0 flex-1"
+          :placeholder="searchLabel"
+          :aria-label="searchLabel"
+          @focus="searchHasFocus = true"
+          @blur="searchHasFocus = false"
         />
-      </template>
-    </Toolbar>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="size-10 shrink-0"
+          :aria-label="$t('close')"
+          :title="$t('close')"
+          @click="closeSearch"
+        >
+          <X class="size-[22px]" />
+        </Button>
+      </div>
+    </div>
 
     <div v-if="showSortChipsRow" class="listing-sort-chips-row h-12">
       <LibrarySortControls
@@ -170,7 +208,7 @@
       />
     </div>
 
-    <v-divider v-if="!detailRow" />
+    <v-divider v-if="!detailRow && !libraryToolbar" />
 
     <slot name="header" />
 
@@ -191,32 +229,6 @@
           </TabsTrigger>
         </TabsList>
       </Tabs>
-    </div>
-
-    <div
-      v-if="showSearchInput && store.mobileLayout"
-      class="mx-2.5 mt-2.5 flex items-center gap-1"
-    >
-      <SearchInput
-        ref="searchInputRef"
-        v-model="searchText"
-        clearable
-        class="listing-search listing-search--row min-w-0 flex-1"
-        :placeholder="searchLabel"
-        :aria-label="searchLabel"
-        @focus="searchHasFocus = true"
-        @blur="searchHasFocus = false"
-      />
-      <Button
-        variant="ghost"
-        size="icon"
-        class="size-10 shrink-0"
-        :aria-label="$t('close')"
-        :title="$t('close')"
-        @click="closeSearch"
-      >
-        <X class="size-[22px]" />
-      </Button>
     </div>
 
     <div
@@ -2936,6 +2948,27 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 </script>
 
 <style scoped>
+/* Leave room for rows above the player on short phones. */
+@media (min-width: 769px), (min-height: 480px) {
+  .listing-toolbar {
+    position: sticky;
+    top: var(--listing-inset, 0px);
+  }
+
+  /* Page-wide scroll padding would also move the pinned search field on focus. */
+  .library-listing :deep([data-listing-index]),
+  .library-listing :deep([data-reorder-index]),
+  .library-listing :deep([data-reorder-slot]) {
+    scroll-margin-top: calc(
+      var(--listing-inset, 0px) + 56px + var(--search-height, 0px)
+    );
+  }
+
+  .library-listing--search {
+    --search-height: 3rem;
+  }
+}
+
 .listing-search-slot {
   /* the title gives way first (it only takes the space left), then the field down to its minimum */
   display: flex;

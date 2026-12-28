@@ -2,11 +2,14 @@ import type { CommandOptions } from "./commandOptions";
 import type {
   AuthExchangeResult,
   AuthorizationChallenge,
+  AuthPolicy,
   AuthProvider,
   AuthToken,
   AuthorizationStart,
   Role,
+  SignInOptions,
   User,
+  UserIdentity,
 } from "./interfaces";
 
 type SendCommand = <Result>(
@@ -105,9 +108,80 @@ export class AccountApi {
     }
   }
 
+  /**
+   * Get the accounts a user signs in with, next to a password.
+   *
+   * :param userId: The user, by default the current one.
+   */
+  public getUserIdentities(userId?: string): Promise<UserIdentity[]> {
+    return this.sendCommand<UserIdentity[]>(
+      "auth/user/identities",
+      userId ? { user_id: userId } : undefined,
+    );
+  }
+
+  /**
+   * Unlink an account a user signs in with.
+   *
+   * :param identityId: The identity_id of the account.
+   * :param userId: The user it is linked to, by default the current one.
+   */
+  public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
+    return this.sendCommand(
+      "auth/user/identity/unlink",
+      { identity_id: identityId, ...(userId && { user_id: userId }) },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
+  }
+
   public async getAuthProviders(): Promise<AuthProvider[]> {
     // Get list of available authentication providers
     return await this.sendCommand<AuthProvider[]>("auth/providers");
+  }
+
+  /**
+   * Get the sign-in methods and what the login page does with them right now.
+   *
+   * :param options: How to send the command.
+   */
+  public getSignInOptions(options?: CommandOptions): Promise<SignInOptions> {
+    return this.sendCommand<SignInOptions>(
+      "auth/signin_methods",
+      undefined,
+      options,
+    );
+  }
+
+  /**
+   * Get the sign-in policy as an administrator set it.
+   *
+   * :param options: How to send the command.
+   */
+  public getAuthPolicy(options?: CommandOptions): Promise<AuthPolicy> {
+    return this.sendCommand<AuthPolicy>("auth/policy", undefined, options);
+  }
+
+  /**
+   * Set the sign-in policy, which always takes both values.
+   *
+   * :param passwordLoginEnabled: Let everyone sign in with a password.
+   * :param autoLaunchProviderId: The provider_id of the sign-in method that the
+   *     login page opens right away, null for none.
+   */
+  public updateAuthPolicy(
+    passwordLoginEnabled: boolean,
+    autoLaunchProviderId: string | null,
+  ): Promise<AuthPolicy> {
+    return this.sendCommand<AuthPolicy>(
+      "auth/policy/update",
+      {
+        password_login_enabled: passwordLoginEnabled,
+        auto_launch_provider_id: autoLaunchProviderId,
+      },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
   }
 
   /**
@@ -205,9 +279,11 @@ export class AccountApi {
 
   public async createUser(
     username: string,
-    password: string,
+    // left out for a user who only signs in at an identity provider
+    password: string | undefined,
     role: string,
     displayName?: string,
+    email?: string,
     playerFilter?: string[],
     options?: CommandOptions,
   ): Promise<User> {
@@ -222,6 +298,7 @@ export class AccountApi {
           password,
           role,
           display_name: displayName,
+          email,
           player_filter: playerFilter,
         },
         options,
@@ -263,6 +340,7 @@ export class AccountApi {
     updates: {
       username?: string;
       displayName?: string;
+      email?: string;
       avatarUrl?: string;
       role?: string;
       password?: string;
@@ -276,9 +354,10 @@ export class AccountApi {
       const args: Record<string, unknown> = { user_id: userId };
 
       if (updates.username) args.username = updates.username;
-      // an empty display name or avatar url clears it on the account
+      // an empty display name, email or avatar url clears it on the account
       if (updates.displayName !== undefined)
         args.display_name = updates.displayName;
+      if (updates.email !== undefined) args.email = updates.email;
       if (updates.avatarUrl !== undefined) args.avatar_url = updates.avatarUrl;
       if (updates.role) args.role = updates.role;
       if (updates.password) args.password = updates.password;

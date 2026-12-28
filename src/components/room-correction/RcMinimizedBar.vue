@@ -121,7 +121,11 @@ const unavailableReason = computed(
   () => setting.value?.unavailable_reason ?? null,
 );
 const line = computed(() => {
-  if (unavailableReason.value) return errorMessage(unavailableReason.value);
+  if (unavailableReason.value) {
+    return errorMessage(unavailableReason.value, {
+      player_id: session.value?.playerId,
+    });
+  }
   // the server starts the comparison itself once music plays
   if (player.value?.playback_state !== PlaybackState.PLAYING) {
     return $t("room_correction.minimized.not_playing", [playerName.value]);

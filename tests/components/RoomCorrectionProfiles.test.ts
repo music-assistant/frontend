@@ -8,11 +8,14 @@ import type {
   RoomCorrectionSetting,
 } from "@/composables/room-correction/types";
 import { confirmDiscard } from "@/composables/room-correction/useRunningSession";
+import { api } from "@/plugins/api";
+import { PlayerType } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { i18n } from "@/plugins/i18n";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, nextTick, ref } from "vue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { player } from "../fixtures/player";
 
 const profiles = ref<Partial<RoomCorrectionProfile>[]>([]);
 const setting = ref<RoomCorrectionSetting | null>(null);
@@ -94,6 +97,10 @@ beforeEach(() => {
   running.value = null;
   setting.value = null;
   canMeasure.value = true;
+});
+
+afterEach(() => {
+  delete api.players["player-1"];
 });
 
 describe("RoomCorrectionProfiles", () => {
@@ -195,6 +202,25 @@ describe("RoomCorrectionProfiles", () => {
     expect(
       wrapper.findComponent({ name: "RcProfileList" }).props("unavailable"),
     ).toBe(true);
+  });
+
+  it("gives a set of speakers no advice about an output it can not change", () => {
+    api.players["player-1"] = player({
+      player_id: "player-1",
+      type: PlayerType.MULTI_CHANNEL,
+    });
+    setting.value = {
+      player_id: "player-1",
+      enabled: false,
+      profile_id: null,
+      unavailable_reason: "multi_channel_output",
+    };
+
+    expect(
+      mountPage().get('[data-testid="room-correction-unavailable"]').text(),
+    ).toBe(
+      "Room correction does not play on a player with a center, surround or rear speaker.",
+    );
   });
 
   it("offers measuring only where this client records itself", () => {

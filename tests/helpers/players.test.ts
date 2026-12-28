@@ -636,6 +636,33 @@ describe("groupControlsMemberVisible", () => {
 
     expect(groupControlsMemberVisible(player, false)).toBe(true);
   });
+
+  it("does not offer an admin a player outside the player filter", () => {
+    store.currentUser = createAdminUser(["kitchen"]);
+
+    expect(
+      groupControlsMemberVisible(createPlayer({ player_id: "kitchen" }), false),
+    ).toBe(true);
+    expect(
+      groupControlsMemberVisible(createPlayer({ player_id: "bedroom" }), false),
+    ).toBe(false);
+  });
+
+  it("shows a member outside the player filter, so it can be removed", () => {
+    store.currentUser = createAdminUser(["kitchen"]);
+
+    expect(
+      groupControlsMemberVisible(createPlayer({ player_id: "bedroom" }), true),
+    ).toBe(true);
+  });
+
+  it("offers the player of this device when the player filter leaves it out", () => {
+    const player = createPlayer({ player_id: "local-web-player" });
+    webPlayer.player_id = player.player_id;
+    store.currentUser = createAdminUser(["kitchen"]);
+
+    expect(groupControlsMemberVisible(player, false)).toBe(true);
+  });
 });
 
 describe("canHidePlayer", () => {

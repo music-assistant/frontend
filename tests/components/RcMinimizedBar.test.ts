@@ -5,7 +5,7 @@ import {
   restoreSession,
 } from "@/composables/room-correction/useMinimizedSession";
 import { api } from "@/plugins/api";
-import { PlaybackState } from "@/plugins/api/interfaces";
+import { PlaybackState, PlayerType } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
 import {
   enableAutoUnmount,
@@ -67,11 +67,15 @@ function setting(unavailable_reason: "multi_channel_output" | null) {
   };
 }
 
-function setPlayer(playback_state: PlaybackState) {
+function setPlayer(
+  playback_state: PlaybackState,
+  type: PlayerType = PlayerType.PLAYER,
+) {
   api.players["player-1"] = player({
     player_id: "player-1",
     name: "Living room",
     playback_state,
+    type,
   });
 }
 
@@ -128,6 +132,18 @@ describe("RcMinimizedBar", () => {
     await back.trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.name).not.toBe("adjustplayersound");
+  });
+
+  it("says why a set of speakers plays no correction", async () => {
+    setPlayer(PlaybackState.PLAYING, PlayerType.MULTI_CHANNEL);
+    client.getRoomCorrection.mockResolvedValue(setting("multi_channel_output"));
+    minimizeSession(COMPARING);
+    const { wrapper } = await mountBar();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(
+      "Room correction does not play on a player with a center, surround or rear speaker.",
+    );
   });
 
   it("asks for music while the speaker plays nothing", async () => {

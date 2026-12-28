@@ -22,7 +22,7 @@
       >
         <TriangleAlert />
         <AlertDescription>{{
-          errorMessage(unavailableReason)
+          errorMessage(unavailableReason, { player_id: playerId })
         }}</AlertDescription>
       </Alert>
       <Card v-if="leftover" class="px-5 py-5 max-sm:px-4 max-sm:py-4">

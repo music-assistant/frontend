@@ -225,7 +225,27 @@ describe("assignChannelSpeaker", () => {
     ).toEqual({ [FRONT_LEFT]: "a", [FRONT_RIGHT]: "b" });
   });
 
-  function in2_1(channels: readonly SpeakerChannel[]) {
+  it("asks for each speaker what it can play, the one that is swapped too", () => {
+    const { FRONT_CENTER } = SpeakerChannel;
+    const onlyB = (playerId: string) => playerId === "b";
+    const speakers = {
+      [FRONT_LEFT]: "a",
+      [FRONT_RIGHT]: "b",
+      [FRONT_CENTER]: "b",
+    };
+
+    // "a" can not play two, but "b" can have the channel it leaves next to its other one
+    expect(assignChannelSpeaker(speakers, FRONT_CENTER, "a", onlyB)).toEqual({
+      [FRONT_LEFT]: "b",
+      [FRONT_RIGHT]: "b",
+      [FRONT_CENTER]: "a",
+    });
+    expect(
+      assignChannelSpeaker(speakers, FRONT_CENTER, "a", () => false),
+    ).toEqual({ [FRONT_RIGHT]: "b", [FRONT_CENTER]: "a" });
+  });
+
+  function in2_1(_: string, channels: readonly SpeakerChannel[]) {
     return canHoldChannels(ChannelLayout.LAYOUT_2_1, channels);
   }
 });
@@ -317,12 +337,12 @@ describe("changeChannelLayout", () => {
     };
 
     expect(
-      changeChannelLayout(speakers, STEREO_SUB, "a", (channels) =>
+      changeChannelLayout(speakers, STEREO_SUB, "a", (_, channels) =>
         canHoldChannels(ChannelLayout.LAYOUT_2_1, channels),
       ),
     ).toEqual({ [FRONT_LEFT]: "a", [FRONT_RIGHT]: "a", [LFE]: "b" });
     expect(
-      changeChannelLayout(speakers, STEREO, "a", (channels) =>
+      changeChannelLayout(speakers, STEREO, "a", (_, channels) =>
         canHoldChannels(ChannelLayout.STEREO, channels),
       ),
     ).toEqual({ [FRONT_LEFT]: "a" });
@@ -388,6 +408,36 @@ describe("getChannelsLabel", () => {
 
     expect(getChannelsLabel([FRONT_CENTER, LFE])).toBe("Center + Subwoofer");
     expect(getChannelsLabel([TOP_CENTER])).toBe("top_center");
+  });
+
+  it("names more than two channels by the layout they make up", () => {
+    const {
+      BACK_LEFT,
+      BACK_RIGHT,
+      FRONT_CENTER,
+      FRONT_LEFT,
+      FRONT_RIGHT,
+      LFE,
+    } = SpeakerChannel;
+    const wide = Object.entries(WIDE_LAYOUTS).filter(
+      ([layout, channels]) =>
+        channels.length > 2 && layout !== ChannelLayout.LAYOUT_7_1,
+    );
+
+    expect(wide.map(([, channels]) => getChannelsLabel(channels))).toEqual([
+      "2.1",
+      "3.0",
+      "3.1",
+      "4.0",
+      "4.1",
+      "5.0",
+      "5.1",
+    ]);
+    // the pairs are as short by their channels
+    expect(getChannelsLabel([FRONT_LEFT, FRONT_RIGHT])).toBe("Left + Right");
+    expect(getChannelsLabel([FRONT_CENTER, BACK_LEFT, BACK_RIGHT])).toBe(
+      "Center + Rear left + Rear right",
+    );
   });
 });
 

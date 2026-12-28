@@ -84,7 +84,9 @@ const links = computed(() => {
       icon: markRaw(Armchair),
       label: $t("room_correction.title"),
       description: roomCorrectionSetting.value?.unavailable_reason
-        ? errorMessage(roomCorrectionSetting.value.unavailable_reason)
+        ? errorMessage(roomCorrectionSetting.value.unavailable_reason, {
+            player_id: props.playerId,
+          })
         : $t("room_correction.description"),
       state: roomCorrectionStatus.value,
     });

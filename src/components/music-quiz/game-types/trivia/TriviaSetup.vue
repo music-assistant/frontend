@@ -101,10 +101,10 @@
       >
         <div class="flex flex-col gap-1">
           <FieldLabel for="trivia-play-reveal-audio">
-            {{ $t("providers.music_quiz.play_revealed_songs") }}
+            {{ $t("providers.music_quiz.trivia_music") }}
           </FieldLabel>
           <FieldDescription>
-            {{ $t("providers.music_quiz.play_revealed_songs_help") }}
+            {{ $t("providers.music_quiz.trivia_music_help") }}
           </FieldDescription>
         </div>
         <Switch

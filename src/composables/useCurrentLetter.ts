@@ -28,8 +28,7 @@ export function useCurrentLetter(options: CurrentLetterOptions) {
     const el = rowElement(jumped - baseOffset.value);
     const area = scroller();
     if (!el || !area) return false;
-    const top = area.getBoundingClientRect().top;
-    const bottom = (bar() ?? area).getBoundingClientRect().bottom;
+    const { top, bottom } = (bar() ?? area).getBoundingClientRect();
     const rect = el.getBoundingClientRect();
     if (rect.bottom <= top || rect.top >= bottom) return false;
     const atEnd = area.scrollTop + area.clientHeight >= area.scrollHeight - 1;

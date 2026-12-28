@@ -86,7 +86,7 @@ const choose = (entry: ProviderPageEntry) => {
 }
 
 /* a named icon is a font glyph, which the menu's spacing for an svg misses */
-:deep([data-sidebar="menu-button"] > .v-icon) {
+:deep([data-sidebar="menu-button"] > .mdi) {
   width: 1.2rem !important;
   height: 1.2rem !important;
   margin-right: 0.5rem !important;

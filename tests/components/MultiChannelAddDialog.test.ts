@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { addSpeakers, apiMock, storeMock } = vi.hoisted(() => ({
   addSpeakers: vi.fn(),
   apiMock: {
-    getMultiChannelCandidates: vi.fn(),
+    getMultiChannelCandidateChannelCounts: vi.fn(),
     getProvider: vi.fn(),
     players: {} as Record<string, Player>,
   },
@@ -100,7 +100,10 @@ describe("MultiChannelAddDialog", () => {
         player,
       ]),
     );
-    apiMock.getMultiChannelCandidates.mockResolvedValue(["sub", "attic"]);
+    apiMock.getMultiChannelCandidateChannelCounts.mockResolvedValue({
+      sub: [1, 2],
+      attic: [1, 2],
+    });
     apiMock.getProvider.mockReturnValue({ domain: "sendspin" });
     addSpeakers.mockResolvedValue(true);
   });
@@ -110,7 +113,7 @@ describe("MultiChannelAddDialog", () => {
     await openDialog();
 
     expect(storeMock.dialogActive).toBe(true);
-    expect(apiMock.getMultiChannelCandidates).toHaveBeenCalledWith(
+    expect(apiMock.getMultiChannelCandidateChannelCounts).toHaveBeenCalledWith(
       "sendspin--1",
     );
     expect(wrapper.text()).toContain(
@@ -155,7 +158,7 @@ describe("MultiChannelAddDialog", () => {
   });
 
   it("says so when no speaker can join", async () => {
-    apiMock.getMultiChannelCandidates.mockResolvedValueOnce([]);
+    apiMock.getMultiChannelCandidateChannelCounts.mockResolvedValueOnce({});
     const wrapper = mountDialog();
     await openDialog();
 
@@ -216,6 +219,26 @@ describe("MultiChannelAddDialog", () => {
     });
   });
 
+  it("moves a speaker that plays one channel, which takes no second one", async () => {
+    apiMock.getMultiChannelCandidateChannelCounts.mockResolvedValue({
+      sub: [1, 2],
+      attic: [1],
+    });
+    const wrapper = mountDialog();
+    await openDialog("side");
+
+    await pickSpeaker(wrapper, "attic", 0);
+    await pickSpeaker(wrapper, "attic", 1);
+    expect(pickedSpeakers(wrapper)).toEqual([undefined, "attic"]);
+    expect(addButton(wrapper).attributes("disabled")).toBeDefined();
+
+    // picked where another speaker is, the two swap
+    await pickSpeaker(wrapper, "sub", 0);
+    await pickSpeaker(wrapper, "attic", 0);
+    expect(pickedSpeakers(wrapper)).toEqual(["attic", "sub"]);
+    expect(addButton(wrapper).attributes("disabled")).toBeUndefined();
+  });
+
   function openDialog(position: SpeakerPosition = "subwoofer") {
     eventbus.emit("multiChannelAddDialog", {
       position,
@@ -237,6 +260,13 @@ async function pickSpeaker(
     .findAllComponents(SelectStub)
     [picker].vm.$emit("update:modelValue", playerId);
   await flushPromises();
+}
+
+/** The speaker each picker holds, in the order of the rows. */
+function pickedSpeakers(wrapper: ReturnType<typeof mountDialog>) {
+  return wrapper
+    .findAllComponents(SelectStub)
+    .map((select) => select.props("modelValue"));
 }
 
 function offeredSpeakers(wrapper: ReturnType<typeof mountDialog>): string[] {
