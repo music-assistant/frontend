@@ -10,7 +10,12 @@ import { genre } from "../../fixtures/genre";
 import { genreTag, genreTagGenre } from "../../fixtures/genreTag";
 
 const { apiMock, push, toastMock } = vi.hoisted(() => ({
-  apiMock: { getGenreTags: vi.fn(), getGenre: vi.fn(), mapGenreTag: vi.fn() },
+  apiMock: {
+    getGenreTags: vi.fn(),
+    getGenre: vi.fn(),
+    mapGenreTag: vi.fn(),
+    subscribe: vi.fn(() => () => {}),
+  },
   push: vi.fn(),
   toastMock: { success: vi.fn(), error: vi.fn() },
 }));
@@ -21,6 +26,10 @@ vi.mock("vue-i18n", async (importOriginal) => ({
   useI18n: () => ({ t: (key: string) => key }),
 }));
 vi.mock("vue-router", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/plugins/i18n", () => ({
+  $t: (key: string, params?: Record<string, unknown>) =>
+    params ? `${key}:${Object.values(params).join(",")}` : key,
+}));
 vi.mock("vue-sonner", () => ({ toast: toastMock }));
 vi.mock("@/components/discover/EditorialGenreTile.vue", () => ({
   default: { name: "EditorialGenreTile", template: "<div />" },
@@ -50,6 +59,7 @@ const PAGE = {
   ],
   total: 3,
   unused_aliases: [],
+  inherited: { track: 0, album: 0, artist: 0 },
 };
 
 enableAutoUnmount(afterEach);
@@ -69,7 +79,10 @@ async function mountBay(width = 1000) {
   const wrapper = mount(GenrePatchBay, {
     props: { genre: ROCK },
     global: {
-      mocks: { $t: (key: string) => key },
+      mocks: {
+        $t: (key: string, params?: { counts?: string }) =>
+          params?.counts ? `${key}(${params.counts})` : key,
+      },
       directives: { hold: {} },
     },
   });
@@ -196,5 +209,57 @@ describe("GenrePatchBay", () => {
     const wrapper = await mountBay(1280);
 
     expect(wrapper.find("aside").classes()).toContain("border-l");
+  });
+
+  it("says what was removed from the genre in the inspector and legend", async () => {
+    apiMock.getGenreTags.mockResolvedValue({
+      ...PAGE,
+      items: [
+        genreTag({
+          tag: "Ska",
+          count: 0,
+          excluded: { track: 0, album: 0, artist: 1 },
+          genres: [genreTagGenre()],
+        }),
+      ],
+    });
+    const wrapper = await mountBay(1280);
+    expect(wrapper.text()).not.toContain("patchbay_excluded");
+    expect(wrapper.text()).toContain("patchbay_legend_removed");
+
+    await button(wrapper, "Ska")!.trigger("click");
+
+    expect(wrapper.find("aside").text()).toContain(
+      "patchbay_excluded(genre_manage.n_artists:1)",
+    );
+  });
+
+  it("notes the items inherited from tracks in the legend", async () => {
+    const without = await mountBay();
+    expect(without.text()).not.toContain("patchbay_inherited");
+
+    apiMock.getGenreTags.mockResolvedValue({
+      ...PAGE,
+      inherited: { track: 0, album: 3, artist: 2 },
+    });
+    const wrapper = await mountBay();
+
+    expect(wrapper.text()).toContain(
+      "patchbay_inherited(genre_manage.n_albums:3, genre_manage.n_artists:2)",
+    );
+  });
+
+  it("drops a selection that a reload takes away", async () => {
+    const wrapper = await mountBay(1280);
+    await button(wrapper, "Heavy")!.trigger("click");
+    apiMock.getGenreTags.mockResolvedValue({
+      ...PAGE,
+      items: [PAGE.items[1]],
+    });
+
+    await button(wrapper, "patchbay_show_more")!.trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("aside").text()).toContain("patchbay_inspector_hint");
   });
 });

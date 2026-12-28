@@ -42,6 +42,9 @@
           {{ $t(row.label, { count: row.value }, row.value) }}
         </li>
       </ul>
+      <p v-if="excludedCounts" class="m-0 text-[13px] text-muted-foreground">
+        {{ $t("genre_manage.patchbay_excluded", { counts: excludedCounts }) }}
+      </p>
       <div class="space-y-1 pt-3">
         <h4 :class="SECTION_CLASS">{{ $t("genre_manage.patchbay_feeds") }}</h4>
         <ul class="m-0 list-none space-y-0.5 p-0">
@@ -139,7 +142,7 @@ import {
   tagColour,
   type FanOutGenre,
 } from "@/helpers/genre_patchbay";
-import { COUNT_LABEL_KEYS } from "@/helpers/genre_sources";
+import { COUNT_LABEL_KEYS, formatMediaCounts } from "@/helpers/genre_sources";
 import type { GenreTag, GenreTagMediaCounts } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 
@@ -187,6 +190,9 @@ const pickedTagRow = computed(() =>
 );
 const pickedTag = computed(() => props.tags[pickedTagRow.value]);
 const pickedTagColour = computed(() => tagColour(pickedTagRow.value));
+const excludedCounts = computed(() =>
+  pickedTag.value ? formatMediaCounts(pickedTag.value.excluded) : "",
+);
 const countRows = computed(() =>
   (Object.keys(COUNT_LABEL_KEYS) as (keyof GenreTagMediaCounts)[]).map(
     (key) => ({

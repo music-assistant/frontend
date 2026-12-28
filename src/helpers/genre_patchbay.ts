@@ -4,6 +4,8 @@ import type { GenreTag, GenreTagGenre } from "@/plugins/api/interfaces";
 const CABLE_MIN_WIDTH = 2.5;
 const CABLE_WIDTH_RANGE = 6;
 const SELECTED_WIDTH_BONUS = 1.5;
+// dots, unlike the long dashes of a selected cable
+export const REMOVED_CABLE_DASH = "2 8";
 // counts below this never reach full width, so 2 items next to 1 stays a thin cable
 const CABLE_FULL_WIDTH_COUNT = 100;
 // the theme's chart hues plus three more, all at least 2.2:1 on white and 3:1 on the dark card
@@ -123,6 +125,11 @@ export const canUnplug = function (tag: GenreTag, genreId: number): boolean {
 /** Whether the source genre is the name of a genre, so moving it would merge genres. */
 export const isGenreName = function (tag: GenreTag): boolean {
   return tag.genres.some((genre) => genre.via === "name");
+};
+
+/** Whether every item carrying the source genre was removed from this genre. */
+export const isRemovedTag = function (tag: GenreTag): boolean {
+  return tag.count === 0 && Object.values(tag.excluded).some(Boolean);
 };
 
 /** How many of the shown tags match the genre by name and by alias. */

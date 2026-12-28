@@ -14,7 +14,8 @@
             vertical
               ? VERTICAL_CHIP_CLASS
               : 'items-baseline rounded-2xl px-3.5 py-1.5 text-base',
-            dim ? 'opacity-30' : '',
+            removed ? 'border-dashed' : '',
+            fadeClass,
           ]"
           :style="selected ? selectedStyle : undefined"
           :aria-pressed="selected"
@@ -40,7 +41,7 @@
     <span
       :data-jack="`tag:${tag.tag}`"
       class="shrink-0 cursor-grab transition-opacity"
-      :class="[JACK_CLASS, dim ? 'opacity-30' : '']"
+      :class="[JACK_CLASS, fadeClass]"
       :style="{ borderColor: colour }"
     ></span>
   </div>
@@ -52,7 +53,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { JACK_CLASS, VERTICAL_PILL_SIZE_CLASS } from "@/helpers/genre_patchbay";
+import {
+  isRemovedTag,
+  JACK_CLASS,
+  VERTICAL_PILL_SIZE_CLASS,
+} from "@/helpers/genre_patchbay";
 import type { GenreTag } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 
@@ -78,6 +83,12 @@ const emit = defineEmits<{ click: []; press: [event: PointerEvent] }>();
 
 // counts and rename markers, a step below the name
 const detailClass = computed(() => (props.vertical ? "text-xs" : "text-sm"));
+
+const removed = computed(() => isRemovedTag(props.tag));
+const fadeClass = computed(() => {
+  if (props.dim) return "opacity-30";
+  return removed.value && !props.selected ? "opacity-50" : "";
+});
 
 const selectedStyle = computed(() => ({
   borderColor: props.colour,

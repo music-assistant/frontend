@@ -1,5 +1,10 @@
 import type { PatchCable } from "@/components/genre/GenrePatchBayCables.vue";
-import { cablePath, cableWidth, tagColour } from "@/helpers/genre_patchbay";
+import {
+  cablePath,
+  cableWidth,
+  isRemovedTag,
+  tagColour,
+} from "@/helpers/genre_patchbay";
 import { isRenamedTag } from "@/helpers/genre_sources";
 import type { GenreTag } from "@/plugins/api/interfaces";
 import { computed, type Ref } from "vue";
@@ -71,6 +76,21 @@ export const usePatchBayCables = function ({
           selection.value?.id === tag.tag ||
           selection.value?.id === String(genre.genre_id);
         const count = tag.count.toLocaleString();
+        const removed = own && isRemovedTag(tag);
+        let label: string;
+        if (removed)
+          label = t("genre_manage.patchbay_cable_removed", { tag: tag.tag });
+        else if (isRenamedTag(tag.tag, genre.name))
+          label = t("genre_manage.patchbay_cable_renamed", {
+            tag: tag.tag,
+            genre: genre.name,
+            count,
+          });
+        else
+          label = t("genre_manage.patchbay_cable_same", {
+            tag: tag.tag,
+            count,
+          });
         cables.push({
           key: `${tag.tag}:${genre.genre_id}`,
           tag: tag.tag,
@@ -79,13 +99,8 @@ export const usePatchBayCables = function ({
           colour: tagColour(row),
           selected: lit,
           dim: !!hot.value && !lit,
-          label: isRenamedTag(tag.tag, genre.name)
-            ? t("genre_manage.patchbay_cable_renamed", {
-                tag: tag.tag,
-                genre: genre.name,
-                count,
-              })
-            : t("genre_manage.patchbay_cable_same", { tag: tag.tag, count }),
+          removed,
+          label,
         });
       }
     });

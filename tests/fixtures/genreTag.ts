@@ -20,6 +20,7 @@ export function genreTag(overrides: Partial<GenreTag> = {}): GenreTag {
     counts: { track: count, album: 0, artist: 0 },
     genres: [genreTagGenre()],
     status: "mapped",
+    excluded: { track: 0, album: 0, artist: 0 },
     ...overrides,
   };
 }

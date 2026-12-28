@@ -7,7 +7,7 @@ import {
 } from "@/helpers/genre_patchbay";
 import { api } from "@/plugins/api";
 import type { Genre, GenreTag } from "@/plugins/api/interfaces";
-import { computed, ref, type Ref } from "vue";
+import { computed, ref, watch, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -63,6 +63,18 @@ export const usePatchBayActions = function ({
     selection.value = null;
     plugCandidate.value = null;
   };
+
+  // a live reload can take away what is picked
+  watch(tags, (rows) => {
+    const picked = selection.value;
+    if (!picked) return;
+    const stillThere = rows.some((row) =>
+      picked.kind === "tag"
+        ? row.tag === picked.id
+        : row.genres.some((g) => String(g.genre_id) === picked.id),
+    );
+    if (!stillThere) selection.value = null;
+  });
 
   const canUnplugTag = (name: string | undefined) => {
     const tag = tags.value.find((row) => row.tag === name);

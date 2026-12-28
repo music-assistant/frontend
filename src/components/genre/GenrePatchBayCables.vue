@@ -10,9 +10,12 @@
         fill="none"
         stroke-linecap="round"
         class="transition-[stroke,opacity] duration-150"
-        :class="{ 'patch-cable--selected': cable.selected }"
+        :class="{
+          'patch-cable--selected': cable.selected && !cable.removed,
+        }"
         :style="{ stroke: cable.colour, opacity: cableOpacity(cable) }"
         :stroke-width="cable.width"
+        :stroke-dasharray="cable.removed ? REMOVED_CABLE_DASH : undefined"
       />
       <Tooltip>
         <TooltipTrigger as-child>
@@ -47,11 +50,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { CableDrag } from "@/composables/useCableDrag";
-import { cablePath } from "@/helpers/genre_patchbay";
+import { cablePath, REMOVED_CABLE_DASH } from "@/helpers/genre_patchbay";
 
 const CABLE_HIT_WIDTH = 12;
 const DIM_OPACITY = 0.1;
 const CABLE_OPACITY = 0.8;
+const REMOVED_OPACITY = 0.45;
 const PRIMARY = "rgb(var(--v-theme-primary))";
 
 export interface PatchCable {
@@ -62,6 +66,8 @@ export interface PatchCable {
   colour: string;
   selected: boolean;
   dim: boolean;
+  // every item with the source genre was removed from this genre
+  removed: boolean;
   label: string;
 }
 
@@ -76,7 +82,8 @@ const emit = defineEmits<{ select: [tag: string] }>();
 
 const cableOpacity = (cable: PatchCable) => {
   if (cable.dim) return DIM_OPACITY;
-  return cable.selected ? 1 : CABLE_OPACITY;
+  if (cable.selected) return 1;
+  return cable.removed ? REMOVED_OPACITY : CABLE_OPACITY;
 };
 </script>
 

@@ -162,6 +162,7 @@
         :genre-name="genre.name"
         :tags="tags"
         :unused-aliases="unusedAliases"
+        :inherited="inherited"
         :vertical="vertical"
         class="border-t pt-4"
       />
@@ -245,8 +246,19 @@ const labelClass = computed(() => [
 ]);
 const aliasToRemove = ref<string | null>(null);
 
-const { tags, total, unusedAliases, loading, hasMore, load, showMore } =
-  useBayTags(() => props.genre.item_id);
+const {
+  tags,
+  total,
+  unusedAliases,
+  inherited,
+  loading,
+  hasMore,
+  load,
+  showMore,
+} = useBayTags(
+  () => props.genre.item_id,
+  () => props.genre.uri,
+);
 const {
   selection,
   plugCandidate,

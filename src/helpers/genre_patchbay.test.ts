@@ -7,6 +7,7 @@ import {
   fanOutGenres,
   isAliasTag,
   isGenreName,
+  isRemovedTag,
   tagColour,
 } from "@/helpers/genre_patchbay";
 import type { GenreTag, GenreTagGenre } from "@/plugins/api/interfaces";
@@ -28,6 +29,7 @@ const tag = (
   counts: { track: count, album: 0, artist: 0 },
   genres,
   status: "mapped",
+  excluded: { track: 0, album: 0, artist: 0 },
 });
 
 describe("cableWidth", () => {
@@ -129,5 +131,15 @@ describe("tagColour", () => {
   it("gives neighbouring rows different colours and repeats the palette", () => {
     expect(tagColour(0)).not.toBe(tagColour(1));
     expect(tagColour(8)).toBe(tagColour(0));
+  });
+});
+
+describe("isRemovedTag", () => {
+  const excluded = { track: 0, album: 0, artist: 1 };
+
+  it("needs no items left and some excluded", () => {
+    expect(isRemovedTag({ ...tag("Rap", 0, []), excluded })).toBe(true);
+    expect(isRemovedTag({ ...tag("Rap", 2, []), excluded })).toBe(false);
+    expect(isRemovedTag(tag("Rap", 0, []))).toBe(false);
   });
 });

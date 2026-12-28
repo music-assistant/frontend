@@ -1,5 +1,5 @@
 import type { PatchBaySelection } from "@/composables/usePatchBayCables";
-import type { FanOutGenre } from "@/helpers/genre_patchbay";
+import { isRemovedTag, type FanOutGenre } from "@/helpers/genre_patchbay";
 import type { GenreTag } from "@/plugins/api/interfaces";
 import { computed, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -25,6 +25,8 @@ export const usePatchBayText = function ({
   const { t } = useI18n();
 
   const tagSummary = function (tag: GenreTag): string {
+    if (isRemovedTag(tag))
+      return t("genre_manage.patchbay_tag_removed", { tag: tag.tag });
     if (!tag.genres.length)
       return t("genre_manage.patchbay_tag_ignored", { tag: tag.tag });
     const renamed = tag.genres.some((g) => g.via === "alias");

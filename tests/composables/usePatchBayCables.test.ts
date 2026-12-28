@@ -74,4 +74,31 @@ describe("usePatchBayCables", () => {
     selection.value = null;
     expect(hot.value).toBeNull();
   });
+
+  it("marks the cable to this genre as removed, not those to other genres", () => {
+    const { mainCables, fanOutCables } = usePatchBayCables({
+      tags: ref([
+        genreTag({
+          tag: "Heavy",
+          count: 0,
+          excluded: { track: 0, album: 0, artist: 1 },
+          genres: [ROCK, METAL],
+        }),
+      ]),
+      selection: ref(null),
+      jacks: ref({
+        "tag:Heavy": { x: 0, y: 0 },
+        in: { x: 100, y: 0 },
+        "genre:2": { x: 200, y: 0 },
+      }),
+      genreId: ref(1),
+      vertical: ref(false),
+    });
+
+    expect(mainCables.value[0]).toMatchObject({
+      removed: true,
+      label: "genre_manage.patchbay_cable_removed",
+    });
+    expect(fanOutCables.value[0].removed).toBe(false);
+  });
 });

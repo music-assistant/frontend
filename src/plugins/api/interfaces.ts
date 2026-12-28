@@ -1525,6 +1525,8 @@ export interface GenreTag {
   counts: GenreTagMediaCounts;
   genres: GenreTagGenre[];
   status: GenreTagStatus;
+  // items with the tag that were removed from the requested genre, not part of the counts
+  excluded: GenreTagMediaCounts;
 }
 
 export interface GenreTagsPage {
@@ -1532,6 +1534,8 @@ export interface GenreTagsPage {
   total: number;
   // aliases of the requested genre that no item carries, empty without a genre_id
   unused_aliases: string[];
+  // items in the requested genre through their tracks only, zeros without a genre_id
+  inherited: GenreTagMediaCounts;
 }
 
 export interface RemoveAliasPreview {
