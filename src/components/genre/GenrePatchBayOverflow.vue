@@ -17,6 +17,7 @@
         side="bottom"
         class="max-h-[80vh] p-4"
         :aria-describedby="undefined"
+        @open-auto-focus="preventOnScreenKeyboardOnOpen"
       >
         <SheetTitle>{{
           $t("genre_manage.patchbay_overflow_title")
@@ -47,6 +48,7 @@
         align="end"
         class="w-96"
         :aria-label="$t('genre_manage.patchbay_overflow_title')"
+        @open-auto-focus="preventOnScreenKeyboardOnOpen"
       >
         <GenrePatchBayOverflowList
           :tags="tags"
@@ -80,6 +82,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
 import {
   JACK_CLASS,
   MUTED_JACK_CLASS,

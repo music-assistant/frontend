@@ -10,9 +10,13 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { genreTag, genreTagGenre } from "../../fixtures/genreTag";
 
-const { apiMock } = vi.hoisted(() => ({ apiMock: { getGenreTags: vi.fn() } }));
+const { apiMock, storeMock } = vi.hoisted(() => ({
+  apiMock: { getGenreTags: vi.fn() },
+  storeMock: { isTouchscreen: false },
+}));
 
 vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
+vi.mock("@/plugins/store", () => ({ store: storeMock }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 vi.mock("vue-i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
@@ -112,6 +116,10 @@ describe("GenrePatchBayOverflowList", () => {
 });
 
 describe("GenrePatchBayOverflow", () => {
+  afterEach(() => {
+    storeMock.isTouchscreen = false;
+  });
+
   it.each([false, true])(
     "opens the list and closes it on a pick (vertical: %s)",
     async (vertical) => {
@@ -142,6 +150,36 @@ describe("GenrePatchBayOverflow", () => {
 
       expect(wrapper.emitted("pick")).toEqual([[TAGS[1]]]);
       expect(wrapper.find("button").attributes("aria-expanded")).toBe("false");
+    },
+  );
+
+  it.each([false, true])(
+    "leaves the search field alone on a touch device (vertical: %s)",
+    async (vertical) => {
+      storeMock.isTouchscreen = true;
+      const wrapper = mount(GenrePatchBayOverflow, {
+        attachTo: document.body,
+        props: {
+          hiddenCount: 2,
+          tags: TAGS,
+          total: 3,
+          hasMore: false,
+          genreId: 1,
+          vertical,
+        },
+        global,
+      });
+
+      await wrapper.find("button").trigger("click");
+      await flushPromises();
+
+      // focusing the search field would raise the on-screen keyboard over the list
+      expect(document.activeElement).not.toBe(
+        document.querySelector("input[type='search'], input"),
+      );
+      expect(
+        document.activeElement?.closest("[data-dismissable-layer]"),
+      ).not.toBeNull();
     },
   );
 });
