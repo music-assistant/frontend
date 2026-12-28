@@ -28,6 +28,7 @@
         :total="total"
         :has-more="hasMore"
         :genre-id="genreId"
+        :genre-name="genreName"
         :vertical="vertical"
         @pick="emit('pick', $event)"
         @show-more="emit('showMore')"

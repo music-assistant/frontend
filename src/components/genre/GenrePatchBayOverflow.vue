@@ -27,6 +27,7 @@
           :total="total"
           :has-more="hasMore"
           :genre-id="genreId"
+          :genre-name="genreName"
           @pick="pick"
           @show-more="emit('showMore')"
           @open-list="emit('openList')"
@@ -55,6 +56,7 @@
           :total="total"
           :has-more="hasMore"
           :genre-id="genreId"
+          :genre-name="genreName"
           @pick="pick"
           @show-more="emit('showMore')"
           @open-list="emit('openList')"
@@ -106,6 +108,7 @@ const props = defineProps<{
   total: number;
   hasMore: boolean;
   genreId: number;
+  genreName: string;
   vertical: boolean;
 }>();
 const emit = defineEmits<{

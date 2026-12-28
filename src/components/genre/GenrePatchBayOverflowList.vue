@@ -62,6 +62,7 @@ import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import { useOverflowSearch } from "@/composables/useOverflowSearch";
 import {
+  isAliasTag,
   isRemovedTag,
   JACK_CLASS,
   MUTED_JACK_CLASS,
@@ -69,14 +70,13 @@ import {
 import type { GenreTag } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 
-const GENRE_SEPARATOR = ", ";
-
 const props = defineProps<{
   tags: GenreTag[];
   total: number;
   // whether the server holds source genres that are not loaded yet
   hasMore: boolean;
   genreId: number;
+  genreName: string;
 }>();
 const emit = defineEmits<{
   pick: [tag: GenreTag];
@@ -92,11 +92,15 @@ const { query, matches, pending } = useOverflowSearch({
 
 const rows = computed(() => {
   const sorted = [...matches.value].sort((a, b) => b.count - a.count);
-  const largest = Math.max(1, ...sorted.map((tag) => tag.count));
+  // a log scale, or a genre's own name dwarfs every other bar into a dot
+  const largest = Math.log1p(Math.max(1, ...sorted.map((tag) => tag.count)));
   return sorted.map((tag) => ({
     tag,
-    target: tag.genres.map((genre) => genre.name).join(GENRE_SEPARATOR),
-    width: `${(tag.count / largest) * 100}%`,
+    // like the pills: only an alias is marked, with the genre's display name
+    target: isAliasTag(tag, props.genreId, props.genreName)
+      ? props.genreName
+      : null,
+    width: `${(Math.log1p(tag.count) / largest) * 100}%`,
     removed: isRemovedTag(tag),
   }));
 });

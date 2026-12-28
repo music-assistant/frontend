@@ -28,7 +28,7 @@ const TAGS = [
   genreTag({
     tag: "Ska",
     count: 10,
-    genres: [genreTagGenre({ name: "Punk" })],
+    genres: [genreTagGenre({ name: "electronic" })],
   }),
   genreTag({
     tag: "Emo",
@@ -42,7 +42,13 @@ enableAutoUnmount(afterEach);
 const global = { mocks: { $t: (key: string) => key } };
 const mountList = (total = TAGS.length) =>
   mount(GenrePatchBayOverflowList, {
-    props: { tags: TAGS, total, hasMore: total > TAGS.length, genreId: 1 },
+    props: {
+      tags: TAGS,
+      total,
+      hasMore: total > TAGS.length,
+      genreId: 1,
+      genreName: "Electronic",
+    },
     global,
   });
 const rows = (wrapper: ReturnType<typeof mountList>) => wrapper.findAll("li");
@@ -53,16 +59,40 @@ describe("GenrePatchBayOverflowList", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.useRealTimers());
 
-  it("sorts by count, with bars relative to the largest", () => {
+  it("sorts by count, with bars on a log scale of the largest", () => {
     const wrapper = mountList();
 
     expect(names(wrapper)).toEqual(["Ska", "Grunge", "Emo"]);
-    expect(
-      wrapper
-        .findAll("[data-bar]")
-        .map((bar) => (bar.element as HTMLElement).style.width),
-    ).toEqual(["100%", "50%", "20%"]);
-    expect(rows(wrapper)[0].text()).toContain("→ Punk");
+    const widths = wrapper
+      .findAll("[data-bar]")
+      .map((bar) => parseFloat((bar.element as HTMLElement).style.width));
+    expect(widths[0]).toBe(100);
+    expect(widths[1]).toBeCloseTo((Math.log1p(5) / Math.log1p(10)) * 100);
+    expect(widths[2]).toBeCloseTo((Math.log1p(2) / Math.log1p(10)) * 100);
+  });
+
+  it("marks only an alias, with the genre's display name", () => {
+    const wrapper = mount(GenrePatchBayOverflowList, {
+      props: {
+        tags: [
+          genreTag({ tag: "EDM", count: 3 }),
+          genreTag({
+            tag: "electronic",
+            count: 9,
+            genres: [genreTagGenre({ name: "electronic", via: "name" })],
+          }),
+        ],
+        total: 2,
+        hasMore: false,
+        genreId: 1,
+        genreName: "Electronic",
+      },
+      global,
+    });
+
+    const [own, alias] = rows(wrapper);
+    expect(own.text()).not.toContain("→");
+    expect(alias.text()).toContain("→ Electronic");
   });
 
   it("dims a removed source genre", () => {
@@ -131,6 +161,7 @@ describe("GenrePatchBayOverflow", () => {
           total: 3,
           hasMore: false,
           genreId: 1,
+          genreName: "Electronic",
           vertical,
         },
         global,
@@ -165,6 +196,7 @@ describe("GenrePatchBayOverflow", () => {
           total: 3,
           hasMore: false,
           genreId: 1,
+          genreName: "Electronic",
           vertical,
         },
         global,
