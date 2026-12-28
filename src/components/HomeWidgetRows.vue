@@ -444,7 +444,11 @@ import PlayerCard from "@/components/PlayerCard.vue";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useListDragReorder } from "@/composables/useListDragReorder";
-import { useOrderedPlayers } from "@/composables/useOrderedPlayers";
+import {
+  useOrderedPlayers,
+  useShowActivePlayersFirst,
+  useShowSelectedPlayerFirst,
+} from "@/composables/useOrderedPlayers";
 import { returnedByHistory } from "@/helpers/navigation";
 import { panelViewItemResponsive } from "@/helpers/utils";
 import api from "@/plugins/api";
@@ -505,7 +509,11 @@ const skeletonTileCount = computed(() =>
   Math.max(2, Math.ceil(tilesPerView.value)),
 );
 
-const players = useOrderedPlayers();
+const players = useOrderedPlayers({
+  selectedPlayerFirst: useShowSelectedPlayerFirst(),
+  activePlayersFirst: useShowActivePlayersFirst(),
+  includePausedAsActive: true,
+});
 
 const activeCount = computed(
   () =>
