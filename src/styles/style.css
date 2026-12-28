@@ -73,6 +73,10 @@
   --foreground: #000000;
   --card: #ffffff;
   --card-foreground: #000000;
+  /* Keep in step with --foreground and --card. For see-through colours on a TV,
+     as older Cast receivers lack color-mix(). */
+  --foreground-rgb: 0, 0, 0;
+  --card-rgb: 255, 255, 255;
   --popover: #ffffff;
   --popover-foreground: #000000;
   --primary: #03a9f4;
@@ -113,6 +117,8 @@
   --foreground: #ffffff;
   --card: #232323;
   --card-foreground: #ffffff;
+  --foreground-rgb: 255, 255, 255;
+  --card-rgb: 35, 35, 35;
   --popover: #232323;
   --popover-foreground: #ffffff;
   --primary: #03a9f4;

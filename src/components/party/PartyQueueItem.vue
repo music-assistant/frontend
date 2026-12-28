@@ -177,7 +177,7 @@ const badgeLabel = computed(() =>
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem;
-  background: rgba(var(--v-theme-surface-variant), 0.05);
+  background: color-mix(in srgb, var(--surface-variant) 5%, transparent);
   border-radius: 12px;
   min-height: 72px;
   transition: background 0.2s ease;
@@ -188,11 +188,11 @@ const badgeLabel = computed(() =>
 }
 
 .queue-item--clickable:hover {
-  background: rgba(var(--v-theme-surface-variant), 0.12);
+  background: color-mix(in srgb, var(--surface-variant) 12%, transparent);
 }
 
 .queue-item--expanded {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 .queue-item-info {
@@ -215,17 +215,17 @@ const badgeLabel = computed(() =>
   text-transform: none;
   letter-spacing: 0.5px;
   background-color: var(--btn-bg) !important;
-  color: rgb(var(--v-theme-on-primary)) !important;
+  color: var(--primary-foreground) !important;
 }
 
 .queue-item-current {
-  background: rgba(var(--v-theme-primary), 0.15);
-  border-left: 6px solid rgb(var(--v-theme-primary));
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+  border-left: 6px solid var(--primary);
   padding-left: calc(0.75rem - 3px);
 }
 
 .queue-item-played {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
   opacity: 0.5;
 }
 
@@ -258,7 +258,7 @@ const badgeLabel = computed(() =>
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 .queue-info {
@@ -315,7 +315,7 @@ const badgeLabel = computed(() =>
   }
 
   .queue-item-actions {
-    border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
     width: 100%;
     margin-left: 0;
   }

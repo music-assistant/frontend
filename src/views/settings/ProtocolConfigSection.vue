@@ -39,7 +39,7 @@
           v-for="panel of protocolPanels"
           :key="panel"
           :value="hasMultipleProtocols ? panel : undefined"
-          class="bg-card md:rounded-[6px] md:border md:border-[color:rgba(var(--v-border-color),var(--v-border-opacity))] md:px-4 md:shadow-sm"
+          class="bg-card md:rounded-[6px] md:border md:border-foreground/12 md:px-4 md:shadow-sm"
         >
           <!-- The menu button sits beside the trigger, as a button can not hold another one -->
           <div class="flex items-center gap-2 [&>*:first-child]:flex-1">
@@ -345,7 +345,7 @@ const getProtocolEmptyMessage = function (category: string): string {
 <style scoped>
 .protocol-empty-message {
   padding: 2px 0 6px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   font-style: italic;
   font-size: 0.875rem;
 }

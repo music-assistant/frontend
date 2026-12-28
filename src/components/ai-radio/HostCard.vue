@@ -102,11 +102,11 @@ function onDelete() {
   border: none;
   padding: var(--host-card-pad);
   border-radius: var(--host-card-pad);
-  color: rgb(var(--v-theme-on-background));
+  color: var(--foreground);
   transition: background 0.15s ease;
 }
 .host-card:hover {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 .ma-tap:active {
   transform: scale(0.97);
@@ -121,7 +121,7 @@ function onDelete() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
   box-shadow:
     0 2px 8px rgba(0, 0, 0, 0.25),
     inset 0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -129,7 +129,7 @@ function onDelete() {
 .host-card__icon {
   width: 34%;
   height: 34%;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: color-mix(in srgb, var(--foreground) 50%, transparent);
 }
 .host-card__menu {
   position: absolute;
