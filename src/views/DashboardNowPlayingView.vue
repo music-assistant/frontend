@@ -82,6 +82,7 @@ import { Button } from "@/components/ui/button";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
 import { useDashboardPreferences } from "@/composables/useDashboardPreferences";
 import { useEscapeBack } from "@/composables/useEscapeBack";
+import { isDark } from "@/composables/useThemePreference";
 import { useVisualizer } from "@/composables/visualizer/useVisualizer";
 import {
   DASHBOARD_SHOW_WAVEFORM,
@@ -99,7 +100,6 @@ import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
-import { useColorMode } from "@vueuse/core";
 import Color from "color";
 import { X } from "@lucide/vue";
 import { computed, onMounted, onUnmounted } from "vue";
@@ -179,9 +179,6 @@ const {
   visualizerOpacityPref,
   visualizerActive,
 } = useVisualizer(() => store.activePlayer?.player_id, "now_playing");
-
-const colorMode = useColorMode();
-const isDark = computed(() => colorMode.value === "dark");
 
 const colorPalette = computed<ImageColorPalette>(() =>
   paletteFromServer(store.activePlayer?.current_media?.palette),
