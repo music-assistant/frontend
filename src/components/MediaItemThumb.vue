@@ -1,23 +1,29 @@
 <template>
-  <v-img
-    loading="lazy"
-    :height="size || '100%'"
-    :width="size || '100%'"
-    aspect-ratio="1"
-    :src="imgData"
-    :alt="alt ?? item?.name ?? ''"
-    :class="{ rounded: rounded }"
-    :style="imageStyle"
-    contain
-    :lazy-src="isDark ? imgCoverDark : imgCoverLight"
-  >
-    <div
-      v-if="placeholderIcon"
-      class="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground"
+  <div class="media-item-thumb">
+    <v-img
+      loading="lazy"
+      :height="size || '100%'"
+      :width="size || '100%'"
+      aspect-ratio="1"
+      :src="imgData"
+      :alt="alt ?? item?.name ?? ''"
+      :class="{ rounded: rounded }"
+      :style="imageStyle"
+      contain
+      :lazy-src="isDark ? imgCoverDark : imgCoverLight"
     >
-      <component :is="placeholderIcon" class="size-[45%]" aria-hidden="true" />
-    </div>
-  </v-img>
+      <div
+        v-if="placeholderIcon"
+        class="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground"
+      >
+        <component
+          :is="placeholderIcon"
+          class="size-[45%]"
+          aria-hidden="true"
+        />
+      </div>
+    </v-img>
+  </div>
 </template>
 
 <script setup lang="ts">

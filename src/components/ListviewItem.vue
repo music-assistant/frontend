@@ -329,7 +329,7 @@
             :size="11"
             fill="currentColor"
             :stroke-width="0"
-            class="play-icon-centered"
+            class="play-icon-centered size-[11px]"
           />
         </span>
       </Button>
@@ -650,7 +650,7 @@ const onPlayClick = function (evt: PointerEvent) {
 }
 
 /* a release not found on a music service yet: muted artwork, readable text */
-.not-in-library .listitem-media-thumb :deep(img) {
+.not-in-library .listitem-media-thumb :deep(.media-item-thumb) {
   opacity: 0.55;
   filter: grayscale(1);
 }
@@ -690,7 +690,7 @@ const onPlayClick = function (evt: PointerEvent) {
   position: relative;
 }
 
-.listitem-media-thumb :deep(img) {
+.listitem-media-thumb :deep(.media-item-thumb) {
   transition: filter 0.15s ease;
 }
 
@@ -767,7 +767,9 @@ const onPlayClick = function (evt: PointerEvent) {
     z-index: 1;
   }
 
-  .list-item-main:hover .listitem-media-thumb.is-playable :deep(img) {
+  .list-item-main:hover
+    .listitem-media-thumb.is-playable
+    :deep(.media-item-thumb) {
     filter: blur(4px) brightness(0.35);
   }
 
