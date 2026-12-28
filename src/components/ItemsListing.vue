@@ -2833,8 +2833,16 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 </script>
 
 <style scoped>
-/* Leave room for rows above the player on short phones. */
-@media (min-width: 769px), (min-height: 480px) {
+/* A detail page's own bar stays pinned at every size. */
+.library-listing :deep([data-listing-index]),
+.library-listing :deep([data-reorder-index]),
+.library-listing :deep([data-reorder-slot]) {
+  scroll-margin-top: var(--listing-inset, 0px);
+}
+
+/* Leave room for rows above the player on short phones, also on their side:
+   the same limits as isPhoneSizedScreen. */
+@media (min-width: 1100px), (min-height: 500px) {
   .listing-toolbar {
     position: sticky;
     top: var(--listing-inset, 0px);
