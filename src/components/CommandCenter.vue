@@ -125,7 +125,10 @@
 
     <CommandList
       ref="listRef"
-      class="min-h-0 max-h-none flex-1"
+      :class="[
+        'min-h-0 max-h-none flex-1',
+        aiRequesting && '[&_[data-slot=command-group]]:opacity-40',
+      ]"
       @scroll.passive="onListScroll"
     >
       <AiSearchLine
@@ -322,7 +325,6 @@
       {{ $t("ai_search_hint") }}
       <AiSearchButton
         :engine-name="aiEngineName"
-        :loading="aiRequesting"
         @click="onAiButton($event, searchWithAi)"
       />
     </div>
@@ -336,7 +338,7 @@
         <Kbd>↓</Kbd>
         {{ $t("command_center_navigate") }}
       </span>
-      <span class="flex items-center gap-1.5">
+      <span :class="['flex items-center gap-1.5', { invisible: aiRequesting }]">
         <Kbd>↵</Kbd>
         {{ enterHintLabel }}
       </span>
@@ -513,12 +515,21 @@ const isSearchable = (text: string): boolean =>
 
 const queryActive = computed(() => isSearchable(query.value));
 
+// the term to show results for: what the AI made of the text in the box, or else
+// that text itself
+const resultsTerm = computed(() =>
+  (aiLine.value?.kind === "searched"
+    ? aiLine.value.current.search_query
+    : query.value
+  ).trim(),
+);
+
 // the fetched results belong to the last submitted term, so they only show
-// while the box holds that term
+// while the box stands for that term
 const resultsMatchQuery = computed(
   () =>
     activeSearchTerm.value.length >= MIN_QUERY_LENGTH &&
-    query.value.trim().toLowerCase() === activeSearchTerm.value.toLowerCase(),
+    resultsTerm.value.toLowerCase() === activeSearchTerm.value.toLowerCase(),
 );
 
 // only the submitted term drives the loading UI; a term typed over a still
@@ -585,7 +596,9 @@ const centerChosenChip = function () {
 
 // search runs on demand (the button or the return key), not while typing
 const runSearch = function () {
-  if (!queryActive.value) return;
+  // the AI is asked about the text in the box, so the same search again would
+  // only throw its answer away
+  if (!queryActive.value || aiRequesting.value) return;
   dismissAiLine();
   search(query.value.trim());
 };
@@ -605,10 +618,10 @@ const {
   mediaTypes: selectedMediaTypes,
   filterKey,
   canSearch: isSearchable,
-  search: runSearch,
+  search,
 });
 
-// The button disappears, changes or is disabled by its own action. Only a
+// The button disappears or changes by its own action. Only a
 // button used with the keyboard holds the focus, so a tap on a phone does not
 // bring up the on-screen keyboard.
 const onAiButton = function (event: MouseEvent, action: () => void) {
@@ -696,12 +709,13 @@ const onEnterKey = function (event: KeyboardEvent) {
 
   // nothing to search (too short a term) or a search is already up: leave enter
   // to reka so it opens the highlighted row (recent search, page or result);
-  // the touch sheet only settles the keyboard
+  // the touch sheet only settles the keyboard. While the AI is asked, enter does
+  // not open one of the results that are about to be replaced
   if (!queryActive.value || resultsMatchQuery.value) {
-    if (!touchSheet) return;
+    if (!touchSheet && !aiRequesting.value) return;
     event.stopPropagation();
     event.preventDefault();
-    inputEl.blur();
+    if (touchSheet) inputEl.blur();
     return;
   }
 
@@ -809,8 +823,8 @@ const hasMediaResults = computed(() =>
   mediaSections.value.some((section) => section.items.length),
 );
 
-// An answer of the AI comes with its own buttons. Without one, so also after a
-// failure or once the answer is dismissed, this line is the only way to the AI.
+// The line of the AI shows that it is asked, and its answer has its own buttons.
+// Without that line, and after a failure, this is the only way to the AI.
 const showAiHint = computed(
   () =>
     aiAvailable.value &&
@@ -890,7 +904,7 @@ const recentResults = computed(() => {
 });
 
 const recordRecentSearch = function () {
-  const term = query.value.trim();
+  const term = resultsTerm.value;
 
   if (term.length < MIN_QUERY_LENGTH) return;
 
@@ -979,7 +993,7 @@ const hasLocalResults = computed(
 const statusNote = computed(() => {
   const term = query.value.trim();
 
-  if (!term) return "";
+  if (!term || aiRequesting.value) return "";
   if (queryActive.value) {
     if (isSearching.value) return "";
     // typed but not submitted: prompt to run the search, unless the live page,
