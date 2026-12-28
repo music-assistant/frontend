@@ -603,14 +603,23 @@
         },
         "sign_in_methods": {
             "title": "Sign-in methods",
-            "description": "The ways to sign in to Music Assistant besides a username and password",
+            "description": "How people sign in to Music Assistant",
             "add": "Add a sign-in method",
             "empty_title": "No other sign-in methods yet",
             "empty": "Add an identity provider, such as Authelia or Google, so people can sign in with an account they already have.",
             "empty_nothing_to_add": "This server has no sign-in method to add.",
+            "account": {
+                "title": "Music Assistant account",
+                "description": "The username and password of a user, and their passkeys",
+                "passkeys": "Passkeys",
+                "passkeys_description": "Passkeys work on these addresses. People add one in their profile, under Security.",
+                "passkeys_not_set_up": "Passkeys need Remote Access, or an External URL that starts with https and has a domain name.",
+                "open_remote_access": "Open Remote Access",
+                "open_network": "Open the network settings"
+            },
             "policy": {
-                "title": "Signing in",
-                "description": "How everyone signs in to this server",
+                "title": "Login page",
+                "description": "What people see when they open Music Assistant to sign in",
                 "allow_password": "Allow signing in with a username and password",
                 "allow_password_description": "When this is off, people sign in with a passkey or one of the sign-in methods below. Administrators can always use their password.",
                 "link_admin_first": "You can turn this off once an administrator has added a passkey or linked one of the sign-in methods to their account, in their profile under Security.",

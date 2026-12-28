@@ -182,6 +182,11 @@ export class AccountApi {
     );
   }
 
+  /** Get the addresses that passkeys of this server work on, as origins. */
+  public getPasskeyAddresses(): Promise<string[]> {
+    return this.sendCommand<string[]>("auth/passkey/addresses");
+  }
+
   /** Start signing in with a passkey. */
   public startPasskeySignIn(): Promise<PasskeySignIn> {
     return this.sendCommand<PasskeySignIn>(

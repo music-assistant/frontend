@@ -1,5 +1,5 @@
 <template>
-  <Card v-if="policy" data-testid="sign-in-policy">
+  <Card v-if="policy && launchChoices.length" data-testid="sign-in-policy">
     <CardHeader>
       <CardTitle>{{ $t("settings.sign_in_methods.policy.title") }}</CardTitle>
       <CardDescription>
@@ -7,151 +7,65 @@
       </CardDescription>
     </CardHeader>
     <CardContent>
-      <FieldGroup>
-        <Alert
-          v-if="notInForce"
-          variant="warning"
-          data-testid="sign-in-policy-not-in-force"
+      <Field data-testid="sign-in-policy-auto-launch">
+        <FieldLabel :for="`${formId}-auto-launch`">
+          {{ $t("settings.sign_in_methods.policy.auto_launch") }}
+        </FieldLabel>
+        <Select
+          :model-value="policy.auto_launch_provider_id ?? NO_AUTO_LAUNCH"
+          :disabled="!canChange"
+          @update:model-value="setAutoLaunch"
         >
-          <TriangleAlert aria-hidden="true" />
-          <AlertDescription>
-            {{ $t("settings.sign_in_methods.policy.not_in_force") }}
-          </AlertDescription>
-        </Alert>
-
-        <Field orientation="horizontal">
-          <FieldContent>
-            <FieldLabel :for="`${formId}-password`">
-              {{ $t("settings.sign_in_methods.policy.allow_password") }}
-            </FieldLabel>
-            <FieldDescription :id="`${formId}-password-description`">
-              {{
-                $t("settings.sign_in_methods.policy.allow_password_description")
-              }}
-            </FieldDescription>
-            <FieldDescription
-              v-if="needsLinkedAdmin"
-              data-testid="sign-in-policy-link-admin-first"
+          <SelectTrigger :id="`${formId}-auto-launch`" class="w-full">
+            <!-- by itself it keeps the name an option had when it was added -->
+            <SelectValue>{{ launchLabel }}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem :value="NO_AUTO_LAUNCH">
+              {{ $t("settings.sign_in_methods.policy.auto_launch_none") }}
+            </SelectItem>
+            <SelectItem
+              v-for="choice in launchChoices"
+              :key="choice.id"
+              :value="choice.id"
             >
-              {{ $t("settings.sign_in_methods.policy.link_admin_first") }}
-              <RouterLink
-                :to="{ name: 'profilesecurity' }"
-                class="text-primary"
-              >
-                {{ $t("settings.sign_in_methods.policy.open_security") }}
-              </RouterLink>
-            </FieldDescription>
-          </FieldContent>
-          <Spinner v-if="saving" />
-          <Switch
-            :id="`${formId}-password`"
-            :model-value="policy.password_login_enabled"
-            :disabled="!canChange || needsLinkedAdmin"
-            :aria-describedby="`${formId}-password-description`"
-            data-testid="sign-in-policy-password-switch"
-            @update:model-value="setPasswordLogin"
-          />
-        </Field>
-
-        <Field
-          v-if="launchChoices.length"
-          data-testid="sign-in-policy-auto-launch"
-        >
-          <FieldLabel :for="`${formId}-auto-launch`">
-            {{ $t("settings.sign_in_methods.policy.auto_launch") }}
-          </FieldLabel>
-          <Select
-            :model-value="policy.auto_launch_provider_id ?? NO_AUTO_LAUNCH"
-            :disabled="!canChange"
-            @update:model-value="setAutoLaunch"
+              {{ choice.name }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <FieldDescription>
+          {{ $t("settings.sign_in_methods.policy.auto_launch_description") }}
+        </FieldDescription>
+        <div class="flex min-h-7 items-center gap-1">
+          <code
+            class="text-sm break-all"
+            data-testid="sign-in-policy-login-page"
+            >{{ loginPageUrl }}</code
           >
-            <SelectTrigger :id="`${formId}-auto-launch`" class="w-full">
-              <!-- by itself it keeps the name an option had when it was added -->
-              <SelectValue>{{ launchLabel }}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem :value="NO_AUTO_LAUNCH">
-                {{ $t("settings.sign_in_methods.policy.auto_launch_none") }}
-              </SelectItem>
-              <SelectItem
-                v-for="choice in launchChoices"
-                :key="choice.id"
-                :value="choice.id"
-              >
-                {{ choice.name }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <FieldDescription>
-            {{ $t("settings.sign_in_methods.policy.auto_launch_description") }}
-          </FieldDescription>
-          <div class="flex min-h-7 items-center gap-1">
-            <code
-              class="text-sm break-all"
-              data-testid="sign-in-policy-login-page"
-              >{{ loginPageUrl }}</code
-            >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              class="size-7 shrink-0"
-              :aria-label="
-                $t('settings.sign_in_methods.policy.copy_login_page')
-              "
-              :title="$t('settings.sign_in_methods.policy.copy_login_page')"
-              data-testid="sign-in-policy-copy-login-page"
-              @click="copyLoginPageUrl"
-            >
-              <Copy class="size-4" />
-            </Button>
-          </div>
-          <FieldDescription>
-            {{ $t("settings.sign_in_methods.policy.login_page_description") }}
-          </FieldDescription>
-        </Field>
-      </FieldGroup>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            class="size-7 shrink-0"
+            :aria-label="$t('settings.sign_in_methods.policy.copy_login_page')"
+            :title="$t('settings.sign_in_methods.policy.copy_login_page')"
+            data-testid="sign-in-policy-copy-login-page"
+            @click="copyLoginPageUrl"
+          >
+            <Copy class="size-4" />
+          </Button>
+        </div>
+        <FieldDescription>
+          {{ $t("settings.sign_in_methods.policy.login_page_description") }}
+        </FieldDescription>
+      </Field>
     </CardContent>
-
-    <AlertDialog v-model:open="confirmingTurnOff">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {{ $t("settings.sign_in_methods.policy.confirm_title") }}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {{ $t("settings.sign_in_methods.policy.confirm_message") }}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{{ $t("cancel") }}</AlertDialogCancel>
-          <AlertDialogAction
-            :class="buttonVariants({ variant: 'destructive' })"
-            data-testid="sign-in-policy-confirm-turn-off"
-            @click="savePolicy({ password_login_enabled: false })"
-          >
-            {{ $t("settings.sign_in_methods.policy.confirm") }}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   </Card>
-  <Skeleton v-else-if="loading" class="h-40 rounded-xl" />
+  <Skeleton v-else-if="loading && hasSignInProvider" class="h-40 rounded-xl" />
 </template>
 
 <script setup lang="ts">
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -159,13 +73,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -174,37 +82,48 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
-import { useSignInPolicy } from "@/composables/settings/useSignInPolicy";
+import type { AuthPolicyChanges } from "@/composables/settings/useSignInPolicy";
 import { isHomeAssistantIngressSession } from "@/helpers/ingress";
 import { FULL_LOGIN_PARAM } from "@/helpers/login_page";
 import { remoteAccessLink } from "@/helpers/remote_access";
 import { copyToClipboard } from "@/helpers/utils";
 import { api } from "@/plugins/api";
-import { Scope } from "@/plugins/api/interfaces";
+import {
+  type AuthPolicy,
+  ProviderType,
+  Scope,
+  type SignInMethod,
+} from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
 import { remoteConnectionManager } from "@/plugins/remote/connection-manager";
-import { Copy, TriangleAlert } from "@lucide/vue";
+import { Copy } from "@lucide/vue";
 import type { AcceptableValue } from "reka-ui";
-import { computed, ref, useId } from "vue";
-import { RouterLink } from "vue-router";
+import { computed, useId } from "vue";
 import { toast } from "vue-sonner";
 
 /**
- * The sign-in policy of the server: whether people may use a password, and the
- * sign-in method the login page opens by itself. Every change saves at once.
+ * What the login page does: the sign-in method it opens by itself, which only
+ * matters while there is one that can. Every change saves at once.
  */
+const props = defineProps<{
+  // null until it is loaded, and when this user can not read it
+  policy: AuthPolicy | null;
+  loading: boolean;
+  // a change is being saved
+  saving: boolean;
+  // the methods the login page can open by itself
+  browserMethods: SignInMethod[];
+}>();
+
+const emit = defineEmits<{
+  save: [changes: AuthPolicyChanges];
+}>();
 
 // a select item can not have an empty value
 const NO_AUTO_LAUNCH = "none";
 
-const { policy, loading, saving, browserMethods, savePolicy } =
-  useSignInPolicy();
-
 const formId = useId();
-const confirmingTurnOff = ref(false);
 const loginPageUrl = computed(() => {
   const url = new URL(getLoginPageAddress());
   url.searchParams.set(FULL_LOGIN_PARAM, "1");
@@ -212,24 +131,18 @@ const loginPageUrl = computed(() => {
 });
 
 const canChange = computed(
-  () => authManager.hasScope(Scope.USERS_MANAGE) && !saving.value,
+  () => authManager.hasScope(Scope.USERS_MANAGE) && !props.saving,
 );
-const needsLinkedAdmin = computed(
-  () =>
-    !!policy.value?.password_login_enabled &&
-    !policy.value.can_disable_password_login,
-);
-const notInForce = computed(
-  () =>
-    policy.value?.password_login_enabled === false &&
-    !policy.value.can_disable_password_login,
+// without one the login page has nothing to open, so no card will come
+const hasSignInProvider = computed(() =>
+  Object.values(api.providers).some(({ type }) => type === ProviderType.AUTH),
 );
 const launchChoices = computed(() => {
-  const choices = browserMethods.value.map(({ provider_id, name }) => ({
+  const choices = props.browserMethods.map(({ provider_id, name }) => ({
     id: provider_id,
     name,
   }));
-  const chosenId = policy.value?.auto_launch_provider_id;
+  const chosenId = props.policy?.auto_launch_provider_id;
   // the server keeps the choice while its method can not be used
   if (chosenId && !choices.some(({ id }) => id === chosenId)) {
     choices.push({
@@ -242,20 +155,12 @@ const launchChoices = computed(() => {
 const launchLabel = computed(
   () =>
     launchChoices.value.find(
-      ({ id }) => id === policy.value?.auto_launch_provider_id,
+      ({ id }) => id === props.policy?.auto_launch_provider_id,
     )?.name ?? $t("settings.sign_in_methods.policy.auto_launch_none"),
 );
 
-const setPasswordLogin = (enabled: boolean) => {
-  if (enabled) {
-    void savePolicy({ password_login_enabled: true });
-  } else {
-    confirmingTurnOff.value = true;
-  }
-};
-
 const setAutoLaunch = (value: AcceptableValue) => {
-  void savePolicy({
+  emit("save", {
     auto_launch_provider_id: value === NO_AUTO_LAUNCH ? null : String(value),
   });
 };
