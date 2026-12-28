@@ -15,6 +15,7 @@ html {
 /* The base styles every page builds on. Not Tailwind's preflight, which would
    also change how headings, links, lists and inline images look. */
 html {
+  color: var(--foreground);
   font-family: Roboto, sans-serif;
   /* Without a size here, browsers draw code text smaller than the text around it. */
   font-size: 1rem;
@@ -38,6 +39,14 @@ html {
 ::before,
 ::after {
   background-repeat: no-repeat;
+}
+
+/* The colour of a line that names none. Not color-mix(), which older Cast
+   receivers lack. A ruler in release notes keeps the browser's grey. */
+*:not(hr),
+::before,
+::after {
+  border-color: rgba(var(--foreground-rgb), 0.12);
 }
 
 small {
@@ -68,6 +77,7 @@ select,
 textarea {
   background-color: transparent;
   border-style: none;
+  color: inherit;
   font: inherit;
 }
 

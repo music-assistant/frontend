@@ -161,7 +161,7 @@
           type="text"
           :value="secondsToMMSS(rule.minDuration)"
           placeholder="MM:SS"
-          class="h-7 w-[65px] rounded-md border border-input bg-transparent px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          class="h-7 w-[65px] rounded-md border bg-transparent px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           @input="(e) => handleDurationInput(e, 'min')"
           @blur="(e) => handleDurationBlur(e, 'min')"
         />
@@ -170,7 +170,7 @@
           type="text"
           :value="secondsToMMSS(rule.maxDuration)"
           placeholder="MM:SS"
-          class="h-7 w-[65px] rounded-md border border-input bg-transparent px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          class="h-7 w-[65px] rounded-md border bg-transparent px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           @input="(e) => handleDurationInput(e, 'max')"
           @blur="(e) => handleDurationBlur(e, 'max')"
         />

@@ -11,7 +11,7 @@
       as="span"
       variant="outline"
       :class="[
-        'absolute rounded-full border-transparent bg-muted-foreground/90 px-1 font-normal shadow-none',
+        'absolute rounded-full bg-muted-foreground/90 px-1 font-normal shadow-none',
         outsetCount
           ? '-top-0.5 -right-0.5 h-4.25 min-w-4.25 text-[10px]'
           : 'top-0 right-0 h-4.5 min-w-4.5 text-[11px]',
