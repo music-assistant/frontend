@@ -378,7 +378,7 @@ const onMenu = (e: MouseEvent) => {
   border: none;
   padding: var(--ed-card-pad);
   border-radius: var(--ed-card-pad);
-  color: rgb(var(--v-theme-on-background));
+  color: var(--foreground);
   scroll-snap-align: start;
   transition: background 0.15s ease;
 }
@@ -394,7 +394,7 @@ const onMenu = (e: MouseEvent) => {
   width: 100%;
 }
 .ed-card:hover {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 .ed-card--unavailable {
   opacity: 0.3;
@@ -479,7 +479,7 @@ const onMenu = (e: MouseEvent) => {
   width: 38px;
   height: 38px;
   border-radius: 999px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
   display: inline-flex;
   align-items: center;
@@ -540,11 +540,11 @@ const onMenu = (e: MouseEvent) => {
   text-overflow: ellipsis;
 }
 .ed-card__title--playing {
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
 }
 .ed-card__sub {
   font-size: 12px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
