@@ -9,7 +9,7 @@ import "@mdi/font/css/materialdesignicons.css";
 import "material-design-icons-iconfont/dist/material-design-icons.css";
 import { md } from "vuetify/iconsets/md";
 import { aliases as defaultAliases, mdi } from "vuetify/iconsets/mdi";
-import "./vuetify.css";
+import "./vuetify.scss";
 
 // Composables
 import { IconAliases, createVuetify } from "vuetify";
