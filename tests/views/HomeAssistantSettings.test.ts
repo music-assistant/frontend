@@ -6,7 +6,6 @@ import {
   AIEngineKind,
   type ConfigEntry,
   ConfigEntryType,
-  type CoreConfig,
   EventType,
   type Player,
   type ProviderConfig,
@@ -39,8 +38,7 @@ const {
   apiMock: {
     getAIEngines: vi.fn<MusicAssistantApi["getAIEngines"]>(),
     getAIUsage: vi.fn<MusicAssistantApi["getAIUsage"]>(),
-    getCoreConfig: vi.fn<MusicAssistantApi["getCoreConfig"]>(),
-    saveCoreConfig: vi.fn<MusicAssistantApi["saveCoreConfig"]>(),
+    getProviderConfig: vi.fn<MusicAssistantApi["getProviderConfig"]>(),
     getProviderConfigs: vi.fn<MusicAssistantApi["getProviderConfigs"]>(),
     saveProviderConfig: vi.fn<MusicAssistantApi["saveProviderConfig"]>(),
     reloadProvider: vi.fn<MusicAssistantApi["reloadProvider"]>(),
@@ -123,13 +121,13 @@ beforeEach(() => {
     engine("gpt", AIEngineKind.TEXT, "openai_compatible--1"),
   ]);
   apiMock.getAIUsage.mockResolvedValue([]);
-  apiMock.getCoreConfig.mockResolvedValue(webserverConfig(true));
-  apiMock.saveCoreConfig.mockImplementation(async (_domain, values) =>
-    webserverConfig(values[SELF_REGISTRATION] as boolean),
+  apiMock.getProviderConfig.mockResolvedValue(hassAuthConfig(true));
+  apiMock.saveProviderConfig.mockImplementation(async (domain, values) =>
+    domain === "hass_auth"
+      ? hassAuthConfig(values.create_users as boolean)
+      : hassConfig(ProviderStatus.LOADED),
   );
-  apiMock.saveProviderConfig.mockResolvedValue(
-    hassConfig(ProviderStatus.LOADED),
-  );
+  apiMock.providers = { hass_auth: {} };
   apiMock.reloadProvider.mockResolvedValue(undefined);
   apiMock.removeProviderConfig.mockResolvedValue(undefined);
   apiMock.configureRemoteAccess.mockImplementation(async (enabled) =>
@@ -357,7 +355,7 @@ describe("HomeAssistantSettings while Home Assistant is connected", () => {
     expect(signIn.text()).toContain(
       "settings.home_assistant.sign_in_new_users",
     );
-    expect(apiMock.getCoreConfig).toHaveBeenCalledWith("webserver");
+    expect(apiMock.getProviderConfig).toHaveBeenCalledWith("hass_auth");
     const toggle = signIn.get(SIGN_IN_SWITCH);
     expect(toggle.attributes("data-state")).toBe("checked");
     expect(toggle.attributes("aria-label")).toBe(
@@ -367,9 +365,10 @@ describe("HomeAssistantSettings while Home Assistant is connected", () => {
     await toggle.trigger("click");
     await flushPromises();
 
-    expect(apiMock.saveCoreConfig).toHaveBeenCalledExactlyOnceWith(
-      "webserver",
-      { [SELF_REGISTRATION]: false },
+    expect(apiMock.saveProviderConfig).toHaveBeenCalledExactlyOnceWith(
+      "hass_auth",
+      { create_users: false },
+      "hass_auth",
       { suppressGlobalError: true },
     );
     expect(toastMock.success).toHaveBeenCalledOnce();
@@ -448,7 +447,8 @@ describe("HomeAssistantSettings while Home Assistant is connected", () => {
   });
 
   it.each([
-    [Scope.CONFIG_CORE_WRITE, ["ai", "sign_in"]],
+    [Scope.CONFIG_CORE_WRITE, ["ai"]],
+    [Scope.CONFIG_PROVIDERS_WRITE, ["sign_in"]],
     [Scope.SYSTEM_MANAGE, ["remote_access"]],
   ])("leaves rows out without %s, which they need", async (scope, keys) => {
     hasScope.mockImplementation((granted) => granted !== scope);
@@ -699,7 +699,6 @@ const CONNECTION_ACTION = '[data-testid="home-assistant-connection-action"]';
 const SIGN_IN_SWITCH = '[data-testid="home-assistant-sign-in-switch"]';
 const REMOTE_SWITCH = '[data-testid="home-assistant-remote-access-switch"]';
 const REMOTE_DETAILS = '[data-testid="home-assistant-remote-access-details"]';
-const SELF_REGISTRATION = "auth_allow_self_registration";
 const HASS_DOCS = "https://music-assistant.io/ha-plugin/";
 
 // lets the debounced reload after a provider event run
@@ -777,22 +776,23 @@ function playersConfig(status: ProviderStatus): ProviderConfig {
   });
 }
 
-function webserverConfig(selfRegistration: boolean): CoreConfig {
+function hassAuthConfig(createUsers: boolean): ProviderConfig {
   const entry: ConfigEntry = {
-    key: SELF_REGISTRATION,
-    category: "account_access",
+    key: "create_users",
+    category: "generic",
     type: ConfigEntryType.BOOLEAN,
-    label: SELF_REGISTRATION,
+    label: "Create users",
     default_value: true,
     required: false,
     options: [],
-    value: selfRegistration,
+    value: createUsers,
   };
-  return {
-    domain: "webserver",
-    last_error: null,
-    values: { [SELF_REGISTRATION]: entry },
-  };
+  return providerConfig({
+    domain: "hass_auth",
+    instance_id: "hass_auth",
+    type: ProviderType.AUTH,
+    values: { create_users: entry },
+  });
 }
 
 function remoteAccess(
