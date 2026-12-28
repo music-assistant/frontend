@@ -269,14 +269,14 @@ function onDelete() {
   border: none;
   padding: var(--show-card-pad);
   border-radius: var(--show-card-pad);
-  color: rgb(var(--v-theme-on-background));
+  color: var(--foreground);
   transition: background 0.15s ease;
 }
 .show-card--editable {
   cursor: pointer;
 }
 .show-card:hover {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 .ma-tap:active {
   transform: scale(0.97);
@@ -330,11 +330,11 @@ function onDelete() {
   text-overflow: ellipsis;
 }
 .show-card__title--playing {
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
 }
 .show-card__sub {
   font-size: 12px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -347,7 +347,7 @@ function onDelete() {
   width: 38px;
   height: 38px;
   border-radius: 999px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
   display: inline-flex;
   align-items: center;
