@@ -122,8 +122,8 @@ import {
   groupBookmarksByChapter,
 } from "@/helpers/chapters";
 import { AudioLines, Play } from "@lucide/vue";
+import { playMedia } from "@/helpers/play_media";
 import { formatDuration } from "@/helpers/utils";
-import { api } from "@/plugins/api";
 import { itemIsAvailable } from "@/plugins/api/helpers";
 import {
   MediaType,
@@ -246,7 +246,7 @@ const isPlaying = (chapter: MediaItemChapter) =>
 const chapterClicked = function (chapter: MediaItemChapter) {
   if (!playable.value) return;
   // an episode is played on its own, so it starts at a position, not a chapter
-  api.playMedia(
+  playMedia(
     props.itemDetails.uri,
     undefined,
     props.itemDetails.media_type === MediaType.PODCAST_EPISODE
@@ -268,7 +268,7 @@ const bookmarkPlayable = (bookmark: MediaItemBookmark) =>
 const bookmarkClicked = function (bookmark: MediaItemBookmark) {
   if (!bookmarkPlayable(bookmark)) return;
   // play the copy the bookmark was made on, its position may not fit another one
-  api.playMedia(
+  playMedia(
     `${bookmark.provider_instance}://${props.itemDetails.media_type}/${bookmark.item_id}`,
     undefined,
     { start_position: bookmark.start },
