@@ -6,7 +6,10 @@ import { defineComponent, ref } from "vue";
 const ROW_HEIGHT = 50;
 const mounted: { unmount: () => void }[] = [];
 
-function setup(commitsInPlace?: (source: number) => boolean) {
+function setup(
+  commitsInPlace?: (source: number) => boolean,
+  coveredTop?: () => number,
+) {
   const onCommit = vi.fn();
   let drag!: ReturnType<typeof useListDragReorder>;
   const wrapper = mount(
@@ -18,6 +21,7 @@ function setup(commitsInPlace?: (source: number) => boolean) {
           count: () => 3,
           onCommit,
           commitsInPlace,
+          coveredTop,
           rowBox: (index) =>
             index >= 0 && index < 3
               ? { top: index * ROW_HEIGHT, height: ROW_HEIGHT }
@@ -48,6 +52,8 @@ function press(
 
 describe("useListDragReorder", () => {
   afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.removeAttribute("style");
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
   });
 
@@ -93,6 +99,32 @@ describe("useListDragReorder", () => {
     row.click();
 
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("scrolls up just below a pinned header, and no faster over it", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) =>
+      frames.push(frame),
+    );
+    const scroller = document.body;
+    scroller.style.overflowY = "auto";
+    vi.spyOn(scroller, "scrollHeight", "get").mockReturnValue(2000);
+    vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(600);
+    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 400, 600),
+    );
+    const { drag } = setup(undefined, () => 112);
+    press(drag, 10, 300);
+    const scrolledAt = (y: number) => {
+      scroller.scrollTop = 1000;
+      window.dispatchEvent(pointer("pointermove", 10, y));
+      frames.pop()!(0);
+      return scroller.scrollTop - 1000;
+    };
+
+    expect(scrolledAt(170)).toBe(0);
+    expect(scrolledAt(160)).toBe(-2);
+    expect(scrolledAt(5)).toBe(-12);
   });
 
   it("does not swallow a later click", async () => {

@@ -307,6 +307,13 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
       index >= 0 && index < items.value.length
         ? { top: index * rowHeight, height: rowHeight }
         : undefined,
+    // the handles' scroll margin already clears the pinned headers
+    coveredTop: () => {
+      const handle = listEl.value?.querySelector("[data-reorder-index]");
+      return handle
+        ? parseFloat(getComputedStyle(handle).scrollMarginTop) || 0
+        : 0;
+    },
   });
   const { draggingIndex, isDragging, rowOffset } = drag;
 

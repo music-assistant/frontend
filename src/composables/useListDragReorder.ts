@@ -32,11 +32,21 @@ interface ListDragReorderOptions {
   // Whether a drag that ends back where the row started still commits, e.g.
   // because it moves other rows along.
   commitsInPlace?: (source: number) => boolean;
+  // Height (px) that pinned headers cover at the top of the scroller, read at
+  // drag start; auto-scroll engages below them.
+  coveredTop?: () => number;
 }
 
 export function useListDragReorder(options: ListDragReorderOptions) {
-  const { listEl, count, onCommit, onDragStart, rowBox, commitsInPlace } =
-    options;
+  const {
+    listEl,
+    count,
+    onCommit,
+    onDragStart,
+    rowBox,
+    commitsInPlace,
+    coveredTop,
+  } = options;
 
   // Index of the row being dragged (null when idle) and the index the item
   // would be inserted *before* on drop.
@@ -54,6 +64,7 @@ export function useListDragReorder(options: ListDragReorderOptions) {
   let dragPointerY = 0;
   // Nearest scrollable ancestor, resolved at drag start (null = no scrolling).
   let scrollParent: HTMLElement | null = null;
+  let coveredTopHeight = 0;
   // Auto-scroll velocity (px/frame) while the pointer sits near an edge.
   let autoScrollSpeed = 0;
   let autoScrollRaf = 0;
@@ -168,7 +179,10 @@ export function useListDragReorder(options: ListDragReorderOptions) {
     }
     const rect = scrollParent.getBoundingClientRect();
     const EDGE = 56; // px from the edge where auto-scroll engages
-    const distTop = clientY - rect.top;
+    const pointerTop = clientY - rect.top;
+    // anywhere over a pinned header counts as the edge itself
+    const distTop =
+      pointerTop - Math.min(coveredTopHeight, Math.max(pointerTop, 0));
     const distBottom = rect.bottom - clientY;
     if (distTop < EDGE) {
       autoScrollSpeed = -Math.ceil((EDGE - distTop) / 5);
@@ -275,6 +289,7 @@ export function useListDragReorder(options: ListDragReorderOptions) {
     dragStartY = evt.clientY;
     dragMoved = false;
     scrollParent = findScrollParent(el);
+    coveredTopHeight = coveredTop?.() ?? 0;
     autoScrollSpeed = 0;
     onDragStart?.();
     dragAbort = new AbortController();
