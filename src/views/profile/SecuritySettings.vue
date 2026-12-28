@@ -2,8 +2,8 @@
   <div class="flex flex-col gap-6 p-6 max-md:gap-5 max-md:px-3 max-md:py-4">
     <SettingsPageHeader page="security" />
     <PasswordSettings v-if="canChangePassword" />
-    <PasskeySettings v-if="canLinkSignIns" />
-    <LinkedSignIns v-if="canLinkSignIns" />
+    <PasskeySettings v-if="showSignIns" />
+    <LinkedSignIns v-if="showSignIns" />
     <SessionTokensList :tokens="sessionTokens" @revoke="confirmRevokeToken" />
     <LongLivedTokensList
       :tokens="longLivedTokens"
@@ -66,6 +66,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { canLinkSignIns } from "@/helpers/users";
 import { api } from "@/plugins/api";
 import { type AuthToken, UserRole } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
@@ -94,13 +95,8 @@ const canChangePassword = computed(
   () => store.currentUser?.role !== UserRole.GUEST,
 );
 
-// a guest or service account is not of one person, so nothing can be linked to it,
-// nor can it have a passkey
-const canLinkSignIns = computed(
-  () =>
-    ![UserRole.GUEST, UserRole.SERVICE].includes(
-      store.currentUser?.role as UserRole,
-    ),
+const showSignIns = computed(
+  () => !!store.currentUser && canLinkSignIns(store.currentUser),
 );
 
 const longLivedTokens = computed(() =>

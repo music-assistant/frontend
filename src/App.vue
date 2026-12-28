@@ -128,6 +128,7 @@ import {
 } from "@/composables/useFirstRunSetup";
 import { useOnboarding } from "@/composables/useOnboarding";
 import { offerOnboardingSurvey } from "@/composables/useOnboardingSurvey";
+import { offerPasskey } from "@/composables/usePasskeyOffer";
 import { offerSeasonalWrap } from "@/composables/useSeasonalWrap";
 
 const router = useRouter();
@@ -231,6 +232,9 @@ const interactedHandler = function () {
 const handleEndedGuestSession = (): boolean =>
   authManager.endRejectedGuestSession().outcome === "own-session-restored";
 
+// set by a sign-in with a password, for the initialization that follows it
+let signedInWithPassword = false;
+
 const handleRemoteConnected = async (transport: ITransport) => {
   isConnected.value = true;
 
@@ -256,6 +260,7 @@ const handleRemoteAuthenticated = async (credentials: {
         credentials.password,
         getDeviceName(),
       ));
+      signedInWithPassword = true;
     }
     if (!user) throw new Error("Invalid authentication credentials");
     if (token) {
@@ -404,6 +409,8 @@ const completeInitialization = async (signedInUser?: User) => {
     return;
   }
 
+  const mayOfferPasskey = signedInWithPassword;
+  signedInWithPassword = false;
   const isGuestAccessSession = authManager.isGuestAccessSession();
   const isDashboardViewer = authManager.isDashboardViewer();
   const connectionIdentity = getCurrentConnectionIdentity();
@@ -469,7 +476,10 @@ const completeInitialization = async (signedInUser?: User) => {
   } else {
     offerOnboardingSurvey();
     // a reconnect also ends here while the wizard or the welcome is open again from the settings
-    if (!onboardingActive.value) offerSeasonalWrap();
+    if (!onboardingActive.value) {
+      if (mayOfferPasskey) void offerPasskey();
+      offerSeasonalWrap();
+    }
   }
   // Don't push to any route here - let the router handle navigation naturally
   // from the URL hash. The router config already redirects "/" to "/discover"

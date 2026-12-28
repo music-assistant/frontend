@@ -41,6 +41,7 @@
           <multi-channel-add-dialog />
           <add-group-dialog />
           <seasonal-wrap-dialog />
+          <passkey-offer-dialog />
           <item-context-menu />
           <command-center />
           <!-- kept last so they portal after the other dialogs, which share
@@ -73,6 +74,7 @@ import MergeGenreDialog from "@/components/genre/MergeGenreDialog.vue";
 import MultiChannelAddDialog from "@/components/MultiChannelAddDialog.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
 import AppSidebar from "@/components/navigation/AppSidebar.vue";
+import PasskeyOfferDialog from "@/components/PasskeyOfferDialog.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";

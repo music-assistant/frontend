@@ -41,6 +41,7 @@ const {
   mockRememberKnownServer,
   mockTrackLiveSources,
   mockOnboardingOpen,
+  mockOfferPasskey,
   mockOfferSeasonalWrap,
   onboardingActive,
   onboardingPaused,
@@ -133,6 +134,7 @@ const {
     mockRememberKnownServer: vi.fn(),
     mockTrackLiveSources: vi.fn(),
     mockOnboardingOpen: vi.fn(),
+    mockOfferPasskey: vi.fn(),
     mockOfferSeasonalWrap: vi.fn(),
     // whether the wizard or the welcome is on screen
     onboardingActive: { value: false },
@@ -226,6 +228,10 @@ vi.mock("@/composables/useLiveSources", () => ({
 
 vi.mock("@/composables/useShortcuts", () => ({
   initGlobalShortcutsSync: vi.fn(),
+}));
+
+vi.mock("@/composables/usePasskeyOffer", () => ({
+  offerPasskey: mockOfferPasskey,
 }));
 
 vi.mock("@/composables/useSeasonalWrap", () => ({
@@ -1197,6 +1203,65 @@ describe("App initialization", () => {
       expect(apiMock.state.value).toBe("initialized");
     },
   );
+
+  describe("the offer to add a passkey", () => {
+    const withPassword = { username: "signed-in", password: "secret" };
+
+    async function signIn(credentials: object) {
+      apiMock.state.value = "auth_required";
+      apiMock.loginWithCredentials.mockResolvedValue({
+        token: "password-token",
+        user: signedInUser,
+      });
+      wrapper = mountAppWithoutSettling();
+      wrapper
+        .findComponent({ name: "Login" })
+        .vm.$emit("authenticated", credentials);
+      await flushPromises();
+      expect(apiMock.state.value).toBe("initialized");
+    }
+
+    it("follows a sign-in with a password, once", async () => {
+      await signIn(withPassword);
+      expect(mockOfferPasskey).toHaveBeenCalledOnce();
+
+      // the session is restored with its token after a dropped connection
+      authManagerMock.getTokenFor.mockReturnValue("password-token");
+      apiMock.authenticateWithToken.mockResolvedValue({ user: signedInUser });
+      apiMock.state.value = "reconnecting";
+      await flushPromises();
+      apiMock.state.value = "connected";
+      await flushPromises();
+
+      expect(apiMock.state.value).toBe("initialized");
+      expect(apiMock.authenticateWithToken).toHaveBeenCalledOnce();
+      expect(mockOfferPasskey).toHaveBeenCalledOnce();
+    });
+
+    it("does not follow a sign-in with a token", async () => {
+      await signIn({ token: "regular-token", user: signedInUser });
+
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+
+    it("does not follow a session that is still signed in", async () => {
+      wrapper = mountAppWithoutSettling();
+      await flushPromises();
+
+      expect(apiMock.state.value).toBe("initialized");
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+
+    it("leaves the screen to the setup of a new server", async () => {
+      apiMock.serverInfo.value.onboard_done = false;
+      authManagerMock.hasScope.mockReturnValue(true);
+
+      await signIn(withPassword);
+
+      expect(mockOnboardingOpen).toHaveBeenCalled();
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+  });
 
   describe("the servers known on this device", () => {
     const signedIn = user({ role: UserRole.USER, username: "regular-user" });
