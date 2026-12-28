@@ -2,7 +2,7 @@
   <div
     class="now-playing-view"
     :class="{ 'cursor-pointer': onDevice }"
-    :style="{ background: backgroundGradient }"
+    :style="{ background: backgroundGradient, color: textColor }"
     @click="leave"
   >
     <!-- the click-anywhere and Escape exits are invisible to screen readers,
@@ -24,6 +24,7 @@
       :opacity="visualizerOpacityPref"
       :player-id="store.activePlayer?.player_id"
       covered-when-fullscreen
+      :force-dark-palette="visualizerDominant"
     />
     <div v-if="!store.activePlayer" class="now-playing-empty">
       {{ $t("no_player") }}
@@ -69,7 +70,7 @@
       >
         <PlayerTimeline
           :show-labels="true"
-          :color="timelineColor"
+          :color="textColor"
           :waveform="waveformData"
         />
       </div>
@@ -181,17 +182,20 @@ const {
   visualizerBlurPref,
   visualizerOpacityPref,
   visualizerActive,
+  visualizerDominant,
 } = useVisualizer(() => store.activePlayer?.player_id, "now_playing");
 
 const colorPalette = computed<ImageColorPalette>(() =>
   paletteFromServer(store.activePlayer?.current_media?.palette),
 );
 
-const timelineColor = computed(() => (isDark.value ? "#ffffff" : "#000000"));
+const darkView = computed(() => isDark.value || visualizerDominant.value);
+
+const textColor = computed(() => (darkView.value ? "#ffffff" : "#000000"));
 
 // Same gradient treatment as the fullscreen player background.
 const backgroundGradient = computed(() => {
-  const bgHex = isDark.value
+  const bgHex = darkView.value
     ? colorPalette.value.darkColor || "#000"
     : colorPalette.value.lightColor || "#fff";
   const bgColor = Color(bgHex);
@@ -214,7 +218,6 @@ const backgroundGradient = computed(() => {
   /* Deeper bottom padding lifts the timeline clear of the screen edge. */
   padding: 5vh 5vw 9vh;
   box-sizing: border-box;
-  color: var(--text-color, #fff);
 }
 
 /* Lift content above the visualizer layer (z-index 0). Tailwind's utilities
