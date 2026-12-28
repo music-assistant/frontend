@@ -15,8 +15,10 @@ const props = defineProps<ToasterProps>();
 </script>
 
 <template>
+  <!-- An open modal layer turns pointer events off on the body and closes on a
+       pointerdown or a touch click that reaches the document: toasts opt out. -->
   <Sonner
-    :class="cn('toaster group', props.class)"
+    :class="cn('toaster group pointer-events-auto', props.class)"
     :style="{
       '--normal-bg': 'var(--popover)',
       '--normal-text': 'var(--popover-foreground)',
@@ -24,6 +26,8 @@ const props = defineProps<ToasterProps>();
       '--border-radius': 'var(--radius)',
     }"
     v-bind="props"
+    @pointerdown.stop
+    @click.stop
   >
     <template #success-icon>
       <CircleCheckIcon class="size-4" />

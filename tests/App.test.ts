@@ -530,6 +530,18 @@ describe("App initialization", () => {
     expect(storeMock.forceMobileLayout).toBe(false);
   });
 
+  it("counts a first click that never reaches the window, like one on a toast", async () => {
+    wrapper = await mountApp();
+    const stopped = document.createElement("button");
+    stopped.addEventListener("click", (event) => event.stopPropagation());
+    document.body.append(stopped);
+
+    stopped.click();
+    stopped.remove();
+
+    expect(webPlayerMock.setInteracted).toHaveBeenCalled();
+  });
+
   it("tells screen readers the language the interface is in", async () => {
     wrapper = await mountApp();
     expect(document.documentElement.lang).toBe("en");
