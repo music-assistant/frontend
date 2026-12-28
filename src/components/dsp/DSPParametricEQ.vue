@@ -1162,7 +1162,6 @@ onMounted(() => {
   position: relative;
   aspect-ratio: 7/2;
   width: 100%;
-  background: var(--v-surface-variant);
   border-radius: 4px;
   overflow: hidden;
 }
