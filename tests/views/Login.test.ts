@@ -277,6 +277,7 @@ function mockSignInOptions(options: Partial<SignInOptions> = {}) {
     methods: [],
     password_enabled: true,
     auto_launch_provider_id: null,
+    passkey_rp_id: null,
     ...options,
   });
 }
