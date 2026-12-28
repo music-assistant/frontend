@@ -33,6 +33,7 @@ function addSource(instanceId: string, name: string, builtin = false) {
     type: ProviderType.MUSIC,
     supported_features: [],
     supported_artist_types: [],
+    owner: null,
     available: true,
     is_streaming_provider: null,
   };

@@ -2225,6 +2225,8 @@ export interface ProviderInstance {
   available: boolean;
   is_streaming_provider: boolean | null;
   supported_artist_types: ArtistType[];
+  // user id of the owner of a music source, null without one and for anything else
+  owner: string | null;
 }
 
 export interface DashboardDevice {

@@ -4,10 +4,15 @@ import {
   MediaType,
   type Playlist,
   type PlaylistAccess,
+  type ProviderInstance,
   ProviderSharing,
   type User,
 } from "@/plugins/api/interfaces";
-import { accessAllows, servesNobody } from "./provider_access";
+import {
+  accessAllows,
+  mayWriteToSource,
+  servesNobody,
+} from "./provider_access";
 
 const PLAYLIST_SHARING_HINT_TRANSLATION_KEYS: Record<ProviderSharing, string> =
   {
@@ -88,28 +93,40 @@ export const canEditPlaylistContents = (
   );
 };
 
-/** Whether the user may add and remove items: an editable playlist whose contents the user may change. */
+/**
+ * Whether the user may add and remove items: an editable playlist whose
+ * contents the user may change, on a music source the user may write to.
+ *
+ * @param sources - The sources the user may see, by instance id.
+ */
 export const canEditPlaylistItems = (
   playlist: Playlist,
   user: User | undefined,
   managesLibrary: boolean,
+  sources: Record<string, ProviderInstance>,
 ) =>
   playlist.is_editable &&
-  canEditPlaylistContents(playlist, user, managesLibrary);
+  canEditPlaylistContents(playlist, user, managesLibrary) &&
+  (isMusicAssistantPlaylist(playlist) ||
+    mayWriteToPlaylistSource(playlist, user, sources));
 
 /**
  * Whether the user may change the order of the playlist's items: a library
  * playlist the user may edit, on a provider that can store a new order. The
  * server picks one of the available mappings, so every one of them must.
+ *
+ * @param sources - The sources the user may see, by instance id.
  */
 export const canReorderPlaylistItems = (
   playlist: Playlist,
   user: User | undefined,
   managesLibrary: boolean,
+  sources: Record<string, ProviderInstance>,
   supportsMove: (providerInstance: string) => boolean,
 ) => {
   if (playlist.provider !== "library" || playlist.is_dynamic) return false;
-  if (!canEditPlaylistItems(playlist, user, managesLibrary)) return false;
+  if (!canEditPlaylistItems(playlist, user, managesLibrary, sources))
+    return false;
   const mappings = playlist.provider_mappings.filter((m) => m.available);
   return (
     mappings.length > 0 &&
@@ -129,3 +146,19 @@ const PLAYLIST_ITEM_TYPES = [
 /** Whether an item is of a type a playlist can hold. */
 export const canAddToPlaylist = (item: MediaItemTypeOrItemMapping) =>
   PLAYLIST_ITEM_TYPES.includes(item.media_type);
+
+// the server writes through one of the available mappings the user can see, so
+// the user has to be allowed to write to every one of them
+const mayWriteToPlaylistSource = (
+  playlist: Playlist,
+  user: User | undefined,
+  sources: Record<string, ProviderInstance>,
+) => {
+  const mappings = playlist.provider_mappings.filter(
+    (m) => m.available && m.provider_instance in sources,
+  );
+  return (
+    mappings.length > 0 &&
+    mappings.every((m) => mayWriteToSource(sources[m.provider_instance], user))
+  );
+};

@@ -35,6 +35,7 @@ import { SMART_PLAYLIST_PROVIDER_DOMAIN } from "@/components/smart_playlist/cons
 import { ToolBarMenuItem } from "@/components/Toolbar.vue";
 import { onLibrarySyncCompleted } from "@/composables/useLibrarySync";
 import { useListingTotal } from "@/composables/useListingTotal";
+import { mayWriteToSource } from "@/helpers/provider_access";
 import api from "@/plugins/api";
 import {
   EventMessage,
@@ -97,6 +98,7 @@ onMounted(() => {
   for (const prov of Object.values(api.providers).filter(
     (x) =>
       x.available &&
+      mayWriteToSource(x, store.currentUser) &&
       (x.supported_features.includes(ProviderFeature.PLAYLIST_CREATE) ||
         x.supported_features.includes(ProviderFeature.PLAYLIST_CREATE_TRACKS) ||
         x.supported_features.includes(

@@ -368,6 +368,56 @@ describe("AddToPlaylistDialog for a member who does not manage the library", () 
   });
 });
 
+describe("AddToPlaylistDialog with music sources of several users", () => {
+  const source = (id: string, name: string, owner: string | null) => ({
+    instance_id: id,
+    domain: "spotify",
+    name,
+    available: true,
+    is_streaming_provider: true,
+    supported_features: [
+      ProviderFeature.PLAYLIST_CREATE,
+      ProviderFeature.PLAYLIST_TRACKS_EDIT,
+    ],
+    owner,
+  });
+  const playlistOn = (id: string, name: string, instance: string) => ({
+    ...targetPlaylist(id, name, ""),
+    provider_mappings: [
+      providerMapping({
+        provider_domain: "spotify",
+        provider_instance: instance,
+      }),
+    ],
+  });
+
+  it("only offers what the user may write to, also as a library manager", async () => {
+    storeMock.currentUser = user({ user_id: "me" });
+    apiMock.providers = {
+      "builtin--1": builtin,
+      mine: source("mine", "Mine", "me"),
+      theirs: source("theirs", "Theirs", "other"),
+      household: source("household", "Household", null),
+    };
+    apiMock.getLibraryPlaylists.mockResolvedValue([
+      playlistOn("1", "On theirs", "theirs"),
+      playlistOn("2", "On mine", "mine"),
+      playlistOn("3", "On household", "household"),
+    ]);
+
+    const wrapper = await openSheet();
+
+    expect(rowTitles(wrapper)).toEqual([
+      "On mine",
+      "On household",
+      // one for each of Builtin, Mine and Household
+      "new_playlist",
+      "new_playlist",
+      "new_playlist",
+    ]);
+  });
+});
+
 const passthroughStub = { template: "<div><slot /></div>" };
 // the real dialog and sheet only mount their content while they are open, so
 // the stubs do too

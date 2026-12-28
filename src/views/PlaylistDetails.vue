@@ -224,6 +224,7 @@ const canReorder = computed(
       itemDetails.value,
       store.currentUser,
       authManager.hasScope(Scope.LIBRARY_MANAGE),
+      api.providers,
       providerSupportsPlaylistMove,
     ),
 );

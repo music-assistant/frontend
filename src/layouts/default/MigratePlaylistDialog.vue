@@ -167,7 +167,10 @@ watch(showDialog, (open) => {
 
 onMounted(() => {
   eventbus.on("migratePlaylistDialog", (evt: MigratePlaylistDialogEvent) => {
-    const providers = getPlaylistMigrationProviders(evt.playlist);
+    const providers = getPlaylistMigrationProviders(
+      evt.playlist,
+      store.currentUser,
+    );
     if (providers.length === 0) {
       showDialog.value = false;
       toast.error($t("migrate_playlist.no_destinations_error"));
