@@ -1,11 +1,11 @@
 <template>
-  <span v-if="item.media_type == MediaType.FOLDER" class="v-list-item-title">
+  <span v-if="item.media_type == MediaType.FOLDER">
     <span>{{ getBrowseFolderName(item as BrowseFolder) }}</span>
   </span>
   <span
     v-else
     :class="{ 'is-playing': isPlaying }"
-    class="v-list-item-title album-track-title"
+    class="album-track-title hyphens-auto"
   >
     {{ displayName }}
     <span v-if="'version' in item && item.version"> ({{ item.version }}) </span>

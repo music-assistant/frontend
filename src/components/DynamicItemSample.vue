@@ -1,13 +1,13 @@
 <template>
   <div>
-    <div class="d-flex align-center ga-3 px-4 pt-4">
+    <div class="flex items-center gap-3 px-4 pt-4">
       <div
         class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary"
       >
         <Shuffle :size="22" aria-hidden="true" />
       </div>
       <div>
-        <div class="text-h6">
+        <div class="text-xl/8 font-medium">
           {{
             $t(
               isPlaylist
@@ -18,7 +18,10 @@
             )
           }}
         </div>
-        <div v-if="!isFiniteStation" class="text-body-2 text-medium-emphasis">
+        <div
+          v-if="!isFiniteStation"
+          class="text-sm text-foreground/60 dark:text-foreground/70"
+        >
           {{ $t("smart_playlist.dynamic_sample_note") }}
         </div>
       </div>

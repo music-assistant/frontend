@@ -13,7 +13,7 @@
       v-if="items.length"
       ref="trailEl"
       :items="trail.crumbs"
-      class="pa-0 toolbar-heading-trail"
+      class="p-0 toolbar-heading-trail"
     >
       <template #item="{ item, index }">
         <button
@@ -39,7 +39,7 @@
       <v-breadcrumbs
         ref="fullTrailEl"
         :items="items"
-        class="pa-0 toolbar-heading-trail w-max max-w-none"
+        class="p-0 toolbar-heading-trail w-max max-w-none"
       />
     </div>
   </div>

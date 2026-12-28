@@ -50,7 +50,7 @@
           cursor: 'pointer',
           color: primaryColor,
         }"
-        class="d-flex align-center"
+        class="flex items-center"
         @click.stop="openPlayer"
       >
         <!-- no player selected message -->
