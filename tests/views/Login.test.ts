@@ -1726,6 +1726,171 @@ describe("signing in with a passkey", () => {
     expectReady(wrapper);
   });
 
+  describe("picked at the username field", () => {
+    const requests = () =>
+      getCredential.mock.calls.map(([options]) => ({
+        mediation: options.mediation,
+        aborted: options.signal?.aborted,
+      }));
+    const pending = { mediation: "conditional", aborted: false };
+    const aborted = { mediation: "conditional", aborted: true };
+    const prompt = { mediation: undefined, aborted: undefined };
+    let pick: (credential: unknown) => void;
+    let picked: unknown;
+
+    beforeEach(async () => {
+      picked = await getCredential();
+      getCredential.mockReset();
+      getCredential.mockImplementation(
+        ({ signal }: CredentialRequestOptions) =>
+          new Promise((resolve, reject) => {
+            pick = resolve;
+            signal?.addEventListener("abort", () => reject(signal.reason));
+          }),
+      );
+      vi.stubGlobal(
+        "PublicKeyCredential",
+        class {
+          static isConditionalMediationAvailable = async () => true;
+        },
+      );
+    });
+
+    it("signs in like the button does", async () => {
+      const person = user({ user_id: "person" });
+      mocks.finishPasskeySignIn.mockResolvedValue({
+        success: true,
+        access_token: "the-token",
+      });
+      mocks.authenticateWithToken.mockResolvedValue({ user: person });
+      const wrapper = await mountServerPage();
+      expect(requests()).toEqual([pending]);
+      expectReady(wrapper);
+
+      pick(picked);
+      await flushPromises();
+
+      expect(mocks.finishPasskeySignIn).toHaveBeenCalledExactlyOnceWith(
+        "challenge-1",
+        expect.objectContaining({ id: "AQ" }),
+      );
+      expect(wrapper.emitted("authenticated")).toEqual([
+        [{ token: "the-token", user: person }],
+      ]);
+      expect(getCredential).toHaveBeenCalledOnce();
+    });
+
+    it("shows why the server refused it and offers them again", async () => {
+      mocks.finishPasskeySignIn.mockResolvedValue({
+        success: false,
+        error: "Refused",
+        translation_key: "passkey_sign_in_failed",
+      });
+      const wrapper = await mountServerPage();
+
+      pick(picked);
+      await flushPromises();
+
+      expect(signInError(wrapper)).toContain("Choose another one");
+      expectReady(wrapper);
+      expect(requests().at(-1)).toEqual(pending);
+      expect(getCredential).toHaveBeenCalledTimes(2);
+    });
+
+    it("makes way for the prompt of the button, without an error", async () => {
+      const wrapper = await mountServerPage();
+      let abortedAtPress: boolean | undefined;
+      const { signal } = getCredential.mock.calls[0][0];
+      mocks.startPasskeySignIn.mockImplementationOnce(async () => {
+        abortedAtPress = signal.aborted;
+        return {
+          challenge_id: "challenge-2",
+          options: { challenge: "AQ", rpId: HOST },
+        };
+      });
+
+      await pressPasskey(wrapper);
+
+      expect(abortedAtPress).toBe(true);
+      expect(requests()).toEqual([aborted, prompt]);
+      expect(signInError(wrapper)).toBeUndefined();
+      expect(buttons(wrapper)[0].attributes("aria-busy")).toBe("true");
+    });
+
+    it("stops for a password sign-in and starts again when that is refused", async () => {
+      const wrapper = await mountServerPage();
+      await wrapper
+        .find('input[autocomplete~="username"]')
+        .setValue("regular-user");
+      const password = wrapper.find('input[type="password"]');
+      await password.setValue("wrong");
+
+      await password.trigger("keyup.enter");
+      expect(wrapper.emitted("authenticated")).toHaveLength(1);
+      await flushPromises();
+      expect(requests()).toEqual([aborted]);
+      expect(signInError(wrapper)).toBeUndefined();
+
+      (
+        wrapper.vm as unknown as {
+          handleAuthenticationError: (error: unknown) => void;
+        }
+      ).handleAuthenticationError(new Error("Wrong"));
+      await flushPromises();
+      expect(requests()).toEqual([aborted, pending]);
+    });
+
+    it("stops for another sign-in method", async () => {
+      mocks.startAuthorization.mockReturnValue(new Promise(() => {}));
+      const wrapper = await mountServerPage();
+
+      await buttons(wrapper)[1].trigger("click");
+      await flushPromises();
+
+      expect(requests()).toEqual([aborted]);
+    });
+
+    it("stops when the page goes away", async () => {
+      const wrapper = await mountServerPage();
+
+      wrapper.unmount();
+
+      expect(requests()).toEqual([aborted]);
+    });
+
+    it.each([
+      ["passkeys only work on another address", "https://music.lan"],
+      ["another server is connected", `https://${HOST}`],
+    ])("is not offered when %s", async (_when, origin) => {
+      setLocation("", origin);
+      mocks.api.baseUrl = "https://music.lan";
+
+      await mountServerPage(redirecting);
+
+      expect(mocks.startPasskeySignIn).not.toHaveBeenCalled();
+    });
+
+    it("is not offered without a passkey to sign in with", async () => {
+      await mountServerPage(signInMethod({ provider_id: "other" }));
+
+      expect(mocks.startPasskeySignIn).not.toHaveBeenCalled();
+    });
+
+    it("is not offered without the username field", async () => {
+      mockSignInOptions({
+        methods: [passkeyMethod],
+        passkey_rp_id: HOST,
+        password_enabled: false,
+      });
+      mockHostedFrontend();
+      const wrapper = mountLogin();
+      await flushPromises();
+
+      expect(buttons(wrapper)).toHaveLength(1);
+      expect(mocks.startPasskeySignIn).not.toHaveBeenCalled();
+    });
+  });
+
   describe("on a page that is not on the address of the passkeys", () => {
     beforeEach(() => {
       setLocation("", "https://music.lan");
@@ -3220,7 +3385,7 @@ describe("credentials field input behavior", () => {
     );
 
     expect(usernameInput.attributes()).toMatchObject({
-      autocomplete: "username",
+      autocomplete: "username webauthn",
       autocapitalize: "none",
       autocorrect: "off",
       spellcheck: "false",
@@ -3268,7 +3433,7 @@ describe("the sign-in policy of the server", () => {
   }
 
   function hasPasswordForm(wrapper: VueWrapper) {
-    return wrapper.find('input[autocomplete="username"]').exists();
+    return wrapper.find('input[autocomplete~="username"]').exists();
   }
 
   async function expectNothingOpens(wrapper: VueWrapper) {

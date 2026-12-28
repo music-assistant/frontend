@@ -19,6 +19,12 @@ export const PASSKEY_NAME_MAX_LENGTH = 64;
 export type PasskeyObstacle =
   "no_secure_address" | "other_address" | "unsupported_browser";
 
+/** A passkey the user picked, ready to sign in with. */
+export interface PickedPasskey {
+  challengeId: string;
+  answer: PasskeySignInResponse;
+}
+
 /**
  * Get what keeps this page from creating and using passkeys, null for nothing.
  *
@@ -102,25 +108,62 @@ export async function registerPasskey(
 }
 
 /**
- * Let the user pick a passkey and sign in to the connected server with it.
+ * Sign in to the connected server with a passkey.
  *
  * Returns what the server answers, or null when the user closed the browser's
  * prompt.
+ *
+ * :param picked: The passkey to sign in with, by default the one the user picks
+ *     in the browser's prompt.
  */
-export async function signInWithPasskey(): Promise<PasskeySignInResult | null> {
+export async function signInWithPasskey(
+  picked?: PickedPasskey,
+): Promise<PasskeySignInResult | null> {
+  const passkey = picked ?? (await pickPasskey());
+  if (!passkey) return null;
+  return await api.finishPasskeySignIn(passkey.challengeId, passkey.answer);
+}
+
+/**
+ * Have the browser list the user's passkeys at the username field, without a
+ * prompt, and wait until the user picks one.
+ *
+ * Returns the picked passkey, or null when there is none: the browser can't do
+ * this, the user closed its prompt, or the signal aborted the request.
+ *
+ * :param signal: Takes the passkeys off the username field again, which any
+ *     other request for a passkey needs first.
+ */
+export async function pickAutofilledPasskey(
+  signal: AbortSignal,
+): Promise<PickedPasskey | null> {
+  // older browsers have passkeys without this
+  if (!(await PublicKeyCredential.isConditionalMediationAvailable?.())) {
+    return null;
+  }
+  if (signal.aborted) return null;
+  try {
+    const picked = await pickPasskey({ mediation: "conditional", signal });
+    return signal.aborted ? null : picked;
+  } catch (error) {
+    if (signal.aborted) return null;
+    throw error;
+  }
+}
+
+async function pickPasskey(
+  request: Pick<CredentialRequestOptions, "mediation" | "signal"> = {},
+): Promise<PickedPasskey | null> {
   const { challenge_id, options } = await api.startPasskeySignIn();
   const publicKey = {
     ...options,
     challenge: getChallengeToSign(fromBase64Url(options.challenge)),
   } as PublicKeyCredentialRequestOptions;
   const credential = await promptForPasskey(() =>
-    navigator.credentials.get({ publicKey }),
+    navigator.credentials.get({ ...request, publicKey }),
   );
   if (!credential) return null;
-  return await api.finishPasskeySignIn(
-    challenge_id,
-    toSignInResponse(credential),
-  );
+  return { challengeId: challenge_id, answer: toSignInResponse(credential) };
 }
 
 async function promptForPasskey(
