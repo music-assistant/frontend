@@ -63,7 +63,10 @@
       </div>
 
       <!-- seeking or switching the time display is not a way out -->
-      <div class="now-playing-timeline" @click.stop>
+      <div
+        class="now-playing-timeline [&_.time-text-row]:text-[clamp(0.75rem,1.3vw,0.9375rem)]"
+        @click.stop
+      >
         <PlayerTimeline
           :show-labels="true"
           :color="timelineColor"
@@ -297,11 +300,5 @@ const backgroundGradient = computed(() => {
   flex: 0 0 auto;
   width: 100%;
   max-width: 900px;
-}
-
-/* The timeline's elapsed/total labels come from a shared Vuetify caption class;
-   scale them here only, so the rest of the app keeps its 12px captions. */
-.now-playing-timeline :deep(.text-caption) {
-  font-size: clamp(0.75rem, 1.3vw, 0.9375rem);
 }
 </style>

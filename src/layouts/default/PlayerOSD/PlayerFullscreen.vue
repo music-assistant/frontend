@@ -146,7 +146,7 @@
             <!-- SUBTITLE: player powered off -->
             <v-card-subtitle
               v-if="store.activePlayer?.powered == false"
-              class="text-h6 text-md-h5 text-lg-h4"
+              class="text-[1.25rem] font-medium tracking-normal min-[960px]:text-[1.5rem] min-[960px]:font-normal min-[1280px]:text-[2.125rem]"
             >
               {{ $t("off") }}
             </v-card-subtitle>

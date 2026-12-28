@@ -6,7 +6,7 @@
     <!-- the library is not a real provider, so render its membership badge directly -->
     <div
       v-if="domain === 'library'"
-      class="d-flex align-center justify-center"
+      class="flex items-center justify-center"
       :style="`width: var(--provider-icon-size, ${size}px);height: var(--provider-icon-size, ${size}px);`"
       :title="hideTitle ? undefined : $t('in_library')"
     >
@@ -15,7 +15,7 @@
     <!-- provider image (svg or png) served as data uri; blank when no variant exists -->
     <div
       v-else-if="iconDataUri"
-      class="d-flex align-center justify-center align-content-center justify-content-center"
+      class="flex items-center justify-center"
       :style="`width: var(--provider-icon-size, ${size}px);height: var(--provider-icon-size, ${size}px);${applyInvert ? 'filter: invert(1);' : ''}`"
       :title="hideTitle ? undefined : providerName"
     >
