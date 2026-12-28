@@ -60,9 +60,8 @@ describe("Desktop Companion settings", () => {
       await button.trigger("click");
       await flushPromises();
       expect(openCompanionSettings).toHaveBeenCalledOnce();
-      expect(toast.success).toHaveBeenCalledWith(
-        "settings.desktop_companion_opened",
-      );
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
     },
   );
 

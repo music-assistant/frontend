@@ -86,7 +86,6 @@ const companionSection = {
   async openWindow() {
     try {
       await openCompanionSettings();
-      toast.success(t("settings.desktop_companion_opened"));
     } catch {
       toast.error(t("settings.desktop_companion_error"));
     }
