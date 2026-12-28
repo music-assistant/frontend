@@ -9,6 +9,7 @@ import {
   isAliasTag,
   isGenreName,
   isRemovedTag,
+  splitOverflow,
   tagColour,
 } from "@/helpers/genre_patchbay";
 import type { GenreTag, GenreTagGenre } from "@/plugins/api/interfaces";
@@ -151,5 +152,43 @@ describe("isRemovedTag", () => {
     expect(isRemovedTag({ ...tag("Rap", 1, []), excluded })).toBe(true);
     expect(isRemovedTag({ ...tag("Rap", 2, []), excluded })).toBe(false);
     expect(isRemovedTag(tag("Rap", 0, []))).toBe(false);
+  });
+});
+
+describe("splitOverflow", () => {
+  const tags = (length: number) =>
+    Array.from({ length }, (_, i) => tag(`t${i}`, length - i, []));
+  const names = (split: { visible: GenreTag[] }) =>
+    split.visible.map((row) => row.tag);
+
+  it("keeps the first ones and counts the rest, loaded or not", () => {
+    const split = splitOverflow(tags(10), 3, null, 32);
+
+    expect(names(split)).toEqual(["t0", "t1", "t2"]);
+    expect(split.hidden).toBe(29);
+  });
+
+  it("never folds away a single one", () => {
+    expect(splitOverflow(tags(4), 3, null).hidden).toBe(0);
+    expect(names(splitOverflow(tags(4), 3, null))).toHaveLength(4);
+    expect(splitOverflow(tags(5), 3, null).hidden).toBe(2);
+  });
+
+  it("puts the pinned one right after the first ones", () => {
+    const split = splitOverflow(tags(10), 3, "t7");
+
+    expect(names(split)).toEqual(["t0", "t1", "t2", "t7"]);
+    expect(split.hidden).toBe(6);
+  });
+
+  it("changes nothing for a pinned one that already shows", () => {
+    expect(splitOverflow(tags(10), 3, "t1").hidden).toBe(7);
+  });
+
+  it("shows all when pinning would leave a single one", () => {
+    const split = splitOverflow(tags(5), 3, "t4");
+
+    expect(split.hidden).toBe(0);
+    expect(names(split)).toHaveLength(5);
   });
 });

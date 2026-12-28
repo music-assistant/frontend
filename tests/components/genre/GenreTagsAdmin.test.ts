@@ -1,7 +1,7 @@
 import GenreTagsAdmin from "@/components/genre/GenreTagsAdmin.vue";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import { genre } from "../../fixtures/genre";
 
 const { asIs } = vi.hoisted(() => ({ asIs: { value: false } }));
@@ -39,6 +39,15 @@ describe("GenreTagsAdmin", () => {
 
     expect(shown(wrapper, "GenreAliasManager")).toBe(true);
     expect(shown(mountAdmin(), "GenreAliasManager")).toBe(true);
+  });
+
+  it("switches to the list when the patch bay asks for it", async () => {
+    const wrapper = mountAdmin();
+
+    wrapper.findComponent({ name: "GenrePatchBay" }).vm.$emit("openList");
+    await nextTick();
+
+    expect(shown(wrapper, "GenreAliasManager")).toBe(true);
   });
 
   it("shows only the list while genre tags are kept as is", () => {

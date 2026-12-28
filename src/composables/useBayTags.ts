@@ -103,6 +103,10 @@ export const useBayTags = function (
     unsubscribeTasks();
   });
 
+  const showAll = () => {
+    limit.value = Math.max(limit.value, total.value);
+  };
+
   return {
     tags,
     total,
@@ -112,5 +116,6 @@ export const useBayTags = function (
     hasMore,
     load,
     showMore,
+    showAll,
   };
 };

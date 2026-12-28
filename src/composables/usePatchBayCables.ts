@@ -11,6 +11,9 @@ import type { GenreTag } from "@/plugins/api/interfaces";
 import { computed, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+const NEUTRAL_COLOUR = "rgb(var(--v-theme-on-surface))";
+const OVERFLOW_CABLE_WIDTH = 5;
+
 export interface PatchBaySelection {
   kind: "tag" | "genre";
   id: string;
@@ -27,6 +30,10 @@ interface CableSources {
   jacks: Ref<Record<string, Point>>;
   genreId: Ref<number>;
   vertical: Ref<boolean>;
+  // the source genre under the pointer
+  hovered: Ref<string | null>;
+  // source genres folded into the overflow pill
+  hiddenCount: Ref<number>;
 }
 
 /** The cables of the bay and what the selection lights up. */
@@ -36,6 +43,8 @@ export const usePatchBayCables = function ({
   jacks,
   genreId,
   vertical,
+  hovered,
+  hiddenCount,
 }: CableSources) {
   const { t } = useI18n();
   const maxCount = computed(() =>
@@ -76,6 +85,9 @@ export const usePatchBayCables = function ({
         const lit =
           selection.value?.id === tag.tag ||
           selection.value?.id === String(genre.genre_id);
+        const pointed = hovered.value === tag.tag;
+        // cables to other genres would cross everything, so only on demand
+        if (fanOutLayer && !lit && !pointed) continue;
         const items = own ? inGenreCount(tag) : tag.count;
         const count = items.toLocaleString();
         const removed = own && isRemovedTag(tag);
@@ -98,8 +110,9 @@ export const usePatchBayCables = function ({
           tag: tag.tag,
           path: cablePath(from.x, from.y, to.x, to.y, vertical.value),
           width: cableWidth(items, maxCount.value, lit),
-          colour: tagColour(row),
+          colour: lit || pointed ? tagColour(row) : NEUTRAL_COLOUR,
           selected: lit,
+          hovered: pointed,
           dim: !!hot.value && !lit,
           removed,
           label,
@@ -109,7 +122,31 @@ export const usePatchBayCables = function ({
     return cables;
   };
 
-  const mainCables = computed(() => buildCables(false));
+  // one neutral cable for everything behind the overflow pill
+  const overflowCable = function (): PatchCable[] {
+    const from = jacks.value.overflow;
+    const to = jacks.value.in;
+    if (!hiddenCount.value || !from || !to) return [];
+    return [
+      {
+        key: "overflow",
+        tag: null,
+        path: cablePath(from.x, from.y, to.x, to.y, vertical.value),
+        width: OVERFLOW_CABLE_WIDTH,
+        colour: NEUTRAL_COLOUR,
+        selected: false,
+        hovered: false,
+        dim: !!hot.value,
+        removed: false,
+        label: "",
+      },
+    ];
+  };
+
+  const mainCables = computed(() => [
+    ...buildCables(false),
+    ...overflowCable(),
+  ]);
   const fanOutCables = computed(() => buildCables(true));
 
   return { hot, mainCables, fanOutCables };

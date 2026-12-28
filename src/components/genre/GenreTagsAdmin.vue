@@ -29,6 +29,7 @@
     :key="genre.item_id"
     :genre="genre"
     @reload="emit('reload')"
+    @open-list="isListView = true"
   />
   <GenreAliasManager
     v-else

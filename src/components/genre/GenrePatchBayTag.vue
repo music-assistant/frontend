@@ -17,7 +17,7 @@
             removed ? 'border-dashed' : '',
             fadeClass,
           ]"
-          :style="selected ? selectedStyle : undefined"
+          :style="selected || lit ? litStyle : undefined"
           :aria-pressed="selected"
         >
           <span class="min-h-0 truncate">{{ tag.tag }}</span>
@@ -72,6 +72,8 @@ const props = defineProps<{
   tag: GenreTag;
   colour: string;
   selected: boolean;
+  // hovered, or wired to the selection
+  lit?: boolean;
   dim: boolean;
   tooltip: string;
   // the genre name when the tag is called something else, null for the same name
@@ -90,7 +92,7 @@ const fadeClass = computed(() => {
   return removed.value && !props.selected ? "opacity-50" : "";
 });
 
-const selectedStyle = computed(() => ({
+const litStyle = computed(() => ({
   borderColor: props.colour,
   backgroundColor: `color-mix(in srgb, ${props.colour} ${SELECTED_TINT_PERCENT}%, transparent)`,
 }));

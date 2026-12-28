@@ -139,6 +139,24 @@ export const isRemovedTag = function (tag: GenreTag): boolean {
   return inGenreCount(tag) <= 0 && excludedTotal(tag) > 0;
 };
 
+/**
+ * The source genres that get a pill of their own: the first `cap` and the pinned
+ * one. A rest of one is shown too rather than folded away on its own.
+ */
+export const splitOverflow = function (
+  tags: GenreTag[],
+  cap: number,
+  pinnedId: string | null,
+  total = tags.length,
+): { visible: GenreTag[]; hidden: number } {
+  if (total <= cap + 1) return { visible: tags, hidden: 0 };
+  const visible = tags.slice(0, cap);
+  const pinned = tags.slice(cap).find((tag) => tag.tag === pinnedId);
+  if (pinned) visible.push(pinned);
+  const hidden = total - visible.length;
+  return hidden === 1 ? { visible: tags, hidden: 0 } : { visible, hidden };
+};
+
 /** How many of the shown tags match the genre by name and by alias. */
 export const bayOverview = function (
   tags: GenreTag[],

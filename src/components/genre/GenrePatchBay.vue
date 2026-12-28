@@ -26,6 +26,7 @@
             :vertical="vertical"
             :cables="fanOutCables"
             @select="selectTag"
+            @hover="hovered = $event"
           />
 
           <div
@@ -47,37 +48,25 @@
             >
               {{ $t("genre_manage.patchbay_empty") }}
             </p>
-            <ul
-              class="m-0 list-none p-0"
-              :class="
-                vertical
-                  ? 'flex flex-wrap items-start gap-x-2 gap-y-4'
-                  : 'space-y-2.5'
-              "
-            >
-              <li v-for="(tag, row) in tags" :key="tag.tag">
-                <GenrePatchBayTag
-                  :tag="tag"
-                  :colour="tagColour(row)"
-                  :selected="selection?.id === tag.tag"
-                  :dim="isTagDim(tag)"
-                  :tooltip="tagSummary(tag)"
-                  :renamed-to="renamedTo(tag)"
-                  :vertical="vertical"
-                  @click="onTagClick(tag.tag)"
-                  @press="press($event, tag.tag, false)"
-                />
-              </li>
-            </ul>
-            <Button
-              v-if="hasMore"
-              variant="ghost"
-              size="sm"
-              class="order-2 w-full"
-              @click="showMore"
-            >
-              {{ $t("genre_manage.patchbay_show_more") }}
-            </Button>
+            <GenrePatchBaySources
+              :tags="tags"
+              :visible="visible"
+              :hidden-count="hiddenCount"
+              :total="total"
+              :genre-id="genreId"
+              :genre-name="genre.name"
+              :selected-tag="selection?.kind === 'tag' ? selection.id : null"
+              :hot-tags="hot?.tags ?? null"
+              :hovered="hovered"
+              :tag-summary="tagSummary"
+              :vertical="vertical"
+              @click="onTagClick"
+              @press="(event, tag) => press(event, tag, false)"
+              @hover="hovered = $event"
+              @pick="pickFromOverflow"
+              @show-more="showMore"
+              @open-list="emit('openList')"
+            />
             <GenrePatchBayUnused
               v-if="unusedAliases.length"
               class="order-3"
@@ -141,6 +130,7 @@
             :cables="mainCables"
             :drag="drag"
             @select="selectTag"
+            @hover="hovered = $event"
           />
         </div>
       </TooltipProvider>
@@ -195,27 +185,22 @@ import GenrePatchBayFanOut from "@/components/genre/GenrePatchBayFanOut.vue";
 import GenrePatchBayInspector from "@/components/genre/GenrePatchBayInspector.vue";
 import GenrePatchBayLegend from "@/components/genre/GenrePatchBayLegend.vue";
 import GenrePatchBayNode from "@/components/genre/GenrePatchBayNode.vue";
-import GenrePatchBayTag from "@/components/genre/GenrePatchBayTag.vue";
+import GenrePatchBaySources from "@/components/genre/GenrePatchBaySources.vue";
 import GenrePatchBayUnused from "@/components/genre/GenrePatchBayUnused.vue";
 import GenrePlugInSearch from "@/components/genre/GenrePlugInSearch.vue";
 import RemoveAliasDialog from "@/components/genre/RemoveAliasDialog.vue";
 import UnplugTagDialog from "@/components/genre/UnplugTagDialog.vue";
-import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
+import { useBayOverflow } from "@/composables/useBayOverflow";
 import { useBayJacks } from "@/composables/useBayJacks";
 import { useBayTags } from "@/composables/useBayTags";
 import { usePatchBayActions } from "@/composables/usePatchBayActions";
 import { usePatchBayCables } from "@/composables/usePatchBayCables";
 import { usePatchBayText } from "@/composables/usePatchBayText";
 import { useGenreThumbs } from "@/composables/useGenreThumbs";
-import {
-  fanOutGenres,
-  isAliasTag,
-  tagColour,
-  type FanOutGenre,
-} from "@/helpers/genre_patchbay";
-import type { Genre, GenreTag } from "@/plugins/api/interfaces";
+import { fanOutGenres, type FanOutGenre } from "@/helpers/genre_patchbay";
+import type { Genre } from "@/plugins/api/interfaces";
 import { useMediaQuery } from "@vueuse/core";
 import { computed, ref, useTemplateRef, watch } from "vue";
 
@@ -233,7 +218,7 @@ const SIDE_INSPECTOR_CLASS = "w-64 self-start border-l pl-6";
 const INSPECTOR_MIN_WIDTH_PX = 1280;
 
 const props = defineProps<{ genre: Genre }>();
-const emit = defineEmits<{ reload: [] }>();
+const emit = defineEmits<{ reload: []; openList: [] }>();
 
 const bodyPadding = useSectionBodyPadding();
 const bay = useTemplateRef<HTMLElement>("bay");
@@ -252,9 +237,9 @@ const {
   unusedAliases,
   inherited,
   loading,
-  hasMore,
   load,
   showMore,
+  showAll,
 } = useBayTags(
   () => props.genre.item_id,
   () => props.genre.uri,
@@ -291,8 +276,15 @@ const { genres: fanOutGenreObjects, load: loadFanOutGenres } = useGenreThumbs(
 
 const genreId = computed(() => Number(props.genre.item_id));
 const fanOut = computed(() => fanOutGenres(tags.value, genreId.value));
-const jacks = useBayJacks(bay, [
+const { visible, hiddenCount } = useBayOverflow({
   tags,
+  total,
+  selection,
+  vertical,
+});
+const hovered = ref<string | null>(null);
+const jacks = useBayJacks(bay, [
+  visible,
   fanOutGenreObjects,
   vertical,
   showInspector,
@@ -304,11 +296,16 @@ const { hot, mainCables, fanOutCables } = usePatchBayCables({
   jacks,
   genreId,
   vertical,
+  hovered,
+  hiddenCount,
 });
-const isTagDim = (tag: GenreTag) => !!hot.value && !hot.value.tags.has(tag.tag);
 
-const renamedTo = (tag: GenreTag) =>
-  isAliasTag(tag, genreId.value, props.genre.name) ? props.genre.name : null;
+// picking from the list only ever selects, it never toggles off
+const pickFromOverflow = (tag: string) => {
+  // a searched one may not be loaded yet
+  if (!tags.value.some((row) => row.tag === tag)) showAll();
+  if (selection.value?.id !== tag) selectTag(tag);
+};
 
 const { tagSummary, barText } = usePatchBayText({
   genreName: () => props.genre.name,

@@ -121,17 +121,6 @@ describe("GenrePatchBay", () => {
     expect(button(wrapper, "Metal")).toBeDefined();
   });
 
-  it("asks for a longer page on show more", async () => {
-    const wrapper = await mountBay();
-
-    await button(wrapper, "patchbay_show_more")!.trigger("click");
-    await flushPromises();
-
-    expect(apiMock.getGenreTags).toHaveBeenLastCalledWith(
-      expect.objectContaining({ limit: 80 }),
-    );
-  });
-
   it("reports a failed load", async () => {
     apiMock.getGenreTags.mockRejectedValue(new Error("offline"));
 
@@ -256,9 +245,91 @@ describe("GenrePatchBay", () => {
       items: [PAGE.items[1]],
     });
 
-    await button(wrapper, "patchbay_show_more")!.trigger("click");
+    wrapper.findComponent({ name: "UnplugTagDialog" }).vm.$emit("done");
     await flushPromises();
 
     expect(wrapper.find("aside").text()).toContain("patchbay_inspector_hint");
+  });
+
+  describe("with many source genres", () => {
+    const many = (length: number) =>
+      Array.from({ length }, (_, i) =>
+        genreTag({ tag: `Sub ${i}`, count: length - i }),
+      );
+    const pills = (wrapper: VueWrapper) =>
+      wrapper
+        .findAllComponents({ name: "GenrePatchBayTag" })
+        .map((pill) => pill.props("tag").tag);
+    const overflow = (wrapper: VueWrapper) =>
+      wrapper.findComponent({ name: "GenrePatchBayOverflow" });
+
+    beforeEach(() => {
+      apiMock.getGenreTags.mockResolvedValue({
+        ...PAGE,
+        items: many(12),
+        total: 12,
+      });
+    });
+
+    it.each([
+      [1280, 8, 4],
+      [767, 5, 7],
+    ])("cables the biggest at %ipx", async (width, shown, hidden) => {
+      const wrapper = await mountBay(width);
+
+      expect(pills(wrapper)).toHaveLength(shown);
+      expect(overflow(wrapper).props("hiddenCount")).toBe(hidden);
+    });
+
+    it("patches in a picked one until the selection is cleared", async () => {
+      const wrapper = await mountBay(1280);
+
+      overflow(wrapper).vm.$emit("pick", "Sub 10");
+      await flushPromises();
+
+      expect(pills(wrapper).at(-1)).toBe("Sub 10");
+      expect(overflow(wrapper).props("hiddenCount")).toBe(3);
+      expect(wrapper.find("aside").text()).toContain("Sub 10");
+
+      await wrapper.find("section").trigger("keydown", { key: "Escape" });
+
+      expect(pills(wrapper)).toHaveLength(8);
+      expect(overflow(wrapper).props("hiddenCount")).toBe(4);
+    });
+
+    it("loads the rest to patch in one that is not loaded yet", async () => {
+      apiMock.getGenreTags.mockResolvedValue({
+        ...PAGE,
+        items: many(40),
+        total: 41,
+      });
+      const wrapper = await mountBay(1280);
+
+      overflow(wrapper).vm.$emit("pick", "Sub 40");
+      await flushPromises();
+
+      expect(apiMock.getGenreTags).toHaveBeenLastCalledWith(
+        expect.objectContaining({ limit: 41 }),
+      );
+    });
+
+    it("loads a longer page from the list", async () => {
+      const wrapper = await mountBay(1280);
+
+      overflow(wrapper).vm.$emit("showMore");
+      await flushPromises();
+
+      expect(apiMock.getGenreTags).toHaveBeenLastCalledWith(
+        expect.objectContaining({ limit: 80 }),
+      );
+    });
+
+    it("hands on the wish for the list view", async () => {
+      const wrapper = await mountBay(1280);
+
+      overflow(wrapper).vm.$emit("openList");
+
+      expect(wrapper.emitted("openList")).toHaveLength(1);
+    });
   });
 });

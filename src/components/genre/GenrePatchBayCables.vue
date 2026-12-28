@@ -17,7 +17,7 @@
         :stroke-width="cable.width"
         :stroke-dasharray="cable.removed ? REMOVED_CABLE_DASH : undefined"
       />
-      <Tooltip>
+      <Tooltip v-if="cable.tag !== null">
         <TooltipTrigger as-child>
           <path
             :d="cable.path"
@@ -26,6 +26,8 @@
             :stroke-width="CABLE_HIT_WIDTH"
             class="cursor-pointer [pointer-events:stroke]"
             @click="emit('select', cable.tag)"
+            @pointerenter="emit('hover', cable.tag)"
+            @pointerleave="emit('hover', null)"
           />
         </TooltipTrigger>
         <TooltipContent>{{ cable.label }}</TooltipContent>
@@ -54,17 +56,20 @@ import { cablePath, REMOVED_CABLE_DASH } from "@/helpers/genre_patchbay";
 
 const CABLE_HIT_WIDTH = 12;
 const DIM_OPACITY = 0.1;
-const CABLE_OPACITY = 0.8;
-const REMOVED_OPACITY = 0.45;
+// low, as the resting cables are all the same neutral grey
+const CABLE_OPACITY = 0.35;
+const REMOVED_OPACITY = 0.25;
 const PRIMARY = "rgb(var(--v-theme-primary))";
 
 export interface PatchCable {
   key: string;
-  tag: string;
+  // null for the overflow cable, which stands for several
+  tag: string | null;
   path: string;
   width: number;
   colour: string;
   selected: boolean;
+  hovered: boolean;
   dim: boolean;
   // every item with the source genre was removed from this genre
   removed: boolean;
@@ -78,9 +83,13 @@ defineProps<{
   // only the front layer shows the cable being pulled
   drag?: CableDrag | null;
 }>();
-const emit = defineEmits<{ select: [tag: string] }>();
+const emit = defineEmits<{
+  select: [tag: string];
+  hover: [tag: string | null];
+}>();
 
 const cableOpacity = (cable: PatchCable) => {
+  if (cable.hovered) return 1;
   if (cable.dim) return DIM_OPACITY;
   if (cable.selected) return 1;
   return cable.removed ? REMOVED_OPACITY : CABLE_OPACITY;
