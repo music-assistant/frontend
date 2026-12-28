@@ -335,41 +335,55 @@ describe("canEditPlaylistItems", () => {
       );
     });
 
-    it("needs every source the server may pick to be writable", () => {
+    it("needs one source the user may write to", () => {
       const item = spotifyPlaylist({
         provider_mappings: [
           providerMapping({ provider_instance: "spotify--1" }),
           providerMapping({ provider_instance: "spotify--2" }),
         ],
       });
-      const mine = { instance_id: "spotify--1", owner: "member" };
-      const theirs = { instance_id: "spotify--2", owner: "owner" };
+      const mine = { instance_id: "spotify--2", owner: "member" };
+      const theirs = { instance_id: "spotify--1", owner: "owner" };
 
       expect(
         canEditPlaylistItems(item, member, false, sourcesOf(mine, theirs)),
-      ).toBe(false);
-      // the server skips a source the user can not see
-      expect(canEditPlaylistItems(item, member, false, sourcesOf(mine))).toBe(
-        true,
+      ).toBe(true);
+      expect(canEditPlaylistItems(item, member, false, sourcesOf(theirs))).toBe(
+        false,
       );
     });
 
     it("ignores an unavailable mapping", () => {
-      const item = spotifyPlaylist({
-        provider_mappings: [
-          providerMapping({ provider_instance: "spotify--1" }),
-          providerMapping({
-            provider_instance: "spotify--2",
-            available: false,
-          }),
-        ],
-      });
+      const playlistWith = (unavailable: string) =>
+        spotifyPlaylist({
+          provider_mappings: ["spotify--1", "spotify--2"].map((instance) =>
+            providerMapping({
+              provider_instance: instance,
+              available: instance !== unavailable,
+            }),
+          ),
+        });
       const visible = sourcesOf(
         { instance_id: "spotify--1", owner: "member" },
         { instance_id: "spotify--2", owner: "owner" },
       );
 
-      expect(canEditPlaylistItems(item, member, false, visible)).toBe(true);
+      expect(
+        canEditPlaylistItems(
+          playlistWith("spotify--2"),
+          member,
+          false,
+          visible,
+        ),
+      ).toBe(true);
+      expect(
+        canEditPlaylistItems(
+          playlistWith("spotify--1"),
+          member,
+          false,
+          visible,
+        ),
+      ).toBe(false);
     });
 
     it("leaves a Music Assistant playlist to its own record", () => {

@@ -147,18 +147,13 @@ const PLAYLIST_ITEM_TYPES = [
 export const canAddToPlaylist = (item: MediaItemTypeOrItemMapping) =>
   PLAYLIST_ITEM_TYPES.includes(item.media_type);
 
-// the server writes through one of the available mappings the user can see, so
-// the user has to be allowed to write to every one of them
+// the server writes through a mapping on a source the user may write to, so
+// one such mapping is enough
 const mayWriteToPlaylistSource = (
   playlist: Playlist,
   user: User | undefined,
   sources: Record<string, ProviderInstance>,
-) => {
-  const mappings = playlist.provider_mappings.filter(
-    (m) => m.available && m.provider_instance in sources,
+) =>
+  playlist.provider_mappings.some(
+    (m) => m.available && mayWriteToSource(sources[m.provider_instance], user),
   );
-  return (
-    mappings.length > 0 &&
-    mappings.every((m) => mayWriteToSource(sources[m.provider_instance], user))
-  );
-};
