@@ -419,7 +419,6 @@ describe("settings pages", () => {
   it.each([
     ["/settings/players/support", ProviderType.PLAYER],
     ["/settings/plugins", ProviderType.PLUGIN],
-    ["/settings/system/sign-in-methods", ProviderType.AUTH],
   ])("hands %s the type of the providers it lists", (path, type) => {
     expect(resolveRoute(path).matched.at(-1)?.props.default).toEqual({
       type,

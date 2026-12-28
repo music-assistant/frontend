@@ -17,7 +17,7 @@ provideDetailAdminCard();
 .detail-admin :deep(section) {
   margin: 16px 28px 0 !important;
   border-radius: 12px;
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
   overflow: hidden;
 }
 .detail-admin :deep(.v-toolbar-title) {
@@ -25,18 +25,9 @@ provideDetailAdminCard();
   font-weight: 700;
   letter-spacing: -0.4px;
 }
-.detail-admin :deep(.v-divider),
 .detail-admin :deep(.genre-management-separator),
 .detail-admin :deep(.media-images-separator) {
   display: none;
-}
-/* the lists and image tiles inside sit on the card instead of painting their own surface */
-.detail-admin :deep(.v-list) {
-  background: transparent;
-  box-shadow: none;
-}
-.detail-admin :deep(.v-list) {
-  padding: 0;
 }
 @media (max-width: 768px) {
   .detail-admin :deep(section) {

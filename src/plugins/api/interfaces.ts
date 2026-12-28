@@ -606,6 +606,8 @@ export enum EventType {
   // data is every stored microphone calibration, newest first
   ROOM_CORRECTION_CALIBRATIONS_UPDATED = "room_correction_calibrations_updated",
   AUTH_SESSION = "auth_session",
+  // the sign-in policy or the list of sign-in methods changed
+  AUTH_SIGNIN_METHODS_UPDATED = "auth_signin_methods_updated",
   // the profile, preferences or player access of a user changed; object_id is the user id
   USER_UPDATED = "user_updated",
   PROVIDER_EVENT = "provider_event",
@@ -2383,11 +2385,18 @@ export interface User {
   created_at: string;
   display_name: string | null;
   avatar_url: string | null;
+  // email: only an administrator sets it
+  email?: string | null;
   preferences: Record<string, unknown>;
   // provider_filter: the music sources the user may use, derived by the server
   // from the access records of the sources (read-only)
   provider_filter: string[];
   player_filter: string[];
+  // has_password: read it with userHasPassword(), a server may leave it out
+  has_password?: boolean;
+  // login_methods: "password" and the provider_id of each linked sign-in that
+  // works right now; only filled in the user listing
+  login_methods?: string[];
   // Use authManager.isPartyGuest() to check for party sessions.
 }
 
@@ -2448,6 +2457,38 @@ export interface AuthProvider {
   icon?: string;
 }
 
+/** The sign-in policy of the server, as an administrator set it. */
+export interface AuthPolicy {
+  // whether everyone may sign in with a password; administrators always can
+  password_login_enabled: boolean;
+  // the sign-in method the login page opens right away, also while it is not loaded
+  auto_launch_provider_id: string | null;
+  // whether password sign-in can be off right now; while it is stored as off and
+  // this is false, the server lets everyone sign in with a password again
+  can_disable_password_login: boolean;
+  cannot_disable_reason: string | null;
+}
+
+/** A way to sign in that the login page can offer next to the password form. */
+export interface SignInMethod {
+  provider_id: string;
+  provider_type: string;
+  name: string;
+  icon: string;
+  requires_redirect: boolean;
+  available: boolean;
+  unavailable_reason: string | null;
+  supports_remote_app: boolean;
+}
+
+/** What the login page offers right now. */
+export interface SignInOptions {
+  methods: SignInMethod[];
+  password_enabled: boolean;
+  // null while the chosen method can not be used
+  auto_launch_provider_id: string | null;
+}
+
 /** The PKCE challenge of a sign-in that the app completes itself. */
 export interface AuthorizationChallenge {
   // the S256 challenge of the app's code verifier
@@ -2466,6 +2507,7 @@ export interface AuthorizationStart {
   state?: string;
   expires_at?: string;
   error?: string;
+  translation_key?: string;
 }
 
 export interface AuthExchangeResult {

@@ -181,9 +181,7 @@ describe("useAiSearch availability", () => {
 
 describe("useAiSearch search", () => {
   it("searches for the first suggestion and keeps the others", async () => {
-    const { query, line, searches, searchWithAi, isSuggestedText } =
-      await setupTyped();
-    expect(isSuggestedText.value).toBe(false);
+    const { query, line, searches, searchWithAi } = await setupTyped();
 
     await searchWithAi();
 
@@ -199,7 +197,6 @@ describe("useAiSearch search", () => {
       suggestions: [TITANIC, SOUNDTRACK],
       current: TITANIC,
     });
-    expect(isSuggestedText.value).toBe(true);
   });
 
   it("sends the selected media types", async () => {
@@ -322,13 +319,16 @@ describe("useAiSearch search", () => {
   });
 
   it("knows only the text the AI put in the box as its own", async () => {
-    const { query, searchWithAi, isSuggestedText } = await setupTyped();
+    const { query, searchWithAi } = await setupTyped();
     await searchWithAi();
-    expect(isSuggestedText.value).toBe(true);
 
     // an alternative that was never used, typed by the user
     query.value = SOUNDTRACK.search_query;
-    expect(isSuggestedText.value).toBe(false);
+    await searchWithAi();
+    expect(mocks.getSuggestions).toHaveBeenLastCalledWith(
+      SOUNDTRACK.search_query,
+      undefined,
+    );
   });
 
   it("runs one request at a time and none for an empty text", async () => {
@@ -367,13 +367,33 @@ describe("useAiSearch search", () => {
     void context.searchWithAi();
 
     change(context);
+    expect(context.requesting.value).toBe(false);
     const textAfterChange = context.query.value;
     await answer([TITANIC]);
 
     expect(context.searches).toEqual([]);
     expect(context.query.value).toBe(textAfterChange);
     expect(context.line.value).toBeUndefined();
-    expect(context.requesting.value).toBe(false);
+  });
+
+  it("asks about another text without waiting for the first answer", async () => {
+    const answerFirst = holdAnswer();
+    const { query, requesting, line, searches, searchWithAi } =
+      await setupTyped();
+    void searchWithAi();
+
+    const answerSecond = holdAnswer();
+    query.value = "something else";
+    void searchWithAi();
+    expect(mocks.getSuggestions).toHaveBeenCalledTimes(2);
+
+    await answerFirst([TITANIC]);
+    expect(requesting.value).toBe(true);
+    expect(line.value).toBeUndefined();
+
+    await answerSecond([SOUNDTRACK]);
+    expect(requesting.value).toBe(false);
+    expect(searches).toEqual([SOUNDTRACK.search_query]);
   });
 
   it("drops an answer that arrives after the window is gone", async () => {

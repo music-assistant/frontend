@@ -2,7 +2,7 @@
   <button
     type="button"
     class="command-center-chip"
-    :data-active="active"
+    :aria-pressed="active"
     @mousedown.prevent
   >
     <slot />
@@ -10,9 +10,14 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  active?: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    // whether a chip that is one of several choices is the chosen one; leave it
+    // out for a chip that runs an action
+    active?: boolean;
+  }>(),
+  { active: undefined },
+);
 </script>
 
 <style scoped>
@@ -34,7 +39,12 @@ defineProps<{
   color: var(--foreground);
 }
 
-.command-center-chip[data-active="true"] {
+.command-center-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.command-center-chip[aria-pressed="true"] {
   background: var(--primary);
   border-color: transparent;
   color: var(--primary-foreground);

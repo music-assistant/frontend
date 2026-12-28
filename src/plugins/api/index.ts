@@ -56,6 +56,7 @@ import {
   type Radio,
   type ServerInfoMessage,
   type SetupFlowStep,
+  type SignInOptions,
   type SuccessResultMessage,
   type TaskSchedule,
   type TroubleshootArea,
@@ -74,6 +75,7 @@ import {
   AuthExchangeResult,
   AuthorizationChallenge,
   AuthorizationStart,
+  type AuthPolicy,
   AuthProvider,
   CatalogRecommendation,
   ConfigActionResult,
@@ -131,7 +133,7 @@ const DEBUG = process.env.NODE_ENV === "development";
 // The oldest server API schema this frontend works with. Only the public web app
 // (app.music-assistant.io) can meet an older server, the bundled frontend always
 // matches its own. Raise it when a change would break the previous stable server.
-export const MIN_SERVER_SCHEMA_VERSION = 134;
+export const MIN_SERVER_SCHEMA_VERSION = 145;
 
 // Server error codes of a missing or rejected sign-in; the login UI reports these itself
 const AUTHENTICATION_REQUIRED_ERROR_CODE = 20;
@@ -4112,46 +4114,22 @@ export class MusicAssistantApi {
 
   // Auth related functions/commands
 
-  public async changePassword(newPassword: string): Promise<boolean> {
-    // Change password for current user using unified update command
-    try {
-      const result = await this.sendCommand<
-        { success?: boolean; user?: User } | boolean | null | undefined
-      >("auth/user/update", {
-        password: newPassword,
-      });
-
-      if (typeof result === "boolean") {
-        return result;
-      }
-
-      if (
-        result == null ||
-        (typeof result === "object" && Object.keys(result).length === 0)
-      ) {
-        return true;
-      }
-
-      if (
-        typeof result === "object" &&
-        "success" in result &&
-        result.success === false
-      ) {
-        return false;
-      }
-
-      if (
-        typeof result === "object" &&
-        (("success" in result && result.success === true) || "user" in result)
-      ) {
-        return true;
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Error changing password:", error);
-      return false;
-    }
+  /**
+   * Change or set the password of the signed-in user.
+   * @param newPassword - The new password
+   * @param currentPassword - The current password, needed when the user has one
+   * @returns Promise resolving to the updated user
+   */
+  public changePassword(
+    newPassword: string,
+    currentPassword?: string,
+  ): Promise<User> {
+    return this.sendCommand<User>(
+      "auth/user/update",
+      { password: newPassword, current_password: currentPassword },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
   }
 
   public async getCurrentUserInfo(): Promise<User | null> {
@@ -4170,16 +4148,34 @@ export class MusicAssistantApi {
     return this.accountApi.revokeToken(tokenId);
   }
 
-  public getUserIdentities(): Promise<UserIdentity[]> {
-    return this.accountApi.getUserIdentities();
+  public getUserIdentities(userId?: string): Promise<UserIdentity[]> {
+    return this.accountApi.getUserIdentities(userId);
   }
 
-  public unlinkIdentity(identityId: string): Promise<void> {
-    return this.accountApi.unlinkIdentity(identityId);
+  public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
+    return this.accountApi.unlinkIdentity(identityId, userId);
   }
 
   public async getAuthProviders(): Promise<AuthProvider[]> {
     return this.accountApi.getAuthProviders();
+  }
+
+  public getSignInOptions(options?: CommandOptions): Promise<SignInOptions> {
+    return this.accountApi.getSignInOptions(options);
+  }
+
+  public getAuthPolicy(options?: CommandOptions): Promise<AuthPolicy> {
+    return this.accountApi.getAuthPolicy(options);
+  }
+
+  public updateAuthPolicy(
+    passwordLoginEnabled: boolean,
+    autoLaunchProviderId: string | null,
+  ): Promise<AuthPolicy> {
+    return this.accountApi.updateAuthPolicy(
+      passwordLoginEnabled,
+      autoLaunchProviderId,
+    );
   }
 
   public async startAuthorization(
@@ -4227,9 +4223,10 @@ export class MusicAssistantApi {
 
   public async createUser(
     username: string,
-    password: string,
+    password: string | undefined,
     role: string,
     displayName?: string,
+    email?: string,
     playerFilter?: string[],
     options?: CommandOptions,
   ): Promise<User> {
@@ -4238,6 +4235,7 @@ export class MusicAssistantApi {
       password,
       role,
       displayName,
+      email,
       playerFilter,
       options,
     );
@@ -4248,6 +4246,7 @@ export class MusicAssistantApi {
     updates: {
       username?: string;
       displayName?: string;
+      email?: string;
       avatarUrl?: string;
       role?: string;
       password?: string;

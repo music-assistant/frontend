@@ -392,13 +392,13 @@ const formatDate = (value: string | null | undefined) =>
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: color-mix(in srgb, var(--foreground) 55%, transparent);
 }
 
 .detail-value {
   font-size: 14px;
   line-height: 1.5;
-  color: rgba(var(--v-theme-on-surface), 0.9);
+  color: color-mix(in srgb, var(--foreground) 90%, transparent);
   word-break: break-word;
 }
 
@@ -417,7 +417,7 @@ const formatDate = (value: string | null | undefined) =>
 }
 
 .detail-inline-action {
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: color-mix(in srgb, var(--foreground) 55%, transparent);
 }
 
 .detail-link {
@@ -431,7 +431,7 @@ const formatDate = (value: string | null | undefined) =>
   font-size: inherit;
   font-weight: 400;
   line-height: inherit;
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
   text-decoration: none;
   cursor: pointer;
 }
@@ -441,11 +441,11 @@ const formatDate = (value: string | null | undefined) =>
 }
 
 .detail-error {
-  color: rgb(var(--v-theme-error));
+  color: var(--destructive);
 }
 
 .detail-warning {
-  color: rgb(var(--v-theme-warning));
+  color: var(--warning);
 }
 
 .section-title {
@@ -457,7 +457,7 @@ const formatDate = (value: string | null | undefined) =>
   max-height: 320px;
   overflow: auto;
   border-radius: 12px;
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
   padding: 16px;
   font-family:
     ui-monospace,

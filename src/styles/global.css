@@ -180,7 +180,7 @@ html {
      browser keeps its back-navigation swipe. */
   overscroll-behavior-y: none;
   /* iOS Safari tints the status bar from this background. Must stay set. */
-  background-color: rgb(var(--v-theme-background));
+  background-color: var(--background);
 }
 
 /* A drag starting where nothing scrolls - a panel header, the fullscreen player
@@ -392,16 +392,8 @@ html {
 }
 
 .is-playing {
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
   font-weight: 800;
-}
-
-/* iOS Safari 15 scroll momentum */
-.scroll-container,
-.v-list,
-.v-navigation-drawer__content,
-.v-main__wrap {
-  -webkit-overflow-scrolling: touch;
 }
 
 /*

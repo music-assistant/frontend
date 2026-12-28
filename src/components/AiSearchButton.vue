@@ -1,14 +1,13 @@
 <template>
   <Button
     variant="ghost"
-    :size="iconOnly ? 'icon-sm' : 'sm'"
+    size="sm"
     :loading="loading"
-    :aria-label="iconOnly ? tooltip : undefined"
-    :title="tooltip"
+    :title="$t('ai_search_button_tooltip', [engineName])"
     @mousedown.prevent
   >
     <Sparkles v-if="!loading" aria-hidden="true" />
-    <template v-if="!iconOnly">{{ $t("ai_search_button") }}</template>
+    {{ $t("ai_search_button") }}
   </Button>
 </template>
 
@@ -16,16 +15,10 @@
 import { Button } from "@/components/ui/button";
 import { $t } from "@/plugins/i18n";
 import { Sparkles } from "@lucide/vue";
-import { computed } from "vue";
 
-const props = defineProps<{
+defineProps<{
   // the AI service the typed text is sent to
   engineName?: string;
   loading: boolean;
-  iconOnly?: boolean;
 }>();
-
-const tooltip = computed(() =>
-  $t("ai_search_button_tooltip", [props.engineName]),
-);
 </script>

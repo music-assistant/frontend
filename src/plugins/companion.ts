@@ -24,11 +24,12 @@ import {
   resolveActiveTiming,
   toElapsedTime,
 } from "@/helpers/activeElapsedTime";
+import type { ExternalLoginAnswer } from "@/helpers/external_login";
 import {
   groupSupportsVolume,
   isPlayerGrouped,
 } from "@/helpers/player_grouping";
-import { getMediaImageUrl } from "@/helpers/utils";
+import { getMediaImageUrl, isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import {
   PlaybackState,
@@ -38,6 +39,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
+import { promiseTimeout } from "@vueuse/core";
 import { ref, watch } from "vue";
 
 declare global {
@@ -219,6 +221,79 @@ export const stopCompanionCapture = async (
   const invoke = getCompanionInvoke();
   if (!invoke) return;
   await invoke("stop_room_correction_capture", { sessionId });
+};
+
+// The app only has to open a port on the computer itself.
+const SIGN_IN_LISTENER_TIMEOUT_MS = 3000;
+
+/**
+ * Have the desktop app receive a sign-in that runs in the system browser.
+ *
+ * @returns The address the sign-in has to return to, or null when this client
+ *   can't receive it, as a browser or an older desktop app
+ */
+export const startCompanionSignInListener = async (): Promise<
+  string | null
+> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return null;
+
+  try {
+    const returnUrl = await Promise.race([
+      invoke<string>("start_sign_in_listener"),
+      promiseTimeout(SIGN_IN_LISTENER_TIMEOUT_MS),
+    ]);
+    return typeof returnUrl === "string" && isWebUrl(returnUrl)
+      ? returnUrl
+      : null;
+  } catch {
+    // older companion app versions do not have this command
+    return null;
+  }
+};
+
+/** Open the page of a sign-in in the system browser. */
+export const openCompanionSignIn = async (url: string): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) throw new Error("Not running in the desktop app");
+  await invoke("open_sign_in_page", { url });
+};
+
+/**
+ * Wait for the system browser to return from a sign-in
+ *
+ * @param returnUrl - The address startCompanionSignInListener gave
+ * @returns What it returned with, or null once the app stopped listening
+ */
+export const waitForCompanionSignIn = async (
+  returnUrl: string,
+): Promise<ExternalLoginAnswer | null> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return null;
+
+  try {
+    return await invoke<ExternalLoginAnswer | null>("wait_for_sign_in_return", {
+      returnUrl,
+    });
+  } catch (error) {
+    console.warn("[Companion] Failed to wait for the sign-in:", error);
+    return null;
+  }
+};
+
+/** Have the desktop app stop listening on an address for a sign-in. */
+export const stopCompanionSignInListener = async (
+  returnUrl: string,
+): Promise<void> => {
+  const invoke = getCompanionInvoke();
+  if (!invoke) return;
+
+  try {
+    await invoke("stop_sign_in_listener", { returnUrl });
+  } catch (error) {
+    // the app stops by itself after a while
+    console.warn("[Companion] Failed to stop the sign-in listener:", error);
+  }
 };
 
 /**
