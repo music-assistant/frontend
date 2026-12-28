@@ -2019,7 +2019,10 @@
             "remove_title": "Remove passkey",
             "remove_confirm": "Do you want to remove {name}? You can no longer sign in with it. Devices that are signed in stay signed in.",
             "removed": "Passkey removed",
-            "remove_failed": "Failed to remove the passkey"
+            "remove_failed": "Failed to remove the passkey",
+            "offer_title": "Sign in faster next time",
+            "offer_description": "Add a passkey to sign in with your fingerprint, face or screen lock instead of your password.",
+            "offer_decline": "Not now"
         },
         "linked_sign_ins": {
             "title": "Linked sign-ins",
