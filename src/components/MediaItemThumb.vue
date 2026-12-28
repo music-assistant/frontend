@@ -7,7 +7,6 @@
     :aria-label="altText || undefined"
   >
     <MediaImage
-      class="absolute inset-0"
       :src="imgData"
       :alt="altText"
       :placeholder-src="lazySrc"
@@ -56,7 +55,6 @@ export interface Props {
   size?: string | number;
   fallback?: string;
   rounded?: boolean;
-  thumbnail?: boolean;
   scale?: number;
   alt?: string;
 }
@@ -66,7 +64,6 @@ const props = withDefaults(defineProps<Props>(), {
   size: "100%",
   fallback: undefined,
   rounded: true,
-  thumbnail: true,
   scale: 1,
   alt: undefined,
 });
@@ -86,13 +83,7 @@ const altText = computed(() => props.alt ?? props.item?.name ?? "");
 const lazySrc = computed(() => (isDark.value ? imgCoverDark : imgCoverLight));
 
 function getThumbSize() {
-  if (typeof props.size === "number") {
-    return props.size;
-  } else if (props.thumbnail) {
-    return 256;
-  } else {
-    return 0;
-  }
+  return typeof props.size === "number" ? props.size : 256;
 }
 
 const thumbSize = getThumbSize();

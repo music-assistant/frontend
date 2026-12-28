@@ -12,10 +12,10 @@
     <img
       v-if="src"
       :key="src"
+      :loading="loading"
       :src="src"
       :alt="alt"
-      :loading="loading"
-      class="media-image__image absolute inset-0 size-full"
+      class="media-image__image absolute inset-0 size-full transition-opacity duration-300"
       :class="[
         fitClass,
         imageClass,
