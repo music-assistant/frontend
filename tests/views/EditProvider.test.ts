@@ -3,12 +3,21 @@ import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
+  config,
   enableAutoUnmount,
   flushPromises,
   shallowMount,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { defineComponent, h, type Ref } from "vue";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
 import {
@@ -204,6 +213,19 @@ vi.mock("vue-router", async (importOriginal) => {
     ...actual,
     useRouter: () => routerMock,
   };
+});
+
+// the parts the page is split into render with it; what they use stays stubbed
+const originalStubs = config.global.stubs;
+config.global.stubs = {
+  ...originalStubs,
+  ProviderErrorBanner: false,
+  ProviderRenameDialog: false,
+  ProviderSettingsHeader: false,
+};
+
+afterAll(() => {
+  config.global.stubs = originalStubs;
 });
 
 beforeEach(() => {
@@ -1446,6 +1468,7 @@ describe("EditProvider", () => {
     await wrapper
       .get('[aria-label="settings.set_custom_name"]')
       .trigger("click");
+    expect(wrapper.get("input").element.value).toBe("My Spotify");
     await wrapper.get("input").setValue("Kitchen Spotify");
     await wrapper.get('[data-testid="provider-rename-save"]').trigger("click");
     await flushPromises();
