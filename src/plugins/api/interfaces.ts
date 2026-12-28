@@ -737,6 +737,7 @@ export enum VolumeNormalizationMode {
 
 export enum CrossfadeMode {
   SMART_CROSSFADE = "smart_crossfade",
+  RADIO_DJ_MIX = "radio_dj_mix",
   STANDARD_CROSSFADE = "standard_crossfade",
   // a spoken tail mixed over the next track's start, with the track ducked under it
   VOICE_OVER = "voice_over",

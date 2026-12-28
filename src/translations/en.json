@@ -1877,6 +1877,7 @@
             },
             "crossfade_mode": {
                 "smart": "Smart",
+                "radio_dj_mix": "Radio DJ Mix",
                 "standard": "Standard",
                 "voice_over": "Voice-over, music ducked under it",
                 "disabled": "Disabled",

@@ -1469,6 +1469,10 @@ function crossfadeModeLabel(
   switch (mode) {
     case CrossfadeMode.SMART_CROSSFADE:
       return translate("streamdetails.audio_processing.crossfade_mode.smart");
+    case CrossfadeMode.RADIO_DJ_MIX:
+      return translate(
+        "streamdetails.audio_processing.crossfade_mode.radio_dj_mix",
+      );
     case CrossfadeMode.STANDARD_CROSSFADE:
       return translate(
         "streamdetails.audio_processing.crossfade_mode.standard",

@@ -881,6 +881,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
 
   it.each([
     [CrossfadeMode.SMART_CROSSFADE, "Smart"],
+    [CrossfadeMode.RADIO_DJ_MIX, "Radio DJ Mix"],
     [CrossfadeMode.STANDARD_CROSSFADE, "Standard"],
   ])(
     "shows %s crossfade intent before a transition is reported",
