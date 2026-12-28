@@ -219,7 +219,7 @@ const showMainApp = computed(() => {
 
 const interactedHandler = function () {
   webPlayer.setInteracted();
-  window.removeEventListener("click", interactedHandler);
+  window.removeEventListener("click", interactedHandler, { capture: true });
 };
 
 /**
@@ -586,7 +586,8 @@ onMounted(async () => {
     .matchMedia("(prefers-color-scheme: dark)")
     .addEventListener("change", setTheme);
 
-  window.addEventListener("click", interactedHandler);
+  // captured, as a toast keeps its clicks from reaching the window
+  window.addEventListener("click", interactedHandler, { capture: true });
 
   let recoveringToastId: string | number | undefined;
   watch(recovering, (isRecovering) => {
