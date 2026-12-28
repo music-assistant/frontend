@@ -17,7 +17,7 @@
       :placeholder="$t('login.username_placeholder', 'Enter your username')"
       :disabled="authenticating"
       autofocus
-      autocomplete="username"
+      autocomplete="username webauthn"
       autocapitalize="none"
       autocorrect="off"
       spellcheck="false"
