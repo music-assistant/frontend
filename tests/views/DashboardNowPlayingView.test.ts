@@ -1,5 +1,6 @@
 import { api } from "@/plugins/api";
 import type { Player } from "@/plugins/api/interfaces";
+import PlayerTimeline from "@/layouts/default/PlayerOSD/PlayerTimeline.vue";
 import DashboardNowPlayingView from "@/views/DashboardNowPlayingView.vue";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -224,6 +225,14 @@ describe("DashboardNowPlayingView", () => {
 
     expect(wrapper.text()).toContain("Kitchen");
     expect(wrapper.text()).not.toContain("Song Title");
+  });
+
+  it("follows the app's theme over the device's", () => {
+    // the app starts dark, the mocked useColorMode reads the device as light
+    storeMock.activePlayer = { name: "Kitchen" };
+    const wrapper = mountView();
+
+    expect(wrapper.getComponent(PlayerTimeline).props("color")).toBe("#ffffff");
   });
 
   describe("opened from the player on this device", () => {

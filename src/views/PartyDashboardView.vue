@@ -350,6 +350,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
 import { usePartyConfig } from "@/composables/usePartyConfig";
+import { isDark } from "@/composables/useThemePreference";
 import { useVisualizer } from "@/composables/visualizer/useVisualizer";
 import {
   ImageColorPalette,
@@ -379,7 +380,6 @@ import {
   WifiIcon,
   WifiOff,
 } from "@lucide/vue";
-import { useColorMode } from "@vueuse/core";
 import Color from "color";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -450,8 +450,6 @@ const toggleGuestAccess = async () => {
 const requestBadgeColor = ref("");
 const boostBadgeColor = ref("");
 const isFullscreen = computed(() => store.frameless);
-const colorMode = useColorMode();
-const isDark = computed(() => colorMode.value === "dark");
 const darkBackground = computed(
   () => useAlbumArtBackground.value && !!albumArtUrl.value,
 );
