@@ -174,6 +174,7 @@ const {
 let configLoadRequestId = 0;
 let configRefreshRequestId = 0;
 let toggleRequestId = 0;
+let removedInstanceId: string | undefined;
 let unsubProvidersUpdated: (() => void) | undefined;
 
 // props
@@ -338,6 +339,7 @@ const onRemove = function () {
   const instanceId = config.value.instance_id;
   const name = providerName.value;
   confirmProviderRemoval(config.value, name, async () => {
+    removedInstanceId = instanceId;
     try {
       await api.removeProviderConfig(instanceId);
       toast.success(t("settings.provider_removed", [name]));
@@ -349,6 +351,7 @@ const onRemove = function () {
       // replaced, so going back never returns to the page of the removed source
       router.replace(providersRoute());
     } catch (err) {
+      removedInstanceId = undefined;
       toast.error(String(err));
     }
   });
@@ -472,6 +475,9 @@ async function loadConfig(instanceId: string) {
 
 async function refreshProviderConfig(instanceId: string) {
   if (config.value?.instance_id !== instanceId) return;
+  // the server announces a removal while this page is still open, but has no
+  // settings of that provider left to give
+  if (instanceId === removedInstanceId) return;
   const requestId = ++configRefreshRequestId;
   try {
     const updatedConfig = await api.getProviderConfig(instanceId);

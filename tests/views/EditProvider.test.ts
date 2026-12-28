@@ -2053,6 +2053,52 @@ describe("EditProvider actions and sections", () => {
     expect(routerMock.push).not.toHaveBeenCalled();
   });
 
+  it("asks for no settings of a source once its removal has started", async () => {
+    // the server announces the removal right before or right after it answers
+    apiMock.removeProviderConfig.mockImplementation(async () => {
+      providersUpdated?.();
+    });
+    const wrapper = await mountProvider(spotifyConfig(ProviderStatus.LOADED), {
+      EditConfig: {
+        name: "EditConfig",
+        methods: { discardChanges: vi.fn() },
+        template: "<div />",
+      },
+    });
+    apiMock.getProviderConfig.mockClear();
+
+    (await menuEntry(wrapper, "settings.remove_provider")).action?.();
+    const removeCall = eventbusMock.emit.mock.calls.find(
+      ([event]) => event === "deleteConfirmationDialog",
+    );
+    await removeCall?.[1].onConfirm();
+    providersUpdated?.();
+    await flushPromises();
+
+    expect(toastMock.success).toHaveBeenCalledWith("settings.provider_removed");
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(apiMock.getProviderConfig).not.toHaveBeenCalled();
+  });
+
+  it("keeps following a source that could not be removed", async () => {
+    apiMock.removeProviderConfig.mockRejectedValue(new Error("not removed"));
+    const wrapper = await mountProvider();
+    apiMock.getProviderConfig.mockClear();
+
+    (await menuEntry(wrapper, "settings.remove_provider")).action?.();
+    const removeCall = eventbusMock.emit.mock.calls.find(
+      ([event]) => event === "deleteConfirmationDialog",
+    );
+    await removeCall?.[1].onConfirm();
+    providersUpdated?.();
+    await flushPromises();
+
+    expect(toastMock.error).toHaveBeenCalledWith("Error: not removed");
+    expect(apiMock.getProviderConfig).toHaveBeenCalledExactlyOnceWith(
+      "spotify--test",
+    );
+  });
+
   it("leaves another source opened during a removal untouched", async () => {
     let finishRemoval: () => void = () => {};
     apiMock.removeProviderConfig.mockReturnValue(
