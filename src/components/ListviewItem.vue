@@ -270,7 +270,7 @@
           showDuration &&
           'duration' in item &&
           item.duration &&
-          !$vuetify.display.mobile
+          getBreakpointValue('bp2')
         "
         class="track-duration"
       >
@@ -306,8 +306,7 @@
           canHoldFavorite(item) &&
           showFavorite &&
           canEditLibrary &&
-          item.media_type != MediaType.COLLECTION &&
-          !$vuetify.display.mobile
+          item.media_type != MediaType.COLLECTION
         "
         class="favorite-button-wrapper flex items-center"
       >

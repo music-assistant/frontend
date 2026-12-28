@@ -75,10 +75,7 @@
           v-if="getBreakpointValue('bp7') || !showRightColumn"
           class="main-media-details"
         >
-          <div
-            v-if="$vuetify.display.height > 600"
-            class="main-media-details-image"
-          >
+          <div v-if="screenHeight > 600" class="main-media-details-image">
             <!-- current media image -->
             <v-img
               v-if="store.activePlayer?.powered != false && artworkUrl"
@@ -356,7 +353,7 @@
 
         <!-- right column: media image (on small but wide screens)-->
         <div
-          v-if="!showRightColumn && $vuetify.display.height <= 600"
+          v-if="!showRightColumn && screenHeight <= 600"
           class="main-queue-items"
         >
           <div class="main-media-details-image main-media-details-image-alt">
@@ -415,7 +412,7 @@
               :stroke-width="(2 * 28) / 30"
             />
             <ShuffleBtn
-              v-else-if="$vuetify.display.mdAndUp"
+              v-else-if="getBreakpointValue('bp2')"
               :player="store.activePlayer"
               :player-queue="store.activePlayerQueue"
               :size="24"
@@ -456,7 +453,7 @@
               :stroke-width="(2 * 28) / 30"
             />
             <RepeatBtn
-              v-else-if="$vuetify.display.mdAndUp"
+              v-else-if="getBreakpointValue('bp2')"
               :player="store.activePlayer"
               :player-queue="store.activePlayerQueue"
               :size="26"
@@ -597,12 +594,15 @@ import {
   Track,
   TranscriptCue,
 } from "@/plugins/api/interfaces";
-import { getBreakpointValue } from "@/plugins/breakpoint";
+import {
+  getBreakpointValue,
+  screenHeight,
+  screenSize,
+} from "@/plugins/breakpoint";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
-import vuetify from "@/plugins/vuetify";
 import {
   AudioWaveform,
   BookOpen,
@@ -625,11 +625,9 @@ import {
   watchEffect,
   type ComponentPublicInstance,
 } from "vue";
-import { useDisplay } from "vuetify";
 import QueueBtn from "./PlayerControlBtn/QueueBtn.vue";
 import PlayerTimeline from "./PlayerTimeline.vue";
 
-const { name, mdAndUp } = useDisplay();
 const { showSkip } = useSkipControls();
 const { open: openCommandCenter } = useCommandCenter();
 
@@ -639,7 +637,7 @@ const MIN_HEIGHT_SHOW_FULL_DETAILS = 750;
 // never moved up into the header.
 const MIN_HEIGHT_SHOW_PLAYER_SELECT_BUTTON = 480;
 const showAlbumSubtitle = computed(
-  () => vuetify.display.height.value > MIN_HEIGHT_SHOW_FULL_DETAILS,
+  () => screenHeight.value > MIN_HEIGHT_SHOW_FULL_DETAILS,
 );
 
 const { albumSubtitle } = useNowPlayingSource();
@@ -1048,7 +1046,7 @@ const {
 } = useVisualizer(() => store.activePlayer?.player_id);
 
 const titleFontSize = computed(() => {
-  switch (name.value) {
+  switch (screenSize.value) {
     case "xs":
       return "1.3em";
     case "sm":
@@ -1081,7 +1079,7 @@ const playerSelectLabel = computed(() => {
 const showExpandedPlayerSelectButton = computed(() => {
   // Always show the player select button at the bottom; only hide it on very
   // short screens (never relocate it to the header).
-  return vuetify.display.height.value > MIN_HEIGHT_SHOW_PLAYER_SELECT_BUTTON;
+  return screenHeight.value > MIN_HEIGHT_SHOW_PLAYER_SELECT_BUTTON;
 });
 
 // methods
@@ -1290,7 +1288,7 @@ const openQueueMenu = function (evt: Event) {
     store.activePlayerQueue,
     {
       context: "queue",
-      hideShuffleRepeat: mdAndUp.value && !showSkip.value,
+      hideShuffleRepeat: getBreakpointValue("bp2") && !showSkip.value,
     },
   );
   const currentMediaItem = store.curQueueItem?.media_item;

@@ -27,6 +27,7 @@ import {
   PlaybackState,
   QueueItem,
 } from "@/plugins/api/interfaces";
+import { screenSize } from "@/plugins/breakpoint";
 import { eventbus } from "@/plugins/eventbus";
 import { store } from "@/plugins/store";
 import { useVirtualizer } from "@tanstack/vue-virtual";
@@ -39,13 +40,10 @@ import {
   ref,
   watch,
 } from "vue";
-import { useDisplay } from "vuetify";
 
 export type QueueItemState = "played" | "playing" | "buffered" | "upcoming";
 
 export function useFullscreenQueue(showLyrics: Ref<boolean>) {
-  const { name } = useDisplay();
-
   // Marquee sync group shared by the (non-playing) hovered rows.
   const hoveredMarqueeSync = new MarqueeTextSync();
 
@@ -178,7 +176,7 @@ export function useFullscreenQueue(showLyrics: Ref<boolean>) {
   // ---- responsive font sizes ----------------------------------------------
 
   const queueTitleFontSize = computed(() => {
-    switch (name.value) {
+    switch (screenSize.value) {
       case "xs":
         return "0.875rem";
       case "sm":
@@ -197,7 +195,7 @@ export function useFullscreenQueue(showLyrics: Ref<boolean>) {
   });
 
   const queueSubtitleFontSize = computed(() => {
-    switch (name.value) {
+    switch (screenSize.value) {
       case "xs":
         return "0.775rem";
       case "sm":
