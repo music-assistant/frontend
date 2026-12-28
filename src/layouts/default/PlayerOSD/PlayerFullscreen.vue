@@ -1912,7 +1912,7 @@ button {
   max-width: 400px;
   margin: 0 auto;
   border-radius: 10px;
-  background-color: rgba(var(--v-theme-on-surface), 0.08);
+  background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -382,7 +382,7 @@ watch(query, () => {
   font-size: 0.7rem;
   line-height: 16px;
   text-align: center;
-  background: rgba(var(--v-theme-on-surface), 0.12);
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 
 .media-search-results {
@@ -403,7 +403,7 @@ watch(query, () => {
 
 .media-search-result:hover,
 .media-search-result:focus-visible {
-  background-color: rgba(var(--v-theme-on-surface), 0.06);
+  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 .media-search-result-text {
