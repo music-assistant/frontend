@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { playlist } from "../fixtures/playlist";
+import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
 import { queueItem } from "../fixtures/queueItem";
 import { track } from "../fixtures/track";
@@ -369,18 +370,18 @@ describe("AddToPlaylistDialog for a member who does not manage the library", () 
 });
 
 describe("AddToPlaylistDialog with music sources of several users", () => {
-  const source = (id: string, name: string, owner: string | null) => ({
-    instance_id: id,
-    domain: "spotify",
-    name,
-    available: true,
-    is_streaming_provider: true,
-    supported_features: [
-      ProviderFeature.PLAYLIST_CREATE,
-      ProviderFeature.PLAYLIST_TRACKS_EDIT,
-    ],
-    owner,
-  });
+  const source = (id: string, name: string, owner: string | null) =>
+    providerInstance({
+      instance_id: id,
+      domain: "spotify",
+      name,
+      is_streaming_provider: true,
+      supported_features: [
+        ProviderFeature.PLAYLIST_CREATE,
+        ProviderFeature.PLAYLIST_TRACKS_EDIT,
+      ],
+      owner,
+    });
   const playlistOn = (id: string, name: string, instance: string) => ({
     ...targetPlaylist(id, name, ""),
     provider_mappings: [

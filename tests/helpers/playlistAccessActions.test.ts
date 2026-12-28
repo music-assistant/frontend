@@ -21,6 +21,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { playlist } from "../fixtures/playlist";
+import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
 import { track } from "../fixtures/track";
@@ -254,17 +255,16 @@ describe("actions on a music source owned by somebody else", () => {
         }),
       ],
     });
-  const tidal = (instance_id: string, owner: string) => ({
-    type: ProviderType.MUSIC,
-    domain: "tidal",
-    instance_id,
-    supported_features: [
-      ProviderFeature.PLAYLIST_TRACKS_EDIT,
-      ProviderFeature.PLAYLIST_TRACKS_MOVE,
-    ],
-    available: true,
-    owner,
-  });
+  const tidal = (instance_id: string, owner: string) =>
+    providerInstance({
+      domain: "tidal",
+      instance_id,
+      supported_features: [
+        ProviderFeature.PLAYLIST_TRACKS_EDIT,
+        ProviderFeature.PLAYLIST_TRACKS_MOVE,
+      ],
+      owner,
+    });
 
   beforeEach(() => {
     // no role makes up for not owning the source
