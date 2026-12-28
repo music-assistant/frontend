@@ -39,6 +39,15 @@ Open the url in the browser and a popup will ask the location of the MA server.
 You can either connect to a locally launched dev server or an existing running server on port 8095.
 A server that has not been set up yet has no account to sign in with: create the first admin account through the server's own address (for example `http://localhost:8095`), then sign in from the dev frontend.
 
+To skip entering the server address, for example when running several worktrees on their own ports, set `VITE_MA_SERVER_URL`:
+
+```sh
+VITE_MA_SERVER_URL=http://localhost:8095 pnpm dev --port 3001
+```
+
+A browser without a saved server for that port then goes straight to the login form. A saved server always wins, and the server selection shows when the address can't be reached. Production builds ignore the variable.
+Never put passwords or tokens in a `VITE_*` variable, as Vite exposes them to the browser.
+
 ### Type-Check, Compile and Minify for Production
 
 ```sh

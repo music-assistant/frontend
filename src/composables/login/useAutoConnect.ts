@@ -19,6 +19,7 @@ import {
   getRememberedDashboardConnection,
   getStoredRemoteId,
   getStoredServerAddress,
+  hasGuestConnectionContext,
   rememberDashboardConnection,
   rememberRemoteId,
   rememberServerAddress,
@@ -673,7 +674,33 @@ export function useAutoConnect(options: AutoConnectOptions) {
       setRemoteIdFromString(storedRemoteId);
     }
 
-    // 5. No auto-connect possible, show selection screen
+    // 5. Try the server address set for the dev server (show login form)
+    const devServerAddress = import.meta.env.DEV
+      ? import.meta.env.VITE_MA_SERVER_URL
+      : undefined;
+    if (
+      devServerAddress &&
+      !storedAddress &&
+      !storedRemoteId &&
+      !hasGuestConnectionContext()
+    ) {
+      connectionStatusMessage.value = t(
+        "login.connecting_to_server",
+        "Connecting to server...",
+      );
+
+      // an address that is no valid URL makes the WebSocket constructor throw
+      const reachable = await tryConnect(
+        buildWebSocketUrl(devServerAddress),
+      ).catch(() => false);
+      if (reachable) {
+        serverAddress.value = devServerAddress;
+        await performLocalConnect(devServerAddress);
+        return;
+      }
+    }
+
+    // 6. No auto-connect possible, show selection screen
     step.value = "select-mode";
   };
 
