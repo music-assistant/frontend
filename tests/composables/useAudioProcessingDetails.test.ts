@@ -1193,6 +1193,15 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       output: "Lossless, compressed",
     },
     {
+      label: "WMA Lossless",
+      format: {
+        content_type: ContentType.WMA,
+        codec_type: ContentType.WMALOSSLESS,
+      },
+      input: "Lossless, compressed",
+      output: "Lossless, compressed",
+    },
+    {
       label: "AAC",
       format: { content_type: ContentType.M4A, codec_type: ContentType.AAC },
       input: "Compressed",
@@ -1263,6 +1272,17 @@ describe("buildAudioProcessingDetailsDisplay", () => {
         "Container: FLAC",
       ]);
     }
+  });
+
+  it("shows WMA Lossless as the codec in the input details", () => {
+    const format = makeFormat({
+      content_type: ContentType.WMA,
+      codec_type: ContentType.WMALOSSLESS,
+    });
+
+    expect(
+      buildDisplay({}, format).inputStages[1].details?.slice(0, 2),
+    ).toEqual(["Codec: WMALOSSLESS", "Container: WMA"]);
   });
 
   it("shows the samples of a lossless format under the level in expert mode", () => {

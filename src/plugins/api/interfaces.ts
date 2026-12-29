@@ -351,6 +351,7 @@ export enum ContentType {
   WMA = "wma", // Windows Media Audio
   WMAV2 = "wmav2", // Windows Media Audio v2
   WMAPRO = "wmapro", // Windows Media Audio Professional
+  WMALOSSLESS = "wmalossless", // Windows Media Audio Lossless
   WAVPACK = "wavpack", // WavPack lossless
   TAK = "tak", // Tom's Lossless Audio Kompressor
   APE = "ape", // Monkey's Audio
@@ -1419,12 +1420,12 @@ export enum RecommendationFolderType {
 }
 
 export enum ArtistEntityType {
-  PERSON = "Person",
-  GROUP = "Group",
-  ORCHESTRA = "Orchestra",
-  CHOIR = "Choir",
-  CHARACTER = "Character",
-  OTHER = "Other",
+  PERSON = "person",
+  GROUP = "group",
+  ORCHESTRA = "orchestra",
+  CHOIR = "choir",
+  CHARACTER = "character",
+  OTHER = "other",
 }
 
 export interface LifeSpan {

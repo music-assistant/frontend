@@ -42,6 +42,7 @@ export const LOSSLESS_CODECS = new Set<string>([
   ContentType.AIFF,
   ContentType.DSF,
   ContentType.WAVPACK,
+  ContentType.WMALOSSLESS,
   ContentType.TAK,
   ContentType.APE,
   ContentType.TRUEHD,

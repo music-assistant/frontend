@@ -241,6 +241,24 @@ describe("trackData", () => {
           }),
         ),
       ).toBe("ALAC 16/44.1");
+      expect(
+        audioFormatLabel(
+          audioFormat({
+            content_type: ContentType.WMA,
+            codec_type: ContentType.WMALOSSLESS,
+          }),
+        ),
+      ).toBe("WMALOSSLESS 16/44.1");
+      expect(
+        audioFormatLabel(
+          audioFormat({
+            content_type: ContentType.WMA,
+            codec_type: ContentType.WMALOSSLESS,
+            bit_depth: 24,
+            sample_rate: 96000,
+          }),
+        ),
+      ).toBe("WMALOSSLESS 24/96");
     });
 
     it("names a lossy format by its bit rate", () => {

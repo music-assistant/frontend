@@ -34,16 +34,59 @@
     >
       <NowPlayingBadge :show-badge="false" />
     </div>
-    <i18n-t :keypath="textKey" tag="p" scope="global" class="min-w-0 truncate">
+    <!-- spans, not buttons, so the line truncates as text; padded for their
+         focus ring, clipped so a focused one cannot scroll the line -->
+    <i18n-t
+      :keypath="textKey"
+      tag="p"
+      scope="global"
+      class="-m-1 min-w-0 overflow-clip p-1 text-ellipsis whitespace-nowrap"
+    >
       <template #player>
-        <span class="text-foreground font-medium">{{ sourceName }}</span>
+        <span
+          role="button"
+          tabindex="0"
+          :class="cn(EMPHASIS_LINK_CLASSES, floating && FLOATING_LINK_CLASSES)"
+          :aria-label="$t('move_or_join.select_player', { player: sourceName })"
+          @click="selectSource"
+          @keydown.enter.prevent="selectSource"
+          @keydown.space.prevent
+          @keyup.space.prevent="selectSource"
+          >{{ sourceName }}</span
+        >
       </template>
       <template #title>
-        <span class="text-foreground font-medium">{{ title }}</span>
+        <span
+          role="button"
+          tabindex="0"
+          :class="EMPHASIS_LINK_CLASSES"
+          :aria-label="$t('move_or_join.show_details', { title })"
+          @click="openSourceTrackDetails"
+          @keydown.enter.prevent="openSourceTrackDetails"
+          @keydown.space.prevent
+          @keyup.space.prevent="openSourceTrackDetails"
+          >{{ title }}</span
+        >
       </template>
-      <template #artist>{{ artist }}</template>
+      <template #artist>
+        <span
+          role="button"
+          tabindex="0"
+          :class="LINK_CLASSES"
+          :aria-label="$t('move_or_join.show_artist', { artist })"
+          @click="openSourceArtistDetails"
+          @keydown.enter.prevent="openSourceArtistDetails"
+          @keydown.space.prevent
+          @keyup.space.prevent="openSourceArtistDetails"
+          >{{ artist }}</span
+        >
+      </template>
     </i18n-t>
-    <div class="ml-auto flex shrink-0 items-center gap-1.5">
+    <!-- on top of the tap area of the player name, up to the edges of the row so
+         a near miss of a button does nothing -->
+    <div
+      class="relative -mr-2.5 ml-auto flex shrink-0 items-center gap-1.5 self-stretch pr-2.5"
+    >
       <Button
         v-if="canJoin"
         variant="outline"
@@ -103,8 +146,24 @@ const OFFER_HEIGHT_PROPERTY = "--player-bar-offer-height";
 // how much of the tint the background keeps from left to right, over the bar
 const TINT_START_PERCENT = 85;
 const TINT_END_PERCENT = 35;
+const LINK_CLASSES =
+  "focus-visible:ring-ring/50 cursor-pointer rounded-sm outline-none hover:underline focus-visible:ring-[3px]";
+const EMPHASIS_LINK_CLASSES = `${LINK_CLASSES} text-foreground font-medium`;
+// touch has no hover to show the link, and the name is small or even cut off:
+// it is always underlined and takes the taps on the row beside the buttons
+const FLOATING_LINK_CLASSES =
+  "decoration-foreground/50 underline underline-offset-2 after:absolute after:inset-0";
 
-const { source, canJoin, join, moveHere, dismiss } = useMoveOrJoinOffer();
+const {
+  source,
+  canJoin,
+  join,
+  moveHere,
+  selectSource,
+  openSourceTrackDetails,
+  openSourceArtistDetails,
+  dismiss,
+} = useMoveOrJoinOffer();
 
 const offer = useTemplateRef<HTMLElement>("offer");
 const { height: offerHeight } = useElementSize(offer, undefined, {

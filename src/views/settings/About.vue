@@ -22,7 +22,8 @@
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent class="space-y-2">
+      <!-- people copy these details into a problem report -->
+      <CardContent class="space-y-2 select-text [&_*]:select-text">
         <Item variant="outline" size="sm" class="justify-between">
           <ItemContent>
             <ItemTitle>{{ $t("settings.server_name") }}</ItemTitle>

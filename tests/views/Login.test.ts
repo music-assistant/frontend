@@ -16,6 +16,7 @@ import {
   type MockInstance,
   vi,
 } from "vitest";
+import { HA_MAIN_WINDOW_NAME } from "@/helpers/embedded";
 import { saveRemoteSignIn, takeRemoteSignIn } from "@/helpers/external_login";
 import { isKnownServer, rememberKnownServer } from "@/helpers/known_servers";
 import { createCodeChallenge } from "@/helpers/pkce";
@@ -983,6 +984,11 @@ describe("Home Assistant sign in", () => {
     );
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.name = "";
+  });
+
   it("hides the button for a remote connection without an External URL", async () => {
     setLocation(`?remote=1&remote_id=${remoteId}`);
 
@@ -1017,6 +1023,35 @@ describe("Home Assistant sign in", () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain("Sign in with Home Assistant");
+  });
+
+  it("redirects a framed app as Home Assistant's main window", async () => {
+    const authorizationUrl = "https://ha.example.com/auth/authorize?state=x";
+    vi.spyOn(window, "top", "get").mockReturnValue({} as Window);
+    let nameAtRedirect: string | undefined;
+    const replaceLocation = vi
+      .spyOn(window.location, "replace")
+      .mockImplementation(() => {
+        nameAtRedirect = window.name;
+      });
+    mocks.startAuthorization.mockResolvedValue({
+      authorization_url: authorizationUrl,
+    });
+    mockStandaloneFrontend();
+    const wrapper = mountLogin();
+    await flushPromises();
+    await wrapper.find("input").setValue("http://music-assistant.local:8095");
+    await wrapper.find("button").trigger("click");
+    await flushPromises();
+
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text().includes("Sign in with Home Assistant"))!
+      .trigger("click");
+    await flushPromises();
+
+    expect(replaceLocation).toHaveBeenCalledWith(authorizationUrl);
+    expect(nameAtRedirect).toBe(HA_MAIN_WINDOW_NAME);
   });
 });
 
