@@ -61,6 +61,8 @@ export function useSignInStep(options: SignInStepOptions) {
   const { t } = useI18n();
 
   const fullLogin = ref(false);
+  // set while the methods load and it is not decided yet what opens by itself
+  const isDeciding = ref(false);
   // without any method to show, the form keeps the page from being empty
   const showPasswordForm = computed(
     () =>
@@ -104,23 +106,30 @@ export function useSignInStep(options: SignInStepOptions) {
    * step opens with the prompt for a passkey in a browser that used one before.
    */
   const showSignIn = async () => {
-    await fetchAuthProviders();
-    const method = getMethodToOpen();
-    if (!method) {
-      // before the step shows, as the username field then asks for a passkey too
-      // and a browser can allow only one request without a tap
-      if (shouldAskForPasskey()) void options.signInWith(PASSKEY_LOGIN_METHOD);
-      showLogin();
-      return;
+    isDeciding.value = true;
+    try {
+      await fetchAuthProviders();
+      const method = getMethodToOpen();
+      if (!method) {
+        // before the username field asks for a passkey too, as a browser can
+        // allow only one request without a tap
+        if (shouldAskForPasskey()) {
+          void options.signInWith(PASSKEY_LOGIN_METHOD);
+        }
+        showLogin();
+        return;
+      }
+      preventAutoLaunch();
+      connectionStatusMessage.value = t(
+        "login.taking_you_to",
+        { name: method.name },
+        "Taking you to {name}…",
+      );
+      step.value = "auto-launch";
+      startCountdown(method.provider_id);
+    } finally {
+      isDeciding.value = false;
     }
-    preventAutoLaunch();
-    connectionStatusMessage.value = t(
-      "login.taking_you_to",
-      { name: method.name },
-      "Taking you to {name}…",
-    );
-    step.value = "auto-launch";
-    startCountdown(method.provider_id);
   };
 
   /** Go on from the new-server step to the sign-in step. */
@@ -137,6 +146,7 @@ export function useSignInStep(options: SignInStepOptions) {
 
   return {
     showPasswordForm,
+    isDeciding,
     showLogin,
     showSignIn,
     continueToLogin,

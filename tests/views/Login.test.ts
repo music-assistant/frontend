@@ -1955,12 +1955,32 @@ describe("signing in with a passkey", () => {
       expect(isPasskeyUseRemembered("server-id")).toBe(true);
     });
 
+    it("asks before the username field does when the stored session is refused", async () => {
+      mocks.getToken.mockReturnValue("stored-token");
+      // as api shows a refused token in its state
+      mocks.authenticateWithToken.mockImplementationOnce(async () => {
+        mocks.apiState.value = "authenticating";
+        await Promise.resolve();
+        mocks.apiState.value = "auth_required";
+        throw new Error("expired");
+      });
+      await mountServerPage();
+
+      expect(requests()).toEqual([undefined]);
+      expect(isConditionalMediationAvailable).not.toHaveBeenCalled();
+      expect(mocks.startPasskeySignIn).toHaveBeenCalledOnce();
+    });
+
     it("shows the normal page once it is closed, and opens once per tab", async () => {
       const wrapper = await mountServerPage();
 
       answerPrompt.reject(new DOMException("", "NotAllowedError"));
       await flushPromises();
 
+      expect(labels(wrapper)).toContain("Sign in with a passkey");
+      expect(
+        wrapper.find('input[autocomplete~="username"]').attributes("disabled"),
+      ).toBeUndefined();
       expectReady(wrapper);
       expect(signInError(wrapper)).toBeUndefined();
       expect(requests()).toEqual([undefined, "conditional"]);

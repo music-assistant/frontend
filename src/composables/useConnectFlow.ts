@@ -116,6 +116,7 @@ export function useConnectFlow(emit: LoginEmit) {
   );
   const {
     showPasswordForm,
+    isDeciding,
     showLogin,
     showSignIn,
     continueToLogin,
@@ -135,6 +136,8 @@ export function useConnectFlow(emit: LoginEmit) {
         step.value === "login" &&
         showPasswordForm.value &&
         canAskForPasskey.value &&
+        // the step can show before the prompt that opens by itself got its turn
+        !isDeciding.value &&
         !isAuthenticating.value,
     ),
     onPicked: (passkey) => signInWith(PASSKEY_LOGIN_METHOD, passkey),
