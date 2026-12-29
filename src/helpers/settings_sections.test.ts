@@ -303,7 +303,6 @@ describe("settingsPageRoute", () => {
     ["playback", "playbacksettings"],
     ["play_and_queue", "playandqueuesettings"],
     ["network", "networksettings"],
-    ["users", "usersettings"],
   ] as const)("opens the %s settings on their own route", (id, name) => {
     expect(settingsPageRoute(id)).toEqual({ name });
   });

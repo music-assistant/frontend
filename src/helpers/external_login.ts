@@ -1,7 +1,8 @@
 /**
  * Pending sign-ins with an external identity provider that the app completes
  * itself. Over Remote Access they return through the app.music-assistant.io
- * callback page, on a direct connection the server returns them to the app.
+ * callback page, on a direct connection the server returns them to the app, or
+ * to the desktop app that opened them in the system browser.
  *
  * The key, the channel and the message shapes are shared with the callback page
  * (music-assistant/app.music-assistant.io, public/auth/callback/index.html).
@@ -10,6 +11,7 @@
 // the callback page hands a sign-in back only to an app on its own origin
 const CALLBACK_ORIGIN = "https://app.music-assistant.io";
 const STORAGE_KEY_PREFIX = "ma.external_login.";
+const REMOTE_SIGN_IN_STORAGE_KEY = "ma.remote_sign_in";
 const CHANNEL_NAME = "ma-external-login";
 const PENDING_LIFETIME_MS = 10 * 60 * 1000;
 const CALLBACK_PARAMS = ["code", "state", "error", "error_description"];
@@ -28,14 +30,22 @@ export interface PendingExternalLogin {
 export interface ExternalLoginError {
   // the key of the reason: one of the server, or the OAuth error of the provider
   error: string;
-  // the reason in English, or the key again when none was given
-  errorDescription: string;
+  // the reason in the words of who refused it; absent when none was given
+  errorDescription?: string;
 }
 
 export type ExternalLoginResult = {
   state: string;
   pending: PendingExternalLogin;
 } & ({ code: string } | ExternalLoginError);
+
+/** What an identity provider returned with, as the query of its return gives it. */
+export interface ExternalLoginAnswer {
+  state: string;
+  code: string | null;
+  error: string | null;
+  error_description: string | null;
+}
 
 // a returned link, from the start of the app until its page is on screen
 let returnedLink: ExternalLoginResult | null = null;
@@ -94,6 +104,25 @@ export function takeExternalLoginReturn(): ExternalLoginResult | null {
   for (const name of CALLBACK_PARAMS) url.searchParams.delete(name);
   window.history.replaceState(window.history.state, "", url.href);
 
+  return takeExternalLogin({
+    state,
+    code: params.get("code"),
+    error: params.get("error"),
+    error_description: params.get("error_description"),
+  });
+}
+
+/**
+ * Take the pending sign-in that an answer belongs to; it is no longer pending.
+ *
+ * :param answer: What the identity provider returned with.
+ * :return: The result with its pending sign-in, or null when the answer is
+ *     empty or this browser did not start the sign-in.
+ */
+export function takeExternalLogin(
+  answer: ExternalLoginAnswer,
+): ExternalLoginResult | null {
+  const { state, code, error, error_description } = answer;
   const ownPending = takePending(sessionStorage, state);
   const mirroredPending = takePending(localStorage, state);
   const pending = ownPending ?? mirroredPending;
@@ -103,13 +132,49 @@ export function takeExternalLoginReturn(): ExternalLoginResult | null {
     );
     return null;
   }
-  return toResult(
-    state,
-    pending,
-    params.get("code"),
-    params.get("error"),
-    params.get("error_description"),
+  return toResult(state, pending, code, error, error_description);
+}
+
+/**
+ * Forget a started sign-in that will not return anymore.
+ *
+ * :param state: The state the server returned for the sign-in.
+ */
+export function dropPendingExternalLogin(state: string): void {
+  sessionStorage.removeItem(STORAGE_KEY_PREFIX + state);
+  localStorage.removeItem(STORAGE_KEY_PREFIX + state);
+}
+
+/**
+ * Remember the server of a sign-in that leaves this tab over Remote Access and
+ * returns with a login token instead of a state.
+ *
+ * :param remoteId: The remote ID the app is connected to.
+ */
+export function saveRemoteSignIn(remoteId: string): void {
+  sessionStorage.setItem(
+    REMOTE_SIGN_IN_STORAGE_KEY,
+    JSON.stringify({ remoteId, createdAt: Date.now() }),
   );
+}
+
+/**
+ * Take the remote ID of the sign-in that left this tab over Remote Access; it is
+ * no longer remembered.
+ *
+ * :return: The remote ID, or null when none left recently.
+ */
+export function takeRemoteSignIn(): string | null {
+  const value = sessionStorage.getItem(REMOTE_SIGN_IN_STORAGE_KEY);
+  dropRemoteSignIn();
+  if (!value) return null;
+  const signIn: { remoteId: string; createdAt: number } = JSON.parse(value);
+  return isExpired(signIn) ? null : signIn.remoteId;
+}
+
+/** Forget the server of a sign-in that left this tab over Remote Access. */
+export function dropRemoteSignIn(): void {
+  sessionStorage.removeItem(REMOTE_SIGN_IN_STORAGE_KEY);
 }
 
 /**
@@ -172,7 +237,12 @@ function toResult(
 ): ExternalLoginResult | null {
   if (code) return { state, pending, code };
   if (!error) return null;
-  return { state, pending, error, errorDescription: errorDescription || error };
+  return {
+    state,
+    pending,
+    error,
+    errorDescription: errorDescription || undefined,
+  };
 }
 
 function takePending(
@@ -202,7 +272,7 @@ function readPending(
   }
 }
 
-function isExpired(pending: PendingExternalLogin): boolean {
+function isExpired(pending: Pick<PendingExternalLogin, "createdAt">): boolean {
   return Date.now() - pending.createdAt > PENDING_LIFETIME_MS;
 }
 

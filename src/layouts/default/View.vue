@@ -1,6 +1,5 @@
 <template>
-  <v-main
-    id="cont"
+  <div
     :class="[
       'main-layout',
       { 'main-layout--mobile': store.mobileLayout },
@@ -41,6 +40,8 @@
           <multi-channel-add-dialog />
           <add-group-dialog />
           <seasonal-wrap-dialog />
+          <passkey-offer-dialog />
+          <device-sign-in-dialog />
           <item-context-menu />
           <command-center />
           <!-- kept last so they portal after the other dialogs, which share
@@ -58,13 +59,14 @@
       <PlayerSelect />
       <TourOverlay />
     </SidebarProvider>
-  </v-main>
+  </div>
 </template>
 
 <script lang="ts" setup>
 import AddGroupDialog from "@/components/AddGroupDialog.vue";
 import AddManualLink from "@/components/AddManualLink.vue";
 import CommandCenter from "@/components/CommandCenter.vue";
+import DeviceSignInDialog from "@/components/DeviceSignInDialog.vue";
 import DialogDeleteConfirmation from "@/components/DialogDeleteConfirmation.vue";
 import DeleteGenreDialog from "@/components/genre/DeleteGenreDialog.vue";
 import GenreImageDialog from "@/components/genre/GenreImageDialog.vue";
@@ -73,6 +75,7 @@ import MergeGenreDialog from "@/components/genre/MergeGenreDialog.vue";
 import MultiChannelAddDialog from "@/components/MultiChannelAddDialog.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
 import AppSidebar from "@/components/navigation/AppSidebar.vue";
+import PasskeyOfferDialog from "@/components/PasskeyOfferDialog.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
@@ -127,21 +130,20 @@ onMounted(() => {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  /* Reset Vuetify's automatic padding that accounts for drawers */
-  padding-top: var(--device-inset-top) !important;
-  padding-right: var(--device-inset-right) !important;
-  /* Vuetify measures the fixed footer. Its manual safe-area offset is not part
-     of that measurement, so reserve both before sizing the page scroller. */
+  padding-top: var(--device-inset-top);
+  padding-right: var(--device-inset-right);
+  /* Footer.vue measures the fixed footer. Its safe-area offset is not part of
+     that measurement, so reserve both before sizing the page scroller. */
   padding-bottom: calc(
-    var(--v-layout-bottom, 0px) + var(--device-inset-bottom)
-  ) !important;
-  padding-left: var(--device-inset-left) !important;
+    var(--player-bar-measured-height, 0px) + var(--device-inset-bottom)
+  );
+  padding-left: var(--device-inset-left);
 }
 
 .main-layout--mobile,
 .main-layout--frameless {
   /* Mobile chrome intentionally overlays the page; frameless has no chrome. */
-  padding-bottom: 0 !important;
+  padding-bottom: 0;
 }
 
 .content-section {

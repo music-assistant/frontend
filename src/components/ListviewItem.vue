@@ -187,7 +187,7 @@
           <span
             v-if="showDiscNumber && 'disc_number' in item && item.disc_number"
           >
-            <v-icon style="margin-left: 5px" icon="md:album" />
+            <Disc class="ms-[5px] inline-block size-4 align-text-bottom" />
             {{ item.disc_number }}
           </span>
         </div>
@@ -252,17 +252,17 @@
         :show-badge="getBreakpointValue('bp7')"
       />
       <!-- hi res icon -->
-      <v-img
-        v-if="HiResDetails && getBreakpointValue('bp3')"
-        :src="iconHiRes"
-        width="30"
-        alt=""
-        :class="isDark ? 'hiresicondark' : 'hiresicon'"
-      >
-        <v-tooltip activator="parent" location="bottom">
-          {{ HiResDetails }}
-        </v-tooltip>
-      </v-img>
+      <Tooltip v-if="HiResDetails && getBreakpointValue('bp3')">
+        <TooltipTrigger as-child>
+          <img
+            :src="iconHiRes"
+            width="30"
+            alt=""
+            :class="isDark ? 'hiresicondark' : 'hiresicon'"
+          />
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{{ HiResDetails }}</TooltipContent>
+      </Tooltip>
 
       <!-- track duration -->
       <span
@@ -270,7 +270,7 @@
           showDuration &&
           'duration' in item &&
           item.duration &&
-          !$vuetify.display.mobile
+          getBreakpointValue('bp2')
         "
         class="track-duration"
       >
@@ -306,8 +306,7 @@
           canHoldFavorite(item) &&
           showFavorite &&
           canEditLibrary &&
-          item.media_type != MediaType.COLLECTION &&
-          !$vuetify.display.mobile
+          item.media_type != MediaType.COLLECTION
         "
         class="favorite-button-wrapper flex items-center"
       >
@@ -316,12 +315,11 @@
 
       <!-- touch devices: play button on the right, just left of the ⋮ menu, so
            tapping the album art never triggers (possibly remote) playback -->
-      <v-btn
+      <Button
         v-if="showTouchPlay"
-        icon
-        variant="text"
-        size="small"
-        class="listitem-mobile-play"
+        variant="ghost"
+        size="icon-lg"
+        class="listitem-mobile-play rounded-full"
         :aria-label="playButtonLabel"
         :disabled="disablePlayButton"
         @click.stop="onPlayClick"
@@ -331,10 +329,10 @@
             :size="11"
             fill="currentColor"
             :stroke-width="0"
-            class="play-icon-centered"
+            class="play-icon-centered size-[11px]"
           />
         </span>
-      </v-btn>
+      </Button>
       <Button
         v-if="showMenu"
         variant="ghost-icon"
@@ -403,9 +401,13 @@ import { getBreakpointValue } from "@/plugins/breakpoint";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { useMediaQuery } from "@vueuse/core";
-import { Check, ClockFading, EllipsisVertical, Play } from "@lucide/vue";
+import { Check, ClockFading, Disc, EllipsisVertical, Play } from "@lucide/vue";
 import { computed, useId } from "vue";
-import { VTooltip } from "vuetify/components";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import MediaItemThumb from "./MediaItemThumb.vue";
 import ProviderIcon from "./ProviderIcon.vue";
 import { iconHiRes } from "./QualityDetailsBtn.vue";
@@ -710,7 +712,7 @@ const onPlayClick = function (evt: PointerEvent) {
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
 }
 
@@ -723,7 +725,7 @@ const onPlayClick = function (evt: PointerEvent) {
     width: 32px;
     height: 32px;
     border-radius: 999px;
-    background: rgb(var(--v-theme-primary));
+    background: var(--primary);
     color: #fff;
     opacity: 0;
     pointer-events: none;

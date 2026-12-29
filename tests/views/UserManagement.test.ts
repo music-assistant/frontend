@@ -1,21 +1,23 @@
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import { HOMEASSISTANT_SYSTEM_USER } from "@/helpers/users";
-import {
-  ConfigEntryType,
-  Scope,
-  UserRole,
-  type ConfigEntry,
-  type CoreConfig,
-} from "@/plugins/api/interfaces";
+import { Scope, UserRole, type User } from "@/plugins/api/interfaces";
 import UserManagement from "@/views/settings/UserManagement.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
+import {
+  exampleId,
+  homeAssistantMethod,
+  passwordMethod,
+} from "../fixtures/sign_in_methods";
 import { user } from "../fixtures/user";
 
 const { apiMock, hasScopeMock, routeMock, routerMock, storeMock } = vi.hoisted(
   () => ({
-    apiMock: { getAllUsers: vi.fn(), getCoreConfig: vi.fn() },
+    apiMock: {
+      getAllUsers: vi.fn(),
+      getAuthProviders: vi.fn(),
+    },
     hasScopeMock: vi.fn<(scope: Scope) => boolean>(),
     routeMock: { query: {} as Record<string, string> },
     routerMock: { push: vi.fn(), replace: vi.fn() },
@@ -50,22 +52,22 @@ vi.mock("vue-i18n", async (importOriginal) => ({
 
 const passthrough = { template: "<div><slot /></div>" };
 
-// the form is covered where it lives
-const editConfigStub = {
-  name: "EditConfig",
-  props: { configEntries: Array, disabled: Boolean, inlineSave: Boolean },
-  template: "<div data-testid='edit-config' />",
-};
+const accounts = () => [
+  user({
+    user_id: "ha",
+    username: HOMEASSISTANT_SYSTEM_USER,
+    role: UserRole.SERVICE,
+    display_name: "Home Assistant Integration",
+  }),
+  user({ user_id: "marcel", username: "marcel", display_name: "Marcel" }),
+];
 
-async function mountView() {
-  apiMock.getAllUsers.mockResolvedValue([
-    user({
-      user_id: "ha",
-      username: HOMEASSISTANT_SYSTEM_USER,
-      role: UserRole.SERVICE,
-      display_name: "Home Assistant Integration",
-    }),
-    user({ user_id: "marcel", username: "marcel", display_name: "Marcel" }),
+async function mountView(users: User[] = accounts()) {
+  apiMock.getAllUsers.mockResolvedValue(users);
+  apiMock.getAuthProviders.mockResolvedValue([
+    passwordMethod,
+    homeAssistantMethod,
+    exampleId,
   ]);
   const wrapper = mount(UserManagement, {
     global: {
@@ -86,7 +88,6 @@ async function mountView() {
         DropdownMenuItem: passthrough,
         DropdownMenuSeparator: true,
         DropdownMenuTrigger: passthrough,
-        EditConfig: editConfigStub,
       },
     },
   });
@@ -105,7 +106,6 @@ describe("UserManagement", () => {
 
   beforeEach(() => {
     hasScopeMock.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
-    apiMock.getCoreConfig.mockResolvedValue(webserverConfig());
   });
 
   it("shows the System badge only on the Home Assistant account's card", async () => {
@@ -156,74 +156,62 @@ describe("UserManagement", () => {
   });
 });
 
-describe("UserManagement account access", () => {
+describe("UserManagement sign-ins", () => {
+  const email = "person@example.com";
+
   beforeEach(() => {
-    vi.clearAllMocks();
     hasScopeMock.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
   });
 
-  it("lets who may change the server settings choose whether people register themselves", async () => {
-    apiMock.getCoreConfig.mockResolvedValue(
-      webserverConfig({ selfRegistration: true }),
-    );
+  async function badgesOf(overrides: Partial<User>) {
+    const wrapper = await mountView([user(overrides)]);
+    return wrapper
+      .get('[data-slot="card"]')
+      .findAll('[data-slot="badge"]')
+      .map((badge) => badge.text());
+  }
 
-    const wrapper = await mountView();
+  it("shows the email address of a user and finds the user by it", async () => {
+    const wrapper = await mountView([
+      user({ user_id: "1", username: "one", email }),
+      user({ user_id: "2", username: "two" }),
+    ]);
+    expect(wrapper.findAll('[data-slot="card"]')[0].text()).toContain(email);
 
-    expect(apiMock.getCoreConfig).toHaveBeenCalledWith("webserver");
-    const entries = wrapper
-      .getComponent(editConfigStub)
-      .props("configEntries") as ConfigEntry[];
-    expect(entries.map((entry) => entry.key)).toEqual([
-      "auth_allow_self_registration",
+    await wrapper.get("input").setValue("person@");
+
+    expect(wrapper.findAll('[data-slot="card"]')).toHaveLength(1);
+  });
+
+  it("shows a badge for each way a user signs in, a method by its name", async () => {
+    expect(
+      await badgesOf({
+        email,
+        login_methods: ["password", "homeassistant", "oidc--one"],
+      }),
+    ).toEqual(["auth.password", "Home Assistant", "Example ID"]);
+  });
+
+  it("shows a badge for a passkey", async () => {
+    expect(await badgesOf({ email, login_methods: ["passkey"] })).toEqual([
+      "Passkey",
     ]);
   });
 
-  it("shows nothing when the server has no account access settings", async () => {
-    apiMock.getCoreConfig.mockResolvedValue(webserverConfig());
-
-    const wrapper = await mountView();
-
-    expect(wrapper.find('[data-testid="edit-config"]').exists()).toBe(false);
-    expect(wrapper.find('[data-testid="settings-page-form"]').exists()).toBe(
-      false,
+  it("shows no badge for a method the server no longer lists", async () => {
+    expect(await badgesOf({ email, login_methods: ["oidc--gone"] })).toEqual(
+      [],
     );
   });
 
-  it("shows nothing to a role that may not change the server settings", async () => {
-    hasScopeMock.mockImplementation(
-      scopeChecker([...BUILTIN_ROLE_SCOPES.guest, Scope.USERS_READ]),
-    );
+  it("says that a user with only an email address has no active sign-in", async () => {
+    expect(await badgesOf({ email, login_methods: [] })).toEqual([
+      "auth.no_active_sign_in",
+    ]);
+    expect(await badgesOf({ email: null, login_methods: [] })).toEqual([]);
+  });
 
-    const wrapper = await mountView();
-
-    expect(apiMock.getCoreConfig).not.toHaveBeenCalled();
-    expect(wrapper.find('[data-testid="edit-config"]').exists()).toBe(false);
+  it("shows no badges when the server sends no login methods", async () => {
+    expect(await badgesOf({ email })).toEqual([]);
   });
 });
-
-// the settings of the webserver; the self-registration only once the server
-// puts it in a category of its own
-function webserverConfig({ selfRegistration = false } = {}): CoreConfig {
-  const entry = (key: string, category: string): ConfigEntry => ({
-    key,
-    category,
-    type: ConfigEntryType.BOOLEAN,
-    label: key,
-    default_value: true,
-    required: false,
-    options: [],
-    value: true,
-  });
-  const entries = [
-    entry("server_name", "generic"),
-    entry("log_level", "generic"),
-    ...(selfRegistration
-      ? [entry("auth_allow_self_registration", "account_access")]
-      : []),
-  ];
-  return {
-    domain: "webserver",
-    last_error: null,
-    values: Object.fromEntries(entries.map((e) => [e.key, e])),
-  };
-}

@@ -1,7 +1,6 @@
 import {
   canReturnToRemoteApp,
   canReturnToThisPage,
-  HOME_ASSISTANT_PROVIDER_ID,
   openIdentityProvider,
 } from "@/composables/useExternalSignIn";
 import {
@@ -9,7 +8,10 @@ import {
   listenForExternalLogin,
   takeReturnedLink,
 } from "@/helpers/external_login";
-import { getSignInErrorText } from "@/helpers/sign_in_errors";
+import {
+  getRefusedSignInText,
+  getSignInErrorText,
+} from "@/helpers/sign_in_errors";
 import { api, ApiCommandError } from "@/plugins/api";
 import type { AuthProvider } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
@@ -81,13 +83,11 @@ export function useLinkSignIn(onLinked: () => void) {
   }
 
   // A link is only completed with a one-time code, so the sign-in has to be able
-  // to return with one. Over Remote Access only Home Assistant can; Ingress
-  // offers no sign-in that redirects.
+  // to return with one. Ingress offers no sign-in that redirects.
   function canLink(provider: AuthProvider): boolean {
     if (store.isIngressSession) return false;
     return api.isRemoteConnection.value
-      ? provider.provider_id === HOME_ASSISTANT_PROVIDER_ID &&
-          canReturnToRemoteApp(provider)
+      ? canReturnToRemoteApp(provider)
       : canReturnToThisPage();
   }
 
@@ -95,9 +95,7 @@ export function useLinkSignIn(onLinked: () => void) {
     startedProviderId.value = null;
     try {
       if ("error" in result) {
-        throw new Error(
-          getSignInErrorText(result.error, result.errorDescription),
-        );
+        throw new Error(getRefusedSignInText(result));
       }
       const exchange = await api.exchangeAuthCode(
         result.state,

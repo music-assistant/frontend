@@ -7,16 +7,15 @@
   <BottomNavigation v-if="store.mobileLayout" />
 
   <!-- the popouts find the top edge of the desktop bar to hang above by its id -->
-  <v-footer
+  <footer
     :id="store.mobileLayout ? undefined : 'player-bar'"
     ref="playerBar"
-    app
-    color="default"
-    :class="`py-0 px-0 ${
+    class="text-foreground fixed left-0 flex flex-col items-center"
+    :class="
       store.mobileLayout
         ? 'mediacontrols-player-float'
         : 'mediacontrols-player-default'
-    }`"
+    "
     :style="{
       bottom: store.mobileLayout
         ? 'var(--mobile-navigation-height)'
@@ -24,27 +23,22 @@
     }"
   >
     <Player :use-floating-player="store.mobileLayout" />
-  </v-footer>
+  </footer>
 </template>
 
 <script setup lang="ts">
 import BottomNavigation from "@/components/navigation/BottomNavigation.vue";
 import { store } from "@/plugins/store";
 import { useElementSize } from "@vueuse/core";
-import {
-  type ComponentPublicInstance,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  watchEffect,
-} from "vue";
+import { onBeforeUnmount, onMounted, ref, watchEffect } from "vue";
 import Player from "./PlayerOSD/Player.vue";
 
 const OVERLAY_HEIGHT_PROPERTY = "--player-bar-overlay-height";
 const OVERLAY_MARKER_ATTRIBUTE = "data-player-bar-overlay";
 const MARKER_ATTRIBUTE = "data-player-bar";
+const HEIGHT_PROPERTY = "--player-bar-measured-height";
 
-const playerBar = ref<ComponentPublicInstance>();
+const playerBar = ref<HTMLElement>();
 const { height: playerBarHeight } = useElementSize(playerBar, undefined, {
   box: "border-box",
 });
@@ -53,6 +47,18 @@ const { height: playerBarHeight } = useElementSize(playerBar, undefined, {
 onMounted(() => document.documentElement.setAttribute(MARKER_ATTRIBUTE, ""));
 onBeforeUnmount(() =>
   document.documentElement.removeAttribute(MARKER_ATTRIBUTE),
+);
+
+// View.vue ends the page above the desktop bar, which gets higher with a larger
+// browser font size
+watchEffect(() =>
+  document.documentElement.style.setProperty(
+    HEIGHT_PROPERTY,
+    `${playerBarHeight.value}px`,
+  ),
+);
+onBeforeUnmount(() =>
+  document.documentElement.style.removeProperty(HEIGHT_PROPERTY),
 );
 
 // on mobile the player bar floats on top of the player bar popouts, which read
@@ -82,8 +88,7 @@ function clearOverlay() {
 
 <style>
 .mediacontrols-player-float {
-  display: flex;
-  flex-direction: column;
+  z-index: 2001;
   /* the card's inset carries the dock's rim, so the surface shows the same
      sliver down both sides as it does above. The vertical margins are omitted:
      the bar is fixed and anchored by its bottom, so they would not move it. */
@@ -92,8 +97,18 @@ function clearOverlay() {
   width: calc(
     100% - 2 * var(--mobile-player-inset-x) - var(--device-inset-right) -
       var(--device-inset-left)
-  ) !important;
-  border-radius: 16px !important;
+  );
+  border-radius: 16px;
+}
+
+.mediacontrols-player-default {
+  z-index: 1000;
+  width: 100%;
+  padding-right: var(--device-inset-right);
+  padding-left: var(--device-inset-left);
+  /* at a fractional zoom the rows inside leave part of a pixel open, which the
+     page would shine through */
+  background-color: var(--player-bar-background);
 }
 
 .player-scrim {
@@ -116,24 +131,5 @@ function clearOverlay() {
     rgba(0, 0, 0, 0.55) 65%,
     transparent 100%
   );
-}
-
-.v-footer {
-  z-index: 1000 !important;
-}
-
-.v-footer.mediacontrols-player-default {
-  /* the offer to move or join music sits on top of the bar */
-  flex-direction: column;
-  padding-right: var(--device-inset-right) !important;
-  padding-left: var(--device-inset-left) !important;
-}
-
-.v-footer.mediacontrols-player-float {
-  z-index: 2001 !important;
-  /* the footer only positions the player; its own surface would otherwise show
-     as opaque wedges outside the player's rounded corners. The paired class
-     outweighs the equally-!important bg-default the colour prop brings. */
-  background: transparent !important;
 }
 </style>

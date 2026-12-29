@@ -219,12 +219,8 @@ describe("update toast", () => {
 
   it("paints above the player bar it floats over", () => {
     const element = render(reloadPromptSource, "pwa-toast");
-    // It renders outside v-app, which is no stacking context, so the two
-    // compete directly.
-    const playerBar = render(
-      footerSource,
-      "v-footer mediacontrols-player-float",
-    );
+    // The app frame is no stacking context, so the two compete directly.
+    const playerBar = render(footerSource, "mediacontrols-player-float");
 
     expect(Number(getComputedStyle(element).zIndex)).toBeGreaterThan(
       Number(getComputedStyle(playerBar).zIndex),

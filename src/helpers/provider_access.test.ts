@@ -8,7 +8,9 @@ import {
 } from "@/plugins/api/interfaces";
 import { describe, expect, it } from "vitest";
 import { providerConfig } from "../../tests/fixtures/providerConfig";
+import { providerInstance } from "../../tests/fixtures/providerInstance";
 import { providerManifest } from "../../tests/fixtures/providerManifest";
+import { providerMapping } from "../../tests/fixtures/providerMapping";
 import { user } from "../../tests/fixtures/user";
 import {
   accessAllows,
@@ -20,11 +22,13 @@ import {
   hasConfigurableAccess,
   isOwnMusicSource,
   isSelfServiceProvider,
+  mayWriteToSource,
   ownedMusicSourceCount,
   ownerCandidates,
   servesNobody,
   shareCandidates,
   sharedPlaybackOptions,
+  sourcesAllowLibraryRemoval,
   userDisplayName,
 } from "./provider_access";
 
@@ -386,5 +390,99 @@ describe("shared playback", () => {
         `settings.source_access.shared_playback_hints.${option}`,
       );
     }
+  });
+});
+
+describe("mayWriteToSource", () => {
+  const member = user({ user_id: "member" });
+  const ownedBy = (owner: string | null | undefined) =>
+    providerInstance({ owner: owner as string | null });
+
+  it("lets the owner write", () => {
+    expect(mayWriteToSource(ownedBy("member"), member)).toBe(true);
+  });
+
+  it("lets nobody else write, an administrator included", () => {
+    const admin = user({ user_id: "admin", role: UserRole.ADMIN });
+
+    expect(mayWriteToSource(ownedBy("owner"), member)).toBe(false);
+    expect(mayWriteToSource(ownedBy("owner"), admin)).toBe(false);
+    expect(mayWriteToSource(ownedBy("owner"), undefined)).toBe(false);
+  });
+
+  it.each([null, undefined])(
+    "lets everyone write to a source whose owner is %s",
+    (owner) => {
+      expect(mayWriteToSource(ownedBy(owner), member)).toBe(true);
+    },
+  );
+
+  it("does not write to a source the user can not see", () => {
+    expect(mayWriteToSource(undefined, member)).toBe(false);
+  });
+});
+
+describe("sourcesAllowLibraryRemoval", () => {
+  const member = user({ user_id: "member" });
+  const sources = {
+    mine: providerInstance({ instance_id: "mine", owner: "member" }),
+    theirs: providerInstance({ instance_id: "theirs", owner: "owner" }),
+    household: providerInstance({ instance_id: "household" }),
+  };
+  const allows = (
+    mappings: [instance: string, in_library: boolean][],
+    remover = member,
+  ) =>
+    sourcesAllowLibraryRemoval(
+      mappings.map(([provider_instance, in_library]) =>
+        providerMapping({ provider_instance, in_library }),
+      ),
+      remover,
+      sources,
+    );
+
+  it("refuses an item only somebody else's source holds", () => {
+    const admin = user({ user_id: "admin", role: UserRole.ADMIN });
+
+    expect(allows([["theirs", true]])).toBe(false);
+    expect(allows([["theirs", true]], admin)).toBe(false);
+  });
+
+  it.each(["mine", "household"])(
+    "allows an item %s holds as well",
+    (instance) => {
+      expect(allows([[instance, true]])).toBe(true);
+      expect(
+        allows([
+          ["theirs", true],
+          [instance, true],
+        ]),
+      ).toBe(true);
+    },
+  );
+
+  it("does not count a source without the item in its library", () => {
+    expect(
+      allows([
+        ["theirs", true],
+        ["mine", false],
+      ]),
+    ).toBe(false);
+    expect(
+      allows([
+        ["theirs", false],
+        ["mine", false],
+      ]),
+    ).toBe(true);
+  });
+
+  it("does not count a source the user can not see", () => {
+    expect(allows([["hidden", true]])).toBe(true);
+    expect(
+      allows([
+        ["theirs", true],
+        ["hidden", true],
+      ]),
+    ).toBe(false);
   });
 });

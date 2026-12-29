@@ -86,7 +86,6 @@ function mountRow(item: MediaItemType, isAvailable = true) {
       plugins: [TouchEvents],
       mocks: {
         $t: (key: string) => key,
-        $vuetify: { display: { mobile: false } },
       },
     },
   });
@@ -299,16 +298,13 @@ describe("ListviewItem for a track that is not in the library", () => {
   });
 
   it("is muted like a release and keeps its play button", () => {
-    // a track row shows its artists and album in vuetify's item group
     const wrapper = mount(ListviewItem, {
       props: { item: topTrack, isSelected: false, isAvailable: false },
       global: {
         mocks: {
           $t: (key: string) => key,
-          $vuetify: { display: { mobile: false } },
         },
         plugins: [TouchEvents],
-        stubs: { VItemGroup: true, VItem: true },
       },
     });
     const row = wrapper.get('[data-slot="item"]');

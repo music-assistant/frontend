@@ -1,22 +1,6 @@
-import {
-  AudioLines,
-  AudioWaveform,
-  BookAudio,
-  CircleHelp,
-  Disc3,
-  Folder,
-  Library,
-  ListMusic,
-  Music,
-  Music2,
-  Podcast,
-  Radio,
-  Route,
-  UserRound,
-} from "@lucide/vue";
+import { BookAudio, Music, Podcast } from "@lucide/vue";
 import type { Component } from "vue";
 
-import GenreIcon from "@/components/icons/GenreIcon.vue";
 import { api } from "@/plugins/api";
 import type { Genre } from "@/plugins/api/interfaces";
 import { MediaType } from "@/plugins/api/interfaces";
@@ -85,25 +69,6 @@ export function rankedAliases(genres: Genre[], search: string): string[] {
       a.localeCompare(b),
   );
 }
-
-// Icon mapping for different media types in genre overview
-export const genreMediaTypeIconMap: Record<MediaType, Component> = {
-  [MediaType.TRACK]: Music2,
-  [MediaType.ALBUM]: Disc3,
-  [MediaType.ARTIST]: UserRound,
-  [MediaType.PLAYLIST]: ListMusic,
-  [MediaType.RADIO]: Radio,
-  [MediaType.AUDIO_SOURCE]: AudioLines,
-  [MediaType.SOUND_EFFECT]: AudioWaveform,
-  [MediaType.AUDIOBOOK]: BookAudio,
-  [MediaType.PODCAST]: Podcast,
-  [MediaType.GENRE]: GenreIcon,
-  [MediaType.GENRE_ALIAS]: Route,
-  [MediaType.PODCAST_EPISODE]: Podcast,
-  [MediaType.FOLDER]: Folder,
-  [MediaType.COLLECTION]: Library,
-  [MediaType.UNKNOWN]: CircleHelp,
-};
 
 // Icon marking which taxonomy a genre belongs to (null/undefined = music/general).
 // Shown on each genre in the library list so same-named genres across taxonomies

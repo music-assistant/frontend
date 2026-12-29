@@ -19,7 +19,7 @@
           </p>
           <div
             v-if="sessionTokens.length === 0"
-            class="flex flex-col items-center justify-center py-12 border-2 border-dashed rounded-lg"
+            class="flex flex-col items-center justify-center py-12 border-2 border-dashed border-current rounded-lg"
           >
             <div
               class="size-16 rounded-full bg-blue-900/20 flex items-center justify-center mb-3"
@@ -195,7 +195,7 @@
 
           <div
             v-if="longLivedTokens.length === 0"
-            class="flex flex-col items-center justify-center py-12 border-2 border-dashed rounded-lg"
+            class="flex flex-col items-center justify-center py-12 border-2 border-dashed border-current rounded-lg"
           >
             <div
               class="size-16 rounded-full bg-purple-900/20 flex items-center justify-center mb-3"

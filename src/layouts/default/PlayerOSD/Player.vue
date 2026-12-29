@@ -224,7 +224,7 @@ watch(
   border-radius: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   overflow: hidden;
-  background-color: rgb(var(--v-theme-overlay));
+  background-color: var(--player-bar-background);
 }
 
 .mediacontrols {
@@ -234,7 +234,7 @@ watch(
   width: 100%;
   min-height: var(--player-bar-height);
   padding: 8px 15px;
-  background-color: rgb(var(--v-theme-overlay));
+  background-color: var(--player-bar-background);
   .mediacontrols-bottom-center {
     flex: 0 1 40%;
     min-width: 0;

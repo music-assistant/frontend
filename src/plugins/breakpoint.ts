@@ -1,4 +1,4 @@
-import { App, reactive, toRefs, watch, Directive } from "vue";
+import { App, computed, reactive, toRefs, watch, Directive } from "vue";
 import {
   DEVICE_TYPE,
   IS_MOBILE_UA,
@@ -77,6 +77,26 @@ export const isPhoneSizedScreen = () =>
   state.width < PHONE_LAYOUT_WIDTH ||
   (state.height < PHONE_LANDSCAPE_HEIGHT &&
     state.width < PHONE_LANDSCAPE_WIDTH);
+
+export type ScreenSize = "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
+
+/** Width each size starts at, widest first. Anything narrower is `xs`. */
+const SCREEN_SIZE_STARTS: [ScreenSize, number][] = [
+  ["xxl", 2560],
+  ["xl", 1280],
+  ["lg", 800],
+  ["md", 540],
+  ["sm", 340],
+];
+
+/** Height of the screen in pixels. Reactive. */
+export const screenHeight = computed(() => state.height);
+
+/** Size of the screen by its width, for values that step up with it. Reactive. */
+export const screenSize = computed<ScreenSize>(
+  () =>
+    SCREEN_SIZE_STARTS.find(([, start]) => state.width >= start)?.[0] ?? "xs",
+);
 
 type Condition = "lt" | "gt";
 type Key =

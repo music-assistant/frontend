@@ -19,7 +19,7 @@
     >
       <span
         v-for="(segment, index) in segments"
-        :key="segmentKey(segment)"
+        :key="index"
         :class="['h-full', segmentClass(segment, index)]"
         :style="{ flex: `${segment.value} 1 0` }"
       ></span>
@@ -30,7 +30,7 @@
     >
       <li
         v-for="(segment, index) in segments"
-        :key="segmentKey(segment)"
+        :key="index"
         class="flex min-w-0 items-center gap-2 text-[13px]"
       >
         <span
@@ -54,7 +54,6 @@
 import StatisticsCard from "@/components/statistics/StatisticsCard.vue";
 import StatisticsLibraryInfo from "@/components/statistics/StatisticsLibraryInfo.vue";
 import {
-  segmentKey,
   segmentName,
   shareList,
   shareSegments,

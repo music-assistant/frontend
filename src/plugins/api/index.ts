@@ -45,6 +45,12 @@ import {
   type Genre,
   type MassEvent,
   type MediaItemType,
+  type PasskeyInfo,
+  type PasskeyRegistration,
+  type PasskeyRegistrationResponse,
+  type PasskeySignIn,
+  type PasskeySignInResponse,
+  type PasskeySignInResult,
   type Player,
   type PlayerOptionValueType,
   type PlayerQueue,
@@ -56,6 +62,7 @@ import {
   type Radio,
   type ServerInfoMessage,
   type SetupFlowStep,
+  type SignInOptions,
   type SuccessResultMessage,
   type TaskSchedule,
   type TroubleshootArea,
@@ -74,6 +81,8 @@ import {
   AuthExchangeResult,
   AuthorizationChallenge,
   AuthorizationStart,
+  DeviceSignInRequest,
+  type AuthPolicy,
   AuthProvider,
   CatalogRecommendation,
   ConfigActionResult,
@@ -131,7 +140,7 @@ const DEBUG = process.env.NODE_ENV === "development";
 // The oldest server API schema this frontend works with. Only the public web app
 // (app.music-assistant.io) can meet an older server, the bundled frontend always
 // matches its own. Raise it when a change would break the previous stable server.
-export const MIN_SERVER_SCHEMA_VERSION = 134;
+export const MIN_SERVER_SCHEMA_VERSION = 145;
 
 // Server error codes of a missing or rejected sign-in; the login UI reports these itself
 const AUTHENTICATION_REQUIRED_ERROR_CODE = 20;
@@ -4146,16 +4155,89 @@ export class MusicAssistantApi {
     return this.accountApi.revokeToken(tokenId);
   }
 
-  public getUserIdentities(): Promise<UserIdentity[]> {
-    return this.accountApi.getUserIdentities();
+  public getUserIdentities(userId?: string): Promise<UserIdentity[]> {
+    return this.accountApi.getUserIdentities(userId);
   }
 
-  public unlinkIdentity(identityId: string): Promise<void> {
-    return this.accountApi.unlinkIdentity(identityId);
+  public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
+    return this.accountApi.unlinkIdentity(identityId, userId);
+  }
+
+  public getPasskeys(userId?: string): Promise<PasskeyInfo[]> {
+    return this.accountApi.getPasskeys(userId);
+  }
+
+  public startPasskeyRegistration(): Promise<PasskeyRegistration> {
+    return this.accountApi.startPasskeyRegistration();
+  }
+
+  public finishPasskeyRegistration(
+    challengeId: string,
+    credential: PasskeyRegistrationResponse,
+    name: string,
+  ): Promise<PasskeyInfo> {
+    return this.accountApi.finishPasskeyRegistration(
+      challengeId,
+      credential,
+      name,
+    );
+  }
+
+  public getPasskeyAddresses(): Promise<string[]> {
+    return this.accountApi.getPasskeyAddresses();
+  }
+
+  public startPasskeySignIn(): Promise<PasskeySignIn> {
+    return this.accountApi.startPasskeySignIn();
+  }
+
+  public finishPasskeySignIn(
+    challengeId: string,
+    credential: PasskeySignInResponse,
+  ): Promise<PasskeySignInResult> {
+    return this.accountApi.finishPasskeySignIn(challengeId, credential);
+  }
+
+  public renamePasskey(credentialId: string, name: string): Promise<void> {
+    return this.accountApi.renamePasskey(credentialId, name);
+  }
+
+  public deletePasskey(credentialId: string, userId?: string): Promise<void> {
+    return this.accountApi.deletePasskey(credentialId, userId);
+  }
+
+  public getDeviceSignIn(userCode: string): Promise<DeviceSignInRequest> {
+    return this.accountApi.getDeviceSignIn(userCode);
+  }
+
+  public approveDeviceSignIn(userCode: string): Promise<void> {
+    return this.accountApi.approveDeviceSignIn(userCode);
+  }
+
+  public denyDeviceSignIn(userCode: string): Promise<void> {
+    return this.accountApi.denyDeviceSignIn(userCode);
   }
 
   public async getAuthProviders(): Promise<AuthProvider[]> {
     return this.accountApi.getAuthProviders();
+  }
+
+  public getSignInOptions(options?: CommandOptions): Promise<SignInOptions> {
+    return this.accountApi.getSignInOptions(options);
+  }
+
+  public getAuthPolicy(options?: CommandOptions): Promise<AuthPolicy> {
+    return this.accountApi.getAuthPolicy(options);
+  }
+
+  public updateAuthPolicy(
+    passwordLoginEnabled: boolean,
+    autoLaunchProviderId: string | null,
+  ): Promise<AuthPolicy> {
+    return this.accountApi.updateAuthPolicy(
+      passwordLoginEnabled,
+      autoLaunchProviderId,
+    );
   }
 
   public async startAuthorization(
@@ -4203,9 +4285,10 @@ export class MusicAssistantApi {
 
   public async createUser(
     username: string,
-    password: string,
+    password: string | undefined,
     role: string,
     displayName?: string,
+    email?: string,
     playerFilter?: string[],
     options?: CommandOptions,
   ): Promise<User> {
@@ -4214,6 +4297,7 @@ export class MusicAssistantApi {
       password,
       role,
       displayName,
+      email,
       playerFilter,
       options,
     );
@@ -4224,6 +4308,7 @@ export class MusicAssistantApi {
     updates: {
       username?: string;
       displayName?: string;
+      email?: string;
       avatarUrl?: string;
       role?: string;
       password?: string;

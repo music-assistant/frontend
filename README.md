@@ -39,6 +39,15 @@ Open the url in the browser and a popup will ask the location of the MA server.
 You can either connect to a locally launched dev server or an existing running server on port 8095.
 A server that has not been set up yet has no account to sign in with: create the first admin account through the server's own address (for example `http://localhost:8095`), then sign in from the dev frontend.
 
+To skip entering the server address, for example when running several worktrees on their own ports, set `VITE_MA_SERVER_URL`:
+
+```sh
+VITE_MA_SERVER_URL=http://localhost:8095 pnpm dev --port 3001
+```
+
+A browser without a saved server for that port then goes straight to the login form. A saved server always wins, and the server selection shows when the address can't be reached. Production builds ignore the variable.
+Never put passwords or tokens in a `VITE_*` variable, as Vite exposes them to the browser.
+
 ### Type-Check, Compile and Minify for Production
 
 ```sh
@@ -68,7 +77,7 @@ This project is migrating from **Vuetify** to **[shadcn-vue](https://www.shadcn-
 - **Use shadcn-vue**: All new UI should use [shadcn-vue](https://www.shadcn-vue.com/) components located in `src/components/ui/`. Do not introduce new Vuetify components.
 - **Extend, don't override**: If a shadcn-vue component needs customization, extend it via props or slots rather than overriding styles globally.
 - **Avoid inline styles**: Use Tailwind utility classes for styling. Avoid `style=""` attributes except for dynamic values that cannot be expressed as classes.
-- **Tailwind first**: Style with Tailwind utility classes rather than a scoped `<style>` block. Arbitrary values (`text-[44px]`) and variants (`max-md:`, `[&>.v-divider]:hidden`) cover most cases; keep scoped CSS for what Tailwind cannot express, such as keyframes or `:deep()` rules reaching into a child component.
+- **Tailwind first**: Style with Tailwind utility classes rather than a scoped `<style>` block. Arbitrary values (`text-[44px]`) and variants (`max-md:`, `[&>svg]:size-4`) cover most cases; keep scoped CSS for what Tailwind cannot express, such as keyframes or `:deep()` rules reaching into a child component.
 - **Override utilities with utilities**: Every Tailwind utility is `!important` (`src/styles/style.css`), so scoped CSS cannot override one. Pass a competing utility instead; `cn()` (`src/lib/utils.ts`) drops the one it replaces.
 
 ### TypeScript

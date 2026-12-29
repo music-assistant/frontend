@@ -52,3 +52,14 @@ export function clearGuestSessionStorage(): void {
   sessionStorage.removeItem(PENDING_JOIN_TYPE_STORAGE_KEY);
   sessionStorage.removeItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY);
 }
+
+/** Remember a join code until it is exchanged, so it survives a reload. */
+export const setPendingGuestAuth = (code: string, type: "local" | "remote") => {
+  sessionStorage.setItem(PENDING_JOIN_CODE_STORAGE_KEY, code);
+  sessionStorage.setItem(PENDING_JOIN_TYPE_STORAGE_KEY, type);
+};
+
+export const clearPendingGuestAuth = () => {
+  sessionStorage.removeItem(PENDING_JOIN_CODE_STORAGE_KEY);
+  sessionStorage.removeItem(PENDING_JOIN_TYPE_STORAGE_KEY);
+};

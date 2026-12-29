@@ -101,14 +101,6 @@
               @update:value="onValueUpdate(entry, $event)"
               @toggle-password="showPasswordValues = !showPasswordValues"
             />
-            <AdvancedSettingsToggle
-              v-if="showAdvancedToggle"
-              :show-advanced-settings="showAdvancedSettings"
-              test-id="setup-flow-advanced-settings"
-              class="mb-6"
-              data-keep-focus
-              @update:show-advanced-settings="onToggleAdvanced"
-            />
             <!-- enables implicit (Enter) submission on multi-field forms -->
             <button
               type="submit"
@@ -331,11 +323,31 @@
       <DialogFooter v-if="step" class="border-t px-4 py-3 sm:items-center">
         <!-- the footer stacks in reverse on a phone; order-last keeps this above the buttons -->
         <div
-          v-if="countdownText"
-          class="text-muted-foreground mr-auto flex items-center gap-1.5 text-xs max-sm:order-last"
+          v-if="hasTuckedAway || countdownText"
+          class="mr-auto flex items-center gap-3 max-sm:order-last"
         >
-          <Clock :size="14" />
-          <span>{{ countdownText }}</span>
+          <!-- a press leaves the focus in the field: leaving it can show its error, which
+               moves the button from under the pointer -->
+          <Button
+            v-if="hasTuckedAway"
+            type="button"
+            variant="link"
+            size="sm"
+            class="text-muted-foreground hover:text-foreground px-1 font-normal"
+            :disabled="busy"
+            data-testid="setup-flow-advanced"
+            @mousedown.prevent
+            @click="showAdvanced"
+          >
+            {{ $t("settings.advanced") }}
+          </Button>
+          <div
+            v-if="countdownText"
+            class="text-muted-foreground flex items-center gap-1.5 text-xs"
+          >
+            <Clock :size="14" />
+            <span>{{ countdownText }}</span>
+          </div>
         </div>
 
         <template v-if="step.type === FlowStepType.FORM">
@@ -425,7 +437,6 @@ import { copyToClipboard, isEmbeddedImage } from "@/helpers/utils";
 import { getAddableDependents } from "@/helpers/provider_add";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
 import { getMicrophoneBlock } from "@/helpers/sendspin-sync/microphone";
-import { isInVuetifyOverlay } from "@/helpers/vuetify_overlay";
 import {
   allRequiredValuesPresent,
   isEntryDisabled,
@@ -473,7 +484,6 @@ import {
 } from "vue";
 import { START_LOCATION, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import AdvancedSettingsToggle from "@/views/settings/AdvancedSettingsToggle.vue";
 import ConfigEntryRow from "@/views/settings/ConfigEntryRow.vue";
 
 const router = useRouter();
@@ -492,14 +502,8 @@ const now = ref(serverNow());
 const bodyRef = ref<HTMLElement | null>(null);
 const formRef = ref<HTMLFormElement | null>(null);
 
-const {
-  showAdvancedSettings,
-  showAdvancedToggle,
-  onToggleAdvanced,
-  resetShowAdvancedSettings,
-  keepNeededShown,
-  isTuckedAway,
-} = useStepAdvancedEntries(formEntries, () => step.value?.errors);
+const { hasTuckedAway, isTuckedAway, revealAdvanced, tuckAdvancedAway } =
+  useStepAdvancedEntries(formEntries, () => step.value?.errors);
 
 // monotonically increasing launch token; guards async step application
 let launchSeq = 0;
@@ -519,6 +523,10 @@ let expiryReconciledFor: string | null = null;
 // step_id of the abort step this dialog synthesizes when the flow is gone after a
 // reconnect; the double underscores keep it out of reach of server-sent slugs
 const SESSION_ENDED_STEP_ID = "__session_ended__";
+
+// what takes the focus in any kind of field
+const FOCUSABLE_FIELD =
+  "input:not([type=hidden], :disabled), textarea:not(:disabled), button:not(:disabled), [tabindex='0']";
 
 const DOCUMENTED_STEP_TYPES = [
   FlowStepType.FORM,
@@ -993,7 +1001,25 @@ function buildForm(formStep: SetupFlowStep, preserveValues: boolean) {
     }
     return copy;
   });
-  keepNeededShown(preserveValues);
+  tuckAdvancedAway(preserveValues);
+}
+
+// bring what it reveals into view, as that can be anywhere in a step that scrolls. The
+// button goes away, so when it had the focus that moves on to the first revealed field
+async function showAdvanced(event: MouseEvent) {
+  const form = formRef.value;
+  if (!form) return;
+  const hadFocus = document.activeElement === event.currentTarget;
+  const shown = new Set(form.children);
+  revealAdvanced();
+  await nextTick();
+  const revealed = [...form.children].filter((row) => !shown.has(row));
+  revealed[0]?.scrollIntoView({ block: "nearest" });
+  if (!hadFocus) return;
+  revealed
+    .map((row) => row.querySelector<HTMLElement>(FOCUSABLE_FIELD))
+    .find((field) => field)
+    ?.focus();
 }
 
 function onValueUpdate(entry: ConfigEntry, value: ConfigValueType) {
@@ -1131,15 +1157,7 @@ function onOpenChange(value: boolean) {
 // block accidental dismissal (escape / click-outside) while a submit is in flight;
 // the explicit close button stays active, matching the previous behaviour
 function onGuardedClose(event: Event) {
-  if (isBusyStep.value) {
-    event.preventDefault();
-    return;
-  }
-  // Vuetify menus/overlays (e.g. a select dropdown or date picker inside a form
-  // step) teleport OUTSIDE the dialog DOM, so Reka would treat interacting with
-  // them as an outside click and dismiss the whole dialog. Keep it open when the
-  // interaction lands inside a Vuetify overlay.
-  if (isInVuetifyOverlay(event)) event.preventDefault();
+  if (isBusyStep.value) event.preventDefault();
 }
 
 function close(sendAbort = true) {
@@ -1159,7 +1177,6 @@ function close(sendAbort = true) {
   dependents.value = [];
   busy.value = false;
   showPasswordValues.value = false;
-  resetShowAdvancedSettings();
 }
 
 function cleanupFlow() {

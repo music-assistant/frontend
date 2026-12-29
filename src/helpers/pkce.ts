@@ -1,15 +1,8 @@
 /**
  * PKCE (RFC 7636) helpers for sign-ins that the app completes itself.
- *
- * Needs a secure context: crypto.subtle is missing on plain http origins.
  */
 
-/**
- * Return whether this page can create a code challenge.
- */
-export function canCreateCodeChallenge(): boolean {
-  return !!globalThis.crypto?.subtle;
-}
+import { sha256 } from "@noble/hashes/sha2.js";
 
 /**
  * Return a new random code verifier of 43 characters.
@@ -23,12 +16,9 @@ export function createCodeVerifier(): string {
  *
  * :param verifier: The code verifier.
  */
-export async function createCodeChallenge(verifier: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(verifier),
-  );
-  return toBase64Url(new Uint8Array(digest));
+export function createCodeChallenge(verifier: string): string {
+  // not crypto.subtle, which is missing on a plain http page
+  return toBase64Url(sha256(new TextEncoder().encode(verifier)));
 }
 
 function toBase64Url(bytes: Uint8Array): string {

@@ -46,7 +46,7 @@
           </TooltipProvider>
           <span
             v-if="trackPosition"
-            class="inline-flex items-center text-[13px] text-[rgba(var(--v-theme-on-surface),0.6)]"
+            class="inline-flex items-center text-[13px] text-foreground/60"
           >
             <span
               class="inline-flex size-[16.25px] shrink-0 items-center justify-center"

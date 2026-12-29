@@ -43,7 +43,7 @@ const ariaLabel = computed(() => {
   flex: none;
   font-size: 13px;
   font-weight: 500;
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
   text-decoration: none;
   white-space: nowrap;
 }

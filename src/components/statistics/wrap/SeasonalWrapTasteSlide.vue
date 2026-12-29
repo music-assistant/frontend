@@ -29,7 +29,7 @@
       >
         <span
           v-for="(segment, index) in segments"
-          :key="segmentKey(segment)"
+          :key="index"
           :class="segmentClass(segment, index)"
           :style="{ flex: `${segment.value} 1 0` }"
         ></span>
@@ -40,7 +40,7 @@
       >
         <li
           v-for="(segment, index) in segments"
-          :key="segmentKey(segment)"
+          :key="index"
           class="flex min-w-0 items-center gap-2"
         >
           <span
@@ -106,7 +106,6 @@ import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import { useSeasonalWrap } from "@/composables/useSeasonalWrap";
 import { formatCount } from "@/helpers/statistics_format";
 import {
-  segmentKey,
   segmentName,
   shareList,
   shareSegments,
