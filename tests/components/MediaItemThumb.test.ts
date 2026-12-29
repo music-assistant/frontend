@@ -94,7 +94,10 @@ describe("MediaItemThumb", () => {
     expect(image.classes()).toContain("opacity-0");
     await image.trigger("load");
     expect(image.classes()).not.toContain("opacity-0");
-    expect(wrapper.find(".media-image__placeholder").exists()).toBe(false);
+    // placeholder stays in DOM to fade out, not removed instantly
+    expect(wrapper.get(".media-image__placeholder").classes()).toContain(
+      "opacity-0",
+    );
     expect(wrapper.findComponent(Disc3).exists()).toBe(false);
   });
 
