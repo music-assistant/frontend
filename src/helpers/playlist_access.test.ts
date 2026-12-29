@@ -386,6 +386,39 @@ describe("canEditPlaylistItems", () => {
       ).toBe(false);
     });
 
+    it("passes over a source that only got a copy of the link", () => {
+      const playlistHeldBy = (holder: string) =>
+        spotifyPlaylist({
+          provider_mappings: ["spotify--1", "spotify--2"].map((instance) =>
+            providerMapping({
+              provider_instance: instance,
+              in_library: instance === holder,
+            }),
+          ),
+        });
+      const visible = sourcesOf(
+        { instance_id: "spotify--1", owner: "member" },
+        { instance_id: "spotify--2", owner: "owner" },
+      );
+
+      expect(
+        canEditPlaylistItems(
+          playlistHeldBy("spotify--1"),
+          member,
+          false,
+          visible,
+        ),
+      ).toBe(true);
+      expect(
+        canEditPlaylistItems(
+          playlistHeldBy("spotify--2"),
+          member,
+          false,
+          visible,
+        ),
+      ).toBe(false);
+    });
+
     it("leaves a Music Assistant playlist to its own record", () => {
       expect(canEditPlaylistItems(maPlaylist(), member, false, {})).toBe(true);
       expect(

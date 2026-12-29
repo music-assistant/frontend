@@ -148,12 +148,16 @@ export const canAddToPlaylist = (item: MediaItemTypeOrItemMapping) =>
   PLAYLIST_ITEM_TYPES.includes(item.media_type);
 
 // the server writes through a mapping on a source the user may write to, so
-// one such mapping is enough
+// one such mapping is enough; it only looks at the sources that have the
+// playlist in their library when there are any
 const mayWriteToPlaylistSource = (
   playlist: Playlist,
   user: User | undefined,
   sources: Record<string, ProviderInstance>,
-) =>
-  playlist.provider_mappings.some(
+) => {
+  const held = playlist.provider_mappings.filter((m) => m.in_library);
+  const mappings = held.length ? held : playlist.provider_mappings;
+  return mappings.some(
     (m) => m.available && mayWriteToSource(sources[m.provider_instance], user),
   );
+};
