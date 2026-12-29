@@ -83,7 +83,6 @@
         "documentation": "Документација",
         "enable": "Омогући",
         "enable_player": "Омогућите овај плејер",
-        "invalid_input": "Унос је неважећи",
         "metadataproviders": "Провајдери метаподатака",
         "player_disabled": "Овај плејер је онемогућен",
         "player_name": "Прилагођено име плејера",
@@ -206,9 +205,7 @@
                 "transpose": "Транспоновање"
             },
             "channels": {
-                "ALL": "Сви",
-                "FL": "Леви",
-                "FR": "Десни"
+                "ALL": "Сви"
             },
             "channels_compact": {
                 "FL": "L",
@@ -1174,8 +1171,6 @@
             "waiting_for_final_results_countdown": "Чека се проглашење победника · {0}",
             "next_round_countdown": "Следећа рунда ·{0}",
             "finish_quiz_countdown": "Заврши квиз · {0}",
-            "play_revealed_songs": "Пусти откривене песме",
-            "play_revealed_songs_help": "Музика се пушта тек након што се открије тачан одговор.",
             "include_similar_music": "Укључите сличну музику",
             "include_similar_music_help": "Додајте препоручене песме мимо изабраних извора ради веће разноврсности.",
             "playback": "Репродукција",

@@ -90,7 +90,6 @@
         "documentation": "Dokumentáció",
         "enable": "Engedélyezés",
         "enable_player": "Lejátszó engedélyezése",
-        "invalid_input": "A megadott adat érvénytelen",
         "metadataproviders": "Metaadatforrások",
         "player_disabled": "Ez a lejátszó letiltva",
         "player_name": "Egyéni lejátszónév",
@@ -227,9 +226,7 @@
                 "high_low_pass": "Felül-\/aluláteresztő"
             },
             "channels": {
-                "ALL": "Összes",
-                "FL": "Bal",
-                "FR": "Jobb"
+                "ALL": "Összes"
             },
             "channels_compact": {
                 "FL": "B",
@@ -2196,8 +2193,6 @@
             "waiting_for_final_results_countdown": "Várakozás a végeredményre · {0}",
             "next_round_countdown": "Következő forduló · {0}",
             "finish_quiz_countdown": "Kvíz befejezése · {0}",
-            "play_revealed_songs": "Felfedett dalok lejátszása",
-            "play_revealed_songs_help": "A zene csak a válasz felfedése után szólal meg.",
             "include_similar_music": "Hasonló zenék belevétele",
             "include_similar_music_help": "A nagyobb változatosság érdekében a kiválasztott forrásokon túl ajánlott számokat is hozzáad.",
             "playback": "Lejátszás",
@@ -3735,7 +3730,6 @@
     "statistics_artist_time": "Legtöbbet hallgatott előadók hallgatási idő szerint",
     "statistics_artist_time_subtitle": "A teljesen lejátszott számok percei",
     "statistics_minutes": "{count} perc | {count} perc",
-    "statistics_listening_time_empty": "Ebben az időszakban nem található teljesen lejátszott, ismert hosszúságú könyvtárbeli szám.",
     "statistics_heatmap": "Az Ön hete óránként",
     "statistics_heatmap_subtitle": "Lejátszások a hét napja és az óra szerint",
     "statistics_heatmap_less": "Kevesebb",
@@ -3866,7 +3860,6 @@
     "statistics_library_based_albums": "Tartalmazza a médiatár albuminformációval rendelkező számaihoz kapcsolt lejátszásokat. Előfordulhat, hogy más lejátszások hiányoznak.",
     "statistics_library_based_genres": "Tartalmazza a médiatár műfaji információval rendelkező számaihoz kapcsolt lejátszásokat. Előfordulhat, hogy más lejátszások hiányoznak.",
     "statistics_library_based_decades": "Tartalmazza a médiatár olyan számaihoz kapcsolt lejátszásokat, amelyeknél ismert az album megjelenési éve. Előfordulhat, hogy más lejátszások hiányoznak.",
-    "statistics_library_based_listening_time": "A médiatár ismert hosszúságú számaihoz kapcsolt, befejezett lejátszásokból számítva. Előfordulhat, hogy más lejátszások hiányoznak.",
     "edit_rows_subtitle_podcast_episode": "Minden podcastepizód oldalra vonatkozik",
     "share": {
         "title": "Megosztott zene",

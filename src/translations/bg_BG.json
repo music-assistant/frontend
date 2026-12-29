@@ -79,7 +79,6 @@
         "documentation": "Документация",
         "enable": "Активиране",
         "enable_player": "Активиране на този плейър",
-        "invalid_input": "Входът е невалиден",
         "metadataproviders": "Доставчици на метаданни",
         "player_disabled": "Този плейър е дезактивиран",
         "player_not_available": "Този плейър (все още) не е наличен",
@@ -173,9 +172,7 @@
                 "balance": "Баланс"
             },
             "channels": {
-                "ALL": "Всички",
-                "FL": "Ляв",
-                "FR": "Десен"
+                "ALL": "Всички"
             },
             "channels_compact": {
                 "FL": "Л",

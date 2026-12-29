@@ -90,7 +90,6 @@
         "documentation": "Documentación",
         "enable": "Habilitar",
         "enable_player": "Habilitar este reproductor",
-        "invalid_input": "Esta entrada es inválida",
         "metadataproviders": "Fuentes de metadatos",
         "player_disabled": "Este reproductor está deshabilitado",
         "player_name": "Nombre del reproductor personalizado",
@@ -170,7 +169,8 @@
             "disabled_message": "El DSP está desactivado, por lo que estos filtros no se aplican. Activa «Habilitar DSP» más arriba para utilizarlos.",
             "filter": {
                 "add": "Añadir filtro",
-                "type": "Tipo de filtro"
+                "type": "Tipo de filtro",
+                "already_added": "{0} (ya añadido)"
             },
             "move_up": "Mover arriba",
             "move_down": "Mover abajo",
@@ -199,7 +199,8 @@
                 "channel": "Esta banda se aplicará a",
                 "per_channel_preamp": "Ganancia de preamplificación adicional para {channel}",
                 "disable_multichannel_controls": "Desactivar los controles multicanal",
-                "help": "Ajuste preciso del tono: cada banda apunta a una frecuencia y puede atenuarla o realzarla. Los cortes son más seguros que los realces, ya que estos últimos pueden provocar saturación."
+                "help": "Ajuste preciso del tono: cada banda apunta a una frecuencia y puede atenuarla o realzarla. Los cortes son más seguros que los realces, ya que estos últimos pueden provocar saturación.",
+                "import_apo_empty": "Este archivo no contiene bandas de ecualización ni preamplificación para importar."
             },
             "tone_control": {
                 "bass_level": "Nivel de graves",
@@ -224,16 +225,23 @@
                 "convolution": "Convolution",
                 "safety_limiter": "Limitador de seguridad",
                 "compressor": "Compresor",
-                "high_low_pass": "Pasa altos\/bajos"
+                "high_low_pass": "Pasa altos\/bajos",
+                "loudness": "Sonoridad",
+                "speaker_distance": "Distancia de los altavoces"
             },
             "channels": {
                 "ALL": "Todo",
-                "FL": "Izquierda",
-                "FR": "Derecha"
+                "unknown": "Altavoz desconocido"
             },
             "channels_compact": {
                 "FL": "L",
-                "FR": "R"
+                "FR": "R",
+                "FC": "C",
+                "LFE": "LFE",
+                "SL": "EI",
+                "SR": "ED",
+                "BL": "TI",
+                "BR": "TD"
             },
             "presets": {
                 "load": "Cargar preajuste de DSP",
@@ -297,7 +305,10 @@
                 "mono": "Mono",
                 "stereo": "Estéreo",
                 "channel_count": "{0} canales",
-                "too_large_remote": "Este archivo es demasiado grande para subirlo mediante el acceso remoto."
+                "too_large_remote": "Este archivo es demasiado grande para subirlo mediante el acceso remoto.",
+                "stereo_stream": "Respuesta al impulso para señales estéreo",
+                "stereo_stream_help": "Se utiliza cuando el reproductor reproduce en estéreo, por ejemplo, después de volver a configurar el modo de canales de salida en estéreo.",
+                "speaker_responses": "Respuesta al impulso por altavoz"
             },
             "safety_limiter": {
                 "help": "Captura los picos que, de otro modo, podrían producir saturación y dañar los altavoces. Colócalo al final de la cadena.",
@@ -338,10 +349,28 @@
                     "12": "Suave",
                     "24": "Medio",
                     "48": "Pronunciado"
-                }
+                },
+                "channel": "Este filtro se aplicará a",
+                "channel_lfe_help": "En una señal 5.1 o 7.1, «Todos» deja sin filtrar el canal del subwoofer. Para filtrar ese canal, selecciona «Subwoofer»."
             },
             "enable": "Activar DSP",
-            "reset_confirm": "Esto eliminará todos los filtros y desactivará el DSP para este reproductor."
+            "reset_confirm": "Esto sustituye tus filtros por los predeterminados y desactiva el DSP.",
+            "applying": "Aplicando",
+            "loudness": {
+                "reference_volume": "Sonido completo a este volumen y por encima",
+                "automatic": "Ajustar automáticamente",
+                "use_current": "Usar el volumen actual",
+                "now": "La sonoridad añade ahora {bass} dB de graves.",
+                "now_none": "La sonoridad no añade refuerzo de graves en este momento.",
+                "no_volume": "Este altavoz no informa de su volumen, por lo que la sonoridad no añade refuerzo de graves.",
+                "help": "Los graves se refuerzan cuando escuchas música a un volumen inferior a este. Con la sonoridad activada, la música se reproduce a un volumen más bajo para dejar margen al refuerzo de graves. Si lo prefieres, sube el volumen."
+            },
+            "multi_channel_skipped": "Este filtro se omite mientras el reproductor reproduce audio en 5.1 o 7.1.",
+            "speaker_distance": {
+                "help": "Introduce la distancia de cada altavoz respecto a tu posición de escucha. Los altavoces más cercanos se retrasarán para que el sonido de todos llegue al mismo tiempo. Los altavoces cuya distancia se deje en 0 no se retrasarán."
+            },
+            "multi_channel_only": "Este filtro solo se aplica mientras el reproductor reproduce audio en 5.1 o 7.1.",
+            "multi_channel_set_skipped": "Este filtro se omite en este reproductor. Solo funciona en reproductores con uno o dos altavoces principales."
         },
         "providers_total": "{count} en total | {count} en total",
         "stage": {
@@ -1152,7 +1181,11 @@
                 "front_left": "Izquierdo",
                 "front_right": "Derecho",
                 "front_center": "Central",
-                "lfe": "Subwoofer"
+                "lfe": "Subwoofer",
+                "side_left": "Envolvente izquierdo",
+                "side_right": "Envolvente derecho",
+                "back_left": "Trasero izquierdo",
+                "back_right": "Trasero derecho"
             },
             "this_speaker": "{0} (este altavoz)",
             "channel": "Canal",
@@ -1179,7 +1212,36 @@
             "remove_subwoofer": "Eliminar subwoofer",
             "remove_subwoofer_title": "¿Eliminar el subwoofer de {0}?",
             "remove_subwoofer_confirmation": "{0} vuelve a aparecer como un reproductor independiente, con los ajustes predeterminados.",
-            "subwoofer_removed": "Subwoofer eliminado de {0}"
+            "subwoofer_removed": "Subwoofer eliminado de {0}",
+            "main_speaker": "Altavoz",
+            "speaker_unsupported": "No se puede reproducir",
+            "add_center": "Añadir altavoz central…",
+            "add_center_title": "Añadir altavoz central",
+            "add_center_description": "Selecciona el altavoz que reproducirá el canal central de {0}.",
+            "add_side": "Añadir altavoces envolventes…",
+            "add_side_title": "Añadir altavoces envolventes",
+            "add_side_description": "Selecciona los altavoces situados a los lados de tu posición de escucha para {0}.",
+            "add_back": "Añadir altavoces traseros…",
+            "add_back_title": "Añadir altavoces traseros",
+            "add_back_description": "Selecciona los altavoces situados detrás de tu posición de escucha para {0}.",
+            "add_front": "Añadir altavoces frontales…",
+            "add_front_title": "Añadir altavoces frontales",
+            "add_front_description": "Selecciona los altavoces que reproducirán los canales izquierdo y derecho de {0}.",
+            "make_description_shared": "{0} y los altavoces que selecciones funcionarán como un único reproductor, cada uno reproduciendo uno o varios canales.",
+            "no_speaker": "Ningún altavoz",
+            "two_channels_note": "Un altavoz que reproduce en estéreo puede reproducir dos canales: selecciónalo para ambos.",
+            "add_speakers_note": "La salida {0} de cada altavoz que añadas se asignará a {1}. Los reproductores que se queden sin ninguna otra salida desaparecerán junto con sus ajustes.",
+            "speakers_added": "Altavoz añadido a {name} | Altavoces añadidos a {name}",
+            "remove_center": "Eliminar altavoz central",
+            "remove_side": "Eliminar altavoces envolventes",
+            "remove_back": "Eliminar altavoces traseros",
+            "remove_front": "Eliminar altavoces frontales",
+            "remove_channels": "Eliminar {0}",
+            "remove_speakers_title": "¿Eliminar este altavoz de {name}? | ¿Eliminar estos altavoces de {name}?",
+            "remove_speakers_confirmation": "Se eliminará junto con todos los canales que reproduce y volverá a aparecer como un reproductor independiente con los ajustes predeterminados. | Se eliminarán junto con todos los canales que reproducen y volverán a aparecer como reproductores independientes con los ajustes predeterminados.",
+            "speakers_removed": "Altavoz eliminado de {name} | Altavoces eliminados de {name}",
+            "more_channels_note": "Un altavoz puede reproducir tantos canales como admita simultáneamente: selecciónalo para cada uno de ellos.",
+            "channel_count_misfit": "No se pueden reproducir {0} canales a la vez en {1}. Puede reproducir {2}."
         },
         "metadata_description": "Fuentes de metadatos, idioma, búsquedas en línea, géneros y caché de portadas",
         "audio_analysis_description": "Progreso del análisis, canciones con errores, módulos de análisis y ajustes",
@@ -1290,7 +1352,40 @@
         },
         "hide_in_ui": "Ocultar en la interfaz de usuario",
         "show_in_ui": "Mostrar en la interfaz de usuario",
-        "player_hidden": "Este reproductor está oculto en la interfaz de usuario."
+        "player_hidden": "Este reproductor está oculto en la interfaz de usuario.",
+        "full_restore_genres_as_is_description": "Elimina todos los géneros y alias y reconstruye los géneros a partir de las etiquetas de género de tus elementos multimedia, sin añadir los géneros predeterminados. ¡Utiliza esta opción con precaución!",
+        "genre_tags_as_is_notice": "Los géneros se conservan exactamente tal como aparecen en las etiquetas. Por tanto, no estarán disponibles los alias, la combinación de géneros ni la restauración de los géneros predeterminados que falten.",
+        "confirm_full_restore_as_is": "Esta acción ELIMINARÁ TODOS los géneros y alias existentes y reconstruirá los géneros a partir de las etiquetas de género de tus elementos multimedia.",
+        "full_restore_as_is_success": "Restauración completa finalizada. Los géneros se han reconstruido a partir de las etiquetas de género de tu biblioteca.",
+        "download_diagnostics_privacy": "El informe de diagnóstico excluye tus contraseñas, cuentas, direcciones IP y nombres de reproductores, por lo que puedes adjuntarlo sin problema. Sin embargo, puede incluir nombres de canciones y artistas.",
+        "diagnostics_downloads_privacy": "Ambas descargas excluyen tus contraseñas, cuentas, direcciones IP y nombres de reproductores, por lo que puedes adjuntarlas sin problema. Sin embargo, pueden incluir nombres de canciones y artistas. El registro de esta página sigue mostrando toda la información.",
+        "sign_in_methods": {
+            "title": "Métodos de inicio de sesión",
+            "description": "Formas de iniciar sesión en Music Assistant además de utilizar un nombre de usuario y una contraseña.",
+            "add": "Añadir método de inicio de sesión",
+            "empty_title": "Todavía no hay otros métodos de inicio de sesión",
+            "empty": "Añade un proveedor de identidad, como Authelia o Google, para que los usuarios puedan iniciar sesión con una cuenta que ya tengan.",
+            "empty_nothing_to_add": "Este servidor no tiene ningún método de inicio de sesión que se pueda añadir.",
+            "policy": {
+                "title": "Inicio de sesión",
+                "description": "Cómo inician sesión todos los usuarios en este servidor",
+                "allow_password": "Permitir iniciar sesión con un nombre de usuario y una contraseña",
+                "allow_password_description": "Cuando esta opción está desactivada, los usuarios inician sesión mediante uno de los métodos indicados a continuación. Los administradores siempre pueden utilizar su contraseña.",
+                "link_admin_first": "Puedes desactivar esta opción cuando un administrador haya vinculado uno de los métodos de inicio de sesión a su cuenta, desde su perfil, en el apartado Seguridad.",
+                "open_security": "Abrir la configuración de seguridad",
+                "not_in_force": "Por ahora se vuelve a permitir iniciar sesión con contraseña porque ningún administrador puede iniciar sesión mediante otro método.",
+                "confirm_title": "¿Desactivar el inicio de sesión con contraseña?",
+                "confirm_message": "Las personas que solo tienen una contraseña ya no podrán iniciar sesión. Las aplicaciones que solo admiten un nombre de usuario y una contraseña, como la aplicación para Apple TV y las versiones antiguas de la aplicación móvil, solo permitirán iniciar sesión a los administradores.",
+                "confirm": "Desactivar",
+                "auto_launch": "Abrir automáticamente un método de inicio de sesión",
+                "auto_launch_description": "La página de inicio de sesión abre directamente este método de inicio de sesión.",
+                "auto_launch_none": "Ninguno",
+                "auto_launch_unavailable": "No disponible en este momento",
+                "login_page_description": "Esta dirección siempre muestra la página de inicio de sesión, por ejemplo, para iniciar sesión con una contraseña.",
+                "copy_login_page": "Copiar la dirección de la página de inicio de sesión"
+            }
+        },
+        "remove_provider_confirm_auth": "¿Eliminar «{0}»? Ya nadie podrá utilizarlo para iniciar sesión. Esta acción no se puede deshacer."
     },
     "show_info": "Mostrar información",
     "show_select_boxes": "Mostar cajas de selección",
@@ -1617,11 +1712,16 @@
                 "lossless_compressed": "Sin pérdida, comprimido",
                 "compressed": "Alta calidad, comprimido",
                 "compressed_source": "Comprimido"
-            }
+            },
+            "loudness": "Sonoridad: +{0} dB de graves",
+            "loudness_none": "Sonoridad: sin refuerzo de graves",
+            "speaker_delays": "Distancia de los altavoces",
+            "speaker_delay": "{0}: {1} ms"
         },
         "processing_header": "Procesando",
         "more_info_for": "Más información sobre {item}",
-        "open_played_from": "Abrir {0}"
+        "open_played_from": "Abrir {0}",
+        "gain": "Ganancia ({0} dB)"
     },
     "select_source": "Selecciona origen",
     "play_replace_next": "Reproducir a continuación (vaciar cola)",
@@ -1798,13 +1898,43 @@
             "device": "Este dispositivo",
             "device_description": "Ajustes que solo se aplican en este dispositivo",
             "security": "Seguridad",
-            "security_description": "Contraseña, sesiones activas y tokens de acceso",
+            "security_description": "Contraseña, métodos de inicio de sesión vinculados, sesiones activas y tokens de acceso.",
             "tap_and_play": "Tocar y reproducir",
             "tap_and_play_description": "Qué ocurre al pulsar un elemento",
             "dashboards": "Paneles",
             "dashboards_description": "Lo que muestran tus reproducciones, en todas las pantallas"
         },
-        "edit_profile": "Editar perfil"
+        "edit_profile": "Editar perfil",
+        "linked_sign_ins": {
+            "title": "Métodos de inicio de sesión vinculados",
+            "description": "Cuentas con las que puedes iniciar sesión en lugar de utilizar tu contraseña.",
+            "none": "No hay métodos de inicio de sesión vinculados.",
+            "load_failed": "No se han podido cargar los métodos de inicio de sesión vinculados.",
+            "link": "Vincular {name}",
+            "linked": "Método de inicio de sesión vinculado.",
+            "linked_on": "Vinculado",
+            "link_failed": "No se ha podido vincular el método de inicio de sesión.",
+            "unlink": "Desvincular",
+            "unlink_title": "Desvincular método de inicio de sesión",
+            "unlink_confirm": "¿Quieres desvincular {name} de tu cuenta? Los dispositivos que ya hayan iniciado sesión seguirán teniendo la sesión iniciada.",
+            "unlinked": "Método de inicio de sesión desvinculado.",
+            "unlink_failed": "No se ha podido desvincular el método de inicio de sesión.",
+            "link_needs_direct_address": "Para vincular un método de inicio de sesión, abre Music Assistant en el navegador utilizando la dirección del propio servidor, no a través de Home Assistant ni de Acceso remoto.",
+            "description_no_password": "Cuentas con las que puedes iniciar sesión",
+            "unlink_confirm_user": "¿Quieres desvincular {name} de {user}? Los dispositivos que ya tienen una sesión iniciada seguirán teniendo acceso.",
+            "unlink_confirm_last_of_user": "¿Quieres desvincular {name} de {user}? {user} no tiene contraseña ni ningún otro método de inicio de sesión vinculado. Los dispositivos que ya tienen una sesión iniciada seguirán teniendo acceso."
+        },
+        "set_password": "Establecer una contraseña",
+        "set_password_description": "Tu cuenta no tiene contraseña. Establece una para poder iniciar sesión también con tu nombre de usuario y contraseña.",
+        "password_set": "Contraseña establecida correctamente",
+        "own_password_hint": "Puedes cambiar tu contraseña desde tu perfil, en el apartado Seguridad.",
+        "email": "Correo electrónico",
+        "sign_in_with": "¿Cómo iniciará sesión?",
+        "sign_in_with_password": "Con una contraseña",
+        "sign_in_with_method": "Mediante un método de inicio de sesión",
+        "sign_in_with_method_hint": "Inicia sesión con esta dirección de correo electrónico mediante {methods}. Más adelante, podrá establecer una contraseña desde su perfil.",
+        "role_needs_password_hint": "Los administradores y los invitados solo se pueden crear con una contraseña.",
+        "no_active_sign_in": "Ningún método de inicio de sesión activo"
     },
     "login": {
         "subtitle": "Conéctate a tu servidor de música",
@@ -1872,7 +2002,43 @@
         "continue_to_app": "Continuar en Music Assistant",
         "scan_qr_hint_guest": "Apunta la cámara al código QR que está mostrando el anfitrión.",
         "server_outdated_title": "El servidor necesita una actualización",
-        "server_outdated_message": "Esta aplicación necesita una versión del servidor de Music Assistant más reciente que {version}. Una vez actualizado el servidor, vuelve a intentarlo."
+        "server_outdated_message": "Esta aplicación necesita una versión del servidor de Music Assistant más reciente que {version}. Una vez actualizado el servidor, vuelve a intentarlo.",
+        "dashboard_failed_title": "Esta pantalla no puede acceder a Music Assistant",
+        "dashboard_failed_message": "Proporciona a Music Assistant una dirección que empiece por https:\/\/ y vuelve a mostrar el panel.",
+        "dashboard_failed_message_no_remote": "Activa el acceso remoto o proporciona a Music Assistant una dirección que empiece por https:\/\/ y vuelve a mostrar el panel.",
+        "dashboard_direct_blocked": "Conexión directa: bloqueada por esta pantalla",
+        "dashboard_direct_unreachable": "Conexión directa: no hay respuesta de {address}",
+        "dashboard_remote_unsupported": "Acceso remoto: esta pantalla no es compatible",
+        "dashboard_remote_failed": "Acceso remoto: no se ha podido conectar con tu servidor",
+        "dashboard_remote_not_set_up": "Acceso remoto: no configurado",
+        "sign_in_with": "Iniciar sesión con {name}",
+        "error_sign_in_start_failed": "No se ha podido iniciar el proceso de inicio de sesión. Inténtalo de nuevo.",
+        "sign_in_errors": {
+            "home_assistant_link_refused": "Esta cuenta de Home Assistant no se puede vincular a la cuenta de Music Assistant con el mismo nombre de usuario. Ponte en contacto con un administrador.",
+            "https_external_url_required": "Este método de inicio de sesión solo permite volver a una dirección HTTPS. Un administrador debe configurar una URL externa que comience por https en los ajustes del servidor web.",
+            "id_token_invalid": "No se ha podido verificar la respuesta del proveedor de identidad. Un administrador puede consultar el motivo en el registro de Music Assistant.",
+            "idp_iss_mismatch": "El inicio de sesión se ha devuelto desde un proveedor de identidad distinto del que inició el proceso. Inicia sesión de nuevo.",
+            "idp_misconfigured": "El proveedor de identidad ya no se puede utilizar con la configuración actual. Un administrador puede consultar el motivo en el registro de Music Assistant.",
+            "idp_refused": "El inicio de sesión se ha cancelado o rechazado en el proveedor de identidad.",
+            "idp_unreachable": "El proveedor de identidad no está disponible en este momento. Inténtalo de nuevo más tarde.",
+            "login_admin_not_linked": "Existe una cuenta de administrador con tu dirección de correo electrónico, pero este método de inicio de sesión todavía no está vinculado a ella. Inicia sesión mediante otro método, por ejemplo, con tu contraseña, y vincula este método desde tu perfil o desde la configuración de este método de inicio de sesión.",
+            "login_email_linked_elsewhere": "La cuenta de Music Assistant asociada a tu dirección de correo electrónico ya está vinculada a otra cuenta de este servicio de inicio de sesión. Cierra la sesión en ese servicio e inicia sesión con la cuenta correspondiente, o ponte en contacto con un administrador.",
+            "login_identity_linked_elsewhere": "Este método de inicio de sesión ya está vinculado a otro usuario.",
+            "login_no_account": "No hay ninguna cuenta de Music Assistant asociada a este método de inicio de sesión. Ponte en contacto con un administrador. Si quieres utilizar otra cuenta, cierra primero la sesión en el proveedor de identidad.",
+            "login_role_unavailable": "No se ha podido crear ninguna cuenta con la configuración de este método de inicio de sesión. Un administrador puede consultar el motivo en el registro de Music Assistant.",
+            "rate_limited": "Se han realizado demasiados intentos de inicio de sesión en este momento. Inténtalo de nuevo más tarde.",
+            "self_registration_disabled": "El registro de usuarios está desactivado. Ponte en contacto con un administrador.",
+            "sign_in_expired": "Este inicio de sesión ha caducado o ya se ha utilizado. Inicia sesión de nuevo.",
+            "token_exchange_failed": "El proveedor de identidad no ha aceptado el inicio de sesión de Music Assistant. Un administrador puede consultar el motivo en el registro de Music Assistant.",
+            "user_account_disabled": "Esta cuenta de usuario está desactivada.",
+            "userinfo_failed": "El proveedor de identidad no ha proporcionado el perfil del usuario. Un administrador puede consultar el motivo en el registro de Music Assistant."
+        },
+        "taking_you_to": "Redirigiendo a {name}…",
+        "use_another_way": "Usar otro método para iniciar sesión",
+        "new_server_title": "Nuevo servidor en este dispositivo",
+        "new_server_message": "Todavía no has iniciado sesión en este servidor de Music Assistant desde este dispositivo. Continúa solo si es el servidor que esperas.",
+        "new_server_hint": "El ID remoto de tu propio servidor se muestra en sus ajustes, en Acceso remoto.",
+        "continue_to_sign_in": "Continuar para iniciar sesión"
     },
     "yes": "Si",
     "no": "No",
@@ -2208,8 +2374,6 @@
             "waiting_for_final_results_countdown": "Esperando los resultados finales · {0}",
             "next_round_countdown": "Siguiente ronda · {0}",
             "finish_quiz_countdown": "Finalizar Quiz · {0}",
-            "play_revealed_songs": "Reproducir canciones mostradas",
-            "play_revealed_songs_help": "La música solo se reproduce después de mostrar la respuesta.",
             "include_similar_music": "Incluir música similar",
             "include_similar_music_help": "Añade canciones recomendadas más allá de tus orígenes seleccionadas para obtener más variedad.",
             "playback": "Reproducción",
@@ -2373,7 +2537,9 @@
             "dashboard_picked_by": "Elegido por {0}",
             "dashboard_rank_up": "Sube {0} puesto",
             "dashboard_rank_down": "Baja {0} puesto",
-            "dashboard_rank_same": "Misma posición"
+            "dashboard_rank_same": "Misma posición",
+            "trivia_music": "Reproducir música",
+            "trivia_music_help": "La canción de cada respuesta sigue reproduciéndose mientras aparece la siguiente pregunta."
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -3799,7 +3965,6 @@
     "statistics_artist_time": "Artistas más escuchados por tiempo de reproducción",
     "statistics_artist_time_subtitle": "Minutos de reproducción completada",
     "statistics_minutes": "{count} min | {count} min",
-    "statistics_listening_time_empty": "No se encontraron reproducciones completadas de canciones de tu biblioteca con una duración conocida durante este periodo.",
     "statistics_heatmap": "Tu semana hora a hora",
     "statistics_heatmap_subtitle": "Reproducciones por día de la semana y hora",
     "statistics_heatmap_less": "Menos",
@@ -3922,7 +4087,13 @@
     "provider_pages": {
         "heading": "Extras",
         "home_network": "La página se ha abierto desde la dirección de Music Assistant en la red doméstica, por lo que solo se cargará cuando estés en casa.",
-        "unavailable": "Esta página solo se puede abrir desde tu red doméstica, pero se desconoce la dirección de Music Assistant en dicha red."
+        "unavailable": "Esta página solo se puede abrir desde tu red doméstica, pero se desconoce la dirección de Music Assistant en dicha red.",
+        "open_in_window": "Abrir en una ventana independiente",
+        "left": "Esta página ha salido de Music Assistant.",
+        "failed": "No se ha podido cargar esta página.",
+        "pick_description": "Busca música para añadirla a esta página.",
+        "pick_nothing": "Todavía no hay nada seleccionado",
+        "pick_remove": "Eliminar {0}"
     },
     "audio_inputs": "Entradas de audio",
     "metadata": "Metadatos",
@@ -3930,7 +4101,6 @@
     "statistics_library_based_albums": "Incluye las reproducciones asociadas a canciones de la biblioteca que tienen información del álbum. Es posible que falten otras reproducciones.",
     "statistics_library_based_genres": "Incluye las reproducciones asociadas a canciones de la biblioteca que tienen información de género. Es posible que falten otras reproducciones.",
     "statistics_library_based_decades": "Incluye las reproducciones asociadas a canciones de la biblioteca que tienen un año de lanzamiento del álbum. Es posible que falten otras reproducciones.",
-    "statistics_library_based_listening_time": "Se calcula a partir de las reproducciones completadas asociadas a canciones de la biblioteca cuya duración se conoce. Es posible que falten otras reproducciones.",
     "edit_rows_subtitle_podcast_episode": "Se aplica a todas las páginas de episodios de podcasts",
     "share": {
         "title": "Música compartida",
@@ -4015,5 +4185,646 @@
         "show_details": "Mostrar detalles de {title}",
         "show_artist": "Ver artista {artist}"
     },
-    "add_podcast_url": "Añadir podcast mediante URL"
+    "add_podcast_url": "Añadir podcast mediante URL",
+    "player_channel_layout": {
+        "stereo_with_subwoofer": "Estéreo con subwoofer"
+    },
+    "open_room_correction": "Abrir corrección de sala",
+    "room_correction": {
+        "title": "Corrección de sala",
+        "description": "Corrige el sonido de este altavoz para adaptarlo a tu sala",
+        "handover": {
+            "not_available": "La medición todavía no está disponible. El soporte en las aplicaciones móviles y de escritorio de Music Assistant sigue en desarrollo."
+        },
+        "profiles": {
+            "off_text": "Reproducir sin corrección de sala",
+            "switched_on": "Se ha cambiado a {0}",
+            "switched_off": "Corrección de sala desactivada",
+            "saved": "Correcciones guardadas",
+            "measure": "Medir la sala",
+            "measure_again": "Volver a medir",
+            "not_measured": "Sin medir",
+            "about": "La sala modifica el sonido de los altavoces. La corrección de sala mide estas variaciones en el lugar donde escuchas y las corrige.",
+            "empty": "Todavía no hay ninguna corrección.",
+            "load_failed": "No se ha podido cargar la corrección de sala.",
+            "menu": "Más opciones para {0}",
+            "rename": "Cambiar nombre",
+            "name": "Nombre",
+            "renamed": "Corrección de sala renombrada",
+            "delete_title": "¿Eliminar {0}?",
+            "delete_text": "Esta acción no se puede deshacer.",
+            "deleted": "Corrección de sala eliminada",
+            "download_wav": "Descargar la corrección (WAV)",
+            "download_apo": "Descargar para Equalizer APO",
+            "exported": "Archivo descargado",
+            "export_failed": "No se ha podido descargar el archivo.",
+            "experimental": "La corrección de sala es experimental. Después de una actualización, es posible que tengas que volver a realizar la medición.",
+            "time_note": "La medición tarda entre 5 y 10 minutos aproximadamente.",
+            "adjust": "Ajustar",
+            "delete_text_recordings": "Esta acción no se puede deshacer. También se eliminarán las grabaciones conservadas de su medición.",
+            "download_recordings": "Descargar las grabaciones",
+            "download_failed": "No se han podido descargar las grabaciones.",
+            "downloading_recordings": "Descargando las grabaciones…",
+            "download_no_virtual_bass": "Sin graves virtuales",
+            "not_active": "Inactivo"
+        },
+        "result": {
+            "variants": {
+                "off": {
+                    "title": "Sin corrección"
+                },
+                "parametric": {
+                    "title": "Recomendada"
+                },
+                "detailed": {
+                    "title": "Más detalles"
+                },
+                "bass_timing": {
+                    "title": "Corrección de graves"
+                },
+                "full_timing": {
+                    "title": "Corrección completa"
+                }
+            },
+            "discard": "Descartar",
+            "discard_title": "¿Descartar esta medición?",
+            "discard_text": "Tendrás que volver a medir para recuperarla.",
+            "applied_title": "La corrección de sala está activada",
+            "applied_text": "Vuelve a medir si cambias de sitio los altavoces o los muebles.",
+            "quick": "Resultado rápido: solo graves. Mide {count} puntos para obtener la corrección completa.",
+            "listen": {
+                "title": "Escuchar",
+                "volume": "Volumen",
+                "switch": "Corrección de sala",
+                "switched": "Esto es lo que estás escuchando ahora.",
+                "switching": "Cambiando. Algunos altavoces tardan unos segundos en aplicar el cambio.",
+                "switching_short": "Cambiando, un momento.",
+                "updating": "Actualizando. Algunos altavoces tardan unos segundos en aplicar el cambio.",
+                "updating_short": "Actualizando, un momento.",
+                "updating_off": "Actualizando la corrección.",
+                "not_playing": "Inicia la reproducción de música en este altavoz para escucharla.",
+                "quieter": "Tu música se reproduce a un volumen algo más bajo que antes.",
+                "much_quieter": "Tu música se reproduce a un volumen notablemente más bajo que antes. Sube el volumen si lo prefieres.",
+                "save": "Suena bien, guardarla",
+                "save_unheard": "Guardar esta corrección",
+                "playing_on": "reproduciendo en {name}",
+                "nothing_playing": "No se está reproduciendo nada",
+                "choose_music": "Elegir música",
+                "preview_off": "Desactivada: sin corrección",
+                "preview_blind": "Hay una comparación a ciegas en curso"
+            },
+            "save": "Guardar",
+            "updated_title": "Cambios guardados",
+            "updated_text": "La corrección guardada ahora tiene el nuevo sonido.",
+            "compare": "Comparar a ciegas"
+        },
+        "errors": {
+            "unknown_profile": "Esta corrección de sala ya no está disponible.",
+            "unknown": "Se ha producido un error. Vuelve a intentarlo.",
+            "no_volume_control": "Este altavoz no permite controlar el volumen, por lo que no se pueden reproducir los tonos de prueba a un nivel seguro.",
+            "grouped_player": "Este altavoz está en un grupo. Primero debes quitarlo del grupo.",
+            "no_capture": "El micrófono aún no está conectado. Espera un momento y vuelve a intentarlo.",
+            "capture_lost": "El micrófono ha dejado de captar sonido. Comprueba la conexión y vuelve a medir este paso.",
+            "invalid_state": "Este paso no se puede realizar en este momento. Espera a que termine el paso actual.",
+            "unknown_session": "Esta medición ya no está disponible.",
+            "too_few_spots": "No se ha podido utilizar ninguno de los puntos medidos. Vuelve a realizar la medición.",
+            "playback_failed": "El altavoz no ha reproducido los tonos de prueba. Comprueba que esté encendido y vuelve a medir este paso.",
+            "analysis_failed": "Se ha producido un error al calcular el resultado.",
+            "replaced": "Otro dispositivo ha iniciado o vuelto a abrir una medición para este altavoz.",
+            "idle_closed": "La medición se ha cerrado tras 30 minutos de inactividad.",
+            "unknown_variant": "Esta corrección no está disponible para esta medición.",
+            "room_mode": "La corrección de la sincronización solo está disponible para una única posición de escucha.",
+            "quick": "Con menos de 3 puntos medidos, la corrección de la sincronización requiere activar «Corregir también otras frecuencias además de los graves» o «Corrección más intensa».",
+            "phase_unusable": "La corrección de la sincronización necesita al menos un punto en el que el micrófono permanezca inmóvil. Apóyalo sobre algo y vuelve a medir.",
+            "no_pair_cancel": "Estos altavoces no pueden cancelar ninguna resonancia entre sí.",
+            "invalid_state_adjust": "Este altavoz se está midiendo en este momento. Primero debes finalizar o detener esa medición.",
+            "unknown_session_adjust": "Esta modificación ya no está abierta. Intenta abrir de nuevo la corrección guardada.",
+            "replaced_adjust": "Otro dispositivo ha empezado a medir o modificar este altavoz.",
+            "not_adjustable": "Esta corrección de sala ya no se puede modificar. Vuelve a realizar la medición para cambiarla.",
+            "unsaved_result": "Este altavoz tiene una medición sin guardar. Continúa con ella o descártala antes de seguir.",
+            "idle_closed_adjust": "La modificación se ha cerrado tras 30 minutos de inactividad.",
+            "invalid_calibration": "No se puede leer este archivo como archivo de calibración. Cada línea debe contener un valor de frecuencia y otro de dB.",
+            "listen_longer": "Escucha ambos sonidos un poco más y después responde.",
+            "between_tracks": "Esta canción está a punto de terminar. Vuelve a intentarlo cuando empiece la siguiente.",
+            "restarting_player": "Este altavoz pausa la música cada vez que se cambia de ajuste, por lo que no se pueden comparar los sonidos a ciegas.",
+            "multi_channel_output": "La corrección de sala no funciona mientras la salida de este altavoz esté configurada en 5.1 o 7.1. Configura la salida en estéreo para poder utilizarla.",
+            "multi_channel_output_set": "La corrección de sala no funciona en un reproductor que tenga un altavoz central, envolvente o trasero."
+        },
+        "sound": {
+            "presets": {
+                "warm": "Cálido",
+                "bright": "Brillante",
+                "reference": "Referencia",
+                "neutral": "Neutro",
+                "neutral_hint": "Sonido uniforme y equilibrado",
+                "warm_hint": "Sonido más lleno y suave",
+                "bright_hint": "Sonido más claro y definido",
+                "reference_hint": "Preferido en las pruebas de escucha"
+            },
+            "bass_value": "Graves {0} dB",
+            "treble_value": "Agudos {0} dB",
+            "bass": "Graves",
+            "treble": "Agudos",
+            "db": "{value} dB",
+            "character": "Carácter",
+            "bass_and_treble": "Graves y agudos"
+        },
+        "adjust_sound": "Ajustar el sonido",
+        "steps": {
+            "setup": "Configuración",
+            "phone_check": "Comprobación del micrófono",
+            "measuring": "Medición",
+            "result": "Resultado",
+            "label": "Pasos"
+        },
+        "setup": {
+            "listening": "Zona de escucha",
+            "mode_seat": "Mi asiento",
+            "mode_seat_description": "El mejor sonido en tu lugar habitual. Cinco puntos alrededor de tu cabeza.",
+            "mode_room": "Habitación completa",
+            "mode_room_description": "Mide todos los lugares desde los que escuchas música.",
+            "mode_room_note": "A la altura de los oídos, no justo al lado de una pared.",
+            "time_note": "La medición tarda entre 5 y 10 minutos aproximadamente. Elige un momento tranquilo.",
+            "volume_note": "Los tonos de prueba se reproducirán al volumen que ajustes en el siguiente paso.",
+            "mono": "Altavoz mono",
+            "mono_description": "Mide y corrige un solo canal. Para altavoces que reproducen en mono.",
+            "next": "Siguiente",
+            "checklist_title": "Antes de empezar",
+            "checklist": {
+                "speaker_eq": "Desactiva el ecualizador y los efectos de sonido propios del altavoz.",
+                "volume": "No cambies el volumen durante la medición.",
+                "music": "La música se detendrá durante la medición y se reanudará al terminar."
+            },
+            "keep_recordings": "Conservar las grabaciones",
+            "keep_recordings_description": "Guarda las grabaciones del micrófono en tu servidor hasta que elimines la corrección guardada. Si la medición se detiene o se descarta, se eliminarán en un plazo máximo de 7 días."
+        },
+        "mic": {
+            "title": "Conectar un micrófono",
+            "intro": "Los tonos de prueba se graban con un micrófono.",
+            "lost": "El micrófono se ha desconectado. Vuelve a conectarlo o finaliza con los puntos que ya has medido.",
+            "use_this_device": "Usar este micrófono",
+            "waiting": "Esperando al micrófono",
+            "pick": "Selecciona un micrófono para continuar",
+            "connected": "Conectado",
+            "computer": "Este ordenador",
+            "computer_description": "Grabar con un micrófono conectado a este ordenador.",
+            "device": "Dispositivo",
+            "input": "Entrada",
+            "input_number": "Entrada {number}",
+            "no_inputs": "Este ordenador no tiene entradas de audio.",
+            "look_again": "Volver a buscar",
+            "list_failed": "No se han podido mostrar los micrófonos de este ordenador.",
+            "computer_failed": "No se ha podido grabar con esta entrada.",
+            "rate_too_high": "Configura esta entrada a 48 kHz en los ajustes de sonido del sistema.",
+            "permission_denied": "Permite que Music Assistant utilice el micrófono en Ajustes del Sistema, en Privacidad y seguridad > Micrófono.",
+            "stop_failed": "No se ha podido detener el micrófono.",
+            "use_another": "Usar otro micrófono"
+        },
+        "volume": {
+            "label": "Volumen de prueba",
+            "note": "Los tonos de prueba se reproducen a este volumen. Después, el altavoz recuperará su volumen habitual.",
+            "too_loud": "Los tonos de prueba se han reproducido a un volumen más alto del necesario. Puedes bajarlo.",
+            "too_quiet": "Si subes el volumen de prueba, la medición será más precisa."
+        },
+        "level": {
+            "title": "Ajustar el volumen de prueba",
+            "intro": "El altavoz reproduce un ruido constante. Sube el volumen hasta que el micrófono lo capte bien.",
+            "meter": "Calidad de captación del altavoz por el micrófono",
+            "snr": "{value} dB",
+            "seconds_left": "Quedan {seconds} s",
+            "noise_off": "Ruido desactivado",
+            "usual_volume": "Normalmente, basta con un volumen de escucha habitual.",
+            "start": "Reproducir el ruido",
+            "start_again": "Reproducir el ruido de nuevo",
+            "stop": "Detener el ruido",
+            "continue": "Continuar",
+            "status": {
+                "idle": {
+                    "title": "Iniciar el ruido",
+                    "text": "Se reproduce durante un máximo de un minuto mientras ajustas el volumen."
+                },
+                "starting": {
+                    "title": "Iniciando el ruido",
+                    "text": "Algunos altavoces tardan unos segundos en empezar."
+                },
+                "settling": {
+                    "title": "Comprobando el nuevo volumen",
+                    "text": "Esto tarda unos segundos."
+                },
+                "not_heard": {
+                    "title": "Aún no se oye el altavoz",
+                    "text": "Sube el volumen poco a poco. Comprueba que esté encendido y que no esté silenciado."
+                },
+                "too_quiet": {
+                    "title": "Volumen demasiado bajo",
+                    "text": "Sube el volumen hasta alcanzar un nivel adecuado."
+                },
+                "good": {
+                    "title": "Nivel adecuado",
+                    "text": "Continúa cuando estés listo."
+                },
+                "too_loud": {
+                    "title": "Volumen demasiado alto para el micrófono",
+                    "text": "Baja un poco el volumen."
+                }
+            }
+        },
+        "check": {
+            "title": "Comprobar el micrófono",
+            "intro": "Una breve comprobación para verificar que la habitación está suficientemente silenciosa y que el micrófono capta el sonido del altavoz.",
+            "posture": "Quita la funda. Sujeta el teléfono a la altura de los oídos, separado del pecho.",
+            "posture_stand": "Coloca el micrófono en un soporte a la altura de los oídos.",
+            "quiet": "Comprobación del silencio",
+            "mic_test": "Prueba del micrófono",
+            "volume": "Volumen",
+            "pending": "En espera",
+            "running": "En curso",
+            "ok": "Correcto",
+            "failed": "No válido",
+            "not_checked": "No comprobado",
+            "compensated": "Correcto, se han compensado los cambios de volumen",
+            "running_note": "Algunos altavoces tardan unos segundos en empezar a reproducir.",
+            "continue_anyway_note": "Si continúas de todos modos, el resultado podría ser menos preciso.",
+            "room_noise": "Ruido ambiental",
+            "room_noise_limit": "El nivel de ruido es suficientemente bajo mientras la barra se mantenga a la izquierda de la marca."
+        },
+        "measure": {
+            "spot": "Punto {current}",
+            "recommended": "Se recomiendan {count} puntos",
+            "hints": {
+                "seat": "Siéntate en tu lugar habitual y sujeta el teléfono a la altura de los oídos, separado del pecho.",
+                "seat_mic": "Coloca el micrófono donde estaría tu cabeza al sentarte en tu lugar habitual.",
+                "left": "Desplaza el micrófono unos 20 cm (8 pulgadas) a la izquierda del primer punto.",
+                "right": "Desplaza el micrófono unos 20 cm (8 pulgadas) a la derecha del primer punto.",
+                "forward": "Desplaza el micrófono unos 20 cm (8 pulgadas) hacia delante respecto al primer punto.",
+                "back": "Desplaza el micrófono unos 20 cm (8 pulgadas) hacia atrás respecto al primer punto.",
+                "room_first": "Ve a un lugar donde suelas escuchar música.",
+                "room_other": "Ve a otro lugar desde el que escuches música.",
+                "unknown": "Desplaza el micrófono al siguiente punto."
+            },
+            "keep_still": "Midiendo. Mantén el micrófono inmóvil.",
+            "pilot_note": "Durante los tonos de prueba se reproduce un sonido suave y constante. Es normal.",
+            "level_check": "Comprobando cómo suena el {speaker} cuando reproduce a menor volumen",
+            "spot_done": "Punto {index} grabado. Desplázate al siguiente punto.",
+            "spot_done_room": "Punto {index} grabado. Desplázate a otro lugar desde el que escuches música o finaliza la medición.",
+            "spot_repeat": "Hay que volver a medir el punto {index}. Quédate donde estás y mídelo de nuevo.",
+            "spot_go_back": "Hay que volver a medir el punto {index}. Regresa a ese punto y mídelo de nuevo.",
+            "spot_try_again": "Hay que volver a medir el punto {index}.",
+            "spot_redo": "Vuelve al punto {index} y mídelo de nuevo.",
+            "spot_left_out": "El punto {index} se ha excluido. Desplázate al siguiente punto.",
+            "continue_anyway_note": "Si continúas de todos modos, este punto se excluirá del resultado.",
+            "measure_spot": "Medir el punto {index}",
+            "measure_again": "Volver a medir el punto {index}",
+            "skip": "Omitir este punto",
+            "change_volume": "Cambiar el volumen de prueba",
+            "finish_now": "Finalizar ahora",
+            "finish": "Finalizar",
+            "bass_only": "Con menos de {count} puntos medidos, solo se corregirán los graves.",
+            "stop": "Detener",
+            "computing": "Calculando la corrección",
+            "level": "Nivel del micrófono",
+            "dbfs": "{value} dBFS",
+            "channels": {
+                "FL": "Izquierdo",
+                "FR": "Derecho",
+                "ALL": "Altavoz"
+            },
+            "spot_status": {
+                "analyzing": "Punto {index}: grabado, comprobando",
+                "ok": "Punto {index}: completado",
+                "dropped": "Punto {index}: omitido",
+                "repeat": "Punto {index}: repetir",
+                "failed": "Punto {index}: no válido, excluido",
+                "current": "Punto {index}: en curso",
+                "pending": "Punto {index}: pendiente"
+            }
+        },
+        "save": {
+            "title": "Guardar esta corrección",
+            "text": "Se convertirá en la corrección de sala activa de {0}.",
+            "name": "Nombre (opcional)",
+            "name_hint": "Déjalo vacío para asignarle la fecha como nombre.",
+            "submit": "Guardar y aplicar",
+            "saved": "Guardado como {0}",
+            "updated": "{0} actualizado"
+        },
+        "issues": {
+            "speaker_not_heard": "No se ha podido captar el sonido del {speaker}. Comprueba que esté encendido y que no esté silenciado.",
+            "clipping": "El sonido ha sido demasiado fuerte para el micrófono.",
+            "impulse_noise": "Se ha producido un ruido durante la medición.",
+            "recording_hiccup": "La grabación contiene un corte. Vuelve a medir.",
+            "phone_moved": "Mantén el micrófono inmóvil hasta que terminen los tonos de prueba.",
+            "too_noisy": "Hay demasiado ruido en este momento. Apaga los ventiladores o la televisión y vuelve a intentarlo.",
+            "too_noisy_sudden_sounds": "Los sonidos breves han enmascarado los tonos de prueba. Vuelve a intentarlo.",
+            "too_noisy_steady_noise": "Un ruido constante enmascara las frecuencias de {low} a {high}. Desactívalo y vuelve a intentarlo.",
+            "too_noisy_weak_speaker": "El {speaker} apenas reproduce frecuencias por debajo de {high}, por lo que la corrección comienza a partir de ahí.",
+            "too_noisy_quiet_check": "Se ha producido un ruido durante la comprobación del silencio.",
+            "sudden_sound": "Se ha producido un sonido fuerte y breve durante la comprobación del silencio.",
+            "gain_control_uncorrectable": "El micrófono o el altavoz modifica el sonido automáticamente. Desactiva el procesamiento de sonido del altavoz o reduce el volumen de prueba.",
+            "gain_control_compensated": "El micrófono o el altavoz ajusta automáticamente su volumen. Hemos compensado ese ajuste.",
+            "gain_control_unchecked": "No se ha podido comprobar el control de volumen del propio micrófono. El resultado podría ser menos preciso.",
+            "same_spot": "El micrófono no se ha movido desde el punto {spot}. Desplázalo unos 20 cm y vuelve a medir.",
+            "same_spot_room": "El micrófono no se ha movido desde el punto {spot}. Desplázalo aproximadamente 1 m y vuelve a medir.",
+            "phone_unsteady": "El micrófono se ha movido ligeramente. Apóyalo sobre una superficie estable para medir los siguientes puntos.",
+            "speaker_limiter": "El {speaker} baja automáticamente el volumen cuando reproduce sonidos fuertes. La próxima vez, utiliza un volumen de prueba más bajo.",
+            "speaker_limiter_repeat": "El {speaker} baja automáticamente el volumen cuando reproduce sonidos fuertes. Reduce el volumen de prueba y vuelve a medir este punto.",
+            "speaker_limiter_repeat_kept": "El {speaker} baja automáticamente el volumen cuando reproduce sonidos fuertes. Vuelve a medir este punto o exclúyelo seleccionando «Continuar de todos modos».",
+            "recording_repaired": "Se ha perdido una parte de la grabación, pero se ha podido reparar. No es necesario volver a medir.",
+            "level_dependent": "El sonido del {speaker} cambia según el volumen, sobre todo en {band}. Desactiva la sonoridad o los graves dinámicos del altavoz.",
+            "level_dependent_any": "El sonido del {speaker} cambia según el volumen. Desactiva la sonoridad o los graves dinámicos del altavoz.",
+            "speaker_changed": "El {speaker} ha cambiado el sonido durante la medición, como ocurre con un ecualizador adaptativo. Desactiva esa función y vuelve a medir, o conserva este resultado.",
+            "speaker_rate_unsteady": "La velocidad de reproducción del altavoz es inestable. Se conserva este punto medido.",
+            "unknown": "Se ha producido un error con esta medición. Vuelve a intentarlo."
+        },
+        "stopped_title": "Medición detenida",
+        "stopped_elsewhere": "Detenida en otro dispositivo.",
+        "running": {
+            "replace_title": "¿Iniciar una nueva medición?",
+            "replace_text": "Este altavoz ya tiene una medición o un resultado sin guardar. Si inicias otra, la actual finalizará.",
+            "replace": "Empezar aquí",
+            "open": "Abrir"
+        },
+        "try_again": "Volver a intentarlo",
+        "continue_anyway": "Continuar de todos modos",
+        "leave": {
+            "title": "¿Detener la medición?",
+            "text": "Si sales ahora, la medición se detendrá en todos los dispositivos y tendrás que empezar de nuevo.",
+            "stop": "Detener medición"
+        },
+        "speakers": {
+            "FL": "altavoz izquierdo",
+            "FR": "altavoz derecho",
+            "ALL": "altavoz"
+        },
+        "sound_bands": {
+            "bass": "los graves",
+            "midrange": "los medios",
+            "treble": "los agudos"
+        },
+        "progress": {
+            "measuring": "Grabando",
+            "analyzing": "Analizando las grabaciones",
+            "combining": "Combinando los puntos medidos",
+            "designing": "Diseñando la corrección",
+            "unknown": "Procesando",
+            "seconds_left": "Queda aproximadamente {0} s",
+            "minutes_left": "Queda aproximadamente {0} min"
+        },
+        "minimized": {
+            "title": "Comparando la corrección de sala en {0}",
+            "back": "Volver a la corrección de sala",
+            "stop": "Detener comparación",
+            "not_playing": "Reproduce algo en {0} para comparar.",
+            "idle": "Selecciona «Desactivada» o «Activada» para comparar.",
+            "on": "Reproduciendo con la corrección de sala. Selecciona «Desactivada» para escuchar la diferencia.",
+            "hide": "Ocultar barra de comparación"
+        },
+        "adjust": {
+            "loading": "Cargando la corrección de sala"
+        },
+        "unsaved": {
+            "title": "Medición sin guardar",
+            "text": "La medición de {0} aún no está guardada. Continúa para compararla y guardarla, o descártala.",
+            "continue": "Continuar",
+            "discard": "Descartar",
+            "discard_text": "Se perderá el resultado. La corrección de sala permanecerá tal como está.",
+            "discarded": "Medición descartada",
+            "replace_text": "Si inicias una nueva medición, se descartará la que no está guardada.",
+            "title_adjust": "Modificación pendiente",
+            "text_adjust": "Se estaba modificando una corrección guardada. Puedes continuar o descartar los cambios.",
+            "text_adjust_named": "Se estaba modificando «{0}». Puedes continuar o descartar los cambios.",
+            "discard_title_adjust": "¿Descartar los cambios?",
+            "discarded_adjust": "Modificación descartada",
+            "discard_text_adjust": "La corrección guardada permanecerá tal como está.",
+            "replace_text_adjust": "Se está modificando una corrección guardada. Si inicias una nueva medición, se descartarán los cambios sin guardar."
+        },
+        "advanced": {
+            "title": "Ajustes avanzados",
+            "changed": "{count} modificados",
+            "reset": "Restablecer ajustes avanzados",
+            "reset_title": "¿Restablecer los ajustes avanzados?",
+            "reset_text": "Se restaurarán los valores predeterminados recomendados. Los demás ajustes de sonido permanecerán sin cambios.",
+            "high_cpu": "Requiere un servidor rápido",
+            "intro": "No necesitas nada de esto para obtener un buen resultado.",
+            "corrected": "Qué se corrige",
+            "precision": "Precisión",
+            "precision_hint": "Cada paso se basa en el anterior.",
+            "steps": {
+                "detailed": {
+                    "description": "Una corrección más precisa que se adapta mejor a la habitación."
+                },
+                "bass_timing": {
+                    "description": "Corrige únicamente la sincronización de los graves."
+                },
+                "full_timing": {
+                    "description": "Corrige la sincronización de todas las notas."
+                }
+            },
+            "check": "Comprobar",
+            "compare_hint": "Escucha dos ajustes sin saber cuál es cuál."
+        },
+        "options": {
+            "full_range": "Corregir también otras frecuencias además de los graves",
+            "full_range_description": "También corrige las notas más agudas, incluso después de medir solo uno o dos puntos.",
+            "strong_correction": "Corrección más intensa",
+            "strong_correction_description": "Corrige todas las notas medidas y aplica una corrección más intensa, incluso en las zonas donde la medición es menos fiable.",
+            "ignore_mic_limits": "Confiar plenamente en mi micrófono",
+            "ignore_mic_limits_description": "También corrige las notas más agudas. Solo para micrófonos de medición cuya precisión conozcas.",
+            "ringing_correction": "Reducir la resonancia de las notas graves",
+            "ringing_correction_description": "Acorta la duración de las notas que la habitación prolonga.",
+            "respect_speaker_bass": "Respetar los graves propios del altavoz",
+            "respect_speaker_bass_description": "No contrarresta los ajustes de graves propios del altavoz.",
+            "dip_lift": "Compensar los valles amplios",
+            "dip_lift_description": "Eleva hasta 6 dB los valles amplios que aparecen en todos los puntos medidos.",
+            "pair_cancel": "Cancelar la resonancia con ambos altavoces",
+            "pair_cancel_description": "Un altavoz ayuda a detener la resonancia que ha iniciado el otro.",
+            "virtual_bass": "Graves virtuales",
+            "virtual_bass_description": "Hace que los graves que faltan sean más perceptibles. Recomendado porque este altavoz no puede reproducir las notas más graves."
+        },
+        "phone": {
+            "measuring": "Midiendo en tu teléfono",
+            "measuring_mic": "Midiendo en la aplicación de escritorio",
+            "measuring_other": "Midiendo en otro dispositivo",
+            "stop": "Detener medición",
+            "stop_title": "¿Detener la medición?",
+            "stop_text": "La medición en tu teléfono finalizará y se perderán los puntos medidos.",
+            "stop_text_mic": "La medición en la aplicación de escritorio finalizará y se perderán los puntos medidos.",
+            "stop_text_other": "La medición en el otro dispositivo finalizará y se perderán los puntos medidos."
+        },
+        "stopped_title_adjust": "Modificación detenida",
+        "calibration": {
+            "title": "Calibración del micrófono",
+            "description": "Si tu micrófono incluye un archivo de calibración, añádelo para obtener un resultado más preciso.",
+            "label": "Archivo de calibración",
+            "none": "Sin calibración",
+            "add": "Añadir archivo",
+            "delete": "Eliminar archivo",
+            "delete_title": "¿Eliminar {0}?",
+            "delete_text": "El archivo se eliminará de tu servidor y de esta lista. Esta medición continuará sin calibración.",
+            "in_use": "Calibrado con {0}",
+            "added": "Archivo de calibración añadido",
+            "picked": "Archivo de calibración seleccionado",
+            "picked_none": "Midiendo sin calibración",
+            "deleted": "Archivo de calibración eliminado",
+            "too_large": "Este archivo es demasiado grande para ser un archivo de calibración."
+        },
+        "kept_recordings_stay": "{text} Las grabaciones que conserves permanecerán en tu servidor durante un máximo de 7 días.",
+        "about": {
+            "title": "Acerca de tu habitación",
+            "subtitle": "Lo que hemos medido en tu habitación y cómo lo corrige el sistema.",
+            "updating": "Actualizando",
+            "other_version": "Has elegido {picked}. Aquí se sigue mostrando {shown} hasta que actives la corrección de sala.",
+            "corrected": "Corregido",
+            "not_corrected": "Sin corregir",
+            "response": {
+                "title": "La uniformidad del sonido de tus altavoces en tu posición de escucha",
+                "title_room": "La uniformidad del sonido de tus altavoces en la habitación",
+                "label": "El nivel en tu posición de escucha, desde las notas graves hasta las agudas, por altavoz. {state}: {levels}",
+                "label_room": "El nivel en tu habitación, desde las notas graves hasta las agudas, por altavoz. {state}: {levels}",
+                "levels": "{speaker} de {low} a {high} dB",
+                "axis": "dB",
+                "note": "Lo que hemos medido. Una línea plana indicaría una habitación perfecta.",
+                "note_after": "Lo que esperamos obtener tras la corrección, calculado a partir de la medición.",
+                "switch": "Mostrar la habitación",
+                "before": "Antes",
+                "after": "Después de la corrección"
+            },
+            "unchanged": {
+                "legend": "Sin corregir"
+            },
+            "ringing": {
+                "label": "Resonancia a {freq}",
+                "title": "Una nota grave resuena a {freq}",
+                "text": "La habitación prolonga esta nota durante {before} s. La corrección reduce ese tiempo a {after} s.",
+                "title_after": "La nota grave de {freq} está bajo control",
+                "text_after": "Ahora se atenúa en {after} s. Antes de la corrección, seguía sonando durante {before} s."
+            },
+            "echo": {
+                "label": "Eco, recorrido {cm} cm más largo",
+                "text": "Una superficie dura refleja el sonido y lo envía de nuevo. Recorre {cm} cm adicionales y llega con {ms} ms de retraso.",
+                "chip": "Colocar algo blando en esa zona puede atenuarlo",
+                "where_left": "Eco cerca del altavoz izquierdo",
+                "where_right": "Eco cerca del altavoz derecho",
+                "where_both": "Eco, normalmente procedente del suelo, el techo o la pared que tienes detrás",
+                "where_single": "Eco procedente de una superficie cercana",
+                "spots": "Detectado en {spots} de {total} puntos."
+            },
+            "early": {
+                "title": "Los primeros instantes después de un sonido",
+                "label": "El sonido en tu posición de escucha durante sus primeros 20 ms, por altavoz",
+                "label_room": "El sonido en tu habitación durante sus primeros 20 ms, por altavoz",
+                "note": "Un pico después del inicio es un eco procedente de una superficie cercana.",
+                "axis": "dB respecto al sonido directo",
+                "direct": "directo",
+                "ms": "{ms} ms",
+                "limit": "La corrección no puede eliminar los ecos. Colocar algo blando sobre esa superficie puede atenuarlos."
+            },
+            "also": {
+                "title": "También se ha detectado",
+                "louder": "El altavoz {speaker} suena más alto.",
+                "louder_text": "{db} dB, sumados entre todos los puntos medidos.",
+                "louder_text_corrected": "{db} dB en tu posición de escucha. La corrección reduce su volumen para igualarlo.",
+                "arrival": "El altavoz {speaker} llega primero a tus oídos.",
+                "arrival_text": "El altavoz {speaker} se oye {ms} ms antes que el {other}. La corrección retrasa su sonido para sincronizarlo.",
+                "bass_timing": "Los graves llegan con retraso.",
+                "bass_timing_text": "{left} ms en el canal izquierdo y {right} ms en el derecho. {version} lo reduce a unos {after} ms.",
+                "bass_timing_text_single": "Aproximadamente {before} ms. {version} lo reduce a unos {after} ms.",
+                "optional": "Opcional, en los ajustes avanzados",
+                "speaker_bass": "El altavoz modifica sus propios graves.",
+                "speaker_bass_text": "Desactiva los ajustes de sonoridad o de graves adicionales del altavoz para obtener el mejor resultado."
+            }
+        },
+        "blind": {
+            "intro": "Compara {sound} con otro sonido. Los escucharás como 1 y 2 y al final descubrirás cuál era cada uno. La prueba consta de 9 rondas y dura unos 3 minutos.",
+            "compare_with": "Comparar con",
+            "start": "Iniciar",
+            "show": "Mostrar",
+            "running": "Hay una comparación a ciegas en curso. Termínala o detenla para guardar.",
+            "round": "Ronda {index} de {count}",
+            "progress": "Rondas respondidas",
+            "play": "Reproducir sonido {index}",
+            "question": "¿Cuál prefieres?",
+            "listen_first": "Escucha cada sonido durante {seconds} segundos sin cambiar entre ellos y después responde.",
+            "paused": "La comparación está esperando a que se reproduzca música. Cierra esta ventana y pulsa reproducir.",
+            "dropped": "La comparación se ha detenido porque ha cambiado el sonido o el grupo del altavoz.",
+            "pick": "Elegir sonido {index}",
+            "no_difference": "Sin diferencias",
+            "stop": "Detener",
+            "needs_music": "Reproduce música primero.",
+            "picks": "{count} elección | {count} elecciones",
+            "verdict_prefers": "Has preferido {sound} en {picks} de {trials} pruebas. Es poco probable que se deba al azar.",
+            "verdict_none": "Sin una preferencia clara: {first} frente a {second}, sin diferencias: {same}.",
+            "verdict_chance": "Sin una preferencia clara: {first} frente a {second}, sin diferencias: {same}. El resultado aún podría deberse al azar.",
+            "verdict_incomplete": "Detenida antes de finalizar: {first} frente a {second}, sin diferencias: {same}.",
+            "identical_rounds": "{count} ronda más ha reproducido el mismo sonido que las opciones 1 y 2. No cuenta. | {count} rondas más han reproducido el mismo sonido que las opciones 1 y 2. No cuentan.",
+            "another_block": "Nueva comparación",
+            "use_this": "Usar este",
+            "toggles": {
+                "full_range_on": "{variant} corrigiendo también otras frecuencias además de los graves",
+                "full_range_off": "{variant} corrigiendo solo los graves",
+                "strong_correction_on": "{variant} con una corrección más intensa",
+                "strong_correction_off": "{variant} con la corrección habitual",
+                "ringing_correction_on": "{variant} atenuando las notas graves resonantes",
+                "ringing_correction_off": "{variant} sin atenuar las notas graves resonantes",
+                "dip_lift_on": "{variant} rellenando los valles amplios",
+                "dip_lift_off": "{variant} sin rellenar los valles amplios",
+                "pair_cancel_on": "{variant} cancelando las resonancias entre ambos altavoces",
+                "pair_cancel_off": "{variant} sin cancelar las resonancias entre ambos altavoces",
+                "respect_speaker_bass_on": "{variant} manteniendo intactos los propios graves del altavoz",
+                "respect_speaker_bass_off": "{variant} corrigiendo los propios graves del altavoz",
+                "ignore_mic_limits_on": "{variant} confiando plenamente en el micrófono",
+                "ignore_mic_limits_off": "{variant} dentro de los límites del micrófono",
+                "virtual_bass_on": "{variant} con graves virtuales",
+                "virtual_bass_off": "{variant} sin graves virtuales"
+            }
+        }
+    },
+    "statistics_wrap_months": "De {first} a {last}",
+    "statistics_wrap_title": "Tu resumen de {months}",
+    "statistics_wrap_ready": "Tu resumen de {months} está listo",
+    "statistics_wrap_view": "Ver",
+    "statistics_wrap_banner_summary": "{hours}, {plays}",
+    "statistics_wrap_description": "Un resumen de lo que has escuchado durante los últimos tres meses.",
+    "statistics_wrap_headline_kind": "Tres meses de escucha",
+    "statistics_wrap_hours": "Aproximadamente {count} hora | Aproximadamente {count} horas",
+    "statistics_wrap_days_listened": "Has escuchado música durante {count} de estos {days} días.",
+    "statistics_wrap_carousel": "carrusel",
+    "statistics_wrap_slide": "diapositiva",
+    "statistics_wrap_slide_position": "{index} de {count}",
+    "statistics_wrap_slide_announcement": "Diapositiva {index} de {count}: {title}",
+    "statistics_wrap_show_slide": "Mostrar diapositiva {index}",
+    "statistics_wrap_previous": "Diapositiva anterior",
+    "statistics_wrap_next": "Diapositiva siguiente",
+    "statistics_wrap_top_track_kind": "Tu canción más reproducida",
+    "statistics_wrap_more_than": "Un {percent}% más que en {months}",
+    "statistics_wrap_less_than": "Un {percent}% menos que en {months}",
+    "statistics_wrap_same_as": "Aproximadamente igual que en {months}",
+    "statistics_wrap_listener_profile": "Perfil de escucha",
+    "statistics_wrap_hours_accessible": "Reproducciones por franja horaria, en intervalos de tres horas: {values}",
+    "statistics_wrap_weekdays_accessible": "Reproducciones por día de la semana: {values}",
+    "statistics_wrap_busiest_day": "El día con más reproducciones fue el {date}, con {plays}.",
+    "statistics_wrap_longest_streak": "Racha más larga",
+    "statistics_wrap_streak_days": "{count} día | {count} días",
+    "statistics_wrap_busiest_weekday": "Día de la semana con más reproducciones",
+    "statistics_wrap_taste": "Tus gustos musicales",
+    "statistics_wrap_genre_share": "El {share}% de tu mezcla de géneros",
+    "statistics_wrap_new_artists": "{count} artista nuevo: {name} | {count} artistas nuevos, encabezados por {name}",
+    "statistics_wrap_in_short": "{months} en resumen",
+    "statistics_wrap_that_was": "Así fue {months}",
+    "statistics_wrap_mix": "Tu resumen de {months}",
+    "statistics_wrap_mix_tracks": "Tu canción más reproducida | Tus {count} canciones más reproducidas",
+    "statistics_wrap_listening": "Escuchando",
+    "statistics_wrap_play_mix": "Reproducir mi mezcla",
+    "statistics_wrap_save_playlist": "Guardar como lista de reproducción",
+    "statistics_wrap_playlist_name": "Mezcla de {months} de {year}",
+    "statistics_wrap_save_failed": "No se ha podido guardar tu mezcla como lista de reproducción.",
+    "statistics_artist_time_empty": "No se han encontrado reproducciones completadas de canciones con una duración conocida durante este periodo.",
+    "playlist_unavailable_left_out": "Se ha omitido un elemento atenuado porque no se puede reproducir en este momento | Se han omitido {count} elementos atenuados porque no se pueden reproducir en este momento",
+    "ai_search_button": "Buscar con IA",
+    "ai_search_button_tooltip": "Buscar con IA ({0})",
+    "ai_search_searched_for": "La IA ha buscado: {0}",
+    "ai_search_instead": "Buscar «{0}» en su lugar",
+    "ai_search_no_suggestion": "La IA no ha encontrado ninguna sugerencia para esta búsqueda.",
+    "ai_search_failed": "El servicio de IA no ha respondido. Inténtalo de nuevo dentro de un momento.",
+    "ai_search_hint": "¿No encuentras lo que buscas?"
 }

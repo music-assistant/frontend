@@ -90,7 +90,6 @@
         "documentation": "Dokumentácia",
         "enable": "Povoliť",
         "enable_player": "Povoliť tento prehrávač",
-        "invalid_input": "Zadaná hodnota je neplatná",
         "metadataproviders": "Zdroje metadát",
         "player_disabled": "Tento prehrávač je vypnutý",
         "player_name": "Vlastný názov prehrávača",
@@ -170,7 +169,8 @@
             "disabled_message": "DSP je vypnuté, takže sa tieto filtre neuplatňujú. Ak ich chcete použiť, zapnite vyššie uvedenú možnosť „Zapnúť DSP“.",
             "filter": {
                 "add": "Pridať filter",
-                "type": "Typ filtra"
+                "type": "Typ filtra",
+                "already_added": "{0} (už pridané)"
             },
             "move_up": "Posunúť nahor",
             "move_down": "Posunúť nadol",
@@ -224,12 +224,11 @@
                 "convolution": "Konvolúcia",
                 "safety_limiter": "Bezpečnostný limiter",
                 "compressor": "Kompresor",
-                "high_low_pass": "Horný\/dolný priepust"
+                "high_low_pass": "Horný\/dolný priepust",
+                "loudness": "Kompenzácia hlasitosti (Loudness)"
             },
             "channels": {
-                "ALL": "Všetky",
-                "FL": "Vľavo",
-                "FR": "Vpravo"
+                "ALL": "Všetky"
             },
             "channels_compact": {
                 "FL": "L",
@@ -341,7 +340,18 @@
                 }
             },
             "enable": "Zapnúť DSP",
-            "reset_confirm": "Týmto sa odstránia všetky filtre a vypne sa DSP pre tento prehrávač."
+            "reset_confirm": "Týmto sa odstránia všetky filtre a vypne sa DSP pre tento prehrávač.",
+            "applying": "Používa sa…",
+            "loudness": {
+                "reference_volume": "Plný zvuk pri tejto a vyššej hlasitosti",
+                "automatic": "Nastaviť automaticky",
+                "use_current": "Použiť aktuálnu hlasitosť",
+                "now": "Funkcia Loudness teraz zosilňuje basy o {bass} dB.",
+                "now_none": "Funkcia Loudness teraz basy nezosilňuje.",
+                "no_volume": "Tento reproduktor neoznamuje svoju hlasitosť, preto funkcia Loudness basy nezosilňuje.",
+                "help": "Pri počúvaní pod touto hlasitosťou sa basy zosilňujú. So zapnutou funkciou Loudness sa hudba prehráva tichšie, aby zostala rezerva na zosilnenie basov. Ak chcete, zvýšte hlasitosť."
+            },
+            "multi_channel_skipped": "Pri prehrávaní v režime 5.1 alebo 7.1 sa tento filter preskočí."
         },
         "providers_total": "{count} celkom | {count} celkom",
         "stage": {
@@ -565,7 +575,8 @@
             "failed_tracks": "Neúspešné skladby",
             "failed_tracks_description": "Skladby, ktoré analýza preskočí, kým ich nevyčistíte",
             "state_none": "Žiadne",
-            "col_module": "Modul"
+            "col_module": "Modul",
+            "clear_one": "Vymazať záznam o zlyhaní: {0} ({1})"
         },
         "queue_global_settings_hint": "Tieto nastavenia platia len pre tento prehrávač. Môžete tiež nastaviť predvolené hodnoty pre všetky prehrávače.",
         "queue_global_settings_link": "Otvoriť predvolené",
@@ -611,6 +622,7 @@
             "copy_failed": "Kopírovanie do schránky sa nepodarilo",
             "troubleshoot_title": "Riešiť problémy s {0}",
             "report_on_github": "Nahlásiť na GitHub",
+            "dependency_first": "{0} vyžaduje {1}, ktorý sa nastaví ako prvý. Potom bude pokračovať nastavenie {0}.",
             "dependents_title": "Dostupné aj pre {0}",
             "report_to_maintainer": "{0} vytvoril člen komunity, takže vaše oznámenie bude zaslané jemu, a nie tímu Music Assistant."
         },
@@ -733,8 +745,15 @@
             "share_title": "Zdieľať {name}",
             "nobody": "Tento zdroj nemôže nikto používať",
             "section_description": "Kto vlastní tento zdroj hudby a kto ďalší ho môže používať",
+            "shared_playback": "Prehrávanie inými používateľmi",
+            "shared_playback_options": {
+                "never": "Iba vlastník",
+                "without_own": "Používatelia bez vlastného účtu",
+                "when_busy": "Aj keď sa ich vlastný účet používa"
+            },
             "shared_playback_hints": {
                 "never": "Ostatní môžu tento účet prehliadať, ale nikdy z neho nemôžu prehrávať.",
+                "without_own": "Umožňuje prehrávanie používateľom, ktorí nemajú vlastný účet tejto služby ani účet zdieľaný priamo s nimi.",
                 "when_busy": "Prehráva aj pre používateľov, ktorých vlastný účet je zaneprázdnený alebo nedostupný."
             }
         },
@@ -994,7 +1013,11 @@
                 "dismiss": "Zamietnuť",
                 "new_title": "Novinky v komunitnom katalógu",
                 "updated_title": "Nedávno aktualizované",
-                "new_badge": "Nový"
+                "new_badge": "Nový",
+                "whats_new": "Čo je nové",
+                "whats_new_named": "Čo je nové v aktualizácii {name}",
+                "whats_new_title": "Čo je nové v {name} {version}",
+                "release_notes_link": "Úplné poznámky k vydaniu na GitHube"
             },
             "search": "Vyhľadávať na Marketplace",
             "search_results": "Výsledky vyhľadávania",
@@ -1043,7 +1066,8 @@
         },
         "providers_active": "{count} aktívny | {count} aktívne | {count} aktívnych",
         "playback": {
-            "title": "Prehrávanie"
+            "title": "Prehrávanie",
+            "description": "Plynulé prelínanie skladieb, normalizácia hlasitosti, inteligentné náhodné prehrávanie a automatické prehrávanie"
         },
         "library": {
             "title": "Nastavenia knižnice",
@@ -1103,6 +1127,7 @@
             },
             "engine_count": {
                 "text": "{count} text | {count} texty | {count} textov",
+                "speech": "{count} rečový | {count} rečové | {count} rečových",
                 "image": "{count} obrázok | {count} obrázky | {count} obrázkov"
             },
             "follows_default": "Predvolený · {engine}",
@@ -1116,6 +1141,7 @@
             "engine_unavailable": "Vybraný systém nie je k dostupný"
         },
         "provider_labels": {
+            "filter": "Filtrovať podľa ponuky",
             "all": "Všetko"
         },
         "plugin_labels": {
@@ -1129,6 +1155,16 @@
             "other": "Ostatné"
         },
         "multi_channel": {
+            "make": "Vytvoriť viackanálový prehrávač…",
+            "make_title": "Vytvoriť viackanálový prehrávač",
+            "make_description": "{0} a vybrané reproduktory prehrávajú ako jeden prehrávač, každý na vlastnom kanáli.",
+            "channels": {
+                "front_left": "Ľavý",
+                "front_right": "Pravý",
+                "front_center": "Stredový",
+                "lfe": "Subwoofer"
+            },
+            "this_speaker": "{0} (tento reproduktor)",
             "channel": "Kanál",
             "output_delay": "Oneskorenie výstupu (ms)",
             "pick_speaker": "Vyberte reproduktor",
@@ -1145,16 +1181,16 @@
             "take_apart_confirm": "Rozdeliť",
             "taken_apart": "{0} bol rozdelený",
             "layout": "Rozloženie",
-            "channels": {
-                "lfe": "Subwoofer"
-            },
             "add_subwoofer": "Pridať subwoofer…",
             "add_subwoofer_title": "Pridať subwoofer",
             "add_subwoofer_description": "Vyber reproduktor, ktorý prehráva basy z {0}.",
+            "add_subwoofer_note": "Výstup {0} subwoofera sa presunie do {1}. Prehrávač bez ďalšieho výstupu zmizne aj so svojimi nastaveniami.",
             "subwoofer_added": "Subwoofer bol pridaný do {0}",
             "remove_subwoofer": "Odobrať subwoofer",
             "remove_subwoofer_title": "Odobrať subwoofer z {0}?",
-            "subwoofer_removed": "Subwoofer bol odobratý z {0}"
+            "remove_subwoofer_confirmation": "{0} sa znova zobrazí ako samostatný prehrávač s predvolenými nastaveniami.",
+            "subwoofer_removed": "Subwoofer bol odobratý z {0}",
+            "main_speaker": "Reproduktor"
         },
         "metadata_description": "Zdroje metadát, jazyk, online vyhľadávanie, žánre a vyrovnávacia pamäť obrázkov",
         "audio_analysis_description": "Priebeh analýzy, neúspešné skladby, analytické moduly a nastavenia",
@@ -1167,6 +1203,7 @@
         },
         "provider_columns": {
             "name": "Názov",
+            "offers": "Ponúka",
             "access": "Kto to môže používať"
         },
         "clear_value": "Vyčistiť {0}",
@@ -1245,23 +1282,31 @@
             }
         },
         "click_action_radio": {
+            "label": "Čo sa stane ťuknutím na rozhlasovú stanicu",
             "options": {
                 "browse": "Otvoriť",
                 "play": "Prehrať"
             }
         },
         "click_action_podcast_episode": {
+            "label": "Čo sa stane ťuknutím na epizódu podcastu",
             "options": {
                 "browse": "Otvoriť",
                 "play": "Prehrať"
             }
         },
         "play_and_queue": {
-            "title": "Prehrať a pridať do poradia"
+            "title": "Prehrať a pridať do poradia",
+            "description": "Čo sa pridá do poradia pri prehratí položky"
         },
         "hide_in_ui": "Skryť v používateľskom rozhraní",
         "show_in_ui": "Zobraziť v používateľskom rozhraní",
-        "player_hidden": "Tento prehrávač je skrytý v používateľskom rozhraní"
+        "player_hidden": "Tento prehrávač je skrytý v používateľskom rozhraní",
+        "full_restore_genres_as_is_description": "Vymaže všetky žánre a aliasy a znova vytvorí žánre zo značiek žánrov mediálnych položiek bez pridania predvolených žánrov. Používajte opatrne!",
+        "genre_tags_as_is_notice": "Žánre sa zachovajú presne podľa značiek, preto nie sú dostupné aliasy, zlučovanie žánrov ani obnovenie chýbajúcich predvolených žánrov.",
+        "confirm_full_restore_as_is": "Týmto VYMAŽETE VŠETKY existujúce žánre a aliasy a znova vytvoríte žánre zo značiek žánrov mediálnych položiek.",
+        "full_restore_as_is_success": "Úplné obnovenie dokončené. Žánre boli znova vytvorené zo značiek žánrov.",
+        "download_diagnostics_privacy": "Diagnostická správa neobsahuje vaše heslá, účty, IP adresy ani názvy prehrávačov, preto ju môžete bezpečne priložiť. Môže však obsahovať názvy skladieb a interpretov."
     },
     "show_info": "Zobraziť info",
     "show_select_boxes": "Zobraziť políčka výberu",
@@ -1588,11 +1633,14 @@
                 "lossless_compressed": "Bezstratová, komprimovaná",
                 "compressed": "Vysoká kvalita, komprimovaná",
                 "compressed_source": "Komprimovaná"
-            }
+            },
+            "loudness": "Kompenzácia hlasitosti: +{0} dB basov",
+            "loudness_none": "Kompenzácia hlasitosti: bez zosilnenia basov"
         },
         "processing_header": "Spracovanie",
         "more_info_for": "Viac informácií o {item}",
-        "open_played_from": "Otvoriť {0}"
+        "open_played_from": "Otvoriť {0}",
+        "gain": "Zosilnenie ({0} dB)"
     },
     "select_source": "Vybrať zdroj",
     "play_replace_next": "Prehrať ďalšie (vymazať frontu)",
@@ -1772,7 +1820,8 @@
             "security_description": "Heslo, aktívne relácie a prístupové tokeny",
             "tap_and_play": "Ťuknúť a prehrať",
             "tap_and_play_description": "Čo sa stane po ťuknutí na položku",
-            "dashboards": "Prehľadové panely"
+            "dashboards": "Prehľadové panely",
+            "dashboards_description": "Čo sa zobrazuje pri prenose na jednotlivých obrazovkách"
         },
         "edit_profile": "Upraviť profil"
     },
@@ -1842,7 +1891,15 @@
         "continue_to_app": "Pokračovať do Music Assistant",
         "scan_qr_hint_guest": "Namierte fotoaparát na QR kód, ktorý ukazuje hostiteľ.",
         "server_outdated_title": "Server je potrebné aktualizovať",
-        "server_outdated_message": "Táto aplikácia vyžaduje novšiu verziu servera Music Assistant ako {version}. Po aktualizácii servera to skúste znova."
+        "server_outdated_message": "Táto aplikácia vyžaduje novšiu verziu servera Music Assistant ako {version}. Po aktualizácii servera to skúste znova.",
+        "dashboard_failed_title": "Táto obrazovka sa nedokáže spojiť s Music Assistant.",
+        "dashboard_failed_message": "Zadajte Music Assistant adresu začínajúcu na https:\/\/ a potom znova zobrazte ovládací panel.",
+        "dashboard_failed_message_no_remote": "Zapnite vzdialený prístup alebo zadajte Music Assistant adresu začínajúcu na https:\/\/ a potom znova zobrazte ovládací panel.",
+        "dashboard_direct_blocked": "Priame pripojenie: zablokované touto obrazovkou",
+        "dashboard_direct_unreachable": "Priame pripojenie: žiadna odpoveď z adresy {address}",
+        "dashboard_remote_unsupported": "Vzdialený prístup: táto obrazovka ho nepodporuje",
+        "dashboard_remote_failed": "Vzdialený prístup: nepodarilo sa pripojiť k vášmu serveru",
+        "dashboard_remote_not_set_up": "Vzdialený prístup: nie je nastavený"
     },
     "yes": "Áno",
     "no": "Nie",
@@ -1921,7 +1978,9 @@
     "link_to_genre_success": "Úspešne priradené k žánru",
     "link_to_genre_failed": "Nepodarilo sa priradiť k žánru",
     "player_options": {
-        "open": "Otvoriť nastavenia prehrávača"
+        "open": "Otvoriť nastavenia prehrávača",
+        "settable_section": "Nastaviteľné",
+        "read_only_section": "Iba na čítanie"
     },
     "select_sound_mode": "Vyberte zvukový režim",
     "refresh": "Obnoviť",
@@ -2176,8 +2235,6 @@
             "waiting_for_final_results_countdown": "Čaká sa na konečné výsledky · {0}",
             "next_round_countdown": "Ďalšie kolo · {0}",
             "finish_quiz_countdown": "Ukončiť kvíz · {0}",
-            "play_revealed_songs": "Prehrávať odhalené skladby",
-            "play_revealed_songs_help": "Hudba hrá až po odhalení odpovede.",
             "include_similar_music": "Zahrnúť podobnú hudbu",
             "include_similar_music_help": "Pridá odporúčané skladby nad rámec vybraných zdrojov pre väčšiu rozmanitosť.",
             "playback": "Prehrávanie",
@@ -2247,6 +2304,7 @@
             "title_reveal_solved": "To ste uhádli!",
             "title_reveal_points": "+{0} bodov",
             "title_reveal_solved_players": "Uhádnuté",
+            "title_reveal_first_bonus": "Prvý! +{0}",
             "title_reveal_first_bonus_result": "Prvá správna odpoveď",
             "title_reveal_artist_bonus_setting": "Bonus za interpreta",
             "title_reveal_artist_bonus_setting_help": "Po uhádnutí názvu majú hráči jeden pokus uhádnuť interpreta, za čo môžu získať bonusové body.",
@@ -2254,6 +2312,7 @@
             "title_reveal_artist_bonus_help": "Jeden pokus za extra body.",
             "title_reveal_artist_placeholder": "Zadajte interpreta…",
             "title_reveal_artist_skip": "Preskočiť",
+            "title_reveal_artist_correct": "{0} je správna odpoveď! +{1}",
             "title_reveal_artist_wrong": "Nie celkom, bolo to {0}",
             "title_reveal_artist_skipped": "Preskočené, bolo to {0}",
             "listen_prompt_title": "Prehrávať hudbu na tomto telefóne?",
@@ -2301,8 +2360,18 @@
             "personal_title": "Vaša hra",
             "personal_correct": "Správne",
             "personal_no_fastest": "Žiadna správna odpoveď",
+            "player_ready": "Pripravený",
+            "player_not_ready": "Ešte nie je pripravený",
             "stats_round_fastest": "Najrýchlejší: {0}",
             "stats_title": "Štatistiky hry",
+            "award_most_correct": "Najviac správnych odpovedí",
+            "award_streak": "Najdlhšia séria",
+            "award_closest_call": "Najtesnejší odhad",
+            "award_correct_count": "Počet správnych odpovedí: {0}",
+            "award_streak_count": "{0} za sebou",
+            "award_spare": "S rezervou {0}",
+            "music_from": "Z {0}",
+            "music_from_more": "Z {0} + ďalších {1}",
             "question_number": "Otázka {0}",
             "strip_song_hidden": "Skryté až do odhalenia",
             "strip_round_result_eyebrow": "Výsledky {0}. kola",
@@ -2311,8 +2380,25 @@
             "strip_round_result_none": "Tentoraz to nikto neuhádol",
             "your_answer": "Vaša odpoveď",
             "finale_other_players": "Ostatní hráči",
+            "timeline_lock_in_hurry": "Potvrďte odpoveď skôr, než vyprší čas",
+            "timeline_not_locked_in": "Svoju pozíciu ste nepotvrdili, preto sa nezapočítala.",
             "title_reveal_send_hurry": "Zašlite svoje odpovede skôr ako vyprší čas",
-            "title_reveal_not_sent": "Vaša posledná odpoveď nebola odoslaná, takže sa nezapočítala."
+            "title_reveal_not_sent": "Vaša posledná odpoveď nebola odoslaná, takže sa nezapočítala.",
+            "dashboard_scan_to_join": "Naskenujte a pripojte sa",
+            "dashboard_step_scan": "Naskenovať",
+            "dashboard_step_name": "Vybrať meno",
+            "dashboard_step_play": "Hrať na telefóne",
+            "dashboard_join_anytime": "Pripojiť sa môžete kedykoľvek",
+            "dashboard_answer_on_phone": "Odpovedajte na telefóne",
+            "dashboard_answered": "odpovedali",
+            "dashboard_guessed": "tipovali",
+            "dashboard_time_left": "Zostávajúci čas",
+            "dashboard_next_round": "Ďalšie kolo",
+            "dashboard_final_results": "Konečné výsledky",
+            "dashboard_picked_by": "Vybral {0}",
+            "dashboard_rank_up": "O {0} vyššie",
+            "dashboard_rank_down": "O {0} nižšie",
+            "dashboard_rank_same": "Rovnaké miesto"
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -2507,9 +2593,46 @@
         },
         "sendspin": {
             "calibration": {
+                "title": "Synchronizácia reproduktorov",
+                "open": "Zosúladiť časovanie reproduktorov",
+                "subtitle": "Prehrajte skúšobný zvuk na každom reproduktore a nechajte toto zariadenie počúvať, aby všetky reproduktory hrali synchronizovane.",
+                "toast": {
+                    "started": "Spustené. Prejdite k prvému reproduktoru.",
+                    "applied": "Oneskorenia reproduktorov boli aktualizované.",
+                    "manual": "Hotovo. Pridajte zobrazené oneskorenia na reproduktoroch ručne.",
+                    "released": "Reproduktory sú späť v normálnom režime.",
+                    "release_failed": "Nepodarilo sa spojiť s Music Assistant, preto sú reproduktory stále v režime synchronizácie. Skúste to znova alebo počkajte niekoľko minút, kým sa samy vrátia do normálneho režimu."
+                },
+                "manual": {
+                    "badge": "Nastaviť ručne",
+                    "title": "Na niektorých reproduktoroch treba oneskorenie nastaviť ručne",
+                    "description": "Music Assistant nedokáže zmeniť oneskorenie {0}. Pripočítajte zobrazenú hodnotu k aktuálnemu oneskoreniu reproduktora: ak má 20 ms a potrebuje o 43 ms viac, nastavte 63 ms. Na reproduktore ESPHome zapnite static_delay_adjustable a Music Assistant to nabudúce urobí za vás.",
+                    "figure": "+{0} ms",
+                    "caption": "pridať ručne"
+                },
+                "confidence": {
+                    "good": "Dobrá",
+                    "weak": "Slabá",
+                    "poor": "Veľmi slabá"
+                },
+                "microphone_failed": {
+                    "refused": {
+                        "title": "Prístup k mikrofónu je zablokovaný",
+                        "description": "V nastaveniach prehliadača povoľte pre túto stránku mikrofón a spustite meranie znova. Na reproduktoroch sa nič nezmenilo."
+                    },
+                    "no_device": {
+                        "title": "Nenašiel sa žiadny mikrofón",
+                        "description": "Skontrolujte, či mikrofón nepoužíva iná aplikácia, napríklad hovor alebo záznamník hlasu, a spustite meranie znova. Na reproduktoroch sa nič nezmenilo."
+                    },
+                    "other": {
+                        "title": "Mikrofón sa nespustil",
+                        "description": "Zatvorte ostatné aplikácie, ktoré môžu používať mikrofón, znova načítajte stránku a spustite meranie. Na reproduktoroch sa nič nezmenilo."
+                    }
+                },
                 "microphone_blocked": {
                     "insecure": {
-                        "title": "Vyžaduje zabezpečené pripojenie"
+                        "title": "Vyžaduje zabezpečené pripojenie",
+                        "description": "Prehliadače povoľujú mikrofón iba cez HTTPS. Ak ho chcete použiť, otvorte Music Assistant cez Home Assistant alebo cez HTTPS."
                     },
                     "no_api": {
                         "title": "Tento prehliadač nemôže používať mikrofón",
@@ -2517,44 +2640,183 @@
                     }
                 },
                 "problem": {
+                    "refused": {
+                        "title": "Music Assistant to nedokázal vykonať"
+                    },
                     "unreachable": {
+                        "title": "Nepodarilo sa spojiť s Music Assistant",
                         "description": "Vaše namerané hodnoty sa uchovávajú. Priblížte sa k Wi-Fi routeru a skúste to znova."
                     }
                 },
                 "in_progress": {
-                    "title": "Synchronizácia už prebieha"
+                    "title": "Synchronizácia už prebieha",
+                    "description": "Naraz môže prebiehať iba jedna synchronizácia. Ak je vaša na inom zariadení alebo ste ju opustili, môžete ju tu ukončiť.",
+                    "stop": "Ukončiť",
+                    "confirm": "Ukončite opätovným ťuknutím"
                 },
                 "pick": {
+                    "title": "Vyberte reproduktory",
+                    "legend": "Reproduktory na synchronizáciu",
+                    "minimum": "Vyberte aspoň dva reproduktory.",
+                    "manual": "Oneskorenia reproduktorov označených „Nastaviť ručne“ nastavíte sami. Aj tak ich zahrňte, aby sa s nimi zosúladili ostatné.",
+                    "some_manual": "Oneskorenie sa nastaví na {0} z {1} vašich reproduktorov. Ostatné nastavíte ručne.",
+                    "all_manual": "Oneskorenie všetkých vybraných reproduktorov nastavíte ručne.",
                     "microphone": "Váš prehliadač bude žiadať o povolenie používať mikrofón.",
+                    "busy": "Prehráva sa",
+                    "start": "Spustiť",
+                    "start_takeover": "Zastaviť prehrávanie a spustiť",
                     "takeover": {
-                        "title": "Niektoré reproduktory hrajú"
+                        "title": "Niektoré reproduktory hrajú",
+                        "description": "{0} preruší prehrávanie a po dokončení bude pokračovať."
                     },
                     "none": {
+                        "title": "Žiadne reproduktory na synchronizáciu",
                         "description": "Na synchronizáciu reproduktorov sú potrebné aspoň dva reproduktory, ktoré prehrávajú cez Sendspin a sú zapnuté, napríklad reproduktory ESPHome alebo aplikácie Music Assistant.",
                         "action": "Otvoriť nastavenia prehrávača"
                     },
-                    "select_all": "Vybrať všetko"
+                    "intro": "Vyberte všetky reproduktory, ktoré majú hrať synchronizovane.",
+                    "select_all": "Vybrať všetko",
+                    "clear": "Vymazať",
+                    "how": {
+                        "together": {
+                            "title": "Všetko naraz",
+                            "description": "Ak neskôr zosynchronizujete iba niektoré reproduktory, ostatné stratia synchronizáciu."
+                        },
+                        "visit": {
+                            "title": "Desať sekúnd na každý",
+                            "description": "Prejdete ku každému reproduktoru a nakoniec sa vrátite k prvému."
+                        },
+                        "quiet": {
+                            "title": "Hudba sa pozastaví",
+                            "description": "Skúšobný zvuk prehrá iba reproduktor, ktorý práve meriate. Po dokončení alebo odchode sa všetko vráti do normálneho režimu."
+                        }
+                    },
+                    "picked": "Vybraný {count} reproduktor | Vybrané {count} reproduktory | Vybraných {count} reproduktorov",
+                    "silent_row": "Stlmené. Zvýšte hlasitosť, aby ste ho mohli vybrať."
                 },
                 "walk": {
+                    "measure": "Zmerať",
+                    "again": "Zmerať znova",
+                    "not_measured": "Nezmerané",
+                    "found": "Zachytených {0} z {1} zvukov",
+                    "again_hint": "Ťuknutím zmerajte znova",
+                    "listening_left": "Počúvam… nehýbte sa. Zostáva {0} s.",
+                    "stop": "Zastaviť",
+                    "clear": "Začať odznova",
+                    "how": "Postavte sa na miesto, kde zvyčajne počúvate, ťuknite na reproduktor a približne desať sekúnd sa nehýbte. Pri opakovanom meraní použite rovnaké miesto.",
+                    "listening": "Počúvam… nehýbte sa a nechajte obrazovku zapnutú.",
+                    "estimate": {
+                        "zero": "0 ms",
+                        "ms": "{0} ms",
+                        "behind": "za {0}",
+                        "ahead": "pred {0}",
+                        "in_time": "synchronizovane s {0}",
+                        "reference": "referenčný reproduktor"
+                    },
+                    "retry": {
+                        "weak": "{0} bolo ťažké zachytiť",
+                        "poor": "{0} bolo ledva počuť",
+                        "advice": "Zvýšte hlasitosť, priblížte sa alebo stíšte okolie a potom meranie zopakujte.",
+                        "action": "Zmerať {0} znova"
+                    },
                     "step": {
+                        "start": {
+                            "title": "Prejdite k prvému reproduktoru",
+                            "description": "Ostatné sa porovnajú s týmto a nakoniec sa k nemu vrátite."
+                        },
+                        "next": {
+                            "title": "Prejdite k ďalšiemu reproduktoru",
+                            "description": "Zmeraných {0} z {1}. Na poradí nezáleží."
+                        },
+                        "repeat": {
+                            "title": "Vráťte sa k {0}",
+                            "description": "Zmerajte {0} znova z rovnakého miesta. Tým sa opraví malý časový posun tohto zariadenia."
+                        },
+                        "check": {
+                            "title": "Zmerajte {0} znova (voliteľné)",
+                            "description": "Teraz môžete použiť výsledky. Ďalšie meranie {0} overí výsledok."
+                        },
                         "done": {
+                            "title": "Všetky reproduktory sú zmerané",
                             "description": "Výsledky nájdete nižšie."
                         }
-                    }
+                    },
+                    "checklist": "V miestnosti udržujte ticho, nechajte reproduktory na bežnej hlasitosti a túto stránku otvorenú so zapnutou obrazovkou."
                 },
                 "results": {
                     "measured_heading": {
-                        "title": "Výsledky"
+                        "title": "Výsledky",
+                        "description": "Oneskorenie potrebné pre každý reproduktor. Najskorší reproduktor zostane bez zmeny a ostatné naň počkajú."
                     },
+                    "applied_heading": {
+                        "title": "Nové oneskorenia uložené",
+                        "description": "Dokončite synchronizáciu, aby sa obnovilo bežné prehrávanie, alebo zopakujte meranie na overenie výsledku."
+                    },
+                    "verify_heading": {
+                        "title": "Overenie",
+                        "description": "Aktuálny časový rozdiel medzi reproduktormi. Jedna či dve milisekundy znamenajú, že sú zosynchronizované."
+                    },
+                    "undo": "Ak chcete zmeny vrátiť, nastavte oneskorenie Sendspin každého reproduktora späť na pôvodnú hodnotu v nastaveniach prehrávača.",
                     "technical": "Technické údaje",
+                    "done": "Dokončiť",
+                    "verify_action": "Overiť opakovaným meraním",
+                    "milliseconds": "{0} ms",
+                    "unheard": "nezachytené",
+                    "was": "pôvodne {0} ms",
+                    "offsets": "Namerané časové posuny",
+                    "clock": "Odchýlka hodín",
+                    "ppm": "{0} ppm",
+                    "scatter": "Rozptyl meraní",
+                    "scatter_row": "{0}: {1} ms",
+                    "arrivals": "Skúšobné zvuky",
+                    "used": "Použitých {0}, ignorovaných {1}",
+                    "gaps": "Medzery v zázname",
+                    "lost": "{0} medzier, {1} % merania",
+                    "apply": "Použiť oneskorenia",
                     "check": {
                         "lossy": {
-                            "title": "Nahrávka mala medzery"
+                            "title": "Nahrávka mala medzery",
+                            "description": "Stratilo sa {0} % merania (limit je {1} %). Zatvorte ostatné aplikácie, nechajte obrazovku zapnutú a túto stránku otvorenú, potom začnite odznova."
                         },
                         "unindexable": {
-                            "title": "Reproduktory sú od seba príliš ďaleko"
+                            "title": "Reproduktory sú od seba príliš ďaleko",
+                            "description": "Rozdiel je {0} ms, čo prekračuje merateľných {1} ms. Vynechajte najpomalší reproduktor, často Bluetooth, a skúste znova."
+                        },
+                        "irreconcilable": {
+                            "title": "Namerané hodnoty si odporujú",
+                            "description": "Merania naznačujú odchýlku hodín {0} ppm, čo výrazne prekračuje {1} ppm skutočného zariadenia. Skúste znova bez najpomalšieho reproduktora alebo s iným zariadením."
+                        },
+                        "unmeasured": {
+                            "title": "Jeden reproduktor nebolo počuť",
+                            "description": "Z {0} sa nezachytil žiadny zvuk. Zvýšte hlasitosť alebo sa priblížte a zopakujte meranie."
+                        },
+                        "short_bracket": {
+                            "title": "Meranie bolo zopakované príliš skoro",
+                            "description": "{0} bol zmeraný dvakrát v príliš krátkom intervale. Zmerajte ho znova teraz na konci."
+                        },
+                        "unbracketed": {
+                            "title": "Zmerajte prvý reproduktor znova",
+                            "description": "Na dokončenie zmerajte {0} ešte raz."
+                        },
+                        "scattered": {
+                            "title": "Namerané hodnoty sú nerovnomerné",
+                            "description": "Líšia sa o {0} ms, čo prekračuje povolených {1} ms. Zariadenie sa pravdepodobne pohlo alebo bolo v okolí hlučno. Začnite odznova a počas počúvania sa nehýbte."
+                        },
+                        "pinned": {
+                            "title": "Namerané hodnoty sa zhodujú",
+                            "description": "Dvojité meranie ďalšieho reproduktora by ich ešte overilo, ale nie je potrebné."
+                        },
+                        "checked": {
+                            "title": "Overené a pripravené",
+                            "description": "Opakované merania sa zhodujú s odchýlkou do {0} ms."
+                        },
+                        "disagrees": {
+                            "title": "Opakované merania sa nezhodujú",
+                            "description": "Líšia sa o {0} ms, čo prekračuje povolených {1} ms. Namiesto použitia výsledkov začnite odznova."
                         }
-                    }
+                    },
+                    "new_delay": "nové oneskorenie",
+                    "saved": "uložené"
                 },
                 "void": {
                     "restart": "Začať znova",
@@ -2568,6 +2830,8 @@
                     }
                 },
                 "steps": {
+                    "pick": "Vybrať reproduktory",
+                    "measure": "Zmerať",
                     "results": "Výsledky"
                 }
             }
@@ -2946,7 +3210,9 @@
         "web_player_decline": "Nie, ďakujem",
         "web_player_failed": "Na tomto zariadení sa nepodarilo spustiť prehrávač",
         "web_player_prompt": "Použiť tento prehliadač ako prehrávač.",
-        "active_players": "Aktívne"
+        "list_grouped_players": "Zobraziť zoskupené prehrávače",
+        "active_players": "Aktívne",
+        "idle_players": "Nečinné"
     },
     "mark_played_partial_failure": "Nepodarilo sa aktualizovať epizódy (počet: {0})",
     "visualizer": {
@@ -3171,7 +3437,9 @@
                 "rename": "Premenovať {name}",
                 "discovered_by": "Objavené pomocou",
                 "features": {
-                    "found_automatically": "Automaticky nájdené vo vašej sieti"
+                    "found_automatically": "Automaticky nájdené vo vašej sieti",
+                    "one_place": "Prehrávajte na všetkých z jedného miesta",
+                    "groups": "Zoskupte ich, aby hrali spolu"
                 }
             },
             "plugins": {
@@ -3304,18 +3572,21 @@
             "get_started": {
                 "title": "Vitajte v Music Assistant",
                 "start": "Poďme na to",
+                "intro": "Poďme na nastavenie krok za krokom.",
                 "features": {
                     "account": "Vytvorte si účet",
                     "intent": "Vyberte si, ako chcete používať aplikáciu Music Assistant",
-                    "music": "Pridajte svoju hudbu a reproduktory"
+                    "music": "Pridajte svoju hudbu a reproduktory",
+                    "extras": "Ak chcete, pridajte doplnky, napríklad Home Assistant"
                 }
             },
             "ai": {
                 "enrich_title": "Vylepšite aplikáciu Music Assistant pomocou umelej inteligencie",
                 "intro": "Využívajte potenciál umelej inteligencie v aplikácii Music Assistant.",
                 "features": {
+                    "announcements": "Prehrávať hlasové oznámenia",
                     "ai_radio": "Moderovať AI Rádio",
-                    "smart_playlists": "Vytvárajte inteligentné zoznamy skladieb",
+                    "smart_playlists": "Vytvárať inteligentné zoznamy skladieb",
                     "music_quiz": "Spustiť hudobný kvíz",
                     "playlist_covers": "Vytvoriť obrázky pre zoznamy skladieb"
                 },
@@ -3553,7 +3824,6 @@
     "statistics_artist_time": "Najpopulárnejší interpreti podľa dĺžky prehrávania",
     "statistics_artist_time_subtitle": "Počet minút dokončených prehratí",
     "statistics_minutes": "{count} min | {count} min",
-    "statistics_listening_time_empty": "V tomto období neboli nájdené žiadne dokončené prehratia so známou dĺžkou skladby z knižnice.",
     "statistics_heatmap": "Váš týždeň hodinu po hodine",
     "statistics_heatmap_subtitle": "Prehrávanie podľa hodiny a dňa v týždni",
     "statistics_heatmap_less": "Menej",
@@ -3674,6 +3944,7 @@
         "stereo_with_subwoofer": "Stereo súprava so subwooferom"
     },
     "provider_pages": {
+        "heading": "Doplnky",
         "home_network": "Stránka sa otvorila na adrese domácej siete aplikácie Music Assistant, takže sa načíta len vtedy, keď ste doma.",
         "unavailable": "Túto stránku je možné otvoriť iba vo vašej domácej sieti, adresa domácej siete aplikácie Music Assistant však nie je známa."
     },
@@ -3683,7 +3954,7 @@
     "statistics_library_based_albums": "Zahŕňa skladby prepojené s položkami v knižnici spolu s informáciami o albume. Niektoré skladby môžu chýbať.",
     "statistics_library_based_genres": "Zahŕňa skladby prepojené s položkami v knižnici spolu s informáciami o žánri. Niektoré skladby môžu chýbať.",
     "statistics_library_based_decades": "Zahŕňa prehrávania spojené so skladbami z knižnice, pri ktorých je uvedený rok vydania albumu. Ostatné prehrávania môžu chýbať.",
-    "statistics_library_based_listening_time": "Vypočítané na základe dokončených prehrávaní prepojených so skladbami v knižnici so známou dĺžkou trvania. Ostatné prehrávania môžu chýbať.",
+    "edit_rows_subtitle_podcast_episode": "Platí pre všetky stránky epizód podcastov",
     "share": {
         "title": "Zdieľaná hudba",
         "open_preview": "Zdieľať odkaz…",
@@ -3701,12 +3972,16 @@
         "resolve_failed": "Túto položku sa nepodarilo nájsť vo vašej knižnici.",
         "invalid_link": "Tento odkaz na zdieľanie je neplatný alebo neúplný."
     },
+    "live_sources": "Zdroje naživo",
     "live_sources_page": {
+        "no_player": "Vyberte prehrávač a zobrazte, čo na ňom môžete prehrávať naživo.",
         "select_player": "Vyberte prehrávač",
+        "empty": "Žiadny obsah na prehrávanie naživo",
         "empty_description": "{0} nemá žiadne živé zdroje ani vstupy."
     },
     "all_genres": "Všetky {count} žánre | Všetkých {count} žánrov",
     "genres_of_item": "Všetky žánre {name}",
+    "link_alias_search_hint": "Písaním vyhľadajte alias",
     "disc_with_subtitle": "Disk {number} - {subtitle}",
     "crossfade_unavailable": "Prelínanie vyžaduje na tomto prehrávači spôsob prehrávania „Súvislý stream“. Zmeňte ho v nastaveniach prehrávača.",
     "crossfade_unavailable_group": "Prelínanie vyžaduje spôsob prehrávania „Súvislý stream“ na prehrávači, ktorý vedie túto skupinu. Zmeňte ho v nastaveniach tohto prehrávača.",
@@ -3736,13 +4011,24 @@
     "custom_image_remove_failed": "Nepodarilo sa odstrániť obrázok",
     "remove_custom_image": "Odstrániť vlastný obrázok",
     "discover_row_empty_hidden": "Zatiaľ tu nič nie je, takže tento riadok je na stránke „Objaviť“ skrytý, kým sa v ňom neobjaví nejaký obsah.",
+    "autoplay_next": "Nasleduje: automatické prehrávanie",
     "autoplay_off_queue_end": "Automatické prehrávanie je vypnuté: prehrávanie sa zastaví po skončení skladieb v poradí.",
     "autoplay_on_queue_end": "Automatické prehrávanie pokračuje v prehrávaní aj po skončení vašich skladieb v poradí.",
+    "queue_playing_from": "Prehráva sa z",
+    "endless_mix_of": "Nekonečný mix z",
     "endless_mix_queue_end": "Nekonečný mix: počas prehrávania sa pridávajú ďalšie skladby.",
+    "grouped_with": "Zoskupené s {name}",
+    "nothing_playing": "Nič sa neprehráva",
     "move_or_join": {
+        "offer": "Ponúknuť presun alebo pripojenie k prehrávaniu hudby",
+        "is_playing": "{player} prehráva",
+        "is_playing_title": "{player} prehráva {title}",
+        "is_playing_title_artist": "{player} prehráva {title} · {artist}",
+        "join": "Pripojiť sa",
         "move_here": "Presunúť sem",
         "hide": "Skryť",
         "hidden": "Skryté",
+        "hidden_description": "Znova to zapnite v zozname prehrávačov v časti Možnosti zobrazenia.",
         "undo": "Späť",
         "move_playback_here": "Presunúť prehrávanie sem",
         "hidden_for_now": "Skryť",
@@ -3752,5 +4038,636 @@
         "show_details": "Zobraziť podrobnosti o {title}",
         "show_artist": "Zobraziť interpreta {artist}"
     },
-    "add_podcast_url": "Pridať položku z URL adresy"
+    "add_podcast_url": "Pridať položku z URL adresy",
+    "player_channel_layout": {
+        "stereo_with_subwoofer": "Stereo so subwooferom"
+    },
+    "open_room_correction": "Otvoriť korekciu miestnosti",
+    "room_correction": {
+        "title": "Korekcia miestnosti",
+        "description": "Upravuje zvuk tohto reproduktora vo vašej miestnosti",
+        "handover": {
+            "not_available": "Meranie zatiaľ nie je dostupné. Podpora v mobilných a počítačových aplikáciách Music Assistant je stále vo vývoji."
+        },
+        "profiles": {
+            "off_text": "Prehrávať bez korekcie miestnosti",
+            "switched_on": "Prepnuté na {0}",
+            "switched_off": "Korekcia miestnosti vypnutá",
+            "saved": "Uložené korekcie",
+            "measure": "Zmerať miestnosť",
+            "measure_again": "Zmerať znova",
+            "not_measured": "Nezmerané",
+            "about": "Miestnosť ovplyvňuje zvuk reproduktorov. Korekcia miestnosti meria zvuk tam, kde počúvate, a upravuje ho.",
+            "empty": "Zatiaľ žiadna korekcia.",
+            "load_failed": "Korekciu miestnosti sa nepodarilo načítať.",
+            "menu": "Ďalšie možnosti pre {0}",
+            "rename": "Premenovať",
+            "name": "Názov",
+            "renamed": "Korekcia miestnosti bola premenovaná",
+            "delete_title": "Vymazať {0}?",
+            "delete_text": "Túto akciu nemožno vrátiť späť.",
+            "deleted": "Korekcia miestnosti bola vymazaná",
+            "download_wav": "Stiahnuť korekciu (WAV)",
+            "download_apo": "Stiahnuť pre Equalizer APO",
+            "exported": "Súbor bol stiahnutý",
+            "export_failed": "Súbor sa nepodarilo stiahnuť.",
+            "experimental": "Korekcia miestnosti je experimentálna. Po aktualizácii môže byť potrebné meranie zopakovať.",
+            "time_note": "Meranie trvá približne 5 až 10 minút.",
+            "adjust": "Upraviť",
+            "delete_text_recordings": "Túto akciu nemožno vrátiť späť. Vymažú sa aj uchované záznamy z jej merania.",
+            "download_recordings": "Stiahnuť záznamy",
+            "download_failed": "Záznamy sa nepodarilo stiahnuť.",
+            "downloading_recordings": "Sťahujú sa záznamy…",
+            "download_no_virtual_bass": "Bez virtuálnych basov"
+        },
+        "result": {
+            "variants": {
+                "off": {
+                    "title": "Bez korekcie"
+                },
+                "parametric": {
+                    "title": "Odporúčané"
+                },
+                "detailed": {
+                    "title": "Viac detailov"
+                },
+                "bass_timing": {
+                    "title": "Časovanie basov"
+                },
+                "full_timing": {
+                    "title": "Časovanie v celom pásme"
+                }
+            },
+            "discard": "Zahodiť",
+            "discard_title": "Zahodiť toto meranie?",
+            "discard_text": "Ak ho chcete získať späť, musíte znova merať.",
+            "applied_title": "Korekcia miestnosti je zapnutá",
+            "applied_text": "Po premiestnení reproduktorov alebo nábytku meranie zopakujte.",
+            "quick": "Rýchly výsledok: iba basy. Pre úplnú korekciu zmerajte {count} bodov.",
+            "listen": {
+                "title": "Vypočuť",
+                "volume": "Hlasitosť",
+                "switch": "Korekcia miestnosti",
+                "switched": "Toto práve počujete.",
+                "switching": "Prepína sa. Niektorým reproduktorom trvá zmena niekoľko sekúnd.",
+                "switching_short": "Prepína sa, chvíľu počkajte.",
+                "updating": "Aktualizuje sa. Niektorým reproduktorom trvá zmena niekoľko sekúnd.",
+                "updating_short": "Aktualizuje sa, chvíľu počkajte.",
+                "updating_off": "Aktualizuje sa korekcia.",
+                "not_playing": "Spustite hudbu na tomto reproduktore, aby ste počuli korekciu.",
+                "quieter": "Hudba hrá o niečo tichšie než predtým.",
+                "much_quieter": "Hudba hrá citeľne tichšie než predtým. Ak chcete, zvýšte hlasitosť.",
+                "save": "Znie dobre, uložiť",
+                "save_unheard": "Uložiť túto korekciu",
+                "playing_on": "prehráva sa na {name}",
+                "nothing_playing": "Nič sa neprehráva",
+                "choose_music": "Vybrať hudbu",
+                "preview_off": "Vypnuté: bez korekcie",
+                "preview_blind": "Prebieha slepé porovnanie"
+            },
+            "save": "Uložiť",
+            "updated_title": "Zmeny uložené",
+            "updated_text": "Uložená korekcia má nové nastavenie zvuku.",
+            "compare": "Porovnať naslepo"
+        },
+        "errors": {
+            "unknown_profile": "Táto korekcia miestnosti už neexistuje.",
+            "unknown": "Niečo sa pokazilo. Skúste znova.",
+            "no_volume_control": "Tento reproduktor nemá ovládanie hlasitosti, preto nemožno skúšobné tóny prehrať na bezpečnej úrovni.",
+            "grouped_player": "Tento reproduktor prehráva v skupine. Najprv ho oddeľte zo skupiny.",
+            "no_capture": "Mikrofón ešte nie je pripojený. Chvíľu počkajte a skúste znova.",
+            "capture_lost": "Mikrofón prestal odosielať zvuk. Skontrolujte pripojenie a zopakujte meranie v tomto kroku.",
+            "invalid_state": "Tento krok sa momentálne nedá vykonať. Počkajte, kým sa dokončí aktuálny krok.",
+            "unknown_session": "Toto meranie už nie je dostupné.",
+            "too_few_spots": "Žiadny z bodov nebolo možné použiť. Zmerajte znova.",
+            "playback_failed": "Reproduktor neprehral skúšobné tóny. Skontrolujte, či je zapnutý, a potom zopakujte tento krok merania.",
+            "analysis_failed": "Pri výpočte výsledku sa niečo pokazilo.",
+            "replaced": "Iné zariadenie spustilo alebo znova otvorilo meranie tohto reproduktora.",
+            "idle_closed": "Meranie sa ukončilo po 30 minútach nečinnosti.",
+            "unknown_variant": "Táto korekcia nie je pre dané meranie dostupná.",
+            "room_mode": "Časová korekcia je dostupná iba pre jedno miesto počúvania.",
+            "quick": "Pri menej než 3 bodoch časová korekcia vyžaduje zapnutie možnosti „Korekcia aj mimo basov“ alebo „Silnejšia korekcia“.",
+            "phase_unusable": "Časová korekcia vyžaduje aspoň jeden bod, pri ktorom mikrofón zostane nehybný. Položte ho na stabilnú podložku a zmerajte znova.",
+            "no_pair_cancel": "Tieto reproduktory nedokážu spoločne potlačiť žiadne doznievanie.",
+            "invalid_state_adjust": "Tento reproduktor sa práve meria. Najprv meranie dokončite alebo zastavte.",
+            "unknown_session_adjust": "Táto úprava už nie je otvorená. Skúste znova otvoriť uloženú korekciu.",
+            "replaced_adjust": "Iné zariadenie spustilo meranie alebo úpravu tohto reproduktora.",
+            "not_adjustable": "Túto korekciu miestnosti už nemožno upraviť. Ak ju chcete zmeniť, zmerajte znova.",
+            "unsaved_result": "Tento reproduktor má neuložené meranie. Najprv v ňom pokračujte alebo ho zahoďte.",
+            "idle_closed_adjust": "Úprava sa ukončila po 30 minútach nečinnosti.",
+            "invalid_calibration": "Tento súbor sa nedá načítať ako kalibračný súbor. Každý riadok musí obsahovať frekvenciu a hodnotu v dB.",
+            "listen_longer": "Vypočujte si oba zvuky o niečo dlhšie a potom odpovedzte.",
+            "between_tracks": "Táto skladba sa čoskoro skončí. Skúste znova pri ďalšej skladbe.",
+            "restarting_player": "Tento reproduktor pri každom prepnutí pozastaví hudbu, preto ho nemožno porovnávať naslepo."
+        },
+        "sound": {
+            "presets": {
+                "warm": "Teplý",
+                "bright": "Jasný",
+                "reference": "Referenčný",
+                "neutral": "Neutrálny",
+                "neutral_hint": "rovnomerný a vyvážený",
+                "warm_hint": "plnší, jemnejší",
+                "bright_hint": "čistejší, ostrejší",
+                "reference_hint": "uprednostňovaný v posluchových testoch"
+            },
+            "bass_value": "basy {0} dB",
+            "treble_value": "výšky {0} dB",
+            "bass": "Basy",
+            "treble": "Výšky",
+            "db": "{value} dB",
+            "character": "Charakter zvuku",
+            "bass_and_treble": "Basy a výšky"
+        },
+        "adjust_sound": "Upraviť zvuk",
+        "steps": {
+            "setup": "Nastavenie",
+            "phone_check": "Kontrola mikrofónu",
+            "measuring": "Meranie",
+            "result": "Výsledok",
+            "label": "Kroky"
+        },
+        "setup": {
+            "listening": "Oblasť počúvania",
+            "mode_seat": "Moje miesto",
+            "mode_seat_description": "Najlepší zvuk na mieste, kde zvyčajne sedíte. Päť bodov okolo hlavy.",
+            "mode_room": "Celá miestnosť",
+            "mode_room_description": "Zmerajte všetky miesta, na ktorých počúvate.",
+            "mode_room_note": "Vo výške uší, nie tesne pri stene.",
+            "time_note": "Meranie trvá približne 5 až 10 minút. Vyberte si chvíľu, keď je ticho.",
+            "volume_note": "Skúšobné tóny sa prehrajú pri hlasitosti, ktorú nastavíte v ďalšom kroku.",
+            "mono": "Monofónny reproduktor",
+            "mono_description": "Meria a koriguje iba jeden kanál. Pre reproduktory prehrávajúce v mono režime.",
+            "next": "Ďalej",
+            "checklist_title": "Skôr než začnete",
+            "checklist": {
+                "speaker_eq": "Vypnite vlastný ekvalizér a zvukové efekty reproduktora.",
+                "volume": "Počas merania nemeňte hlasitosť.",
+                "music": "Hudba sa počas merania zastaví a potom bude pokračovať."
+            },
+            "keep_recordings": "Ponechať záznamy",
+            "keep_recordings_description": "Záznamy z mikrofónu sa uchovajú na serveri, kým nevymažete uloženú korekciu. Ak sa meranie zastaví alebo zahodí, vymažú sa najneskôr po 7 dňoch."
+        },
+        "mic": {
+            "title": "Pripojte mikrofón",
+            "intro": "Skúšobné tóny sa zaznamenávajú mikrofónom.",
+            "lost": "Mikrofón sa odpojil. Znova ho pripojte alebo dokončite meranie s už zmeranými bodmi.",
+            "use_this_device": "Použiť tento mikrofón",
+            "waiting": "Čaká sa na mikrofón",
+            "pick": "Pokračujte výberom mikrofónu",
+            "connected": "Pripojené",
+            "computer": "Tento počítač",
+            "computer_description": "Zaznamenávajte pomocou mikrofónu pripojeného k tomuto počítaču.",
+            "device": "Zariadenie",
+            "input": "Vstup",
+            "input_number": "Vstup {number}",
+            "no_inputs": "Tento počítač nemá zvukové vstupy.",
+            "look_again": "Znova vyhľadať",
+            "list_failed": "Nepodarilo sa zobraziť zoznam mikrofónov tohto počítača.",
+            "computer_failed": "Pomocou tohto vstupu sa nepodarilo zaznamenávať zvuk.",
+            "rate_too_high": "V nastaveniach zvuku systému nastavte tento vstup na 48 kHz.",
+            "permission_denied": "V nastaveniach systému povoľte pre Music Assistant prístup k mikrofónu v časti Súkromie a bezpečnosť, Mikrofón.",
+            "stop_failed": "Mikrofón sa nepodarilo zastaviť.",
+            "use_another": "Použiť iný mikrofón"
+        },
+        "volume": {
+            "label": "Skúšobná hlasitosť",
+            "note": "Skúšobné tóny sa prehrajú pri tejto hlasitosti. Reproduktor sa potom vráti na pôvodnú hlasitosť.",
+            "too_loud": "Skúšobné tóny boli hlasnejšie, než je potrebné. Môžete znížiť hlasitosť.",
+            "too_quiet": "Zvýšenie skúšobnej hlasitosti by spresnilo meranie."
+        },
+        "level": {
+            "title": "Nastavte skúšobnú hlasitosť",
+            "intro": "Reproduktor prehráva súvislý šum. Zvyšujte hlasitosť, kým ho mikrofón dobre nezachytí.",
+            "meter": "Ako dobre mikrofón zachytáva reproduktor",
+            "snr": "{value} dB",
+            "seconds_left": "Zostáva {seconds} s",
+            "noise_off": "Šum je vypnutý",
+            "usual_volume": "Bežná hlasitosť pri počúvaní zvyčajne postačuje.",
+            "start": "Spustiť šum",
+            "start_again": "Spustiť šum znova",
+            "stop": "Zastaviť šum",
+            "continue": "Pokračovať",
+            "status": {
+                "idle": {
+                    "title": "Spustite šum",
+                    "text": "Bude sa prehrávať najviac jednu minútu počas nastavovania hlasitosti."
+                },
+                "starting": {
+                    "title": "Spúšťa sa šum",
+                    "text": "Niektoré reproduktory sa spustia až po niekoľkých sekundách."
+                },
+                "settling": {
+                    "title": "Kontroluje sa nová hlasitosť",
+                    "text": "Môže to trvať niekoľko sekúnd."
+                },
+                "not_heard": {
+                    "title": "Reproduktor zatiaľ nebolo počuť",
+                    "text": "Pomaly zvyšujte hlasitosť. Skontrolujte, či je reproduktor zapnutý a nie je stlmený."
+                },
+                "too_quiet": {
+                    "title": "Príliš tichý",
+                    "text": "Zvyšujte hlasitosť, kým nebude úroveň vyhovujúca."
+                },
+                "good": {
+                    "title": "Vyhovujúca úroveň",
+                    "text": "Pokračujte, keď budete pripravení."
+                },
+                "too_loud": {
+                    "title": "Príliš hlasný pre mikrofón",
+                    "text": "Trochu znížte hlasitosť."
+                }
+            }
+        },
+        "check": {
+            "title": "Skontrolujte mikrofón",
+            "intro": "Krátka kontrola, či je v miestnosti dostatočné ticho a mikrofón zachytáva reproduktor.",
+            "posture": "Odstráňte kryt telefónu. Držte telefón vo výške uší, mimo hrudníka.",
+            "posture_stand": "Umiestnite mikrofón na stojan vo výške uší.",
+            "quiet": "Kontrola ticha",
+            "mic_test": "Skúška mikrofónu",
+            "volume": "Hlasitosť",
+            "pending": "Čaká sa",
+            "running": "Prebieha",
+            "ok": "OK",
+            "failed": "Nevyhovuje",
+            "not_checked": "Neskontrolované",
+            "compensated": "OK, zmeny hlasitosti boli kompenzované",
+            "running_note": "Niektorým reproduktorom trvá niekoľko sekúnd, kým začnú prehrávať.",
+            "continue_anyway_note": "Ak napriek tomu budete pokračovať, výsledok môže byť menej presný.",
+            "room_noise": "Hluk v miestnosti",
+            "room_noise_limit": "Ticho je dostatočné, kým pruh zostáva vľavo od značky."
+        },
+        "measure": {
+            "spot": "Bod {current}",
+            "recommended": "Odporúčaný počet bodov: {count}",
+            "hints": {
+                "seat": "Sadnite si na svoje obvyklé miesto a držte telefón vo výške uší, mimo hrudníka.",
+                "seat_mic": "Umiestnite mikrofón tam, kde máte hlavu, keď sedíte na svojom obvyklom mieste.",
+                "left": "Premiestnite mikrofón asi o 20 cm (8 palcov) doľava od prvého bodu.",
+                "right": "Premiestnite mikrofón asi o 20 cm (8 palcov) doprava od prvého bodu.",
+                "forward": "Premiestnite mikrofón asi o 20 cm (8 palcov) pred prvý bod.",
+                "back": "Premiestnite mikrofón asi o 20 cm (8 palcov) za prvý bod.",
+                "room_first": "Prejdite na miesto, kde počúvate hudbu.",
+                "room_other": "Prejdite na ďalšie miesto, kde počúvate hudbu.",
+                "unknown": "Premiestnite mikrofón k ďalšiemu bodu."
+            },
+            "keep_still": "Meria sa. Mikrofónom nehýbte.",
+            "pilot_note": "Spolu so skúšobnými tónmi sa prehráva tichý súvislý zvuk. Je to zámerné.",
+            "level_check": "Kontroluje sa zvuk reproduktora {speaker} pri nižšej hlasitosti",
+            "spot_done": "Bod {index} bol zaznamenaný. Prejdite k ďalšiemu bodu.",
+            "spot_done_room": "Bod {index} bol zaznamenaný. Prejdite na ďalšie miesto počúvania alebo dokončite meranie.",
+            "spot_repeat": "Bod {index} je potrebné zmerať znova. Zostaňte na mieste a zopakujte meranie.",
+            "spot_go_back": "Bod {index} je potrebné zmerať znova. Vráťte sa na dané miesto a zopakujte meranie.",
+            "spot_try_again": "Bod {index} je potrebné zmerať znova.",
+            "spot_redo": "Vráťte sa k bodu {index} a zmerajte ho znova.",
+            "spot_left_out": "Bod {index} sa vynechá. Prejdite k ďalšiemu bodu.",
+            "continue_anyway_note": "Ak napriek tomu budete pokračovať, tento bod sa z výsledku vynechá.",
+            "measure_spot": "Zmerať bod {index}",
+            "measure_again": "Zmerať bod {index} znova",
+            "skip": "Preskočiť tento bod",
+            "change_volume": "Zmeniť skúšobnú hlasitosť",
+            "finish_now": "Dokončiť hneď",
+            "finish": "Dokončiť",
+            "bass_only": "Pri menšom počte bodov než {count} sa korigujú iba basy.",
+            "stop": "Zastaviť",
+            "computing": "Vypočítava sa korekcia",
+            "level": "Úroveň mikrofónu",
+            "dbfs": "{value} dBFS",
+            "channels": {
+                "FL": "Ľavý",
+                "FR": "Pravý",
+                "ALL": "Reproduktor"
+            },
+            "spot_status": {
+                "analyzing": "Bod {index}: zaznamenaný, overuje sa",
+                "ok": "Bod {index}: hotovo",
+                "dropped": "Bod {index}: preskočený",
+                "repeat": "Bod {index}: zopakovať",
+                "failed": "Bod {index}: nevyhovel, vynechaný",
+                "current": "Bod {index}: aktuálny",
+                "pending": "Bod {index}: čaká na meranie"
+            }
+        },
+        "save": {
+            "title": "Uložiť túto korekciu",
+            "text": "Stane sa aktívnou korekciou miestnosti pre {0}.",
+            "name": "Názov (voliteľné)",
+            "name_hint": "Ak chcete použiť dátum ako názov, nechajte pole prázdne.",
+            "submit": "Uložiť a použiť",
+            "saved": "Uložené ako {0}",
+            "updated": "{0} bolo aktualizované"
+        },
+        "issues": {
+            "speaker_not_heard": "Reproduktor {speaker} sa nepodarilo zachytiť. Skontrolujte, či je zapnutý a nie je stlmený.",
+            "clipping": "Pre mikrofón to bolo príliš hlasné.",
+            "impulse_noise": "Počas merania sa ozval nejaký hluk.",
+            "recording_hiccup": "V zázname bola medzera. Zopakujte meranie.",
+            "phone_moved": "Nehýbte mikrofónom, kým skúšobné tóny neskončia.",
+            "too_noisy": "Práve je príliš hlučno. Vypnite ventilátory alebo televízor a skúste znova.",
+            "too_noisy_sudden_sounds": "Krátke zvuky prekryli skúšobné tóny. Skúste znova.",
+            "too_noisy_steady_noise": "Stály hluk prekrýva pásmo od {low} do {high}. Odstráňte jeho zdroj a skúste znova.",
+            "too_noisy_weak_speaker": "Reproduktor {speaker} hrá pod {high} slabo, preto sa korekcia začína od tejto frekvencie.",
+            "too_noisy_quiet_check": "Počas kontroly ticha sa ozval nejaký hluk.",
+            "sudden_sound": "Počas kontroly ticha sa ozval krátky hlasný zvuk.",
+            "gain_control_uncorrectable": "Mikrofón alebo reproduktor sám mení zvuk. Vypnite spracovanie zvuku na reproduktore alebo znížte skúšobnú hlasitosť.",
+            "gain_control_compensated": "Mikrofón alebo reproduktor sám upravuje hlasitosť. Táto zmena bola kompenzovaná.",
+            "gain_control_unchecked": "Nepodarilo sa overiť vlastné ovládanie hlasitosti mikrofónu. Výsledok môže byť menej presný.",
+            "same_spot": "Mikrofón sa od bodu {spot} nepohol. Premiestnite ho približne o 20 cm (8 palcov) a zmerajte znova.",
+            "same_spot_room": "Mikrofón sa od bodu {spot} nepohol. Premiestnite ho približne o 1 m (3 stopy) a zmerajte znova.",
+            "phone_unsteady": "Mikrofón sa trochu pohol. Pri ďalších bodoch ho položte na stabilnú podložku.",
+            "speaker_limiter": "Reproduktor {speaker} pri hlasnom prehrávaní sám znižuje hlasitosť. Nabudúce použite nižšiu skúšobnú hlasitosť.",
+            "speaker_limiter_repeat": "Reproduktor {speaker} pri hlasnom prehrávaní sám znižuje hlasitosť. Znížte skúšobnú hlasitosť a tento bod zmerajte znova.",
+            "speaker_limiter_repeat_kept": "Reproduktor {speaker} pri hlasnom prehrávaní sám znižuje hlasitosť. Zmerajte tento bod znova alebo ho vynechajte voľbou Pokračovať napriek tomu.",
+            "recording_repaired": "Časť záznamu sa stratila a bola opravená. Meranie nie je potrebné zopakovať.",
+            "level_dependent": "Zvuk reproduktora {speaker} sa mení s hlasitosťou, najmä v pásme {band}. Vypnite na reproduktore kompenzáciu hlasitosti alebo dynamické basy.",
+            "level_dependent_any": "Zvuk reproduktora {speaker} sa mení s hlasitosťou. Vypnite na reproduktore kompenzáciu hlasitosti alebo dynamické basy.",
+            "speaker_changed": "Reproduktor {speaker} počas merania menil zvuk, ako to robí adaptívny ekvalizér. Vypnite ho a zmerajte znova alebo ponechajte tento výsledok.",
+            "speaker_rate_unsteady": "Rýchlosť prehrávania reproduktora kolíše. Bod sa ponechá.",
+            "unknown": "Pri tomto meraní sa niečo pokazilo. Skúste znova."
+        },
+        "stopped_title": "Meranie zastavené",
+        "stopped_elsewhere": "Zastavené na inom zariadení.",
+        "running": {
+            "replace_title": "Spustiť nové meranie?",
+            "replace_text": "Tento reproduktor už má prebiehajúce meranie alebo neuložený výsledok. Spustením nového merania sa ukončí.",
+            "replace": "Spustiť tu",
+            "open": "Otvoriť"
+        },
+        "try_again": "Skúste znova",
+        "continue_anyway": "Pokračovať napriek tomu",
+        "leave": {
+            "title": "Zastaviť meranie?",
+            "text": "Ak teraz odídete, meranie sa zastaví na všetkých zariadeniach a budete musieť začať odznova.",
+            "stop": "Zastaviť meranie"
+        },
+        "speakers": {
+            "FL": "ľavý reproduktor",
+            "FR": "pravý reproduktor",
+            "ALL": "reproduktor"
+        },
+        "sound_bands": {
+            "bass": "basy",
+            "midrange": "stredné frekvencie",
+            "treble": "výšky"
+        },
+        "progress": {
+            "measuring": "Zaznamenáva sa",
+            "analyzing": "Kontrolujú sa záznamy",
+            "combining": "Kombinujú sa meracie body",
+            "designing": "Vytvára sa korekcia",
+            "unknown": "Spracováva sa",
+            "seconds_left": "Zostáva približne {0} s",
+            "minutes_left": "Zostáva približne {0} min"
+        },
+        "minimized": {
+            "title": "Porovnávanie korekcie miestnosti na {0}",
+            "back": "Späť ku korekcii miestnosti",
+            "stop": "Zastaviť porovnávanie",
+            "not_playing": "Na porovnanie spustite prehrávanie na {0}.",
+            "idle": "Na porovnanie vyberte Vypnuté alebo Zapnuté.",
+            "on": "Teraz sa prehráva s korekciou miestnosti. Výberom možnosti Vypnuté si vypočujete rozdiel.",
+            "hide": "Skryť panel porovnávania"
+        },
+        "adjust": {
+            "loading": "Načítava sa korekcia miestnosti"
+        },
+        "unsaved": {
+            "title": "Neuložené meranie",
+            "text": "Meranie z {0} ešte nie je uložené. Pokračujte, aby ste ho porovnali a uložili, alebo ho zahoďte.",
+            "continue": "Pokračovať",
+            "discard": "Zahodiť",
+            "discard_text": "Výsledok sa stratí. Korekcia miestnosti zostane nezmenená.",
+            "discarded": "Meranie bolo zahodené",
+            "replace_text": "Spustením nového merania sa neuložené meranie zahodí.",
+            "title_adjust": "Úprava je stále otvorená",
+            "text_adjust": "Uložená korekcia sa upravovala. Pokračujte alebo zahoďte úpravu.",
+            "text_adjust_named": "Korekcia „{0}“ sa upravovala. Pokračujte alebo zahoďte úpravu.",
+            "discard_title_adjust": "Zahodiť zmeny?",
+            "discarded_adjust": "Úprava bola zahodená",
+            "discard_text_adjust": "Uložená korekcia zostane nezmenená.",
+            "replace_text_adjust": "Uložená korekcia sa upravuje. Spustením nového merania sa neuložené zmeny zahodia."
+        },
+        "advanced": {
+            "title": "Rozšírené nastavenia",
+            "changed": "Zmenené položky: {count}",
+            "reset": "Obnoviť rozšírené nastavenia",
+            "reset_title": "Obnoviť rozšírené nastavenia?",
+            "reset_text": "Vrátia sa na odporúčané predvolené hodnoty. Ostatné nastavenia zvuku zostanú nezmenené.",
+            "high_cpu": "Vyžaduje výkonný server",
+            "intro": "Na dosiahnutie dobrého výsledku nepotrebujete žiadnu z týchto možností.",
+            "corrected": "Čo sa koriguje",
+            "precision": "Presnosť",
+            "precision_hint": "Každý krok nadväzuje na predchádzajúci.",
+            "steps": {
+                "detailed": {
+                    "description": "Jemnejšia korekcia, ktorá presnejšie zodpovedá miestnosti."
+                },
+                "bass_timing": {
+                    "description": "Koriguje iba časovanie basov."
+                },
+                "full_timing": {
+                    "description": "Koriguje časovanie všetkých tónov."
+                }
+            },
+            "check": "Overiť",
+            "compare_hint": "Vypočujte si dve nastavenia bez toho, aby ste vedeli, ktoré je ktoré."
+        },
+        "options": {
+            "full_range": "Korekcia aj mimo basov",
+            "full_range_description": "Koriguje aj vyššie tóny už po jednom alebo dvoch meracích bodoch.",
+            "strong_correction": "Silnejšia korekcia",
+            "strong_correction_description": "Koriguje každý nameraný tón a výraznejšie tlmí aj tam, kde je meranie menej spoľahlivé.",
+            "ignore_mic_limits": "Plne dôverovať môjmu mikrofónu",
+            "ignore_mic_limits_description": "Koriguje aj najvyššie tóny. Iba pre merací mikrofón, o ktorom viete, že je presný.",
+            "ringing_correction": "Potlačiť doznievanie basových tónov",
+            "ringing_correction_description": "Skracuje doznievanie tónov spôsobené miestnosťou.",
+            "respect_speaker_bass": "Zachovať vlastné basy reproduktora",
+            "respect_speaker_bass_description": "Nekoriguje zámerné spracovanie zvuku reproduktorom.",
+            "dip_lift": "Vyrovnať široké poklesy",
+            "dip_lift_description": "Zosilňuje široké poklesy pozorované vo všetkých bodoch až o 6 dB.",
+            "pair_cancel": "Potlačiť doznievanie oboma reproduktormi",
+            "pair_cancel_description": "Jeden reproduktor pomáha potlačiť doznievanie tónu, ktorý spustil druhý.",
+            "virtual_bass": "Virtuálne basy",
+            "virtual_bass_description": "Uľahčuje vnímanie chýbajúcich basov. Odporúča sa, pretože tento reproduktor nedokáže prehrávať najnižšie tóny."
+        },
+        "phone": {
+            "measuring": "Meria sa na vašom telefóne",
+            "measuring_mic": "Meria sa v počítačovej aplikácii",
+            "measuring_other": "Meria sa na inom zariadení",
+            "stop": "Zastaviť meranie",
+            "stop_title": "Zastaviť meranie?",
+            "stop_text": "Meranie na vašom telefóne sa ukončí a zmerané body sa stratia.",
+            "stop_text_mic": "Meranie v počítačovej aplikácii sa ukončí a zmerané body sa stratia.",
+            "stop_text_other": "Meranie na inom zariadení sa ukončí a zmerané body sa stratia."
+        },
+        "stopped_title_adjust": "Úprava zastavená",
+        "calibration": {
+            "title": "Kalibrácia mikrofónu",
+            "description": "Ak bol k mikrofónu dodaný kalibračný súbor, pridajte ho, aby boli výsledky presnejšie.",
+            "label": "Kalibračný súbor",
+            "none": "Bez kalibrácie",
+            "add": "Pridať súbor",
+            "delete": "Vymazať súbor",
+            "delete_title": "Vymazať {0}?",
+            "delete_text": "Súbor sa odstráni zo servera aj z tohto zoznamu. Meranie potom bude pokračovať bez kalibrácie.",
+            "in_use": "Kalibrované pomocou {0}",
+            "added": "Kalibračný súbor bol pridaný",
+            "picked": "Kalibračný súbor bol vybraný",
+            "picked_none": "Meranie bez kalibrácie",
+            "deleted": "Kalibračný súbor bol vymazaný",
+            "too_large": "Tento súbor je príliš veľký na to, aby bol kalibračným súborom."
+        },
+        "kept_recordings_stay": "{text} Všetky uchované záznamy zostanú na serveri najviac 7 dní.",
+        "about": {
+            "title": "O vašej miestnosti",
+            "subtitle": "Čo sme namerali vo vašej miestnosti a ako to korekcia upravuje.",
+            "updating": "Aktualizuje sa",
+            "other_version": "Vybrali ste {picked}. Stále sa zobrazuje {shown}, kým korekciu miestnosti nezapnete.",
+            "corrected": "Korigované",
+            "not_corrected": "Nekorigované",
+            "response": {
+                "title": "Rovnomernosť zvuku reproduktorov na vašom mieste počúvania",
+                "title_room": "Rovnomernosť zvuku reproduktorov vo vašej miestnosti",
+                "label": "Úroveň od nízkych po vysoké frekvencie na vašom mieste počúvania, pre každý reproduktor. {state}: {levels}",
+                "label_room": "Úroveň od nízkych po vysoké frekvencie vo vašej miestnosti, pre každý reproduktor. {state}: {levels}",
+                "levels": "{speaker} od {low} do {high} dB",
+                "axis": "dB",
+                "note": "Namerané hodnoty. Rovná čiara by znamenala ideálnu miestnosť.",
+                "note_after": "Očakávaný výsledok po korekcii, vypočítaný z merania.",
+                "switch": "Zobraziť miestnosť",
+                "before": "Pred korekciou",
+                "after": "Po korekcii"
+            },
+            "unchanged": {
+                "legend": "Nekorigované"
+            },
+            "ringing": {
+                "label": "Doznievanie pri {freq}",
+                "title": "Basový tón doznieva pri {freq}",
+                "text": "Miestnosť predlžuje tento tón na {before} s. Korekcia ho skráti na {after} s.",
+                "title_after": "Basový tón pri {freq} je pod kontrolou",
+                "text_after": "Teraz doznie za {after} s. Pred korekciou doznieval {before} s."
+            },
+            "echo": {
+                "label": "Ozvena, dráha dlhšia o {cm} cm",
+                "text": "Tvrdý povrch odráža zvuk, ktorý prejde o {cm} cm dlhšiu dráhu a dorazí s oneskorením {ms} ms.",
+                "chip": "Mäkký materiál na danom mieste ju môže oslabiť",
+                "where_left": "Ozvena pri ľavom reproduktore",
+                "where_right": "Ozvena pri pravom reproduktore",
+                "where_both": "Ozvena, často od podlahy, stropu alebo steny za vami",
+                "where_single": "Ozvena od blízkeho povrchu",
+                "spots": "Zachytená v {spots} z {total} bodov."
+            },
+            "early": {
+                "title": "Prvé okamihy po zaznení zvuku",
+                "label": "Zvuk na vašom mieste počúvania počas prvých 20 ms, pre každý reproduktor",
+                "label_room": "Zvuk vo vašej miestnosti počas prvých 20 ms, pre každý reproduktor",
+                "note": "Vrchol po začiatku zvuku je odraz od blízkeho povrchu.",
+                "axis": "dB vzhľadom na priamy zvuk",
+                "direct": "priamy zvuk",
+                "ms": "{ms} ms",
+                "limit": "Korekcia nedokáže odstrániť ozveny. Mäkký materiál na danom povrchu ich môže oslabiť."
+            },
+            "also": {
+                "title": "Ďalšie zistenia",
+                "louder": "Reproduktor {speaker} je hlasnejší.",
+                "louder_text": "O {db} dB, súhrnne za všetky namerané body.",
+                "louder_text_corrected": "O {db} dB na vašom mieste počúvania. Korekcia ho stíši, aby sa vyrovnal.",
+                "arrival": "Zvuk reproduktora {speaker} k vám dorazí ako prvý.",
+                "arrival_text": "Reproduktor {speaker} je počuť o {ms} ms skôr než {other}. Korekcia ho oneskorí, aby sa zosúladili.",
+                "bass_timing": "Basy prichádzajú s oneskorením.",
+                "bass_timing_text": "{left} ms vľavo, {right} ms vpravo. {version} ho upraví na približne {after} ms.",
+                "bass_timing_text_single": "Približne o {before} ms. {version} ho upraví na približne {after} ms.",
+                "optional": "Voliteľné, v rozšírených nastaveniach",
+                "speaker_bass": "Reproduktor mení vlastné basy.",
+                "speaker_bass_text": "Na dosiahnutie najlepšieho výsledku vypnite jeho kompenzáciu hlasitosti alebo dodatočné zosilnenie basov."
+            }
+        },
+        "blind": {
+            "intro": "Porovnajte {sound} s jedným ďalším zvukom. Vypočujete si ich pod označeniami 1 a 2 a nakoniec zistíte, ktorý bol ktorý. Má 9 kôl a trvá približne 3 minúty.",
+            "compare_with": "Porovnať s",
+            "start": "Spustiť",
+            "show": "Zobraziť",
+            "running": "Prebieha slepé porovnanie. Ak chcete uložiť výsledok, dokončite ho alebo zastavte.",
+            "round": "Kolo {index} z {count}",
+            "progress": "Zodpovedané kolá",
+            "play": "Prehrať zvuk {index}",
+            "question": "Ktorý uprednostňujete?",
+            "listen_first": "Každý si vypočujte {seconds} s bez prepínania a potom odpovedzte.",
+            "paused": "Porovnanie čaká na hudbu. Zatvorte toto okno a spustite prehrávanie.",
+            "dropped": "Porovnanie sa zastavilo, pretože sa zmenil zvuk alebo skupina reproduktora.",
+            "pick": "Vybrať zvuk {index}",
+            "no_difference": "Bez rozdielu",
+            "stop": "Zastaviť",
+            "needs_music": "Najprv prehrajte hudbu.",
+            "picks": "{count} výber | {count} výbery | {count} výberov",
+            "verdict_prefers": "Uprednostnili ste {sound} v {picks} z {trials} pokusov. Pravdepodobne to nie je náhoda.",
+            "verdict_none": "Bez jasnej preferencie: {first} ku {second}, bez rozdielu: {same}.",
+            "verdict_chance": "Bez jasnej preferencie: {first} ku {second}, bez rozdielu: {same}. Stále môže ísť o náhodu.",
+            "verdict_incomplete": "Zastavené pred koncom: {first} ku {second}, bez rozdielu: {same}.",
+            "identical_rounds": "V {count} ďalšom kole zaznel rovnaký zvuk ako 1 aj 2. Nezapočítava sa. | V {count} ďalších kolách zaznel rovnaký zvuk ako 1 aj 2. Nezapočítavajú sa. | V {count} ďalších kolách zaznel rovnaký zvuk ako 1 aj 2. Nezapočítavajú sa.",
+            "another_block": "Nové porovnanie",
+            "use_this": "Použiť túto možnosť",
+            "toggles": {
+                "full_range_on": "{variant} s korekciou aj mimo basov",
+                "full_range_off": "{variant} s korekciou iba basov",
+                "strong_correction_on": "{variant} so silnejšou korekciou",
+                "strong_correction_off": "{variant} s bežnou korekciou",
+                "ringing_correction_on": "{variant} s potlačeným doznievaním basov",
+                "ringing_correction_off": "{variant} bez potlačenia doznievania basov",
+                "dip_lift_on": "{variant} s vyrovnaním širokých poklesov",
+                "dip_lift_off": "{variant} bez vyrovnania širokých poklesov",
+                "pair_cancel_on": "{variant} s potlačením doznievania oboma reproduktormi",
+                "pair_cancel_off": "{variant} bez potlačenia doznievania oboma reproduktormi",
+                "respect_speaker_bass_on": "{variant} so zachovaním vlastných basov reproduktora",
+                "respect_speaker_bass_off": "{variant} s korekciou vlastných basov reproduktora",
+                "ignore_mic_limits_on": "{variant} s plnou dôverou v mikrofón",
+                "ignore_mic_limits_off": "{variant} v medziach mikrofónu",
+                "virtual_bass_on": "{variant} s virtuálnymi basmi",
+                "virtual_bass_off": "{variant} bez virtuálnych basov"
+            }
+        }
+    },
+    "statistics_wrap_months": "{first} až {last}",
+    "statistics_wrap_title": "Váš prehľad za obdobie {months}",
+    "statistics_wrap_ready": "Váš prehľad za obdobie {months} je pripravený",
+    "statistics_wrap_view": "Zobraziť",
+    "statistics_wrap_banner_summary": "{hours}, {plays}",
+    "statistics_wrap_description": "Prehľad vášho počúvania za posledné tri mesiace.",
+    "statistics_wrap_headline_kind": "Tri mesiace počúvania",
+    "statistics_wrap_hours": "Približne {count} hodina | Približne {count} hodiny | Približne {count} hodín",
+    "statistics_wrap_days_listened": "Počúvali ste hudbu {count} z týchto {days} dní.",
+    "statistics_wrap_carousel": "karusel",
+    "statistics_wrap_slide": "snímka",
+    "statistics_wrap_slide_position": "{index} z {count}",
+    "statistics_wrap_slide_announcement": "Snímka {index} z {count}: {title}",
+    "statistics_wrap_show_slide": "Zobraziť snímku {index}",
+    "statistics_wrap_previous": "Predchádzajúca snímka",
+    "statistics_wrap_next": "Ďalšia snímka",
+    "statistics_wrap_top_track_kind": "Vaša najprehrávanejšia skladba",
+    "statistics_wrap_more_than": "O {percent} % viac než v období {months}",
+    "statistics_wrap_less_than": "O {percent} % menej než v období {months}",
+    "statistics_wrap_same_as": "Približne rovnako ako v období {months}",
+    "statistics_wrap_listener_profile": "Profil poslucháča",
+    "statistics_wrap_hours_accessible": "Prehratia podľa dennej doby v trojhodinových intervaloch: {values}",
+    "statistics_wrap_weekdays_accessible": "Prehratia podľa dní v týždni: {values}",
+    "statistics_wrap_busiest_day": "{date} bol váš najaktívnejší deň: {plays}.",
+    "statistics_wrap_longest_streak": "Najdlhšia séria",
+    "statistics_wrap_streak_days": "{count} deň | {count} dni  | {count} dní",
+    "statistics_wrap_busiest_weekday": "Najaktívnejší deň v týždni",
+    "statistics_wrap_taste": "Váš hudobný vkus",
+    "statistics_wrap_genre_share": "{share} % vášho žánrového mixu",
+    "statistics_wrap_new_artists": "{count} nový interpret: {name} | {count} noví interpreti na čele s {name} | {count} nových interpretov na čele s {name}",
+    "statistics_wrap_in_short": "Obdobie {months} v skratke",
+    "statistics_wrap_that_was": "Také bolo obdobie {months}",
+    "statistics_wrap_mix": "Váš mix za obdobie {months}",
+    "statistics_wrap_mix_tracks": "Vaša najprehrávanejšia skladba | Vaše {count} najprehrávanejšie skladby | Vašich {count} najprehrávanejších skladieb",
+    "statistics_wrap_listening": "Počúvanie",
+    "statistics_wrap_play_mix": "Prehrať môj mix",
+    "statistics_wrap_save_playlist": "Uložiť ako zoznam skladieb",
+    "statistics_wrap_playlist_name": "Mix {months} {year}",
+    "statistics_wrap_save_failed": "Váš mix sa nepodarilo uložiť ako zoznam skladieb.",
+    "statistics_artist_time_empty": "V tomto období sa nenašli dokončené prehratia skladieb so známou dĺžkou.",
+    "playlist_unavailable_left_out": "Jedna sivá položka bola vynechaná, pretože ju momentálne nemožno prehrať | {count} sivé položky boli vynechané, pretože ich momentálne nemožno prehrať | {count} sivých položiek bolo vynechaných, pretože ich momentálne nemožno prehrať"
 }
