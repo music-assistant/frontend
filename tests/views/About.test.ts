@@ -94,7 +94,6 @@ describe("About", () => {
     ]) {
       expect(wrapper.findComponent(icon).exists()).toBe(true);
     }
-    expect(wrapper.find("v-icon").exists()).toBe(false);
   });
 
   it("shows each count independently while others are pending or failed", async () => {

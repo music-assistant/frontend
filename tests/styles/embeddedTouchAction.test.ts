@@ -38,8 +38,8 @@ describe("embedded touch-action", () => {
   });
 
   it("reaches the panels the root value cannot", () => {
-    // Vuetify gives the fullscreen player's card overflow-y: auto, and the
-    // value resets at a scroll container, so the root alone never lands inside
+    // the fullscreen player's card has overflow-y: auto, and the value resets
+    // at a scroll container, so the root alone never lands inside
     document.documentElement.setAttribute("data-embedded-layout", "");
 
     expect(selectorsSetting(styles, panel(), "touch-action")).toEqual([PANEL]);

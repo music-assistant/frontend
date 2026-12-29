@@ -73,7 +73,7 @@ describe("getQueueItemMenuItems", () => {
     ]);
   });
 
-  it("renders queue actions as SVG icons without Vuetify", () => {
+  it("renders queue actions as SVG icons", () => {
     const items = getQueueItemMenuItems(queueItem({ media_item: track() }), 3);
     const wrapper = mount({
       render: () =>

@@ -36,11 +36,7 @@
     </div>
 
     <!-- Cutoff: reuse the shared log-scale frequency control (20-20000 Hz). -->
-    <DSPSlider
-      v-model="filter.frequency"
-      type="frequency"
-      class="hlp-frequency"
-    />
+    <DSPSlider v-model="filter.frequency" type="frequency" />
 
     <!-- Slope: only 12/24/48 dB/oct are renderable, so a discrete card group
          rather than a slider. The illustration follows the current mode. -->
@@ -221,11 +217,6 @@ const setMode = (mode: HighLowPassMode) => {
   display: block;
   padding: 0 20px 4px;
   color: var(--muted-foreground);
-}
-
-/* Tighten the gap between the cutoff slider and the slope cards below it. */
-.hlp-frequency :deep(.v-card-text) {
-  padding-bottom: 4px;
 }
 
 .preset-grid {

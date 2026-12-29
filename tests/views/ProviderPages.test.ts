@@ -2341,7 +2341,6 @@ async function mountWithConfigs(
         // the panel holds the list, its heading and its add button
         SettingsListPanel: false,
         ProviderLabelFilter: false,
-        "v-icon": true,
       },
     },
   });
