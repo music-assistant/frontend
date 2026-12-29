@@ -15,8 +15,8 @@
             vertical
               ? 'flex flex-col gap-y-12'
               : showInspector
-                ? 'grid grid-cols-[minmax(0,1fr)_13rem_minmax(0,1fr)] gap-x-12'
-                : 'grid grid-cols-[1fr_13rem_1fr] gap-x-16',
+                ? 'grid grid-cols-[minmax(0,1fr)_13rem_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-12'
+                : 'grid grid-cols-[1fr_13rem_1fr] grid-rows-[auto_1fr] gap-x-16',
             { 'cursor-grabbing select-none': drag },
           ]"
           :data-dragging="!!drag"
@@ -68,13 +68,18 @@
               @show-more="showMore"
               @open-list="emit('openList')"
             />
-            <GenrePatchBayUnused
-              v-if="unusedAliases.length"
-              class="order-3"
-              :aliases="unusedAliases"
-              @remove="aliasToRemove = $event"
-            />
           </div>
+
+          <!-- its own row, so the node stays centred on the plugged source genres -->
+          <GenrePatchBayUnused
+            v-if="unusedAliases.length"
+            class="relative z-10"
+            :class="
+              vertical ? VERTICAL_UNUSED_CLASS : 'col-start-1 row-start-2 mt-2'
+            "
+            :aliases="unusedAliases"
+            @remove="aliasToRemove = $event"
+          />
 
           <GenrePatchBayNode
             :genre="genre"
@@ -85,7 +90,9 @@
           <!-- keeps the inspector next to the genres while the node stays centred -->
           <div
             :class="
-              showInspector ? 'flex min-w-0 items-start gap-x-12' : 'contents'
+              showInspector
+                ? 'row-span-2 flex min-w-0 items-start gap-x-12'
+                : 'contents'
             "
           >
             <GenrePatchBayFanOut
@@ -95,7 +102,7 @@
               :selected-key="selection?.kind === 'genre' ? selection.id : null"
               :hot-keys="hot?.genres ?? null"
               :vertical="vertical"
-              :class="vertical ? 'order-1' : '-ml-3 max-w-72'"
+              :class="vertical ? 'order-1' : '-ml-3 row-span-2 max-w-72'"
               @pick="onGenreClick"
             />
 
@@ -212,6 +219,9 @@ const LABEL_CLASS =
   "m-0 text-[13px] font-normal text-[rgba(var(--v-theme-on-surface),0.6)]";
 // below md the bay turns upright: genres on top, the genre, then the tags
 const VERTICAL_MAX_WIDTH_PX = 767;
+// ties the inspector's order and comes first by DOM order; the margin
+// brings the bay's gap down to the source column's
+const VERTICAL_UNUSED_CLASS = "order-4 -mt-10";
 // pulls up most of the row gap, and makes the buttons big enough to tap
 const VERTICAL_INSPECTOR_CLASS =
   "order-4 -mt-8 border-t pt-4 [&_button]:min-h-10 [&_[data-row]]:min-h-10";
