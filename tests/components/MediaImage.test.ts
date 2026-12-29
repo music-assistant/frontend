@@ -24,7 +24,10 @@ describe("MediaImage", () => {
 
     await wrapper.get(".media-image__image").trigger("load");
 
-    expect(wrapper.find(".media-image__placeholder").exists()).toBe(false);
+    // placeholder stays in the DOM to fade out (opacity-0), not removed instantly
+    expect(wrapper.get(".media-image__placeholder").classes()).toContain(
+      "opacity-0",
+    );
     expect(wrapper.find('[data-testid="placeholder"]').exists()).toBe(false);
     expect(wrapper.emitted("load")).toHaveLength(1);
   });
