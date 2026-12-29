@@ -68,7 +68,7 @@ export function useListingWindow(options: ListingWindowOptions) {
     const scroller = options.scroller();
     if (!scroller) return;
     await nextTick();
-    // the virtual list may render the new rows a frame after the update
+    // the row may not be in the page yet
     for (let attempt = 0; attempt < 3; attempt++) {
       if (id !== jumpId || listing.isDisposed()) return;
       const el = options.rowElement(index);
@@ -98,8 +98,8 @@ export function useListingWindow(options: ListingWindowOptions) {
     return added;
   }
 
-  // the list view draws rows for changed items in the next animation frame,
-  // which still runs before the page is painted
+  // the rows for changed items are drawn by the next animation frame, which
+  // still runs before the page is painted
   async function nextFrame() {
     await nextTick();
     await new Promise((resolve) => requestAnimationFrame(resolve));

@@ -304,12 +304,9 @@
         >
           <!-- rows loaded above a letter jump would shift every row's position,
                so those listings tie each row to its item instead -->
-          <v-virtual-scroll
-            :item-height="showTrackTable ? TRACK_ROW_HEIGHT : 70"
-            height="100%"
+          <ListingRows
             :items="listDisplayItems"
-            :item-key="letterIndexLoader ? 'uri' : undefined"
-            style="height: 100%; overflow: hidden"
+            :item-key="letterIndexLoader ? itemUri : undefined"
           >
             <template #default="{ item, index }">
               <div v-if="'isDiscHeader' in item" class="disc-header">
@@ -367,7 +364,7 @@
                 @select="onSelect"
               />
             </template>
-          </v-virtual-scroll>
+          </ListingRows>
           <TrackTableDragGhost
             v-if="draggedTrack && draggingIndex !== null"
             :item="draggedTrack"
@@ -462,6 +459,7 @@ import type { Component } from "vue";
 
 import AlphabetIndexBar from "@/components/AlphabetIndexBar.vue";
 import GenreIcon from "@/components/icons/GenreIcon.vue";
+import ListingRows from "@/components/ListingRows.vue";
 import ListViewSkeleton from "@/components/skeletons/ListViewSkeleton.vue";
 import PanelViewSkeleton from "@/components/skeletons/PanelViewSkeleton.vue";
 import { SMART_PLAYLIST_PROVIDER_DOMAIN } from "@/components/smart_playlist/constants";
@@ -937,6 +935,9 @@ interface DiscHeader {
   disc: number;
   label: string;
 }
+
+const itemUri = (row: MediaItemType | DiscHeader) =>
+  "uri" in row ? row.uri : undefined;
 
 const discNumber = (i: MediaItemType) =>
   "disc_number" in i ? i.disc_number : undefined;

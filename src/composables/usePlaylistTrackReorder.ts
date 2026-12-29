@@ -25,7 +25,7 @@ import {
   watch,
 } from "vue";
 
-// frames to wait for the virtual scroller to render a row scrolled into view
+// frames to wait for the handle of a moved row
 const FOCUS_RENDER_FRAMES = 10;
 
 interface PlaylistTrackReorderOptions {
@@ -42,7 +42,7 @@ interface PlaylistTrackReorderOptions {
   // Grabbing one of them drags them all.
   selected: Ref<MediaItemTypeOrItemMapping[]>;
   selecting: () => boolean;
-  // Height of every row in px; the list is virtualized, so rows are not measured.
+  // Height of every row in px; the rows are not measured.
   rowHeight: number;
   // Re-reads the listed rows from the provider.
   reload: () => Promise<void>;
@@ -232,8 +232,8 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
 
   let focusFrame: number | undefined;
 
-  // scroll a row's place into view, rendered or not, as the rows are
-  // virtualized; the page scrolls, not the virtual scroller itself
+  // scroll a row's place into view, rendered or not; the page scrolls, not
+  // the list itself
   const scrollRowSlotIntoView = (list: HTMLElement, index: number) => {
     const slot = document.createElement("div");
     slot.dataset.reorderSlot = "";

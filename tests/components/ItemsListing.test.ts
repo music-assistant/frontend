@@ -269,7 +269,6 @@ function mountListingRaw(
         TabsList: true,
         TabsTrigger: true,
         VInfiniteScroll: { template: "<div><slot /></div>" },
-        VVirtualScroll: true,
         ...stubs,
       },
     },
@@ -2262,7 +2261,6 @@ describe("ItemsListing empty-state source shortcuts", () => {
         },
         stubs: {
           "v-infinite-scroll": true,
-          "v-virtual-scroll": true,
           Tabs: true,
           TabsList: true,
           TabsTrigger: true,
@@ -3175,29 +3173,20 @@ describe("ItemsListing server sort options", () => {
           "itemsListing.albumtracks.albumtracks": { sortBy: "track_number" },
         },
       });
-      const listing = mountListingRaw(
-        {
-          itemtype: "albumtracks",
-          path: "albumtracks",
-          sortListing: ListingType.ALBUM_TRACKS,
-          loadPagedData: vi.fn().mockResolvedValue([
-            track({
-              item_id: "disc-1",
-              disc_number: 1,
-              track_number: 1,
-              disc_subtitle: subtitle,
-            }),
-            track({ item_id: "disc-2", disc_number: 2, track_number: 1 }),
-          ]),
-        },
-        {
-          VVirtualScroll: {
-            props: ["items"],
-            template:
-              '<div><slot v-for="(item, index) in items" :key="index" :item="item" :index="index" /></div>',
-          },
-        },
-      );
+      const listing = mountListingRaw({
+        itemtype: "albumtracks",
+        path: "albumtracks",
+        sortListing: ListingType.ALBUM_TRACKS,
+        loadPagedData: vi.fn().mockResolvedValue([
+          track({
+            item_id: "disc-1",
+            disc_number: 1,
+            track_number: 1,
+            disc_subtitle: subtitle,
+          }),
+          track({ item_id: "disc-2", disc_number: 2, track_number: 1 }),
+        ]),
+      });
       await flushPromises();
 
       expect(listing.findAll(".disc-header")).toHaveLength(2);
@@ -3304,11 +3293,6 @@ describe("ItemsListing playlist reorder", () => {
   type LoadPagedData = NonNullable<
     InstanceType<typeof ItemsListing>["$props"]["loadPagedData"]
   >;
-  const RowsScrollerStub = {
-    props: ["items"],
-    template:
-      '<div><slot v-for="(item, index) in items" :key="index" :item="item" :index="index" /></div>',
-  };
   const playlistRows = () =>
     ["A", "B", "C"].map((name, index) =>
       track({
@@ -3352,21 +3336,18 @@ describe("ItemsListing playlist reorder", () => {
     loadPagedData: LoadPagedData,
     props: Partial<InstanceType<typeof ItemsListing>["$props"]> = {},
   ) {
-    return mountListingRaw(
-      {
-        itemtype: "playlisttracks",
-        path: "playlist.1.library",
-        showGenreFilter: false,
-        forcedViewMode: "list",
-        trackTable: true,
-        reorderable: true,
-        sortListing: ListingType.PLAYLIST_TRACKS,
-        parentItem: playlist({ item_id: "1" }),
-        loadPagedData,
-        ...props,
-      },
-      { VVirtualScroll: RowsScrollerStub },
-    );
+    return mountListingRaw({
+      itemtype: "playlisttracks",
+      path: "playlist.1.library",
+      showGenreFilter: false,
+      forcedViewMode: "list",
+      trackTable: true,
+      reorderable: true,
+      sortListing: ListingType.PLAYLIST_TRACKS,
+      parentItem: playlist({ item_id: "1" }),
+      loadPagedData,
+      ...props,
+    });
   }
 
   function handle(listing: ReturnType<typeof mountListingRaw>, index: number) {
@@ -3422,39 +3403,14 @@ describe("ItemsListing playlist reorder", () => {
     expect(handle(listing, 0).getAttribute("aria-disabled")).toBeNull();
   });
 
-  it("scrolls a track moved out of the rendered rows into view and focuses it", async () => {
-    // the scroller renders the first two rows until the rest scroll into view
-    const rendered = ref(2);
-    const WindowedScrollerStub = {
-      props: ["items"],
-      setup: () => ({ rendered }),
-      template:
-        '<div><template v-for="(item, index) in items" :key="index"><slot v-if="index < rendered" :item="item" :index="index" /></template></div>',
-    };
-    const scrollIntoView = vi
-      .spyOn(HTMLElement.prototype, "scrollIntoView")
-      .mockImplementation(() => {
-        rendered.value = 3;
-      });
+  it("scrolls a moved track into view and keeps the focus on it", async () => {
+    const scrollIntoView = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
     let finishSave = () => {};
     mockMovePlaylistTrack.mockReturnValue(
       new Promise<void>((resolve) => (finishSave = resolve)),
     );
-    const listing = mountListingRaw(
-      {
-        itemtype: "playlisttracks",
-        path: "playlist.1.library",
-        showGenreFilter: false,
-        forcedViewMode: "list",
-        trackTable: true,
-        reorderable: true,
-        sortListing: ListingType.PLAYLIST_TRACKS,
-        parentItem: playlist({ item_id: "1" }),
-        loadPagedData: vi
-          .fn<LoadPagedData>()
-          .mockImplementation(async () => playlistRows()),
-      },
-      { VVirtualScroll: WindowedScrollerStub },
+    const listing = mountPlaylist(
+      vi.fn<LoadPagedData>().mockImplementation(async () => playlistRows()),
     );
     await flushPromises();
     handle(listing, 1).focus();
@@ -3466,11 +3422,10 @@ describe("ItemsListing playlist reorder", () => {
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(handle(listing, 2)),
     );
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView.mock.contexts).toContain(handle(listing, 2));
     finishSave();
     await flushPromises();
     scrollIntoView.mockRestore();
-    listing.unmount();
   });
 
   it("does not keep the rows of a move that is saving when the page closes", async () => {
