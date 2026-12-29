@@ -2493,6 +2493,15 @@ export interface PasskeySignInResult {
   translation_key?: string;
 }
 
+/** The sign-in of a device, such as a TV, that a user is asked to approve. */
+export interface DeviceSignInRequest {
+  user_code: string;
+  // the name the device gave itself
+  device_name: string;
+  // seconds
+  expires_in: number;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;

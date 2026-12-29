@@ -1,5 +1,6 @@
+import { rememberPasskeyUse } from "@/helpers/passkey_use";
 import { registerPasskey } from "@/helpers/passkeys";
-import { ApiCommandError } from "@/plugins/api";
+import { api, ApiCommandError } from "@/plugins/api";
 import { getDeviceName } from "@/plugins/api/helpers";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -20,6 +21,7 @@ export function useAddPasskey() {
     adding.value = true;
     try {
       if (!(await registerPasskey(getDeviceName()))) return false;
+      rememberPasskeyUse(api.serverInfo.value?.server_id);
       toast.success(t("auth.passkeys.added"));
       return true;
     } catch (error) {

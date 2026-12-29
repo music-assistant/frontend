@@ -1,3 +1,4 @@
+import { forgetPasskeyUse, rememberPasskeyUse } from "@/helpers/passkey_use";
 import { type PickedPasskey, signInWithPasskey } from "@/helpers/passkeys";
 import { getSignInErrorText } from "@/helpers/sign_in_errors";
 import { PASSKEY_LOGIN_METHOD } from "@/helpers/sign_in_methods";
@@ -45,12 +46,14 @@ export function usePasskeySignIn(options: PasskeySignInOptions) {
         return;
       }
       if (!result.success || !result.access_token) {
+        forgetPasskeyUse(api.serverInfo.value?.server_id);
         throw new Error(
           getSignInErrorText(result.translation_key, result.error) ||
             "Invalid response from server",
         );
       }
       const { user } = await api.authenticateWithToken(result.access_token);
+      rememberPasskeyUse(api.serverInfo.value?.server_id);
       options.onAuthenticated({ token: result.access_token, user });
     } catch (error) {
       console.error("[Login] Sign-in with a passkey failed:", error);
