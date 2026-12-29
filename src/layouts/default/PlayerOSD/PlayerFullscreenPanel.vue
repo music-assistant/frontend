@@ -58,17 +58,16 @@ useEventListener(document, "keydown", (event) => {
     ?.focus();
 });
 
-// Browser Back does nothing while the panel is open
-let popped = false;
-useEventListener(window, "popstate", () => {
-  popped = true;
-  setTimeout(() => (popped = false));
+// Back does nothing while the panel is open. The router's history also hears of
+// it in the Home Assistant app panel, where this window gets no popstate.
+let wentBack = false;
+const stopListening = router.options.history.listen((_to, _from, info) => {
+  wentBack = info.direction === "back";
+  setTimeout(() => (wentBack = false));
 });
-const removeGuard = router.beforeEach(async () => {
-  if (!props.open) return true;
-  // the router hears of a popstate first, so the flag may not be set yet
-  if (!popped) await new Promise((resolve) => setTimeout(resolve));
-  return !popped;
+const removeGuard = router.beforeEach(() => !(props.open && wentBack));
+onBeforeUnmount(() => {
+  stopListening();
+  removeGuard();
 });
-onBeforeUnmount(removeGuard);
 </script>

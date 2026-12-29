@@ -4,10 +4,10 @@ import { mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/router", async () => {
-  const { createRouter, createWebHashHistory } = await import("vue-router");
+  const { createRouter, createMemoryHistory } = await import("vue-router");
   return {
     default: createRouter({
-      history: createWebHashHistory(),
+      history: createMemoryHistory(),
       routes: ["/albums", "/tracks", "/artists"].map((path) => ({
         path,
         component: { template: "<div />" },
@@ -62,14 +62,8 @@ it("moves the focus inside on the first Tab only", async () => {
 it("holds back browser Back, but not other navigation, while open", async () => {
   const path = () => router.currentRoute.value.path;
   const back = async () => {
-    const settled = new Promise<void>((resolve) => {
-      const stop = router.afterEach(() => {
-        stop();
-        resolve();
-      });
-    });
-    window.history.back();
-    await settled;
+    router.back();
+    await new Promise((resolve) => setTimeout(resolve));
   };
   await router.push("/albums");
   await router.push("/tracks");
@@ -77,9 +71,7 @@ it("holds back browser Back, but not other navigation, while open", async () => 
   await wrapper.setProps({ open: true });
   await back();
   expect(path()).toBe("/tracks");
-  await vi.waitFor(() => expect(window.location.hash).toBe("#/tracks"));
-  // lets the step that undid Back pass
-  await new Promise((resolve) => setTimeout(resolve));
+  expect(router.options.history.location).toBe("/tracks");
 
   await router.push("/artists");
   expect(path()).toBe("/artists");
