@@ -261,7 +261,7 @@
             :class="isDark ? 'hiresicondark' : 'hiresicon'"
           />
         </TooltipTrigger>
-        <TooltipContent>{{ HiResDetails }}</TooltipContent>
+        <TooltipContent side="bottom">{{ HiResDetails }}</TooltipContent>
       </Tooltip>
 
       <!-- track duration -->
@@ -318,8 +318,8 @@
       <Button
         v-if="showTouchPlay"
         variant="ghost"
-        size="icon"
-        class="listitem-mobile-play"
+        size="icon-lg"
+        class="listitem-mobile-play rounded-full"
         :aria-label="playButtonLabel"
         :disabled="disablePlayButton"
         @click.stop="onPlayClick"
