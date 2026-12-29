@@ -1,3 +1,4 @@
+import { until } from "@vueuse/core";
 import { computed, onScopeDispose, ref } from "vue";
 
 import { useCollectionMetadata } from "@/composables/useCollectionMetadata";
@@ -283,7 +284,8 @@ export function useItemsListing(
     while (!allItemsReceived.value && !loadError.value) {
       // the paging can outlast the listing, so stop fetching once it is gone
       if (disposed) return;
-      await loadNextPage();
+      if (loading.value) await until(loading).toBe(false);
+      else await loadNextPage();
     }
   };
 

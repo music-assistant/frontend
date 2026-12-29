@@ -1304,6 +1304,36 @@ describe("ItemsListing failed load", () => {
     ]);
   });
 
+  it("keeps loading pages while the end of the list stays in view", async () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class extends FakeIntersectionObserver {
+        observe() {
+          super.observe();
+          queueMicrotask(() => void scrollToEnd());
+        }
+      },
+    );
+    const page = () => [track(), track()];
+    const loadPagedData = vi
+      .fn<LoadPagedData>()
+      .mockResolvedValueOnce(page())
+      .mockResolvedValueOnce(page())
+      .mockResolvedValueOnce(page())
+      .mockResolvedValue(Array.from({ length: 13 }, () => track()));
+    const listing = mountListingRaw({
+      showGenreFilter: false,
+      loadPagedData,
+      limit: 2,
+    });
+
+    await vi.waitFor(() => expect(rows(listing)).toHaveLength(19));
+
+    expect(loadPagedData.mock.calls.map(([params]) => params.offset)).toEqual([
+      0, 2, 4, 6,
+    ]);
+  });
+
   it("loads the next page only on request without infinite scroll", async () => {
     const loadPagedData = vi
       .fn<LoadPagedData>()

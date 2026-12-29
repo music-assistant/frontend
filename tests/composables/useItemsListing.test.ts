@@ -356,6 +356,32 @@ describe("useItemsListing", () => {
     expect(loadedTabIds).toEqual(loadedTabs);
   });
 
+  it("waits for a page that is loading before it loads the rest", async () => {
+    const loadPagedData = vi
+      .fn<LoadPagedDataFn>()
+      // the page comes in from a timer, as a loop that never yields blocks those
+      .mockImplementationOnce(
+        () => new Promise((resolve) => setTimeout(() => resolve(tracks(1)))),
+      )
+      .mockResolvedValueOnce(tracks(1, "page2-"))
+      .mockResolvedValue(tracks(12, "last-"));
+    const tab = { id: "all", label: "all", loadPagedData };
+    let reads = 0;
+    const listing = setupItemsListing({ limit: 1, toolBarTabs: [tab] }, () => {
+      // cuts such a loop short, so it fails instead of hanging the test run
+      if (++reads > 20) throw new Error("loadAllItems does not wait");
+      return tab;
+    });
+    void listing.loadData();
+
+    await listing.loadAllItems();
+
+    expect(loadPagedData.mock.calls.map(([params]) => params.offset)).toEqual([
+      0, 1, 2,
+    ]);
+    expect(listing.pagedItems.value).toHaveLength(14);
+  });
+
   it("stops loading additional pages after its scope is disposed", async () => {
     let resolveFirstPage!: (items: Track[]) => void;
     const loadPagedData = vi
