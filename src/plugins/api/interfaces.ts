@@ -746,6 +746,11 @@ export enum CrossfadeMode {
   UNKNOWN = "unknown",
 }
 
+export enum SpatialFormat {
+  DOLBY_ATMOS = "dolby_atmos",
+  UNKNOWN = "unknown",
+}
+
 export enum AudioQuality {
   LOW = "low",
   STANDARD = "standard",
@@ -1599,6 +1604,8 @@ export interface AudioFormat {
   channels: number;
   output_format_str: string;
   bit_rate: number;
+  // the spatial audio carried on top of the channels, null for plain channels
+  spatial_format?: SpatialFormat | null;
 }
 
 export interface AudioFidelity {

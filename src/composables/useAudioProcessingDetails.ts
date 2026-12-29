@@ -56,6 +56,7 @@ import {
   MediaType,
   type Player,
   Scope,
+  SpatialFormat,
   type StreamDetails,
   VolumeNormalizationMode,
 } from "@/plugins/api/interfaces";
@@ -79,6 +80,8 @@ interface AudioProcessingDisplayStageBase {
   subtitleParts?: string[];
   atomicSubtitleParts?: boolean;
   badge?: string;
+  // set when the format of the stage carries Dolby Atmos
+  dolbyAtmos?: boolean;
   details?: string[];
   // set when one settings page controls the stage
   link?: AudioProcessingStageLink;
@@ -970,6 +973,7 @@ function finalOutputStage(
       output.fidelity.bit_perfect === true
         ? translate("streamdetails.audio_processing.bit_perfect_badge")
         : undefined,
+    dolbyAtmos: format?.spatial_format === SpatialFormat.DOLBY_ATMOS,
     details,
   };
 }
@@ -984,6 +988,7 @@ function formatStage(
     icon: FileIcon,
     ...formatStageText(format, true, dependencies),
     atomicSubtitleParts: true,
+    dolbyAtmos: format.spatial_format === SpatialFormat.DOLBY_ATMOS,
     details: audioFormatDetails(
       format,
       dependencies.translate,
