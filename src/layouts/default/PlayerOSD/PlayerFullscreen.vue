@@ -85,13 +85,18 @@
           class="main-media-details"
         >
           <div v-if="screenHeight > 600" class="main-media-details-image">
-            <!-- current media image -->
-            <v-img
+            <!-- current media image; the box around it is as high as the space
+                 allows but never wider, so the square cover fits both ways -->
+            <div
               v-if="store.activePlayer?.powered != false && artworkUrl"
-              :src="artworkUrl"
-              :alt="$t('tooltip.artwork')"
-              @error="markArtworkFailed"
-            />
+              class="flex aspect-square h-full max-w-full items-center"
+            >
+              <NowPlayingCover
+                square
+                :src="artworkUrl"
+                @error="markArtworkFailed"
+              />
+            </div>
             <!-- fallback: display player icon in box -->
             <div
               v-else
@@ -383,12 +388,16 @@
           class="main-queue-items"
         >
           <div class="main-media-details-image main-media-details-image-alt">
-            <v-img
+            <div
               v-if="artworkUrl"
-              :src="artworkUrl"
-              :alt="$t('tooltip.artwork')"
-              @error="markArtworkFailed"
-            />
+              class="flex aspect-square h-full max-w-full items-center"
+            >
+              <NowPlayingCover
+                square
+                :src="artworkUrl"
+                @error="markArtworkFailed"
+              />
+            </div>
             <!-- fallback: display player icon in box -->
             <div
               v-else
@@ -586,6 +595,7 @@ import PreviousBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/PreviousBt
 import RepeatBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/RepeatBtn.vue";
 import ShuffleBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/ShuffleBtn.vue";
 import SkipBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/SkipBtn.vue";
+import NowPlayingCover from "@/layouts/default/PlayerOSD/NowPlayingCover.vue";
 import NowPlayingSourceBadge from "@/layouts/default/PlayerOSD/NowPlayingSourceBadge.vue";
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
 import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
@@ -1693,17 +1703,6 @@ onBeforeUnmount(() => {
   padding-left: 20px;
   padding-right: 20px;
   container-type: size;
-}
-.main-media-details-image .v-img {
-  /* Fallback for engines without container query units; they drop the pair below and collapse the image to 0x0. */
-  width: 100%;
-  height: auto;
-  width: min(100cqi, 100cqh);
-  height: min(100cqi, 100cqh);
-  flex: 0 0 auto;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
 }
 
 .main-media-details-image-alt {
