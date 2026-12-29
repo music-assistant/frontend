@@ -25,8 +25,9 @@
 </template>
 
 <script setup lang="ts">
+import router from "@/plugins/router";
 import { useEventListener } from "@vueuse/core";
-import { ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 
 const props = defineProps<{ open: boolean }>();
 
@@ -56,4 +57,18 @@ useEventListener(document, "keydown", (event) => {
     ?.querySelector<HTMLElement>("button:not([disabled]), [tabindex='0']")
     ?.focus();
 });
+
+// Browser Back does nothing while the panel is open
+let popped = false;
+useEventListener(window, "popstate", () => {
+  popped = true;
+  setTimeout(() => (popped = false));
+});
+const removeGuard = router.beforeEach(async () => {
+  if (!props.open) return true;
+  // the router hears of a popstate first, so the flag may not be set yet
+  if (!popped) await new Promise((resolve) => setTimeout(resolve));
+  return !popped;
+});
+onBeforeUnmount(removeGuard);
 </script>

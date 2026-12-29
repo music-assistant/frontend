@@ -23,15 +23,7 @@ import {
   type RouterOptions,
 } from "vue-router";
 import { nextTick } from "vue";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  onTestFinished,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BUILTIN_ROLE_SCOPES,
   MEMBER_WITHOUT_OWN_SCOPES,
@@ -51,7 +43,6 @@ const mocks = vi.hoisted(() => ({
     currentUser: undefined as { role: string; username: string } | undefined,
     enabledPlugins: new Set<string>(),
     frameless: false,
-    showFullscreenPlayer: false,
   },
   toastError: vi.fn(),
 }));
@@ -167,7 +158,6 @@ beforeEach(() => {
   mocks.store.currentUser = undefined;
   mocks.store.enabledPlugins = new Set<string>();
   mocks.store.frameless = false;
-  mocks.store.showFullscreenPlayer = false;
   sessionStorage.clear();
 });
 
@@ -550,44 +540,6 @@ describe("earlier addresses of the settings pages", () => {
 
     expect(target.matched).not.toHaveLength(0);
     expect(target.matched.at(-1)?.redirect).toBeUndefined();
-  });
-});
-
-describe("browser Back", () => {
-  it("does nothing while the fullscreen player is open", () => {
-    vi.useFakeTimers();
-    const { history } = mocks.router!.options;
-    history.push("/albums");
-    history.push("/artists");
-    const go = vi.spyOn(window.history, "go").mockReturnValue();
-    const heard = vi.fn();
-    const stop = history.listen(heard);
-    onTestFinished(() => {
-      stop();
-      go.mockRestore();
-    });
-    const back = () =>
-      window.dispatchEvent(
-        new PopStateEvent("popstate", {
-          state: { position: (history.state.position as number) - 1 },
-        }),
-      );
-
-    mocks.store.showFullscreenPlayer = true;
-    back();
-    vi.runAllTimers();
-    expect(heard).not.toHaveBeenCalled();
-    expect(go).toHaveBeenCalledWith(1);
-    // the step back undone above
-    window.dispatchEvent(
-      new PopStateEvent("popstate", {
-        state: { position: (history.state.position as number) + 1 },
-      }),
-    );
-
-    mocks.store.showFullscreenPlayer = false;
-    back();
-    expect(heard).toHaveBeenCalledOnce();
   });
 });
 

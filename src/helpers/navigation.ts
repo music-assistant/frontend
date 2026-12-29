@@ -2,7 +2,7 @@ import {
   AUDIOBOOK_ARTIST_LISTING_ROUTE,
   AUDIOBOOK_ARTIST_ROUTE,
 } from "@/helpers/author_narrator";
-import type { RouteLocationRaw, Router, RouterHistory } from "vue-router";
+import type { RouteLocationRaw, Router } from "vue-router";
 
 /**
  * Whether there is an earlier in-app view to return to.
@@ -44,40 +44,6 @@ export function backFromMediaDetails(router: Router): void {
  */
 export function returnedByHistory(router: Router): boolean {
   return router.options.history.state.forward != null;
-}
-
-// lets a quick second Back land first: browsers can drop a step that is still
-// under way when another one comes in
-const HOLD_SETTLE_MS = 50;
-
-/**
- * Makes Back and Forward do nothing while `isHeld`. The steps are undone without
- * the router hearing of them, so not even the leave guards of the page run.
- */
-export function holdHistory(
-  history: RouterHistory,
-  isHeld: () => boolean,
-): RouterHistory {
-  const listen = history.listen;
-  let offset = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  history.listen = (callback) =>
-    listen((to, from, info) => {
-      const { type, delta } = info;
-      if (type !== "pop" || !delta || !(offset || isHeld())) {
-        callback(to, from, info);
-        return;
-      }
-      offset += delta;
-      clearTimeout(timer);
-      if (!offset) return;
-      timer = setTimeout(() => {
-        // a page opened in the meantime stays
-        if (history.location === to) history.go(-offset);
-        else offset = 0;
-      }, HOLD_SETTLE_MS);
-    });
-  return history;
 }
 
 // Details route name -> the library listing it sits under. Collections are
