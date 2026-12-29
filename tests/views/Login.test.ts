@@ -30,6 +30,11 @@ import {
   takeReturnedLink,
 } from "@/helpers/external_login";
 import { isKnownServer, rememberKnownServer } from "@/helpers/known_servers";
+import { preventAutoLaunch } from "@/helpers/login_page";
+import {
+  isPasskeyUseRemembered,
+  rememberPasskeyUse,
+} from "@/helpers/passkey_use";
 import { createCodeChallenge } from "@/helpers/pkce";
 import { buttonWithText } from "../components/login/helpers";
 import { passkeyMethod, signInMethod } from "../fixtures/sign_in_methods";
@@ -1888,6 +1893,231 @@ describe("signing in with a passkey", () => {
 
       expect(buttons(wrapper)).toHaveLength(1);
       expect(mocks.startPasskeySignIn).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("with a prompt that opens by itself", () => {
+    const requests = () =>
+      getCredential.mock.calls.map(([options]) => options.mediation);
+    const isConditionalMediationAvailable = vi.fn();
+    let credential: unknown;
+    let answerPrompt: PromiseWithResolvers<unknown>;
+
+    async function openRemotePage() {
+      const app = "app.music-assistant.io";
+      setLocation(`?remote_id=${remoteId}`, `https://${app}`);
+      mocks.api.isRemoteConnection.value = true;
+      mocks.currentRemoteId.value = remoteId;
+      mocks.api.baseUrl = "";
+      mockSignInOptions({ methods: [passkeyMethod], passkey_rp_id: app });
+      const wrapper = mountLogin();
+      await flushPromises();
+      return wrapper;
+    }
+
+    beforeEach(async () => {
+      rememberPasskeyUse("server-id");
+      credential = await getCredential();
+      answerPrompt = Promise.withResolvers();
+      getCredential.mockReset();
+      getCredential.mockImplementation(
+        ({ mediation }: CredentialRequestOptions) =>
+          mediation ? new Promise(() => {}) : answerPrompt.promise,
+      );
+      isConditionalMediationAvailable.mockReset().mockResolvedValue(true);
+      vi.stubGlobal(
+        "PublicKeyCredential",
+        class {
+          static readonly isConditionalMediationAvailable =
+            isConditionalMediationAvailable;
+        },
+      );
+      mocks.authenticateWithToken.mockResolvedValue({ user: user() });
+    });
+
+    it("signs in, without asking at the username field first", async () => {
+      mocks.finishPasskeySignIn.mockResolvedValue({
+        success: true,
+        access_token: "the-token",
+      });
+      const wrapper = await mountServerPage();
+      expect(requests()).toEqual([undefined]);
+      expect(isConditionalMediationAvailable).not.toHaveBeenCalled();
+      expect(buttons(wrapper)[0].attributes("aria-busy")).toBe("true");
+
+      answerPrompt.resolve(credential);
+      await flushPromises();
+
+      expect(wrapper.emitted("authenticated")).toEqual([
+        [{ token: "the-token", user: user() }],
+      ]);
+      expect(getCredential).toHaveBeenCalledOnce();
+      expect(isPasskeyUseRemembered("server-id")).toBe(true);
+    });
+
+    it("asks before the username field does when the stored session is refused", async () => {
+      mocks.getToken.mockReturnValue("stored-token");
+      // as api shows a refused token in its state
+      mocks.authenticateWithToken.mockImplementationOnce(async () => {
+        mocks.apiState.value = "authenticating";
+        await Promise.resolve();
+        mocks.apiState.value = "auth_required";
+        throw new Error("expired");
+      });
+      await mountServerPage();
+
+      expect(requests()).toEqual([undefined]);
+      expect(isConditionalMediationAvailable).not.toHaveBeenCalled();
+      expect(mocks.startPasskeySignIn).toHaveBeenCalledOnce();
+    });
+
+    it("shows the normal page once it is closed, and opens once per tab", async () => {
+      const wrapper = await mountServerPage();
+
+      answerPrompt.reject(new DOMException("", "NotAllowedError"));
+      await flushPromises();
+
+      expect(labels(wrapper)).toContain("Sign in with a passkey");
+      expect(
+        wrapper.find('input[autocomplete~="username"]').attributes("disabled"),
+      ).toBeUndefined();
+      expectReady(wrapper);
+      expect(signInError(wrapper)).toBeUndefined();
+      expect(requests()).toEqual([undefined, "conditional"]);
+      expect(isPasskeyUseRemembered("server-id")).toBe(true);
+
+      wrapper.unmount();
+      await mountServerPage();
+      expect(requests().slice(2)).toEqual(["conditional"]);
+    });
+
+    it("does not come back for a passkey the server refused", async () => {
+      mocks.finishPasskeySignIn.mockResolvedValue({
+        success: false,
+        error: "Refused",
+        translation_key: "passkey_sign_in_failed",
+      });
+      const wrapper = await mountServerPage();
+
+      answerPrompt.resolve(credential);
+      await flushPromises();
+
+      expect(signInError(wrapper)).toContain("Choose another one");
+      expect(isPasskeyUseRemembered("server-id")).toBe(false);
+    });
+
+    it("is for a browser that signed in with a passkey before", async () => {
+      localStorage.clear();
+      mocks.finishPasskeySignIn.mockResolvedValue({
+        success: true,
+        access_token: "the-token",
+      });
+      const wrapper = await mountServerPage();
+      expect(requests()).toEqual(["conditional"]);
+      expect(isPasskeyUseRemembered("server-id")).toBe(false);
+
+      await pressPasskey(wrapper);
+      answerPrompt.resolve(credential);
+      await flushPromises();
+      expect(isPasskeyUseRemembered("server-id")).toBe(true);
+
+      wrapper.unmount();
+      sessionStorage.clear();
+      getCredential.mockClear();
+      await mountServerPage();
+      expect(requests()).toEqual([undefined]);
+    });
+
+    it("opens over Remote Access on a server that is known here", async () => {
+      rememberKnownServer(remoteId);
+
+      await openRemotePage();
+
+      expect(requests()).toEqual([undefined]);
+    });
+
+    it("stays closed on a server that is new on this device, also after continuing", async () => {
+      const wrapper = await openRemotePage();
+      expect(requests()).toEqual([]);
+
+      await buttonWithText(wrapper, "Continue to sign in")!.trigger("click");
+      await flushPromises();
+
+      expect(requests()).toEqual(["conditional"]);
+    });
+
+    it.each([
+      [
+        "a passkey was only used on another server",
+        () => {
+          localStorage.clear();
+          rememberPasskeyUse("other-server");
+        },
+      ],
+      ["the user signed out in this tab", preventAutoLaunch],
+      [
+        "the complete login page is asked for",
+        () => setLocation("?local=1", `https://${HOST}`),
+      ],
+      [
+        "the app is in the Home Assistant sidebar",
+        () => setLocation("hassio_ingress/server/", `https://${HOST}`),
+      ],
+      [
+        "the page is for a dashboard",
+        () => mocks.isDashboardViewer.mockReturnValue(true),
+      ],
+    ])("stays closed when %s", async (_when, arrange) => {
+      arrange();
+
+      await mountServerPage();
+
+      expect(requests()).toEqual(["conditional"]);
+    });
+
+    it.each([
+      [
+        "passkeys only work on another address",
+        () => {
+          setLocation("", "https://music.lan");
+          mocks.api.baseUrl = "https://music.lan";
+        },
+      ],
+      [
+        "another page frames the app",
+        () => {
+          vi.spyOn(window, "top", "get").mockReturnValue({} as Window);
+        },
+      ],
+    ])("stays closed when %s", async (_when, arrange) => {
+      arrange();
+
+      await mountServerPage(redirecting);
+
+      expect(mocks.startPasskeySignIn).not.toHaveBeenCalled();
+      expect(mocks.startAuthorization).not.toHaveBeenCalled();
+    });
+
+    it("stays closed when nobody has a passkey on the server", async () => {
+      await mountServerPage(signInMethod({ provider_id: "other" }));
+
+      expect(getCredential).not.toHaveBeenCalled();
+      expect(mocks.startAuthorization).not.toHaveBeenCalled();
+    });
+
+    it("gives way to the method that the administrator lets open by itself", async () => {
+      mockSignInOptions({
+        methods: [passkeyMethod, pocketId],
+        passkey_rp_id: HOST,
+        auto_launch_provider_id: pocketId.provider_id,
+      });
+      mockHostedFrontend();
+
+      const wrapper = mountLogin();
+      await flushPromises();
+
+      expect(wrapper.text()).toContain("Taking you to Pocket ID…");
+      expect(getCredential).not.toHaveBeenCalled();
     });
   });
 

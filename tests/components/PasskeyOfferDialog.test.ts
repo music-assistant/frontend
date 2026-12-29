@@ -1,6 +1,7 @@
 import PasskeyOfferDialog from "@/components/PasskeyOfferDialog.vue";
 import { usePasskeyOffer } from "@/composables/usePasskeyOffer";
 import { isPasskeyOfferDeclined } from "@/helpers/passkey_offer";
+import { isPasskeyUseRemembered } from "@/helpers/passkey_use";
 import { registerPasskey } from "@/helpers/passkeys";
 import type { PasskeyInfo } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
@@ -73,6 +74,18 @@ describe("PasskeyOfferDialog", () => {
       "auth.passkeys.added",
     );
     expect(isDeclined()).toBe(false);
+  });
+
+  it("remembers that this browser has a passkey for the server once one is added", async () => {
+    vi.mocked(registerPasskey).mockResolvedValueOnce(null);
+    await click('[data-testid="accept-passkey-offer"]');
+    expect(isPasskeyUseRemembered("server-a")).toBe(false);
+
+    vi.mocked(registerPasskey).mockResolvedValueOnce({} as PasskeyInfo);
+    open.value = true;
+    await flushPromises();
+    await click('[data-testid="accept-passkey-offer"]');
+    expect(isPasskeyUseRemembered("server-a")).toBe(true);
   });
 
   it("closes without a word, and not for good, when the user closes the browser's prompt", async () => {
