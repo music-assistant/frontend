@@ -1,13 +1,13 @@
 <template>
   <div class="media-image relative size-full">
     <img
-      v-if="placeholderSrc && !imageLoaded"
+      v-if="placeholderSrc"
+      loading="lazy"
       :src="placeholderSrc"
       alt=""
       aria-hidden="true"
-      loading="lazy"
-      class="media-image__placeholder absolute inset-0 size-full"
-      :class="[fitClass, placeholderClass]"
+      class="media-image__placeholder absolute inset-0 size-full motion-safe:transition-opacity duration-300"
+      :class="[fitClass, placeholderClass, { 'opacity-0': imageLoaded }]"
     />
     <img
       v-if="src"
