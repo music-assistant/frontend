@@ -7,7 +7,7 @@
   >
     <div
       v-if="show"
-      class="fixed inset-x-0 top-0 z-20 border-b border-border bg-background/95 pt-[var(--device-inset-top)] ps-[var(--device-inset-left)] pe-[var(--device-inset-right)] text-foreground backdrop-blur"
+      class="fixed inset-x-0 top-0 z-20 border-b bg-background/95 pt-[var(--device-inset-top)] ps-[var(--device-inset-left)] pe-[var(--device-inset-right)] text-foreground backdrop-blur"
     >
       <!-- the insets of the hero's own buttons, so they don't shift when the
            bar takes over -->

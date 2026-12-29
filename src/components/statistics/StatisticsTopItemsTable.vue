@@ -20,8 +20,6 @@
           class="max-w-full justify-start overflow-x-auto"
           :aria-label="$t('statistics_top_items')"
         >
-          <!-- Vuetify's own .border colours the trigger's transparent border;
-               the state variant outranks it -->
           <!-- arbitrary paddings: a Vuetify .px-N would outrank the phone one -->
           <TabsTrigger
             v-for="(_, mediaType) in TABS"

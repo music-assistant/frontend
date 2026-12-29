@@ -83,7 +83,7 @@
           </Item>
         </ItemGroup>
 
-        <Empty v-else class="h-full">
+        <Empty v-else class="h-full border-current">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <Search />
