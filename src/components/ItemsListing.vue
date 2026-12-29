@@ -196,7 +196,7 @@
         </div>
       </template>
 
-      <!-- the infinite scroller can't show its own retry before any item is loaded -->
+      <!-- the retry below the rows needs rows to be loaded -->
       <Empty v-if="firstLoadFailed" class="border-none">
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -220,42 +220,16 @@
         <Spinner class="size-8" />
       </div>
 
-      <v-infinite-scroll
+      <div
         v-if="
           !tempHide &&
           !firstLoadFailed &&
           !(pagedItems.length == 0 && allItemsReceived) &&
           !(loadPending && pagedItems.length === 0)
         "
-        ref="infiniteScrollEl"
-        :onLoad="loadNextPage"
-        :mode="infiniteScroll ? 'intersect' : 'manual'"
-        :margin="INFINITE_SCROLL_MARGIN"
-        :empty-text="''"
+        class="flex flex-col overflow-hidden"
         :class="{ 'select-none': shiftSelecting }"
-        style="overflow: hidden"
       >
-        <!-- the end marker sits INFINITE_SCROLL_MARGIN above the end of the list,
-        so a shorter list clips it and never reports that it has no more items -->
-        <template #loading>
-          <Spinner v-if="!allItemsReceived" class="size-8" />
-        </template>
-        <template #error="{ props: errorProps }">
-          <div class="flex justify-center py-4">
-            <Button
-              variant="outline"
-              size="sm"
-              @click="retryLoad(errorProps.onClick)"
-            >
-              {{ $t("settings.retry") }}
-            </Button>
-          </div>
-        </template>
-        <template #load-more="{ props: loadMoreProps }">
-          <Button variant="outline" size="sm" @click="loadMoreProps.onClick">
-            {{ $t("load_more_items") }}
-          </Button>
-        </template>
         <!-- panel view -->
         <div
           v-if="viewMode == 'panel'"
@@ -303,70 +277,65 @@
         >
           <!-- rows loaded above a letter jump would shift every row's position,
                so those listings tie each row to its item instead -->
-          <v-virtual-scroll
-            :item-height="showTrackTable ? TRACK_ROW_HEIGHT : 70"
-            height="100%"
-            :items="listDisplayItems"
-            :item-key="letterIndexLoader ? 'uri' : undefined"
-            style="height: 100%; overflow: hidden"
+          <template
+            v-for="(item, index) in listDisplayItems"
+            :key="letterIndexLoader && 'uri' in item ? item.uri : index"
           >
-            <template #default="{ item, index }">
-              <div v-if="'isDiscHeader' in item" class="disc-header">
-                <span class="min-w-0 truncate" :title="item.label">
-                  {{ item.label }}
-                </span>
-              </div>
-              <TrackTableRow
-                v-else-if="showTrackTable"
-                :item="item"
-                :index="index"
-                :data-listing-index="index"
-                :columns="trackRowColumns"
-                :class="[
-                  trackRowDragClass(item, index),
-                  isDragging && 'transition-transform duration-200 ease-out',
-                ]"
-                :style="trackRowDragStyle(index)"
-                :show-checkboxes="showCheckboxes"
-                :is-selected="isSelected(item)"
-                :is-available="itemIsAvailable(item)"
-                :is-playing="isPlaying(item, itemtype)"
-                :disable-play-button="isPlayActionInProgress"
-                :reorder-disabled="reorderSaving"
-                :parent-item="parentItem"
-                :sort-by="props.sortListing ? undefined : params.sortBy"
-                :sort-field="displayedSort.sortField"
-                :sort-direction="displayedSort.sortDirection"
-                @select="onSelect"
-                @drag-start="(evt: PointerEvent) => startTrackDrag(evt, index)"
-                @move-by="(delta: number) => moveTrackBy(index, delta)"
-              />
-              <ListviewItem
-                v-else
-                :item="item"
-                :data-listing-index="index"
-                :album-track-view="itemtype === 'albumtracks'"
-                :show-track-number="showTrackNumber"
-                :show-disc-number="showTrackNumber"
-                :show-duration="showDuration"
-                :show-favorite="showFavorite ?? showFavoritesOnlyFilter"
-                :show-menu="item.is_playable || isExternalItem(item)"
-                :show-provider="showProviderIcon"
-                :show-album="showAlbum"
-                :show-checkboxes="showCheckboxes && !isParentDirItem(item)"
-                :is-selected="isSelected(item)"
-                :is-available="itemIsAvailable(item)"
-                :is-playing="isPlaying(item, itemtype)"
-                :show-details="itemtype.includes('versions')"
-                :disable-play-button="isPlayActionInProgress"
-                :parent-item="parentItem"
-                :sort-by="props.sortListing ? undefined : params.sortBy"
-                :sort-field="displayedSort.sortField"
-                :sort-direction="displayedSort.sortDirection"
-                @select="onSelect"
-              />
-            </template>
-          </v-virtual-scroll>
+            <div v-if="'isDiscHeader' in item" class="disc-header">
+              <span class="min-w-0 truncate" :title="item.label">
+                {{ item.label }}
+              </span>
+            </div>
+            <TrackTableRow
+              v-else-if="showTrackTable"
+              :item="item"
+              :index="index"
+              :data-listing-index="index"
+              :columns="trackRowColumns"
+              :class="[
+                trackRowDragClass(item, index),
+                isDragging && 'transition-transform duration-200 ease-out',
+              ]"
+              :style="trackRowDragStyle(index)"
+              :show-checkboxes="showCheckboxes"
+              :is-selected="isSelected(item)"
+              :is-available="itemIsAvailable(item)"
+              :is-playing="isPlaying(item, itemtype)"
+              :disable-play-button="isPlayActionInProgress"
+              :reorder-disabled="reorderSaving"
+              :parent-item="parentItem"
+              :sort-by="props.sortListing ? undefined : params.sortBy"
+              :sort-field="displayedSort.sortField"
+              :sort-direction="displayedSort.sortDirection"
+              @select="onSelect"
+              @drag-start="(evt: PointerEvent) => startTrackDrag(evt, index)"
+              @move-by="(delta: number) => moveTrackBy(index, delta)"
+            />
+            <ListviewItem
+              v-else
+              :item="item"
+              :data-listing-index="index"
+              :album-track-view="itemtype === 'albumtracks'"
+              :show-track-number="showTrackNumber"
+              :show-disc-number="showTrackNumber"
+              :show-duration="showDuration"
+              :show-favorite="showFavorite ?? showFavoritesOnlyFilter"
+              :show-menu="item.is_playable || isExternalItem(item)"
+              :show-provider="showProviderIcon"
+              :show-album="showAlbum"
+              :show-checkboxes="showCheckboxes && !isParentDirItem(item)"
+              :is-selected="isSelected(item)"
+              :is-available="itemIsAvailable(item)"
+              :is-playing="isPlaying(item, itemtype)"
+              :show-details="itemtype.includes('versions')"
+              :disable-play-button="isPlayActionInProgress"
+              :parent-item="parentItem"
+              :sort-by="props.sortListing ? undefined : params.sortBy"
+              :sort-field="displayedSort.sortField"
+              :sort-direction="displayedSort.sortDirection"
+              @select="onSelect"
+            />
+          </template>
           <TrackTableDragGhost
             v-if="draggedTrack && draggingIndex !== null"
             :item="draggedTrack"
@@ -378,7 +347,27 @@
             :parent-item="parentItem"
           />
         </div>
-      </v-infinite-scroll>
+
+        <div
+          v-if="loadError || !allItemsReceived"
+          ref="listEnd"
+          class="flex justify-center p-2"
+        >
+          <Button
+            v-if="loadError"
+            variant="outline"
+            size="sm"
+            class="my-4"
+            @click="retryLoad"
+          >
+            {{ $t("settings.retry") }}
+          </Button>
+          <Spinner v-else-if="infiniteScroll || loading" class="size-8" />
+          <Button v-else variant="outline" size="sm" @click="loadNextPage">
+            {{ $t("load_more_items") }}
+          </Button>
+        </div>
+      </div>
 
       <!-- an unfiltered listing without items can explain itself -->
       <slot v-if="showCustomEmptyState" name="empty" />
@@ -601,7 +590,11 @@ import {
   watch,
   watchEffect,
 } from "vue";
-import { useKeyModifier, useResizeObserver } from "@vueuse/core";
+import {
+  useIntersectionObserver,
+  useKeyModifier,
+  useResizeObserver,
+} from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -805,7 +798,7 @@ const {
   tempHide,
 } = useItemsListing(props, getActiveTab);
 const { searchText, discardTyped } = useListingSearch(params);
-// the first load waits for the sort options; until then the scroller must not
+// the first load waits for the sort options; until then the list must not
 // load a page of its own
 const loadPending = computed(
   () => loading.value || (!!props.sortListing && !sortOptionsLoaded.value),
@@ -1107,16 +1100,31 @@ const { jumpToRow, loadAllAbove } = useListingWindow({
   listing: { baseOffset, loading, isDisposed, loadRow, loadPreviousPage },
 });
 
+// the next page loads as the end of the list nears the visible area. Every
+// load drops the observer, so an end that is still near loads another page.
+const listEnd = useTemplateRef<HTMLElement>("listEnd");
+useIntersectionObserver(
+  () =>
+    props.infiniteScroll &&
+    !loading.value &&
+    !loadError.value &&
+    !allItemsReceived.value
+      ? listEnd.value
+      : null,
+  (entries) => {
+    if (entries.at(-1)?.isIntersecting) void loadNextPage();
+  },
+  {
+    root: scroller,
+    rootMargin: `0px 0px ${INFINITE_SCROLL_MARGIN}px 0px`,
+  },
+);
+
 const jumpToLetter = async function (label: string) {
   const row = rowFor(label);
   if (row === undefined) return;
   markJump(row);
-  const failed = loadError.value;
   await jumpToRow(row);
-  // rows loaded after a failed page let the scroller page on again
-  if (failed && !loadError.value && !tempHide.value) {
-    infiniteScrollEl.value?.reset();
-  }
 };
 
 const commitGridSize = function (size: number) {
@@ -1657,14 +1665,6 @@ const trackRowColumns = computed<TrackColumn[]>(() =>
     : trackColumns.value,
 );
 const listRowsEl = ref<HTMLElement | null>(null);
-const infiniteScrollEl = ref<{ reset: () => void } | null>(null);
-// a reload that finds the listing grew past its end pages on again; a load
-// that starts over re-creates the scroller instead
-watch(allItemsReceived, (received, wasReceived) => {
-  if (wasReceived && !received && !tempHide.value) {
-    infiniteScrollEl.value?.reset();
-  }
-});
 const {
   startDrag: startTrackDrag,
   moveBy: moveTrackBy,
@@ -1689,14 +1689,7 @@ const {
   selected: selectedItems,
   selecting: () => showCheckboxes.value,
   rowHeight: TRACK_ROW_HEIGHT,
-  reload: async () => {
-    const failed = loadError.value;
-    await reloadLoadedItems();
-    // rows read again after a failed page let the scroller page on again
-    if (failed && !loadError.value && !tempHide.value) {
-      infiniteScrollEl.value?.reset();
-    }
-  },
+  reload: reloadLoadedItems,
 });
 
 // Server-paged listings only know their total when the parent passes it. An
@@ -2837,8 +2830,7 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 <style scoped>
 /* A detail page's own bar stays pinned at every size. */
 .library-listing :deep([data-listing-index]),
-.library-listing :deep([data-reorder-index]),
-.library-listing :deep([data-reorder-slot]) {
+.library-listing :deep([data-reorder-index]) {
   scroll-margin-top: var(--listing-inset, 0px);
 }
 
@@ -2852,8 +2844,7 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 
   /* Page-wide scroll padding would also move the pinned search field on focus. */
   .library-listing :deep([data-listing-index]),
-  .library-listing :deep([data-reorder-index]),
-  .library-listing :deep([data-reorder-slot]) {
+  .library-listing :deep([data-reorder-index]) {
     scroll-margin-top: calc(
       var(--listing-inset, 0px) + 56px + var(--search-height, 0px)
     );
