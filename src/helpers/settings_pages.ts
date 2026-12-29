@@ -53,8 +53,7 @@ export type SettingsPageId =
   | "metadata"
   | "network"
   | "play_and_queue"
-  | "playback"
-  | "users";
+  | "playback";
 
 export const STREAMS_DOMAIN = "streams";
 export const TASKS_DOMAIN = "tasks";
@@ -68,7 +67,6 @@ export const CACHE_DOMAIN = "cache";
 export const STATISTICS_DOMAIN = "statistics";
 export const AI_DOMAIN = "ai";
 export const AUDIO_ANALYSIS_CATEGORY = "audio_analysis";
-export const ACCOUNT_ACCESS_CATEGORY = "account_access";
 // the log level every core module has, which Diagnostics sets for every module
 export const LOG_LEVEL_KEY = "log_level";
 // the section of the form of the log levels
@@ -186,14 +184,6 @@ export const SETTINGS_PAGES: Readonly<Record<SettingsPageId, SettingsPage>> = {
       {
         owner: coreOwner(PLAYER_QUEUES_DOMAIN),
         categories: PLAY_AND_QUEUE_CATEGORIES,
-      },
-    ],
-  },
-  users: {
-    sources: [
-      {
-        owner: coreOwner(WEBSERVER_DOMAIN),
-        categories: [ACCOUNT_ACCESS_CATEGORY],
       },
     ],
   },

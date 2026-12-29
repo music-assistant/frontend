@@ -37,7 +37,6 @@ vi.mock("@/helpers/media_item_actions", () => ({
   handlePlayBtnClick: vi.fn(),
 }));
 
-// the icon composable reads vuetify's theme, which a bare mount has none of
 vi.mock("@/composables/useProviderIcon", async () => {
   const { ref } = await import("vue");
   return { useProviderIcon: () => ({ iconDataUri: ref(null) }) };

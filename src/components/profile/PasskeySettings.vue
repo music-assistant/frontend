@@ -93,7 +93,7 @@
         variant="outline"
         :loading="adding"
         data-testid="add-passkey"
-        @click="addPasskey"
+        @click="addAndReload"
       >
         <Plus v-if="!adding" :size="16" />
         {{ $t("auth.passkeys.add") }}
@@ -171,13 +171,9 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  getPasskeyAddress,
-  getPasskeyObstacle,
-  registerPasskey,
-} from "@/helpers/passkeys";
+import { useAddPasskey } from "@/composables/useAddPasskey";
+import { getPasskeyAddress, getPasskeyObstacle } from "@/helpers/passkeys";
 import { api, ApiCommandError } from "@/plugins/api";
-import { getDeviceName } from "@/plugins/api/helpers";
 import type { PasskeyInfo, SignInOptions } from "@/plugins/api/interfaces";
 import { KeyRound, Pencil, Plus, Trash2 } from "@lucide/vue";
 import { computed, onMounted, ref } from "vue";
@@ -190,12 +186,12 @@ import { toast } from "vue-sonner";
  */
 
 const { t } = useI18n();
+const { adding, addPasskey } = useAddPasskey();
 
 // null until they are loaded
 const passkeys = ref<PasskeyInfo[] | null>(null);
 const signInOptions = ref<SignInOptions | null>(null);
 const loading = ref(true);
-const adding = ref(false);
 const showRenameDialog = ref(false);
 const showRemoveDialog = ref(false);
 // the passkey that a dialog is about
@@ -238,17 +234,8 @@ const loadSignInOptions = async () => {
   }
 };
 
-const addPasskey = async () => {
-  adding.value = true;
-  try {
-    if (!(await registerPasskey(getDeviceName()))) return;
-    toast.success(t("auth.passkeys.added"));
-    await loadPasskeys();
-  } catch (error) {
-    toast.error(addFailureText(error));
-  } finally {
-    adding.value = false;
-  }
+const addAndReload = async () => {
+  if (await addPasskey()) await loadPasskeys();
 };
 
 const askNewName = (passkey: PasskeyInfo) => {
@@ -273,15 +260,6 @@ const removePasskey = async () => {
     );
   }
   await loadPasskeys();
-};
-
-const addFailureText = (error: unknown) => {
-  if (error instanceof ApiCommandError && error.details) return error.details;
-  // the browser found one of the user's passkeys on the device
-  if (error instanceof DOMException && error.name === "InvalidStateError") {
-    return t("auth.passkeys.already_added");
-  }
-  return t("auth.passkeys.add_failed");
 };
 
 const actionLabel = (action: string, passkey: PasskeyInfo) =>

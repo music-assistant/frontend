@@ -143,6 +143,18 @@ describe("account API", () => {
     ]);
   });
 
+  it("gets the addresses passkeys work on", async () => {
+    const addresses = ["https://music.example.com:8443"];
+    const sendCommand = vi.fn().mockResolvedValue(addresses);
+    const api = new AccountApi(sendCommand, () => "test-device");
+
+    await expect(api.getPasskeyAddresses()).resolves.toEqual(addresses);
+
+    expect(sendCommand).toHaveBeenCalledExactlyOnceWith(
+      "auth/passkey/addresses",
+    );
+  });
+
   it("signs in with a passkey, naming the device", async () => {
     const sendCommand = vi.fn().mockResolvedValue({});
     const api = new AccountApi(sendCommand, () => "test-device");

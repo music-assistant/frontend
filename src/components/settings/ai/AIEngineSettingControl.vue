@@ -5,7 +5,7 @@
     :data-testid="`ai-engine-picker-${engineSettingKey(setting)}`"
   >
     <Spinner v-if="busy" class="size-4 shrink-0" />
-    <div class="w-full sm:w-80 [&_.v-input\_\_details]:hidden">
+    <div class="w-full sm:w-80">
       <template v-if="entry">
         <ConfigEntryField
           :conf-entry="entry"

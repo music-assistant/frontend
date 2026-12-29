@@ -603,14 +603,23 @@
         },
         "sign_in_methods": {
             "title": "Sign-in methods",
-            "description": "The ways to sign in to Music Assistant besides a username and password",
+            "description": "How people sign in to Music Assistant",
             "add": "Add a sign-in method",
             "empty_title": "No other sign-in methods yet",
             "empty": "Add an identity provider, such as Authelia or Google, so people can sign in with an account they already have.",
             "empty_nothing_to_add": "This server has no sign-in method to add.",
+            "account": {
+                "title": "Music Assistant account",
+                "description": "The username and password of a user, and their passkeys",
+                "passkeys": "Passkeys",
+                "passkeys_description": "Passkeys work on these addresses. People add one in their profile, under Security.",
+                "passkeys_not_set_up": "Passkeys need Remote Access, or an External URL that starts with https and has a domain name.",
+                "open_remote_access": "Open Remote Access",
+                "open_network": "Open the network settings"
+            },
             "policy": {
-                "title": "Signing in",
-                "description": "How everyone signs in to this server",
+                "title": "Login page",
+                "description": "What people see when they open Music Assistant to sign in",
                 "allow_password": "Allow signing in with a username and password",
                 "allow_password_description": "When this is off, people sign in with a passkey or one of the sign-in methods below. Administrators can always use their password.",
                 "link_admin_first": "You can turn this off once an administrator has added a passkey or linked one of the sign-in methods to their account, in their profile under Security.",
@@ -2010,7 +2019,10 @@
             "remove_title": "Remove passkey",
             "remove_confirm": "Do you want to remove {name}? You can no longer sign in with it. Devices that are signed in stay signed in.",
             "removed": "Passkey removed",
-            "remove_failed": "Failed to remove the passkey"
+            "remove_failed": "Failed to remove the passkey",
+            "offer_title": "Sign in faster next time",
+            "offer_description": "Add a passkey to sign in with your fingerprint, face or screen lock instead of your password.",
+            "offer_decline": "Not now"
         },
         "linked_sign_ins": {
             "title": "Linked sign-ins",
@@ -4012,8 +4024,9 @@
     "command_center_search": "search",
     "ai_search_button": "Search with AI",
     "ai_search_button_tooltip": "Search with AI ({0})",
-    "ai_search_searched_for": "AI searched for: {0}",
-    "ai_search_instead": "Search for \"{0}\" instead",
+    "ai_search_asking": "Searching with AI…",
+    "ai_search_searched_for": "AI results for {0}",
+    "ai_search_instead": "Back to results for \"{0}\"",
     "ai_search_no_suggestion": "No AI suggestion for this search.",
     "ai_search_failed": "The AI service did not answer. Try again in a moment.",
     "ai_search_hint": "Not what you were looking for?",

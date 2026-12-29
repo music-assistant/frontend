@@ -11,6 +11,7 @@ import {
   getPasskeyAddress,
   getPasskeyObstacle,
   PASSKEY_NAME_MAX_LENGTH,
+  pickAutofilledPasskey,
   registerPasskey,
   signInWithPasskey,
 } from "./passkeys";
@@ -457,5 +458,70 @@ describe("signing in with a passkey", () => {
     getCredential.mockRejectedValue(failure);
 
     await expect(signInWithPasskey()).rejects.toBe(failure);
+  });
+
+  describe("at the username field", () => {
+    let request: AbortController;
+
+    beforeEach(() => {
+      request = new AbortController();
+      supportAutofill(async () => true);
+    });
+
+    function supportAutofill(
+      isAvailable: (() => Promise<boolean>) | undefined,
+    ) {
+      vi.stubGlobal(
+        "PublicKeyCredential",
+        class {
+          static isConditionalMediationAvailable = isAvailable;
+        },
+      );
+    }
+
+    it("signs in with the passkey the user picks there", async () => {
+      const picked = await pickAutofilledPasskey(request.signal);
+
+      expect(getCredential).toHaveBeenCalledExactlyOnceWith({
+        mediation: "conditional",
+        signal: request.signal,
+        publicKey: expect.objectContaining({ rpId: HOST }),
+      });
+      expect(mocks.finishPasskeySignIn).not.toHaveBeenCalled();
+
+      await expect(signInWithPasskey(picked!)).resolves.toEqual(signedIn);
+      expect(getCredential).toHaveBeenCalledOnce();
+      expect(mocks.finishPasskeySignIn).toHaveBeenCalledExactlyOnceWith(
+        "challenge-2",
+        expect.objectContaining({ id: "-__-BQ" }),
+      );
+    });
+
+    it.each([
+      ["doesn't know it", undefined],
+      ["says it can't", async () => false],
+    ])("asks for none when the browser %s", async (_what, isAvailable) => {
+      supportAutofill(isAvailable);
+
+      await expect(pickAutofilledPasskey(request.signal)).resolves.toBeNull();
+
+      expect(mocks.startPasskeySignIn).not.toHaveBeenCalled();
+    });
+
+    it("picks none once it is aborted", async () => {
+      getCredential.mockImplementation(async () => {
+        request.abort();
+        throw request.signal.reason;
+      });
+
+      await expect(pickAutofilledPasskey(request.signal)).resolves.toBeNull();
+    });
+
+    it("passes on a failure of the browser", async () => {
+      const failure = new DOMException("Wrong address", "SecurityError");
+      getCredential.mockRejectedValue(failure);
+
+      await expect(pickAutofilledPasskey(request.signal)).rejects.toBe(failure);
+    });
   });
 });

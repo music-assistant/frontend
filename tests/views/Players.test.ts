@@ -181,6 +181,7 @@ describe("Players", () => {
       instance_id: "test",
       supported_features: [],
       supported_artist_types: [],
+      owner: null,
       available: true,
       is_streaming_provider: null,
     });

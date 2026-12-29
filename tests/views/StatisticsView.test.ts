@@ -54,7 +54,7 @@ vi.mock("@/composables/useStatistics", () => ({
   useStatisticsUsers: () => statisticsUsers,
 }));
 vi.mock("@/composables/useEscapeBack", () => ({ useEscapeBack: vi.fn() }));
-// the artwork components pull in Vuetify, which is not what is tested here
+// the artwork components are not what is tested here
 vi.mock("@/components/MediaItemThumb.vue", () => ({
   default: { name: "MediaItemThumb", template: "<span />" },
 }));

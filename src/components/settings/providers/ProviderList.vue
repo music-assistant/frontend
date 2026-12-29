@@ -10,6 +10,9 @@
     @add="addProvider"
     @toggle-view-mode="providersViewMode.toggleViewMode()"
   >
+    <template v-if="$slots.leading" #leading>
+      <slot name="leading" />
+    </template>
     <template #row="{ item }">
       <ProviderRow
         :variant="viewMode"
@@ -111,6 +114,8 @@ const props = defineProps<{
 }>();
 
 defineSlots<{
+  // a row above the ones of the providers, an Item as they are
+  leading?(): unknown;
   // more about a provider, under its description
   details?(props: { config: ProviderConfig }): unknown;
 }>();

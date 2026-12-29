@@ -154,8 +154,6 @@
             </CardContent>
           </Card>
         </div>
-
-        <SettingsPageForm page="users" embedded />
       </TabsContent>
       <TabsContent value="roles">
         <RoleManagement :users="users" />
@@ -210,7 +208,6 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 
-import SettingsPageForm from "@/components/settings/SettingsPageForm.vue";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";

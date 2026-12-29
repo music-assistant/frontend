@@ -37,7 +37,7 @@
           <Badge
             :variant="problem ? 'destructive' : 'outline'"
             class="h-5 rounded-md px-1.5 text-[11px] leading-none shadow-sm"
-            :class="problem ? PROBLEM_TAG_CLASS : 'border-transparent bg-card'"
+            :class="problem ? PROBLEM_TAG_CLASS : 'bg-card'"
             data-testid="community-installed-state"
           >
             {{ $t(stateLabel) }}

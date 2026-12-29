@@ -7,9 +7,7 @@
       compact
         ? 'h-full grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-2 rounded-lg p-2 shadow-none'
         : 'grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-3 rounded-xl p-3 shadow-sm',
-      highlighted
-        ? 'border-primary bg-primary/5 ring-primary/20 ring-2'
-        : 'border-border',
+      highlighted && 'border-primary bg-primary/5 ring-primary/20 ring-2',
     ]"
   >
     <img

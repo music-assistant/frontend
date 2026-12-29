@@ -2,7 +2,7 @@
   <section
     :class="
       cn(
-        'flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-card p-[22px] text-card-foreground',
+        'flex min-w-0 flex-col gap-3.5 rounded-2xl border bg-card p-[22px] text-card-foreground',
         props.class,
       )
     "

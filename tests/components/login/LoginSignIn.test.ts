@@ -70,7 +70,7 @@ describe("LoginSignIn", () => {
   it("signs in with Enter in the password field only", async () => {
     const wrapper = mountSignIn(filled);
 
-    await wrapper.get('input[autocomplete="username"]').trigger("keyup.enter");
+    await wrapper.get('input[autocomplete~="username"]').trigger("keyup.enter");
     expect(wrapper.emitted("login")).toBeUndefined();
 
     await wrapper
@@ -109,7 +109,7 @@ describe("LoginSignIn", () => {
 
   it("focuses the username once, when the form comes into view", async () => {
     const wrapper = mountSignIn();
-    const username = wrapper.get('input[autocomplete="username"]').element;
+    const username = wrapper.get('input[autocomplete~="username"]').element;
     expect(document.activeElement).not.toBe(username);
     await wrapper.vm.$nextTick();
 

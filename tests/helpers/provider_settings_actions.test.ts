@@ -545,6 +545,7 @@ function providerInstance(
     name: "Spotify",
     supported_features: [],
     supported_artist_types: [],
+    owner: null,
     type: ProviderType.MUSIC,
     ...overrides,
   };

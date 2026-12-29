@@ -2225,6 +2225,8 @@ export interface ProviderInstance {
   available: boolean;
   is_streaming_provider: boolean | null;
   supported_artist_types: ArtistType[];
+  // user id of the owner of a music source, null without one and for anything else
+  owner: string | null;
 }
 
 export interface DashboardDevice {
@@ -2311,24 +2313,6 @@ export enum MobileDeviceType {
   ALL,
   TABLET,
   PHONE,
-}
-
-export interface IconProps {
-  height?: string;
-  width?: string;
-  size?: number;
-  icon?: string;
-  color?: string;
-}
-
-export interface ButtonProps {
-  height?: string;
-  width?: string;
-  ripple?: boolean;
-  class?: string;
-  size?: number;
-  icon?: string;
-  iconOptions?: IconProps; //Experimental
 }
 
 // Authentication interfaces

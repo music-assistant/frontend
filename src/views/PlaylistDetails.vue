@@ -31,7 +31,7 @@
           <ItemsListing
             v-else
             ref="tracksListing"
-            class="md:px-4 md:pt-3 max-md:px-1 max-md:pt-2 [&>.v-divider]:hidden"
+            class="md:px-4 md:pt-3 max-md:px-1 max-md:pt-2"
             itemtype="playlisttracks"
             :parent-item="itemDetails"
             :show-provider="false"
@@ -224,6 +224,7 @@ const canReorder = computed(
       itemDetails.value,
       store.currentUser,
       authManager.hasScope(Scope.LIBRARY_MANAGE),
+      api.providers,
       providerSupportsPlaylistMove,
     ),
 );

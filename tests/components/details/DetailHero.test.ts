@@ -190,6 +190,16 @@ describe("DetailHero on a phone", () => {
     );
   });
 
+  it("keeps its buttons in place, in front of what scrolls under them", () => {
+    const hero = heroFor(track());
+
+    expect(hero.getComponent(Toolbar).classes()).toEqual(
+      expect.arrayContaining(["sticky", "top-0", "z-10"]),
+    );
+    // hidden overflow would make the hero the scroller they stick to
+    expect(hero.classes()).toContain("overflow-clip");
+  });
+
   it.each([
     ["an item without artwork", track({ name: "No art" })],
     // its images are the covers of the stack it shows in place of artwork

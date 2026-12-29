@@ -6,6 +6,7 @@ import {
 import { useDashboardConnect } from "@/composables/login/useDashboardConnect";
 import { useGuestJoin } from "@/composables/login/useGuestJoin";
 import { useHostingContext } from "@/composables/login/useHostingContext";
+import { usePasskeyAutofill } from "@/composables/login/usePasskeyAutofill";
 import { usePasskeySignIn } from "@/composables/login/usePasskeySignIn";
 import { useSignInStep } from "@/composables/login/useSignInStep";
 import { useExternalSignIn } from "@/composables/useExternalSignIn";
@@ -15,6 +16,7 @@ import {
   PENDING_JOIN_CODE_STORAGE_KEY,
   PENDING_JOIN_TYPE_STORAGE_KEY,
 } from "@/helpers/guest_session";
+import type { PickedPasskey } from "@/helpers/passkeys";
 import { PASSKEY_LOGIN_METHOD } from "@/helpers/sign_in_methods";
 import {
   getStoredServerAddress,
@@ -28,7 +30,7 @@ import {
 import { api, ConnectionState } from "@/plugins/api";
 import type { User } from "@/plugins/api/interfaces";
 import { remoteConnectionManager } from "@/plugins/remote";
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 /**
@@ -115,6 +117,21 @@ export function useConnectFlow(emit: LoginEmit) {
     externalSignIn,
     isAuthenticating,
     signInWith: (providerId) => signInWith(providerId),
+  });
+
+  usePasskeyAutofill({
+    // where the page shows the username and a button that asks for a passkey here
+    isOffered: computed(
+      () =>
+        step.value === "login" &&
+        showPasswordForm.value &&
+        passkeyWorksHere.value &&
+        signInMethods.value.some(
+          (method) => method.provider_id === PASSKEY_LOGIN_METHOD,
+        ) &&
+        !isAuthenticating.value,
+    ),
+    onPicked: (passkey) => signInWith(PASSKEY_LOGIN_METHOD, passkey),
   });
 
   const guestJoin = useGuestJoin({
@@ -245,13 +262,18 @@ export function useConnectFlow(emit: LoginEmit) {
     });
   };
 
-  /** Sign in with a method other than the password, as its button does. */
-  const signInWith = (providerId: string) => {
+  /**
+   * Sign in with a method other than the password, as its button does.
+   *
+   * :param providerId: The provider_id of the method.
+   * :param passkey: The passkey, when the user already picked one.
+   */
+  const signInWith = (providerId: string, passkey?: PickedPasskey) => {
     passwordError.value = null;
     // the user chose a method here, so none opens by itself in this tab anymore
     preventAutoLaunch();
     return providerId === PASSKEY_LOGIN_METHOD && passkeyWorksHere.value
-      ? startPasskeySignIn()
+      ? startPasskeySignIn(passkey)
       : startExternalLogin(providerId);
   };
 

@@ -734,6 +734,7 @@ describe("Providers", () => {
       name: "Spotify",
       supported_features: [ProviderFeature.CREATE_GROUP_PLAYER],
       supported_artist_types: [],
+      owner: null,
       type: ProviderType.PLAYER,
     });
 
@@ -1818,6 +1819,7 @@ describe("Providers for a member", () => {
       name: "Own Spotify",
       supported_features: [],
       supported_artist_types: [],
+      owner: null,
       type: ProviderType.MUSIC,
     });
 
@@ -2339,7 +2341,6 @@ async function mountWithConfigs(
         // the panel holds the list, its heading and its add button
         SettingsListPanel: false,
         ProviderLabelFilter: false,
-        "v-icon": true,
       },
     },
   });

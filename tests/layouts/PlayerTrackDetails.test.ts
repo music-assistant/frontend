@@ -10,9 +10,6 @@ import { playerQueue } from "../fixtures/playerQueue";
 import { playerSource } from "../fixtures/playerSource";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 
 // Non-phone, so the non-compact outer thumb container uses its wider 64px
 // size; the artwork/fallback content size is asserted independently of it.
@@ -85,8 +82,6 @@ const store = storeModule as typeof storeModule & {
   curQueueItem?: QueueItem;
 };
 
-const vuetify = createVuetify({ components, directives });
-
 const NOW = 1_700_000_000;
 let wrapper: VueWrapper | undefined;
 
@@ -106,7 +101,6 @@ function mountDetails(
       colorPalette: EMPTY_COLOR_PALETTE,
     },
     global: {
-      plugins: [vuetify],
       mocks: {
         $t: (key: string, args?: string[]) =>
           args?.length ? `${key}:${args[0]}` : key,
@@ -231,10 +225,7 @@ describe("PlayerTrackDetails compact mode", () => {
       const details = mountDetails(compact);
 
       // compact only shrinks the row, so the subtitle line stays either way
-      expect(details.findComponent({ name: "VListItem" }).props("lines")).toBe(
-        "two",
-      );
-      expect(details.text()).toContain("Artist");
+      expect(details.get(".player-track-subtitle").text()).toContain("Artist");
       // the shallower row height rides on this class
       expect(
         details
@@ -264,7 +255,7 @@ describe("PlayerTrackDetails compact mode", () => {
       const details = mountDetails(compact);
 
       expect(details.find(".icon-thumb").exists()).toBe(false);
-      expect(details.findComponent({ name: "VImg" }).exists()).toBe(true);
+      expect(details.find(".player-media-thumb img").exists()).toBe(true);
       // cover art fills its w-full h-full wrapper, so the outer container
       // is what actually controls the rendered artwork size
       expect(details.get(".player-media-thumb").attributes("style")).toContain(
@@ -286,10 +277,10 @@ describe("PlayerTrackDetails artwork", () => {
       "https://example.com/missing.jpg";
     const details = mountDetails(false);
 
-    details.findComponent({ name: "VImg" }).vm.$emit("error");
+    await details.get(".player-media-thumb img").trigger("error");
     await nextTick();
 
-    expect(details.findComponent({ name: "VImg" }).exists()).toBe(false);
+    expect(details.find(".player-media-thumb img").exists()).toBe(false);
     expect(details.find(".icon-thumb").exists()).toBe(true);
   });
 
@@ -297,15 +288,50 @@ describe("PlayerTrackDetails artwork", () => {
     store.activePlayer!.current_media!.image_url =
       "https://example.com/missing.jpg";
     const details = mountDetails(false);
-    details.findComponent({ name: "VImg" }).vm.$emit("error");
+    await details.get(".player-media-thumb img").trigger("error");
     await nextTick();
 
     store.activePlayer!.current_media!.image_url =
       "https://example.com/next.jpg";
     await nextTick();
 
-    expect(details.findComponent({ name: "VImg" }).exists()).toBe(true);
+    expect(details.find(".player-media-thumb img").exists()).toBe(true);
     expect(details.find(".icon-thumb").exists()).toBe(false);
+  });
+
+  it("keeps the cover art when one that is already gone fails late", async () => {
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/slow.jpg";
+    const details = mountDetails(false);
+    const gone = details.get(".player-media-thumb img");
+
+    store.activePlayer!.current_media!.image_url = null;
+    await nextTick();
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/next.jpg";
+    await nextTick();
+    await gone.trigger("error");
+
+    expect(details.find(".player-media-thumb img").exists()).toBe(true);
+  });
+
+  it("shows each cover art only once it has loaded", async () => {
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/art.jpg";
+    const details = mountDetails(false);
+    const cover = details.get<HTMLImageElement>(".player-media-thumb img");
+
+    expect(cover.element.style.display).toBe("none");
+
+    await cover.trigger("load");
+
+    expect(cover.element.style.display).toBe("");
+
+    store.activePlayer!.current_media!.image_url =
+      "https://example.com/next.jpg";
+    await nextTick();
+
+    expect(cover.element.style.display).toBe("none");
   });
 });
 
@@ -322,7 +348,7 @@ describe("PlayerTrackDetails title", () => {
   it("opens the track details where the bar asks for it", async () => {
     const details = mountDetails(false, true);
 
-    await details.get(".v-list-item-title .ma-line-clamp-1").trigger("click");
+    await details.get(".player-track-title .ma-line-clamp-1").trigger("click");
 
     expect(openCurrentTrackDetails).toHaveBeenCalled();
     expect(store.showFullscreenPlayer).toBe(false);
@@ -333,7 +359,7 @@ describe("PlayerTrackDetails title", () => {
   it("opens the player everywhere else", async () => {
     const details = mountDetails(true);
 
-    await details.get(".v-list-item-title .ma-line-clamp-1").trigger("click");
+    await details.get(".player-track-title .ma-line-clamp-1").trigger("click");
 
     expect(openCurrentTrackDetails).not.toHaveBeenCalled();
     expect(store.showFullscreenPlayer).toBe(true);
@@ -368,16 +394,18 @@ describe("PlayerTrackDetails without a track", () => {
     store.activePlayerQueue = playerQueue({ items: 0 });
     const details = mountDetails(false);
 
-    expect(details.get(".v-list-item-title").text()).toBe("Kitchen");
-    expect(details.get(".v-list-item-subtitle").text()).toBe("nothing_playing");
+    expect(details.get(".player-track-title").text()).toBe("Kitchen");
+    expect(details.get(".player-track-subtitle").text()).toBe(
+      "nothing_playing",
+    );
   });
 
   it("names the player and says playback finished when the queue played through", () => {
     store.activePlayerQueue = playerQueue({ items: 3, ended: true });
     const details = mountDetails(true);
 
-    expect(details.get(".v-list-item-title").text()).toBe("Kitchen");
-    expect(details.get(".v-list-item-subtitle").text()).toBe("queue_ended");
+    expect(details.get(".player-track-title").text()).toBe("Kitchen");
+    expect(details.get(".player-track-subtitle").text()).toBe("queue_ended");
   });
 });
 
