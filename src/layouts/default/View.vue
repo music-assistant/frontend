@@ -41,6 +41,7 @@
           <add-group-dialog />
           <seasonal-wrap-dialog />
           <passkey-offer-dialog />
+          <device-sign-in-dialog />
           <item-context-menu />
           <command-center />
           <!-- kept last so they portal after the other dialogs, which share
@@ -65,6 +66,7 @@
 import AddGroupDialog from "@/components/AddGroupDialog.vue";
 import AddManualLink from "@/components/AddManualLink.vue";
 import CommandCenter from "@/components/CommandCenter.vue";
+import DeviceSignInDialog from "@/components/DeviceSignInDialog.vue";
 import DialogDeleteConfirmation from "@/components/DialogDeleteConfirmation.vue";
 import DeleteGenreDialog from "@/components/genre/DeleteGenreDialog.vue";
 import GenreImageDialog from "@/components/genre/GenreImageDialog.vue";

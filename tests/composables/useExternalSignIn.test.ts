@@ -804,5 +804,7 @@ describe("completing a sign-in", () => {
     expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
     expect(options.onRefused).not.toHaveBeenCalled();
     expect(options.isAuthenticating.value).toBe(false);
+    // the callback page already returned to it
+    expect(mocks.routerReplace).not.toHaveBeenCalled();
   });
 });
