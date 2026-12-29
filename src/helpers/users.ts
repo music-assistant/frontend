@@ -8,8 +8,8 @@ export const isSystemUser = (user: User): boolean =>
   user.username === HOMEASSISTANT_SYSTEM_USER;
 
 /**
- * Whether the user can have a passkey and linked sign-ins. A guest or service
- * account can't, as it is not of one person.
+ * Whether the user can have a passkey and linked sign-ins, and sign in a device.
+ * A guest or service account can't, as it is not of one person.
  */
 export const canLinkSignIns = (user: User): boolean =>
   user.role !== UserRole.GUEST && user.role !== UserRole.SERVICE;

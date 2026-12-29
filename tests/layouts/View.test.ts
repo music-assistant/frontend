@@ -1,3 +1,4 @@
+import DeviceSignInDialog from "@/components/DeviceSignInDialog.vue";
 import View from "@/layouts/default/View.vue";
 import { store as storeModule } from "@/plugins/store";
 import { type VueWrapper, mount } from "@vue/test-utils";
@@ -96,6 +97,12 @@ describe("View", () => {
     expect(
       wrapper!.get('[data-testid="sidebar-provider"]').classes(),
     ).toContain("min-h-0");
+  });
+
+  it("holds the dialog that signs in a device", async () => {
+    await mountAt("/");
+
+    expect(wrapper!.findComponent(DeviceSignInDialog).exists()).toBe(true);
   });
 
   it("follows the route without being remounted", async () => {

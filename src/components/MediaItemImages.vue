@@ -26,18 +26,19 @@
           <div
             class="relative aspect-square overflow-hidden rounded-lg bg-[#e0e0e0]"
           >
-            <Spinner
-              v-if="!loadedImages.has(previewUrl)"
-              class="absolute inset-0 m-auto size-8 text-white"
-            />
-            <img
+            <MediaImage
+              v-if="previewUrl"
               :src="previewUrl"
               :alt="$t('tooltip.artwork')"
-              class="relative size-full object-cover"
               loading="lazy"
-              @load="loadedImages.add(previewUrl)"
-              @error="loadedImages.add(previewUrl)"
-            />
+            >
+              <template #placeholder>
+                <Spinner
+                  class="absolute inset-0 m-auto size-8 text-white"
+                  aria-hidden="true"
+                />
+              </template>
+            </MediaImage>
           </div>
           <div class="relative h-[50px] p-[5px] text-sm leading-5">
             <div class="truncate font-medium tracking-[0.13125px]">
@@ -75,6 +76,7 @@
 import { ChevronDown, ChevronUp, Star } from "@lucide/vue";
 import { getMediaItemImageUrl } from "@/helpers/utils";
 import Toolbar from "@/components/Toolbar.vue";
+import MediaImage from "@/components/MediaImage.vue";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { useSectionBodyPadding } from "@/composables/useDetailAdminCard";
@@ -93,7 +95,6 @@ export interface Props {
 const compProps = defineProps<Props>();
 
 const expanded = ref(false);
-const loadedImages = ref(new Set<string>());
 const bodyPadding = useSectionBodyPadding();
 const imageGroups = computed(() =>
   Object.values(ImageType)

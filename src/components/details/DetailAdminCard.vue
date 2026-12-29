@@ -1,5 +1,7 @@
 <template>
-  <div class="detail-admin">
+  <div
+    class="detail-admin [&_.toolbar-title]:text-[22px] [&_.toolbar-title]:font-bold [&_.toolbar-title]:tracking-[-0.4px] max-[769px]:[&_.toolbar-title]:text-[19px]"
+  >
     <slot />
   </div>
 </template>
@@ -20,11 +22,6 @@ provideDetailAdminCard();
   background: color-mix(in srgb, var(--foreground) 4%, transparent);
   overflow: hidden;
 }
-.detail-admin :deep(.v-toolbar-title) {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.4px;
-}
 .detail-admin :deep(.genre-management-separator),
 .detail-admin :deep(.media-images-separator) {
   display: none;
@@ -32,9 +29,6 @@ provideDetailAdminCard();
 @media (max-width: 768px) {
   .detail-admin :deep(section) {
     margin: 12px 16px 0 !important;
-  }
-  .detail-admin :deep(.v-toolbar-title) {
-    font-size: 19px;
   }
 }
 </style>

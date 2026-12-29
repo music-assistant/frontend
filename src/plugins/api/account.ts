@@ -6,6 +6,7 @@ import type {
   AuthProvider,
   AuthToken,
   AuthorizationStart,
+  DeviceSignInRequest,
   PasskeyInfo,
   PasskeyRegistration,
   PasskeyRegistrationResponse,
@@ -242,6 +243,46 @@ export class AccountApi {
     return this.sendCommand(
       "auth/passkey/delete",
       { credential_id: credentialId, ...(userId && { user_id: userId }) },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Get the sign-in of a device that waits for the current user to decide on it.
+   *
+   * :param userCode: The code the device shows.
+   */
+  public getDeviceSignIn(userCode: string): Promise<DeviceSignInRequest> {
+    return this.sendCommand<DeviceSignInRequest>(
+      "auth/device/get",
+      { user_code: userCode },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Sign in a device as the current user. This decision is final.
+   *
+   * :param userCode: The code the device shows.
+   */
+  public approveDeviceSignIn(userCode: string): Promise<void> {
+    return this.sendCommand(
+      "auth/device/approve",
+      { user_code: userCode },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Refuse the sign-in of a device. This decision is final.
+   *
+   * :param userCode: The code the device shows.
+   */
+  public denyDeviceSignIn(userCode: string): Promise<void> {
+    return this.sendCommand(
+      "auth/device/deny",
+      { user_code: userCode },
       { suppressGlobalError: true },
     );
   }

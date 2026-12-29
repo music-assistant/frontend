@@ -626,7 +626,7 @@
                 "open_security": "Open your security settings",
                 "not_in_force": "Signing in with a password is allowed again for now, because no administrator can sign in with a passkey or another method.",
                 "confirm_title": "Turn off signing in with a password?",
-                "confirm_message": "People who only have a password can no longer sign in. Apps that only know a username and password, such as the Apple TV app and older versions of the mobile app, only let administrators sign in.",
+                "confirm_message": "People who only have a password can no longer sign in. Apps that only know a username and password, such as older versions of the mobile app, only let administrators sign in.",
                 "confirm": "Turn off",
                 "auto_launch": "Open a sign-in method automatically",
                 "auto_launch_description": "The login page goes straight to this sign-in method.",
@@ -2023,6 +2023,22 @@
             "offer_title": "Sign in faster next time",
             "offer_description": "Add a passkey to sign in with your fingerprint, face or screen lock instead of your password.",
             "offer_decline": "Not now"
+        },
+        "device_sign_in": {
+            "title": "Sign in a device",
+            "description": "A TV or another device can show a code to sign in with. Enter that code here to sign the device in as you.",
+            "enter_code": "Enter a code",
+            "code_description": "Enter the code that the device shows.",
+            "code": "Code",
+            "continue": "Continue",
+            "confirm_title": "Sign in {device}?",
+            "confirm_description": "This device will be signed in as {user}.",
+            "confirm_code": "Only allow this when the device shows this code.",
+            "allow": "Allow",
+            "deny": "Deny",
+            "allowed": "{device} is being signed in",
+            "denied": "Sign-in denied",
+            "failed": "Something went wrong. Please try again."
         },
         "linked_sign_ins": {
             "title": "Linked sign-ins",

@@ -175,6 +175,8 @@ vi.mock("@/plugins/eventbus", () => ({
 
 const NOW = 1_700_000_000;
 const QUEUE_ID = "q1";
+const TITLE = '[data-testid="now-playing-title"]';
+const SUBTITLE = '[data-testid="now-playing-subtitle"]';
 
 interface Chapter {
   position: number;
@@ -351,14 +353,9 @@ describe("PlayerFullscreen chapter queue", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           // rendered, so its chapter and bookmark rows can be checked here
           QueueChapterList: false,
-          "v-card-title": { template: '<div class="title"><slot /></div>' },
-          "v-card-subtitle": {
-            template: '<div class="subtitle"><slot /></div>',
-          },
           MarqueeText: { template: "<span><slot /></span>" },
         },
       },
@@ -387,12 +384,12 @@ describe("PlayerFullscreen chapter queue", () => {
 
   it("titles the playing chapter above the book with the queue hidden", async () => {
     const fullscreen = await mountChapterQueue(false);
-    expect(fullscreen.get(".title").text()).toBe("First");
-    expect(fullscreen.get(".subtitle").text()).toBe("Book");
+    expect(fullscreen.get(TITLE).text()).toBe("First");
+    expect(fullscreen.get(SUBTITLE).text()).toBe("Book");
 
     await vi.advanceTimersByTimeAsync(51_000);
     await nextTick();
-    expect(fullscreen.get(".title").text()).toBe("Second");
+    expect(fullscreen.get(TITLE).text()).toBe("Second");
   });
 
   it("seeks to a chapter start without reloading the media", async () => {
@@ -632,8 +629,7 @@ describe("PlayerFullscreen transcript", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -768,8 +764,7 @@ describe("PlayerFullscreen player select button", () => {
       global: {
         // the button lives inside the dialog, which a shallow mount leaves empty
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           ...extraStubs,
         },
       },
@@ -849,8 +844,7 @@ describe("PlayerFullscreen overlay buttons", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -894,10 +888,7 @@ describe("PlayerFullscreen overflow menu", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
-          // the overflow button rides in the toolbar's append slot
-          "v-toolbar": { template: "<div><slot name='append' /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -972,8 +963,7 @@ describe("PlayerFullscreen controls row", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -1041,12 +1031,9 @@ describe("PlayerFullscreen source badge", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           // the title and album lines are the assertion targets, and a
           // default stub renders no slot content
-          "v-card-title": { template: "<div class='title'><slot /></div>" },
-          "v-card-subtitle": { template: "<div class='sub'><slot /></div>" },
           MarqueeText: { template: "<span><slot /></span>" },
         },
       },
@@ -1056,7 +1043,7 @@ describe("PlayerFullscreen source badge", () => {
   }
 
   function albumLine(fullscreen: VueWrapper) {
-    return fullscreen.findAll(".sub")[0];
+    return fullscreen.findAll(SUBTITLE)[0];
   }
 
   it("keeps the radio station name in the album line", async () => {
@@ -1111,7 +1098,7 @@ describe("PlayerFullscreen source badge", () => {
 
     const fullscreen = await mountDetails();
 
-    expect(fullscreen.get(".title").text()).toBe("Kitchen");
+    expect(fullscreen.get(TITLE).text()).toBe("Kitchen");
   });
 });
 

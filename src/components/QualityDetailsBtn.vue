@@ -3,7 +3,7 @@
   <Popover v-if="activeAudioPath" v-model:open="open">
     <!-- quality pill/chip trigger; pill = overlay to match the fullscreen
          header controls. A single clean PopoverTrigger so it opens reliably
-         inside the fullscreen v-dialog (a Tooltip wrapper here blocked it). -->
+         inside the fullscreen player (a Tooltip wrapper here blocked it). -->
     <PopoverTrigger as-child>
       <Button
         :variant="pill ? 'overlay' : 'outline'"
