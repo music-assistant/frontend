@@ -16,7 +16,7 @@
       :label="$t('login.username', 'Username')"
       :placeholder="$t('login.username_placeholder', 'Enter your username')"
       :disabled="authenticating"
-      autofocus
+      :autofocus="!store.isTouchscreen"
       autocomplete="username webauthn"
       autocapitalize="none"
       autocorrect="off"
@@ -123,6 +123,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
 import type { SignInMethod } from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
 import { CircleCheck, Eye, EyeOff, TriangleAlert } from "@lucide/vue";
 import { useIntersectionObserver } from "@vueuse/core";
 import { ref, useTemplateRef } from "vue";
@@ -159,14 +160,16 @@ const emit = defineEmits<{
 const showPassword = ref(false);
 
 // The form can be made while the page is still hidden, where nothing takes the
-// focus, so the username gets it once the field comes into view.
+// focus, so the username gets it once the field comes into view. Not on a touch
+// screen: iOS offers the saved logins and passkeys at the first field that takes
+// the focus, and that is up to the user's tap.
 const usernameField =
   useTemplateRef<InstanceType<typeof LoginTextField>>("usernameField");
 const { stop } = useIntersectionObserver(
   () => usernameField.value?.$el as HTMLElement | undefined,
   ([entry]) => {
     if (!entry?.isIntersecting) return;
-    usernameField.value?.focus();
+    if (!store.isTouchscreen) usernameField.value?.focus();
     stop();
   },
 );
