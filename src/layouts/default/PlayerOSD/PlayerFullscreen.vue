@@ -9,10 +9,12 @@
     persistent
     no-click-animation
   >
+    <!-- Scrolls when the window is too short for the controls. The shadow shows
+         above the card while it is swiped down. -->
     <div
       ref="cardRef"
       data-player-panel
-      class="fullscreen-player-card"
+      class="fullscreen-player-card z-0 overflow-x-hidden overflow-y-auto [overflow-wrap:break-word] shadow-[0_11px_15px_-7px_rgb(0_0_0/0.2),0_24px_38px_3px_rgb(0_0_0/0.14),0_9px_46px_8px_rgb(0_0_0/0.12)]"
       :style="[{ background: backgroundColor }, overlayVars]"
     >
       <VisualizerCanvas
@@ -1486,12 +1488,6 @@ onBeforeUnmount(() => {
 <style scoped>
 .fullscreen-player-card {
   box-sizing: border-box;
-  /* y scrolls when the viewport is too short for .player-bottom
-     (flex-shrink: 0) to fit; clipping instead would put the play button out of
-     reach of the wheel and of any pan global.css has not refused. */
-  overflow-x: hidden;
-  overflow-y: auto;
-  overflow-wrap: break-word;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -1500,13 +1496,8 @@ onBeforeUnmount(() => {
   /* Containing block for the visualizer layer (z-index 0); everything else
      is lifted above it so the canvas renders strictly behind the content. */
   position: relative;
-  z-index: 0;
-  /* seen above the card while it is swiped down */
-  box-shadow:
-    0 11px 15px -7px rgba(0, 0, 0, 0.2),
-    0 24px 38px 3px rgba(0, 0, 0, 0.14),
-    0 9px 46px 8px rgba(0, 0, 0, 0.12);
-  /* a card opened again right after a swipe fades back in */
+  /* A card opened again right after a swipe fades back in. Not a utility: those
+     are !important and would block the inline transition of PanelDragHandle. */
   transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
