@@ -65,19 +65,11 @@ export function useListingWindow(options: ListingWindowOptions) {
 
   async function scrollToIndex(index: number) {
     const id = jumpId;
-    const scroller = options.scroller();
-    if (!scroller) return;
     await nextTick();
-    // the virtual list may render the new rows a frame after the update
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (id !== jumpId || listing.isDisposed()) return;
-      const el = options.rowElement(index);
-      if (el) {
-        el.scrollIntoView({ block: "start", inline: "nearest" });
-        return;
-      }
-      await nextFrame();
-    }
+    if (id !== jumpId || listing.isDisposed()) return;
+    options
+      .rowElement(index)
+      ?.scrollIntoView({ block: "start", inline: "nearest" });
   }
 
   // keeps the rows on screen in place: the rows put in front add their
@@ -90,19 +82,12 @@ export function useListingWindow(options: ListingWindowOptions) {
       // the page still shows the rows from before
       const top = scroller.scrollTop;
       const height = scroller.scrollHeight;
-      kept = nextFrame().then(() => {
+      kept = nextTick().then(() => {
         scroller.scrollTop = top + scroller.scrollHeight - height;
       });
     });
     await kept;
     return added;
-  }
-
-  // the list view draws rows for changed items in the next animation frame,
-  // which still runs before the page is painted
-  async function nextFrame() {
-    await nextTick();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
   }
 
   // loads pages above while the top of the rows is near the visible area;

@@ -236,7 +236,7 @@ describe("BrowseView", () => {
         });
         await flushPromises();
         const previous = wrapper.findComponent(PagingListing);
-        const pendingPage = previous.vm.loadNextPage({ done: vi.fn() });
+        const pendingPage = previous.vm.loadNextPage();
         await nextTick();
 
         await wrapper.setProps({ path: childPath });
