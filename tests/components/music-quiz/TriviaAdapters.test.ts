@@ -176,9 +176,9 @@ describe("Trivia adapters", () => {
         play_reveal_audio: playRevealAudio,
       });
 
-      expect(
-        settingValue(wrapper, "providers.music_quiz.play_revealed_songs"),
-      ).toBe(expectedLabel);
+      expect(settingValue(wrapper, "providers.music_quiz.trivia_music")).toBe(
+        expectedLabel,
+      );
     },
   );
 

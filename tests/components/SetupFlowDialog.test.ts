@@ -970,7 +970,7 @@ describe("SetupFlowDialog guidance", () => {
       ["a link in the text", "[data-testid='text'] b"],
       ["the documentation", "[data-testid='setup-flow-documentation']"],
       ["the copy button", "[aria-label='settings.setup_flow.copy']"],
-      ["the advanced toggle", "advanced-settings-toggle-stub"],
+      ["the advanced button", "[data-testid='setup-flow-advanced']"],
     ])("on %s keeps the focus in the field", async (_name, selector) => {
       const wrapper = await mountPressable();
 
@@ -1052,37 +1052,97 @@ describe("SetupFlowDialog guidance", () => {
 describe("SetupFlowDialog advanced entries", () => {
   const server = () => entry({ key: "server", type: ConfigEntryType.STRING });
 
-  it("tucks them away until the user asks for them, and remembers the choice", async () => {
-    const wrapper = await mountFormStep([advancedEntry(), server()]);
-    expect(renderedKeys(wrapper)).toEqual(["server"]);
-
-    await toggleAdvanced(wrapper, true);
-
-    expect(renderedKeys(wrapper)).toEqual(["port", "server"]);
-    expect(setUserPreferenceMock).toHaveBeenCalledExactlyOnceWith(
-      "settings.showAdvancedSettings",
-      true,
-    );
-  });
-
-  it.each([{ expert_mode: true }, { "settings.showAdvancedSettings": true }])(
-    "shows them straight away for a user with %j",
+  it.each([
+    { expert_mode: false },
+    { expert_mode: true },
+    { "settings.showAdvancedSettings": true },
+  ])(
+    "tucks them away until a user with %j asks for them",
     async (preferences) => {
       storeMock.currentUser = { preferences };
+      const wrapper = await mountFormStep([advancedEntry(), server()]);
+      expect(renderedKeys(wrapper)).toEqual(["server"]);
+      expect(stepFooterLabels(wrapper)).toContain("settings.advanced");
 
-      const wrapper = await mountFormStep([server(), advancedEntry()]);
+      await showAdvanced(wrapper);
 
-      expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
+      expect(renderedKeys(wrapper)).toEqual(["port", "server"]);
+      expect(advancedButton(wrapper).exists()).toBe(false);
+      expect(setUserPreferenceMock).not.toHaveBeenCalled();
     },
   );
+
+  it("keeps them shown when the step comes back with an error", async () => {
+    const step = formStep([server(), advancedEntry()]);
+    apiMock.submitSetupFlow.mockResolvedValue({
+      ...step,
+      errors: { server: "Refused" },
+    });
+    const wrapper = await mountStep(step);
+    await showAdvanced(wrapper);
+
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
+    expect(advancedButton(wrapper).exists()).toBe(false);
+  });
+
+  it("tucks those of the next step away again", async () => {
+    const step = formStep([server(), advancedEntry()]);
+    apiMock.submitSetupFlow.mockResolvedValue({ ...step, step_id: "next" });
+    const wrapper = await mountStep(step);
+    await showAdvanced(wrapper);
+
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(renderedKeys(wrapper)).toEqual(["server"]);
+    expect(advancedButton(wrapper).exists()).toBe(true);
+  });
+
+  it("offers those that are left when one shows by itself", async () => {
+    const wrapper = await mountFormStep([
+      advancedEntry({ key: "path" }),
+      server(),
+      advancedEntry({ required: true }),
+    ]);
+    expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
+
+    await showAdvanced(wrapper);
+
+    expect(renderedKeys(wrapper)).toEqual(["path", "server", "port"]);
+  });
 
   it.each([
     ["none", []],
     ["only a hidden one", [advancedEntry({ hidden: true })]],
-  ])("offers no toggle with %s", async (_name, extra) => {
+  ])("offers no button with %s", async (_name, extra) => {
     const wrapper = await mountFormStep([server(), ...extra]);
 
-    expect(advancedToggle(wrapper).exists()).toBe(false);
+    expect(advancedButton(wrapper).exists()).toBe(false);
+  });
+
+  it.each([
+    ["moves the focus on to the first revealed field", true, "port"],
+    ["leaves the focus where it is after a press", false, "server"],
+  ])("%s", async (_name, buttonFocused, focusedKey) => {
+    const wrapper = await mountStep(formStep([server(), advancedEntry()]), {
+      Button: { template: "<button><slot /></button>" },
+      ConfigEntryRow: {
+        props: ["confEntry"],
+        template: "<div><input :name='confEntry.key' /></div>",
+      },
+    });
+    document.body.append(wrapper.element);
+    const field = wrapper.get<HTMLInputElement>("input[name='server']");
+    const from = buttonFocused ? advancedButton(wrapper) : field;
+    (from.element as HTMLElement).focus();
+
+    await showAdvanced(wrapper);
+
+    expect(document.activeElement?.getAttribute("name")).toBe(focusedKey);
+    wrapper.element.remove();
   });
 
   it("submits the value of one that is tucked away", async () => {
@@ -1117,7 +1177,7 @@ describe("SetupFlowDialog advanced entries", () => {
       });
 
       expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
-      expect(advancedToggle(wrapper).exists()).toBe(false);
+      expect(advancedButton(wrapper).exists()).toBe(false);
     },
   );
 
@@ -1145,19 +1205,6 @@ describe("SetupFlowDialog advanced entries", () => {
     expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
   });
 
-  it("does not hide a required one that was cleared", async () => {
-    const wrapper = await mountFormStep([
-      server(),
-      advancedEntry({ required: true, default_value: 8095 }),
-    ]);
-    await toggleAdvanced(wrapper, true);
-    updateValue(wrapper, "port", null);
-
-    await toggleAdvanced(wrapper, false);
-
-    expect(renderedKeys(wrapper)).toEqual(["server", "port"]);
-  });
-
   it("still submits a lone choice on pick while another is tucked away", async () => {
     apiMock.submitSetupFlow.mockResolvedValue(progressStep("submitted"));
     const wrapper = await mountFormStep([
@@ -1175,7 +1222,8 @@ describe("SetupFlowDialog advanced entries", () => {
 
   it("waits for the button once the advanced ones share the form", async () => {
     const wrapper = await mountFormStep([choiceEntry(), advancedEntry()]);
-    await toggleAdvanced(wrapper, true);
+    expect(stepFooterLabels(wrapper)).not.toContain("settings.setup_flow.next");
+    await showAdvanced(wrapper);
 
     await pickOption(wrapper, "b");
 
@@ -1922,12 +1970,12 @@ async function pickOption(wrapper: VueWrapper, value: string) {
   await flushPromises();
 }
 
-function advancedToggle(wrapper: VueWrapper) {
-  return wrapper.findComponent({ name: "AdvancedSettingsToggle" });
+function advancedButton(wrapper: VueWrapper) {
+  return wrapper.find("[data-testid='setup-flow-advanced']");
 }
 
-async function toggleAdvanced(wrapper: VueWrapper, show: boolean) {
-  advancedToggle(wrapper).vm.$emit("update:showAdvancedSettings", show);
+async function showAdvanced(wrapper: VueWrapper) {
+  await advancedButton(wrapper).trigger("click");
   await flushPromises();
 }
 

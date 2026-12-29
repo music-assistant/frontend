@@ -105,7 +105,6 @@ async function mountLayout(query: Record<string, string>) {
       plugins: [router],
       mocks: { $t: (key: string) => key },
       stubs: {
-        VApp: { template: "<div><slot /></div>" },
         // the view mounts the real PlayerSelect, in every layout
         MainView: { setup: () => () => h(PlayerSelect) },
         PlayerSelect: false,

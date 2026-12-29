@@ -808,9 +808,8 @@ export const routes: RouteRecordRaw[] = [
             name: "authproviders",
             component: () =>
               import(
-                /* webpackChunkName: "providerlistsettings" */ "@/views/settings/ProviderListSettings.vue"
+                /* webpackChunkName: "signinmethodssettings" */ "@/views/settings/SignInMethodsSettings.vue"
               ),
-            props: { type: ProviderType.AUTH },
             meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
           },
           {

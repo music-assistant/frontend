@@ -10,7 +10,6 @@ import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../../tests/fixtures/scopes";
 import { MCP_SERVER_DOMAIN } from "./ai_engines";
 import { HASS_DOMAIN } from "./home_assistant";
 import {
-  ACCOUNT_ACCESS_CATEGORY,
   AUDIO_ANALYSIS_CATEGORY,
   CACHE_DOMAIN,
   canEditSettingsPage,
@@ -248,18 +247,6 @@ describe("the page of each setting", () => {
 
   it("counts an entry without a category as generic", () => {
     expect(pagesShowing(STREAMS, entry("publish_ip", ""))).toEqual(["network"]);
-  });
-
-  it("shows the self-registration with the user management once it has a category of its own", () => {
-    expect(
-      pagesShowing(
-        WEBSERVER,
-        entry("auth_allow_self_registration", ACCOUNT_ACCESS_CATEGORY),
-      ),
-    ).toEqual(["users"]);
-    expect(
-      pagesShowing(WEBSERVER, entry("auth_allow_self_registration", "generic")),
-    ).toEqual(["network"]);
   });
 
   it("shows the task settings with the background tasks", () => {

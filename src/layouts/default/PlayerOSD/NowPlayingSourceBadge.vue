@@ -6,7 +6,7 @@
     v-if="nowPlayingSource"
     as="span"
     variant="outline"
-    class="now-playing-source border-transparent text-inherit shadow-none"
+    class="now-playing-source text-inherit shadow-none"
     :class="
       plain
         ? 'border-0 bg-transparent px-0'

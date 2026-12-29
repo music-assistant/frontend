@@ -7,9 +7,6 @@ import { store } from "@/plugins/store";
 import { type VueWrapper, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/store", async () => {
@@ -24,8 +21,6 @@ vi.mock("@/plugins/store", async () => {
   };
 });
 
-const vuetify = createVuetify({ components, directives });
-
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [{ path: "/", component: { template: "<div />" } }],
@@ -39,9 +34,7 @@ async function mountLayout(query: Record<string, string> = {}) {
   wrapper = mount(Default, {
     shallow: true,
     global: {
-      plugins: [vuetify, router],
-      // v-app hosts the whole tree, so it has to render its slot
-      stubs: { VApp: { template: "<div><slot /></div>" } },
+      plugins: [router],
     },
   });
   return wrapper;

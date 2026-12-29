@@ -10,9 +10,6 @@ import HassControlPickerField from "@/views/settings/fields/HassControlPickerFie
 import HassControlsField from "@/views/settings/fields/HassControlsField.vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import { hassProviderConfig } from "../fixtures/hassProviderConfig";
 
 const { apiMock } = vi.hoisted(() => ({
@@ -31,8 +28,6 @@ vi.mock("@/plugins/api", () => ({
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
 }));
-
-const vuetify = createVuetify({ components, directives });
 
 const PickerDialogStub = {
   name: "HassEntityPickerDialog",
@@ -195,7 +190,6 @@ function mountControlsField(
   return mount(HassControlsField, {
     props: { entry: controlsEntry(value, options), label: "Power controls" },
     global: {
-      plugins: [vuetify],
       stubs: { HassEntityPickerDialog: PickerDialogStub },
     },
   });

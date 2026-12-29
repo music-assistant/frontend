@@ -1,5 +1,6 @@
 import { api } from "@/plugins/api";
 import type { Player } from "@/plugins/api/interfaces";
+import PlayerTimeline from "@/layouts/default/PlayerOSD/PlayerTimeline.vue";
 import DashboardNowPlayingView from "@/views/DashboardNowPlayingView.vue";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,6 +64,15 @@ vi.mock("@/plugins/store", () => ({
   store: storeMock,
 }));
 
+const themeIsDark = vi.hoisted(() => ({ value: true }));
+vi.mock("@/composables/useThemePreference", () => ({ isDark: themeIsDark }));
+
+// happy-dom has no WebGL2, so only the enabled plugin decides here
+vi.mock("@/plugins/visualizer-relay", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/plugins/visualizer-relay")>()),
+  visualizerCanRender: () => true,
+}));
+
 // what the view asks the shared waveform for
 const waveformOptions = vi.hoisted(() => ({
   show: undefined as MaybeRefOrGetter<boolean> | undefined,
@@ -116,6 +126,7 @@ function mountView() {
     global: {
       stubs: {
         PlayerTimeline: true,
+        VisualizerCanvas: true,
         MarqueeText: { template: "<span><slot /></span>" },
       },
     },
@@ -226,6 +237,41 @@ describe("DashboardNowPlayingView", () => {
     expect(wrapper.text()).not.toContain("Song Title");
   });
 
+  it("follows the app's theme over the device's", () => {
+    // the app starts dark, the mocked useColorMode reads the device as light
+    storeMock.activePlayer = { name: "Kitchen" };
+    const wrapper = mountView();
+
+    expect(wrapper.getComponent(PlayerTimeline).props("color")).toBe("#ffffff");
+  });
+
+  describe("in the light theme", () => {
+    beforeEach(() => {
+      themeIsDark.value = false;
+    });
+    afterEach(() => {
+      themeIsDark.value = true;
+      storeMock.enabledPlugins.clear();
+      storeMock.currentUser = null;
+    });
+
+    it("shows dark text", () => {
+      expect(textColor()).toBe("#000000");
+    });
+
+    it.each([
+      ["dark", "faint", 50, "#000000"],
+      ["light", "dominant", 55, "#ffffff"],
+    ])("shows %s text over a %s visualizer", (_text, _kind, opacity, color) => {
+      storeMock.enabledPlugins.add("milkdrop_visualizer");
+      storeMock.currentUser = {
+        preferences: { visualizer_enabled: true, visualizer_opacity: opacity },
+      };
+
+      expect(textColor()).toBe(color);
+    });
+  });
+
   describe("opened from the player on this device", () => {
     it("hides the app's chrome and leaves on a click, back to the player", async () => {
       const wrapper = mountView();
@@ -325,6 +371,10 @@ describe("DashboardNowPlayingView", () => {
     expect(storeMock.showFullscreenPlayer).toBe(false);
   });
 });
+
+function textColor() {
+  return mountView().get<HTMLElement>(".now-playing-view").element.style.color;
+}
 
 // useEscapeBack listens on window and only acts on an event that actually
 // bubbles there, the way a real keypress does.

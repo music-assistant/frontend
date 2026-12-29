@@ -291,7 +291,7 @@ function applyFocus(position: CaretPosition) {
       </span>
       <div
         v-else-if="readonly"
-        class="border-input dark:bg-input/30 flex h-12 min-w-0 items-center justify-center rounded-lg border bg-transparent px-1"
+        class="dark:bg-input/30 flex h-12 min-w-0 items-center justify-center rounded-lg border bg-transparent px-1"
         :class="cellClass"
         :style="boxStyle(cell.segment)"
       >
@@ -305,7 +305,7 @@ function applyFocus(position: CaretPosition) {
       <input
         v-else
         :ref="setInputRef(cell.index)"
-        class="border-input text-foreground selection:bg-primary selection:text-primary-foreground caret-primary dark:bg-input/30 focus:border-ring focus:ring-ring/50 h-12 min-w-0 rounded-lg border bg-transparent text-center font-mono shadow-xs transition-[color,box-shadow] outline-none focus:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 max-[500px]:h-11"
+        class="text-foreground selection:bg-primary selection:text-primary-foreground caret-primary dark:bg-input/30 focus:border-ring focus:ring-ring/50 h-12 min-w-0 rounded-lg border bg-transparent text-center font-mono shadow-xs transition-[color,box-shadow] outline-none focus:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 max-[500px]:h-11"
         :class="[
           cell.segment.length === 1
             ? 'w-11 text-xl max-[500px]:w-9 max-[500px]:text-lg'

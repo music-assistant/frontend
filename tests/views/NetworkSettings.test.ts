@@ -117,34 +117,6 @@ describe("NetworkSettings", () => {
     ]);
   });
 
-  it.each([
-    [
-      "shows the self-registration with the web settings while it has no category of its own",
-      "generic",
-      true,
-    ],
-    [
-      "leaves the self-registration to the user management once it has a category of its own",
-      "account_access",
-      false,
-    ],
-  ])("%s", async (_name, category, shown) => {
-    apiMock.getCoreConfig.mockImplementation(async (domain) =>
-      networkConfig(domain, category),
-    );
-
-    const wrapper = await mountPage();
-
-    const keys = (
-      wrapper
-        .getComponent(editConfigStub)
-        .props("configEntries") as ConfigEntry[]
-    ).map((entry) => entry.key);
-    expect(keys.includes("core/webserver/auth_allow_self_registration")).toBe(
-      shown,
-    );
-  });
-
   it("edits the server URLs in a card of their own", async () => {
     const wrapper = await mountPage();
     const card = wrapper.getComponent(serverUrlsCardStub);
@@ -198,10 +170,7 @@ async function mountPage() {
   return wrapper;
 }
 
-function networkConfig(
-  domain: string,
-  selfRegistrationCategory?: string,
-): CoreConfig {
+function networkConfig(domain: string): CoreConfig {
   const entry = (key: string, value: ConfigEntry["value"]): ConfigEntry => ({
     key,
     category: "generic",
@@ -218,14 +187,6 @@ function networkConfig(
       entry("base_url", "auto"),
       entry("external_url", ""),
       entry("bind_port", 8095),
-      ...(selfRegistrationCategory
-        ? [
-            {
-              ...entry("auth_allow_self_registration", true),
-              category: selfRegistrationCategory,
-            },
-          ]
-        : []),
       entry("log_level", "GLOBAL"),
     ],
     streams: [

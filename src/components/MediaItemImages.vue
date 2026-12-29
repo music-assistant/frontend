@@ -17,7 +17,7 @@
           :key="image.path"
           v-hold="(event: Event) => onHold(event, image)"
           type="button"
-          class="relative w-44 cursor-pointer rounded-xl p-2 text-left hover:bg-[rgba(var(--v-theme-on-surface),0.08)] focus-visible:outline-2 focus-visible:outline-offset-2"
+          class="relative w-44 cursor-pointer rounded-xl p-2 text-left hover:bg-foreground/8 focus-visible:outline-2 focus-visible:outline-offset-2"
           @touchstart.passive="onTouchStart"
           @click.capture="swallowClickAfterHold"
           @click="onClick(image)"

@@ -383,6 +383,7 @@ import { backFromMediaDetails } from "@/helpers/navigation";
 import { readGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { openExternalItem } from "@/helpers/open_external_item";
+import { playMedia } from "@/helpers/play_media";
 import {
   getGroupedWithLabel,
   getPlayerDisplayName,
@@ -403,6 +404,7 @@ import {
   canReorderPlaylistItems,
   canSharePlaylist,
 } from "@/helpers/playlist_access";
+import { sourcesAllowLibraryRemoval } from "@/helpers/provider_access";
 import { canSavePlaylistMoves } from "@/composables/usePlaylistTrackReorder";
 import { playlistPosition } from "@/helpers/playlist_reorder";
 import {
@@ -616,7 +618,7 @@ export const showPlayMenuForMediaItem = async function (
       label: "play_shuffled",
       labelArgs: [],
       action: () => {
-        api.playMedia(
+        playMedia(
           playableItems.map((x) => x.uri),
           QueueOption.REPLACE,
           { shuffle: true },
@@ -917,10 +919,20 @@ export const getContextMenuItems = async function (
       !("access" in item) ||
       canManagePlaylist(item, store.currentUser, managesLibrary),
   );
+  const sourcesAllowRemoval = actionTargets.every(
+    (item) =>
+      !("provider_mappings" in item) ||
+      sourcesAllowLibraryRemoval(
+        item.provider_mappings,
+        store.currentUser,
+        api.providers,
+      ),
+  );
   if (
     inLibrary &&
     canEditLibrary &&
     managesSelectedPlaylists &&
+    sourcesAllowRemoval &&
     [
       MediaType.ALBUM,
       MediaType.ARTIST,
@@ -1135,7 +1147,12 @@ export const getContextMenuItems = async function (
         firstItem.media_type === MediaType.RADIO ||
         firstItem.media_type === MediaType.PODCAST_EPISODE ||
         firstItem.media_type === MediaType.AUDIOBOOK) &&
-      canEditPlaylistItems(playlist, store.currentUser, managesLibrary)
+      canEditPlaylistItems(
+        playlist,
+        store.currentUser,
+        managesLibrary,
+        api.providers,
+      )
     ) {
       contextMenuItems.push({
         label: "remove_playlist",
@@ -1176,6 +1193,7 @@ export const getContextMenuItems = async function (
         playlist,
         store.currentUser,
         managesLibrary,
+        api.providers,
         providerSupportsPlaylistMove,
       )
     ) {
@@ -1246,7 +1264,7 @@ export const getContextMenuItems = async function (
           label: "play_from_beginning",
           icon: RotateCcw,
           action: () => {
-            api.playMedia(item.uri, QueueOption.PLAY, {
+            playMedia(item.uri, QueueOption.PLAY, {
               start_position: 0,
             });
           },
@@ -1397,7 +1415,7 @@ export const getContextMenuItems = async function (
     !(items[0] as Playlist).is_dynamic
   ) {
     const playlist = items[0] as Playlist;
-    if (getPlaylistMigrationProviders(playlist).length > 0) {
+    if (getPlaylistMigrationProviders(playlist, store.currentUser).length > 0) {
       contextMenuItems.push({
         label: "migrate_playlist.action",
         labelArgs: [],
@@ -1650,7 +1668,7 @@ export const getPlaybackContextMenuItems = async function (
       playMenuItems.push({
         label: "play_playlist_from",
         action: () => {
-          api.playMedia(parentItem.uri, undefined, {
+          playMedia(parentItem.uri, undefined, {
             start_item: playableItems[0].item_id,
             ...(sortField
               ? { sort_field: sortField, sort_direction: sortDirection }
@@ -1669,7 +1687,7 @@ export const getPlaybackContextMenuItems = async function (
       playMenuItems.push({
         label: "play_album_from",
         action: () => {
-          api.playMedia(parentItem.uri, undefined, {
+          playMedia(parentItem.uri, undefined, {
             start_item: firstItem.item_id,
             ...(sortField
               ? { sort_field: sortField, sort_direction: sortDirection }
@@ -1693,7 +1711,7 @@ export const getPlaybackContextMenuItems = async function (
     playMenuItems.push({
       label: "play_now",
       action: () => {
-        api.playMedia(playableItems.map((x) => x.uri));
+        playMedia(playableItems.map((x) => x.uri));
       },
       icon: PlayCircle,
       labelArgs: [],
@@ -1892,14 +1910,14 @@ const buildEnqueueMenuItems = function (
       action: () => {
         const uris = items.map((x) => x.uri);
         if (tracksSortField) {
-          api.playMedia(uris, option, {
+          playMedia(uris, option, {
             sort_field: tracksSortField,
             sort_direction: tracksSortDirection,
           });
         } else if (tracksSortBy) {
-          api.playMedia(uris, option, { sort_by: tracksSortBy });
+          playMedia(uris, option, { sort_by: tracksSortBy });
         } else {
-          api.playMedia(uris, option);
+          playMedia(uris, option);
         }
       },
       icon: queueOptionIconMap[shownAs],
@@ -1922,7 +1940,7 @@ const startAudioSourceMenuItem = function (
   return {
     label: "play_now",
     action: () => {
-      api.playMedia(items.map((x) => x.uri));
+      playMedia(items.map((x) => x.uri));
     },
     icon: PlayCircle,
     labelArgs: [],
@@ -1944,7 +1962,7 @@ const playPodcastFromHereMenuItem = function (
     label: "play_from_here_to_latest",
     labelArgs: [],
     action: () => {
-      api.playMedia(podcast.uri, undefined, { start_item: episode.item_id });
+      playMedia(podcast.uri, undefined, { start_item: episode.item_id });
     },
     icon: PlayCircle,
     disabled: !store.activePlayer,

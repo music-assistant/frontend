@@ -30,7 +30,7 @@
           <template v-if="!item.config.enabled" #tags>
             <Badge
               variant="outline"
-              class="h-5 rounded-md border-transparent bg-card px-1.5 text-[11px] leading-none shadow-sm"
+              class="h-5 rounded-md bg-card px-1.5 text-[11px] leading-none shadow-sm"
             >
               {{ $t("settings.provider_status_disabled") }}
             </Badge>

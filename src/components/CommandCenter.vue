@@ -31,7 +31,6 @@
         {{ $t("clear") }}
       </button>
       <Button
-        v-if="!pagesOnly"
         variant="default"
         size="sm"
         :disabled="!queryActive"
@@ -46,74 +45,53 @@
     <div
       :class="[
         'flex shrink-0 items-center gap-1.5 border-b py-2.5',
-        hasFixedControls && 'pr-4',
+        sourcesPickable && 'pr-4',
       ]"
     >
-      <!-- only the chips scroll, so the buttons after them stay in view on a phone -->
-      <div
-        :class="[
-          'flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-4',
-          hasFixedControls
-            ? 'pr-6 [mask-image:linear-gradient(to_left,transparent,black_24px)]'
-            : 'pr-4',
-        ]"
-      >
-        <CommandCenterChip
-          tabindex="-1"
-          :active="!selectedMediaTypes.length && !pagesOnly"
-          @click="selectAllScope"
+      <!-- only the chips scroll, so the button after them stays in view on a phone;
+           their vertical padding leaves room for the focus ring of a chip -->
+      <RovingFocusGroup as-child orientation="horizontal" loop>
+        <div
+          ref="chipRow"
+          role="group"
+          :aria-label="$t('media_type')"
+          :class="[
+            'relative -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 pl-4 motion-safe:scroll-smooth',
+            sourcesPickable
+              ? 'pr-6 [mask-image:linear-gradient(to_left,transparent,black_24px)]'
+              : 'pr-4',
+          ]"
         >
-          {{ $t("searchtype_all") }}
-        </CommandCenterChip>
-        <template v-for="mediaType in SEARCHABLE_MEDIA_TYPES" :key="mediaType">
-          <CommandCenterChip
-            tabindex="-1"
-            :active="selectedMediaTypes[0] === mediaType && !selectedArtistType"
-            @click="toggleMediaType(mediaType)"
+          <RovingFocusItem
+            v-for="{ mediaType, artistType, active } in filterChips"
+            :key="artistType ?? mediaType ?? 'all'"
+            as-child
+            :active="active"
           >
-            {{ $t(mediaType + "s") }}
-          </CommandCenterChip>
-          <template v-if="mediaType === MediaType.ARTIST">
             <CommandCenterChip
-              v-for="artistType in supportedAudiobookArtistTypes"
-              :key="artistType"
-              tabindex="-1"
-              :active="selectedArtistType === artistType"
-              @click="toggleArtistType(artistType)"
+              :active="active"
+              @click="selectFilter(mediaType, artistType)"
             >
-              {{ $t(artistType + "s") }}
+              {{
+                mediaType
+                  ? $t((artistType ?? mediaType) + "s")
+                  : $t("searchtype_all")
+              }}
             </CommandCenterChip>
-          </template>
-        </template>
-        <CommandCenterChip
-          tabindex="-1"
-          :active="pagesOnly"
-          @click="togglePagesOnly"
-        >
-          {{ $t("pages") }}
-        </CommandCenterChip>
-      </div>
-      <AiSearchButton
-        v-if="aiSearchOffered"
-        :engine-name="aiEngineName"
-        :loading="aiRequesting"
-        :disabled="!queryActive"
-        :icon-only="mobileLayout"
-        @click="onAiButton($event, searchWithAi)"
-      />
+          </RovingFocusItem>
+        </div>
+      </RovingFocusGroup>
       <DropdownMenu v-if="sourcesPickable">
         <DropdownMenuTrigger as-child>
           <Button
             variant="ghost"
-            size="sm"
-            class="shrink-0"
+            size="icon-sm"
             :aria-label="sourcesLabel"
             :title="sourcesLabel"
           >
             <SlidersHorizontal
               :class="{ 'text-primary': selectedProviders.length }"
             />
-            {{ $t("search_sources") }}
           </Button>
         </DropdownMenuTrigger>
         <!-- above the desktop dialog (9999) and the mobile sheet (998) it opens from -->
@@ -147,11 +125,10 @@
 
     <CommandList
       ref="listRef"
-      :class="
-        mobileLayout
-          ? 'min-h-0 max-h-none flex-1'
-          : 'h-[min(660px,calc(84vh-150px))] max-h-none'
-      "
+      :class="[
+        'min-h-0 max-h-none flex-1',
+        aiRequesting && '[&_[data-slot=command-group]]:opacity-40',
+      ]"
       @scroll.passive="onListScroll"
     >
       <AiSearchLine
@@ -337,22 +314,20 @@
       >
         {{ statusNote }}
       </p>
-
-      <!-- the list would open its highlighted row on an enter meant for this button -->
-      <div
-        v-if="showAiHint"
-        data-testid="ai-search-hint"
-        class="text-muted-foreground flex flex-wrap items-center justify-center gap-x-1.5 px-4 py-3 text-sm"
-        @keydown.enter.stop
-      >
-        {{ $t("ai_search_hint") }}
-        <AiSearchButton
-          :engine-name="aiEngineName"
-          :loading="aiRequesting"
-          @click="onAiButton($event, searchWithAi)"
-        />
-      </div>
     </CommandList>
+
+    <!-- outside the list, so it stays in view however long the results are -->
+    <div
+      v-if="showAiHint"
+      data-testid="ai-search-hint"
+      class="text-muted-foreground flex shrink-0 flex-wrap items-center justify-center gap-x-1.5 border-t px-4 py-1 text-sm"
+    >
+      {{ $t("ai_search_hint") }}
+      <AiSearchButton
+        :engine-name="aiEngineName"
+        @click="onAiButton($event, searchWithAi)"
+      />
+    </div>
 
     <div
       v-if="!mobileLayout"
@@ -363,7 +338,7 @@
         <Kbd>↓</Kbd>
         {{ $t("command_center_navigate") }}
       </span>
-      <span class="flex items-center gap-1.5">
+      <span :class="['flex items-center gap-1.5', { invisible: aiRequesting }]">
         <Kbd>↵</Kbd>
         {{ enterHintLabel }}
       </span>
@@ -459,7 +434,7 @@ import {
   SlidersHorizontal,
 } from "@lucide/vue";
 import { useIntersectionObserver, useMediaQuery } from "@vueuse/core";
-import { ListboxFilter } from "reka-ui";
+import { ListboxFilter, RovingFocusGroup, RovingFocusItem } from "reka-ui";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getMenuItems, type MenuItem } from "./navigation/utils/getMenuItems";
@@ -470,10 +445,17 @@ const RESULTS_SINGLE_PAGE = 20;
 const FETCH_PER_TYPE = 15;
 const FETCH_SINGLE_TYPE = 50;
 const MAX_RECENT_SEARCHES = 5;
-// a finished search with fewer media results than this offers to ask the AI
-const FEW_RESULTS_THRESHOLD = 3;
 const RECENT_SEARCHES_PREF_KEY = "search.recent";
 const SOURCES_PREF_KEY = "search.sources";
+const FILTER_MEDIA_TYPES = [
+  MediaType.TRACK,
+  MediaType.ARTIST,
+  MediaType.ALBUM,
+  MediaType.PLAYLIST,
+  MediaType.RADIO,
+  MediaType.PODCAST,
+  MediaType.AUDIOBOOK,
+];
 
 const router = useRouter();
 const route = useRoute();
@@ -487,12 +469,13 @@ const mobileLayout = computed(() => store.mobileLayout);
 const isTouch = useMediaQuery("(hover: none)");
 
 const query = ref("");
-const selectedMediaTypes = ref<MediaType[]>([]);
+// empty = every media type
+const selectedMediaTypes = ref<MediaType[]>([MediaType.TRACK]);
 // set with an author/narrator chip, which filters the artist results to that type
 const selectedArtistType = ref<ArtistType>();
-const pagesOnly = ref(false);
 const filterRef = ref<InstanceType<typeof ListboxFilter>>();
 const listRef = ref<InstanceType<typeof CommandList>>();
+const chipRow = ref<HTMLElement>();
 const revealSentinel = ref<HTMLElement>();
 const revealedPerType = ref<Partial<Record<string, number>>>({});
 const revealedSingle = ref(RESULTS_SINGLE_PAGE);
@@ -503,12 +486,6 @@ const savedScrollTop = ref(0);
 // provider (the composable drops ids of providers that no longer exist)
 const savedSources = getPreference<string[]>(SOURCES_PREF_KEY, []);
 
-// the Pages scope lists no media, so the search keeps its media types until the
-// user leaves it
-const searchedMediaTypes = computed<MediaType[]>((previous) =>
-  pagesOnly.value ? (previous ?? []) : selectedMediaTypes.value,
-);
-
 const {
   loading,
   search,
@@ -517,7 +494,7 @@ const {
   providerTargets,
   selectedProviders,
 } = useProgressiveSearch({
-  mediaTypes: searchedMediaTypes,
+  mediaTypes: selectedMediaTypes,
   providers: computed(() =>
     Array.isArray(savedSources.value) ? savedSources.value : [],
   ),
@@ -529,7 +506,6 @@ const filterKey = computed(() =>
   [
     selectedMediaTypes.value.join(","),
     selectedArtistType.value,
-    pagesOnly.value,
     selectedProviders.value.join(","),
   ].join("|"),
 );
@@ -539,26 +515,31 @@ const isSearchable = (text: string): boolean =>
 
 const queryActive = computed(() => isSearchable(query.value));
 
+// the term to show results for: what the AI made of the text in the box, or else
+// that text itself
+const resultsTerm = computed(() =>
+  (aiLine.value?.kind === "searched"
+    ? aiLine.value.current.search_query
+    : query.value
+  ).trim(),
+);
+
 // the fetched results belong to the last submitted term, so they only show
-// while the box holds that term
+// while the box stands for that term
 const resultsMatchQuery = computed(
   () =>
     activeSearchTerm.value.length >= MIN_QUERY_LENGTH &&
-    query.value.trim().toLowerCase() === activeSearchTerm.value.toLowerCase(),
+    resultsTerm.value.toLowerCase() === activeSearchTerm.value.toLowerCase(),
 );
 
 // only the submitted term drives the loading UI; a term typed over a still
-// pending search shows the submit prompt, not the old search's spinner, and the
-// Pages scope has nothing to load
-const isSearching = computed(
-  () => !pagesOnly.value && resultsMatchQuery.value && loading.value,
-);
+// pending search shows the submit prompt, not the old search's spinner
+const isSearching = computed(() => resultsMatchQuery.value && loading.value);
 
 // the footer's return-key hint reflects what enter does now: submit a typed
-// term (never in the Pages scope, where enter opens the highlighted page), or
-// open the highlighted result once one is up
+// term, or open the highlighted result once one is up
 const enterHintLabel = computed(() =>
-  !pagesOnly.value && queryActive.value && !resultsMatchQuery.value
+  queryActive.value && !resultsMatchQuery.value
     ? $t("command_center_search")
     : $t("command_center_open"),
 );
@@ -577,37 +558,47 @@ const supportedAudiobookArtistTypes = computed(() =>
   ),
 );
 
-const toggleMediaType = function (mediaType: MediaType) {
-  pagesOnly.value = false;
-  const active =
-    selectedMediaTypes.value[0] === mediaType && !selectedArtistType.value;
-  selectedArtistType.value = undefined;
-  selectedMediaTypes.value = active ? [] : [mediaType];
+// the chip without a media type stands for everything
+const filterChips = computed(() => {
+  const chips: { mediaType?: MediaType; artistType?: ArtistType }[] =
+    FILTER_MEDIA_TYPES.map((mediaType) => ({ mediaType }));
+  if (singleType.value === MediaType.AUDIOBOOK || selectedArtistType.value) {
+    chips.push(
+      ...supportedAudiobookArtistTypes.value.map((artistType) => ({
+        mediaType: MediaType.ARTIST,
+        artistType,
+      })),
+    );
+  }
+  // only a caller that opens the window can pick genres
+  if (singleType.value === MediaType.GENRE)
+    chips.push({ mediaType: MediaType.GENRE });
+  return [...chips, {}].map((chip) => ({
+    ...chip,
+    active:
+      selectedMediaTypes.value[0] === chip.mediaType &&
+      selectedArtistType.value === chip.artistType,
+  }));
+});
+
+const selectFilter = function (mediaType?: MediaType, artistType?: ArtistType) {
+  selectedMediaTypes.value = mediaType ? [mediaType] : [];
+  selectedArtistType.value = artistType;
 };
 
-const toggleArtistType = function (artistType: ArtistType) {
-  pagesOnly.value = false;
-  const active = selectedArtistType.value === artistType;
-  selectedArtistType.value = active ? undefined : artistType;
-  selectedMediaTypes.value = active ? [] : [MediaType.ARTIST];
-};
-
-const selectAllScope = function () {
-  pagesOnly.value = false;
-  selectedArtistType.value = undefined;
-  selectedMediaTypes.value = [];
-};
-
-const togglePagesOnly = function () {
-  pagesOnly.value = !pagesOnly.value;
-  if (!pagesOnly.value) return;
-  selectedArtistType.value = undefined;
-  selectedMediaTypes.value = [];
+// on a phone the row is wider than the screen, so the chosen chip can be out of view
+const centerChosenChip = function () {
+  const row = chipRow.value;
+  const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if (!row || !chip) return;
+  row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
 };
 
 // search runs on demand (the button or the return key), not while typing
 const runSearch = function () {
-  if (pagesOnly.value || !queryActive.value) return;
+  // the AI is asked about the text in the box, so the same search again would
+  // only throw its answer away
+  if (!queryActive.value || aiRequesting.value) return;
   dismissAiLine();
   search(query.value.trim());
 };
@@ -617,7 +608,6 @@ const {
   available: aiAvailable,
   requesting: aiRequesting,
   line: aiLine,
-  isSuggestedText,
   dismissLine: dismissAiLine,
   searchWithAi,
   searchSuggestion,
@@ -628,12 +618,10 @@ const {
   mediaTypes: selectedMediaTypes,
   filterKey,
   canSearch: isSearchable,
-  search: runSearch,
+  search,
 });
 
-const aiSearchOffered = computed(() => aiAvailable.value && !pagesOnly.value);
-
-// The button disappears, changes or is disabled by its own action. Only a
+// The button disappears or changes by its own action. Only a
 // button used with the keyboard holds the focus, so a tap on a phone does not
 // bring up the on-screen keyboard.
 const onAiButton = function (event: MouseEvent, action: () => void) {
@@ -658,17 +646,10 @@ const sourceTargets = computed(() => [
   ...providerTargets.value,
 ]);
 
-// pages come from the menu and genres from the library alone, so neither
-// search has sources to pick from
+// genres come from the library alone, so their search has no sources to pick from
 const sourcesPickable = computed(
   () =>
-    providerTargets.value.length > 0 &&
-    !pagesOnly.value &&
-    singleType.value !== MediaType.GENRE,
-);
-
-const hasFixedControls = computed(
-  () => sourcesPickable.value || aiSearchOffered.value,
+    providerTargets.value.length > 0 && singleType.value !== MediaType.GENRE,
 );
 
 const sourcesLabel = computed(() => {
@@ -714,11 +695,9 @@ const focusInputOnClose = function (event: Event) {
 // falls through to reka so it opens the highlighted result. A typed but
 // unsubmitted query searches instead — even if it happens to match a page or
 // player name: reka auto-highlights the first row on every keystroke, so a
-// highlighted row is not a deliberate pick. The exception is the Pages scope,
-// where the rows are the only action and there is no search to run, so enter
-// opens the highlighted page. On the mobile sheet it also puts the on-screen
-// keyboard away and never lets reka click a row nobody meant to select. The
-// enter is settled here on the wrapper before it can reach the input.
+// highlighted row is not a deliberate pick. On the mobile sheet it also puts
+// the on-screen keyboard away and never lets reka click a row nobody meant to
+// select. The enter is settled here on the wrapper before it can reach the input.
 const onEnterKey = function (event: KeyboardEvent) {
   if (isImeComposition(event)) return;
   // the wrapper also hears enter from the toolbar buttons (search sources, the
@@ -727,18 +706,16 @@ const onEnterKey = function (event: KeyboardEvent) {
   if (!inputEl || !inputEl.contains(event.target as Node)) return;
 
   const touchSheet = store.isTouchscreen && store.mobileLayout;
-  const listEl = listRef.value?.$el as HTMLElement | undefined;
-  const openHighlighted =
-    pagesOnly.value && !!listEl?.querySelector("[data-highlighted]");
 
-  // nothing to search (too short a term), a search is already up, or a page is
-  // highlighted: leave enter to reka so it opens the highlighted row (recent
-  // search, page or result); the touch sheet only settles the keyboard
-  if (!queryActive.value || resultsMatchQuery.value || openHighlighted) {
-    if (!touchSheet) return;
+  // nothing to search (too short a term) or a search is already up: leave enter
+  // to reka so it opens the highlighted row (recent search, page or result);
+  // the touch sheet only settles the keyboard. While the AI is asked, enter does
+  // not open one of the results that are about to be replaced
+  if (!queryActive.value || resultsMatchQuery.value) {
+    if (!touchSheet && !aiRequesting.value) return;
     event.stopPropagation();
     event.preventDefault();
-    inputEl.blur();
+    if (touchSheet) inputEl.blur();
     return;
   }
 
@@ -771,7 +748,7 @@ const sectionKey = (item: MediaItemTypeOrItemMapping): string =>
     : item.media_type;
 
 const mediaSections = computed(() => {
-  if (pagesOnly.value || !resultsMatchQuery.value) return [];
+  if (!resultsMatchQuery.value) return [];
 
   const single = singleType.value;
   const mediaTypes = single ? [single] : SEARCHABLE_MEDIA_TYPES;
@@ -846,17 +823,14 @@ const hasMediaResults = computed(() =>
   mediaSections.value.some((section) => section.items.length),
 );
 
+// The line of the AI shows that it is asked, and its answer has its own buttons.
+// Without that line, and after a failure, this is the only way to the AI.
 const showAiHint = computed(
   () =>
-    aiSearchOffered.value &&
-    !aiLine.value &&
-    !isSuggestedText.value &&
+    aiAvailable.value &&
     resultsMatchQuery.value &&
     !loading.value &&
-    mediaSections.value.reduce(
-      (total, section) => total + section.items.length,
-      0,
-    ) < FEW_RESULTS_THRESHOLD,
+    (!aiLine.value || aiLine.value.kind === "failed"),
 );
 
 // one spinner at a time: the results area shows its own until the first results
@@ -919,7 +893,7 @@ const { onHold, onTouchStart, swallowClickAfterHold } =
 const recentSearches = getPreference<string[]>(RECENT_SEARCHES_PREF_KEY, []);
 
 const recentResults = computed(() => {
-  if (pagesOnly.value || queryActive.value) return [];
+  if (queryActive.value) return [];
 
   const term = query.value.trim().toLowerCase();
   const recents = recentSearches.value.slice(0, MAX_RECENT_SEARCHES);
@@ -930,7 +904,7 @@ const recentResults = computed(() => {
 });
 
 const recordRecentSearch = function () {
-  const term = query.value.trim();
+  const term = resultsTerm.value;
 
   if (term.length < MIN_QUERY_LENGTH) return;
 
@@ -949,12 +923,12 @@ const applyRecent = function (term: string) {
 };
 
 const pageResults = computed(() => {
-  if (!pagesOnly.value && selectedMediaTypes.value.length) return [];
+  const term = query.value.trim().toLowerCase();
+  if (!term && selectedMediaTypes.value.length) return [];
 
   const pages = getMenuItems()
     .filter((item) => !item.hidden && !item.action)
     .map((item) => ({ ...item, title: $t(item.label) }));
-  const term = query.value.trim().toLowerCase();
 
   if (!term) return pages;
 
@@ -970,7 +944,6 @@ const goToPage = function (page: MenuItem) {
 const orderedPlayers = useOrderedPlayers();
 
 const playerResults = computed(() => {
-  if (pagesOnly.value || selectedMediaTypes.value.length) return [];
   const term = query.value.trim().toLowerCase();
   if (!term) return [];
   return orderedPlayers.value
@@ -991,10 +964,9 @@ const { sources: liveSources } = useLiveSources(() =>
   isOpen.value ? store.activePlayerId : undefined,
 );
 
-const liveSourceResults = computed(() => {
-  if (pagesOnly.value || selectedMediaTypes.value.length) return [];
-  return matchLiveSources(liveSources.value, query.value);
-});
+const liveSourceResults = computed(() =>
+  matchLiveSources(liveSources.value, query.value),
+);
 
 const onLiveSourceStart = function (source: PlayerSource) {
   const playerId = store.activePlayerId;
@@ -1021,10 +993,7 @@ const hasLocalResults = computed(
 const statusNote = computed(() => {
   const term = query.value.trim();
 
-  if (pagesOnly.value) {
-    return pageResults.value.length ? "" : $t("no_content");
-  }
-  if (!term) return "";
+  if (!term || aiRequesting.value) return "";
   if (queryActive.value) {
     if (isSearching.value) return "";
     // typed but not submitted: prompt to run the search, unless the live page,
@@ -1088,7 +1057,6 @@ watch(isOpen, (opened) => {
   // a seeded open (a caller passed a query/type) starts that search; a bare
   // open keeps the previous search so reopening returns to those results
   if (initialSeeded.value) {
-    pagesOnly.value = false;
     // reset the active term first so the composable's media-type watcher runs a
     // no-op search; the real fan-out then goes out once, after the flush
     search("");
@@ -1103,6 +1071,11 @@ watch(isOpen, (opened) => {
     const el = listRef.value?.$el as HTMLElement | undefined;
     if (el && savedScrollTop.value) el.scrollTop = savedScrollTop.value;
   });
+});
+
+// the row is there anew with each open
+watch([chipRow, selectedMediaTypes, selectedArtistType], centerChosenChip, {
+  flush: "post",
 });
 
 // drop the submitted search as soon as the box holds another term, so no filter
@@ -1223,7 +1196,7 @@ useTopHitHighlight({
     width: 26px;
     height: 26px;
     border-radius: 999px;
-    background: rgb(var(--v-theme-primary));
+    background: var(--primary);
     color: #fff;
     opacity: 0;
     pointer-events: none;
@@ -1246,7 +1219,7 @@ useTopHitHighlight({
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
 }
 

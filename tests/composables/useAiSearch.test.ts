@@ -59,7 +59,7 @@ function setup() {
       mediaTypes,
       filterKey,
       canSearch: (text) => text.trim().length >= 2,
-      search: () => searches.push(query.value),
+      search: (text) => searches.push(text),
     }),
   )!;
   return { isOpen, query, mediaTypes, filterKey, searches, ...aiSearch };
@@ -181,9 +181,7 @@ describe("useAiSearch availability", () => {
 
 describe("useAiSearch search", () => {
   it("searches for the first suggestion and keeps the others", async () => {
-    const { query, line, searches, searchWithAi, isSuggestedText } =
-      await setupTyped();
-    expect(isSuggestedText.value).toBe(false);
+    const { query, line, searches, searchWithAi } = await setupTyped();
 
     await searchWithAi();
 
@@ -191,7 +189,7 @@ describe("useAiSearch search", () => {
       TYPED,
       undefined,
     );
-    expect(query.value).toBe(TITANIC.search_query);
+    expect(query.value).toBe(TYPED);
     expect(searches).toEqual([TITANIC.search_query]);
     expect(line.value).toEqual({
       kind: "searched",
@@ -199,7 +197,6 @@ describe("useAiSearch search", () => {
       suggestions: [TITANIC, SOUNDTRACK],
       current: TITANIC,
     });
-    expect(isSuggestedText.value).toBe(true);
   });
 
   it("sends the selected media types", async () => {
@@ -218,7 +215,7 @@ describe("useAiSearch search", () => {
 
     searchSuggestion(SOUNDTRACK);
 
-    expect(query.value).toBe(SOUNDTRACK.search_query);
+    expect(query.value).toBe(TYPED);
     expect(searches).toEqual([TITANIC.search_query, SOUNDTRACK.search_query]);
     expect(line.value).toMatchObject({
       kind: "searched",
@@ -237,26 +234,6 @@ describe("useAiSearch search", () => {
     expect(query.value).toBe(TYPED);
     expect(searches).toEqual([TITANIC.search_query, TYPED]);
     expect(line.value).toBeUndefined();
-  });
-
-  it("asks about the typed text again with the AI's suggestion in the box", async () => {
-    const { query, line, searchWithAi, dismissLine } = await setupTyped();
-    await searchWithAi();
-    expect(query.value).toBe(TITANIC.search_query);
-
-    await searchWithAi();
-
-    expect(mocks.getSuggestions).toHaveBeenCalledTimes(2);
-    expect(mocks.getSuggestions).toHaveBeenLastCalledWith(TYPED, undefined);
-    expect(line.value).toMatchObject({ kind: "searched", typedText: TYPED });
-
-    // also when the line with the way back is gone
-    dismissLine();
-    await searchWithAi();
-
-    expect(mocks.getSuggestions).toHaveBeenCalledTimes(3);
-    expect(mocks.getSuggestions).toHaveBeenLastCalledWith(TYPED, undefined);
-    expect(line.value).toMatchObject({ kind: "searched", typedText: TYPED });
   });
 
   it("keeps the typed text when there is no suggestion", async () => {
@@ -321,16 +298,6 @@ describe("useAiSearch search", () => {
     expect(searches).toEqual([]);
   });
 
-  it("knows only the text the AI put in the box as its own", async () => {
-    const { query, searchWithAi, isSuggestedText } = await setupTyped();
-    await searchWithAi();
-    expect(isSuggestedText.value).toBe(true);
-
-    // an alternative that was never used, typed by the user
-    query.value = SOUNDTRACK.search_query;
-    expect(isSuggestedText.value).toBe(false);
-  });
-
   it("runs one request at a time and none for an empty text", async () => {
     const answer = holdAnswer();
     const { query, requesting, searchWithAi } = await setupTyped();
@@ -367,13 +334,33 @@ describe("useAiSearch search", () => {
     void context.searchWithAi();
 
     change(context);
+    expect(context.requesting.value).toBe(false);
     const textAfterChange = context.query.value;
     await answer([TITANIC]);
 
     expect(context.searches).toEqual([]);
     expect(context.query.value).toBe(textAfterChange);
     expect(context.line.value).toBeUndefined();
-    expect(context.requesting.value).toBe(false);
+  });
+
+  it("asks about another text without waiting for the first answer", async () => {
+    const answerFirst = holdAnswer();
+    const { query, requesting, line, searches, searchWithAi } =
+      await setupTyped();
+    void searchWithAi();
+
+    const answerSecond = holdAnswer();
+    query.value = "something else";
+    void searchWithAi();
+    expect(mocks.getSuggestions).toHaveBeenCalledTimes(2);
+
+    await answerFirst([TITANIC]);
+    expect(requesting.value).toBe(true);
+    expect(line.value).toEqual({ kind: "asking" });
+
+    await answerSecond([SOUNDTRACK]);
+    expect(requesting.value).toBe(false);
+    expect(searches).toEqual([SOUNDTRACK.search_query]);
   });
 
   it("drops an answer that arrives after the window is gone", async () => {
@@ -389,8 +376,6 @@ describe("useAiSearch search", () => {
 
   it.each<[string, (context: Awaited<ReturnType<typeof setupTyped>>) => void]>([
     ["the text changes", ({ query }) => (query.value = "something else")],
-    ["the filters change", ({ filterKey }) => (filterKey.value = "album")],
-    ["the window closes", ({ isOpen }) => (isOpen.value = false)],
     ["another search runs", ({ dismissLine }) => dismissLine()],
   ])("removes the line when %s", async (_, change) => {
     const context = await setupTyped();
@@ -399,6 +384,22 @@ describe("useAiSearch search", () => {
 
     change(context);
 
+    expect(context.line.value).toBeUndefined();
+  });
+
+  it.each<[string, (context: Awaited<ReturnType<typeof setupTyped>>) => void]>([
+    ["the filters change", ({ filterKey }) => (filterKey.value = "album")],
+    ["the window closes", ({ isOpen }) => (isOpen.value = false)],
+  ])("keeps only a line about results when %s", async (_, change) => {
+    const context = await setupTyped();
+    await context.searchWithAi();
+    change(context);
+    expect(context.line.value).toMatchObject({ kind: "searched" });
+
+    mocks.getSuggestions.mockResolvedValue([]);
+    await context.searchWithAi();
+    expect(context.line.value).toEqual({ kind: "no_suggestion" });
+    context.filterKey.value = "artist";
     expect(context.line.value).toBeUndefined();
   });
 });

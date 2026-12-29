@@ -257,7 +257,6 @@ function mountListingRaw(
     global: {
       mocks: {
         $t: (key: string) => key,
-        $vuetify: { display: { width: 1280 } },
       },
       stubs: {
         // the search field's clear control is a Button, so it has to be real
@@ -269,13 +268,8 @@ function mountListingRaw(
         Tabs: true,
         TabsList: true,
         TabsTrigger: true,
-        "v-divider": true,
-        // the grid's layout, as plain boxes that keep their column class
         VInfiniteScroll: { template: "<div><slot /></div>" },
-        VRow: { template: "<div><slot /></div>" },
-        VCol: { template: '<div class="grid-col"><slot /></div>' },
         VVirtualScroll: true,
-        VBtn: true,
         ...stubs,
       },
     },
@@ -515,9 +509,6 @@ describe("ItemsListing per-page search", () => {
               return () => h("div");
             },
           }),
-          // stubs are global in test-utils, so a mount after the listing's
-          // sets the ones its re-renders get: keep its divider stubbed
-          { global: { stubs: { "v-divider": true } } },
         );
       if (backFirst) mountBack();
       const listing = mountListingRaw({
@@ -1443,7 +1434,7 @@ describe("ItemsListing cover size", () => {
   /** The column class the grid's first cover is laid out with. */
   function columns(listing: ReturnType<typeof mountListingRaw>) {
     return listing
-      .get(".grid-col")
+      .get("[data-listing-index]")
       .classes()
       .find((name) => /^col-\d+$/.test(name));
   }
@@ -2268,7 +2259,6 @@ describe("ItemsListing empty-state source shortcuts", () => {
       global: {
         mocks: {
           $t: (key: string) => key,
-          $vuetify: { display: { width: 1280 } },
         },
         stubs: {
           "v-infinite-scroll": true,
@@ -2276,7 +2266,6 @@ describe("ItemsListing empty-state source shortcuts", () => {
           Tabs: true,
           TabsList: true,
           TabsTrigger: true,
-          "v-divider": true,
         },
       },
     });
