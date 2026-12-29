@@ -15,18 +15,7 @@ import type {
   MediaItemType,
   MediaItemTypeOrItemMapping,
 } from "@/plugins/api/interfaces";
-import {
-  Ref,
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  ref,
-  toRaw,
-  watch,
-} from "vue";
-
-// frames to wait for the virtual scroller to render a row scrolled into view
-const FOCUS_RENDER_FRAMES = 10;
+import { Ref, computed, nextTick, ref, toRaw, watch } from "vue";
 
 interface PlaylistTrackReorderOptions {
   // Element holding the rows, anchoring the ghost and the row positions.
@@ -42,7 +31,7 @@ interface PlaylistTrackReorderOptions {
   // Grabbing one of them drags them all.
   selected: Ref<MediaItemTypeOrItemMapping[]>;
   selecting: () => boolean;
-  // Height of every row in px; the list is virtualized, so rows are not measured.
+  // Height of every row in px, so rows are not measured.
   rowHeight: number;
   // Re-reads the listed rows from the provider.
   reload: () => Promise<void>;
@@ -144,8 +133,6 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
             followed = undefined;
             // let a queued keyboard focus run first, so it can't refocus
             await nextTick();
-            if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
-            focusFrame = undefined;
             if (listEl.value?.contains(document.activeElement))
               (document.activeElement as HTMLElement).blur();
           }
@@ -230,22 +217,7 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
     return toIndex + rows.indexOf(source);
   };
 
-  let focusFrame: number | undefined;
-
-  // scroll a row's place into view, rendered or not, as the rows are
-  // virtualized; the page scrolls, not the virtual scroller itself
-  const scrollRowSlotIntoView = (list: HTMLElement, index: number) => {
-    const slot = document.createElement("div");
-    slot.dataset.reorderSlot = "";
-    slot.style.cssText = `position:absolute;left:0;right:0;top:${index * rowHeight}px;height:${rowHeight}px`;
-    list.append(slot);
-    slot.scrollIntoView({ block: "nearest" });
-    slot.remove();
-  };
-
-  const focusHandle = (index: number, framesLeft = FOCUS_RENDER_FRAMES) => {
-    if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
-    focusFrame = undefined;
+  const focusHandle = (index: number) => {
     const list = listEl.value;
     if (!list) return;
     const handle = list.querySelector<HTMLElement>(
@@ -254,13 +226,6 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
     if (handle) {
       handle.focus();
       handle.scrollIntoView({ block: "nearest" });
-      return;
-    }
-    if (framesLeft === FOCUS_RENDER_FRAMES) scrollRowSlotIntoView(list, index);
-    if (framesLeft > 0) {
-      focusFrame = requestAnimationFrame(() =>
-        focusHandle(index, framesLeft - 1),
-      );
       return;
     }
     // the focused row now holds another track, which an arrow key would move
@@ -307,6 +272,13 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
       index >= 0 && index < items.value.length
         ? { top: index * rowHeight, height: rowHeight }
         : undefined,
+    // the handles' scroll margin already clears the pinned headers
+    coveredTop: () => {
+      const handle = listEl.value?.querySelector("[data-reorder-index]");
+      return handle
+        ? parseFloat(getComputedStyle(handle).scrollMarginTop) || 0
+        : 0;
+    },
   });
   const { draggingIndex, isDragging, rowOffset } = drag;
 
@@ -335,10 +307,6 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
       (draggedCount.value > 1 && isSelected(item));
     return dragged ? "invisible" : undefined;
   };
-
-  onBeforeUnmount(() => {
-    if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
-  });
 
   return {
     startDrag,

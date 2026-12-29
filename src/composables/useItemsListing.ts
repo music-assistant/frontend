@@ -1,3 +1,4 @@
+import { until } from "@vueuse/core";
 import { computed, onScopeDispose, ref } from "vue";
 
 import { useCollectionMetadata } from "@/composables/useCollectionMetadata";
@@ -193,9 +194,7 @@ export function useItemsListing(
 
     if (clear || refresh) {
       offset = 0;
-      // this hack is needed in order to force refresh the infinite scroller
-      // otherwise it will not attempt to load more items if the end was reached
-      // and then we load new items with a different size
+      // a fully loaded listing hides its rows while it starts over
       if (allItemsReceived.value) tempHide.value = true;
       allItemsReceived.value = false;
       newContentAvailable.value = false;
@@ -261,45 +260,32 @@ export function useItemsListing(
     await runQueuedLoads();
   };
 
-  const loadNextPage = async function ({
-    done,
-  }: {
-    done: (status: "ok" | "empty" | "loading" | "error") => void;
-  }) {
-    if (allItemsReceived.value) {
-      done("empty");
-      return;
-    }
-    // the infinite scroller is re-created whenever a load starts and ends, and
-    // a new one loads right away, so a failed load would otherwise be retried
-    // as fast as it fails
-    if (loadError.value) {
-      done("error");
-      return;
-    }
+  const loadNextPage = async function () {
+    // only the user retries a failed load
+    if (allItemsReceived.value || loadError.value) return;
     await loadData(
       undefined,
       undefined,
       undefined,
       params.value.offset + props.limit,
     );
-    done(loadError.value ? "error" : "ok");
   };
 
-  const retryLoad = (loadNext: () => void) => {
+  const retryLoad = () => {
     loadError.value = false;
     if (retryFromStart || pagedItems.value.length === 0) {
       tempHide.value = true;
       return loadData(true);
     }
-    loadNext();
+    return loadNextPage();
   };
 
   const loadAllItems = async () => {
     while (!allItemsReceived.value && !loadError.value) {
       // the paging can outlast the listing, so stop fetching once it is gone
       if (disposed) return;
-      await loadNextPage({ done: () => {} });
+      if (loading.value) await until(loading).toBe(false);
+      else await loadNextPage();
     }
   };
 

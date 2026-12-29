@@ -942,6 +942,43 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     });
   });
 
+  it("shows a passed-through stream as a direct path without the queue's crossfade", () => {
+    const display = buildDisplay(
+      makePassthroughChain(),
+      makePassthroughSourceFormat(),
+      CrossfadeMode.STANDARD_CROSSFADE,
+    );
+
+    expect(display.processingStages).toMatchObject([
+      {
+        key: "pcm-format",
+        title: "Direct signal path",
+        details: [
+          "Audio passes through queue processing unchanged.",
+          "Music Assistant applies no volume normalization, crossfade, playback speed adjustment, or audio overlay.",
+        ],
+      },
+    ]);
+  });
+
+  it.each([null, false])(
+    "claims no direct path without an internal format when an output has bit-perfect %s",
+    (bitPerfect) => {
+      const chain = makePassthroughChain();
+      chain.outputs.push(
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          output_format: makeFormat(),
+          fidelity: audioFidelity({ bit_perfect: bitPerfect }),
+        }),
+      );
+
+      expect(
+        buildDisplay(chain, makePassthroughSourceFormat()).processingStages,
+      ).toEqual([]);
+    },
+  );
+
   it("keeps the path direct when the source handled the processing", () => {
     const sourceFormat = makeFormat({ sample_rate: 44100, bit_depth: 16 });
     const display = buildDisplay(
@@ -1720,6 +1757,53 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     });
   });
 
+  it("names a passed-through lossy output like its source", () => {
+    dependencies.expertMode = true;
+
+    const display = buildDisplay(
+      makePassthroughChain(),
+      makePassthroughSourceFormat(),
+    );
+
+    expect(display.inputStages[1].title).toBe("Compressed");
+    expect(display.outputPaths[0].stages.at(-1)).toMatchObject({
+      title: "Compressed",
+      badge: "Bit-perfect",
+    });
+  });
+
+  it.each([
+    [1, ["EAC3", "640 kbps"]],
+    [2, ["EAC3", "640 kbps"]],
+    [3, ["EAC3", "640 kbps", "3 channels"]],
+    [6, ["EAC3", "640 kbps", "5.1"]],
+    [8, ["EAC3", "640 kbps", "7.1"]],
+  ])(
+    "names the layout of a lossy format only beyond stereo (%i channels)",
+    (channels, subtitleParts) => {
+      dependencies.expertMode = true;
+      const format = { ...makePassthroughSourceFormat(), channels };
+
+      expect(buildDisplay({}, format).inputStages[1].subtitleParts).toEqual(
+        subtitleParts,
+      );
+    },
+  );
+
+  it.each([
+    [1, "Mono"],
+    [2, "Stereo"],
+    [4, "4 channels"],
+    [6, "5.1"],
+    [8, "7.1"],
+  ])("names %i channels of a lossless format %s", (channels, label) => {
+    dependencies.expertMode = true;
+
+    expect(
+      buildDisplay({}, makeFormat({ channels })).inputStages[1].subtitleParts,
+    ).toEqual(["48 kHz", "16-bit", label]);
+  });
+
   it("names a lossy format without a bit rate by its codec alone in expert mode", () => {
     dependencies.expertMode = true;
     const format = makeFormat({
@@ -1806,6 +1890,38 @@ function buildDisplay(
     queueId,
     container,
   );
+}
+
+// the server's report of a Dolby Digital Plus file that a soundbar decodes itself
+function makePassthroughChain(): AudioProcessingChain {
+  return audioProcessingChain({
+    input_fidelity: audioFidelity({ quality: AudioQuality.STANDARD }),
+    queue_processing: audioQueueProcessing(),
+    outputs: [
+      audioOutputDetails({
+        player_ids: ["office"],
+        output_format: makeFormat({
+          content_type: ContentType.EAC3,
+          codec_type: ContentType.UNKNOWN,
+          channels: 6,
+          bit_rate: 640,
+        }),
+        fidelity: audioFidelity({
+          quality: AudioQuality.STANDARD,
+          bit_perfect: true,
+        }),
+      }),
+    ],
+  });
+}
+
+function makePassthroughSourceFormat(): AudioFormat {
+  return makeFormat({
+    content_type: ContentType.MP4,
+    codec_type: ContentType.EAC3,
+    channels: 6,
+    bit_rate: 640,
+  });
 }
 
 function makePlayers(): AudioProcessingDetailsDependencies["players"] {

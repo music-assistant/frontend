@@ -1,3 +1,4 @@
+import AlphabetIndexBar from "@/components/AlphabetIndexBar.vue";
 import ItemsListing from "@/components/ItemsListing.vue";
 import ListingSelectionBar from "@/components/ListingSelectionBar.vue";
 import LibrarySortControls from "@/components/LibrarySortControls.vue";
@@ -31,6 +32,7 @@ import {
   SortDirection,
   SortField,
   type Album,
+  type Artist,
   type EventMessage,
   type ProviderInstance,
   type ProviderManifest,
@@ -43,7 +45,15 @@ import {
 } from "@/plugins/eventbus";
 import { store as storeModule } from "@/plugins/store";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { genre } from "../fixtures/genre";
@@ -268,8 +278,6 @@ function mountListingRaw(
         Tabs: true,
         TabsList: true,
         TabsTrigger: true,
-        VInfiniteScroll: { template: "<div><slot /></div>" },
-        VVirtualScroll: true,
         ...stubs,
       },
     },
@@ -298,9 +306,42 @@ async function waitForSearch() {
   await flushPromises();
 }
 
+/** Stands in for the browser's observer, which reports what is near the visible area. */
+class FakeIntersectionObserver {
+  static active = new Set<FakeIntersectionObserver>();
+  constructor(
+    public callback: IntersectionObserverCallback,
+    public options: IntersectionObserverInit = {},
+  ) {}
+  observe() {
+    FakeIntersectionObserver.active.add(this);
+  }
+  unobserve() {}
+  disconnect() {
+    FakeIntersectionObserver.active.delete(this);
+  }
+}
+
+/** Brings the end of the list near, which loads the next page if one can follow. */
+async function scrollToEnd() {
+  for (const observer of FakeIntersectionObserver.active) {
+    if (!observer.options.rootMargin?.startsWith("0px 0px")) continue;
+    observer.callback(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      observer as unknown as IntersectionObserver,
+    );
+  }
+  await flushPromises();
+}
+
+beforeEach(() => {
+  FakeIntersectionObserver.active.clear();
+  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+});
 enableAutoUnmount(afterEach);
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("ItemsListing unmount cleanup", () => {
@@ -1060,34 +1101,9 @@ describe("ItemsListing shift-click range", () => {
 });
 
 describe("ItemsListing failed load", () => {
-  type LoadStatus = "ok" | "empty" | "loading" | "error";
   type LoadPagedData = NonNullable<
     InstanceType<typeof ItemsListing>["$props"]["loadPagedData"]
   >;
-  type OnLoad = (options: {
-    side: string;
-    done: (status: LoadStatus) => void;
-  }) => Promise<void>;
-
-  // the infinite scroller as a box that hands out its load callback and shows its
-  // error slot, so a test can stand in for it loading the next page
-  const InfiniteScrollStub = {
-    name: "VInfiniteScroll",
-    props: { onLoad: { type: Function, default: undefined } },
-    setup(props: { onLoad?: OnLoad }, { slots }: SetupContext) {
-      return () =>
-        h("div", [
-          slots.default?.(),
-          slots.error?.({
-            side: "end",
-            props: {
-              onClick: () => props.onLoad?.({ side: "end", done: () => {} }),
-            },
-          }),
-        ]);
-    },
-  };
-
   beforeEach(() => {
     eventbus.all.clear();
     events.listeners.length = 0;
@@ -1101,15 +1117,6 @@ describe("ItemsListing failed load", () => {
     store.currentUser = undefined;
   });
 
-  // the scroller with the reset that lets it page on after it stopped
-  const resettableScroller = (reset: () => void) => ({
-    ...InfiniteScrollStub,
-    setup(props: { onLoad?: OnLoad }, context: SetupContext) {
-      context.expose({ reset });
-      return InfiniteScrollStub.setup(props, context);
-    },
-  });
-
   function mountFailingListing(loadPagedData: LoadPagedData) {
     return mountListingRaw(
       {
@@ -1119,7 +1126,6 @@ describe("ItemsListing failed load", () => {
         loadPagedData,
       },
       {
-        VInfiniteScroll: InfiniteScrollStub,
         // the first load's retry lives in the empty state
         Empty: false,
         EmptyContent: false,
@@ -1127,16 +1133,6 @@ describe("ItemsListing failed load", () => {
         EmptyTitle: false,
       },
     );
-  }
-
-  async function scrollerLoads(listing: ReturnType<typeof mountListingRaw>) {
-    const done = vi.fn();
-    const onLoad = listing
-      .findComponent({ name: "VInfiniteScroll" })
-      .props("onLoad") as OnLoad;
-    await onLoad({ side: "end", done });
-    await flushPromises();
-    return done;
   }
 
   function retryButton(listing: ReturnType<typeof mountListingRaw>) {
@@ -1152,10 +1148,7 @@ describe("ItemsListing failed load", () => {
     const listing = mountFailingListing(loadPagedData);
     await flushPromises();
 
-    // a scroller loads as soon as it shows up, so none is shown until the user retries
-    expect(listing.findComponent({ name: "VInfiniteScroll" }).exists()).toBe(
-      false,
-    );
+    await scrollToEnd();
     expect(retryButton(listing)).toBeDefined();
     expect(loadPagedData).toHaveBeenCalledTimes(1);
   });
@@ -1164,16 +1157,13 @@ describe("ItemsListing failed load", () => {
     const loadPagedData = vi
       .fn<LoadPagedData>()
       .mockRejectedValue(new Error("rate limited"));
-    const listing = mountListingRaw(
-      {
-        itemtype: "playlisttracks",
-        path: "playlist.1.apple_music",
-        showGenreFilter: false,
-        loadPagedData,
-        fillHeight: true,
-      },
-      { VInfiniteScroll: InfiniteScrollStub },
-    );
+    const listing = mountListingRaw({
+      itemtype: "playlisttracks",
+      path: "playlist.1.apple_music",
+      showGenreFilter: false,
+      loadPagedData,
+      fillHeight: true,
+    });
     await flushPromises();
 
     expect(listing.classes()).toContain("min-h-full");
@@ -1192,12 +1182,11 @@ describe("ItemsListing failed load", () => {
 
     expect(loadPagedData).toHaveBeenCalledTimes(2);
     expect(loadPagedData.mock.calls[1][0]).toMatchObject({ offset: 0 });
-    // loaded, so the scroller finds the end instead of the failure
-    expect(await scrollerLoads(listing)).toHaveBeenCalledWith("empty");
+    expect(rows(listing)).toHaveLength(1);
+    expect(retryButton(listing)).toBeUndefined();
   });
 
-  it("lets the scroller page on when a fully loaded playlist grew", async () => {
-    const reset = vi.fn();
+  it("pages on when a fully loaded playlist grew", async () => {
     const loadPagedData = vi
       .fn<LoadPagedData>()
       .mockResolvedValueOnce([track({ item_id: "0" })])
@@ -1205,63 +1194,59 @@ describe("ItemsListing failed load", () => {
         Array.from({ length: 15 }, (_, index) =>
           track({ item_id: `${index}` }),
         ),
-      );
-    const listing = mountListingRaw(
-      {
-        itemtype: "playlisttracks",
-        path: "playlist.1.library",
-        showGenreFilter: false,
-        loadPagedData,
-        limit: 20,
-        parentItem: playlist({ item_id: "1" }),
-        refreshOnParentUpdate: true,
-      },
-      { VInfiniteScroll: resettableScroller(reset) },
-    );
+      )
+      .mockResolvedValueOnce([track({ item_id: "15" })]);
+    const listing = mountListingRaw({
+      itemtype: "playlisttracks",
+      path: "playlist.1.library",
+      showGenreFilter: false,
+      loadPagedData,
+      limit: 20,
+      parentItem: playlist({ item_id: "1" }),
+      refreshOnParentUpdate: true,
+    });
     await flushPromises();
-    expect(reset).not.toHaveBeenCalled();
+    await scrollToEnd();
+    expect(loadPagedData).toHaveBeenCalledOnce();
 
     // tracks were added elsewhere, so the playlist may hold more than a page
     await listing.setProps({ parentItem: playlist({ item_id: "1" }) });
     await flushPromises();
+    await scrollToEnd();
 
-    expect(rows(listing)).toHaveLength(15);
-    expect(reset).toHaveBeenCalledOnce();
+    expect(rows(listing)).toHaveLength(16);
   });
 
-  it("lets the scroller page on once a playlist update read the rows again", async () => {
-    const reset = vi.fn();
+  it("pages on once a playlist update read the rows again", async () => {
+    const page = () => [track({ item_id: "1" }), track({ item_id: "2" })];
     const loadPagedData = vi
       .fn<LoadPagedData>()
-      .mockResolvedValueOnce([track({ item_id: "1" }), track({ item_id: "2" })])
+      .mockResolvedValueOnce(page())
       .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValueOnce([
-        track({ item_id: "1" }),
-        track({ item_id: "2" }),
-      ]);
-    const listing = mountListingRaw(
-      {
-        itemtype: "playlisttracks",
-        path: "playlist.1.library",
-        showGenreFilter: false,
-        loadPagedData,
-        limit: 2,
-        parentItem: playlist({ item_id: "1" }),
-        refreshOnParentUpdate: true,
-      },
-      { VInfiniteScroll: resettableScroller(reset) },
-    );
+      .mockResolvedValueOnce(page())
+      .mockResolvedValueOnce([track({ item_id: "3" })]);
+    const listing = mountListingRaw({
+      itemtype: "playlisttracks",
+      path: "playlist.1.library",
+      showGenreFilter: false,
+      loadPagedData,
+      limit: 2,
+      parentItem: playlist({ item_id: "1" }),
+      refreshOnParentUpdate: true,
+    });
     await flushPromises();
-    expect(await scrollerLoads(listing)).toHaveBeenCalledWith("error");
+    await scrollToEnd();
+    expect(retryButton(listing)).toBeDefined();
 
     await listing.setProps({ parentItem: playlist({ item_id: "1" }) });
     await flushPromises();
+    expect(retryButton(listing)).toBeUndefined();
+    await scrollToEnd();
 
-    expect(loadPagedData.mock.calls[2][0]).toMatchObject({ offset: 0 });
-    expect(reset).toHaveBeenCalledOnce();
+    expect(rows(listing)).toHaveLength(3);
   });
 
-  it("remounts an errored scroller after retrying a failed first-page reload", async () => {
+  it("starts over when the user retries a failed filter change", async () => {
     const loadPagedData = vi
       .fn<LoadPagedData>()
       .mockResolvedValueOnce([
@@ -1274,10 +1259,11 @@ describe("ItemsListing failed load", () => {
         track({ item_id: "new-2" }),
       ])
       .mockResolvedValueOnce([track({ item_id: "new-3" })]);
-    const listing = mountListingRaw(
-      { showGenreFilter: false, loadPagedData, limit: 2 },
-      { VInfiniteScroll: InfiniteScrollStub },
-    );
+    const listing = mountListingRaw({
+      showGenreFilter: false,
+      loadPagedData,
+      limit: 2,
+    });
     await flushPromises();
     const menuItems = listing
       .findComponent({ name: "Toolbar" })
@@ -1288,20 +1274,14 @@ describe("ItemsListing failed load", () => {
     menuItems.find((item) => item.label === "tooltip.filter_favorites")!
       .action!();
     await flushPromises();
-    expect(await scrollerLoads(listing)).toHaveBeenCalledWith("error");
-    const failedScroller = listing.findComponent({
-      name: "VInfiniteScroll",
-    }).vm;
 
     await retryButton(listing)!.trigger("click");
     await flushPromises();
+    await scrollToEnd();
 
-    expect(listing.findComponent({ name: "VInfiniteScroll" }).vm).not.toBe(
-      failedScroller,
-    );
-    expect(loadPagedData.mock.calls[2][0].offset).toBe(0);
-    expect(await scrollerLoads(listing)).toHaveBeenCalledWith("ok");
-    expect(loadPagedData.mock.calls[3][0].offset).toBe(2);
+    expect(loadPagedData.mock.calls.map(([params]) => params.offset)).toEqual([
+      0, 0, 0, 2,
+    ]);
     expect(rows(listing).map((item) => item.item_id)).toEqual([
       "new-1",
       "new-2",
@@ -1310,46 +1290,85 @@ describe("ItemsListing failed load", () => {
   });
 
   it("retries the page that failed, not the one after it", async () => {
-    const offsets: number[] = [];
-    let fail = false;
-    const loadPagedData = vi.fn(async (params: { offset: number }) => {
-      offsets.push(params.offset);
-      if (fail) {
-        fail = false;
-        throw new Error("rate limited");
-      }
-      return [track(), track()];
+    const page = () => [track(), track()];
+    const loadPagedData = vi
+      .fn<LoadPagedData>()
+      .mockResolvedValueOnce(page())
+      .mockRejectedValueOnce(new Error("rate limited"))
+      .mockResolvedValue(page());
+    const listing = mountListingRaw({
+      showGenreFilter: false,
+      loadPagedData,
+      limit: 2,
     });
-    const listing = mountListingRaw(
-      { showGenreFilter: false, loadPagedData, limit: 2 },
-      { VInfiniteScroll: InfiniteScrollStub },
-    );
     await flushPromises();
+    await scrollToEnd();
+    // only the user retries
+    await scrollToEnd();
 
-    fail = true;
-    expect(await scrollerLoads(listing)).toHaveBeenCalledWith("error");
     await retryButton(listing)!.trigger("click");
     await flushPromises();
 
-    expect(offsets).toEqual([0, 2, 2]);
+    expect(loadPagedData.mock.calls.map(([params]) => params.offset)).toEqual([
+      0, 2, 2,
+    ]);
+  });
+
+  it("keeps loading pages while the end of the list stays in view", async () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class extends FakeIntersectionObserver {
+        observe() {
+          super.observe();
+          queueMicrotask(() => void scrollToEnd());
+        }
+      },
+    );
+    const page = () => [track(), track()];
+    const loadPagedData = vi
+      .fn<LoadPagedData>()
+      .mockResolvedValueOnce(page())
+      .mockResolvedValueOnce(page())
+      .mockResolvedValueOnce(page())
+      .mockResolvedValue(Array.from({ length: 13 }, () => track()));
+    const listing = mountListingRaw({
+      showGenreFilter: false,
+      loadPagedData,
+      limit: 2,
+    });
+
+    await vi.waitFor(() => expect(rows(listing)).toHaveLength(19));
+
+    expect(loadPagedData.mock.calls.map(([params]) => params.offset)).toEqual([
+      0, 2, 4, 6,
+    ]);
+  });
+
+  it("loads the next page only on request without infinite scroll", async () => {
+    const loadPagedData = vi
+      .fn<LoadPagedData>()
+      .mockResolvedValue([track(), track()]);
+    const listing = mountListingRaw({
+      showGenreFilter: false,
+      loadPagedData,
+      limit: 2,
+      infiniteScroll: false,
+    });
+    await flushPromises();
+    await scrollToEnd();
+    expect(rows(listing)).toHaveLength(2);
+
+    await listing
+      .findAll("button")
+      .find((button) => button.text() === "load_more_items")!
+      .trigger("click");
+    await flushPromises();
+
+    expect(rows(listing)).toHaveLength(4);
   });
 });
 
 describe("ItemsListing load more indicator", () => {
-  // in intersect mode the scroller shows its loading slot, or its own spinner,
-  // until a load reports there is nothing more, which a list shorter than its
-  // margin never does
-  const InfiniteScrollStub = {
-    name: "VInfiniteScroll",
-    setup(_: unknown, { slots }: SetupContext) {
-      return () =>
-        h("div", [
-          slots.default?.(),
-          slots.loading?.() ?? h("div", { role: "status" }),
-        ]);
-    },
-  };
-
   beforeEach(() => {
     eventbus.all.clear();
     store.prevState = undefined;
@@ -1357,18 +1376,15 @@ describe("ItemsListing load more indicator", () => {
   });
 
   function mountWithItems(count: number) {
-    return mountListingRaw(
-      {
-        loadPagedData: vi
-          .fn()
-          .mockResolvedValue(
-            Array.from({ length: count }, (_, i) =>
-              track({ item_id: `track-${i}` }),
-            ),
+    return mountListingRaw({
+      loadPagedData: vi
+        .fn()
+        .mockResolvedValue(
+          Array.from({ length: count }, (_, i) =>
+            track({ item_id: `track-${i}` }),
           ),
-      },
-      { VInfiniteScroll: InfiniteScrollStub },
-    );
+        ),
+    });
   }
 
   it("stops spinning once every item is loaded", async () => {
@@ -2261,8 +2277,6 @@ describe("ItemsListing empty-state source shortcuts", () => {
           $t: (key: string) => key,
         },
         stubs: {
-          "v-infinite-scroll": true,
-          "v-virtual-scroll": true,
           Tabs: true,
           TabsList: true,
           TabsTrigger: true,
@@ -3117,35 +3131,24 @@ describe("ItemsListing server sort options", () => {
         loads.push(`${source}:${params.offset}`);
         return new Promise<Track[]>((resolve) => pages.push(resolve));
       };
-      // the real scroller loads a page as soon as it shows up
-      const LoadingScroller = {
-        name: "VInfiniteScroll",
-        props: { onLoad: { type: Function, default: undefined } },
-        mounted(this: { onLoad: (options: { done: () => void }) => void }) {
-          this.onLoad({ done: () => {} });
-        },
-        template: "<div><slot /></div>",
-      };
-      const listing = mountListingRaw(
-        {
-          itemtype: "audiobooks",
-          path: "libraryaudiobooks",
-          sortListing: ListingType.LIBRARY_AUDIOBOOKS,
-          loadPagedData: loader("listing"),
-          toolBarTabs: tabbed
-            ? [
-                { id: "books", label: "books", loadPagedData: loader("books") },
-                {
-                  id: "authors",
-                  label: "authors",
-                  loadPagedData: loader("authors"),
-                },
-              ]
-            : undefined,
-        },
-        { VInfiniteScroll: LoadingScroller },
-      );
+      const listing = mountListingRaw({
+        itemtype: "audiobooks",
+        path: "libraryaudiobooks",
+        sortListing: ListingType.LIBRARY_AUDIOBOOKS,
+        loadPagedData: loader("listing"),
+        toolBarTabs: tabbed
+          ? [
+              { id: "books", label: "books", loadPagedData: loader("books") },
+              {
+                id: "authors",
+                label: "authors",
+                loadPagedData: loader("authors"),
+              },
+            ]
+          : undefined,
+      });
       await flushPromises();
+      await scrollToEnd();
 
       resolveSortOptions(sortOptions);
       await flushPromises();
@@ -3175,29 +3178,20 @@ describe("ItemsListing server sort options", () => {
           "itemsListing.albumtracks.albumtracks": { sortBy: "track_number" },
         },
       });
-      const listing = mountListingRaw(
-        {
-          itemtype: "albumtracks",
-          path: "albumtracks",
-          sortListing: ListingType.ALBUM_TRACKS,
-          loadPagedData: vi.fn().mockResolvedValue([
-            track({
-              item_id: "disc-1",
-              disc_number: 1,
-              track_number: 1,
-              disc_subtitle: subtitle,
-            }),
-            track({ item_id: "disc-2", disc_number: 2, track_number: 1 }),
-          ]),
-        },
-        {
-          VVirtualScroll: {
-            props: ["items"],
-            template:
-              '<div><slot v-for="(item, index) in items" :key="index" :item="item" :index="index" /></div>',
-          },
-        },
-      );
+      const listing = mountListingRaw({
+        itemtype: "albumtracks",
+        path: "albumtracks",
+        sortListing: ListingType.ALBUM_TRACKS,
+        loadPagedData: vi.fn().mockResolvedValue([
+          track({
+            item_id: "disc-1",
+            disc_number: 1,
+            track_number: 1,
+            disc_subtitle: subtitle,
+          }),
+          track({ item_id: "disc-2", disc_number: 2, track_number: 1 }),
+        ]),
+      });
       await flushPromises();
 
       expect(listing.findAll(".disc-header")).toHaveLength(2);
@@ -3304,11 +3298,6 @@ describe("ItemsListing playlist reorder", () => {
   type LoadPagedData = NonNullable<
     InstanceType<typeof ItemsListing>["$props"]["loadPagedData"]
   >;
-  const RowsScrollerStub = {
-    props: ["items"],
-    template:
-      '<div><slot v-for="(item, index) in items" :key="index" :item="item" :index="index" /></div>',
-  };
   const playlistRows = () =>
     ["A", "B", "C"].map((name, index) =>
       track({
@@ -3352,21 +3341,18 @@ describe("ItemsListing playlist reorder", () => {
     loadPagedData: LoadPagedData,
     props: Partial<InstanceType<typeof ItemsListing>["$props"]> = {},
   ) {
-    return mountListingRaw(
-      {
-        itemtype: "playlisttracks",
-        path: "playlist.1.library",
-        showGenreFilter: false,
-        forcedViewMode: "list",
-        trackTable: true,
-        reorderable: true,
-        sortListing: ListingType.PLAYLIST_TRACKS,
-        parentItem: playlist({ item_id: "1" }),
-        loadPagedData,
-        ...props,
-      },
-      { VVirtualScroll: RowsScrollerStub },
-    );
+    return mountListingRaw({
+      itemtype: "playlisttracks",
+      path: "playlist.1.library",
+      showGenreFilter: false,
+      forcedViewMode: "list",
+      trackTable: true,
+      reorderable: true,
+      sortListing: ListingType.PLAYLIST_TRACKS,
+      parentItem: playlist({ item_id: "1" }),
+      loadPagedData,
+      ...props,
+    });
   }
 
   function handle(listing: ReturnType<typeof mountListingRaw>, index: number) {
@@ -3422,40 +3408,27 @@ describe("ItemsListing playlist reorder", () => {
     expect(handle(listing, 0).getAttribute("aria-disabled")).toBeNull();
   });
 
-  it("scrolls a track moved out of the rendered rows into view and focuses it", async () => {
-    // the scroller renders the first two rows until the rest scroll into view
-    const rendered = ref(2);
-    const WindowedScrollerStub = {
-      props: ["items"],
-      setup: () => ({ rendered }),
-      template:
-        '<div><template v-for="(item, index) in items" :key="index"><slot v-if="index < rendered" :item="item" :index="index" /></template></div>',
-    };
+  it("scrolls a moved track into view and focuses it", async () => {
     const scrollIntoView = vi
       .spyOn(HTMLElement.prototype, "scrollIntoView")
-      .mockImplementation(() => {
-        rendered.value = 3;
-      });
+      .mockImplementation(() => {});
     let finishSave = () => {};
     mockMovePlaylistTrack.mockReturnValue(
       new Promise<void>((resolve) => (finishSave = resolve)),
     );
-    const listing = mountListingRaw(
-      {
-        itemtype: "playlisttracks",
-        path: "playlist.1.library",
-        showGenreFilter: false,
-        forcedViewMode: "list",
-        trackTable: true,
-        reorderable: true,
-        sortListing: ListingType.PLAYLIST_TRACKS,
-        parentItem: playlist({ item_id: "1" }),
-        loadPagedData: vi
-          .fn<LoadPagedData>()
-          .mockImplementation(async () => playlistRows()),
-      },
-      { VVirtualScroll: WindowedScrollerStub },
-    );
+    const listing = mountListingRaw({
+      itemtype: "playlisttracks",
+      path: "playlist.1.library",
+      showGenreFilter: false,
+      forcedViewMode: "list",
+      trackTable: true,
+      reorderable: true,
+      sortListing: ListingType.PLAYLIST_TRACKS,
+      parentItem: playlist({ item_id: "1" }),
+      loadPagedData: vi
+        .fn<LoadPagedData>()
+        .mockImplementation(async () => playlistRows()),
+    });
     await flushPromises();
     handle(listing, 1).focus();
 
@@ -3466,7 +3439,7 @@ describe("ItemsListing playlist reorder", () => {
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(handle(listing, 2)),
     );
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView.mock.contexts).toContain(handle(listing, 2));
     finishSave();
     await flushPromises();
     scrollIntoView.mockRestore();
@@ -3724,11 +3697,6 @@ describe("ItemsListing library toolbar", () => {
 
   it("keeps a cached visit's count while scrolling to its next page", async () => {
     signInWithSavedFilters({ favoriteFilter: true });
-    const scroller = {
-      name: "VInfiniteScroll",
-      props: { onLoad: { type: Function, default: undefined } },
-      template: "<div><slot /></div>",
-    };
     // a full page, so there is a next one to scroll to
     const props = {
       total: 12,
@@ -3736,24 +3704,12 @@ describe("ItemsListing library toolbar", () => {
       restoreState: true,
       loadPagedData: vi.fn().mockResolvedValue([artist()]),
     };
-    const listing = await mountLibraryPage(props, {
-      VInfiniteScroll: scroller,
-    });
+    const listing = await mountLibraryPage(props);
     listing.unmount();
 
     // the page starts over from the whole library's count
-    const restored = await mountLibraryPage(
-      { ...props, total: 128 },
-      { VInfiniteScroll: scroller },
-    );
-    const onLoad = restored
-      .findComponent({ name: "VInfiniteScroll" })
-      .props("onLoad") as (options: {
-      side: string;
-      done: () => void;
-    }) => Promise<void>;
-    await onLoad({ side: "end", done: () => {} });
-    await flushPromises();
+    const restored = await mountLibraryPage({ ...props, total: 128 });
+    await scrollToEnd();
 
     expect(props.loadPagedData).toHaveBeenLastCalledWith(
       expect.objectContaining({ offset: 1 }),
@@ -3764,35 +3720,18 @@ describe("ItemsListing library toolbar", () => {
 
   it("drops a cached visit's count when a filter changes while a page loads", async () => {
     signInWithSavedFilters({ favoriteFilter: true });
-    const scroller = {
-      name: "VInfiniteScroll",
-      props: { onLoad: { type: Function, default: undefined } },
-      template: "<div><slot /></div>",
-    };
     const loadPagedData = vi.fn().mockResolvedValue([artist()]);
     const props = { total: 12, limit: 1, restoreState: true, loadPagedData };
-    const listing = await mountLibraryPage(props, {
-      VInfiniteScroll: scroller,
-    });
+    const listing = await mountLibraryPage(props);
     listing.unmount();
-    const restored = await mountLibraryPage(
-      { ...props, total: 128 },
-      { VInfiniteScroll: scroller },
-    );
+    const restored = await mountLibraryPage({ ...props, total: 128 });
 
     // the next page is still on its way when Favorites is turned off
     let finishPage!: (items: unknown[]) => void;
     loadPagedData.mockImplementationOnce(
       () => new Promise((resolve) => (finishPage = resolve)),
     );
-    const onLoad = restored
-      .findComponent({ name: "VInfiniteScroll" })
-      .props("onLoad") as (options: {
-      side: string;
-      done: () => void;
-    }) => Promise<void>;
-    void onLoad({ side: "end", done: () => {} });
-    await flushPromises();
+    await scrollToEnd();
     (
       (
         restored
@@ -4298,6 +4237,57 @@ describe("ItemsListing library toolbar", () => {
     store.currentUser = user({ preferences: { show_letter_index: true } });
     await mountLibraryPage({ loadLetterIndex });
     expect(loadLetterIndex).toHaveBeenCalled();
+  });
+
+  it("keeps the element of a row when rows load above a letter jump", async () => {
+    store.currentUser = user({ preferences: { show_letter_index: true } });
+    const scroller = document.createElement("div");
+    scroller.className = "content-section";
+    document.body.append(scroller);
+    onTestFinished(() => scroller.remove());
+    const artists = [..."ABCDEFGH"].map((name) =>
+      artist({ item_id: name, name, uri: `library://artist/${name}` }),
+    );
+    let loadAbove = () => {};
+    const above = new Promise<void>((resolve) => (loadAbove = resolve));
+    let jumped = false;
+    const listing = await mountLibraryPage({
+      forcedViewMode: "list",
+      limit: 2,
+      loadLetterIndex: vi.fn().mockResolvedValue([
+        { letter: "A", offset: 0 },
+        { letter: "H", offset: 7 },
+      ]),
+      loadPagedData: vi.fn(
+        async ({ offset, limit }: { offset: number; limit: number }) => {
+          if (jumped && offset < 5) await above;
+          return artists.slice(offset, offset + limit);
+        },
+      ),
+    });
+    const rows = () =>
+      listing.findAllComponents({ name: "ListviewItem" }).map((row) => ({
+        name: (row.vm.$attrs.item as Artist).name,
+        element: row.element,
+      }));
+    const names = () =>
+      rows()
+        .map((row) => row.name)
+        .join("");
+    const row = () => rows().find((found) => found.name === "H")?.element;
+
+    jumped = true;
+    await listing.findComponent(AlphabetIndexBar).props("jump")("H");
+    await flushPromises();
+    expect(names()).toBe("FGH");
+    const before = row();
+
+    loadAbove();
+    await flushPromises();
+
+    expect(names()).toBe("ABCDEFGH");
+    expect(before).toBeDefined();
+    expect(row()).toBe(before);
   });
 
   it("shows what the page gives for an empty listing without filters", async () => {
