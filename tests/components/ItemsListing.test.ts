@@ -1,3 +1,4 @@
+import AlphabetIndexBar from "@/components/AlphabetIndexBar.vue";
 import ItemsListing from "@/components/ItemsListing.vue";
 import ListingSelectionBar from "@/components/ListingSelectionBar.vue";
 import LibrarySortControls from "@/components/LibrarySortControls.vue";
@@ -31,6 +32,7 @@ import {
   SortDirection,
   SortField,
   type Album,
+  type Artist,
   type EventMessage,
   type ProviderInstance,
   type ProviderManifest,
@@ -43,7 +45,15 @@ import {
 } from "@/plugins/eventbus";
 import { store as storeModule } from "@/plugins/store";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { genre } from "../fixtures/genre";
@@ -3429,7 +3439,7 @@ describe("ItemsListing playlist reorder", () => {
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(handle(listing, 2)),
     );
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView.mock.contexts).toContain(handle(listing, 2));
     finishSave();
     await flushPromises();
     scrollIntoView.mockRestore();
@@ -4227,6 +4237,57 @@ describe("ItemsListing library toolbar", () => {
     store.currentUser = user({ preferences: { show_letter_index: true } });
     await mountLibraryPage({ loadLetterIndex });
     expect(loadLetterIndex).toHaveBeenCalled();
+  });
+
+  it("keeps the element of a row when rows load above a letter jump", async () => {
+    store.currentUser = user({ preferences: { show_letter_index: true } });
+    const scroller = document.createElement("div");
+    scroller.className = "content-section";
+    document.body.append(scroller);
+    onTestFinished(() => scroller.remove());
+    const artists = [..."ABCDEFGH"].map((name) =>
+      artist({ item_id: name, name, uri: `library://artist/${name}` }),
+    );
+    let loadAbove = () => {};
+    const above = new Promise<void>((resolve) => (loadAbove = resolve));
+    let jumped = false;
+    const listing = await mountLibraryPage({
+      forcedViewMode: "list",
+      limit: 2,
+      loadLetterIndex: vi.fn().mockResolvedValue([
+        { letter: "A", offset: 0 },
+        { letter: "H", offset: 7 },
+      ]),
+      loadPagedData: vi.fn(
+        async ({ offset, limit }: { offset: number; limit: number }) => {
+          if (jumped && offset < 5) await above;
+          return artists.slice(offset, offset + limit);
+        },
+      ),
+    });
+    const rows = () =>
+      listing.findAllComponents({ name: "ListviewItem" }).map((row) => ({
+        name: (row.vm.$attrs.item as Artist).name,
+        element: row.element,
+      }));
+    const names = () =>
+      rows()
+        .map((row) => row.name)
+        .join("");
+    const row = () => rows().find((found) => found.name === "H")?.element;
+
+    jumped = true;
+    await listing.findComponent(AlphabetIndexBar).props("jump")("H");
+    await flushPromises();
+    expect(names()).toBe("FGH");
+    const before = row();
+
+    loadAbove();
+    await flushPromises();
+
+    expect(names()).toBe("ABCDEFGH");
+    expect(before).toBeDefined();
+    expect(row()).toBe(before);
   });
 
   it("shows what the page gives for an empty listing without filters", async () => {
