@@ -61,6 +61,7 @@ import { providerInstance } from "../../fixtures/providerInstance";
 import { providerMapping } from "../../fixtures/providerMapping";
 import { queueItem } from "../../fixtures/queueItem";
 import { track } from "../../fixtures/track";
+import { user } from "../../fixtures/user";
 
 describe("isAudioSource", () => {
   it("returns true for AUDIO_SOURCE media type", () => {
@@ -331,6 +332,7 @@ describe("getProviderRootDomain", () => {
 });
 
 describe("getPlaylistMigrationProviders", () => {
+  const me = user({ user_id: "me" });
   const provider = (
     overrides: Partial<ProviderInstance>,
   ): ProviderInstance => ({
@@ -345,6 +347,7 @@ describe("getPlaylistMigrationProviders", () => {
     available: true,
     is_streaming_provider: true,
     supported_artist_types: [],
+    owner: null,
     ...overrides,
   });
 
@@ -365,13 +368,13 @@ describe("getPlaylistMigrationProviders", () => {
 
   it("returns an empty list for a dynamic playlist", () => {
     expect(
-      getPlaylistMigrationProviders(playlist({ is_dynamic: true })),
+      getPlaylistMigrationProviders(playlist({ is_dynamic: true }), me),
     ).toEqual([]);
   });
 
   it("returns an empty list for a playlist that isn't in the library", () => {
     expect(
-      getPlaylistMigrationProviders(playlist({ provider: "spotify" })),
+      getPlaylistMigrationProviders(playlist({ provider: "spotify" }), me),
     ).toEqual([]);
   });
 
@@ -385,6 +388,7 @@ describe("getPlaylistMigrationProviders", () => {
             MediaType.RADIO,
           ],
         }),
+        me,
       ),
     ).toEqual([]);
   });
@@ -394,6 +398,7 @@ describe("getPlaylistMigrationProviders", () => {
       playlist({
         supported_mediatypes: [MediaType.TRACK, MediaType.RADIO],
       }),
+      me,
     );
     expect(result.map((p) => p.instance_id).sort()).toEqual([
       "builtin",
@@ -406,7 +411,7 @@ describe("getPlaylistMigrationProviders", () => {
       instance_id: "another--1",
       name: "Another Provider",
     });
-    const result = getPlaylistMigrationProviders(playlist());
+    const result = getPlaylistMigrationProviders(playlist(), me);
     expect(result.map((p) => p.name)).toEqual([
       "Another Provider",
       "Music Assistant",
@@ -439,8 +444,22 @@ describe("getPlaylistMigrationProviders", () => {
 
     // only the builtin provider from beforeEach remains eligible
     expect(
-      getPlaylistMigrationProviders(playlist()).map((p) => p.instance_id),
+      getPlaylistMigrationProviders(playlist(), me).map((p) => p.instance_id),
     ).toEqual(["builtin"]);
+  });
+
+  it("only offers sources the user may write to", () => {
+    api.providers["mine"] = provider({ instance_id: "mine", owner: "me" });
+    api.providers["theirs"] = provider({
+      instance_id: "theirs",
+      owner: "other",
+    });
+
+    expect(
+      getPlaylistMigrationProviders(playlist(), me)
+        .map((p) => p.instance_id)
+        .sort(),
+    ).toEqual(["builtin", "mine", "spotify--1"]);
   });
 
   it("doesn't exclude a provider merely because the playlist is already mapped there (allows same-provider copies)", () => {
@@ -453,7 +472,7 @@ describe("getPlaylistMigrationProviders", () => {
       ],
     });
     expect(
-      getPlaylistMigrationProviders(source)
+      getPlaylistMigrationProviders(source, me)
         .map((p) => p.instance_id)
         .sort(),
     ).toEqual(["builtin", "spotify--1"]);

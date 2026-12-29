@@ -45,6 +45,12 @@ import {
   type Genre,
   type MassEvent,
   type MediaItemType,
+  type PasskeyInfo,
+  type PasskeyRegistration,
+  type PasskeyRegistrationResponse,
+  type PasskeySignIn,
+  type PasskeySignInResponse,
+  type PasskeySignInResult,
   type Player,
   type PlayerOptionValueType,
   type PlayerQueue,
@@ -75,6 +81,7 @@ import {
   AuthExchangeResult,
   AuthorizationChallenge,
   AuthorizationStart,
+  DeviceSignInRequest,
   type AuthPolicy,
   AuthProvider,
   CatalogRecommendation,
@@ -4154,6 +4161,61 @@ export class MusicAssistantApi {
 
   public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
     return this.accountApi.unlinkIdentity(identityId, userId);
+  }
+
+  public getPasskeys(userId?: string): Promise<PasskeyInfo[]> {
+    return this.accountApi.getPasskeys(userId);
+  }
+
+  public startPasskeyRegistration(): Promise<PasskeyRegistration> {
+    return this.accountApi.startPasskeyRegistration();
+  }
+
+  public finishPasskeyRegistration(
+    challengeId: string,
+    credential: PasskeyRegistrationResponse,
+    name: string,
+  ): Promise<PasskeyInfo> {
+    return this.accountApi.finishPasskeyRegistration(
+      challengeId,
+      credential,
+      name,
+    );
+  }
+
+  public getPasskeyAddresses(): Promise<string[]> {
+    return this.accountApi.getPasskeyAddresses();
+  }
+
+  public startPasskeySignIn(): Promise<PasskeySignIn> {
+    return this.accountApi.startPasskeySignIn();
+  }
+
+  public finishPasskeySignIn(
+    challengeId: string,
+    credential: PasskeySignInResponse,
+  ): Promise<PasskeySignInResult> {
+    return this.accountApi.finishPasskeySignIn(challengeId, credential);
+  }
+
+  public renamePasskey(credentialId: string, name: string): Promise<void> {
+    return this.accountApi.renamePasskey(credentialId, name);
+  }
+
+  public deletePasskey(credentialId: string, userId?: string): Promise<void> {
+    return this.accountApi.deletePasskey(credentialId, userId);
+  }
+
+  public getDeviceSignIn(userCode: string): Promise<DeviceSignInRequest> {
+    return this.accountApi.getDeviceSignIn(userCode);
+  }
+
+  public approveDeviceSignIn(userCode: string): Promise<void> {
+    return this.accountApi.approveDeviceSignIn(userCode);
+  }
+
+  public denyDeviceSignIn(userCode: string): Promise<void> {
+    return this.accountApi.denyDeviceSignIn(userCode);
   }
 
   public async getAuthProviders(): Promise<AuthProvider[]> {

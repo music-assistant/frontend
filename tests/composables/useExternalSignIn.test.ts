@@ -148,6 +148,7 @@ describe("the sign-in methods", () => {
       ],
       password_enabled: false,
       auto_launch_provider_id: "oidc--1",
+      passkey_rp_id: null,
     });
     const { signIn } = setup();
 
@@ -803,5 +804,7 @@ describe("completing a sign-in", () => {
     expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
     expect(options.onRefused).not.toHaveBeenCalled();
     expect(options.isAuthenticating.value).toBe(false);
+    // the callback page already returned to it
+    expect(mocks.routerReplace).not.toHaveBeenCalled();
   });
 });

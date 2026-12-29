@@ -42,7 +42,7 @@ describe("SecuritySettings", () => {
     store.currentUser = user();
   });
 
-  it("shows the password, the linked sign-ins, the sessions and the long-lived tokens of the account", async () => {
+  it("shows the password, the passkeys, the linked sign-ins, signing in a device, the sessions and the long-lived tokens of the account", async () => {
     apiMock.getUserTokens.mockResolvedValue([
       token({ token_id: "session", is_long_lived: false }),
       token({ token_id: "api", is_long_lived: true }),
@@ -60,7 +60,9 @@ describe("SecuritySettings", () => {
     ).toEqual([
       "settings-page-header-stub",
       "password-settings-stub",
+      "passkey-settings-stub",
       "linked-sign-ins-stub",
+      "device-sign-in-stub",
       "session-tokens-list-stub",
       "long-lived-tokens-list-stub",
     ]);
@@ -73,7 +75,7 @@ describe("SecuritySettings", () => {
   });
 
   it.each([UserRole.GUEST, UserRole.SERVICE])(
-    "leaves the linked sign-ins out for the %s role, which can have none",
+    "leaves the passkeys, linked sign-ins and signing in a device out for the %s role",
     async (role) => {
       apiMock.getUserTokens.mockResolvedValue([]);
       store.currentUser = user({ role });
@@ -82,7 +84,13 @@ describe("SecuritySettings", () => {
       });
       await flushPromises();
 
+      expect(wrapper.findComponent({ name: "PasskeySettings" }).exists()).toBe(
+        false,
+      );
       expect(wrapper.findComponent({ name: "LinkedSignIns" }).exists()).toBe(
+        false,
+      );
+      expect(wrapper.findComponent({ name: "DeviceSignIn" }).exists()).toBe(
         false,
       );
     },

@@ -298,7 +298,6 @@ describe("ListviewItem for a track that is not in the library", () => {
   });
 
   it("is muted like a release and keeps its play button", () => {
-    // a track row shows its artists and album in vuetify's item group
     const wrapper = mount(ListviewItem, {
       props: { item: topTrack, isSelected: false, isAvailable: false },
       global: {
@@ -306,7 +305,6 @@ describe("ListviewItem for a track that is not in the library", () => {
           $t: (key: string) => key,
         },
         plugins: [TouchEvents],
-        stubs: { VItemGroup: true, VItem: true },
       },
     });
     const row = wrapper.get('[data-slot="item"]');

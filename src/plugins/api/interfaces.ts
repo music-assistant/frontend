@@ -2225,6 +2225,8 @@ export interface ProviderInstance {
   available: boolean;
   is_streaming_provider: boolean | null;
   supported_artist_types: ArtistType[];
+  // user id of the owner of a music source, null without one and for anything else
+  owner: string | null;
 }
 
 export interface DashboardDevice {
@@ -2311,24 +2313,6 @@ export enum MobileDeviceType {
   ALL,
   TABLET,
   PHONE,
-}
-
-export interface IconProps {
-  height?: string;
-  width?: string;
-  size?: number;
-  icon?: string;
-  color?: string;
-}
-
-export interface ButtonProps {
-  height?: string;
-  width?: string;
-  ripple?: boolean;
-  class?: string;
-  size?: number;
-  icon?: string;
-  iconOptions?: IconProps; //Experimental
 }
 
 // Authentication interfaces
@@ -2446,6 +2430,78 @@ export interface UserIdentity {
   last_login_at: string | null;
 }
 
+/** A passkey a user signs in with. */
+export interface PasskeyInfo {
+  credential_id: string;
+  user_id: string;
+  // the host name the passkey works on
+  rp_id: string;
+  name: string;
+  // false when the server is not reachable at rp_id (any more)
+  usable: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** What the browser needs to create a passkey. */
+export interface PasskeyRegistration {
+  // identifies this registration when the created passkey is sent back
+  challenge_id: string;
+  options: PublicKeyCredentialCreationOptionsJSON;
+}
+
+/** What a browser answers about a passkey, its binary values in base64url. */
+export interface PasskeyResponse {
+  id: string;
+  rawId: string;
+  type: string;
+  authenticatorAttachment?: string;
+  clientExtensionResults: AuthenticationExtensionsClientOutputs;
+}
+
+/** The passkey a browser created. */
+export interface PasskeyRegistrationResponse extends PasskeyResponse {
+  response: {
+    clientDataJSON: string;
+    attestationObject: string;
+    // how the browser reaches the passkey; left out when it doesn't tell
+    transports?: string[];
+  };
+}
+
+/** What the browser needs to sign in with a passkey. */
+export interface PasskeySignIn {
+  // identifies this sign-in when the answer is sent back
+  challenge_id: string;
+  options: PublicKeyCredentialRequestOptionsJSON;
+}
+
+/** The answer of the passkey that the user picked to sign in with. */
+export interface PasskeySignInResponse extends PasskeyResponse {
+  response: {
+    clientDataJSON: string;
+    authenticatorData: string;
+    signature: string;
+    userHandle?: string;
+  };
+}
+
+export interface PasskeySignInResult {
+  success: boolean;
+  access_token?: string;
+  error?: string;
+  translation_key?: string;
+}
+
+/** The sign-in of a device, such as a TV, that a user is asked to approve. */
+export interface DeviceSignInRequest {
+  user_code: string;
+  // the name the device gave itself
+  device_name: string;
+  // seconds
+  expires_in: number;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;
@@ -2487,6 +2543,9 @@ export interface SignInOptions {
   password_enabled: boolean;
   // null while the chosen method can not be used
   auto_launch_provider_id: string | null;
+  // the host name a client can create and use a passkey on over this connection,
+  // null when the connection has none
+  passkey_rp_id: string | null;
 }
 
 /** The PKCE challenge of a sign-in that the app completes itself. */

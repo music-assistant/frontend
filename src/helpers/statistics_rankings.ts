@@ -16,8 +16,6 @@ export interface ShareSegment {
 /** How many genres the top genre card names before summing the rest. */
 export const NAMED_GENRE_SEGMENTS = 4;
 
-const OTHER_SEGMENT_KEY = "__other__";
-
 /** `value` as a whole percentage of `total`, between 0 and 100. */
 export function sharePercent(value: number, total: number): number {
   if (!(total > 0) || !(value > 0)) return 0;
@@ -53,11 +51,6 @@ export function shareSegments(
     });
   }
   return segments;
-}
-
-/** A key for a segment, unique among the segments of one bar. */
-export function segmentKey(segment: ShareSegment): string {
-  return segment.isOther ? OTHER_SEGMENT_KEY : segment.name;
 }
 
 /** The name to show for a segment, with `otherName` for the "other" one. */

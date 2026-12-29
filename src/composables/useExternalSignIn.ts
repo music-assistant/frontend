@@ -10,11 +10,13 @@ import {
   saveRemoteSignIn,
   takeExternalLogin,
 } from "@/helpers/external_login";
+import { canSignInWithPasskey } from "@/helpers/passkeys";
 import { createCodeChallenge, createCodeVerifier } from "@/helpers/pkce";
 import {
   getRefusedSignInText,
   getSignInErrorText,
 } from "@/helpers/sign_in_errors";
+import { PASSKEY_LOGIN_METHOD } from "@/helpers/sign_in_methods";
 import { isWebUrl } from "@/helpers/utils";
 import { api } from "@/plugins/api";
 import type {
@@ -141,6 +143,11 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
   const passwordEnabled = ref(true);
   // the method the login page opens by itself, null for none
   const autoLaunchProviderId = ref<string | null>(null);
+  const passkeyRpId = ref<string | null>(null);
+  // whether this page can ask for a passkey itself, without the browser leaving
+  const passkeyWorksHere = computed(() =>
+    canSignInWithPasskey(passkeyRpId.value),
+  );
   // Without a return to the remote app it returns to the server itself, which a
   // remote connection can only reach through the server's External URL.
   const hasHomeAssistantAuth = computed(
@@ -153,12 +160,21 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
   // The methods to offer a button for, in the server's order. Over Remote Access
   // the identity provider has to be able to return to the remote app.
   const signInMethods = computed(() =>
-    authProviders.value.filter((provider) =>
-      provider.provider_id === HOME_ASSISTANT_PROVIDER_ID
-        ? hasHomeAssistantAuth.value
-        : provider.requires_redirect &&
-          (!isRemoteConnection.value || canReturnToRemoteApp(provider)),
-    ),
+    authProviders.value.filter((provider) => {
+      if (provider.provider_id === HOME_ASSISTANT_PROVIDER_ID) {
+        return hasHomeAssistantAuth.value;
+      }
+      if (
+        provider.provider_id === PASSKEY_LOGIN_METHOD &&
+        passkeyWorksHere.value
+      ) {
+        return true;
+      }
+      return (
+        provider.requires_redirect &&
+        (!isRemoteConnection.value || canReturnToRemoteApp(provider))
+      );
+    }),
   );
   // the provider_id of the method being signed in with, from its start on
   const startedProviderId = ref<string | null>(null);
@@ -178,11 +194,13 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
       );
       passwordEnabled.value = options.password_enabled;
       autoLaunchProviderId.value = options.auto_launch_provider_id;
+      passkeyRpId.value = options.passkey_rp_id;
     } catch {
       // without an answer the password form is what is left to sign in with
       authProviders.value = [];
       passwordEnabled.value = true;
       autoLaunchProviderId.value = null;
+      passkeyRpId.value = null;
     }
   };
 
@@ -273,6 +291,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
 
     const { remoteId, returnPath, verifier } = result.pending;
     if (!(await options.connect(remoteId))) {
+      restorePage();
       isAuthenticating.value = false;
       return;
     }
@@ -322,6 +341,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
     signInMethods,
     passwordEnabled,
     autoLaunchProviderId,
+    passkeyWorksHere,
     startedProviderId,
     isOpenInBrowser,
     fetchAuthProviders,

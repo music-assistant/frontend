@@ -1,9 +1,6 @@
 import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import { ConfigEntryType, type ConfigEntry } from "@/plugins/api/interfaces";
 import {
   NON_INTERACTIVE_ENTRY_TYPES,
@@ -23,8 +20,7 @@ vi.mock("@/plugins/i18n", () => ({
 }));
 
 // A `disabled` binding only proves anything once it reaches a rendered control, so this
-// suite mounts the real Vuetify and reka-ui controls instead of stubbing them.
-const vuetify = createVuetify({ components, directives });
+// suite mounts the real reka-ui controls instead of stubbing them.
 
 const IMAGE_DATA_URI =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
@@ -197,7 +193,6 @@ describe("ConfigEntryField", () => {
             showPasswordValues: false,
             clearable: false,
           },
-          global: { plugins: [vuetify] },
         }),
       ),
     ).toBe(false);
@@ -716,7 +711,6 @@ describe("ConfigEntryField that must be filled in", () => {
           confEntry: { ...confEntry, required: true },
           showPasswordValues: false,
         },
-        global: { plugins: [vuetify] },
       });
       const { element } = wrapper.get<HTMLElement>(control);
       element.focus();
@@ -766,7 +760,6 @@ describe("ConfigEntryField guidance", () => {
         error: options.error,
         providerDomain: options.domain,
       },
-      global: { plugins: [vuetify] },
     });
 
   // the selector finds what a screen reader announces the help with
@@ -968,7 +961,6 @@ describe("ConfigEntryField advanced action", () => {
         showPasswordValues: false,
         disabled: false,
       },
-      global: { plugins: [vuetify] },
     });
 
   it("shows the tag of an advanced action right after its button", () => {
@@ -995,7 +987,6 @@ describe("ConfigEntryField fixed reason", () => {
         showPasswordValues: false,
         disabled: false,
       },
-      global: { plugins: [vuetify] },
     });
 
   it("tells below a dropdown with no other choice why it is fixed", () => {
@@ -1144,7 +1135,6 @@ function mountField(
 ) {
   return mount(ConfigEntryField, {
     props: { confEntry, showPasswordValues: false, disabled, providerDomain },
-    global: { plugins: [vuetify] },
   });
 }
 

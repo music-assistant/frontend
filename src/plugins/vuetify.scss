@@ -1,0 +1,5 @@
+// the base styles are our own, see src/styles/global.css
+@use "vuetify/settings" with (
+  $reset: false
+);
+@use "vuetify/styles";

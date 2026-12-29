@@ -1,3 +1,4 @@
+import { PASSKEY_LOGIN_METHOD } from "@/helpers/sign_in_methods";
 import { api, ApiCommandError } from "@/plugins/api";
 import {
   type AuthPolicy,
@@ -7,6 +8,11 @@ import {
 import { $t } from "@/plugins/i18n";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { toast } from "vue-sonner";
+
+/** The settings of the policy that can be changed. */
+export type AuthPolicyChanges = Partial<
+  Pick<AuthPolicy, "password_login_enabled" | "auto_launch_provider_id">
+>;
 
 const INSUFFICIENT_PERMISSIONS_ERROR_CODE = 22;
 
@@ -23,7 +29,10 @@ export function useSignInPolicy() {
   // the methods the login page can open by itself
   const browserMethods = computed(() =>
     methods.value.filter(
-      (method) => method.requires_redirect && method.available,
+      (method) =>
+        method.requires_redirect &&
+        method.available &&
+        method.provider_id !== PASSKEY_LOGIN_METHOD,
     ),
   );
   let latestLoad = 0;
@@ -33,11 +42,7 @@ export function useSignInPolicy() {
    *
    * :param changes: The settings to change, the others stay as they are.
    */
-  const savePolicy = async (
-    changes: Partial<
-      Pick<AuthPolicy, "password_login_enabled" | "auto_launch_provider_id">
-    >,
-  ) => {
+  const savePolicy = async (changes: AuthPolicyChanges) => {
     if (!policy.value || saving.value) return;
     const { password_login_enabled, auto_launch_provider_id } = {
       ...policy.value,

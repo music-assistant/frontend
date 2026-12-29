@@ -23,7 +23,7 @@
     <CardContent v-if="info.enabled" class="flex flex-wrap gap-3">
       <Badge
         v-if="info.connected"
-        class="max-w-full border-transparent bg-green-700 px-3 py-1 text-left text-sm whitespace-normal text-white [overflow-wrap:anywhere]"
+        class="max-w-full bg-green-700 px-3 py-1 text-left text-sm whitespace-normal text-white [overflow-wrap:anywhere]"
       >
         {{ $t("settings.remote_access_connected") }}
       </Badge>

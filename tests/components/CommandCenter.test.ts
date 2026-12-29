@@ -2258,6 +2258,7 @@ describe("CommandCenter AI search", () => {
   );
 
   it("searches for the first suggestion and offers the others", async () => {
+    state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
     state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
     const wrapper = await openWithAi();
 
@@ -2266,8 +2267,9 @@ describe("CommandCenter AI search", () => {
     expect(state.aiSuggestionsSpy).toHaveBeenCalledExactlyOnceWith(TYPED, [
       MediaType.TRACK,
     ]);
-    expect(inputText(wrapper)).toBe(HEART.search_query);
+    expect(inputText(wrapper)).toBe(TYPED);
     expect(state.searchSpy).toHaveBeenLastCalledWith(HEART.search_query);
+    expect(trackRowCount(wrapper)).toBe(1);
     expect(aiLine(wrapper).text()).toContain(
       "ai_search_searched_for(My Heart Will Go On, Céline Dion)",
     );
@@ -2284,8 +2286,7 @@ describe("CommandCenter AI search", () => {
   });
 
   it.each<[string, (wrapper: ReturnType<typeof mountPalette>) => unknown]>([
-    ["another search", (wrapper) => submitSearch(wrapper)],
-    ["another filter", (wrapper) => chooseFilter(wrapper, "albums")],
+    ["another filter", (wrapper) => chooseFilter(wrapper, "searchtype_all")],
     [
       "a reopen",
       async () => {
@@ -2295,26 +2296,20 @@ describe("CommandCenter AI search", () => {
         await flushPromises();
       },
     ],
-  ])(
-    "leads back to the typed text when the AI line is gone after %s",
-    async (_, removeLine) => {
-      state.aiSuggestionsSpy.mockResolvedValue([HEART]);
-      const wrapper = await openWithAi();
-      await searchWithAi(wrapper);
+  ])("keeps the results of the AI after %s", async (_, change) => {
+    state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
+    state.aiSuggestionsSpy.mockResolvedValue([HEART]);
+    const wrapper = await openWithAi();
+    await searchWithAi(wrapper);
 
-      await removeLine(wrapper);
-      expect(aiLine(wrapper).exists()).toBe(false);
-      expect(inputText(wrapper)).toBe(HEART.search_query);
-      await askAi(wrapper);
+    await change(wrapper);
 
-      expect(state.aiSuggestionsSpy).toHaveBeenCalledTimes(2);
-      expect(state.aiSuggestionsSpy.mock.lastCall?.[0]).toBe(TYPED);
-      await lineButton(wrapper, `ai_search_instead(${TYPED})`).trigger("click");
-      expect(inputText(wrapper)).toBe(TYPED);
+    expect(aiLine(wrapper).text()).toContain("ai_search_searched_for");
+    await itemByText(wrapper, "Track 1").trigger("click");
+    expect(state.prefs["search.recent"]).toEqual([HEART.search_query]);
 
-      wrapper.unmount();
-    },
-  );
+    wrapper.unmount();
+  });
 
   it("sends the media type of the chosen chip and leaves the chip as it is", async () => {
     state.aiSuggestionsSpy.mockResolvedValue([HEART]);
@@ -2343,7 +2338,7 @@ describe("CommandCenter AI search", () => {
     await lineButton(wrapper, "Titanic").trigger("click");
     await flushPromises();
 
-    expect(inputText(wrapper)).toBe(SOUNDTRACK.search_query);
+    expect(inputText(wrapper)).toBe(TYPED);
     expect(state.searchSpy).toHaveBeenLastCalledWith(SOUNDTRACK.search_query);
     expect(aiLine(wrapper).text()).toContain("ai_search_searched_for(Titanic)");
     expect(
@@ -2354,17 +2349,25 @@ describe("CommandCenter AI search", () => {
     wrapper.unmount();
   });
 
-  it("searches for the typed text instead", async () => {
+  it.each<[string, (wrapper: ReturnType<typeof mountPalette>) => unknown]>([
+    [
+      "its button",
+      (wrapper) =>
+        lineButton(wrapper, `ai_search_instead(${TYPED})`).trigger("click"),
+    ],
+    ["the search button", submitSearch],
+  ])("goes back to the typed text with %s", async (_, goBack) => {
     state.aiSuggestionsSpy.mockResolvedValue([HEART]);
     const wrapper = await openWithAi();
     await searchWithAi(wrapper);
 
-    await lineButton(wrapper, `ai_search_instead(${TYPED})`).trigger("click");
+    await goBack(wrapper);
     await flushPromises();
 
     expect(inputText(wrapper)).toBe(TYPED);
     expect(state.searchSpy).toHaveBeenLastCalledWith(TYPED);
     expect(aiLine(wrapper).exists()).toBe(false);
+    expect(aiHint(wrapper).exists()).toBe(true);
 
     wrapper.unmount();
   });
@@ -2395,7 +2398,6 @@ describe("CommandCenter AI search", () => {
     await askAi(wrapper);
 
     expect(state.aiSuggestionsSpy).toHaveBeenCalledTimes(2);
-    expect(inputText(wrapper)).toBe(HEART.search_query);
     expect(aiLine(wrapper).text()).toContain("ai_search_searched_for");
     expect(aiHint(wrapper).exists()).toBe(false);
 
@@ -2458,8 +2460,10 @@ describe("CommandCenter AI search", () => {
     }
 
     /** The palette with the real listbox and the AI line in it. */
-    async function openWithAiLine() {
-      state.aiSuggestionsSpy.mockResolvedValue([HEART, SOUNDTRACK]);
+    async function openWithAiLine(
+      answer = Promise.resolve([HEART, SOUNDTRACK]),
+    ) {
+      state.aiSuggestionsSpy.mockReturnValue(answer);
       const wrapper = await openWithAi(mountWithRealList);
       // vue ignores an event in the same instant its handler was attached
       vi.advanceTimersByTime(1);
@@ -2493,6 +2497,24 @@ describe("CommandCenter AI search", () => {
 
       expect(document.activeElement).toBe(searchBox(wrapper).element);
       expect(aiLine(wrapper).exists()).toBe(true);
+
+      wrapper.unmount();
+    });
+
+    it("opens no older result with enter while the AI is asked", async () => {
+      state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Track 1")];
+      const answer = Promise.withResolvers<AISearchSuggestion[]>();
+      const wrapper = await openWithAiLine(answer.promise);
+      expect(wrapper.find("[data-highlighted]").exists()).toBe(true);
+
+      await searchBox(wrapper).trigger("keydown", { key: "Enter" });
+      expect(state.routerPush).not.toHaveBeenCalled();
+      expect(aiLine(wrapper).text()).toBe("ai_search_asking");
+
+      answer.resolve([HEART]);
+      await flushPromises();
+      await searchBox(wrapper).trigger("keydown", { key: "Enter" });
+      expect(state.routerPush).toHaveBeenCalledOnce();
 
       wrapper.unmount();
     });
@@ -2539,28 +2561,45 @@ describe("CommandCenter AI search", () => {
     );
   });
 
-  it("spins while the AI is asked and drops an answer for an older text", async () => {
-    let answer!: (suggestions: AISearchSuggestion[]) => void;
-    state.aiSuggestionsSpy.mockReturnValue(
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
+  it("says that the AI is asked, also when the same text is searched again", async () => {
+    const answer = Promise.withResolvers<AISearchSuggestion[]>();
+    state.aiSuggestionsSpy.mockReturnValue(answer.promise);
+    const wrapper = await openWithAi();
+    await typeQuery(wrapper, TYPED);
+    expect(wrapper.text()).toContain("no_content");
+
+    await askAi(wrapper);
+    await submitSearch(wrapper);
+
+    expect(aiLine(wrapper).text()).toBe("ai_search_asking");
+    expect(aiHint(wrapper).exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("no_content");
+    expect(wrapper.get('[data-testid="command-list"]').classes()).toContain(
+      "[&_[data-slot=command-group]]:opacity-40",
     );
+    expect(state.searchSpy).toHaveBeenCalledExactlyOnceWith(TYPED);
+
+    answer.resolve([HEART]);
+    await flushPromises();
+    expect(state.searchSpy).toHaveBeenLastCalledWith(HEART.search_query);
+
+    wrapper.unmount();
+  });
+
+  it("drops an answer for an older text", async () => {
+    const answer = Promise.withResolvers<AISearchSuggestion[]>();
+    state.aiSuggestionsSpy.mockReturnValue(answer.promise);
     const wrapper = await openWithAi();
     await searchWithAi(wrapper);
-    const button = () => aiHint(wrapper).get("button");
-    expect(button().attributes("disabled")).toBeDefined();
-    expect(button().attributes("aria-busy")).toBe("true");
 
     // an ordinary search does not wait for the AI
     state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Waterloo")];
     await typeQuery(wrapper, "abba");
     expect(state.searchSpy).toHaveBeenLastCalledWith("abba");
     expect(wrapper.text()).toContain("Waterloo");
-    expect(button().attributes("aria-busy")).toBeUndefined();
-    expect(button().attributes("disabled")).toBeUndefined();
+    expect(aiHint(wrapper).exists()).toBe(true);
 
-    answer([HEART]);
+    answer.resolve([HEART]);
     await flushPromises();
 
     expect(inputText(wrapper)).toBe("abba");

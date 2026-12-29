@@ -41,6 +41,8 @@ const {
   mockRememberKnownServer,
   mockTrackLiveSources,
   mockOnboardingOpen,
+  mockOfferPasskey,
+  mockOpenDeviceSignIn,
   mockOfferSeasonalWrap,
   onboardingActive,
   onboardingPaused,
@@ -133,6 +135,8 @@ const {
     mockRememberKnownServer: vi.fn(),
     mockTrackLiveSources: vi.fn(),
     mockOnboardingOpen: vi.fn(),
+    mockOfferPasskey: vi.fn(),
+    mockOpenDeviceSignIn: vi.fn(),
     mockOfferSeasonalWrap: vi.fn(),
     // whether the wizard or the welcome is on screen
     onboardingActive: { value: false },
@@ -226,6 +230,14 @@ vi.mock("@/composables/useLiveSources", () => ({
 
 vi.mock("@/composables/useShortcuts", () => ({
   initGlobalShortcutsSync: vi.fn(),
+}));
+
+vi.mock("@/composables/useDeviceSignIn", () => ({
+  openDeviceSignIn: mockOpenDeviceSignIn,
+}));
+
+vi.mock("@/composables/usePasskeyOffer", () => ({
+  offerPasskey: mockOfferPasskey,
 }));
 
 vi.mock("@/composables/useSeasonalWrap", () => ({
@@ -1197,6 +1209,175 @@ describe("App initialization", () => {
       expect(apiMock.state.value).toBe("initialized");
     },
   );
+
+  describe("the offer to add a passkey", () => {
+    const withPassword = { username: "signed-in", password: "secret" };
+
+    async function signIn(credentials: object) {
+      apiMock.state.value = "auth_required";
+      apiMock.loginWithCredentials.mockResolvedValue({
+        token: "password-token",
+        user: signedInUser,
+      });
+      wrapper = mountAppWithoutSettling();
+      wrapper
+        .findComponent({ name: "Login" })
+        .vm.$emit("authenticated", credentials);
+      await flushPromises();
+      expect(apiMock.state.value).toBe("initialized");
+    }
+
+    it("follows a sign-in with a password, once", async () => {
+      await signIn(withPassword);
+      expect(mockOfferPasskey).toHaveBeenCalledOnce();
+
+      // the session is restored with its token after a dropped connection
+      authManagerMock.getTokenFor.mockReturnValue("password-token");
+      apiMock.authenticateWithToken.mockResolvedValue({ user: signedInUser });
+      apiMock.state.value = "reconnecting";
+      await flushPromises();
+      apiMock.state.value = "connected";
+      await flushPromises();
+
+      expect(apiMock.state.value).toBe("initialized");
+      expect(apiMock.authenticateWithToken).toHaveBeenCalledOnce();
+      expect(mockOfferPasskey).toHaveBeenCalledOnce();
+    });
+
+    it("does not follow a sign-in with a token", async () => {
+      await signIn({ token: "regular-token", user: signedInUser });
+
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+
+    it("does not follow a session that is still signed in", async () => {
+      wrapper = mountAppWithoutSettling();
+      await flushPromises();
+
+      expect(apiMock.state.value).toBe("initialized");
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+
+    it("leaves the screen to the setup of a new server", async () => {
+      apiMock.serverInfo.value.onboard_done = false;
+      authManagerMock.hasScope.mockReturnValue(true);
+
+      await signIn(withPassword);
+
+      expect(mockOnboardingOpen).toHaveBeenCalled();
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a link to sign in a device", () => {
+    let originalUrl: string;
+
+    beforeEach(() => {
+      originalUrl = window.location.href;
+      window.history.replaceState(
+        {},
+        "",
+        "/?theme=dark&user_code=RB4CSU66#/albums",
+      );
+    });
+
+    afterEach(() => {
+      window.history.replaceState({}, "", originalUrl);
+    });
+
+    const address = () =>
+      window.location.pathname + window.location.search + window.location.hash;
+
+    function expectOpened() {
+      expect(mockOpenDeviceSignIn).toHaveBeenCalledExactlyOnceWith("RB4CSU66");
+      expect(address()).toBe("/?theme=dark#/albums");
+    }
+
+    function expectLeftAlone() {
+      expect(mockOpenDeviceSignIn).not.toHaveBeenCalled();
+      expect(address()).toBe("/?theme=dark&user_code=RB4CSU66#/albums");
+    }
+
+    it("opens the dialog for a user who is signed in, once", async () => {
+      wrapper = await mountApp();
+      expectOpened();
+
+      authManagerMock.getTokenFor.mockReturnValue("token");
+      apiMock.authenticateWithToken.mockResolvedValue({ user: signedInUser });
+      apiMock.state.value = "reconnecting";
+      await flushPromises();
+      apiMock.state.value = "connected";
+      await flushPromises();
+
+      expect(apiMock.state.value).toBe("initialized");
+      expect(apiMock.authenticateWithToken).toHaveBeenCalledOnce();
+      expect(mockOpenDeviceSignIn).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ["a password", { username: "signed-in", password: "secret" }],
+      ["a token", { token: "regular-token", user: signedInUser }],
+    ])(
+      "waits for a sign-in with %s and goes before the offers",
+      async (_how, credentials) => {
+        apiMock.state.value = "auth_required";
+        apiMock.loginWithCredentials.mockResolvedValue({
+          token: "password-token",
+          user: signedInUser,
+        });
+        wrapper = mountAppWithoutSettling();
+        await flushPromises();
+        expectLeftAlone();
+
+        wrapper
+          .findComponent({ name: "Login" })
+          .vm.$emit("authenticated", credentials);
+        await flushPromises();
+
+        expectOpened();
+        expect(mockOfferPasskey).not.toHaveBeenCalled();
+        expect(mockOfferSeasonalWrap).not.toHaveBeenCalled();
+      },
+    );
+
+    it("goes before the welcome of a new member", async () => {
+      apiMock.getCurrentUserInfo.mockResolvedValue(
+        user({ role: UserRole.USER, created_at: new Date().toISOString() }),
+      );
+      authManagerMock.hasScope.mockImplementation(
+        scopeChecker(BUILTIN_ROLE_SCOPES.user),
+      );
+
+      wrapper = await mountApp();
+
+      expectOpened();
+      expect(mockOnboardingOpen).not.toHaveBeenCalled();
+    });
+
+    it("waits while the setup wizard is on screen", async () => {
+      onboardingActive.value = true;
+
+      wrapper = await mountApp();
+
+      expectLeftAlone();
+    });
+
+    it.each([
+      ["party_guest", UserRole.GUEST],
+      ["dashboard_viewer", UserRole.GUEST],
+      ["a service account", UserRole.SERVICE],
+    ])("opens nothing for %s", async (username, role) => {
+      if (username === "party_guest") guestType.value = "party";
+      authManagerMock.isDashboardViewer.mockReturnValue(
+        username === "dashboard_viewer",
+      );
+      apiMock.getCurrentUserInfo.mockResolvedValue(user({ username, role }));
+
+      wrapper = await mountApp();
+
+      expectLeftAlone();
+    });
+  });
 
   describe("the servers known on this device", () => {
     const signedIn = user({ role: UserRole.USER, username: "regular-user" });

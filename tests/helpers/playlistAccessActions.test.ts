@@ -21,8 +21,10 @@ import {
 } from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { playlist } from "../fixtures/playlist";
+import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
+import { track } from "../fixtures/track";
 import { user } from "../fixtures/user";
 
 const { apiMock, authMock, storeMock, mockEventbusEmit } = vi.hoisted(() => ({
@@ -32,6 +34,7 @@ const { apiMock, authMock, storeMock, mockEventbusEmit } = vi.hoisted(() => ({
     getLibraryItem: vi.fn(),
     providerManifests: {},
     players: {},
+    state: { value: "initialized" },
   },
   authMock: {
     hasScope: vi.fn<(scope: Scope) => boolean>(),
@@ -43,7 +46,11 @@ const { apiMock, authMock, storeMock, mockEventbusEmit } = vi.hoisted(() => ({
   mockEventbusEmit: vi.fn(),
 }));
 
-vi.mock("@/plugins/api", () => ({ default: apiMock, api: apiMock }));
+vi.mock("@/plugins/api", () => ({
+  default: apiMock,
+  api: apiMock,
+  ConnectionState: { INITIALIZED: "initialized" },
+}));
 vi.mock("@/plugins/auth", () => ({ authManager: authMock }));
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
 vi.mock("@/plugins/eventbus", () => ({
@@ -232,6 +239,79 @@ describe("edit and remove for a personal playlist", () => {
     const labels_ = labels(await getContextMenuItems([browsed]));
 
     expect(labels_).not.toContain("remove_library");
+  });
+});
+
+describe("actions on a music source owned by somebody else", () => {
+  const labels = (items: ContextMenuItem[]) => items.map((x) => x.label);
+  const playlistOn = (instance: string) =>
+    playlist({
+      is_editable: true,
+      provider_mappings: [
+        providerMapping({
+          provider_domain: "tidal",
+          provider_instance: instance,
+          in_library: true,
+        }),
+      ],
+    });
+  const tidal = (instance_id: string, owner: string) =>
+    providerInstance({
+      domain: "tidal",
+      instance_id,
+      supported_features: [
+        ProviderFeature.PLAYLIST_TRACKS_EDIT,
+        ProviderFeature.PLAYLIST_TRACKS_MOVE,
+      ],
+      owner,
+    });
+
+  beforeEach(() => {
+    // no role makes up for not owning the source
+    authMock.hasScope.mockImplementation(
+      scopeChecker(BUILTIN_ROLE_SCOPES.admin),
+    );
+    apiMock.providers.mine = tidal("mine", "me");
+    apiMock.providers.theirs = tidal("theirs", "other");
+  });
+
+  it("leaves out changing the playlist's items", async () => {
+    const actions = [
+      "remove_playlist",
+      "playlist_move_to_top",
+      "playlist_move_to_bottom",
+    ];
+    const offered = async (instance: string) =>
+      labels(
+        await getContextMenuItems(
+          [track({ position: 2 }), track({ position: 3 })],
+          playlistOn(instance),
+        ),
+      ).filter((label) => actions.includes(label));
+
+    expect(await offered("mine")).toEqual(actions);
+    expect(await offered("theirs")).toEqual([]);
+  });
+
+  it("leaves out removal from the library", async () => {
+    apiMock.getLibraryItem.mockResolvedValue(playlistOn("theirs"));
+
+    expect(
+      labels(await getContextMenuItems([playlistOn("theirs")])),
+    ).not.toContain("remove_library");
+  });
+
+  it("leaves out removal for a selection that includes such an item", async () => {
+    expect(
+      labels(
+        await getContextMenuItems([playlistOn("mine"), playlistOn("mine")]),
+      ),
+    ).toContain("remove_library");
+    expect(
+      labels(
+        await getContextMenuItems([playlistOn("mine"), playlistOn("theirs")]),
+      ),
+    ).not.toContain("remove_library");
   });
 });
 

@@ -36,7 +36,7 @@
       </button>
     </CollapsibleTrigger>
     <CollapsibleContent data-testid="community-release-notes">
-      <div class="mt-1.5 flex flex-col gap-2 border-l-2 pl-3">
+      <div class="mt-1.5 flex flex-col gap-2 border-l-2 border-current pl-3">
         <ReuseNotes />
       </div>
     </CollapsibleContent>

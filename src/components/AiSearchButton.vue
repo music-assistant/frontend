@@ -2,11 +2,10 @@
   <Button
     variant="ghost"
     size="sm"
-    :loading="loading"
     :title="$t('ai_search_button_tooltip', [engineName])"
     @mousedown.prevent
   >
-    <Sparkles v-if="!loading" aria-hidden="true" />
+    <Sparkles aria-hidden="true" />
     {{ $t("ai_search_button") }}
   </Button>
 </template>
@@ -19,6 +18,5 @@ import { Sparkles } from "@lucide/vue";
 defineProps<{
   // the AI service the typed text is sent to
   engineName?: string;
-  loading: boolean;
 }>();
 </script>

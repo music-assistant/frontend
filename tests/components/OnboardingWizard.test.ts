@@ -144,7 +144,6 @@ vi.mock("@/components/users/CreateUserDialog.vue", () => ({
   },
 }));
 
-// the icon reaches for a Vuetify theme this bare mount does not set up
 vi.mock("@/components/ProviderIcon.vue", () => ({
   default: {
     name: "ProviderIcon",

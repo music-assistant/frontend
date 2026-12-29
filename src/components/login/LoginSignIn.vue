@@ -17,7 +17,7 @@
       :placeholder="$t('login.username_placeholder', 'Enter your username')"
       :disabled="authenticating"
       autofocus
-      autocomplete="username"
+      autocomplete="username webauthn"
       autocapitalize="none"
       autocorrect="off"
       spellcheck="false"
@@ -90,7 +90,7 @@
     {{ $t("login.complete_in_browser", "Complete sign-in in your browser") }}
   </p>
 
-  <!-- External sign-in methods -->
+  <!-- The other sign-in methods -->
   <div v-if="signInMethods.length" class="flex flex-col gap-4">
     <SignInMethodButton
       v-for="method in signInMethods"
