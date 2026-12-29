@@ -106,6 +106,14 @@ export function useConnectFlow(emit: LoginEmit) {
     loginError,
     onAuthenticated: (credentials) => emit("authenticated", credentials),
   });
+  // whether one of the buttons asks for a passkey here
+  const canAskForPasskey = computed(
+    () =>
+      passkeyWorksHere.value &&
+      signInMethods.value.some(
+        (method) => method.provider_id === PASSKEY_LOGIN_METHOD,
+      ),
+  );
   const {
     showPasswordForm,
     showLogin,
@@ -116,6 +124,7 @@ export function useConnectFlow(emit: LoginEmit) {
     state,
     externalSignIn,
     isAuthenticating,
+    canAskForPasskey,
     signInWith: (providerId) => signInWith(providerId),
   });
 
@@ -125,10 +134,7 @@ export function useConnectFlow(emit: LoginEmit) {
       () =>
         step.value === "login" &&
         showPasswordForm.value &&
-        passkeyWorksHere.value &&
-        signInMethods.value.some(
-          (method) => method.provider_id === PASSKEY_LOGIN_METHOD,
-        ) &&
+        canAskForPasskey.value &&
         !isAuthenticating.value,
     ),
     onPicked: (passkey) => signInWith(PASSKEY_LOGIN_METHOD, passkey),

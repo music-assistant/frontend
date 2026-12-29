@@ -10,7 +10,9 @@ import {
   isFullLoginRequested,
   preventAutoLaunch,
 } from "@/helpers/login_page";
+import { isPasskeyUseRemembered } from "@/helpers/passkey_use";
 import { hasGuestConnectionContext } from "@/helpers/remembered_connection";
+import { PASSKEY_LOGIN_METHOD } from "@/helpers/sign_in_methods";
 import { api } from "@/plugins/api";
 import type { SignInMethod } from "@/plugins/api/interfaces";
 import { remoteConnectionManager } from "@/plugins/remote";
@@ -35,6 +37,8 @@ export interface SignInStepOptions {
   >;
   // set while a sign-in runs
   isAuthenticating: Readonly<Ref<boolean>>;
+  // whether one of the buttons asks for a passkey on this page
+  canAskForPasskey: Readonly<Ref<boolean>>;
   // starts the sign-in with a method, as its button does
   signInWith: (providerId: string) => Promise<void>;
 }
@@ -96,12 +100,16 @@ export function useSignInStep(options: SignInStepOptions) {
 
   /**
    * Load the sign-in methods of the connected server and show the sign-in step,
-   * or open the method that the server wants to open by itself.
+   * or open the method that the server wants to open by itself. Without one, the
+   * step opens with the prompt for a passkey in a browser that used one before.
    */
   const showSignIn = async () => {
     await fetchAuthProviders();
     const method = getMethodToOpen();
     if (!method) {
+      // before the step shows, as the username field then asks for a passkey too
+      // and a browser can allow only one request without a tap
+      if (shouldAskForPasskey()) void options.signInWith(PASSKEY_LOGIN_METHOD);
       showLogin();
       return;
     }
@@ -143,18 +151,29 @@ export function useSignInStep(options: SignInStepOptions) {
     );
   }
 
-  function getMethodToOpen(): SignInMethod | undefined {
-    if (
-      !isAutoLaunchAllowed() ||
-      isFullLoginRequested() ||
-      hasHomeAssistantIngressPath() ||
+  /** Whether a way to sign in may open by itself on this page. */
+  function canOpenByItself(): boolean {
+    return (
+      isAutoLaunchAllowed() &&
+      !isFullLoginRequested() &&
+      !hasHomeAssistantIngressPath() &&
       // an identity provider can refuse to show its page in a frame
-      isEmbedded() ||
-      hasGuestConnectionContext() ||
-      isNewServer()
-    ) {
-      return undefined;
-    }
+      !isEmbedded() &&
+      !hasGuestConnectionContext() &&
+      !isNewServer()
+    );
+  }
+
+  function shouldAskForPasskey(): boolean {
+    return (
+      canOpenByItself() &&
+      options.canAskForPasskey.value &&
+      isPasskeyUseRemembered(api.serverInfo.value?.server_id)
+    );
+  }
+
+  function getMethodToOpen(): SignInMethod | undefined {
+    if (!canOpenByItself()) return undefined;
     return signInMethods.value.find(
       (method) =>
         method.provider_id === autoLaunchProviderId.value &&
