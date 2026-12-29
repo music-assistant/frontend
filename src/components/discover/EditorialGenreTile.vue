@@ -36,8 +36,10 @@ interface Props {
 }
 const props = defineProps<Props>();
 
-const genreBanner = new URL("@/assets/logo/banner-no-logo.png", import.meta.url)
-  .href;
+const genreBanner = new URL(
+  "@/assets/logo/banner-no-logo.webp",
+  import.meta.url,
+).href;
 
 const iconImage = computed(() => itemArtwork(props.item, 320).image);
 // a user-uploaded custom image is real cover art: use it as the tile

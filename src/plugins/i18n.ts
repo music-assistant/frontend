@@ -1,9 +1,28 @@
-import { createI18n, type PluralizationRule } from "vue-i18n";
+import en from "@/translations/en.json";
+import { createI18n, type I18nOptions, type PluralizationRule } from "vue-i18n";
 
 export interface LocaleOption {
   value: string;
   label: string;
 }
+
+const FALLBACK_LOCALE = "en";
+
+// A chunk per language, so a client only downloads the one it shows.
+const messageLoaders = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<Partial<typeof en>>(
+      ["../translations/*.json", "!../translations/en.json"],
+      { import: "default" },
+    ),
+  ).map(([path, load]) => [path.replace(/^.*\/|\.json$/g, ""), load]),
+);
+
+/** Every locale we ship, loaded or not. */
+export const AVAILABLE_LOCALES: readonly string[] = [
+  FALLBACK_LOCALE,
+  ...Object.keys(messageLoaders),
+].sort();
 
 export function canonicalizeLocale(locale: string): string {
   const normalizedLocale = locale.trim().replaceAll("_", "-");
@@ -62,12 +81,6 @@ export function getLocaleOptions(
   }
 }
 
-/*
- * All i18n resources specified in the plugin `include` option can be loaded
- * at once using the import syntax
- */
-import messages from "@intlify/unplugin-vue-i18n/messages";
-
 /**
  * Resolve an incoming locale string to the best available translation key.
  *
@@ -102,10 +115,43 @@ export function resolveLocale(
     .map((candidateKey) => localeByComparableKey.get(candidateKey))
     .find((locale) => locale !== undefined);
 
-  return matchedLocale ?? "en"; // nothing shipped for this language → fall back to English
+  return matchedLocale ?? FALLBACK_LOCALE; // nothing shipped for this language → fall back to English
 }
 
-const availableLocales = Object.keys(messages ?? {});
+/**
+ * The locale to show before anyone has signed in: the language saved in this
+ * browser, or else the browser's own.
+ */
+export function getStartLocale(): string {
+  // TODO: Remove localStorage fallback once migration period is over (language moved to user preferences)
+  const savedLanguage =
+    localStorage.getItem("frontend.settings.language") || "auto";
+  return resolveLocale(
+    savedLanguage === "auto" ? navigator.language : savedLanguage,
+    AVAILABLE_LOCALES,
+  );
+}
+
+let requestedLocale = FALLBACK_LOCALE;
+
+/**
+ * Show the interface in one of the `AVAILABLE_LOCALES`, loading it when needed.
+ *
+ * Of overlapping calls the last one wins. A locale that fails to load leaves
+ * the current one in place, so the returned promise never rejects.
+ */
+export async function switchLocale(locale: string): Promise<void> {
+  requestedLocale = locale;
+  try {
+    if (!i18n.global.availableLocales.includes(locale)) {
+      i18n.global.setLocaleMessage(locale, await messageLoaders[locale]());
+    }
+  } catch (error) {
+    console.error(`[i18n] Failed to load the ${locale} translations:`, error);
+    return;
+  }
+  if (locale === requestedLocale) i18n.global.locale.value = locale;
+}
 
 // Slovak and Serbian messages carry one|few|other forms; the default rule
 // reads three forms as zero|one|other, so pick the form via CLDR instead.
@@ -121,11 +167,13 @@ function oneFewOtherRule(locale: string): PluralizationRule {
   };
 }
 
+const messages: I18nOptions["messages"] = { [FALLBACK_LOCALE]: en };
+
 const i18n = createI18n({
   legacy: false,
   globalInjection: true,
-  locale: resolveLocale(navigator.language, availableLocales),
-  fallbackLocale: "en",
+  locale: FALLBACK_LOCALE,
+  fallbackLocale: FALLBACK_LOCALE,
   missingWarn: false,
   fallbackWarn: false,
   silentTranslationWarn: true,

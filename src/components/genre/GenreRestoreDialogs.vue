@@ -42,7 +42,11 @@
       <DialogHeader>
         <DialogTitle>{{ $t("settings.full_restore_genres") }}</DialogTitle>
         <DialogDescription>{{
-          $t("settings.confirm_full_restore")
+          $t(
+            tagsAsIs
+              ? "settings.confirm_full_restore_as_is"
+              : "settings.confirm_full_restore",
+          )
         }}</DialogDescription>
       </DialogHeader>
       <DialogFooter>
@@ -101,6 +105,7 @@ import {
 } from "@/components/ui/select";
 
 interface Props {
+  tagsAsIs?: boolean;
   restoreInProgress: boolean;
   fullRestoreInProgress: boolean;
   contentTypeOptions: { value: string; label: string }[];

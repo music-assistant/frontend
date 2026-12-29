@@ -57,6 +57,32 @@ export function hourlyTotals(points: StatisticsHeatmapPoint[]): number[] {
   return totals;
 }
 
+/** Plays per weekday, Monday first. */
+export function weekdayTotals(points: StatisticsHeatmapPoint[]): number[] {
+  return activityGrid(points).map((row) =>
+    row.reduce((sum, plays) => sum + plays, 0),
+  );
+}
+
+/** Plays per block of `LISTENING_WINDOW_HOURS` hours, counted from midnight. */
+export function hourBlocks(hourly: number[]): number[] {
+  return Array.from(
+    { length: Math.ceil(hourly.length / LISTENING_WINDOW_HOURS) },
+    (_, block) =>
+      hourly
+        .slice(
+          block * LISTENING_WINDOW_HOURS,
+          (block + 1) * LISTENING_WINDOW_HOURS,
+        )
+        .reduce((sum, plays) => sum + plays, 0),
+  );
+}
+
+/** The index of the highest value; the first one on a tie. */
+export function peakIndex(values: number[]): number {
+  return values.indexOf(Math.max(...values));
+}
+
 /** The part of the day an hour belongs to. */
 export function listenerProfile(hour: number): ListenerProfile {
   let profile: ListenerProfile = "night_owl";

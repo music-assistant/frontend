@@ -218,10 +218,11 @@ import {
   getMaintainerProfileUrl,
 } from "@/helpers/provider_catalog";
 import {
+  getProviderDocumentationUrl,
   getProviderHelpUrl,
   shouldShowStageBadge,
 } from "@/helpers/provider_config";
-import { getExternalLinkUrl, providerMarkdownToHtml } from "@/helpers/utils";
+import { providerMarkdownToHtml } from "@/helpers/utils";
 import { $t } from "@/plugins/i18n";
 import { Check, Download, Plus, Settings2 } from "@lucide/vue";
 import { computed } from "vue";
@@ -266,9 +267,7 @@ const showStageBadge = computed(() =>
 );
 
 const documentationUrl = computed(() =>
-  community.value
-    ? getCommunityLinkUrl(props.entry.manifest.documentation)
-    : getExternalLinkUrl(props.entry.manifest.documentation),
+  getProviderDocumentationUrl(props.entry.manifest, community.value),
 );
 
 interface DialogLink {

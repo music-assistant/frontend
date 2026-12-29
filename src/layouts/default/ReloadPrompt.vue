@@ -30,16 +30,16 @@ const close = async () => {
 <style>
 .pwa-toast {
   position: fixed;
-  /* The margin below sets the gap, so these only have to clear the bars pinned
-     to the bottom of the screen and a side cutout. */
+  /* The margin below sets the gap, so these only have to clear the bars and
+     the banner at the bottom of the screen and a side cutout. */
   right: var(--device-inset-right);
-  bottom: var(--bottom-bars-height);
+  bottom: var(--bottom-obscured-height);
   margin: 16px;
   padding: 12px;
   border: 1px solid #8885;
   border-radius: 4px;
-  /* Renders outside v-app, so this competes with the player bar directly. Just
-     enough to clear the bars, leaving everything above them covering it. */
+  /* Competes with the player bar directly. Just enough to clear the bars,
+     leaving everything above them covering it. */
   z-index: 2002;
   text-align: left;
   box-shadow: 3px 4px 5px 0 #8885;

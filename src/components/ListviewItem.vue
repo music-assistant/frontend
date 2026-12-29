@@ -270,7 +270,7 @@
           showDuration &&
           'duration' in item &&
           item.duration &&
-          !$vuetify.display.mobile
+          getBreakpointValue('bp2')
         "
         class="track-duration"
       >
@@ -306,8 +306,7 @@
           canHoldFavorite(item) &&
           showFavorite &&
           canEditLibrary &&
-          item.media_type != MediaType.COLLECTION &&
-          !$vuetify.display.mobile
+          item.media_type != MediaType.COLLECTION
         "
         class="favorite-button-wrapper flex items-center"
       >
@@ -710,7 +709,7 @@ const onPlayClick = function (evt: PointerEvent) {
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
 }
 
@@ -723,7 +722,7 @@ const onPlayClick = function (evt: PointerEvent) {
     width: 32px;
     height: 32px;
     border-radius: 999px;
-    background: rgb(var(--v-theme-primary));
+    background: var(--primary);
     color: #fff;
     opacity: 0;
     pointer-events: none;

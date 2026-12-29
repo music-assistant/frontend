@@ -3,8 +3,7 @@
     Shuffle icon.
     Inlined version of the lucide "shuffle" icon. When smart shuffle is active
     the short upper-left stub is replaced by an "AI sparkle" (à la Spotify's
-    smart shuffle) that twinkles with a soft glow, setting the smart mode apart
-    from plain shuffle.
+    smart shuffle), setting the smart mode apart from plain shuffle.
   -->
   <svg
     class="shuffle-icon"
@@ -26,7 +25,6 @@
     <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" />
     <path
       v-if="smart"
-      class="shuffle-sparkle"
       stroke="none"
       fill="currentColor"
       d="M5 2.6Q6.1 5.9 9.4 7Q6.1 8.1 5 11.4Q3.9 8.1 0.6 7Q3.9 5.9 5 2.6Z"
@@ -51,38 +49,5 @@ withDefaults(
 .shuffle-icon {
   display: inline-block;
   vertical-align: middle;
-  /* let the sparkle glow extend slightly beyond the icon box */
-  overflow: visible;
-}
-
-/*
-  The "AI sparkle" that marks smart shuffle: a soft glow plus a gentle scale +
-  opacity pulse around its own centre, so the smart state reads at a glance.
-*/
-.shuffle-sparkle {
-  transform-box: fill-box;
-  transform-origin: center;
-  filter: drop-shadow(0 0 2px currentColor);
-  animation: shuffle-sparkle-twinkle 2.4s ease-in-out infinite;
-}
-
-@keyframes shuffle-sparkle-twinkle {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: scale(0.78);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shuffle-sparkle {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
 }
 </style>

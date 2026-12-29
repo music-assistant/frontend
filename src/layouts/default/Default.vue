@@ -1,12 +1,15 @@
 <template>
-  <v-app>
+  <!-- opaque, as the fullscreen player colours the root behind it; no stacking
+       context, as the player bar competes with the popouts in body -->
+  <div class="bg-background text-foreground">
     <!-- a single view across both modes, so toggling fullscreen swaps the
          chrome without tearing down the view behind it -->
     <MainView />
     <Footer v-if="!store.frameless" />
-  </v-app>
+  </div>
   <reload-prompt />
   <SetupPausedBanner v-if="!store.frameless" />
+  <RcMinimizedBar v-if="minimizedSession && !store.frameless" />
 </template>
 
 <script lang="ts" setup>
@@ -14,12 +17,18 @@ import MainView from "./View.vue";
 import Footer from "./Footer.vue";
 import ReloadPrompt from "./ReloadPrompt.vue";
 import SetupPausedBanner from "@/components/onboarding/SetupPausedBanner.vue";
+import { minimizedSession } from "@/composables/room-correction/useMinimizedSession";
 import { usePlayPauseShortcut } from "@/composables/usePlayPauseShortcut";
 import { store } from "@/plugins/store";
-import { computed, watch } from "vue";
+import { computed, defineAsyncComponent, watch } from "vue";
 import api from "@/plugins/api";
 import { isSelectablePlayer } from "@/helpers/players";
 import { useRoute } from "vue-router";
+
+// the bar loads once a comparison is minimized, which few sessions ever do
+const RcMinimizedBar = defineAsyncComponent(
+  () => import("@/components/room-correction/RcMinimizedBar.vue"),
+);
 
 const route = useRoute();
 
@@ -70,12 +79,3 @@ watch(
   { immediate: true },
 );
 </script>
-
-<style scoped>
-.centeredoverlay :deep(.v-overlay__content) {
-  left: 50%;
-  right: 50%;
-  top: 50%;
-  bottom: 50%;
-}
-</style>

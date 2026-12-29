@@ -1,13 +1,23 @@
 import ProviderSaveErrorDialog from "@/components/ProviderSaveErrorDialog.vue";
+import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner.vue";
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
+  config,
   enableAutoUnmount,
   flushPromises,
   shallowMount,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { defineComponent, h, type Ref } from "vue";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
 import {
@@ -26,6 +36,7 @@ import {
 import type { MusicAssistantApi } from "@/plugins/api";
 import { ApiCommandError } from "@/plugins/api/errors";
 import { store } from "@/plugins/store";
+import globalCss from "@/styles/global.css?inline";
 import EditProvider from "@/views/settings/EditProvider.vue";
 import { providerConfig } from "../fixtures/providerConfig";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
@@ -204,6 +215,19 @@ vi.mock("vue-router", async (importOriginal) => {
   };
 });
 
+// the parts the page is split into render with it; what they use stays stubbed
+const originalStubs = config.global.stubs;
+config.global.stubs = {
+  ...originalStubs,
+  ProviderErrorBanner: false,
+  ProviderRenameDialog: false,
+  ProviderSettingsHeader: false,
+};
+
+afterAll(() => {
+  config.global.stubs = originalStubs;
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   routerMock.options.history.state.back = null;
@@ -287,7 +311,7 @@ describe("EditProvider", () => {
     );
   });
 
-  it("marks a community provider, names its maintainers and sends Get help to them", async () => {
+  it("marks a community provider, names its maintainers and links to their support only", async () => {
     apiMock.providerManifests.spotify.tier = ProviderTier.COMMUNITY;
     apiMock.providerManifests.spotify.codeowners = [
       "@jane",
@@ -321,6 +345,9 @@ describe("EditProvider", () => {
     expect(
       wrapper.get('[data-testid="provider-get-help"]').attributes("href"),
     ).toBe("https://github.com/jane/spotify/issues");
+    expect(wrapper.find('[data-testid="provider-known-issues"]').exists()).toBe(
+      false,
+    );
   });
 
   it("names the maintainers of a core provider without marking it community", async () => {
@@ -1441,6 +1468,7 @@ describe("EditProvider", () => {
     await wrapper
       .get('[aria-label="settings.set_custom_name"]')
       .trigger("click");
+    expect(wrapper.get("input").element.value).toBe("My Spotify");
     await wrapper.get("input").setValue("Kitchen Spotify");
     await wrapper.get('[data-testid="provider-rename-save"]').trigger("click");
     await flushPromises();
@@ -1850,6 +1878,7 @@ describe("EditProvider actions and sections", () => {
       name: "Spotify",
       supported_features: [ProviderFeature.CREATE_GROUP_PLAYER],
       supported_artist_types: [],
+      owner: null,
       type: ProviderType.PLAYER,
     });
     const wrapper = await mountProvider();
@@ -1866,23 +1895,20 @@ describe("EditProvider actions and sections", () => {
       scopeChecker(BUILTIN_ROLE_SCOPES.user),
     );
     store.currentUser = user({ user_id: "member-id" });
-    const wrapper = await mountProvider(
-      {
-        ...spotifyConfig(
-          ProviderStatus.DISABLED,
-          "current value",
-          undefined,
-          false,
-        ),
-        access: {
-          owner: "member-id",
-          sharing: ProviderSharing.PRIVATE,
-          shared_users: [],
-          shared_playback: SharedPlayback.WITHOUT_OWN,
-        },
+    const wrapper = await mountProvider({
+      ...spotifyConfig(
+        ProviderStatus.DISABLED,
+        "current value",
+        undefined,
+        false,
+      ),
+      access: {
+        owner: "member-id",
+        sharing: ProviderSharing.PRIVATE,
+        shared_users: [],
+        shared_playback: SharedPlayback.WITHOUT_OWN,
       },
-      { VAlert: SlotStub },
-    );
+    });
 
     expect(await visibleMenuLabels(wrapper)).toEqual([
       "settings.enable",
@@ -1891,16 +1917,100 @@ describe("EditProvider actions and sections", () => {
       "settings.reset_to_defaults",
     ]);
     // the disabled banner offers it too
-    expect(wrapper.find("v-btn-stub").exists()).toBe(true);
+    expect(wrapper.getComponent(PlayerStatusBanner).props("actionLabel")).toBe(
+      "settings.enable",
+    );
   });
 
   it("offers an admin to enable a disabled provider from its banner", async () => {
     const wrapper = await mountProvider(
       spotifyConfig(ProviderStatus.DISABLED, "current value", undefined, false),
-      { VAlert: SlotStub },
     );
 
-    expect(wrapper.find("v-btn-stub").exists()).toBe(true);
+    expect(wrapper.getComponent(PlayerStatusBanner).props("actionLabel")).toBe(
+      "settings.enable",
+    );
+  });
+
+  it("shows a loading overlay while enabling a provider from its banner", async () => {
+    const pending = Promise.withResolvers<ProviderConfig>();
+    apiMock.saveProviderConfig.mockReturnValueOnce(pending.promise);
+    const wrapper = await mountProvider(
+      spotifyConfig(ProviderStatus.DISABLED, "current value", undefined, false),
+    );
+
+    wrapper.getComponent(PlayerStatusBanner).vm.$emit("action");
+    await wrapper.vm.$nextTick();
+
+    expect(apiMock.saveProviderConfig).toHaveBeenCalledWith(
+      "spotify",
+      { enabled: true },
+      "spotify--test",
+    );
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(true);
+    const overlayZIndex = Number(
+      wrapper
+        .get('[data-testid="loading-overlay"]')
+        .classes()
+        .join(" ")
+        .match(/z-\[(\d+)\]/)?.[1],
+    );
+    for (const bar of [
+      "mobile bottom navigation",
+      "floating mobile player bar",
+    ]) {
+      const barZIndex = Number(
+        globalCss.match(new RegExp(`^\\s*(\\d+)\\s+${bar}`, "m"))?.[1],
+      );
+      expect(barZIndex).toBeGreaterThan(0);
+      expect(overlayZIndex).toBeGreaterThan(barZIndex);
+    }
+    expect(wrapper.getComponent(PlayerStatusBanner).props("loading")).toBe(
+      true,
+    );
+
+    pending.resolve(spotifyConfig(ProviderStatus.LOADED));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.findComponent(PlayerStatusBanner).exists()).toBe(false);
+  });
+
+  it("removes the loading overlay and keeps the banner when enabling fails", async () => {
+    const pending = Promise.withResolvers<ProviderConfig>();
+    apiMock.saveProviderConfig.mockReturnValueOnce(pending.promise);
+    const wrapper = await mountProvider(
+      spotifyConfig(ProviderStatus.DISABLED, "current value", undefined, false),
+    );
+
+    wrapper.getComponent(PlayerStatusBanner).vm.$emit("action");
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(true);
+    pending.reject(new Error("Enable failed"));
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+      false,
+    );
+    expect(wrapper.getComponent(PlayerStatusBanner).props("loading")).toBe(
+      false,
+    );
+  });
+
+  it("shows a loading overlay while saving provider settings", async () => {
+    const pending = Promise.withResolvers<ProviderConfig>();
+    apiMock.saveProviderConfig.mockReturnValueOnce(pending.promise);
+    const wrapper = await mountProvider();
+
+    wrapper.findComponent({ name: "EditConfig" }).vm.$emit("submit", {});
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(true);
+    pending.resolve(spotifyConfig(ProviderStatus.LOADED));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="loading-overlay"]').exists()).toBe(
+      false,
+    );
   });
 
   it("reloads the provider from the header menu", async () => {
@@ -1942,6 +2052,52 @@ describe("EditProvider actions and sections", () => {
       name: "musicsettings",
     });
     expect(routerMock.push).not.toHaveBeenCalled();
+  });
+
+  it("asks for no settings of a source once its removal has started", async () => {
+    // the server announces the removal right before or right after it answers
+    apiMock.removeProviderConfig.mockImplementation(async () => {
+      providersUpdated?.();
+    });
+    const wrapper = await mountProvider(spotifyConfig(ProviderStatus.LOADED), {
+      EditConfig: {
+        name: "EditConfig",
+        methods: { discardChanges: vi.fn() },
+        template: "<div />",
+      },
+    });
+    apiMock.getProviderConfig.mockClear();
+
+    (await menuEntry(wrapper, "settings.remove_provider")).action?.();
+    const removeCall = eventbusMock.emit.mock.calls.find(
+      ([event]) => event === "deleteConfirmationDialog",
+    );
+    await removeCall?.[1].onConfirm();
+    providersUpdated?.();
+    await flushPromises();
+
+    expect(toastMock.success).toHaveBeenCalledWith("settings.provider_removed");
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(apiMock.getProviderConfig).not.toHaveBeenCalled();
+  });
+
+  it("keeps following a source that could not be removed", async () => {
+    apiMock.removeProviderConfig.mockRejectedValue(new Error("not removed"));
+    const wrapper = await mountProvider();
+    apiMock.getProviderConfig.mockClear();
+
+    (await menuEntry(wrapper, "settings.remove_provider")).action?.();
+    const removeCall = eventbusMock.emit.mock.calls.find(
+      ([event]) => event === "deleteConfirmationDialog",
+    );
+    await removeCall?.[1].onConfirm();
+    providersUpdated?.();
+    await flushPromises();
+
+    expect(toastMock.error).toHaveBeenCalledWith("Error: not removed");
+    expect(apiMock.getProviderConfig).toHaveBeenCalledExactlyOnceWith(
+      "spotify--test",
+    );
   });
 
   it("leaves another source opened during a removal untouched", async () => {
@@ -2145,6 +2301,18 @@ describe("EditProvider header menu on a phone", () => {
     expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
       "settings.reconfigure",
       "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("leaves the known issues out for a community provider", async () => {
+    apiMock.providerManifests.spotify.tier = ProviderTier.COMMUNITY;
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.reconfigure",
+      "settings.documentation",
       "settings.provider_get_help",
     ]);
   });

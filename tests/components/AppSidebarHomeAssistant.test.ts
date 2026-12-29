@@ -46,6 +46,9 @@ vi.mock("@/components/ui/sidebar", () => {
 vi.mock("@/components/navigation/NavShortcuts.vue", () => ({
   default: { template: "<div />" },
 }));
+vi.mock("@/components/navigation/NavProviderPages.vue", () => ({
+  default: { template: "<div />" },
+}));
 
 vi.mock("vue-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 

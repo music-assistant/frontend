@@ -30,12 +30,12 @@ vi.mock("@/plugins/i18n", () => ({
       : values.length
         ? `${key}:${values.join(",")}`
         : key,
+  AVAILABLE_LOCALES: ["en"],
   canonicalizeLocale: (locale: string) => locale,
   getLocaleDisplayName: (locale: string) => locale,
   getLocaleOptions: () => [],
   i18n: {
     global: {
-      availableLocales: ["en"],
       locale: { value: "en" },
     },
   },

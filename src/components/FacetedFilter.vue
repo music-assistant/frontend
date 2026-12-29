@@ -265,7 +265,7 @@ const onOpenChange = (open: boolean) => {
 }
 
 .faceted-filter-item:hover {
-  background-color: rgba(var(--v-theme-on-surface), 0.04);
+  background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 
 .faceted-filter-clear {
@@ -276,11 +276,11 @@ const onOpenChange = (open: boolean) => {
   border-radius: 4px;
   border: none;
   background: transparent;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: color-mix(in srgb, var(--foreground) 70%, transparent);
   cursor: pointer;
 }
 
 .faceted-filter-clear:hover {
-  background-color: rgba(var(--v-theme-on-surface), 0.04);
+  background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 </style>

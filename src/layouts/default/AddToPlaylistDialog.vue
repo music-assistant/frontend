@@ -161,6 +161,7 @@ import {
 } from "@/components/ui/sheet";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
 import { canEditPlaylistItems } from "@/helpers/playlist_access";
+import { mayWriteToSource } from "@/helpers/provider_access";
 import api from "@/plugins/api";
 import type {
   MediaItemType,
@@ -188,9 +189,17 @@ const newPlaylistName = ref("");
 const newPlaylistProvider = ref<ProviderInstance>();
 const search = ref("");
 const queueId = ref<string>();
+const unavailableCount = ref(0);
 
 const title = computed(() =>
   queueId.value ? "add_queue_to_playlist" : "add_playlist",
+);
+
+// the playlist the items were picked from, whose listing the server can reuse
+const sourceUri = computed(() =>
+  parentItem.value?.media_type === MediaType.PLAYLIST
+    ? parentItem.value.uri
+    : undefined,
 );
 
 const filteredPlaylists = computed(() => {
@@ -213,6 +222,7 @@ onMounted(() => {
     search.value = "";
     queueId.value = evt.queueId;
     parentItem.value = evt.parentItem;
+    unavailableCount.value = evt.unavailableCount ?? 0;
     playlists.value = [];
     createPlaylistProviders.value = [];
     selectedItems.value = evt.queueId
@@ -262,6 +272,7 @@ const fetchPlaylists = async function () {
         playlist,
         store.currentUser,
         authManager.hasScope(Scope.LIBRARY_MANAGE),
+        api.providers,
       )
     )
       continue;
@@ -298,6 +309,7 @@ const fetchPlaylists = async function () {
   }
   // determine which providers may be used to create a new playlist
   for (const provider of Object.values(api.providers)) {
+    if (!mayWriteToSource(provider, store.currentUser)) continue;
     // filter suitable create provider base on media_type
     if (
       // album is unwrapped to individual tracks by backend
@@ -356,6 +368,12 @@ const addToPlaylist = async function (value: MediaItemType) {
     api.addPlaylistTracks(
       value.item_id,
       selectedItems.value.map((x) => x.uri),
+      sourceUri.value,
+      unavailableCount.value
+        ? $t("playlist_unavailable_left_out", unavailableCount.value, {
+            named: { count: unavailableCount.value },
+          })
+        : undefined,
     );
   }
   close();

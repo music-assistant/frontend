@@ -1,3 +1,4 @@
+import { isAutoLaunchAllowed } from "@/helpers/login_page";
 import { Scope, UserRole } from "@/plugins/api/interfaces";
 import { AuthManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
@@ -106,6 +107,103 @@ describe("AuthManager guest sessions", () => {
     );
   });
 
+  it("uses a stored token only for the server it was stored for", () => {
+    const token = createToken("regular-token", "admin");
+    new AuthManager().setToken(token, "local:http://music-assistant:8095");
+
+    const authManager = new AuthManager();
+
+    expect(authManager.getTokenFor("local:http://music-assistant:8095")).toBe(
+      token,
+    );
+    expect(
+      authManager.getTokenFor("remote:ABCDEFGH1234512345ABCDEFGH"),
+    ).toBeNull();
+    expect(authManager.getTokenFor(undefined)).toBeNull();
+    // it stays stored for its own server
+    expect(authManager.getToken()).toBe(token);
+  });
+
+  it.each([
+    { kind: "regular", username: "admin", remote: false },
+    { kind: "party guest", username: "party_guest", remote: true },
+    { kind: "quiz guest", username: "music_quiz_guest", remote: true },
+    { kind: "dashboard viewer", username: "dashboard_viewer", remote: true },
+  ])(
+    "uses a $kind token without a recorded server over a remote ID: $remote",
+    ({ username, remote }) => {
+      const token = createToken("the-token", username);
+      const authManager = new AuthManager();
+      authManager.setToken(token);
+
+      expect(authManager.getTokenFor("local:http://server-a:8095")).toBe(token);
+      expect(authManager.getTokenFor("remote:ABCDEFGH1234512345ABCDEFGH")).toBe(
+        remote ? token : null,
+      );
+    },
+  );
+
+  it("uses a token without a recorded server until one is bound to it", () => {
+    const token = createToken("regular-token", "admin");
+    const authManager = new AuthManager();
+    authManager.setToken(token);
+
+    expect(authManager.getTokenFor("local:http://server-a:8095")).toBe(token);
+    expect(authManager.getTokenFor("local:http://server-b:8095")).toBe(token);
+
+    authManager.bindPersistentToken("local:http://server-a:8095");
+
+    expect(authManager.getTokenFor("local:http://server-a:8095")).toBe(token);
+    expect(authManager.getTokenFor("local:http://server-b:8095")).toBeNull();
+  });
+
+  it("keeps the server a token is bound to", () => {
+    const authManager = new AuthManager();
+    authManager.setToken(
+      createToken("regular-token", "admin"),
+      "local:http://server-a:8095",
+    );
+
+    authManager.bindPersistentToken("local:http://server-b:8095");
+
+    expect(authManager.getTokenFor("local:http://server-b:8095")).toBeNull();
+    expect(localStorage.getItem("ma_access_token_connection")).toBe(
+      "local:http://server-a:8095",
+    );
+  });
+
+  it("keeps using its own token after another tab stored one for another server", () => {
+    const token = createToken("regular-token", "admin");
+    const authManager = new AuthManager();
+    authManager.setToken(token, "local:http://server-a:8095");
+
+    new AuthManager().setToken(
+      createToken("other-token", "admin"),
+      "local:http://server-b:8095",
+    );
+
+    expect(authManager.getTokenFor("local:http://server-a:8095")).toBe(token);
+  });
+
+  it("holds only the regular token to its server while guest access is active", () => {
+    const regularToken = createToken("regular-token", "admin");
+    const guestToken = createToken("guest-token", "party_guest");
+    const authManager = new AuthManager();
+    authManager.setToken(regularToken, "local:http://server-a:8095");
+    authManager.setToken(guestToken);
+
+    expect(authManager.getTokenFor("local:http://server-b:8095")).toBe(
+      guestToken,
+    );
+
+    authManager.clearGuestSession();
+
+    expect(authManager.getTokenFor("local:http://server-b:8095")).toBeNull();
+    expect(authManager.getTokenFor("local:http://server-a:8095")).toBe(
+      regularToken,
+    );
+  });
+
   it("stores a dashboard viewer token like a guest token", () => {
     const regularToken = createToken("regular-token", "admin");
     const dashboardToken = createToken("dashboard-token", "dashboard_viewer");
@@ -202,6 +300,26 @@ describe("AuthManager guest sessions", () => {
     });
   });
 
+  it.each([
+    { username: "party_guest", isGuest: true },
+    { username: "music_quiz_guest", isGuest: true },
+    { username: "dashboard_viewer", isGuest: true },
+    { username: "someone", role: "guest", isGuest: false },
+    { username: "someone", role: "user", isGuest: false },
+    { username: "someone", isGuest: false },
+  ])(
+    "tells whether a token is one of a guest session: %o",
+    ({ isGuest, ...claims }) => {
+      const token = `header.${btoa(JSON.stringify(claims))}.signature`;
+
+      expect(new AuthManager().isGuestSessionToken(token)).toBe(isGuest);
+    },
+  );
+
+  it("does not take a token without claims for one of a guest session", () => {
+    expect(new AuthManager().isGuestSessionToken("not-a-jwt")).toBe(false);
+  });
+
   it("drops both join codes but keeps the remote id when returning to the app", () => {
     window.history.replaceState(
       {},
@@ -215,6 +333,8 @@ describe("AuthManager guest sessions", () => {
 
     authManager.returnToFullApp();
 
+    // a guest who leaves is not taken to a sign-in method
+    expect(isAutoLaunchAllowed()).toBe(false);
     expect(window.location.search).not.toContain("join");
     expect(window.location.search).not.toContain("dashboard");
     expect(window.location.search).toContain("remote_id=REMOTE");
@@ -235,6 +355,9 @@ describe("AuthManager guest sessions", () => {
       .mockImplementation(() => {});
 
     await authManager.logout();
+
+    // signing out is not followed by a sign-in that opens by itself
+    expect(isAutoLaunchAllowed()).toBe(false);
 
     expect(window.location.hash).toBe("#/discover");
     expect(window.location.search).toContain("remote_id=REMOTE");

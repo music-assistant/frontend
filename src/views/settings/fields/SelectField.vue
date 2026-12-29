@@ -90,6 +90,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import type {
   ConfigValueOption,
   ConfigValueType,
@@ -122,11 +123,10 @@ const emit = defineEmits<{
 const inputId = useId();
 const errorId = useId();
 
-const describedBy = computed(
-  () =>
-    [props.error && errorId, props.hintId].filter(Boolean).join(" ") ||
-    undefined,
-);
+const describedBy = useDescribedBy(() => [
+  props.error && errorId,
+  props.hintId,
+]);
 
 // the select tracks options by their position: an option value can be an empty
 // string or a boolean, which the select can not hold

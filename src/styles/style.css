@@ -73,6 +73,10 @@
   --foreground: #000000;
   --card: #ffffff;
   --card-foreground: #000000;
+  /* Keep in step with --foreground and --card. For see-through colours on a TV,
+     as older Cast receivers lack color-mix(). */
+  --foreground-rgb: 0, 0, 0;
+  --card-rgb: 255, 255, 255;
   --popover: #ffffff;
   --popover-foreground: #000000;
   --primary: #03a9f4;
@@ -95,7 +99,8 @@
   --chart-4: #9c27b0;
   --chart-5: #f44336;
   --surface-variant: #424242;
-  /* Keep the sidebar colors in lockstep with the vuetify.ts panel colors. */
+  --player-bar-background: #e7e7e7;
+  /* Keep the sidebar colors in lockstep with --card. */
   --sidebar: #ffffff;
   --sidebar-foreground: #000000;
   --sidebar-primary: #03a9f4;
@@ -113,6 +118,8 @@
   --foreground: #ffffff;
   --card: #232323;
   --card-foreground: #ffffff;
+  --foreground-rgb: 255, 255, 255;
+  --card-rgb: 35, 35, 35;
   --popover: #232323;
   --popover-foreground: #ffffff;
   --primary: #03a9f4;
@@ -135,6 +142,7 @@
   --chart-4: #9c27b0;
   --chart-5: #f44336;
   --surface-variant: #c8c8c8;
+  --player-bar-background: #181818;
   --sidebar: #232323;
   --sidebar-foreground: #ffffff;
   --sidebar-primary: #03a9f4;
@@ -164,6 +172,18 @@
   }
   :root .bg-primary\/10 {
     background-color: rgb(3 169 244 / 10%) !important;
+  }
+}
+
+/* How far a dialog at top/left 50% moves back to sit centred. Half of an odd
+   size is a half pixel, on which the Linux desktop app blurs the text, so it is
+   rounded where the browser can; older Cast receivers lack round(). */
+:root {
+  --dialog-centering: -50%;
+}
+@supports (translate: round(-50%, 1px)) {
+  :root {
+    --dialog-centering: round(-50%, 1px);
   }
 }
 

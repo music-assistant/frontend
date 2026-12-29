@@ -16,9 +16,6 @@ import { authManager } from "@/plugins/auth";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "vue-sonner";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
@@ -158,7 +155,6 @@ async function mountChapters(
   const wrapper = mount(Chapters, {
     props: { itemDetails: item },
     global: {
-      plugins: [createVuetify({ components, directives })],
       mocks: { $t: (key: string) => key },
     },
   });
@@ -255,6 +251,22 @@ describe("Chapters", () => {
       );
     },
   );
+
+  it("renders chapters and bookmarks as a semantic item list", async () => {
+    const wrapper = await mountChapters(
+      [bookmark(ABS, "On the provider", 30, false)],
+      singleCopyBook,
+    );
+    const group = wrapper.get('[data-slot="item-group"]');
+
+    expect(group.attributes("role")).toBe("list");
+    expect(group.findAll('[role="listitem"]')).toHaveLength(3);
+    expect(group.findAll('[data-testid="chapter-row"]')).toHaveLength(2);
+    expect(group.findAll('[data-testid="bookmark-row"]')).toHaveLength(1);
+    expect(group.get('[data-testid="chapter-row"]').element.tagName).toBe(
+      "BUTTON",
+    );
+  });
 
   it("marks the playing chapter", async () => {
     storeMock.curQueueItem = {

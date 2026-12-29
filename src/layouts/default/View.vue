@@ -1,6 +1,5 @@
 <template>
-  <v-main
-    id="cont"
+  <div
     :class="[
       'main-layout',
       { 'main-layout--mobile': store.mobileLayout },
@@ -38,8 +37,10 @@
           <player-rename-dialog />
           <player-merge-dialog />
           <multi-channel-player-dialog />
-          <multi-channel-subwoofer-dialog />
+          <multi-channel-add-dialog />
           <add-group-dialog />
+          <seasonal-wrap-dialog />
+          <passkey-offer-dialog />
           <item-context-menu />
           <command-center />
           <!-- kept last so they portal after the other dialogs, which share
@@ -57,7 +58,7 @@
       <PlayerSelect />
       <TourOverlay />
     </SidebarProvider>
-  </v-main>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -69,12 +70,14 @@ import DeleteGenreDialog from "@/components/genre/DeleteGenreDialog.vue";
 import GenreImageDialog from "@/components/genre/GenreImageDialog.vue";
 import LinkGenreDialog from "@/components/genre/LinkGenreDialog.vue";
 import MergeGenreDialog from "@/components/genre/MergeGenreDialog.vue";
+import MultiChannelAddDialog from "@/components/MultiChannelAddDialog.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
-import MultiChannelSubwooferDialog from "@/components/MultiChannelSubwooferDialog.vue";
 import AppSidebar from "@/components/navigation/AppSidebar.vue";
+import PasskeyOfferDialog from "@/components/PasskeyOfferDialog.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
+import SeasonalWrapDialog from "@/components/statistics/wrap/SeasonalWrapDialog.vue";
 import StreamHeldDialog from "@/components/StreamHeldDialog.vue";
 import TourOverlay from "@/components/tour/TourOverlay.vue";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -125,21 +128,20 @@ onMounted(() => {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  /* Reset Vuetify's automatic padding that accounts for drawers */
-  padding-top: var(--device-inset-top) !important;
-  padding-right: var(--device-inset-right) !important;
-  /* Vuetify measures the fixed footer. Its manual safe-area offset is not part
-     of that measurement, so reserve both before sizing the page scroller. */
+  padding-top: var(--device-inset-top);
+  padding-right: var(--device-inset-right);
+  /* Footer.vue measures the fixed footer. Its safe-area offset is not part of
+     that measurement, so reserve both before sizing the page scroller. */
   padding-bottom: calc(
-    var(--v-layout-bottom, 0px) + var(--device-inset-bottom)
-  ) !important;
-  padding-left: var(--device-inset-left) !important;
+    var(--player-bar-measured-height, 0px) + var(--device-inset-bottom)
+  );
+  padding-left: var(--device-inset-left);
 }
 
 .main-layout--mobile,
 .main-layout--frameless {
   /* Mobile chrome intentionally overlays the page; frameless has no chrome. */
-  padding-bottom: 0 !important;
+  padding-bottom: 0;
 }
 
 .content-section {
@@ -151,9 +153,24 @@ onMounted(() => {
   min-height: 0;
 }
 
+.content-section:has(.detail-hero--phone) {
+  --listing-inset: 3.5rem;
+}
+
 .content-section--mobile {
   /* clears the bottom navigation plus the floating player bar above it */
   padding-bottom: var(--mobile-page-clearance);
+}
+
+/* the last rows scroll clear of a banner floating above the bars as well */
+:root[data-bottom-banner] .content-section {
+  padding-bottom: var(--bottom-banner-height);
+}
+
+:root[data-bottom-banner] .content-section--mobile {
+  padding-bottom: calc(
+    var(--mobile-page-clearance) + var(--bottom-banner-height)
+  );
 }
 
 .content-section--frameless {

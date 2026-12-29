@@ -27,7 +27,12 @@
       </DialogHeader>
 
       <!-- Body -->
-      <div class="min-h-[120px] flex-1 overflow-y-auto px-5 py-5">
+      <div
+        ref="bodyRef"
+        class="min-h-[120px] flex-1 overflow-y-auto px-5 py-5"
+        @mousedown="keepFocusInField"
+        @blur.capture="ignorePressOnText"
+      >
         <Alert
           v-if="dependencyNotice"
           variant="info"
@@ -67,7 +72,7 @@
             v-if="step.copy_text"
             class="mb-4 flex w-full max-w-full items-center gap-2 rounded-md border px-3 py-2"
           >
-            <code class="min-w-0 flex-1 break-all font-mono text-sm">{{
+            <code class="min-w-0 flex-1 break-words font-mono text-sm">{{
               step.copy_text
             }}</code>
             <Button
@@ -77,6 +82,7 @@
               class="shrink-0"
               :aria-label="$t('settings.setup_flow.copy')"
               :title="$t('settings.setup_flow.copy')"
+              data-keep-focus
               @click="copyExternalText"
             >
               <Copy :size="16" />
@@ -84,25 +90,17 @@
           </div>
 
           <form ref="formRef" @submit.prevent="submit">
-            <div
+            <ConfigEntryRow
               v-for="entry in visibleFormEntries"
               :key="entry.key"
-              class="mb-1"
-            >
-              <ConfigEntryRow
-                :conf-entry="entry"
-                :show-password-values="showPasswordValues"
-                :disabled="busy || isDisabled(entry)"
-                @update:value="onValueUpdate(entry, $event)"
-                @toggle-password="showPasswordValues = !showPasswordValues"
-              />
-              <div
-                v-if="step.errors && step.errors[entry.key]"
-                class="text-destructive mb-2.5 ml-0.5 text-xs"
-              >
-                {{ step.errors[entry.key] }}
-              </div>
-            </div>
+              :conf-entry="entry"
+              :show-password-values="showPasswordValues"
+              :disabled="busy || isDisabled(entry)"
+              :error="step.errors?.[entry.key]"
+              inline-help
+              @update:value="onValueUpdate(entry, $event)"
+              @toggle-password="showPasswordValues = !showPasswordValues"
+            />
             <!-- enables implicit (Enter) submission on multi-field forms -->
             <button
               type="submit"
@@ -129,7 +127,7 @@
               v-if="step.copy_text"
               class="flex w-full max-w-full items-center gap-2 rounded-md border px-3 py-2"
             >
-              <code class="min-w-0 flex-1 break-all font-mono text-sm">{{
+              <code class="min-w-0 flex-1 break-words font-mono text-sm">{{
                 step.copy_text
               }}</code>
               <Button
@@ -172,6 +170,11 @@
 
         <!-- PROGRESS step -->
         <template v-else-if="step.type === FlowStepType.PROGRESS">
+          <MarkdownText
+            v-if="step.description"
+            :text="step.description"
+            class="text-muted-foreground mb-4 text-sm leading-relaxed select-text [&_*]:select-text"
+          />
           <div
             class="flex w-full flex-col items-center justify-center gap-4 py-3 text-center"
           >
@@ -308,17 +311,43 @@
             />
           </div>
         </template>
+
+        <SetupFlowDocsLink
+          v-if="documentedDomain"
+          :domain="documentedDomain"
+          class="mt-4"
+        />
       </div>
 
       <!-- Actions -->
       <DialogFooter v-if="step" class="border-t px-4 py-3 sm:items-center">
         <!-- the footer stacks in reverse on a phone; order-last keeps this above the buttons -->
         <div
-          v-if="countdownText"
-          class="text-muted-foreground mr-auto flex items-center gap-1.5 text-xs max-sm:order-last"
+          v-if="hasTuckedAway || countdownText"
+          class="mr-auto flex items-center gap-3 max-sm:order-last"
         >
-          <Clock :size="14" />
-          <span>{{ countdownText }}</span>
+          <!-- a press leaves the focus in the field: leaving it can show its error, which
+               moves the button from under the pointer -->
+          <Button
+            v-if="hasTuckedAway"
+            type="button"
+            variant="link"
+            size="sm"
+            class="text-muted-foreground hover:text-foreground px-1 font-normal"
+            :disabled="busy"
+            data-testid="setup-flow-advanced"
+            @mousedown.prevent
+            @click="showAdvanced"
+          >
+            {{ $t("settings.advanced") }}
+          </Button>
+          <div
+            v-if="countdownText"
+            class="text-muted-foreground flex items-center gap-1.5 text-xs"
+          >
+            <Clock :size="14" />
+            <span>{{ countdownText }}</span>
+          </div>
         </div>
 
         <template v-if="step.type === FlowStepType.FORM">
@@ -379,6 +408,7 @@
 <script setup lang="ts">
 import MarkdownText from "@/components/MarkdownText.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import SetupFlowDocsLink from "@/components/SetupFlowDocsLink.vue";
 import SetupFlowProblemReport from "@/components/SetupFlowProblemReport.vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -402,11 +432,11 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { serverNow } from "@/composables/useServerTime";
+import { useStepAdvancedEntries } from "@/composables/useStepAdvancedEntries";
 import { copyToClipboard, isEmbeddedImage } from "@/helpers/utils";
 import { getAddableDependents } from "@/helpers/provider_add";
 import { embeddedProviderDomain } from "@/helpers/provider_domain";
 import { getMicrophoneBlock } from "@/helpers/sendspin-sync/microphone";
-import { isInVuetifyOverlay } from "@/helpers/vuetify_overlay";
 import {
   allRequiredValuesPresent,
   isEntryDisabled,
@@ -469,7 +499,11 @@ const dependents = ref<ProviderManifest[]>([]);
 // on the server's clock, since the step's `expires_at` is a server timestamp
 const now = ref(serverNow());
 
+const bodyRef = ref<HTMLElement | null>(null);
 const formRef = ref<HTMLFormElement | null>(null);
+
+const { hasTuckedAway, isTuckedAway, revealAdvanced, tuckAdvancedAway } =
+  useStepAdvancedEntries(formEntries, () => step.value?.errors);
 
 // monotonically increasing launch token; guards async step application
 let launchSeq = 0;
@@ -489,6 +523,16 @@ let expiryReconciledFor: string | null = null;
 // step_id of the abort step this dialog synthesizes when the flow is gone after a
 // reconnect; the double underscores keep it out of reach of server-sent slugs
 const SESSION_ENDED_STEP_ID = "__session_ended__";
+
+// what takes the focus in any kind of field
+const FOCUSABLE_FIELD =
+  "input:not([type=hidden], :disabled), textarea:not(:disabled), button:not(:disabled), [tabindex='0']";
+
+const DOCUMENTED_STEP_TYPES = [
+  FlowStepType.FORM,
+  FlowStepType.EXTERNAL,
+  FlowStepType.ABORT,
+];
 
 // terminal steps: closing them must not abort (the flow already ended server-side)
 const isTerminal = computed(
@@ -512,13 +556,9 @@ const iconDomain = computed(() => {
   if (!launch.value) return undefined;
   if (launch.value.kind === "provider") return launch.value.domain;
   if (launch.value.kind === "reconfigure")
-    return api.providers[launch.value.instanceId]?.domain;
+    return instanceDomain(launch.value.instanceId);
   if (launch.value.kind === "troubleshoot" && launch.value.instanceId) {
-    // a provider that failed to load is not in the store, its id still names it
-    return (
-      api.providers[launch.value.instanceId]?.domain ??
-      embeddedProviderDomain(launch.value.instanceId)
-    );
+    return instanceDomain(launch.value.instanceId);
   }
   const playerId = launch.value.playerId;
   const playerProvider = playerId ? api.players[playerId]?.provider : undefined;
@@ -526,6 +566,16 @@ const iconDomain = computed(() => {
     ? api.getProviderManifest(playerProvider)?.domain
     : undefined;
 });
+
+// the provider whose documentation helps with the step, on the steps the user acts on
+// or got stuck at; the troubleshooter gives directions of its own
+const documentedDomain = computed(() =>
+  launch.value?.kind !== "troubleshoot" &&
+  step.value &&
+  DOCUMENTED_STEP_TYPES.includes(step.value.type)
+    ? iconDomain.value
+    : undefined,
+);
 
 // the name of the provider a provider flow sets up
 const providerName = computed(() =>
@@ -562,12 +612,16 @@ const flowTitle = computed(() => {
     : $t("settings.setup_flow.setup_player_title");
 });
 
-// the step's own title, shown under the flow title unless it repeats it. Only the
-// steps the user acts on hoist it; the finish and abort screens keep theirs next to
-// their status icon
+// the step's own title, shown under the flow title unless it repeats it. The finish and
+// abort screens keep theirs next to their status icon
 const stepTitle = computed(() => {
   let title = "";
-  if (step.value?.type === FlowStepType.FORM) title = step.value.title || "";
+  if (
+    step.value?.type === FlowStepType.FORM ||
+    step.value?.type === FlowStepType.PROGRESS
+  ) {
+    title = step.value.title || "";
+  }
   if (step.value?.type === FlowStepType.EXTERNAL) {
     title =
       step.value.title ?? $t("settings.setup_flow.external_default_title");
@@ -579,6 +633,7 @@ const visibleFormEntries = computed(() =>
   formEntries.value.filter(
     (entry) =>
       !entry.hidden &&
+      !isTuckedAway(entry) &&
       // an unmet dependency can only be expressed by hiding these types
       !(NON_INTERACTIVE_ENTRY_TYPES.includes(entry.type) && isDisabled(entry)),
   ),
@@ -753,11 +808,11 @@ function startFlow(evt: SetupFlowDialogEvent): Promise<SetupFlowStep> {
 function applyStep(newStep: SetupFlowStep) {
   const prevFlowId = step.value?.flow_id;
   const prevStepId = step.value?.step_id;
+  const sameStep =
+    prevFlowId === newStep.flow_id && prevStepId === newStep.step_id;
   // only a real step change invalidates in-flight requests: the same step being
   // re-served (reconcile, validation errors) must not discard their responses
-  if (prevFlowId !== newStep.flow_id || prevStepId !== newStep.step_id) {
-    stepSeq++;
-  }
+  if (!sameStep) stepSeq++;
   step.value = newStep;
 
   // subscribe to push updates for non-terminal flows (external/progress advance this way)
@@ -797,20 +852,20 @@ function applyStep(newStep: SetupFlowStep) {
 
   if (newStep.type === FlowStepType.FORM) {
     // preserve typed values when the same form is re-served with validation errors
-    const sameForm =
-      prevFlowId === newStep.flow_id && prevStepId === newStep.step_id;
-    buildForm(newStep, sameForm);
-    if (!sameForm) {
-      // move focus into the fresh form for keyboard/screen-reader users
-      nextTick(() => {
-        formRef.value
-          ?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")
-          ?.focus();
-      });
-    }
+    buildForm(newStep, sameStep);
   } else {
     formEntries.value = [];
   }
+  if (!sameStep) nextTick(startAtTop);
+}
+
+// show a new step from its top, where its text is. On a form, also move focus into it for
+// keyboard/screen-reader users, without scrolling to it: the text can fill the whole dialog
+function startAtTop() {
+  if (bodyRef.value) bodyRef.value.scrollTop = 0;
+  formRef.value
+    ?.querySelector<HTMLElement>("input:not([type=hidden]), textarea")
+    ?.focus({ preventScroll: true });
 }
 
 /**
@@ -946,6 +1001,25 @@ function buildForm(formStep: SetupFlowStep, preserveValues: boolean) {
     }
     return copy;
   });
+  tuckAdvancedAway(preserveValues);
+}
+
+// bring what it reveals into view, as that can be anywhere in a step that scrolls. The
+// button goes away, so when it had the focus that moves on to the first revealed field
+async function showAdvanced(event: MouseEvent) {
+  const form = formRef.value;
+  if (!form) return;
+  const hadFocus = document.activeElement === event.currentTarget;
+  const shown = new Set(form.children);
+  revealAdvanced();
+  await nextTick();
+  const revealed = [...form.children].filter((row) => !shown.has(row));
+  revealed[0]?.scrollIntoView({ block: "nearest" });
+  if (!hadFocus) return;
+  revealed
+    .map((row) => row.querySelector<HTMLElement>(FOCUSABLE_FIELD))
+    .find((field) => field)
+    ?.focus();
 }
 
 function onValueUpdate(entry: ConfigEntry, value: ConfigValueType) {
@@ -975,6 +1049,7 @@ async function submit() {
   busy.value = true;
   const flowId = step.value.flow_id;
   const seq = stepSeq;
+  let pushedAhead = false;
   try {
     let nextStep = await api.submitSetupFlow(flowId, values);
     // where Sendspin Sync can not run, go straight on with the other option
@@ -982,12 +1057,15 @@ async function submit() {
     if (answer) nextStep = await api.submitSetupFlow(flowId, answer);
     // the dialog may have been closed, a new flow started, or a pushed update
     // already advanced us past this step while the request ran
-    if (!open.value || seq !== stepSeq) return;
-    applyStep(nextStep);
+    if (!open.value || step.value?.flow_id !== flowId) return;
+    pushedAhead = seq !== stepSeq;
+    if (!pushedAhead) applyStep(nextStep);
   } catch (err) {
     toast.error(String(err));
   } finally {
     busy.value = false;
+    // the fields of a pushed step were disabled until now and could not take the focus
+    if (pushedAhead) nextTick(startAtTop);
   }
 }
 
@@ -1010,6 +1088,24 @@ function openExternal() {
   a.setAttribute("target", "_blank");
   a.setAttribute("rel", "noopener");
   a.click();
+}
+
+// a link or button that helps to fill the step in is no reason to leave the field: that
+// can show its error, which also moves what is pressed from under the pointer
+function keepFocusInField(event: MouseEvent) {
+  const target = event.target as Element;
+  if (target.closest("a, [data-keep-focus]")) event.preventDefault();
+}
+
+// pressing the text of the step, to select it, does not leave an empty field either;
+// only the dialog itself can take the focus then
+function ignorePressOnText(event: FocusEvent) {
+  const field = event.target as HTMLInputElement;
+  const next = event.relatedTarget as Element | null;
+  const pressed = (event.currentTarget as Element).matches(":active");
+  if (pressed && !field.value && (!next || next.contains(field))) {
+    event.stopPropagation();
+  }
 }
 
 async function copyExternalText() {
@@ -1061,15 +1157,7 @@ function onOpenChange(value: boolean) {
 // block accidental dismissal (escape / click-outside) while a submit is in flight;
 // the explicit close button stays active, matching the previous behaviour
 function onGuardedClose(event: Event) {
-  if (isBusyStep.value) {
-    event.preventDefault();
-    return;
-  }
-  // Vuetify menus/overlays (e.g. a select dropdown or date picker inside a form
-  // step) teleport OUTSIDE the dialog DOM, so Reka would treat interacting with
-  // them as an outside click and dismiss the whole dialog. Keep it open when the
-  // interaction lands inside a Vuetify overlay.
-  if (isInVuetifyOverlay(event)) event.preventDefault();
+  if (isBusyStep.value) event.preventDefault();
 }
 
 function close(sendAbort = true) {
@@ -1100,6 +1188,13 @@ function cleanupFlow() {
 
 function isDisabled(entry: ConfigEntry): boolean {
   return isEntryDisabled(entry, formEntries.value);
+}
+
+// a provider that failed to load is not in the store, its id still names it
+function instanceDomain(instanceId: string): string {
+  return (
+    api.providers[instanceId]?.domain ?? embeddedProviderDomain(instanceId)
+  );
 }
 
 function manifestName(domain: string): string {

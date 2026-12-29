@@ -9,6 +9,7 @@
       <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />
     </label>
+    <FieldHelp />
     <slot />
     <p v-if="error" :id="errorId" class="text-destructive m-0 text-sm">
       {{ error }}
@@ -18,10 +19,11 @@
 
 <script setup lang="ts">
 import AdvancedTag from "./AdvancedTag.vue";
+import FieldHelp from "./FieldHelp.vue";
 
 /**
- * A config field's label above its control, and the reason the value is
- * invalid below it.
+ * A config field's label and help above its control, and the reason the value
+ * is invalid below it.
  */
 defineProps<{
   label: string;

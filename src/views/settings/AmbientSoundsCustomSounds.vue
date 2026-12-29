@@ -32,7 +32,7 @@
       >
         {{ $t("audio_overlay_no_custom_sounds") }}
       </div>
-      <div v-else class="flex flex-col divide-y">
+      <div v-else class="flex flex-col divide-y divide-current">
         <div
           v-for="sound in customSounds"
           :key="sound.item_id"

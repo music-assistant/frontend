@@ -54,7 +54,7 @@ vi.mock("@/composables/useStatistics", () => ({
   useStatisticsUsers: () => statisticsUsers,
 }));
 vi.mock("@/composables/useEscapeBack", () => ({ useEscapeBack: vi.fn() }));
-// the artwork components pull in Vuetify, which is not what is tested here
+// the artwork components are not what is tested here
 vi.mock("@/components/MediaItemThumb.vue", () => ({
   default: { name: "MediaItemThumb", template: "<span />" },
 }));
@@ -180,10 +180,6 @@ describe("StatisticsView", () => {
         {
           explanation:
             "Includes plays linked to library tracks with an album release year. Other plays may be missing.",
-        },
-        {
-          explanation:
-            "Calculated from completed plays linked to library tracks with a known duration. Other plays may be missing.",
         },
       ];
       expect(explanations()).toEqual(baseExplanations);

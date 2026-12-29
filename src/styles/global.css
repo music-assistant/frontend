@@ -1,8 +1,7 @@
 /* Various global styles used throughout the app */
 
 /* The box model the whole app is written against - every width composed with
-   padding counts the padding in. Declared here rather than left to Vuetify's
-   reset, which states the same thing but goes away with that stylesheet. */
+   padding counts the padding in. */
 html {
   box-sizing: border-box;
 }
@@ -13,27 +12,109 @@ html {
   box-sizing: inherit;
 }
 
-@font-face {
-  font-family: "Material Icons Outlined";
-  font-style: normal;
-  font-weight: 400;
-  src: url(@/assets/material-icons-outlined.woff2) format("woff2");
+/* The base styles every page builds on. Not Tailwind's preflight, which would
+   also change how headings, links, lists and inline images look. */
+html {
+  color: var(--foreground);
+  font-family: Roboto, sans-serif;
+  /* Without a size here, browsers draw code text smaller than the text around it. */
+  font-size: 1rem;
+  line-height: 1.5;
+  tab-size: 4;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
-.material-icons-outlined {
-  font-family: "Material Icons Outlined";
-  font-weight: normal;
-  font-style: normal;
-  font-size: 24px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  -webkit-font-feature-settings: "liga";
-  -webkit-font-smoothing: antialiased;
+* {
+  margin: 0;
+  padding: 0;
+}
+
+/* Without this, a gradient can start again as a thin line at the edge of a box
+   whose size falls between two pixels. */
+*,
+::before,
+::after {
+  background-repeat: no-repeat;
+}
+
+/* The colour of a line that names none. Not color-mix(), which older Cast
+   receivers lack. A ruler in release notes keeps the browser's grey. */
+*:not(hr),
+::before,
+::after {
+  border-color: rgba(var(--foreground-rgb), 0.12);
+}
+
+small {
+  font-size: 80%;
+}
+
+/* Podcast and release notes can contain these. Raised or lowered text should
+   not push the lines around it apart. */
+sub,
+sup {
+  position: relative;
+  font-size: 75%;
+  line-height: 0;
+  vertical-align: baseline;
+}
+
+sub {
+  bottom: -0.25em;
+}
+
+sup {
+  top: -0.5em;
+}
+
+button,
+input,
+select,
+textarea {
+  background-color: transparent;
+  border-style: none;
+  color: inherit;
+  font: inherit;
+}
+
+button,
+[role="button"] {
+  color: inherit;
+  cursor: pointer;
+}
+
+textarea {
+  resize: vertical;
+}
+
+/* Without this, Safari draws smaller arrows in a number field. */
+::-webkit-inner-spin-button {
+  height: auto;
+}
+
+[disabled],
+[aria-disabled="true"] {
+  cursor: default;
+}
+
+[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Edge has its own button to show a password, next to ours. */
+::-ms-reveal {
+  display: none;
+}
+
+/* iOS only sends a click for a tap on a plain element when it has this cursor. */
+@supports (-webkit-touch-callout: none) {
+  body {
+    cursor: pointer;
+  }
 }
 
 :root {
@@ -122,13 +203,21 @@ html {
   );
 }
 
+/* A banner floating above the bottom bars sets this marker and its height
+   while it shows, so what stacks above the bars clears the banner too. */
+:root[data-bottom-banner] {
+  --bottom-obscured-height: calc(
+    var(--bottom-bars-height) + var(--bottom-banner-height)
+  );
+}
+
 /* Stacking order for anything pinned to the screen, lowest first. Each value is
    declared at its own call site (several are component props that cannot read a
    custom property), so this is the reference for choosing one, not the source of
    truth. Pick the band that describes the element rather than a number that
    happens to be free.
 
-        996  multi-select "x items selected" bar
+        996  multi-select "x items selected" bar, room correction banner
         997  player bar popout backdrops
         998  player bar popouts
         999  scrim behind the floating mobile player bar
@@ -172,7 +261,7 @@ html {
      browser keeps its back-navigation swipe. */
   overscroll-behavior-y: none;
   /* iOS Safari tints the status bar from this background. Must stay set. */
-  background-color: rgb(var(--v-theme-background));
+  background-color: var(--background);
 }
 
 /* A drag starting where nothing scrolls - a panel header, the fullscreen player
@@ -378,22 +467,9 @@ h6 {
   margin-bottom: 0;
 }
 
-/* Workaround for vuetify issue https://github.com/vuetifyjs/vuetify/issues/1197 */
-html {
-  overflow-y: hidden !important;
-}
-
 .is-playing {
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
   font-weight: 800;
-}
-
-/* iOS Safari 15 scroll momentum */
-.scroll-container,
-.v-list,
-.v-navigation-drawer__content,
-.v-main__wrap {
-  -webkit-overflow-scrolling: touch;
 }
 
 /*

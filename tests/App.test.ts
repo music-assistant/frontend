@@ -38,12 +38,17 @@ const {
   mockPruneStaleProviderFilters,
   mockRefreshCurrentUser,
   mockRememberCurrentRemoteConnection,
+  mockRememberKnownServer,
   mockTrackLiveSources,
   mockOnboardingOpen,
+  mockOfferPasskey,
+  mockOfferSeasonalWrap,
+  onboardingActive,
   onboardingPaused,
   mockRouterPush,
   mockRouterReplace,
   mockSetPreference,
+  mockSwitchLocale,
   proxyState,
   routeState,
   storeMock,
@@ -92,9 +97,11 @@ const {
     clearGuestSession: vi.fn(),
     endRejectedGuestSession: vi.fn(),
     getToken: vi.fn(),
+    getTokenFor: vi.fn(),
     guestSessionKind: vi.fn(),
     hasScope: vi.fn(),
     isDashboardViewer: vi.fn(),
+    isGuestSessionToken: vi.fn(),
     isGuestAccessSession: vi.fn(),
     isMusicQuizGuest: vi.fn(),
     isPartyGuest: vi.fn(),
@@ -124,13 +131,19 @@ const {
     mockPruneStaleProviderFilters: vi.fn(),
     mockRefreshCurrentUser: vi.fn(),
     mockRememberCurrentRemoteConnection: vi.fn(),
+    mockRememberKnownServer: vi.fn(),
     mockTrackLiveSources: vi.fn(),
     mockOnboardingOpen: vi.fn(),
+    mockOfferPasskey: vi.fn(),
+    mockOfferSeasonalWrap: vi.fn(),
+    // whether the wizard or the welcome is on screen
+    onboardingActive: { value: false },
     // whether the admin paused the setup, which a reconnect leaves paused
     onboardingPaused: { value: false },
     mockRouterPush: vi.fn(),
     mockRouterReplace: vi.fn(),
     mockSetPreference: vi.fn(),
+    mockSwitchLocale: vi.fn<(locale: string) => Promise<void>>(),
     proxyState: { isReady: { value: true } },
     routeState: {
       current: null as { meta: Record<string, unknown> } | null,
@@ -197,6 +210,10 @@ vi.mock("@/helpers/connection_identity", () => ({
   createRemoteConnectionIdentity: () => "remote:REMOTE",
 }));
 
+vi.mock("@/helpers/known_servers", () => ({
+  rememberKnownServer: mockRememberKnownServer,
+}));
+
 vi.mock("@/composables/userPreferences", () => ({
   pruneStaleProviderFilters: mockPruneStaleProviderFilters,
   refreshCurrentUser: mockRefreshCurrentUser,
@@ -213,10 +230,19 @@ vi.mock("@/composables/useShortcuts", () => ({
   initGlobalShortcutsSync: vi.fn(),
 }));
 
+vi.mock("@/composables/usePasskeyOffer", () => ({
+  offerPasskey: mockOfferPasskey,
+}));
+
+vi.mock("@/composables/useSeasonalWrap", () => ({
+  offerSeasonalWrap: mockOfferSeasonalWrap,
+}));
+
 vi.mock("@/composables/useOnboarding", () => ({
   useOnboarding: () => ({
     open: mockOnboardingOpen,
     paused: onboardingPaused,
+    active: onboardingActive,
   }),
 }));
 
@@ -245,7 +271,7 @@ vi.mock("@/plugins/homeassistant", () => ({
 
 vi.mock("@/plugins/remote", () => ({
   remoteConnectionManager: {
-    currentRemoteId: { value: null as string | null },
+    currentRemoteId: { value: "the-remote-id" as string | null },
     rememberCurrentRemoteConnection: mockRememberCurrentRemoteConnection,
     setAuthenticated: vi.fn(),
   },
@@ -272,7 +298,10 @@ vi.mock("@/plugins/i18n", async () => {
   i18nMock.global.locale = ref(i18nMock.global.locale.value);
   return {
     i18n: i18nMock,
+    AVAILABLE_LOCALES: ["en", "nl"],
     canonicalizeLocale: (locale: string) => locale.replaceAll("_", "-"),
+    resolveLocale: (locale: string) => locale,
+    switchLocale: mockSwitchLocale,
   };
 });
 
@@ -345,6 +374,7 @@ describe("App initialization", () => {
     vi.resetModules();
     guestType.value = null;
     onboardingPaused.value = false;
+    onboardingActive.value = false;
     i18nMock.global.locale.value = "en";
     apiMock.state.value = "authenticated";
     apiMock.isRemoteConnection.value = false;
@@ -375,6 +405,9 @@ describe("App initialization", () => {
     mockProxySetTransport.mockResolvedValue(undefined);
     mockPruneStaleProviderFilters.mockResolvedValue(undefined);
     mockRefreshCurrentUser.mockResolvedValue(true);
+    mockSwitchLocale.mockImplementation(async (locale) => {
+      i18nMock.global.locale.value = locale;
+    });
     apiMock.getRoles.mockResolvedValue([]);
     haStateMock.isSubscribed = false;
     haStateMock.kioskModeEnabled = false;
@@ -391,6 +424,9 @@ describe("App initialization", () => {
     vi.stubGlobal("localStorage", createStorage());
     vi.stubGlobal("sessionStorage", createStorage());
     authManagerMock.getToken.mockReturnValue(null);
+    authManagerMock.getTokenFor.mockImplementation(() =>
+      authManagerMock.getToken(),
+    );
     authManagerMock.setCurrentUser.mockImplementation((currentUser) => {
       storeMock.currentUser = currentUser;
     });
@@ -498,6 +534,18 @@ describe("App initialization", () => {
 
     saveDeviceSetting("force_mobile_layout", null);
     expect(storeMock.forceMobileLayout).toBe(false);
+  });
+
+  it("counts a first click that never reaches the window, like one on a toast", async () => {
+    wrapper = await mountApp();
+    const stopped = document.createElement("button");
+    stopped.addEventListener("click", (event) => event.stopPropagation());
+    document.body.append(stopped);
+
+    stopped.click();
+    stopped.remove();
+
+    expect(webPlayerMock.setInteracted).toHaveBeenCalled();
   });
 
   it("tells screen readers the language the interface is in", async () => {
@@ -618,6 +666,15 @@ describe("App initialization", () => {
       );
     };
 
+    it("drops the request for the complete login page once signed in", async () => {
+      window.history.replaceState({}, "", "/?local=1&theme=dark#/albums");
+
+      wrapper = await mountApp();
+
+      expect(window.location.search).toBe("?theme=dark");
+      expect(window.location.hash).toBe("#/albums");
+    });
+
     it("welcomes a member who has just been given an account", async () => {
       asNewMember();
 
@@ -703,6 +760,61 @@ describe("App initialization", () => {
       expect(sessionStorage.getItem(DASHBOARD_VIEWER_PATH_STORAGE_KEY)).toBe(
         launched,
       );
+    });
+
+    // a member welcomed long ago, so only the session kind can keep the wrap away
+    const asSettledMember = () =>
+      asNewMember({ created_at: "2024-01-01T00:00:00Z" });
+
+    it("offers the seasonal wrap to a member with nothing else to show, before the wrap is asked for", async () => {
+      asSettledMember();
+      // the wrap is asked for once the api is initialized
+      let stateWhenOffered: string | undefined;
+      mockOfferSeasonalWrap.mockImplementation(() => {
+        stateWhenOffered = apiMock.state.value;
+      });
+
+      wrapper = await mountApp();
+
+      expect(stateWhenOffered).toBe("authenticated");
+    });
+
+    it.each([
+      [
+        "when the wizard opens",
+        () => {
+          asAdmin();
+          apiMock.serverInfo.value.onboard_done = false;
+        },
+      ],
+      ["when the welcome opens", () => asNewMember()],
+      [
+        "in a guest session",
+        () => {
+          asSettledMember();
+          guestType.value = "party";
+        },
+      ],
+      [
+        "to a dashboard viewer",
+        () => {
+          asSettledMember();
+          authManagerMock.isDashboardViewer.mockReturnValue(true);
+        },
+      ],
+      [
+        "while the wizard or the welcome is open again from the settings",
+        () => {
+          asSettledMember();
+          onboardingActive.value = true;
+        },
+      ],
+    ])("does not offer the seasonal wrap %s", async (_case, arrange) => {
+      arrange();
+
+      wrapper = await mountApp();
+
+      expect(mockOfferSeasonalWrap).not.toHaveBeenCalled();
     });
 
     describe("on a fresh server's first run", () => {
@@ -1092,6 +1204,127 @@ describe("App initialization", () => {
     },
   );
 
+  describe("the offer to add a passkey", () => {
+    const withPassword = { username: "signed-in", password: "secret" };
+
+    async function signIn(credentials: object) {
+      apiMock.state.value = "auth_required";
+      apiMock.loginWithCredentials.mockResolvedValue({
+        token: "password-token",
+        user: signedInUser,
+      });
+      wrapper = mountAppWithoutSettling();
+      wrapper
+        .findComponent({ name: "Login" })
+        .vm.$emit("authenticated", credentials);
+      await flushPromises();
+      expect(apiMock.state.value).toBe("initialized");
+    }
+
+    it("follows a sign-in with a password, once", async () => {
+      await signIn(withPassword);
+      expect(mockOfferPasskey).toHaveBeenCalledOnce();
+
+      // the session is restored with its token after a dropped connection
+      authManagerMock.getTokenFor.mockReturnValue("password-token");
+      apiMock.authenticateWithToken.mockResolvedValue({ user: signedInUser });
+      apiMock.state.value = "reconnecting";
+      await flushPromises();
+      apiMock.state.value = "connected";
+      await flushPromises();
+
+      expect(apiMock.state.value).toBe("initialized");
+      expect(apiMock.authenticateWithToken).toHaveBeenCalledOnce();
+      expect(mockOfferPasskey).toHaveBeenCalledOnce();
+    });
+
+    it("does not follow a sign-in with a token", async () => {
+      await signIn({ token: "regular-token", user: signedInUser });
+
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+
+    it("does not follow a session that is still signed in", async () => {
+      wrapper = mountAppWithoutSettling();
+      await flushPromises();
+
+      expect(apiMock.state.value).toBe("initialized");
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+
+    it("leaves the screen to the setup of a new server", async () => {
+      apiMock.serverInfo.value.onboard_done = false;
+      authManagerMock.hasScope.mockReturnValue(true);
+
+      await signIn(withPassword);
+
+      expect(mockOnboardingOpen).toHaveBeenCalled();
+      expect(mockOfferPasskey).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the servers known on this device", () => {
+    const signedIn = user({ role: UserRole.USER, username: "regular-user" });
+    const token = { token: "the-token", user: signedIn };
+
+    async function signIn(credentials: object, isRemote: boolean) {
+      apiMock.state.value = "auth_required";
+      apiMock.isRemoteConnection.value = isRemote;
+      apiMock.loginWithCredentials.mockResolvedValue(token);
+      authManagerMock.getToken.mockReturnValue("the-token");
+      wrapper = mountAppWithoutSettling();
+      const login = wrapper.findComponent({ name: "Login" });
+      Object.assign(login.vm, { handleAuthenticationError: vi.fn() });
+      login.vm.$emit("authenticated", credentials);
+      await flushPromises();
+    }
+
+    it.each([
+      { how: "a token", credentials: token },
+      {
+        how: "a password",
+        credentials: { username: "regular-user", password: "secret" },
+      },
+    ])("include one signed in to with $how", async ({ credentials }) => {
+      authManagerMock.isGuestSessionToken.mockReturnValue(false);
+
+      await signIn(credentials, true);
+
+      expect(mockRememberKnownServer).toHaveBeenCalledExactlyOnceWith(
+        "the-remote-id",
+      );
+    });
+
+    it("leave out one that refuses the password", async () => {
+      authManagerMock.isGuestSessionToken.mockReturnValue(false);
+      vi.spyOn(console, "error").mockImplementationOnce(() => {});
+      apiMock.loginWithCredentials.mockRejectedValueOnce(new Error("Wrong"));
+
+      await signIn({ username: "regular-user", password: "wrong" }, true);
+
+      expect(mockRememberKnownServer).not.toHaveBeenCalled();
+    });
+
+    it("leave out one joined as a guest", async () => {
+      authManagerMock.isGuestSessionToken.mockReturnValue(true);
+
+      await signIn(token, true);
+
+      expect(mockRememberKnownServer).not.toHaveBeenCalled();
+      expect(authManagerMock.isGuestSessionToken).toHaveBeenCalledWith(
+        "the-token",
+      );
+    });
+
+    it("leave out one on a direct connection", async () => {
+      authManagerMock.isGuestSessionToken.mockReturnValue(false);
+
+      await signIn(token, false);
+
+      expect(mockRememberKnownServer).not.toHaveBeenCalled();
+    });
+  });
+
   it("clears proxy mode before connecting to a local server", async () => {
     apiMock.state.value = "disconnected";
     wrapper = mountAppWithoutSettling();
@@ -1110,6 +1343,25 @@ describe("App initialization", () => {
       apiMock.initialize.mock.invocationCallOrder[0],
     );
   });
+
+  it.each(["local-connect", "connected"])(
+    "hands the reason a connection failed to the login screen (%s)",
+    async (event) => {
+      const reason = new DOMException("insecure", "SecurityError");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      apiMock.state.value = "disconnected";
+      apiMock.initialize.mockRejectedValueOnce(reason);
+      wrapper = mountAppWithoutSettling();
+
+      const handleConnectionError = vi.fn();
+      const login = wrapper.findComponent({ name: "Login" });
+      Object.assign(login.vm, { handleConnectionError });
+      login.vm.$emit(event, "http://music-assistant.local:8095");
+
+      await flushPromises();
+      expect(handleConnectionError).toHaveBeenCalledExactlyOnceWith(reason);
+    },
+  );
 
   it("withholds the main app on a remote connection until the proxy is ready", async () => {
     apiMock.isRemoteConnection.value = true;
@@ -1206,6 +1458,21 @@ describe("App initialization", () => {
 
     expect(sessionStorage.getItem("ma_guest_session_ended")).toBeNull();
     expect(authManagerMock.clearGuestSession).not.toHaveBeenCalled();
+    expect(apiMock.requireAuthentication).toHaveBeenCalledOnce();
+  });
+
+  it("asks to sign in on a reconnect when the token is for another server", async () => {
+    wrapper = await mountApp();
+    authManagerMock.getToken.mockReturnValue("admin-token");
+    authManagerMock.getTokenFor.mockReturnValue(null);
+
+    await startReconnect();
+    await flushPromises();
+
+    expect(authManagerMock.getTokenFor).toHaveBeenCalledExactlyOnceWith(
+      "local:http://music-assistant.test",
+    );
+    expect(apiMock.authenticateWithToken).not.toHaveBeenCalled();
     expect(apiMock.requireAuthentication).toHaveBeenCalledOnce();
   });
 
@@ -1415,6 +1682,40 @@ describe("App initialization", () => {
     await flushPromises();
     expect(apiMock.requireAuthentication).toHaveBeenCalledOnce();
     expect(apiMock.getCurrentUserInfo).toHaveBeenCalledOnce();
+  });
+
+  it("starts the app in the language of the account", async () => {
+    const download = createDeferred();
+    mockSwitchLocale.mockImplementation(async (locale) => {
+      await download.promise;
+      i18nMock.global.locale.value = locale;
+    });
+    apiMock.getCurrentUserInfo.mockResolvedValue(
+      user({ preferences: { language: "nl" } }),
+    );
+
+    wrapper = mountAppWithoutSettling();
+    await flushPromises();
+    expect(mockSwitchLocale).toHaveBeenCalledWith("nl");
+    expect(apiMock.fetchState).not.toHaveBeenCalled();
+    expect(apiMock.state.value).toBe("authenticated");
+
+    download.resolve();
+    await flushPromises();
+    expect(apiMock.state.value).toBe("initialized");
+    // the server localizes the state for the locale it was told before
+    expect(apiMock.setLocale).toHaveBeenCalledWith("nl");
+    expect(apiMock.setLocale).toHaveBeenCalledBefore(apiMock.fetchState);
+  });
+
+  it("leaves the language alone on an account without one", async () => {
+    apiMock.getCurrentUserInfo.mockResolvedValue(
+      user({ preferences: { language: "auto" } }),
+    );
+
+    wrapper = await mountApp();
+
+    expect(mockSwitchLocale).not.toHaveBeenCalled();
   });
 
   it("pushes a locale change to the server", async () => {

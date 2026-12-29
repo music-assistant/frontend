@@ -2,6 +2,7 @@
   <div
     v-if="source"
     ref="offer"
+    data-testid="move-or-join-offer"
     :class="
       cn(
         // positioned and opaque, so the artwork tint of the player bar stays
@@ -9,7 +10,7 @@
         'text-foreground/70 relative flex h-10 w-full shrink-0 items-center gap-2.5 border-b pr-2.5 pl-[15px] text-[13px]',
         // without a tint: the bar's own surface, a shade lighter or darker
         !tintBackground &&
-          'bg-[color-mix(in_srgb,var(--foreground)_5%,rgb(var(--v-theme-overlay)))]',
+          'bg-[color-mix(in_srgb,var(--foreground)_5%,var(--player-bar-background))]',
         floating && 'h-9 gap-2 pl-3 text-xs',
       )
     "
@@ -46,7 +47,7 @@
         <span
           role="button"
           tabindex="0"
-          :class="EMPHASIS_LINK_CLASSES"
+          :class="cn(EMPHASIS_LINK_CLASSES, floating && FLOATING_LINK_CLASSES)"
           :aria-label="$t('move_or_join.select_player', { player: sourceName })"
           @click="selectSource"
           @keydown.enter.prevent="selectSource"
@@ -82,18 +83,28 @@
         >
       </template>
     </i18n-t>
-    <div class="ml-auto flex shrink-0 items-center gap-1.5">
+    <!-- on top of the tap area of the player name, up to the edges of the row so
+         a near miss of a button does nothing -->
+    <div
+      class="relative -mr-2.5 ml-auto flex shrink-0 items-center gap-1.5 self-stretch pr-2.5"
+    >
       <Button
         v-if="canJoin"
         variant="outline"
         size="xs"
         :class="buttonClass"
+        data-testid="move-or-join-offer-join"
         @click="join"
       >
         <Plus v-if="!floating" />
         {{ $t("move_or_join.join") }}
       </Button>
-      <Button size="xs" :class="buttonClass" @click="moveHere">
+      <Button
+        size="xs"
+        :class="buttonClass"
+        data-testid="move-or-join-offer-move-here"
+        @click="moveHere"
+      >
         <ArrowRightToLine v-if="!floating" />
         {{ $t("move_or_join.move_here") }}
       </Button>
@@ -145,6 +156,10 @@ const TINT_END_PERCENT = 35;
 const LINK_CLASSES =
   "focus-visible:ring-ring/50 cursor-pointer rounded-sm outline-none hover:underline focus-visible:ring-[3px]";
 const EMPHASIS_LINK_CLASSES = `${LINK_CLASSES} text-foreground font-medium`;
+// touch has no hover to show the link, and the name is small or even cut off:
+// it is always underlined and takes the taps on the row beside the buttons
+const FLOATING_LINK_CLASSES =
+  "decoration-foreground/50 underline underline-offset-2 after:absolute after:inset-0";
 
 const {
   source,
@@ -191,7 +206,7 @@ const tint = computed(() => {
 const tintBackground = computed(() => {
   if (!tint.value) return undefined;
   const mix = (percent: number) =>
-    `color-mix(in srgb, ${tint.value} ${percent}%, rgb(var(--v-theme-overlay)))`;
+    `color-mix(in srgb, ${tint.value} ${percent}%, var(--player-bar-background))`;
   return {
     background: `linear-gradient(to right, ${mix(TINT_START_PERCENT)}, ${mix(TINT_END_PERCENT)})`,
   };

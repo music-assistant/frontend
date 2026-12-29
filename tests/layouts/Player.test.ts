@@ -20,10 +20,6 @@ vi.mock("@/plugins/api", () => {
   return { api, default: api };
 });
 
-vi.mock("@/plugins/vuetify", () => ({
-  default: { theme: { current: { value: { dark: false } } } },
-}));
-
 vi.mock("@/plugins/store", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   return {
@@ -74,9 +70,6 @@ function setViewportWidth(width: number) {
 function mountPlayer(useFloatingPlayer: boolean) {
   wrapper = shallowMount(Player, {
     props: { useFloatingPlayer },
-    global: {
-      mocks: { $vuetify: { theme: { current: { dark: false } } } },
-    },
   });
   return wrapper;
 }

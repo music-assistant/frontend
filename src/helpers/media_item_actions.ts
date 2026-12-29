@@ -3,12 +3,11 @@
 import { clickPlaysItem, readClickSetting } from "@/composables/clickActions";
 import { detailRoute } from "@/helpers/author_narrator";
 import { openExternalItem } from "@/helpers/open_external_item";
+import { playMedia, reportPlayError } from "@/helpers/play_media";
 import {
   showContextMenuForMediaItem,
   showPlayMenuForMediaItem,
 } from "@/layouts/default/ItemContextMenu.vue";
-import { api } from "@/plugins/api";
-import { ApiCommandError } from "@/plugins/api/errors";
 import { isExternalItem, itemIsAvailable } from "@/plugins/api/helpers";
 import {
   BrowseFolder,
@@ -18,17 +17,15 @@ import {
   SortDirection,
   SortField,
 } from "@/plugins/api/interfaces";
-import { $t } from "@/plugins/i18n";
 import router from "@/plugins/router";
 import { store } from "@/plugins/store";
-import { toast } from "vue-sonner";
 
 // Play behaviour is configured on the queue controller so every client resolves it
 // the same way; this is the value that differs from the (server) default.
 const PLAY_ACTION_PLAY_TRACK = "play_track";
 
 /**
- * Handle a click on the play button of a media item.
+ * Handle a click on the play button of a media item, or of several played together.
  *
  * posX/posY anchor the play menu, which is shown instead of playing directly
  * when there is no usable active player or when forceMenu is set. sortBy is the
@@ -38,7 +35,7 @@ const PLAY_ACTION_PLAY_TRACK = "play_track";
  * are shown in, so an album or playlist played from its page plays that way.
  */
 export const handlePlayBtnClick = async function (
-  item: MediaItemTypeOrItemMapping,
+  item: MediaItemTypeOrItemMapping | MediaItemTypeOrItemMapping[],
   posX: number,
   posY: number,
   parentItem?: MediaItemType,
@@ -50,18 +47,10 @@ export const handlePlayBtnClick = async function (
   tracksSortField?: SortField,
   tracksSortDirection?: SortDirection,
 ) {
-  // a failed play action must never be silent: without feedback the play
-  // button appears dead (e.g. while the connection is re-establishing)
-  const onPlayError = (err: Error) => {
-    console.error("Play action failed:", err);
-    // a server error with a reason already got its own toast from the api
-    if (!(err instanceof ApiCommandError && err.details)) {
-      toast.error($t("play_failed"));
-    }
-  };
   // we show the play menu for the item once (if playerTip has not been dismissed)
   if (!forceMenu && store.activePlayer?.available) {
     if (
+      !Array.isArray(item) &&
       item.media_type == MediaType.TRACK &&
       (parentItem?.media_type == MediaType.PLAYLIST ||
         parentItem?.media_type == MediaType.ALBUM) &&
@@ -75,16 +64,14 @@ export const handlePlayBtnClick = async function (
           : "default_play_action_album_track",
       );
       if (playAction != PLAY_ACTION_PLAY_TRACK) {
-        api
-          .playMedia(parentItem.uri, undefined, {
-            start_item: item.item_id,
-            ...(sortField
-              ? { sort_field: sortField, sort_direction: sortDirection }
-              : sortBy
-                ? { sort_by: sortBy }
-                : {}),
-          })
-          .catch(onPlayError);
+        playMedia(parentItem.uri, undefined, {
+          start_item: item.item_id,
+          ...(sortField
+            ? { sort_field: sortField, sort_direction: sortDirection }
+            : sortBy
+              ? { sort_by: sortBy }
+              : {}),
+        });
         return;
       }
     }
@@ -97,10 +84,8 @@ export const handlePlayBtnClick = async function (
       : tracksSortBy
         ? { sort_by: tracksSortBy }
         : undefined;
-    const playAction = playOptions
-      ? api.playMedia(item, undefined, playOptions)
-      : api.playMedia(item);
-    playAction.catch(onPlayError);
+    if (playOptions) playMedia(item, undefined, playOptions);
+    else playMedia(item);
     return;
   }
   showPlayMenuForMediaItem(
@@ -111,7 +96,7 @@ export const handlePlayBtnClick = async function (
     tracksSortBy,
     tracksSortField,
     tracksSortDirection,
-  ).catch(onPlayError);
+  ).catch(reportPlayError);
 };
 
 /**
