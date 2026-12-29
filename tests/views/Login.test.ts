@@ -1669,6 +1669,7 @@ describe("signing in with a passkey", () => {
       access_token: "the-token",
     });
     mocks.authenticateWithToken.mockResolvedValue({ user: person });
+    setLocation("?user_code=RB4CSU66", `https://${HOST}`);
     const wrapper = await mountServerPage(redirecting);
 
     await pressPasskey(wrapper);
@@ -1680,6 +1681,8 @@ describe("signing in with a passkey", () => {
     expect(wrapper.emitted("authenticated")).toEqual([
       [{ token: "the-token", user: person }],
     ]);
+    // the code of a device is for the app
+    expect(window.location.search).toBe("?user_code=RB4CSU66");
   });
 
   it("shows progress while the prompt is open and nothing once it is closed", async () => {
@@ -2221,6 +2224,16 @@ describe("a failed sign-in on the login form", () => {
     vi.restoreAllMocks();
   });
 
+  it("leaves the code of a device in the address for the app", async () => {
+    setLocation("?user_code=RB4CSU66");
+    const wrapper = await mountForm();
+
+    await signInWithPassword(wrapper);
+
+    expect(wrapper.emitted("authenticated")).toHaveLength(1);
+    expect(window.location.search).toBe("?user_code=RB4CSU66");
+  });
+
   it("shows a wrong password at the password field", async () => {
     const wrapper = await mountForm();
 
@@ -2378,6 +2391,19 @@ describe("a sign-in returned on a direct connection", () => {
     expect(mocks.setToken).not.toHaveBeenCalled();
     expect(mocks.routerReplace).toHaveBeenCalledExactlyOnceWith("/albums");
     expect(window.location.href).toBe("http://localhost:3000/#/albums");
+  });
+
+  it("brings the code of a device back into the address", async () => {
+    mockHomeAssistant();
+    setLocation("?user_code=RB4CSU66");
+
+    await startHomeAssistantSignIn();
+    setLocation(`?code=the-code&state=${state}`);
+    const wrapper = mountLogin();
+
+    await flushPromises();
+    expect(wrapper.emitted("authenticated")).toHaveLength(1);
+    expect(window.location.search).toBe("?user_code=RB4CSU66");
   });
 
   it("shows why Home Assistant refused it and offers the button again", async () => {
@@ -2665,6 +2691,19 @@ describe("a stored token and the server it was stored for", () => {
     setLocation(`?remote=1&remote_id=${remoteIdA}`);
 
     expectSignedIn(await visit());
+  });
+
+  it("connects with a remote_id and leaves the code of a device for the app", async () => {
+    storeToken(`remote:${remoteIdA}`);
+    setLocation(
+      `stable/?remote_id=${remoteIdA}&user_code=RB4CSU66`,
+      "https://app.music-assistant.io",
+    );
+
+    expectSignedIn(await visit());
+
+    expect(mocks.connectRemote).toHaveBeenCalledExactlyOnceWith(remoteIdA);
+    expect(window.location.search).toBe("?user_code=RB4CSU66");
   });
 
   it("asks to sign in for a stored remote ID of another server", async () => {
@@ -2981,6 +3020,21 @@ describe("a stored token and the server it was stored for", () => {
 
       expect(mocks.authenticateWithToken).not.toHaveBeenCalled();
       expect(localStorage.getItem("ma_access_token")).toBeNull();
+    });
+
+    it("is taken without the code of a device next to it", async () => {
+      const returnAddress = await startSignIn({
+        query: `stable/?remote_id=${remoteIdA}&user_code=RB4CSU66`,
+      });
+      mocks.getStoredRemoteId.mockReturnValue(remoteIdA);
+
+      const wrapper = await returnTo(
+        returnAddress,
+        Object.fromEntries(returnAddress.searchParams),
+      );
+
+      expect(wrapper.emitted("authenticated")).toHaveLength(1);
+      expect(window.location.search).toBe("?user_code=RB4CSU66");
     });
 
     it("is taken once per started sign-in", async () => {

@@ -2024,6 +2024,22 @@
             "offer_description": "Add a passkey to sign in with your fingerprint, face or screen lock instead of your password.",
             "offer_decline": "Not now"
         },
+        "device_sign_in": {
+            "title": "Sign in a device",
+            "description": "A TV or another device can show a code to sign in with. Enter that code here to sign the device in as you.",
+            "enter_code": "Enter a code",
+            "code_description": "Enter the code that the device shows.",
+            "code": "Code",
+            "continue": "Continue",
+            "confirm_title": "Sign in {device}?",
+            "confirm_description": "This device will be signed in as {user}.",
+            "confirm_code": "Only allow this when the device shows this code.",
+            "allow": "Allow",
+            "deny": "Deny",
+            "allowed": "{device} is signed in",
+            "denied": "Sign-in denied",
+            "failed": "Something went wrong. Please try again."
+        },
         "linked_sign_ins": {
             "title": "Linked sign-ins",
             "description": "Accounts you can sign in with instead of your password",
