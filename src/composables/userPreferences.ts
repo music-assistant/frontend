@@ -21,6 +21,9 @@ export interface ItemsListingPreferences {
   search?: string;
   collapseCollections?: boolean;
   activeTab?: string;
+  // the playlist folder filter lives in the URL (like the genre filter), so
+  // clearing writes it back as undefined rather than persisting a preference
+  folder?: string;
 }
 
 /**

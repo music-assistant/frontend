@@ -55,7 +55,9 @@
         "album_type": "Album type",
         "any_album_type": "Any album type",
         "source": "Source",
-        "any_source": "Any source"
+        "any_source": "Any source",
+        "folder": "Folder",
+        "any_folder": "Any folder"
     },
     "close": "Close",
     "create_playlist": "Create new playlist on {0}",

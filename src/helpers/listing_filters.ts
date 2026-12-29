@@ -144,6 +144,12 @@ const FILTER_RESETS: {
   },
   { id: "album_type", param: "albumType", pref: "albumType", value: () => [] },
   {
+    id: "folder",
+    param: "folder",
+    pref: "folder",
+    value: () => undefined,
+  },
+  {
     id: "provider",
     param: "provider",
     pref: "providerFilter",

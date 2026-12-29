@@ -1664,6 +1664,7 @@ const hasActiveFilters = computed(() => {
     // a required selector always has a provider chosen — that is not a "filter"
     (!props.requireProviderSelection && p.provider && p.provider.length > 0) ||
     (p.albumType && p.albumType.length > 0) ||
+    p.folder !== undefined ||
     genreActive ||
     // hide-empty genres filter: true (hide empty) and null (defaults only)
     // both narrow the result; false/undefined means "show all"
@@ -1906,7 +1907,7 @@ const sourceFilterOptions = computed(() => {
 
 const listingFilters = useListingFilters(
   props,
-  { params, genreOptions, providerOptions: sourceFilterOptions },
+  { params, genreOptions, folderOptions, providerOptions: sourceFilterOptions },
   {
     toggleFavorites: toggleFavoriteFilter,
     toggleAlbumArtists: toggleAlbumArtistsFilter,
@@ -1919,6 +1920,7 @@ const listingFilters = useListingFilters(
     toggleAlbumType: changeAlbumTypeFilter,
     setAlbumTypes: setAlbumTypeFilter,
     toggleProvider: changeProviderFilter,
+    setFolder: setFolderFilter,
   },
 );
 
@@ -1942,6 +1944,12 @@ const clearFilters = function () {
     const query = { ...route.query };
     delete query.genre_id;
     delete query.genre_ids;
+    router.replace({ query });
+  }
+  if (offered.has("folder") && p.folder !== undefined) {
+    p.folder = undefined;
+    const query = { ...route.query };
+    delete query.folder;
     router.replace({ query });
   }
   loadData(true, undefined, true);

@@ -24,6 +24,7 @@ const actions: ListingFilterActions = {
   toggleAlbumType: vi.fn(),
   setAlbumTypes: vi.fn(),
   toggleProvider: vi.fn(),
+  setFolder: vi.fn(),
 };
 
 function genreFilter(
@@ -60,6 +61,53 @@ describe("useListingFilters", () => {
 
     expect(filter?.selected).toEqual(["7"]);
     expect(filter?.options).toEqual([{ label: "7", value: "7" }]);
+  });
+
+  it("offers the folder filter once there are folders to pick", () => {
+    const make = (
+      folder: string | undefined,
+      folderOptions: { label: string; value: string }[],
+    ) =>
+      useListingFilters(
+        { showFolderFilter: true },
+        {
+          params: ref<LoadDataParams>({
+            offset: 0,
+            limit: 50,
+            sortBy: "name",
+            search: "",
+            folder,
+          }),
+          genreOptions: ref([]),
+          folderOptions: ref(folderOptions),
+          providerOptions: ref([]),
+        },
+        actions,
+      ).value.find((filter) => filter.id === "folder");
+
+    // nothing filed anywhere yet: no filter offered
+    expect(make(undefined, [])).toBeUndefined();
+    // a folder exists: offered, with Any folder as the unfiltered choice
+    const offered = make(undefined, [
+      { label: "Dandelion", value: "Dandelion" },
+    ]);
+    expect(offered?.kind).toBe("choice");
+    if (offered?.kind === "choice") {
+      expect(offered.options.map((o) => o.value)).toEqual(["", "Dandelion"]);
+      expect(offered.selected).toBe("");
+      // picking a folder narrows through the action; Any folder clears it
+      offered.select("Dandelion");
+      expect(actions.setFolder).toHaveBeenCalledWith("Dandelion");
+      offered.select("");
+      expect(actions.setFolder).toHaveBeenCalledWith(undefined);
+    }
+    // a folder carried in by a link stays on show while options are loading
+    const carried = make("Dandelion", []);
+    expect(carried?.kind).toBe("choice");
+    if (carried?.kind === "choice") {
+      expect(carried.selected).toBe("Dandelion");
+      expect(carried.options.map((o) => o.value)).toContain("Dandelion");
+    }
   });
 
   it("names a picked genre once the genres are there", () => {
