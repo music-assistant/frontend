@@ -272,7 +272,7 @@ async function buildMenu(item?: MediaItemType) {
   /* the design height; taller content grows the hero */
   min-height: 400px;
   overflow: hidden;
-  background-color: rgb(var(--v-theme-background));
+  background-color: var(--background);
   /* the artwork is darkened, so the hero keeps its light-on-dark text in both
      themes */
   color: #fff;
@@ -309,11 +309,7 @@ async function buildMenu(item?: MediaItemType) {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 96%,
-      rgb(var(--v-theme-background)) 100%
-    ),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 96%, var(--background) 100%),
     linear-gradient(
       180deg,
       rgba(0, 0, 0, 0.45) 0%,
@@ -324,11 +320,7 @@ async function buildMenu(item?: MediaItemType) {
 }
 .detail-hero--phone .detail-hero__scrim {
   background:
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 96%,
-      rgb(var(--v-theme-background)) 100%
-    ),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 96%, var(--background) 100%),
     linear-gradient(
       180deg,
       rgba(0, 0, 0, 0.45) 0%,

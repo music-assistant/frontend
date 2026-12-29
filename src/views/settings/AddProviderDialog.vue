@@ -194,6 +194,7 @@ const dialogTitle = computed(() =>
         .with(ProviderType.AUDIO_ANALYSIS, () =>
           $t("settings.add_audio_analysis_provider"),
         )
+        .with(ProviderType.AUTH, () => $t("settings.sign_in_methods.add"))
         .otherwise(() => $t("settings.add_new")),
 );
 
@@ -211,6 +212,7 @@ const availableProviders = computed(() =>
       Object.values(api.providerManifests),
       providerConfigs.value,
       {
+        types: props.providerType && [props.providerType],
         multiInstanceOnly: props.multiInstanceOnly,
         selfServiceOnly: props.selfServiceOnly,
         audioSourceOnly: props.audioSourceOnly,

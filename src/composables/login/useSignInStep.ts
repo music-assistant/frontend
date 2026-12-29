@@ -1,0 +1,164 @@
+import {
+  canReturnToRemoteApp,
+  type useExternalSignIn,
+} from "@/composables/useExternalSignIn";
+import { isEmbedded } from "@/helpers/embedded";
+import { hasHomeAssistantIngressPath } from "@/helpers/ingress";
+import { isKnownServer } from "@/helpers/known_servers";
+import {
+  isAutoLaunchAllowed,
+  isFullLoginRequested,
+  preventAutoLaunch,
+} from "@/helpers/login_page";
+import { hasGuestConnectionContext } from "@/helpers/remembered_connection";
+import { api } from "@/plugins/api";
+import type { SignInMethod } from "@/plugins/api/interfaces";
+import { remoteConnectionManager } from "@/plugins/remote";
+import { useTimeoutFn } from "@vueuse/core";
+import { computed, type Ref, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import type { ConnectState } from "./useConnectState";
+
+// Long enough to read where the page is going and to press the way out; the
+// first moments of it go to the page fading in.
+const AUTO_LAUNCH_DELAY_MS = 1500;
+
+export interface SignInStepOptions {
+  state: ConnectState;
+  externalSignIn: Pick<
+    ReturnType<typeof useExternalSignIn>,
+    | "signInMethods"
+    | "passwordEnabled"
+    | "autoLaunchProviderId"
+    | "fetchAuthProviders"
+    | "cancelExternalLogin"
+  >;
+  // set while a sign-in runs
+  isAuthenticating: Readonly<Ref<boolean>>;
+  // starts the sign-in with a method, as its button does
+  signInWith: (providerId: string) => Promise<void>;
+}
+
+/**
+ * The sign-in step of the login page, as the sign-in policy of the server wants it.
+ *
+ * :param options: The state of the login page and its sign-in methods.
+ */
+export function useSignInStep(options: SignInStepOptions) {
+  const { isAuthenticating } = options;
+  const { step, connectionStatusMessage, isRemoteConnection } = options.state;
+  const {
+    signInMethods,
+    passwordEnabled,
+    autoLaunchProviderId,
+    fetchAuthProviders,
+    cancelExternalLogin,
+  } = options.externalSignIn;
+  const { t } = useI18n();
+
+  const fullLogin = ref(false);
+  // without any method to show, the form keeps the page from being empty
+  const showPasswordForm = computed(
+    () =>
+      passwordEnabled.value || fullLogin.value || !signInMethods.value.length,
+  );
+
+  // the server of the last new-server step the user went on from
+  let confirmedRemoteId: string | null | undefined;
+
+  const { start: startCountdown } = useTimeoutFn(
+    async (providerId: string) => {
+      // the user can take the way out in the meantime, or the connection drop
+      if (step.value !== "auto-launch") return;
+      await options.signInWith(providerId);
+      // stays set while the browser leaves for the identity provider
+      if (!isAuthenticating.value && step.value === "auto-launch") showLogin();
+    },
+    AUTO_LAUNCH_DELAY_MS,
+    { immediate: false },
+  );
+
+  /**
+   * Show the sign-in step with every way to sign in that is on offer. A server
+   * that is new on this device gets the new-server step first.
+   */
+  const showLogin = () => {
+    if (
+      isNewServer() &&
+      confirmedRemoteId !== remoteConnectionManager.currentRemoteId.value
+    ) {
+      step.value = "new-server";
+      return;
+    }
+    fullLogin.value = isFullLoginRequested();
+    step.value = "login";
+  };
+
+  /**
+   * Load the sign-in methods of the connected server and show the sign-in step,
+   * or open the method that the server wants to open by itself.
+   */
+  const showSignIn = async () => {
+    await fetchAuthProviders();
+    const method = getMethodToOpen();
+    if (!method) {
+      showLogin();
+      return;
+    }
+    preventAutoLaunch();
+    connectionStatusMessage.value = t(
+      "login.taking_you_to",
+      { name: method.name },
+      "Taking you to {name}…",
+    );
+    step.value = "auto-launch";
+    startCountdown(method.provider_id);
+  };
+
+  /** Go on from the new-server step to the sign-in step. */
+  const continueToLogin = () => {
+    confirmedRemoteId = remoteConnectionManager.currentRemoteId.value;
+    showLogin();
+  };
+
+  /** Stop the sign-in that opens by itself and show the other ways. */
+  const stopAutoLaunch = () => {
+    cancelExternalLogin();
+    showLogin();
+  };
+
+  return {
+    showPasswordForm,
+    showLogin,
+    showSignIn,
+    continueToLogin,
+    stopAutoLaunch,
+  };
+
+  /** Whether nobody signed in to the connected remote server here before. */
+  function isNewServer(): boolean {
+    return (
+      (isRemoteConnection.value || api.isRemoteConnection.value) &&
+      !isKnownServer(remoteConnectionManager.currentRemoteId.value)
+    );
+  }
+
+  function getMethodToOpen(): SignInMethod | undefined {
+    if (
+      !isAutoLaunchAllowed() ||
+      isFullLoginRequested() ||
+      hasHomeAssistantIngressPath() ||
+      // an identity provider can refuse to show its page in a frame
+      isEmbedded() ||
+      hasGuestConnectionContext() ||
+      isNewServer()
+    ) {
+      return undefined;
+    }
+    return signInMethods.value.find(
+      (method) =>
+        method.provider_id === autoLaunchProviderId.value &&
+        (!isRemoteConnection.value || canReturnToRemoteApp(method)),
+    );
+  }
+}

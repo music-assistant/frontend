@@ -214,6 +214,15 @@ describe("sw.js", () => {
     expect(postMessage).not.toHaveBeenCalled();
   });
 
+  it("leaves images from another address to the browser", async () => {
+    const { response, postMessage } = await fireFetch({
+      url: "http://192.0.2.1:8095/imageproxy/album.jpg",
+    });
+
+    expect(response).toBeUndefined();
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
   it("passes the status through, so the page can report a failure", async () => {
     const response = await proxiedResponse(
       new TextEncoder().encode("No transport available"),

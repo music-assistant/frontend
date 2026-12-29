@@ -57,11 +57,12 @@ const LISTED = [
   providerConfig({ domain: "smart_fades", instance_id: "smart_fades--1" }),
 ];
 
-// the panel renders the row of each listed provider
+// the panel renders the leading row and the row of each listed provider
 const PanelStub = {
   props: ["list"],
   setup: () => ({ items: LISTED }),
   template: `<div>
+    <slot name="leading" />
     <template v-for="item in items" :key="item.instance_id">
       <slot name="row" :item="item" />
     </template>
@@ -90,6 +91,16 @@ describe("ProviderList", () => {
         .findAll('[data-testid="provider-row"]')
         .map((row) => row.get('[data-testid="details"]').text()),
     ).toEqual(["loudness--1", "smart_fades--1"]);
+  });
+
+  it("hands on the row the page puts above the providers", () => {
+    const wrapper = mountList(
+      `<ProviderList type="audio_analysis">
+        <template #leading><span data-testid="leading">Account</span></template>
+      </ProviderList>`,
+    );
+
+    expect(wrapper.get('[data-testid="leading"]').text()).toBe("Account");
   });
 
   it("hands the rows no details when the page gives none", () => {

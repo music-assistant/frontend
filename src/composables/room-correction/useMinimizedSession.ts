@@ -162,7 +162,7 @@ export async function setMinimizedCorrection(on: boolean) {
     await serverClient.preview(current.sessionId, preview);
   } catch (err) {
     if (pick === picks) current.switching = false;
-    toast.error(commandErrorMessage(err));
+    toast.error(commandErrorMessage(err, current.playerId));
   } finally {
     if (pick === picks) current.picked = null;
   }

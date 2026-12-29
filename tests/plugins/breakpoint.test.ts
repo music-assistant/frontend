@@ -236,3 +236,41 @@ describe("isPhoneSizedScreen", () => {
     expect(isPhoneSizedScreen()).toBe(true);
   });
 });
+
+describe("screenSize", () => {
+  it.each([
+    [339, "xs"],
+    [340, "sm"],
+    [539, "sm"],
+    [540, "md"],
+    [799, "md"],
+    [800, "lg"],
+    [1279, "lg"],
+    [1280, "xl"],
+    [2559, "xl"],
+    [2560, "xxl"],
+  ])("calls a screen %i wide %s", async (width, expected) => {
+    expect((await loadModule(width)).screenSize.value).toBe(expected);
+  });
+});
+
+it("keeps the screen size and height current as the screen resizes", async () => {
+  const { screenHeight, screenSize } = await loadModule(1000, {}, 900);
+  expect(screenSize.value).toBe("lg");
+  expect(screenHeight.value).toBe(900);
+
+  Object.defineProperty(window, "innerWidth", {
+    value: 400,
+    writable: true,
+    configurable: true,
+  });
+  Object.defineProperty(window, "innerHeight", {
+    value: 700,
+    writable: true,
+    configurable: true,
+  });
+  window.dispatchEvent(new Event("resize"));
+
+  expect(screenSize.value).toBe("sm");
+  expect(screenHeight.value).toBe(700);
+});

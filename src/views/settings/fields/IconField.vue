@@ -19,6 +19,7 @@
           :id="inputId"
           :display-value="iconName"
           :placeholder="placeholder"
+          :aria-describedby="describedBy"
           @focus="selectText"
           @click="selectText"
           @input="onInput"
@@ -65,6 +66,7 @@ import {
   ComboboxList,
   ComboboxTrigger,
 } from "@/components/ui/combobox";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import { getLucideIcon, PLAYER_ICON_OPTIONS } from "@/helpers/icon";
 import type { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -86,6 +88,7 @@ const emit = defineEmits<{
 
 const inputId = useId();
 const errorId = useId();
+const describedBy = useDescribedBy();
 // what the user typed since the list opened, not the name the field shows
 const searchQuery = ref("");
 

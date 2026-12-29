@@ -39,9 +39,10 @@
           <player-rename-dialog />
           <player-merge-dialog />
           <multi-channel-player-dialog />
-          <multi-channel-subwoofer-dialog />
+          <multi-channel-add-dialog />
           <add-group-dialog />
           <seasonal-wrap-dialog />
+          <passkey-offer-dialog />
           <item-context-menu />
           <command-center />
           <!-- kept last so they portal after the other dialogs, which share
@@ -72,9 +73,10 @@ import GenreImageDialog from "@/components/genre/GenreImageDialog.vue";
 import LinkGenreDialog from "@/components/genre/LinkGenreDialog.vue";
 import MergeGenreDialog from "@/components/genre/MergeGenreDialog.vue";
 import RemoveGenreDialog from "@/components/genre/RemoveGenreDialog.vue";
+import MultiChannelAddDialog from "@/components/MultiChannelAddDialog.vue";
 import MultiChannelPlayerDialog from "@/components/MultiChannelPlayerDialog.vue";
-import MultiChannelSubwooferDialog from "@/components/MultiChannelSubwooferDialog.vue";
 import AppSidebar from "@/components/navigation/AppSidebar.vue";
+import PasskeyOfferDialog from "@/components/PasskeyOfferDialog.vue";
 import PlayerMergeDialog from "@/components/PlayerMergeDialog.vue";
 import PlayerRenameDialog from "@/components/PlayerRenameDialog.vue";
 import SetupFlowDialog from "@/components/SetupFlowDialog.vue";
@@ -153,6 +155,10 @@ onMounted(() => {
   overflow-y: auto;
   overflow-x: hidden;
   min-height: 0;
+}
+
+.content-section:has(.detail-hero--phone) {
+  --listing-inset: 3.5rem;
 }
 
 .content-section--mobile {

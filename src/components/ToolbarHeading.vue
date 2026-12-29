@@ -9,26 +9,13 @@
     >
       {{ title }}
     </component>
-    <v-breadcrumbs
+    <ToolbarHeadingTrail
       v-if="items.length"
       ref="trailEl"
-      :items="trail.crumbs"
-      class="pa-0 toolbar-heading-trail"
-    >
-      <template #item="{ item, index }">
-        <button
-          v-if="index === trail.collapsedIndex"
-          type="button"
-          class="toolbar-heading-more"
-          :aria-label="t('tooltip.show_full_path')"
-          :title="t('tooltip.show_full_path')"
-          @click="expand"
-        >
-          {{ ELLIPSIS }}
-        </button>
-        <v-breadcrumbs-item v-else v-bind="item" />
-      </template>
-    </v-breadcrumbs>
+      :crumbs="trail.crumbs"
+      :collapsed-index="trail.collapsedIndex"
+      @expand="expand"
+    />
     <!-- the full trail at the current font size, measured to decide whether it fits -->
     <div
       v-if="fitMeasured"
@@ -36,16 +23,17 @@
       inert
       class="h-0 self-stretch overflow-hidden"
     >
-      <v-breadcrumbs
+      <ToolbarHeadingTrail
         ref="fullTrailEl"
-        :items="items"
-        class="pa-0 toolbar-heading-trail w-max max-w-none"
+        :crumbs="items"
+        class="w-max max-w-none"
       />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import ToolbarHeadingTrail from "@/components/ToolbarHeadingTrail.vue";
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
 import {
   useElementSize,
@@ -53,7 +41,6 @@ import {
   useResizeObserver,
 } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
 import { RouterLink, type RouteLocationRaw } from "vue-router";
 
 // beyond this a phone shows only where the trail starts and where you are now,
@@ -73,7 +60,6 @@ const props = withDefaults(defineProps<Props>(), {
   items: () => [],
 });
 
-const { t } = useI18n();
 const expanded = ref(false);
 const headingEl = ref<HTMLElement | null>(null);
 const trailEl = ref<{ $el: HTMLElement } | null>(null);
@@ -98,9 +84,7 @@ watch(
 );
 
 const trail = computed(() => {
-  // crumbs in a trail can share a route and differ only by query, so only an
-  // exact match may announce itself as the current page
-  const crumbs = props.items.map((item) => ({ ...item, exact: true }));
+  const crumbs = props.items;
   if (
     expanded.value ||
     !isPhoneSizedScreen() ||
@@ -111,7 +95,11 @@ const trail = computed(() => {
     return { crumbs, collapsedIndex: -1 };
   }
   return {
-    crumbs: [crumbs[0], { title: ELLIPSIS }, crumbs[crumbs.length - 1]],
+    crumbs: [
+      crumbs[0],
+      { title: ELLIPSIS, disabled: false },
+      crumbs[crumbs.length - 1],
+    ],
     collapsedIndex: 1,
   };
 });
@@ -165,54 +153,5 @@ export interface ToolbarHeadingItem {
   text-decoration: none;
   font-size: 1rem;
   font-weight: 500;
-}
-
-/* the trail can outgrow the toolbar, so it scrolls rather than pushing the
-   actions off the end */
-.toolbar-heading-trail {
-  max-width: 100%;
-  overflow-x: auto;
-  font-size: 0.7rem;
-  scrollbar-width: none;
-}
-
-.toolbar-heading-trail::-webkit-scrollbar {
-  display: none;
-}
-
-.toolbar-heading-trail :deep(.v-breadcrumbs-item) {
-  padding: 0;
-  font-size: inherit;
-  white-space: nowrap;
-  opacity: 0.6;
-}
-
-/* vuetify dims the last crumb as "disabled"; it is the page you are on, so it
-   is the one that stands out and the trail above it recedes */
-.toolbar-heading-trail :deep(.v-breadcrumbs-item--disabled) {
-  opacity: 1;
-}
-
-.toolbar-heading-trail :deep(.v-breadcrumbs-divider) {
-  padding: 0 4px;
-  font-size: inherit;
-  opacity: 0.6;
-}
-
-/* stands in for the crumbs a phone has no room for, and reveals them on tap */
-.toolbar-heading-more {
-  background: none;
-  border: none;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  padding: 0 2px;
-  opacity: 0.6;
-}
-
-@media (max-width: 600px) {
-  .toolbar-heading-trail {
-    font-size: 0.65rem;
-  }
 }
 </style>

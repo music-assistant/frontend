@@ -3,12 +3,21 @@ import PlayerStatusBanner from "@/components/settings/players/PlayerStatusBanner
 import ProviderMaintainerMarker from "@/components/settings/providers/ProviderMaintainerMarker.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import {
+  config,
   enableAutoUnmount,
   flushPromises,
   shallowMount,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { defineComponent, h, type Ref } from "vue";
 import { provideEditedProviderName } from "@/composables/useEditedProviderName";
 import {
@@ -206,6 +215,19 @@ vi.mock("vue-router", async (importOriginal) => {
   };
 });
 
+// the parts the page is split into render with it; what they use stays stubbed
+const originalStubs = config.global.stubs;
+config.global.stubs = {
+  ...originalStubs,
+  ProviderErrorBanner: false,
+  ProviderRenameDialog: false,
+  ProviderSettingsHeader: false,
+};
+
+afterAll(() => {
+  config.global.stubs = originalStubs;
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   routerMock.options.history.state.back = null;
@@ -289,7 +311,7 @@ describe("EditProvider", () => {
     );
   });
 
-  it("marks a community provider, names its maintainers and sends Get help to them", async () => {
+  it("marks a community provider, names its maintainers and links to their support only", async () => {
     apiMock.providerManifests.spotify.tier = ProviderTier.COMMUNITY;
     apiMock.providerManifests.spotify.codeowners = [
       "@jane",
@@ -323,6 +345,9 @@ describe("EditProvider", () => {
     expect(
       wrapper.get('[data-testid="provider-get-help"]').attributes("href"),
     ).toBe("https://github.com/jane/spotify/issues");
+    expect(wrapper.find('[data-testid="provider-known-issues"]').exists()).toBe(
+      false,
+    );
   });
 
   it("names the maintainers of a core provider without marking it community", async () => {
@@ -1443,6 +1468,7 @@ describe("EditProvider", () => {
     await wrapper
       .get('[aria-label="settings.set_custom_name"]')
       .trigger("click");
+    expect(wrapper.get("input").element.value).toBe("My Spotify");
     await wrapper.get("input").setValue("Kitchen Spotify");
     await wrapper.get('[data-testid="provider-rename-save"]').trigger("click");
     await flushPromises();
@@ -2027,6 +2053,52 @@ describe("EditProvider actions and sections", () => {
     expect(routerMock.push).not.toHaveBeenCalled();
   });
 
+  it("asks for no settings of a source once its removal has started", async () => {
+    // the server announces the removal right before or right after it answers
+    apiMock.removeProviderConfig.mockImplementation(async () => {
+      providersUpdated?.();
+    });
+    const wrapper = await mountProvider(spotifyConfig(ProviderStatus.LOADED), {
+      EditConfig: {
+        name: "EditConfig",
+        methods: { discardChanges: vi.fn() },
+        template: "<div />",
+      },
+    });
+    apiMock.getProviderConfig.mockClear();
+
+    (await menuEntry(wrapper, "settings.remove_provider")).action?.();
+    const removeCall = eventbusMock.emit.mock.calls.find(
+      ([event]) => event === "deleteConfirmationDialog",
+    );
+    await removeCall?.[1].onConfirm();
+    providersUpdated?.();
+    await flushPromises();
+
+    expect(toastMock.success).toHaveBeenCalledWith("settings.provider_removed");
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(apiMock.getProviderConfig).not.toHaveBeenCalled();
+  });
+
+  it("keeps following a source that could not be removed", async () => {
+    apiMock.removeProviderConfig.mockRejectedValue(new Error("not removed"));
+    const wrapper = await mountProvider();
+    apiMock.getProviderConfig.mockClear();
+
+    (await menuEntry(wrapper, "settings.remove_provider")).action?.();
+    const removeCall = eventbusMock.emit.mock.calls.find(
+      ([event]) => event === "deleteConfirmationDialog",
+    );
+    await removeCall?.[1].onConfirm();
+    providersUpdated?.();
+    await flushPromises();
+
+    expect(toastMock.error).toHaveBeenCalledWith("Error: not removed");
+    expect(apiMock.getProviderConfig).toHaveBeenCalledExactlyOnceWith(
+      "spotify--test",
+    );
+  });
+
   it("leaves another source opened during a removal untouched", async () => {
     let finishRemoval: () => void = () => {};
     apiMock.removeProviderConfig.mockReturnValue(
@@ -2228,6 +2300,18 @@ describe("EditProvider header menu on a phone", () => {
     expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
       "settings.reconfigure",
       "settings.known_issues",
+      "settings.provider_get_help",
+    ]);
+  });
+
+  it("leaves the known issues out for a community provider", async () => {
+    apiMock.providerManifests.spotify.tier = ProviderTier.COMMUNITY;
+    onScreen(true);
+    const wrapper = await mountProvider();
+
+    expect((await visibleMenuLabels(wrapper)).slice(0, 3)).toEqual([
+      "settings.reconfigure",
+      "settings.documentation",
       "settings.provider_get_help",
     ]);
   });

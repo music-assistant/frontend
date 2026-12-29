@@ -40,8 +40,7 @@ function resolveColor(color: string): string {
     const value = getComputedStyle(document.documentElement)
       .getPropertyValue(match[1])
       .trim();
-    // Vuetify exposes theme colors as bare "R, G, B" strings.
-    return value.includes(",") ? `rgb(${value})` : value || "#fff";
+    return value || "#fff";
   }
   return color;
 }

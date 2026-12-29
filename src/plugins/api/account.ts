@@ -1,11 +1,21 @@
 import type { CommandOptions } from "./commandOptions";
 import type {
   AuthExchangeResult,
+  AuthorizationChallenge,
+  AuthPolicy,
   AuthProvider,
   AuthToken,
   AuthorizationStart,
+  PasskeyInfo,
+  PasskeyRegistration,
+  PasskeyRegistrationResponse,
+  PasskeySignIn,
+  PasskeySignInResponse,
+  PasskeySignInResult,
   Role,
+  SignInOptions,
   User,
+  UserIdentity,
 } from "./interfaces";
 
 type SendCommand = <Result>(
@@ -104,9 +114,185 @@ export class AccountApi {
     }
   }
 
+  /**
+   * Get the accounts a user signs in with, next to a password.
+   *
+   * :param userId: The user, by default the current one.
+   */
+  public getUserIdentities(userId?: string): Promise<UserIdentity[]> {
+    return this.sendCommand<UserIdentity[]>(
+      "auth/user/identities",
+      userId ? { user_id: userId } : undefined,
+    );
+  }
+
+  /**
+   * Unlink an account a user signs in with.
+   *
+   * :param identityId: The identity_id of the account.
+   * :param userId: The user it is linked to, by default the current one.
+   */
+  public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
+    return this.sendCommand(
+      "auth/user/identity/unlink",
+      { identity_id: identityId, ...(userId && { user_id: userId }) },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Get the passkeys of a user.
+   *
+   * :param userId: The user, by default the current one.
+   */
+  public getPasskeys(userId?: string): Promise<PasskeyInfo[]> {
+    return this.sendCommand<PasskeyInfo[]>(
+      "auth/passkey/list",
+      userId ? { user_id: userId } : undefined,
+    );
+  }
+
+  /** Start adding a passkey to the current user. */
+  public startPasskeyRegistration(): Promise<PasskeyRegistration> {
+    return this.sendCommand<PasskeyRegistration>(
+      "auth/passkey/register/options",
+      undefined,
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Add the passkey that the browser created to the current user.
+   *
+   * :param challengeId: The challenge_id of the registration.
+   * :param credential: The created passkey.
+   * :param name: The name to show for it, 1 to 64 characters.
+   */
+  public finishPasskeyRegistration(
+    challengeId: string,
+    credential: PasskeyRegistrationResponse,
+    name: string,
+  ): Promise<PasskeyInfo> {
+    return this.sendCommand<PasskeyInfo>(
+      "auth/passkey/register/verify",
+      { challenge_id: challengeId, credential, name },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /** Get the addresses that passkeys of this server work on, as origins. */
+  public getPasskeyAddresses(): Promise<string[]> {
+    return this.sendCommand<string[]>("auth/passkey/addresses");
+  }
+
+  /** Start signing in with a passkey. */
+  public startPasskeySignIn(): Promise<PasskeySignIn> {
+    return this.sendCommand<PasskeySignIn>(
+      "auth/passkey/login/options",
+      undefined,
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Complete a sign-in with the answer of a passkey.
+   *
+   * :param challengeId: The challenge_id of the sign-in.
+   * :param credential: The answer of the passkey.
+   */
+  public finishPasskeySignIn(
+    challengeId: string,
+    credential: PasskeySignInResponse,
+  ): Promise<PasskeySignInResult> {
+    return this.sendCommand<PasskeySignInResult>(
+      "auth/passkey/login/verify",
+      {
+        challenge_id: challengeId,
+        credential,
+        device_name: this.getDeviceName(),
+      },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Rename a passkey of the current user.
+   *
+   * :param credentialId: The credential_id of the passkey.
+   * :param name: The new name, 1 to 64 characters.
+   */
+  public renamePasskey(credentialId: string, name: string): Promise<void> {
+    return this.sendCommand(
+      "auth/passkey/rename",
+      { credential_id: credentialId, name },
+      { suppressGlobalError: true },
+    );
+  }
+
+  /**
+   * Remove a passkey of a user.
+   *
+   * :param credentialId: The credential_id of the passkey.
+   * :param userId: The user it belongs to, by default the current one.
+   */
+  public deletePasskey(credentialId: string, userId?: string): Promise<void> {
+    return this.sendCommand(
+      "auth/passkey/delete",
+      { credential_id: credentialId, ...(userId && { user_id: userId }) },
+      { suppressGlobalError: true },
+    );
+  }
+
   public async getAuthProviders(): Promise<AuthProvider[]> {
     // Get list of available authentication providers
     return await this.sendCommand<AuthProvider[]>("auth/providers");
+  }
+
+  /**
+   * Get the sign-in methods and what the login page does with them right now.
+   *
+   * :param options: How to send the command.
+   */
+  public getSignInOptions(options?: CommandOptions): Promise<SignInOptions> {
+    return this.sendCommand<SignInOptions>(
+      "auth/signin_methods",
+      undefined,
+      options,
+    );
+  }
+
+  /**
+   * Get the sign-in policy as an administrator set it.
+   *
+   * :param options: How to send the command.
+   */
+  public getAuthPolicy(options?: CommandOptions): Promise<AuthPolicy> {
+    return this.sendCommand<AuthPolicy>("auth/policy", undefined, options);
+  }
+
+  /**
+   * Set the sign-in policy, which always takes both values.
+   *
+   * :param passwordLoginEnabled: Let everyone sign in with a password.
+   * :param autoLaunchProviderId: The provider_id of the sign-in method that the
+   *     login page opens right away, null for none.
+   */
+  public updateAuthPolicy(
+    passwordLoginEnabled: boolean,
+    autoLaunchProviderId: string | null,
+  ): Promise<AuthPolicy> {
+    return this.sendCommand<AuthPolicy>(
+      "auth/policy/update",
+      {
+        password_login_enabled: passwordLoginEnabled,
+        auto_launch_provider_id: autoLaunchProviderId,
+      },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
   }
 
   /**
@@ -114,34 +300,29 @@ export class AccountApi {
    *
    * :param providerId: The login provider to sign in with.
    * :param returnUrl: The URL to come back to after signing in.
-   * :param codeChallenge: The S256 challenge of the app's code verifier. With
-   *     it the provider returns to the remote app, which completes the sign-in
-   *     with exchangeAuthCode; only accepted over Remote Access.
+   * :param challenge: The challenge of a sign-in that the app completes itself
+   *     with exchangeAuthCode. Without it the return URL gets the login token.
    */
   public async startAuthorization(
     providerId: string,
     returnUrl: string,
-    codeChallenge?: string,
+    challenge?: AuthorizationChallenge,
   ): Promise<AuthorizationStart> {
     return await this.sendCommand<AuthorizationStart>(
       "auth/authorization_url",
       {
         provider_id: providerId,
         return_url: returnUrl,
-        ...(codeChallenge && {
-          code_challenge: codeChallenge,
-          code_challenge_method: "S256",
-          redirect_target: "app",
-        }),
+        ...(challenge && { ...challenge, code_challenge_method: "S256" }),
       },
     );
   }
 
   /**
-   * Complete a sign-in that returned to the remote app.
+   * Complete a sign-in that was started with a challenge.
    *
    * :param state: The state of the sign-in.
-   * :param code: The authorization code it returned with.
+   * :param code: The code it returned with.
    * :param codeVerifier: The code verifier of the challenge it started with.
    */
   public async exchangeAuthCode(
@@ -209,9 +390,11 @@ export class AccountApi {
 
   public async createUser(
     username: string,
-    password: string,
+    // left out for a user who only signs in at an identity provider
+    password: string | undefined,
     role: string,
     displayName?: string,
+    email?: string,
     playerFilter?: string[],
     options?: CommandOptions,
   ): Promise<User> {
@@ -226,6 +409,7 @@ export class AccountApi {
           password,
           role,
           display_name: displayName,
+          email,
           player_filter: playerFilter,
         },
         options,
@@ -267,6 +451,7 @@ export class AccountApi {
     updates: {
       username?: string;
       displayName?: string;
+      email?: string;
       avatarUrl?: string;
       role?: string;
       password?: string;
@@ -280,9 +465,10 @@ export class AccountApi {
       const args: Record<string, unknown> = { user_id: userId };
 
       if (updates.username) args.username = updates.username;
-      // an empty display name or avatar url clears it on the account
+      // an empty display name, email or avatar url clears it on the account
       if (updates.displayName !== undefined)
         args.display_name = updates.displayName;
+      if (updates.email !== undefined) args.email = updates.email;
       if (updates.avatarUrl !== undefined) args.avatar_url = updates.avatarUrl;
       if (updates.role) args.role = updates.role;
       if (updates.password) args.password = updates.password;

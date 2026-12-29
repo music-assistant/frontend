@@ -29,8 +29,10 @@
 </template>
 
 <script setup lang="ts">
-import type { CatalogTypeCount } from "@/helpers/provider_catalog";
-import type { ProviderType } from "@/plugins/api/interfaces";
+import type {
+  CatalogProviderType,
+  CatalogTypeCount,
+} from "@/helpers/provider_catalog";
 import { $t } from "@/plugins/i18n";
 import { ChevronRight } from "@lucide/vue";
 
@@ -41,6 +43,6 @@ interface Props {
 defineProps<Props>();
 
 const emit = defineEmits<{
-  (e: "select", type: ProviderType): void;
+  (e: "select", type: CatalogProviderType): void;
 }>();
 </script>

@@ -6,7 +6,10 @@
       'config-entry-hass-picker': isHassControlPickerEntry(confEntry),
       // the label runs on over the help column (its button and the gap before
       // it), which sits by the control below it
-      '[&_[data-field-label]]:-me-11': helpBelowLabel,
+      '[&_[data-field-label]]:-me-11': helpBelowLabel && !inlineHelp,
+      // sets the label apart from the help written out below it
+      '[&_[data-field-label]]:text-foreground [&_[data-field-label]]:font-medium':
+        inlineHelp,
       'flex-wrap': fixedReason,
     }"
   >
@@ -17,6 +20,7 @@
       :provider-domain="providerDomain"
       :clearable="clearable"
       :hint-id="fixedReason ? hintId : undefined"
+      :error="error"
       @toggle-password="emit('toggle-password')"
       @update:value="emit('update:value', $event)"
       @action="emit('action')"
@@ -27,60 +31,62 @@
     />
     <!-- every control row keeps the help column, so the controls of a form end on one line -->
     <div
-      v-if="hasControl || advancedInAside || hasDescription || hasHelpLink"
+      v-if="hasAside"
       class="flex shrink-0 items-center gap-2"
       :class="asideOffset"
     >
       <AdvancedTag v-if="advancedInAside" always />
       <!-- a description shows in a popover beside the field; a lone docs link has
            nothing to show inline, so it just opens -->
-      <Popover v-if="hasDescription">
-        <PopoverTrigger as-child>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            class="opacity-60 transition-opacity hover:opacity-100"
-            :aria-label="$t('tooltip.help')"
+      <template v-if="!inlineHelp">
+        <Popover v-if="hasDescription">
+          <PopoverTrigger as-child>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              class="opacity-60 transition-opacity hover:opacity-100"
+              :aria-label="$t('tooltip.help')"
+            >
+              <HelpCircle class="size-5" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            :collision-padding="8"
+            class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto text-sm"
           >
-            <HelpCircle class="size-5" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          align="end"
-          :collision-padding="8"
-          class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto text-sm"
+            <MarkdownText :text="confEntry.description" />
+            <a
+              v-if="hasHelpLink"
+              :href="helpLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-primary self-start underline underline-offset-2"
+            >
+              {{ $t("read_more") }}
+            </a>
+          </PopoverContent>
+        </Popover>
+        <Button
+          v-else-if="hasHelpLink"
+          as="a"
+          :href="helpLink"
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="ghost"
+          size="icon"
+          class="opacity-60 transition-opacity hover:opacity-100"
+          :aria-label="$t('tooltip.help')"
         >
-          <MarkdownText :text="confEntry.description" />
-          <a
-            v-if="hasHelpLink"
-            :href="helpLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-primary self-start underline underline-offset-2"
-          >
-            {{ $t("read_more") }}
-          </a>
-        </PopoverContent>
-      </Popover>
-      <Button
-        v-else-if="hasHelpLink"
-        as="a"
-        :href="helpLink"
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="ghost"
-        size="icon"
-        class="opacity-60 transition-opacity hover:opacity-100"
-        :aria-label="$t('tooltip.help')"
-      >
-        <HelpCircle class="size-5" />
-      </Button>
-      <span
-        v-else-if="hasControl"
-        class="size-9 shrink-0"
-        aria-hidden="true"
-      ></span>
+          <HelpCircle class="size-5" />
+        </Button>
+        <span
+          v-else-if="hasControl"
+          class="size-9 shrink-0"
+          aria-hidden="true"
+        ></span>
+      </template>
     </div>
     <!-- a line of its own below the field, so the help button stays level with the control -->
     <p
@@ -103,6 +109,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { provideAdvancedLabel } from "@/composables/useAdvancedLabel";
+import { provideFieldHelp } from "@/composables/useFieldHelp";
 import { HelpCircle } from "@lucide/vue";
 import {
   ConfigEntryUI,
@@ -140,8 +147,12 @@ const props = withDefaults(
     providerDomain?: string;
     // false leaves out the clear button of a dropdown, for a value that must stay set
     clearable?: boolean;
+    // write the help out at the field instead of behind a help button
+    inlineHelp?: boolean;
+    // why the server refused the value
+    error?: string;
   }>(),
-  { providerDomain: undefined, clearable: true },
+  { providerDomain: undefined, clearable: true, error: undefined },
 );
 
 const emit = defineEmits<{
@@ -187,6 +198,26 @@ const advancedInAside = computed(
   () => !!props.confEntry.advanced && !advancedInLabel.value,
 );
 provideAdvancedLabel(advancedInLabel);
+
+const helpId = useId();
+provideFieldHelp(
+  computed(() =>
+    props.inlineHelp && (hasDescription.value || hasHelpLink.value)
+      ? {
+          id: helpId,
+          description: props.confEntry.description?.trim(),
+          link: helpLink.value,
+        }
+      : undefined,
+  ),
+);
+
+const hasAside = computed(
+  () =>
+    advancedInAside.value ||
+    (!props.inlineHelp &&
+      (hasControl.value || hasDescription.value || hasHelpLink.value)),
+);
 
 const helpBelowLabel = computed(() => LABEL_ABOVE_KINDS.has(kind.value));
 

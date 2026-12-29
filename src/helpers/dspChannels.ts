@@ -1,4 +1,4 @@
-import { AudioChannel } from "@/plugins/api/interfaces";
+import { AudioChannel, SpeakerChannel } from "@/plugins/api/interfaces";
 
 /** The speakers a player's stream carries, after its "Output channel mode". */
 export type OutputChannelLayout = "stereo" | "5.1" | "7.1";
@@ -24,6 +24,18 @@ const LAYOUT_SPEAKERS: Record<OutputChannelLayout, AudioChannel[]> = {
     AudioChannel.BL,
     AudioChannel.BR,
   ],
+};
+
+// the speaker positions of a multi-channel player as the channels of its stream
+const SPEAKER_CHANNELS: Partial<Record<SpeakerChannel, AudioChannel>> = {
+  [SpeakerChannel.FRONT_LEFT]: AudioChannel.FL,
+  [SpeakerChannel.FRONT_RIGHT]: AudioChannel.FR,
+  [SpeakerChannel.FRONT_CENTER]: AudioChannel.FC,
+  [SpeakerChannel.LFE]: AudioChannel.LFE,
+  [SpeakerChannel.SIDE_LEFT]: AudioChannel.SL,
+  [SpeakerChannel.SIDE_RIGHT]: AudioChannel.SR,
+  [SpeakerChannel.BACK_LEFT]: AudioChannel.BL,
+  [SpeakerChannel.BACK_RIGHT]: AudioChannel.BR,
 };
 
 // a speaker is named by the speaker position of a multi-channel player
@@ -95,6 +107,17 @@ export function outputChannelLayout(modes: unknown[]): OutputChannelLayout {
 /** The speakers of a stream in this layout. */
 export function layoutSpeakers(layout: OutputChannelLayout): AudioChannel[] {
   return LAYOUT_SPEAKERS[layout];
+}
+
+/**
+ * The speakers of a multi-channel player on these channels, in the same order.
+ *
+ * @param channels The channels of the layout of the player.
+ */
+export function multiChannelSpeakers(
+  channels: readonly SpeakerChannel[],
+): AudioChannel[] {
+  return channels.flatMap((channel) => SPEAKER_CHANNELS[channel] ?? []);
 }
 
 /**

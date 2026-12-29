@@ -67,7 +67,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
         else if (!before && !quietWhenGone) {
           toast.error(commandErrorMessage(err));
         }
-      } else if (!overtaken) toast.error(commandErrorMessage(err));
+      } else if (!overtaken) toast.error(commandErrorMessage(err, playerId()));
       return false;
     } finally {
       if (markBusy) running.value--;
@@ -118,7 +118,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
       return null;
     } catch (err) {
       const existing = existingSessionId(err);
-      if (!existing) refusal.value = commandErrorMessage(err);
+      if (!existing) refusal.value = commandErrorMessage(err, playerId());
       return existing;
     } finally {
       running.value--;
@@ -190,7 +190,7 @@ export function useRoomCorrectionSession(playerId: () => string) {
       refusal.value =
         code === "invalid_state"
           ? $t("room_correction.errors.invalid_state_adjust")
-          : commandErrorMessage(err);
+          : commandErrorMessage(err, playerId());
       return code === "unsaved_result" ? "unsaved" : false;
     } finally {
       running.value--;

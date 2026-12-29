@@ -107,7 +107,7 @@ export interface Props {
 const props = defineProps<Props>();
 
 const LINK_CLASSES =
-  "hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--v-theme-primary))]";
+  "hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const { genres, sources, load, sourceText } = useItemGenres(() => props.item);
 // a tag the genre was renamed from is what surprises users, so it shows inline;

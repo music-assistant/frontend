@@ -453,6 +453,13 @@ describe("Settings breadcrumbs on the System pages", () => {
     ]);
   });
 
+  it("hang the sign-in methods under the System settings", () => {
+    expect(pageTrail("authproviders")).toEqual([
+      SYSTEM,
+      { title: "settings.sign_in_methods.title", disabled: true },
+    ]);
+  });
+
   it("hang the diagnostics under the System settings", () => {
     expect(pageTrail("diagnostics")).toEqual([
       SYSTEM,
