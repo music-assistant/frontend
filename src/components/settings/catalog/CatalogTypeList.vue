@@ -57,7 +57,7 @@
         </Button>
       </div>
     </template>
-    <Empty v-else class="border-0 py-16" data-testid="catalog-empty">
+    <Empty v-else class="border-0 py-16 md:py-16" data-testid="catalog-empty">
       <EmptyHeader>
         <EmptyMedia>
           <SearchX

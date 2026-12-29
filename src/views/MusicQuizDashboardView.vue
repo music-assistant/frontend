@@ -66,7 +66,7 @@
         class="flex flex-1 items-center justify-center"
       >
         <Empty
-          class="bg-card w-full max-w-xl rounded-xl border border-solid px-5 py-10 shadow-sm sm:px-8"
+          class="bg-card w-full max-w-xl rounded-xl border border-solid px-5 py-10 shadow-sm md:px-5 md:py-10"
         >
           <EmptyHeader>
             <EmptyMedia
