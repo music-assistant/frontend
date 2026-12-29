@@ -67,6 +67,9 @@
 
 /* The corner sizes the app is designed with. Plain rules, as the --radius-*
    tokens hold other sizes that are used on purpose. */
+.rounded {
+  border-radius: 4px !important;
+}
 .rounded-sm {
   border-radius: 2px !important;
 }
