@@ -1,4 +1,4 @@
-// Pointer-driven drag-to-reorder for plain (non-virtualized) vertical lists,
+// Pointer-driven drag-to-reorder for vertical lists,
 // following the same interaction pattern as the fullscreen player queue
 // (useQueueDragReorder): the source row stays in place (consumer dims it), a
 // floating "ghost" follows the pointer, and the rows between source and drop
@@ -9,8 +9,8 @@
 //   position math) and each row must carry `data-drag-index="<index>"`.
 // - The drag handle should have `touch-action: none` so touch drags don't
 //   scroll the page.
-// - A virtualized list passes `rowBox`, since rows scrolled out of view have no
-//   element to measure; the rows then need no `data-drag-index`.
+// - A list with rows of a known height can pass `rowBox` instead of having every
+//   row measured; the rows then need no `data-drag-index`.
 import { Ref, computed, onBeforeUnmount, ref } from "vue";
 
 export interface ListRowBox {
@@ -27,7 +27,7 @@ interface ListDragReorderOptions {
   // Called on drop with the source index and the final resting index.
   onCommit: (fromIndex: number, toIndex: number) => void;
   onDragStart?: () => void;
-  // Layout of the row at an index, for lists that don't render every row.
+  // Layout of the row at an index, for lists that know it without measuring.
   rowBox?: (index: number) => ListRowBox | undefined;
   // Whether a drag that ends back where the row started still commits, e.g.
   // because it moves other rows along.
