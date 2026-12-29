@@ -11,7 +11,7 @@
     />
     <img
       v-if="src"
-      :key="src"
+      ref="image"
       :loading="loading"
       :src="src"
       :alt="alt"
@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 
 interface Props {
   src?: string;
@@ -59,15 +59,18 @@ const emit = defineEmits<{
 const fitClass = computed(() =>
   props.fit === "contain" ? "object-contain" : "object-cover",
 );
+const image = useTemplateRef("image");
 const imageLoaded = ref(false);
 const imageFailed = ref(false);
 
 watch(
   () => props.src,
   () => {
-    imageLoaded.value = false;
     imageFailed.value = false;
+    // a cached image swaps at once, without fading
+    if (!image.value?.complete) imageLoaded.value = false;
   },
+  { flush: "post" },
 );
 
 function onLoad(event: Event) {
@@ -77,6 +80,7 @@ function onLoad(event: Event) {
 }
 
 function onError(event: Event) {
+  imageLoaded.value = false;
   imageFailed.value = true;
   emit("error", event);
 }

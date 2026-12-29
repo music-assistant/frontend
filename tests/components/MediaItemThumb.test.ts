@@ -116,7 +116,9 @@ describe("MediaItemThumb", () => {
         },
       }),
     );
-    await wrapper.get(".media-image__image").trigger("load");
+    const cover = wrapper.get(".media-image__image");
+    await cover.trigger("load");
+    Object.defineProperty(cover.element, "complete", { value: false });
 
     await wrapper.setProps({
       item: album({

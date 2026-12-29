@@ -46,20 +46,24 @@ describe("MediaImage", () => {
     expect(wrapper.emitted("error")).toHaveLength(1);
   });
 
-  it("resets image loading state when the source changes", async () => {
-    const wrapper = mount(MediaImage, {
-      props: {
-        src: "first.jpg",
-        placeholderSrc: "cover.png",
-      },
-    });
-    await wrapper.get(".media-image__image").trigger("load");
+  it.each([
+    { state: "cached", complete: true },
+    { state: "not cached", complete: false },
+  ])(
+    "shows a new image at once only when it is cached ($state)",
+    async ({ complete }) => {
+      const wrapper = mount(MediaImage, {
+        props: { src: "first.jpg", placeholderSrc: "cover.png" },
+      });
+      const image = wrapper.get<HTMLImageElement>(".media-image__image");
+      await image.trigger("load");
+      Object.defineProperty(image.element, "complete", { value: complete });
 
-    await wrapper.setProps({ src: "second.jpg" });
+      await wrapper.setProps({ src: "second.jpg" });
 
-    expect(wrapper.get(".media-image__image").attributes("src")).toBe(
-      "second.jpg",
-    );
-    expect(wrapper.find(".media-image__placeholder").exists()).toBe(true);
-  });
+      const current = wrapper.get(".media-image__image");
+      expect(current.attributes("src")).toBe("second.jpg");
+      expect(current.classes("opacity-0")).toBe(!complete);
+    },
+  );
 });
