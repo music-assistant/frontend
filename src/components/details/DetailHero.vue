@@ -2,7 +2,7 @@
   <header
     class="detail-hero"
     :class="{
-      'detail-hero--phone': isPhone,
+      'detail-hero--phone overflow-clip': isPhone,
       'min-h-[calc(100vw+8rem)] bg-black': artworkLayout,
     }"
   >
@@ -23,13 +23,16 @@
       ></div>
     </Transition>
     <div class="detail-hero__scrim"></div>
-    <!-- marks where the toolbar sits, to know when it has scrolled away -->
+    <!-- marks the toolbar's place, to know when the page has scrolled past it -->
     <div
       ref="toolbarSentinel"
       class="pointer-events-none absolute inset-x-0 top-0 h-16"
     ></div>
+    <!-- on a phone the buttons stay in place until the pinned bar takes over;
+         overflow-clip lets them stick to the page, where hidden would not -->
     <Toolbar
       class="detail-hero__toolbar"
+      :class="{ 'sticky top-0 z-10': isPhone }"
       :enforce-overflow-menu="true"
       :menu-items="menuItems"
     >

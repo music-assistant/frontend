@@ -5,8 +5,9 @@ import { computed, ref, type Ref } from "vue";
 const STICKY_BAR_HEIGHT = 56;
 
 /**
- * Whether a detail hero's toolbar and title are still on screen, which decides
- * when its pinned bar shows and when the bar shows the name.
+ * Whether the place of a detail hero's toolbar and its title are still on
+ * screen, which decides when its pinned bar shows and when the bar shows the
+ * name.
  */
 export function useDetailHeroScroll(
   toolbarSentinel: Ref<HTMLElement | undefined>,
