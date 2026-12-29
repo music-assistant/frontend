@@ -140,8 +140,6 @@
       />
     </div>
 
-    <v-divider v-if="!detailRow && !libraryToolbar" />
-
     <slot name="header" />
 
     <div v-if="props.toolBarTabs !== undefined" class="content-tabs">
@@ -185,16 +183,18 @@
         <div v-if="viewMode === 'list'">
           <ListViewSkeleton v-for="n in 8" :key="'skeleton-list-' + n" />
         </div>
-        <v-row v-else-if="viewMode === 'panel'">
-          <v-col
+        <div
+          v-else-if="viewMode === 'panel'"
+          class="-m-[12px] flex flex-auto flex-wrap"
+        >
+          <div
             v-for="n in 12"
             :key="'skeleton-panel-' + n"
-            cols="12"
             :class="`col-${gridColumnCount}`"
           >
             <PanelViewSkeleton />
-          </v-col>
-        </v-row>
+          </div>
+        </div>
       </template>
 
       <!-- the infinite scroller can't show its own retry before any item is loaded -->
@@ -258,7 +258,11 @@
           </Button>
         </template>
         <!-- panel view -->
-        <v-row v-if="viewMode == 'panel'" ref="panelRow">
+        <div
+          v-if="viewMode == 'panel'"
+          ref="panelRow"
+          class="-m-[12px] flex flex-auto flex-wrap"
+        >
           <!-- keeps each card in the column of its listing row, so rows loaded
                above add whole grid rows and the cards on screen stay put -->
           <div
@@ -267,11 +271,10 @@
             :class="`col-${gridColumnCount}`"
             aria-hidden="true"
           ></div>
-          <v-col
+          <div
             v-for="(item, index) in pagedItems"
             :key="item.uri"
             :data-listing-index="index"
-            cols="12"
             :class="`col-${gridColumnCount}`"
           >
             <PanelviewItem
@@ -289,8 +292,8 @@
               :sort-direction="displayedSort.sortDirection"
               @select="onSelect"
             />
-          </v-col>
-        </v-row>
+          </div>
+        </div>
 
         <!-- list view -->
         <div
@@ -599,7 +602,7 @@ import {
   watch,
   watchEffect,
 } from "vue";
-import { unrefElement, useKeyModifier, useResizeObserver } from "@vueuse/core";
+import { useKeyModifier, useResizeObserver } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -1132,7 +1135,7 @@ const sectionEl = useTemplateRef("sectionEl");
 const panelRow = useTemplateRef("panelRow");
 const gridActionsFit = ref(true);
 const updateGridActionsFit = () => {
-  const width = unrefElement(panelRow)
+  const width = panelRow.value
     ?.querySelector(".ed-card__art")
     ?.getBoundingClientRect().width;
   gridActionsFit.value = !width || width >= PANEL_ACTIONS_MIN_WIDTH;
