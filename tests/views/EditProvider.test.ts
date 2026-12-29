@@ -1878,6 +1878,7 @@ describe("EditProvider actions and sections", () => {
       name: "Spotify",
       supported_features: [ProviderFeature.CREATE_GROUP_PLAYER],
       supported_artist_types: [],
+      owner: null,
       type: ProviderType.PLAYER,
     });
     const wrapper = await mountProvider();

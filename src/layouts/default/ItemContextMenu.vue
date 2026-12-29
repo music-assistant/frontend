@@ -404,6 +404,7 @@ import {
   canReorderPlaylistItems,
   canSharePlaylist,
 } from "@/helpers/playlist_access";
+import { sourcesAllowLibraryRemoval } from "@/helpers/provider_access";
 import { canSavePlaylistMoves } from "@/composables/usePlaylistTrackReorder";
 import { playlistPosition } from "@/helpers/playlist_reorder";
 import {
@@ -918,10 +919,20 @@ export const getContextMenuItems = async function (
       !("access" in item) ||
       canManagePlaylist(item, store.currentUser, managesLibrary),
   );
+  const sourcesAllowRemoval = actionTargets.every(
+    (item) =>
+      !("provider_mappings" in item) ||
+      sourcesAllowLibraryRemoval(
+        item.provider_mappings,
+        store.currentUser,
+        api.providers,
+      ),
+  );
   if (
     inLibrary &&
     canEditLibrary &&
     managesSelectedPlaylists &&
+    sourcesAllowRemoval &&
     [
       MediaType.ALBUM,
       MediaType.ARTIST,
@@ -1136,7 +1147,12 @@ export const getContextMenuItems = async function (
         firstItem.media_type === MediaType.RADIO ||
         firstItem.media_type === MediaType.PODCAST_EPISODE ||
         firstItem.media_type === MediaType.AUDIOBOOK) &&
-      canEditPlaylistItems(playlist, store.currentUser, managesLibrary)
+      canEditPlaylistItems(
+        playlist,
+        store.currentUser,
+        managesLibrary,
+        api.providers,
+      )
     ) {
       contextMenuItems.push({
         label: "remove_playlist",
@@ -1177,6 +1193,7 @@ export const getContextMenuItems = async function (
         playlist,
         store.currentUser,
         managesLibrary,
+        api.providers,
         providerSupportsPlaylistMove,
       )
     ) {
@@ -1398,7 +1415,7 @@ export const getContextMenuItems = async function (
     !(items[0] as Playlist).is_dynamic
   ) {
     const playlist = items[0] as Playlist;
-    if (getPlaylistMigrationProviders(playlist).length > 0) {
+    if (getPlaylistMigrationProviders(playlist, store.currentUser).length > 0) {
       contextMenuItems.push({
         label: "migrate_playlist.action",
         labelArgs: [],

@@ -20,6 +20,7 @@ const provider = (
     supported_artist_types: [],
     available: true,
     is_streaming_provider: null,
+    owner: null,
   }) as ProviderInstance;
 
 describe("eligibleFilterProviders", () => {

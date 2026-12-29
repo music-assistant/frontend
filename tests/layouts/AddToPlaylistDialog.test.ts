@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { playlist } from "../fixtures/playlist";
+import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
 import { queueItem } from "../fixtures/queueItem";
 import { track } from "../fixtures/track";
@@ -363,6 +364,56 @@ describe("AddToPlaylistDialog for a member who does not manage the library", () 
     expect(rowTitles(wrapper)).toEqual([
       "Streaming mix",
       "Mine",
+      "new_playlist",
+    ]);
+  });
+});
+
+describe("AddToPlaylistDialog with music sources of several users", () => {
+  const source = (id: string, name: string, owner: string | null) =>
+    providerInstance({
+      instance_id: id,
+      domain: "spotify",
+      name,
+      is_streaming_provider: true,
+      supported_features: [
+        ProviderFeature.PLAYLIST_CREATE,
+        ProviderFeature.PLAYLIST_TRACKS_EDIT,
+      ],
+      owner,
+    });
+  const playlistOn = (id: string, name: string, instance: string) => ({
+    ...targetPlaylist(id, name, ""),
+    provider_mappings: [
+      providerMapping({
+        provider_domain: "spotify",
+        provider_instance: instance,
+      }),
+    ],
+  });
+
+  it("only offers what the user may write to, also as a library manager", async () => {
+    storeMock.currentUser = user({ user_id: "me" });
+    apiMock.providers = {
+      "builtin--1": builtin,
+      mine: source("mine", "Mine", "me"),
+      theirs: source("theirs", "Theirs", "other"),
+      household: source("household", "Household", null),
+    };
+    apiMock.getLibraryPlaylists.mockResolvedValue([
+      playlistOn("1", "On theirs", "theirs"),
+      playlistOn("2", "On mine", "mine"),
+      playlistOn("3", "On household", "household"),
+    ]);
+
+    const wrapper = await openSheet();
+
+    expect(rowTitles(wrapper)).toEqual([
+      "On mine",
+      "On household",
+      // one for each of Builtin, Mine and Household
+      "new_playlist",
+      "new_playlist",
       "new_playlist",
     ]);
   });

@@ -161,6 +161,7 @@ import {
 } from "@/components/ui/sheet";
 import { preventOnScreenKeyboardOnOpen } from "@/helpers/dialog_focus";
 import { canEditPlaylistItems } from "@/helpers/playlist_access";
+import { mayWriteToSource } from "@/helpers/provider_access";
 import api from "@/plugins/api";
 import type {
   MediaItemType,
@@ -271,6 +272,7 @@ const fetchPlaylists = async function () {
         playlist,
         store.currentUser,
         authManager.hasScope(Scope.LIBRARY_MANAGE),
+        api.providers,
       )
     )
       continue;
@@ -307,6 +309,7 @@ const fetchPlaylists = async function () {
   }
   // determine which providers may be used to create a new playlist
   for (const provider of Object.values(api.providers)) {
+    if (!mayWriteToSource(provider, store.currentUser)) continue;
     // filter suitable create provider base on media_type
     if (
       // album is unwrapped to individual tracks by backend
