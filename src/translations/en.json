@@ -626,7 +626,7 @@
                 "open_security": "Open your security settings",
                 "not_in_force": "Signing in with a password is allowed again for now, because no administrator can sign in with a passkey or another method.",
                 "confirm_title": "Turn off signing in with a password?",
-                "confirm_message": "People who only have a password can no longer sign in. Apps that only know a username and password, such as the Apple TV app and older versions of the mobile app, only let administrators sign in.",
+                "confirm_message": "People who only have a password can no longer sign in. Apps that only know a username and password, such as older versions of the mobile app, only let administrators sign in.",
                 "confirm": "Turn off",
                 "auto_launch": "Open a sign-in method automatically",
                 "auto_launch_description": "The login page goes straight to this sign-in method.",
