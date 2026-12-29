@@ -6,7 +6,7 @@
       :src="placeholderSrc"
       alt=""
       aria-hidden="true"
-      class="media-image__placeholder absolute inset-0 size-full motion-safe:transition-opacity duration-300"
+      class="media-image__placeholder absolute inset-0 size-full motion-safe:transition-opacity motion-safe:duration-300"
       :class="[fitClass, placeholderClass, { 'opacity-0': imageLoaded }]"
     />
     <img
@@ -15,7 +15,7 @@
       :loading="loading"
       :src="src"
       :alt="alt"
-      class="media-image__image absolute inset-0 size-full transition-opacity duration-300"
+      class="media-image__image absolute inset-0 size-full motion-safe:transition-opacity motion-safe:duration-300"
       :class="[
         fitClass,
         imageClass,
