@@ -1,6 +1,5 @@
 <template>
-  <v-main
-    id="cont"
+  <div
     :class="[
       'main-layout',
       { 'main-layout--mobile': store.mobileLayout },
@@ -59,7 +58,7 @@
       <PlayerSelect />
       <TourOverlay />
     </SidebarProvider>
-  </v-main>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -129,21 +128,20 @@ onMounted(() => {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  /* Reset Vuetify's automatic padding that accounts for drawers */
-  padding-top: var(--device-inset-top) !important;
-  padding-right: var(--device-inset-right) !important;
-  /* Vuetify measures the fixed footer. Its manual safe-area offset is not part
-     of that measurement, so reserve both before sizing the page scroller. */
+  padding-top: var(--device-inset-top);
+  padding-right: var(--device-inset-right);
+  /* Footer.vue measures the fixed footer. Its safe-area offset is not part of
+     that measurement, so reserve both before sizing the page scroller. */
   padding-bottom: calc(
-    var(--v-layout-bottom, 0px) + var(--device-inset-bottom)
-  ) !important;
-  padding-left: var(--device-inset-left) !important;
+    var(--player-bar-measured-height, 0px) + var(--device-inset-bottom)
+  );
+  padding-left: var(--device-inset-left);
 }
 
 .main-layout--mobile,
 .main-layout--frameless {
   /* Mobile chrome intentionally overlays the page; frameless has no chrome. */
-  padding-bottom: 0 !important;
+  padding-bottom: 0;
 }
 
 .content-section {

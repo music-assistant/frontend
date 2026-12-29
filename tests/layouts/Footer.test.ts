@@ -2,10 +2,7 @@ import Footer from "@/layouts/default/Footer.vue";
 import { store as storeModule } from "@/plugins/store";
 import { type VueWrapper, mount } from "@vue/test-utils";
 import { unrefElement } from "@vueuse/core";
-import { h, nextTick } from "vue";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
+import { nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { measured, playerBarHeight } = await vi.hoisted(async () => {
@@ -44,8 +41,6 @@ vi.mock("@/plugins/store", async () => {
 // the real store computes these; on the mock they are plain writable state
 const store = storeModule as typeof storeModule & { mobileLayout: boolean };
 
-const vuetify = createVuetify({ components, directives });
-
 const OVERLAY_HEIGHT = "--player-bar-overlay-height";
 const OVERLAY_MARKER = "data-player-bar-overlay";
 const MARKER = "data-player-bar";
@@ -66,19 +61,10 @@ function clearOverlay() {
 
 let wrapper: VueWrapper | undefined;
 
-// v-footer registers itself as an app layout item, so it needs a layout host
 function mountFooter() {
-  wrapper = mount(
-    {
-      render: () => h(components.VLayout, null, { default: () => h(Footer) }),
-    },
-    {
-      global: {
-        plugins: [vuetify],
-        stubs: { BottomNavigation: true, Player: true },
-      },
-    },
-  );
+  wrapper = mount(Footer, {
+    global: { stubs: { BottomNavigation: true, Player: true } },
+  });
   return wrapper;
 }
 
@@ -198,5 +184,28 @@ describe("Footer", () => {
       wrapper?.find("footer").element,
     );
     expect(measured.options).toEqual({ box: "border-box" });
+  });
+
+  it("carries the id the popouts hang above only on desktop", async () => {
+    mountFooter();
+    expect(wrapper?.find("footer").attributes("id")).toBe("player-bar");
+
+    store.mobileLayout = true;
+    await nextTick();
+
+    expect(wrapper?.find("footer").attributes("id")).toBeUndefined();
+  });
+
+  it("publishes the height the page keeps free for the bar", async () => {
+    playerBarHeight.value = 104;
+    mountFooter();
+    playerBarHeight.value = 136;
+    await nextTick();
+
+    expect(
+      document.documentElement.style.getPropertyValue(
+        "--player-bar-measured-height",
+      ),
+    ).toBe("136px");
   });
 });
