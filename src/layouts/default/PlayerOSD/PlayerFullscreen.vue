@@ -1,14 +1,5 @@
 <template>
-  <v-dialog
-    v-model="store.showFullscreenPlayer"
-    fullscreen
-    :scrim="false"
-    transition="dialog-bottom-transition"
-    z-index="9000"
-    :retain-focus="false"
-    persistent
-    no-click-animation
-  >
+  <PlayerFullscreenPanel :open="store.showFullscreenPlayer">
     <!-- Scrolls when the window is too short for the controls. The shadow shows
          above the card while it is swiped down. -->
     <div
@@ -554,7 +545,7 @@
 
       <PlaybackSpeedDialog v-model:open="playbackSpeedDialogOpen" />
     </div>
-  </v-dialog>
+  </PlayerFullscreenPanel>
 </template>
 
 <script setup lang="ts">
@@ -602,6 +593,7 @@ import SkipBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/SkipBtn.vue";
 import NowPlayingCover from "@/layouts/default/PlayerOSD/NowPlayingCover.vue";
 import NowPlayingSourceBadge from "@/layouts/default/PlayerOSD/NowPlayingSourceBadge.vue";
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
+import PlayerFullscreenPanel from "@/layouts/default/PlayerOSD/PlayerFullscreenPanel.vue";
 import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
 import QueueChapterList from "@/layouts/default/PlayerOSD/QueueChapterList.vue";
 import QueueAutoplayFooter from "@/layouts/default/PlayerOSD/QueueAutoplayFooter.vue";
@@ -781,9 +773,8 @@ const playBtnStyle = computed(() => {
 
 const playerMarqueeSync = new MarqueeTextSync();
 
-// The dialog keeps its content mounted after the first open, so a drag-to-close
-// leaves PanelDragHandle's inline transform/opacity on the card; clear them
-// when the player is opened again.
+// Opened again before the panel has slid away, the card is still the one that was
+// swiped down; clear the inline transform/opacity PanelDragHandle left on it.
 const cardRef = ref<HTMLElement | null>(null);
 watch(
   () => store.showFullscreenPlayer,
@@ -895,7 +886,7 @@ const toggleLyrics = () => {
   showLyrics.value = !showLyrics.value;
 };
 
-// This component stays mounted while the dialog is closed and the lyrics panel
+// This component stays mounted while the player is closed and the lyrics panel
 // keeps its state across open/close, so both are checked: the ~60fps loop only
 // runs while the lyrics viewer it feeds is actually on screen.
 const lyricsVisible = computed(
@@ -1283,7 +1274,7 @@ const onAlbumClick = async function () {
 const playbackSpeedDialogOpen = ref(false);
 
 // a route change closes the full screen player from under whatever is on top of
-// it, and vuetify then unmounts this card - the dialog has to go first, or it
+// it, and the panel then unmounts this card - the dialog has to go first, or it
 // leaves the app-wide dialog flag set and reappears on the next open
 watch(
   () => store.showFullscreenPlayer,
@@ -1418,7 +1409,7 @@ const openQueueMenu = function (evt: Event) {
 // reka-ui sets this on the content of its open menus, popovers and dialogs
 const OPEN_LAYER = "[data-dismissable-layer]";
 
-// Handle Escape key to close fullscreen player (since persistent disables default behavior)
+// Handle Escape key to close fullscreen player
 const onKeydown = (e: KeyboardEvent) => {
   if (
     e.key === "Escape" &&

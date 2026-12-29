@@ -353,7 +353,7 @@ describe("PlayerFullscreen chapter queue", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           // rendered, so its chapter and bookmark rows can be checked here
           QueueChapterList: false,
           MarqueeText: { template: "<span><slot /></span>" },
@@ -629,7 +629,7 @@ describe("PlayerFullscreen transcript", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -764,7 +764,7 @@ describe("PlayerFullscreen player select button", () => {
       global: {
         // the button lives inside the dialog, which a shallow mount leaves empty
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           ...extraStubs,
         },
       },
@@ -844,7 +844,7 @@ describe("PlayerFullscreen overlay buttons", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -888,7 +888,7 @@ describe("PlayerFullscreen overflow menu", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -963,7 +963,7 @@ describe("PlayerFullscreen controls row", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -1031,7 +1031,7 @@ describe("PlayerFullscreen source badge", () => {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           // the title and album lines are the assertion targets, and a
           // default stub renders no slot content
           MarqueeText: { template: "<span><slot /></span>" },
