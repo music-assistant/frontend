@@ -94,9 +94,13 @@ export function createHAHistory(): RouterHistory {
     );
   }
 
-  function notifyListeners(from: string, delta: number): void {
+  function notifyListeners(
+    from: string,
+    delta: number,
+    type: "pop" | "push" = "pop",
+  ): void {
     const info = {
-      type: "pop",
+      type,
       direction: delta < 0 ? "back" : delta > 0 ? "forward" : "",
       delta,
     } as NavigationInformation;
@@ -188,7 +192,7 @@ export function createHAHistory(): RouterHistory {
     syncFrameUrl();
     // Marks Home Assistant's entry, to find it again when coming back to it.
     navigateHA(true);
-    notifyListeners(current.location, 1);
+    notifyListeners(current.location, 1, "push");
   }
 
   function handlePageHide(event: PageTransitionEvent): void {

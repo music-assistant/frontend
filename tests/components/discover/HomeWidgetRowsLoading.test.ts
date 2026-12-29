@@ -36,7 +36,10 @@ vi.mock("@/composables/useOrderedPlayers", () => ({
   useShowActivePlayersFirst: () => ref(true),
   useShowSelectedPlayerFirst: () => ref(true),
 }));
-vi.mock("@/helpers/navigation", () => ({ returnedByHistory: () => false }));
+vi.mock("@/helpers/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/helpers/navigation")>()),
+  returnedByHistory: () => false,
+}));
 vi.mock("vue-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-router")>()),
   useRouter: () => ({}),

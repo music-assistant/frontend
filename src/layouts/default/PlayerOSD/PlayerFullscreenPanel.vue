@@ -25,9 +25,8 @@
 </template>
 
 <script setup lang="ts">
-import router from "@/plugins/router";
 import { useEventListener } from "@vueuse/core";
-import { onBeforeUnmount, ref, watch } from "vue";
+import { ref, watch } from "vue";
 
 const props = defineProps<{ open: boolean }>();
 
@@ -57,11 +56,4 @@ useEventListener(document, "keydown", (event) => {
     ?.querySelector<HTMLElement>("button:not([disabled]), [tabindex='0']")
     ?.focus();
 });
-
-// Browser Back does nothing while the panel is open. On Back the history has
-// already moved to the new page here, unlike on a push.
-const removeGuard = router.beforeEach(
-  (to) => !props.open || router.options.history.location !== to.fullPath,
-);
-onBeforeUnmount(removeGuard);
 </script>

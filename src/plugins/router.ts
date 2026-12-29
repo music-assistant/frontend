@@ -6,7 +6,7 @@ import {
 import { getDashboardViewerNavigationRedirect } from "@/helpers/dashboard_viewer_access";
 import { getGuestNavigationRedirect } from "@/helpers/guest_access";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
-import { returnedByHistory } from "@/helpers/navigation";
+import { holdHistory, returnedByHistory } from "@/helpers/navigation";
 import { AI_DOMAIN, type SettingsPageId } from "@/helpers/settings_pages";
 import { providerListRoute } from "@/helpers/settings_sections";
 import { parseStatisticsPeriod } from "@/helpers/statistics_period";
@@ -1000,7 +1000,11 @@ export const routes: RouteRecordRaw[] = [
 const inHAAppPanel = isInHAAppPanel();
 
 const router = createRouter({
-  history: inHAAppPanel ? createHAHistory() : createWebHashHistory(),
+  history: holdHistory(
+    inHAAppPanel ? createHAHistory() : createWebHashHistory(),
+    // a frameless view has no fullscreen player to show
+    () => store.showFullscreenPlayer && !store.frameless,
+  ),
   routes,
 });
 

@@ -1,10 +1,11 @@
+import { holdHistory } from "@/helpers/navigation";
 import {
   createHAHistory,
   isInHAAppPanel,
 } from "@/plugins/homeassistant_history";
 import { defineComponent } from "vue";
 import { createRouter, type Router, type RouterHistory } from "vue-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PANEL = "/d5369777_music_assistant";
 
@@ -144,8 +145,8 @@ describe("Home Assistant router history", () => {
     await openApp();
   }
 
-  async function openApp() {
-    history = createHAHistory();
+  async function openApp(isHeld = () => false) {
+    history = holdHistory(createHAHistory(), isHeld);
     router = createRouter({ history, routes });
     await push(history.location);
   }
@@ -234,6 +235,27 @@ describe("Home Assistant router history", () => {
 
     expect(router.currentRoute.value.fullPath).toBe("/artists");
     expect(ha.path).toBe(`${PANEL}/artists`);
+  });
+
+  it("holds back Home Assistant's back button, but not its sidebar", async () => {
+    let held = false;
+    ha = fakeHomeAssistant(`${PANEL}/home`);
+    await openApp(() => held);
+    await push("/browse");
+    held = true;
+
+    ha.back();
+    await settle();
+    expect(ha.path).toBe(`${PANEL}/home`);
+    await vi.waitFor(() => expect(history.location).toBe("/browse"));
+    expect(router.currentRoute.value.fullPath).toBe("/browse");
+    expect(ha.path).toBe(`${PANEL}/browse`);
+
+    ha.open(`${PANEL}/search`);
+    await settle();
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe("/search");
+    expect(ha.path).toBe(`${PANEL}/search`);
   });
 
   it("opens the page Home Assistant is on", async () => {

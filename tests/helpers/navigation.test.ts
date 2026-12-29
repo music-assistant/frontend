@@ -2,10 +2,12 @@ import {
   backFromMediaDetails,
   canGoBack,
   goBack,
+  holdHistory,
   returnedByHistory,
 } from "@/helpers/navigation";
-import type { Router } from "vue-router";
-import { describe, expect, it, vi } from "vitest";
+import { flushPromises } from "@vue/test-utils";
+import { createMemoryHistory, createRouter, type Router } from "vue-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * A router on `routeName`, reached from `backEntry` when one is given, and
@@ -119,5 +121,68 @@ describe("backFromMediaDetails", () => {
     backFromMediaDetails(router);
 
     expect(push).toHaveBeenCalledWith({ name: "discover" });
+  });
+});
+
+describe("holdHistory", () => {
+  const paths = ["/one", "/two", "/three", "/four"];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function openPages() {
+    const hold = { on: false };
+    const router = createRouter({
+      history: holdHistory(createMemoryHistory(), () => hold.on),
+      routes: paths.map((path) => ({
+        path,
+        component: { template: "<div />" },
+      })),
+    });
+    for (const path of paths) await router.push(path);
+    router.back();
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/three");
+    return { router, hold };
+  }
+
+  it.each([[[-1]], [[-2]], [[1]], [[-1, -1]]])(
+    "undoes the steps %j without the page hearing of them",
+    async (steps) => {
+      const { router, hold } = await openPages();
+      const guard = vi.fn();
+      router.beforeEach(guard);
+
+      hold.on = true;
+      steps.forEach((step) => router.go(step));
+      // closed right after, the steps still belong to the open player
+      hold.on = false;
+      await vi.runAllTimersAsync();
+
+      expect(router.options.history.location).toBe("/three");
+      expect(router.currentRoute.value.path).toBe("/three");
+      expect(guard).not.toHaveBeenCalled();
+
+      router.back();
+      await flushPromises();
+      expect(router.currentRoute.value.path).toBe("/two");
+    },
+  );
+
+  it("leaves a page alone that opens while held", async () => {
+    const { router, hold } = await openPages();
+    hold.on = true;
+
+    router.back();
+    await router.push("/one");
+    await vi.runAllTimersAsync();
+
+    expect(router.currentRoute.value.path).toBe("/one");
+    expect(router.options.history.location).toBe("/one");
   });
 });
