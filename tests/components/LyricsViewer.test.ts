@@ -1,6 +1,8 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import LyricsViewer from "@/components/LyricsViewer.vue";
+import { track } from "../fixtures/track";
 
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
@@ -41,6 +43,31 @@ it("keeps one lyric in the tab order and skips musical breaks with arrow keys", 
     await first.trigger("keydown", { key: "ArrowDown" });
     expect(document.activeElement).toBe(second.element);
     expect(wrapper.emitted("seek")).toBeUndefined();
+  } finally {
+    wrapper.unmount();
+  }
+});
+
+it("forgets the focused lyric when the track changes", async () => {
+  const wrapper = mount(LyricsViewer, {
+    attachTo: document.body,
+    props: { ...props, mediaItem: track({ item_id: "first" }) },
+  });
+  try {
+    const third = wrapper.findAll<HTMLButtonElement>(".lyrics-line button")[2];
+    third.element.focus();
+    await nextTick();
+    expect(third.element.tabIndex).toBe(0);
+    // Like Firefox and Safari, happy-dom sends no blur when the line is removed.
+    await wrapper.setProps({
+      mediaItem: track({ item_id: "second" }),
+      lrcLyrics: "[00:00]Next first\n[00:05]Next second",
+    });
+    const tabStops = wrapper
+      .findAll<HTMLButtonElement>(".lyrics-line button")
+      .filter((line) => line.element.tabIndex === 0)
+      .map((line) => line.text());
+    expect(tabStops).toEqual(["Next first"]);
   } finally {
     wrapper.unmount();
   }

@@ -549,6 +549,7 @@ watch(
   () => {
     selectedCue.value = undefined;
     resetScroll();
+    focusedLine.value = undefined;
     fetchLyrics();
   },
   { immediate: true },
