@@ -101,30 +101,48 @@ describe("useListDragReorder", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it("scrolls up just below a pinned header, and no faster over it", () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) =>
-      frames.push(frame),
-    );
-    const scroller = document.body;
-    scroller.style.overflowY = "auto";
-    vi.spyOn(scroller, "scrollHeight", "get").mockReturnValue(2000);
-    vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(600);
-    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 400, 600),
-    );
-    const { drag } = setup(undefined, () => 112);
-    press(drag, 10, 300);
-    const scrolledAt = (y: number) => {
-      scroller.scrollTop = 1000;
-      window.dispatchEvent(pointer("pointermove", 10, y));
-      frames.pop()!(0);
-      return scroller.scrollTop - 1000;
-    };
+  describe("auto-scroll", () => {
+    // a scroller of 600px whose top 112px sit behind pinned headers
+    function setupScroller(pressY: number) {
+      const frames: FrameRequestCallback[] = [];
+      vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) =>
+        frames.push(frame),
+      );
+      const scroller = document.body;
+      scroller.style.overflowY = "auto";
+      vi.spyOn(scroller, "scrollHeight", "get").mockReturnValue(2000);
+      vi.spyOn(scroller, "clientHeight", "get").mockReturnValue(600);
+      vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, 400, 600),
+      );
+      const { drag } = setup(undefined, () => 112);
+      press(drag, 10, pressY);
+      return (y: number) => {
+        scroller.scrollTop = 1000;
+        window.dispatchEvent(pointer("pointermove", 10, y));
+        frames.pop()!(0);
+        return scroller.scrollTop - 1000;
+      };
+    }
 
-    expect(scrolledAt(170)).toBe(0);
-    expect(scrolledAt(160)).toBe(-2);
-    expect(scrolledAt(5)).toBe(-12);
+    it("scrolls up just below a pinned header, and no faster over it", () => {
+      const scrolledAt = setupScroller(300);
+
+      expect(scrolledAt(170)).toBe(0);
+      expect(scrolledAt(160)).toBe(-2);
+      expect(scrolledAt(5)).toBe(-12);
+    });
+
+    it("only scrolls towards the edge the row is dragged to", () => {
+      const fromTop = setupScroller(130);
+      expect(fromTop(135)).toBe(0);
+      expect(fromTop(125)).toBeLessThan(0);
+      window.dispatchEvent(pointer("pointercancel", 10, 125));
+
+      const fromBottom = setupScroller(580);
+      expect(fromBottom(575)).toBe(0);
+      expect(fromBottom(585)).toBeGreaterThan(0);
+    });
   });
 
   it("does not swallow a later click", async () => {

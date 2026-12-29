@@ -184,9 +184,10 @@ export function useListDragReorder(options: ListDragReorderOptions) {
     const distTop =
       pointerTop - Math.min(coveredTopHeight, Math.max(pointerTop, 0));
     const distBottom = rect.bottom - clientY;
-    if (distTop < EDGE) {
+    // a row grabbed near an edge only scrolls once dragged towards it
+    if (distTop < EDGE && clientY < dragStartY) {
       autoScrollSpeed = -Math.ceil((EDGE - distTop) / 5);
-    } else if (distBottom < EDGE) {
+    } else if (distBottom < EDGE && clientY > dragStartY) {
       autoScrollSpeed = Math.ceil((EDGE - distBottom) / 5);
     } else {
       autoScrollSpeed = 0;
