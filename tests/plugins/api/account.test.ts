@@ -143,6 +143,22 @@ describe("account API", () => {
     ]);
   });
 
+  it("looks up and decides on the sign-in of a device, leaving the reason of a refusal to its caller", async () => {
+    const sendCommand = vi.fn().mockResolvedValue(null);
+    const api = new AccountApi(sendCommand, () => "test-device");
+    const quiet = { suppressGlobalError: true };
+
+    await api.getDeviceSignIn("RB4CSU66");
+    await api.approveDeviceSignIn("RB4CSU66");
+    await api.denyDeviceSignIn("RB4CSU66");
+
+    expect(sendCommand.mock.calls).toEqual([
+      ["auth/device/get", { user_code: "RB4CSU66" }, quiet],
+      ["auth/device/approve", { user_code: "RB4CSU66" }, quiet],
+      ["auth/device/deny", { user_code: "RB4CSU66" }, quiet],
+    ]);
+  });
+
   it("gets the addresses passkeys work on", async () => {
     const addresses = ["https://music.example.com:8443"];
     const sendCommand = vi.fn().mockResolvedValue(addresses);

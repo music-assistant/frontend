@@ -4,6 +4,7 @@
     <PasswordSettings v-if="canChangePassword" />
     <PasskeySettings v-if="showSignIns" />
     <LinkedSignIns v-if="showSignIns" />
+    <DeviceSignIn v-if="showSignIns" />
     <SessionTokensList :tokens="sessionTokens" @revoke="confirmRevokeToken" />
     <LongLivedTokensList
       :tokens="longLivedTokens"
@@ -52,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import DeviceSignIn from "@/components/profile/DeviceSignIn.vue";
 import LinkedSignIns from "@/components/profile/LinkedSignIns.vue";
 import LongLivedTokensList from "@/components/profile/LongLivedTokensList.vue";
 import PasskeySettings from "@/components/profile/PasskeySettings.vue";
@@ -76,7 +78,8 @@ import { toast } from "vue-sonner";
 
 /**
  * The security of the signed-in user's account: the password, the passkeys, the
- * linked sign-ins, the active sessions and the long-lived access tokens.
+ * linked sign-ins, signing in a device, the active sessions and the long-lived
+ * access tokens.
  */
 
 const { t } = useI18n();
