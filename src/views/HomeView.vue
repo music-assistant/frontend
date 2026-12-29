@@ -3,7 +3,7 @@
     <Toolbar
       :is-discover-page="true"
       :icon="Compass"
-      color="background"
+      class="bg-background"
       :title="$t('discover')"
     >
       <template #append>
