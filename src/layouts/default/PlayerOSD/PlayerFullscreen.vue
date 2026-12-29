@@ -76,18 +76,17 @@
           class="main-media-details"
         >
           <div v-if="screenHeight > 600" class="main-media-details-image">
-            <!-- current media image -->
+            <!-- current media image; the box around it is as high as the space
+                 allows but never wider, so the square cover fits both ways -->
             <div
               v-if="store.activePlayer?.powered != false && artworkUrl"
-              class="main-media-details-cover-fit"
+              class="flex aspect-square h-full max-w-full items-center"
             >
-              <div class="main-media-details-cover">
-                <NowPlayingCover
-                  fill
-                  :src="artworkUrl"
-                  @error="markArtworkFailed"
-                />
-              </div>
+              <NowPlayingCover
+                square
+                :src="artworkUrl"
+                @error="markArtworkFailed"
+              />
             </div>
             <!-- fallback: display player icon in box -->
             <div
@@ -363,14 +362,15 @@
           class="main-queue-items"
         >
           <div class="main-media-details-image main-media-details-image-alt">
-            <div v-if="artworkUrl" class="main-media-details-cover-fit">
-              <div class="main-media-details-cover">
-                <NowPlayingCover
-                  fill
-                  :src="artworkUrl"
-                  @error="markArtworkFailed"
-                />
-              </div>
+            <div
+              v-if="artworkUrl"
+              class="flex aspect-square h-full max-w-full items-center"
+            >
+              <NowPlayingCover
+                square
+                :src="artworkUrl"
+                @error="markArtworkFailed"
+              />
             </div>
             <!-- fallback: display player icon in box -->
             <div
@@ -1678,44 +1678,6 @@ onBeforeUnmount(() => {
   padding-left: 20px;
   padding-right: 20px;
   container-type: size;
-}
-.main-media-details-cover {
-  width: min(100cqi, 100cqh);
-  height: min(100cqi, 100cqh);
-  flex: 0 0 auto;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
-}
-
-/* Only there for browsers without container units: as high as the artwork area
-   and never wider than it, so the full width of this box fits as a square. */
-.main-media-details-cover-fit {
-  display: contents;
-}
-
-@supports not (width: 1cqi) {
-  .main-media-details-cover-fit {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    height: 100%;
-    max-width: 100%;
-    aspect-ratio: 1;
-  }
-
-  .main-media-details-cover {
-    position: relative;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
-  }
-
-  /* Safari makes the image taller than its box otherwise. */
-  .main-media-details-cover > * {
-    position: absolute;
-    inset: 0;
-  }
 }
 
 .main-media-details-image-alt {
