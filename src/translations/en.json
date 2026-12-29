@@ -2036,7 +2036,7 @@
             "confirm_code": "Only allow this when the device shows this code.",
             "allow": "Allow",
             "deny": "Deny",
-            "allowed": "{device} is signed in",
+            "allowed": "{device} is being signed in",
             "denied": "Sign-in denied",
             "failed": "Something went wrong. Please try again."
         },

@@ -2406,6 +2406,24 @@ describe("a sign-in returned on a direct connection", () => {
     expect(window.location.search).toBe("?user_code=RB4CSU66");
   });
 
+  it("brings the code of a device back when the server can't be reached", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockHomeAssistant();
+    setLocation("?user_code=RB4CSU66");
+    await startHomeAssistantSignIn();
+    setLocation(`?code=the-code&state=${state}`);
+    mocks.serverInfo.value = null;
+    vi.useFakeTimers();
+
+    const wrapper = mountLogin();
+    await vi.advanceTimersByTimeAsync(15100);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Try Again");
+    expect(mocks.exchangeAuthCode).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("?user_code=RB4CSU66");
+  });
+
   it("shows why Home Assistant refused it and offers the button again", async () => {
     mockHomeAssistant();
     await startHomeAssistantSignIn();

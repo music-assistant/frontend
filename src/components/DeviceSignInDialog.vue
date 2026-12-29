@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:open="open">
+  <Dialog :open="open" @update:open="setOpen">
     <DialogContent class="sm:max-w-md" data-testid="device-sign-in">
       <template v-if="request">
         <DialogHeader>
@@ -143,4 +143,9 @@ onBeforeUnmount(() => {
   open.value = false;
   store.dialogActive = false;
 });
+
+function setOpen(value: boolean): void {
+  // the answer of the server is shown here, so it is waited for
+  if (!busy.value) open.value = value;
+}
 </script>

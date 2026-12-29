@@ -46,12 +46,23 @@ const APPLE_TV = {
 };
 const wrongCode = () =>
   new ApiCommandError("Wrong code", 3, "This code is not correct");
-const hasToWait = () =>
-  new ApiCommandError("Wait", 25, "Try again in 30 seconds");
+// each leaves the user where they are, with its reason
+const REFUSALS: [Error, string][] = [
+  [
+    new ApiCommandError("Not allowed", 22, "You can't do this"),
+    "You can't do this",
+  ],
+  [
+    new ApiCommandError("Wait", 25, "Try again in 30 seconds"),
+    "Try again in 30 seconds",
+  ],
+  [new Error("Connection lost"), "auth.device_sign_in.failed"],
+];
 
 const ALLOW = '[data-testid="allow-device"]';
 const DENY = '[data-testid="deny-device"]';
 const CONTINUE = '[data-testid="look-up-device"]';
+const CLOSE = '[data-slot="dialog-close"]';
 
 describe("DeviceSignInDialog", () => {
   const { open } = useDeviceSignIn();
@@ -67,6 +78,13 @@ describe("DeviceSignInDialog", () => {
 
   async function click(selector: string) {
     await page.get(selector).trigger("click");
+    await flushPromises();
+  }
+
+  async function pressEscape() {
+    await page
+      .get('[data-testid="device-sign-in"]')
+      .trigger("keydown", { key: "Escape" });
     await flushPromises();
   }
 
@@ -111,8 +129,7 @@ describe("DeviceSignInDialog", () => {
         await paste(code);
         expect(shownCode()).toEqual(["RB4C", "SU66"]);
 
-        await page.get("form").trigger("submit");
-        await flushPromises();
+        await click(CONTINUE);
 
         expect(api.getDeviceSignIn).toHaveBeenCalledExactlyOnceWith("RB4CSU66");
         expect(isAskingForCode()).toBe(false);
@@ -133,24 +150,42 @@ describe("DeviceSignInDialog", () => {
       expect(page.get(CONTINUE).attributes("disabled")).toBeUndefined();
     });
 
-    it.each([
-      [wrongCode(), "This code is not correct"],
-      [hasToWait(), "Try again in 30 seconds"],
-      [new Error("Connection lost"), "auth.device_sign_in.failed"],
-    ])("shows why a code is refused and keeps it (%s)", async (error, text) => {
-      api.getDeviceSignIn.mockRejectedValueOnce(error);
+    it.each([[wrongCode(), "This code is not correct"], ...REFUSALS])(
+      "shows why a code is refused and keeps it (%s)",
+      async (error, text) => {
+        api.getDeviceSignIn.mockRejectedValueOnce(error);
+        await paste("RB4CSU66");
+
+        await page.get("form").trigger("submit");
+        await flushPromises();
+
+        expect(errorText()).toBe(text);
+        expect(isAskingForCode()).toBe(true);
+        expect(shownCode()).toEqual(["RB4C", "SU66"]);
+
+        await page.get("form").trigger("submit");
+        await flushPromises();
+        expect(errorText()).toBeUndefined();
+        expect(page.find(ALLOW).exists()).toBe(true);
+      },
+    );
+
+    it("stays open and looks up once until the server answers", async () => {
+      const answer = Promise.withResolvers<typeof APPLE_TV>();
+      api.getDeviceSignIn.mockReturnValue(answer.promise);
       await paste("RB4CSU66");
 
-      await page.get("form").trigger("submit");
-      await flushPromises();
+      await click(CONTINUE);
+      await click(CONTINUE);
+      await click(CLOSE);
+      await pressEscape();
 
-      expect(errorText()).toBe(text);
+      expect(api.getDeviceSignIn).toHaveBeenCalledOnce();
+      expect(open.value).toBe(true);
       expect(isAskingForCode()).toBe(true);
-      expect(shownCode()).toEqual(["RB4C", "SU66"]);
 
-      await page.get("form").trigger("submit");
+      answer.resolve(APPLE_TV);
       await flushPromises();
-      expect(errorText()).toBeUndefined();
       expect(page.find(ALLOW).exists()).toBe(true);
     });
   });
@@ -164,6 +199,7 @@ describe("DeviceSignInDialog", () => {
       expect(api.getDeviceSignIn).toHaveBeenCalledExactlyOnceWith("RB4CSU66");
       expect(text).toContain('{"device":"Apple TV (Living room)"}');
       expect(text).toContain('{"user":"A Person"}');
+      expect(text).toContain("auth.device_sign_in.confirm_code");
       expect(page.get('[data-testid="device-code"]').text()).toBe("RB4C-SU66");
       expect(api.approveDeviceSignIn).not.toHaveBeenCalled();
     });
@@ -192,8 +228,11 @@ describe("DeviceSignInDialog", () => {
       );
     });
 
-    it("decides nothing when it is closed", async () => {
-      await click('[data-slot="dialog-close"]');
+    it.each([
+      ["its button", () => click(CLOSE)],
+      ["Escape", pressEscape],
+    ])("decides nothing when it is closed with %s", async (_, close) => {
+      await close();
 
       expect(open.value).toBe(false);
       expect(api.approveDeviceSignIn).not.toHaveBeenCalled();
@@ -216,14 +255,42 @@ describe("DeviceSignInDialog", () => {
       },
     );
 
-    it("stays when the user has to wait", async () => {
-      api.approveDeviceSignIn.mockRejectedValue(hasToWait());
+    describe.each([ALLOW, DENY])("with %s", (button) => {
+      it.each(REFUSALS)("stays when it fails (%s)", async (error, text) => {
+        api.approveDeviceSignIn.mockRejectedValue(error);
+        api.denyDeviceSignIn.mockRejectedValue(error);
 
-      await click(ALLOW);
+        await click(button);
 
-      expect(errorText()).toBe("Try again in 30 seconds");
-      expect(page.find(ALLOW).exists()).toBe(true);
-      expect(page.get(ALLOW).attributes("disabled")).toBeUndefined();
+        expect(errorText()).toBe(text);
+        expect(page.find(ALLOW).exists()).toBe(true);
+        expect(page.get(ALLOW).attributes("disabled")).toBeUndefined();
+        expect(toast.success).not.toHaveBeenCalled();
+      });
+
+      it("stays open and decides once until the server answers", async () => {
+        const answer = Promise.withResolvers<void>();
+        api.approveDeviceSignIn.mockReturnValue(answer.promise);
+        api.denyDeviceSignIn.mockReturnValue(answer.promise);
+
+        await click(button);
+        await click(ALLOW);
+        await click(DENY);
+        await click(CLOSE);
+        await pressEscape();
+
+        expect([
+          ...api.approveDeviceSignIn.mock.calls,
+          ...api.denyDeviceSignIn.mock.calls,
+        ]).toEqual([["RB4CSU66"]]);
+        expect(open.value).toBe(true);
+        expect(toast.success).not.toHaveBeenCalled();
+
+        answer.resolve();
+        await flushPromises();
+        expect(open.value).toBe(false);
+        expect(toast.success).toHaveBeenCalledOnce();
+      });
     });
   });
 
@@ -238,7 +305,7 @@ describe("DeviceSignInDialog", () => {
 
   it("starts over each time it opens", async () => {
     await openWith("RB4CSU66");
-    await click('[data-slot="dialog-close"]');
+    await click(CLOSE);
 
     await openWith();
 
