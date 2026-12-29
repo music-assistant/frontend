@@ -6,7 +6,7 @@
     aspect-ratio="1"
     :src="imgData"
     :alt="alt ?? item?.name ?? ''"
-    :class="{ rounded: rounded }"
+    :class="['media-item-thumb', { rounded: rounded }]"
     :style="imageStyle"
     contain
     :lazy-src="isDark ? imgCoverDark : imgCoverLight"
