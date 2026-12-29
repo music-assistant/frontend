@@ -93,6 +93,8 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            // inside main.ts's chunk it would run after every shared chunk
+            { name: "polyfills", test: /[\\/]src[\\/]polyfills\.ts$/ },
             {
               name(id) {
                 if (id.includes("node_modules")) {
