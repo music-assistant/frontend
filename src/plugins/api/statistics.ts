@@ -1,5 +1,7 @@
 import type { CommandOptions } from "./commandOptions";
 import type {
+  ItemMapping,
+  MediaItemImage,
   StatisticsDistributionItem,
   StatisticsGranularity,
   StatisticsGroupBy,
@@ -99,6 +101,28 @@ export class StatisticsApi {
   /** The current user's wrap of the last three whole months, null when there is none. */
   public async getSeasonalWrap(): Promise<StatisticsSeasonalWrap | null> {
     return this.sendStatisticsCommand("statistics/seasonal_wrap", {});
+  }
+
+  public async hideTrack(
+    item_id: string,
+    provider: string,
+    name: string,
+    image?: MediaItemImage | null,
+  ): Promise<void> {
+    return this.sendCommand("statistics/hide_track", {
+      item_id,
+      provider,
+      name,
+      image: image ?? null,
+    });
+  }
+
+  public async showTrack(item_id: string, provider: string): Promise<void> {
+    return this.sendCommand("statistics/show_track", { item_id, provider });
+  }
+
+  public async listHiddenTracks(): Promise<ItemMapping[]> {
+    return this.sendCommand("statistics/list_hidden_tracks");
   }
 
   private sendStatisticsCommand<T>(

@@ -97,6 +97,7 @@ import {
   ItemMapping,
   ListingType,
   MediaItemBookmark,
+  MediaItemImage,
   MediaItemTypeOrItemMapping,
   MediaType,
   PlayableMediaItemType,
@@ -2280,6 +2281,23 @@ export class MusicAssistantApi {
 
   public async getSeasonalWrap(): Promise<StatisticsSeasonalWrap | null> {
     return this.statisticsApi.getSeasonalWrap();
+  }
+
+  public async hideTrack(
+    item_id: string,
+    provider: string,
+    name: string,
+    image?: MediaItemImage | null,
+  ): Promise<void> {
+    return this.statisticsApi.hideTrack(item_id, provider, name, image);
+  }
+
+  public async showTrack(item_id: string, provider: string): Promise<void> {
+    return this.statisticsApi.showTrack(item_id, provider);
+  }
+
+  public async listHiddenTracks(): Promise<ItemMapping[]> {
+    return this.statisticsApi.listHiddenTracks();
   }
 
   /**

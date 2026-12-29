@@ -1,0 +1,130 @@
+<template>
+  <section
+    :class="
+      cn(
+        'pb-16 text-foreground md:px-7 md:pt-7 max-md:px-4 max-md:pt-4',
+        store.mobileLayout && 'pb-0',
+      )
+    "
+  >
+    <div class="mx-auto flex max-w-[1320px] flex-col gap-4">
+      <header class="flex items-center gap-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          :aria-label="$t('back')"
+          @click="navigateBack"
+        >
+          <ArrowLeft class="size-[22px]" aria-hidden="true" />
+        </Button>
+        <div class="flex flex-col gap-0.5">
+          <h1 class="m-0 text-[28px] font-bold">
+            {{ $t("statistics_hidden_tracks") }}
+          </h1>
+          <p class="m-0 text-sm text-muted-foreground">
+            {{ $t("statistics_hidden_tracks_subtitle") }}
+          </p>
+        </div>
+      </header>
+
+      <section
+        class="flex min-w-0 flex-col gap-3.5 rounded-2xl border bg-card p-[22px] text-card-foreground"
+        :aria-busy="loading"
+      >
+        <div v-if="loading" class="flex flex-col gap-2">
+          <Skeleton v-for="i in 4" :key="i" class="h-14 rounded-lg" />
+        </div>
+
+        <p v-else-if="error" class="m-0 text-sm text-destructive" role="alert">
+          {{ $t("error") }}
+        </p>
+
+        <p
+          v-else-if="tracks.length === 0"
+          class="m-0 text-sm text-muted-foreground"
+        >
+          {{ $t("statistics_hidden_tracks_empty") }}
+        </p>
+
+        <ul v-else class="m-0 flex list-none flex-col gap-1 p-0">
+          <li
+            v-for="track in tracks"
+            :key="track.item_id + track.provider"
+            class="flex items-center gap-3 rounded-lg px-2 py-2"
+          >
+            <span class="size-10 shrink-0 overflow-hidden rounded-md">
+              <MediaItemThumb :item="track" :size="THUMB_SIZE" alt="" />
+            </span>
+            <span class="min-w-0 flex-1 truncate font-medium">
+              {{ track.name }}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              :aria-label="$t('statistics_show_track')"
+              :title="$t('statistics_show_track')"
+              @click="unhide(track)"
+            >
+              <Eye class="size-4" />
+            </Button>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import MediaItemThumb from "@/components/MediaItemThumb.vue";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useEscapeBack } from "@/composables/useEscapeBack";
+import { goBack } from "@/helpers/navigation";
+import { cn } from "@/lib/utils";
+import api from "@/plugins/api";
+import { $t } from "@/plugins/i18n";
+import type { ItemMapping } from "@/plugins/api/interfaces";
+import { store } from "@/plugins/store";
+import { ArrowLeft, Eye } from "@lucide/vue";
+import { onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
+import { toast } from "vue-sonner";
+
+const THUMB_SIZE = 40;
+
+const router = useRouter();
+
+function navigateBack() {
+  goBack(router, { name: "statistics" });
+}
+
+useEscapeBack(navigateBack);
+
+const tracks = ref<ItemMapping[]>([]);
+const loading = ref(false);
+const error = ref(false);
+
+async function load() {
+  loading.value = true;
+  error.value = false;
+  try {
+    tracks.value = await api.listHiddenTracks();
+  } catch {
+    error.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function unhide(track: ItemMapping) {
+  try {
+    await api.showTrack(track.item_id, track.provider);
+    toast.success($t("statistics_hidden_track_removed"));
+    await load();
+  } catch {
+    // error shown via toast by the global error handler
+  }
+}
+
+onMounted(load);
+</script>

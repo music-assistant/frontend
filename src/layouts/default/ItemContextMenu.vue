@@ -381,6 +381,7 @@ import {
 import { genresShareTaxonomy } from "@/helpers/genreTaxonomy";
 import { backFromMediaDetails } from "@/helpers/navigation";
 import { readGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
+import { useHideFromStatisticsMenuItem } from "@/composables/useHideFromStatisticsMenuItem";
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { openExternalItem } from "@/helpers/open_external_item";
 import { playMedia } from "@/helpers/play_media";
@@ -705,6 +706,8 @@ export const getContextMenuItems = async function (
   if (items.length === 1) {
     const sharePreviewItem = useShareLinkPreviewMenuItem(firstItem);
     if (sharePreviewItem) contextMenuItems.push(sharePreviewItem);
+    const hideFromStatisticsItem = useHideFromStatisticsMenuItem(firstItem);
+    if (hideFromStatisticsItem) contextMenuItems.push(hideFromStatisticsItem);
   }
 
   // creates an AI Radio show from the playlist, which takes config.providers.write

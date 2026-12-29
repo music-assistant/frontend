@@ -41,6 +41,16 @@
             :users="allUsers"
           />
           <StatisticsPeriodSelect v-model="period" />
+          <Button
+            v-if="canManageHiddenTracks"
+            variant="outline"
+            size="sm"
+            class="gap-1.5"
+            @click="router.push({ name: 'statistics-hidden-tracks' })"
+          >
+            <EyeOff class="size-4" aria-hidden="true" />
+            {{ $t("statistics_manage_hidden_tracks") }}
+          </Button>
         </div>
       </header>
 
@@ -158,7 +168,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
 import { store } from "@/plugins/store";
-import { ArrowLeft } from "@lucide/vue";
+import { ArrowLeft, EyeOff } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -195,6 +205,9 @@ const users = computed({
 });
 const canSelectUsers = computed(() =>
   authManager.hasScope(Scope.USERS_IMPERSONATE),
+);
+const canManageHiddenTracks = computed(() =>
+  authManager.hasScope(Scope.LIBRARY_READ),
 );
 const shownUsers = computed(() => (canSelectUsers.value ? users.value : {}));
 // "you" and "your" only fit the current user's own statistics
