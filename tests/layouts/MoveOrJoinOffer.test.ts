@@ -320,6 +320,16 @@ describe("MoveOrJoinOffer", () => {
     },
   );
 
+  it("shows in the floating player, without a hover, that the name is a link", () => {
+    setUp({ title: "Harbor Lights" });
+
+    const floatingName = link(mountOffer(true), "Switch to Living room");
+    const name = link(mountOffer(), "Switch to Living room");
+
+    expect(floatingName.classes()).toContain("underline");
+    expect(name.classes()).not.toContain("underline");
+  });
+
   it.each([
     ["keydown", "Enter"],
     ["keyup", " "],
