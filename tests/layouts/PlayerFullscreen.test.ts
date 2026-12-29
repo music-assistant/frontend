@@ -4,6 +4,7 @@ import LyricsViewer from "@/components/LyricsViewer.vue";
 import MenuItemIcon from "@/components/MenuItemIcon.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
 import { useLyricsOffset } from "@/composables/lyrics/useLyricsOffset";
+import NowPlayingCover from "@/layouts/default/PlayerOSD/NowPlayingCover.vue";
 import PlayerFullscreen from "@/layouts/default/PlayerOSD/PlayerFullscreen.vue";
 import QueueBookmarkRow from "@/layouts/default/PlayerOSD/QueueBookmarkRow.vue";
 import RepeatBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/RepeatBtn.vue";
@@ -197,6 +198,7 @@ interface TestStore {
       title?: string | null;
       artist?: string | null;
       album?: string | null;
+      image_url?: string | null;
       duration?: number | null;
       elapsed_time?: number | null;
       elapsed_time_last_updated?: number | null;
@@ -242,6 +244,10 @@ interface TestApi {
 let pendingFrames: Map<number, FrameRequestCallback>;
 let nextRafId: number;
 let wrapper: VueWrapper | undefined;
+
+/** The title, then the lines below it, of what is playing. */
+const trackInfoLines = (fullscreen: VueWrapper) =>
+  fullscreen.findAll(".main-media-details-track-info > div");
 
 /** Put a playing queue on the active player, the way the store reports one. */
 async function seedPlayingQueue(): Promise<void> {
@@ -352,13 +358,8 @@ describe("PlayerFullscreen chapter queue", () => {
       global: {
         stubs: {
           "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
           // rendered, so its chapter and bookmark rows can be checked here
           QueueChapterList: false,
-          "v-card-title": { template: '<div class="title"><slot /></div>' },
-          "v-card-subtitle": {
-            template: '<div class="subtitle"><slot /></div>',
-          },
           MarqueeText: { template: "<span><slot /></span>" },
         },
       },
@@ -387,12 +388,12 @@ describe("PlayerFullscreen chapter queue", () => {
 
   it("titles the playing chapter above the book with the queue hidden", async () => {
     const fullscreen = await mountChapterQueue(false);
-    expect(fullscreen.get(".title").text()).toBe("First");
-    expect(fullscreen.get(".subtitle").text()).toBe("Book");
+    expect(trackInfoLines(fullscreen)[0].text()).toBe("First");
+    expect(trackInfoLines(fullscreen)[1].text()).toBe("Book");
 
     await vi.advanceTimersByTimeAsync(51_000);
     await nextTick();
-    expect(fullscreen.get(".title").text()).toBe("Second");
+    expect(trackInfoLines(fullscreen)[0].text()).toBe("Second");
   });
 
   it("seeks to a chapter start without reloading the media", async () => {
@@ -633,7 +634,6 @@ describe("PlayerFullscreen transcript", () => {
       global: {
         stubs: {
           "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
         },
       },
     });
@@ -769,7 +769,6 @@ describe("PlayerFullscreen player select button", () => {
         // the button lives inside the dialog, which a shallow mount leaves empty
         stubs: {
           "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
           ...extraStubs,
         },
       },
@@ -850,7 +849,6 @@ describe("PlayerFullscreen overlay buttons", () => {
       global: {
         stubs: {
           "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
         },
       },
     });
@@ -895,9 +893,6 @@ describe("PlayerFullscreen overflow menu", () => {
       global: {
         stubs: {
           "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
-          // the overflow button rides in the toolbar's append slot
-          "v-toolbar": { template: "<div><slot name='append' /></div>" },
         },
       },
     });
@@ -973,7 +968,6 @@ describe("PlayerFullscreen controls row", () => {
       global: {
         stubs: {
           "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
         },
       },
     });
@@ -1042,11 +1036,8 @@ describe("PlayerFullscreen source badge", () => {
       global: {
         stubs: {
           "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
           // the title and album lines are the assertion targets, and a
           // default stub renders no slot content
-          "v-card-title": { template: "<div class='title'><slot /></div>" },
-          "v-card-subtitle": { template: "<div class='sub'><slot /></div>" },
           MarqueeText: { template: "<span><slot /></span>" },
         },
       },
@@ -1056,7 +1047,7 @@ describe("PlayerFullscreen source badge", () => {
   }
 
   function albumLine(fullscreen: VueWrapper) {
-    return fullscreen.findAll(".sub")[0];
+    return trackInfoLines(fullscreen)[1];
   }
 
   it("keeps the radio station name in the album line", async () => {
@@ -1111,7 +1102,34 @@ describe("PlayerFullscreen source badge", () => {
 
     const fullscreen = await mountDetails();
 
-    expect(fullscreen.get(".title").text()).toBe("Kitchen");
+    expect(trackInfoLines(fullscreen)[0].text()).toBe("Kitchen");
+  });
+});
+
+describe("PlayerFullscreen artwork", () => {
+  it("shows the player icon when the artwork fails to load", async () => {
+    const { store } = await import("@/plugins/store");
+    const testStore = store as unknown as TestStore;
+    testStore.activePlayer = {
+      player_id: "p1",
+      group_members: [],
+      current_media: { title: "Song", image_url: "https://example.com/a.jpg" },
+    };
+    testStore.showFullscreenPlayer = true;
+    wrapper = shallowMount(PlayerFullscreen, {
+      props: { colorPalette: EMPTY_COLOR_PALETTE },
+      global: {
+        stubs: { "v-dialog": { template: "<div><slot /></div>" } },
+      },
+    });
+    await nextTick();
+    expect(wrapper.find(".icon-thumb-large").exists()).toBe(false);
+
+    wrapper.getComponent(NowPlayingCover).vm.$emit("error");
+    await nextTick();
+
+    expect(wrapper.findComponent(NowPlayingCover).exists()).toBe(false);
+    expect(wrapper.find(".icon-thumb-large").exists()).toBe(true);
   });
 });
 

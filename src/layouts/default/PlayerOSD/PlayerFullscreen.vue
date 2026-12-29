@@ -9,7 +9,7 @@
     persistent
     no-click-animation
   >
-    <v-card
+    <div
       ref="cardRef"
       data-player-panel
       class="fullscreen-player-card"
@@ -28,13 +28,13 @@
         swipe-anywhere
         @dismiss="store.showFullscreenPlayer = false"
       />
-      <v-toolbar
+      <!-- the end padding lines the menu button up with those of the queue rows -->
+      <header
         data-panel-drag-region
-        class="v-toolbar-default"
-        :class="{ 'v-toolbar--compact': store.mobileLayout }"
-        color="transparent"
+        class="flex h-16 shrink-0 items-center justify-between pl-1"
+        :class="store.mobileLayout ? 'pr-4.5' : 'pr-4'"
       >
-        <template #prepend>
+        <div class="flex">
           <!-- kept next to the drag handle: kiosk WebViews can turn a swipe
                down into a native pull-to-refresh -->
           <Button
@@ -45,8 +45,8 @@
           >
             <ChevronDownIcon class="size-5" />
           </Button>
-        </template>
-        <template #append>
+        </div>
+        <div class="flex items-center">
           <PlayerFullscreenHeaderControls
             :lyrics-state="lyricsState"
             :lyrics-active="showLyrics"
@@ -65,8 +65,8 @@
           >
             <EllipsisVerticalIcon />
           </Button>
-        </template>
-      </v-toolbar>
+        </div>
+      </header>
 
       <!-- content -->
       <div class="main">
@@ -77,12 +77,16 @@
         >
           <div v-if="screenHeight > 600" class="main-media-details-image">
             <!-- current media image -->
-            <v-img
+            <div
               v-if="store.activePlayer?.powered != false && artworkUrl"
-              :src="artworkUrl"
-              :alt="$t('tooltip.artwork')"
-              @error="markArtworkFailed"
-            />
+              class="artwork"
+            >
+              <NowPlayingCover
+                class="[&>img]:h-full"
+                :src="artworkUrl"
+                @error="markArtworkFailed"
+              />
+            </div>
             <!-- fallback: display player icon in box -->
             <div
               v-else
@@ -103,8 +107,9 @@
             <!-- the external source streaming the media shown below -->
             <NowPlayingSourceBadge class="main-media-details-source" />
             <!-- player name as title if its powered off-->
-            <v-card-title
+            <div
               v-if="store.activePlayer?.powered == false"
+              class="truncate px-4 py-2 leading-[1.6] tracking-[0.0125em]"
               :style="`font-size: ${titleFontSize};font-weight:600;`"
             >
               {{
@@ -112,10 +117,11 @@
                   ? getPlayerDisplayName(store.activePlayer)
                   : ""
               }}
-            </v-card-title>
+            </div>
             <!-- the playing chapter, or the media title -->
-            <v-card-title
+            <div
               v-else-if="store.activePlayer?.current_media?.title"
+              class="truncate px-4 py-2 leading-[1.6] tracking-[0.0125em]"
               :style="`font-size: ${titleFontSize};font-weight:600;cursor:pointer;`"
               @click="openCurrentTrackDetails"
             >
@@ -125,10 +131,11 @@
                   store.activePlayer.current_media.title
                 }}
               </MarqueeText>
-            </v-card-title>
+            </div>
             <!-- no player selected message -->
-            <v-card-title
+            <div
               v-else
+              class="truncate px-4 py-2 leading-[1.6] tracking-[0.0125em]"
               :style="`font-size: ${titleFontSize};font-weight:600;cursor:pointer;`"
               @click="store.showPlayersMenu = true"
             >
@@ -139,25 +146,26 @@
                     : $t("no_player")
                 }}
               </MarqueeText>
-            </v-card-title>
+            </div>
 
             <!-- SUBTITLE -->
 
             <!-- SUBTITLE: player powered off -->
-            <v-card-subtitle
+            <div
               v-if="store.activePlayer?.powered == false"
-              class="text-[1.25rem] font-medium tracking-normal min-[960px]:text-[1.5rem] min-[960px]:font-normal min-[1280px]:text-[2.125rem]"
+              class="truncate px-4 text-[1.25rem] leading-[1.425] font-medium opacity-60 min-[960px]:text-[1.5rem] min-[960px]:font-normal min-[1280px]:text-[2.125rem] dark:opacity-70"
             >
               {{ $t("off") }}
-            </v-card-subtitle>
+            </div>
 
             <!-- subtitle: the book or episode under its chapter, else the album;
                  placeholder when empty so the artwork above keeps a constant size -->
-            <v-card-subtitle
+            <div
               v-else-if="
                 store.activePlayer?.current_media &&
                 (playingChapter || showAlbumSubtitle)
               "
+              class="truncate px-4 leading-[1.425] tracking-[0.0178571429em] opacity-60 dark:opacity-70"
               :style="`font-size: ${subTitleFontSize};${
                 playingChapter || albumSubtitle ? 'cursor:pointer;' : ''
               }`"
@@ -172,14 +180,15 @@
                     : albumSubtitle || " "
                 }}
               </MarqueeText>
-            </v-card-subtitle>
+            </div>
 
             <!-- subtitle: artist; placeholder when empty, as above -->
-            <v-card-subtitle
+            <div
               v-if="
                 store.activePlayer?.powered != false &&
                 store.activePlayer?.current_media
               "
+              class="truncate px-4 leading-[1.425] tracking-[0.0178571429em] opacity-60 dark:opacity-70"
               :style="`font-size: ${subTitleFontSize};${
                 store.activePlayer.current_media.artist ? 'cursor:pointer;' : ''
               }`"
@@ -188,21 +197,24 @@
               <MarqueeText :sync="playerMarqueeSync">
                 {{ store.activePlayer.current_media.artist || " " }}
               </MarqueeText>
-            </v-card-subtitle>
+            </div>
 
             <!-- subtitle: queue ended or empty; an active third party source
                  is named by the badge above instead -->
-            <v-card-subtitle v-if="queueEnded" class="caption">
+            <div
+              v-if="queueEnded"
+              class="truncate px-4 text-sm/[1.425] tracking-[0.0178571429em] opacity-60 dark:opacity-70"
+            >
               {{ $t("queue_ended") }}
-            </v-card-subtitle>
-            <v-card-subtitle
+            </div>
+            <div
               v-else-if="
                 store.activePlayerQueue && store.activePlayerQueue.items == 0
               "
-              class="caption"
+              class="truncate px-4 text-sm/[1.425] tracking-[0.0178571429em] opacity-60 dark:opacity-70"
             >
               {{ $t("nothing_playing") }}
-            </v-card-subtitle>
+            </div>
           </div>
         </div>
 
@@ -360,12 +372,13 @@
           class="main-queue-items"
         >
           <div class="main-media-details-image main-media-details-image-alt">
-            <v-img
-              v-if="artworkUrl"
-              :src="artworkUrl"
-              :alt="$t('tooltip.artwork')"
-              @error="markArtworkFailed"
-            />
+            <div v-if="artworkUrl" class="artwork">
+              <NowPlayingCover
+                class="[&>img]:h-full"
+                :src="artworkUrl"
+                @error="markArtworkFailed"
+              />
+            </div>
             <!-- fallback: display player icon in box -->
             <div
               v-else
@@ -518,7 +531,7 @@
       </div>
 
       <PlaybackSpeedDialog v-model:open="playbackSpeedDialogOpen" />
-    </v-card>
+    </div>
   </v-dialog>
 </template>
 
@@ -563,6 +576,7 @@ import PreviousBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/PreviousBt
 import RepeatBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/RepeatBtn.vue";
 import ShuffleBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/ShuffleBtn.vue";
 import SkipBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/SkipBtn.vue";
+import NowPlayingCover from "@/layouts/default/PlayerOSD/NowPlayingCover.vue";
 import NowPlayingSourceBadge from "@/layouts/default/PlayerOSD/NowPlayingSourceBadge.vue";
 import PlayerFullscreenHeaderControls from "@/layouts/default/PlayerOSD/PlayerFullscreenHeaderControls.vue";
 import PlayerVolume from "@/layouts/default/PlayerOSD/PlayerVolume.vue";
@@ -627,7 +641,6 @@ import {
   ref,
   watch,
   watchEffect,
-  type ComponentPublicInstance,
 } from "vue";
 import QueueBtn from "./PlayerControlBtn/QueueBtn.vue";
 import PlayerTimeline from "./PlayerTimeline.vue";
@@ -741,18 +754,13 @@ const playerMarqueeSync = new MarqueeTextSync();
 // The dialog keeps its content mounted after the first open, so a drag-to-close
 // leaves PanelDragHandle's inline transform/opacity on the card; clear them
 // when the player is opened again.
-const cardRef = ref<ComponentPublicInstance | HTMLElement | null>(null);
+const cardRef = ref<HTMLElement | null>(null);
 watch(
   () => store.showFullscreenPlayer,
   async (isOpen) => {
     if (!isOpen) return;
     await nextTick();
-    // template refs may resolve to either a component instance or a plain element
-    const raw = cardRef.value;
-    const el =
-      raw instanceof HTMLElement
-        ? raw
-        : ((raw?.$el ?? undefined) as HTMLElement | undefined);
+    const el = cardRef.value;
     if (!el?.dataset.dragDismissed) return;
     delete el.dataset.dragDismissed;
     el.style.removeProperty("transform");
@@ -1478,12 +1486,10 @@ onBeforeUnmount(() => {
 <style scoped>
 .fullscreen-player-card {
   box-sizing: border-box;
-  /* y is left to Vuetify, which holds it at auto from a more specific
-     .v-dialog > .v-overlay__content > .v-card. That keeps the card scrollable
-     when the viewport is too short for .player-bottom (flex-shrink: 0) to
-     fit; clipping instead would put the play button out of reach of the wheel
-     and of any pan global.css has not refused. */
-  overflow-x: hidden;
+  /* Scrolls when the viewport is too short for .player-bottom to fit, so the
+     play button stays within reach. */
+  overflow: hidden auto;
+  overflow-wrap: break-word;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -1492,6 +1498,9 @@ onBeforeUnmount(() => {
   /* Containing block for the visualizer layer (z-index 0); everything else
      is lifted above it so the canvas renders strictly behind the content. */
   position: relative;
+  z-index: 0;
+  /* shows above the top edge while the panel slides or is dragged */
+  box-shadow: 0 9px 46px 8px rgb(0 0 0 / 12%);
 }
 
 .fullscreen-player-card > :not(.visualizer-layer) {
@@ -1687,7 +1696,7 @@ onBeforeUnmount(() => {
   padding-right: 20px;
   container-type: size;
 }
-.main-media-details-image .v-img {
+.main-media-details-image .artwork {
   /* Fallback for engines without container query units; they drop the pair below and collapse the image to 0x0. */
   width: 100%;
   height: auto;
@@ -1849,23 +1858,6 @@ onBeforeUnmount(() => {
 .mediacontrols-right > div {
   display: inline-flex;
   align-items: center;
-}
-
-.v-toolbar :deep(.v-toolbar-title) {
-  text-align: center;
-}
-
-/* Line the trailing menu button up with the per-row menu buttons in the queue
-   list below: those sit 18px from the column's right edge (10px column + 8px
-   row padding) with a 32px button, so this 36px button needs a 16px end margin
-   for the two to share a vertical centre; the compact 32px phone button sits
-   at the same 18px. */
-.v-toolbar :deep(.v-toolbar__append) {
-  margin-inline-end: 16px;
-}
-
-.v-toolbar--compact :deep(.v-toolbar__append) {
-  margin-inline-end: 18px;
 }
 
 div,
