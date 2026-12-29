@@ -11,7 +11,8 @@
     >
       <img
         v-show="loaded"
-        class="max-h-full w-full rounded object-contain"
+        class="w-full object-contain"
+        :class="fill ? 'h-full' : 'max-h-full rounded'"
         :src="src"
         :alt="$t('tooltip.artwork')"
         @load="loaded = true"
@@ -26,6 +27,8 @@ import { ref, watch } from "vue";
 
 interface Props {
   src: string;
+  /** Fit the cover centered in its box, instead of at the top with rounded corners. */
+  fill?: boolean;
 }
 
 const props = defineProps<Props>();
