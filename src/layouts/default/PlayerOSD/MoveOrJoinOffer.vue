@@ -83,10 +83,10 @@
         >
       </template>
     </i18n-t>
-    <!-- on top of the tap area of the player name, and as high as the row so a
-         near miss of a button does nothing -->
+    <!-- on top of the tap area of the player name, up to the edges of the row so
+         a near miss of a button does nothing -->
     <div
-      class="relative ml-auto flex shrink-0 items-center gap-1.5 self-stretch"
+      class="relative -mr-2.5 ml-auto flex shrink-0 items-center gap-1.5 self-stretch pr-2.5"
     >
       <Button
         v-if="canJoin"
