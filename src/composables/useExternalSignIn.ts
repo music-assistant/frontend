@@ -291,6 +291,7 @@ export function useExternalSignIn(options: ExternalSignInOptions) {
 
     const { remoteId, returnPath, verifier } = result.pending;
     if (!(await options.connect(remoteId))) {
+      restorePage();
       isAuthenticating.value = false;
       return;
     }
