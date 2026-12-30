@@ -1328,6 +1328,12 @@ export interface StatisticsTopItemResult {
   artists?: ItemMapping[] | null;
 }
 
+export interface HiddenTrack {
+  item: ItemMapping;
+  // ISO 8601 datetime string when the track was hidden
+  hidden_at: string;
+}
+
 /** Completed track plays, listening time and unique counts of a period. */
 export interface StatisticsListeningSummary {
   // the ISO date of the period's first day

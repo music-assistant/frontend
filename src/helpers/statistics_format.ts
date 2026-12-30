@@ -37,6 +37,16 @@ export function formatShortHour(hour: number, locale: string): string {
   }).format(new Date(Date.UTC(2024, 0, 1, hour)));
 }
 
+/** An ISO 8601 datetime string as a short locale date, e.g. "3 Jan 2026". */
+export function formatDate(isoString: string, locale: string): string {
+  if (!isoString) return "";
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(isoString));
+}
+
 /** Weekday names, Monday first, in the given style. */
 export function weekdayNames(
   locale: string,

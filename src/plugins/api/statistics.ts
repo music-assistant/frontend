@@ -1,5 +1,6 @@
 import type { CommandOptions } from "./commandOptions";
 import type {
+  HiddenTrack,
   ItemMapping,
   MediaItemImage,
   StatisticsDistributionItem,
@@ -121,7 +122,7 @@ export class StatisticsApi {
     return this.sendCommand("statistics/show_track", { item_id, provider });
   }
 
-  public async listHiddenTracks(): Promise<ItemMapping[]> {
+  public async listHiddenTracks(): Promise<HiddenTrack[]> {
     return this.sendCommand("statistics/list_hidden_tracks");
   }
 

@@ -49,14 +49,20 @@
         <ul v-else class="m-0 flex list-none flex-col gap-1 p-0">
           <li
             v-for="track in tracks"
-            :key="track.item_id + track.provider"
+            :key="track.item.item_id + track.item.provider"
             class="flex items-center gap-3 rounded-lg px-2 py-2"
           >
             <span class="size-10 shrink-0 overflow-hidden rounded-md">
-              <MediaItemThumb :item="track" :size="THUMB_SIZE" alt="" />
+              <MediaItemThumb :item="track.item" :size="THUMB_SIZE" alt="" />
             </span>
-            <span class="min-w-0 flex-1 truncate font-medium">
-              {{ track.name }}
+            <span class="min-w-0 flex-1 truncate">
+              <span class="block font-medium">{{ track.item.name }}</span>
+              <span
+                v-if="track.hidden_at"
+                class="block text-xs text-muted-foreground"
+              >
+                {{ formatDate(track.hidden_at, locale) }}
+              </span>
             </span>
             <Button
               variant="ghost"
@@ -78,13 +84,15 @@
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import { useEscapeBack } from "@/composables/useEscapeBack";
+import { formatDate } from "@/helpers/statistics_format";
 import { goBack } from "@/helpers/navigation";
 import { cn } from "@/lib/utils";
 import api from "@/plugins/api";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
-import type { ItemMapping } from "@/plugins/api/interfaces";
+import type { HiddenTrack } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
 import { ArrowLeft, Eye } from "@lucide/vue";
 import { onMounted, ref } from "vue";
@@ -93,6 +101,7 @@ import { toast } from "vue-sonner";
 
 const THUMB_SIZE = 40;
 
+const locale = useCanonicalLocale();
 const router = useRouter();
 
 function navigateBack() {
@@ -101,7 +110,7 @@ function navigateBack() {
 
 useEscapeBack(navigateBack);
 
-const tracks = ref<ItemMapping[]>([]);
+const tracks = ref<HiddenTrack[]>([]);
 const loading = ref(false);
 const error = ref(false);
 
@@ -117,9 +126,9 @@ async function load() {
   }
 }
 
-async function unhide(track: ItemMapping) {
+async function unhide(track: HiddenTrack) {
   try {
-    await api.showTrack(track.item_id, track.provider);
+    await api.showTrack(track.item.item_id, track.item.provider);
     eventbus.emit("statisticsHiddenTracksChanged");
     toast.success($t("statistics_hidden_track_removed"));
     await load();

@@ -134,6 +134,7 @@ import {
   TranscriptCue,
   MediaCollection,
   ArtistType,
+  HiddenTrack,
 } from "./interfaces";
 
 const DEBUG = process.env.NODE_ENV === "development";
@@ -2296,7 +2297,7 @@ export class MusicAssistantApi {
     return this.statisticsApi.showTrack(item_id, provider);
   }
 
-  public async listHiddenTracks(): Promise<ItemMapping[]> {
+  public async listHiddenTracks(): Promise<HiddenTrack[]> {
     return this.statisticsApi.listHiddenTracks();
   }
 
