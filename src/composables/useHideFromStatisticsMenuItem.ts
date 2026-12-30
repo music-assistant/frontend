@@ -3,7 +3,6 @@ import api from "@/plugins/api";
 import {
   MediaType,
   Scope,
-  type ItemMapping,
   type MediaItemTypeOrItemMapping,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -32,7 +31,7 @@ export function useHideFromStatisticsMenuItem(
           item.item_id,
           item.provider,
           item.name,
-          (item as ItemMapping).image ?? undefined,
+          "image" in item ? (item.image ?? undefined) : undefined,
           { suppressGlobalError: true },
         );
         eventbus.emit("statisticsHiddenTracksChanged");
@@ -45,6 +44,7 @@ export function useHideFromStatisticsMenuItem(
                   suppressGlobalError: true,
                 });
                 eventbus.emit("statisticsHiddenTracksChanged");
+                toast.success($t("statistics_hidden_track_removed"));
               } catch {
                 toast.error($t("statistics_hidden_track_undo_failed"));
               }

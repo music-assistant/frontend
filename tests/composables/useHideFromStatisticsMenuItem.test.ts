@@ -1,9 +1,6 @@
-import {
-  MediaType,
-  Scope,
-  type MediaItemTypeOrItemMapping,
-} from "@/plugins/api/interfaces";
+import { MediaType, Scope } from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { itemMapping } from "../fixtures/itemMapping";
 
 const { hideTrack, showTrack, toastSuccess, toastError, emitEvent, hasScope } =
   vi.hoisted(() => ({
@@ -31,18 +28,14 @@ vi.mock("vue-sonner", () => ({
 
 import { useHideFromStatisticsMenuItem } from "@/composables/useHideFromStatisticsMenuItem";
 
-function track(
-  overrides?: Partial<MediaItemTypeOrItemMapping>,
-): MediaItemTypeOrItemMapping {
-  return {
+function track(overrides?: Parameters<typeof itemMapping>[0]) {
+  return itemMapping({
+    media_type: MediaType.TRACK,
     item_id: "track-1",
     provider: "spotify",
     name: "Test Track",
-    media_type: MediaType.TRACK,
-    uri: "track://spotify/track-1",
-    available: true,
     ...overrides,
-  } as MediaItemTypeOrItemMapping;
+  });
 }
 
 describe("useHideFromStatisticsMenuItem", () => {
@@ -134,6 +127,9 @@ describe("useHideFromStatisticsMenuItem", () => {
         suppressGlobalError: true,
       });
       expect(emitEvent).toHaveBeenCalledTimes(2);
+      expect(toastSuccess).toHaveBeenLastCalledWith(
+        "statistics_hidden_track_removed",
+      );
     });
 
     it("shows an error toast when undo fails", async () => {
