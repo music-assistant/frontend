@@ -26,6 +26,13 @@
         <span v-else class="audio-processing-stage-title">{{
           stage.title
         }}</span>
+        <!-- lowered by the tail of its "y", so its letters share the title's baseline;
+             next to a badge the row only has room for the symbol -->
+        <DolbyAtmosLogo
+          v-if="stage.dolbyAtmos"
+          :compact="!!stage.badge"
+          class="translate-y-[23%]"
+        />
         <span v-if="stage.badge" class="audio-processing-stage-badge">
           {{ stage.badge }}
         </span>
@@ -115,6 +122,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import type {
   AudioProcessingDisplayStage,

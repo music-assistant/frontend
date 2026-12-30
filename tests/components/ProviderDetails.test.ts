@@ -1,6 +1,11 @@
+import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import ProviderDetails from "@/components/ProviderDetails.vue";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
-import type { MediaItem, ProviderMapping } from "@/plugins/api/interfaces";
+import {
+  type MediaItem,
+  type ProviderMapping,
+  SpatialFormat,
+} from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
 import type { DirectiveBinding } from "vue";
@@ -39,8 +44,11 @@ vi.mock("@/plugins/eventbus", () => ({
 
 vi.mock("@/helpers/utils", () => ({ copyToClipboard }));
 
-// a wide screen, which has room for the sample button
-vi.mock("@/plugins/breakpoint", () => ({ getBreakpointValue: () => true }));
+// a wide screen, which has room for the sample button, unless a test narrows it
+const viewport = vi.hoisted(() => ({ wide: true }));
+vi.mock("@/plugins/breakpoint", () => ({
+  getBreakpointValue: () => viewport.wide,
+}));
 
 vi.mock("vue-sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -147,6 +155,7 @@ describe("the sources of a track", () => {
 
   afterEach(() => {
     store.currentUser = undefined;
+    viewport.wide = true;
     open.mockRestore();
   });
 
@@ -173,6 +182,47 @@ describe("the sources of a track", () => {
       );
       expect(wrapper.find('[aria-label^="more_options"]').exists()).toBe(true);
     });
+
+    it.each([
+      [SpatialFormat.DOLBY_ATMOS, true],
+      [SpatialFormat.UNKNOWN, false],
+      [null, false],
+      [undefined, false],
+    ])(
+      "marks a source with spatial format %s as Dolby Atmos: %s",
+      async (spatialFormat, shown) => {
+        const wrapper = await mountTrack(
+          providerMapping({
+            audio_format: audioFormat({ spatial_format: spatialFormat }),
+          }),
+        );
+
+        expect(row(wrapper).find('img[alt="Dolby Atmos"]').exists()).toBe(
+          shown,
+        );
+      },
+    );
+
+    it.each([
+      [true, false],
+      [false, true],
+    ])(
+      "on a wide screen (%s) cuts the Dolby Atmos logo to its symbol: %s",
+      async (wide, compact) => {
+        viewport.wide = wide;
+        const wrapper = await mountTrack(
+          providerMapping({
+            audio_format: audioFormat({
+              spatial_format: SpatialFormat.DOLBY_ATMOS,
+            }),
+          }),
+        );
+
+        expect(wrapper.findComponent(DolbyAtmosLogo).props("compact")).toBe(
+          compact,
+        );
+      },
+    );
 
     it("opens the source's page from its row", async () => {
       const wrapper = await mountTrack();

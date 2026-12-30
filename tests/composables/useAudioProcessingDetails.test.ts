@@ -21,6 +21,7 @@ import {
   DSPState,
   type ItemMapping,
   MediaType,
+  SpatialFormat,
   type StreamDetails,
   VolumeNormalizationMode,
 } from "@/plugins/api/interfaces";
@@ -1680,6 +1681,55 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     });
 
     expect(display.outputPaths[0].stages.at(-1)?.title).toBe("Unknown format");
+  });
+
+  it.each([
+    {
+      label: "both ends of an Atmos file passed through untouched",
+      source: SpatialFormat.DOLBY_ATMOS,
+      output: SpatialFormat.DOLBY_ATMOS,
+      expected: [true, true],
+    },
+    {
+      label: "only the source of a decoded Atmos file",
+      source: SpatialFormat.DOLBY_ATMOS,
+      output: null,
+      expected: [true, false],
+    },
+    {
+      label: "only the output when just that format has it",
+      source: null,
+      output: SpatialFormat.DOLBY_ATMOS,
+      expected: [false, true],
+    },
+    {
+      label: "neither end for a spatial format it does not know",
+      source: SpatialFormat.UNKNOWN,
+      output: SpatialFormat.UNKNOWN,
+      expected: [false, false],
+    },
+    {
+      label: "neither end without a spatial format",
+      source: undefined,
+      output: undefined,
+      expected: [false, false],
+    },
+  ])("marks Dolby Atmos on $label", ({ source, output, expected }) => {
+    const display = buildDisplay(
+      {
+        outputs: [
+          audioOutputDetails({
+            output_format: makeFormat({ spatial_format: output }),
+          }),
+        ],
+      },
+      makeFormat({ spatial_format: source }),
+    );
+
+    expect([
+      display.inputStages[1].dolbyAtmos,
+      display.outputPaths[0].stages.at(-1)?.dolbyAtmos,
+    ]).toEqual(expected);
   });
 
   it("leaves the technical details of a format to its info popover", () => {
