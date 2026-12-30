@@ -1248,6 +1248,15 @@ describe("MusicAssistantApi error handling", () => {
     });
   });
 
+  it("switches the pre-releases of a community provider by its domain", () => {
+    void api.setCommunityPrereleases("radio", true);
+
+    expect(transport.lastCommand).toMatchObject({
+      command: "community_catalog/set_prereleases",
+      args: { domain: "radio", enabled: true },
+    });
+  });
+
   it.each<[string, (api: MusicAssistantApi) => Promise<unknown>]>([
     ["catalog/recommendations", (api) => api.getCatalogRecommendations()],
     ["community_catalog/providers", (api) => api.getCommunityProviders()],
@@ -1258,6 +1267,10 @@ describe("MusicAssistantApi error handling", () => {
     ],
     ["community_catalog/remove", (api) => api.removeCommunityProvider("radio")],
     ["community_catalog/update", (api) => api.updateCommunityProviders()],
+    [
+      "community_catalog/set_prereleases",
+      (api) => api.setCommunityPrereleases("radio", true),
+    ],
     [
       "community_catalog/dismiss_notice",
       (api) => api.dismissCommunityNotice("radio"),
