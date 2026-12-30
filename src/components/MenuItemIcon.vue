@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { loadMdiFont, mdiFontState } from "@/helpers/mdi_font";
+import { loadMdiFont, mdiFontState } from "@/composables/useMdiFont";
 import { Puzzle } from "@lucide/vue";
 import { type Component, computed, watch } from "vue";
 

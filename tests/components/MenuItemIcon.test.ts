@@ -1,10 +1,10 @@
 import MenuItemIcon from "@/components/MenuItemIcon.vue";
-import { loadMdiFont, mdiFontState } from "@/helpers/mdi_font";
+import { loadMdiFont, mdiFontState } from "@/composables/useMdiFont";
 import { ListMusic, Puzzle } from "@lucide/vue";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/helpers/mdi_font", async () => {
+vi.mock("@/composables/useMdiFont", async () => {
   const { ref } = await import("vue");
   return { loadMdiFont: vi.fn(), mdiFontState: ref("loading") };
 });

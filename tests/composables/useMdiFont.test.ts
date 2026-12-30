@@ -20,7 +20,8 @@ afterEach(() => {
 describe("loadMdiFont", () => {
   it("asks for the font once", async () => {
     loadFace.mockResolvedValue([{}]);
-    const { loadMdiFont, mdiFontState } = await import("./mdi_font");
+    const { loadMdiFont, mdiFontState } =
+      await import("@/composables/useMdiFont");
 
     await Promise.all([loadMdiFont(), loadMdiFont()]);
     await loadMdiFont();
@@ -34,7 +35,8 @@ describe("loadMdiFont", () => {
     ["the font file", () => loadFace.mockRejectedValue(new Error("offline"))],
   ])("reports it when %s cannot be loaded", async (_, fail) => {
     fail();
-    const { loadMdiFont, mdiFontState } = await import("./mdi_font");
+    const { loadMdiFont, mdiFontState } =
+      await import("@/composables/useMdiFont");
 
     await loadMdiFont();
 
