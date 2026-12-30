@@ -46,6 +46,7 @@
             variant="outline"
             size="sm"
             class="gap-1.5"
+            :disabled="hiddenTrackCount === 0"
             @click="router.push({ name: 'statistics-hidden-tracks' })"
           >
             <EyeOff class="size-4" aria-hidden="true" />
@@ -167,9 +168,11 @@ import {
   type StatisticsUsers,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
+import { eventbus } from "@/plugins/eventbus";
+import api from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { ArrowLeft, EyeOff } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { $t } from "@/plugins/i18n";
@@ -209,6 +212,22 @@ const canSelectUsers = computed(() =>
 const canManageHiddenTracks = computed(() =>
   authManager.hasScope(Scope.LIBRARY_READ),
 );
+const hiddenTrackCount = ref<number | null>(null);
+async function refreshHiddenCount() {
+  if (!canManageHiddenTracks.value) return;
+  try {
+    hiddenTrackCount.value = (await api.listHiddenTracks()).length;
+  } catch {
+    // ignore errors; button stays enabled when count is unknown
+  }
+}
+onMounted(() => {
+  void refreshHiddenCount();
+  eventbus.on("statisticsHiddenTracksChanged", refreshHiddenCount);
+});
+onBeforeUnmount(() => {
+  eventbus.off("statisticsHiddenTracksChanged", refreshHiddenCount);
+});
 const shownUsers = computed(() => (canSelectUsers.value ? users.value : {}));
 // "you" and "your" only fit the current user's own statistics
 const includesOtherUsers = computed(
