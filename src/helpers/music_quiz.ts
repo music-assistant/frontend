@@ -1,3 +1,4 @@
+import { formatNumber } from "@/helpers/format_number";
 import type {
   MusicQuizDifficulty,
   MusicQuizPlayer,
@@ -218,8 +219,11 @@ export function getMusicQuizWinnerText(players: RankedMusicQuizPlayer[]) {
   const winners = players.filter((player) => player.rank === 1);
   const names = formatNameList(winners.map((player) => player.name));
   return winners.length === 1
-    ? $t("providers.music_quiz.winner_single", [names, topScore])
-    : $t("providers.music_quiz.winner_multiple", [names, topScore]);
+    ? $t("providers.music_quiz.winner_single", [names, formatNumber(topScore)])
+    : $t("providers.music_quiz.winner_multiple", [
+        names,
+        formatNumber(topScore),
+      ]);
 }
 
 export function isMusicQuizWinner(
@@ -255,7 +259,7 @@ export function getMusicQuizRoundScoreLabel(
   playerName: string,
 ) {
   const points = getMusicQuizRoundScore(state, playerName);
-  return points === undefined ? "" : `(+${points})`;
+  return points === undefined ? "" : `(+${formatNumber(points)})`;
 }
 
 export function getMusicQuizDifficultyOptions(): {

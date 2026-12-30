@@ -165,7 +165,11 @@ vi.mock("vue-i18n", () => ({
 
 // the search field reaches for the app-wide translator, which would otherwise
 // build a real i18n instance off the mocked vue-i18n
-vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
+vi.mock("@/plugins/i18n", () => ({
+  canonicalizeLocale: (locale: string) => locale,
+  i18n: { global: { locale: { value: "en" } } },
+  $t: (key: string) => key,
+}));
 
 // how the listing was reached: an entry ahead means it was gone back to
 const routerHistoryState = vi.hoisted(() => ({

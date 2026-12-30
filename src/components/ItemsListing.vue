@@ -52,7 +52,7 @@
               v-if="libraryToolbar && showCount && listingCount !== undefined"
               class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
             >
-              {{ listingCount }}
+              {{ formatNumber(listingCount) }}
             </span>
           </span>
         </template>
@@ -446,6 +446,7 @@ export type {
 </script>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import type { Component } from "vue";
 
 import AlphabetIndexBar from "@/components/AlphabetIndexBar.vue";

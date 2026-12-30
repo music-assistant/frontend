@@ -125,6 +125,8 @@ vi.mock("@/plugins/api", async () => {
 });
 
 vi.mock("@/plugins/i18n", () => ({
+  canonicalizeLocale: (locale: string) => locale,
+  i18n: { global: { locale: { value: "en" } } },
   $t: (key: string, values: unknown[] = []) => {
     const message =
       (

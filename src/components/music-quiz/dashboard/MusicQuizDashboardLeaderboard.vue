@@ -40,7 +40,7 @@
           ></span>
         </span>
         <span class="text-end text-[1.1em] font-extrabold tabular-nums">
-          {{ row.score }}
+          {{ formatNumber(row.score) }}
         </span>
         <template v-if="roundStats">
           <span
@@ -52,7 +52,7 @@
             "
           >
             <template v-if="row.roundPoints !== undefined">
-              +{{ row.roundPoints }}
+              +{{ formatNumber(row.roundPoints) }}
             </template>
           </span>
           <span
@@ -73,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import MusicQuizAvatar from "@/components/music-quiz/MusicQuizAvatar.vue";
 import { $t } from "@/plugins/i18n";
 import { computed } from "vue";

@@ -55,7 +55,7 @@
             v-if="!hideScores"
             class="flex shrink-0 items-center gap-1 tabular-nums"
           >
-            <strong class="leading-none">{{ row.score }}</strong>
+            <strong class="leading-none">{{ formatNumber(row.score) }}</strong>
             <span
               v-if="row.roundScoreLabel"
               class="text-primary quiz-score-pop text-xs leading-none font-semibold"
@@ -88,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import MusicQuizAvatar from "@/components/music-quiz/MusicQuizAvatar.vue";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {

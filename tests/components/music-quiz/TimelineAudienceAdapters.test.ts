@@ -10,6 +10,8 @@ import { mount, shallowMount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
+  canonicalizeLocale: (locale: string) => locale,
+  i18n: { global: { locale: { value: "en" } } },
   $t: (key: string) => key,
 }));
 

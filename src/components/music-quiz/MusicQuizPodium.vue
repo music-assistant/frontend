@@ -26,7 +26,7 @@
         {{ spot.row.name }}
       </span>
       <span class="text-primary text-lg font-bold tabular-nums">
-        {{ spot.row.score }}
+        {{ formatNumber(spot.row.score) }}
       </span>
       <div
         data-testid="podium-bar"
@@ -45,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import MusicQuizAvatar from "@/components/music-quiz/MusicQuizAvatar.vue";
 import type { MusicQuizLeaderboardRow } from "@/components/music-quiz/MusicQuizLeaderboard.vue";
 import { hasMusicQuizWinner } from "@/helpers/music_quiz";

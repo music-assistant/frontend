@@ -17,7 +17,11 @@
       </span>
       <strong class="break-words">{{ state.you.solution }}</strong>
       <span v-if="state.you.points !== undefined" class="text-primary">
-        {{ $t("providers.music_quiz.title_reveal_points", [state.you.points]) }}
+        {{
+          $t("providers.music_quiz.title_reveal_points", [
+            formatNumber(state.you.points),
+          ])
+        }}
       </span>
       <Badge v-if="state.you.first_bonus" data-testid="hint-text-first-bonus">
         <Trophy class="size-3" />
@@ -137,6 +141,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import type {
   MusicQuizPlayerAnswerAdapterEmits,
   MusicQuizPlayerAnswerAdapterProps,
