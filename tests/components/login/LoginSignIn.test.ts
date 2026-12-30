@@ -1,5 +1,6 @@
 import LoginSignIn from "@/components/login/LoginSignIn.vue";
 import SignInMethodButton from "@/components/login/SignInMethodButton.vue";
+import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { signInMethod } from "../../fixtures/sign_in_methods";
@@ -53,6 +54,7 @@ describe("LoginSignIn", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    store.isTouchscreen = false;
     document.body.innerHTML = "";
   });
 
@@ -116,6 +118,18 @@ describe("LoginSignIn", () => {
     comeIntoView();
 
     expect(document.activeElement).toBe(username);
+  });
+
+  it("leaves the focus to the user on a touch screen", async () => {
+    store.isTouchscreen = true;
+    const wrapper = mountSignIn();
+    const username = wrapper.get('input[autocomplete~="username"]');
+    await wrapper.vm.$nextTick();
+
+    comeIntoView();
+
+    expect(username.attributes("autofocus")).toBeUndefined();
+    expect(document.activeElement).not.toBe(username.element);
   });
 
   it("leaves out the password form and keeps the reason and the methods", () => {

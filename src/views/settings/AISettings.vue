@@ -50,7 +50,10 @@
       </section>
     </template>
 
-    <Empty v-else-if="loadFailed" class="rounded-xl border border-dashed py-6">
+    <Empty
+      v-else-if="loadFailed"
+      class="rounded-xl border border-dashed py-6 md:py-6"
+    >
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Sparkles />
