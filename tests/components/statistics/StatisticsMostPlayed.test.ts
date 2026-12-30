@@ -19,30 +19,27 @@ vi.mock("@/composables/useMediaPlayState", () => ({
 }));
 vi.mock("@/components/discover/EditorialMediaCard.vue", () => ({
   default: {
-    props: ["item", "disabled", "disablePlayButton"],
+    props: ["item", "disabled", "disablePlayButton", "contextMenuOptions"],
     template: "<div />",
   },
 }));
+
+import { itemMapping } from "../../fixtures/itemMapping";
+
+function topEntry(): StatisticsTopItemResult {
+  return {
+    play_count: 2,
+    item: itemMapping({ media_type: MediaType.TRACK, name: "Track" }),
+  };
+}
 
 describe("StatisticsMostPlayed playback", () => {
   it("passes the same connection and pending-play state as the teaser", async () => {
     state.connected = ref(false);
     state.playActionInProgress = ref(true);
-    const entry: StatisticsTopItemResult = {
-      play_count: 2,
-      item: {
-        name: "Track",
-        item_id: "1",
-        provider: "library",
-        uri: "library://track/1",
-        media_type: MediaType.TRACK,
-        version: "",
-        external_ids: [],
-        is_playable: true,
-        available: true,
-      },
-    };
-    const wrapper = mount(StatisticsMostPlayed, { props: { tracks: [entry] } });
+    const wrapper = mount(StatisticsMostPlayed, {
+      props: { tracks: [topEntry()] },
+    });
     const card = wrapper.findComponent(EditorialMediaCard);
     expect(card.props("disabled")).toBe(true);
     expect(card.props("disablePlayButton")).toBe(true);
@@ -53,4 +50,22 @@ describe("StatisticsMostPlayed playback", () => {
     expect(card.props("disablePlayButton")).toBe(false);
     wrapper.unmount();
   });
+
+  it.each([
+    { inOwnStatistics: false as const, expectedOptions: undefined },
+    {
+      inOwnStatistics: true as const,
+      expectedOptions: { inOwnStatistics: true },
+    },
+  ])(
+    "passes contextMenuOptions=$expectedOptions when inOwnStatistics=$inOwnStatistics",
+    ({ inOwnStatistics, expectedOptions }) => {
+      const wrapper = mount(StatisticsMostPlayed, {
+        props: { tracks: [topEntry()], inOwnStatistics },
+      });
+      const card = wrapper.findComponent(EditorialMediaCard);
+      expect(card.props("contextMenuOptions")).toEqual(expectedOptions);
+      wrapper.unmount();
+    },
+  );
 });

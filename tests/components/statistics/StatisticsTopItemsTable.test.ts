@@ -8,6 +8,7 @@ import { store } from "@/plugins/store";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref, shallowRef } from "vue";
+import { itemMapping } from "../../fixtures/itemMapping";
 import { user } from "../../fixtures/user";
 
 const { setUserPreference, useStatisticsTopItems, handleMenuBtnClick } =
@@ -101,38 +102,49 @@ describe("StatisticsTopItemsTable", () => {
     );
   });
 
-  it("opens the context menu when a row is right-clicked", async () => {
-    const entry: StatisticsTopItemResult = {
-      item: {
-        item_id: "track-1",
-        provider: "library",
-        media_type: MediaType.TRACK,
-        name: "My Track",
-        uri: "library://track/track-1",
-        available: true,
-      } as StatisticsTopItemResult["item"],
-      play_count: 5,
-    };
-    // tracks are shown on the default tracks tab, so pass them as the tracks prop
-    const wrapper = mount(StatisticsTopItemsTable, {
-      props: { active: true, period: "week", tracks: [entry] },
-    });
-    await flushPromises();
+  it.each([
+    { inOwnStatistics: false as const, expectedOptions: undefined },
+    {
+      inOwnStatistics: true as const,
+      expectedOptions: { inOwnStatistics: true },
+    },
+  ])(
+    "right-clicking a row opens the context menu with inOwnStatistics=$inOwnStatistics",
+    async ({ inOwnStatistics, expectedOptions }) => {
+      const entry: StatisticsTopItemResult = {
+        item: itemMapping({
+          media_type: MediaType.TRACK,
+          item_id: "track-1",
+          name: "My Track",
+        }),
+        play_count: 5,
+      };
+      // tracks are shown on the default tracks tab, so pass them as the tracks prop
+      const wrapper = mount(StatisticsTopItemsTable, {
+        props: {
+          active: true,
+          period: "week",
+          tracks: [entry],
+          inOwnStatistics,
+        },
+      });
+      await flushPromises();
 
-    const row = wrapper.find("tbody tr");
-    await row.trigger("contextmenu");
+      const row = wrapper.find("tbody tr");
+      await row.trigger("contextmenu");
 
-    expect(handleMenuBtnClick).toHaveBeenCalledOnce();
-    expect(handleMenuBtnClick).toHaveBeenCalledWith(
-      entry.item,
-      expect.any(Number),
-      expect.any(Number),
-      undefined,
-      true,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-    );
-  });
+      expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+      expect(handleMenuBtnClick).toHaveBeenCalledWith(
+        entry.item,
+        expect.any(Number),
+        expect.any(Number),
+        undefined,
+        true,
+        undefined,
+        undefined,
+        undefined,
+        expectedOptions,
+      );
+    },
+  );
 });
