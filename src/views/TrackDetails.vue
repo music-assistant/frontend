@@ -9,9 +9,254 @@
 
     <template v-if="itemDetails">
       <template v-for="rowId in visibleRows" :key="rowId">
+        <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+        <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+        <!-- artist bio -->
+        <template v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+                <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+                <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+                <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+                <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+        <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+        <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+        <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+                <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+        <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
+        <!-- artist bio -->
+        <div v-if="(rowId as string) === 'artist_bio' && artistBio?.description">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-lg font-semibold">{{ artistBio?.name }}</h2>
+            <router-link
+              :to="artistBio?.route"
+              class="text-sm text-primary hover:underline"
+            >
+              {{ $t("view_artist") }} &rarr;
+            </router-link>
+          </div>
+          <DetailTextRow
+            markdown
+            :text="artistBio?.description"
+            :dialog-title="artistBio?.name || ''"
+            :lines="4"
+          />
+        </div>
+
         <!-- lyrics -->
         <DetailTextRow
-          v-if="rowId === 'lyrics' && lyrics !== null"
+          v-else-if="(rowId as string) === 'lyrics' && lyrics !== null"
           :title="$t('lyrics')"
           :text="lyrics ?? undefined"
           :dialog-title="itemDetails.name"
@@ -21,7 +266,7 @@
 
         <!-- appears on -->
         <MediaRowList
-          v-else-if="rowId === 'appears_on' && showRow(appearsOnItems)"
+          v-else-if="(rowId as string) === 'appears_on' && showRow(appearsOnItems)"
           :title="$t('appears_on')"
           :meta="releasesMeta"
           :items="appearsOnItems"
@@ -36,7 +281,7 @@
 
         <!-- other versions -->
         <MediaRowList
-          v-else-if="rowId === 'other_versions' && showRow(versionItems)"
+          v-else-if="(rowId as string) === 'other_versions' && showRow(versionItems)"
           :title="$t('other_versions')"
           :items="versionItems"
           show-source
@@ -48,7 +293,7 @@
 
         <!-- similar tracks -->
         <MediaRowList
-          v-else-if="rowId === 'similar_tracks' && showRow(similarItems)"
+          v-else-if="(rowId as string) === 'similar_tracks' && showRow(similarItems)"
           :title="$t('similar_tracks')"
           :items="similarItems"
           :limit="similarLimit"
@@ -60,7 +305,7 @@
         </MediaRowList>
 
         <!-- provider mapping details -->
-        <DetailAdminCard v-else-if="rowId === 'provider_mappings'">
+        <DetailAdminCard v-else-if="(rowId as string) === 'provider_mappings'">
           <ProviderDetails :item-details="itemDetails" />
         </DetailAdminCard>
       </template>
@@ -138,10 +383,8 @@ const visibleRows = computed(() => {
   return order.filter((rowId) => !hidden.has(rowId));
 });
 
-const { lyrics, appearsOnItems, versionItems, similarItems } = useTrackRowData(
-  itemDetails,
-  visibleRows,
-);
+const { lyrics, appearsOnItems, versionItems, similarItems, artistBio } =
+  useTrackRowData(itemDetails, visibleRows);
 
 // the cover at first; the artist's fanart takes over once that lookup is done
 const backdrop = computed(() =>
