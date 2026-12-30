@@ -263,6 +263,11 @@
         </TooltipTrigger>
         <TooltipContent side="bottom">{{ HiResDetails }}</TooltipContent>
       </Tooltip>
+      <DolbyAtmosLogo
+        v-if="hasDolbyAtmos(item) && getBreakpointValue('bp3')"
+        :compact="!getBreakpointValue('bp7')"
+        class="mx-2"
+      />
 
       <!-- track duration -->
       <span
@@ -348,6 +353,7 @@
 
 <script setup lang="ts">
 import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
+import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import FavouriteButton from "@/components/FavoriteButton.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import { Button } from "@/components/ui/button";
@@ -366,6 +372,7 @@ import {
 import { audioSourceSubtitle } from "@/composables/useLiveSources";
 import { useResolvingItems } from "@/composables/useResolvingItems";
 import { isDark } from "@/composables/useThemePreference";
+import { hasDolbyAtmos } from "@/helpers/dolby_atmos";
 import { canHoldFavorite } from "@/helpers/favorites";
 import {
   handleMediaItemClick,
