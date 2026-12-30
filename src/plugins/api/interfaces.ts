@@ -2183,6 +2183,8 @@ export interface CommunityProvider {
   manifest: ProviderManifest;
   state: CommunityProviderState;
   installed_version: string | null;
+  // whether that is a pre-release
+  installed_prerelease?: boolean;
   // the version an update installs, else the newest one this server gets: a
   // pre-release only while pre-releases are switched on
   latest_version: string | null;

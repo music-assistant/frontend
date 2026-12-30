@@ -3518,6 +3518,29 @@ describe("Catalog with updates from the community catalog", () => {
       );
     });
 
+    it("installs no update while the choice is being saved", async () => {
+      let finish!: (value: CommunityProvider) => void;
+      apiMock.setCommunityPrereleases.mockReturnValue(
+        new Promise((resolve) => (finish = resolve)),
+      );
+      await showDetail(onOffer);
+      const updateButton = () =>
+        document.querySelector<HTMLButtonElement>(
+          "[data-testid='catalog-detail-update-button']",
+        );
+      expect(updateButton()!.disabled).toBe(false);
+
+      prereleaseSwitch()!.click();
+      await flushPromises();
+
+      expect(updateButton()!.disabled).toBe(true);
+
+      finish(installed);
+      await flushPromises();
+
+      expect(updateButton()).toBeNull();
+    });
+
     it("keeps the switch as it was when the server refuses", async () => {
       apiMock.setCommunityPrereleases.mockRejectedValue({
         toString: () => "Not now",
@@ -3555,6 +3578,7 @@ describe("Catalog with updates from the community catalog", () => {
         ...installed,
         state: CommunityProviderState.UPDATE_AVAILABLE,
         installed_version: "1.3.0",
+        installed_prerelease: true,
         update_version: "1.2.0",
         release_notes: "Faster search",
       });

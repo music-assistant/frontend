@@ -187,6 +187,7 @@
           v-if="updateText"
           variant="outline"
           :loading="updating"
+          :disabled="savingPrereleases"
           data-testid="catalog-detail-update-button"
           @click="emit('update')"
         >

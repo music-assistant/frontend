@@ -6,7 +6,7 @@ import {
   countCommunityUpdates,
   getCommunityUpdateOutcome,
   getInstalledCommunityProviders,
-  hasCommunityUpdate,
+  hasNewerCommunityVersion,
   isCommunityStepBack,
 } from "@/helpers/community_catalog";
 import { getManifestCatalogType } from "@/helpers/provider_catalog";
@@ -191,7 +191,9 @@ export function useCommunityCatalog() {
   const isUpdating = function (domain: string): boolean {
     if (updating.value.has(domain)) return true;
     const provider = providers.value.find((item) => item.domain === domain);
-    return updatingAll.value && !!provider && hasCommunityUpdate(provider);
+    return (
+      updatingAll.value && !!provider && hasNewerCommunityVersion(provider)
+    );
   };
 
   /**
@@ -242,12 +244,12 @@ export function useCommunityCatalog() {
     );
   };
 
-  /** Update every installed one that has an update on offer. */
+  /** Update every installed one that has a newer version on offer. */
   const updateAll = async function () {
     if (updatingAll.value) return;
     // the version each one is to get
     const targets = installed.value
-      .filter(hasCommunityUpdate)
+      .filter(hasNewerCommunityVersion)
       .map((provider) => [provider.domain, provider.latest_version] as const);
     updatingAll.value = true;
     try {

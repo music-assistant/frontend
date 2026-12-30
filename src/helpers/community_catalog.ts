@@ -75,20 +75,29 @@ export const isCommunityStepBack = (
   !!provider.installed_version &&
   compareVersions(version, provider.installed_version) < 0;
 
+/**
+ * Whether a newer version is on offer, which an update of all installs. Going
+ * back is only done for the one it is asked for.
+ */
+export const hasNewerCommunityVersion = (
+  provider: CommunityProvider,
+): boolean => hasCommunityUpdate(provider) && !isCommunityStepBack(provider);
+
 /** How many of the installed ones have a newer version on offer. */
 export const countCommunityUpdates = (
   providers: readonly CommunityProvider[],
-): number =>
-  providers.filter(
-    (provider) =>
-      hasCommunityUpdate(provider) && !isCommunityStepBack(provider),
-  ).length;
+): number => providers.filter(hasNewerCommunityVersion).length;
 
-/** Whether a version is the pre-release the community catalog has for it. */
+/** Whether the installed version, or the one on offer, is a pre-release. */
 export const isCommunityPrerelease = (
   provider: CommunityProvider,
   version: string | null,
-): boolean => !!version && version === provider.prerelease_version;
+): boolean => {
+  if (!version) return false;
+  return version === provider.installed_version
+    ? !!provider.installed_prerelease
+    : version === provider.prerelease_version;
+};
 
 /**
  * Whether the user can choose to get pre-releases: for an installed one, while

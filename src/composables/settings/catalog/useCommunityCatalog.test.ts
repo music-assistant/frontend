@@ -793,6 +793,37 @@ describe("useCommunityCatalog", () => {
       );
     });
 
+    it("leaves the way back of one out of an update of all", async () => {
+      const goingBack = communityProvider("pop", {
+        state: CommunityProviderState.UPDATE_AVAILABLE,
+        installed_version: "1.3.0",
+        latest_version: "1.2.0",
+        update_version: "1.2.0",
+      });
+      apiMock.getCommunityProviders.mockResolvedValue([
+        current,
+        other,
+        goingBack,
+      ]);
+      apiMock.updateCommunityProviders.mockResolvedValue([
+        updated,
+        otherUpdated,
+        goingBack,
+      ]);
+      const { catalog } = mountCatalog();
+      await flushPromises();
+
+      const result = catalog.updateAll();
+      expect(catalog.isUpdating("radio")).toBe(true);
+      expect(catalog.isUpdating("pop")).toBe(false);
+      await result;
+
+      expect(toastMock.success).toHaveBeenCalledWith(
+        "settings.catalog.community.updated_all_toast",
+      );
+      expect(toastMock.error).not.toHaveBeenCalled();
+    });
+
     it("says when not every update could be installed", async () => {
       // the server skips the one it cannot update
       apiMock.updateCommunityProviders.mockResolvedValue([updated, other]);

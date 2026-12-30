@@ -147,6 +147,7 @@ describe("CatalogCommunityInstalled pre-releases", () => {
   const goingBack = (overrides: Partial<CommunityProvider> = {}) =>
     updatable({
       installed_version: "1.3.0",
+      installed_prerelease: true,
       prereleases: false,
       prerelease_version: "1.3.0",
       ...overrides,
@@ -166,6 +167,26 @@ describe("CatalogCommunityInstalled pre-releases", () => {
       PRERELEASE_TAG,
     );
     expect(find("catalog-card-subtitle")!.textContent).not.toContain(
+      PRERELEASE_TAG,
+    );
+  });
+
+  it("keeps naming the installed pre-release once a newer one is out", () => {
+    mountInstalled(
+      updatable({
+        installed_version: "1.3.0",
+        installed_prerelease: true,
+        latest_version: "1.4.0",
+        update_version: "1.4.0",
+        prereleases: true,
+        prerelease_version: "1.4.0",
+      }),
+    );
+
+    expect(find("catalog-card-subtitle")!.textContent).toContain(
+      `settings.catalog.community.version 1.3.0 · ${PRERELEASE_TAG}`,
+    );
+    expect(find("community-installed-update")!.textContent).toContain(
       PRERELEASE_TAG,
     );
   });
