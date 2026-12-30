@@ -141,7 +141,7 @@ export interface CommunityCreditsSegment {
 }
 
 // an address may hold one pair of parentheses, as in .../API_(music)
-const MARKDOWN_LINK = /(?<!!)\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
+const MARKDOWN_LINK = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
 
 /**
  * A credits text of a community manifest, split into plain text and links.
@@ -154,6 +154,8 @@ export const splitCommunityCredits = (
   const segments: CommunityCreditsSegment[] = [];
   let last = 0;
   for (const match of credits.matchAll(MARKDOWN_LINK)) {
+    // an image stays text; Safari before 16.4 can't parse a lookbehind for this
+    if (credits[match.index - 1] === "!") continue;
     if (match.index > last) {
       segments.push({ text: credits.slice(last, match.index) });
     }
