@@ -92,6 +92,7 @@
           :removing="community.removing"
           :is-updating="community.isUpdating"
           :updating-all="community.updatingAll"
+          @open="openDetail"
           @remove="community.remove"
           @update="community.update"
           @update-all="community.updateAll"

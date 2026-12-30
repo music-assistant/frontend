@@ -2782,6 +2782,25 @@ describe("Catalog with the community catalog", () => {
       expect(old.textContent).toContain("The maintainer stopped");
     });
 
+    it("opens the details of one that runs", async () => {
+      apiMock.providerManifests.radio = community[0].manifest;
+      await mountCatalog();
+
+      expect(
+        installedRow("broken").querySelector(
+          "[data-testid='catalog-card-open']",
+        ),
+      ).toBeNull();
+      installedRow("radio")
+        .querySelector<HTMLElement>("[data-testid='catalog-card-open']")!
+        .click();
+      await flushPromises();
+
+      expect(
+        document.querySelector("[data-testid='catalog-detail']")?.textContent,
+      ).toContain("Radio Garden");
+    });
+
     it("links its reason only on an https address", async () => {
       community = community.map((provider) => ({
         ...provider,

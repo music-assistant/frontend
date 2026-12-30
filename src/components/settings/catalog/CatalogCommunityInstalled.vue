@@ -17,6 +17,7 @@
       <CatalogBannerCard
         v-for="{
           provider,
+          openable,
           stateLabel,
           problem,
           stateText,
@@ -31,8 +32,10 @@
         :domain="provider.domain"
         :icon="provider.icon"
         :name="provider.manifest.name"
+        :openable="openable"
         data-testid="community-installed-card"
         :data-domain="provider.domain"
+        @open="emit('open', provider)"
       >
         <template v-if="stateLabel" #tags>
           <Badge
@@ -45,7 +48,10 @@
           </Badge>
         </template>
         <template v-if="summary" #subtitle>{{ summary }}</template>
-        <div class="mt-2.5 flex flex-col gap-1 text-sm text-muted-foreground">
+        <!-- the links and buttons stay above the name that covers the card -->
+        <div
+          class="mt-2.5 flex flex-col gap-1 text-sm text-muted-foreground [&_:is(a,button)]:relative [&_:is(a,button)]:z-10"
+        >
           <p
             v-if="update"
             class="m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1"
@@ -119,7 +125,7 @@
           </p>
         </div>
         <template #footer>
-          <div class="ml-auto flex flex-wrap justify-end gap-2">
+          <div class="relative z-10 ml-auto flex flex-wrap justify-end gap-2">
             <Button
               v-if="update || retry"
               size="sm"
@@ -205,9 +211,13 @@ import {
   hasCommunityUpdate,
   isCommunityPrerelease,
   isCommunityProblem,
+  isCommunityRunning,
   isCommunityStepBack,
 } from "@/helpers/community_catalog";
-import { getManifestCatalogType } from "@/helpers/provider_catalog";
+import {
+  getManifestCatalogType,
+  isOfferable,
+} from "@/helpers/provider_catalog";
 import {
   type CommunityProvider,
   CommunityProviderState,
@@ -229,6 +239,7 @@ interface Props {
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
+  (e: "open", provider: CommunityProvider): void;
   (e: "remove", provider: CommunityProvider): void;
   (e: "update", provider: CommunityProvider): void;
   (e: "update-all"): void;
@@ -241,6 +252,8 @@ const PROBLEM_TAG_CLASS =
 const rows = computed(() =>
   props.providers.map((provider) => ({
     provider,
+    // the Marketplace has no details of one that does not run
+    openable: isCommunityRunning(provider) && isOfferable(provider.manifest),
     stateLabel: getCommunityStateLabel(provider),
     problem: isCommunityProblem(provider),
     stateText: getCommunityStateText(provider),
