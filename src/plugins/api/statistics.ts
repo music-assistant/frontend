@@ -131,7 +131,11 @@ export class StatisticsApi {
   }
 
   public async listHiddenTracks(): Promise<HiddenTrack[]> {
-    return this.sendCommand("statistics/list_hidden_tracks");
+    return this.sendCommand(
+      "statistics/list_hidden_tracks",
+      {},
+      { suppressGlobalError: true },
+    );
   }
 
   private sendStatisticsCommand<T>(

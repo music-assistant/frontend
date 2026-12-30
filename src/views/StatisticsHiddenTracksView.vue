@@ -115,7 +115,7 @@ const loading = ref(false);
 const error = ref(false);
 
 async function load() {
-  loading.value = true;
+  loading.value = tracks.value.length === 0;
   error.value = false;
   try {
     tracks.value = await api.listHiddenTracks();
