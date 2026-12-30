@@ -3,6 +3,7 @@ import {
   groupLongHistoryByYear,
 } from "@/helpers/statistics_time_series";
 import api, { ConnectionState } from "@/plugins/api";
+import { eventbus } from "@/plugins/eventbus";
 import {
   EventType,
   MediaType,
@@ -179,11 +180,21 @@ function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
     },
   );
 
+  const onHiddenChanged = () => {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(
+      () => void load(false),
+      PLAYLOG_REFRESH_DEBOUNCE_MS,
+    );
+  };
+  eventbus.on("statisticsHiddenTracksChanged", onHiddenChanged);
+
   onScopeDispose(() => {
     disposed = true;
     generation++;
     clearTimeout(refreshTimer);
     unsubscribe();
+    eventbus.off("statisticsHiddenTracksChanged", onHiddenChanged);
   });
 
   return { loading, refresh: () => load(false) };

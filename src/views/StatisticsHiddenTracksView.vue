@@ -82,6 +82,7 @@ import { useEscapeBack } from "@/composables/useEscapeBack";
 import { goBack } from "@/helpers/navigation";
 import { cn } from "@/lib/utils";
 import api from "@/plugins/api";
+import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import type { ItemMapping } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
@@ -119,6 +120,7 @@ async function load() {
 async function unhide(track: ItemMapping) {
   try {
     await api.showTrack(track.item_id, track.provider);
+    eventbus.emit("statisticsHiddenTracksChanged");
     toast.success($t("statistics_hidden_track_removed"));
     await load();
   } catch {
