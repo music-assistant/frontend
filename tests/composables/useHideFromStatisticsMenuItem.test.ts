@@ -12,7 +12,7 @@ const { hideTrack, showTrack, toastSuccess, toastError, emitEvent, hasScope } =
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
     emitEvent: vi.fn(),
-    hasScope: vi.fn(() => true),
+    hasScope: vi.fn((_scope: Scope) => true as boolean),
   }));
 
 vi.mock("@/plugins/api", () => ({

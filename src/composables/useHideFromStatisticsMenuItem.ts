@@ -3,6 +3,7 @@ import api from "@/plugins/api";
 import {
   MediaType,
   Scope,
+  type ItemMapping,
   type MediaItemTypeOrItemMapping,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";
@@ -31,7 +32,7 @@ export function useHideFromStatisticsMenuItem(
           item.item_id,
           item.provider,
           item.name,
-          item.image ?? undefined,
+          (item as ItemMapping).image ?? undefined,
           { suppressGlobalError: true },
         );
         eventbus.emit("statisticsHiddenTracksChanged");
