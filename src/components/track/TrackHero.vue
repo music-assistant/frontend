@@ -36,6 +36,14 @@
     </template>
 
     <template v-if="item" #actions>
+      <DetailHeroButton
+        :icon="Radio"
+        :label="$t('follow_playing')"
+        :class="
+          followPlaying ? 'border-primary bg-primary/20 text-primary' : ''
+        "
+        @click="emit('update:followPlaying', !followPlaying)"
+      />
       <DetailHeroPlayButton :item="item" />
       <DetailHeroButton
         v-if="radioRelevant(item)"
@@ -88,7 +96,7 @@ import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
 import { formatDuration } from "@/helpers/utils";
 import type { Track } from "@/plugins/api/interfaces";
 import { isPhoneSizedScreen } from "@/plugins/breakpoint";
-import { Disc, Music, Orbit } from "@lucide/vue";
+import { Disc, Music, Orbit, Radio } from "@lucide/vue";
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 
@@ -98,11 +106,13 @@ export interface Props {
   backdrop?: string;
   // whether that artwork is the cover standing in for missing wide art
   blurBackdrop?: boolean;
+  followPlaying?: boolean;
 }
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
   (e: "edit-rows"): void;
+  (e: "update:followPlaying", value: boolean): void;
 }>();
 
 const router = useRouter();
