@@ -36,7 +36,7 @@
         </div>
 
         <p v-else-if="error" class="m-0 text-sm text-destructive" role="alert">
-          {{ $t("error") }}
+          {{ $t("statistics_section_failed") }}
         </p>
 
         <p
@@ -128,12 +128,14 @@ async function load() {
 
 async function unhide(track: HiddenTrack) {
   try {
-    await api.showTrack(track.item.item_id, track.item.provider);
+    await api.showTrack(track.item.item_id, track.item.provider, {
+      suppressGlobalError: true,
+    });
     eventbus.emit("statisticsHiddenTracksChanged");
     toast.success($t("statistics_hidden_track_removed"));
     await load();
   } catch {
-    // error shown via toast by the global error handler
+    toast.error($t("statistics_hidden_track_undo_failed"));
   }
 }
 

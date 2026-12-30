@@ -109,17 +109,25 @@ export class StatisticsApi {
     provider: string,
     name: string,
     image?: MediaItemImage | null,
+    options?: CommandOptions,
   ): Promise<void> {
-    return this.sendCommand("statistics/hide_track", {
-      item_id,
-      provider,
-      name,
-      image: image ?? null,
-    });
+    return this.sendCommand(
+      "statistics/hide_track",
+      { item_id, provider, name, image: image ?? null },
+      options,
+    );
   }
 
-  public async showTrack(item_id: string, provider: string): Promise<void> {
-    return this.sendCommand("statistics/show_track", { item_id, provider });
+  public async showTrack(
+    item_id: string,
+    provider: string,
+    options?: CommandOptions,
+  ): Promise<void> {
+    return this.sendCommand(
+      "statistics/show_track",
+      { item_id, provider },
+      options,
+    );
   }
 
   public async listHiddenTracks(): Promise<HiddenTrack[]> {

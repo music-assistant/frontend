@@ -8,13 +8,15 @@ import {
 import { authManager } from "@/plugins/auth";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
-import { EyeOff } from "@lucide/vue";
+import ChartColumnOff from "@/components/icons/ChartColumnOff.vue";
 import { toast } from "vue-sonner";
 
 export function useHideFromStatisticsMenuItem(
   item: MediaItemTypeOrItemMapping,
+  inOwnStatistics: boolean,
 ): ContextMenuItem | undefined {
   if (
+    !inOwnStatistics ||
     item.media_type !== MediaType.TRACK ||
     !authManager.hasScope(Scope.LIBRARY_WRITE)
   ) {
@@ -24,10 +26,34 @@ export function useHideFromStatisticsMenuItem(
   return {
     label: "statistics_hide_track",
     action: async () => {
-      await api.hideTrack(item.item_id, item.provider, item.name);
-      eventbus.emit("statisticsHiddenTracksChanged");
-      toast.success($t("statistics_hidden_track_added"));
+      try {
+        await api.hideTrack(
+          item.item_id,
+          item.provider,
+          item.name,
+          item.image ?? undefined,
+          { suppressGlobalError: true },
+        );
+        eventbus.emit("statisticsHiddenTracksChanged");
+        toast.success($t("statistics_hidden_track_added"), {
+          action: {
+            label: $t("statistics_hidden_track_undo"),
+            onClick: async () => {
+              try {
+                await api.showTrack(item.item_id, item.provider, {
+                  suppressGlobalError: true,
+                });
+                eventbus.emit("statisticsHiddenTracksChanged");
+              } catch {
+                toast.error($t("statistics_hidden_track_undo_failed"));
+              }
+            },
+          },
+        });
+      } catch {
+        toast.error($t("statistics_hidden_track_failed"));
+      }
     },
-    icon: EyeOff,
+    icon: ChartColumnOff,
   };
 }

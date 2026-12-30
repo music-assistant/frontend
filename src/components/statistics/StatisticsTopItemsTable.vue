@@ -52,7 +52,11 @@
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-for="(entry, index) in items" :key="entry.item.uri">
+        <TableRow
+          v-for="(entry, index) in items"
+          :key="entry.item.uri"
+          @contextmenu.prevent="openMenu(entry, $event)"
+        >
           <TableCell class="py-2.5 text-muted-foreground tabular-nums">
             {{ index + 1 }}
           </TableCell>
@@ -113,7 +117,10 @@ import {
   type TopItemsMediaType,
 } from "@/composables/useStatistics";
 import { setUserPreference } from "@/composables/userPreferences";
-import { handleMediaItemClick } from "@/helpers/media_item_actions";
+import {
+  handleMediaItemClick,
+  handleMenuBtnClick,
+} from "@/helpers/media_item_actions";
 import { formatCount } from "@/helpers/statistics_format";
 import { sharePercent } from "@/helpers/statistics_rankings";
 import { itemIsAvailable } from "@/plugins/api/helpers";
@@ -135,6 +142,7 @@ const props = defineProps<{
   tracks: StatisticsTopItemResult[];
   tracksLoading?: boolean;
   tracksError?: boolean;
+  inOwnStatistics?: boolean;
 }>();
 
 const THUMB_SIZE = 40;
@@ -183,6 +191,20 @@ const shareOfTop = (entry: StatisticsTopItemResult): number =>
 
 function openItem(entry: StatisticsTopItemResult, event: MouseEvent): void {
   handleMediaItemClick(entry.item, event.clientX, event.clientY);
+}
+
+function openMenu(entry: StatisticsTopItemResult, event: MouseEvent): void {
+  handleMenuBtnClick(
+    entry.item,
+    event.clientX,
+    event.clientY,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    undefined,
+    props.inOwnStatistics ? { inOwnStatistics: true } : undefined,
+  );
 }
 
 function isTopItemsTab(value: unknown): value is TopItemsMediaType {

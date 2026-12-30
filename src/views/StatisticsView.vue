@@ -49,7 +49,7 @@
             :disabled="hiddenTrackCount === 0"
             @click="router.push({ name: 'statistics-hidden-tracks' })"
           >
-            <EyeOff class="size-4" aria-hidden="true" />
+            <ChartColumnOff class="size-4" aria-hidden="true" />
             {{ $t("statistics_manage_hidden_tracks") }}
           </Button>
         </div>
@@ -123,6 +123,7 @@
         :tracks="data.topTracks"
         :loading="loading"
         :error="failed.has('topTracks')"
+        :in-own-statistics="canManageHiddenTracks"
       />
 
       <StatisticsTopItemsTable
@@ -132,6 +133,7 @@
         :tracks="data.topTracks"
         :tracks-loading="loading"
         :tracks-error="failed.has('topTracks')"
+        :in-own-statistics="canManageHiddenTracks"
       />
     </div>
   </section>
@@ -171,7 +173,8 @@ import { authManager } from "@/plugins/auth";
 import { eventbus } from "@/plugins/eventbus";
 import api from "@/plugins/api";
 import { store } from "@/plugins/store";
-import { ArrowLeft, EyeOff } from "@lucide/vue";
+import ChartColumnOff from "@/components/icons/ChartColumnOff.vue";
+import { ArrowLeft } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -209,8 +212,8 @@ const users = computed({
 const canSelectUsers = computed(() =>
   authManager.hasScope(Scope.USERS_IMPERSONATE),
 );
-const canManageHiddenTracks = computed(() =>
-  authManager.hasScope(Scope.LIBRARY_READ),
+const canManageHiddenTracks = computed(
+  () => authManager.hasScope(Scope.LIBRARY_WRITE) && !includesOtherUsers.value,
 );
 const hiddenTrackCount = ref<number | null>(null);
 async function refreshHiddenCount() {

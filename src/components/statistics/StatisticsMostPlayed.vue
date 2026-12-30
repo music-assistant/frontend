@@ -28,6 +28,9 @@
           :is-available="itemIsAvailable(entry.item)"
           :disabled="!connected"
           :disable-play-button="playActionInProgress"
+          :context-menu-options="
+            inOwnStatistics ? { inOwnStatistics: true } : undefined
+          "
         >
           <template #art-overlay>
             <span
@@ -64,6 +67,7 @@ const props = withDefaults(
     loading?: boolean;
     error?: boolean;
     limit?: number;
+    inOwnStatistics?: boolean;
   }>(),
   { limit: 10 },
 );

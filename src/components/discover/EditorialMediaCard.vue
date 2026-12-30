@@ -127,6 +127,7 @@ import {
   handleMenuBtnClick,
   handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
+import type { ContextMenuOptions } from "@/layouts/default/ItemContextMenu.vue";
 import { getPlayedState } from "@/helpers/played_state";
 import {
   getArtistsString,
@@ -173,6 +174,7 @@ interface Props {
   sortBy?: string;
   sortField?: SortField;
   sortDirection?: SortDirection;
+  contextMenuOptions?: ContextMenuOptions;
 }
 const props = withDefaults(defineProps<Props>(), {
   showProviderOnCover: false,
@@ -188,6 +190,7 @@ const props = withDefaults(defineProps<Props>(), {
   sortBy: undefined,
   sortField: undefined,
   sortDirection: undefined,
+  contextMenuOptions: undefined,
 });
 
 const emit = defineEmits<{
@@ -333,6 +336,7 @@ const onHold = (e: TouchEvent) => {
     props.sortBy,
     props.sortField,
     props.sortDirection,
+    props.contextMenuOptions,
   );
 };
 const onPlay = (e: MouseEvent) => {
@@ -360,6 +364,7 @@ const onMenu = (e: MouseEvent) => {
     props.sortBy,
     props.sortField,
     props.sortDirection,
+    props.contextMenuOptions,
   );
 };
 </script>

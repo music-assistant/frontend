@@ -7,6 +7,7 @@ import { playMedia, reportPlayError } from "@/helpers/play_media";
 import {
   showContextMenuForMediaItem,
   showPlayMenuForMediaItem,
+  type ContextMenuOptions,
 } from "@/layouts/default/ItemContextMenu.vue";
 import { isExternalItem, itemIsAvailable } from "@/plugins/api/helpers";
 import {
@@ -179,6 +180,7 @@ export const handleMenuBtnClick = function (
   sortBy?: string,
   sortField?: SortField,
   sortDirection?: SortDirection,
+  options?: ContextMenuOptions,
 ) {
   const mediaItems: MediaItemTypeOrItemMapping[] = Array.isArray(item)
     ? item
@@ -191,7 +193,7 @@ export const handleMenuBtnClick = function (
     includePlayMenuItems,
     includePlayMenuItems,
     sortBy,
-    undefined,
+    options,
     sortField,
     sortDirection,
   );

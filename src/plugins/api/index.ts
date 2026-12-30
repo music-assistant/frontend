@@ -2289,12 +2289,23 @@ export class MusicAssistantApi {
     provider: string,
     name: string,
     image?: MediaItemImage | null,
+    options?: CommandOptions,
   ): Promise<void> {
-    return this.statisticsApi.hideTrack(item_id, provider, name, image);
+    return this.statisticsApi.hideTrack(
+      item_id,
+      provider,
+      name,
+      image,
+      options,
+    );
   }
 
-  public async showTrack(item_id: string, provider: string): Promise<void> {
-    return this.statisticsApi.showTrack(item_id, provider);
+  public async showTrack(
+    item_id: string,
+    provider: string,
+    options?: CommandOptions,
+  ): Promise<void> {
+    return this.statisticsApi.showTrack(item_id, provider, options);
   }
 
   public async listHiddenTracks(): Promise<HiddenTrack[]> {

@@ -224,6 +224,7 @@ export const routes: RouteRecordRaw[] = [
           import(
             /* webpackChunkName: "statistics" */ "@/views/StatisticsHiddenTracksView.vue"
           ),
+        meta: { requiresScope: Scope.LIBRARY_WRITE },
       },
       {
         path: "/share",

@@ -182,10 +182,7 @@ function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
 
   const onHiddenChanged = () => {
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(
-      () => void load(false),
-      PLAYLOG_REFRESH_DEBOUNCE_MS,
-    );
+    void load(false);
   };
   eventbus.on("statisticsHiddenTracksChanged", onHiddenChanged);
 

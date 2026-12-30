@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatAverage,
   formatCount,
+  formatDate,
   formatHour,
   formatShortHour,
   weekdayNames,
@@ -40,6 +41,17 @@ describe("formatShortHour", () => {
   it("formats an hour without minutes", () => {
     expect(formatShortHour(21, "en-GB")).toBe("21");
     expect(formatShortHour(0, "en-US")).toBe("12 AM");
+  });
+});
+
+describe("formatDate", () => {
+  it("formats an ISO datetime string as a short locale date", () => {
+    expect(formatDate("2026-01-03T14:00:00", "en-GB")).toBe("3 Jan 2026");
+    expect(formatDate("2026-12-25T00:00:00", "en-US")).toBe("Dec 25, 2026");
+  });
+
+  it("returns an empty string for an empty input", () => {
+    expect(formatDate("", "en-GB")).toBe("");
   });
 });
 
