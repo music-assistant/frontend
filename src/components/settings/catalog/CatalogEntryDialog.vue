@@ -95,7 +95,11 @@
           v-html="creditsHtml"
         ></div>
         <!-- eslint-enable vue/no-v-html -->
-        <p v-if="versionText" class="m-0" data-testid="catalog-detail-version">
+        <p
+          v-if="versionText"
+          :class="VERSION_LINE_CLASS"
+          data-testid="catalog-detail-version"
+        >
           <a
             v-if="versionUrl"
             :href="versionUrl"
@@ -105,12 +109,21 @@
             >{{ versionText }}</a
           >
           <template v-else>{{ versionText }}</template>
+          <CommunityPrereleaseTag
+            :provider="entry.community!"
+            :version="shownVersion"
+          />
         </p>
         <template v-if="updateText">
-          <p class="m-0" data-testid="catalog-detail-update">
+          <p :class="VERSION_LINE_CLASS" data-testid="catalog-detail-update">
             {{ updateText }}
+            <CommunityPrereleaseTag
+              :provider="entry.community!"
+              :version="entry.community!.latest_version"
+            />
           </p>
           <CommunityReleaseNotes
+            v-if="!stepBack"
             :name="entry.manifest.name"
             :version="entry.community!.latest_version"
             :notes="entry.community!.release_notes"
@@ -143,6 +156,17 @@
       </div>
 
       <div
+        v-if="entry.community && canChoosePrereleases(entry.community)"
+        class="px-6 pb-6"
+      >
+        <CommunityPrereleaseSwitch
+          :provider="entry.community"
+          :saving="savingPrereleases"
+          @change="emit('set-prereleases', $event)"
+        />
+      </div>
+
+      <div
         class="flex flex-wrap items-center gap-3 border-t bg-muted/20 px-6 py-4"
       >
         <Button
@@ -163,11 +187,26 @@
           v-if="updateText"
           variant="outline"
           :loading="updating"
+          :disabled="savingPrereleases"
           data-testid="catalog-detail-update-button"
           @click="emit('update')"
         >
           <template v-if="updating">
-            {{ $t("settings.catalog.community.updating") }}
+            {{
+              $t(
+                stepBack
+                  ? "settings.catalog.community.going_back"
+                  : "settings.catalog.community.updating",
+              )
+            }}
+          </template>
+          <template v-else-if="stepBack">
+            <Undo2 class="size-4" />
+            {{
+              $t("settings.catalog.community.go_back", {
+                version: entry.community!.latest_version,
+              })
+            }}
           </template>
           <template v-else>
             <Download class="size-4" />
@@ -192,6 +231,8 @@
 
 <script setup lang="ts">
 import CatalogIcon from "@/components/settings/catalog/CatalogIcon.vue";
+import CommunityPrereleaseSwitch from "@/components/settings/catalog/CommunityPrereleaseSwitch.vue";
+import CommunityPrereleaseTag from "@/components/settings/catalog/CommunityPrereleaseTag.vue";
 import CommunityReleaseNotes from "@/components/settings/catalog/CommunityReleaseNotes.vue";
 import ProviderStageTag from "@/components/settings/providers/ProviderStageTag.vue";
 import { Badge } from "@/components/ui/badge";
@@ -206,10 +247,12 @@ import {
 import { useCatalogEntryDetails } from "@/composables/settings/catalog/useCatalogEntryDetails";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import {
+  canChoosePrereleases,
   formatCatalogDate,
   getCommunityLinkUrl,
   hasCommunityUpdate,
   isCommunityInstalled,
+  isCommunityStepBack,
   splitCommunityCredits,
 } from "@/helpers/community_catalog";
 import {
@@ -224,7 +267,7 @@ import {
 } from "@/helpers/provider_config";
 import { providerMarkdownToHtml } from "@/helpers/utils";
 import { $t } from "@/plugins/i18n";
-import { Check, Download, Plus, Settings2 } from "@lucide/vue";
+import { Check, Download, Plus, Settings2, Undo2 } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
@@ -235,6 +278,8 @@ interface Props {
   installing?: boolean;
   // whether it is being updated from the community catalog
   updating?: boolean;
+  // whether its choice for pre-releases is being saved
+  savingPrereleases?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -243,7 +288,11 @@ const emit = defineEmits<{
   (e: "update:open", value: boolean): void;
   (e: "add"): void;
   (e: "update"): void;
+  (e: "set-prereleases", value: boolean): void;
 }>();
+
+// a version with its tag beside it
+const VERSION_LINE_CLASS = "m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1";
 
 const {
   typeLabel,
@@ -309,20 +358,23 @@ const links = computed<DialogLink[]>(() => {
   return result;
 });
 
-// the version installed, else the one the community catalog offers and when it
-// was released
+// the version installed, else the one the community catalog offers
+const shownVersion = computed(() => {
+  const provider = props.entry.community;
+  if (!provider) return null;
+  return isCommunityInstalled(provider)
+    ? provider.installed_version
+    : provider.latest_version;
+});
+
+// the version shown, and when it was released for one that is not installed
 const versionText = computed(() => {
   const provider = props.entry.community;
-  if (!provider) return "";
+  const version = shownVersion.value;
+  if (!provider || !version) return "";
   if (isCommunityInstalled(provider)) {
-    return provider.installed_version
-      ? $t("settings.catalog.community.version", {
-          version: provider.installed_version,
-        })
-      : "";
+    return $t("settings.catalog.community.version", { version });
   }
-  const version = provider.latest_version;
-  if (!version) return "";
   const date = provider.released
     ? formatCatalogDate(provider.released, locale.value)
     : "";
@@ -337,14 +389,16 @@ const releaseUrl = computed(() =>
 );
 
 // the release page of the version shown, only when that is the latest
-const versionUrl = computed(() => {
-  const provider = props.entry.community;
-  if (!provider) return undefined;
-  const version = isCommunityInstalled(provider)
-    ? provider.installed_version
-    : provider.latest_version;
-  return version === provider.latest_version ? releaseUrl.value : undefined;
-});
+const versionUrl = computed(() =>
+  shownVersion.value === props.entry.community?.latest_version
+    ? releaseUrl.value
+    : undefined,
+);
+
+// whether the version on offer is lower than the one installed
+const stepBack = computed(
+  () => !!props.entry.community && isCommunityStepBack(props.entry.community),
+);
 
 // the version on offer for one installed with an update, and when it was released
 const updateText = computed(() => {
@@ -354,6 +408,11 @@ const updateText = computed(() => {
   const date = provider.released
     ? formatCatalogDate(provider.released, locale.value)
     : "";
+  if (stepBack.value) {
+    return date
+      ? $t("settings.catalog.community.go_back_released", { version, date })
+      : $t("settings.catalog.community.go_back_available", { version });
+  }
   return date
     ? $t("settings.catalog.community.update_released", { version, date })
     : $t("settings.catalog.community.update_available", { version });

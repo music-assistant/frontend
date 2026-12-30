@@ -27,7 +27,7 @@ export function useCatalogDetail(
     ),
   );
 
-  const openDetail = (entry: CatalogEntry) => {
+  const openDetail = (entry: Pick<CatalogEntry, "manifest">) => {
     selectedDomain.value = entry.manifest.domain;
     detailOpen.value = true;
   };

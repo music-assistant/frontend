@@ -3307,6 +3307,19 @@ export class MusicAssistantApi {
     );
   }
 
+  public setCommunityPrereleases(
+    domain: string,
+    enabled: boolean,
+  ): Promise<CommunityProvider> {
+    // Set whether an installed community provider is offered its pre-releases, and
+    // return it. With automatic updates on this also installs what is then on offer.
+    return this.sendCommand(
+      "community_catalog/set_prereleases",
+      { domain, enabled },
+      { suppressGlobalError: true },
+    );
+  }
+
   public dismissCommunityNotice(domain: string): Promise<void> {
     // Dismiss the notice of an installed community provider.
     return this.sendCommand(
