@@ -1,4 +1,9 @@
-import { MediaType, Scope } from "@/plugins/api/interfaces";
+import {
+  ImageType,
+  MediaType,
+  Scope,
+  type MediaItemImage,
+} from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { itemMapping } from "../fixtures/itemMapping";
 
@@ -148,6 +153,29 @@ describe("useHideFromStatisticsMenuItem", () => {
 
       expect(toastError).toHaveBeenCalledWith(
         "statistics_hidden_track_undo_failed",
+      );
+    });
+
+    it("passes the item image when the track has artwork", async () => {
+      hideTrack.mockResolvedValue(undefined);
+      toastSuccess.mockImplementation(() => {});
+      const cover: MediaItemImage = {
+        type: ImageType.THUMB,
+        path: "https://example.com/cover.jpg",
+        provider: "spotify",
+        remotely_accessible: true,
+      };
+      const trackWithImage = track({ image: cover });
+      const item = useHideFromStatisticsMenuItem(trackWithImage, true)!;
+
+      await item.action!();
+
+      expect(hideTrack).toHaveBeenCalledWith(
+        "track-1",
+        "spotify",
+        "Test Track",
+        cover,
+        { suppressGlobalError: true },
       );
     });
   });
