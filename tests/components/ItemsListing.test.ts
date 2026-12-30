@@ -3699,6 +3699,17 @@ describe("ItemsListing library toolbar", () => {
     ).toBe(0);
   });
 
+  it("groups thousands in the count beside the title", async () => {
+    // a full page, so the listing keeps the total rather than counting its rows
+    const listing = await mountLibraryPage({
+      total: 17842,
+      limit: 1,
+      loadPagedData: vi.fn().mockResolvedValue([artist()]),
+    });
+
+    expect(listing.find(".toolbar-stub").text()).toContain("17,842");
+  });
+
   it("keeps a cached visit's count while scrolling to its next page", async () => {
     signInWithSavedFilters({ favoriteFilter: true });
     // a full page, so there is a next one to scroll to
