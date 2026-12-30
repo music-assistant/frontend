@@ -46,6 +46,8 @@ export default createVuetify(
       // the public id by name and overwrite the runtime CSS variables.
       stylesheetId: "mass-vuetify-theme",
       defaultTheme: "dark",
+      // @ts-expect-error a real option that Vuetify's types leave out
+      utilities: false,
       themes: {
         light: {
           dark: false,

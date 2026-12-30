@@ -2,7 +2,7 @@
   <!-- Fills the screen by itself, as the page shows outside the app layout.
        Margins that change on a phone are arbitrary values here: a class like
        mb-6 is also one of Vuetify, whose rule beats the phone variant. -->
-  <div class="h-screen bg-background text-foreground">
+  <div class="h-dvh bg-background text-foreground">
     <!-- A class and not v-show: the display utilities are !important and beat
          its inline style -->
     <main
