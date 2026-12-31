@@ -9,13 +9,22 @@ import {
   createVisualizerEngine,
   type VisualizerEngine,
 } from "@/composables/visualizer/useVisualizerEngine";
-import { reportVisualizerCapability } from "@/plugins/visualizer-relay";
+import {
+  markRelayRefused,
+  reportVisualizerCapability,
+  type VisualizerRelayCallbacks,
+} from "@/plugins/visualizer-relay";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick, ref } from "vue";
 
 const relayInstances = vi.hoisted(
-  () => [] as { connect: () => void; close: () => void }[],
+  () =>
+    [] as {
+      callbacks: VisualizerRelayCallbacks;
+      connect: () => void;
+      close: () => void;
+    }[],
 );
 
 vi.mock("@/plugins/visualizer-relay", () => ({
@@ -23,10 +32,11 @@ vi.mock("@/plugins/visualizer-relay", () => ({
     connect = vi.fn();
     close = vi.fn();
     currentFrame = vi.fn(() => null);
-    constructor() {
+    constructor(public callbacks: VisualizerRelayCallbacks) {
       relayInstances.push(this);
     }
   },
+  markRelayRefused: vi.fn(),
   reportVisualizerCapability: vi.fn(),
 }));
 
@@ -125,6 +135,15 @@ describe("useVisualizerCanvasEngine relay", () => {
     covered.value = false;
     await flushPromises();
     expect(connectCalls()).toBe(2);
+  });
+
+  it("has the views drop the canvas when the server refuses the relay", async () => {
+    await mountHost();
+    expect(markRelayRefused).not.toHaveBeenCalled();
+
+    relayInstances[0].callbacks.onRefused!();
+
+    expect(markRelayRefused).toHaveBeenCalledOnce();
   });
 
   describe("stale engine start", () => {

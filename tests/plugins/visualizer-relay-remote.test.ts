@@ -29,6 +29,7 @@ vi.mock("@/composables/visualizer/useVisualizerEngine", () => ({
 
 import {
   VisualizerRelayClient,
+  markRelayRefused,
   visualizerCanRender,
   type RelayState,
 } from "@/plugins/visualizer-relay";
@@ -82,7 +83,7 @@ describe("VisualizerRelayClient over a remote connection", () => {
 
   const connect = async (player = "kitchen") => {
     client = new VisualizerRelayClient(
-      { onState: (state) => states.push(state) },
+      { onState: (state) => states.push(state), onRefused: markRelayRefused },
       player,
     );
     client.connect();

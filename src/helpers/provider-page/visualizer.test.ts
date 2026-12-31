@@ -5,20 +5,29 @@ import {
   watchPageVisualizer,
 } from "@/helpers/provider-page/visualizer";
 import type { Player } from "@/plugins/api/interfaces";
+import { visualizerCanRender } from "@/plugins/visualizer-relay";
+import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick, reactive } from "vue";
+import { nextTick, reactive, ref } from "vue";
+import { player } from "../../../tests/fixtures/player";
 
 const { apiMock, storeMock } = vi.hoisted(() => ({
   apiMock: {
     baseUrl: "http://ma.local:8095",
     isRemoteConnection: { value: false },
-    players: {} as Record<string, Partial<Player>>,
+    openDataChannel: vi.fn(),
+    // replaced with reactive ones in beforeEach, so a watch follows them
+    players: {} as Record<string, Player>,
+    state: { value: "" },
   },
-  // replaced with a reactive one in beforeEach, so a watch follows it
-  storeMock: { value: {} as { activePlayer?: Partial<Player> } },
+  storeMock: { value: {} as { activePlayer?: Player } },
 }));
 
-vi.mock("@/plugins/api", () => ({ default: apiMock, api: apiMock }));
+vi.mock("@/plugins/api", () => ({
+  default: apiMock,
+  api: apiMock,
+  ConnectionState: { INITIALIZED: "initialized" },
+}));
 vi.mock("@/plugins/auth", () => ({
   authManager: { getToken: () => "test-token" },
 }));
@@ -174,9 +183,11 @@ describe("watchPageVisualizer", () => {
     drawing = undefined;
     frames = [];
     transferred = [];
+    apiMock.isRemoteConnection.value = false;
+    apiMock.state = ref("initialized");
     apiMock.players = reactive({
-      kitchen: { player_id: "kitchen", legacy_ids: [] },
-      attic: { player_id: "attic", legacy_ids: ["old-attic"] },
+      kitchen: player({ player_id: "kitchen" }),
+      attic: player({ player_id: "attic", legacy_ids: ["old-attic"] }),
     });
     storeMock.value = reactive({ activePlayer: apiMock.players.kitchen });
   });
@@ -301,8 +312,8 @@ describe("watchPageVisualizer", () => {
       ["that is a name of the language itself", "constructor"],
     ])(
       "counts as stopped, without a connection, for one %s",
-      (_case, player) => {
-        watchVisualizer({ player });
+      (_case, playerId) => {
+        watchVisualizer({ player: playerId });
         draw(30);
 
         expect(frames).toEqual([{ type: "stopped" }]);
@@ -314,7 +325,7 @@ describe("watchPageVisualizer", () => {
     it("is watched from the moment it appears until it is gone", async () => {
       watchVisualizer({ player: "cellar" });
       draw(30);
-      apiMock.players.cellar = { player_id: "cellar", legacy_ids: [] };
+      apiMock.players.cellar = player({ player_id: "cellar" });
       await nextTick();
       expect(socket().url).toContain("&player=cellar");
       join();
@@ -388,6 +399,18 @@ describe("watchPageVisualizer", () => {
       socket().waveform(20);
       draw(30);
       expect(kinds()).toEqual(["stopped", "waveform"]);
+    });
+
+    it("is told when the server refuses the connection of a remote session, which leaves MilkDrop on", async () => {
+      apiMock.isRemoteConnection.value = true;
+      apiMock.openDataChannel.mockResolvedValue(null);
+      watchVisualizer();
+      await flushPromises();
+      draw(CONNECT_GRACE + 100);
+
+      expect(apiMock.openDataChannel).toHaveBeenCalledOnce();
+      expect(frames).toEqual([{ type: "stopped" }]);
+      expect(visualizerCanRender()).toBe(true);
     });
   });
 

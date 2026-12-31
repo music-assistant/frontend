@@ -93,6 +93,9 @@ export interface VisualizerRelayCallbacks {
   // waveform, and with null when it ends or the connection drops. Frames
   // received before it are gone.
   onStream?: (sampleRate: number | null) => void;
+  // Fired when the server refused the channel of a remote session. The client
+  // tries again in the next session.
+  onRefused?: () => void;
 }
 
 function relayUrl(
@@ -109,7 +112,8 @@ function relayUrl(
   return `${wsScheme}://${host}/visualizer?types=${types.join(",")}${player}`;
 }
 
-// Set when the server refused the relay channel; cleared by the next API session.
+// Set when the server refused MilkDrop's relay channel; cleared by the next API
+// session.
 const relayRefused = ref(false);
 let stopRefusalReset: WatchStopHandle | null = null;
 
@@ -130,6 +134,24 @@ export function visualizerProviderAvailable(): boolean {
  */
 export function visualizerCanRender(): boolean {
   return isVisualizerSupported() && !relayRefused.value;
+}
+
+/**
+ * Have the views drop the canvas and its styling until the next API session, as
+ * the server refused MilkDrop's relay channel in this one.
+ */
+export function markRelayRefused(): void {
+  relayRefused.value = true;
+  if (stopRefusalReset) return;
+  stopRefusalReset = watch(
+    () => api.state.value,
+    (state, previous) => {
+      if (state !== ConnectionState.INITIALIZED || previous === state) return;
+      stopRefusalReset?.();
+      stopRefusalReset = null;
+      relayRefused.value = false;
+    },
+  );
 }
 
 // The dashboard id the server put in the launched url. Reports carry it so a
@@ -364,8 +386,7 @@ export class VisualizerRelayClient {
   private refused(): void {
     console.warn("[visualizer] relay channel refused");
     this.setState("closed");
-    // views drop the canvas and its styling until the next session
-    markRelayRefused();
+    this.callbacks.onRefused?.();
   }
 
   // Every new API session gets a fresh channel: one from an earlier session is
@@ -570,18 +591,4 @@ function channelId(): string {
     crypto.getRandomValues(new Uint8Array(CHANNEL_ID_BYTES)),
     (byte) => byte.toString(16).padStart(2, "0"),
   ).join("");
-}
-
-function markRelayRefused(): void {
-  relayRefused.value = true;
-  if (stopRefusalReset) return;
-  stopRefusalReset = watch(
-    () => api.state.value,
-    (state, previous) => {
-      if (state !== ConnectionState.INITIALIZED || previous === state) return;
-      stopRefusalReset?.();
-      stopRefusalReset = null;
-      relayRefused.value = false;
-    },
-  );
 }
