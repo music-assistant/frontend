@@ -16,6 +16,7 @@
 
     <CommunityMovedNotice
       :providers="community.moved"
+      :auto-update="community.enabled && community.autoUpdate"
       @dismiss="community.dismissNotice"
     />
 

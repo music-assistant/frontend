@@ -3629,6 +3629,28 @@ describe("Catalog with updates from the community catalog", () => {
       ).toEqual({ name: "catalog", query: { detail: "radio" } });
     });
 
+    it.each([
+      { enabled: true, autoUpdate: true, told: true },
+      { enabled: true, autoUpdate: false, told: false },
+      { enabled: false, autoUpdate: true, told: false },
+    ])(
+      "says that updates install automatically only when they do: $told with the catalog $enabled and automatic updates $autoUpdate",
+      async ({ enabled, autoUpdate, told }) => {
+        communityEnabled = enabled;
+        communityAutoUpdate = autoUpdate;
+
+        await mountCatalog();
+
+        expect(
+          document
+            .querySelector("[data-testid='community-moved']")!
+            .textContent!.includes(
+              "settings.catalog.community.moved_auto_update",
+            ),
+        ).toBe(told);
+      },
+    );
+
     it("is dismissed with the server and disappears", async () => {
       apiMock.dismissCommunityNotice.mockResolvedValue(undefined);
       await mountCatalog();
