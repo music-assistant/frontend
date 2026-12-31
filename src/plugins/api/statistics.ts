@@ -48,6 +48,18 @@ export class StatisticsApi {
     });
   }
 
+  public async getListeningTimeOverTime(
+    period: StatisticsPeriod = "week",
+    granularity: StatisticsGranularity = "day",
+    users: StatisticsUsers = {},
+  ): Promise<StatisticsTimeSeriesPoint[]> {
+    return this.sendStatisticsCommand("statistics/listening_time_over_time", {
+      period,
+      granularity,
+      ...users,
+    });
+  }
+
   public async getListeningActivity(
     period: StatisticsPeriod = "week",
     users: StatisticsUsers = {},

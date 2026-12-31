@@ -107,6 +107,13 @@
         />
       </div>
 
+      <StatisticsAudiobooksSection
+        :data="data"
+        :failed="failed"
+        :period="period"
+        :loading="loading"
+      />
+
       <StatisticsMostPlayed
         class="mt-2"
         :tracks="data.topTracks"
@@ -129,6 +136,7 @@
 <script setup lang="ts">
 import ListeningHeatmapCard from "@/components/statistics/ListeningHeatmapCard.vue";
 import StatisticsArtistTimeCard from "@/components/statistics/StatisticsArtistTimeCard.vue";
+import StatisticsAudiobooksSection from "@/components/statistics/StatisticsAudiobooksSection.vue";
 import StatisticsDecadeCard from "@/components/statistics/StatisticsDecadeCard.vue";
 import StatisticsGenreCard from "@/components/statistics/StatisticsGenreCard.vue";
 import StatisticsHeroCard from "@/components/statistics/StatisticsHeroCard.vue";
@@ -260,6 +268,11 @@ const {
     "listeningTime",
     "genreDistribution",
     "decadeDistribution",
+    "audiobookPodcastListeningOverTime",
+    "audiobookListeningTime",
+    "podcastListeningTime",
+    "authorListeningTime",
+    "narratorListeningTime",
   ],
 });
 // the wrap is the signed-in user's own, whichever users are shown
