@@ -251,6 +251,11 @@
         v-if="isPlaying"
         :show-badge="getBreakpointValue('bp7')"
       />
+      <DolbyAtmosLogo
+        v-if="hasDolbyAtmos(item) && getBreakpointValue('bp3')"
+        :compact="!getBreakpointValue('bp7')"
+        class="mx-2"
+      />
       <!-- hi res icon -->
       <Tooltip v-if="HiResDetails && getBreakpointValue('bp3')">
         <TooltipTrigger as-child>
@@ -263,11 +268,6 @@
         </TooltipTrigger>
         <TooltipContent side="bottom">{{ HiResDetails }}</TooltipContent>
       </Tooltip>
-      <DolbyAtmosLogo
-        v-if="hasDolbyAtmos(item) && getBreakpointValue('bp3')"
-        :compact="!getBreakpointValue('bp7')"
-        class="mx-2"
-      />
 
       <!-- track duration -->
       <span
