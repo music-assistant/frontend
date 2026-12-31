@@ -1,5 +1,9 @@
 <template>
-  <CommunityMovedNotice :providers="movedHere" @dismiss="dismissNotice" />
+  <CommunityMovedNotice
+    :providers="movedHere"
+    :auto-update="enabled && autoUpdate"
+    @dismiss="dismissNotice"
+  />
 </template>
 
 <script setup lang="ts">
@@ -15,7 +19,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const { moved, dismissNotice } = useCommunityCatalog();
+const { moved, enabled, autoUpdate, dismissNotice } = useCommunityCatalog();
 
 // what moved to the community catalog is told on the page listing it
 const movedHere = computed(() =>
