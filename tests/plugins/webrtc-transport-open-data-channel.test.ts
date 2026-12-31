@@ -60,7 +60,7 @@ describe("WebRTCTransport.openDataChannel", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { transport, channel } = makeTransport();
 
-    const opening = transport.openDataChannel("ws:milkdrop_visualizer:1");
+    const opening = transport.openDataChannel("ws:visualizer:1");
     channel.open();
     const opened = await opening;
     const onclose = vi.fn();
@@ -91,7 +91,7 @@ describe("WebRTCTransport.openDataChannel", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { transport, channel } = makeTransport();
 
-    const opening = transport.openDataChannel("ws:milkdrop_visualizer:1");
+    const opening = transport.openDataChannel("ws:visualizer:1");
     const rejected = expect(opening).rejects.toThrow("open timeout");
     vi.advanceTimersByTime(OPEN_TIMEOUT_MS);
 
