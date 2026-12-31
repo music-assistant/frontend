@@ -713,6 +713,12 @@ describe("canBeGroupMember", () => {
       false,
     );
   });
+
+  it("keeps a player with locked grouping out of the picker", () => {
+    expect(canBeGroupMember(createPlayer({ grouping_locked: true }))).toBe(
+      false,
+    );
+  });
 });
 
 describe("isSelectablePlayer", () => {
