@@ -7,7 +7,7 @@
     :error="error"
     :empty="rows.length === 0"
     :empty-text="emptyText"
-    min-height-class="min-h-[280px]"
+    :min-height-class="minHeightClass"
     class="px-6 py-5"
   >
     <template #title-info>
@@ -69,11 +69,13 @@ const props = withDefaults(
     listeningTime: StatisticsListeningTimeItem[];
     loading?: boolean;
     error?: boolean;
+    minHeightClass?: string;
     formatMinutes?: (minutes: number) => string;
   }>(),
   {
     subtitle: undefined,
     emptyText: undefined,
+    minHeightClass: "min-h-[280px]",
     formatMinutes: (minutes: number) => formatTotalDuration(minutes * 60),
   },
 );

@@ -98,13 +98,26 @@
           :loading="loading"
           :error="failed.has('listeningTime')"
         />
-        <ListeningHeatmapCard
-          class="flex-[3_1_520px] px-6 py-5"
-          :data="data.listeningActivity"
-          :loading="loading"
-          :error="failed.has('listeningActivity')"
-          :includes-other-users="includesOtherUsers"
-        />
+        <div class="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
+          <ListeningHeatmapCard
+            class="grow px-6 py-5"
+            :data="data.listeningActivity"
+            :loading="loading"
+            :error="failed.has('listeningActivity')"
+            :includes-other-users="includesOtherUsers"
+          />
+          <!-- not everyone listens to radio -->
+          <StatisticsTimeRankingCard
+            v-if="
+              data.radioListeningTime.length || failed.has('radioListeningTime')
+            "
+            :title="$t('statistics_top_radio_stations')"
+            :listening-time="data.radioListeningTime"
+            :loading="loading"
+            :error="failed.has('radioListeningTime')"
+            min-height-class="min-h-[112px]"
+          />
+        </div>
       </div>
 
       <StatisticsAudiobooksSection
@@ -143,6 +156,7 @@ import StatisticsHeroCard from "@/components/statistics/StatisticsHeroCard.vue";
 import StatisticsListeningWindowCard from "@/components/statistics/StatisticsListeningWindowCard.vue";
 import StatisticsMostPlayed from "@/components/statistics/StatisticsMostPlayed.vue";
 import StatisticsPeriodSelect from "@/components/statistics/StatisticsPeriodSelect.vue";
+import StatisticsTimeRankingCard from "@/components/statistics/StatisticsTimeRankingCard.vue";
 import StatisticsTopArtistCard from "@/components/statistics/StatisticsTopArtistCard.vue";
 import StatisticsTopItemsTable from "@/components/statistics/StatisticsTopItemsTable.vue";
 import StatisticsUserSelect from "@/components/statistics/StatisticsUserSelect.vue";
@@ -273,6 +287,7 @@ const {
     "podcastListeningTime",
     "authorListeningTime",
     "narratorListeningTime",
+    "radioListeningTime",
   ],
 });
 // the wrap is the signed-in user's own, whichever users are shown
