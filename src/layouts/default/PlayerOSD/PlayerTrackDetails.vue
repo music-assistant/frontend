@@ -1,56 +1,45 @@
 <template>
-  <!-- now playing media -->
-  <v-list-item
-    class="player-track-details"
+  <!-- now playing media; positioned, or the tint of the bar paints over it -->
+  <div
+    class="player-track-details relative grid min-w-0 grid-cols-[max-content_1fr_auto] items-center"
     :class="{ 'player-track-details--compact': props.compact }"
-    style="height: auto; margin: 0px; padding: 0px"
-    lines="two"
   >
-    <template #prepend>
+    <div
+      class="media-thumb player-media-thumb"
+      :style="`cursor: pointer; height: ${outerThumbSizePx}px; width: ${outerThumbSizePx}px;`"
+      @click.stop="openPlayer"
+    >
+      <!-- player.current_media has content loaded (will work for all sources)  -->
+      <NowPlayingCover
+        v-if="store.activePlayer?.powered != false && artworkUrl"
+        :src="artworkUrl"
+        @error="markArtworkFailed"
+      />
+      <!-- fallback: display player icon -->
       <div
-        class="media-thumb player-media-thumb"
-        :style="`cursor: pointer; height: ${outerThumbSizePx}px; width: ${outerThumbSizePx}px;`"
-        @click.stop="openPlayer"
+        v-else
+        class="icon-thumb"
+        :style="`height: ${fallbackThumbSizePx}px; width: ${fallbackThumbSizePx}px;`"
       >
-        <!-- player.current_media has content loaded (will work for all sources)  -->
-        <div
-          v-if="store.activePlayer?.powered != false && artworkUrl"
-          class="w-full h-full"
-        >
-          <v-img
-            class="media-thumb"
-            style="border-radius: 4px"
-            :src="artworkUrl"
-            :alt="$t('tooltip.artwork')"
-            @error="markArtworkFailed"
-          />
-        </div>
-        <!-- fallback: display player icon -->
-        <div
-          v-else
-          class="icon-thumb"
-          :style="`height: ${fallbackThumbSizePx}px; width: ${fallbackThumbSizePx}px;`"
-        >
-          <PlayerIcon
-            :icon="store.activePlayer?.icon"
-            :grouped="
-              isSpeakerPlayer(store.activePlayer) &&
-              !!store.activePlayer?.group_members.length
-            "
-            :size="props.compact ? 22 : 32"
-          />
-        </div>
+        <PlayerIcon
+          :icon="store.activePlayer?.icon"
+          :grouped="
+            isSpeakerPlayer(store.activePlayer) &&
+            !!store.activePlayer?.group_members.length
+          "
+          :size="props.compact ? 22 : 32"
+        />
       </div>
-    </template>
+    </div>
 
-    <!-- title -->
-    <template #title>
+    <div class="min-w-10 overflow-hidden">
+      <!-- title -->
       <div
         :style="{
           cursor: 'pointer',
           color: primaryColor,
         }"
-        class="d-flex align-center"
+        class="player-track-title flex items-center text-sm/5 font-medium tracking-[0.009375em] whitespace-nowrap"
         @click.stop="openPlayer"
       >
         <!-- no player selected message -->
@@ -83,24 +72,11 @@
           {{ getPlayerDisplayName(store.activePlayer) }}
         </div>
       </div>
-    </template>
-    <!-- append chip(s): quality -->
-    <template #append>
-      <!-- format -->
+      <!-- subtitle: off state or artist(s) + album -->
       <div
-        v-if="
-          hasActiveAudioPath &&
-          !getBreakpointValue({ breakpoint: 'phone' }) &&
-          showQualityDetailsBtn
-        "
-        class="pl-4"
+        class="player-track-subtitle overflow-hidden text-sm/5 tracking-[0.0178571429em] opacity-60 dark:opacity-70"
+        :style="{ color: primaryColor }"
       >
-        <QualityDetailsBtn />
-      </div>
-    </template>
-    <!-- subtitle: off state or artist(s) + album -->
-    <template #subtitle>
-      <div class="player-track-subtitle" :style="{ color: primaryColor }">
         <div class="player-track-subtitle-line">
           <!-- player powered off -->
           <div
@@ -168,8 +144,19 @@
           class="player-track-source"
         />
       </div>
-    </template>
-  </v-list-item>
+    </div>
+    <!-- append chip(s): quality -->
+    <div
+      v-if="
+        hasActiveAudioPath &&
+        !getBreakpointValue({ breakpoint: 'phone' }) &&
+        showQualityDetailsBtn
+      "
+      class="pl-4"
+    >
+      <QualityDetailsBtn />
+    </div>
+  </div>
   <PlayerFullscreen :color-palette="colorPalette" />
 </template>
 
@@ -194,6 +181,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import { useActiveAudioPath } from "@/composables/useActiveAudioPath";
 import { useNowPlayingSource } from "@/composables/nowPlayingSource";
 import { useNowPlayingArtwork } from "@/composables/nowPlayingArtwork";
+import NowPlayingCover from "./NowPlayingCover.vue";
 import NowPlayingSourceBadge from "./NowPlayingSourceBadge.vue";
 import PlayerFullscreen from "./PlayerFullscreen.vue";
 
@@ -345,9 +333,8 @@ function onTitleClick() {
   min-width: 0;
 }
 
-/* the floating player keeps both text lines but drops below the two-line
-   height Vuetify reserves, so the bar stays shallow */
-.player-track-details.player-track-details--compact {
+/* a shallow row for the floating player, the same height whatever it shows */
+.player-track-details--compact {
   min-height: 44px;
 }
 
@@ -382,13 +369,5 @@ function onTitleClick() {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-</style>
-
-<style>
-/* this fixes missing subtitle items on webkit*/
-.player-track-details .v-list-item-subtitle {
-  -webkit-line-clamp: unset !important;
-  line-clamp: unset !important;
 }
 </style>

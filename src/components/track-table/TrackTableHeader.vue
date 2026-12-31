@@ -1,7 +1,7 @@
 <template>
   <div
     :class="TRACK_TABLE_GRID_CLASS"
-    class="mb-1 h-9 border-b border-border text-[13px] text-muted-foreground"
+    class="mb-1 h-9 border-b text-[13px] text-muted-foreground"
     :style="{ gridTemplateColumns: gridTemplate }"
   >
     <template v-for="column in columns" :key="column">

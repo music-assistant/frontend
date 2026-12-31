@@ -6,7 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 import { communityProvider } from "../../tests/fixtures/communityProvider";
 import { providerManifest } from "../../tests/fixtures/providerManifest";
 import {
+  canChoosePrereleases,
   canRetryCommunityVersion,
+  countCommunityUpdates,
   formatCatalogDate,
   getCommunityIconUrl,
   getCommunityLinkUrl,
@@ -19,6 +21,7 @@ import {
   isCommunityInstalled,
   isCommunityProblem,
   isCommunityRunning,
+  isCommunityStepBack,
   splitCommunityCredits,
 } from "./community_catalog";
 
@@ -131,6 +134,59 @@ describe("updates of one from the community catalog", () => {
         }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("going back to a lower version", () => {
+  const installed = (from: string, to: string | null) =>
+    communityProvider("radio", {
+      state: CommunityProviderState.UPDATE_AVAILABLE,
+      installed_version: from,
+      latest_version: to,
+      update_version: to,
+    });
+
+  it.each([
+    ["1.3.0", "1.2.0", true],
+    ["1.10.0", "1.9.0", true],
+    ["2.0.0", "1.9.9", true],
+    ["1.2.10", "1.2.9", true],
+    ["1.9.0", "1.10.0", false],
+    ["1.2.0", "1.2.0", false],
+    ["1.2.0", null, false],
+  ])("from %s to %s is a step back: %s", (from, to, stepBack) => {
+    expect(isCommunityStepBack(installed(from, to))).toBe(stepBack);
+  });
+
+  it("does not count as an update", () => {
+    expect(
+      countCommunityUpdates([
+        installed("1.1.0", "1.2.0"),
+        installed("1.3.0", "1.2.0"),
+      ]),
+    ).toBe(1);
+  });
+});
+
+describe("canChoosePrereleases", () => {
+  const { AVAILABLE, INSTALLED } = CommunityProviderState;
+
+  it.each<[string, Partial<CommunityProvider>, boolean]>([
+    ["there is one", { prerelease_version: "1.3.0" }, true],
+    ["they are on", { prereleases: true, prerelease_version: null }, true],
+    ["there is none", { prereleases: false, prerelease_version: null }, false],
+    ["the server does not know them", {}, false],
+    [
+      "it is not installed",
+      { state: AVAILABLE, prerelease_version: "1.3.0" },
+      false,
+    ],
+  ])("when %s", (_case, overrides, expected) => {
+    expect(
+      canChoosePrereleases(
+        communityProvider("radio", { state: INSTALLED, ...overrides }),
+      ),
+    ).toBe(expected);
   });
 });
 

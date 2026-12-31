@@ -37,11 +37,11 @@ const updatable = (overrides: Partial<CommunityProvider> = {}) =>
     ...overrides,
   });
 
-function mountInstalled(provider: CommunityProvider) {
+function mountInstalled(...providers: CommunityProvider[]) {
   return mount(CatalogCommunityInstalled, {
     attachTo: document.body,
     props: {
-      providers: [provider],
+      providers,
       removing: new Set<string>(),
       isUpdating: () => false,
       updatingAll: false,
@@ -133,5 +133,103 @@ describe("CatalogCommunityInstalled release notes", () => {
 
     expect(find("community-whats-new")).toBeNull();
     expect(find("community-release-link")).toBeNull();
+  });
+});
+
+describe("CatalogCommunityInstalled pre-releases", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  const PRERELEASE_TAG = "settings.catalog.community.prerelease";
+
+  // on 1.3.0, a pre-release, after pre-releases were switched off
+  const goingBack = (overrides: Partial<CommunityProvider> = {}) =>
+    updatable({
+      installed_version: "1.3.0",
+      installed_prerelease: true,
+      prereleases: false,
+      prerelease_version: "1.3.0",
+      ...overrides,
+    });
+
+  it("names the pre-release on offer, not the version installed", () => {
+    mountInstalled(
+      updatable({
+        latest_version: "1.3.0",
+        update_version: "1.3.0",
+        prereleases: true,
+        prerelease_version: "1.3.0",
+      }),
+    );
+
+    expect(find("community-installed-update")!.textContent).toContain(
+      PRERELEASE_TAG,
+    );
+    expect(find("catalog-card-subtitle")!.textContent).not.toContain(
+      PRERELEASE_TAG,
+    );
+  });
+
+  it("keeps naming the installed pre-release once a newer one is out", () => {
+    mountInstalled(
+      updatable({
+        installed_version: "1.3.0",
+        installed_prerelease: true,
+        latest_version: "1.4.0",
+        update_version: "1.4.0",
+        prereleases: true,
+        prerelease_version: "1.4.0",
+      }),
+    );
+
+    expect(find("catalog-card-subtitle")!.textContent).toContain(
+      `settings.catalog.community.version 1.3.0 · ${PRERELEASE_TAG}`,
+    );
+    expect(find("community-installed-update")!.textContent).toContain(
+      PRERELEASE_TAG,
+    );
+  });
+
+  it("offers the way back from a pre-release as going back, without what's new", () => {
+    mountInstalled(
+      goingBack({ release_notes: "Faster search", release_url: RELEASE_URL }),
+    );
+
+    expect(find("catalog-card-subtitle")!.textContent).toContain(
+      `settings.catalog.community.version 1.3.0 · ${PRERELEASE_TAG}`,
+    );
+    expect(find("community-installed-update")!.textContent?.trim()).toBe(
+      "settings.catalog.community.go_back_available 1.2.0",
+    );
+    const button = find("community-update")!;
+    expect(button.textContent?.trim()).toBe(
+      "settings.catalog.community.go_back 1.2.0",
+    );
+    expect(button.getAttribute("aria-label")).toBe(
+      "settings.catalog.community.go_back_named 1.2.0 Radio Garden",
+    );
+    expect(find("community-whats-new")).toBeNull();
+    expect(find("community-release-link")).toBeNull();
+  });
+
+  it("says a restart goes back to the version that waits", () => {
+    mountInstalled(
+      goingBack({
+        state: CommunityProviderState.RESTART_REQUIRED,
+        update_version: null,
+        pending_version: "1.2.0",
+      }),
+    );
+
+    expect(find("community-installed-restart")!.textContent?.trim()).toBe(
+      "settings.catalog.community.go_back_restart_hint 1.2.0",
+    );
+  });
+
+  it("offers no update of all for one update and one way back", () => {
+    mountInstalled(updatable(), goingBack({ domain: "dj" }));
+
+    expect(find("community-update-all")).toBeNull();
   });
 });

@@ -22,7 +22,13 @@ const { apiMock, eventbusMock, i18nMock, storeMock, toastMock } = vi.hoisted(
       getProviderConfigs: vi.fn<MusicAssistantApi["getProviderConfigs"]>(),
       providerManifests: {} as Record<
         string,
-        { builtin: boolean; provides?: ProviderOffering[] }
+        {
+          domain?: string;
+          type?: ProviderType;
+          builtin: boolean;
+          depends_on?: string;
+          provides?: ProviderOffering[];
+        }
       >,
       providers: {} as Record<string, unknown>,
       removeProviderConfig: vi.fn<MusicAssistantApi["removeProviderConfig"]>(),
@@ -67,7 +73,7 @@ const getLabels = (config: ProviderConfig) =>
   sourceLabels[config.instance_id] ?? [];
 
 function mountSources(
-  overrides: { managesAllSources?: boolean; listType?: string } = {},
+  overrides: { managesAllSources?: boolean; listType?: ProviderType } = {},
 ) {
   return withComposable(() =>
     useProviderSources({
@@ -273,6 +279,107 @@ describe("filteredProviders", () => {
   });
 });
 
+describe("the sign-in methods", () => {
+  const hassAuth = (overrides: Partial<ProviderConfig> = {}) =>
+    providerConfig({
+      domain: "hass_auth",
+      instance_id: "hass_auth",
+      status: ProviderStatus.LOADING,
+      type: ProviderType.AUTH,
+      ...overrides,
+    });
+  const hass = (overrides: Partial<ProviderConfig> = {}) =>
+    providerConfig({
+      domain: "hass",
+      instance_id: "hass",
+      type: ProviderType.PLUGIN,
+      ...overrides,
+    });
+  const oidc = providerConfig({
+    domain: "oidc",
+    instance_id: "oidc--1",
+    type: ProviderType.AUTH,
+  });
+
+  async function listedMethods(configs: ProviderConfig[]) {
+    apiMock.getProviderConfigs.mockResolvedValue(configs);
+    const { result } = mountSources({ listType: ProviderType.AUTH });
+    await flushPromises();
+    return result;
+  }
+
+  beforeEach(() => {
+    apiMock.providerManifests = {
+      hass: { builtin: false },
+      hass_auth: { builtin: true, depends_on: "hass" },
+      oidc: { builtin: false },
+      spotify: { builtin: false },
+    };
+  });
+
+  it("are the only providers on their list", async () => {
+    const result = await listedMethods([
+      oidc,
+      providerConfig({ domain: "spotify", instance_id: "spotify--1" }),
+    ]);
+
+    expect(listedIds(result)).toEqual(["oidc--1"]);
+  });
+
+  it.each([
+    ProviderType.MUSIC,
+    ProviderType.PLAYER,
+    ProviderType.METADATA,
+    ProviderType.PLUGIN,
+    ProviderType.AUDIO_ANALYSIS,
+  ])("stay out of the %s list", async (listType) => {
+    apiMock.getProviderConfigs.mockResolvedValue([oidc, hass(), hassAuth()]);
+    const { result } = mountSources({ listType });
+    await flushPromises();
+
+    expect(listedIds(result)).toEqual([]);
+  });
+
+  it.each([
+    ["is not set up", []],
+    ["is disabled", [hass({ enabled: false })]],
+  ])(
+    "leave out a builtin one while the provider it depends on %s",
+    async (_label, dependency) => {
+      const result = await listedMethods([hassAuth(), oidc, ...dependency]);
+
+      expect(listedIds(result)).toEqual(["oidc--1"]);
+    },
+  );
+
+  it.each([
+    ProviderStatus.LOADING,
+    ProviderStatus.LOADED,
+    ProviderStatus.ERROR,
+    ProviderStatus.DISABLED,
+  ])(
+    "list a builtin one as %s once the provider it depends on is set up",
+    async (status) => {
+      const result = await listedMethods([
+        hassAuth({ enabled: status !== ProviderStatus.DISABLED, status }),
+        hass(),
+      ]);
+
+      expect(
+        result.list.value.filteredProviders.map((item) => item.status),
+      ).toEqual([status]);
+    },
+  );
+
+  it("list one that was added whatever became of the provider it depends on", async () => {
+    apiMock.providerManifests.oidc.depends_on = "hass";
+
+    const result = await listedMethods([oidc]);
+
+    expect(listedIds(result)).toEqual(["oidc--1"]);
+  });
+});
+
 describe("the audio sources", () => {
   beforeEach(() => {
     apiMock.providerManifests = {
@@ -449,7 +556,7 @@ describe("the label filter", () => {
     result.setSearchQuery("spotify 4");
     expect(listedIds(result)).toEqual([]);
     // a search that leaves nothing is no invitation to add a first source
-    expect(result.list.value.showMusicEmptyState).toBe(false);
+    expect(result.list.value.showEmptyState).toBe(false);
   });
 
   it("lets go of a label no listed source offers any more", async () => {
@@ -637,12 +744,12 @@ describe("sections", () => {
   });
 });
 
-describe("showMusicEmptyState", () => {
+describe("showEmptyState", () => {
   it("is true once loaded with no music sources and no search query", async () => {
     const { result } = mountSources();
     await flushPromises();
 
-    expect(result.list.value.showMusicEmptyState).toBe(true);
+    expect(result.list.value.showEmptyState).toBe(true);
   });
 
   it("stays false before the list has loaded", async () => {
@@ -651,7 +758,7 @@ describe("showMusicEmptyState", () => {
     await flushPromises();
 
     expect(result.loaded.value).toBe(false);
-    expect(result.list.value.showMusicEmptyState).toBe(false);
+    expect(result.list.value.showEmptyState).toBe(false);
   });
 
   it("stays false while a search query is active", async () => {
@@ -663,14 +770,40 @@ describe("showMusicEmptyState", () => {
     result.setSearchQuery("nothing matches this");
 
     expect(listedIds(result)).toEqual([]);
-    expect(result.list.value.showMusicEmptyState).toBe(false);
+    expect(result.list.value.showEmptyState).toBe(false);
   });
 
-  it("stays false for a type other than music", async () => {
-    const { result } = mountSources({ listType: ProviderType.PLAYER });
+  it.each([
+    ProviderType.PLAYER,
+    ProviderType.METADATA,
+    ProviderType.PLUGIN,
+    ProviderType.AUDIO_ANALYSIS,
+  ])("stays false for the %s type", async (listType) => {
+    const { result } = mountSources({ listType });
     await flushPromises();
 
-    expect(result.list.value.showMusicEmptyState).toBe(false);
+    expect(result.list.value.showEmptyState).toBe(false);
+  });
+
+  it("is true for the sign-in methods, but not for a search without a hit", async () => {
+    const { result } = mountSources({ listType: ProviderType.AUTH });
+    await flushPromises();
+    expect(result.list.value.showEmptyState).toBe(true);
+
+    apiMock.getProviderConfigs.mockResolvedValue(
+      Array.from({ length: 10 }, (_, index) =>
+        providerConfig({
+          domain: "oidc",
+          instance_id: `oidc--${index}`,
+          type: ProviderType.AUTH,
+        }),
+      ),
+    );
+    await result.loadItems();
+    result.setSearchQuery("nothing matches this");
+
+    expect(listedIds(result)).toEqual([]);
+    expect(result.list.value.showEmptyState).toBe(false);
   });
 });
 

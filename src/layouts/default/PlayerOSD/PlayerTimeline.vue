@@ -152,10 +152,10 @@
         />
       </SliderRoot>
 
-      <div v-if="showLabels" class="time-text-row">
+      <div v-if="showLabels" class="time-text-row text-xs/5 tracking-wide">
         <!-- current time detail -->
         <div
-          class="text-caption time-text-left"
+          class="time-text-left"
           @click="
             showRemainingTime
               ? (showRemainingTime = false)
@@ -170,7 +170,7 @@
             <TooltipTrigger as-child>
               <button
                 type="button"
-                class="text-caption relative z-[1] -mb-2.5 min-w-0 self-start truncate px-3 pb-2.5 text-center hover:underline"
+                class="relative z-[1] tracking-wide -mb-2.5 min-w-0 self-start truncate px-3 pb-2.5 text-center hover:underline"
                 :aria-label="chapterToggleLabel"
                 data-testid="timeline-chapter-name"
                 @click="toggleChapterProgress"
@@ -185,7 +185,7 @@
         </TooltipProvider>
 
         <!-- end time detail -->
-        <div class="text-caption time-text-right">
+        <div class="time-text-right">
           {{ playerTotalTimeStr }}
         </div>
       </div>
@@ -271,12 +271,10 @@ const tempTime = ref(0);
 const dragChapter = ref<ResolvedChapter | null>(null);
 const pendingSeek = ref<{ position: number; origin: number } | null>(null);
 // ticking ref to force recompute of elapsed time (Date.now() is non-reactive)
-// rAF drives smooth 60fps slider movement; a 1s interval keeps text
-// labels up-to-date when the tab is backgrounded (rAF pauses).
 const nowTick = ref(0);
-let rafId: number | null = null;
-let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+let tickTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSeekTimer: ReturnType<typeof setTimeout> | null = null;
+const MIN_TICK_MS = 64;
 const SEEK_CONFIRM_TOLERANCE_SECONDS = 1;
 const SEEK_CONFIRM_TIMEOUT_MS = 5000;
 
@@ -294,44 +292,32 @@ const wrappedCurTimeValue = computed<number[]>({
   },
 });
 
-const startRaf = () => {
-  if (rafId !== null) return;
-  const tick = () => {
-    const now = Date.now();
-    if (now - nowTick.value >= 64) {
-      nowTick.value = now;
-    }
-    rafId = requestAnimationFrame(tick);
-  };
-  rafId = requestAnimationFrame(tick);
+// Every tick renders the timeline again, so wait until there is something new to
+// draw: the next second in the labels or, on a visible page, the bar's next pixel.
+const nextTickDelay = () => {
+  const untilNextSecond = 1 - (displayedTimelineTime.value % 1);
+  const untilNextPixel =
+    timelineDuration.value && trackWidth.value && !document.hidden
+      ? timelineDuration.value / trackWidth.value
+      : Infinity;
+  const playbackSpeed = serverTiming.value?.playbackSpeed ?? 1;
+  const delay = Math.min(untilNextSecond, untilNextPixel) / playbackSpeed;
+  return Math.max(MIN_TICK_MS, Math.ceil(delay * 1000));
 };
 
-const stopRaf = () => {
-  if (rafId === null) return;
-  cancelAnimationFrame(rafId);
-  rafId = null;
+const runTick = () => {
+  nowTick.value = Date.now();
+  tickTimer = setTimeout(runTick, nextTickDelay());
 };
 
 const startTick = () => {
-  // The slider is scaled by the media duration, so without one (radio, or a
-  // player that only reports a bare elapsed_time) it stays pinned and the time
-  // label is the only thing that moves; the 1s interval alone keeps that fresh.
-  // Reading the duration here also makes it a dependency of the computed that
-  // drives the tick, so the rAF loop follows a duration arriving or going away.
-  if (store.activePlayer?.current_media?.duration) startRaf();
-  else stopRaf();
-
-  if (fallbackTimer === null) {
-    fallbackTimer = setInterval(() => (nowTick.value = Date.now()), 1000);
-  }
+  if (tickTimer === null) tickTimer = setTimeout(runTick, MIN_TICK_MS);
 };
 
 const stopTick = () => {
-  stopRaf();
-  if (fallbackTimer !== null) {
-    clearInterval(fallbackTimer);
-    fallbackTimer = null;
-  }
+  if (tickTimer === null) return;
+  clearTimeout(tickTimer);
+  tickTimer = null;
 };
 
 onUnmounted(() => {

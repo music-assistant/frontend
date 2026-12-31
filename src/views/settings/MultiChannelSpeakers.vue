@@ -11,9 +11,9 @@
         <span class="flex min-w-0 flex-1 items-center gap-3">
           <span
             data-testid="multi-channel-speaker-channel"
-            class="w-28 shrink-0 truncate text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+            class="w-28 shrink-0 text-xs break-words font-semibold tracking-wider text-muted-foreground uppercase"
           >
-            {{ getChannelTitle(speaker) }}
+            {{ getSpeakerChannelsLabel(speaker) }}
           </span>
           <span data-testid="multi-channel-speaker-name" class="truncate">
             {{ speaker.name }}
@@ -26,13 +26,7 @@
               class="size-2 rounded-full"
               :class="speaker.online ? 'bg-emerald-500' : 'bg-warning'"
             ></span>
-            {{
-              $t(
-                speaker.online
-                  ? "settings.multi_channel.speaker_online"
-                  : "settings.multi_channel.speaker_offline",
-              )
-            }}
+            {{ $t(`settings.multi_channel.speaker_${getState(speaker)}`) }}
           </span>
         </span>
       </AccordionTrigger>
@@ -62,7 +56,10 @@ import {
 } from "@/components/ui/accordion";
 import type { ConfigEntryUI } from "@/helpers/config_entry_ui";
 import {
+  getChannelsLabel,
   getChannelSwap,
+  getChoiceChannels,
+  getSpeakerChannelsLabel,
   getSpeakerField,
   type MultiChannelSpeaker,
 } from "@/helpers/multi_channel";
@@ -106,20 +103,23 @@ const getShownEntry = function (
 ): ConfigEntryUI {
   const label = FIELD_LABELS[getSpeakerField(entry.key) ?? ""];
   if (!label) return entry;
+  if (entry !== speaker.channel) return { ...entry, label: $t(label) };
   return {
     ...entry,
     label: $t(label),
     // the default of a channel is the one stored, which tells the user nothing
-    ...(entry === speaker.channel ? { default_value: null } : {}),
+    default_value: null,
+    // the server titles one channel and the usual pairs, any other choice is named here
+    options: entry.options.map((option) => ({
+      ...option,
+      title: option.title ?? getChannelsLabel(getChoiceChannels(option.value)),
+    })),
   };
 };
 
-// the channel as the server names it, following the choice not saved yet
-const getChannelTitle = function (speaker: MultiChannelSpeaker): string {
-  const channel = speaker.channel;
-  if (!channel) return "";
-  const option = channel.options.find(({ value }) => value === channel.value);
-  return option?.title ?? String(channel.value ?? "");
+const getState = function (speaker: MultiChannelSpeaker): string {
+  if (speaker.online) return "online";
+  return speaker.unsupported ? "unsupported" : "offline";
 };
 
 // a speaker that moves to the channel of another one swaps with it, which is what

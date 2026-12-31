@@ -77,7 +77,11 @@ const LIBRARY_CHANGES = [
 const listedTrack = track({
   provider_mappings: [providerMapping({ in_library: true })],
 });
-const editablePlaylist = playlist({ item_id: "pl1", is_editable: true });
+const editablePlaylist = playlist({
+  item_id: "pl1",
+  is_editable: true,
+  provider_mappings: [providerMapping()],
+});
 
 async function offeredLabels(
   items: MediaItemTypeOrItemMapping[],

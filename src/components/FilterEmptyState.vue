@@ -1,5 +1,5 @@
 <template>
-  <Empty class="gap-4 border-0 py-16">
+  <Empty class="gap-4 border-0 py-16 md:py-16">
     <EmptyHeader class="max-w-md gap-3">
       <EmptyMedia class="mb-1">
         <component

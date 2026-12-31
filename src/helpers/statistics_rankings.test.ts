@@ -6,7 +6,6 @@ import {
 } from "@/plugins/api/interfaces";
 import {
   findListeningTime,
-  segmentKey,
   segmentName,
   shareList,
   sharePercent,
@@ -26,8 +25,8 @@ describe("shareList", () => {
   });
 });
 
-describe("segmentKey and segmentName", () => {
-  it("keep the other segment apart from a genre of the same name", () => {
+describe("segmentName", () => {
+  it("keeps the other segment apart from a genre of the same name", () => {
     const [named, other] = shareSegments(
       [
         { name: "Other", value: 2 },
@@ -36,7 +35,6 @@ describe("segmentKey and segmentName", () => {
       1,
     );
 
-    expect(segmentKey(named)).not.toBe(segmentKey(other));
     expect(segmentName(named, "Rest")).toBe("Other");
     expect(segmentName(other, "Rest")).toBe("Rest");
   });

@@ -1004,12 +1004,36 @@ describe("MusicAssistantApi error handling", () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
+  it("changes the own password with the current one, and leaves the error to the caller", async () => {
+    const result = api.changePassword("new-secret", "old-secret");
+
+    expect(transport.lastCommand.command).toBe("auth/user/update");
+    expect(transport.lastCommand.args).toEqual({
+      password: "new-secret",
+      current_password: "old-secret",
+    });
+    const rejection = expect(result).rejects.toMatchObject({
+      details: "Your current password is not correct.",
+    });
+
+    transport.receive(
+      createErrorResult(
+        transport.lastCommand,
+        "Your current password is not correct.",
+      ),
+    );
+
+    await rejection;
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
   it("lets createUser suppress the global error toast for the caller", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const result = api.createUser(
       "bob",
       "hunter2",
       UserRole.USER,
+      undefined,
       undefined,
       undefined,
       { suppressGlobalError: true },
@@ -1224,6 +1248,15 @@ describe("MusicAssistantApi error handling", () => {
     });
   });
 
+  it("switches the pre-releases of a community provider by its domain", () => {
+    void api.setCommunityPrereleases("radio", true);
+
+    expect(transport.lastCommand).toMatchObject({
+      command: "community_catalog/set_prereleases",
+      args: { domain: "radio", enabled: true },
+    });
+  });
+
   it.each<[string, (api: MusicAssistantApi) => Promise<unknown>]>([
     ["catalog/recommendations", (api) => api.getCatalogRecommendations()],
     ["community_catalog/providers", (api) => api.getCommunityProviders()],
@@ -1234,6 +1267,10 @@ describe("MusicAssistantApi error handling", () => {
     ],
     ["community_catalog/remove", (api) => api.removeCommunityProvider("radio")],
     ["community_catalog/update", (api) => api.updateCommunityProviders()],
+    [
+      "community_catalog/set_prereleases",
+      (api) => api.setCommunityPrereleases("radio", true),
+    ],
     [
       "community_catalog/dismiss_notice",
       (api) => api.dismissCommunityNotice("radio"),

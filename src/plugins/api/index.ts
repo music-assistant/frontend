@@ -45,6 +45,12 @@ import {
   type Genre,
   type MassEvent,
   type MediaItemType,
+  type PasskeyInfo,
+  type PasskeyRegistration,
+  type PasskeyRegistrationResponse,
+  type PasskeySignIn,
+  type PasskeySignInResponse,
+  type PasskeySignInResult,
   type Player,
   type PlayerOptionValueType,
   type PlayerQueue,
@@ -56,6 +62,7 @@ import {
   type Radio,
   type ServerInfoMessage,
   type SetupFlowStep,
+  type SignInOptions,
   type SuccessResultMessage,
   type TaskSchedule,
   type TroubleshootArea,
@@ -63,13 +70,19 @@ import {
   type Track,
   type SortOptionInfo,
   type User,
+  type UserIdentity,
   type UserSummary,
   type AIEngine,
   type AIEngineUsage,
+  type AISearchInfo,
+  type AISearchSuggestion,
   AlbumType,
   Audiobook,
   AuthExchangeResult,
+  AuthorizationChallenge,
   AuthorizationStart,
+  DeviceSignInRequest,
+  type AuthPolicy,
   AuthProvider,
   CatalogRecommendation,
   ConfigActionResult,
@@ -127,7 +140,7 @@ const DEBUG = process.env.NODE_ENV === "development";
 // The oldest server API schema this frontend works with. Only the public web app
 // (app.music-assistant.io) can meet an older server, the bundled frontend always
 // matches its own. Raise it when a change would break the previous stable server.
-export const MIN_SERVER_SCHEMA_VERSION = 134;
+export const MIN_SERVER_SCHEMA_VERSION = 145;
 
 // Server error codes of a missing or rejected sign-in; the login UI reports these itself
 const AUTHENTICATION_REQUIRED_ERROR_CODE = 20;
@@ -1969,11 +1982,18 @@ export class MusicAssistantApi {
     });
   }
 
-  public getItemByUri(uri: string): Promise<MediaItemType> {
+  public getItemByUri(
+    uri: string,
+    options?: CommandOptions,
+  ): Promise<MediaItemType> {
     // Get single music item providing a mediaitem uri.
-    return this.sendCommand("music/item_by_uri", {
-      uri,
-    });
+    return this.sendCommand(
+      "music/item_by_uri",
+      {
+        uri,
+      },
+      options,
+    );
   }
 
   public refreshItem(
@@ -2950,8 +2970,7 @@ export class MusicAssistantApi {
    * @param provider The instance id of the provider whose speakers to combine.
    * @param name The name of the new player.
    * @param members The channel each speaker plays, by the player id of the speaker: one
-   *   channel, or front left and front right as a list for a speaker that takes two-channel
-   *   audio.
+   *   channel, or a list of them for a speaker that can play that many together.
    */
   public createMultiChannelPlayer(
     provider: string,
@@ -2967,38 +2986,49 @@ export class MusicAssistantApi {
 
   /**
    * Add a speaker to a multi-channel player, on channels of its own. The output of the
-   * speaker on the provider of that player moves into it.
+   * speaker on the provider of that player moves into it. Two speakers that only together
+   * make up a layout with the player are added in one call, both or none of them.
    *
    * @param playerId The player id of the multi-channel player.
    * @param speaker The player id of the speaker.
-   * @param channel The channel the speaker plays, or front left and front right as a list for
-   *   a speaker that takes two-channel audio.
+   * @param channel The channel the speaker plays, or a list of them for a speaker that can
+   *   play that many together.
+   * @param secondSpeaker The player id of a second speaker, another one than the first.
+   * @param secondChannel The channel or channels the second speaker plays.
    */
   public addMultiChannelSpeaker(
     playerId: string,
     speaker: string,
     channel: SpeakerChannel | SpeakerChannel[],
+    secondSpeaker?: string,
+    secondChannel?: SpeakerChannel | SpeakerChannel[],
   ): Promise<void> {
     return this.sendCommand("players/add_multi_channel_speaker", {
       player_id: playerId,
       speaker,
       channel,
+      second_speaker: secondSpeaker,
+      second_channel: secondChannel,
     });
   }
 
   /**
    * Remove a speaker from a multi-channel player, which comes back as a player of its own.
+   * Two speakers that can only go together are removed in one call, both or none of them.
    *
    * @param playerId The player id of the multi-channel player.
    * @param number The number of the speaker, as its config entries name it (speaker_<number>_*).
+   * @param secondNumber The number of a second speaker, another one than the first.
    */
   public removeMultiChannelSpeaker(
     playerId: string,
     number: number,
+    secondNumber?: number,
   ): Promise<void> {
     return this.sendCommand("players/remove_multi_channel_speaker", {
       player_id: playerId,
       number,
+      second_number: secondNumber,
     });
   }
 
@@ -3018,6 +3048,20 @@ export class MusicAssistantApi {
       { provider },
       options,
     );
+  }
+
+  /**
+   * Return how many channels the speaker of each candidate can play together, by the ids
+   * getMultiChannelCandidates returns: a speaker with 1, 2 and 6 can not play 3, 4 or 5.
+   *
+   * @param provider The instance id of the provider that combines the speakers.
+   */
+  public getMultiChannelCandidateChannelCounts(
+    provider: string,
+  ): Promise<Record<string, number[]>> {
+    return this.sendCommand("players/multi_channel_candidate_channel_counts", {
+      provider,
+    });
   }
 
   /**
@@ -3272,6 +3316,19 @@ export class MusicAssistantApi {
     return this.sendCommand(
       "community_catalog/update",
       { domain },
+      { suppressGlobalError: true },
+    );
+  }
+
+  public setCommunityPrereleases(
+    domain: string,
+    enabled: boolean,
+  ): Promise<CommunityProvider> {
+    // Set whether an installed community provider is offered its pre-releases, and
+    // return it. With automatic updates on this also installs what is then on offer.
+    return this.sendCommand(
+      "community_catalog/set_prereleases",
+      { domain, enabled },
       { suppressGlobalError: true },
     );
   }
@@ -4090,46 +4147,22 @@ export class MusicAssistantApi {
 
   // Auth related functions/commands
 
-  public async changePassword(newPassword: string): Promise<boolean> {
-    // Change password for current user using unified update command
-    try {
-      const result = await this.sendCommand<
-        { success?: boolean; user?: User } | boolean | null | undefined
-      >("auth/user/update", {
-        password: newPassword,
-      });
-
-      if (typeof result === "boolean") {
-        return result;
-      }
-
-      if (
-        result == null ||
-        (typeof result === "object" && Object.keys(result).length === 0)
-      ) {
-        return true;
-      }
-
-      if (
-        typeof result === "object" &&
-        "success" in result &&
-        result.success === false
-      ) {
-        return false;
-      }
-
-      if (
-        typeof result === "object" &&
-        (("success" in result && result.success === true) || "user" in result)
-      ) {
-        return true;
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Error changing password:", error);
-      return false;
-    }
+  /**
+   * Change or set the password of the signed-in user.
+   * @param newPassword - The new password
+   * @param currentPassword - The current password, needed when the user has one
+   * @returns Promise resolving to the updated user
+   */
+  public changePassword(
+    newPassword: string,
+    currentPassword?: string,
+  ): Promise<User> {
+    return this.sendCommand<User>(
+      "auth/user/update",
+      { password: newPassword, current_password: currentPassword },
+      // callers show the reason the server gives; avoid a duplicate global toast
+      { suppressGlobalError: true },
+    );
   }
 
   public async getCurrentUserInfo(): Promise<User | null> {
@@ -4148,20 +4181,97 @@ export class MusicAssistantApi {
     return this.accountApi.revokeToken(tokenId);
   }
 
+  public getUserIdentities(userId?: string): Promise<UserIdentity[]> {
+    return this.accountApi.getUserIdentities(userId);
+  }
+
+  public unlinkIdentity(identityId: string, userId?: string): Promise<void> {
+    return this.accountApi.unlinkIdentity(identityId, userId);
+  }
+
+  public getPasskeys(userId?: string): Promise<PasskeyInfo[]> {
+    return this.accountApi.getPasskeys(userId);
+  }
+
+  public startPasskeyRegistration(): Promise<PasskeyRegistration> {
+    return this.accountApi.startPasskeyRegistration();
+  }
+
+  public finishPasskeyRegistration(
+    challengeId: string,
+    credential: PasskeyRegistrationResponse,
+    name: string,
+  ): Promise<PasskeyInfo> {
+    return this.accountApi.finishPasskeyRegistration(
+      challengeId,
+      credential,
+      name,
+    );
+  }
+
+  public getPasskeyAddresses(): Promise<string[]> {
+    return this.accountApi.getPasskeyAddresses();
+  }
+
+  public startPasskeySignIn(): Promise<PasskeySignIn> {
+    return this.accountApi.startPasskeySignIn();
+  }
+
+  public finishPasskeySignIn(
+    challengeId: string,
+    credential: PasskeySignInResponse,
+  ): Promise<PasskeySignInResult> {
+    return this.accountApi.finishPasskeySignIn(challengeId, credential);
+  }
+
+  public renamePasskey(credentialId: string, name: string): Promise<void> {
+    return this.accountApi.renamePasskey(credentialId, name);
+  }
+
+  public deletePasskey(credentialId: string, userId?: string): Promise<void> {
+    return this.accountApi.deletePasskey(credentialId, userId);
+  }
+
+  public getDeviceSignIn(userCode: string): Promise<DeviceSignInRequest> {
+    return this.accountApi.getDeviceSignIn(userCode);
+  }
+
+  public approveDeviceSignIn(userCode: string): Promise<void> {
+    return this.accountApi.approveDeviceSignIn(userCode);
+  }
+
+  public denyDeviceSignIn(userCode: string): Promise<void> {
+    return this.accountApi.denyDeviceSignIn(userCode);
+  }
+
   public async getAuthProviders(): Promise<AuthProvider[]> {
     return this.accountApi.getAuthProviders();
+  }
+
+  public getSignInOptions(options?: CommandOptions): Promise<SignInOptions> {
+    return this.accountApi.getSignInOptions(options);
+  }
+
+  public getAuthPolicy(options?: CommandOptions): Promise<AuthPolicy> {
+    return this.accountApi.getAuthPolicy(options);
+  }
+
+  public updateAuthPolicy(
+    passwordLoginEnabled: boolean,
+    autoLaunchProviderId: string | null,
+  ): Promise<AuthPolicy> {
+    return this.accountApi.updateAuthPolicy(
+      passwordLoginEnabled,
+      autoLaunchProviderId,
+    );
   }
 
   public async startAuthorization(
     providerId: string,
     returnUrl: string,
-    codeChallenge?: string,
+    challenge?: AuthorizationChallenge,
   ): Promise<AuthorizationStart> {
-    return this.accountApi.startAuthorization(
-      providerId,
-      returnUrl,
-      codeChallenge,
-    );
+    return this.accountApi.startAuthorization(providerId, returnUrl, challenge);
   }
 
   public async exchangeAuthCode(
@@ -4201,9 +4311,10 @@ export class MusicAssistantApi {
 
   public async createUser(
     username: string,
-    password: string,
+    password: string | undefined,
     role: string,
     displayName?: string,
+    email?: string,
     playerFilter?: string[],
     options?: CommandOptions,
   ): Promise<User> {
@@ -4212,6 +4323,7 @@ export class MusicAssistantApi {
       password,
       role,
       displayName,
+      email,
       playerFilter,
       options,
     );
@@ -4222,6 +4334,7 @@ export class MusicAssistantApi {
     updates: {
       username?: string;
       displayName?: string;
+      email?: string;
       avatarUrl?: string;
       role?: string;
       password?: string;
@@ -4255,6 +4368,27 @@ export class MusicAssistantApi {
   public async getAIUsage(): Promise<AIEngineUsage[]> {
     // Return each engine setting of the core modules and providers, with its engine.
     return this.sendCommand<AIEngineUsage[]>("ai/usage");
+  }
+
+  public async getAISearchInfo(): Promise<AISearchInfo | null> {
+    // Return the AI search of the current user, null when there is none.
+    return this.sendCommand<AISearchInfo | null>("ai/search/info", undefined, {
+      suppressGlobalError: true,
+    });
+  }
+
+  public async getAISearchSuggestions(
+    search_query: string,
+    media_types?: MediaType[],
+  ): Promise<AISearchSuggestion[]> {
+    // Ask the AI service which searches (at most three) fit the given text.
+    // Empty when it found no better search; rejects when it did not answer.
+    // media_types: the media types to suggest; omit for all.
+    return this.sendCommand<AISearchSuggestion[]>(
+      "ai/search/suggestions",
+      { search_query, media_types },
+      { suppressGlobalError: true },
+    );
   }
 
   // Remote Access methods
@@ -4567,6 +4701,31 @@ export class MusicAssistantApi {
         (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (num / 4)))
       ).toString(16);
     });
+  }
+
+  /**
+   * Send an HTTP request to the server over the Remote Access connection. It
+   * fails on any other connection.
+   *
+   * @param method - The request method.
+   * @param path - The path on the server, query included.
+   * @param headers - The request headers.
+   * @param body - The request body, if any.
+   */
+  public async sendHttpProxyRequest(
+    method: string,
+    path: string,
+    headers: Record<string, string>,
+    body?: Uint8Array,
+  ): Promise<{
+    status: number;
+    headers: Record<string, string>;
+    body: Uint8Array;
+  }> {
+    if (!this.transport?.sendHttpProxyRequest) {
+      throw new Error("Not connected over Remote Access");
+    }
+    return this.transport.sendHttpProxyRequest(method, path, headers, body);
   }
 
   /**

@@ -217,7 +217,7 @@ import type { AcceptableValue } from "reka-ui";
 import { computed } from "vue";
 
 const RADIO_CLASS =
-  "grid size-5 place-items-center border-2 shadow-none data-[state=checked]:border-primary dark:data-[state=checked]:bg-transparent";
+  "grid size-5 place-items-center border-2 border-input shadow-none data-[state=checked]:border-primary dark:data-[state=checked]:bg-transparent";
 const RADIO_DOT_CLASS =
   "bg-primary animate-in zoom-in-50 size-2.5 rounded-full duration-150";
 

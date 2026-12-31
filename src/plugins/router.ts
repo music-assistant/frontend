@@ -804,6 +804,15 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
           },
           {
+            path: "system/sign-in-methods",
+            name: "authproviders",
+            component: () =>
+              import(
+                /* webpackChunkName: "signinmethodssettings" */ "@/views/settings/SignInMethodsSettings.vue"
+              ),
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
+          },
+          {
             path: "system/tasks",
             name: "backgroundtasks",
             component: () =>
@@ -967,6 +976,16 @@ export const routes: RouteRecordRaw[] = [
             redirect: { name },
           })),
         ],
+      },
+      {
+        // a page a provider instance serves, shown in the app's frame; its
+        // path and query are the page's own
+        path: "/provider-page/:instanceId/:path(.*)*",
+        name: "provider-page",
+        component: () =>
+          import(
+            /* webpackChunkName: "provider-page" */ "@/views/ProviderPageView.vue"
+          ),
       },
       {
         path: ":pathMatch(.*)*",

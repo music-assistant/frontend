@@ -3,9 +3,10 @@ import { type ProviderConfig, ProviderStatus } from "@/plugins/api/interfaces";
 
 export const HASS_DOMAIN = "hass";
 export const HASS_PLAYERS_DOMAIN = "hass_players";
-// the webserver setting that gives a Home Assistant user without an account
-// one when they first sign in with Home Assistant
-export const SELF_REGISTRATION_KEY = "auth_allow_self_registration";
+// the sign-in method of Home Assistant, and its option that gives a Home
+// Assistant user without an account one when they first sign in with it
+export const HASS_AUTH_DOMAIN = "hass_auth";
+export const CREATE_USERS_KEY = "create_users";
 
 export type HassConnectionState =
   "not_set_up" | "connecting" | "connected" | "disabled" | "needs_attention";

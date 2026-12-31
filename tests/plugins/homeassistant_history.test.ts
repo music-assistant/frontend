@@ -1,10 +1,19 @@
+import PlayerFullscreenPanel from "@/layouts/default/PlayerOSD/PlayerFullscreenPanel.vue";
 import {
   createHAHistory,
   isInHAAppPanel,
 } from "@/plugins/homeassistant_history";
+import { mount } from "@vue/test-utils";
 import { defineComponent } from "vue";
 import { createRouter, type Router, type RouterHistory } from "vue-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const app = vi.hoisted(() => ({ router: undefined as Router | undefined }));
+vi.mock("@/plugins/router", () => ({
+  get default() {
+    return app.router;
+  },
+}));
 
 const PANEL = "/d5369777_music_assistant";
 
@@ -146,7 +155,7 @@ describe("Home Assistant router history", () => {
 
   async function openApp() {
     history = createHAHistory();
-    router = createRouter({ history, routes });
+    router = app.router = createRouter({ history, routes });
     await push(history.location);
   }
 
@@ -234,6 +243,20 @@ describe("Home Assistant router history", () => {
 
     expect(router.currentRoute.value.fullPath).toBe("/artists");
     expect(ha.path).toBe(`${PANEL}/artists`);
+  });
+
+  it("stays on the page while the fullscreen player is open", async () => {
+    await start(`${PANEL}/home`);
+    await push("/artists");
+    const player = mount(PlayerFullscreenPanel, { props: { open: true } });
+
+    ha.back();
+    await settle();
+    await settle();
+
+    expect(router.currentRoute.value.fullPath).toBe("/artists");
+    expect(ha.path).toBe(`${PANEL}/artists`);
+    player.unmount();
   });
 
   it("opens the page Home Assistant is on", async () => {

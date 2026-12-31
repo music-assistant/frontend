@@ -30,7 +30,7 @@ describe("desktop app shell", () => {
     appStyles.textContent = extractStyle(viewSource);
     document.head.appendChild(appStyles);
     document.documentElement.style.setProperty(
-      "--v-layout-bottom",
+      "--player-bar-measured-height",
       FOOTER_HEIGHT,
     );
     document.documentElement.style.setProperty(

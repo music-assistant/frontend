@@ -5,6 +5,7 @@
     :aria-label="$t('tooltip.toggle_queue')"
     v-bind="$attrs"
     :title="$t('tooltip.toggle_queue')"
+    :data-active="active"
     :aria-expanded="active ? 'true' : 'false'"
     :disabled="disabled"
     :class="{ 'text-primary': active }"

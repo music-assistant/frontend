@@ -36,7 +36,11 @@ export function useRoomCorrectionProfiles(playerId: () => string | null) {
   );
   const status = computed(() => {
     if (!loaded.value) return "";
-    if (activeProfile.value) return activeProfile.value.name;
+    if (activeProfile.value) {
+      return setting.value?.unavailable_reason
+        ? $t("room_correction.profiles.not_active")
+        : activeProfile.value.name;
+    }
     return profiles.value.length
       ? $t("off")
       : $t("room_correction.profiles.not_measured");

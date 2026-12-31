@@ -133,13 +133,6 @@ vi.mock("vue-i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("vue-i18n")>()),
   useI18n: () => ({ t: (key: string) => key }),
 }));
-vi.mock("vuetify", async (importOriginal) => {
-  const { ref } = await vi.importActual<typeof import("vue")>("vue");
-  return {
-    ...(await importOriginal<typeof import("vuetify")>()),
-    useDisplay: () => ({ mobile: ref(false) }),
-  };
-});
 
 const ToolbarHeadingStub = {
   props: ["title", "to", "items"],
@@ -158,8 +151,6 @@ function playerOptionsTrail(): ToolbarHeadingItem[] {
         },
         ToolbarHeading: ToolbarHeadingStub,
         RouterView: true,
-        VBtn: true,
-        VDivider: true,
       },
     },
   });
@@ -255,8 +246,6 @@ async function providerTrail(
         },
         ToolbarHeading: ToolbarHeadingStub,
         RouterView: providerPage,
-        VBtn: true,
-        VDivider: true,
       },
     },
   });
@@ -316,8 +305,6 @@ describe("Settings breadcrumbs while adjusting the sound of a player", () => {
           Toolbar: { template: '<div><slot name="title" /></div>' },
           ToolbarHeading: ToolbarHeadingStub,
           RouterView: page,
-          VBtn: true,
-          VDivider: true,
         },
       },
     });
@@ -412,8 +399,6 @@ function pageTrail(
         },
         ToolbarHeading: ToolbarHeadingStub,
         RouterView: true,
-        VBtn: true,
-        VDivider: true,
       },
     },
   });
@@ -450,6 +435,13 @@ describe("Settings breadcrumbs on the System pages", () => {
     expect(pageTrail("storagesettings")).toEqual([
       SYSTEM,
       { title: "settings.storage.title", disabled: true },
+    ]);
+  });
+
+  it("hang the sign-in methods under the System settings", () => {
+    expect(pageTrail("authproviders")).toEqual([
+      SYSTEM,
+      { title: "settings.sign_in_methods.title", disabled: true },
     ]);
   });
 
@@ -813,14 +805,10 @@ function mountOverview() {
   return mount(Settings, {
     global: {
       stubs: {
-        // the container reaches for a Vuetify theme this bare mount does not
-        // set up; what it wraps is what this is about
         Container: { template: "<div><slot /></div>" },
         Toolbar: { template: "<div />" },
         ToolbarHeading: ToolbarHeadingStub,
         RouterView: true,
-        VBtn: true,
-        VDivider: true,
       },
     },
   });
@@ -898,8 +886,6 @@ describe("the toolbar's view mode toggle", () => {
           Toolbar: { template: '<div><slot name="append" /></div>' },
           ToolbarHeading: ToolbarHeadingStub,
           RouterView: true,
-          VBtn: true,
-          VDivider: true,
         },
       },
     });
@@ -952,8 +938,6 @@ describe("Settings page menu", () => {
           Toolbar: ToolbarStub,
           ToolbarHeading: ToolbarHeadingStub,
           RouterView: page,
-          VBtn: true,
-          VDivider: true,
         },
       },
     });
@@ -1004,8 +988,6 @@ describe("the settings column", () => {
           Toolbar: { template: '<header data-testid="toolbar" />' },
           ToolbarHeading: ToolbarHeadingStub,
           RouterView: { template: '<main data-testid="page" />' },
-          VBtn: true,
-          VDivider: true,
         },
       },
     });
@@ -1047,8 +1029,6 @@ describe("the way back from a settings page", () => {
           Toolbar: ToolbarStub,
           ToolbarHeading: ToolbarHeadingStub,
           RouterView: page,
-          VBtn: true,
-          VDivider: true,
         },
       },
     });

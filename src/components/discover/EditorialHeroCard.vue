@@ -107,7 +107,7 @@ const onHold = (e: TouchEvent) => {
   position: relative;
   overflow: hidden;
   border-radius: 8px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
   cursor: pointer;
   text-align: left;
   padding: 0;
@@ -202,7 +202,7 @@ const onHold = (e: TouchEvent) => {
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
   display: inline-flex;
   align-items: center;

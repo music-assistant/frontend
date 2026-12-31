@@ -3,7 +3,9 @@ import {
   type AccessRecord,
   type ProviderAccess,
   type ProviderConfig,
+  type ProviderInstance,
   type ProviderManifest,
+  type ProviderMapping,
   ProviderSharing,
   ProviderType,
   SharedPlayback,
@@ -96,6 +98,41 @@ export const isOwnMusicSource = (
   config: ProviderConfig,
   userId: string | undefined,
 ) => userId !== undefined && config.access?.owner === userId;
+
+/**
+ * Whether the user may change what a music source holds: one of their own, or
+ * one without an owner. Neither sharing nor a role gives that right.
+ *
+ * @param source - The source, undefined when the user may not see it.
+ */
+export const mayWriteToSource = (
+  source: ProviderInstance | undefined,
+  user: User | undefined,
+) =>
+  source !== undefined &&
+  (source.owner == null || source.owner === user?.user_id);
+
+/**
+ * Whether the music sources that hold an item in their library let the user
+ * remove it: one of them has to be a source the user may write to. An item no
+ * visible source holds is left for the server to decide.
+ *
+ * @param mappings - The provider mappings of the item.
+ * @param sources - The sources the user may see, by instance id.
+ */
+export const sourcesAllowLibraryRemoval = (
+  mappings: ProviderMapping[],
+  user: User | undefined,
+  sources: Record<string, ProviderInstance>,
+) => {
+  const holders = mappings
+    .filter((m) => m.in_library && m.provider_instance in sources)
+    .map((m) => sources[m.provider_instance]);
+  return (
+    holders.length === 0 ||
+    holders.some((source) => mayWriteToSource(source, user))
+  );
+};
 
 /** How many music sources the given user owns. */
 export const ownedMusicSourceCount = (

@@ -1,10 +1,9 @@
 <!--
   A single row in the fullscreen player's unified queue list.
 
-  Dedicated, shadcn/Tailwind-based replacement for the generic (Vuetify)
-  ListItem when rendering PlayerQueue items. It is state-aware so the list can
-  visually distinguish already played tracks, the currently playing track, the
-  items locked in the stream buffer and the freely reorderable up-next items.
+  Only for PlayerQueue items. It is state-aware so the list can visually
+  distinguish already played tracks, the currently playing track, the items
+  locked in the stream buffer and the freely reorderable up-next items.
 -->
 <template>
   <div
@@ -36,7 +35,7 @@
       <div v-if="showEqualizer" class="qitem__eq" aria-hidden="true">
         <MiniEqualizer
           v-if="waveformBins"
-          color="rgb(var(--v-theme-primary))"
+          color="var(--primary)"
           :bars="4"
           :height="16"
         />

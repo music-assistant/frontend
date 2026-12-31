@@ -54,7 +54,6 @@ vi.mock("@/composables/useDetailItemUpdates", () => ({
 }));
 vi.mock("@/helpers/genre", () => ({
   folderIdToRoute: {},
-  genreMediaTypeIconMap: {},
 }));
 vi.mock("@/helpers/genre_view", () => ({
   applyGenreView: (preferences: Record<string, unknown>, view: string) => ({
