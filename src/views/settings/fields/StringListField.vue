@@ -27,7 +27,7 @@
       <TagsInputInput
         :id="inputId"
         class="min-w-24"
-        :aria-describedby="error ? errorId : undefined"
+        :aria-describedby="describedBy"
         @blur="emit('blur')"
       />
       <Button
@@ -55,6 +55,7 @@ import {
   TagsInputItemDelete,
   TagsInputItemText,
 } from "@/components/ui/tags-input";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import type { ConfigValueType } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { X } from "@lucide/vue";
@@ -81,6 +82,7 @@ const emit = defineEmits<{
 
 const inputId = useId();
 const errorId = useId();
+const describedBy = useDescribedBy(() => [props.error && errorId]);
 
 const items = computed(() =>
   Array.isArray(props.value) ? props.value.map(String) : [],

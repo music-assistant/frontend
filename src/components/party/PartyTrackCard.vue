@@ -37,6 +37,7 @@
         progressPercentage > 0 &&
         showProgressBar
       "
+      ref="progressBar"
       class="progress-bar"
     >
       <div
@@ -76,13 +77,16 @@ import MarqueeText from "@/components/MarqueeText.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import { usePartyConfig } from "@/composables/usePartyConfig";
-import { resolveActiveElapsedTime } from "@/helpers/activeElapsedTime";
+import {
+  resolveActiveElapsedTime,
+  resolveActiveTiming,
+} from "@/helpers/activeElapsedTime";
 import { cn } from "@/lib/utils";
 import type { QueueItem } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { Rocket, SkipForward, UserRound } from "@lucide/vue";
 import Color from "color";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onUnmounted, ref, useTemplateRef, watch } from "vue";
 
 const { config: partyConfig } = usePartyConfig();
 
@@ -105,44 +109,35 @@ const props = withDefaults(defineProps<Props>(), {
 
 // Ticking ref to force recompute of progress (Date.now() is non-reactive)
 const nowTick = ref(0);
-let rafId: number | null = null;
-let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+const progressBar = useTemplateRef<HTMLElement>("progressBar");
+let tickTimer: ReturnType<typeof setTimeout> | null = null;
+const MIN_TICK_MS = 64;
+const NO_BAR_TICK_MS = 1000;
+
+// Every tick renders the card again, so wait until there is a next pixel to draw.
+const nextTickDelay = () => {
+  const duration = props.queueItem?.duration;
+  const barWidth = progressBar.value?.clientWidth;
+  if (!duration || !barWidth) return NO_BAR_TICK_MS;
+  const playbackSpeed = resolveActiveTiming()?.playbackSpeed ?? 1;
+  const untilNextPixel = duration / barWidth / playbackSpeed;
+  return Math.max(MIN_TICK_MS, Math.ceil(untilNextPixel * 1000));
+};
+
+const runTick = () => {
+  nowTick.value = Date.now();
+  tickTimer = setTimeout(runTick, nextTickDelay());
+};
 
 const startTick = () => {
-  if (!showProgressBar.value) return;
-
-  if (rafId === null) {
-    const tick = () => {
-      const now = Date.now();
-      if (now - nowTick.value >= 64) {
-        nowTick.value = now;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-  }
-  if (fallbackTimer === null) {
-    fallbackTimer = setInterval(() => (nowTick.value = Date.now()), 1000);
-  }
+  if (tickTimer === null) runTick();
 };
 
 const stopTick = () => {
-  if (rafId !== null) {
-    cancelAnimationFrame(rafId);
-    rafId = null;
-  }
-  if (fallbackTimer !== null) {
-    clearInterval(fallbackTimer);
-    fallbackTimer = null;
-  }
+  if (tickTimer === null) return;
+  clearTimeout(tickTimer);
+  tickTimer = null;
 };
-
-onMounted(() => {
-  // Start ticking if this is the current track and playing
-  if (props.position === "current" && props.isPlaying) {
-    startTick();
-  }
-});
 
 onUnmounted(() => {
   stopTick();
@@ -289,9 +284,10 @@ const progressPercentage = computed(() => {
   return Math.min((elapsed / duration) * 100, 100);
 });
 
-// Watch for changes in position and isPlaying to start/stop ticking
+// Watch for changes in position, isPlaying and the party config to start/stop ticking
 watch(
-  () => props.position === "current" && props.isPlaying,
+  () =>
+    showProgressBar.value && props.position === "current" && props.isPlaying,
   (shouldTick: boolean) => {
     if (shouldTick) {
       startTick();
@@ -311,7 +307,7 @@ watch(
   gap: 1.5vh;
   padding: 1vh;
   border-radius: 1.2vh;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--foreground-rgb), 0.08);
   backdrop-filter: blur(1vh);
   width: 95%;
   box-sizing: border-box;
@@ -345,7 +341,7 @@ watch(
   --scale: 1;
   --opacity: 1;
   --z-index: 3;
-  background: rgba(var(--v-theme-on-surface), 0.1);
+  background: rgba(var(--foreground-rgb), 0.1);
   box-shadow: 0 0.8vh 3.2vh rgba(0, 0, 0, 0.2);
 }
 
@@ -386,7 +382,7 @@ watch(
   background: var(--badge-background);
   border: 1px solid var(--badge-border);
   border-radius: 999px;
-  color: rgba(var(--v-theme-on-surface), 0.9);
+  color: rgba(var(--foreground-rgb), 0.9);
   font-size: clamp(0.65rem, 1.2vh, 1.1rem);
   font-weight: 600;
   text-transform: uppercase;
@@ -415,13 +411,13 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--v-theme-surface), 0.4);
+  background: rgba(var(--card-rgb), 0.4);
   border-radius: 6px;
   padding: 0.3vh;
 }
 
 .now-playing-overlay :deep(.now-playing-icon .bar) {
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
 }
 
 .track-artwork.size-medium {
@@ -449,12 +445,12 @@ watch(
   font-weight: 600;
   margin-bottom: 0.3em;
   font-size: clamp(1.4rem, 3vh, 3.5rem);
-  color: rgba(var(--v-theme-on-surface), 0.95);
+  color: rgba(var(--foreground-rgb), 0.95);
 }
 
 .track-artist {
   font-size: clamp(1.1rem, 2.2vh, 2.5rem);
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--foreground-rgb), 0.7);
 }
 
 .white-text .track-name {
@@ -478,12 +474,10 @@ watch(
 
 .progress-fill {
   height: 100%;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   border-bottom-left-radius: 1.2vh;
   transform-origin: left center;
   transform: scaleX(var(--progress-scale, 0));
-  transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: transform;
 }
 
 @media (max-width: 768px) {

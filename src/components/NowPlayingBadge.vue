@@ -9,12 +9,12 @@
     {{ $t("now_playing") }}
   </span>
   <!-- Now playing icon -->
-  <div v-if="showIcon" :style="iconStyle" class="now-playing-icon">
-    <div
-      v-for="stillHeight in STILL_BAR_HEIGHTS"
-      :key="stillHeight"
-      :class="['bar', REDUCED_MOTION_CLASSES, stillHeight]"
-    ></div>
+  <div
+    v-if="showIcon"
+    :style="iconStyle"
+    :class="['now-playing-icon', { animated }]"
+  >
+    <div v-for="bar in 4" :key="bar" class="bar"></div>
   </div>
 </template>
 
@@ -24,6 +24,8 @@ import { CSSProperties } from "vue";
 export interface Props {
   showBadge?: boolean;
   showIcon?: boolean;
+  // Let the bars of the icon move, unless the user asked for reduced motion.
+  animated?: boolean;
   badgeStyle?: string | CSSProperties | Array<string | CSSProperties>;
   iconStyle?: string | CSSProperties | Array<string | CSSProperties>;
 }
@@ -31,25 +33,15 @@ export interface Props {
 const props = withDefaults(defineProps<Props>(), {
   showBadge: true,
   showIcon: true,
+  animated: false,
   badgeStyle: "",
   iconStyle: "",
 });
-
-const REDUCED_MOTION_CLASSES =
-  "motion-reduce:animate-none motion-reduce:will-change-auto";
-// uneven, so the still icon still reads as playing; transform, as `scale-y-*`
-// would multiply with the base scaleY
-const STILL_BAR_HEIGHTS = [
-  "motion-reduce:[transform:scaleY(0.5)]",
-  "motion-reduce:[transform:scaleY(1)]",
-  "motion-reduce:[transform:scaleY(0.75)]",
-  "motion-reduce:[transform:scaleY(0.35)]",
-];
 </script>
 
 <style>
 .now-playing-badge {
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   color: #fff;
   padding: 2px 8px;
   border-radius: 999px;
@@ -74,24 +66,36 @@ const STILL_BAR_HEIGHTS = [
 .now-playing-icon .bar {
   width: 3px;
   height: 16px;
-  background: rgb(var(--v-theme-primary));
+  background: var(--primary);
   transform-origin: bottom;
-  transform: scaleY(0.25);
-  animation: eq 1s infinite ease-in-out;
-  will-change: transform;
 }
 
+/* uneven heights, so the still icon reads as playing too */
 .now-playing-icon .bar:nth-child(1) {
+  transform: scaleY(0.5);
   animation-delay: 0s;
 }
 .now-playing-icon .bar:nth-child(2) {
+  transform: scaleY(1);
   animation-delay: 0.2s;
 }
 .now-playing-icon .bar:nth-child(3) {
+  transform: scaleY(0.75);
   animation-delay: 0.4s;
 }
 .now-playing-icon .bar:nth-child(4) {
+  transform: scaleY(0.35);
   animation-delay: 0.6s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .now-playing-icon.animated .bar {
+    animation-name: eq;
+    animation-duration: 1s;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+    will-change: transform;
+  }
 }
 
 @keyframes eq {

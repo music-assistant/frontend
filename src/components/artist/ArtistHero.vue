@@ -15,7 +15,7 @@
         :icon="Shuffle"
         :label="$t('shuffle')"
         :disabled="!store.activePlayer"
-        @click="api.playMedia(item, undefined, { shuffle: true })"
+        @click="playMedia(item, undefined, { shuffle: true })"
       />
       <DetailHeroButton
         v-if="radioRelevant(item)"
@@ -45,9 +45,9 @@ import DetailHeroProviders from "@/components/details/DetailHeroProviders.vue";
 import DetailHeroSourceBadge from "@/components/details/DetailHeroSourceBadge.vue";
 import DetailHeroTitle from "@/components/details/DetailHeroTitle.vue";
 import { heroBackdrop } from "@/helpers/hero_backdrop";
+import { playMedia } from "@/helpers/play_media";
 import { gotoRadio, radioRelevant, radioSupported } from "@/helpers/radio";
 import { getImageThumbForItem } from "@/helpers/utils";
-import { api } from "@/plugins/api";
 import { ImageType, type Artist } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";

@@ -23,10 +23,6 @@ vi.mock("@/plugins/api", () => {
   return { api, default: api };
 });
 
-vi.mock("@/plugins/vuetify", () => ({
-  default: { theme: { current: { value: { dark: false } } } },
-}));
-
 vi.mock("@/plugins/store", async () => {
   const { reactive } = await vi.importActual<typeof import("vue")>("vue");
   return {

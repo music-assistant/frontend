@@ -10,18 +10,22 @@ import {
 } from "@/plugins/api/interfaces";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiMock, toastMock } = vi.hoisted(() => ({
+const { apiMock, openProviderPageMock, toastMock } = vi.hoisted(() => ({
   apiMock: {
     baseUrl: "",
     serverInfo: { value: { internal_url: null as string | null } },
     getProviderManifest: vi.fn(),
   },
+  openProviderPageMock: vi.fn(),
   toastMock: { success: vi.fn(), warning: vi.fn() },
 }));
 
 vi.mock("vue-sonner", () => ({ toast: toastMock }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 vi.mock("@/plugins/api", () => ({ api: apiMock }));
+vi.mock("@/helpers/provider_pages", () => ({
+  openProviderPage: openProviderPageMock,
+}));
 
 const HOME_ADDRESS = "http://192.168.1.3:8095";
 
@@ -76,6 +80,68 @@ describe("showActionResult", () => {
       "settings.action_completed",
     );
     expect(opened()).toEqual([]);
+  });
+
+  describe("a path of the provider's own page", () => {
+    it("opens the page of the answering instance there, with its message", () => {
+      showActionResult(
+        result({ message: "Added", open_page: "add?uri=x" }),
+        "tonie--1",
+        "tonie--1",
+      );
+
+      expect(openProviderPageMock).toHaveBeenCalledExactlyOnceWith(
+        "tonie--1",
+        "add?uri=x",
+      );
+      expect(toastMock.success).toHaveBeenCalledExactlyOnceWith("Added");
+    });
+
+    it("opens the page at the fragment of the path", () => {
+      showActionResult(
+        result({ open_page: "edit#advanced" }),
+        "tonie--1",
+        "tonie--1",
+      );
+
+      expect(openProviderPageMock).toHaveBeenCalledExactlyOnceWith(
+        "tonie--1",
+        "edit#advanced",
+      );
+    });
+
+    it("opens the page without a toast when the result has no message", () => {
+      showActionResult(result({ open_page: "add" }), "tonie", "tonie--1");
+
+      expect(openProviderPageMock).toHaveBeenCalledOnce();
+      expect(toastMock.success).not.toHaveBeenCalled();
+    });
+
+    it("opens only the page when the result also has a url", () => {
+      showActionResult(
+        result({ open_page: "add", open_url: "https://example.org/a" }),
+        "tonie",
+        "tonie--1",
+      );
+
+      expect(openProviderPageMock).toHaveBeenCalledOnce();
+      expect(opened()).toEqual([]);
+    });
+
+    it("is ignored without a provider instance, as for a player's settings", () => {
+      showActionResult(
+        result({
+          message: "Paired",
+          open_page: "add",
+          open_url: "https://example.org/a",
+        }),
+        "sonos--1",
+      );
+
+      expect(openProviderPageMock).not.toHaveBeenCalled();
+      expect(opened()).toEqual(["https://example.org/a"]);
+      expect(toastMock.success).toHaveBeenCalledExactlyOnceWith("Paired");
+    });
   });
 
   describe("a url on the app's own origin", () => {

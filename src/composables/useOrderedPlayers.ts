@@ -11,6 +11,10 @@ import { computed, type MaybeRefOrGetter, toValue } from "vue";
 
 export const SHOW_GROUPED_PLAYERS_PREFERENCE =
   "playerSelect.showGroupedPlayers";
+export const SHOW_SELECTED_PLAYER_FIRST_PREFERENCE =
+  "playerSelect.showSelectedPlayerFirst";
+export const SHOW_ACTIVE_PLAYERS_FIRST_PREFERENCE =
+  "playerSelect.showActivePlayersFirst";
 
 interface OrderedPlayersOptions {
   allowNeedsSetup?: MaybeRefOrGetter<boolean>;
@@ -28,6 +32,26 @@ export function useShowGroupedPlayers() {
   return useUserPreferences().getPreference<boolean>(
     SHOW_GROUPED_PLAYERS_PREFERENCE,
     false,
+  );
+}
+
+/**
+ * Whether the user lists the selected player first.
+ */
+export function useShowSelectedPlayerFirst() {
+  return useUserPreferences().getPreference<boolean>(
+    SHOW_SELECTED_PLAYER_FIRST_PREFERENCE,
+    true,
+  );
+}
+
+/**
+ * Whether the user lists active players before idle ones.
+ */
+export function useShowActivePlayersFirst() {
+  return useUserPreferences().getPreference<boolean>(
+    SHOW_ACTIVE_PLAYERS_FIRST_PREFERENCE,
+    true,
   );
 }
 

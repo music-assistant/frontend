@@ -1,10 +1,12 @@
 <template>
-  <v-app>
+  <!-- opaque, as the fullscreen player colours the root behind it; no stacking
+       context, as the player bar competes with the popouts in body -->
+  <div class="bg-background text-foreground">
     <!-- a single view across both modes, so toggling fullscreen swaps the
          chrome without tearing down the view behind it -->
     <MainView />
     <Footer v-if="!store.frameless" />
-  </v-app>
+  </div>
   <reload-prompt />
   <SetupPausedBanner v-if="!store.frameless" />
   <RcMinimizedBar v-if="minimizedSession && !store.frameless" />
@@ -77,12 +79,3 @@ watch(
   { immediate: true },
 );
 </script>
-
-<style scoped>
-.centeredoverlay :deep(.v-overlay__content) {
-  left: 50%;
-  right: 50%;
-  top: 50%;
-  bottom: 50%;
-}
-</style>

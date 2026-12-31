@@ -18,7 +18,6 @@ import ConfigEntryField from "@/views/settings/ConfigEntryField.vue";
 import FolderPickerField from "@/views/settings/fields/FolderPickerField.vue";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createVuetify } from "vuetify";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
 import {
   managedShare,
@@ -419,7 +418,7 @@ describe("FolderPickerField", () => {
   it("is what a folder entry renders as", async () => {
     const wrapper = mount(ConfigEntryField, {
       props: { confEntry: folderEntry("/media"), showPasswordValues: false },
-      global: { plugins: [createVuetify()], mocks: { $t: translate } },
+      global: { mocks: { $t: translate } },
     });
     await flushPromises();
 

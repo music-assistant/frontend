@@ -18,7 +18,7 @@ vi.mock("@/plugins/auth", () => ({
 }));
 vi.mock("@/plugins/i18n", () => ({
   $t: (key: string) => key,
-  i18n: { global: { availableLocales: ["en", "nl"] } },
+  AVAILABLE_LOCALES: ["en", "nl"],
 }));
 vi.mock("@/composables/userPreferences", () => ({ setUserPreferences }));
 vi.mock("vue-sonner", () => ({ toast: toastMock }));

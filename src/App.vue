@@ -57,6 +57,7 @@ import HomeAssistantMenuButton from "@/components/HomeAssistantMenuButton.vue";
 import ServerOutdated from "@/components/ServerOutdated.vue";
 import { Toaster } from "@/components/ui/sonner";
 import { loadRoles } from "@/composables/roles";
+import { openDeviceSignIn } from "@/composables/useDeviceSignIn";
 import { trackLiveSources } from "@/composables/useLiveSources";
 import { useReconnectGrace } from "@/composables/useReconnectGrace";
 import { initGlobalShortcutsSync } from "@/composables/useShortcuts";
@@ -70,22 +71,29 @@ import {
   readDeviceSetting,
   subscribeToDeviceSetting,
 } from "@/helpers/device_settings";
-import {
-  createLocalConnectionIdentity,
-  createRemoteConnectionIdentity,
-} from "@/helpers/connection_identity";
+import { takeLinkedDeviceCode } from "@/helpers/device_sign_in";
 import { DASHBOARD_VIEWER_PATH_STORAGE_KEY } from "@/helpers/guest_session";
+import { FULL_LOGIN_PARAM } from "@/helpers/login_page";
 import { shouldOpenWelcome } from "@/helpers/onboarding_access";
 import {
   isMediaSessionDisabled,
   resetMediaSession,
 } from "@/helpers/mediaSession";
+import { rememberKnownServer } from "@/helpers/known_servers";
+import { getCurrentConnectionIdentity } from "@/helpers/server_connection";
+import { canLinkSignIns } from "@/helpers/users";
 import { api, ConnectionState } from "@/plugins/api";
 import { CoreState, EventType, Scope } from "@/plugins/api/interfaces";
 import { toast } from "vue-sonner";
 import { getDeviceName } from "@/plugins/api/helpers";
 import authManager from "@/plugins/auth";
-import { canonicalizeLocale, i18n, resolveLocale } from "@/plugins/i18n";
+import {
+  AVAILABLE_LOCALES,
+  canonicalizeLocale,
+  i18n,
+  resolveLocale,
+  switchLocale,
+} from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -123,6 +131,7 @@ import {
 } from "@/composables/useFirstRunSetup";
 import { useOnboarding } from "@/composables/useOnboarding";
 import { offerOnboardingSurvey } from "@/composables/useOnboardingSurvey";
+import { offerPasskey } from "@/composables/usePasskeyOffer";
 import { offerSeasonalWrap } from "@/composables/useSeasonalWrap";
 
 const router = useRouter();
@@ -214,7 +223,7 @@ const showMainApp = computed(() => {
 
 const interactedHandler = function () {
   webPlayer.setInteracted();
-  window.removeEventListener("click", interactedHandler);
+  window.removeEventListener("click", interactedHandler, { capture: true });
 };
 
 /**
@@ -226,6 +235,9 @@ const interactedHandler = function () {
 const handleEndedGuestSession = (): boolean =>
   authManager.endRejectedGuestSession().outcome === "own-session-restored";
 
+// set by a sign-in with a password, for the initialization that follows it
+let signedInWithPassword = false;
+
 const handleRemoteConnected = async (transport: ITransport) => {
   isConnected.value = true;
 
@@ -233,6 +245,7 @@ const handleRemoteConnected = async (transport: ITransport) => {
     await api.initialize(transport);
   } catch (error) {
     console.error("[App] Failed to initialize API with transport:", error);
+    loginComponent.value?.handleConnectionError(error);
   }
 };
 
@@ -250,9 +263,18 @@ const handleRemoteAuthenticated = async (credentials: {
         credentials.password,
         getDeviceName(),
       ));
+      signedInWithPassword = true;
     }
     if (!user) throw new Error("Invalid authentication credentials");
-    if (token) authManager.setToken(token, getCurrentAuthConnectionIdentity());
+    if (token) {
+      authManager.setToken(token, getCurrentConnectionIdentity());
+      if (
+        api.isRemoteConnection.value &&
+        !authManager.isGuestSessionToken(token)
+      ) {
+        rememberKnownServer(remoteConnectionManager.currentRemoteId.value);
+      }
+    }
 
     // Update remote connection manager
     if (
@@ -281,8 +303,13 @@ const handleLocalConnect = async (serverAddress: string) => {
   authManager.setBaseUrl(serverAddress);
   await httpProxyBridge.ensureReady();
   await httpProxyBridge.setTransport(null);
-  await api.initialize(serverAddress);
-  isConnected.value = true;
+  try {
+    await api.initialize(serverAddress);
+    isConnected.value = true;
+  } catch (error) {
+    console.error("[App] Failed to initialize API with address:", error);
+    loginComponent.value?.handleConnectionError(error);
+  }
 };
 
 let initializationCompleted = false;
@@ -325,11 +352,13 @@ async function migrateLocalStorageToUserPreferences() {
 const completeInitialization = async (signedInUser?: User) => {
   // Read the onboarding request before anything can return early: the server's
   // setup flow appends ?onboard=true, and dropping it right away keeps a reload
-  // from sending the user back into the wizard.
+  // from sending the user back into the wizard. The request for the complete
+  // login page has served its purpose too.
   const urlParams = new URLSearchParams(window.location.search);
   const onboardRequested = urlParams.get("onboard") === "true";
-  if (onboardRequested) {
+  if (onboardRequested || urlParams.has(FULL_LOGIN_PARAM)) {
     urlParams.delete("onboard");
+    urlParams.delete(FULL_LOGIN_PARAM);
     const cleanUrl =
       window.location.pathname +
       (urlParams.toString() ? "?" + urlParams.toString() : "") +
@@ -383,9 +412,11 @@ const completeInitialization = async (signedInUser?: User) => {
     return;
   }
 
+  const mayOfferPasskey = signedInWithPassword;
+  signedInWithPassword = false;
   const isGuestAccessSession = authManager.isGuestAccessSession();
   const isDashboardViewer = authManager.isDashboardViewer();
-  const connectionIdentity = getCurrentAuthConnectionIdentity();
+  const connectionIdentity = getCurrentConnectionIdentity();
   if (!isGuestAccessSession && !isDashboardViewer && connectionIdentity) {
     authManager.bindPersistentToken(connectionIdentity);
   }
@@ -399,6 +430,10 @@ const completeInitialization = async (signedInUser?: User) => {
   if (api.baseUrl) {
     webPlayer.setBaseUrl(api.baseUrl);
   }
+
+  // The server localizes the state it sends, and much of the app reads its
+  // strings only once, as it is set up, so the user's language goes first.
+  await applyLanguagePreference();
 
   if (!isGuestAccessSession && !isDashboardViewer) {
     // Full initialization for regular users
@@ -416,7 +451,18 @@ const completeInitialization = async (signedInUser?: User) => {
     await api.fetchProviders();
   }
 
-  if (
+  // picked up only here, so it outlasts every way to sign in; a guest leaves it
+  // for the user who signs in next
+  const linkedDeviceCode =
+    canLinkSignIns(userInfo) && !onboardingActive.value
+      ? takeLinkedDeviceCode()
+      : null;
+
+  if (linkedDeviceCode) {
+    // what the user came for; the setup, the welcome and the offers wait for the
+    // next visit
+    void openDeviceSignIn(linkedDeviceCode);
+  } else if (
     // a setup the admin paused stays paused when a reconnect runs this again
     (onboardRequested ||
       (serverInfo.onboard_done === false && !setupPaused.value)) &&
@@ -444,7 +490,10 @@ const completeInitialization = async (signedInUser?: User) => {
   } else {
     offerOnboardingSurvey();
     // a reconnect also ends here while the wizard or the welcome is open again from the settings
-    if (!onboardingActive.value) offerSeasonalWrap();
+    if (!onboardingActive.value) {
+      if (mayOfferPasskey) void offerPasskey();
+      offerSeasonalWrap();
+    }
   }
   // Don't push to any route here - let the router handle navigation naturally
   // from the URL hash. The router config already redirects "/" to "/discover"
@@ -502,17 +551,6 @@ const completeInitialization = async (signedInUser?: User) => {
 onMounted(async () => {
   initGlobalShortcutsSync();
 
-  // TODO: Remove localStorage fallback once migration period is over (language moved to user preferences)
-  const langPref =
-    (store.currentUser?.preferences?.language as string | undefined) ||
-    localStorage.getItem("frontend.settings.language") ||
-    "auto";
-  if (langPref !== "auto") {
-    i18n.global.locale.value = resolveLocale(
-      langPref,
-      Array.from(i18n.global.availableLocales),
-    );
-  }
   applyForceMobileLayout();
   subscribeToDeviceSetting(FORCE_MOBILE_LAYOUT, applyForceMobileLayout);
   applyBrowserMediaControlsEnabled();
@@ -529,16 +567,7 @@ onMounted(async () => {
     (newUser) => {
       if (newUser) {
         setTheme();
-        const userLangPref =
-          (store.currentUser?.preferences?.language as string | undefined) ||
-          localStorage.getItem("frontend.settings.language") ||
-          "auto";
-        if (userLangPref !== "auto") {
-          i18n.global.locale.value = resolveLocale(
-            userLangPref,
-            Array.from(i18n.global.availableLocales),
-          );
-        }
+        void applyLanguagePreference();
       }
     },
   );
@@ -581,7 +610,8 @@ onMounted(async () => {
     .matchMedia("(prefers-color-scheme: dark)")
     .addEventListener("change", setTheme);
 
-  window.addEventListener("click", interactedHandler);
+  // captured, as a toast keeps its clicks from reaching the window
+  window.addEventListener("click", interactedHandler, { capture: true });
 
   let recoveringToastId: string | number | undefined;
   watch(recovering, (isRecovering) => {
@@ -626,7 +656,9 @@ onMounted(async () => {
           }
         } else {
           // Normal mode: use token authentication
-          const storedToken = authManager.getToken();
+          const storedToken = authManager.getTokenFor(
+            getCurrentConnectionIdentity(),
+          );
 
           if (storedToken) {
             try {
@@ -691,18 +723,21 @@ function applyForceMobileLayout() {
   store.forceMobileLayout = readDeviceSetting(FORCE_MOBILE_LAYOUT) === "true";
 }
 
+/** Switch to the language the user picked, if any. */
+function applyLanguagePreference(): Promise<void> {
+  // TODO: Remove localStorage fallback once migration period is over (language moved to user preferences)
+  const language =
+    (store.currentUser?.preferences?.language as string | undefined) ||
+    localStorage.getItem("frontend.settings.language") ||
+    "auto";
+  if (language === "auto") return Promise.resolve();
+  return switchLocale(resolveLocale(language, AVAILABLE_LOCALES));
+}
+
 /** Publish the verified user before the authentication watcher runs. */
 function publishAuthenticated(user: User) {
   authManager.setCurrentUser(user);
   api.state.value = ConnectionState.AUTHENTICATED;
-}
-
-function getCurrentAuthConnectionIdentity() {
-  return api.isRemoteConnection.value
-    ? createRemoteConnectionIdentity(
-        remoteConnectionManager.currentRemoteId.value,
-      )
-    : createLocalConnectionIdentity(api.baseUrl);
 }
 </script>
 

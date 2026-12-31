@@ -3,8 +3,6 @@
     <DialogContent
       class="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-[640px]"
       data-testid="provider-settings-dialog"
-      @pointer-down-outside="keepOpenForOverlays"
-      @interact-outside="keepOpenForOverlays"
     >
       <DialogHeader
         class="flex-row items-center gap-3 border-b px-5 py-4 pr-12 text-left"
@@ -54,7 +52,6 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useConfigAction } from "@/composables/useConfigAction";
-import { isInVuetifyOverlay } from "@/helpers/vuetify_overlay";
 import { api } from "@/plugins/api";
 import type { ConfigValueType, ProviderConfig } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -151,9 +148,6 @@ const { onAction } = useConfigAction({
   saveValues: (values) =>
     api.saveProviderConfig(config.value!.domain, values, props.instanceId),
   answeredBy: () => config.value?.domain,
+  pageInstance: () => props.instanceId,
 });
-
-const keepOpenForOverlays = function (event: Event) {
-  if (isInVuetifyOverlay(event)) event.preventDefault();
-};
 </script>

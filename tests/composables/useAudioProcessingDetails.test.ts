@@ -7,7 +7,7 @@ import {
   type AudioProcessingDetailsDependencies,
   useAudioProcessingDetails,
 } from "@/composables/useAudioProcessingDetails";
-import { $t, i18n } from "@/plugins/i18n";
+import { $t, i18n, switchLocale } from "@/plugins/i18n";
 import type { MusicAssistantApi } from "@/plugins/api";
 import {
   AudioChannel,
@@ -21,6 +21,7 @@ import {
   DSPState,
   type ItemMapping,
   MediaType,
+  SpatialFormat,
   type StreamDetails,
   VolumeNormalizationMode,
 } from "@/plugins/api/interfaces";
@@ -649,6 +650,44 @@ describe("buildAudioProcessingDetailsDisplay", () => {
 
       expect(await link.resolve?.()).toEqual(dspPage("1"));
     });
+
+    it("opens the speaker distance filter, not loudness, from the speaker delays", async () => {
+      vi.mocked(dependencies.loadDSPConfig).mockResolvedValue({
+        enabled: true,
+        filters: [
+          peq(-2),
+          { type: DSPFilterType.LOUDNESS, enabled: true, reference_volume: 40 },
+          {
+            type: DSPFilterType.SPEAKER_DISTANCE,
+            enabled: true,
+            distances: { FL: 3 },
+          },
+        ],
+        input_gain: 0,
+        output_gain: 0,
+      });
+      const display = buildDisplay({
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["airplay-kitchen"],
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              filters: [peq(-2)],
+              loudness_bass_db: 3,
+              speaker_delays_ms: { FR: 2.9 },
+            }),
+            output_format: makeFormat(),
+          }),
+        ],
+      });
+      const linkOf = (key: string) =>
+        display.outputPaths[0].stages.find((stage) => stage.key === key)!.link!;
+
+      expect(await linkOf("dsp-speaker-distance-0").resolve?.()).toEqual(
+        dspPage("2"),
+      );
+      expect(await linkOf("dsp-loudness-0").resolve?.()).toEqual(dspPage("1"));
+    });
   });
 
   it("does not link the DSP rows of an output to several speakers", () => {
@@ -903,6 +942,43 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       subtitleParts: ["Smart"],
     });
   });
+
+  it("shows a passed-through stream as a direct path without the queue's crossfade", () => {
+    const display = buildDisplay(
+      makePassthroughChain(),
+      makePassthroughSourceFormat(),
+      CrossfadeMode.STANDARD_CROSSFADE,
+    );
+
+    expect(display.processingStages).toMatchObject([
+      {
+        key: "pcm-format",
+        title: "Direct signal path",
+        details: [
+          "Audio passes through queue processing unchanged.",
+          "Music Assistant applies no volume normalization, crossfade, playback speed adjustment, or audio overlay.",
+        ],
+      },
+    ]);
+  });
+
+  it.each([null, false])(
+    "claims no direct path without an internal format when an output has bit-perfect %s",
+    (bitPerfect) => {
+      const chain = makePassthroughChain();
+      chain.outputs.push(
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          output_format: makeFormat(),
+          fidelity: audioFidelity({ bit_perfect: bitPerfect }),
+        }),
+      );
+
+      expect(
+        buildDisplay(chain, makePassthroughSourceFormat()).processingStages,
+      ).toEqual([]);
+    },
+  );
 
   it("keeps the path direct when the source handled the processing", () => {
     const sourceFormat = makeFormat({ sample_rate: 44100, bit_depth: 16 });
@@ -1270,6 +1346,106 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     },
   );
 
+  it("shows the speaker delays ahead of the limiter, with loudness first", () => {
+    const display = buildDisplay({
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            filters: [
+              { type: DSPFilterType.GAIN, enabled: true, gain: -3 },
+              {
+                type: DSPFilterType.SAFETY_LIMITER,
+                enabled: true,
+                ceiling: -2,
+              },
+            ],
+            loudness_bass_db: 2,
+            speaker_delays_ms: { FC: 1.46, SL: 4.2 },
+          }),
+        }),
+      ],
+    });
+
+    const stages = display.outputPaths[0].stages;
+    expect(stages.map((item) => item.key).slice(1, 5)).toEqual([
+      "dsp-filter-0-0",
+      "dsp-loudness-0",
+      "dsp-speaker-distance-0",
+      "dsp-filter-0-1",
+    ]);
+    const stage = stages.find((item) => item.key === "dsp-speaker-distance-0");
+    expect(stage?.title).toBe("Speaker distance");
+    expect(stage?.subtitleParts).toEqual([
+      "Center: 1.5 ms",
+      "Surround left: 4.2 ms",
+    ]);
+  });
+
+  it.each([
+    [2, ["Living room correction"]],
+    [6, undefined],
+  ])(
+    "names the stereo impulse response only on a stream of two channels (%i)",
+    (channels, subtitle) => {
+      const display = buildDisplay({
+        outputs: [
+          audioOutputDetails({
+            player_ids: ["kitchen"],
+            output_format: makeFormat({ channels }),
+            dsp: audioDSPDetails({
+              state: DSPState.ENABLED,
+              filters: [
+                {
+                  type: DSPFilterType.CONVOLUTION,
+                  enabled: true,
+                  ir_id: "ir-1",
+                  gain: 0,
+                  per_channel_irs: { FC: "ir-1" },
+                },
+              ],
+            }),
+          }),
+        ],
+      });
+
+      const stage = display.outputPaths[0].stages.find(
+        (item) => item.key === "dsp-filter-0-0",
+      );
+      expect(stage?.subtitleParts).toEqual(subtitle);
+    },
+  );
+
+  it("counts speaker delays alone as DSP that changes the audio", () => {
+    const display = buildDisplay({
+      queue_processing: audioQueueProcessing({
+        pcm_format: makeFormat({
+          content_type: ContentType.PCM_F32LE,
+          codec_type: ContentType.PCM_F32LE,
+          bit_depth: 32,
+        }),
+      }),
+      outputs: [
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          output_format: makeFormat(),
+          dsp: audioDSPDetails({
+            state: DSPState.ENABLED,
+            speaker_delays_ms: { FL: 2 },
+          }),
+        }),
+      ],
+    });
+
+    expect(display.processingStages[0].details).toContain(
+      "Floating-point headroom is available for: DSP.",
+    );
+    expect(display.outputPaths[0].stages.map((item) => item.key)).toContain(
+      "dsp-speaker-distance-0",
+    );
+  });
+
   it("shows no loudness when none plays", () => {
     const display = buildDisplay({
       outputs: [
@@ -1507,6 +1683,55 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     expect(display.outputPaths[0].stages.at(-1)?.title).toBe("Unknown format");
   });
 
+  it.each([
+    {
+      label: "both ends of an Atmos file passed through untouched",
+      source: SpatialFormat.DOLBY_ATMOS,
+      output: SpatialFormat.DOLBY_ATMOS,
+      expected: [true, true],
+    },
+    {
+      label: "only the source of a decoded Atmos file",
+      source: SpatialFormat.DOLBY_ATMOS,
+      output: null,
+      expected: [true, false],
+    },
+    {
+      label: "only the output when just that format has it",
+      source: null,
+      output: SpatialFormat.DOLBY_ATMOS,
+      expected: [false, true],
+    },
+    {
+      label: "neither end for a spatial format it does not know",
+      source: SpatialFormat.UNKNOWN,
+      output: SpatialFormat.UNKNOWN,
+      expected: [false, false],
+    },
+    {
+      label: "neither end without a spatial format",
+      source: undefined,
+      output: undefined,
+      expected: [false, false],
+    },
+  ])("marks Dolby Atmos on $label", ({ source, output, expected }) => {
+    const display = buildDisplay(
+      {
+        outputs: [
+          audioOutputDetails({
+            output_format: makeFormat({ spatial_format: output }),
+          }),
+        ],
+      },
+      makeFormat({ spatial_format: source }),
+    );
+
+    expect([
+      display.inputStages[1].dolbyAtmos,
+      display.outputPaths[0].stages.at(-1)?.dolbyAtmos,
+    ]).toEqual(expected);
+  });
+
   it("leaves the technical details of a format to its info popover", () => {
     const format = makeFormat({ sample_rate: 44100 });
 
@@ -1582,6 +1807,53 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     });
   });
 
+  it("names a passed-through lossy output like its source", () => {
+    dependencies.expertMode = true;
+
+    const display = buildDisplay(
+      makePassthroughChain(),
+      makePassthroughSourceFormat(),
+    );
+
+    expect(display.inputStages[1].title).toBe("Compressed");
+    expect(display.outputPaths[0].stages.at(-1)).toMatchObject({
+      title: "Compressed",
+      badge: "Bit-perfect",
+    });
+  });
+
+  it.each([
+    [1, ["EAC3", "640 kbps"]],
+    [2, ["EAC3", "640 kbps"]],
+    [3, ["EAC3", "640 kbps", "3 channels"]],
+    [6, ["EAC3", "640 kbps", "5.1"]],
+    [8, ["EAC3", "640 kbps", "7.1"]],
+  ])(
+    "names the layout of a lossy format only beyond stereo (%i channels)",
+    (channels, subtitleParts) => {
+      dependencies.expertMode = true;
+      const format = { ...makePassthroughSourceFormat(), channels };
+
+      expect(buildDisplay({}, format).inputStages[1].subtitleParts).toEqual(
+        subtitleParts,
+      );
+    },
+  );
+
+  it.each([
+    [1, "Mono"],
+    [2, "Stereo"],
+    [4, "4 channels"],
+    [6, "5.1"],
+    [8, "7.1"],
+  ])("names %i channels of a lossless format %s", (channels, label) => {
+    dependencies.expertMode = true;
+
+    expect(
+      buildDisplay({}, makeFormat({ channels })).inputStages[1].subtitleParts,
+    ).toEqual(["48 kHz", "16-bit", label]);
+  });
+
   it("names a lossy format without a bit rate by its codec alone in expert mode", () => {
     dependencies.expertMode = true;
     const format = makeFormat({
@@ -1640,7 +1912,7 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     expect(wrapper.get('[data-testid="playback-speed"]').text()).toBe(
       $t("streamdetails.audio_processing.playback_speed", ["1.25"]),
     );
-    i18n.global.locale.value = "de";
+    await switchLocale("de");
     await nextTick();
     expect(wrapper.get('[data-testid="playback-speed"]').text()).toBe(
       $t("streamdetails.audio_processing.playback_speed", ["1,25"]),
@@ -1668,6 +1940,38 @@ function buildDisplay(
     queueId,
     container,
   );
+}
+
+// the server's report of a Dolby Digital Plus file that a soundbar decodes itself
+function makePassthroughChain(): AudioProcessingChain {
+  return audioProcessingChain({
+    input_fidelity: audioFidelity({ quality: AudioQuality.STANDARD }),
+    queue_processing: audioQueueProcessing(),
+    outputs: [
+      audioOutputDetails({
+        player_ids: ["office"],
+        output_format: makeFormat({
+          content_type: ContentType.EAC3,
+          codec_type: ContentType.UNKNOWN,
+          channels: 6,
+          bit_rate: 640,
+        }),
+        fidelity: audioFidelity({
+          quality: AudioQuality.STANDARD,
+          bit_perfect: true,
+        }),
+      }),
+    ],
+  });
+}
+
+function makePassthroughSourceFormat(): AudioFormat {
+  return makeFormat({
+    content_type: ContentType.MP4,
+    codec_type: ContentType.EAC3,
+    channels: 6,
+    bit_rate: 640,
+  });
 }
 
 function makePlayers(): AudioProcessingDetailsDependencies["players"] {

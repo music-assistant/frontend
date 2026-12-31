@@ -11,9 +11,9 @@
 <script setup lang="ts">
 import { Switch } from "@/components/ui/switch";
 import { useConfigValue } from "@/composables/useConfigValue";
-import { SELF_REGISTRATION_KEY } from "@/helpers/home_assistant";
-import { WEBSERVER_DOMAIN } from "@/helpers/settings_pages";
-import { computed } from "vue";
+import { CREATE_USERS_KEY, HASS_AUTH_DOMAIN } from "@/helpers/home_assistant";
+import { api } from "@/plugins/api";
+import { computed, watch } from "vue";
 
 /**
  * The switch that gives Home Assistant users without an account one when they
@@ -24,9 +24,23 @@ defineProps<{
   label: string;
 }>();
 
-const { entry, busy, save } = useConfigValue(
-  { kind: "core", domain: WEBSERVER_DOMAIN },
-  SELF_REGISTRATION_KEY,
+// a built-in provider with a single instance, which has its domain as id
+const { entry, busy, save, reload } = useConfigValue(
+  {
+    kind: "provider",
+    domain: HASS_AUTH_DOMAIN,
+    instanceId: HASS_AUTH_DOMAIN,
+  },
+  CREATE_USERS_KEY,
+);
+
+// the sign-in method loads after the connection with Home Assistant, and only
+// offers its options once it did
+watch(
+  () => HASS_AUTH_DOMAIN in api.providers,
+  (running) => {
+    if (running) void reload();
+  },
 );
 
 const checked = computed(

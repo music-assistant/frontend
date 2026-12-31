@@ -10,6 +10,7 @@ import {
   type GuestSessionKind,
   setGuestSessionEnded,
 } from "@/helpers/guest_session";
+import { preventAutoLaunch } from "@/helpers/login_page";
 import type { ConnectionIdentity } from "@/helpers/connection_identity";
 import { api } from "./api";
 import { Scope, type User } from "./api/interfaces";
@@ -43,6 +44,8 @@ export type EndedGuestSession =
 export class AuthManager {
   private token: string | null = null;
   private claims: JWTClaims | null = null;
+  // the server the token was stored for; null when none is recorded
+  private tokenConnection: string | null = null;
   private baseUrl: string = "";
 
   constructor() {
@@ -71,6 +74,25 @@ export class AuthManager {
    */
   getToken(): string | null {
     return this.token;
+  }
+
+  /**
+   * Get the current token for use on a connection.
+   *
+   * :param connectionIdentity: The connection to use the token on.
+   * :return: The token, or null when there is none for this connection. A token
+   *     stored for a server is only for that server. A regular token without a
+   *     recorded server is only for a direct connection, while the token of a
+   *     guest or dashboard viewer is for any connection.
+   */
+  getTokenFor(
+    connectionIdentity: ConnectionIdentity | undefined,
+  ): string | null {
+    const isAllowed = this.tokenConnection
+      ? this.tokenConnection === connectionIdentity
+      : this.guestSessionKind() !== null ||
+        connectionIdentity?.startsWith("local:");
+    return isAllowed ? this.token : null;
   }
 
   /**
@@ -116,6 +138,7 @@ export class AuthManager {
   setToken(token: string, connectionIdentity?: ConnectionIdentity): void {
     this.token = token;
     this.claims = this.decodeJWT(token);
+    this.tokenConnection = null;
     if (this.isGuestAccessSession() || this.isDashboardViewer()) {
       sessionStorage.setItem(GUEST_TOKEN_STORAGE_KEY, token);
       if (localStorage.getItem(TOKEN_STORAGE_KEY) === token) {
@@ -125,11 +148,20 @@ export class AuthManager {
       clearGuestSessionStorage();
       localStorage.setItem(TOKEN_STORAGE_KEY, token);
       if (connectionIdentity) {
+        this.tokenConnection = connectionIdentity;
         localStorage.setItem(TOKEN_CONNECTION_STORAGE_KEY, connectionIdentity);
       } else {
         localStorage.removeItem(TOKEN_CONNECTION_STORAGE_KEY);
       }
     }
+  }
+
+  /**
+   * Whether a token is one of a guest session: a party or quiz guest, or a
+   * dashboard viewer.
+   */
+  isGuestSessionToken(token: string): boolean {
+    return isGuestSessionClaims(this.decodeJWT(token));
   }
 
   /**
@@ -203,11 +235,14 @@ export class AuthManager {
   }
 
   /**
-   * Bind the current regular token to its authenticated connection.
+   * Bind the current regular token to its authenticated connection, unless it
+   * is already bound to one.
    */
   bindPersistentToken(connectionIdentity: ConnectionIdentity): void {
     if (!this.token || this.isGuestAccessSession()) return;
+    if (this.tokenConnection) return;
     if (localStorage.getItem(TOKEN_STORAGE_KEY) !== this.token) return;
+    this.tokenConnection = connectionIdentity;
     localStorage.setItem(TOKEN_CONNECTION_STORAGE_KEY, connectionIdentity);
   }
 
@@ -263,6 +298,8 @@ export class AuthManager {
    * Reload the tab into the full application, dropping any guest join context.
    */
   returnToFullApp(): void {
+    // a guest who leaves is not sent on to a sign-in method that opens by itself
+    preventAutoLaunch();
     const returnUrl = new URL(window.location.href);
     // Both codes would start a fresh guest session on the way back in. remote_id
     // stays: the full application still needs it to reach a remote server.
@@ -279,6 +316,7 @@ export class AuthManager {
   clearAuth(): void {
     this.token = null;
     this.claims = null;
+    this.tokenConnection = null;
     store.currentUser = undefined;
     clearGuestSessionStorage();
     clearGuestSessionEnded();
@@ -294,6 +332,9 @@ export class AuthManager {
       this.leaveGuestSession();
       return;
     }
+
+    // a method that opens by itself would sign the user right back in
+    preventAutoLaunch();
 
     // Send logout command to server first (best effort)
     if (this.token) {
@@ -352,6 +393,7 @@ export class AuthManager {
     }
     this.token = persistentToken;
     this.claims = persistentClaims;
+    this.tokenConnection = localStorage.getItem(TOKEN_CONNECTION_STORAGE_KEY);
   }
 
   private restorePersistentToken(): void {
@@ -363,10 +405,12 @@ export class AuthManager {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       this.token = null;
       this.claims = null;
+      this.tokenConnection = null;
       return;
     }
     this.token = persistentToken;
     this.claims = persistentClaims;
+    this.tokenConnection = localStorage.getItem(TOKEN_CONNECTION_STORAGE_KEY);
   }
 
   /**

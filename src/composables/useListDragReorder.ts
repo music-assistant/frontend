@@ -1,4 +1,4 @@
-// Pointer-driven drag-to-reorder for plain (non-virtualized) vertical lists,
+// Pointer-driven drag-to-reorder for vertical lists,
 // following the same interaction pattern as the fullscreen player queue
 // (useQueueDragReorder): the source row stays in place (consumer dims it), a
 // floating "ghost" follows the pointer, and the rows between source and drop
@@ -9,8 +9,8 @@
 //   position math) and each row must carry `data-drag-index="<index>"`.
 // - The drag handle should have `touch-action: none` so touch drags don't
 //   scroll the page.
-// - A virtualized list passes `rowBox`, since rows scrolled out of view have no
-//   element to measure; the rows then need no `data-drag-index`.
+// - A list with rows of a known height can pass `rowBox` instead of having every
+//   row measured; the rows then need no `data-drag-index`.
 import { Ref, computed, onBeforeUnmount, ref } from "vue";
 
 export interface ListRowBox {
@@ -27,16 +27,26 @@ interface ListDragReorderOptions {
   // Called on drop with the source index and the final resting index.
   onCommit: (fromIndex: number, toIndex: number) => void;
   onDragStart?: () => void;
-  // Layout of the row at an index, for lists that don't render every row.
+  // Layout of the row at an index, for lists that know it without measuring.
   rowBox?: (index: number) => ListRowBox | undefined;
   // Whether a drag that ends back where the row started still commits, e.g.
   // because it moves other rows along.
   commitsInPlace?: (source: number) => boolean;
+  // Height (px) that pinned headers cover at the top of the scroller, read at
+  // drag start; auto-scroll engages below them.
+  coveredTop?: () => number;
 }
 
 export function useListDragReorder(options: ListDragReorderOptions) {
-  const { listEl, count, onCommit, onDragStart, rowBox, commitsInPlace } =
-    options;
+  const {
+    listEl,
+    count,
+    onCommit,
+    onDragStart,
+    rowBox,
+    commitsInPlace,
+    coveredTop,
+  } = options;
 
   // Index of the row being dragged (null when idle) and the index the item
   // would be inserted *before* on drop.
@@ -54,6 +64,7 @@ export function useListDragReorder(options: ListDragReorderOptions) {
   let dragPointerY = 0;
   // Nearest scrollable ancestor, resolved at drag start (null = no scrolling).
   let scrollParent: HTMLElement | null = null;
+  let coveredTopHeight = 0;
   // Auto-scroll velocity (px/frame) while the pointer sits near an edge.
   let autoScrollSpeed = 0;
   let autoScrollRaf = 0;
@@ -168,11 +179,15 @@ export function useListDragReorder(options: ListDragReorderOptions) {
     }
     const rect = scrollParent.getBoundingClientRect();
     const EDGE = 56; // px from the edge where auto-scroll engages
-    const distTop = clientY - rect.top;
+    const pointerTop = clientY - rect.top;
+    // anywhere over a pinned header counts as the edge itself
+    const distTop =
+      pointerTop - Math.min(coveredTopHeight, Math.max(pointerTop, 0));
     const distBottom = rect.bottom - clientY;
-    if (distTop < EDGE) {
+    // a row grabbed near an edge only scrolls once dragged towards it
+    if (distTop < EDGE && clientY < dragStartY) {
       autoScrollSpeed = -Math.ceil((EDGE - distTop) / 5);
-    } else if (distBottom < EDGE) {
+    } else if (distBottom < EDGE && clientY > dragStartY) {
       autoScrollSpeed = Math.ceil((EDGE - distBottom) / 5);
     } else {
       autoScrollSpeed = 0;
@@ -275,6 +290,7 @@ export function useListDragReorder(options: ListDragReorderOptions) {
     dragStartY = evt.clientY;
     dragMoved = false;
     scrollParent = findScrollParent(el);
+    coveredTopHeight = coveredTop?.() ?? 0;
     autoScrollSpeed = 0;
     onDragStart?.();
     dragAbort = new AbortController();

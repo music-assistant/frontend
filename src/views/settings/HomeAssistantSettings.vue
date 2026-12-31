@@ -65,7 +65,10 @@
       </template>
     </template>
 
-    <Empty v-else-if="loadFailed" class="rounded-xl border border-dashed py-6">
+    <Empty
+      v-else-if="loadFailed"
+      class="rounded-xl border border-dashed py-6 md:py-6"
+    >
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <House />
@@ -193,7 +196,7 @@ const rows = computed<SettingsRow[]>(() => {
   // Home Assistant only signs users in while it is connected
   if (
     state.value === "connected" &&
-    authManager.hasScope(Scope.CONFIG_CORE_WRITE)
+    authManager.hasScope(Scope.CONFIG_PROVIDERS_WRITE)
   ) {
     items.push({
       key: "sign_in",

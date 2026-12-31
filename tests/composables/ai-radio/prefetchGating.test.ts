@@ -26,6 +26,7 @@ const aiRadioProvider: ProviderInstance = {
   instance_id: "ai_radio",
   supported_features: [],
   supported_artist_types: [],
+  owner: null,
   available: true,
   is_streaming_provider: null,
 };

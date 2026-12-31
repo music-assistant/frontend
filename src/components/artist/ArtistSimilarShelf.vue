@@ -93,7 +93,7 @@ const tilesPerView = computed(() =>
   align-self: center;
   padding: 8px 4px;
   font-size: 14px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 /* the round cards read as portraits, so their captions are centred */
 .artist-similar :deep(.ed-card--round .ed-card__meta) {

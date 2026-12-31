@@ -230,6 +230,65 @@ describe("what can be added", () => {
   it("does not offer a type the catalog has no tab for", () => {
     expect(isOfferable(manifestOf("cast"))).toBe(false);
   });
+
+  describe("of the sign-in methods", () => {
+    const oidc = manifest("oidc", "OpenID Connect", ProviderType.AUTH, {
+      multi_instance: true,
+    });
+    const hassAuth = manifest(
+      "hass_auth",
+      "Home Assistant",
+      ProviderType.AUTH,
+      { builtin: true, depends_on: "hass" },
+    );
+    const manifests = [...MANIFESTS, oidc, hassAuth];
+
+    it("offers none in the Marketplace", () => {
+      const entries = buildCatalogEntries(manifests, CONFIGS);
+
+      expect(names(entries)).not.toContain("OpenID Connect");
+      expect(countCatalogTypes(entries).map(({ type }) => type.type)).toEqual([
+        ProviderType.MUSIC,
+        ProviderType.PLAYER,
+        ProviderType.METADATA,
+        ProviderType.PLUGIN,
+        ProviderType.AUDIO_ANALYSIS,
+      ]);
+      expect(
+        groupInstalledProviders(
+          [providerConfig({ domain: "oidc", type: ProviderType.AUTH })],
+          { oidc },
+          true,
+          (config) => config.domain,
+        ),
+      ).toEqual([]);
+    });
+
+    it("offers none from the community catalog in the Marketplace", () => {
+      expect(
+        buildCatalogEntries([], [], {}, undefined, [
+          communityProvider("oidc", {
+            state: CommunityProviderState.AVAILABLE,
+            manifest: oidc,
+          }),
+        ]),
+      ).toEqual([]);
+    });
+
+    it("offers those that do not ship with the server when asked for", () => {
+      expect(
+        names(
+          buildCatalogEntries(manifests, CONFIGS, {
+            types: [ProviderType.AUTH],
+          }),
+        ),
+      ).toEqual(["OpenID Connect"]);
+    });
+
+    it("offers a member none", () => {
+      expect(isOfferable(oidc, MEMBER_ADD_RESTRICTIONS)).toBe(false);
+    });
+  });
 });
 
 describe("buildCatalogEntries", () => {
@@ -772,7 +831,7 @@ describe("getInstanceSettingsRoute", () => {
 });
 
 describe("catalog tabs", () => {
-  const types = [ProviderType.MUSIC, ProviderType.PLAYER];
+  const types = [ProviderType.MUSIC, ProviderType.PLAYER] as const;
 
   it.each([
     [{}, CATALOG_DISCOVER_TAB],

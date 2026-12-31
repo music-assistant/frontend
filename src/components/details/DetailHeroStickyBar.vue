@@ -7,9 +7,11 @@
   >
     <div
       v-if="show"
-      class="fixed inset-x-0 top-0 z-20 border-b border-border bg-background/95 pt-[var(--device-inset-top)] ps-[var(--device-inset-left)] pe-[var(--device-inset-right)] text-foreground backdrop-blur"
+      class="fixed inset-x-0 top-0 z-20 border-b bg-background/95 pt-[var(--device-inset-top)] ps-[var(--device-inset-left)] pe-[var(--device-inset-right)] text-foreground backdrop-blur"
     >
-      <div class="flex h-14 items-center gap-1 px-1">
+      <!-- the insets of the hero's own buttons, so they don't shift when the
+           bar takes over -->
+      <div class="flex h-14 items-center px-[11px]">
         <Button
           variant="ghost"
           size="icon-lg"
@@ -57,7 +59,7 @@ import { eventbus } from "@/plugins/eventbus";
 import { ArrowLeft, EllipsisVertical } from "@lucide/vue";
 
 export interface Props {
-  // the bar shows once the hero's own toolbar has scrolled away
+  // the bar shows once the page has scrolled past the hero's own toolbar
   show: boolean;
   // the item name fades in once the hero's title has scrolled away too
   showTitle: boolean;

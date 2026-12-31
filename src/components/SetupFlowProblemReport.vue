@@ -23,6 +23,13 @@
       </Button>
     </div>
     <p
+      v-if="canDownloadDiagnostics"
+      class="text-muted-foreground text-xs"
+      data-testid="problem-report-privacy"
+    >
+      {{ $t("settings.download_diagnostics_privacy") }}
+    </p>
+    <p
       v-if="communityProviderName"
       class="text-muted-foreground text-xs"
       data-testid="problem-report-maintainer"

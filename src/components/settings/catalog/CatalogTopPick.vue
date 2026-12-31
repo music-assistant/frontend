@@ -13,7 +13,7 @@
         class="flex min-w-0 flex-1 flex-col items-start justify-center gap-3 p-8 max-md:p-5"
       >
         <div class="flex flex-wrap items-center gap-2">
-          <Badge class="gap-1 border-transparent bg-primary/10 text-primary">
+          <Badge class="gap-1 bg-primary/10 text-primary">
             <Star class="fill-current" aria-hidden="true" />
             {{ $t("settings.catalog.top_pick") }}
           </Badge>

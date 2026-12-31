@@ -19,6 +19,8 @@ const props = defineProps<
     // reads the value of
     thumbLabel?: string;
     thumbValueText?: string;
+    // the id of a text that describes what the slider sets
+    thumbDescribedBy?: string;
   }
 >();
 const emits = defineEmits<SliderRootEmits>();
@@ -28,6 +30,7 @@ const delegatedProps = reactiveOmit(
   "class",
   "thumbLabel",
   "thumbValueText",
+  "thumbDescribedBy",
 );
 
 const forwardedProps = useForwardPropsEmits(delegatedProps, emits);
@@ -65,6 +68,7 @@ const forwarded = computed(() => ({
       :key="key"
       :aria-label="thumbLabel"
       :aria-valuetext="thumbValueText"
+      :aria-describedby="thumbDescribedBy"
       data-slot="slider-thumb"
       class="grid place-items-center bg-transparent size-[32px] shrink-0 rounded-full transition-[color,box-shadow] focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 before:block before:size-[10px] before:rounded-full before:bg-surface-variant before:shadow-[0_1px_3px_rgba(0,0,0,0.35)] hover:before:shadow-[0_0_0_5px_color-mix(in_srgb,var(--surface-variant)_5%,transparent)]"
     />

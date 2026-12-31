@@ -3,9 +3,11 @@ import {
   COMMUNITY_CATALOG_DOMAIN,
   COMMUNITY_CATALOG_ENABLED_KEY,
   COMMUNITY_NOTICE_MOVED,
+  countCommunityUpdates,
   getCommunityUpdateOutcome,
   getInstalledCommunityProviders,
-  hasCommunityUpdate,
+  hasNewerCommunityVersion,
+  isCommunityStepBack,
 } from "@/helpers/community_catalog";
 import { getManifestCatalogType } from "@/helpers/provider_catalog";
 import { api } from "@/plugins/api";
@@ -49,6 +51,7 @@ export function useCommunityCatalog() {
   const removing = ref(new Set<string>());
   const updating = ref(new Set<string>());
   const updatingAll = ref(false);
+  const savingPrereleases = ref(new Set<string>());
   // bumped by every read that starts and every list a command brings back, so a
   // read only applies its answer when nothing newer came in meanwhile
   let latest = 0;
@@ -63,9 +66,7 @@ export function useCommunityCatalog() {
   const installed = computed(() =>
     available.value ? getInstalledCommunityProviders(providers.value) : [],
   );
-  const updateCount = computed(
-    () => installed.value.filter(hasCommunityUpdate).length,
-  );
+  const updateCount = computed(() => countCommunityUpdates(installed.value));
   // the ones the server installed by itself because they moved here
   const moved = computed(() =>
     installed.value.filter(
@@ -190,12 +191,15 @@ export function useCommunityCatalog() {
   const isUpdating = function (domain: string): boolean {
     if (updating.value.has(domain)) return true;
     const provider = providers.value.find((item) => item.domain === domain);
-    return updatingAll.value && !!provider && hasCommunityUpdate(provider);
+    return (
+      updatingAll.value && !!provider && hasNewerCommunityVersion(provider)
+    );
   };
 
   /**
    * Update an installed one to the version on offer, also when that version
-   * failed to load before; nothing happens while it is being updated already.
+   * failed to load before or is a step back; nothing happens while it is being
+   * updated already.
    *
    * @param provider - The installed one.
    */
@@ -204,6 +208,7 @@ export function useCommunityCatalog() {
     if (isUpdating(domain)) return;
     const name = provider.manifest.name;
     const version = provider.latest_version;
+    const stepBack = isCommunityStepBack(provider);
     updating.value.add(domain);
     try {
       setProviders(await api.updateCommunityProviders(domain));
@@ -221,19 +226,30 @@ export function useCommunityCatalog() {
       );
       return;
     }
+    if (outcome === "restart") {
+      toast.success(
+        $t(
+          stepBack
+            ? "settings.catalog.community.go_back_restart_hint"
+            : "settings.catalog.community.restart_hint",
+          { version },
+        ),
+      );
+      return;
+    }
     toast.success(
-      outcome === "restart"
-        ? $t("settings.catalog.community.restart_hint", { version })
+      stepBack
+        ? $t("settings.catalog.community.went_back_toast", { name, version })
         : $t("settings.catalog.community.updated_toast", { name }),
     );
   };
 
-  /** Update every installed one that has an update on offer. */
+  /** Update every installed one that has a newer version on offer. */
   const updateAll = async function () {
     if (updatingAll.value) return;
     // the version each one is to get
     const targets = installed.value
-      .filter(hasCommunityUpdate)
+      .filter(hasNewerCommunityVersion)
       .map((provider) => [provider.domain, provider.latest_version] as const);
     updatingAll.value = true;
     try {
@@ -261,6 +277,36 @@ export function useCommunityCatalog() {
         outcomes.includes("restart")
           ? "settings.catalog.community.updated_all_restart"
           : "settings.catalog.community.updated_all_toast",
+      ),
+    );
+  };
+
+  /**
+   * Switch the pre-releases of an installed one on or off.
+   *
+   * @param provider - The installed one.
+   * @param value - Whether its pre-releases are offered as well.
+   */
+  const setPrereleases = async function (
+    provider: CommunityProvider,
+    value: boolean,
+  ) {
+    const { domain } = provider;
+    savingPrereleases.value.add(domain);
+    try {
+      replaceProvider(await api.setCommunityPrereleases(domain, value));
+    } catch (err) {
+      toast.error(String(err));
+      return;
+    } finally {
+      savingPrereleases.value.delete(domain);
+    }
+    toast.success(
+      $t(
+        value
+          ? "settings.catalog.community.prereleases_on_toast"
+          : "settings.catalog.community.prereleases_off_toast",
+        { name: provider.manifest.name },
       ),
     );
   };
@@ -416,6 +462,7 @@ export function useCommunityCatalog() {
     removing,
     updating,
     updatingAll,
+    savingPrereleases,
     isUpdating,
     retry,
     setEnabled,
@@ -423,6 +470,7 @@ export function useCommunityCatalog() {
     install,
     update,
     updateAll,
+    setPrereleases,
     remove,
     dismissNotice,
     refresh,

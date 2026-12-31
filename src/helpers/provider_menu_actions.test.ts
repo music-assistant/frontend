@@ -278,6 +278,7 @@ function demo(instanceId: string, available = true): ProviderInstance {
     available,
     is_streaming_provider: false,
     supported_artist_types: [],
+    owner: null,
   };
 }
 

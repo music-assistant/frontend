@@ -41,7 +41,7 @@
       </Badge>
       <ProviderStageTag
         :stage="entry.manifest.stage"
-        class="border-transparent bg-card shadow-sm"
+        class="bg-card shadow-sm"
       />
     </template>
     <template v-if="subtitle" #subtitle>{{ subtitle }}</template>

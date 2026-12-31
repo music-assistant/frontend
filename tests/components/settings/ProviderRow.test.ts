@@ -549,7 +549,7 @@ describe("ProviderRow", () => {
     const root = wrapper.get('[data-testid="provider-row"]');
     expect(root.attributes("data-slot")).toBe("item");
     // the list draws one box around its rows
-    expect(root.classes()).not.toContain("border-border");
+    expect(root.classes()).toContain("border-0");
     // the row only follows the pointer, so it must not read as a control that
     // wraps the name button
     expect(root.attributes("role")).toBeUndefined();

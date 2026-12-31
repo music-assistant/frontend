@@ -37,6 +37,13 @@
           {{ profileDetails(profile) }}
         </span>
       </Label>
+      <Badge
+        v-if="unavailable && profile.profile_id === activeId"
+        variant="outline"
+        class="shrink-0"
+      >
+        {{ $t("room_correction.profiles.not_active") }}
+      </Badge>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button
@@ -48,7 +55,10 @@
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem @click="emit('adjust', profile)">
+          <DropdownMenuItem
+            :disabled="unavailable"
+            @click="emit('adjust', profile)"
+          >
             <SlidersHorizontal />
             {{ $t("room_correction.profiles.adjust") }}
           </DropdownMenuItem>
@@ -118,6 +128,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "@lucide/vue";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -139,6 +150,9 @@ const props = defineProps<{
   profiles: RoomCorrectionProfile[];
   // the profile that plays, undefined while room correction is off
   activeId: string | undefined;
+  // the player cannot play a correction as it is set up now: the selected one is not active
+  // and none opens to adjust
+  unavailable?: boolean;
 }>();
 const emit = defineEmits<{
   choose: [profileId: string | null];

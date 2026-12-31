@@ -117,7 +117,6 @@ async function mountDashboard(query: Record<string, string>) {
       plugins: [router],
       mocks: { $t: (key: string) => key },
       stubs: {
-        VApp: { template: "<div><slot /></div>" },
         // the view renders the route before the PlayerSelect it mounts in every layout
         MainView: {
           setup: () => () => [h(DashboardNowPlayingView), h(PlayerSelect)],
