@@ -1948,6 +1948,9 @@ export interface Player {
   device_info: DeviceInfo;
   supported_features: PlayerFeature[];
   can_group_with: string[];
+  // grouping_locked: the grouping of this player is read-only, so it can not be added
+  // to a group either; missing when the server is older than this field
+  grouping_locked?: boolean;
   enabled: boolean;
 
   elapsed_time: number | null;
