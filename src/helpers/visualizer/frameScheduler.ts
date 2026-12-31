@@ -1,16 +1,16 @@
 /**
- * Buffers timestamped waveform frames and releases the one matching a given
- * server-clock instant. Frames arrive ahead of the audible playhead; the
- * render loop asks "which frame belongs to now" every animation tick.
+ * Buffers timestamped frames and releases those matching a given server-clock
+ * instant. Frames arrive ahead of the audible playhead; the render loop asks
+ * "which frame belongs to now", or "which frames became due", every animation
+ * tick.
  */
 
 export interface ScheduledFrame {
   timestampUs: number;
-  samples: Uint8Array;
 }
 
-export class FrameScheduler {
-  private frames: ScheduledFrame[] = [];
+export class FrameScheduler<Frame extends ScheduledFrame> {
+  private frames: Frame[] = [];
 
   // Frames arrive stamped with future play-at times, up to the audio
   // pipeline's full production lead ahead of the audible playhead (tens of
@@ -34,7 +34,7 @@ export class FrameScheduler {
    * out-of-order arrivals are inserted at the right position. Oldest frames
    * are dropped when the buffer exceeds capacity.
    */
-  push(frame: ScheduledFrame): void {
+  push(frame: Frame): void {
     const last = this.frames[this.frames.length - 1];
     if (last && frame.timestampUs < last.timestampUs) {
       const index = this.frames.findIndex(
@@ -53,8 +53,8 @@ export class FrameScheduler {
    * Return the newest frame at or before `serverNowUs` and drop everything
    * older than it. Returns null when no frame is due yet.
    */
-  pickAt(serverNowUs: number): ScheduledFrame | null {
-    let picked: ScheduledFrame | null = null;
+  pickAt(serverNowUs: number): Frame | null {
+    let picked: Frame | null = null;
     let index = 0;
     while (
       index < this.frames.length &&
@@ -65,6 +65,16 @@ export class FrameScheduler {
     }
     if (index > 1) this.frames.splice(0, index - 1);
     return picked;
+  }
+
+  /**
+   * Remove every frame that is due at `serverNowUs` and return them, oldest
+   * first. Those that are late by more than `maxLateUs` are left out.
+   */
+  takeDue(serverNowUs: number, maxLateUs: number): Frame[] {
+    const ahead = this.frames.findIndex((f) => f.timestampUs > serverNowUs);
+    const due = this.frames.splice(0, ahead === -1 ? this.size : ahead);
+    return due.filter((f) => f.timestampUs >= serverNowUs - maxLateUs);
   }
 
   clear(): void {

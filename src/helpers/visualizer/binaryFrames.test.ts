@@ -53,6 +53,43 @@ describe("parseVisualizerBinary", () => {
     expect(parseVisualizerBinary(makeFrame(17, 0n, [1, 2]), 4)).toBeNull();
   });
 
+  it("parses the levels of a spectrum frame, low to high", () => {
+    const payload = Array.from({ length: 128 }, () => 0);
+    payload.splice(0, 2, 0xff, 0xff);
+    payload.splice(126, 2, 0x33, 0x33);
+    const frame = parseVisualizerBinary(makeFrame(19, 700n, payload), 4);
+
+    expect(frame).toMatchObject({ kind: "spectrum", timestampUs: 700 });
+    if (frame?.kind !== "spectrum") return;
+    expect(frame.levels).toHaveLength(64);
+    expect(frame.levels[0]).toBe(1);
+    expect(frame.levels[1]).toBe(0);
+    expect(frame.levels[63]).toBeCloseTo(0.2, 5);
+  });
+
+  it("parses loudness on the scale of the spectrum", () => {
+    expect(parseVisualizerBinary(makeFrame(16, 800n, [0x33, 0x33]), 4)).toEqual(
+      { kind: "loudness", timestampUs: 800, level: 0.2 },
+    );
+  });
+
+  it("parses the strength of a peak", () => {
+    expect(parseVisualizerBinary(makeFrame(20, 900n, [51]), 4)).toEqual({
+      kind: "peak",
+      timestampUs: 900,
+      strength: 0.2,
+    });
+  });
+
+  it.each([
+    ["spectrum", 19, 126],
+    ["loudness", 16, 1],
+    ["peak", 20, 2],
+  ])("rejects a %s frame with a wrong payload length", (_kind, type, bytes) => {
+    const payload = Array.from({ length: bytes }, () => 1);
+    expect(parseVisualizerBinary(makeFrame(type, 0n, payload), 4)).toBeNull();
+  });
+
   it("rejects unknown frame types and truncated headers", () => {
     expect(parseVisualizerBinary(makeFrame(99, 0n, [1]), 4)).toBeNull();
     expect(parseVisualizerBinary(new ArrayBuffer(4), 4)).toBeNull();
