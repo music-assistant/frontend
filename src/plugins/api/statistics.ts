@@ -64,7 +64,7 @@ export class StatisticsApi {
     period: StatisticsPeriod = "week",
     users: StatisticsUsers = {},
   ): Promise<StatisticsHeatmapPoint[]> {
-    return this.sendStatisticsCommand("statistics/listening_activity", {
+    return this.sendStatisticsCommand("statistics/listening_time_activity", {
       period,
       ...users,
     });

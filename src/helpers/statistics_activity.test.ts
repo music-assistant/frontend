@@ -83,7 +83,7 @@ describe("peakListeningWindow", () => {
     expect(window).toEqual({
       startHour: 14,
       endHour: 17,
-      plays: 9,
+      total: 9,
       share: 90,
       profile: "afternoon",
     });
