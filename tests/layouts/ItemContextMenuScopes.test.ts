@@ -26,29 +26,34 @@ import { track } from "../fixtures/track";
 import { album } from "../fixtures/album";
 import { eventbus } from "@/plugins/eventbus";
 
-const { apiMock, hasScope, storeMock } = vi.hoisted(() => ({
-  apiMock: {
-    providers: {
-      "test_provider--1": { available: true, supported_features: [] },
-      builtin: { available: true, supported_features: [] },
-    } as Record<string, unknown>,
-    getProvider: vi.fn(),
-    getLibraryItem: vi.fn(),
-    sendCommand: vi.fn(),
-    providerManifests: {},
-    players: {},
-    state: { value: "initialized" },
-  },
-  hasScope: vi.fn<(scope: Scope) => boolean>(),
-  storeMock: {
-    enabledPlugins: new Set<string>(),
-  },
-}));
+const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
+  () => ({
+    apiMock: {
+      providers: {
+        "test_provider--1": { available: true, supported_features: [] },
+        builtin: { available: true, supported_features: [] },
+      } as Record<string, unknown>,
+      getProvider: vi.fn(),
+      getLibraryItem: vi.fn(),
+      getCoreConfigValue: vi.fn(),
+      sendCommand: vi.fn(),
+      providerManifests: {},
+      players: {},
+      state: { value: "initialized" },
+    },
+    hasScope: vi.fn<(scope: Scope) => boolean>(),
+    storeMock: {
+      enabledPlugins: new Set<string>(),
+    },
+    ConnectionLostError: class extends Error {},
+  }),
+);
 
 vi.mock("@/plugins/api", () => ({
   default: apiMock,
   api: apiMock,
   ConnectionState: { INITIALIZED: "initialized" },
+  ConnectionLostError,
 }));
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
 vi.mock("@/plugins/auth", () => ({ authManager: { hasScope } }));
@@ -72,7 +77,11 @@ const LIBRARY_CHANGES = [
 const listedTrack = track({
   provider_mappings: [providerMapping({ in_library: true })],
 });
-const editablePlaylist = playlist({ item_id: "pl1", is_editable: true });
+const editablePlaylist = playlist({
+  item_id: "pl1",
+  is_editable: true,
+  provider_mappings: [providerMapping()],
+});
 
 async function offeredLabels(
   items: MediaItemTypeOrItemMapping[],
@@ -87,6 +96,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // the menu resolves the library counterpart before building its items
   apiMock.getLibraryItem.mockResolvedValue(null);
+  apiMock.getCoreConfigValue.mockResolvedValue(false);
   storeMock.enabledPlugins.clear();
 });
 
@@ -185,6 +195,23 @@ describe("genre management in the item context menu", () => {
     expect(await offeredLabels(genres)).toEqual(
       expect.arrayContaining(["merge_into", "delete_genre"]),
     );
+  });
+
+  it("keeps the menu when reading the genre setting fails", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    apiMock.getCoreConfigValue.mockRejectedValueOnce(new ConnectionLostError());
+
+    expect(await offeredLabels(genres)).toContain("delete_genre");
+  });
+
+  it("leaves out merging while genres are kept exactly as tagged", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    apiMock.getCoreConfigValue.mockResolvedValue(true);
+
+    const offered = await offeredLabels(genres);
+
+    expect(offered).not.toContain("merge_into");
+    expect(offered).toContain("delete_genre");
   });
 
   it("is not offered to a member", async () => {

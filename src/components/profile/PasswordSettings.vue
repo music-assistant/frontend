@@ -1,9 +1,15 @@
 <template>
   <Card>
     <CardHeader>
-      <CardTitle>{{ $t("auth.change_password") }}</CardTitle>
+      <CardTitle>
+        {{ hasPassword ? $t("auth.change_password") : $t("auth.set_password") }}
+      </CardTitle>
       <CardDescription>
-        {{ $t("auth.update_your_password") }}
+        {{
+          hasPassword
+            ? $t("auth.update_your_password")
+            : $t("auth.set_password_description")
+        }}
       </CardDescription>
     </CardHeader>
     <CardContent>
@@ -16,51 +22,36 @@
 
       <form id="form-password-settings" @submit.prevent="form.handleSubmit">
         <FieldGroup>
+          <form.Field v-if="hasPassword" name="currentPassword">
+            <template #default="{ field }">
+              <FormTextField
+                :field="field"
+                :label="$t('auth.old_password')"
+                type="password"
+                autocomplete="current-password"
+              />
+            </template>
+          </form.Field>
+
           <form.Field name="newPassword">
             <template #default="{ field }">
-              <Field :data-invalid="isInvalid(field)">
-                <FieldLabel :for="field.name">
-                  {{ $t("auth.new_password") }}
-                </FieldLabel>
-                <Input
-                  :id="field.name"
-                  :name="field.name"
-                  :model-value="field.state.value"
-                  type="password"
-                  :aria-invalid="isInvalid(field)"
-                  autocomplete="new-password"
-                  @blur="field.handleBlur"
-                  @input="handleNewPasswordInput($event, field)"
-                />
-                <FieldError
-                  v-if="isInvalid(field)"
-                  :errors="field.state.meta.errors"
-                />
-              </Field>
+              <FormTextField
+                :field="field"
+                :label="$t('auth.new_password')"
+                type="password"
+                autocomplete="new-password"
+              />
             </template>
           </form.Field>
 
           <form.Field name="confirmPassword">
             <template #default="{ field }">
-              <Field :data-invalid="isInvalid(field)">
-                <FieldLabel :for="field.name">
-                  {{ $t("auth.confirm_password") }}
-                </FieldLabel>
-                <Input
-                  :id="field.name"
-                  :name="field.name"
-                  :model-value="field.state.value"
-                  type="password"
-                  :aria-invalid="isInvalid(field)"
-                  autocomplete="new-password"
-                  @blur="field.handleBlur"
-                  @input="handleConfirmPasswordInput($event, field)"
-                />
-                <FieldError
-                  v-if="isInvalid(field)"
-                  :errors="field.state.meta.errors"
-                />
-              </Field>
+              <FormTextField
+                :field="field"
+                :label="$t('auth.confirm_password')"
+                type="password"
+                autocomplete="new-password"
+              />
             </template>
           </form.Field>
         </FieldGroup>
@@ -73,19 +64,19 @@
         :disabled="!canChangePassword"
         :loading="changing"
       >
-        {{ $t("auth.update_password") || "Update password" }}
+        {{ hasPassword ? $t("auth.update_password") : $t("auth.set_password") }}
       </Button>
     </CardFooter>
   </Card>
 </template>
 
 <script setup lang="ts">
-import type { AnyFieldApi } from "@tanstack/vue-form";
 import { useForm } from "@tanstack/vue-form";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 
+import FormTextField from "@/components/forms/FormTextField.vue";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -95,26 +86,29 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldGroup } from "@/components/ui/field";
+import { runAfterPreferenceWrites } from "@/composables/userPreferences";
+import { userHasPassword } from "@/helpers/users";
 import { createPasswordSchema } from "@/lib/forms/profile";
-import { api } from "@/plugins/api";
+import { api, ApiCommandError } from "@/plugins/api";
 import { store } from "@/plugins/store";
+
+/**
+ * A card to change the password of the signed-in user, or to set one for a user
+ * who has none.
+ */
+
+const INVALID_DATA_ERROR_CODE = 3;
 
 const { t } = useI18n();
 
 const changing = ref(false);
 
-const currentNewPassword = ref("");
-const currentConfirmPassword = ref("");
+const hasPassword = computed(() => userHasPassword(store.currentUser));
 
 const form = useForm({
   defaultValues: {
+    currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   },
@@ -122,50 +116,65 @@ const form = useForm({
     onSubmit: createPasswordSchema(t),
   },
   onSubmit: async ({ value }) => {
+    if (!store.currentUser) return;
+
+    const isChange = hasPassword.value;
     changing.value = true;
 
     try {
-      const result = await api.changePassword(value.newPassword);
-
-      if (result) {
-        toast.success(t("auth.password_changed"));
-        form.reset();
-        currentNewPassword.value = "";
-        currentConfirmPassword.value = "";
-      } else {
-        toast.error(t("auth.password_change_failed"));
-      }
-    } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : t("auth.password_change_failed"),
+      await savePassword(
+        store.currentUser.user_id,
+        value.newPassword,
+        isChange ? value.currentPassword : undefined,
       );
+      toast.success(
+        isChange ? t("auth.password_changed") : t("auth.password_set"),
+      );
+      form.reset();
+    } catch (error) {
+      const reason = error instanceof ApiCommandError && error.details;
+      // the new password is already checked here, so what the server finds
+      // invalid is the current one
+      if (isChange && reason && error.error_code === INVALID_DATA_ERROR_CODE) {
+        showCurrentPasswordError(reason);
+      } else {
+        toast.error(reason || t("auth.password_change_failed"));
+      }
     } finally {
       changing.value = false;
     }
   },
 });
 
+const values = form.useStore((state) => state.values);
+
 const canChangePassword = computed(() => {
-  const newPassword =
-    currentNewPassword.value || form.state.values.newPassword || "";
-  const confirmPassword =
-    currentConfirmPassword.value || form.state.values.confirmPassword || "";
-  return newPassword === confirmPassword && confirmPassword.length > 0;
+  const { currentPassword, newPassword, confirmPassword } = values.value;
+  return (
+    newPassword === confirmPassword &&
+    confirmPassword.length > 0 &&
+    (!hasPassword.value || currentPassword.length > 0)
+  );
 });
 
-function isInvalid(field: AnyFieldApi) {
-  return field.state.meta.isTouched && !field.state.meta.isValid;
+async function savePassword(
+  userId: string,
+  newPassword: string,
+  currentPassword?: string,
+): Promise<void> {
+  // the reply carries the preferences as well, so it takes its turn among the
+  // writes of those, and only lands on the account that asked for it
+  await runAfterPreferenceWrites(async () => {
+    const saved = await api.changePassword(newPassword, currentPassword);
+    if (store.currentUser?.user_id === userId) store.currentUser = saved;
+  });
 }
 
-const handleNewPasswordInput = (e: Event, field: AnyFieldApi) => {
-  const value = (e.target as HTMLInputElement).value;
-  currentNewPassword.value = value;
-  field.handleChange(value);
-};
-
-const handleConfirmPasswordInput = (e: Event, field: AnyFieldApi) => {
-  const value = (e.target as HTMLInputElement).value;
-  currentConfirmPassword.value = value;
-  field.handleChange(value);
-};
+function showCurrentPasswordError(message: string): void {
+  // cleared by the form as soon as the field is edited
+  form.setFieldMeta("currentPassword", (meta) => ({
+    ...meta,
+    errorMap: { ...meta.errorMap, onSubmit: { message } },
+  }));
+}
 </script>

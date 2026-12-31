@@ -152,25 +152,9 @@ vi.mock("@/composables/useActiveTrackWaveform", async () => {
 
 const themeIsDark = vi.hoisted(() => ({ value: true }));
 
-vi.mock("@/plugins/vuetify", async () => {
-  const { ref: vueRef } = await vi.importActual<typeof import("vue")>("vue");
-  return {
-    default: {
-      display: { height: vueRef(900), mdAndUp: vueRef(true) },
-    },
-  };
-});
-
 vi.mock("@/composables/useThemePreference", () => ({
   isDark: themeIsDark,
 }));
-
-vi.mock("vuetify", async () => {
-  const { ref: vueRef } = await vi.importActual<typeof import("vue")>("vue");
-  return {
-    useDisplay: () => ({ name: vueRef("lg"), mdAndUp: vueRef(true) }),
-  };
-});
 
 vi.mock("@/plugins/router", () => ({ default: { push: vi.fn() } }));
 
@@ -191,6 +175,8 @@ vi.mock("@/plugins/eventbus", () => ({
 
 const NOW = 1_700_000_000;
 const QUEUE_ID = "q1";
+const TITLE = '[data-testid="now-playing-title"]';
+const SUBTITLE = '[data-testid="now-playing-subtitle"]';
 
 interface Chapter {
   position: number;
@@ -366,16 +352,10 @@ describe("PlayerFullscreen chapter queue", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           // rendered, so its chapter and bookmark rows can be checked here
           QueueChapterList: false,
-          "v-card-title": { template: '<div class="title"><slot /></div>' },
-          "v-card-subtitle": {
-            template: '<div class="subtitle"><slot /></div>',
-          },
           MarqueeText: { template: "<span><slot /></span>" },
         },
       },
@@ -404,12 +384,12 @@ describe("PlayerFullscreen chapter queue", () => {
 
   it("titles the playing chapter above the book with the queue hidden", async () => {
     const fullscreen = await mountChapterQueue(false);
-    expect(fullscreen.get(".title").text()).toBe("First");
-    expect(fullscreen.get(".subtitle").text()).toBe("Book");
+    expect(fullscreen.get(TITLE).text()).toBe("First");
+    expect(fullscreen.get(SUBTITLE).text()).toBe("Book");
 
     await vi.advanceTimersByTimeAsync(51_000);
     await nextTick();
-    expect(fullscreen.get(".title").text()).toBe("Second");
+    expect(fullscreen.get(TITLE).text()).toBe("Second");
   });
 
   it("seeks to a chapter start without reloading the media", async () => {
@@ -648,10 +628,8 @@ describe("PlayerFullscreen transcript", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -784,11 +762,9 @@ describe("PlayerFullscreen player select button", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         // the button lives inside the dialog, which a shallow mount leaves empty
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           ...extraStubs,
         },
       },
@@ -867,10 +843,8 @@ describe("PlayerFullscreen overlay buttons", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -913,12 +887,8 @@ describe("PlayerFullscreen overflow menu", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
-          // the overflow button rides in the toolbar's append slot
-          "v-toolbar": { template: "<div><slot name='append' /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -964,7 +934,7 @@ describe("PlayerFullscreen overflow menu", () => {
     });
 
     expect(rendered.findAll("svg")).toHaveLength(icons.length);
-    expect(rendered.find(".v-icon").exists()).toBe(false);
+    expect(rendered.find(".mdi").exists()).toBe(false);
     rendered.unmount();
   });
 });
@@ -972,8 +942,15 @@ describe("PlayerFullscreen overflow menu", () => {
 describe("PlayerFullscreen controls row", () => {
   async function mountControls(
     mediaType: MediaType,
-    mdAndUp: boolean,
+    isWide: boolean,
   ): Promise<VueWrapper> {
+    vi.stubGlobal("innerWidth", isWide ? 1024 : 400);
+    window.dispatchEvent(new Event("resize"));
+    // runs after the afterEach that restores the real width
+    onTestFinished(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+
     const { store } = await import("@/plugins/store");
     const testStore = store as unknown as TestStore;
     testStore.activePlayer = { player_id: "p1", group_members: [] };
@@ -985,10 +962,8 @@ describe("PlayerFullscreen controls row", () => {
     const fullscreen = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp } } },
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
       },
     });
@@ -1002,8 +977,8 @@ describe("PlayerFullscreen controls row", () => {
 
   it.each([true, false])(
     "puts skip back and forward in the side slots of an audiobook (wide: %s)",
-    async (mdAndUp) => {
-      const fullscreen = await mountControls(MediaType.AUDIOBOOK, mdAndUp);
+    async (isWide) => {
+      const fullscreen = await mountControls(MediaType.AUDIOBOOK, isWide);
 
       const skips = fullscreen.findAllComponents(SkipBtn);
       expect(skips.map((skip) => skip.props("direction"))).toEqual([
@@ -1055,14 +1030,10 @@ describe("PlayerFullscreen source badge", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
-          "v-dialog": { template: "<div><slot /></div>" },
-          "v-card": { template: "<div><slot /></div>" },
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           // the title and album lines are the assertion targets, and a
           // default stub renders no slot content
-          "v-card-title": { template: "<div class='title'><slot /></div>" },
-          "v-card-subtitle": { template: "<div class='sub'><slot /></div>" },
           MarqueeText: { template: "<span><slot /></span>" },
         },
       },
@@ -1072,7 +1043,7 @@ describe("PlayerFullscreen source badge", () => {
   }
 
   function albumLine(fullscreen: VueWrapper) {
-    return fullscreen.findAll(".sub")[0];
+    return fullscreen.findAll(SUBTITLE)[0];
   }
 
   it("keeps the radio station name in the album line", async () => {
@@ -1127,7 +1098,7 @@ describe("PlayerFullscreen source badge", () => {
 
     const fullscreen = await mountDetails();
 
-    expect(fullscreen.get(".title").text()).toBe("Kitchen");
+    expect(fullscreen.get(TITLE).text()).toBe("Kitchen");
   });
 });
 

@@ -336,9 +336,10 @@ onMounted(() => {
           ),
           manufacturer: navigator.vendor || "Unknown",
           softwareVersion: navigator.userAgent || "Unknown",
+          productName: "Web Player",
           // How the server recognizes us as its built-in player rather than a
           // third-party client that has to be paired by hand.
-          productName: "Web Player",
+          applicationRoles: [{ id: "_ma_builtin_client@v1" }],
           codecs,
           syncDelay,
           requiredLeadTimeMs: 250,

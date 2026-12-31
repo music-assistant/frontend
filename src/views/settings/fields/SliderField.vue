@@ -3,10 +3,12 @@
     <span
       v-if="label"
       class="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm"
+      data-field-label
     >
       <span class="min-w-0">{{ label }}</span>
       <AdvancedTag />
     </span>
+    <FieldHelp />
     <div class="flex flex-1 items-center gap-2">
       <Slider
         :model-value="sliderValue"
@@ -15,6 +17,7 @@
         :step="step"
         :disabled="disabled"
         :thumb-label="label"
+        :thumb-described-by="describedBy"
         class="flex-1"
         @update:model-value="onSlide"
         @value-commit="onSlideCommit"
@@ -30,7 +33,10 @@
         @update:model-value="onType"
       >
         <NumberFieldContent>
-          <NumberFieldInput :aria-label="label || undefined" />
+          <NumberFieldInput
+            :aria-label="label || undefined"
+            :aria-describedby="describedBy"
+          />
           <NumberFieldDecrement />
           <NumberFieldIncrement />
         </NumberFieldContent>
@@ -48,9 +54,11 @@ import {
   NumberFieldInput,
 } from "@/components/ui/number-field";
 import { Slider } from "@/components/ui/slider";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import type { ConfigValueType } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 import AdvancedTag from "./AdvancedTag.vue";
+import FieldHelp from "./FieldHelp.vue";
 
 /** A number within a range: a slider, with a number field to type the exact value. */
 const props = defineProps<{
@@ -70,6 +78,8 @@ const emit = defineEmits<{
   /** The value is settled: the slider was let go or a number was entered. */
   commit: [value: ConfigValueType];
 }>();
+
+const describedBy = useDescribedBy();
 
 const step = computed(() => props.step ?? (props.float ? 0.5 : 1));
 const number = computed(() =>

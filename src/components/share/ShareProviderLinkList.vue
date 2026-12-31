@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="links.length"
-    class="min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain"
+    class="min-h-0 flex-1 divide-y divide-current overflow-y-auto overscroll-contain"
   >
     <div
       v-for="link in links"

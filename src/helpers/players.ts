@@ -43,6 +43,13 @@ const CHANNEL_LAYOUT_LABELS: Partial<Record<ChannelLayout, string>> = {
   [ChannelLayout.LAYOUT_2_1]: "channel_layout.stereo_with_subwoofer",
 };
 
+// the layout a player shows: a 2.1 player is a stereo pair or one stereo speaker, each with
+// a subwoofer
+const PLAYER_CHANNEL_LAYOUT_LABELS: Partial<Record<ChannelLayout, string>> = {
+  ...CHANNEL_LAYOUT_LABELS,
+  [ChannelLayout.LAYOUT_2_1]: "player_channel_layout.stereo_with_subwoofer",
+};
+
 /**
  * Return the player that goes by the given id: the player with that id, or else
  * the player that was known under it before, such as one another player was
@@ -226,20 +233,24 @@ export const playerVisible = function (
   ) {
     return false;
   }
-  if (
-    store.currentUser &&
-    store.currentUser.player_filter.length > 0 &&
-    // the filter of this session can still name an id the player had before a merge
-    !store.currentUser.player_filter.some(
-      (playerId) =>
-        playerId === player.player_id || player.legacy_ids.includes(playerId),
-    )
-  ) {
-    // for non-admin users, the playerfilter is applied in the backend
-    // but for admin users we need to filter here as well
-    return false;
-  }
-  return true;
+  return inPlayerFilter(player);
+};
+
+/**
+ * Check if the player is one the current user is limited to. A user without a
+ * player filter is not limited.
+ *
+ * The backend applies the filter for non-admin users, but for admin users we
+ * need to filter here as well.
+ */
+const inPlayerFilter = function (player: Player): boolean {
+  const playerFilter = store.currentUser?.player_filter;
+  if (!playerFilter?.length) return true;
+  // the filter of this session can still name an id the player had before a merge
+  return playerFilter.some(
+    (playerId) =>
+      playerId === player.player_id || player.legacy_ids.includes(playerId),
+  );
 };
 
 /**
@@ -345,25 +356,33 @@ export const canHidePlayer = function (player?: Player): boolean {
 /**
  * Check if the player is shown in the quick group controls.
  *
- * A member is always shown, so it can be removed. A hidden player is not
- * offered to add, except the player of this device.
+ * A member is always shown, so it can be removed. A hidden player, or one
+ * outside the player filter of the user, is not offered to add, except the
+ * player of this device.
  */
 export const groupControlsMemberVisible = function (
   player: Player,
   isMember: boolean,
 ): boolean {
-  return isMember || isBuiltinPlayer(player) || !player.hide_in_ui;
+  return (
+    isMember ||
+    isBuiltinPlayer(player) ||
+    (!player.hide_in_ui && inPlayerFilter(player))
+  );
 };
 
 /**
  * Check if the player can take part in grouping.
  *
  * Capture-only devices (audio inputs, or a player of an unknown type) render
- * nothing, so they are never offered as a group member.
+ * nothing, so they are never offered as a group member. Neither is a player
+ * whose grouping is locked: the server does not add it to any group.
  */
 export const canBeGroupMember = function (player: Player): boolean {
   return (
-    player.type !== PlayerType.UNKNOWN && player.type !== PlayerType.SOURCE
+    player.type !== PlayerType.UNKNOWN &&
+    player.type !== PlayerType.SOURCE &&
+    !player.grouping_locked
   );
 };
 
@@ -408,12 +427,13 @@ export const getPlayerTypeLabel = function (player: Player): string {
   const typeLabel = $t(`player_type.${player.type}`);
   const layout = player.channel_layout;
   if (!layout || layout === ChannelLayout.UNKNOWN) return typeLabel;
-  return `${typeLabel}${LABEL_SEPARATOR}${getChannelLayoutLabel(layout)}`;
+  const label = PLAYER_CHANNEL_LAYOUT_LABELS[layout];
+  return `${typeLabel}${LABEL_SEPARATOR}${label ? $t(label) : layout}`;
 };
 
 /**
- * The layout of the speakers of a multi-channel player as text, such as "Stereo pair" or
- * "5.1".
+ * A layout to make a multi-channel player of as text, named by the speakers it takes, such
+ * as "Stereo pair" or "5.1".
  */
 export const getChannelLayoutLabel = function (layout: ChannelLayout): string {
   const label = CHANNEL_LAYOUT_LABELS[layout];

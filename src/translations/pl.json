@@ -155,8 +155,6 @@
         },
         "dsp": {
             "disabled_message": "DSP jest obecnie wyłączony. Włącz go za pomocą przełącznika powyżej",
-            "input": "Wejście",
-            "output": "Wyjście",
             "filter": {
                 "add": "Dodaj filtr",
                 "type": "Typ filtra"
@@ -604,8 +602,6 @@
         "output_header": "Wyjście",
         "eq_band_count": "{0} pasma",
         "eq_band_count_singular": "1 pasmo",
-        "input_gain": "Wzmocnienie wejściowe ({0} dB)",
-        "output_gain": "Wzmocnienie wyjściowe ({0} dB)",
         "file_info": {
             "container": "Kontener: {0}",
             "codec": "Kodek: {0}",

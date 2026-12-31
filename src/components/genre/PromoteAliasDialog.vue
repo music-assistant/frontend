@@ -54,6 +54,7 @@ const promoteAlias = async () => {
       props.alias,
     );
     model.value = false;
+    toast.success(t("promote_alias_successfully"));
     router.push({
       name: "genre",
       params: {
@@ -64,7 +65,6 @@ const promoteAlias = async () => {
   } catch (error) {
     toast.error(t("promote_alias_failed"));
   } finally {
-    toast.success(t("promote_alias_successfully"));
     loading.value = false;
   }
 };

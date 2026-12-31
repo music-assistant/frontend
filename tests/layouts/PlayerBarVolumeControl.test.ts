@@ -327,6 +327,29 @@ describe("PlayerBarVolumeControl", () => {
     ).toBe("audio_overlay_volume: 70%");
   });
 
+  it("opens for a group whose leader has no volume of its own", async () => {
+    const child = createPlayer({ player_id: "child", name: "Office" });
+    const parent = createPlayer({
+      group_members: ["parent", child.player_id],
+      supported_features: [PlayerFeature.VOLUME_MUTE],
+      volume_level: null,
+      volume_control: "none",
+    });
+    api.players = {
+      [parent.player_id]: parent,
+      [child.player_id]: child,
+    };
+    const wrapper = mountControl(parent);
+    const trigger = wrapper.get("[data-player-volume-trigger]");
+
+    expect(trigger.attributes("disabled")).toBeUndefined();
+
+    await trigger.trigger("wheel", { deltaY: -1 });
+    expect(api.playerCommandGroupVolumeUp).toHaveBeenCalledWith(
+      parent.player_id,
+    );
+  });
+
   it("keeps the volume rows inside the list that scrolls", () => {
     const child = createPlayer({ player_id: "child", name: "Office" });
     const parent = createPlayer({

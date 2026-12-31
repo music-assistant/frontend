@@ -150,8 +150,6 @@
         },
         "dsp": {
             "disabled_message": "DSP er i øjeblikket deaktiveret. Aktivér den ved hjælp af knappen ovenfor",
-            "input": "Indgang",
-            "output": "Udgang",
             "filter": {
                 "add": "Tilføj filter",
                 "type": "Filtertype"
@@ -475,8 +473,6 @@
         "output_header": "Udgang",
         "eq_band_count": "{0} bånd",
         "eq_band_count_singular": "1 bånd",
-        "input_gain": "Indgangsforstærkning ({0} dB)",
-        "output_gain": "Udgangsforstærkning ({0} dB)",
         "file_info": {
             "container": "Container: {0}",
             "codec": "Kodeks: {0}",
@@ -752,13 +748,6 @@
         "collapse": "Skjul sidepanelet"
     },
     "loading_short": "Indlæser",
-    "player_group_playback": {
-        "title": "Afspillergrupper",
-        "remove_message": "Afspilningen er aktiv på {0}. Hvis denne afspiller fjernes fra gruppen, flyttes afspilningssessionen over til de resterende afspillere.",
-        "power_off_message": "Afspilningen er aktiv på {0}. Hvis du slukker for den, flyttes afspilningssessionen til de resterende afspillere.",
-        "keep_playing": "Fortsæt afspilning",
-        "stop_and_ungroup": "Stop og ophæv gruppering"
-    },
     "play_shuffled": "Afspil blandet",
     "players_in_group": "Spillere i gruppen",
     "dashboard": {

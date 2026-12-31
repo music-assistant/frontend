@@ -710,12 +710,25 @@ describe("PlayerCard", () => {
     expect(summary.element.firstElementChild).toBe(indicator.element);
     expect(indicator.attributes("role")).toBe("img");
     expect(indicator.attributes("aria-label")).toBe("state.playing");
-    expect(indicator.find(".now-playing-icon").exists()).toBe(true);
+    expect(indicator.get(".now-playing-icon").classes()).toContain("animated");
     expect(summary.classes()).toContain("text-foreground");
     expect(summary.classes()).not.toContain("text-muted-foreground");
     expect(
       wrapper.find(".player-card-title .player-playing-indicator").exists(),
     ).toBe(false);
+  });
+
+  it("keeps the equalizer still on a playing card outside the panel", () => {
+    const wrapper = mountPlayerCard(
+      createPlayer({
+        playback_state: PlaybackState.PLAYING,
+        current_media: createPlayerMedia({ title: "Song" }),
+      }),
+    );
+
+    expect(wrapper.get(".now-playing-icon").classes()).not.toContain(
+      "animated",
+    );
   });
 
   it.each([PlaybackState.PAUSED, PlaybackState.IDLE])(

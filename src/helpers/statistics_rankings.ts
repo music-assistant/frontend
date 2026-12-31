@@ -53,6 +53,19 @@ export function shareSegments(
   return segments;
 }
 
+/** The name to show for a segment, with `otherName` for the "other" one. */
+export function segmentName(segment: ShareSegment, otherName: string): string {
+  return segment.isOther ? otherName : segment.name;
+}
+
+/** Each entry as "name n%" of the total of all entries, joined with commas. */
+export function shareList(items: StatisticsDistributionItem[]): string {
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  return items
+    .map((item) => `${item.name} ${sharePercent(item.value, total)}%`)
+    .join(", ");
+}
+
 /** The entry with the highest value; the first one on a tie. */
 export function topEntry(
   items: StatisticsDistributionItem[],

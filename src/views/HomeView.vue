@@ -3,7 +3,7 @@
     <Toolbar
       :is-discover-page="true"
       :icon="Compass"
-      color="background"
+      class="bg-background"
       :title="$t('discover')"
     >
       <template #append>
@@ -202,10 +202,10 @@ onMounted(async () => {
   background:
     radial-gradient(
       1200px 600px at 20% -10%,
-      rgba(var(--v-theme-primary), 0.1),
+      color-mix(in srgb, var(--primary) 10%, transparent),
       transparent 60%
     ),
-    rgb(var(--v-theme-background));
+    var(--background);
   min-height: 100%;
 }
 

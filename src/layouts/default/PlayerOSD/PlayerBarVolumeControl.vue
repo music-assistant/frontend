@@ -77,6 +77,7 @@ import {
   PLAYER_BAR_POPOUT_GAP,
   playerBarEndAnchor,
 } from "@/helpers/player_bar";
+import { groupSupportsVolume } from "@/helpers/player_grouping";
 import { isPlayerGrouped } from "@/helpers/players";
 import { getVolumeIconComponent } from "@/helpers/utils";
 import { api } from "@/plugins/api";
@@ -117,7 +118,9 @@ const disabled = computed(
   () =>
     !props.player.available ||
     props.player.powered === false ||
-    !props.player.supported_features.includes(PlayerFeature.VOLUME_SET),
+    !(grouped.value
+      ? groupSupportsVolume(props.player, api.players)
+      : props.player.supported_features.includes(PlayerFeature.VOLUME_SET)),
 );
 function handleOpenChange(value: boolean) {
   open.value = value;

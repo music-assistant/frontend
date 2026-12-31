@@ -201,6 +201,11 @@ self.addEventListener("message", async (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
+  // A page connected straight to its server loads images from that server's own
+  // address. On an https page the browser can allow such an http image and still
+  // refuse the same request from a worker, so it has to load it itself.
+  if (url.origin !== self.location.origin) return;
+
   // Paths to proxy over WebRTC when in remote mode (e.g. imageproxy)
   // this way we can still use browser caching for these resources
   const proxyPaths = ["/imageproxy", "/preview"];

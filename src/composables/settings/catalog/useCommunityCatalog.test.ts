@@ -30,6 +30,7 @@ const { apiMock, hasScope, toastMock } = vi.hoisted(() => ({
     installCommunityProvider: vi.fn(),
     removeCommunityProvider: vi.fn(),
     updateCommunityProviders: vi.fn(),
+    setCommunityPrereleases: vi.fn(),
     dismissCommunityNotice: vi.fn(),
     fetchProviderManifests: vi.fn(),
     getProviderConfigs: vi.fn(),
@@ -792,6 +793,37 @@ describe("useCommunityCatalog", () => {
       );
     });
 
+    it("leaves the way back of one out of an update of all", async () => {
+      const goingBack = communityProvider("pop", {
+        state: CommunityProviderState.UPDATE_AVAILABLE,
+        installed_version: "1.3.0",
+        latest_version: "1.2.0",
+        update_version: "1.2.0",
+      });
+      apiMock.getCommunityProviders.mockResolvedValue([
+        current,
+        other,
+        goingBack,
+      ]);
+      apiMock.updateCommunityProviders.mockResolvedValue([
+        updated,
+        otherUpdated,
+        goingBack,
+      ]);
+      const { catalog } = mountCatalog();
+      await flushPromises();
+
+      const result = catalog.updateAll();
+      expect(catalog.isUpdating("radio")).toBe(true);
+      expect(catalog.isUpdating("pop")).toBe(false);
+      await result;
+
+      expect(toastMock.success).toHaveBeenCalledWith(
+        "settings.catalog.community.updated_all_toast",
+      );
+      expect(toastMock.error).not.toHaveBeenCalled();
+    });
+
     it("says when not every update could be installed", async () => {
       // the server skips the one it cannot update
       apiMock.updateCommunityProviders.mockResolvedValue([updated, other]);
@@ -852,6 +884,125 @@ describe("useCommunityCatalog", () => {
       expect(toastMock.error).toHaveBeenCalledWith("Error: busy");
       expect(catalog.updatingAll.value).toBe(false);
       expect(catalog.updateCount.value).toBe(2);
+    });
+  });
+
+  describe("pre-releases", () => {
+    const current = communityProvider("radio", {
+      state: CommunityProviderState.INSTALLED,
+      installed_version: "1.2.0",
+      prereleases: false,
+      prerelease_version: "1.3.0",
+    });
+    const onOffer = communityProvider("radio", {
+      state: CommunityProviderState.UPDATE_AVAILABLE,
+      installed_version: "1.2.0",
+      latest_version: "1.3.0",
+      update_version: "1.3.0",
+      prereleases: true,
+      prerelease_version: "1.3.0",
+    });
+    // what the server lists once they are switched off with 1.3.0 installed
+    const backOnOffer = communityProvider("radio", {
+      state: CommunityProviderState.UPDATE_AVAILABLE,
+      installed_version: "1.3.0",
+      latest_version: "1.2.0",
+      update_version: "1.2.0",
+      prereleases: false,
+      prerelease_version: "1.3.0",
+    });
+
+    it("are switched on for one, with progress, and what is then on offer is listed", async () => {
+      apiMock.getCommunityProviders.mockResolvedValue([current]);
+      let finish!: (value: CommunityProvider) => void;
+      apiMock.setCommunityPrereleases.mockReturnValue(
+        new Promise((resolve) => (finish = resolve)),
+      );
+      const { catalog } = mountCatalog();
+      await flushPromises();
+
+      const result = catalog.setPrereleases(current, true);
+      expect(catalog.savingPrereleases.value.has("radio")).toBe(true);
+      finish(onOffer);
+      await result;
+
+      expect(apiMock.setCommunityPrereleases).toHaveBeenCalledWith(
+        "radio",
+        true,
+      );
+      expect(catalog.savingPrereleases.value.has("radio")).toBe(false);
+      expect(catalog.installed.value).toEqual([onOffer]);
+      expect(toastMock.success).toHaveBeenCalledWith(
+        "settings.catalog.community.prereleases_on_toast radio",
+      );
+    });
+
+    it("are switched off for one", async () => {
+      apiMock.getCommunityProviders.mockResolvedValue([onOffer]);
+      apiMock.setCommunityPrereleases.mockResolvedValue(current);
+      const { catalog } = mountCatalog();
+      await flushPromises();
+
+      await catalog.setPrereleases(onOffer, false);
+
+      expect(apiMock.setCommunityPrereleases).toHaveBeenCalledWith(
+        "radio",
+        false,
+      );
+      expect(toastMock.success).toHaveBeenCalledWith(
+        "settings.catalog.community.prereleases_off_toast radio",
+      );
+    });
+
+    it("stay as they were when the server refuses", async () => {
+      apiMock.getCommunityProviders.mockResolvedValue([current]);
+      apiMock.setCommunityPrereleases.mockRejectedValue({
+        toString: () => "Not now",
+      });
+      const { catalog } = mountCatalog();
+      await flushPromises();
+
+      await catalog.setPrereleases(current, true);
+
+      expect(catalog.installed.value).toEqual([current]);
+      expect(catalog.savingPrereleases.value.has("radio")).toBe(false);
+      expect(toastMock.error).toHaveBeenCalledWith("Not now");
+      expect(toastMock.success).not.toHaveBeenCalled();
+    });
+
+    it("says it went back to the lower version, which is no update that waits", async () => {
+      apiMock.getCommunityProviders.mockResolvedValue([backOnOffer]);
+      apiMock.updateCommunityProviders.mockResolvedValue([current]);
+      const { catalog } = mountCatalog();
+      await flushPromises();
+      expect(catalog.updateCount.value).toBe(0);
+
+      await catalog.update(backOnOffer);
+
+      expect(apiMock.updateCommunityProviders).toHaveBeenCalledWith("radio");
+      expect(toastMock.success).toHaveBeenCalledWith(
+        "settings.catalog.community.went_back_toast radio 1.2.0",
+      );
+    });
+
+    it("says a restart finishes going back", async () => {
+      apiMock.getCommunityProviders.mockResolvedValue([backOnOffer]);
+      apiMock.updateCommunityProviders.mockResolvedValue([
+        {
+          ...backOnOffer,
+          state: CommunityProviderState.RESTART_REQUIRED,
+          update_version: null,
+          pending_version: "1.2.0",
+        },
+      ]);
+      const { catalog } = mountCatalog();
+      await flushPromises();
+
+      await catalog.update(backOnOffer);
+
+      expect(toastMock.success).toHaveBeenCalledWith(
+        "settings.catalog.community.go_back_restart_hint 1.2.0",
+      );
     });
   });
 

@@ -1,6 +1,6 @@
 /**
- * Runtime polyfills; main.ts imports this first so they run before the app's own
- * modules. Vendor chunks split out in vite.config.ts still load before it.
+ * Runtime polyfills; main.ts imports this first and vite.config.ts keeps it in a
+ * chunk of its own, so they run before the rest of the app.
  */
 
 // Polyfill for Safari 15 / iOS 15 (AbortSignal.timeout not supported)

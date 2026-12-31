@@ -155,8 +155,6 @@
         },
         "dsp": {
             "disabled_message": "O DSP está atualmente desativado. Ative-o utilizando o interrutor acima",
-            "input": "Entrada",
-            "output": "Saída",
             "filter": {
                 "add": "Adicionar filtro",
                 "type": "Tipo de filtro"
@@ -554,8 +552,6 @@
         "output_header": "Saída",
         "eq_band_count": "{0} bandas",
         "eq_band_count_singular": "1 banda",
-        "input_gain": "Ganho de entrada ({0} dB)",
-        "output_gain": "Ganho de saída ({0} dB)",
         "file_info": {
             "container": "Contentor: {0}",
             "codec": "Codec: {0}",

@@ -32,8 +32,6 @@ it("exposes excluded genres as list items with an accessible menu", async () => 
           template:
             "<button @click=\"$emit('title-clicked')\">Exclusions</button>",
         },
-        VList: { template: '<div role="list"><slot /></div>' },
-        VDivider: true,
       },
     },
   });
@@ -42,6 +40,7 @@ it("exposes excluded genres as list items with an accessible menu", async () => 
 
   const row = wrapper.get('[role="list"] > [role="listitem"]');
   expect(row.text()).toContain("Rock");
+  expect(row.find('[role="listitem"]').exists()).toBe(false);
   await row.get('button[aria-label="more_options: Rock"]').trigger("click");
   expect(emit).toHaveBeenCalledWith(
     "contextmenu",

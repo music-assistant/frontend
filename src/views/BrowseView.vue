@@ -30,7 +30,7 @@
           <Button
             variant="outline"
             :disabled="!store.activePlayer"
-            @click="api.playMedia(currentFolder, undefined, { shuffle: true })"
+            @click="playMedia(currentFolder, undefined, { shuffle: true })"
           >
             <Shuffle />
             {{ t("shuffle") }}
@@ -62,6 +62,7 @@ import {
   browsePathWithoutFilters,
   parentBrowsePath,
 } from "@/helpers/browse_path";
+import { playMedia } from "@/helpers/play_media";
 import api from "@/plugins/api";
 import {
   ListingType,

@@ -29,7 +29,7 @@
       :show-close-button="false"
       data-testid="listen-prompt"
     >
-      <DialogHeader class="items-center text-center">
+      <DialogHeader class="items-center sm:text-center">
         <span
           class="bg-primary/10 text-primary mb-2 grid size-14 place-items-center rounded-full"
           aria-hidden="true"

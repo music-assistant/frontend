@@ -1,6 +1,11 @@
 import { ChannelLayout, Player, PlayerType } from "@/plugins/api/interfaces";
 import { describe, expect, it } from "vitest";
-import { canPlayAudio, getPlayerTypeLabel, isSpeakerPlayer } from "./players";
+import {
+  canPlayAudio,
+  getChannelLayoutLabel,
+  getPlayerTypeLabel,
+  isSpeakerPlayer,
+} from "./players";
 
 const player = (type: PlayerType, channel_layout?: ChannelLayout | null) =>
   ({ type, channel_layout }) as Player;
@@ -61,7 +66,7 @@ describe("getPlayerTypeLabel", () => {
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_2_1),
       ),
-    ).toBe("Multi-channel ·\u00a0Stereo pair with subwoofer");
+    ).toBe("Multi-channel ·\u00a0Stereo with subwoofer");
     expect(
       getPlayerTypeLabel(
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_1_1),
@@ -72,5 +77,17 @@ describe("getPlayerTypeLabel", () => {
         player(PlayerType.MULTI_CHANNEL, ChannelLayout.LAYOUT_5_1),
       ),
     ).toBe("Multi-channel ·\u00a05.1");
+  });
+});
+
+describe("getChannelLayoutLabel", () => {
+  it("names a layout to pick by the speakers it takes", () => {
+    expect(getChannelLayoutLabel(ChannelLayout.LAYOUT_2_1)).toBe(
+      "Stereo pair with subwoofer",
+    );
+    expect(getChannelLayoutLabel(ChannelLayout.LAYOUT_1_1)).toBe(
+      "Speaker with subwoofer",
+    );
+    expect(getChannelLayoutLabel(ChannelLayout.LAYOUT_5_1)).toBe("5.1");
   });
 });

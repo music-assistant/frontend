@@ -1,3 +1,4 @@
+import PartyQR from "@/components/party/PartyQR.vue";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import api from "@/plugins/api";
 import {
@@ -177,6 +178,16 @@ it.each([true, false])(
     }
   },
 );
+
+it("follows the app's theme over the device's", async () => {
+  // the app starts dark, the mocked useColorMode reads the device as light
+  const view = await mountView();
+  try {
+    expect(view.getComponent(PartyQR).props("qrDark")).toBe("#FFFFFF");
+  } finally {
+    view.unmount();
+  }
+});
 
 const ENTER_FULLSCREEN = '[aria-label="tooltip.enter_fullscreen"]';
 const EXIT_FULLSCREEN = '[aria-label="tooltip.exit_fullscreen"]';

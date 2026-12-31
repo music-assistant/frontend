@@ -59,6 +59,25 @@ export interface ITransport {
    * @param label - Channel label the server routes on, e.g. "sendspin".
    */
   openDataChannel?(label: string): Promise<RTCDataChannel | null>;
+
+  /**
+   * Send an HTTP request to the server over the connection (WebRTC transports only).
+   *
+   * @param method - The request method.
+   * @param path - The path on the server, query included.
+   * @param headers - The request headers.
+   * @param body - The request body, if any.
+   */
+  sendHttpProxyRequest?(
+    method: string,
+    path: string,
+    headers?: Record<string, string>,
+    body?: Uint8Array,
+  ): Promise<{
+    status: number;
+    headers: Record<string, string>;
+    body: Uint8Array;
+  }>;
 }
 
 /**

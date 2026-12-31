@@ -1,5 +1,6 @@
 // several helpers for dealing with the api and its (media) items
 
+import { mayWriteToSource } from "@/helpers/provider_access";
 import { watch } from "vue";
 import api, { ConnectionState } from ".";
 import {
@@ -18,6 +19,7 @@ import {
   ProviderMapping,
   ProviderType,
   QueueItem,
+  User,
 } from "./interfaces";
 
 /**
@@ -329,13 +331,14 @@ export const providerSupportsPlaylistMove = (providerInstance: string) =>
 /**
  * Providers that a static library playlist can be migrated to: the builtin
  * provider and streaming providers that can create playlists and edit
- * their tracks. Returns an empty list for dynamic, non-library, or
- * non-track playlists (migration only moves tracks). A provider the
- * playlist is already mapped to is still included, so same-provider-instance
- * copies are allowed.
+ * their tracks, as far as the user may write to them. Returns an empty list
+ * for dynamic, non-library, or non-track playlists (migration only moves
+ * tracks). A provider the playlist is already mapped to is still included, so
+ * same-provider-instance copies are allowed.
  */
 export const getPlaylistMigrationProviders = function (
   playlist: Playlist,
+  user: User | undefined,
 ): ProviderInstance[] {
   if (
     playlist.is_dynamic ||
@@ -348,6 +351,7 @@ export const getPlaylistMigrationProviders = function (
       (provider) =>
         provider.available &&
         provider.type === ProviderType.MUSIC &&
+        mayWriteToSource(provider, user) &&
         (provider.domain === "builtin" || provider.is_streaming_provider) &&
         (provider.supported_features.includes(
           ProviderFeature.PLAYLIST_CREATE,

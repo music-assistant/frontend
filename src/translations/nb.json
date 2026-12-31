@@ -158,8 +158,6 @@
         },
         "dsp": {
             "disabled_message": "DSP er for øyeblikket avslått. Aktiver den ved hjelp av bryteren ovenfor",
-            "input": "Inngang",
-            "output": "Utgang",
             "filter": {
                 "add": "Legg til filter"
             },
@@ -644,8 +642,6 @@
         "output_header": "Utgang",
         "eq_band_count": "{0} bånd",
         "eq_band_count_singular": "1 bånd",
-        "input_gain": "Inngangsforsterkning ({0} dB)",
-        "output_gain": "Utgangsforsterkning ( {0} dB)",
         "file_info": {
             "container": "Beholder: {0}",
             "codec": "Kodek: {0}",
@@ -1447,9 +1443,6 @@
         "collapse": "Skjul sidefeltet"
     },
     "loading_short": "Laster",
-    "player_group_playback": {
-        "keep_playing": "Fortsett å spille"
-    },
     "play_shuffled": "Spill av i tilfeldig rekkefølge",
     "players_in_group": "Spillere i gruppen",
     "audio_overlay_custom_added": "{0} lagt til",

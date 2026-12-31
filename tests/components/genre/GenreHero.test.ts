@@ -1,14 +1,16 @@
 import GenreHero from "@/components/genre/GenreHero.vue";
 import { MediaType, Scope, type Genre } from "@/plugins/api/interfaces";
-import { enableAutoUnmount, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { genre } from "../../fixtures/genre";
 
-const { hasScopeMock, emitMock } = vi.hoisted(() => ({
+const { hasScopeMock, emitMock, apiMock } = vi.hoisted(() => ({
+  apiMock: { getCoreConfigValue: vi.fn() },
   hasScopeMock: vi.fn(),
   emitMock: vi.fn(),
 }));
 
+vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
 vi.mock("@/plugins/auth", () => ({
   authManager: { hasScope: hasScopeMock },
 }));
@@ -59,10 +61,21 @@ describe("GenreHero", () => {
   beforeEach(() => {
     hasScopeMock.mockReset().mockReturnValue(true);
     emitMock.mockReset();
+    apiMock.getCoreConfigValue.mockReset().mockResolvedValue(false);
   });
 
-  it("shows merge and delete actions only to library managers for library genres", () => {
+  it("hides the merge action while genres are kept exactly as tagged", async () => {
+    apiMock.getCoreConfigValue.mockResolvedValue(true);
     const wrapper = mountHero(genre({ provider: "library" }));
+    await flushPromises();
+
+    expect(wrapper.find('[aria-label="merge_into"]').exists()).toBe(false);
+    expect(wrapper.find('[aria-label="delete_genre"]').exists()).toBe(true);
+  });
+
+  it("shows merge and delete actions only to library managers for library genres", async () => {
+    const wrapper = mountHero(genre({ provider: "library" }));
+    await flushPromises();
 
     expect(wrapper.find('[aria-label="merge_into"]').exists()).toBe(true);
     expect(wrapper.find('[aria-label="delete_genre"]').exists()).toBe(true);
@@ -77,6 +90,7 @@ describe("GenreHero", () => {
       content_type: MediaType.PODCAST,
     });
     const wrapper = mountHero(item);
+    await flushPromises();
 
     await wrapper.get('[aria-label="merge_into"]').trigger("click");
     await wrapper.get('[aria-label="delete_genre"]').trigger("click");
