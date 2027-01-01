@@ -12,6 +12,7 @@
       v-else-if="hasTimestamps"
       ref="syncedContainerRef"
       class="synced-container"
+      :class="{ 'synced-container--blur': blurEnabled }"
     >
       <Transition name="intro-fade">
         <div v-if="beforeFirstLyric" class="lyrics-intro">
@@ -52,23 +53,23 @@
         >
           <!-- Lyric text -->
           <template v-if="!line.isBreak">
-            <template v-if="line.words?.length">
+            <template v-if="line.words?.length && karaokeEnabled">
               <template
                 v-for="(word, wordIndex) in line.words"
                 :key="wordIndex"
               >
-                <span
-                  class="lyric-word transition-opacity duration-150"
-                  :class="
-                    activeWordLineIndex === index &&
-                    activeWordIndex === wordIndex
-                      ? 'opacity-100'
-                      : activeLyricIndex === index
-                        ? 'opacity-45'
-                        : ''
-                  "
-                  >{{ word.text }}</span
-                >
+                <span class="lyric-word">
+                  <span class="lyric-word-base" :style="wordBaseStyle(index)">{{
+                    word.text
+                  }}</span>
+                  <span
+                    v-if="activeLyricIndex === index"
+                    class="lyric-word-highlight"
+                    aria-hidden="true"
+                    :style="wordHighlightStyle(index, wordIndex)"
+                    >{{ word.text }}</span
+                  >
+                </span>
                 <wbr v-if="wordIndex < line.words.length - 1" />
               </template>
             </template>
@@ -125,9 +126,15 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { parseLrcLine } from "@/helpers/lrcParser";
 import {
+  buildKaraokeLines,
+  wordRevealStyle,
+  wordReveals,
+  type KaraokeLine,
+  type WordReveal,
+} from "@/helpers/lyricsKaraoke";
+import {
   buildWordLyricsLines,
   findActiveLineIndex,
-  findActiveWord,
   findWordDocument,
   hasWordLineTimings,
   hasWordTimings,
@@ -143,6 +150,7 @@ import {
   Track,
 } from "@/plugins/api/interfaces";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
+import { useUserPreferences } from "@/composables/userPreferences";
 import { $t } from "@/plugins/i18n";
 import Color from "color";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
@@ -220,6 +228,18 @@ const wordDocument = computed(() => findWordDocument(props.wordLyrics));
 const wordMode = computed(
   () => props.accurateTime && hasWordTimings(props.wordLyrics),
 );
+
+const { getPreference } = useUserPreferences();
+const karaokeEnabled = getPreference<boolean>("lyrics_karaoke", true);
+const blurEnabled = getPreference<boolean>("lyrics_blur", true);
+
+const unsungWordColor = computed(() => {
+  try {
+    return Color(props.textColor).alpha(0.45).string();
+  } catch {
+    return `color-mix(in srgb, ${props.textColor} 45%, transparent)`;
+  }
+});
 
 // Keep the clock inside the viewer so its 60 fps updates do not re-render a
 // parent or pass a changing prop through the component tree.
@@ -476,20 +496,30 @@ const highlightLead = computed(() =>
   wordMode.value ? 0 : highlightLeadTime.value,
 );
 
-const activeWordPosition = computed(() => {
+const karaokeLines = computed(() =>
+  wordMode.value
+    ? buildKaraokeLines(displayLines.value)
+    : new Map<number, KaraokeLine>(),
+);
+
+const activeKaraokeReveals = computed<WordReveal[] | null>(() => {
+  if (!karaokeEnabled.value) return null;
   const position = effectivePosition.value;
-  if (position === undefined || !wordMode.value) return null;
-  return findActiveWord(displayLines.value, position);
+  const line = karaokeLines.value.get(activeLyricIndex.value);
+  if (position === undefined || !line) return null;
+  return wordReveals(line.words, line.keys, position);
 });
 
-// Template compares numbers, so frames that stay on the same word do not
-// re-render the sheet.
-const activeWordLineIndex = computed(
-  () => activeWordPosition.value?.lineIndex ?? -1,
-);
-const activeWordIndex = computed(
-  () => activeWordPosition.value?.wordIndex ?? -1,
-);
+const wordBaseStyle = (lineIndex: number) =>
+  activeLyricIndex.value === lineIndex
+    ? { color: unsungWordColor.value }
+    : undefined;
+
+const wordHighlightStyle = (lineIndex: number, wordIndex: number) => {
+  if (activeLyricIndex.value !== lineIndex) return undefined;
+  const reveal = activeKaraokeReveals.value?.[wordIndex] ?? null;
+  return wordRevealStyle(reveal, props.textColor);
+};
 
 const computeTranslateY = (index: number) => {
   const el = lineRefs.get(index);
@@ -730,8 +760,10 @@ onBeforeUnmount(() => {
   font-weight: bold;
   opacity: 0.35;
   margin: 8px 0;
-  will-change: opacity;
-  transition: opacity v-bind(transitionDuration) ease;
+  will-change: opacity, filter;
+  transition:
+    opacity v-bind(transitionDuration) ease,
+    filter v-bind(transitionDuration) ease;
 }
 
 .lyrics-line.lyrics-line--far {
@@ -745,6 +777,47 @@ onBeforeUnmount(() => {
 .lyrics-line.active {
   opacity: 1;
   color: v-bind(textColor);
+}
+
+.synced-container--blur .lyrics-line {
+  filter: blur(1.6px);
+}
+
+.synced-container--blur .lyrics-line.lyrics-line--far {
+  filter: blur(4px);
+}
+
+.synced-container--blur .lyrics-line.lyrics-line--hidden {
+  filter: blur(5px);
+}
+
+.synced-container--blur .lyrics-line.active {
+  filter: none;
+}
+
+.lyric-word {
+  display: inline-grid;
+  vertical-align: baseline;
+  white-space: pre-wrap;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.lyric-word-base,
+.lyric-word-highlight {
+  grid-area: 1 / 1;
+  white-space: pre-wrap;
+}
+
+.lyric-word-base {
+  color: inherit;
+}
+
+.lyric-word-highlight {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Transcript text: prose alignment and spacing instead of sing-along styling */

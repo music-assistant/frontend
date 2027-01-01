@@ -204,6 +204,8 @@ describe("InterfaceSettings", () => {
       "audiobook_chapter_progress",
       "volume_slider_mode",
       "volume_haptics",
+      "lyrics_karaoke",
+      "lyrics_blur",
     ]);
     expect(keys.filter((key) => DEVICE_SETTING_KEYS.has(key))).toEqual([]);
   });

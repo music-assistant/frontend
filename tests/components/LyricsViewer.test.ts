@@ -2,17 +2,30 @@ import LyricsViewer from "@/components/LyricsViewer.vue";
 import type { MediaItemLyrics } from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { track } from "../fixtures/track";
 
 const clock = ref(0);
+const { preferences } = vi.hoisted(() => ({
+  preferences: {} as Record<string, boolean>,
+}));
 
 vi.mock("@/composables/lyrics/useLyricsElapsedTime", () => ({
   useLyricsElapsedTime: () => ({ elapsedTime: clock }),
 }));
 
+vi.mock("@/composables/userPreferences", () => ({
+  useUserPreferences: () => ({
+    getPreference: <T>(key: string, defaultValue: T) =>
+      computed<T>(() =>
+        key in preferences ? (preferences[key] as T) : defaultValue,
+      ),
+  }),
+}));
+
 beforeEach(() => {
   clock.value = 0;
+  for (const key of Object.keys(preferences)) delete preferences[key];
 });
 
 const word = (text: string, start: number, end?: number) => ({
@@ -36,6 +49,12 @@ const mountViewer = (props: Record<string, unknown>) =>
       },
     },
   });
+
+const activeLineText = (wrapper: ReturnType<typeof mountViewer>) => {
+  const line = wrapper.find(".lyrics-line.active");
+  const base = line.findAll(".lyric-word-base");
+  return base.length ? base.map((word) => word.text()).join("") : line.text();
+};
 
 describe("LyricsViewer word lyrics", () => {
   it("keeps lines without word timings and adds intro and gap breaks", async () => {
@@ -112,7 +131,7 @@ describe("LyricsViewer word lyrics", () => {
 
       const active = () => wrapper.find(".lyrics-line.active");
       const content = () => wrapper.find(".synced-content");
-      expect(active().text()).toBe("hello");
+      expect(activeLineText(wrapper)).toBe("hello");
 
       await wrapper.setProps({
         wordLyrics: document([
@@ -131,7 +150,7 @@ describe("LyricsViewer word lyrics", () => {
       await wrapper.vm.$nextTick();
       await wrapper.vm.$nextTick();
 
-      expect(active().text()).toBe("hello");
+      expect(activeLineText(wrapper)).toBe("hello");
       expect(content().attributes("style")).toContain("translateY(0px)");
     },
   );
@@ -164,10 +183,10 @@ describe("LyricsViewer word lyrics", () => {
 
     clock.value = 1.5;
     await wrapper.vm.$nextTick();
-    expect(active().text()).toBe("new first");
+    expect(activeLineText(wrapper)).toBe("new first");
   });
 
-  it("dims individual words only on the active line", async () => {
+  it("renders the sweep highlight only on the active line", async () => {
     const wrapper = mountViewer({
       accurateTime: true,
       position: 0,
@@ -185,11 +204,12 @@ describe("LyricsViewer word lyrics", () => {
     await wrapper.vm.$nextTick();
 
     const lines = wrapper.findAll(".lyrics-line");
-    const firstWord = lines[0].find(".lyric-word");
-    const nextWord = lines[1].find(".lyric-word");
-    expect(firstWord.classes()).toContain("opacity-45");
-    expect(nextWord.classes()).not.toContain("opacity-45");
-    expect(nextWord.classes()).not.toContain("opacity-100");
+    const firstHighlight = lines[0].find(".lyric-word-highlight");
+    expect(firstHighlight.attributes("style")).toContain("color:");
+    expect(lines[1].find(".lyric-word-highlight").exists()).toBe(false);
+    expect(lines[0].find(".lyric-word-base").attributes("style")).toContain(
+      "color:",
+    );
   });
 
   it("fills the intro break for its full duration in word mode", async () => {
@@ -231,7 +251,9 @@ describe("LyricsViewer word lyrics", () => {
     expect(wrapper.findAll(".break-note")).toHaveLength(0);
 
     await wrapper.setProps({ position: 3 });
-    expect(wrapper.find(".lyric-word.opacity-100").text()).toBe("hello");
+    expect(wrapper.find(".lyric-word-highlight").attributes("style")).toContain(
+      "linear-gradient",
+    );
   });
 
   it("prefers timed word line rows over untimed plain text", async () => {
@@ -256,7 +278,7 @@ describe("LyricsViewer word lyrics", () => {
     expect(wrapper.find(".lyrics-line.active").text()).toBe("timed first");
   });
 
-  it("keeps word highlight boundaries through the line transition lead", async () => {
+  it("glides the highlight through word timings instead of switching at word starts", async () => {
     const wrapper = mountViewer({
       accurateTime: true,
       position: 0.9,
@@ -270,25 +292,49 @@ describe("LyricsViewer word lyrics", () => {
       ]),
     });
     await wrapper.vm.$nextTick();
+    expect(wrapper.findAll(".lyric-word-highlight")).toHaveLength(0);
 
-    expect(wrapper.findAll(".lyric-word.opacity-100")).toHaveLength(0);
-
-    await wrapper.setProps({ position: 1 });
-    expect(wrapper.find(".lyric-word.opacity-100").text()).toBe("Hello");
+    await wrapper.setProps({ position: 1.4 });
+    const duringFirstWord = wrapper.find(".lyric-word-highlight");
+    expect(duringFirstWord.attributes("style")).toContain("linear-gradient");
 
     await wrapper.setProps({ position: 2 });
-    expect(wrapper.findAll(".lyric-word.opacity-100")).toHaveLength(0);
+    const firstWord = wrapper.findAll(".lyric-word-highlight")[0];
+    const secondWord = wrapper.findAll(".lyric-word-highlight")[1];
+    expect(firstWord.attributes("style")).toContain("color:");
+    expect(firstWord.attributes("style")).not.toContain("linear-gradient");
+    expect(secondWord.attributes("style")).toContain("linear-gradient");
 
-    await wrapper.setProps({ position: 3 });
-    expect(wrapper.find(".lyric-word.opacity-100").text()).toBe("world");
-
-    // inside the 0.5 s highlight lead the line and its last word stay active
-    await wrapper.setProps({ position: 4.8 });
-    expect(wrapper.find(".lyrics-line.active").text()).toContain("world");
-    expect(wrapper.find(".lyric-word.opacity-100").text()).toBe("world");
+    await wrapper.setProps({ position: 3.5 });
+    expect(
+      wrapper.findAll(".lyric-word-highlight")[1].attributes("style"),
+    ).toContain("linear-gradient");
 
     await wrapper.setProps({ position: 5 });
-    expect(wrapper.find(".lyrics-line.active").text()).toBe("next");
-    expect(wrapper.findAll(".lyric-word.opacity-100")).toHaveLength(0);
+    expect(activeLineText(wrapper)).toBe("next");
+    expect(wrapper.findAll(".lyric-word-highlight")).toHaveLength(0);
+  });
+
+  it("can turn the karaoke sweep and line blur off in preferences", async () => {
+    preferences.lyrics_karaoke = false;
+    preferences.lyrics_blur = false;
+    const wrapper = mountViewer({
+      accurateTime: true,
+      position: 2,
+      wordLyrics: document([
+        {
+          text: "first",
+          start: 1,
+          words: [word("first", 1, 2)],
+        },
+      ]),
+    });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAll(".lyric-word")).toHaveLength(0);
+    expect(wrapper.find(".synced-container").classes()).not.toContain(
+      "synced-container--blur",
+    );
+    expect(wrapper.find(".lyrics-line.active").text()).toBe("first");
   });
 });
