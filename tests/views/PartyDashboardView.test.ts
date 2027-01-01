@@ -1,9 +1,12 @@
+import LyricsViewer from "@/components/LyricsViewer.vue";
 import PartyQR from "@/components/party/PartyQR.vue";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import api from "@/plugins/api";
 import {
   EventType,
   ImageType,
+  MediaItemLyrics,
+  MediaType,
   PlaybackState,
   type PlayerQueue,
   type QueueItem,
@@ -14,6 +17,8 @@ import PartyDashboardView from "@/views/PartyDashboardView.vue";
 import { type VueWrapper, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
+import { queueItem } from "../fixtures/queueItem";
+import { track } from "../fixtures/track";
 
 // Reactive, so the view's own chrome follows the flag the way it does in the app.
 vi.mock("@/plugins/store", async () => {
@@ -62,6 +67,7 @@ vi.mock("@/plugins/api", () => {
     subscribe: vi.fn(events.subscribe),
     getPlayerQueueItems: vi.fn().mockResolvedValue([]),
     getTrackLyrics: vi.fn().mockResolvedValue([null, null]),
+    getTrackWordLyrics: vi.fn().mockResolvedValue(null),
   };
   // the view imports the default export, @/helpers/utils the named one
   return { default: api, api };
@@ -88,11 +94,15 @@ vi.mock("@vueuse/core", async (importOriginal) => ({
   useColorMode: () => ({ value: "light" }),
 }));
 
-vi.mock("@/composables/usePartyConfig", () => ({
-  usePartyConfig: () => ({
+const { partyConfigMock } = vi.hoisted(() => ({
+  partyConfigMock: {
     config: { value: null },
     fetchConfig: vi.fn().mockResolvedValue(null),
-  }),
+  },
+}));
+
+vi.mock("@/composables/usePartyConfig", () => ({
+  usePartyConfig: () => partyConfigMock,
 }));
 
 vi.mock("@/composables/visualizer/useVisualizer", async () => {
@@ -109,10 +119,6 @@ vi.mock("@/composables/visualizer/useVisualizer", async () => {
     }),
   };
 });
-
-vi.mock("@/composables/lyrics/useLyricsElapsedTime", () => ({
-  useLyricsElapsedTime: () => ({ elapsedTime: { value: 0 } }),
-}));
 
 // the real store computes these; on the mock they are plain writable state
 const store = storeModule as typeof storeModule & {
@@ -607,5 +613,103 @@ describe("PartyDashboardView party settings", () => {
 
     expect(guestAccessDialogOpen(view)).toBe(false);
     expect(view.find(PARTY_SETTINGS).exists()).toBe(false);
+  });
+});
+
+describe("PartyDashboardView karaoke lyrics", () => {
+  const lyricsItem = (id: string, metadata: Record<string, unknown> = {}) =>
+    queueItem({
+      queue_item_id: "item-1",
+      media_item: track({ item_id: id, metadata }),
+    });
+
+  beforeEach(() => {
+    store.frameless = false;
+    partyConfigMock.fetchConfig.mockResolvedValue({ karaoke_mode: true });
+    vi.mocked(api.getTrackLyrics).mockReset().mockResolvedValue([null, null]);
+    vi.mocked(api.getTrackWordLyrics).mockReset().mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    store.curQueueItem = undefined;
+    partyConfigMock.fetchConfig.mockResolvedValue(null);
+  });
+
+  it("keeps line lyrics when the word lyrics request fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.mocked(api.getTrackLyrics).mockResolvedValueOnce([
+        "hello",
+        "[00:01.00]hello",
+      ]);
+      vi.mocked(api.getTrackWordLyrics).mockRejectedValueOnce(
+        new Error("word lookup failed"),
+      );
+      store.curQueueItem = lyricsItem("track-1");
+
+      const view = await mountView();
+
+      const viewer = view.findComponent(LyricsViewer);
+      expect(viewer.props("lyrics")).toBe("hello");
+      expect(viewer.props("lrcLyrics")).toBe("[00:01.00]hello");
+      expect(viewer.props("wordLyrics")).toBeNull();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("requests missing word lyrics when the track already has line lyrics", async () => {
+    let resolveWords!: (value: MediaItemLyrics[] | null) => void;
+    vi.mocked(api.getTrackWordLyrics).mockImplementationOnce(
+      () =>
+        new Promise<MediaItemLyrics[] | null>((resolve) => {
+          resolveWords = resolve;
+        }),
+    );
+    const wordLyrics: MediaItemLyrics[] = [
+      { lines: [{ text: "hello", start: 1 }] },
+    ];
+    store.curQueueItem = lyricsItem("track-1", {
+      lyrics: "hello",
+      lrc_lyrics: "[00:01.00]hello",
+    });
+
+    const view = await mountView();
+    const viewer = view.findComponent(LyricsViewer);
+    expect(viewer.props("lyrics")).toBe("hello");
+    expect(viewer.props("lrcLyrics")).toBe("[00:01.00]hello");
+    expect(viewer.props("wordLyrics")).toBeNull();
+    expect(api.getTrackLyrics).not.toHaveBeenCalled();
+    expect(api.getTrackWordLyrics).toHaveBeenCalledTimes(1);
+
+    resolveWords(wordLyrics);
+    await flushPromises();
+    expect(viewer.props("wordLyrics")).toEqual(wordLyrics);
+  });
+
+  it("does not show a skipped track's lyrics over the new track", async () => {
+    let resolveFirst!: (value: [string | null, string | null]) => void;
+    vi.mocked(api.getTrackLyrics).mockImplementationOnce(
+      () =>
+        new Promise<[string | null, string | null]>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    vi.mocked(api.getTrackLyrics).mockResolvedValueOnce([
+      "second",
+      "[00:02.00]second",
+    ]);
+    store.curQueueItem = lyricsItem("track-1");
+
+    const view = await mountView();
+    store.curQueueItem = lyricsItem("track-2");
+    await flushPromises();
+    expect(view.findComponent(LyricsViewer).props("lyrics")).toBe("second");
+
+    resolveFirst(["first", "[00:01.00]first"]);
+    await flushPromises();
+    expect(view.findComponent(LyricsViewer).props("lyrics")).toBe("second");
   });
 });

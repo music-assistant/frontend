@@ -52,7 +52,27 @@
         >
           <!-- Lyric text -->
           <template v-if="!line.isBreak">
-            {{ line.text }}
+            <template v-if="line.words?.length">
+              <template
+                v-for="(word, wordIndex) in line.words"
+                :key="wordIndex"
+              >
+                <span
+                  class="lyric-word transition-opacity duration-150"
+                  :class="
+                    activeWordLineIndex === index &&
+                    activeWordIndex === wordIndex
+                      ? 'opacity-100'
+                      : activeLyricIndex === index
+                        ? 'opacity-45'
+                        : ''
+                  "
+                  >{{ word.text }}</span
+                >
+                <wbr v-if="wordIndex < line.words.length - 1" />
+              </template>
+            </template>
+            <template v-else>{{ line.text }}</template>
           </template>
           <!-- Musical break notes -->
           <template v-else>
@@ -105,21 +125,27 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { parseLrcLine } from "@/helpers/lrcParser";
 import {
+  buildWordLyricsLines,
+  findActiveLineIndex,
+  findActiveWord,
+  findWordDocument,
+  hasWordLineTimings,
+  hasWordTimings,
+  INTRO_BREAK_LEAD,
+  MIN_BREAK_DURATION,
+  type LyricsDisplayLine as DisplayLine,
+} from "@/helpers/wordLyrics";
+import {
+  MediaItemLyrics,
   MediaType,
   PlayableMediaItemType,
   StreamDetails,
   Track,
 } from "@/plugins/api/interfaces";
+import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
 import { $t } from "@/plugins/i18n";
 import Color from "color";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
-
-interface DisplayLine {
-  time: number;
-  text: string;
-  isBreak: boolean;
-  breakEnd?: number;
-}
 
 interface Props {
   mediaItem?: PlayableMediaItemType | null;
@@ -128,6 +154,9 @@ interface Props {
   textColor?: string;
   lyrics?: string | null;
   lrcLyrics?: string | null;
+  wordLyrics?: MediaItemLyrics[] | null;
+  accurateTime?: boolean;
+  active?: boolean;
   anticipation?: number;
   externalLoading?: boolean;
   highlightAhead?: boolean;
@@ -142,6 +171,9 @@ const props = withDefaults(defineProps<Props>(), {
   textColor: "#FFFFFF",
   lyrics: undefined,
   lrcLyrics: undefined,
+  wordLyrics: undefined,
+  accurateTime: false,
+  active: true,
   anticipation: 0,
   externalLoading: false,
   highlightAhead: true,
@@ -181,9 +213,23 @@ const lineRefs = new Map<number, HTMLElement>();
 const contentTranslateY = ref(0);
 const contentTransitionEnabled = ref(false);
 
-const effectivePosition = computed(() =>
-  props.position === undefined ? undefined : props.position + props.offset,
+const wordDocument = computed(() => findWordDocument(props.wordLyrics));
+
+// Word highlighting needs the player's precise clock and at least one word
+// timing. Word-only documents still fall back to line-synced rows below.
+const wordMode = computed(
+  () => props.accurateTime && hasWordTimings(props.wordLyrics),
 );
+
+// Keep the clock inside the viewer so its 60 fps updates do not re-render a
+// parent or pass a changing prop through the component tree.
+const runClock = computed(() => props.active && props.position === undefined);
+const { elapsedTime: clockPosition } = useLyricsElapsedTime(runClock, wordMode);
+const sourcePosition = computed(() => props.position ?? clockPosition.value);
+const effectivePosition = computed(() => {
+  const base = sourcePosition.value;
+  return base === undefined ? undefined : base + props.offset;
+});
 
 const setLineRef = (el: HTMLElement | null, index: number) => {
   if (el) {
@@ -234,6 +280,9 @@ const getSyncedLyrics = () => {
 };
 
 const hasTimestamps = computed(() => {
+  if (wordMode.value) {
+    return true;
+  }
   if (displayLines.value.some((line) => line.time > 0)) {
     return true;
   }
@@ -248,19 +297,39 @@ const hasTimestamps = computed(() => {
   return false;
 });
 
-// Constants
-const INTRO_BREAK_LEAD = 5; // seconds before first lyric to insert intro break
-const MIN_BREAK_DURATION = 5; // minimum gap (seconds) to show a musical break
 const NOTE_COUNT = 7;
 
-// Build the unified display array: lyric lines + break entries interleaved.
-// Break entries are first-class items with their own timestamps. The DOM
-// layout is completely stable — nothing is inserted or removed at runtime.
 const fetchLyrics = () => {
   loading.value = true;
   try {
     const syncedLyrics = getSyncedLyrics() || "";
     const plainLyrics = getPlainLyrics() || "";
+    const wordDoc = wordDocument.value;
+
+    if (wordDoc) {
+      if (wordMode.value) {
+        displayLines.value = buildWordLyricsLines(
+          wordDoc,
+          true,
+          isTranscript.value,
+        );
+        return;
+      }
+      const plainHasLrcTimestamps = /\[\d+:\d+[.:]?\d*\]/.test(plainLyrics);
+      // Timed word-document lines beat untimed plain text; synced LRC still wins.
+      if (
+        !syncedLyrics &&
+        !plainHasLrcTimestamps &&
+        (hasWordLineTimings(props.wordLyrics) || !plainLyrics)
+      ) {
+        displayLines.value = buildWordLyricsLines(
+          wordDoc,
+          false,
+          isTranscript.value,
+        );
+        return;
+      }
+    }
 
     let lyricsToProcess = "";
     let isLrcFormat = false;
@@ -380,7 +449,7 @@ const noteProgressState = computed(() => {
     return { filled: NOTE_COUNT, percent: 100 };
   }
   const pos = effectivePosition.value || 0;
-  const duration = line.breakEnd - highlightLeadTime.value - line.time;
+  const duration = line.breakEnd - highlightLead.value - line.time;
   if (duration <= 0) return { filled: NOTE_COUNT, percent: 100 };
   const elapsed = Math.max(0, pos - line.time);
   const noteProgress = (elapsed / duration) * NOTE_COUNT;
@@ -401,18 +470,26 @@ const highlightLeadTime = computed(() =>
   props.highlightAhead ? LINE_TRANSITION_DURATION : 0,
 );
 
-const findActiveLineIndex = (positionMs: number): number => {
-  let index = -1;
-  for (let i = 0; i < displayLines.value.length; i++) {
-    const lineTimeMs = Math.round(displayLines.value[i].time * 1000);
-    if (lineTimeMs <= positionMs) {
-      index = i;
-    } else {
-      break;
-    }
-  }
-  return index;
-};
+// Word mode switches lines at their own timestamp; the transition lead only
+// applies to line-synced rows.
+const highlightLead = computed(() =>
+  wordMode.value ? 0 : highlightLeadTime.value,
+);
+
+const activeWordPosition = computed(() => {
+  const position = effectivePosition.value;
+  if (position === undefined || !wordMode.value) return null;
+  return findActiveWord(displayLines.value, position);
+});
+
+// Template compares numbers, so frames that stay on the same word do not
+// re-render the sheet.
+const activeWordLineIndex = computed(
+  () => activeWordPosition.value?.lineIndex ?? -1,
+);
+const activeWordIndex = computed(
+  () => activeWordPosition.value?.wordIndex ?? -1,
+);
 
 const computeTranslateY = (index: number) => {
   const el = lineRefs.get(index);
@@ -427,29 +504,105 @@ const computeTranslateY = (index: number) => {
   contentTranslateY.value = anchorY - lineTop - lineHeight / 2;
 };
 
+const sameWords = (left: DisplayLine["words"], right: DisplayLine["words"]) => {
+  if ((left?.length ?? 0) !== (right?.length ?? 0)) return false;
+  return (left ?? []).every((word, index) => {
+    const other = right?.[index];
+    return (
+      !!other &&
+      word.text === other.text &&
+      word.start === other.start &&
+      word.end === other.end
+    );
+  });
+};
+
+const sameDisplayLines = (left: DisplayLine[], right: DisplayLine[]) =>
+  left.length === right.length &&
+  left.every((line, index) => {
+    const other = right[index];
+    return (
+      !!other &&
+      line.time === other.time &&
+      line.text === other.text &&
+      line.isBreak === other.isBreak &&
+      line.breakEnd === other.breakEnd &&
+      line.end === other.end &&
+      sameWords(line.words, other.words)
+    );
+  });
+
+// At an item change the clock still reads the previous item's position, and it
+// keeps doing so until its next tick, which waits for playback to run.
+let itemId = props.mediaItem?.item_id;
+const previousItemPosition = ref<number>();
+
+const highlightPosition = computed(() => {
+  const position = effectivePosition.value;
+  if (
+    position === undefined ||
+    sourcePosition.value === previousItemPosition.value
+  ) {
+    return undefined;
+  }
+  return position + highlightLead.value;
+});
+
+const restoreActiveLine = () => {
+  const position = highlightPosition.value;
+  const active =
+    position !== undefined &&
+    !props.syncDisabled &&
+    hasTimestamps.value &&
+    displayLines.value.length
+      ? findActiveLineIndex(displayLines.value, Math.round(position * 1000))
+      : -1;
+  activeLyricIndex.value = active;
+  contentTransitionEnabled.value = false;
+  nextTick(() => {
+    if (active >= 0) {
+      computeTranslateY(active);
+      return;
+    }
+    const firstEl = lineRefs.get(0);
+    const container = syncedContainerRef.value;
+    if (firstEl && container) {
+      contentTranslateY.value = container.clientHeight - firstEl.offsetTop + 40;
+    }
+  });
+};
+
 // Watch for lyrics data changes
 watch(
-  [() => props.mediaItem?.item_id, () => props.lyrics, () => props.lrcLyrics],
+  [
+    () => props.mediaItem?.item_id,
+    () => props.lyrics,
+    () => props.lrcLyrics,
+    () => props.wordLyrics,
+    () => props.accurateTime,
+  ],
   () => {
+    if (props.mediaItem?.item_id !== itemId) {
+      itemId = props.mediaItem?.item_id;
+      previousItemPosition.value = sourcePosition.value;
+    }
+    const previousLines = displayLines.value;
+    fetchLyrics();
+    if (sameDisplayLines(previousLines, displayLines.value)) {
+      displayLines.value = previousLines;
+      return;
+    }
     activeLyricIndex.value = -1;
     contentTranslateY.value = 99999;
     contentTransitionEnabled.value = false;
     lineRefs.clear();
-    fetchLyrics();
-    nextTick(() => {
-      const firstEl = lineRefs.get(0);
-      const container = syncedContainerRef.value;
-      if (firstEl && container) {
-        contentTranslateY.value =
-          container.clientHeight - firstEl.offsetTop + 40;
-      }
-    });
+    restoreActiveLine();
   },
   { immediate: true },
 );
 
 // Main sync: just find the active index and reposition.
-watch(effectivePosition, (newPosition: number | undefined) => {
+watch(highlightPosition, (newPosition: number | undefined) => {
   if (
     newPosition === undefined ||
     !displayLines.value.length ||
@@ -459,12 +612,11 @@ watch(effectivePosition, (newPosition: number | undefined) => {
     return;
   }
 
-  // Shift position forward by the lead time so the CSS transition
-  // is fully complete exactly when the line's timestamp arrives.
-  const highlightPositionMs = Math.round(
-    (newPosition + highlightLeadTime.value) * 1000,
+  const highlightPositionMs = Math.round(newPosition * 1000);
+  const newActiveIndex = findActiveLineIndex(
+    displayLines.value,
+    highlightPositionMs,
   );
-  const newActiveIndex = findActiveLineIndex(highlightPositionMs);
 
   if (newActiveIndex !== activeLyricIndex.value) {
     if (newActiveIndex >= 0) {

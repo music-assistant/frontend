@@ -163,10 +163,12 @@
         >
           <LyricsViewer
             :media-item="store.curQueueItem?.media_item"
-            :position="lyricsElapsedTime"
+            :active="lyricsEnabled"
             :stream-details="store.curQueueItem?.streamdetails"
             :lyrics="currentLyrics.plain"
             :lrc-lyrics="currentLyrics.synced"
+            :word-lyrics="currentLyrics.words"
+            :accurate-time="accurateTime"
             :anticipation="10"
             :highlight-ahead="highlightAhead"
           />
@@ -235,10 +237,12 @@
           >
             <LyricsViewer
               :media-item="store.curQueueItem?.media_item"
-              :position="lyricsElapsedTime"
+              :active="lyricsEnabled"
               :stream-details="store.curQueueItem?.streamdetails"
               :lyrics="currentLyrics.plain"
               :lrc-lyrics="currentLyrics.synced"
+              :word-lyrics="currentLyrics.words"
+              :accurate-time="accurateTime"
               :highlight-ahead="highlightAhead"
               :text-color="lyricsTextColor"
             />
@@ -348,7 +352,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
+import { useWordLyricsClock } from "@/composables/lyrics/useWordLyricsClock";
+import { useTrackLyrics } from "@/composables/lyrics/useTrackLyrics";
 import { usePartyConfig } from "@/composables/usePartyConfig";
 import { isDark } from "@/composables/useThemePreference";
 import { useVisualizer } from "@/composables/visualizer/useVisualizer";
@@ -564,46 +569,28 @@ const queueItems = ref<QueueItem[]>([]);
 const lastFetchedOffset = ref<number>(0);
 
 // Lyrics state
-const currentLyrics = ref<{ plain: string | null; synced: string | null }>({
-  plain: null,
-  synced: null,
-});
+const {
+  lyrics: currentLyrics,
+  load: loadTrackLyrics,
+  reset: resetTrackLyrics,
+} = useTrackLyrics();
 
 const fetchLyrics = async () => {
-  currentLyrics.value = { plain: null, synced: null };
-
   const mediaItem = store.curQueueItem?.media_item;
-  if (!mediaItem || mediaItem.media_type !== MediaType.TRACK) return;
-
-  const track = mediaItem as Track;
-  const existingPlain = track.metadata.lyrics?.trim() || null;
-  const existingSynced = track.metadata.lrc_lyrics?.trim() || null;
-
-  if (existingPlain || existingSynced) {
-    currentLyrics.value = { plain: existingPlain, synced: existingSynced };
+  if (!mediaItem || mediaItem.media_type !== MediaType.TRACK) {
+    resetTrackLyrics();
     return;
   }
-
-  try {
-    const [lyrics, lrcLyrics] = await api.getTrackLyrics(track);
-    currentLyrics.value = { plain: lyrics, synced: lrcLyrics };
-    if (lyrics || lrcLyrics) {
-      track.metadata = {
-        ...track.metadata,
-        ...(lyrics && { lyrics }),
-        ...(lrcLyrics && { lrc_lyrics: lrcLyrics }),
-      };
-    }
-  } catch (error) {
-    console.error("Failed to fetch track lyrics:", error);
-  }
+  await loadTrackLyrics(mediaItem as Track);
 };
 
 const lyricsEnabled = computed(() => karaokeMode.value);
 const lyricsTextColor = computed(() =>
   albumArtUrl.value ? "#FFFFFF" : isDark.value ? "#FFFFFF" : "#000000",
 );
-const { elapsedTime: lyricsElapsedTime } = useLyricsElapsedTime(lyricsEnabled);
+const { accurateTime } = useWordLyricsClock(
+  computed(() => currentLyrics.value.words),
+);
 
 const colorPalette = computed<ImageColorPalette>(() =>
   paletteFromServer(store.activePlayer?.current_media?.palette),

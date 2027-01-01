@@ -2,10 +2,16 @@ import {
   hasRadioSongTiming,
   resolveActiveElapsedTime,
   resolveActiveTiming,
+  resolvePlayerClockElapsedTime,
   resolveQueueElapsedTime,
   resolveQueueTiming,
 } from "@/helpers/activeElapsedTime";
-import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
+import { registerPlayerClock } from "@/helpers/playerClock";
+import {
+  MediaType,
+  PlaybackState,
+  PlayerFeature,
+} from "@/plugins/api/interfaces";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Only the fields the helper actually reads are mocked.
@@ -21,6 +27,7 @@ interface MockPlayer {
   player_id: string;
   active_source?: string;
   playback_state?: PlaybackState;
+  supported_features?: PlayerFeature[];
   elapsed_time?: number;
   elapsed_time_last_updated?: number;
   current_media?: {
@@ -615,5 +622,34 @@ describe("resolveQueueTiming / resolveQueueElapsedTime", () => {
     expect(resolveQueueTiming()?.playbackState).toBe(PlaybackState.PLAYING);
     expect(resolveQueueElapsedTime()).toBe(42);
     expect(resolveActiveElapsedTime()).toBe(42);
+  });
+});
+
+describe("resolvePlayerClockElapsedTime", () => {
+  it("needs both the accurate_time feature and a registered clock", () => {
+    seedPlayer({});
+    expect(resolvePlayerClockElapsedTime()).toBeUndefined();
+
+    seedPlayer({ supported_features: [PlayerFeature.ACCURATE_TIME] });
+    expect(resolvePlayerClockElapsedTime()).toBeUndefined();
+
+    const unregister = registerPlayerClock(ACTIVE_PLAYER_ID, () => 42.5);
+    try {
+      expect(resolvePlayerClockElapsedTime()).toBe(42.5);
+      expect(resolvePlayerClockElapsedTime("unknown")).toBeUndefined();
+    } finally {
+      unregister();
+    }
+    expect(resolvePlayerClockElapsedTime()).toBeUndefined();
+  });
+
+  it("does not read a clock from a player without the feature", () => {
+    seedPlayer({ supported_features: [] });
+    const unregister = registerPlayerClock(ACTIVE_PLAYER_ID, () => 12);
+    try {
+      expect(resolvePlayerClockElapsedTime()).toBeUndefined();
+    } finally {
+      unregister();
+    }
   });
 });
