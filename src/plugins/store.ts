@@ -9,7 +9,6 @@ import {
   User,
 } from "./api/interfaces";
 
-import type { StoredState } from "@/components/ItemsListing.vue";
 import {
   DEVICE_TYPE,
   IS_TABLET_UA,
@@ -38,7 +37,6 @@ interface Store {
   readonly activePlayer?: Player;
   readonly activePlayerQueue?: PlayerQueue;
   readonly curQueueItem?: QueueItem;
-  prevState?: StoredState;
   // whether the user can start a live source on any player
   hasLiveSources: boolean;
   isTouchscreen: boolean;
@@ -80,7 +78,6 @@ export const store: Store = reactive({
       return store.activePlayerQueue.current_item ?? undefined;
     return undefined;
   }),
-  prevState: undefined,
   hasLiveSources: false,
   isTouchscreen: isTouchscreenDevice(),
   deviceType: DEVICE_TYPE,

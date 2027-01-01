@@ -58,6 +58,8 @@ export interface StoredState {
   // the listing was left on a provider or album types carried in by a link,
   // ones the user has not picked: only going back shows that visit again
   carried: boolean;
+  // the tab the rows belong to, on a listing with tabs
+  tab?: string;
   scrollPos: number;
   pagedItems: MediaItemType[];
   // the listing row of the first item in pagedItems
@@ -125,6 +127,8 @@ export function useItemsListing(
   let pendingRefresh = false;
   let pendingParamsChange = false;
   let retryFromStart = false;
+  // set while loadData runs: the offset of the last page that is in
+  let previousOffset: number | undefined;
   // counts the loads that replace the rows, so a reload can tell a newer one
   // replaced them meanwhile
   let loadGeneration = 0;
@@ -201,7 +205,7 @@ export function useItemsListing(
     }
     if (offset === 0) loadGeneration++;
 
-    const previousOffset = params.value.offset;
+    previousOffset = params.value.offset;
     try {
       params.value.offset = offset;
       params.value.limit = props.limit;
@@ -251,6 +255,7 @@ export function useItemsListing(
       retryFromStart = offset === 0;
       loadError.value = true;
     } finally {
+      previousOffset = undefined;
       params.value.refresh = false;
       loading.value = false;
       tempHide.value = false;
@@ -291,8 +296,11 @@ export function useItemsListing(
 
   // re-reads the listed items without clearing them, so the rows stay mounted
   // and the scroll position holds; rows that can't be read again are dropped
-  // and loaded from the start, so none keeps showing what the source changed
-  const reloadLoadedItems = async function (): Promise<void> {
+  // and loaded from the start, so none keeps showing what the source changed,
+  // unless the caller would rather keep them
+  const reloadLoadedItems = async function (
+    keepOnFailure = false,
+  ): Promise<void> {
     const loadPagedData = pagedLoader();
     if (!loadPagedData || disposed) return;
     // a page that is loading was read from the old rows
@@ -311,6 +319,7 @@ export function useItemsListing(
       items = await loadPagedData({ ...params.value, offset: base, limit });
     } catch {
       // the api already reports the failure to the user
+      if (keepOnFailure) return;
     }
     if (disposed) return;
     // a page appended meanwhile followed the old rows, so read them all again
@@ -320,7 +329,7 @@ export function useItemsListing(
     if (replaced && !loadError.value) return;
     if (items && !replaced) {
       if (params.value.offset !== offset || baseOffset.value !== base) {
-        return reloadLoadedItems();
+        return reloadLoadedItems(keepOnFailure);
       }
       pagedItems.value = items;
       displayedSort.value = requestedSort;
@@ -384,7 +393,7 @@ export function useItemsListing(
       loading.value = false;
     }
     if (disposed) return false;
-    const superseded = pendingTabLoad || pendingRefresh || pendingParamsChange;
+    const superseded = startsOverNext();
     await runQueuedLoads();
     return loaded && !superseded;
   };
@@ -424,10 +433,25 @@ export function useItemsListing(
     return added;
   };
 
+  /**
+   * The parameters the loaded rows were read with, also while another page is
+   * loading. Undefined when the rows no longer match what was asked for.
+   */
+  const loadedParams = (): LoadDataParams | undefined => {
+    const startingOver =
+      previousOffset !== undefined && params.value.offset === 0;
+    if (startingOver || retryFromStart || startsOverNext()) return undefined;
+    return { ...params.value, offset: previousOffset ?? params.value.offset };
+  };
+
+  // whether a load that replaces the rows waits for the one that is busy
+  const startsOverNext = () =>
+    pendingTabLoad || pendingRefresh || pendingParamsChange;
+
   // runs what was asked for while a load was busy; new parameters go first
   // and leave a waiting jump without its target
   const runQueuedLoads = async function () {
-    if (pendingTabLoad || pendingRefresh || pendingParamsChange) {
+    if (startsOverNext()) {
       const replayClear = pendingTabLoad || pendingClear;
       const replayRefresh = pendingRefresh;
       const replayParamsChange = pendingParamsChange;
@@ -466,6 +490,7 @@ export function useItemsListing(
     loadNextPage,
     loadPreviousPage,
     loadRow,
+    loadedParams,
     loading,
     newContentAvailable,
     pagedItems,

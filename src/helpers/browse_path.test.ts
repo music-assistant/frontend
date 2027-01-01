@@ -3,6 +3,7 @@ import {
   browseLevelTitle,
   browsePathLevels,
   browsePathWithoutFilters,
+  browseRoute,
   parentBrowsePath,
 } from "./browse_path";
 
@@ -33,6 +34,19 @@ describe("browsePathWithoutFilters", () => {
     expect(browsePathWithoutFilters("fs--abc://What?/Rock")).toBe(
       "fs--abc://What?/Rock",
     );
+  });
+});
+
+describe("browseRoute", () => {
+  it("carries the path of a folder", () => {
+    expect(browseRoute("files--1://Rock")).toEqual({
+      name: "browse",
+      query: { path: "files--1://Rock" },
+    });
+  });
+
+  it("is the browse view itself for the root", () => {
+    expect(browseRoute("root")).toEqual({ name: "browse" });
   });
 });
 

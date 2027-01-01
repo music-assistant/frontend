@@ -313,6 +313,7 @@ export function usePlaylistTrackReorder(options: PlaylistTrackReorderOptions) {
     moveRows,
     moveBy,
     refresh,
+    reselect: () => reselect(reloadedRowLocator(toRaw(items.value))),
     saving,
     draggingIndex,
     isDragging,

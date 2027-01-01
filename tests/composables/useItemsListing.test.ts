@@ -402,6 +402,58 @@ describe("useItemsListing", () => {
     expect(loadPagedData).toHaveBeenCalledTimes(1);
   });
 
+  describe("loadedParams", () => {
+    /** A listing on its second page, whose next answer is up to the test. */
+    async function onSecondPage() {
+      const loadPagedData = vi
+        .fn<LoadPagedDataFn>()
+        .mockResolvedValueOnce(tracks(2))
+        .mockResolvedValueOnce(tracks(2, "page2-"));
+      const listing = setupItemsListing({ limit: 2, loadPagedData });
+      await listing.loadData();
+      await listing.loadNextPage();
+      let fail!: () => void;
+      loadPagedData.mockImplementationOnce(
+        () => new Promise((_, reject) => (fail = () => reject(new Error()))),
+      );
+      return { listing, fail: () => fail() };
+    }
+
+    it("stays on the last page that is in while the next one loads, or fails", async () => {
+      const { listing, fail } = await onSecondPage();
+      expect(listing.loadedParams()?.offset).toBe(2);
+
+      const nextPage = listing.loadNextPage();
+      expect(listing.params.value.offset).toBe(4);
+      expect(listing.loadedParams()?.offset).toBe(2);
+
+      fail();
+      await nextPage;
+      expect(listing.loadedParams()?.offset).toBe(2);
+    });
+
+    it("has none while the listing starts over, or failed to", async () => {
+      const { listing, fail } = await onSecondPage();
+
+      const startOver = listing.loadData(true);
+      expect(listing.loadedParams()).toBeUndefined();
+
+      fail();
+      await startOver;
+      expect(listing.loadedParams()).toBeUndefined();
+    });
+
+    it("has none once a filter changed while the next page loads", async () => {
+      const { listing } = await onSecondPage();
+      void listing.loadNextPage();
+
+      listing.params.value.favoritesOnly = true;
+      void listing.loadData(true, undefined, true);
+
+      expect(listing.loadedParams()).toBeUndefined();
+    });
+  });
+
   describe("reloadLoadedItems", () => {
     it("re-reads every loaded page in one request without clearing the list", async () => {
       const loadPagedData = vi.fn<LoadPagedDataFn>();
