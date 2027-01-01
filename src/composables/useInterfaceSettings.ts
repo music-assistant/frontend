@@ -65,6 +65,13 @@ const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
   "volume_haptics",
   "lyrics_karaoke",
   "lyrics_blur",
+  "lyrics_scroll",
+  "lyrics_context_lines",
+  "lyrics_enabled",
+  "lyrics_panel_scale",
+  "lyrics_fullscreen_scale",
+  "lyrics_ambient_motion",
+  "lyrics_scroll_plain",
   ...CLICK_ACTION_PREFERENCES.map(({ key }) => key),
   DASHBOARD_SHOW_WAVEFORM,
   ...Object.values(DASHBOARD_SHOW_VISUALIZER),
@@ -273,6 +280,105 @@ function buildAccountEntries(): ConfigEntry[] {
       multi_value: false,
       category: "lyrics",
       value: (store.currentUser?.preferences?.lyrics_blur as boolean) ?? true,
+    },
+    {
+      key: "lyrics_scroll",
+      type: ConfigEntryType.BOOLEAN,
+      label: "lyrics_scroll",
+      default_value: true,
+      required: false,
+      options: [],
+      multi_value: false,
+      category: "lyrics",
+      value: (store.currentUser?.preferences?.lyrics_scroll as boolean) ?? true,
+    },
+    {
+      key: "lyrics_context_lines",
+      type: ConfigEntryType.STRING,
+      label: "lyrics_context_lines",
+      default_value: "3",
+      required: false,
+      options: [
+        { title: "2", value: "2" },
+        { title: "3", value: "3" },
+        { title: "4", value: "4" },
+      ],
+      multi_value: false,
+      category: "lyrics",
+      value:
+        (store.currentUser?.preferences?.lyrics_context_lines as string) || "3",
+    },
+    {
+      key: "lyrics_enabled",
+      type: ConfigEntryType.BOOLEAN,
+      label: "lyrics_enabled",
+      default_value: true,
+      required: false,
+      options: [],
+      multi_value: false,
+      category: "lyrics",
+      value:
+        (store.currentUser?.preferences?.lyrics_enabled as boolean) ?? true,
+    },
+    {
+      key: "lyrics_panel_scale",
+      type: ConfigEntryType.STRING,
+      label: "lyrics_panel_scale",
+      default_value: "normal",
+      required: false,
+      options: [
+        { title: "compact", value: "compact" },
+        { title: "normal", value: "normal" },
+        { title: "large", value: "large" },
+      ],
+      multi_value: false,
+      category: "lyrics",
+      value:
+        (store.currentUser?.preferences?.lyrics_panel_scale as string) ||
+        "normal",
+    },
+    {
+      key: "lyrics_fullscreen_scale",
+      type: ConfigEntryType.STRING,
+      label: "lyrics_fullscreen_scale",
+      default_value: "normal",
+      required: false,
+      options: [
+        { title: "compact", value: "compact" },
+        { title: "normal", value: "normal" },
+        { title: "large", value: "large" },
+      ],
+      multi_value: false,
+      category: "lyrics",
+      value:
+        (store.currentUser?.preferences?.lyrics_fullscreen_scale as string) ||
+        "normal",
+    },
+    {
+      key: "lyrics_ambient_motion",
+      type: ConfigEntryType.BOOLEAN,
+      label: "lyrics_ambient_motion",
+      default_value: true,
+      required: false,
+      options: [],
+      multi_value: false,
+      category: "lyrics",
+      value:
+        (store.currentUser?.preferences?.lyrics_ambient_motion as boolean) ??
+        true,
+    },
+    {
+      key: "lyrics_scroll_plain",
+      type: ConfigEntryType.BOOLEAN,
+      label: "lyrics_scroll_plain",
+      default_value: true,
+      required: false,
+      options: [],
+      multi_value: false,
+      category: "lyrics",
+      value:
+        (store.currentUser?.preferences?.lyrics_scroll_plain as boolean) ??
+        true,
     },
   ];
 }

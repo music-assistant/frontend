@@ -7,7 +7,7 @@ import { track } from "../fixtures/track";
 
 const clock = ref(0);
 const { preferences } = vi.hoisted(() => ({
-  preferences: {} as Record<string, boolean>,
+  preferences: {} as Record<string, unknown>,
 }));
 
 vi.mock("@/composables/lyrics/useLyricsElapsedTime", () => ({
@@ -367,6 +367,54 @@ describe("LyricsViewer word lyrics", () => {
     expect(wordEl.find(".lyric-word-highlight").attributes("style")).toContain(
       "text-shadow",
     );
+  });
+
+  it("lifts parenthetical backing vocals into a smaller lane", async () => {
+    const wrapper = mountViewer({
+      accurateTime: false,
+      position: 1.5,
+      lrcLyrics: "[00:01.00]need (and I)",
+    });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find(".lyric-lane").text()).toBe("(and I)");
+  });
+
+  it("reads the lyric size for the panel and fullscreen modes", async () => {
+    preferences.lyrics_panel_scale = "large";
+    preferences.lyrics_fullscreen_scale = "compact";
+    const panel = mountViewer({
+      mode: "panel",
+      lyrics: "plain",
+      anticipation: 1,
+    });
+    const fullscreen = mountViewer({
+      mode: "fullscreen",
+      lyrics: "plain",
+      anticipation: 1,
+    });
+    await panel.vm.$nextTick();
+    await fullscreen.vm.$nextTick();
+
+    expect(panel.attributes("style")).toContain("--lyrics-scale: 1.4");
+    expect(fullscreen.attributes("style")).toContain("--lyrics-scale: 1.05");
+  });
+
+  it("keeps only the chosen number of context lines visible", async () => {
+    preferences.lyrics_context_lines = "2";
+    const wrapper = mountViewer({
+      accurateTime: true,
+      position: 1.5,
+      wordLyrics: document([
+        { text: "one", start: 1, words: [word("one", 1, 2)] },
+        { text: "two", start: 2, words: [word("two", 2, 3)] },
+        { text: "three", start: 3, words: [word("three", 3, 4)] },
+        { text: "four", start: 4, words: [word("four", 4, 5)] },
+      ]),
+    });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAll(".lyrics-line--hidden")).toHaveLength(2);
   });
 
   it("can turn the karaoke sweep and line blur off in preferences", async () => {

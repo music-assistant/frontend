@@ -169,6 +169,7 @@
             :lrc-lyrics="currentLyrics.synced"
             :word-lyrics="currentLyrics.words"
             :accurate-time="accurateTime"
+            mode="panel"
             :anticipation="10"
             :highlight-ahead="highlightAhead"
           />
@@ -243,6 +244,7 @@
               :lrc-lyrics="currentLyrics.synced"
               :word-lyrics="currentLyrics.words"
               :accurate-time="accurateTime"
+              mode="panel"
               :highlight-ahead="highlightAhead"
               :text-color="lyricsTextColor"
             />
@@ -1167,8 +1169,9 @@ watch(
   padding: 20vh 0;
 }
 
-.karaoke-lyrics :deep(.lyrics-line) {
-  font-size: clamp(2rem, 4vw, 4rem);
+.karaoke-lyrics :deep(.lyrics-line),
+.karaoke-lyrics :deep(.break-note) {
+  font-size: calc(clamp(2rem, 4vw, 4rem) * var(--lyrics-scale, 1));
 }
 
 .karaoke-track-stack {

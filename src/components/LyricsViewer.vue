@@ -1,5 +1,5 @@
 <template>
-  <div class="lyrics-container">
+  <div class="lyrics-container" :style="{ '--lyrics-scale': lyricsScale }">
     <div v-if="loading || externalLoading" class="lyrics-loading">
       <Spinner class="size-6" />
       <div>{{ $t("lyrics_loading") }}</div>
@@ -45,6 +45,7 @@
           :reduced-motion="reducedMotion"
           :prose="isTranscript"
           :highlight-lead="highlightLead"
+          :context-lines="contextLines"
         />
       </div>
     </div>
@@ -53,10 +54,16 @@
       v-else-if="!props.anticipation"
       class="h-full w-full static-lyrics"
     >
-      <div :class="['lyrics-content', { 'read-as-prose': isTranscript }]">
+      <div
+        ref="plainContentRef"
+        :class="['lyrics-content', { 'read-as-prose': isTranscript }]"
+        @wheel.passive="pausePlainScroll"
+        @touchstart.passive="pausePlainScroll"
+      >
         <div
           v-for="(line, index) in displayLines"
           :key="index"
+          :ref="(el) => setPlainLineRef(el, index)"
           class="lyrics-line active"
         >
           {{ line.text }}
@@ -90,6 +97,10 @@ import {
   StreamDetails,
   Track,
 } from "@/plugins/api/interfaces";
+import {
+  extractParentheticalLanes,
+  isRightToLeft,
+} from "@/helpers/lyricsLanes";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { $t } from "@/plugins/i18n";
@@ -106,6 +117,7 @@ interface Props {
   wordLyrics?: MediaItemLyrics[] | null;
   accurateTime?: boolean;
   active?: boolean;
+  mode?: "fullscreen" | "panel";
   anticipation?: number;
   externalLoading?: boolean;
   highlightAhead?: boolean;
@@ -123,6 +135,7 @@ const props = withDefaults(defineProps<Props>(), {
   wordLyrics: undefined,
   accurateTime: false,
   active: true,
+  mode: "fullscreen",
   anticipation: 0,
   externalLoading: false,
   highlightAhead: true,
@@ -145,6 +158,11 @@ const loading = ref(false);
 const activeLyricIndex = ref(-1);
 const syncedContainerRef = ref<HTMLElement | null>(null);
 const lineRefs = new Map<number, HTMLElement>();
+const plainContentRef = ref<HTMLElement | null>(null);
+const plainLineRefs = new Map<number, HTMLElement>();
+const plainFollow = ref(true);
+let plainResume: ReturnType<typeof setTimeout> | null = null;
+const PLAIN_FOLLOW_RESUME_MS = 8000;
 
 // Transform-based positioning
 const contentTranslateY = ref(0);
@@ -161,6 +179,21 @@ const wordMode = computed(
 const { getPreference } = useUserPreferences();
 const karaokeEnabled = getPreference<boolean>("lyrics_karaoke", true);
 const blurEnabled = getPreference<boolean>("lyrics_blur", true);
+const scrollPlain = getPreference<boolean>("lyrics_scroll_plain", true);
+const contextSetting = getPreference<string>("lyrics_context_lines", "3");
+const contextLines = computed(() => Number(contextSetting.value) || 3);
+const sizeSetting = getPreference<string>(
+  props.mode === "panel" ? "lyrics_panel_scale" : "lyrics_fullscreen_scale",
+  "normal",
+);
+const LYRICS_SCALES: Record<string, number> = {
+  compact: 1.05,
+  normal: 1.2,
+  large: 1.4,
+};
+const lyricsScale = computed(
+  () => LYRICS_SCALES[sizeSetting.value] ?? LYRICS_SCALES.normal,
+);
 
 const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -187,6 +220,28 @@ const setLineRef = (target: unknown, index: number) => {
   } else {
     lineRefs.delete(index);
   }
+};
+
+const setPlainLineRef = (target: unknown, index: number) => {
+  const el =
+    target instanceof HTMLElement
+      ? target
+      : (target as { $el?: unknown } | null)?.$el instanceof HTMLElement
+        ? (target as { $el: HTMLElement }).$el
+        : null;
+  if (el) {
+    plainLineRefs.set(index, el);
+  } else {
+    plainLineRefs.delete(index);
+  }
+};
+
+const pausePlainScroll = () => {
+  plainFollow.value = false;
+  if (plainResume) clearTimeout(plainResume);
+  plainResume = setTimeout(() => {
+    plainFollow.value = true;
+  }, PLAIN_FOLLOW_RESUME_MS);
 };
 
 const beforeFirstLyric = computed(() => {
@@ -330,10 +385,15 @@ const fetchLyrics = () => {
       }
 
       for (let i = 0; i < contentLines.length; i++) {
+        const extracted = !isTranscript.value
+          ? extractParentheticalLanes(contentLines[i].text)
+          : { text: contentLines[i].text, lanes: [] };
         // Add the lyric line
         lines.push({
           time: contentLines[i].time,
-          text: contentLines[i].text,
+          text: extracted.text,
+          lanes: extracted.lanes.length ? extracted.lanes : undefined,
+          rtl: isRightToLeft(extracted.text),
           isBreak: false,
         });
 
@@ -406,6 +466,42 @@ const karaokeLines = computed(() =>
     ? buildKaraokeLines(displayLines.value)
     : new Map<number, KaraokeLine>(),
 );
+
+const plainDuration = computed(() => {
+  const stream = props.streamDetails?.duration;
+  if (stream && stream > 0) return stream;
+  const item = props.mediaItem;
+  if (item && "duration" in item) {
+    const duration = item.duration;
+    if (typeof duration === "number" && duration > 0) return duration;
+  }
+  return null;
+});
+
+const followPlainLyrics = () => {
+  if (hasTimestamps.value || !plainFollow.value || !scrollPlain.value) return;
+  const position = effectivePosition.value;
+  const duration = plainDuration.value;
+  const content = plainContentRef.value;
+  if (position === undefined || !duration || !content) return;
+  const viewport = content.closest(
+    '[data-slot="scroll-area-viewport"]',
+  ) as HTMLElement | null;
+  if (!viewport) return;
+  const progress = Math.min(1, Math.max(0, position / duration));
+  const index = Math.min(
+    displayLines.value.length - 1,
+    Math.floor(progress * displayLines.value.length),
+  );
+  const line = plainLineRefs.get(index);
+  if (!line) return;
+  viewport.scrollTop = Math.max(
+    0,
+    line.offsetTop - viewport.clientHeight * 0.35 + line.offsetHeight / 2,
+  );
+};
+
+watch([effectivePosition, plainDuration, scrollPlain], followPlainLyrics);
 
 const computeTranslateY = (index: number) => {
   const el = lineRefs.get(index);
@@ -502,6 +598,11 @@ watch(
       itemId = props.mediaItem?.item_id;
       previousItemPosition.value = sourcePosition.value;
     }
+    plainFollow.value = true;
+    if (plainResume) {
+      clearTimeout(plainResume);
+      plainResume = null;
+    }
     const previousLines = displayLines.value;
     fetchLyrics();
     if (sameDisplayLines(previousLines, displayLines.value)) {
@@ -563,6 +664,8 @@ watch(beforeFirstLyric, (isBefore) => {
 
 onBeforeUnmount(() => {
   lineRefs.clear();
+  plainLineRefs.clear();
+  if (plainResume) clearTimeout(plainResume);
 });
 </script>
 
@@ -642,7 +745,7 @@ onBeforeUnmount(() => {
 
 .lyrics-line {
   padding: 10px 4px;
-  font-size: clamp(2rem, 4vw, 4rem);
+  font-size: calc(clamp(2rem, 4vw, 4rem) * var(--lyrics-scale, 1));
   font-weight: bold;
   opacity: 0.35;
   margin: 8px 0;

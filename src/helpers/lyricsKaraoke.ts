@@ -29,10 +29,14 @@ export interface RevealKey {
 /** The filled part of one word, as percentages of its width, or none at all. */
 export type WordReveal = { from: number; to: number } | "solid" | null;
 
-export interface KaraokeLine {
+export interface KaraokeLane {
   words: KaraokeWord[];
   spans: KaraokeSpan[];
   keys: RevealKey[];
+}
+
+export interface KaraokeLine extends KaraokeLane {
+  lanes: KaraokeLane[];
 }
 
 export interface WordMotion {
@@ -568,11 +572,28 @@ export function buildKaraokeLines(
         }
       }
       spans = paceSpans(baseSpans, entry.words, high);
+    const line = lines[entry.index];
+    const lanes: KaraokeLane[] = [];
+    for (const lane of line?.lanes ?? []) {
+      if (!lane.words.length) continue;
+      const laneStart = lane.start ?? entry.start;
+      const laneSpans = paceSpans(
+        karaokeSpans(laneStart, lane.words),
+        lane.words,
+        pace,
+      );
+      lanes.push({
+        words: lane.words,
+        spans: laneSpans,
+        keys: revealKeys(laneSpans, lane.words),
+      });
+    }
     }
     result.set(entry.index, {
       words: entry.words,
       spans,
       keys: revealKeys(spans, entry.words),
+      lanes,
     });
   }
   return result;

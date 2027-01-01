@@ -53,6 +53,30 @@
         </template>
       </template>
       <template v-else>{{ line.text }}</template>
+      <span v-if="line.lanes?.length" class="lyric-lanes">
+        <span
+          v-for="(lane, laneIndex) in line.lanes"
+          :key="laneIndex"
+          class="lyric-lane"
+        >
+          <template v-if="lane.words.length && karaokeEnabled">
+            <template v-for="(word, wordIndex) in lane.words" :key="wordIndex">
+              <span class="lyric-word">
+                <span class="lyric-word-base">{{ word.text }}</span>
+                <span
+                  v-if="active"
+                  class="lyric-word-highlight"
+                  aria-hidden="true"
+                  :style="laneHighlightStyle(laneIndex, wordIndex)"
+                  >{{ word.text }}</span
+                >
+              </span>
+              <wbr v-if="wordIndex < lane.words.length - 1" />
+            </template>
+          </template>
+          <template v-else>{{ laneText(lane) }}</template>
+        </span>
+      </span>
     </template>
     <!-- Musical break notes -->
     <template v-else>
@@ -120,7 +144,7 @@ const NOTE_COUNT = 7;
 const position = inject(lyricsPositionKey, undefined);
 
 const active = computed(() => props.index === props.activeIndex);
-const rtl = computed(() => isRightToLeft(props.line.text));
+const rtl = computed(() => props.line.rtl ?? isRightToLeft(props.line.text));
 
 const classes = computed(() => {
   const current = props.activeIndex;
@@ -163,6 +187,20 @@ const activeKaraokeReveals = computed<WordReveal[] | null>(() => {
     props.karaokeLine.spans,
   );
 });
+
+const activeKaraokeLanes = computed<WordReveal[][] | null>(() => {
+  if (!active.value || !props.karaokeEnabled || !props.karaokeLine) {
+    return null;
+  }
+  const at = position?.value;
+  if (at === undefined || !props.karaokeLine.lanes.length) return null;
+  return props.karaokeLine.lanes.map((lane) =>
+    wordReveals(lane.words, lane.keys, at, lane.spans),
+  );
+});
+
+const laneText = (lane: NonNullable<DisplayLine["lanes"]>[number]) =>
+  lane.words.length ? lane.words.map((word) => word.text).join("") : lane.text;
 
 const activeWordMotions = computed<WordMotion[] | null>(() => {
   if (!active.value || !props.karaokeEnabled || !props.karaokeLine) {
@@ -207,6 +245,11 @@ const letterMotionStyle = (wordIndex: number, letterIndex: number) => {
     transform: `scale(${(1 + swell).toFixed(4)})`,
     transformOrigin: "50% 100%",
   };
+};
+
+const laneHighlightStyle = (laneIndex: number, wordIndex: number) => {
+  const reveal = activeKaraokeLanes.value?.[laneIndex]?.[wordIndex] ?? null;
+  return wordRevealStyle(reveal, props.textColor, rtl.value);
 };
 
 const wordGlowStyle = (wordIndex: number) => {
@@ -276,11 +319,39 @@ const noteProgress = computed(() => {
   user-select: none;
 }
 
+.lyric-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.06em;
+  margin-top: 0.14em;
+}
+
+.lyric-lane {
+  display: block;
+  font-size: 0.42em;
+  font-weight: 600;
+  line-height: 1.35;
+  color: v-bind(textColor);
+  opacity: 0.45;
+}
+
+.lyrics-line.active .lyric-lane {
+  opacity: 0.92;
+}
+
+.lyrics-line.lyrics-line--far .lyric-lane {
+  opacity: 0.3;
+}
+
+.lyrics-line.lyrics-line--hidden .lyric-lane {
+  opacity: 0.18;
+}
+
 .break-note {
   display: inline-block;
-  font-size: clamp(2rem, 4vw, 4rem);
+  font-size: calc(clamp(2rem, 4vw, 4rem) * var(--lyrics-scale, 1));
   margin: 0 0.15em;
-  color: inherit;
+  color: v-bind(textColor);
   opacity: 0.35;
   background-image: none;
   -webkit-text-fill-color: initial;
