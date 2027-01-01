@@ -149,6 +149,7 @@ describe("useListingVisits", () => {
     // going back has moved history by the time the listing is left
     history.position = 1;
     listing.rememberVisit(visit({ scrollPos: 200 }));
+    openAt(3).rememberVisit(visit({ path: "libraryartists" }));
 
     expect(openAt(2, true).recallVisit("libraryalbums")?.scrollPos).toBe(200);
   });

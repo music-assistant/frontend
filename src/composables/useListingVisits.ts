@@ -52,8 +52,7 @@ export function useListingVisits(backOnly = false) {
     const returned =
       returnedByHistory(router) && visits.get(keyOf(path, parentUri));
     if (returned) return copyVisit(returned);
-    const latest =
-      backOnly || latestKey === undefined ? undefined : visits.get(latestKey);
+    const latest = latestKey === undefined ? undefined : visits.get(latestKey);
     if (latest?.path !== path || latest.parentUri !== parentUri)
       return undefined;
     return copyVisit(latest);
