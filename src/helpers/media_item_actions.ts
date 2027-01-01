@@ -2,6 +2,7 @@
 // dispatching to the details views and the item context menu.
 import { clickPlaysItem, readClickSetting } from "@/composables/clickActions";
 import { detailRoute } from "@/helpers/author_narrator";
+import { browseRoute } from "@/helpers/browse_path";
 import { openExternalItem } from "@/helpers/open_external_item";
 import { playMedia, reportPlayError } from "@/helpers/play_media";
 import {
@@ -124,12 +125,7 @@ export const handleMediaItemClick = async function (
 
   // folder items always open in browse view
   if (item.media_type == MediaType.FOLDER) {
-    router.push({
-      name: "browse",
-      query: {
-        path: (item as BrowseFolder).path,
-      },
-    });
+    router.push(browseRoute((item as BrowseFolder).path));
     return;
   }
 

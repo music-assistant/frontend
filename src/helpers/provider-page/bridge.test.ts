@@ -6,8 +6,9 @@ import {
 } from "@/helpers/provider-page/bridge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { relayMock, toastMock } = vi.hoisted(() => ({
+const { relayMock, watchMock, toastMock } = vi.hoisted(() => ({
   relayMock: vi.fn(),
+  watchMock: vi.fn(),
   toastMock: {
     info: vi.fn(),
     success: vi.fn(),
@@ -18,6 +19,9 @@ const { relayMock, toastMock } = vi.hoisted(() => ({
 
 vi.mock("@/helpers/provider-page/relay", () => ({
   relayPageRequest: relayMock,
+}));
+vi.mock("@/helpers/provider-page/visualizer", () => ({
+  watchPageVisualizer: watchMock,
 }));
 vi.mock("vue-sonner", () => ({ toast: toastMock }));
 
@@ -142,6 +146,27 @@ describe("connectPageBridge", () => {
 
       expect(host.setTitle).not.toHaveBeenCalled();
     });
+  });
+
+  it("ignores what a page sent before it disconnected but arrives after", () => {
+    const port = {
+      postMessage: vi.fn(),
+      close: vi.fn(),
+    } as Partial<MessagePort>;
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { op: "connect", token: TOKEN },
+        source: frame.contentWindow,
+        ports: [port as MessagePort],
+      }),
+    );
+    disconnect();
+    const late = new MessageEvent("message", {
+      data: { op: "watchVisualizer", id: 1 },
+    });
+    port.onmessage!.call(port as MessagePort, late);
+
+    expect(watchMock).not.toHaveBeenCalled();
   });
 
   describe("once connected", () => {
@@ -447,6 +472,117 @@ describe("connectPageBridge", () => {
         disconnect();
 
         expect(signal.aborted).toBe(true);
+      });
+    });
+
+    describe("a watch of the visualizer", () => {
+      const stops: ReturnType<typeof vi.fn>[] = [];
+
+      beforeEach(() => {
+        stops.length = 0;
+        watchMock.mockImplementation(() => {
+          const stop = vi.fn();
+          stops.push(stop);
+          return stop;
+        });
+      });
+
+      it("gets the types the page asks for, as far as the app knows them", async () => {
+        send({
+          op: "watchVisualizer",
+          id: 6,
+          types: ["color", "video", "beat", "beat", 7],
+          player: "kitchen",
+        });
+        await handled();
+
+        expect(watchMock).toHaveBeenCalledExactlyOnceWith(
+          { types: ["beat", "color"], player: "kitchen" },
+          expect.any(Function),
+        );
+      });
+
+      it.each([
+        ["nothing", {}],
+        ["something else than a list and a name", { types: "peak", player: 5 }],
+      ])(
+        "gets the waveform, beats and colors of the selected player when the page names %s",
+        async (_case, options) => {
+          send({ op: "watchVisualizer", id: 6, ...options });
+          await handled();
+
+          expect(watchMock).toHaveBeenCalledExactlyOnceWith(
+            { types: ["waveform", "beat", "color"], player: undefined },
+            expect.any(Function),
+          );
+        },
+      );
+
+      it("does not start without an id, or for nothing the app knows", async () => {
+        send({ op: "watchVisualizer", types: ["beat"] });
+        send({ op: "watchVisualizer", id: 6, types: ["video"] });
+        send({ op: "watchVisualizer", id: 7, types: [] });
+        await handled();
+
+        expect(watchMock).not.toHaveBeenCalled();
+      });
+
+      it("sends the page its frames, and moves their data there", async () => {
+        send({ op: "watchVisualizer", id: 6 });
+        await handled();
+        const onFrame = watchMock.mock.calls[0][1];
+        const samples = Uint8Array.of(1, 2, 3);
+        onFrame({ type: "waveform", samples, sampleRate: 44100 }, [
+          samples.buffer,
+        ]);
+        onFrame({ type: "stopped" }, []);
+
+        await vi.waitFor(() =>
+          expect(answers()).toEqual([
+            {
+              op: "visualizer",
+              id: 6,
+              frame: {
+                type: "waveform",
+                samples: Uint8Array.of(1, 2, 3),
+                sampleRate: 44100,
+              },
+            },
+            { op: "visualizer", id: 6, frame: { type: "stopped" } },
+          ]),
+        );
+        expect(samples.byteLength).toBe(0);
+      });
+
+      it("ends as the page starts another one, whatever that asks for", async () => {
+        send({ op: "watchVisualizer", id: 6 });
+        send({ op: "watchVisualizer", id: 7 });
+        await handled();
+        expect(stops.map((stop) => stop.mock.calls.length)).toEqual([1, 0]);
+
+        send({ op: "watchVisualizer", id: 8, types: ["video"] });
+        await handled();
+        expect(stops[1]).toHaveBeenCalledOnce();
+      });
+
+      it.each([
+        ["the page stops it", () => send({ op: "stopVisualizer" })],
+        ["the bridge disconnects", () => disconnect()],
+        [
+          "the page leaves the frame",
+          () => {
+            load();
+            load();
+          },
+        ],
+      ])("ends once %s", async (_case, end) => {
+        send({ op: "watchVisualizer", id: 6 });
+        await handled();
+        expect(stops[0]).not.toHaveBeenCalled();
+
+        end();
+
+        await vi.waitFor(() => expect(stops[0]).toHaveBeenCalledOnce());
       });
     });
 

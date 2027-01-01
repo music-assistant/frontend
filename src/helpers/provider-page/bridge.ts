@@ -2,9 +2,14 @@
 // the messages of the page's bridge client, and only those.
 import { SEARCHABLE_MEDIA_TYPES } from "@/composables/useProgressiveSearch";
 import { MediaType } from "@/plugins/api/interfaces";
+import {
+  DEFAULT_VISUALIZER_TYPES,
+  VISUALIZER_TYPES,
+} from "@/plugins/visualizer-relay";
 import { toast } from "vue-sonner";
 import { readPageTheme, watchPageTheme, type PageTheme } from "./document";
 import { relayPageRequest } from "./relay";
+import { watchPageVisualizer } from "./visualizer";
 
 /** What a page asks the user to pick. */
 export interface PickOptions {
@@ -74,8 +79,10 @@ export const connectPageBridge = (
   let lastToast = -Infinity;
   let picking = false;
   let stopTheme = () => {};
+  let stopVisualizer = () => {};
 
-  const post = (message: PageMessage) => port?.postMessage(message);
+  const post = (message: PageMessage, transfer: Transferable[] = []) =>
+    port?.postMessage(message, transfer);
 
   const pushTheme = (theme: PageTheme) => post({ op: "theme", ...theme });
 
@@ -160,6 +167,22 @@ export const connectPageBridge = (
     post({ op: "picked", id, uris });
   };
 
+  const watchVisualizer = (message: PageMessage) => {
+    const { id, types, player } = message;
+    if (typeof id !== "number") return;
+    const wanted: readonly unknown[] = Array.isArray(types)
+      ? types
+      : DEFAULT_VISUALIZER_TYPES;
+    const known = VISUALIZER_TYPES.filter((type) => wanted.includes(type));
+    // a page has one watch, and a new one takes its place
+    stopVisualizer();
+    if (!known.length) return;
+    stopVisualizer = watchPageVisualizer(
+      { types: known, player: typeof player === "string" ? player : undefined },
+      (frame, buffers) => post({ op: "visualizer", id, frame }, buffers),
+    );
+  };
+
   // the messages a page may send, by their op
   const handlers: Record<string, (message: PageMessage) => unknown> = {
     fetch: relay,
@@ -171,9 +194,13 @@ export const connectPageBridge = (
     pick,
     open: (m) => host.open(String(m.path)),
     window: (m) => host.openWindow(String(m.path)),
+    watchVisualizer,
+    stopVisualizer: () => stopVisualizer(),
   };
 
   const onPortMessage = (event: MessageEvent) => {
+    // Firefox still delivers what was on its way as the port closed
+    if (life.signal.aborted) return;
     const message = event.data as PageMessage | null;
     const handler =
       typeof message?.op === "string" &&
@@ -205,6 +232,7 @@ export const connectPageBridge = (
     frame.removeEventListener("load", onLoad);
     port?.close();
     stopTheme();
+    stopVisualizer();
     life.abort();
     for (const controller of requests.values()) controller.abort();
     requests.clear();

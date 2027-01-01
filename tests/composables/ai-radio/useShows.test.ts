@@ -294,3 +294,34 @@ describe("useShows stopShow", () => {
     expect(useShows().djStatus.value).toEqual({});
   });
 });
+
+describe("useShows show picture", () => {
+  const station = { station_id: "show-1" };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sendCommand.mockImplementation(async (command) =>
+      command === "ai_radio/stations/list" ? [] : station,
+    );
+  });
+
+  it("uploads a picture for a show and lets the caller show a rejection", async () => {
+    expect(await useShows().setShowImage("show-1", "ZmFrZS1pbWFnZQ==")).toEqual(
+      station,
+    );
+
+    expect(sendCommand).toHaveBeenCalledWith(
+      "ai_radio/stations/set_image",
+      { station_id: "show-1", data: "ZmFrZS1pbWFnZQ==" },
+      { suppressGlobalError: true },
+    );
+  });
+
+  it("removes the picture of a show", async () => {
+    expect(await useShows().removeShowImage("show-1")).toEqual(station);
+
+    expect(sendCommand).toHaveBeenCalledWith("ai_radio/stations/remove_image", {
+      station_id: "show-1",
+    });
+  });
+});

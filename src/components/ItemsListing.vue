@@ -196,7 +196,7 @@
         </div>
       </template>
 
-      <!-- the infinite scroller can't show its own retry before any item is loaded -->
+      <!-- the retry below the rows needs rows to be loaded -->
       <Empty v-if="firstLoadFailed" class="border-none">
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -220,42 +220,16 @@
         <Spinner class="size-8" />
       </div>
 
-      <v-infinite-scroll
+      <div
         v-if="
           !tempHide &&
           !firstLoadFailed &&
           !(pagedItems.length == 0 && allItemsReceived) &&
           !(loadPending && pagedItems.length === 0)
         "
-        ref="infiniteScrollEl"
-        :onLoad="loadNextPage"
-        :mode="infiniteScroll ? 'intersect' : 'manual'"
-        :margin="INFINITE_SCROLL_MARGIN"
-        :empty-text="''"
+        class="flex flex-col overflow-hidden"
         :class="{ 'select-none': shiftSelecting }"
-        style="overflow: hidden"
       >
-        <!-- the end marker sits INFINITE_SCROLL_MARGIN above the end of the list,
-        so a shorter list clips it and never reports that it has no more items -->
-        <template #loading>
-          <Spinner v-if="!allItemsReceived" class="size-8" />
-        </template>
-        <template #error="{ props: errorProps }">
-          <div class="flex justify-center py-4">
-            <Button
-              variant="outline"
-              size="sm"
-              @click="retryLoad(errorProps.onClick)"
-            >
-              {{ $t("settings.retry") }}
-            </Button>
-          </div>
-        </template>
-        <template #load-more="{ props: loadMoreProps }">
-          <Button variant="outline" size="sm" @click="loadMoreProps.onClick">
-            {{ $t("load_more_items") }}
-          </Button>
-        </template>
         <!-- panel view -->
         <div
           v-if="viewMode == 'panel'"
@@ -303,70 +277,65 @@
         >
           <!-- rows loaded above a letter jump would shift every row's position,
                so those listings tie each row to its item instead -->
-          <v-virtual-scroll
-            :item-height="showTrackTable ? TRACK_ROW_HEIGHT : 70"
-            height="100%"
-            :items="listDisplayItems"
-            :item-key="letterIndexLoader ? 'uri' : undefined"
-            style="height: 100%; overflow: hidden"
+          <template
+            v-for="(item, index) in listDisplayItems"
+            :key="letterIndexLoader && 'uri' in item ? item.uri : index"
           >
-            <template #default="{ item, index }">
-              <div v-if="'isDiscHeader' in item" class="disc-header">
-                <span class="min-w-0 truncate" :title="item.label">
-                  {{ item.label }}
-                </span>
-              </div>
-              <TrackTableRow
-                v-else-if="showTrackTable"
-                :item="item"
-                :index="index"
-                :data-listing-index="index"
-                :columns="trackRowColumns"
-                :class="[
-                  trackRowDragClass(item, index),
-                  isDragging && 'transition-transform duration-200 ease-out',
-                ]"
-                :style="trackRowDragStyle(index)"
-                :show-checkboxes="showCheckboxes"
-                :is-selected="isSelected(item)"
-                :is-available="itemIsAvailable(item)"
-                :is-playing="isPlaying(item, itemtype)"
-                :disable-play-button="isPlayActionInProgress"
-                :reorder-disabled="reorderSaving"
-                :parent-item="parentItem"
-                :sort-by="props.sortListing ? undefined : params.sortBy"
-                :sort-field="displayedSort.sortField"
-                :sort-direction="displayedSort.sortDirection"
-                @select="onSelect"
-                @drag-start="(evt: PointerEvent) => startTrackDrag(evt, index)"
-                @move-by="(delta: number) => moveTrackBy(index, delta)"
-              />
-              <ListviewItem
-                v-else
-                :item="item"
-                :data-listing-index="index"
-                :album-track-view="itemtype === 'albumtracks'"
-                :show-track-number="showTrackNumber"
-                :show-disc-number="showTrackNumber"
-                :show-duration="showDuration"
-                :show-favorite="showFavorite ?? showFavoritesOnlyFilter"
-                :show-menu="item.is_playable || isExternalItem(item)"
-                :show-provider="showProviderIcon"
-                :show-album="showAlbum"
-                :show-checkboxes="showCheckboxes && !isParentDirItem(item)"
-                :is-selected="isSelected(item)"
-                :is-available="itemIsAvailable(item)"
-                :is-playing="isPlaying(item, itemtype)"
-                :show-details="itemtype.includes('versions')"
-                :disable-play-button="isPlayActionInProgress"
-                :parent-item="parentItem"
-                :sort-by="props.sortListing ? undefined : params.sortBy"
-                :sort-field="displayedSort.sortField"
-                :sort-direction="displayedSort.sortDirection"
-                @select="onSelect"
-              />
-            </template>
-          </v-virtual-scroll>
+            <div v-if="'isDiscHeader' in item" class="disc-header">
+              <span class="min-w-0 truncate" :title="item.label">
+                {{ item.label }}
+              </span>
+            </div>
+            <TrackTableRow
+              v-else-if="showTrackTable"
+              :item="item"
+              :index="index"
+              :data-listing-index="index"
+              :columns="trackRowColumns"
+              :class="[
+                trackRowDragClass(item, index),
+                isDragging && 'transition-transform duration-200 ease-out',
+              ]"
+              :style="trackRowDragStyle(index)"
+              :show-checkboxes="showCheckboxes"
+              :is-selected="isSelected(item)"
+              :is-available="itemIsAvailable(item)"
+              :is-playing="isPlaying(item, itemtype)"
+              :disable-play-button="isPlayActionInProgress"
+              :reorder-disabled="reorderSaving"
+              :parent-item="parentItem"
+              :sort-by="props.sortListing ? undefined : params.sortBy"
+              :sort-field="displayedSort.sortField"
+              :sort-direction="displayedSort.sortDirection"
+              @select="onSelect"
+              @drag-start="(evt: PointerEvent) => startTrackDrag(evt, index)"
+              @move-by="(delta: number) => moveTrackBy(index, delta)"
+            />
+            <ListviewItem
+              v-else
+              :item="item"
+              :data-listing-index="index"
+              :album-track-view="itemtype === 'albumtracks'"
+              :show-track-number="showTrackNumber"
+              :show-disc-number="showTrackNumber"
+              :show-duration="showDuration"
+              :show-favorite="showFavorite ?? showFavoritesOnlyFilter"
+              :show-menu="item.is_playable || isExternalItem(item)"
+              :show-provider="showProviderIcon"
+              :show-album="showAlbum"
+              :show-checkboxes="showCheckboxes && !isParentDirItem(item)"
+              :is-selected="isSelected(item)"
+              :is-available="itemIsAvailable(item)"
+              :is-playing="isPlaying(item, itemtype)"
+              :show-details="itemtype.includes('versions')"
+              :disable-play-button="isPlayActionInProgress"
+              :parent-item="parentItem"
+              :sort-by="props.sortListing ? undefined : params.sortBy"
+              :sort-field="displayedSort.sortField"
+              :sort-direction="displayedSort.sortDirection"
+              @select="onSelect"
+            />
+          </template>
           <TrackTableDragGhost
             v-if="draggedTrack && draggingIndex !== null"
             :item="draggedTrack"
@@ -378,7 +347,27 @@
             :parent-item="parentItem"
           />
         </div>
-      </v-infinite-scroll>
+
+        <div
+          v-if="loadError || !allItemsReceived"
+          ref="listEnd"
+          class="flex justify-center p-2"
+        >
+          <Button
+            v-if="loadError"
+            variant="outline"
+            size="sm"
+            class="my-4"
+            @click="retryLoad"
+          >
+            {{ $t("settings.retry") }}
+          </Button>
+          <Spinner v-else-if="infiniteScroll || loading" class="size-8" />
+          <Button v-else variant="outline" size="sm" @click="loadNextPage">
+            {{ $t("load_more_items") }}
+          </Button>
+        </div>
+      </div>
 
       <!-- an unfiltered listing without items can explain itself -->
       <slot v-if="showCustomEmptyState" name="empty" />
@@ -449,11 +438,7 @@
 </template>
 
 <script lang="ts">
-export type {
-  LoadDataParams,
-  StoredState,
-  ToolBarTab,
-} from "@/composables/useItemsListing";
+export type { LoadDataParams, ToolBarTab } from "@/composables/useItemsListing";
 </script>
 
 <script setup lang="ts">
@@ -507,10 +492,12 @@ import { useTopListingRow } from "@/composables/useTopListingRow";
 import { useCurrentLetter } from "@/composables/useCurrentLetter";
 import { usePlaylistTrackReorder } from "@/composables/usePlaylistTrackReorder";
 import { useListingSearchToggle } from "@/composables/useListingSearchToggle";
+import { useListingVisits } from "@/composables/useListingVisits";
 import type {
   LoadDataParams,
   LoadPagedDataFn,
   ToolBarTab,
+  StoredState,
 } from "@/composables/useItemsListing";
 import { useTrackTableColumns } from "@/composables/useTrackTableColumns";
 import { SEARCHABLE_MEDIA_TYPES } from "@/composables/useProgressiveSearch";
@@ -601,7 +588,11 @@ import {
   watch,
   watchEffect,
 } from "vue";
-import { useKeyModifier, useResizeObserver } from "@vueuse/core";
+import {
+  useIntersectionObserver,
+  useKeyModifier,
+  useResizeObserver,
+} from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -683,7 +674,11 @@ export interface Props {
   icon?: Component;
   // makes the toolbar icon a button, e.g. a back arrow for a full-page listing
   iconAction?: () => void;
-  restoreState?: boolean;
+  // show the listing the way it was left when the user comes back to it: with
+  // "back" only when going back through history, and the page brings back the
+  // scroll position (see useHistoryScrollRestore); otherwise also when it is
+  // opened again right after, and with the search kept in the saved settings
+  restoreState?: boolean | "back";
   onTitleClick?: () => void;
   refreshOnParentUpdate?: boolean;
   forcedViewMode?: "list" | "panel";
@@ -775,7 +770,13 @@ const { setItemsListingPreference, setItemsListingPreferences, holdRestore } =
   useListingSaves(() => reconcileSavedSettings());
 
 const activeTabId = ref(props.toolBarTabs?.[0]?.id || "");
-let restoredFromPrevState = false;
+const { rememberVisit, forgetVisit, recallVisit } = useListingVisits(
+  props.restoreState === "back",
+);
+// a restored visit brings the rows of its own search along
+let searchRestored = false;
+// restored rows still to be read again, once the tab they belong to is there
+let rereadOnTab = false;
 
 const getActiveTab = () => {
   return props.toolBarTabs?.find((tab) => tab.id === activeTabId.value);
@@ -793,6 +794,7 @@ const {
   loadNextPage,
   loadPreviousPage,
   loadRow,
+  loadedParams,
   loading,
   newContentAvailable,
   pagedItems,
@@ -805,7 +807,7 @@ const {
   tempHide,
 } = useItemsListing(props, getActiveTab);
 const { searchText, discardTyped } = useListingSearch(params);
-// the first load waits for the sort options; until then the scroller must not
+// the first load waits for the sort options; until then the list must not
 // load a page of its own
 const loadPending = computed(
   () => loading.value || (!!props.sortListing && !sortOptionsLoaded.value),
@@ -825,18 +827,17 @@ watch(
   () => props.toolBarTabs,
   (tabs) => {
     if (!tabs || tabs.length === 0) return;
-    if (tabs.some((tab) => tab.id === activeTabId.value)) return;
+    if (tabs.some((tab) => tab.id === activeTabId.value)) {
+      if (rereadOnTab) void rereadRestoredRows();
+      return;
+    }
     const hadActiveTab = activeTabId.value !== "";
     const preferred = savedPrefs.value.activeTab;
     const target = tabs.find((tab) => tab.id === preferred) ?? tabs[0];
 
     activeTabId.value = target.id;
 
-    if (restoredFromPrevState) {
-      if (preferred && !tabs.some((tab) => tab.id === preferred)) {
-        loadData(true);
-      }
-    } else if (hadActiveTab || target.id !== tabs[0].id) {
+    if (hadActiveTab || target.id !== tabs[0].id) {
       loadData(true);
     }
   },
@@ -1107,16 +1108,31 @@ const { jumpToRow, loadAllAbove } = useListingWindow({
   listing: { baseOffset, loading, isDisposed, loadRow, loadPreviousPage },
 });
 
+// the next page loads as the end of the list nears the visible area. Every
+// load drops the observer, so an end that is still near loads another page.
+const listEnd = useTemplateRef<HTMLElement>("listEnd");
+useIntersectionObserver(
+  () =>
+    props.infiniteScroll &&
+    !loading.value &&
+    !loadError.value &&
+    !allItemsReceived.value
+      ? listEnd.value
+      : null,
+  (entries) => {
+    if (entries.at(-1)?.isIntersecting) void loadNextPage();
+  },
+  {
+    root: scroller,
+    rootMargin: `0px 0px ${INFINITE_SCROLL_MARGIN}px 0px`,
+  },
+);
+
 const jumpToLetter = async function (label: string) {
   const row = rowFor(label);
   if (row === undefined) return;
   markJump(row);
-  const failed = loadError.value;
   await jumpToRow(row);
-  // rows loaded after a failed page let the scroller page on again
-  if (failed && !loadError.value && !tempHide.value) {
-    infiniteScrollEl.value?.reset();
-  }
 };
 
 const commitGridSize = function (size: number) {
@@ -1500,8 +1516,8 @@ const carriesFilters = () =>
 // a cached visit that was on a carried-in filter is only returned to by
 // going back; reached any other way, the listing starts over on the saved
 // filter, or on what is carried in now
-const cachedVisitApplies = () =>
-  !store.prevState?.carried || carriesFilters() || returnedByHistory(router);
+const cachedVisitApplies = (visit: StoredState) =>
+  !visit.carried || carriesFilters() || returnedByHistory(router);
 
 const changeProviderFilter = function (providerId: string) {
   if (props.requireProviderSelection) {
@@ -1527,8 +1543,7 @@ const changeProviderFilter = function (providerId: string) {
       (id) => id !== providerId,
     );
   } else {
-    params.value.provider = params.value.provider || [];
-    params.value.provider.push(providerId);
+    params.value.provider = [...(params.value.provider ?? []), providerId];
   }
   // If the array is empty, set to undefined (show all)
   if (params.value.provider?.length === 0) {
@@ -1657,18 +1672,11 @@ const trackRowColumns = computed<TrackColumn[]>(() =>
     : trackColumns.value,
 );
 const listRowsEl = ref<HTMLElement | null>(null);
-const infiniteScrollEl = ref<{ reset: () => void } | null>(null);
-// a reload that finds the listing grew past its end pages on again; a load
-// that starts over re-creates the scroller instead
-watch(allItemsReceived, (received, wasReceived) => {
-  if (wasReceived && !received && !tempHide.value) {
-    infiniteScrollEl.value?.reset();
-  }
-});
 const {
   startDrag: startTrackDrag,
   moveBy: moveTrackBy,
   refresh: refreshTrackRows,
+  reselect: reselectRows,
   saving: reorderSaving,
   draggingIndex,
   isDragging,
@@ -1689,14 +1697,7 @@ const {
   selected: selectedItems,
   selecting: () => showCheckboxes.value,
   rowHeight: TRACK_ROW_HEIGHT,
-  reload: async () => {
-    const failed = loadError.value;
-    await reloadLoadedItems();
-    // rows read again after a failed page let the scroller page on again
-    if (failed && !loadError.value && !tempHide.value) {
-      infiniteScrollEl.value?.reset();
-    }
-  },
+  reload: reloadLoadedItems,
 });
 
 // Server-paged listings only know their total when the parent passes it. An
@@ -2379,7 +2380,7 @@ const restoreSettings = async function () {
 
   // get stored searchquery (but only if we're allowed to store the state);
   // none saved is no search
-  if (props.restoreState) {
+  if (props.restoreState === true) {
     params.value.search = prefs.search ?? "";
   }
 };
@@ -2429,44 +2430,32 @@ onBeforeUnmount(() => {
 if (props.restoreState) {
   // handle restore state
   onBeforeUnmount(() => {
+    const key = props.path || props.itemtype;
     // rows of a move that is still saving may not be the order it ends with
-    if (loading.value || loadError.value || reorderSaving.value) {
-      store.prevState = undefined;
+    const visitParams = reorderSaving.value ? undefined : loadedParams();
+    if (!visitParams) {
+      forgetVisit(key, props.parentItem?.uri);
       return;
     }
-    const key = props.path || props.itemtype;
     const el = document.querySelector(".content-section");
 
-    store.prevState = {
+    rememberVisit({
       path: key,
       parentUri: props.parentItem?.uri,
       carried: carriesFilters(),
+      tab: activeTabId.value || undefined,
       scrollPos: el?.scrollTop || 0,
       pagedItems: pagedItems.value,
       baseOffset: baseOffset.value,
       allItemsReceived: allItemsReceived.value,
       count: listingCount.value,
-      params: params.value,
+      params: visitParams,
       displayedSort: displayedSort.value,
-    };
+    });
   });
 }
 
 // watchers
-watch(
-  () => params.value.search,
-  (newVal) => {
-    loadData(undefined, undefined, true);
-    if (props.restoreState) {
-      setItemsListingPreference(
-        props.path || props.itemtype,
-        props.itemtype,
-        "search",
-        params.value.search,
-      );
-    }
-  },
-);
 watch(
   () => props.path,
   (newVal) => {
@@ -2485,13 +2474,14 @@ watch(
 );
 watch(
   () => props.parentItem,
-  () => {
+  (_parent, previous) => {
     if (props.refreshOnParentUpdate) {
       // re-read the rows in place, so the list neither collapses nor scrolls;
       // a move that is saving reads them back once more when it is done
       if (pagedItems.value.length) void refreshTrackRows();
       else if (!loading.value) loadData(true);
-    } else if (!loading.value) {
+    } else if (previous && !loading.value) {
+      // not for a parent that only loads now: the rows can be there before it
       newContentAvailable.value = true;
     }
   },
@@ -2524,11 +2514,31 @@ watch(
   { immediate: true },
 );
 
+// set up after the saved search is restored above: that one comes along with
+// the first load
+watch(
+  () => params.value.search,
+  (newVal) => {
+    if (searchRestored) {
+      searchRestored = false;
+      return;
+    }
+    loadData(undefined, undefined, true);
+    if (props.restoreState === true) {
+      setItemsListingPreference(
+        props.path || props.itemtype,
+        props.itemtype,
+        "search",
+        params.value.search,
+      );
+    }
+  },
+);
+
 // what the saves made the listing wait for: nothing changes after they went
 // through, and after one failed the listing goes back to what is saved
 const reconcileSavedSettings = function () {
-  // a listing that was left meanwhile has nothing to catch up on, and its
-  // params now belong to the cached visit
+  // a listing that was left meanwhile has nothing to catch up on
   if (isDisposed()) return;
   // a restored search reloads by itself, from its own watcher; a restored tab
   // does not, so it counts
@@ -2655,24 +2665,23 @@ onMounted(async () => {
 
   // for the main listings (e.g. artists, albums etc.) we remember the scroll position
   // so we can jump back there on back navigation
-  const key = props.path || props.itemtype;
+  const visit = props.restoreState
+    ? recallVisit(props.path || props.itemtype, props.parentItem?.uri)
+    : undefined;
   if (
-    props.restoreState &&
-    store.prevState?.path == key &&
-    store.prevState.parentUri == props.parentItem?.uri &&
-    store.prevState.params.sortField ===
-      store.prevState.displayedSort.sortField &&
-    store.prevState.params.sortDirection ===
-      store.prevState.displayedSort.sortDirection &&
-    cachedVisitApplies()
+    visit &&
+    visit.params.sortField === visit.displayedSort.sortField &&
+    visit.params.sortDirection === visit.displayedSort.sortDirection &&
+    cachedVisitApplies(visit)
   ) {
-    restoredFromPrevState = true;
-    params.value = store.prevState.params;
-    pagedItems.value = store.prevState.pagedItems;
-    baseOffset.value = store.prevState.baseOffset;
-    displayedSort.value = store.prevState.displayedSort;
-    allItemsReceived.value = store.prevState.allItemsReceived;
-    restoreCount(store.prevState.count);
+    if (visit.tab) activeTabId.value = visit.tab;
+    searchRestored = params.value.search !== visit.params.search;
+    params.value = visit.params;
+    pagedItems.value = visit.pagedItems;
+    baseOffset.value = visit.baseOffset;
+    displayedSort.value = visit.displayedSort;
+    allItemsReceived.value = visit.allItemsReceived;
+    restoreCount(visit.count);
     if (props.sortListing) {
       params.value.sortBy = librarySorting.normalizeSortBy(params.value.sortBy);
     }
@@ -2691,7 +2700,7 @@ onMounted(async () => {
       !sameAlbumTypes(params.value.albumType, carriedTypes);
     if (switchAlbumTypes) params.value.albumType = carriedTypes;
     const switchFilters = switchProvider || switchAlbumTypes;
-    if (!switchFilters) {
+    if (props.restoreState === true && !switchFilters) {
       // scroll the main listing back to its previous scroll position
       nextTick(() => {
         const el = document.querySelector(".content-section") as HTMLElement;
@@ -2699,15 +2708,19 @@ onMounted(async () => {
         // a window further down goes straight there: on its way, the top of
         // its rows would show and load the rows above them
         if (el && baseOffset.value > 0) {
-          el.scrollTop = store.prevState!.scrollPos;
+          el.scrollTop = visit.scrollPos;
         } else if (el) {
-          scrollElement(el, store.prevState!.scrollPos, 50);
+          scrollElement(el, visit.scrollPos, 50);
         }
       });
     }
     loading.value = false;
     if (applyQueryGenreFilter() || switchFilters) {
       loadData(true, undefined, true);
+    } else if (visit.tab && !getActiveTab()) {
+      rereadOnTab = true;
+    } else {
+      void rereadRestoredRows();
     }
   } else {
     applyQueryGenreFilter();
@@ -2817,6 +2830,16 @@ defineExpose({
     !pagedItems.value.some((i) => i.uri === uri),
 });
 
+/**
+ * Brings the rows of a restored visit up to date in place: an item can be
+ * edited or removed from the page the user comes back from.
+ */
+async function rereadRestoredRows() {
+  rereadOnTab = false;
+  await reloadLoadedItems(true);
+  reselectRows();
+}
+
 /** Loads the remaining pages and puts every item in the selection. */
 async function selectEveryItem() {
   await loadAllAbove();
@@ -2837,8 +2860,7 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 <style scoped>
 /* A detail page's own bar stays pinned at every size. */
 .library-listing :deep([data-listing-index]),
-.library-listing :deep([data-reorder-index]),
-.library-listing :deep([data-reorder-slot]) {
+.library-listing :deep([data-reorder-index]) {
   scroll-margin-top: var(--listing-inset, 0px);
 }
 
@@ -2852,8 +2874,7 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 
   /* Page-wide scroll padding would also move the pinned search field on focus. */
   .library-listing :deep([data-listing-index]),
-  .library-listing :deep([data-reorder-index]),
-  .library-listing :deep([data-reorder-slot]) {
+  .library-listing :deep([data-reorder-index]) {
     scroll-margin-top: calc(
       var(--listing-inset, 0px) + 56px + var(--search-height, 0px)
     );

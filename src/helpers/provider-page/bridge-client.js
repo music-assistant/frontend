@@ -16,6 +16,8 @@
   const port = channel.port1;
   // the requests and calls waiting for the app, by id
   const waiting = new Map();
+  // the page's watch of the visualizer, while it has one
+  let watching;
   let lastId = 0;
 
   const post = (message, transfer = []) => port.postMessage(message, transfer);
@@ -92,6 +94,11 @@
     const message = event.data;
     if (message?.op === "theme") {
       applyTheme(message);
+      return;
+    }
+    if (message?.op === "visualizer") {
+      // a frame of an earlier watch may still have been on its way
+      if (message.id === watching?.id) watching.onFrame(message.frame);
       return;
     }
     const entry = waiting.get(message?.id);
@@ -198,5 +205,21 @@
     setTitle: (text) => post({ op: "title", text: String(text ?? "") }),
     openItem: (uri) => call("openItem", { uri: String(uri) }),
     navigate: (path) => call("navigate", { path: String(path) }),
+    watchVisualizer: ({ types, player } = {}, onFrame) => {
+      const watch = { id: ++lastId, onFrame };
+      watching = watch;
+      post({
+        op: "watchVisualizer",
+        id: watch.id,
+        types: types == null ? undefined : Array.from(types, String),
+        player: player == null ? undefined : String(player),
+      });
+      return () => {
+        // a watch that another one replaced has stopped already
+        if (watching !== watch) return;
+        watching = undefined;
+        post({ op: "stopVisualizer" });
+      };
+    },
   });
 })();

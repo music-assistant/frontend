@@ -4,8 +4,9 @@
  * have it, its artwork kept, a subtitle that
  * says where a release stands, and a play button only for what the server says
  * can be played. Also the subtitle of a slim album mapping, of a podcast
- * episode and of a live source.
+ * episode and of a live source, and the Dolby Atmos mark.
  */
+import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import ListviewItem from "@/components/ListviewItem.vue";
 import {
   handleMediaItemClick,
@@ -15,11 +16,13 @@ import TouchEvents from "@/plugins/touchEvents";
 import {
   AlbumType,
   MediaType,
+  SpatialFormat,
   type Album,
   type ItemMapping,
   type MediaItemType,
 } from "@/plugins/api/interfaces";
 import { api } from "@/plugins/api";
+import { getBreakpointValue } from "@/plugins/breakpoint";
 import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
@@ -35,6 +38,7 @@ import {
 } from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
+import { audioFormat } from "../fixtures/audioFormat";
 import { audioSource } from "../fixtures/audioSource";
 import { player } from "../fixtures/player";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
@@ -57,7 +61,9 @@ vi.mock("@/plugins/auth", () => ({
   authManager: { hasScope: () => true },
 }));
 
-vi.mock("@/plugins/breakpoint", () => ({ getBreakpointValue: () => false }));
+vi.mock("@/plugins/breakpoint", () => ({
+  getBreakpointValue: vi.fn(() => false),
+}));
 
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
@@ -375,5 +381,50 @@ describe("ListviewItem for a live source", () => {
     );
 
     expect(wrapper.get(".subtitle").text()).toBe("linein_wohnen");
+  });
+});
+
+describe("ListviewItem in Dolby Atmos", () => {
+  const withFormat = (spatial_format: SpatialFormat | null) => ({
+    provider_mappings: [
+      providerMapping({ audio_format: audioFormat({ spatial_format }) }),
+    ],
+  });
+  const showAt = (...reached: string[]) =>
+    vi
+      .mocked(getBreakpointValue)
+      .mockImplementation((breakpoint) =>
+        reached.includes(breakpoint as string),
+      );
+
+  afterEach(() => showAt());
+
+  it.each([
+    ["track", track],
+    ["album", album],
+  ])("marks a %s, with the full logo on a wide screen", (_type, make) => {
+    const item = make(withFormat(SpatialFormat.DOLBY_ATMOS));
+
+    showAt("bp3");
+    let logo = mountRow(item).getComponent(DolbyAtmosLogo);
+    expect(logo.props("compact")).toBe(true);
+    expect(logo.get("img").attributes("alt")).toBe("Dolby Atmos");
+
+    showAt("bp3", "bp7");
+    logo = mountRow(item).getComponent(DolbyAtmosLogo);
+    expect(logo.props("compact")).toBe(false);
+  });
+
+  it("does not mark a stereo item", () => {
+    showAt("bp3");
+    const wrapper = mountRow(track(withFormat(null)));
+
+    expect(wrapper.findComponent(DolbyAtmosLogo).exists()).toBe(false);
+  });
+
+  it("leaves the mark out where the row has no room for it", () => {
+    const wrapper = mountRow(track(withFormat(SpatialFormat.DOLBY_ATMOS)));
+
+    expect(wrapper.findComponent(DolbyAtmosLogo).exists()).toBe(false);
   });
 });

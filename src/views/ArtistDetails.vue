@@ -142,6 +142,7 @@
           :subtitle="$t('in_library')"
           :empty-message="$t('artist_no_library_audiobooks')"
           :allow-collapse="true"
+          restore-state="back"
           :show-collapse-collections="true"
         />
 
@@ -168,6 +169,7 @@
           :title="$t('artist_all_audiobooks')"
           :subtitle="$t('on_provider', [activeAudiobookProvider])"
           :allow-collapse="true"
+          restore-state="back"
         />
 
         <!-- provider mapping details -->
@@ -264,7 +266,7 @@ const itemDetails = ref<Artist>();
 const loading = ref(false);
 const rowsEditorOpen = ref(false);
 const pageRoot = ref<HTMLElement>();
-const scrollRestore = useHistoryScrollRestore(pageRoot);
+const { startAtTop } = useHistoryScrollRestore(pageRoot);
 
 const isPhone = computed(() => isPhoneSizedScreen());
 
@@ -456,13 +458,7 @@ watch(itemDetails, (artist) => {
 
 // a new artist starts at the top of the page; anything else (a favorite
 // toggle, a metadata update) leaves the page where the user left it
-watch(
-  () => itemDetails.value?.uri,
-  () => {
-    if (scrollRestore.returning()) return;
-    document.querySelector(".content-section")?.scrollTo({ top: 0 });
-  },
-);
+watch(() => itemDetails.value?.uri, startAtTop);
 
 useDetailItemUpdates(itemDetails, {
   get providerItem() {

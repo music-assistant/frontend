@@ -1,5 +1,6 @@
+import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import PanelviewItem from "@/components/PanelviewItem.vue";
-import { ContentType } from "@/plugins/api/interfaces";
+import { ContentType, SpatialFormat } from "@/plugins/api/interfaces";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { audioFormat } from "../fixtures/audioFormat";
@@ -69,6 +70,25 @@ describe("PanelviewItem", () => {
     );
     expect(wrapper.find('[role="img"]').exists()).toBe(false);
   });
+
+  it.each([
+    [SpatialFormat.DOLBY_ATMOS, true],
+    [null, false],
+  ])(
+    "shows the Dolby Atmos mark for the spatial format %s: %s",
+    (spatial_format, shown) => {
+      const wrapper = mountPanel(
+        track({
+          provider_mappings: [
+            providerMapping({ audio_format: audioFormat({ spatial_format }) }),
+          ],
+        }),
+      );
+
+      expect(wrapper.findComponent(DolbyAtmosLogo).exists()).toBe(shown);
+      expect(wrapper.find('img[alt="Dolby Atmos"]').exists()).toBe(shown);
+    },
+  );
 
   it("shows the disc and track number or the playlist position", async () => {
     const wrapper = mountPanel(

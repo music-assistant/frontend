@@ -95,7 +95,7 @@ describe("useItemsListing", () => {
       expect.objectContaining({ randomSeed: firstSeed }),
     );
 
-    await listing.loadNextPage({ done: vi.fn() });
+    await listing.loadNextPage();
     expect(loadPagedData).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ randomSeed: firstSeed, offset: 1 }),
@@ -132,8 +132,7 @@ describe("useItemsListing", () => {
       }),
     );
 
-    const done = vi.fn();
-    await listing.loadNextPage({ done });
+    await listing.loadNextPage();
 
     expect(loadPagedData).toHaveBeenNthCalledWith(
       2,
@@ -143,7 +142,6 @@ describe("useItemsListing", () => {
       "track-1",
       "track-2",
     ]);
-    expect(done).toHaveBeenCalledWith("ok");
   });
 
   it("retries a failed sort from the start and replaces the displayed rows", async () => {
@@ -163,7 +161,7 @@ describe("useItemsListing", () => {
     ];
     listing.params.value.sortBy = "name:asc";
     await listing.loadData(true);
-    await listing.loadNextPage({ done: vi.fn() });
+    await listing.loadNextPage();
 
     listing.params.value.sortBy = "duration:desc";
     await listing.loadData(true, false, true);
@@ -175,10 +173,8 @@ describe("useItemsListing", () => {
       sortDirection: SortDirection.ASC,
     });
 
-    const loadNext = vi.fn(() => listing.loadNextPage({ done: vi.fn() }));
-    await listing.retryLoad(loadNext);
+    await listing.retryLoad();
 
-    expect(loadNext).not.toHaveBeenCalled();
     expect(loadPagedData).toHaveBeenLastCalledWith(
       expect.objectContaining({
         offset: 0,
@@ -360,6 +356,32 @@ describe("useItemsListing", () => {
     expect(loadedTabIds).toEqual(loadedTabs);
   });
 
+  it("waits for a page that is loading before it loads the rest", async () => {
+    const loadPagedData = vi
+      .fn<LoadPagedDataFn>()
+      // the page comes in from a timer, as a loop that never yields blocks those
+      .mockImplementationOnce(
+        () => new Promise((resolve) => setTimeout(() => resolve(tracks(1)))),
+      )
+      .mockResolvedValueOnce(tracks(1, "page2-"))
+      .mockResolvedValue(tracks(12, "last-"));
+    const tab = { id: "all", label: "all", loadPagedData };
+    let reads = 0;
+    const listing = setupItemsListing({ limit: 1, toolBarTabs: [tab] }, () => {
+      // cuts such a loop short, so it fails instead of hanging the test run
+      if (++reads > 20) throw new Error("loadAllItems does not wait");
+      return tab;
+    });
+    void listing.loadData();
+
+    await listing.loadAllItems();
+
+    expect(loadPagedData.mock.calls.map(([params]) => params.offset)).toEqual([
+      0, 1, 2,
+    ]);
+    expect(listing.pagedItems.value).toHaveLength(14);
+  });
+
   it("stops loading additional pages after its scope is disposed", async () => {
     let resolveFirstPage!: (items: Track[]) => void;
     const loadPagedData = vi
@@ -380,6 +402,58 @@ describe("useItemsListing", () => {
     expect(loadPagedData).toHaveBeenCalledTimes(1);
   });
 
+  describe("loadedParams", () => {
+    /** A listing on its second page, whose next answer is up to the test. */
+    async function onSecondPage() {
+      const loadPagedData = vi
+        .fn<LoadPagedDataFn>()
+        .mockResolvedValueOnce(tracks(2))
+        .mockResolvedValueOnce(tracks(2, "page2-"));
+      const listing = setupItemsListing({ limit: 2, loadPagedData });
+      await listing.loadData();
+      await listing.loadNextPage();
+      let fail!: () => void;
+      loadPagedData.mockImplementationOnce(
+        () => new Promise((_, reject) => (fail = () => reject(new Error()))),
+      );
+      return { listing, fail: () => fail() };
+    }
+
+    it("stays on the last page that is in while the next one loads, or fails", async () => {
+      const { listing, fail } = await onSecondPage();
+      expect(listing.loadedParams()?.offset).toBe(2);
+
+      const nextPage = listing.loadNextPage();
+      expect(listing.params.value.offset).toBe(4);
+      expect(listing.loadedParams()?.offset).toBe(2);
+
+      fail();
+      await nextPage;
+      expect(listing.loadedParams()?.offset).toBe(2);
+    });
+
+    it("has none while the listing starts over, or failed to", async () => {
+      const { listing, fail } = await onSecondPage();
+
+      const startOver = listing.loadData(true);
+      expect(listing.loadedParams()).toBeUndefined();
+
+      fail();
+      await startOver;
+      expect(listing.loadedParams()).toBeUndefined();
+    });
+
+    it("has none once a filter changed while the next page loads", async () => {
+      const { listing } = await onSecondPage();
+      void listing.loadNextPage();
+
+      listing.params.value.favoritesOnly = true;
+      void listing.loadData(true, undefined, true);
+
+      expect(listing.loadedParams()).toBeUndefined();
+    });
+  });
+
   describe("reloadLoadedItems", () => {
     it("re-reads every loaded page in one request without clearing the list", async () => {
       const loadPagedData = vi.fn<LoadPagedDataFn>();
@@ -388,7 +462,7 @@ describe("useItemsListing", () => {
         .mockResolvedValueOnce(tracks(2, "page2-"));
       const listing = setupItemsListing({ limit: 2, loadPagedData });
       await listing.loadData();
-      await listing.loadNextPage({ done: () => {} });
+      await listing.loadNextPage();
       const reloaded = tracks(4, "new-");
       loadPagedData.mockImplementationOnce(async () => {
         // the old rows stay listed while the reload is on its way
@@ -419,7 +493,7 @@ describe("useItemsListing", () => {
       );
       const reload = listing.reloadLoadedItems();
       loadPagedData.mockResolvedValueOnce(tracks(2, "page2-"));
-      await listing.loadNextPage({ done: () => {} });
+      await listing.loadNextPage();
       loadPagedData.mockResolvedValueOnce(tracks(4, "new-"));
 
       finishReload(tracks(2, "stale-"));
@@ -442,7 +516,7 @@ describe("useItemsListing", () => {
       loadPagedData.mockImplementationOnce(
         () => new Promise((resolve) => (finishPage = resolve)),
       );
-      const page = listing.loadNextPage({ done: () => {} });
+      const page = listing.loadNextPage();
       let reloaded = false;
       const reload = listing.reloadLoadedItems().then(() => (reloaded = true));
       loadPagedData.mockResolvedValueOnce(tracks(4, "new-"));
@@ -466,7 +540,7 @@ describe("useItemsListing", () => {
       const listing = setupItemsListing({ limit: 2, loadPagedData });
       await listing.loadData();
       loadPagedData.mockImplementationOnce(() => new Promise(() => {}));
-      void listing.loadNextPage({ done: () => {} });
+      void listing.loadNextPage();
       const reload = listing.reloadLoadedItems();
 
       listing.scope.stop();
@@ -500,7 +574,7 @@ describe("useItemsListing", () => {
         .mockRejectedValueOnce(new Error("offline"));
       const listing = setupItemsListing({ limit: 2, loadPagedData });
       await listing.loadData();
-      await listing.loadNextPage({ done: () => {} });
+      await listing.loadNextPage();
       expect(listing.loadError.value).toBe(true);
       loadPagedData
         .mockResolvedValueOnce(tracks(2, "new-"))
@@ -508,13 +582,11 @@ describe("useItemsListing", () => {
 
       await listing.reloadLoadedItems();
       expect(listing.loadError.value).toBe(false);
-      const done = vi.fn();
-      await listing.loadNextPage({ done });
+      await listing.loadNextPage();
 
       expect(loadPagedData).toHaveBeenLastCalledWith(
         expect.objectContaining({ offset: 2 }),
       );
-      expect(done).toHaveBeenCalledWith("ok");
       expect(listing.pagedItems.value.map((item) => item.item_id)).toEqual([
         "new-0",
         "new-1",
@@ -713,7 +785,7 @@ describe("useItemsListing", () => {
     it("does nothing while another page is loading", async () => {
       const { listing, loadPagedData } = await listingAtRow10();
       loadPagedData.mockImplementationOnce(() => new Promise(() => {}));
-      void listing.loadNextPage({ done: () => {} });
+      void listing.loadNextPage();
 
       await expect(listing.loadPreviousPage(vi.fn())).resolves.toBe(false);
       expect(loadPagedData).toHaveBeenCalledTimes(2);

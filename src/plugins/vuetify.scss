@@ -1,5 +1,7 @@
 // the base styles are our own, see src/styles/global.css
 @use "vuetify/settings" with (
-  $reset: false
+  $reset: false,
+  $utilities: false,
+  $color-pack: false
 );
 @use "vuetify/styles";

@@ -1,5 +1,5 @@
 <template>
-  <section class="flex min-h-full flex-col">
+  <section ref="pageRoot" class="flex min-h-full flex-col">
     <ItemsListing
       :key="path || 'root'"
       fill-height
@@ -15,6 +15,7 @@
       :load-paged-data="loadItems"
       :path="listingPath"
       :allow-key-hooks="true"
+      restore-state="back"
       :icon="Folder"
     >
       <template #title>
@@ -56,12 +57,15 @@ import ToolbarHeading, {
   type ToolbarHeadingItem,
 } from "@/components/ToolbarHeading.vue";
 import { Button } from "@/components/ui/button";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import {
   browseLevelTitle,
   browsePathLevels,
   browsePathWithoutFilters,
+  browseRoute,
   parentBrowsePath,
 } from "@/helpers/browse_path";
+import { isPreviousView } from "@/helpers/navigation";
 import { playMedia } from "@/helpers/play_media";
 import api from "@/plugins/api";
 import {
@@ -73,6 +77,7 @@ import { store } from "@/plugins/store";
 import { Folder, Shuffle } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { onBeforeRouteUpdate, useRouter } from "vue-router";
 
 export interface Props {
   path?: string;
@@ -80,8 +85,11 @@ export interface Props {
 
 const props = defineProps<Props>();
 const { t } = useI18n();
+const router = useRouter();
 const hasOnlyFolders = ref(false);
 const currentFolder = ref<BrowseFolder>();
+const pageRoot = ref<HTMLElement>();
+useHistoryScrollRestore(pageRoot);
 
 const isRoot = computed(() => !props.path || props.path === "root");
 
@@ -105,6 +113,14 @@ const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
     disabled: index === levels.length - 1,
     to: browseRoute(level.path),
   }));
+});
+
+// going up to the folder the user came from goes back to it, so that it shows
+// the way they left it
+onBeforeRouteUpdate((to) => {
+  if (!isPreviousView(router, to)) return;
+  router.back();
+  return false;
 });
 
 watch(
@@ -154,11 +170,6 @@ const folderName = (path: string): string | undefined =>
   currentFolder.value?.path === path
     ? currentFolder.value.name
     : knownFolders.get(path)?.name;
-
-const browseRoute = (path: string) => ({
-  name: "browse",
-  query: { path },
-});
 
 function rememberFolders(items: MediaItemType[]) {
   for (const item of items) {

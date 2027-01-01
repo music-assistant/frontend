@@ -214,7 +214,7 @@ describe("MusicAssistantApi error handling", () => {
   it.each([
     "top_items",
     "plays_over_time",
-    "listening_activity",
+    "listening_time_activity",
     "listening_time",
     "genre_distribution",
     "decade_distribution",
@@ -227,7 +227,7 @@ describe("MusicAssistantApi error handling", () => {
     const calls: Record<string, () => Promise<unknown>> = {
       top_items: () => api.getTopItems(MediaType.TRACK),
       plays_over_time: () => api.getPlaysOverTime(),
-      listening_activity: () => api.getListeningActivity(),
+      listening_time_activity: () => api.getListeningActivity(),
       listening_time: () => api.getListeningTime(),
       genre_distribution: () => api.getGenreDistribution(),
       decade_distribution: () => api.getDecadeDistribution(),
@@ -1248,6 +1248,15 @@ describe("MusicAssistantApi error handling", () => {
     });
   });
 
+  it("switches the pre-releases of a community provider by its domain", () => {
+    void api.setCommunityPrereleases("radio", true);
+
+    expect(transport.lastCommand).toMatchObject({
+      command: "community_catalog/set_prereleases",
+      args: { domain: "radio", enabled: true },
+    });
+  });
+
   it.each<[string, (api: MusicAssistantApi) => Promise<unknown>]>([
     ["catalog/recommendations", (api) => api.getCatalogRecommendations()],
     ["community_catalog/providers", (api) => api.getCommunityProviders()],
@@ -1258,6 +1267,10 @@ describe("MusicAssistantApi error handling", () => {
     ],
     ["community_catalog/remove", (api) => api.removeCommunityProvider("radio")],
     ["community_catalog/update", (api) => api.updateCommunityProviders()],
+    [
+      "community_catalog/set_prereleases",
+      (api) => api.setCommunityPrereleases("radio", true),
+    ],
     [
       "community_catalog/dismiss_notice",
       (api) => api.dismissCommunityNotice("radio"),

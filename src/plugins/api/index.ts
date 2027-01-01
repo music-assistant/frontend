@@ -2248,6 +2248,20 @@ export class MusicAssistantApi {
     return this.statisticsApi.getPlaysOverTime(period, granularity, users);
   }
 
+  /** Seconds of audiobook and podcast listening per bucket. */
+  public async getListeningTimeOverTime(
+    period: StatisticsPeriod = "week",
+    granularity: StatisticsGranularity = "day",
+    users?: StatisticsUsers,
+  ): Promise<StatisticsTimeSeriesPoint[]> {
+    return this.statisticsApi.getListeningTimeOverTime(
+      period,
+      granularity,
+      users,
+    );
+  }
+
+  /** Seconds of listening per weekday and hour. */
   public async getListeningActivity(
     period: StatisticsPeriod = "week",
     users?: StatisticsUsers,
@@ -3333,6 +3347,19 @@ export class MusicAssistantApi {
     return this.sendCommand(
       "community_catalog/update",
       { domain },
+      { suppressGlobalError: true },
+    );
+  }
+
+  public setCommunityPrereleases(
+    domain: string,
+    enabled: boolean,
+  ): Promise<CommunityProvider> {
+    // Set whether an installed community provider is offered its pre-releases, and
+    // return it. With automatic updates on this also installs what is then on offer.
+    return this.sendCommand(
+      "community_catalog/set_prereleases",
+      { domain, enabled },
       { suppressGlobalError: true },
     );
   }

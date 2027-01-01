@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick, type Ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AudioProcessingDetails from "@/components/AudioProcessingDetails.vue";
+import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import type { AudioProcessingDisplayPlayer } from "@/composables/useAudioProcessingDetails";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { i18n } from "@/plugins/i18n";
@@ -17,6 +18,7 @@ import {
   DSPFilterType,
   DSPState,
   type ItemMapping,
+  SpatialFormat,
   type StreamDetails,
   VolumeNormalizationMode,
 } from "@/plugins/api/interfaces";
@@ -92,6 +94,60 @@ beforeEach(() => {
 });
 
 describe("AudioProcessingDetails", () => {
+  it.each([
+    { output: SpatialFormat.DOLBY_ATMOS, stages: ["source", "output"] },
+    { output: null, stages: ["source"] },
+  ])(
+    "shows the Dolby Atmos logo on the $stages of an Atmos file",
+    ({ output, stages }) => {
+      const wrapper = mountDetails(
+        {
+          outputs: [
+            audioOutputDetails({
+              output_format: makeFormat({ spatial_format: output }),
+            }),
+          ],
+        },
+        makeStreamDetails(
+          makeFormat({ spatial_format: SpatialFormat.DOLBY_ATMOS }),
+        ),
+      );
+      const hasLogo = (stage: string) =>
+        wrapper.find(`[data-stage="${stage}"] img[alt="Dolby Atmos"]`).exists();
+
+      expect(hasLogo("source-format")).toBe(stages.includes("source"));
+      expect(hasLogo("output-format-0")).toBe(stages.includes("output"));
+      expect(wrapper.findAll('img[alt="Dolby Atmos"]')).toHaveLength(
+        stages.length,
+      );
+    },
+  );
+
+  it.each([true, false])(
+    "cuts the Dolby Atmos logo to its symbol next to a bit-perfect badge: %s",
+    (bitPerfect) => {
+      const atmos = makeFormat({ spatial_format: SpatialFormat.DOLBY_ATMOS });
+      const wrapper = mountDetails(
+        {
+          outputs: [
+            audioOutputDetails({
+              output_format: atmos,
+              fidelity: audioFidelity({ bit_perfect: bitPerfect }),
+            }),
+          ],
+        },
+        makeStreamDetails(atmos),
+      );
+
+      // the source row has no badge, the output row has one when bit-perfect
+      expect(
+        wrapper
+          .findAllComponents(DolbyAtmosLogo)
+          .map((logo) => logo.props("compact")),
+      ).toEqual([false, bitPerfect]);
+    },
+  );
+
   it("renders the embedded processing model and server-grouped outputs", () => {
     const wrapper = mountDetails(makeFullChain());
 

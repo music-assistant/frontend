@@ -57,9 +57,55 @@ export const isCommunityRunning = (provider: CommunityProvider): boolean =>
 export const isCommunityProblem = (provider: CommunityProvider): boolean =>
   PROBLEM_STATES.includes(provider.state);
 
-/** Whether a newer version is on offer for one that is installed, also when it does not run. */
+/** Whether another version is on offer for one that is installed, also when it does not run. */
 export const hasCommunityUpdate = (provider: CommunityProvider): boolean =>
   !!provider.update_version;
+
+/**
+ * Whether a version is lower than the installed one, so installing it goes back.
+ *
+ * @param provider - The installed one.
+ * @param version - The version to install; by default the one on offer.
+ */
+export const isCommunityStepBack = (
+  provider: CommunityProvider,
+  version: string | null = provider.latest_version,
+): boolean =>
+  !!version &&
+  !!provider.installed_version &&
+  compareVersions(version, provider.installed_version) < 0;
+
+/**
+ * Whether a newer version is on offer, which an update of all installs. Going
+ * back is only done for the one it is asked for.
+ */
+export const hasNewerCommunityVersion = (
+  provider: CommunityProvider,
+): boolean => hasCommunityUpdate(provider) && !isCommunityStepBack(provider);
+
+/** How many of the installed ones have a newer version on offer. */
+export const countCommunityUpdates = (
+  providers: readonly CommunityProvider[],
+): number => providers.filter(hasNewerCommunityVersion).length;
+
+/** Whether the installed version, or the one on offer, is a pre-release. */
+export const isCommunityPrerelease = (
+  provider: CommunityProvider,
+  version: string | null,
+): boolean => {
+  if (!version) return false;
+  return version === provider.installed_version
+    ? !!provider.installed_prerelease
+    : version === provider.prerelease_version;
+};
+
+/**
+ * Whether the user can choose to get pre-releases: for an installed one, while
+ * there is a pre-release or they are switched on.
+ */
+export const canChoosePrereleases = (provider: CommunityProvider): boolean =>
+  isCommunityInstalled(provider) &&
+  (!!provider.prerelease_version || !!provider.prereleases);
 
 /**
  * Whether the version on offer is one that failed to load here, so it can be
@@ -187,3 +233,10 @@ export const formatCatalogDate = (isoDate: string, locale: string): string => {
     timeZone: "UTC",
   }).format(date);
 };
+
+// versions of the community catalog are always MAJOR.MINOR.PATCH
+function compareVersions(a: string, b: string): number {
+  const [major, minor, patch] = a.split(".").map(Number);
+  const [otherMajor, otherMinor, otherPatch] = b.split(".").map(Number);
+  return major - otherMajor || minor - otherMinor || patch - otherPatch;
+}

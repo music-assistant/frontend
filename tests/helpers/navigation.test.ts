@@ -2,9 +2,10 @@ import {
   backFromMediaDetails,
   canGoBack,
   goBack,
+  isPreviousView,
   returnedByHistory,
 } from "@/helpers/navigation";
-import type { Router } from "vue-router";
+import type { RouteLocationNormalized, Router } from "vue-router";
 import { describe, expect, it, vi } from "vitest";
 
 /**
@@ -35,6 +36,22 @@ describe("returnedByHistory", () => {
 
   it("is false on a view reached by a new navigation", () => {
     expect(returnedByHistory(fakeRouter("albums", "/discover").router)).toBe(
+      false,
+    );
+  });
+});
+
+describe("isPreviousView", () => {
+  const to = (fullPath: string) => ({ fullPath }) as RouteLocationNormalized;
+
+  it("is true only for the view the user came from", () => {
+    const { router } = fakeRouter("browse", "/browse?path=files://Rock");
+    expect(isPreviousView(router, to("/browse?path=files://Rock"))).toBe(true);
+    expect(isPreviousView(router, to("/browse?path=files://"))).toBe(false);
+  });
+
+  it("is false on a view opened directly", () => {
+    expect(isPreviousView(fakeRouter("browse").router, to("/browse"))).toBe(
       false,
     );
   });

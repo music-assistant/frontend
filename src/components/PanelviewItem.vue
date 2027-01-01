@@ -44,6 +44,12 @@
               <TooltipContent side="bottom">{{ HiResDetails }}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
+          <!-- takes the space after the hi res icon, so both fit a narrow card -->
+          <DolbyAtmosLogo
+            v-if="hasDolbyAtmos(item)"
+            compact
+            :class="{ '-ms-2.5': HiResDetails }"
+          />
           <span
             v-if="trackPosition"
             class="inline-flex items-center text-[13px] text-foreground/60"
@@ -92,8 +98,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
+import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import FavouriteButton from "@/components/FavoriteButton.vue";
 import ExplicitIcon from "@/components/icons/ExplicitIcon.vue";
+import { hasDolbyAtmos } from "@/helpers/dolby_atmos";
 import { canHoldFavorite } from "@/helpers/favorites";
 import { handleMenuBtnClick } from "@/helpers/media_item_actions";
 import { parseBool } from "@/helpers/parse";
