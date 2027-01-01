@@ -2454,24 +2454,6 @@ if (props.restoreState) {
 
 // watchers
 watch(
-  () => params.value.search,
-  (newVal) => {
-    if (searchRestored) {
-      searchRestored = false;
-      return;
-    }
-    loadData(undefined, undefined, true);
-    if (props.restoreState === true) {
-      setItemsListingPreference(
-        props.path || props.itemtype,
-        props.itemtype,
-        "search",
-        params.value.search,
-      );
-    }
-  },
-);
-watch(
   () => props.path,
   (newVal) => {
     // always leave selection mode: the selection belongs to the previous
@@ -2526,6 +2508,27 @@ watch(
     restoreSettings();
   },
   { immediate: true },
+);
+
+// set up after the saved search is restored above: that one comes along with
+// the first load
+watch(
+  () => params.value.search,
+  (newVal) => {
+    if (searchRestored) {
+      searchRestored = false;
+      return;
+    }
+    loadData(undefined, undefined, true);
+    if (props.restoreState === true) {
+      setItemsListingPreference(
+        props.path || props.itemtype,
+        props.itemtype,
+        "search",
+        params.value.search,
+      );
+    }
+  },
 );
 
 // what the saves made the listing wait for: nothing changes after they went

@@ -2722,6 +2722,32 @@ describe("ItemsListing restore state", () => {
     ]);
   });
 
+  it("comes back to the rows of a saved search without loading it first", async () => {
+    store.currentUser = user({
+      preferences: { "itemsListing.librarytracks.tracks": { search: "live" } },
+    });
+    mockGetSortOptions.mockReset().mockResolvedValue([]);
+    const found = track({ item_id: "found" });
+    const props = {
+      restoreState: true,
+      sortListing: ListingType.LIBRARY_TRACKS,
+    };
+    const first = mountListingRaw({
+      ...props,
+      loadPagedData: vi.fn<LoadPagedData>().mockResolvedValue([found]),
+    });
+    await flushPromises();
+    first.unmount();
+
+    const loadPagedData = noAnswerYet();
+    const back = mountListingRaw({ ...props, loadPagedData });
+    await flushPromises();
+
+    expect(shownItems(back)).toEqual([found]);
+    // only to read the restored rows again
+    expect(loadPagedData).toHaveBeenCalledOnce();
+  });
+
   it("comes back to a tab's rows when the tabs are only known later", async () => {
     const author = artist({ item_id: "author" });
     const books = vi
