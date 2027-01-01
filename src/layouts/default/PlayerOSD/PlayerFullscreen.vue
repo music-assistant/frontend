@@ -1030,6 +1030,17 @@ const fetchLyrics = async () => {
       words: existingWords,
     };
     lyricsLoading.value = false;
+    if (existingWords?.length) return;
+    // show the lyrics we have now, but still ask for missing word timings
+    const wordLyrics = await api.getTrackWordLyrics(track).catch((error) => {
+      console.error("Failed to fetch word lyrics:", error);
+      return null;
+    });
+    if (generation !== lyricsLoadGeneration) return;
+    if (wordLyrics?.length) {
+      currentLyrics.value = { ...currentLyrics.value, words: wordLyrics };
+      track.metadata = { ...track.metadata, word_lyrics: wordLyrics };
+    }
     return;
   }
 

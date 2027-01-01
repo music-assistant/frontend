@@ -5,6 +5,7 @@ import api from "@/plugins/api";
 import {
   EventType,
   ImageType,
+  MediaItemLyrics,
   MediaType,
   PlaybackState,
   type PlayerQueue,
@@ -658,6 +659,39 @@ describe("PartyDashboardView karaoke lyrics", () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  it("requests missing word lyrics when the track already has line lyrics", async () => {
+    let resolveWords!: (value: MediaItemLyrics[] | null) => void;
+    vi.mocked(api.getTrackWordLyrics).mockImplementationOnce(
+      () =>
+        new Promise<MediaItemLyrics[] | null>((resolve) => {
+          resolveWords = resolve;
+        }),
+    );
+    const wordLyrics: MediaItemLyrics[] = [
+      { lines: [{ text: "hello", start: 1 }] },
+    ];
+    store.curQueueItem = {
+      queue_item_id: "item-1",
+      media_item: {
+        item_id: "track-1",
+        media_type: MediaType.TRACK,
+        metadata: { lyrics: "hello", lrc_lyrics: "[00:01.00]hello" },
+      },
+    } as never;
+
+    const view = await mountView();
+    const viewer = view.findComponent(LyricsViewer);
+    expect(viewer.props("lyrics")).toBe("hello");
+    expect(viewer.props("lrcLyrics")).toBe("[00:01.00]hello");
+    expect(viewer.props("wordLyrics")).toBeNull();
+    expect(api.getTrackLyrics).not.toHaveBeenCalled();
+    expect(api.getTrackWordLyrics).toHaveBeenCalledTimes(1);
+
+    resolveWords(wordLyrics);
+    await flushPromises();
+    expect(viewer.props("wordLyrics")).toEqual(wordLyrics);
   });
 
   it("does not show a skipped track's lyrics over the new track", async () => {

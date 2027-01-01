@@ -701,6 +701,58 @@ describe("PlayerFullscreen lyrics lookup", () => {
       errorSpy.mockRestore();
     }
   });
+
+  it("requests missing word lyrics when the track already has line lyrics", async () => {
+    await seedPlayingQueue();
+    const { store } = await import("@/plugins/store");
+    const testStore = store as unknown as TestStore;
+    const api = (await import("@/plugins/api")).default;
+    vi.mocked(api.getTrackLyrics).mockClear();
+    vi.mocked(api.getTrackWordLyrics).mockClear();
+    let resolveWords!: (value: MediaItemLyrics[] | null) => void;
+    vi.mocked(api.getTrackWordLyrics).mockImplementationOnce(
+      () =>
+        new Promise<MediaItemLyrics[] | null>((resolve) => {
+          resolveWords = resolve;
+        }),
+    );
+    const wordLyrics: MediaItemLyrics[] = [
+      { lines: [{ text: "hello", start: 1 }] },
+    ];
+    testStore.curQueueItem = {
+      queue_item_id: "item-1",
+      media_item: {
+        item_id: "track-1",
+        media_type: MediaType.TRACK,
+        metadata: { lyrics: "hello", lrc_lyrics: "[00:01.00]hello" },
+      },
+    };
+    testStore.showFullscreenPlayer = true;
+
+    wrapper = shallowMount(PlayerFullscreen, {
+      props: { colorPalette: EMPTY_COLOR_PALETTE },
+      global: {
+        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
+        stubs: {
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
+        },
+      },
+    });
+    const vm = wrapper.vm as unknown as { showLyrics: boolean };
+    vm.showLyrics = true;
+    await flushPromises();
+
+    const viewer = wrapper.findComponent(LyricsViewer);
+    expect(viewer.props("lyrics")).toBe("hello");
+    expect(viewer.props("lrcLyrics")).toBe("[00:01.00]hello");
+    expect(viewer.props("wordLyrics")).toBeNull();
+    expect(api.getTrackLyrics).not.toHaveBeenCalled();
+    expect(api.getTrackWordLyrics).toHaveBeenCalledTimes(1);
+
+    resolveWords(wordLyrics);
+    await flushPromises();
+    expect(viewer.props("wordLyrics")).toEqual(wordLyrics);
+  });
 });
 
 describe("PlayerFullscreen word clock", () => {
