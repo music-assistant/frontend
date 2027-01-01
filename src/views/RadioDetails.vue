@@ -1,5 +1,5 @@
 <template>
-  <section class="radio-details">
+  <section ref="pageRoot" class="radio-details">
     <RadioHero :item="itemDetails" @edit-rows="rowsEditorOpen = true" />
 
     <template v-if="itemDetails">
@@ -34,6 +34,7 @@
           :load-paged-data="loadRadioVersions"
           :title="$t('other_versions')"
           :hide-on-empty="true"
+          restore-state="back"
         />
 
         <DetailAdminCard v-else-if="rowId === 'provider_mappings'">
@@ -66,6 +67,7 @@ import { availableRadioRowIds, radioRows } from "@/components/radio/radioRows";
 import RadioHero from "@/components/radio/RadioHero.vue";
 import ProviderDetails from "@/components/ProviderDetails.vue";
 import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import { api } from "@/plugins/api";
 import { ListingType, MediaType, type Radio } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -78,6 +80,8 @@ export interface Props {
 const props = defineProps<Props>();
 const itemDetails = ref<Radio>();
 const rowsEditorOpen = ref(false);
+const pageRoot = ref<HTMLElement>();
+useHistoryScrollRestore(pageRoot);
 
 const availableRows = computed(() =>
   itemDetails.value ? availableRadioRowIds(itemDetails.value) : [],

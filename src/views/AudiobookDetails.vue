@@ -1,5 +1,5 @@
 <template>
-  <section>
+  <section ref="pageRoot">
     <AudiobookHero :item="itemDetails" @edit-rows="rowsEditorOpen = true" />
     <template v-if="itemDetails">
       <template v-for="rowId in visibleRows" :key="rowId">
@@ -46,6 +46,7 @@ import ProviderDetails from "@/components/ProviderDetails.vue";
 import Chapters from "@/components/Chapters.vue";
 
 import { useAudiobookDetails } from "@/composables/useAudiobookDetails";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import { computed, watch, ref } from "vue";
 
 export interface Props {
@@ -55,6 +56,8 @@ export interface Props {
 const props = defineProps<Props>();
 const { itemDetails } = useAudiobookDetails(() => props);
 const rowsEditorOpen = ref(false);
+const pageRoot = ref<HTMLElement>();
+const { startAtTop } = useHistoryScrollRestore(pageRoot);
 const availableRows = AUDIOBOOK_ROWS.map((row) => row.id);
 const visibleRows = computed(() => {
   const { order, hidden } = audiobookRows.resolve(availableRows);
@@ -70,8 +73,5 @@ watch(
   () => (rowsEditorOpen.value = false),
 );
 
-watch(
-  () => itemDetails.value?.uri,
-  () => document.querySelector(".content-section")?.scrollTo({ top: 0 }),
-);
+watch(() => itemDetails.value?.uri, startAtTop);
 </script>

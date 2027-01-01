@@ -1,5 +1,5 @@
 <template>
-  <section>
+  <section ref="pageRoot">
     <GenreHero
       :item="itemDetails"
       :editable-rows="viewMode !== 'discovery'"
@@ -79,6 +79,7 @@
           :hide-on-empty="true"
           :forced-view-mode="itemsViewMode"
           :hide-actions-by-default="wasCompact"
+          restore-state="back"
         >
           <template #title>
             <span class="min-w-0 truncate">{{ $t(rowId) }}</span>
@@ -131,6 +132,7 @@ import ItemsListing, { LoadDataParams } from "@/components/ItemsListing.vue";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import type { LoadPagedDataFn } from "@/composables/useItemsListing";
 import {
   updateUserPreferences,
@@ -169,6 +171,8 @@ const itemDetails = ref<Genre>();
 const loading = ref(false);
 const loadingRows = ref(false);
 const rowsEditorOpen = ref(false);
+const pageRoot = ref<HTMLElement>();
+useHistoryScrollRestore(pageRoot);
 const overviewRows = ref<
   Array<{
     title: string;

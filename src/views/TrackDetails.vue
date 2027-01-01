@@ -1,5 +1,5 @@
 <template>
-  <section class="track-details">
+  <section ref="pageRoot" class="track-details">
     <TrackHero
       :item="itemDetails"
       :backdrop="backdrop.url"
@@ -96,6 +96,7 @@ import {
   type TrackRowId,
 } from "@/components/track/trackRows";
 import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import { useTrackRowData } from "@/composables/useTrackRowData";
 import { getArtistsString, getImageThumbForItem } from "@/helpers/utils";
 import { api } from "@/plugins/api";
@@ -122,6 +123,8 @@ const props = defineProps<Props>();
 
 const itemDetails = ref<Track>();
 const rowsEditorOpen = ref(false);
+const pageRoot = ref<HTMLElement>();
+const { startAtTop } = useHistoryScrollRestore(pageRoot);
 
 // the first artist's own images, for a track whose album has no wide art;
 // undefined while that lookup is still pending, null when there is none
@@ -214,7 +217,7 @@ watch(
 watch(
   () => itemDetails.value?.uri,
   () => {
-    document.querySelector(".content-section")?.scrollTo({ top: 0 });
+    startAtTop();
     loadBackdropArtist();
   },
 );

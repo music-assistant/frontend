@@ -675,7 +675,8 @@ export interface Props {
   // makes the toolbar icon a button, e.g. a back arrow for a full-page listing
   iconAction?: () => void;
   // show the listing the way it was left when the user comes back to it: with
-  // "back" only when going back through history, otherwise also when it is
+  // "back" only when going back through history, and the page brings back the
+  // scroll position (see useHistoryScrollRestore); otherwise also when it is
   // opened again right after, and with the search kept in the saved settings
   restoreState?: boolean | "back";
   onTitleClick?: () => void;
@@ -2473,13 +2474,14 @@ watch(
 );
 watch(
   () => props.parentItem,
-  () => {
+  (_parent, previous) => {
     if (props.refreshOnParentUpdate) {
       // re-read the rows in place, so the list neither collapses nor scrolls;
       // a move that is saving reads them back once more when it is done
       if (pagedItems.value.length) void refreshTrackRows();
       else if (!loading.value) loadData(true);
-    } else if (!loading.value) {
+    } else if (previous && !loading.value) {
+      // not for a parent that only loads now: the rows can be there before it
       newContentAvailable.value = true;
     }
   },
@@ -2698,7 +2700,7 @@ onMounted(async () => {
       !sameAlbumTypes(params.value.albumType, carriedTypes);
     if (switchAlbumTypes) params.value.albumType = carriedTypes;
     const switchFilters = switchProvider || switchAlbumTypes;
-    if (!switchFilters) {
+    if (props.restoreState === true && !switchFilters) {
       // scroll the main listing back to its previous scroll position
       nextTick(() => {
         const el = document.querySelector(".content-section") as HTMLElement;
