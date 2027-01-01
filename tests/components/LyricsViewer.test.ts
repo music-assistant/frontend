@@ -1,7 +1,19 @@
 import LyricsViewer from "@/components/LyricsViewer.vue";
 import type { MediaItemLyrics } from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
+import { track } from "../fixtures/track";
+
+const clock = ref(0);
+
+vi.mock("@/composables/lyrics/useLyricsElapsedTime", () => ({
+  useLyricsElapsedTime: () => ({ elapsedTime: clock }),
+}));
+
+beforeEach(() => {
+  clock.value = 0;
+});
 
 const word = (text: string, start: number, end?: number) => ({
   text,
@@ -123,6 +135,37 @@ describe("LyricsViewer word lyrics", () => {
       expect(content().attributes("style")).toContain("translateY(0px)");
     },
   );
+
+  it("starts a new track without an active line until the clock moves", async () => {
+    clock.value = 190;
+    const wrapper = mountViewer({
+      mediaItem: track({ item_id: "1" }),
+      lrcLyrics: "[00:01.00]old first\n[03:00.00]old last",
+    });
+    await wrapper.vm.$nextTick();
+    const active = () => wrapper.find(".lyrics-line.active");
+    expect(active().text()).toBe("old last");
+
+    await wrapper.setProps({
+      mediaItem: track({ item_id: "2" }),
+      lrcLyrics: "[00:01.00]new first\n[03:00.00]new last",
+    });
+    expect(active().exists()).toBe(false);
+
+    // word timings of the new track arrive before its playback runs
+    await wrapper.setProps({
+      wordLyrics: document([
+        { text: "new first", start: 1, words: [word("new first", 1, 2)] },
+        { text: "new last", start: 180, words: [word("new last", 180, 181)] },
+      ]),
+      accurateTime: true,
+    });
+    expect(active().exists()).toBe(false);
+
+    clock.value = 1.5;
+    await wrapper.vm.$nextTick();
+    expect(active().text()).toBe("new first");
+  });
 
   it("dims individual words only on the active line", async () => {
     const wrapper = mountViewer({

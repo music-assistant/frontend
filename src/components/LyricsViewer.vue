@@ -225,8 +225,9 @@ const wordMode = computed(
 // parent or pass a changing prop through the component tree.
 const runClock = computed(() => props.active && props.position === undefined);
 const { elapsedTime: clockPosition } = useLyricsElapsedTime(runClock, wordMode);
+const sourcePosition = computed(() => props.position ?? clockPosition.value);
 const effectivePosition = computed(() => {
-  const base = props.position ?? clockPosition.value;
+  const base = sourcePosition.value;
   return base === undefined ? undefined : base + props.offset;
 });
 
@@ -531,17 +532,30 @@ const sameDisplayLines = (left: DisplayLine[], right: DisplayLine[]) =>
     );
   });
 
-const restoreActiveLine = () => {
+// At an item change the clock still reads the previous item's position, and it
+// keeps doing so until its next tick, which waits for playback to run.
+let itemId = props.mediaItem?.item_id;
+const previousItemPosition = ref<number>();
+
+const highlightPosition = computed(() => {
   const position = effectivePosition.value;
+  if (
+    position === undefined ||
+    sourcePosition.value === previousItemPosition.value
+  ) {
+    return undefined;
+  }
+  return position + highlightLead.value;
+});
+
+const restoreActiveLine = () => {
+  const position = highlightPosition.value;
   const active =
     position !== undefined &&
     !props.syncDisabled &&
     hasTimestamps.value &&
     displayLines.value.length
-      ? findActiveLineIndex(
-          displayLines.value,
-          Math.round((position + highlightLead.value) * 1000),
-        )
+      ? findActiveLineIndex(displayLines.value, Math.round(position * 1000))
       : -1;
   activeLyricIndex.value = active;
   contentTransitionEnabled.value = false;
@@ -568,6 +582,10 @@ watch(
     () => props.accurateTime,
   ],
   () => {
+    if (props.mediaItem?.item_id !== itemId) {
+      itemId = props.mediaItem?.item_id;
+      previousItemPosition.value = sourcePosition.value;
+    }
     const previousLines = displayLines.value;
     fetchLyrics();
     if (sameDisplayLines(previousLines, displayLines.value)) {
@@ -582,12 +600,6 @@ watch(
   },
   { immediate: true },
 );
-
-const highlightPosition = computed(() => {
-  const position = effectivePosition.value;
-  if (position === undefined) return undefined;
-  return position + highlightLead.value;
-});
 
 // Main sync: just find the active index and reposition.
 watch(highlightPosition, (newPosition: number | undefined) => {
