@@ -554,6 +554,12 @@ describe("useStatistics", () => {
     vi.advanceTimersByTime(PLAYLOG_REFRESH_DEBOUNCE_MS);
     await flushPromises();
     expect(api.getPlaysOverTime).toHaveBeenCalledTimes(2);
+
+    // progress on an unfinished item schedules a refresh again
+    emitPlaylog("self", false, MediaType.AUDIOBOOK);
+    vi.advanceTimersByTime(PLAYLOG_REFRESH_DEBOUNCE_MS);
+    await flushPromises();
+    expect(api.getPlaysOverTime).toHaveBeenCalledTimes(3);
   });
 });
 

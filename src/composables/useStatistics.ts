@@ -237,6 +237,7 @@ function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
 
   const onHiddenChanged = () => {
     clearTimeout(refreshTimer);
+    refreshTimer = undefined;
     void load(false);
   };
   eventbus.on("statisticsHiddenTracksChanged", onHiddenChanged);
