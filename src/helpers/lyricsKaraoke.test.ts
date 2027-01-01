@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  WORD_GLOW,
+  WORD_SWELL,
   buildKaraokeLines,
+  glowing,
   karaokeSpans,
   paceLimit,
   paceSpans,
   revealFront,
   revealKeys,
+  rising,
+  splitLetters,
+  swellRoom,
+  swelling,
+  swellingLetter,
+  wordMotions,
   wordRevealStyle,
   wordReveals,
   type KaraokeWord,
@@ -115,6 +124,51 @@ describe("wordReveals", () => {
   it("leaves a word the sweep has not reached alone", () => {
     const reveals = wordReveals(words, keys, 0.2);
     expect(reveals[1]).toBeNull();
+  });
+});
+
+describe("word motion", () => {
+  it("rises softly over at least the least rise time", () => {
+    expect(rising(0, 0.5, 0.55)).toBeCloseTo(0.75);
+    expect(rising(0, 0.5, 1.1)).toBe(1);
+  });
+
+  it("glows only a syllable held long enough and fades before its end", () => {
+    expect(glowing(0, 0.5, 0.25)).toBe(0);
+    expect(glowing(0, 1.8, 0.9)).toBeCloseTo(WORD_GLOW);
+    expect(glowing(0, 2.6, 1.5)).toBeCloseTo(0.35);
+    expect(glowing(0, 2.6, 2.6)).toBe(0);
+  });
+
+  it("swells a held word letter by letter and limits wide words", () => {
+    expect(swelling(0, 1, 0.5)).toBe(0);
+    expect(swelling(0, 3, 1.6)).toBeCloseTo(WORD_SWELL);
+    expect(swelling(0, 3, 3.7)).toBe(0);
+    expect(swellingLetter(0, 3, 1.6, 2, 4)).toBeGreaterThan(0);
+    expect(swellRoom(word("word", 0, 1))).toBe(1);
+    expect(swellRoom(word("neighbour", 0, 1))).toBeLessThan(1);
+  });
+
+  it("splits splittable words into letters and keeps short words whole", () => {
+    expect(splitLetters("held")).toEqual(["h", "e", "l", "d"]);
+    expect(splitLetters("a")).toBeNull();
+  });
+
+  it("builds motion for words and leaves it still when animation is off", () => {
+    const words = [word("held", 1, 5)];
+    const spans = karaokeSpans(1, words);
+    const motion = wordMotions(words, spans, 3)[0];
+    expect(motion.rise).toBeCloseTo(0.75);
+    expect(motion.glow).toBeGreaterThan(0);
+    expect(motion.letters).toEqual(["h", "e", "l", "d"]);
+    expect(motion.swells?.[0]).toBeCloseTo(WORD_SWELL);
+    expect(wordMotions(words, spans, 3, false)[0]).toEqual({
+      rise: 0,
+      glow: 0,
+      swell: 0,
+      letters: null,
+      swells: null,
+    });
   });
 });
 

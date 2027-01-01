@@ -251,9 +251,9 @@ describe("LyricsViewer word lyrics", () => {
     expect(wrapper.findAll(".break-note")).toHaveLength(0);
 
     await wrapper.setProps({ position: 3 });
-    expect(wrapper.find(".lyric-word-highlight").attributes("style")).toContain(
-      "linear-gradient",
-    );
+    expect(
+      wrapper.find(".lyric-word-highlight .lyric-letter").attributes("style"),
+    ).toContain("linear-gradient");
   });
 
   it("prefers timed word line rows over untimed plain text", async () => {
@@ -286,7 +286,7 @@ describe("LyricsViewer word lyrics", () => {
         {
           text: "Hello world",
           start: 1,
-          words: [word("Hello ", 1, 2), word("world", 3)],
+          words: [word("Hello ", 1, 2), word("world", 3, 4)],
         },
         { text: "next", start: 5 },
       ]),
@@ -313,6 +313,28 @@ describe("LyricsViewer word lyrics", () => {
     await wrapper.setProps({ position: 5 });
     expect(activeLineText(wrapper)).toBe("next");
     expect(wrapper.findAll(".lyric-word-highlight")).toHaveLength(0);
+  });
+
+  it("grows and glows a word held by the singer", async () => {
+    const wrapper = mountViewer({
+      accurateTime: true,
+      position: 0,
+      wordLyrics: document([
+        { text: "held", start: 1, words: [word("held", 1, 5)] },
+      ]),
+    });
+    await wrapper.vm.$nextTick();
+    await wrapper.setProps({ position: 3 });
+    await wrapper.vm.$nextTick();
+
+    const wordEl = wrapper.find(".lyric-word");
+    expect(wordEl.findAll(".lyric-letter")).toHaveLength(8);
+    expect(wordEl.find(".lyric-letter").attributes("style")).toContain(
+      "scale(",
+    );
+    expect(wordEl.find(".lyric-word-highlight").attributes("style")).toContain(
+      "text-shadow",
+    );
   });
 
   it("can turn the karaoke sweep and line blur off in preferences", async () => {

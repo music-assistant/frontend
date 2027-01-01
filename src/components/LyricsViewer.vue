@@ -58,17 +58,55 @@
                 v-for="(word, wordIndex) in line.words"
                 :key="wordIndex"
               >
-                <span class="lyric-word">
-                  <span class="lyric-word-base" :style="wordBaseStyle(index)">{{
-                    word.text
-                  }}</span>
+                <span
+                  class="lyric-word"
+                  :style="wordMotionStyle(index, wordIndex)"
+                >
+                  <span class="lyric-word-base" :style="wordBaseStyle(index)">
+                    <template v-if="wordLetters(index, wordIndex).length">
+                      <span
+                        v-for="(letter, letterIndex) in wordLetters(
+                          index,
+                          wordIndex,
+                        )"
+                        :key="letterIndex"
+                        class="lyric-letter"
+                        :style="
+                          letterMotionStyle(index, wordIndex, letterIndex)
+                        "
+                        >{{ letter }}</span
+                      >
+                    </template>
+                    <template v-else>{{ word.text }}</template>
+                  </span>
                   <span
                     v-if="activeLyricIndex === index"
                     class="lyric-word-highlight"
                     aria-hidden="true"
-                    :style="wordHighlightStyle(index, wordIndex)"
-                    >{{ word.text }}</span
+                    :style="[
+                      wordGlowStyle(index, wordIndex),
+                      wordLetters(index, wordIndex).length
+                        ? null
+                        : wordHighlightStyle(index, wordIndex),
+                    ]"
                   >
+                    <template v-if="wordLetters(index, wordIndex).length">
+                      <span
+                        v-for="(letter, letterIndex) in wordLetters(
+                          index,
+                          wordIndex,
+                        )"
+                        :key="letterIndex"
+                        class="lyric-letter"
+                        :style="[
+                          letterMotionStyle(index, wordIndex, letterIndex),
+                          letterHighlightStyle(index, wordIndex, letterIndex),
+                        ]"
+                        >{{ letter }}</span
+                      >
+                    </template>
+                    <template v-else>{{ word.text }}</template>
+                  </span>
                 </span>
                 <wbr v-if="wordIndex < line.words.length - 1" />
               </template>
@@ -127,9 +165,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { parseLrcLine } from "@/helpers/lrcParser";
 import {
   buildKaraokeLines,
+  wordMotions,
   wordRevealStyle,
   wordReveals,
+  WORD_GLOW_BLUR,
+  WORD_RISE,
   type KaraokeLine,
+  type WordMotion,
   type WordReveal,
 } from "@/helpers/lyricsKaraoke";
 import {
@@ -152,6 +194,7 @@ import {
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { $t } from "@/plugins/i18n";
+import { useMediaQuery } from "@vueuse/core";
 import Color from "color";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 
@@ -202,13 +245,15 @@ const isTranscript = computed(
 // stop invalidates the whole gradient, which would blank the note entirely.
 // Keywords and var() references can only be resolved by the browser, so those
 // keep the color-mix() form.
-const unsungNoteColor = computed(() => {
+const withAlpha = (alpha: number) => {
   try {
-    return Color(props.textColor).alpha(0.35).string();
+    return Color(props.textColor).alpha(alpha).string();
   } catch {
-    return `color-mix(in srgb, ${props.textColor} 35%, transparent)`;
+    return `color-mix(in srgb, ${props.textColor} ${Math.round(alpha * 100)}%, transparent)`;
   }
-});
+};
+
+const unsungNoteColor = computed(() => withAlpha(0.35));
 
 // Core state
 const displayLines = ref<DisplayLine[]>([]);
@@ -233,13 +278,8 @@ const { getPreference } = useUserPreferences();
 const karaokeEnabled = getPreference<boolean>("lyrics_karaoke", true);
 const blurEnabled = getPreference<boolean>("lyrics_blur", true);
 
-const unsungWordColor = computed(() => {
-  try {
-    return Color(props.textColor).alpha(0.45).string();
-  } catch {
-    return `color-mix(in srgb, ${props.textColor} 45%, transparent)`;
-  }
-});
+const unsungWordColor = computed(() => withAlpha(0.45));
+const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
 // Keep the clock inside the viewer so its 60 fps updates do not re-render a
 // parent or pass a changing prop through the component tree.
@@ -510,15 +550,86 @@ const activeKaraokeReveals = computed<WordReveal[] | null>(() => {
   return wordReveals(line.words, line.keys, position);
 });
 
+const activeWordMotions = computed<WordMotion[] | null>(() => {
+  if (!karaokeEnabled.value) return null;
+  const position = effectivePosition.value;
+  const line = karaokeLines.value.get(activeLyricIndex.value);
+  if (position === undefined || !line) return null;
+  return wordMotions(line.words, line.spans, position, !reducedMotion.value);
+});
+
 const wordBaseStyle = (lineIndex: number) =>
   activeLyricIndex.value === lineIndex
     ? { color: unsungWordColor.value }
     : undefined;
 
+const activeWordMotion = (lineIndex: number, wordIndex: number) =>
+  activeLyricIndex.value === lineIndex
+    ? activeWordMotions.value?.[wordIndex]
+    : undefined;
+
+const wordLetters = (lineIndex: number, wordIndex: number) =>
+  activeWordMotion(lineIndex, wordIndex)?.letters ?? [];
+
+const wordMotionStyle = (lineIndex: number, wordIndex: number) => {
+  const motion = activeWordMotion(lineIndex, wordIndex);
+  if (!motion) return undefined;
+  const transforms: string[] = [];
+  if (motion.rise > 0.001) {
+    transforms.push(`translateY(${(-WORD_RISE * motion.rise).toFixed(4)}em)`);
+  }
+  if (motion.swell > 0.0005) {
+    transforms.push(`scale(${(1 + motion.swell).toFixed(4)})`);
+  }
+  if (!transforms.length) return undefined;
+  return { transform: transforms.join(" "), transformOrigin: "50% 100%" };
+};
+
+const letterMotionStyle = (
+  lineIndex: number,
+  wordIndex: number,
+  letterIndex: number,
+) => {
+  const swell =
+    activeWordMotion(lineIndex, wordIndex)?.swells?.[letterIndex] ?? 0;
+  if (swell <= 0.0005) return undefined;
+  return {
+    transform: `scale(${(1 + swell).toFixed(4)})`,
+    transformOrigin: "50% 100%",
+  };
+};
+
+const wordGlowStyle = (lineIndex: number, wordIndex: number) => {
+  const glow = activeWordMotion(lineIndex, wordIndex)?.glow ?? 0;
+  if (glow <= 0.002) return undefined;
+  return { textShadow: `0 0 ${WORD_GLOW_BLUR}em ${withAlpha(glow)}` };
+};
+
 const wordHighlightStyle = (lineIndex: number, wordIndex: number) => {
   if (activeLyricIndex.value !== lineIndex) return undefined;
   const reveal = activeKaraokeReveals.value?.[wordIndex] ?? null;
   return wordRevealStyle(reveal, props.textColor);
+};
+
+const letterHighlightStyle = (
+  lineIndex: number,
+  wordIndex: number,
+  letterIndex: number,
+) => {
+  if (activeLyricIndex.value !== lineIndex) return undefined;
+  const reveal = activeKaraokeReveals.value?.[wordIndex] ?? null;
+  const count = wordLetters(lineIndex, wordIndex).length;
+  if (!reveal || !count) return undefined;
+  if (reveal === "solid") {
+    return { color: props.textColor, WebkitTextFillColor: props.textColor };
+  }
+  const from = ((reveal.from / 100) * count - letterIndex) * 100;
+  const to = ((reveal.to / 100) * count - letterIndex) * 100;
+  if (to <= 0) return undefined;
+  if (from >= 100) {
+    return { color: props.textColor, WebkitTextFillColor: props.textColor };
+  }
+  return wordRevealStyle({ from, to }, props.textColor);
 };
 
 const computeTranslateY = (index: number) => {
@@ -811,6 +922,12 @@ onBeforeUnmount(() => {
 
 .lyric-word-base {
   color: inherit;
+}
+
+.lyric-letter {
+  display: inline-block;
+  white-space: pre;
+  transform-origin: 50% 100%;
 }
 
 .lyric-word-highlight {

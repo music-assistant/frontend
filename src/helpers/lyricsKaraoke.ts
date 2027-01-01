@@ -31,8 +31,54 @@ export type WordReveal = { from: number; to: number } | "solid" | null;
 
 export interface KaraokeLine {
   words: KaraokeWord[];
+  spans: KaraokeSpan[];
   keys: RevealKey[];
 }
+
+export interface WordMotion {
+  rise: number;
+  glow: number;
+  /** The whole-word swell, used when a word cannot be split into letters. */
+  swell: number;
+  /** The letters of a long-held word, drawn one by one. */
+  letters: string[] | null;
+  /** How much each of those letters grows at the current position. */
+  swells: number[] | null;
+}
+
+/** How far a fully sung word stands above its line, in em. */
+export const WORD_RISE = 0.07;
+/** The opacity of the glow over a syllable held long enough. */
+export const WORD_GLOW = 0.25;
+/** How soft that glow is, in em. */
+export const WORD_GLOW_BLUR = 0.14;
+/** How much larger a fully swollen word grows. */
+export const WORD_SWELL = 0.1;
+
+// A syllable held this long starts to glow, and one held GLOW_LONG glows fully.
+const GLOW_SHORT = 0.9;
+const GLOW_LONG = 1.8;
+// A syllable held this long brightens up to GLOW_MOST over its first half.
+const GLOW_LONGEST = 2.6;
+const GLOW_MOST = 0.35;
+// How long a glow takes to gather and to fade before its syllable ends.
+const GLOW_FADE = 0.7;
+// A syllable held this long starts to swell, and one held SWELL_LONG swells fully.
+const SWELL_SHORT = 1.5;
+const SWELL_LONG = 2.5;
+// How long a swollen word takes to settle back once its syllable ends.
+const SWELL_SETTLE = 0.7;
+// How much of its syllable a swollen word takes to grow.
+const SWELL_GROW = 0.5;
+// How far into its syllable the last letter starts to grow, after the first.
+const SWELL_SPREAD = 0.35;
+// How long the last letter of a swollen syllable waits after the first before
+// it settles back.
+const SWELL_WAVE = 0.15;
+// How far past either end of a word it may swell, in verse sizes.
+const SWELL_ROOM = 0.1;
+// The shortest time a word takes to rise, so a quick word still lands softly.
+const RISE_LEAST = 1.1;
 
 // How fast the fill may run, in multiples of the song's median pace and
 // letters a second at the slowest.
@@ -47,6 +93,18 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const characters = (text: string) => [...text].length;
 const lettersIn = (word: KaraokeWord) =>
   Math.max(1, characters(word.text.trim()));
+
+/** Smoothstep, matching the ease in and out the motion uses. */
+const smooth = (value: number) => {
+  const t = clamp01(value);
+  return t * t * (3 - 2 * t);
+};
+
+const progress = (start: number, end: number, at: number) => {
+  if (at <= start) return 0;
+  if (at >= end) return 1;
+  return (at - start) / (end - start);
+};
 
 /**
  * When each word is sung, from the line's start to the last word's end.
@@ -231,6 +289,166 @@ export function wordReveals(
   });
 }
 
+/**
+ * How far a word sung from `start` to `end` has risen at `position`, from 0 to
+ * 1. A word starts rising when the sweep reaches it, in a slow ease-out that
+ * stretches to the word's own length when that is longer than `RISE_LEAST`.
+ */
+export function rising(start: number, end: number, position: number): number {
+  const held = Math.max(0, end - start);
+  const span = Math.max(held, RISE_LEAST);
+  const done = progress(start, start + span, position);
+  return 1 - (1 - done) * (1 - done);
+}
+
+/**
+ * The opacity of the glow over a syllable sung from `start` to `end`. Only a
+ * syllable held past `GLOW_SHORT` glows. The glow gathers over the start of the
+ * hold, keeps brightening through the first half of a hold past `GLOW_LONG`,
+ * and is gone by the time the syllable ends.
+ */
+export function glowing(start: number, end: number, position: number): number {
+  const held = Math.max(0, end - start);
+  const weight = smooth((held - GLOW_SHORT) / (GLOW_LONG - GLOW_SHORT));
+  if (weight <= 0) return 0;
+  const fade = Math.min(held / 2, GLOW_FADE);
+  const gather = smooth(progress(start, start + fade, position));
+  const gone = smooth(progress(end - fade, end, position));
+  const longer = smooth((held - GLOW_LONG) / (GLOW_LONGEST - GLOW_LONG));
+  const swell = smooth(progress(start + fade, start + held / 2, position));
+  return (
+    (WORD_GLOW * weight + (GLOW_MOST - WORD_GLOW) * longer * swell) *
+    gather *
+    (1 - gone)
+  );
+}
+
+/** Whether a syllable is held long enough to swell at all. */
+export function swellable(held: number): boolean {
+  return held > SWELL_SHORT;
+}
+
+export function swelling(start: number, end: number, position: number): number {
+  return swellingLetter(start, end, position, 0, 1);
+}
+
+/**
+ * How much larger the `letter`th of a syllable's `letters` is drawn at
+ * `position`. The letters start to grow one after another over the first part
+ * of the syllable and are full grown well before it ends, then settle back one
+ * after another once it has. A syllable that cannot be split into letters asks
+ * for the whole word with letter 0 of 1.
+ */
+export function swellingLetter(
+  start: number,
+  end: number,
+  position: number,
+  letter: number,
+  letters: number,
+): number {
+  const held = Math.max(0, end - start);
+  const weight = smooth((held - SWELL_SHORT) / (SWELL_LONG - SWELL_SHORT));
+  if (weight <= 0) return 0;
+  const along = letter / Math.max(1, letters);
+  const from = start + held * SWELL_SPREAD * along;
+  const grow = smooth(progress(from, from + held * SWELL_GROW, position));
+  const settleFrom = end + SWELL_WAVE * along;
+  const settle = smooth(
+    progress(settleFrom, settleFrom + SWELL_SETTLE, position),
+  );
+  return WORD_SWELL * weight * grow * (1 - settle);
+}
+
+// Only scripts whose letters stand on their own may be drawn one by one.
+// Arabic, Indic and the other joining scripts break into their base glyphs if
+// they are split, so those keep the word-level swell.
+const SPLITTABLE_SCRIPT =
+  /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{M}\p{Zs}\p{P}\p{N}]+$/u;
+
+type Segmenter = {
+  segment(input: string): Iterable<{ segment: string }>;
+};
+type SegmenterConstructor = new (
+  locales?: string | string[],
+  options?: { granularity: "grapheme" },
+) => Segmenter;
+
+const SegmenterClass = (Intl as unknown as { Segmenter?: SegmenterConstructor })
+  .Segmenter;
+const segmenter = SegmenterClass
+  ? new SegmenterClass(undefined, { granularity: "grapheme" })
+  : null;
+const letterCache = new Map<string, string[] | null>();
+/** A long party session should not keep every word it ever sang. */
+const LETTER_CACHE_LIMIT = 512;
+
+/**
+ * A word split into the letters it is drawn with, or null when it must stay
+ * whole. Grapheme clusters keep combining marks and flag emoji together, and
+ * joining scripts, punctuation-only words and single letters are left alone.
+ */
+export function splitLetters(text: string): string[] | null {
+  const cached = letterCache.get(text);
+  if (cached !== undefined) return cached;
+  let letters: string[] | null = null;
+  if (segmenter && SPLITTABLE_SCRIPT.test(text)) {
+    const parts = [...segmenter.segment(text)].map((part) => part.segment);
+    if (parts.length > 1) letters = parts;
+  }
+  if (letterCache.size >= LETTER_CACHE_LIMIT) letterCache.clear();
+  letterCache.set(text, letters);
+  return letters;
+}
+
+/**
+ * How much of its full swell a word may use before it would reach into its
+ * neighbours. A word may grow `SWELL_ROOM` past either end, so the longer it
+ * is the less it may grow.
+ */
+export function swellRoom(word: KaraokeWord): number {
+  const letters = Math.max(1, characters(word.text.trim()));
+  return Math.min(1, (2 * SWELL_ROOM) / (letters * 0.05));
+}
+
+/** The motion of every word of a line at the current position. */
+export function wordMotions(
+  words: readonly KaraokeWord[],
+  spans: readonly KaraokeSpan[],
+  position: number,
+  animate = true,
+): WordMotion[] {
+  return words.map((word, wordIndex) => {
+    const span = spans[wordIndex];
+    if (!animate || !span) {
+      return { rise: 0, glow: 0, swell: 0, letters: null, swells: null };
+    }
+    const room = swellRoom(word);
+    // Only a syllable held long enough to swell is split into letters, so
+    // every other word keeps its kerning. Joining scripts stay whole.
+    const letters = swellable(span.end - span.start)
+      ? splitLetters(word.text)
+      : null;
+    return {
+      rise: rising(span.start, span.end, position),
+      glow: glowing(span.start, span.end, position),
+      swell: letters ? 0 : swelling(span.start, span.end, position) * room,
+      letters,
+      swells: letters
+        ? letters.map(
+            (_, letter) =>
+              swellingLetter(
+                span.start,
+                span.end,
+                position,
+                letter,
+                letters.length,
+              ) * room,
+          )
+        : null,
+    };
+  });
+}
+
 /** The style of one word's sweep highlight. */
 export function wordRevealStyle(
   reveal: WordReveal,
@@ -294,6 +512,7 @@ export function buildKaraokeLines(
     );
     result.set(entry.index, {
       words: entry.words,
+      spans,
       keys: revealKeys(spans, entry.words),
     });
   }
