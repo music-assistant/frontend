@@ -1,5 +1,5 @@
 <template>
-  <section class="podcast-episode-details">
+  <section ref="pageRoot" class="podcast-episode-details">
     <PodcastEpisodeHero
       :item="itemDetails"
       :parent-podcast="episodePodcast"
@@ -56,7 +56,7 @@
           :hide-on-empty="true"
           :allow-collapse="true"
           :path="`podcast.${podcastKey}`"
-          :restore-state="false"
+          restore-state="back"
         />
       </template>
     </template>
@@ -118,6 +118,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import { api } from "@/plugins/api";
 import {
   EventType,
@@ -154,6 +155,8 @@ const transcript = ref<string | null>(null);
 const transcriptLoaded = ref(false);
 const transcriptLoading = ref(false);
 const rowsEditorOpen = ref(false);
+const pageRoot = ref<HTMLElement>();
+const { startAtTop } = useHistoryScrollRestore(pageRoot);
 
 // every row applies to every episode; the editor lists the same set
 const availableRows = PODCAST_EPISODE_ROWS.map((row) => row.id);
@@ -364,10 +367,7 @@ onMounted(() => {
 });
 
 // stepping to another episode navigates in place, so it starts at the top
-watch(
-  () => itemDetails.value?.uri,
-  () => document.querySelector(".content-section")?.scrollTo({ top: 0 }),
-);
+watch(() => itemDetails.value?.uri, startAtTop);
 
 /**
  * Whether the podcast is the one the episode belongs to, also when it is the

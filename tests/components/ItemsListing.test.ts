@@ -2722,6 +2722,48 @@ describe("ItemsListing restore state", () => {
     ]);
   });
 
+  it("offers a refresh when its parent changes, not when it first loads", async () => {
+    const offersRefresh = (listing: ReturnType<typeof mountListingRaw>) =>
+      listing
+        .findComponent({ name: "Toolbar" })
+        .props("menuItems")
+        .some(
+          (item: { label?: string }) =>
+            item.label === "tooltip.refresh_new_content",
+        );
+    const listing = mountArtistAlbums(
+      undefined,
+      vi.fn<LoadPagedData>().mockResolvedValue([album()]),
+    );
+    await flushPromises();
+
+    await listing.setProps({ parentItem: artist({ item_id: "1" }) });
+    expect(offersRefresh(listing)).toBe(false);
+
+    await listing.setProps({
+      parentItem: artist({ item_id: "1", name: "Renamed" }),
+    });
+    expect(offersRefresh(listing)).toBe(true);
+  });
+
+  it("leaves the scroll position to the page with restoreState back", async () => {
+    const page = document.createElement("div");
+    page.className = "content-section";
+    document.body.append(page);
+    onTestFinished(() => page.remove());
+    const back: Partial<Props> = { restoreState: "back" };
+    const cached = album({ item_id: "a1" });
+    await cacheArtistAlbums(undefined, [cached], back);
+    routerHistoryState.forward = "/album";
+    vi.mocked(scrollElement).mockClear();
+
+    const listing = mountArtistAlbums(undefined, noAnswerYet(), back);
+    await flushPromises();
+
+    expect(shownItems(listing)).toEqual([cached]);
+    expect(scrollElement).not.toHaveBeenCalled();
+  });
+
   it("comes back to the rows that were in when it was left during a page load", async () => {
     const first = album({ item_id: "a1" });
     const second = album({ item_id: "a2" });

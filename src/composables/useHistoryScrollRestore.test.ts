@@ -95,8 +95,9 @@ describe("useHistoryScrollRestore", () => {
     setContentHeight(2000);
     resize();
     expect(scroller.scrollTop).toBe(1200);
-    // stays set after the restore so a late item load doesn't reset the page
-    expect(restore.returning()).toBe(true);
+    // an item that loads after the restore doesn't reset the page
+    restore.startAtTop();
+    expect(scroller.scrollTop).toBe(1200);
   });
 
   it("gives up when the user grabs the page before the content is tall enough", async () => {
@@ -195,6 +196,8 @@ describe("useHistoryScrollRestore", () => {
 
     resize();
     expect(scroller.scrollTop).toBe(0);
-    expect(restore.returning()).toBe(false);
+    scroller.scrollTop = 300;
+    restore.startAtTop();
+    expect(scroller.scrollTop).toBe(0);
   });
 });
