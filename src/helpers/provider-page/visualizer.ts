@@ -20,6 +20,8 @@ export interface PageVisualizerOptions {
 
 /** A frame as a page gets it. */
 export type PageVisualizerFrame =
+  // the player that is watched from here on, null without one
+  | { type: "player"; player: string | null }
   | { type: "waveform"; samples: Uint8Array; sampleRate: number }
   | { type: "spectrum"; levels: Float32Array }
   | { type: "loudness"; level: number }
@@ -48,6 +50,8 @@ export const watchPageVisualizer = (
   onFrame: (frame: PageVisualizerFrame, buffers: ArrayBuffer[]) => void,
 ): (() => void) => {
   let client: VisualizerRelayClient | undefined;
+  // the watched player, while the page was not told yet
+  let watched: string | null | undefined;
   // the sample rate of what plays, or null while nothing does
   let sampleRate: number | null = null;
   // a palette the page did not get yet
@@ -66,6 +70,10 @@ export const watchPageVisualizer = (
   // hidden; the loop rests while nothing plays
   const tick = (now: number) => {
     animationFrame = 0;
+    if (watched !== undefined) {
+      onFrame({ type: "player", player: watched }, []);
+      watched = undefined;
+    }
     if (colors) {
       onFrame({ type: "color", colors }, []);
       colors = undefined;
@@ -91,6 +99,7 @@ export const watchPageVisualizer = (
   const connect = (playerId: string | undefined) => {
     client?.close();
     client = undefined;
+    watched = playerId ?? null;
     sampleRate = null;
     colors = undefined;
     stopped = false;

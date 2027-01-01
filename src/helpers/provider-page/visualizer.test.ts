@@ -128,6 +128,8 @@ class FakeSocket {
 
 describe("watchPageVisualizer", () => {
   let frames: PageVisualizerFrame[];
+  // the players the page was told it watches, kept apart from their frames
+  let watched: (string | null)[];
   let transferred: ArrayBuffer[][];
   let stop: () => void;
   let drawing: FrameRequestCallback | undefined;
@@ -136,6 +138,10 @@ describe("watchPageVisualizer", () => {
     stop = watchPageVisualizer(
       { types: ["waveform", "beat", "color"], ...options },
       (frame, buffers) => {
+        if (frame.type === "player") {
+          watched.push(frame.player);
+          return;
+        }
         frames.push(frame);
         transferred.push(buffers);
       },
@@ -182,6 +188,7 @@ describe("watchPageVisualizer", () => {
     FakeSocket.up = true;
     drawing = undefined;
     frames = [];
+    watched = [];
     transferred = [];
     apiMock.isRemoteConnection.value = false;
     apiMock.state = ref("initialized");
@@ -302,9 +309,35 @@ describe("watchPageVisualizer", () => {
       watchVisualizer({ player: "old-attic" });
       await select("attic");
       await select("kitchen");
+      draw(10);
 
       expect(FakeSocket.opened).toHaveLength(1);
       expect(socket().url).toContain("&player=attic");
+      expect(watched).toEqual(["attic"]);
+    });
+
+    it("is told to the page at once, also when another one is selected", async () => {
+      watchVisualizer();
+      draw(10);
+      expect(watched).toEqual(["kitchen"]);
+      await select("attic");
+      draw(10);
+
+      expect(watched).toEqual(["kitchen", "attic"]);
+      expect(frames).toEqual([]);
+    });
+
+    it("is told before anything of it comes", () => {
+      const onFrame = vi.fn();
+      stop = watchPageVisualizer({ types: ["waveform", "color"] }, onFrame);
+      hide(10);
+      socket().receive({ type: "color", payload: { primary: [1, 2, 3] } });
+      draw(10);
+
+      expect(onFrame.mock.calls.map(([frame]) => frame)).toEqual([
+        { type: "player", player: "kitchen" },
+        { type: "color", colors: { primary: [1, 2, 3] } },
+      ]);
     });
 
     it.each([
@@ -316,6 +349,7 @@ describe("watchPageVisualizer", () => {
         watchVisualizer({ player: playerId });
         draw(30);
 
+        expect(watched).toEqual([null]);
         expect(frames).toEqual([{ type: "stopped" }]);
         expect(FakeSocket.opened).toEqual([]);
         expect(drawing).toBeUndefined();
@@ -334,6 +368,7 @@ describe("watchPageVisualizer", () => {
       draw(30);
 
       expect(socket().readyState).toBe(3);
+      expect(watched).toEqual([null, "cellar", null]);
       expect(kinds()).toEqual(["stopped", "stopped"]);
     });
   });
