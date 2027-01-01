@@ -17,6 +17,7 @@ import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { playlist } from "../fixtures/playlist";
 import { track } from "../fixtures/track";
+import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
 
 const {
@@ -74,16 +75,18 @@ vi.mock("vue-router", async (importOriginal) => ({
   useRouter: () => ({ replace: mockRouterReplace }),
 }));
 
-vi.mock("@/plugins/api", () => ({
-  api: {
+vi.mock("@/plugins/api", () => {
+  const api = {
     getArtist: mockGetArtist,
     getArtistAudiobooks: mockGetArtistAudiobooks,
     subscribe: mockSubscribe,
     subscribe_multi: mockSubscribe,
     providers: providersMock,
+    providerManifests: {},
     getProvider: () => undefined,
-  },
-}));
+  };
+  return { api, default: api };
+});
 
 // row titles are translated in the view's script, so the keys are what the
 // stubs report back and the assertions stay independent of en.json
@@ -258,23 +261,29 @@ describe("ArtistDetails", () => {
     mockLoadArtistAppearsOnCount.mockReset().mockResolvedValue(1);
   });
 
-  it("loads playlists on a mapped artist page and respects row visibility", async () => {
-    providersMock["soundcloud--abc"] = {
+  function playlistArtist() {
+    const provider = providerInstance({
       instance_id: "soundcloud--abc",
       domain: "soundcloud",
       name: "SoundCloud",
+      is_streaming_provider: true,
       supported_features: [ProviderFeature.ARTIST_PLAYLISTS],
-    };
+    });
+    providersMock[provider.instance_id] = provider;
     mockAvailableArtistRowIds.mockReturnValue(["playlists"]);
-    const item = artist({
+    return artist({
       provider_mappings: [
         providerMapping({
           item_id: "67208",
-          provider_instance: "soundcloud--abc",
-          provider_domain: "soundcloud",
+          provider_instance: provider.instance_id,
+          provider_domain: provider.domain,
         }),
       ],
     });
+  }
+
+  it("loads playlists on a mapped artist page and respects row visibility", async () => {
+    const item = playlistArtist();
     const wrapper = await mountDetails(item);
     expect(renderedRows(wrapper)).toEqual(["playlists"]);
     expect(mockLoadArtistPlaylists).toHaveBeenCalledTimes(1);
@@ -288,6 +297,20 @@ describe("ArtistDetails", () => {
     const hidden = await mountDetails(item);
     expect(renderedRows(hidden)).not.toContain("playlists");
     expect(mockLoadArtistPlaylists).not.toHaveBeenCalled();
+  });
+
+  it("shows the empty message when another playlist source is available", async () => {
+    mockArtistRowSources.mockReturnValue([
+      "soundcloud--abc",
+      "soundcloud--def",
+    ]);
+    mockLoadArtistPlaylists.mockResolvedValue([]);
+
+    const wrapper = await mountDetails(playlistArtist());
+
+    const shelf = wrapper.getComponent({ name: "ReleaseShelf" });
+    expect(shelf.props("items")).toEqual([]);
+    expect(shelf.props("emptyMessage")).toBe("artist_row_empty");
   });
 
   it("renders the rows in the resolved order", async () => {

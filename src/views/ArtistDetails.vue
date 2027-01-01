@@ -42,6 +42,7 @@
           :source-options="sourceOptions('playlists')"
           :source-value="playlistsSource"
           :items="playlistItems"
+          :empty-message="$t('artist_row_empty')"
           :parent-item="itemDetails"
           @edit-rows="rowsEditorOpen = true"
           @select-source="(source) => selectRowSource('playlists', source)"
