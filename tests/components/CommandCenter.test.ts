@@ -1003,6 +1003,93 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
+  describe("return and space on a filter", () => {
+    /** The palette with a typed term and the focus on the artists filter. */
+    async function openOnArtistsFilter(term: string) {
+      const wrapper = mountWithRealList();
+      useCommandCenter().open();
+      await flushPromises();
+      // vue ignores an event in the same instant its handler was attached
+      vi.advanceTimersByTime(1);
+      await searchBox(wrapper).setValue(term);
+      const chip = filterChips(wrapper).find(
+        (candidate) => candidate.text() === "artists",
+      );
+      (chip!.element as HTMLElement).focus();
+      return wrapper;
+    }
+
+    function searchBox(wrapper: ReturnType<typeof mountPalette>) {
+      return wrapper.get<HTMLInputElement>('[data-slot="command-input"]');
+    }
+
+    /** Press a key on the focused filter, with the click the browser makes of it. */
+    async function pressOnFilter(key: "Enter" | " ") {
+      const chip = document.activeElement as HTMLElement;
+      const unhandled = chip.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+      if (unhandled) chip.click();
+      await flushPromises();
+    }
+
+    it("chooses the filter and searches once with return", async () => {
+      const wrapper = await openOnArtistsFilter("abba");
+
+      await pressOnFilter("Enter");
+
+      expect(activeChips(wrapper)).toEqual(["artists"]);
+      expect(state.searchSpy).toHaveBeenCalledExactlyOnceWith("abba");
+      // a term submitted before the rerun for the new filter is searched twice
+      expect(state.rerunSpy).toHaveBeenCalledExactlyOnceWith(MediaType.ARTIST);
+      expect(state.rerunSpy).toHaveBeenCalledBefore(state.searchSpy);
+      expect(document.activeElement).toBe(searchBox(wrapper).element);
+
+      wrapper.unmount();
+    });
+
+    it("only chooses the filter with space, after which return searches", async () => {
+      const wrapper = await openOnArtistsFilter("abba");
+      const chip = document.activeElement;
+
+      await pressOnFilter(" ");
+      expect(activeChips(wrapper)).toEqual(["artists"]);
+      expect(state.searchSpy).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(chip);
+
+      await pressOnFilter("Enter");
+      expect(activeChips(wrapper)).toEqual(["artists"]);
+      expect(state.searchSpy).toHaveBeenCalledExactlyOnceWith("abba");
+
+      wrapper.unmount();
+    });
+
+    it("leaves results that are up to the rerun for the new filter", async () => {
+      const wrapper = await openOnArtistsFilter("abba");
+      await submitSearch(wrapper);
+      state.searchSpy.mockClear();
+
+      await pressOnFilter("Enter");
+
+      expect(state.rerunSpy).toHaveBeenCalledExactlyOnceWith(MediaType.ARTIST);
+      expect(state.searchSpy).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(searchBox(wrapper).element);
+
+      wrapper.unmount();
+    });
+
+    it("does not search for a term that is too short", async () => {
+      const wrapper = await openOnArtistsFilter("a");
+
+      await pressOnFilter("Enter");
+
+      expect(activeChips(wrapper)).toEqual(["artists"]);
+      expect(state.searchSpy).not.toHaveBeenCalled();
+
+      wrapper.unmount();
+    });
+  });
+
   it("offers authors and narrators after audiobooks, only from there", async () => {
     state.providers.audiobookshelf = {
       supported_artist_types: [ArtistType.AUTHOR, ArtistType.NARRATOR],

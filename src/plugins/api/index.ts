@@ -133,6 +133,7 @@ import {
   StorageLocation,
   TranscriptCue,
   MediaCollection,
+  MediaItemLyrics,
   ArtistType,
   HiddenTrack,
 } from "./interfaces";
@@ -2033,6 +2034,13 @@ export class MusicAssistantApi {
     // Get lyrics for a track.
     // Returns a tuple of (lyrics, lrc_lyrics) - plain text and synced lyrics.
     return this.sendCommand("metadata/get_track_lyrics", {
+      track,
+    });
+  }
+
+  public getTrackWordLyrics(track: Track): Promise<MediaItemLyrics[] | null> {
+    // Get word-level lyrics for a track, or null when there are none.
+    return this.sendCommand("metadata/get_track_word_lyrics", {
       track,
     });
   }
