@@ -61,7 +61,8 @@ vi.mock("@/plugins/api", () => {
     sendCommand: vi.fn().mockResolvedValue(null),
     subscribe: vi.fn(events.subscribe),
     getPlayerQueueItems: vi.fn().mockResolvedValue([]),
-    getTrackLyrics: vi.fn().mockResolvedValue([null, null, null]),
+    getTrackLyrics: vi.fn().mockResolvedValue([null, null]),
+    getTrackWordLyrics: vi.fn().mockResolvedValue(null),
   };
   // the view imports the default export, @/helpers/utils the named one
   return { default: api, api };

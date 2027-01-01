@@ -52,7 +52,10 @@ vi.mock("@/plugins/api", async () => {
     subscribe_multi: vi.fn(() => vi.fn()),
     getTrackLyrics: vi
       .fn<MusicAssistantApi["getTrackLyrics"]>()
-      .mockResolvedValue([null, null, null]),
+      .mockResolvedValue([null, null]),
+    getTrackWordLyrics: vi
+      .fn<MusicAssistantApi["getTrackWordLyrics"]>()
+      .mockResolvedValue(null),
     getPodcastEpisodeTranscript: vi
       .fn<MusicAssistantApi["getPodcastEpisodeTranscript"]>()
       .mockResolvedValue([null, null]),
@@ -607,6 +610,50 @@ describe("PlayerFullscreen lyrics clock", () => {
     testStore.showFullscreenPlayer = false;
     await nextTick();
     expect(viewer().props("active")).toBe(false);
+  });
+});
+
+describe("PlayerFullscreen lyrics lookup", () => {
+  it("shows the line lyrics and the word lyrics the server finds", async () => {
+    await seedPlayingQueue();
+    const { store } = await import("@/plugins/store");
+    const testStore = store as unknown as TestStore;
+    const api = (await import("@/plugins/api")).default;
+    const wordLyrics: MediaItemLyrics[] = [
+      { lines: [{ text: "hello", start: 1 }] },
+    ];
+    vi.mocked(api.getTrackLyrics).mockResolvedValueOnce([
+      "hello",
+      "[00:01.00]hello",
+    ]);
+    vi.mocked(api.getTrackWordLyrics).mockResolvedValueOnce(wordLyrics);
+    testStore.curQueueItem = {
+      queue_item_id: "item-1",
+      media_item: {
+        item_id: "track-1",
+        media_type: MediaType.TRACK,
+        metadata: {},
+      },
+    };
+    testStore.showFullscreenPlayer = true;
+
+    wrapper = shallowMount(PlayerFullscreen, {
+      props: { colorPalette: EMPTY_COLOR_PALETTE },
+      global: {
+        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
+        stubs: {
+          PlayerFullscreenPanel: { template: "<div><slot /></div>" },
+        },
+      },
+    });
+    const vm = wrapper.vm as unknown as { showLyrics: boolean };
+    vm.showLyrics = true;
+    await flushPromises();
+
+    const viewer = wrapper.findComponent(LyricsViewer);
+    expect(viewer.props("lyrics")).toBe("hello");
+    expect(viewer.props("lrcLyrics")).toBe("[00:01.00]hello");
+    expect(viewer.props("wordLyrics")).toEqual(wordLyrics);
   });
 });
 

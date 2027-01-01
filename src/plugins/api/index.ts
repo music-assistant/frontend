@@ -2028,12 +2028,17 @@ export class MusicAssistantApi {
     });
   }
 
-  public getTrackLyrics(
-    track: Track,
-  ): Promise<[string | null, string | null, MediaItemLyrics[] | null]> {
+  public getTrackLyrics(track: Track): Promise<[string | null, string | null]> {
     // Get lyrics for a track.
-    // Returns plain text, line-synced LRC and word-level lyrics.
+    // Returns a tuple of (lyrics, lrc_lyrics) - plain text and synced lyrics.
     return this.sendCommand("metadata/get_track_lyrics", {
+      track,
+    });
+  }
+
+  public getTrackWordLyrics(track: Track): Promise<MediaItemLyrics[] | null> {
+    // Get word-level lyrics for a track, or null when there are none.
+    return this.sendCommand("metadata/get_track_word_lyrics", {
       track,
     });
   }

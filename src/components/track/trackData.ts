@@ -53,8 +53,11 @@ export async function loadTrackLyrics(
     plainLyrics(track.metadata?.lyrics, track.metadata?.lrc_lyrics) ??
     wordLyricsText(track.metadata?.word_lyrics);
   if (own) return own;
-  const [lyrics, lrc, wordLyrics] = await api.getTrackLyrics(track);
-  return plainLyrics(lyrics, lrc) ?? wordLyricsText(wordLyrics);
+  const [lyrics, lrc] = await api.getTrackLyrics(track);
+  return (
+    plainLyrics(lyrics, lrc) ??
+    wordLyricsText(await api.getTrackWordLyrics(track))
+  );
 }
 
 /** The line texts of the main word-level lyrics document, if any. */

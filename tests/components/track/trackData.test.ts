@@ -6,6 +6,7 @@ const { apiMock } = vi.hoisted(() => ({
     getTrackVersions: vi.fn().mockResolvedValue([]),
     getSimilarTracks: vi.fn().mockResolvedValue([]),
     getTrackLyrics: vi.fn().mockResolvedValue([null, null]),
+    getTrackWordLyrics: vi.fn().mockResolvedValue(null),
   },
 }));
 
@@ -59,7 +60,8 @@ describe("trackData", () => {
     apiMock.getTrackAlbums.mockClear();
     apiMock.getTrackVersions.mockClear();
     apiMock.getSimilarTracks.mockClear();
-    apiMock.getTrackLyrics.mockClear().mockResolvedValue([null, null, null]);
+    apiMock.getTrackLyrics.mockClear().mockResolvedValue([null, null]);
+    apiMock.getTrackWordLyrics.mockClear().mockResolvedValue(null);
   });
 
   describe("loadTrackAlbums / loadTrackVersions", () => {
@@ -138,31 +140,29 @@ describe("trackData", () => {
         ),
       ).toBe("Word line one\nWord line two");
       expect(apiMock.getTrackLyrics).not.toHaveBeenCalled();
+      expect(apiMock.getTrackWordLyrics).not.toHaveBeenCalled();
     });
 
     it("asks the lyrics providers otherwise", async () => {
       apiMock.getTrackLyrics.mockResolvedValue([null, LRC]);
       expect(await loadTrackLyrics(TRACK)).toBe("First line\nSecond line");
       expect(apiMock.getTrackLyrics).toHaveBeenCalledWith(TRACK);
+      expect(apiMock.getTrackWordLyrics).not.toHaveBeenCalled();
     });
 
     it("uses the main word lyrics document when providers return only words", async () => {
-      apiMock.getTrackLyrics.mockResolvedValue([
-        null,
-        null,
-        [
-          {
-            kind: "translation",
-            lines: [{ text: "Uebersetzung", start: 1 }],
-          },
-          {
-            kind: "main",
-            lines: [
-              { text: "Word line one", start: 1 },
-              { text: "Word line two", start: 2 },
-            ],
-          },
-        ],
+      apiMock.getTrackWordLyrics.mockResolvedValue([
+        {
+          kind: "translation",
+          lines: [{ text: "Uebersetzung", start: 1 }],
+        },
+        {
+          kind: "main",
+          lines: [
+            { text: "Word line one", start: 1 },
+            { text: "Word line two", start: 2 },
+          ],
+        },
       ]);
       expect(await loadTrackLyrics(TRACK)).toBe("Word line one\nWord line two");
     });
