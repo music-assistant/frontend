@@ -1,9 +1,11 @@
+import LyricsViewer from "@/components/LyricsViewer.vue";
 import PartyQR from "@/components/party/PartyQR.vue";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import api from "@/plugins/api";
 import {
   EventType,
   ImageType,
+  MediaType,
   PlaybackState,
   type PlayerQueue,
   type QueueItem,
@@ -89,11 +91,15 @@ vi.mock("@vueuse/core", async (importOriginal) => ({
   useColorMode: () => ({ value: "light" }),
 }));
 
-vi.mock("@/composables/usePartyConfig", () => ({
-  usePartyConfig: () => ({
+const { partyConfigMock } = vi.hoisted(() => ({
+  partyConfigMock: {
     config: { value: null },
     fetchConfig: vi.fn().mockResolvedValue(null),
-  }),
+  },
+}));
+
+vi.mock("@/composables/usePartyConfig", () => ({
+  usePartyConfig: () => partyConfigMock,
 }));
 
 vi.mock("@/composables/visualizer/useVisualizer", async () => {
@@ -604,5 +610,77 @@ describe("PartyDashboardView party settings", () => {
 
     expect(guestAccessDialogOpen(view)).toBe(false);
     expect(view.find(PARTY_SETTINGS).exists()).toBe(false);
+  });
+});
+
+describe("PartyDashboardView karaoke lyrics", () => {
+  const track = (id: string) => ({
+    queue_item_id: "item-1",
+    media_item: {
+      item_id: id,
+      media_type: MediaType.TRACK,
+      metadata: {},
+    },
+  });
+
+  beforeEach(() => {
+    store.frameless = false;
+    partyConfigMock.fetchConfig.mockResolvedValue({ karaoke_mode: true });
+    vi.mocked(api.getTrackLyrics).mockReset().mockResolvedValue([null, null]);
+    vi.mocked(api.getTrackWordLyrics).mockReset().mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    store.curQueueItem = undefined;
+    partyConfigMock.fetchConfig.mockResolvedValue(null);
+  });
+
+  it("keeps line lyrics when the word lyrics request fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.mocked(api.getTrackLyrics).mockResolvedValueOnce([
+        "hello",
+        "[00:01.00]hello",
+      ]);
+      vi.mocked(api.getTrackWordLyrics).mockRejectedValueOnce(
+        new Error("word lookup failed"),
+      );
+      store.curQueueItem = track("track-1") as never;
+
+      const view = await mountView();
+
+      const viewer = view.findComponent(LyricsViewer);
+      expect(viewer.props("lyrics")).toBe("hello");
+      expect(viewer.props("lrcLyrics")).toBe("[00:01.00]hello");
+      expect(viewer.props("wordLyrics")).toBeNull();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("does not show a skipped track's lyrics over the new track", async () => {
+    let resolveFirst!: (value: [string | null, string | null]) => void;
+    vi.mocked(api.getTrackLyrics).mockImplementationOnce(
+      () =>
+        new Promise<[string | null, string | null]>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    vi.mocked(api.getTrackLyrics).mockResolvedValueOnce([
+      "second",
+      "[00:02.00]second",
+    ]);
+    store.curQueueItem = track("track-1") as never;
+
+    const view = await mountView();
+    store.curQueueItem = track("track-2") as never;
+    await flushPromises();
+    expect(view.findComponent(LyricsViewer).props("lyrics")).toBe("second");
+
+    resolveFirst(["first", "[00:01.00]first"]);
+    await flushPromises();
+    expect(view.findComponent(LyricsViewer).props("lyrics")).toBe("second");
   });
 });

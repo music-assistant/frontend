@@ -1037,7 +1037,10 @@ const fetchLyrics = async () => {
   try {
     const [lyrics, lrcLyrics] = await api.getTrackLyrics(track);
     // asked second, so the server answers it from what the first lookup cached
-    const wordLyrics = await api.getTrackWordLyrics(track);
+    const wordLyrics = await api.getTrackWordLyrics(track).catch((error) => {
+      console.error("Failed to fetch word lyrics:", error);
+      return null;
+    });
     // a newer track change started while awaiting; this result is stale
     if (generation !== lyricsLoadGeneration) return;
     currentLyrics.value = {

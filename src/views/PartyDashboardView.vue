@@ -579,7 +579,9 @@ const currentLyrics = ref<{
   words: null,
 });
 
+let lyricsLoadGeneration = 0;
 const fetchLyrics = async () => {
+  const generation = ++lyricsLoadGeneration;
   currentLyrics.value = { plain: null, synced: null, words: null };
 
   const mediaItem = store.curQueueItem?.media_item;
@@ -602,7 +604,12 @@ const fetchLyrics = async () => {
   try {
     const [lyrics, lrcLyrics] = await api.getTrackLyrics(track);
     // asked second, so the server answers it from what the first lookup cached
-    const wordLyrics = await api.getTrackWordLyrics(track);
+    const wordLyrics = await api.getTrackWordLyrics(track).catch((error) => {
+      console.error("Failed to fetch word lyrics:", error);
+      return null;
+    });
+    // a newer track change started while awaiting; this result is stale
+    if (generation !== lyricsLoadGeneration) return;
     currentLyrics.value = {
       plain: lyrics,
       synced: lrcLyrics,
@@ -617,6 +624,7 @@ const fetchLyrics = async () => {
       };
     }
   } catch (error) {
+    if (generation !== lyricsLoadGeneration) return;
     console.error("Failed to fetch track lyrics:", error);
   }
 };
