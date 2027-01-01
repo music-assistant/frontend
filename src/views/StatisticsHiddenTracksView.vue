@@ -95,7 +95,7 @@ import { $t } from "@/plugins/i18n";
 import type { HiddenTrack } from "@/plugins/api/interfaces";
 import { store } from "@/plugins/store";
 import { ArrowLeft, Eye } from "@lucide/vue";
-import { onMounted, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 
@@ -133,11 +133,16 @@ async function unhide(track: HiddenTrack) {
     });
     eventbus.emit("statisticsHiddenTracksChanged");
     toast.success($t("statistics_hidden_track_removed"));
-    await load();
   } catch {
     toast.error($t("statistics_hidden_track_undo_failed"));
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  void load();
+  eventbus.on("statisticsHiddenTracksChanged", load);
+});
+onBeforeUnmount(() => {
+  eventbus.off("statisticsHiddenTracksChanged", load);
+});
 </script>

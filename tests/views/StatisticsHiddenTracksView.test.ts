@@ -2,6 +2,7 @@ import { MediaType, type HiddenTrack } from "@/plugins/api/interfaces";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
+import { eventbus } from "@/plugins/eventbus";
 import StatisticsHiddenTracksView from "@/views/StatisticsHiddenTracksView.vue";
 import { itemMapping } from "../fixtures/itemMapping";
 
@@ -17,8 +18,8 @@ const { listHiddenTracks, showTrack, toastSuccess, toastError } = vi.hoisted(
 vi.mock("@/plugins/api", () => ({
   default: { listHiddenTracks, showTrack },
 }));
-vi.mock("@/plugins/eventbus", () => ({
-  eventbus: { emit: vi.fn() },
+vi.mock("@/plugins/eventbus", async () => ({
+  eventbus: (await import("mitt")).default(),
 }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 vi.mock("vue-sonner", () => ({
@@ -131,6 +132,22 @@ describe("StatisticsHiddenTracksView", () => {
     expect(toastSuccess).toHaveBeenCalledWith(
       "statistics_hidden_track_removed",
     );
+  });
+
+  it("reloads the list when a track is restored from the undo of its hide", async () => {
+    listHiddenTracks.mockResolvedValueOnce([hiddenTrack()]);
+    listHiddenTracks.mockResolvedValue([]);
+    const wrapper = mount(StatisticsHiddenTracksView);
+    await flushPromises();
+    expect(wrapper.text()).toContain("Test Track");
+
+    eventbus.emit("statisticsHiddenTracksChanged");
+    await flushPromises();
+    expect(wrapper.text()).not.toContain("Test Track");
+
+    wrapper.unmount();
+    eventbus.emit("statisticsHiddenTracksChanged");
+    expect(listHiddenTracks).toHaveBeenCalledTimes(2);
   });
 
   it("shows an error toast when unhide fails", async () => {
