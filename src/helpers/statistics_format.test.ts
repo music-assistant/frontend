@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatAverage,
   formatCount,
@@ -45,13 +45,16 @@ describe("formatShortHour", () => {
 });
 
 describe("formatDate", () => {
-  it("formats an ISO datetime string as a short locale date", () => {
-    expect(formatDate("2026-01-03T14:00:00", "en-GB")).toBe("3 Jan 2026");
-    expect(formatDate("2026-12-25T00:00:00", "en-US")).toBe("Dec 25, 2026");
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
-  it("returns an empty string for an empty input", () => {
-    expect(formatDate("", "en-GB")).toBe("");
+  it.each([
+    ["America/New_York", "en-GB", "2 Jan 2026"],
+    ["Europe/Amsterdam", "en-US", "Jan 3, 2026"],
+  ])("formats epoch seconds as the date in %s", (timeZone, locale, date) => {
+    vi.stubEnv("TZ", timeZone);
+    expect(formatDate(Date.UTC(2026, 0, 3, 2) / 1000, locale)).toBe(date);
   });
 });
 

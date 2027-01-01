@@ -1342,8 +1342,8 @@ export interface StatisticsTopItemResult {
 
 export interface HiddenTrack {
   item: ItemMapping;
-  // ISO 8601 datetime string when the track was hidden
-  hidden_at: string;
+  // UTC epoch seconds when the track was hidden
+  hidden_at: number;
 }
 
 /** Completed track plays, listening time and unique counts of a period. */

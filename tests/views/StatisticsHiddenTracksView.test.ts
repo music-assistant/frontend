@@ -30,7 +30,7 @@ vi.mock("@/composables/useCanonicalLocale", () => ({
 }));
 vi.mock("@/helpers/navigation", () => ({ goBack: vi.fn() }));
 vi.mock("@/helpers/statistics_format", () => ({
-  formatDate: (_date: string) => "1 Jan 2026",
+  formatDate: (_timestamp: number) => "1 Jan 2026",
 }));
 vi.mock("@/plugins/store", () => ({
   store: { mobileLayout: false },
@@ -51,7 +51,7 @@ enableAutoUnmount(afterEach);
 function hiddenTrack(overrides: Partial<HiddenTrack> = {}): HiddenTrack {
   return {
     item: itemMapping({ media_type: MediaType.TRACK, name: "Test Track" }),
-    hidden_at: "2026-01-01T00:00:00Z",
+    hidden_at: Date.UTC(2026, 0, 1, 12) / 1000,
     ...overrides,
   };
 }

@@ -423,7 +423,7 @@ describe("StatisticsView", () => {
     hasScope.mockImplementation(
       (scope: Scope) => scope === Scope.LIBRARY_WRITE,
     );
-    listHiddenTracks.mockResolvedValue([{ item: {}, hidden_at: "" }]);
+    listHiddenTracks.mockResolvedValue([{ item: {}, hidden_at: 0 }]);
     const wrapper = mountView();
     await flushPromises();
 
@@ -464,7 +464,7 @@ describe("StatisticsView", () => {
     hasScope.mockImplementation(
       (scope: Scope) => scope === Scope.LIBRARY_WRITE,
     );
-    listHiddenTracks.mockResolvedValue([{ item: {}, hidden_at: "" }]);
+    listHiddenTracks.mockResolvedValue([{ item: {}, hidden_at: 0 }]);
     const wrapper = mountView();
     await flushPromises();
 
