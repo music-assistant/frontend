@@ -1,5 +1,5 @@
 <template>
-  <section class="flex min-h-full flex-col">
+  <section ref="pageRoot" class="flex min-h-full flex-col">
     <ItemsListing
       :key="path || 'root'"
       fill-height
@@ -57,6 +57,7 @@ import ToolbarHeading, {
   type ToolbarHeadingItem,
 } from "@/components/ToolbarHeading.vue";
 import { Button } from "@/components/ui/button";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import {
   browseLevelTitle,
   browsePathLevels,
@@ -87,6 +88,8 @@ const { t } = useI18n();
 const router = useRouter();
 const hasOnlyFolders = ref(false);
 const currentFolder = ref<BrowseFolder>();
+const pageRoot = ref<HTMLElement>();
+useHistoryScrollRestore(pageRoot);
 
 const isRoot = computed(() => !props.path || props.path === "root");
 

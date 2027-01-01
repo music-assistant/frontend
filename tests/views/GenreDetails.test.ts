@@ -33,6 +33,13 @@ const {
   pushMock: vi.fn(),
 }));
 
+const scrollRestore = vi.hoisted(() =>
+  vi.fn<(content: { value?: HTMLElement }) => void>(),
+);
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("@/plugins/api", () => ({ api: apiMock }));
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
 vi.mock("@/plugins/auth", () => ({
@@ -112,6 +119,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       libraryToolbar: Boolean,
       showAlbumArtistsOnlyFilter: Boolean,
       loadPagedData: Function,
+      restoreState: [Boolean, String],
     },
     template:
       '<div data-row="listing" :data-itemtype="itemtype" :data-view-mode="forcedViewMode" />',
@@ -194,6 +202,15 @@ describe("GenreDetails row preferences", () => {
       );
     },
   );
+
+  it("comes back to where it was left", async () => {
+    const wrapper = await mountDetails("list");
+
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
+    expect(
+      wrapper.findComponent({ name: "ItemsListing" }).props("restoreState"),
+    ).toBe("back");
+  });
 
   it("sorts and filters each row from its title bar", async () => {
     const wrapper = await mountDetails("panel");

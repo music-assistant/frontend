@@ -46,6 +46,19 @@ const {
   mockLoadArtistReleases: vi.fn(),
 }));
 
+const { scrollRestore, startAtTop } = vi.hoisted(() => {
+  const startAtTop = vi.fn();
+  return {
+    startAtTop,
+    scrollRestore: vi.fn<
+      (content: { value?: HTMLElement }) => { startAtTop: () => void }
+    >(() => ({ startAtTop })),
+  };
+});
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("@/plugins/api", () => ({
   api: {
     getAlbum: mockGetAlbum,
@@ -154,6 +167,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       "loadPagedData",
       "showFavoritesOnlyFilter",
       "sortListing",
+      "restoreState",
     ],
     // the order the listing shows its tracks in
     data: () => ({ sortField: "duration", sortDirection: "desc" }),
@@ -275,6 +289,23 @@ describe("AlbumDetails", () => {
     const wrapper = await mountDetails();
 
     expect(renderedRows(wrapper)).toEqual(ALL_ROWS);
+  });
+
+  it("opens at its top", async () => {
+    startAtTop.mockClear();
+
+    await mountDetails();
+
+    expect(startAtTop).toHaveBeenCalledOnce();
+  });
+
+  it("comes back to where it was left", async () => {
+    const wrapper = await mountDetails();
+
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
+    expect(
+      wrapper.findComponent({ name: "ItemsListing" }).props("restoreState"),
+    ).toBe("back");
   });
 
   it("skips a hidden row", async () => {

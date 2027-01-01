@@ -1,5 +1,5 @@
 <template>
-  <section>
+  <section ref="pageRoot">
     <CollectionHero :item="audiobookCollection" />
     <ItemsListing
       :key="`${provider}:${itemId}`"
@@ -13,6 +13,7 @@
       :title="title"
       :empty-message="emptyMessage"
       :allow-collapse="false"
+      restore-state="back"
     />
   </section>
 </template>
@@ -21,12 +22,13 @@
 import CollectionHero from "@/components/collection/CollectionHero.vue";
 import ItemsListing from "@/components/ItemsListing.vue";
 import { useCollectionDetails } from "@/composables/useCollectionDetails";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import {
   MediaType,
   type Audiobook,
   type MediaCollection,
 } from "@/plugins/api/interfaces";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { $t } from "@/plugins/i18n";
 
 export interface Props {
@@ -36,6 +38,8 @@ export interface Props {
 const props = defineProps<Props>();
 const { itemDetails, collectionMediaType, loadCollectionItems } =
   useCollectionDetails(() => props);
+const pageRoot = ref<HTMLElement>();
+useHistoryScrollRestore(pageRoot);
 
 const audiobookCollection = computed(() =>
   collectionMediaType.value === MediaType.AUDIOBOOK

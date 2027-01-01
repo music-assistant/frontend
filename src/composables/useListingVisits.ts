@@ -3,8 +3,9 @@ import { returnedByHistory } from "@/helpers/navigation";
 import { watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-// each visit holds every row it had loaded, so only the most recent are kept
-const MAX_VISITS = 10;
+// each visit holds every row it had loaded, so only the most recent are kept;
+// a page can have six listings
+const MAX_VISITS = 30;
 
 // by history entry and listing, the most recent last
 const visits = new Map<string, StoredState>();
@@ -29,8 +30,9 @@ export function useListingVisits(backOnly = false) {
     () => (position = currentPosition()),
   );
 
+  // a detail page can open its listing before the parent is loaded
   const keyOf = (path: string, parentUri?: string) =>
-    [position, path, parentUri].join("|");
+    [position, path, backOnly ? "" : parentUri].join("|");
 
   /** Keep how the listing is left. */
   function rememberVisit(visit: StoredState) {
@@ -49,9 +51,11 @@ export function useListingVisits(backOnly = false) {
 
   /** How the listing was left, when that is how it should show again. */
   function recallVisit(path: string, parentUri?: string) {
-    const returned =
-      returnedByHistory(router) && visits.get(keyOf(path, parentUri));
+    const returned = returnedByHistory(router)
+      ? visits.get(keyOf(path, parentUri))
+      : undefined;
     if (returned) return copyVisit(returned);
+    if (backOnly) return undefined;
     const latest = latestKey === undefined ? undefined : visits.get(latestKey);
     if (latest?.path !== path || latest.parentUri !== parentUri)
       return undefined;

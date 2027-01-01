@@ -20,6 +20,19 @@ const { getAudiobook, subscribe, storeMock } = vi.hoisted(() => ({
     currentUser: { user_id: "me", preferences: {} as Record<string, unknown> },
   },
 }));
+const { scrollRestore, startAtTop } = vi.hoisted(() => {
+  const startAtTop = vi.fn();
+  return {
+    startAtTop,
+    scrollRestore: vi.fn<
+      (content: { value?: HTMLElement }) => { startAtTop: () => void }
+    >(() => ({ startAtTop })),
+  };
+});
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("@/plugins/api", () => ({ api: { getAudiobook, subscribe } }));
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
 vi.mock("@/components/audiobook/AudiobookHero.vue", () => ({
@@ -131,6 +144,20 @@ describe("AudiobookDetails", () => {
     expect(
       wrapper.findComponent({ name: "Chapters" }).props("itemDetails"),
     ).toEqual(book);
+  });
+
+  it("opens at its top", async () => {
+    startAtTop.mockClear();
+
+    await mountDetails();
+
+    expect(startAtTop).toHaveBeenCalledOnce();
+  });
+
+  it("comes back to where it was left", async () => {
+    const wrapper = await mountDetails();
+
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
   });
 
   it("follows saved row visibility and ordering", async () => {

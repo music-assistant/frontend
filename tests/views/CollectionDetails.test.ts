@@ -9,6 +9,13 @@ const { getAudiobookCollection } = vi.hoisted(() => ({
   getAudiobookCollection: vi.fn<MusicAssistantApi["getAudiobookCollection"]>(),
 }));
 
+const scrollRestore = vi.hoisted(() =>
+  vi.fn<(content: { value?: HTMLElement }) => void>(),
+);
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("@/plugins/api", () => ({
   api: { getAudiobookCollection, subscribe_multi: () => () => {} },
 }));
@@ -24,6 +31,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       parentItem: Object,
       libraryToolbar: Boolean,
       detailRow: Boolean,
+      restoreState: [Boolean, String],
     },
     template: "<div />",
   },
@@ -74,6 +82,17 @@ describe("CollectionDetails", () => {
     expect(listing.props("parentItem")).toMatchObject({
       item_id: "audiobook___Test Collection",
     });
+  });
+
+  it("comes back to where it was left", () => {
+    const wrapper = mount(CollectionDetails, {
+      props: { itemId: "audiobook___Test Collection", provider: "library" },
+    });
+
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
+    expect(
+      wrapper.findComponent({ name: "ItemsListing" }).props("restoreState"),
+    ).toBe("back");
   });
 
   it("sorts and filters the collection from its title bar", async () => {
