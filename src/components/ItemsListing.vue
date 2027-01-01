@@ -520,7 +520,7 @@ import {
 import { activeFilterCount, clearedFilters } from "@/helpers/listing_filters";
 import { returnedByHistory } from "@/helpers/navigation";
 import { panelViewItemResponsive, scrollElement } from "@/helpers/utils";
-import { api, ConnectionState } from "@/plugins/api";
+import { api } from "@/plugins/api";
 import {
   isExternalItem,
   itemIsAvailable,
@@ -769,11 +769,13 @@ const { setItemsListingPreference, setItemsListingPreferences, holdRestore } =
   useListingSaves(() => reconcileSavedSettings());
 
 const activeTabId = ref(props.toolBarTabs?.[0]?.id || "");
-const { rememberVisit, forgetVisit, returnedVisit, latestVisit } =
-  useListingVisits();
-let restoredFromPrevState = false;
+const { rememberVisit, forgetVisit, recallVisit } = useListingVisits(
+  props.restoreState === "back",
+);
 // a restored visit brings the rows of its own search along
 let searchRestored = false;
+// restored rows still to be read again, once the tab they belong to is there
+let rereadOnTab = false;
 
 const getActiveTab = () => {
   return props.toolBarTabs?.find((tab) => tab.id === activeTabId.value);
@@ -823,18 +825,17 @@ watch(
   () => props.toolBarTabs,
   (tabs) => {
     if (!tabs || tabs.length === 0) return;
-    if (tabs.some((tab) => tab.id === activeTabId.value)) return;
+    if (tabs.some((tab) => tab.id === activeTabId.value)) {
+      if (rereadOnTab) void rereadRestoredRows();
+      return;
+    }
     const hadActiveTab = activeTabId.value !== "";
     const preferred = savedPrefs.value.activeTab;
     const target = tabs.find((tab) => tab.id === preferred) ?? tabs[0];
 
     activeTabId.value = target.id;
 
-    if (restoredFromPrevState) {
-      if (preferred && !tabs.some((tab) => tab.id === preferred)) {
-        loadData(true);
-      }
-    } else if (hadActiveTab || target.id !== tabs[0].id) {
+    if (hadActiveTab || target.id !== tabs[0].id) {
       loadData(true);
     }
   },
@@ -1673,6 +1674,7 @@ const {
   startDrag: startTrackDrag,
   moveBy: moveTrackBy,
   refresh: refreshTrackRows,
+  reselect: reselectRows,
   saving: reorderSaving,
   draggingIndex,
   isDragging,
@@ -2438,6 +2440,7 @@ if (props.restoreState) {
       path: key,
       parentUri: props.parentItem?.uri,
       carried: carriesFilters(),
+      tab: activeTabId.value || undefined,
       scrollPos: el?.scrollTop || 0,
       pagedItems: pagedItems.value,
       baseOffset: baseOffset.value,
@@ -2453,8 +2456,11 @@ if (props.restoreState) {
 watch(
   () => params.value.search,
   (newVal) => {
-    if (!searchRestored) loadData(undefined, undefined, true);
-    searchRestored = false;
+    if (searchRestored) {
+      searchRestored = false;
+      return;
+    }
+    loadData(undefined, undefined, true);
     if (props.restoreState === true) {
       setItemsListingPreference(
         props.path || props.itemtype,
@@ -2653,14 +2659,16 @@ onMounted(async () => {
 
   // for the main listings (e.g. artists, albums etc.) we remember the scroll position
   // so we can jump back there on back navigation
-  const visit = visitToRestore();
+  const visit = props.restoreState
+    ? recallVisit(props.path || props.itemtype, props.parentItem?.uri)
+    : undefined;
   if (
     visit &&
     visit.params.sortField === visit.displayedSort.sortField &&
     visit.params.sortDirection === visit.displayedSort.sortDirection &&
     cachedVisitApplies(visit)
   ) {
-    restoredFromPrevState = true;
+    if (visit.tab) activeTabId.value = visit.tab;
     searchRestored = params.value.search !== visit.params.search;
     params.value = visit.params;
     pagedItems.value = visit.pagedItems;
@@ -2703,9 +2711,10 @@ onMounted(async () => {
     loading.value = false;
     if (applyQueryGenreFilter() || switchFilters) {
       loadData(true, undefined, true);
-    } else if (api.state.value === ConnectionState.INITIALIZED) {
-      // an item can be edited or removed from the page the user comes back from
-      void reloadLoadedItems();
+    } else if (visit.tab && !getActiveTab()) {
+      rereadOnTab = true;
+    } else {
+      void rereadRestoredRows();
     }
   } else {
     applyQueryGenreFilter();
@@ -2815,14 +2824,14 @@ defineExpose({
     !pagedItems.value.some((i) => i.uri === uri),
 });
 
-/** How this listing was left, when that is how it should show again. */
-function visitToRestore() {
-  if (!props.restoreState) return undefined;
-  const key = props.path || props.itemtype;
-  const parentUri = props.parentItem?.uri;
-  const returned = returnedVisit(key, parentUri);
-  if (returned || props.restoreState === "back") return returned;
-  return latestVisit(key, parentUri);
+/**
+ * Brings the rows of a restored visit up to date in place: an item can be
+ * edited or removed from the page the user comes back from.
+ */
+async function rereadRestoredRows() {
+  rereadOnTab = false;
+  await reloadLoadedItems(true);
+  reselectRows();
 }
 
 /** Loads the remaining pages and puts every item in the selection. */

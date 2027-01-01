@@ -11,8 +11,13 @@ const visits = new Map<string, StoredState>();
 // the listing that was left last, unless it could not be remembered
 let latestKey: string | undefined;
 
-/** Remembers how listings were left, to show them that way on the way back. */
-export function useListingVisits() {
+/**
+ * Remembers how a listing is left, to show it that way again.
+ *
+ * @param backOnly - Only recall a visit when the user comes back to it through
+ *   history, not when the listing is opened anew right after it was left.
+ */
+export function useListingVisits(backOnly = false) {
   const route = useRoute();
   const router = useRouter();
 
@@ -32,30 +37,29 @@ export function useListingVisits() {
     const key = keyOf(visit.path, visit.parentUri);
     visits.delete(key);
     visits.set(key, visit);
-    latestKey = key;
+    if (!backOnly) latestKey = key;
     if (visits.size > MAX_VISITS) visits.delete(visits.keys().next().value!);
   }
 
   /** Drop an earlier visit of a listing that is left without rows to keep. */
   function forgetVisit(path: string, parentUri?: string) {
     visits.delete(keyOf(path, parentUri));
-    latestKey = undefined;
+    if (!backOnly) latestKey = undefined;
   }
 
-  /** How the listing was left, when the user came back to it through history. */
-  function returnedVisit(path: string, parentUri?: string) {
-    if (!returnedByHistory(router)) return undefined;
-    return copyVisit(visits.get(keyOf(path, parentUri)));
+  /** How the listing was left, when that is how it should show again. */
+  function recallVisit(path: string, parentUri?: string) {
+    const returned =
+      returnedByHistory(router) && visits.get(keyOf(path, parentUri));
+    if (returned) return copyVisit(returned);
+    const latest =
+      backOnly || latestKey === undefined ? undefined : visits.get(latestKey);
+    if (latest?.path !== path || latest.parentUri !== parentUri)
+      return undefined;
+    return copyVisit(latest);
   }
 
-  /** How the listing was left, when no other remembered listing was left since. */
-  function latestVisit(path: string, parentUri?: string) {
-    const visit = latestKey === undefined ? undefined : visits.get(latestKey);
-    if (visit?.path !== path || visit.parentUri !== parentUri) return undefined;
-    return copyVisit(visit);
-  }
-
-  return { rememberVisit, forgetVisit, returnedVisit, latestVisit };
+  return { rememberVisit, forgetVisit, recallVisit };
 }
 
 /** Forget every remembered visit. */
@@ -66,12 +70,10 @@ export function clearListingVisits() {
 
 // the listing goes on with these, while an earlier history entry may still
 // need them the way they were left
-function copyVisit(visit: StoredState | undefined): StoredState | undefined {
-  return (
-    visit && {
-      ...visit,
-      pagedItems: [...visit.pagedItems],
-      params: { ...visit.params },
-    }
-  );
+function copyVisit(visit: StoredState): StoredState {
+  return {
+    ...visit,
+    pagedItems: [...visit.pagedItems],
+    params: { ...visit.params },
+  };
 }

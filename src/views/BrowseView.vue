@@ -61,6 +61,7 @@ import {
   browseLevelTitle,
   browsePathLevels,
   browsePathWithoutFilters,
+  browseRoute,
   parentBrowsePath,
 } from "@/helpers/browse_path";
 import { isPreviousView } from "@/helpers/navigation";
@@ -166,11 +167,6 @@ const folderName = (path: string): string | undefined =>
   currentFolder.value?.path === path
     ? currentFolder.value.name
     : knownFolders.get(path)?.name;
-
-const browseRoute = (path: string) => ({
-  name: "browse",
-  query: { path },
-});
 
 function rememberFolders(items: MediaItemType[]) {
   for (const item of items) {

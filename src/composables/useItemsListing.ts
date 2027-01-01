@@ -58,6 +58,8 @@ export interface StoredState {
   // the listing was left on a provider or album types carried in by a link,
   // ones the user has not picked: only going back shows that visit again
   carried: boolean;
+  // the tab the rows belong to, on a listing with tabs
+  tab?: string;
   scrollPos: number;
   pagedItems: MediaItemType[];
   // the listing row of the first item in pagedItems
@@ -291,8 +293,11 @@ export function useItemsListing(
 
   // re-reads the listed items without clearing them, so the rows stay mounted
   // and the scroll position holds; rows that can't be read again are dropped
-  // and loaded from the start, so none keeps showing what the source changed
-  const reloadLoadedItems = async function (): Promise<void> {
+  // and loaded from the start, so none keeps showing what the source changed,
+  // unless the caller would rather keep them
+  const reloadLoadedItems = async function (
+    keepOnFailure = false,
+  ): Promise<void> {
     const loadPagedData = pagedLoader();
     if (!loadPagedData || disposed) return;
     // a page that is loading was read from the old rows
@@ -311,6 +316,7 @@ export function useItemsListing(
       items = await loadPagedData({ ...params.value, offset: base, limit });
     } catch {
       // the api already reports the failure to the user
+      if (keepOnFailure) return;
     }
     if (disposed) return;
     // a page appended meanwhile followed the old rows, so read them all again
@@ -320,7 +326,7 @@ export function useItemsListing(
     if (replaced && !loadError.value) return;
     if (items && !replaced) {
       if (params.value.offset !== offset || baseOffset.value !== base) {
-        return reloadLoadedItems();
+        return reloadLoadedItems(keepOnFailure);
       }
       pagedItems.value = items;
       displayedSort.value = requestedSort;

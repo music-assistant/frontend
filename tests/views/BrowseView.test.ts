@@ -62,6 +62,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       sortListing: String,
       libraryToolbar: Boolean,
       path: String,
+      restoreState: [Boolean, String],
     },
     template: '<div><slot name="title" /><slot name="header" /></div>',
   },
@@ -74,6 +75,14 @@ vi.mock("@/components/details/DetailHeroPlayButton.vue", () => ({
 }));
 
 describe("BrowseView", () => {
+  it("shows a folder the way it was left only when going back to it", () => {
+    const listing = mountBrowse("filesystem://Music").getComponent({
+      name: "ItemsListing",
+    });
+
+    expect(listing.props("restoreState")).toBe("back");
+  });
+
   it("goes back when a folder opens the one the user came from", () => {
     routing.state.back = "/browse?path=filesystem://Music";
     routing.back.mockClear();

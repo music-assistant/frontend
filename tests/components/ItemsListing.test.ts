@@ -12,6 +12,7 @@ import type {
 } from "@/helpers/listing_filters";
 import { useCommandCenter } from "@/composables/useCommandCenter";
 import { useEscapeBack } from "@/composables/useEscapeBack";
+import { scrollElement } from "@/helpers/utils";
 import { SEARCH_DELAY_MS } from "@/composables/useListingSearch";
 import { clearListingVisits } from "@/composables/useListingVisits";
 import {
@@ -22,7 +23,7 @@ import {
   ref,
   type SetupContext,
 } from "vue";
-import { api, ConnectionState, type MusicAssistantApi } from "@/plugins/api";
+import { api, type MusicAssistantApi } from "@/plugins/api";
 import {
   ArtistType,
   EventType,
@@ -103,10 +104,7 @@ vi.mock("@/plugins/api", () => {
   return {
     api,
     default: api,
-    ConnectionState: {
-      INITIALIZED: "initialized",
-      DISCONNECTED: "disconnected",
-    },
+    ConnectionState: { INITIALIZED: "initialized" },
   };
 });
 
@@ -2666,21 +2664,101 @@ describe("ItemsListing restore state", () => {
     expect(shownItems(listing)).toEqual([renamed]);
   });
 
-  it("keeps the restored items while the server is out of reach", async () => {
+  it("keeps the restored items when they can't be read again", async () => {
     const cached = album({ item_id: "a1" });
     await cacheArtistAlbums(undefined, [cached]);
 
-    const connected = api.state.value;
-    api.state.value = ConnectionState.DISCONNECTED;
-    onTestFinished(() => void (api.state.value = connected));
     const loadItems = vi
       .fn<LoadItemsFn>()
       .mockRejectedValue(new Error("connection lost"));
     const listing = mountArtistAlbums(undefined, loadItems);
     await flushPromises();
 
-    expect(loadItems).not.toHaveBeenCalled();
+    expect(loadItems).toHaveBeenCalledOnce();
     expect(shownItems(listing)).toEqual([cached]);
+  });
+
+  it("keeps what is selected while the restored items are read again", async () => {
+    await cacheArtistAlbums(undefined, [album({ item_id: "a1" })]);
+
+    let answer!: (items: Album[]) => void;
+    const listing = mountArtistAlbums(
+      undefined,
+      vi
+        .fn<LoadItemsFn>()
+        .mockReturnValue(new Promise<Album[]>((resolve) => (answer = resolve))),
+    );
+    await flushPromises();
+    const state = listing.vm as unknown as {
+      pagedItems: Album[];
+      selectedItems: Album[];
+    };
+    state.selectedItems = [state.pagedItems[0]];
+    answer([album({ item_id: "a0" }), album({ item_id: "a1" })]);
+    await flushPromises();
+
+    expect(state.pagedItems).toHaveLength(2);
+    expect(state.selectedItems).toHaveLength(1);
+    expect(state.selectedItems[0]).toBe(state.pagedItems[1]);
+  });
+
+  it("scrolls back to where the listing was left", async () => {
+    const page = document.createElement("div");
+    page.className = "content-section";
+    document.body.append(page);
+    onTestFinished(() => page.remove());
+    page.scrollTop = 1200;
+    await cacheArtistAlbums(undefined, [album({ item_id: "a1" })]);
+    page.scrollTop = 0;
+    vi.mocked(scrollElement).mockClear();
+
+    mountArtistAlbums(undefined, noAnswerYet());
+    await flushPromises();
+
+    expect(scrollElement).toHaveBeenCalledOnce();
+    expect(vi.mocked(scrollElement).mock.calls[0].slice(0, 2)).toEqual([
+      page,
+      1200,
+    ]);
+  });
+
+  it("comes back to a tab's rows when the tabs are only known later", async () => {
+    const author = artist({ item_id: "author" });
+    const books = vi
+      .fn<LoadPagedData>()
+      .mockResolvedValue([album({ item_id: "book" })]);
+    const authors = vi.fn<LoadPagedData>().mockResolvedValue([author]);
+    const tabs = [
+      { id: "book", label: "books", loadPagedData: books },
+      { id: "author", label: "authors", loadPagedData: authors },
+    ];
+    const props = {
+      itemtype: "audiobooks",
+      path: "libraryaudiobooks",
+      restoreState: true,
+      loadPagedData: books,
+    };
+    const first = mountListingRaw({ ...props, toolBarTabs: tabs });
+    await flushPromises();
+    first
+      .findComponent({ name: "Tabs" })
+      .vm.$emit("update:modelValue", "author");
+    await flushPromises();
+    expect(shownItems(first)).toEqual([author]);
+    first.unmount();
+    books.mockClear();
+    authors.mockClear();
+
+    const back = mountListingRaw(props);
+    await flushPromises();
+    expect(shownItems(back)).toEqual([author]);
+    await back.setProps({ toolBarTabs: tabs });
+    await flushPromises();
+
+    expect(shownItems(back)).toEqual([author]);
+    // read again as authors, never as books
+    expect(authors).toHaveBeenCalledOnce();
+    expect(books).not.toHaveBeenCalled();
   });
 
   describe("on the way back through several listings", () => {

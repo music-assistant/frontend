@@ -17,12 +17,12 @@ vi.mock("vue-router", () => ({
 const scopes: EffectScope[] = [];
 
 /** A listing page that is open at this place in history. */
-function openAt(position: number, returned = false) {
+function openAt(position: number, returned = false, backOnly = false) {
   history.position = position;
   history.forward = returned ? "/next" : null;
   const scope = effectScope();
   scopes.push(scope);
-  return scope.run(() => useListingVisits())!;
+  return scope.run(() => useListingVisits(backOnly))!;
 }
 
 function visit(overrides: Partial<StoredState> = {}): StoredState {
@@ -51,8 +51,8 @@ describe("useListingVisits", () => {
     openAt(2).rememberVisit(visit({ path: "b", scrollPos: 200 }));
     openAt(3).rememberVisit(visit({ path: "c", scrollPos: 300 }));
 
-    expect(openAt(2, true).returnedVisit("b")?.scrollPos).toBe(200);
-    expect(openAt(1, true).returnedVisit("a")?.scrollPos).toBe(100);
+    expect(openAt(2, true).recallVisit("b")?.scrollPos).toBe(200);
+    expect(openAt(1, true).recallVisit("a")?.scrollPos).toBe(100);
   });
 
   it("keeps two visits to the same listing apart", () => {
@@ -61,13 +61,29 @@ describe("useListingVisits", () => {
 
     const back = openAt(1, true);
 
-    expect(back.returnedVisit("libraryalbums")?.scrollPos).toBe(100);
+    expect(back.recallVisit("libraryalbums")?.scrollPos).toBe(100);
   });
 
-  it("returns to nothing when the listing is opened anew", () => {
+  it("recalls nothing for a listing that is opened anew after another one", () => {
     openAt(1).rememberVisit(visit());
+    openAt(2).rememberVisit(visit({ path: "libraryartists" }));
 
-    expect(openAt(1).returnedVisit("libraryalbums")).toBeUndefined();
+    expect(openAt(1).recallVisit("libraryalbums")).toBeUndefined();
+  });
+
+  it("recalls a back-only listing through history alone", () => {
+    openAt(1, false, true).rememberVisit(visit({ path: "browse" }));
+
+    expect(openAt(1, false, true).recallVisit("browse")).toBeUndefined();
+    expect(openAt(1, true, true).recallVisit("browse")).toBeDefined();
+  });
+
+  it("keeps the latest visit while only back-only listings are left since", () => {
+    openAt(1).rememberVisit(visit());
+    openAt(2, false, true).rememberVisit(visit({ path: "browse" }));
+    openAt(3, false, true).forgetVisit("browse/folder");
+
+    expect(openAt(4).recallVisit("libraryalbums")).toBeDefined();
   });
 
   it("does not return to the same listing of another parent", () => {
@@ -76,49 +92,50 @@ describe("useListingVisits", () => {
     const back = openAt(1, true);
 
     expect(
-      back.returnedVisit("libraryalbums", "library://artist/2"),
+      back.recallVisit("libraryalbums", "library://artist/2"),
     ).toBeUndefined();
   });
 
-  it("finds the latest visit wherever the listing is opened from", () => {
+  it("recalls the latest visit wherever the listing is opened from", () => {
     openAt(1).rememberVisit(visit({ scrollPos: 100 }));
 
     const again = openAt(5);
 
-    expect(again.latestVisit("libraryalbums")?.scrollPos).toBe(100);
-    expect(again.latestVisit("libraryartists")).toBeUndefined();
+    expect(again.recallVisit("libraryalbums")?.scrollPos).toBe(100);
+    expect(again.recallVisit("libraryartists")).toBeUndefined();
   });
 
   it("has no latest visit once another listing was left, rows or not", () => {
     openAt(1).rememberVisit(visit());
     openAt(2).forgetVisit("libraryartists");
 
-    expect(openAt(3).latestVisit("libraryalbums")).toBeUndefined();
+    expect(openAt(3).recallVisit("libraryalbums")).toBeUndefined();
   });
 
   it("drops the earlier visit of a listing that is left without rows", () => {
     openAt(1).rememberVisit(visit());
     openAt(1, true).forgetVisit("libraryalbums");
+    openAt(2).rememberVisit(visit({ path: "libraryartists" }));
 
-    expect(openAt(1, true).returnedVisit("libraryalbums")).toBeUndefined();
+    expect(openAt(1, true).recallVisit("libraryalbums")).toBeUndefined();
   });
 
   it("keeps only the ten most recent visits", () => {
     for (let position = 1; position <= 11; position++) {
-      openAt(position).rememberVisit(visit());
+      openAt(position).rememberVisit(visit({ path: `folder ${position}` }));
     }
 
-    expect(openAt(1, true).returnedVisit("libraryalbums")).toBeUndefined();
-    expect(openAt(2, true).returnedVisit("libraryalbums")).toBeDefined();
+    expect(openAt(1, true).recallVisit("folder 1")).toBeUndefined();
+    expect(openAt(2, true).recallVisit("folder 2")).toBeDefined();
   });
 
   it("leaves a visit as it was when the listing goes on from it elsewhere", () => {
     openAt(1).rememberVisit(visit({ pagedItems: [track()] }));
-    const goesOn = openAt(3).latestVisit("libraryalbums")!;
+    const goesOn = openAt(3).recallVisit("libraryalbums")!;
     goesOn.pagedItems.push(track({ item_id: "2" }));
     goesOn.params.search = "live";
 
-    const back = openAt(1, true).returnedVisit("libraryalbums");
+    const back = openAt(1, true).recallVisit("libraryalbums");
 
     expect(back?.pagedItems).toHaveLength(1);
     expect(back?.params.search).toBe("");
@@ -133,6 +150,6 @@ describe("useListingVisits", () => {
     history.position = 1;
     listing.rememberVisit(visit({ scrollPos: 200 }));
 
-    expect(openAt(2, true).returnedVisit("libraryalbums")?.scrollPos).toBe(200);
+    expect(openAt(2, true).recallVisit("libraryalbums")?.scrollPos).toBe(200);
   });
 });
