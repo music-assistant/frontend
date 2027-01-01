@@ -71,6 +71,7 @@
             <CommandCenterChip
               :active="active"
               @click="selectFilter(mediaType, artistType)"
+              @keydown.enter.prevent="searchWithFilter(mediaType, artistType)"
             >
               {{
                 mediaType
@@ -601,6 +602,19 @@ const runSearch = function () {
   if (!queryActive.value || aiRequesting.value) return;
   dismissAiLine();
   search(query.value.trim());
+};
+
+// the return key on a filter chip
+const searchWithFilter = async function (
+  mediaType?: MediaType,
+  artistType?: ArtistType,
+) {
+  selectFilter(mediaType, artistType);
+  focusInput();
+  // results that are up already follow the filter by themselves, so wait for
+  // that and only search for a term that was not submitted yet
+  await nextTick();
+  if (!resultsMatchQuery.value) runSearch();
 };
 
 const {
