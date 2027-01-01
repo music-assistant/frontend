@@ -3,10 +3,10 @@
  *
  * The relay taps the audio the server already decodes for the player's playback
  * and streams timestamped frames of it (waveform, spectrum, loudness, peaks and
- * beats) over a plain WebSocket, or over a data channel the server bridges to it
- * in a remote (WebRTC) session. This client keeps a clock sync against the
- * server, buffers frames in a FrameScheduler, and exposes a pull API for the
- * render loop.
+ * beats) and what it knows of the whole track over a plain WebSocket, or over a
+ * data channel the server bridges to it in a remote (WebRTC) session. This
+ * client keeps a clock sync against the server, buffers frames in a
+ * FrameScheduler, and exposes a pull API for the render loop.
  */
 
 import { ref, watch, type WatchStopHandle } from "vue";
@@ -16,6 +16,7 @@ import {
 } from "@/helpers/visualizer/binaryFrames";
 import { FrameScheduler } from "@/helpers/visualizer/frameScheduler";
 import { ClockSync, computeTimeSample } from "@/helpers/visualizer/timeSync";
+import { parseTrackInfo, type TrackInfo } from "@/helpers/visualizer/trackInfo";
 import { isVisualizerSupported } from "@/composables/visualizer/useVisualizerEngine";
 import api, { ConnectionState } from "@/plugins/api";
 import { authManager } from "@/plugins/auth";
@@ -53,6 +54,7 @@ export const VISUALIZER_TYPES = [
   "peak",
   "beat",
   "color",
+  "track",
 ] as const;
 export type VisualizerType = (typeof VISUALIZER_TYPES)[number];
 export const DEFAULT_VISUALIZER_TYPES: readonly VisualizerType[] = [
@@ -89,6 +91,9 @@ export interface VisualizerRelayCallbacks {
   onDownbeat?: (timestampUs: number) => void;
   // Fired with the full merged palette, not just what changed.
   onColor?: (palette: ColorPalette) => void;
+  // Fired when a timeline starts, and again when more gets known of what plays
+  // or its start moves. Each takes the place of the one before.
+  onTrack?: (track: TrackInfo) => void;
   // Fired when playback starts on a new timeline, with the sample rate of its
   // waveform, and with null when it ends or the connection drops. Frames
   // received before it are gone.
@@ -252,6 +257,17 @@ export class VisualizerRelayClient {
     const serverNowUs = this.serverNowUs();
     if (serverNowUs === null) return [];
     return this.scheduler.takeDue(serverNowUs, MAX_LATE_US);
+  }
+
+  /**
+   * How many seconds ago a moment on the server's clock was, negative for one
+   * that is still to come. Null while unsynchronized.
+   */
+  secondsSince(timestampUs: number): number | null {
+    const serverNowUs = this.serverNowUs();
+    return serverNowUs === null
+      ? null
+      : (serverNowUs - timestampUs) / 1_000_000;
   }
 
   /** Whether the client is connected and knows the server's clock. */
@@ -456,6 +472,8 @@ export class VisualizerRelayClient {
         }
         this.colorPalette = merged;
         this.callbacks.onColor?.(merged);
+      } else if (message.type === "track" && message.payload) {
+        this.callbacks.onTrack?.(parseTrackInfo(message.payload));
       } else if (message.type === "server/time" && message.payload) {
         const p = message.payload as Record<string, number>;
         // A missing/non-numeric field would produce a NaN sample, which
