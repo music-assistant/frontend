@@ -354,6 +354,8 @@ const canSeek = computed(() => {
   return false;
 });
 
+defineExpose({ canSeek });
+
 const serverTiming = computed(() => resolveActiveTiming());
 
 const absoluteElapsedTime = computed(() => {
