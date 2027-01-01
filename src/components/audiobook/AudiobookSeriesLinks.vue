@@ -1,8 +1,17 @@
 <template>
   <div
     ref="scroller"
-    :class="fadeClass"
+    :class="[
+      fadeClass,
+      { 'cursor-grabbing select-none [&_a]:cursor-grabbing': dragging },
+    ]"
     class="mt-2 flex gap-2 overflow-x-auto overscroll-x-contain max-[769px]:[scrollbar-width:none] max-[769px]:[&::-webkit-scrollbar]:hidden"
+    @pointerdown="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerUp"
+    @click.capture="onClickCapture"
+    @dragstart.prevent
   >
     <Button
       v-for="{ book, sequence } in links"
@@ -39,6 +48,7 @@
 
 <script setup lang="ts">
 import { Button } from "@/components/ui/button";
+import { useDragScroll } from "@/composables/useDragScroll";
 import { useScrollFade } from "@/composables/useScrollFade";
 import type { Audiobook } from "@/plugins/api/interfaces";
 import { ChevronRight } from "@lucide/vue";
@@ -52,6 +62,8 @@ const props = defineProps<{
 }>();
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const fadeClass = useScrollFade(scroller);
+const { dragging, onPointerDown, onPointerMove, onPointerUp, onClickCapture } =
+  useDragScroll(scroller);
 const links = computed(() =>
   props.books.map((book) => ({
     book,
