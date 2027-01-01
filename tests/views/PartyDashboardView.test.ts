@@ -17,6 +17,8 @@ import PartyDashboardView from "@/views/PartyDashboardView.vue";
 import { type VueWrapper, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
+import { queueItem } from "../fixtures/queueItem";
+import { track } from "../fixtures/track";
 
 // Reactive, so the view's own chrome follows the flag the way it does in the app.
 vi.mock("@/plugins/store", async () => {
@@ -615,14 +617,11 @@ describe("PartyDashboardView party settings", () => {
 });
 
 describe("PartyDashboardView karaoke lyrics", () => {
-  const track = (id: string) => ({
-    queue_item_id: "item-1",
-    media_item: {
-      item_id: id,
-      media_type: MediaType.TRACK,
-      metadata: {},
-    },
-  });
+  const lyricsItem = (id: string, metadata: Record<string, unknown> = {}) =>
+    queueItem({
+      queue_item_id: "item-1",
+      media_item: track({ item_id: id, metadata }),
+    });
 
   beforeEach(() => {
     store.frameless = false;
@@ -648,7 +647,7 @@ describe("PartyDashboardView karaoke lyrics", () => {
       vi.mocked(api.getTrackWordLyrics).mockRejectedValueOnce(
         new Error("word lookup failed"),
       );
-      store.curQueueItem = track("track-1") as never;
+      store.curQueueItem = lyricsItem("track-1");
 
       const view = await mountView();
 
@@ -672,14 +671,10 @@ describe("PartyDashboardView karaoke lyrics", () => {
     const wordLyrics: MediaItemLyrics[] = [
       { lines: [{ text: "hello", start: 1 }] },
     ];
-    store.curQueueItem = {
-      queue_item_id: "item-1",
-      media_item: {
-        item_id: "track-1",
-        media_type: MediaType.TRACK,
-        metadata: { lyrics: "hello", lrc_lyrics: "[00:01.00]hello" },
-      },
-    } as never;
+    store.curQueueItem = lyricsItem("track-1", {
+      lyrics: "hello",
+      lrc_lyrics: "[00:01.00]hello",
+    });
 
     const view = await mountView();
     const viewer = view.findComponent(LyricsViewer);
@@ -706,10 +701,10 @@ describe("PartyDashboardView karaoke lyrics", () => {
       "second",
       "[00:02.00]second",
     ]);
-    store.curQueueItem = track("track-1") as never;
+    store.curQueueItem = lyricsItem("track-1");
 
     const view = await mountView();
-    store.curQueueItem = track("track-2") as never;
+    store.curQueueItem = lyricsItem("track-2");
     await flushPromises();
     expect(view.findComponent(LyricsViewer).props("lyrics")).toBe("second");
 

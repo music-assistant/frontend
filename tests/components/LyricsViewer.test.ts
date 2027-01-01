@@ -85,6 +85,45 @@ describe("LyricsViewer word lyrics", () => {
     expect(wrapper.find(".lyrics-line.active").text()).toBe("second");
   });
 
+  it.each([false, true])(
+    "keeps the active position when word timings arrive while paused (accurateTime=%s)",
+    async (accurateTime) => {
+      const wrapper = mountViewer({
+        accurateTime,
+        position: 0,
+        lrcLyrics: "[00:01.00]hello\n[00:05.00]world",
+      });
+      await wrapper.vm.$nextTick();
+      await wrapper.setProps({ position: 2 });
+      await wrapper.vm.$nextTick();
+      await wrapper.vm.$nextTick();
+
+      const active = () => wrapper.find(".lyrics-line.active");
+      const content = () => wrapper.find(".synced-content");
+      expect(active().text()).toBe("hello");
+
+      await wrapper.setProps({
+        wordLyrics: document([
+          {
+            text: "hello",
+            start: 1,
+            words: [word("hello", 1, 2)],
+          },
+          {
+            text: "world",
+            start: 5,
+            words: [word("world", 5, 6)],
+          },
+        ]),
+      });
+      await wrapper.vm.$nextTick();
+      await wrapper.vm.$nextTick();
+
+      expect(active().text()).toBe("hello");
+      expect(content().attributes("style")).toContain("translateY(0px)");
+    },
+  );
+
   it("dims individual words only on the active line", async () => {
     const wrapper = mountViewer({
       accurateTime: true,

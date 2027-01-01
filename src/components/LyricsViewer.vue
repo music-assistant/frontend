@@ -503,6 +503,61 @@ const computeTranslateY = (index: number) => {
   contentTranslateY.value = anchorY - lineTop - lineHeight / 2;
 };
 
+const sameWords = (left: DisplayLine["words"], right: DisplayLine["words"]) => {
+  if ((left?.length ?? 0) !== (right?.length ?? 0)) return false;
+  return (left ?? []).every((word, index) => {
+    const other = right?.[index];
+    return (
+      !!other &&
+      word.text === other.text &&
+      word.start === other.start &&
+      word.end === other.end
+    );
+  });
+};
+
+const sameDisplayLines = (left: DisplayLine[], right: DisplayLine[]) =>
+  left.length === right.length &&
+  left.every((line, index) => {
+    const other = right[index];
+    return (
+      !!other &&
+      line.time === other.time &&
+      line.text === other.text &&
+      line.isBreak === other.isBreak &&
+      line.breakEnd === other.breakEnd &&
+      line.end === other.end &&
+      sameWords(line.words, other.words)
+    );
+  });
+
+const restoreActiveLine = () => {
+  const position = effectivePosition.value;
+  const active =
+    position !== undefined &&
+    !props.syncDisabled &&
+    hasTimestamps.value &&
+    displayLines.value.length
+      ? findActiveLineIndex(
+          displayLines.value,
+          Math.round((position + highlightLead.value) * 1000),
+        )
+      : -1;
+  activeLyricIndex.value = active;
+  contentTransitionEnabled.value = false;
+  nextTick(() => {
+    if (active >= 0) {
+      computeTranslateY(active);
+      return;
+    }
+    const firstEl = lineRefs.get(0);
+    const container = syncedContainerRef.value;
+    if (firstEl && container) {
+      contentTranslateY.value = container.clientHeight - firstEl.offsetTop + 40;
+    }
+  });
+};
+
 // Watch for lyrics data changes
 watch(
   [
@@ -513,19 +568,17 @@ watch(
     () => props.accurateTime,
   ],
   () => {
+    const previousLines = displayLines.value;
+    fetchLyrics();
+    if (sameDisplayLines(previousLines, displayLines.value)) {
+      displayLines.value = previousLines;
+      return;
+    }
     activeLyricIndex.value = -1;
     contentTranslateY.value = 99999;
     contentTransitionEnabled.value = false;
     lineRefs.clear();
-    fetchLyrics();
-    nextTick(() => {
-      const firstEl = lineRefs.get(0);
-      const container = syncedContainerRef.value;
-      if (firstEl && container) {
-        contentTranslateY.value =
-          container.clientHeight - firstEl.offsetTop + 40;
-      }
-    });
+    restoreActiveLine();
   },
   { immediate: true },
 );

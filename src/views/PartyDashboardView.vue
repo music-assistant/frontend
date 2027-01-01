@@ -353,6 +353,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useWordLyricsClock } from "@/composables/lyrics/useWordLyricsClock";
+import { useTrackLyrics } from "@/composables/lyrics/useTrackLyrics";
 import { usePartyConfig } from "@/composables/usePartyConfig";
 import { isDark } from "@/composables/useThemePreference";
 import { useVisualizer } from "@/composables/visualizer/useVisualizer";
@@ -366,7 +367,6 @@ import api from "@/plugins/api";
 import {
   EventMessage,
   EventType,
-  MediaItemLyrics,
   MediaType,
   PlaybackState,
   QueueItem,
@@ -569,75 +569,19 @@ const queueItems = ref<QueueItem[]>([]);
 const lastFetchedOffset = ref<number>(0);
 
 // Lyrics state
-const currentLyrics = ref<{
-  plain: string | null;
-  synced: string | null;
-  words: MediaItemLyrics[] | null;
-}>({
-  plain: null,
-  synced: null,
-  words: null,
-});
+const {
+  lyrics: currentLyrics,
+  load: loadTrackLyrics,
+  reset: resetTrackLyrics,
+} = useTrackLyrics();
 
-let lyricsLoadGeneration = 0;
 const fetchLyrics = async () => {
-  const generation = ++lyricsLoadGeneration;
-  currentLyrics.value = { plain: null, synced: null, words: null };
-
   const mediaItem = store.curQueueItem?.media_item;
-  if (!mediaItem || mediaItem.media_type !== MediaType.TRACK) return;
-
-  const track = mediaItem as Track;
-  const existingPlain = track.metadata.lyrics?.trim() || null;
-  const existingSynced = track.metadata.lrc_lyrics?.trim() || null;
-  const existingWords = track.metadata.word_lyrics ?? null;
-
-  if (existingPlain || existingSynced || existingWords?.length) {
-    currentLyrics.value = {
-      plain: existingPlain,
-      synced: existingSynced,
-      words: existingWords,
-    };
-    if (existingWords?.length) return;
-    // show the lyrics we have now, but still ask for missing word timings
-    const wordLyrics = await api.getTrackWordLyrics(track).catch((error) => {
-      console.error("Failed to fetch word lyrics:", error);
-      return null;
-    });
-    if (generation !== lyricsLoadGeneration) return;
-    if (wordLyrics?.length) {
-      currentLyrics.value = { ...currentLyrics.value, words: wordLyrics };
-      track.metadata = { ...track.metadata, word_lyrics: wordLyrics };
-    }
+  if (!mediaItem || mediaItem.media_type !== MediaType.TRACK) {
+    resetTrackLyrics();
     return;
   }
-
-  try {
-    const [lyrics, lrcLyrics] = await api.getTrackLyrics(track);
-    // asked second, so the server answers it from what the first lookup cached
-    const wordLyrics = await api.getTrackWordLyrics(track).catch((error) => {
-      console.error("Failed to fetch word lyrics:", error);
-      return null;
-    });
-    // a newer track change started while awaiting; this result is stale
-    if (generation !== lyricsLoadGeneration) return;
-    currentLyrics.value = {
-      plain: lyrics,
-      synced: lrcLyrics,
-      words: wordLyrics,
-    };
-    if (lyrics || lrcLyrics || wordLyrics?.length) {
-      track.metadata = {
-        ...track.metadata,
-        ...(lyrics && { lyrics }),
-        ...(lrcLyrics && { lrc_lyrics: lrcLyrics }),
-        ...(wordLyrics?.length && { word_lyrics: wordLyrics }),
-      };
-    }
-  } catch (error) {
-    if (generation !== lyricsLoadGeneration) return;
-    console.error("Failed to fetch track lyrics:", error);
-  }
+  await loadTrackLyrics(mediaItem as Track);
 };
 
 const lyricsEnabled = computed(() => karaokeMode.value);
