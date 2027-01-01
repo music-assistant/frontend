@@ -28,6 +28,8 @@ export const TOP_ITEMS_LIMIT = 50;
 export const TOP_ARTISTS_LIMIT = 1;
 /** Entries asked for from the distribution and listening time commands. */
 export const DISTRIBUTION_LIMIT = 10;
+/** Keeps the radio card about as high as the space next to the artist times. */
+export const TOP_RADIO_STATIONS_LIMIT = 5;
 /**
  * The server's cap on statistics results, so the genre shares and "other"
  * are taken from every genre rather than only the top ten.
@@ -35,6 +37,14 @@ export const DISTRIBUTION_LIMIT = 10;
 export const GENRE_DISTRIBUTION_LIMIT = 500;
 /** Waits for a burst of finished tracks to settle before refreshing. */
 export const PLAYLOG_REFRESH_DEBOUNCE_MS = 5000;
+/** Other apps can sync their progress every few seconds. */
+export const PROGRESS_REFRESH_INTERVAL_MS = 120_000;
+// their listening time counts before they are finished, which radio never is
+const MEASURED_MEDIA_TYPES = [
+  MediaType.AUDIOBOOK,
+  MediaType.PODCAST_EPISODE,
+  MediaType.RADIO,
+];
 const LOAD_FAILED_TOAST_ID = "statistics-load-failed";
 
 /** Everything the statistics views show for one period. */
@@ -43,10 +53,18 @@ export interface StatisticsData {
   topTracks: StatisticsTopItemResult[];
   topAlbums: StatisticsTopItemResult[];
   topArtists: StatisticsTopItemResult[];
+  // seconds per weekday and hour
   listeningActivity: StatisticsHeatmapPoint[];
   listeningTime: StatisticsListeningTimeItem[];
   genreDistribution: StatisticsDistributionItem[];
   decadeDistribution: StatisticsDistributionItem[];
+  // seconds per bucket
+  audiobookPodcastListeningOverTime: StatisticsTimeSeriesPoint[];
+  audiobookListeningTime: StatisticsListeningTimeItem[];
+  podcastListeningTime: StatisticsListeningTimeItem[];
+  authorListeningTime: StatisticsListeningTimeItem[];
+  narratorListeningTime: StatisticsListeningTimeItem[];
+  radioListeningTime: StatisticsListeningTimeItem[];
 }
 
 export type StatisticsSection = keyof StatisticsData;
@@ -84,6 +102,25 @@ const REQUESTS: StatisticsRequests = {
     api.getGenreDistribution(period, GENRE_DISTRIBUTION_LIMIT, users),
   decadeDistribution: (period, _limit, users) =>
     api.getDecadeDistribution(period, DISTRIBUTION_LIMIT, users),
+  audiobookPodcastListeningOverTime: async (period, _limit, users) =>
+    groupLongHistoryByYear(
+      await api.getListeningTimeOverTime(
+        period,
+        getPlaysOverTimeGranularity(period),
+        users,
+      ),
+      period,
+    ),
+  audiobookListeningTime: (period, _limit, users) =>
+    api.getListeningTime(period, "audiobook", DISTRIBUTION_LIMIT, users),
+  podcastListeningTime: (period, _limit, users) =>
+    api.getListeningTime(period, "podcast", DISTRIBUTION_LIMIT, users),
+  authorListeningTime: (period, _limit, users) =>
+    api.getListeningTime(period, "author", DISTRIBUTION_LIMIT, users),
+  narratorListeningTime: (period, _limit, users) =>
+    api.getListeningTime(period, "narrator", DISTRIBUTION_LIMIT, users),
+  radioListeningTime: (period, _limit, users) =>
+    api.getListeningTime(period, "radio", TOP_RADIO_STATIONS_LIMIT, users),
 };
 
 const usersKey = (users: Readonly<Ref<StatisticsUsers>> | undefined) =>
@@ -98,6 +135,12 @@ const emptyData = (): StatisticsData => ({
   listeningTime: [],
   genreDistribution: [],
   decadeDistribution: [],
+  audiobookPodcastListeningOverTime: [],
+  audiobookListeningTime: [],
+  podcastListeningTime: [],
+  authorListeningTime: [],
+  narratorListeningTime: [],
+  radioListeningTime: [],
 });
 
 interface LatestLoadOptions<Result> {
@@ -113,11 +156,13 @@ interface LatestLoadOptions<Result> {
 
 /**
  * Loads statistics while `active` and connected, again when the key changes
- * and, debounced, when a shown user finishes a track. Only the latest
- * request is applied. `loading` is only set for the first load and for a
- * change of key; any other reload keeps the current data on screen until the
- * new data arrives. A failure toasts only when the user changed the key;
- * views show their own inline error for every failure.
+ * and, debounced, when a shown user finishes a track or, less often, makes
+ * progress in an audiobook, podcast or radio station. Only the latest request
+ * is applied.
+ * `loading` is only set for the first load and for a change of key; any other
+ * reload keeps the current data on screen until the new data arrives. A
+ * failure toasts only when the user changed the key; views show their own
+ * inline error for every failure.
  */
 function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
   const loading = ref(false);
@@ -125,6 +170,7 @@ function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
   let disposed = false;
   let hasLoaded = false;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  let nextProgressRefresh = 0;
 
   const canLoad = () =>
     !disposed &&
@@ -165,17 +211,26 @@ function useLatestLoad<Result>(options: LatestLoadOptions<Result>) {
     EventType.PLAYLOG_UPDATED,
     (event: EventMessage) => {
       const update = event.data as PlaylogUpdate | undefined;
-      if (!update?.fully_played) return;
+      if (!update) return;
+      const { fully_played, media_type } = update;
+      if (!fully_played && !MEASURED_MEDIA_TYPES.includes(media_type)) return;
       const { users, all_users } = options.users?.value ?? {};
       const watched = users?.length ? users : [store.currentUser?.user_id];
       if (update.userid && !all_users && !watched.includes(update.userid)) {
         return;
       }
+      let delay = PLAYLOG_REFRESH_DEBOUNCE_MS;
+      if (!fully_played) {
+        // the pending refresh covers this progress too
+        if (refreshTimer) return;
+        delay = Math.max(delay, nextProgressRefresh - Date.now());
+        nextProgressRefresh = Date.now() + delay + PROGRESS_REFRESH_INTERVAL_MS;
+      }
       clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(
-        () => void load(false),
-        PLAYLOG_REFRESH_DEBOUNCE_MS,
-      );
+      refreshTimer = setTimeout(() => {
+        refreshTimer = undefined;
+        void load(false);
+      }, delay);
     },
   );
 

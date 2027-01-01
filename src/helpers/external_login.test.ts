@@ -1,10 +1,17 @@
 import {
   canReturnExternalLogin,
+  dropPendingExternalLogin,
+  dropRemoteSignIn,
   getExternalLoginReturnPath,
+  keepReturnedLink,
   listenForExternalLogin,
   type PendingExternalLogin,
   savePendingExternalLogin,
+  saveRemoteSignIn,
+  takeExternalLogin,
   takeExternalLoginReturn,
+  takeRemoteSignIn,
+  takeReturnedLink,
 } from "./external_login";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -73,6 +80,52 @@ describe("savePendingExternalLogin", () => {
   });
 });
 
+describe("dropPendingExternalLogin", () => {
+  it("forgets that sign-in only", () => {
+    const other = "w.other";
+    savePendingExternalLogin(STATE, pending());
+    savePendingExternalLogin(other, pending());
+
+    dropPendingExternalLogin(STATE);
+
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(sessionStorage.getItem(`ma.external_login.${other}`)).not.toBeNull();
+    expect(localStorage.getItem(`ma.external_login.${other}`)).not.toBeNull();
+  });
+});
+
+describe("takeExternalLogin", () => {
+  const answer = {
+    state: STATE,
+    code: "the-code",
+    error: null,
+    error_description: null,
+  };
+
+  it("returns an answer with its pending sign-in, once", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    savePendingExternalLogin(STATE, pending());
+
+    expect(takeExternalLogin(answer)).toEqual({
+      state: STATE,
+      pending: pending(),
+      code: "the-code",
+    });
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(takeExternalLogin(answer)).toBeNull();
+  });
+
+  it("leaves the address of the page alone", () => {
+    savePendingExternalLogin(STATE, pending());
+    setLocation("/?code=another&state=w.another");
+
+    takeExternalLogin(answer);
+
+    expect(window.location.search).toBe("?code=another&state=w.another");
+  });
+});
+
 describe("getExternalLoginReturnPath", () => {
   it("returns the same-origin path without callback parameters", () => {
     setLocation("/stable/?remote=1&code=x&state=y#/settings");
@@ -101,14 +154,40 @@ describe("takeExternalLoginReturn", () => {
     expect(takeExternalLoginReturn()).toBeNull();
   });
 
-  it("returns the error description of a refused sign-in", () => {
+  it("returns why a sign-in was refused", () => {
     savePendingExternalLogin(STATE, pending());
     setLocation(
       `/?error=access_denied&error_description=Not+allowed&state=${STATE}`,
     );
 
-    expect(takeExternalLoginReturn()).toMatchObject({ error: "Not allowed" });
+    expect(takeExternalLoginReturn()).toEqual({
+      state: STATE,
+      pending: pending(),
+      error: "access_denied",
+      errorDescription: "Not allowed",
+    });
     expect(window.location.search).toBe("");
+  });
+
+  it("leaves out the description of a refusal that has none", () => {
+    savePendingExternalLogin(STATE, pending());
+    setLocation(`/?error=access_denied&state=${STATE}`);
+
+    expect(takeExternalLoginReturn()).toEqual({
+      state: STATE,
+      pending: pending(),
+      error: "access_denied",
+    });
+  });
+
+  it("returns a sign-in on a direct connection, which has no remote ID", () => {
+    savePendingExternalLogin(STATE, pending({ remoteId: undefined }));
+    setLocation(`/?code=the-code&state=${STATE}`);
+
+    const result = takeExternalLoginReturn();
+
+    expect(result).toMatchObject({ code: "the-code" });
+    expect(result!.pending.remoteId).toBeUndefined();
   });
 
   it("uses the localStorage mirror for a sign-in from another tab", () => {
@@ -142,6 +221,55 @@ describe("takeExternalLoginReturn", () => {
 
     expect(takeExternalLoginReturn()).toBeNull();
     expect(window.location.search).toBe("?code=legacy-token");
+  });
+});
+
+describe("takeReturnedLink", () => {
+  it("returns the link that was kept, once", () => {
+    const result = {
+      state: STATE,
+      pending: pending({ purpose: "link" }),
+      code: "the-code",
+    };
+    keepReturnedLink(result);
+
+    expect(takeReturnedLink()).toEqual(result);
+    expect(takeReturnedLink()).toBeNull();
+  });
+});
+
+describe("takeRemoteSignIn", () => {
+  const remoteId = "ABCDEFGH1234512345ABCDEFGH";
+
+  it("gives the remote ID of the sign-in once", () => {
+    saveRemoteSignIn(remoteId);
+
+    expect(takeRemoteSignIn()).toBe(remoteId);
+    expect(takeRemoteSignIn()).toBeNull();
+  });
+
+  it("gives nothing after ten minutes", () => {
+    vi.useFakeTimers();
+    saveRemoteSignIn(remoteId);
+
+    vi.advanceTimersByTime(10 * 60 * 1000 + 1);
+
+    expect(takeRemoteSignIn()).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("gives nothing for a sign-in that was dropped", () => {
+    saveRemoteSignIn(remoteId);
+
+    dropRemoteSignIn();
+
+    expect(takeRemoteSignIn()).toBeNull();
+  });
+
+  it("keeps the remote ID to this tab", () => {
+    saveRemoteSignIn(remoteId);
+
+    expect(localStorage.length).toBe(0);
   });
 });
 

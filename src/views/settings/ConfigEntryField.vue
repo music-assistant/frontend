@@ -1,5 +1,5 @@
 <template>
-  <div class="min-w-0 flex-1" :data-field-kind="kind">
+  <div ref="fieldRef" class="min-w-0 flex-1" :data-field-kind="kind">
     <div v-if="kind === 'divider'" class="py-2">
       <Separator />
       <span v-if="confEntry.label" class="mt-3 block text-sm font-semibold">
@@ -28,6 +28,7 @@
         :variant="confEntry.destructive ? 'destructive' : 'outline'"
         class="my-2 h-auto min-h-9 max-w-full min-w-0 shrink py-1.5 whitespace-normal"
         :disabled="isFieldDisabled"
+        :aria-describedby="describedBy"
         @click="onAction"
       >
         {{ displayActionLabel }}
@@ -62,6 +63,7 @@
       <Checkbox
         :model-value="confEntry.value === true"
         :disabled="isFieldDisabled"
+        :aria-describedby="describedBy"
         @update:model-value="$emit('update:value', $event === true)"
       />
       <span class="flex min-w-0 items-center gap-1.5">
@@ -90,13 +92,13 @@
       :readonly="!!confEntry.action"
       :disabled="isFieldDisabled"
       :required="confEntry.required"
-      :error="validation.error.value"
+      :error="shownError"
       :password-visible="showPasswordValues"
       :password-toggle="canRevealPassword"
       clearable
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
       @toggle-password="emit('togglePassword')"
     />
 
@@ -137,11 +139,11 @@
       :clearable="clearable"
       :disabled="isFieldDisabled"
       :required="confEntry.required"
-      :error="validation.error.value"
+      :error="shownError"
       :hint-id="hintId"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <TextField
@@ -154,10 +156,10 @@
       :disabled="isFieldDisabled"
       :required="confEntry.required"
       :clearable="!confEntry.required"
-      :error="validation.error.value"
+      :error="shownError"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <IconField
@@ -176,10 +178,10 @@
       :value="confEntry.value"
       :disabled="isFieldDisabled"
       :required="confEntry.required"
-      :error="validation.error.value"
+      :error="shownError"
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <TextAreaField
@@ -189,9 +191,9 @@
       :placeholder="confEntry.default_value?.toString()"
       :disabled="isFieldDisabled"
       :required="confEntry.required"
-      :error="validation.error.value"
+      :error="shownError"
       @update:value="onUpdateValue($event)"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
 
     <TextField
@@ -203,12 +205,24 @@
       :readonly="!!confEntry.action"
       :disabled="isFieldDisabled"
       :required="confEntry.required"
-      :error="validation.error.value"
+      :error="shownError"
       clearable
       @update:value="onUpdateValue($event)"
       @clear="onClear"
-      @blur="validation.touch"
+      @blur="onBlur"
     />
+
+    <!-- a field with its label above the control has its help between the two -->
+    <FieldHelp
+      v-if="HELP_BELOW_KINDS.has(kind)"
+      :class="{ 'pl-7': kind === 'boolean' }"
+    />
+    <p
+      v-if="shownError && !VALIDATED_KINDS.has(kind)"
+      class="text-destructive m-0 text-sm"
+    >
+      {{ shownError }}
+    </p>
   </div>
 </template>
 
@@ -217,15 +231,19 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { useConfigFieldValidation } from "@/composables/useConfigFormValidation";
+import { useDescribedBy } from "@/composables/useFieldHelp";
 import {
   ConfigEntryUI,
   isHassControlPickerEntry,
 } from "@/helpers/config_entry_ui";
 import {
   configFieldKind,
+  type ConfigFieldKind,
   configFieldOptions,
+  CONTROLLESS_KINDS,
   hasNoOtherChoice,
   isRequiredValueMissing,
+  VALIDATED_KINDS,
 } from "@/helpers/config_field";
 import { isEmbeddedImage } from "@/helpers/utils";
 import {
@@ -235,9 +253,10 @@ import {
 } from "@/plugins/api/interfaces";
 import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import AdvancedTag from "./fields/AdvancedTag.vue";
 import AlertField from "./fields/AlertField.vue";
+import FieldHelp from "./fields/FieldHelp.vue";
 import FolderPickerField from "./fields/FolderPickerField.vue";
 import HassControlPickerField from "./fields/HassControlPickerField.vue";
 import HassControlsField from "./fields/HassControlsField.vue";
@@ -251,6 +270,14 @@ import StringListField from "./fields/StringListField.vue";
 import TextAreaField from "./fields/TextAreaField.vue";
 import TextField from "./fields/TextField.vue";
 
+// the kinds of field without a label above a control, which have their help at the end
+const HELP_BELOW_KINDS: ReadonlySet<ConfigFieldKind> = new Set([
+  ...CONTROLLESS_KINDS,
+  "action",
+  "hass_control_picker",
+  "boolean",
+]);
+
 const props = withDefaults(
   defineProps<{
     confEntry: ConfigEntryUI;
@@ -262,12 +289,15 @@ const props = withDefaults(
     clearable?: boolean;
     // the id of a text beside the field that describes its dropdown
     hintId?: string;
+    // why the server refused the value
+    error?: string;
   }>(),
   {
     disabled: false,
     providerDomain: undefined,
     clearable: true,
     hintId: undefined,
+    error: undefined,
   },
 );
 
@@ -307,8 +337,21 @@ const validation = useConfigFieldValidation(
   () =>
     !isFieldDisabled.value &&
     isRequiredValueMissing(props.confEntry, kind.value),
-  () => $t("settings.invalid_input"),
+  () => $t("auth.field_required"),
 );
+
+const fieldRef = useTemplateRef<HTMLElement>("fieldRef");
+
+const onBlur = () => {
+  // the window lost the focus: the field still has it once the user is back
+  if (fieldRef.value?.contains(document.activeElement)) return;
+  validation.touch();
+};
+
+// one reason at a time: a value that is missing now outdates what the server said
+const shownError = computed(() => validation.error.value ?? props.error);
+
+const describedBy = useDescribedBy();
 
 // Only surface an <img> when a source is actually available; otherwise the
 // element would render as a broken image (both value and default missing).

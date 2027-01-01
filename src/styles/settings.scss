@@ -6,6 +6,9 @@
 
 // https://next.vuetifyjs.com/features/sass-variables/`
 @use "vuetify/settings" with (
+  $utilities: false,
+  $color-pack: false,
+
   // vue listitem title overrides
   $list-item-title-font-size: 0.875rem,
   $list-item-title-line-height: 1.25rem,

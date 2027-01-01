@@ -24,21 +24,22 @@
     </div>
     <!-- the hover area reaches past the text, so the rows line up with the title;
          the dividers span the text only -->
-    <div
-      class="-mx-2 [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-x-2 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-[rgba(var(--v-theme-on-surface),0.08)]"
+    <ItemGroup
+      class="-mx-2 gap-0 [&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-x-2 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-foreground/[0.08]"
     >
       <template v-for="row in rows" :key="row.key">
-        <button
+        <Item
           v-if="row.chapter"
+          as="button"
           type="button"
-          class="group flex h-14 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-[rgba(var(--v-theme-on-surface),0.05)] disabled:opacity-50"
+          class="group h-14 w-full flex-nowrap gap-3 rounded-lg border-0 p-0 px-2 text-left hover:bg-foreground/[0.05] disabled:opacity-50"
           :disabled="!playable"
           :aria-current="isPlaying(row.chapter) ? 'true' : undefined"
           data-testid="chapter-row"
           @click="chapterClicked(row.chapter)"
         >
-          <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-[rgba(var(--v-theme-on-surface),0.08)] text-[13px] font-medium tabular-nums"
+          <ItemMedia
+            class="size-10 gap-0 rounded-md bg-foreground/[0.08] text-[13px] font-medium tabular-nums"
             :class="{ 'bg-primary/12 text-primary': isPlaying(row.chapter) }"
           >
             <Play
@@ -62,23 +63,24 @@
               />
               <template v-else>{{ row.chapter.position }}</template>
             </span>
-          </span>
-          <span
-            class="min-w-0 flex-1 truncate text-[15px] font-medium"
-            :class="{ 'text-primary': isPlaying(row.chapter) }"
-            data-testid="chapter-name"
-          >
-            {{ row.chapter.name }}
-          </span>
-          <span
-            class="min-w-11 shrink-0 text-right text-[13px] text-[rgba(var(--v-theme-on-surface),0.6)] tabular-nums"
+          </ItemMedia>
+          <ItemContent class="min-w-0 gap-0">
+            <ItemTitle
+              class="block w-full truncate text-[15px] leading-5"
+              :class="{ 'text-primary': isPlaying(row.chapter) }"
+              data-testid="chapter-name"
+            >
+              {{ row.chapter.name }}
+            </ItemTitle>
+          </ItemContent>
+          <ItemActions
+            class="min-w-11 shrink-0 justify-end text-right text-[13px] text-muted-foreground tabular-nums"
             data-testid="chapter-start"
           >
             {{ formatDuration(row.chapter.start) }}
-          </span>
-          <!-- where the bookmarks have their menu, so the times line up -->
+          </ItemActions>
           <span class="w-7 shrink-0"></span>
-        </button>
+        </Item>
         <BookmarkRow
           v-else-if="row.bookmark"
           :bookmark="row.bookmark"
@@ -89,7 +91,7 @@
           @remove="removeClicked(row.bookmark)"
         />
       </template>
-    </div>
+    </ItemGroup>
     <BookmarkDialog
       v-model:open="renameDialogOpen"
       :title="$t('rename_bookmark')"
@@ -104,6 +106,14 @@
 import BookmarkDialog from "@/components/BookmarkDialog.vue";
 import BookmarkRow from "@/components/BookmarkRow.vue";
 import DetailSectionTitle from "@/components/details/DetailSectionTitle.vue";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBookmarkActions, useBookmarks } from "@/composables/useBookmarks";
 import { usePlayingChapter } from "@/composables/usePlayingChapter";
@@ -112,8 +122,8 @@ import {
   groupBookmarksByChapter,
 } from "@/helpers/chapters";
 import { AudioLines, Play } from "@lucide/vue";
+import { playMedia } from "@/helpers/play_media";
 import { formatDuration } from "@/helpers/utils";
-import { api } from "@/plugins/api";
 import { itemIsAvailable } from "@/plugins/api/helpers";
 import {
   MediaType,
@@ -236,7 +246,7 @@ const isPlaying = (chapter: MediaItemChapter) =>
 const chapterClicked = function (chapter: MediaItemChapter) {
   if (!playable.value) return;
   // an episode is played on its own, so it starts at a position, not a chapter
-  api.playMedia(
+  playMedia(
     props.itemDetails.uri,
     undefined,
     props.itemDetails.media_type === MediaType.PODCAST_EPISODE
@@ -258,7 +268,7 @@ const bookmarkPlayable = (bookmark: MediaItemBookmark) =>
 const bookmarkClicked = function (bookmark: MediaItemBookmark) {
   if (!bookmarkPlayable(bookmark)) return;
   // play the copy the bookmark was made on, its position may not fit another one
-  api.playMedia(
+  playMedia(
     `${bookmark.provider_instance}://${props.itemDetails.media_type}/${bookmark.item_id}`,
     undefined,
     { start_position: bookmark.start },

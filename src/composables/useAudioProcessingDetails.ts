@@ -43,6 +43,7 @@ import {
   type AudioOutputDetails,
   type AudioProcessingChain,
   AudioQuality,
+  ChannelLayout,
   ContentType,
   CrossfadeMode,
   type DSPConfig,
@@ -55,6 +56,7 @@ import {
   MediaType,
   type Player,
   Scope,
+  SpatialFormat,
   type StreamDetails,
   VolumeNormalizationMode,
 } from "@/plugins/api/interfaces";
@@ -78,6 +80,8 @@ interface AudioProcessingDisplayStageBase {
   subtitleParts?: string[];
   atomicSubtitleParts?: boolean;
   badge?: string;
+  // set when the format of the stage carries Dolby Atmos
+  dolbyAtmos?: boolean;
   details?: string[];
   // set when one settings page controls the stage
   link?: AudioProcessingStageLink;
@@ -346,6 +350,11 @@ function buildProcessingStages(
         }
       : undefined;
   const processing = chain.queue_processing;
+  // without an internal format the server hands the stream on without decoding it
+  const isPassedThrough =
+    processing != null &&
+    processing.pcm_format == null &&
+    allOutputsAreBitPerfect(chain);
   // a step the source performed is named after the service that did it
   const sourceName = dependencies.getProviderName(streamDetails.provider);
   // such a step is listed too, but it leaves the shared path direct
@@ -379,8 +388,9 @@ function buildProcessingStages(
   }
   const reportedCrossfadeMode = processing?.crossfade_mode;
   // Keep source attribution and a voice-over the server applied; otherwise show
-  // the queue's current intent.
+  // the queue's current intent, which a passed-through stream takes no part in.
   const crossfadeMode =
+    isPassedThrough ||
     reportedCrossfadeMode === CrossfadeMode.SOURCE ||
     reportedCrossfadeMode === CrossfadeMode.VOICE_OVER
       ? reportedCrossfadeMode
@@ -413,6 +423,8 @@ function buildProcessingStages(
       dependencies.locale,
     );
     if (contextStage) stages.unshift(contextStage);
+  } else if (isPassedThrough) {
+    stages.unshift(directSignalPathStage(translate));
   }
   return stages;
 }
@@ -883,18 +895,7 @@ function processingContextStage(
         ],
       };
     }
-    return {
-      key: "pcm-format",
-      icon: FileAudio,
-      title: translate("streamdetails.audio_processing.direct_signal_path"),
-      details: [
-        translate("streamdetails.audio_processing.direct_signal_path_detail"),
-        internalFormatDetail,
-        translate(
-          "streamdetails.audio_processing.direct_signal_path_inactive_detail",
-        ),
-      ],
-    };
+    return directSignalPathStage(translate, internalFormatDetail);
   }
 
   if (hasMeaningfulInternalConversion(sourceFormat, internalFormat)) {
@@ -915,6 +916,24 @@ function processingContextStage(
     };
   }
   return undefined;
+}
+
+function directSignalPathStage(
+  translate: Translate,
+  internalFormatDetail?: string,
+): AudioProcessingDisplayStage {
+  return {
+    key: "pcm-format",
+    icon: FileAudio,
+    title: translate("streamdetails.audio_processing.direct_signal_path"),
+    details: [
+      translate("streamdetails.audio_processing.direct_signal_path_detail"),
+      ...(internalFormatDetail ? [internalFormatDetail] : []),
+      translate(
+        "streamdetails.audio_processing.direct_signal_path_inactive_detail",
+      ),
+    ],
+  };
 }
 
 function allOutputsAreBitPerfect(chain: AudioProcessingChain): boolean {
@@ -943,13 +962,18 @@ function finalOutputStage(
     key: `output-format-${index}`,
     icon: FileIcon,
     ...(format
-      ? formatStageText(format, false, dependencies)
+      ? formatStageText(
+          format,
+          output.fidelity.bit_perfect === true,
+          dependencies,
+        )
       : { title: translate("streamdetails.audio_processing.unknown_format") }),
     atomicSubtitleParts: true,
     badge:
       output.fidelity.bit_perfect === true
         ? translate("streamdetails.audio_processing.bit_perfect_badge")
         : undefined,
+    dolbyAtmos: format?.spatial_format === SpatialFormat.DOLBY_ATMOS,
     details,
   };
 }
@@ -964,6 +988,7 @@ function formatStage(
     icon: FileIcon,
     ...formatStageText(format, true, dependencies),
     atomicSubtitleParts: true,
+    dolbyAtmos: format.spatial_format === SpatialFormat.DOLBY_ATMOS,
     details: audioFormatDetails(
       format,
       dependencies.translate,
@@ -974,12 +999,13 @@ function formatStage(
 
 /**
  * The title and subtitle of a format step: the quality level of its codec,
- * with what tells its quality under it in expert mode. A lossy source is not
- * called high quality, as it can be a low bit rate stream.
+ * with what tells its quality under it in expert mode. A lossy stream that
+ * comes from the source as it is (the source itself or a bit-perfect output)
+ * is not called high quality, as it can be a low bit rate stream.
  */
 function formatStageText(
   format: AudioFormat,
-  isSource: boolean,
+  isSourceStream: boolean,
   dependencies: AudioProcessingDetailsDependencies,
 ): Pick<AudioProcessingDisplayStage, "title" | "subtitleParts"> {
   const { translate, locale } = dependencies;
@@ -996,10 +1022,16 @@ function formatStageText(
     };
   }
   const qualityKey =
-    isSource && quality === "compressed" ? "compressed_source" : quality;
+    isSourceStream && quality === "compressed" ? "compressed_source" : quality;
+  const surroundParts =
+    format.channels > 2
+      ? [audioChannelCountLabel(format.channels, translate)]
+      : [];
   // a lossy format is as good as its codec and bit rate, a lossless one as its samples
   const technicalParts =
-    quality === "compressed" ? [codecLabel, ...bitRateParts] : sampleParts;
+    quality === "compressed"
+      ? [codecLabel, ...bitRateParts, ...surroundParts]
+      : sampleParts;
   return {
     title: translate(
       `streamdetails.audio_processing.playback_quality.${qualityKey}`,
@@ -1321,6 +1353,8 @@ function audioChannelCountLabel(
   if (channels === 2) {
     return translate("streamdetails.audio_processing.stereo");
   }
+  if (channels === 6) return ChannelLayout.LAYOUT_5_1;
+  if (channels === 8) return ChannelLayout.LAYOUT_7_1;
   return translate("streamdetails.audio_processing.channel_count", [channels]);
 }
 

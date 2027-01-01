@@ -606,6 +606,8 @@ export enum EventType {
   // data is every stored microphone calibration, newest first
   ROOM_CORRECTION_CALIBRATIONS_UPDATED = "room_correction_calibrations_updated",
   AUTH_SESSION = "auth_session",
+  // the sign-in policy or the list of sign-in methods changed
+  AUTH_SIGNIN_METHODS_UPDATED = "auth_signin_methods_updated",
   // the profile, preferences or player access of a user changed; object_id is the user id
   USER_UPDATED = "user_updated",
   PROVIDER_EVENT = "provider_event",
@@ -694,6 +696,7 @@ export enum ProviderType {
   METADATA = "metadata",
   PLUGIN = "plugin",
   AUDIO_ANALYSIS = "audio_analysis",
+  AUTH = "auth",
 }
 
 export enum ConfigEntryType {
@@ -740,6 +743,11 @@ export enum CrossfadeMode {
   DISABLED = "disabled",
   // the source crossfades its own playback, so the server does not
   SOURCE = "source",
+  UNKNOWN = "unknown",
+}
+
+export enum SpatialFormat {
+  DOLBY_ATMOS = "dolby_atmos",
   UNKNOWN = "unknown",
 }
 
@@ -1317,11 +1325,18 @@ export interface ItemMapping extends _MediaItemBase {
 /** The time window a statistics command covers. */
 export type StatisticsPeriod = "today" | "week" | "month" | "year" | "all_time";
 
-/** The bucket size of `statistics/plays_over_time`. */
+/** The bucket size of the statistics time series. */
 export type StatisticsGranularity = "hour" | "day" | "week" | "month";
 
 /** How `statistics/listening_time` groups its minutes. */
-export type StatisticsGroupBy = "artist" | "genre";
+export type StatisticsGroupBy =
+  | "artist"
+  | "genre"
+  | "audiobook"
+  | "podcast"
+  | "radio"
+  | "author"
+  | "narrator";
 
 /** Whose plays the statistics commands combine; empty is the current user. */
 export interface StatisticsUsers {
@@ -1384,18 +1399,18 @@ export interface StatisticsTimeSeriesPoint {
   value: number;
 }
 
-/** Plays in one weekday (0 is Monday) and local hour (0-23) cell. */
+/** Plays or seconds of listening in one weekday (0 is Monday) and local hour (0-23) cell. */
 export interface StatisticsHeatmapPoint {
   hour: number;
   weekday: number;
   value: number;
 }
 
-/** Minutes of completed plays for one artist or genre. */
+/** Minutes of listening for one artist, genre, audiobook, podcast or person. */
 export interface StatisticsListeningTimeItem {
   name: string;
   minutes: number;
-  // the artist when grouped by artist, null for a genre
+  // the grouped item, null for a genre
   item?: ItemMapping | null;
 }
 
@@ -1524,12 +1539,12 @@ export enum RecommendationFolderType {
 }
 
 export enum ArtistEntityType {
-  PERSON = "Person",
-  GROUP = "Group",
-  ORCHESTRA = "Orchestra",
-  CHOIR = "Choir",
-  CHARACTER = "Character",
-  OTHER = "Other",
+  PERSON = "person",
+  GROUP = "group",
+  ORCHESTRA = "orchestra",
+  CHOIR = "choir",
+  CHARACTER = "character",
+  OTHER = "other",
 }
 
 export interface LifeSpan {
@@ -1612,6 +1627,8 @@ export interface AudioFormat {
   channels: number;
   output_format_str: string;
   bit_rate: number;
+  // the spatial audio carried on top of the channels, null for plain channels
+  spatial_format?: SpatialFormat | null;
 }
 
 export interface AudioFidelity {
@@ -1954,6 +1971,9 @@ export interface Player {
   device_info: DeviceInfo;
   supported_features: PlayerFeature[];
   can_group_with: string[];
+  // grouping_locked: the grouping of this player is read-only, so it can not be added
+  // to a group either; missing when the server is older than this field
+  grouping_locked?: boolean;
   enabled: boolean;
 
   elapsed_time: number | null;
@@ -2189,9 +2209,18 @@ export interface CommunityProvider {
   manifest: ProviderManifest;
   state: CommunityProviderState;
   installed_version: string | null;
+  // whether that is a pre-release
+  installed_prerelease?: boolean;
+  // the version an update installs, else the newest one this server gets: a
+  // pre-release only while pre-releases are switched on
   latest_version: string | null;
-  // the version an update installs, whatever the state
+  // the version an update installs, whatever the state; lower than the installed
+  // one when that is a pre-release and pre-releases are switched off
   update_version: string | null;
+  // whether pre-releases are offered to this server as well, and the one the
+  // catalog has, also while they are not
+  prereleases?: boolean;
+  prerelease_version?: string | null;
   // the version that becomes active at the next start of the server
   pending_version: string | null;
   // a version that failed to load here; installed again only when asked for by domain
@@ -2238,6 +2267,8 @@ export interface ProviderInstance {
   available: boolean;
   is_streaming_provider: boolean | null;
   supported_artist_types: ArtistType[];
+  // user id of the owner of a music source, null without one and for anything else
+  owner: string | null;
 }
 
 export interface DashboardDevice {
@@ -2326,24 +2357,6 @@ export enum MobileDeviceType {
   PHONE,
 }
 
-export interface IconProps {
-  height?: string;
-  width?: string;
-  size?: number;
-  icon?: string;
-  color?: string;
-}
-
-export interface ButtonProps {
-  height?: string;
-  width?: string;
-  ripple?: boolean;
-  class?: string;
-  size?: number;
-  icon?: string;
-  iconOptions?: IconProps; //Experimental
-}
-
 // Authentication interfaces
 
 export enum UserRole {
@@ -2385,7 +2398,8 @@ export enum Scope {
 
 export enum AuthProviderType {
   BUILTIN = "builtin",
-  OAUTH_HOMEASSISTANT = "oauth_homeassistant",
+  HOME_ASSISTANT = "homeassistant",
+  OIDC = "oidc",
 }
 
 export interface User {
@@ -2397,11 +2411,18 @@ export interface User {
   created_at: string;
   display_name: string | null;
   avatar_url: string | null;
+  // email: only an administrator sets it
+  email?: string | null;
   preferences: Record<string, unknown>;
   // provider_filter: the music sources the user may use, derived by the server
   // from the access records of the sources (read-only)
   provider_filter: string[];
   player_filter: string[];
+  // has_password: read it with userHasPassword(), a server may leave it out
+  has_password?: boolean;
+  // login_methods: "password" and the provider_id of each linked sign-in that
+  // works right now; only filled in the user listing
+  login_methods?: string[];
   // Use authManager.isPartyGuest() to check for party sessions.
 }
 
@@ -2433,12 +2454,151 @@ export interface AuthToken {
   is_long_lived: boolean;
 }
 
+/** An account at an identity provider, or at Home Assistant, that a user signs in with. */
+export interface UserIdentity {
+  identity_id: string;
+  user_id: string;
+  provider_type: AuthProviderType;
+  // the provider_id of its sign-in method
+  provider_id: string;
+  provider_name: string;
+  issuer: string;
+  // the profile the identity provider gave at the last sign-in
+  email: string | null;
+  email_verified: boolean;
+  display_name: string | null;
+  created_at: string;
+  // null until the first sign-in after linking, and always for Home Assistant
+  last_login_at: string | null;
+}
+
+/** A passkey a user signs in with. */
+export interface PasskeyInfo {
+  credential_id: string;
+  user_id: string;
+  // the host name the passkey works on
+  rp_id: string;
+  name: string;
+  // false when the server is not reachable at rp_id (any more)
+  usable: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** What the browser needs to create a passkey. */
+export interface PasskeyRegistration {
+  // identifies this registration when the created passkey is sent back
+  challenge_id: string;
+  options: PublicKeyCredentialCreationOptionsJSON;
+}
+
+/** What a browser answers about a passkey, its binary values in base64url. */
+export interface PasskeyResponse {
+  id: string;
+  rawId: string;
+  type: string;
+  authenticatorAttachment?: string;
+  clientExtensionResults: AuthenticationExtensionsClientOutputs;
+}
+
+/** The passkey a browser created. */
+export interface PasskeyRegistrationResponse extends PasskeyResponse {
+  response: {
+    clientDataJSON: string;
+    attestationObject: string;
+    // how the browser reaches the passkey; left out when it doesn't tell
+    transports?: string[];
+  };
+}
+
+/** What the browser needs to sign in with a passkey. */
+export interface PasskeySignIn {
+  // identifies this sign-in when the answer is sent back
+  challenge_id: string;
+  options: PublicKeyCredentialRequestOptionsJSON;
+}
+
+/** The answer of the passkey that the user picked to sign in with. */
+export interface PasskeySignInResponse extends PasskeyResponse {
+  response: {
+    clientDataJSON: string;
+    authenticatorData: string;
+    signature: string;
+    userHandle?: string;
+  };
+}
+
+export interface PasskeySignInResult {
+  success: boolean;
+  access_token?: string;
+  error?: string;
+  translation_key?: string;
+}
+
+/** The sign-in of a device, such as a TV, that a user is asked to approve. */
+export interface DeviceSignInRequest {
+  user_code: string;
+  // the name the device gave itself
+  device_name: string;
+  // seconds
+  expires_in: number;
+}
+
 export interface AuthProvider {
   provider_id: string;
   provider_type: AuthProviderType;
   requires_redirect: boolean;
   // whether a sign-in can return to the remote app; servers before schema 87 omit it
   supports_remote_app?: boolean;
+  // the name and icon of the method; the username and password method has neither
+  name?: string;
+  icon?: string;
+}
+
+/** The sign-in policy of the server, as an administrator set it. */
+export interface AuthPolicy {
+  // whether everyone may sign in with a password; administrators always can
+  password_login_enabled: boolean;
+  // the sign-in method the login page opens right away, also while it is not loaded
+  auto_launch_provider_id: string | null;
+  // whether password sign-in can be off right now; while it is stored as off and
+  // this is false, the server lets everyone sign in with a password again
+  can_disable_password_login: boolean;
+  cannot_disable_reason: string | null;
+}
+
+/** A way to sign in that the login page can offer next to the password form. */
+export interface SignInMethod {
+  provider_id: string;
+  provider_type: string;
+  name: string;
+  icon: string;
+  requires_redirect: boolean;
+  available: boolean;
+  unavailable_reason: string | null;
+  supports_remote_app: boolean;
+}
+
+/** What the login page offers right now. */
+export interface SignInOptions {
+  methods: SignInMethod[];
+  password_enabled: boolean;
+  // null while the chosen method can not be used
+  auto_launch_provider_id: string | null;
+  // the host name a client can create and use a passkey on over this connection,
+  // null when the connection has none
+  passkey_rp_id: string | null;
+}
+
+/** The PKCE challenge of a sign-in that the app completes itself. */
+export interface AuthorizationChallenge {
+  // the S256 challenge of the app's code verifier
+  code_challenge: string;
+  // where the browser returns to: the return URL ("server"), or the remote app
+  // ("app"), which is only accepted over Remote Access
+  redirect_target: "server" | "app";
+  // links the account to the signed-in user instead of signing a user in
+  purpose?: "link";
 }
 
 export interface AuthorizationStart {
@@ -2448,10 +2608,12 @@ export interface AuthorizationStart {
   state?: string;
   expires_at?: string;
   error?: string;
+  translation_key?: string;
 }
 
 export interface AuthExchangeResult {
   success: boolean;
+  // absent when the sign-in was started to link an account
   access_token?: string;
   error?: string;
   translation_key?: string;
@@ -2516,6 +2678,23 @@ export interface AIEngineUsage {
   follows_default: boolean;
   // the uid of the selected engine, null when it selects no available engine
   engine: string | null;
+}
+
+/** The AI search of the current user. */
+export interface AISearchInfo {
+  // the name of the AI engine that the typed text is sent to
+  engine_name: string;
+  // the media types it can suggest
+  media_types: MediaType[];
+}
+
+/** A concrete search the AI made of the typed text. */
+export interface AISearchSuggestion {
+  media_type: MediaType;
+  name: string;
+  artist: string | null;
+  // the text to search for
+  search_query: string;
 }
 
 // Remote Access interfaces
@@ -2792,6 +2971,8 @@ export interface AIRadioStation {
   max_duration_minutes?: number;
   shuffle_source_tracks?: boolean;
   host_id: string;
+  // the user-uploaded picture; set and removed only through its own commands
+  image?: MediaItemImage;
 }
 
 /**

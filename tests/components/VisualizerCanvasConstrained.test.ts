@@ -33,6 +33,7 @@ vi.mock("@/plugins/visualizer-relay", () => ({
       return null;
     }
   },
+  markRelayRefused: vi.fn(),
   reportVisualizerCapability: vi.fn(async () => {}),
   visualizerCanRender: () => true,
   visualizerProviderAvailable: () => true,

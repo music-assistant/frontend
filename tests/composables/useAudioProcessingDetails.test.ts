@@ -21,6 +21,7 @@ import {
   DSPState,
   type ItemMapping,
   MediaType,
+  SpatialFormat,
   type StreamDetails,
   VolumeNormalizationMode,
 } from "@/plugins/api/interfaces";
@@ -942,6 +943,43 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     });
   });
 
+  it("shows a passed-through stream as a direct path without the queue's crossfade", () => {
+    const display = buildDisplay(
+      makePassthroughChain(),
+      makePassthroughSourceFormat(),
+      CrossfadeMode.STANDARD_CROSSFADE,
+    );
+
+    expect(display.processingStages).toMatchObject([
+      {
+        key: "pcm-format",
+        title: "Direct signal path",
+        details: [
+          "Audio passes through queue processing unchanged.",
+          "Music Assistant applies no volume normalization, crossfade, playback speed adjustment, or audio overlay.",
+        ],
+      },
+    ]);
+  });
+
+  it.each([null, false])(
+    "claims no direct path without an internal format when an output has bit-perfect %s",
+    (bitPerfect) => {
+      const chain = makePassthroughChain();
+      chain.outputs.push(
+        audioOutputDetails({
+          player_ids: ["kitchen"],
+          output_format: makeFormat(),
+          fidelity: audioFidelity({ bit_perfect: bitPerfect }),
+        }),
+      );
+
+      expect(
+        buildDisplay(chain, makePassthroughSourceFormat()).processingStages,
+      ).toEqual([]);
+    },
+  );
+
   it("keeps the path direct when the source handled the processing", () => {
     const sourceFormat = makeFormat({ sample_rate: 44100, bit_depth: 16 });
     const display = buildDisplay(
@@ -1645,6 +1683,55 @@ describe("buildAudioProcessingDetailsDisplay", () => {
     expect(display.outputPaths[0].stages.at(-1)?.title).toBe("Unknown format");
   });
 
+  it.each([
+    {
+      label: "both ends of an Atmos file passed through untouched",
+      source: SpatialFormat.DOLBY_ATMOS,
+      output: SpatialFormat.DOLBY_ATMOS,
+      expected: [true, true],
+    },
+    {
+      label: "only the source of a decoded Atmos file",
+      source: SpatialFormat.DOLBY_ATMOS,
+      output: null,
+      expected: [true, false],
+    },
+    {
+      label: "only the output when just that format has it",
+      source: null,
+      output: SpatialFormat.DOLBY_ATMOS,
+      expected: [false, true],
+    },
+    {
+      label: "neither end for a spatial format it does not know",
+      source: SpatialFormat.UNKNOWN,
+      output: SpatialFormat.UNKNOWN,
+      expected: [false, false],
+    },
+    {
+      label: "neither end without a spatial format",
+      source: undefined,
+      output: undefined,
+      expected: [false, false],
+    },
+  ])("marks Dolby Atmos on $label", ({ source, output, expected }) => {
+    const display = buildDisplay(
+      {
+        outputs: [
+          audioOutputDetails({
+            output_format: makeFormat({ spatial_format: output }),
+          }),
+        ],
+      },
+      makeFormat({ spatial_format: source }),
+    );
+
+    expect([
+      display.inputStages[1].dolbyAtmos,
+      display.outputPaths[0].stages.at(-1)?.dolbyAtmos,
+    ]).toEqual(expected);
+  });
+
   it("leaves the technical details of a format to its info popover", () => {
     const format = makeFormat({ sample_rate: 44100 });
 
@@ -1718,6 +1805,53 @@ describe("buildAudioProcessingDetailsDisplay", () => {
       title: "High quality, compressed",
       subtitleParts: ["MP3", "320 kbps"],
     });
+  });
+
+  it("names a passed-through lossy output like its source", () => {
+    dependencies.expertMode = true;
+
+    const display = buildDisplay(
+      makePassthroughChain(),
+      makePassthroughSourceFormat(),
+    );
+
+    expect(display.inputStages[1].title).toBe("Compressed");
+    expect(display.outputPaths[0].stages.at(-1)).toMatchObject({
+      title: "Compressed",
+      badge: "Bit-perfect",
+    });
+  });
+
+  it.each([
+    [1, ["EAC3", "640 kbps"]],
+    [2, ["EAC3", "640 kbps"]],
+    [3, ["EAC3", "640 kbps", "3 channels"]],
+    [6, ["EAC3", "640 kbps", "5.1"]],
+    [8, ["EAC3", "640 kbps", "7.1"]],
+  ])(
+    "names the layout of a lossy format only beyond stereo (%i channels)",
+    (channels, subtitleParts) => {
+      dependencies.expertMode = true;
+      const format = { ...makePassthroughSourceFormat(), channels };
+
+      expect(buildDisplay({}, format).inputStages[1].subtitleParts).toEqual(
+        subtitleParts,
+      );
+    },
+  );
+
+  it.each([
+    [1, "Mono"],
+    [2, "Stereo"],
+    [4, "4 channels"],
+    [6, "5.1"],
+    [8, "7.1"],
+  ])("names %i channels of a lossless format %s", (channels, label) => {
+    dependencies.expertMode = true;
+
+    expect(
+      buildDisplay({}, makeFormat({ channels })).inputStages[1].subtitleParts,
+    ).toEqual(["48 kHz", "16-bit", label]);
   });
 
   it("names a lossy format without a bit rate by its codec alone in expert mode", () => {
@@ -1806,6 +1940,38 @@ function buildDisplay(
     queueId,
     container,
   );
+}
+
+// the server's report of a Dolby Digital Plus file that a soundbar decodes itself
+function makePassthroughChain(): AudioProcessingChain {
+  return audioProcessingChain({
+    input_fidelity: audioFidelity({ quality: AudioQuality.STANDARD }),
+    queue_processing: audioQueueProcessing(),
+    outputs: [
+      audioOutputDetails({
+        player_ids: ["office"],
+        output_format: makeFormat({
+          content_type: ContentType.EAC3,
+          codec_type: ContentType.UNKNOWN,
+          channels: 6,
+          bit_rate: 640,
+        }),
+        fidelity: audioFidelity({
+          quality: AudioQuality.STANDARD,
+          bit_perfect: true,
+        }),
+      }),
+    ],
+  });
+}
+
+function makePassthroughSourceFormat(): AudioFormat {
+  return makeFormat({
+    content_type: ContentType.MP4,
+    codec_type: ContentType.EAC3,
+    channels: 6,
+    bit_rate: 640,
+  });
 }
 
 function makePlayers(): AudioProcessingDetailsDependencies["players"] {

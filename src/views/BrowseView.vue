@@ -15,6 +15,7 @@
       :load-paged-data="loadItems"
       :path="listingPath"
       :allow-key-hooks="true"
+      restore-state="back"
       :icon="Folder"
     >
       <template #title>
@@ -30,7 +31,7 @@
           <Button
             variant="outline"
             :disabled="!store.activePlayer"
-            @click="api.playMedia(currentFolder, undefined, { shuffle: true })"
+            @click="playMedia(currentFolder, undefined, { shuffle: true })"
           >
             <Shuffle />
             {{ t("shuffle") }}
@@ -60,8 +61,11 @@ import {
   browseLevelTitle,
   browsePathLevels,
   browsePathWithoutFilters,
+  browseRoute,
   parentBrowsePath,
 } from "@/helpers/browse_path";
+import { isPreviousView } from "@/helpers/navigation";
+import { playMedia } from "@/helpers/play_media";
 import api from "@/plugins/api";
 import {
   ListingType,
@@ -72,6 +76,7 @@ import { store } from "@/plugins/store";
 import { Folder, Shuffle } from "@lucide/vue";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { onBeforeRouteUpdate, useRouter } from "vue-router";
 
 export interface Props {
   path?: string;
@@ -79,6 +84,7 @@ export interface Props {
 
 const props = defineProps<Props>();
 const { t } = useI18n();
+const router = useRouter();
 const hasOnlyFolders = ref(false);
 const currentFolder = ref<BrowseFolder>();
 
@@ -104,6 +110,14 @@ const breadcrumbItems = computed((): ToolbarHeadingItem[] => {
     disabled: index === levels.length - 1,
     to: browseRoute(level.path),
   }));
+});
+
+// going up to the folder the user came from goes back to it, so that it shows
+// the way they left it
+onBeforeRouteUpdate((to) => {
+  if (!isPreviousView(router, to)) return;
+  router.back();
+  return false;
 });
 
 watch(
@@ -153,11 +167,6 @@ const folderName = (path: string): string | undefined =>
   currentFolder.value?.path === path
     ? currentFolder.value.name
     : knownFolders.get(path)?.name;
-
-const browseRoute = (path: string) => ({
-  name: "browse",
-  query: { path },
-});
 
 function rememberFolders(items: MediaItemType[]) {
   for (const item of items) {

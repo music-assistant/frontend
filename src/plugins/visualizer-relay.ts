@@ -1,16 +1,19 @@
 /**
- * Client for the MilkDrop Visualizer plugin's relay endpoint.
+ * Client for the server's visualizer relay.
  *
- * The relay (provided by the `milkdrop_visualizer` server plugin) taps the
- * audio the server already decodes for the player's playback and streams
- * timestamped waveform (and beat) frames over a plain WebSocket, or over a
- * data channel the server bridges to it in a remote (WebRTC) session. This client
- * keeps a clock sync against the server, buffers frames in a FrameScheduler,
- * and exposes a pull API for the render loop.
+ * The relay taps the audio the server already decodes for the player's playback
+ * and streams timestamped frames of it (waveform, spectrum, loudness, peaks and
+ * beats) over a plain WebSocket, or over a data channel the server bridges to it
+ * in a remote (WebRTC) session. This client keeps a clock sync against the
+ * server, buffers frames in a FrameScheduler, and exposes a pull API for the
+ * render loop.
  */
 
 import { ref, watch, type WatchStopHandle } from "vue";
-import { parseVisualizerBinary } from "@/helpers/visualizer/binaryFrames";
+import {
+  parseVisualizerBinary,
+  type VisualizerBinaryFrame,
+} from "@/helpers/visualizer/binaryFrames";
 import { FrameScheduler } from "@/helpers/visualizer/frameScheduler";
 import { ClockSync, computeTimeSample } from "@/helpers/visualizer/timeSync";
 import { isVisualizerSupported } from "@/composables/visualizer/useVisualizerEngine";
@@ -25,6 +28,12 @@ import router from "@/plugins/router";
 import { store } from "@/plugins/store";
 
 const N_SAMPLES = 1024; // matches butterchurn's fixed internal buffers
+// The beats of a whole track arrive at once, for tracks of up to half an hour;
+// the other frames arrive a few seconds before they are due.
+const FRAME_CAPACITY = 8192;
+// Frames later than this are skipped, so they never come in a burst after the
+// render loop stood still.
+const MAX_LATE_US = 100_000;
 const RECONNECT_DELAY_MS = 3000;
 const TIME_SYNC_BURST = 8;
 const TIME_SYNC_BURST_INTERVAL_MS = 250;
@@ -33,8 +42,24 @@ const TIME_SYNC_INTERVAL_MS = 5000;
 const AUTH_FAILED_CODE = 4001;
 // The server bridges channels with this label prefix to the relay route; the
 // suffix is unique per open, so a new channel never collides with one closing.
-const CHANNEL_LABEL_PREFIX = "ws:milkdrop_visualizer:";
+const CHANNEL_LABEL_PREFIX = "ws:visualizer:";
 const CHANNEL_ID_BYTES = 16;
+
+/** What a client can ask the relay for. */
+export const VISUALIZER_TYPES = [
+  "waveform",
+  "spectrum",
+  "loudness",
+  "peak",
+  "beat",
+  "color",
+] as const;
+export type VisualizerType = (typeof VISUALIZER_TYPES)[number];
+export const DEFAULT_VISUALIZER_TYPES: readonly VisualizerType[] = [
+  "waveform",
+  "beat",
+  "color",
+];
 
 export type RelayState = "connecting" | "streaming" | "waiting" | "closed";
 
@@ -60,21 +85,35 @@ const isRgbTuple = (value: unknown): value is [number, number, number] =>
 
 export interface VisualizerRelayCallbacks {
   onState?: (state: RelayState) => void;
+  // Fired at each downbeat; without it, beats come with the other due frames.
   onDownbeat?: (timestampUs: number) => void;
   // Fired with the full merged palette, not just what changed.
   onColor?: (palette: ColorPalette) => void;
+  // Fired when playback starts on a new timeline, with the sample rate of its
+  // waveform, and with null when it ends or the connection drops. Frames
+  // received before it are gone.
+  onStream?: (sampleRate: number | null) => void;
+  // Fired when the server refused the channel of a remote session. The client
+  // tries again in the next session.
+  onRefused?: () => void;
 }
 
-function relayUrl(playerQuery?: string): string {
+function relayUrl(
+  types: readonly VisualizerType[],
+  playerQuery?: string,
+): string {
   const baseUrl = api.baseUrl;
   if (!baseUrl) return "";
   const wsScheme = baseUrl.startsWith("https") ? "wss" : "ws";
   const host = baseUrl.replace(/^https?:\/\//, "");
-  const query = playerQuery ? `?player=${encodeURIComponent(playerQuery)}` : "";
-  return `${wsScheme}://${host}/milkdrop_visualizer${query}`;
+  const player = playerQuery
+    ? `&player=${encodeURIComponent(playerQuery)}`
+    : "";
+  return `${wsScheme}://${host}/visualizer?types=${types.join(",")}${player}`;
 }
 
-// Set when the server refused the relay channel; cleared by the next API session.
+// Set when the server refused MilkDrop's relay channel; cleared by the next API
+// session.
 const relayRefused = ref(false);
 let stopRefusalReset: WatchStopHandle | null = null;
 
@@ -95,6 +134,24 @@ export function visualizerProviderAvailable(): boolean {
  */
 export function visualizerCanRender(): boolean {
   return isVisualizerSupported() && !relayRefused.value;
+}
+
+/**
+ * Have the views drop the canvas and its styling until the next API session, as
+ * the server refused MilkDrop's relay channel in this one.
+ */
+export function markRelayRefused(): void {
+  relayRefused.value = true;
+  if (stopRefusalReset) return;
+  stopRefusalReset = watch(
+    () => api.state.value,
+    (state, previous) => {
+      if (state !== ConnectionState.INITIALIZED || previous === state) return;
+      stopRefusalReset?.();
+      stopRefusalReset = null;
+      relayRefused.value = false;
+    },
+  );
 }
 
 // The dashboard id the server put in the launched url. Reports carry it so a
@@ -146,7 +203,9 @@ export async function reportVisualizerCapability(
 }
 
 export class VisualizerRelayClient {
-  readonly scheduler = new FrameScheduler();
+  readonly scheduler = new FrameScheduler<VisualizerBinaryFrame>(
+    FRAME_CAPACITY,
+  );
   private clock = new ClockSync();
   private ws: ChannelSocket | null = null;
   // Invalidates a data channel still opening when its session or client ends.
@@ -164,6 +223,7 @@ export class VisualizerRelayClient {
   constructor(
     private readonly callbacks: VisualizerRelayCallbacks = {},
     private readonly playerQuery?: string,
+    private readonly types: readonly VisualizerType[] = DEFAULT_VISUALIZER_TYPES,
   ) {}
 
   connect(): void {
@@ -177,10 +237,26 @@ export class VisualizerRelayClient {
    * or starved. Call once per animation tick.
    */
   currentFrame(): Uint8Array | null {
-    const offset = this.clock.offsetUs;
-    if (offset === null) return null;
-    const serverNowUs = this.clientNowUs() + offset;
-    return this.scheduler.pickAt(serverNowUs)?.samples ?? null;
+    const serverNowUs = this.serverNowUs();
+    if (serverNowUs === null) return null;
+    const frame = this.scheduler.pickAt(serverNowUs);
+    return frame?.kind === "waveform" ? frame.samples : null;
+  }
+
+  /**
+   * Every frame that became due since the last call, oldest first; none while
+   * unsynchronized. For a render loop that needs them all, instead of
+   * currentFrame.
+   */
+  dueFrames(): VisualizerBinaryFrame[] {
+    const serverNowUs = this.serverNowUs();
+    if (serverNowUs === null) return [];
+    return this.scheduler.takeDue(serverNowUs, MAX_LATE_US);
+  }
+
+  /** Whether the client is connected and knows the server's clock. */
+  get synchronized(): boolean {
+    return this.clock.synchronized;
   }
 
   close(): void {
@@ -207,6 +283,11 @@ export class VisualizerRelayClient {
     return Math.round(performance.now() * 1000);
   }
 
+  private serverNowUs(): number | null {
+    const offset = this.clock.offsetUs;
+    return offset === null ? null : this.clientNowUs() + offset;
+  }
+
   private setState(state: RelayState): void {
     if (state === this.state) return;
     this.state = state;
@@ -218,7 +299,7 @@ export class VisualizerRelayClient {
       void this.openChannel();
       return;
     }
-    const url = relayUrl(this.playerQuery);
+    const url = relayUrl(this.types, this.playerQuery);
     if (!url) {
       this.scheduleReconnect();
       return;
@@ -263,12 +344,13 @@ export class VisualizerRelayClient {
     }
     const socket = wrapDataChannel(channel);
     this.attach(socket, true);
-    // No URL to carry the player here, so the auth message names it.
+    // No URL to carry the player and the types here, so the auth message does.
     socket.send(
       JSON.stringify({
         type: "auth",
         token: authManager.getToken(),
         player: this.playerQuery,
+        types: this.types,
       }),
     );
   }
@@ -304,8 +386,7 @@ export class VisualizerRelayClient {
   private refused(): void {
     console.warn("[visualizer] relay channel refused");
     this.setState("closed");
-    // views drop the canvas and its styling until the next session
-    markRelayRefused();
+    this.callbacks.onRefused?.();
   }
 
   // Every new API session gets a fresh channel: one from an earlier session is
@@ -338,6 +419,7 @@ export class VisualizerRelayClient {
     this.scheduler.clear();
     // No onColor: the canvas keeps its palette across a reconnect on purpose.
     this.colorPalette = {};
+    this.callbacks.onStream?.(null);
   }
 
   private handleMessage(event: MessageEvent): void {
@@ -409,6 +491,11 @@ export class VisualizerRelayClient {
         // Color is not reset here: stream/clear also fires on a plain seek.
         this.scheduler.clear();
         this.clearBeatTimers();
+        this.callbacks.onStream?.(
+          message.type === "stream/clear"
+            ? (message.payload?.sample_rate as number)
+            : null,
+        );
       } else if (message.type === "error") {
         console.warn("[visualizer] relay error:", message.message);
         this.setState("waiting");
@@ -417,15 +504,12 @@ export class VisualizerRelayClient {
     }
     const frame = parseVisualizerBinary(event.data as ArrayBuffer, N_SAMPLES);
     if (!frame) return;
-    if (frame.kind === "waveform") {
-      this.scheduler.push({
-        timestampUs: frame.timestampUs,
-        samples: frame.samples,
-      });
-      this.setState("streaming");
-    } else if (frame.isDownbeat) {
-      this.scheduleDownbeat(frame.timestampUs);
+    if (frame.kind === "beat" && this.callbacks.onDownbeat) {
+      if (frame.isDownbeat) this.scheduleDownbeat(frame.timestampUs);
+      return;
     }
+    this.scheduler.push(frame);
+    this.setState("streaming");
   }
 
   private startTimeSync(ws: ChannelSocket): void {
@@ -456,15 +540,14 @@ export class VisualizerRelayClient {
   // track's beat schedule ahead of time); fire the callback at each beat's
   // translated local time, not on arrival.
   private scheduleDownbeat(timestampUs: number): void {
-    if (!this.callbacks.onDownbeat) return;
-    const offset = this.clock.offsetUs;
-    if (offset === null) {
+    const serverNowUs = this.serverNowUs();
+    if (serverNowUs === null) {
       // Schedule bursts often arrive before the first time-sync sample;
       // hold them until the clock is available.
       this.pendingBeats.push(timestampUs);
       return;
     }
-    const delayMs = (timestampUs - (this.clientNowUs() + offset)) / 1000;
+    const delayMs = (timestampUs - serverNowUs) / 1000;
     if (delayMs < -500) return; // already in the past
     const timer = window.setTimeout(
       () => {
@@ -508,18 +591,4 @@ function channelId(): string {
     crypto.getRandomValues(new Uint8Array(CHANNEL_ID_BYTES)),
     (byte) => byte.toString(16).padStart(2, "0"),
   ).join("");
-}
-
-function markRelayRefused(): void {
-  relayRefused.value = true;
-  if (stopRefusalReset) return;
-  stopRefusalReset = watch(
-    () => api.state.value,
-    (state, previous) => {
-      if (state !== ConnectionState.INITIALIZED || previous === state) return;
-      stopRefusalReset?.();
-      stopRefusalReset = null;
-      relayRefused.value = false;
-    },
-  );
 }

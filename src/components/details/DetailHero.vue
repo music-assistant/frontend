@@ -2,7 +2,7 @@
   <header
     class="detail-hero"
     :class="{
-      'detail-hero--phone': isPhone,
+      'detail-hero--phone overflow-clip': isPhone,
       'min-h-[calc(100vw+8rem)] bg-black': artworkLayout,
     }"
   >
@@ -23,13 +23,17 @@
       ></div>
     </Transition>
     <div class="detail-hero__scrim"></div>
-    <!-- marks where the toolbar sits, to know when it has scrolled away -->
+    <!-- marks the toolbar's place, to know when the page has scrolled past it -->
     <div
       ref="toolbarSentinel"
       class="pointer-events-none absolute inset-x-0 top-0 h-16"
     ></div>
+    <!-- the back button keeps the menu button's distance from the screen edge.
+         On a phone the buttons stay in place until the pinned bar takes over;
+         overflow-clip lets them stick to the page, where hidden would not -->
     <Toolbar
-      class="detail-hero__toolbar"
+      class="detail-hero__toolbar [&_.toolbar-prepend]:ms-1.5"
+      :class="{ 'sticky top-0 z-10': isPhone }"
       :enforce-overflow-menu="true"
       :menu-items="menuItems"
     >
@@ -272,7 +276,7 @@ async function buildMenu(item?: MediaItemType) {
   /* the design height; taller content grows the hero */
   min-height: 400px;
   overflow: hidden;
-  background-color: rgb(var(--v-theme-background));
+  background-color: var(--background);
   /* the artwork is darkened, so the hero keeps its light-on-dark text in both
      themes */
   color: #fff;
@@ -309,11 +313,7 @@ async function buildMenu(item?: MediaItemType) {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 96%,
-      rgb(var(--v-theme-background)) 100%
-    ),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 96%, var(--background) 100%),
     linear-gradient(
       180deg,
       rgba(0, 0, 0, 0.45) 0%,
@@ -324,11 +324,7 @@ async function buildMenu(item?: MediaItemType) {
 }
 .detail-hero--phone .detail-hero__scrim {
   background:
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 96%,
-      rgb(var(--v-theme-background)) 100%
-    ),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 96%, var(--background) 100%),
     linear-gradient(
       180deg,
       rgba(0, 0, 0, 0.45) 0%,
@@ -341,16 +337,10 @@ async function buildMenu(item?: MediaItemType) {
   position: relative;
 }
 
-/* the back button keeps the menu button's distance from the screen edge;
-   the extra class outweighs Toolbar's own prepend margin */
-.detail-hero__toolbar.header.v-toolbar :deep(.v-toolbar__prepend) {
-  margin-inline-start: 6px !important;
-}
-
 /* the toolbar controls sit on the artwork, so they get their own backdrop
    instead of the toolbar's transparent one */
-.detail-hero__toolbar :deep(.v-toolbar__prepend > button),
-.detail-hero__toolbar :deep(.v-toolbar__append > button) {
+.detail-hero__toolbar :deep(.toolbar-prepend > button),
+.detail-hero__toolbar :deep(.toolbar-append > button) {
   background-color: rgba(0, 0, 0, 0.35);
   border-radius: 8px;
   opacity: 1;

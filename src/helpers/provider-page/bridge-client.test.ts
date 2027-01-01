@@ -15,6 +15,10 @@ type PageWindow = {
     openItem: (uri: unknown) => Promise<boolean>;
     navigate: (path: unknown) => Promise<boolean>;
     pick: (options?: unknown) => Promise<string[]>;
+    watchVisualizer: (
+      options: unknown,
+      onFrame: (frame: unknown) => void,
+    ) => () => void;
   };
 };
 
@@ -271,6 +275,79 @@ describe("the bridge client", () => {
         { op: "toast", message: "Saved", type: "info" },
         { op: "title", text: "" },
       ]);
+    });
+
+    describe("a watch of the visualizer", () => {
+      const beat = { type: "beat", downbeat: false };
+      const stopped = { type: "stopped" };
+
+      it("asks the app for the types and the player, as text", async () => {
+        const { watchVisualizer } = page.pageWindow.musicAssistant;
+        watchVisualizer(
+          { types: new Set(["beat", new String("color")]), player: 5 },
+          vi.fn(),
+        );
+        watchVisualizer(undefined, vi.fn());
+
+        await vi.waitFor(() =>
+          expect(page.received).toEqual([
+            {
+              op: "watchVisualizer",
+              id: 1,
+              types: ["beat", "color"],
+              player: "5",
+            },
+            {
+              op: "watchVisualizer",
+              id: 2,
+              types: undefined,
+              player: undefined,
+            },
+          ]),
+        );
+      });
+
+      it("hands the page its frames until it stops", async () => {
+        const onFrame = vi.fn();
+        const stop = page.pageWindow.musicAssistant.watchVisualizer(
+          {},
+          onFrame,
+        );
+        reply({ op: "visualizer", id: 1, frame: beat });
+        reply({ op: "visualizer", id: 1, frame: stopped });
+        await vi.waitFor(() =>
+          expect(onFrame.mock.calls).toEqual([[beat], [stopped]]),
+        );
+
+        stop();
+        stop();
+        reply({ op: "visualizer", id: 1, frame: beat });
+        await settle();
+
+        expect(onFrame).toHaveBeenCalledTimes(2);
+        expect(page.received.slice(1)).toEqual([{ op: "stopVisualizer" }]);
+      });
+
+      it("takes the place of the earlier one, which cannot stop it", async () => {
+        const { watchVisualizer } = page.pageWindow.musicAssistant;
+        const earlier = vi.fn();
+        const onFrame = vi.fn();
+        const stopEarlier = watchVisualizer({}, earlier);
+        watchVisualizer({}, onFrame);
+        stopEarlier();
+        // sent before the app heard of the second one
+        reply({ op: "visualizer", id: 1, frame: stopped });
+        reply({ op: "visualizer", id: 2, frame: beat });
+
+        await vi.waitFor(() =>
+          expect(onFrame).toHaveBeenCalledExactlyOnceWith(beat),
+        );
+        expect(earlier).not.toHaveBeenCalled();
+        expect(page.received.map(({ op }) => op)).toEqual([
+          "watchVisualizer",
+          "watchVisualizer",
+        ]);
+      });
     });
 
     it("cannot be changed by the page", () => {

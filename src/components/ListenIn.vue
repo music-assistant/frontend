@@ -173,8 +173,8 @@ function shouldAutoEnable() {
   padding: 0.6rem 0.9rem;
   margin-bottom: 1rem;
   border-radius: 12px;
-  background: rgba(var(--v-theme-primary), 0.08);
-  border: 1px solid rgba(var(--v-theme-primary), 0.2);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
   flex-shrink: 0;
 }
 
@@ -185,12 +185,12 @@ function shouldAutoEnable() {
 }
 
 .listen-in--active {
-  background: rgba(var(--v-theme-primary), 0.16);
-  border-color: rgba(var(--v-theme-primary), 0.4);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
 }
 
 .listen-in__icon {
-  color: rgb(var(--v-theme-primary));
+  color: var(--primary);
   flex-shrink: 0;
 }
 
@@ -214,12 +214,12 @@ function shouldAutoEnable() {
 }
 
 .listen-in__attribution {
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: color-mix(in srgb, var(--foreground) 55%, transparent);
   line-height: 1;
 }
 
 .listen-in__desc {
   font-size: 0.78rem;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: color-mix(in srgb, var(--foreground) 70%, transparent);
 }
 </style>

@@ -9,14 +9,15 @@ export const LISTENING_WINDOW_HOURS = 3;
 export type ListenerProfile =
   "early_bird" | "afternoon" | "evening" | "night_owl";
 
-/** The hours of the day with the most plays. */
+/** The hours of the day with the most listening. */
 export interface ListeningWindow {
   // first hour of the window, 0-23
   startHour: number;
   // hour the window ends at, 0-23, wrapping past midnight
   endHour: number;
-  plays: number;
-  // 0-100, of all plays in the period
+  // plays or seconds, like the hours it was made from
+  total: number;
+  // 0-100, of the period's total
   share: number;
   profile: ListenerProfile;
 }
@@ -37,7 +38,7 @@ const isValidCell = (point: StatisticsHeatmapPoint): boolean =>
   point.hour >= 0 &&
   point.hour < HOURS_PER_DAY;
 
-/** Plays per weekday (rows, Monday first) and hour (columns). */
+/** Plays or seconds per weekday (rows, Monday first) and hour (columns). */
 export function activityGrid(points: StatisticsHeatmapPoint[]): number[][] {
   const grid = Array.from({ length: DAYS_PER_WEEK }, () =>
     Array<number>(HOURS_PER_DAY).fill(0),
@@ -48,7 +49,7 @@ export function activityGrid(points: StatisticsHeatmapPoint[]): number[][] {
   return grid;
 }
 
-/** Plays per hour of the day, over all weekdays. */
+/** Plays or seconds per hour of the day, over all weekdays. */
 export function hourlyTotals(points: StatisticsHeatmapPoint[]): number[] {
   const totals = Array<number>(HOURS_PER_DAY).fill(0);
   for (const point of points) {
@@ -94,26 +95,26 @@ export function listenerProfile(hour: number): ListenerProfile {
 
 /**
  * The run of `windowHours` consecutive hours (wrapping past midnight) with
- * the most plays, or undefined when nothing was played. The earliest window
+ * the highest total, or undefined when all are zero. The earliest window
  * wins a tie. Its profile follows the window's middle hour.
  */
 export function peakListeningWindow(
   hourly: number[],
   windowHours = LISTENING_WINDOW_HOURS,
 ): ListeningWindow | undefined {
-  const total = hourly.reduce((sum, plays) => sum + plays, 0);
+  const total = hourly.reduce((sum, value) => sum + value, 0);
   if (total <= 0 || hourly.length === 0) return undefined;
   const size = Math.min(Math.max(1, windowHours), hourly.length);
 
   let bestStart = 0;
-  let bestPlays = -1;
+  let bestTotal = -1;
   for (let start = 0; start < hourly.length; start++) {
-    let plays = 0;
+    let windowTotal = 0;
     for (let offset = 0; offset < size; offset++) {
-      plays += hourly[(start + offset) % hourly.length];
+      windowTotal += hourly[(start + offset) % hourly.length];
     }
-    if (plays > bestPlays) {
-      bestPlays = plays;
+    if (windowTotal > bestTotal) {
+      bestTotal = windowTotal;
       bestStart = start;
     }
   }
@@ -122,8 +123,8 @@ export function peakListeningWindow(
   return {
     startHour: bestStart,
     endHour: (bestStart + size) % hourly.length,
-    plays: bestPlays,
-    share: Math.round((bestPlays / total) * 100),
+    total: bestTotal,
+    share: Math.round((bestTotal / total) * 100),
     profile: listenerProfile(middleHour),
   };
 }

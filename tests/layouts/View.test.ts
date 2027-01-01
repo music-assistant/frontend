@@ -1,11 +1,9 @@
+import DeviceSignInDialog from "@/components/DeviceSignInDialog.vue";
 import View from "@/layouts/default/View.vue";
 import { store as storeModule } from "@/plugins/store";
 import { type VueWrapper, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/store", async () => {
@@ -25,8 +23,6 @@ vi.mock("@/plugins/eventbus", () => ({
 
 // the real store computes these; on the mock they are plain writable state
 const store = storeModule as typeof storeModule & { mobileLayout: boolean };
-
-const vuetify = createVuetify({ components, directives });
 
 // the content section is nested in wrappers that carry no state of their own,
 // so they stand in as plain hosts while every other child is shallow-stubbed
@@ -60,9 +56,8 @@ async function mountAt(path: string) {
   wrapper = mount(View, {
     shallow: true,
     global: {
-      plugins: [vuetify, router],
+      plugins: [router],
       stubs: {
-        VMain: host,
         SidebarProvider: sidebarProviderHost,
         SidebarInset: host,
       },
@@ -102,6 +97,12 @@ describe("View", () => {
     expect(
       wrapper!.get('[data-testid="sidebar-provider"]').classes(),
     ).toContain("min-h-0");
+  });
+
+  it("holds the dialog that signs in a device", async () => {
+    await mountAt("/");
+
+    expect(wrapper!.findComponent(DeviceSignInDialog).exists()).toBe(true);
   });
 
   it("follows the route without being remounted", async () => {

@@ -3,9 +3,6 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 
@@ -30,8 +27,6 @@ vi.mock("@vueuse/core", async (importOriginal) => {
     },
   };
 });
-
-const vuetify = createVuetify({ components, directives });
 
 describe("ToolbarHeading fitting a three-step trail", () => {
   afterEach(() => {
@@ -70,7 +65,8 @@ describe("ToolbarHeading fitting a three-step trail", () => {
 
   it("keeps a trail the user scrolled back where it is when the screen resizes", async () => {
     const wrapper = await mountHeading(threeSteps().slice(1));
-    const trail = wrapper.get(".toolbar-heading-trail").element as HTMLElement;
+    const trail = wrapper.get('[data-slot="breadcrumb-list"]')
+      .element as HTMLElement;
     Object.defineProperty(trail, "scrollWidth", { value: 300 });
     Object.defineProperty(trail, "clientWidth", { value: 100 });
     trail.scrollLeft = 0;
@@ -94,8 +90,8 @@ function threeSteps() {
 // the first trail is the one shown; the second is the hidden measuring copy
 function crumbText(wrapper: ReturnType<typeof mount>) {
   return wrapper
-    .findAll(".toolbar-heading-trail")[0]
-    .findAll(".v-breadcrumbs-item, .toolbar-heading-more")
+    .findAll('[data-slot="breadcrumb-list"]')[0]
+    .findAll('[data-slot="breadcrumb-item"]')
     .map((crumb) => crumb.text());
 }
 
@@ -110,6 +106,6 @@ async function mountHeading(
   await router.isReady();
   return mount(ToolbarHeading, {
     props: { title: "Browse", to: { name: "root" }, items },
-    global: { plugins: [router, vuetify] },
+    global: { plugins: [router] },
   });
 }

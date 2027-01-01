@@ -4,161 +4,130 @@
     v-if="!(hideOnEmpty && pagedItems.length == 0 && !hasActiveFilters)"
     ref="sectionEl"
     :class="{
+      'library-listing': libraryToolbar,
+      'library-listing--search': showSearchInput && store.mobileLayout,
       'flex min-h-full flex-1 flex-col': fillsHeight,
       'ps-[11px] pe-[18px] max-[769px]:ps-0 max-[769px]:pe-[6px]': detailRow,
     }"
   >
-    <!-- eslint-disable vue/no-template-shadow -->
-    <Toolbar
-      :icon="icon"
-      :icon-action="iconAction"
-      :title="title"
-      :subtitle="subtitle"
-      :count="params.search ? pagedItems.length : (total ?? pagedItems.length)"
-      color="transparent"
-      class="[&_.v-toolbar-title]:@container [&_.v-toolbar\_\_append]:min-w-0"
-      :menu-items="menuItems"
-      :enforce-overflow-menu="true"
-      :menu-active="hasActiveFilters && !libraryToolbar"
-      @title-clicked="toggleExpand"
+    <div
+      :class="{
+        'listing-toolbar z-10 shrink-0 bg-background shadow-[0_1px_0_var(--border)]':
+          libraryToolbar,
+        contents: !libraryToolbar,
+      }"
     >
-      <template #title>
-        <!-- the name gives way first, so the count stays readable; a title
+      <!-- eslint-disable vue/no-template-shadow -->
+      <Toolbar
+        :icon="icon"
+        :icon-action="iconAction"
+        :title="title"
+        :subtitle="subtitle"
+        :count="
+          params.search ? pagedItems.length : (total ?? pagedItems.length)
+        "
+        class="[&_.toolbar-title]:@container [&_.toolbar-append]:min-w-0"
+        :menu-items="menuItems"
+        :enforce-overflow-menu="true"
+        :menu-active="hasActiveFilters && !libraryToolbar"
+        @title-clicked="toggleExpand"
+      >
+        <template #title>
+          <!-- the name gives way first, so the count stays readable; a title
              squeezed too narrow to read hides instead of showing a clipped letter -->
-        <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
-          <!-- the detail pages' section title -->
-          <span
-            v-if="detailRow"
-            class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
-            >{{ title }}</span
-          >
-          <!-- a custom title truncates its own text, so trailing icons stay -->
-          <span v-else class="flex min-w-0 items-center">
-            <slot name="title">
-              <span class="min-w-0 truncate">{{ title }}</span>
-            </slot>
-          </span>
-          <span
-            v-if="libraryToolbar && showCount && listingCount !== undefined"
-            class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
-          >
-            {{ listingCount }}
-          </span>
-        </span>
-      </template>
-
-      <template #append>
-        <template v-if="collapsed">
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            :title="$t('tooltip.collapse_expand')"
-            :aria-label="$t('tooltip.collapse_expand')"
-            aria-expanded="false"
-            @click="toggleExpand"
-          >
-            <ChevronDown class="size-[22px]" />
-          </Button>
-          <!-- holds the menu's place, so the button stays where it sits when expanded -->
-          <span
-            v-if="hasOverflowMenu"
-            class="size-10"
-            aria-hidden="true"
-          ></span>
-        </template>
-        <LibrarySortControls
-          v-if="
-            !collapsed &&
-            !libraryToolbar &&
-            props.sortListing &&
-            sortOptionsLoaded &&
-            sortOptions.length
-          "
-          mode="menu"
-          :options="sortOptions"
-          :sort-by="params.sortBy"
-          @sort-by="changeSort"
-        />
-        <Button
-          v-if="
-            libraryToolbar &&
-            searchAvailable &&
-            expanded &&
-            !searchButtonCloses &&
-            !searchSlotShown
-          "
-          ref="searchButtonRef"
-          variant="ghost"
-          size="icon-lg"
-          :title="$t('search')"
-          :aria-label="$t('search')"
-          :aria-expanded="showSearchInput"
-          @click="toggleSearch"
-        >
-          <Search class="size-[22px]" />
-        </Button>
-        <Transition
-          v-if="!store.mobileLayout"
-          name="listing-search"
-          @before-enter="searchSlotShown = true"
-          @before-leave="onSearchSlotLeave"
-          @after-leave="onSearchSlotLeft"
-        >
-          <!-- the input follows the slot's edge as it opens, and the padding
-               keeps its 3px focus ring inside the clipped area. With the title
-               bar controls it grows out of the search icon's width and shrinks
-               back to it, so the controls beside it do not jump -->
-          <div
-            v-if="showSearchInput"
-            class="listing-search-slot -m-[3px] box-content p-[3px]"
-            :class="{
-              '[&.listing-search-enter-from]:w-10 [&.listing-search-leave-to]:w-10':
-                libraryToolbar,
-            }"
-          >
-            <SearchInput
-              ref="searchInputRef"
-              v-model="searchText"
-              :clearable="!libraryToolbar"
-              class="listing-search listing-search--inline"
-              :placeholder="searchLabel"
-              :aria-label="searchLabel"
-              @focus="searchHasFocus = true"
-              @blur="searchHasFocus = false"
+          <span class="flex min-w-0 items-baseline @max-[3rem]:invisible">
+            <!-- the detail pages' section title -->
+            <span
+              v-if="detailRow"
+              class="ms-0.5 min-w-0 truncate text-[22px] font-bold tracking-[-0.4px] max-[769px]:text-[19px]"
+              >{{ title }}</span
             >
-              <!-- the search icon gives way to the field, so it closes here -->
-              <template v-if="libraryToolbar" #append>
-                <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    size="icon-xs"
-                    class="text-muted-foreground"
-                    :title="$t('close')"
-                    :aria-label="$t('close')"
-                    @click="closeSearch"
-                  >
-                    <X />
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </template>
-            </SearchInput>
-          </div>
-        </Transition>
-        <ListingToolbarControls
-          v-if="libraryToolbar && !collapsed"
-          :sort-options="sortOptionsLoaded ? sortOptions : []"
-          :sort-by="params.sortBy"
-          :view-mode="viewMode"
-          :show-view-modes="!forcedViewMode"
-          :grid-controls="gridControlProps"
-          :filters="listingFilters"
-          :active-filter-count="activeFilters"
-          :compact="store.mobileLayout"
-          @sort-by="changeSort"
-          @view-mode="selectViewMode"
-          @clear-filters="clearFilters"
-        />
-      </template>
-    </Toolbar>
+            <!-- a custom title truncates its own text, so trailing icons stay -->
+            <span v-else class="flex min-w-0 items-center">
+              <slot name="title">
+                <span class="min-w-0 truncate">{{ title }}</span>
+              </slot>
+            </span>
+            <span
+              v-if="libraryToolbar && showCount && listingCount !== undefined"
+              class="ms-2 shrink-0 text-base font-normal text-muted-foreground"
+            >
+              {{ listingCount }}
+            </span>
+          </span>
+        </template>
+
+        <template #append>
+          <template v-if="collapsed">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              :title="$t('tooltip.collapse_expand')"
+              :aria-label="$t('tooltip.collapse_expand')"
+              aria-expanded="false"
+              @click="toggleExpand"
+            >
+              <ChevronDown class="size-[22px]" />
+            </Button>
+            <!-- holds the menu's place, so the button stays where it sits when expanded -->
+            <span
+              v-if="hasOverflowMenu"
+              class="size-10"
+              aria-hidden="true"
+            ></span>
+          </template>
+          <LibrarySortControls
+            v-if="
+              !collapsed &&
+              !libraryToolbar &&
+              props.sortListing &&
+              sortOptionsLoaded &&
+              sortOptions.length
+            "
+            mode="menu"
+            :options="sortOptions"
+            :sort-by="params.sortBy"
+            @sort-by="changeSort"
+          />
+          <ListingSearch
+            ref="searchInputRef"
+            v-model="searchText"
+            :open="showSearchInput"
+            :placeholder="searchLabel"
+            :with-icon="libraryToolbar"
+            :icon-hidden="!searchAvailable || !expanded"
+            @toggle="toggleSearch"
+            @close="closeSearch"
+            @focus="searchHasFocus = true"
+            @blur="searchHasFocus = false"
+          />
+          <ListingToolbarControls
+            v-if="libraryToolbar && !collapsed"
+            :sort-options="sortOptionsLoaded ? sortOptions : []"
+            :sort-by="params.sortBy"
+            :view-mode="viewMode"
+            :show-view-modes="!forcedViewMode"
+            :grid-controls="gridControlProps"
+            :filters="listingFilters"
+            :active-filter-count="activeFilters"
+            :compact="store.mobileLayout"
+            @sort-by="changeSort"
+            @view-mode="selectViewMode"
+            @clear-filters="clearFilters"
+          />
+        </template>
+      </Toolbar>
+
+      <ListingSearchRow
+        ref="searchRowRef"
+        v-model="searchText"
+        :open="showSearchInput"
+        :placeholder="searchLabel"
+        @close="closeSearch"
+        @focus="searchHasFocus = true"
+        @blur="searchHasFocus = false"
+      />
+    </div>
 
     <div v-if="showSortChipsRow" class="listing-sort-chips-row h-12">
       <LibrarySortControls
@@ -169,8 +138,6 @@
         @sort-by="changeSort"
       />
     </div>
-
-    <v-divider v-if="!detailRow" />
 
     <slot name="header" />
 
@@ -191,32 +158,6 @@
           </TabsTrigger>
         </TabsList>
       </Tabs>
-    </div>
-
-    <div
-      v-if="showSearchInput && store.mobileLayout"
-      class="mx-2.5 mt-2.5 flex items-center gap-1"
-    >
-      <SearchInput
-        ref="searchInputRef"
-        v-model="searchText"
-        clearable
-        class="listing-search listing-search--row min-w-0 flex-1"
-        :placeholder="searchLabel"
-        :aria-label="searchLabel"
-        @focus="searchHasFocus = true"
-        @blur="searchHasFocus = false"
-      />
-      <Button
-        variant="ghost"
-        size="icon"
-        class="size-10 shrink-0"
-        :aria-label="$t('close')"
-        :title="$t('close')"
-        @click="closeSearch"
-      >
-        <X class="size-[22px]" />
-      </Button>
     </div>
 
     <div
@@ -241,19 +182,21 @@
         <div v-if="viewMode === 'list'">
           <ListViewSkeleton v-for="n in 8" :key="'skeleton-list-' + n" />
         </div>
-        <v-row v-else-if="viewMode === 'panel'">
-          <v-col
+        <div
+          v-else-if="viewMode === 'panel'"
+          class="-m-[12px] flex flex-auto flex-wrap"
+        >
+          <div
             v-for="n in 12"
             :key="'skeleton-panel-' + n"
-            cols="12"
             :class="`col-${gridColumnCount}`"
           >
             <PanelViewSkeleton />
-          </v-col>
-        </v-row>
+          </div>
+        </div>
       </template>
 
-      <!-- the infinite scroller can't show its own retry before any item is loaded -->
+      <!-- the retry below the rows needs rows to be loaded -->
       <Empty v-if="firstLoadFailed" class="border-none">
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -277,44 +220,22 @@
         <Spinner class="size-8" />
       </div>
 
-      <v-infinite-scroll
+      <div
         v-if="
           !tempHide &&
           !firstLoadFailed &&
           !(pagedItems.length == 0 && allItemsReceived) &&
           !(loadPending && pagedItems.length === 0)
         "
-        ref="infiniteScrollEl"
-        :onLoad="loadNextPage"
-        :mode="infiniteScroll ? 'intersect' : 'manual'"
-        :margin="INFINITE_SCROLL_MARGIN"
-        :empty-text="''"
+        class="flex flex-col overflow-hidden"
         :class="{ 'select-none': shiftSelecting }"
-        style="overflow: hidden"
       >
-        <!-- the end marker sits INFINITE_SCROLL_MARGIN above the end of the list,
-        so a shorter list clips it and never reports that it has no more items -->
-        <template #loading>
-          <Spinner v-if="!allItemsReceived" class="size-8" />
-        </template>
-        <template #error="{ props: errorProps }">
-          <div class="flex justify-center py-4">
-            <Button
-              variant="outline"
-              size="sm"
-              @click="retryLoad(errorProps.onClick)"
-            >
-              {{ $t("settings.retry") }}
-            </Button>
-          </div>
-        </template>
-        <template #load-more="{ props: loadMoreProps }">
-          <Button variant="outline" size="sm" @click="loadMoreProps.onClick">
-            {{ $t("load_more_items") }}
-          </Button>
-        </template>
         <!-- panel view -->
-        <v-row v-if="viewMode == 'panel'" ref="panelRow">
+        <div
+          v-if="viewMode == 'panel'"
+          ref="panelRow"
+          class="-m-[12px] flex flex-auto flex-wrap"
+        >
           <!-- keeps each card in the column of its listing row, so rows loaded
                above add whole grid rows and the cards on screen stay put -->
           <div
@@ -323,11 +244,10 @@
             :class="`col-${gridColumnCount}`"
             aria-hidden="true"
           ></div>
-          <v-col
+          <div
             v-for="(item, index) in pagedItems"
             :key="item.uri"
             :data-listing-index="index"
-            cols="12"
             :class="`col-${gridColumnCount}`"
           >
             <PanelviewItem
@@ -345,8 +265,8 @@
               :sort-direction="displayedSort.sortDirection"
               @select="onSelect"
             />
-          </v-col>
-        </v-row>
+          </div>
+        </div>
 
         <!-- list view -->
         <div
@@ -357,70 +277,65 @@
         >
           <!-- rows loaded above a letter jump would shift every row's position,
                so those listings tie each row to its item instead -->
-          <v-virtual-scroll
-            :item-height="showTrackTable ? TRACK_ROW_HEIGHT : 70"
-            height="100%"
-            :items="listDisplayItems"
-            :item-key="letterIndexLoader ? 'uri' : undefined"
-            style="height: 100%; overflow: hidden"
+          <template
+            v-for="(item, index) in listDisplayItems"
+            :key="letterIndexLoader && 'uri' in item ? item.uri : index"
           >
-            <template #default="{ item, index }">
-              <div v-if="'isDiscHeader' in item" class="disc-header">
-                <span class="min-w-0 truncate" :title="item.label">
-                  {{ item.label }}
-                </span>
-              </div>
-              <TrackTableRow
-                v-else-if="showTrackTable"
-                :item="item"
-                :index="index"
-                :data-listing-index="index"
-                :columns="trackRowColumns"
-                :class="[
-                  trackRowDragClass(item, index),
-                  isDragging && 'transition-transform duration-200 ease-out',
-                ]"
-                :style="trackRowDragStyle(index)"
-                :show-checkboxes="showCheckboxes"
-                :is-selected="isSelected(item)"
-                :is-available="itemIsAvailable(item)"
-                :is-playing="isPlaying(item, itemtype)"
-                :disable-play-button="isPlayActionInProgress"
-                :reorder-disabled="reorderSaving"
-                :parent-item="parentItem"
-                :sort-by="props.sortListing ? undefined : params.sortBy"
-                :sort-field="displayedSort.sortField"
-                :sort-direction="displayedSort.sortDirection"
-                @select="onSelect"
-                @drag-start="(evt: PointerEvent) => startTrackDrag(evt, index)"
-                @move-by="(delta: number) => moveTrackBy(index, delta)"
-              />
-              <ListviewItem
-                v-else
-                :item="item"
-                :data-listing-index="index"
-                :album-track-view="itemtype === 'albumtracks'"
-                :show-track-number="showTrackNumber"
-                :show-disc-number="showTrackNumber"
-                :show-duration="showDuration"
-                :show-favorite="showFavorite ?? showFavoritesOnlyFilter"
-                :show-menu="item.is_playable || isExternalItem(item)"
-                :show-provider="showProviderIcon"
-                :show-album="showAlbum"
-                :show-checkboxes="showCheckboxes && !isParentDirItem(item)"
-                :is-selected="isSelected(item)"
-                :is-available="itemIsAvailable(item)"
-                :is-playing="isPlaying(item, itemtype)"
-                :show-details="itemtype.includes('versions')"
-                :disable-play-button="isPlayActionInProgress"
-                :parent-item="parentItem"
-                :sort-by="props.sortListing ? undefined : params.sortBy"
-                :sort-field="displayedSort.sortField"
-                :sort-direction="displayedSort.sortDirection"
-                @select="onSelect"
-              />
-            </template>
-          </v-virtual-scroll>
+            <div v-if="'isDiscHeader' in item" class="disc-header">
+              <span class="min-w-0 truncate" :title="item.label">
+                {{ item.label }}
+              </span>
+            </div>
+            <TrackTableRow
+              v-else-if="showTrackTable"
+              :item="item"
+              :index="index"
+              :data-listing-index="index"
+              :columns="trackRowColumns"
+              :class="[
+                trackRowDragClass(item, index),
+                isDragging && 'transition-transform duration-200 ease-out',
+              ]"
+              :style="trackRowDragStyle(index)"
+              :show-checkboxes="showCheckboxes"
+              :is-selected="isSelected(item)"
+              :is-available="itemIsAvailable(item)"
+              :is-playing="isPlaying(item, itemtype)"
+              :disable-play-button="isPlayActionInProgress"
+              :reorder-disabled="reorderSaving"
+              :parent-item="parentItem"
+              :sort-by="props.sortListing ? undefined : params.sortBy"
+              :sort-field="displayedSort.sortField"
+              :sort-direction="displayedSort.sortDirection"
+              @select="onSelect"
+              @drag-start="(evt: PointerEvent) => startTrackDrag(evt, index)"
+              @move-by="(delta: number) => moveTrackBy(index, delta)"
+            />
+            <ListviewItem
+              v-else
+              :item="item"
+              :data-listing-index="index"
+              :album-track-view="itemtype === 'albumtracks'"
+              :show-track-number="showTrackNumber"
+              :show-disc-number="showTrackNumber"
+              :show-duration="showDuration"
+              :show-favorite="showFavorite ?? showFavoritesOnlyFilter"
+              :show-menu="item.is_playable || isExternalItem(item)"
+              :show-provider="showProviderIcon"
+              :show-album="showAlbum"
+              :show-checkboxes="showCheckboxes && !isParentDirItem(item)"
+              :is-selected="isSelected(item)"
+              :is-available="itemIsAvailable(item)"
+              :is-playing="isPlaying(item, itemtype)"
+              :show-details="itemtype.includes('versions')"
+              :disable-play-button="isPlayActionInProgress"
+              :parent-item="parentItem"
+              :sort-by="props.sortListing ? undefined : params.sortBy"
+              :sort-field="displayedSort.sortField"
+              :sort-direction="displayedSort.sortDirection"
+              @select="onSelect"
+            />
+          </template>
           <TrackTableDragGhost
             v-if="draggedTrack && draggingIndex !== null"
             :item="draggedTrack"
@@ -432,7 +347,27 @@
             :parent-item="parentItem"
           />
         </div>
-      </v-infinite-scroll>
+
+        <div
+          v-if="loadError || !allItemsReceived"
+          ref="listEnd"
+          class="flex justify-center p-2"
+        >
+          <Button
+            v-if="loadError"
+            variant="outline"
+            size="sm"
+            class="my-4"
+            @click="retryLoad"
+          >
+            {{ $t("settings.retry") }}
+          </Button>
+          <Spinner v-else-if="infiniteScroll || loading" class="size-8" />
+          <Button v-else variant="outline" size="sm" @click="loadNextPage">
+            {{ $t("load_more_items") }}
+          </Button>
+        </div>
+      </div>
 
       <!-- an unfiltered listing without items can explain itself -->
       <slot v-if="showCustomEmptyState" name="empty" />
@@ -503,11 +438,7 @@
 </template>
 
 <script lang="ts">
-export type {
-  LoadDataParams,
-  StoredState,
-  ToolBarTab,
-} from "@/composables/useItemsListing";
+export type { LoadDataParams, ToolBarTab } from "@/composables/useItemsListing";
 </script>
 
 <script setup lang="ts">
@@ -528,6 +459,8 @@ import {
 } from "@/components/track-table/trackTableColumns";
 import LibrarySortControls from "@/components/LibrarySortControls.vue";
 import ListingSelectionBar from "@/components/ListingSelectionBar.vue";
+import ListingSearch from "@/components/listing-toolbar/ListingSearch.vue";
+import ListingSearchRow from "@/components/listing-toolbar/ListingSearchRow.vue";
 import ListingToolbarControls from "@/components/listing-toolbar/ListingToolbarControls.vue";
 import { Button } from "@/components/ui/button";
 import {
@@ -538,8 +471,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { InputGroupAddon, InputGroupButton } from "@/components/ui/input-group";
-import { SearchInput } from "@/components/ui/search-input";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import GridSizeSlider from "@/components/GridSizeSlider.vue";
@@ -560,10 +491,13 @@ import { useListingWindow } from "@/composables/useListingWindow";
 import { useTopListingRow } from "@/composables/useTopListingRow";
 import { useCurrentLetter } from "@/composables/useCurrentLetter";
 import { usePlaylistTrackReorder } from "@/composables/usePlaylistTrackReorder";
+import { useListingSearchToggle } from "@/composables/useListingSearchToggle";
+import { useListingVisits } from "@/composables/useListingVisits";
 import type {
   LoadDataParams,
   LoadPagedDataFn,
   ToolBarTab,
+  StoredState,
 } from "@/composables/useItemsListing";
 import { useTrackTableColumns } from "@/composables/useTrackTableColumns";
 import { SEARCHABLE_MEDIA_TYPES } from "@/composables/useProgressiveSearch";
@@ -658,7 +592,11 @@ import {
   watch,
   watchEffect,
 } from "vue";
-import { unrefElement, useKeyModifier, useResizeObserver } from "@vueuse/core";
+import {
+  useIntersectionObserver,
+  useKeyModifier,
+  useResizeObserver,
+} from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -737,10 +675,13 @@ export interface Props {
   total?: number;
   infiniteScroll?: boolean;
   path?: string;
-  icon?: string | Component;
+  icon?: Component;
   // makes the toolbar icon a button, e.g. a back arrow for a full-page listing
   iconAction?: () => void;
-  restoreState?: boolean;
+  // show the listing the way it was left when the user comes back to it: with
+  // "back" only when going back through history, otherwise also when it is
+  // opened again right after, and with the search kept in the saved settings
+  restoreState?: boolean | "back";
   onTitleClick?: () => void;
   refreshOnParentUpdate?: boolean;
   forcedViewMode?: "list" | "panel";
@@ -832,7 +773,13 @@ const { setItemsListingPreference, setItemsListingPreferences, holdRestore } =
   useListingSaves(() => reconcileSavedSettings());
 
 const activeTabId = ref(props.toolBarTabs?.[0]?.id || "");
-let restoredFromPrevState = false;
+const { rememberVisit, forgetVisit, recallVisit } = useListingVisits(
+  props.restoreState === "back",
+);
+// a restored visit brings the rows of its own search along
+let searchRestored = false;
+// restored rows still to be read again, once the tab they belong to is there
+let rereadOnTab = false;
 
 const getActiveTab = () => {
   return props.toolBarTabs?.find((tab) => tab.id === activeTabId.value);
@@ -850,6 +797,7 @@ const {
   loadNextPage,
   loadPreviousPage,
   loadRow,
+  loadedParams,
   loading,
   newContentAvailable,
   pagedItems,
@@ -862,7 +810,7 @@ const {
   tempHide,
 } = useItemsListing(props, getActiveTab);
 const { searchText, discardTyped } = useListingSearch(params);
-// the first load waits for the sort options; until then the scroller must not
+// the first load waits for the sort options; until then the list must not
 // load a page of its own
 const loadPending = computed(
   () => loading.value || (!!props.sortListing && !sortOptionsLoaded.value),
@@ -882,18 +830,17 @@ watch(
   () => props.toolBarTabs,
   (tabs) => {
     if (!tabs || tabs.length === 0) return;
-    if (tabs.some((tab) => tab.id === activeTabId.value)) return;
+    if (tabs.some((tab) => tab.id === activeTabId.value)) {
+      if (rereadOnTab) void rereadRestoredRows();
+      return;
+    }
     const hadActiveTab = activeTabId.value !== "";
     const preferred = savedPrefs.value.activeTab;
     const target = tabs.find((tab) => tab.id === preferred) ?? tabs[0];
 
     activeTabId.value = target.id;
 
-    if (restoredFromPrevState) {
-      if (preferred && !tabs.some((tab) => tab.id === preferred)) {
-        loadData(true);
-      }
-    } else if (hadActiveTab || target.id !== tabs[0].id) {
+    if (hadActiveTab || target.id !== tabs[0].id) {
       loadData(true);
     }
   },
@@ -936,9 +883,15 @@ const supportsGridActions = computed(() =>
     props.itemtype,
   ),
 );
-const showSearch = ref(false);
+const {
+  open: showSearch,
+  field: searchInputRef,
+  row: searchRowRef,
+  focus: focusSearch,
+  toggle: toggleSearch,
+  close: closeSearch,
+} = useListingSearchToggle(searchText, () => showSearchInput.value);
 const searchHasFocus = ref(false);
-const searchInputRef = ref<InstanceType<typeof SearchInput>>();
 const listingMediaType = computed(() => MEDIA_TYPE_BY_ITEMTYPE[props.itemtype]);
 const searchLabel = computed(() => {
   const mediaType = listingMediaType.value;
@@ -1051,24 +1004,6 @@ const applyQueryGenreFilter = function () {
   params.value.genreIds = nextGenreIds;
   return changed;
 };
-const closeSearch = function () {
-  searchText.value = "";
-  showSearch.value = false;
-};
-const focusSearch = function () {
-  nextTick(() => {
-    searchInputRef.value?.focus();
-  });
-};
-const toggleSearch = function () {
-  if (showSearch.value) {
-    closeSearch();
-  } else {
-    showSearch.value = true;
-    focusSearch();
-  }
-};
-
 const toggleExpand = function () {
   // If a custom title click handler is provided, use it
   if (props.onTitleClick) {
@@ -1176,16 +1111,31 @@ const { jumpToRow, loadAllAbove } = useListingWindow({
   listing: { baseOffset, loading, isDisposed, loadRow, loadPreviousPage },
 });
 
+// the next page loads as the end of the list nears the visible area. Every
+// load drops the observer, so an end that is still near loads another page.
+const listEnd = useTemplateRef<HTMLElement>("listEnd");
+useIntersectionObserver(
+  () =>
+    props.infiniteScroll &&
+    !loading.value &&
+    !loadError.value &&
+    !allItemsReceived.value
+      ? listEnd.value
+      : null,
+  (entries) => {
+    if (entries.at(-1)?.isIntersecting) void loadNextPage();
+  },
+  {
+    root: scroller,
+    rootMargin: `0px 0px ${INFINITE_SCROLL_MARGIN}px 0px`,
+  },
+);
+
 const jumpToLetter = async function (label: string) {
   const row = rowFor(label);
   if (row === undefined) return;
   markJump(row);
-  const failed = loadError.value;
   await jumpToRow(row);
-  // rows loaded after a failed page let the scroller page on again
-  if (failed && !loadError.value && !tempHide.value) {
-    infiniteScrollEl.value?.reset();
-  }
 };
 
 const commitGridSize = function (size: number) {
@@ -1203,7 +1153,7 @@ const sectionEl = useTemplateRef("sectionEl");
 const panelRow = useTemplateRef("panelRow");
 const gridActionsFit = ref(true);
 const updateGridActionsFit = () => {
-  const width = unrefElement(panelRow)
+  const width = panelRow.value
     ?.querySelector(".ed-card__art")
     ?.getBoundingClientRect().width;
   gridActionsFit.value = !width || width >= PANEL_ACTIONS_MIN_WIDTH;
@@ -1569,8 +1519,8 @@ const carriesFilters = () =>
 // a cached visit that was on a carried-in filter is only returned to by
 // going back; reached any other way, the listing starts over on the saved
 // filter, or on what is carried in now
-const cachedVisitApplies = () =>
-  !store.prevState?.carried || carriesFilters() || returnedByHistory(router);
+const cachedVisitApplies = (visit: StoredState) =>
+  !visit.carried || carriesFilters() || returnedByHistory(router);
 
 const changeProviderFilter = function (providerId: string) {
   if (props.requireProviderSelection) {
@@ -1596,8 +1546,7 @@ const changeProviderFilter = function (providerId: string) {
       (id) => id !== providerId,
     );
   } else {
-    params.value.provider = params.value.provider || [];
-    params.value.provider.push(providerId);
+    params.value.provider = [...(params.value.provider ?? []), providerId];
   }
   // If the array is empty, set to undefined (show all)
   if (params.value.provider?.length === 0) {
@@ -1726,18 +1675,11 @@ const trackRowColumns = computed<TrackColumn[]>(() =>
     : trackColumns.value,
 );
 const listRowsEl = ref<HTMLElement | null>(null);
-const infiniteScrollEl = ref<{ reset: () => void } | null>(null);
-// a reload that finds the listing grew past its end pages on again; a load
-// that starts over re-creates the scroller instead
-watch(allItemsReceived, (received, wasReceived) => {
-  if (wasReceived && !received && !tempHide.value) {
-    infiniteScrollEl.value?.reset();
-  }
-});
 const {
   startDrag: startTrackDrag,
   moveBy: moveTrackBy,
   refresh: refreshTrackRows,
+  reselect: reselectRows,
   saving: reorderSaving,
   draggingIndex,
   isDragging,
@@ -1758,14 +1700,7 @@ const {
   selected: selectedItems,
   selecting: () => showCheckboxes.value,
   rowHeight: TRACK_ROW_HEIGHT,
-  reload: async () => {
-    const failed = loadError.value;
-    await reloadLoadedItems();
-    // rows read again after a failed page let the scroller page on again
-    if (failed && !loadError.value && !tempHide.value) {
-      infiniteScrollEl.value?.reset();
-    }
-  },
+  reload: reloadLoadedItems,
 });
 
 // Server-paged listings only know their total when the parent passes it. An
@@ -1800,32 +1735,6 @@ const searchAvailable = computed(() => {
 const showSearchInput = computed(() => {
   return searchAvailable.value && showSearch.value && expanded.value;
 });
-
-// the field stays on screen while it closes, and its icon waits for it to go
-const searchSlotShown = ref(false);
-const searchButtonRef = ref<InstanceType<typeof Button>>();
-// focus was in the field as it closed, so it goes to the icon that replaces it
-let refocusSearchButton = false;
-
-const onSearchSlotLeave = (el: Element) => {
-  refocusSearchButton = el.contains(document.activeElement);
-};
-const onSearchSlotLeft = () => {
-  searchSlotShown.value = false;
-  if (!refocusSearchButton) return;
-  refocusSearchButton = false;
-  nextTick(() =>
-    (searchButtonRef.value?.$el as HTMLElement | undefined)?.focus(),
-  );
-};
-
-// a phone drops the inline field without letting it finish closing
-watch(
-  () => store.mobileLayout,
-  (mobile) => {
-    if (mobile) searchSlotShown.value = false;
-  },
-);
 
 const searchButtonCloses = computed(
   () => showSearchInput.value && !store.mobileLayout,
@@ -2474,7 +2383,7 @@ const restoreSettings = async function () {
 
   // get stored searchquery (but only if we're allowed to store the state);
   // none saved is no search
-  if (props.restoreState) {
+  if (props.restoreState === true) {
     params.value.search = prefs.search ?? "";
   }
 };
@@ -2482,13 +2391,6 @@ const restoreSettings = async function () {
 // lifecycle hooks
 const keyListener = function (e: KeyboardEvent) {
   if (store.dialogActive || store.showPlayersMenu) return;
-  if (e.key === "Escape") {
-    if (showSearchInput.value) {
-      e.preventDefault();
-      closeSearch();
-    }
-    return;
-  }
   if (!props.allowKeyHooks || loading.value) return;
   // Let searchInput handle this.
   if (searchHasFocus.value) return;
@@ -2523,8 +2425,6 @@ const keyListener = function (e: KeyboardEvent) {
   }
 };
 
-// Always listen: an open search claims Escape before the window-level
-// back navigation (useEscapeBack) sees it, even without key hooks
 document.addEventListener("keydown", keyListener);
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", keyListener);
@@ -2533,45 +2433,32 @@ onBeforeUnmount(() => {
 if (props.restoreState) {
   // handle restore state
   onBeforeUnmount(() => {
+    const key = props.path || props.itemtype;
     // rows of a move that is still saving may not be the order it ends with
-    if (loading.value || loadError.value || reorderSaving.value) {
-      store.prevState = undefined;
+    const visitParams = reorderSaving.value ? undefined : loadedParams();
+    if (!visitParams) {
+      forgetVisit(key, props.parentItem?.uri);
       return;
     }
-    const key = props.path || props.itemtype;
     const el = document.querySelector(".content-section");
 
-    store.prevState = {
+    rememberVisit({
       path: key,
       parentUri: props.parentItem?.uri,
       carried: carriesFilters(),
+      tab: activeTabId.value || undefined,
       scrollPos: el?.scrollTop || 0,
       pagedItems: pagedItems.value,
       baseOffset: baseOffset.value,
       allItemsReceived: allItemsReceived.value,
       count: listingCount.value,
-      params: params.value,
+      params: visitParams,
       displayedSort: displayedSort.value,
-    };
+    });
   });
 }
 
 // watchers
-watch(
-  () => params.value.search,
-  (newVal) => {
-    if (newVal) showSearch.value = true;
-    loadData(undefined, undefined, true);
-    if (props.restoreState) {
-      setItemsListingPreference(
-        props.path || props.itemtype,
-        props.itemtype,
-        "search",
-        params.value.search,
-      );
-    }
-  },
-);
 watch(
   () => props.path,
   (newVal) => {
@@ -2629,11 +2516,31 @@ watch(
   { immediate: true },
 );
 
+// set up after the saved search is restored above: that one comes along with
+// the first load
+watch(
+  () => params.value.search,
+  (newVal) => {
+    if (searchRestored) {
+      searchRestored = false;
+      return;
+    }
+    loadData(undefined, undefined, true);
+    if (props.restoreState === true) {
+      setItemsListingPreference(
+        props.path || props.itemtype,
+        props.itemtype,
+        "search",
+        params.value.search,
+      );
+    }
+  },
+);
+
 // what the saves made the listing wait for: nothing changes after they went
 // through, and after one failed the listing goes back to what is saved
 const reconcileSavedSettings = function () {
-  // a listing that was left meanwhile has nothing to catch up on, and its
-  // params now belong to the cached visit
+  // a listing that was left meanwhile has nothing to catch up on
   if (isDisposed()) return;
   // a restored search reloads by itself, from its own watcher; a restored tab
   // does not, so it counts
@@ -2760,24 +2667,23 @@ onMounted(async () => {
 
   // for the main listings (e.g. artists, albums etc.) we remember the scroll position
   // so we can jump back there on back navigation
-  const key = props.path || props.itemtype;
+  const visit = props.restoreState
+    ? recallVisit(props.path || props.itemtype, props.parentItem?.uri)
+    : undefined;
   if (
-    props.restoreState &&
-    store.prevState?.path == key &&
-    store.prevState.parentUri == props.parentItem?.uri &&
-    store.prevState.params.sortField ===
-      store.prevState.displayedSort.sortField &&
-    store.prevState.params.sortDirection ===
-      store.prevState.displayedSort.sortDirection &&
-    cachedVisitApplies()
+    visit &&
+    visit.params.sortField === visit.displayedSort.sortField &&
+    visit.params.sortDirection === visit.displayedSort.sortDirection &&
+    cachedVisitApplies(visit)
   ) {
-    restoredFromPrevState = true;
-    params.value = store.prevState.params;
-    pagedItems.value = store.prevState.pagedItems;
-    baseOffset.value = store.prevState.baseOffset;
-    displayedSort.value = store.prevState.displayedSort;
-    allItemsReceived.value = store.prevState.allItemsReceived;
-    restoreCount(store.prevState.count);
+    if (visit.tab) activeTabId.value = visit.tab;
+    searchRestored = params.value.search !== visit.params.search;
+    params.value = visit.params;
+    pagedItems.value = visit.pagedItems;
+    baseOffset.value = visit.baseOffset;
+    displayedSort.value = visit.displayedSort;
+    allItemsReceived.value = visit.allItemsReceived;
+    restoreCount(visit.count);
     if (props.sortListing) {
       params.value.sortBy = librarySorting.normalizeSortBy(params.value.sortBy);
     }
@@ -2804,15 +2710,19 @@ onMounted(async () => {
         // a window further down goes straight there: on its way, the top of
         // its rows would show and load the rows above them
         if (el && baseOffset.value > 0) {
-          el.scrollTop = store.prevState!.scrollPos;
+          el.scrollTop = visit.scrollPos;
         } else if (el) {
-          scrollElement(el, store.prevState!.scrollPos, 50);
+          scrollElement(el, visit.scrollPos, 50);
         }
       });
     }
     loading.value = false;
     if (applyQueryGenreFilter() || switchFilters) {
       loadData(true, undefined, true);
+    } else if (visit.tab && !getActiveTab()) {
+      rereadOnTab = true;
+    } else {
+      void rereadRestoredRows();
     }
   } else {
     applyQueryGenreFilter();
@@ -2922,6 +2832,16 @@ defineExpose({
     !pagedItems.value.some((i) => i.uri === uri),
 });
 
+/**
+ * Brings the rows of a restored visit up to date in place: an item can be
+ * edited or removed from the page the user comes back from.
+ */
+async function rereadRestoredRows() {
+  rereadOnTab = false;
+  await reloadLoadedItems(true);
+  reselectRows();
+}
+
 /** Loads the remaining pages and puts every item in the selection. */
 async function selectEveryItem() {
   await loadAllAbove();
@@ -2940,36 +2860,30 @@ function sameAlbumTypes(current: string[] | undefined, other: string[]) {
 </script>
 
 <style scoped>
-.listing-search-slot {
-  /* the title gives way first (it only takes the space left), then the field down to its minimum */
-  display: flex;
-  width: 280px;
-  min-width: 160px;
+/* A detail page's own bar stays pinned at every size. */
+.library-listing :deep([data-listing-index]),
+.library-listing :deep([data-reorder-index]) {
+  scroll-margin-top: var(--listing-inset, 0px);
 }
 
-.listing-search-enter-active,
-.listing-search-leave-active {
-  overflow: hidden;
-  transition-property: width, min-width;
-  transition-duration: 320ms;
-  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
+/* Leave room for rows above the player on short phones, also on their side:
+   the same limits as isPhoneSizedScreen. */
+@media (min-width: 1100px), (min-height: 500px) {
+  .listing-toolbar {
+    position: sticky;
+    top: var(--listing-inset, 0px);
+  }
 
-.listing-search-enter-from,
-.listing-search-leave-to {
-  width: 0;
-  min-width: 0;
-}
+  /* Page-wide scroll padding would also move the pinned search field on focus. */
+  .library-listing :deep([data-listing-index]),
+  .library-listing :deep([data-reorder-index]) {
+    scroll-margin-top: calc(
+      var(--listing-inset, 0px) + 56px + var(--search-height, 0px)
+    );
+  }
 
-.listing-search--inline {
-  font-size: 0.9375rem;
-  font-weight: 400;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .listing-search-enter-active,
-  .listing-search-leave-active {
-    transition: none;
+  .library-listing--search {
+    --search-height: 3rem;
   }
 }
 

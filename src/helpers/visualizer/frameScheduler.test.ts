@@ -49,6 +49,26 @@ describe("FrameScheduler", () => {
     expect(scheduler.pickAt(20_000)!.timestampUs).toBe(10_000);
   });
 
+  it("hands over every due frame once, oldest first", () => {
+    const scheduler = new FrameScheduler();
+    for (const at of [3000, 1000, 2000, 4000]) scheduler.push(frame(at));
+
+    const taken = scheduler.takeDue(3000, 5000).map((f) => f.timestampUs);
+    expect(taken).toEqual([1000, 2000, 3000]);
+    expect(scheduler.takeDue(3999, 5000)).toEqual([]);
+    expect(scheduler.takeDue(4000, 5000)).toHaveLength(1);
+    expect(scheduler.size).toBe(0);
+  });
+
+  it("drops the due frames that are too late", () => {
+    const scheduler = new FrameScheduler();
+    for (const at of [1000, 2000, 3000, 9000]) scheduler.push(frame(at));
+
+    const taken = scheduler.takeDue(3500, 1500).map((f) => f.timestampUs);
+    expect(taken).toEqual([2000, 3000]);
+    expect(scheduler.size).toBe(1);
+  });
+
   it("clears", () => {
     const scheduler = new FrameScheduler();
     scheduler.push(frame(1000));

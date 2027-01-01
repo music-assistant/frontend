@@ -188,6 +188,7 @@
 import { Slider } from "@/components/ui/slider";
 import { useUserPreferences } from "@/composables/userPreferences";
 import { deviceInset } from "@/helpers/device";
+import { groupSupportsVolume } from "@/helpers/player_grouping";
 import { getPlayerDisplayName } from "@/helpers/players";
 import { getVolumeIconComponent, truncateString } from "@/helpers/utils";
 import { cn } from "@/lib/utils";
@@ -281,7 +282,9 @@ const isDisabled = computed(() => {
   return (
     !props.player.available ||
     props.player.powered == false ||
-    !props.player.supported_features.includes(PlayerFeature.VOLUME_SET)
+    !(useGroupVolume.value
+      ? groupSupportsVolume(props.player, api.players)
+      : props.player.supported_features.includes(PlayerFeature.VOLUME_SET))
   );
 });
 
@@ -1418,8 +1421,8 @@ watch(
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
-  background: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-border-color), 0.12);
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   /* it tracks the thumb the finger is already on, so it must never take a touch */
   pointer-events: none;
@@ -1446,8 +1449,8 @@ watch(
 }
 
 .group-popout {
-  background: rgb(var(--v-theme-surface));
-  border: 1px solid rgba(var(--v-border-color), 0.12);
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
   border-radius: 12px;
   padding: 8px 18px 16px 18px;
   box-shadow:
@@ -1492,7 +1495,7 @@ watch(
 
 .group-popout-divider {
   height: 1px;
-  background: rgba(var(--v-border-color), 0.15);
+  background: color-mix(in srgb, var(--foreground) 15%, transparent);
   margin: 14px 0 10px 0;
 }
 
@@ -1516,12 +1519,12 @@ watch(
   width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(var(--v-border-color), 0.3);
+  background: color-mix(in srgb, var(--foreground) 30%, transparent);
   transition: background 0.15s ease;
 }
 
 .group-popout-drag-handle:active .group-popout-drag-handle-pill {
-  background: rgba(var(--v-border-color), 0.5);
+  background: color-mix(in srgb, var(--foreground) 50%, transparent);
 }
 
 /* Popout animation */

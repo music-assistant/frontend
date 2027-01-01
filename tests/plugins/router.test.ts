@@ -409,6 +409,7 @@ describe("settings pages", () => {
     ["/settings/system/network/remote-access", "remoteaccesssettings"],
     ["/settings/system/storage", "storagesettings"],
     ["/settings/system/home-assistant", "homeassistantsettings"],
+    ["/settings/system/sign-in-methods", "authproviders"],
     ["/settings/system/tasks", "backgroundtasks"],
     ["/settings/system/diagnostics", "diagnostics"],
   ])("opens %s below the page above it in the menu", (path, name) => {
@@ -962,6 +963,21 @@ describe("scroll reset on navigation", () => {
     await nextTick();
 
     expect(el.scrollTop).toBe(200);
+  });
+
+  // every Browse folder shares one path, and is a page of its own
+  it("scrolls back to the top in another Browse folder", async () => {
+    const el = contentSection();
+    el.scrollTop = 200;
+    setHistoryForward(null);
+
+    runAfterEachHooks(undefined, {
+      to: "/browse?path=files://Rock/Live",
+      from: "/browse?path=files://Rock",
+    });
+    await nextTick();
+
+    expect(el.scrollTop).toBe(0);
   });
 
   it("does not touch the scroll position on a failed navigation", async () => {

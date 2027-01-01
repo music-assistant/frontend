@@ -2,7 +2,11 @@ import {
   AUDIOBOOK_ARTIST_LISTING_ROUTE,
   AUDIOBOOK_ARTIST_ROUTE,
 } from "@/helpers/author_narrator";
-import type { RouteLocationRaw, Router } from "vue-router";
+import type {
+  RouteLocationNormalized,
+  RouteLocationRaw,
+  Router,
+} from "vue-router";
 
 /**
  * Whether there is an earlier in-app view to return to.
@@ -44,6 +48,17 @@ export function backFromMediaDetails(router: Router): void {
  */
 export function returnedByHistory(router: Router): boolean {
   return router.options.history.state.forward != null;
+}
+
+/**
+ * Whether a view about to open is the one the user came from, so that going
+ * back shows it too.
+ */
+export function isPreviousView(
+  router: Router,
+  to: RouteLocationNormalized,
+): boolean {
+  return router.options.history.state.back === to.fullPath;
 }
 
 // Details route name -> the library listing it sits under. Collections are

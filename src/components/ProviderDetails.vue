@@ -80,6 +80,14 @@
               alt=""
               class="mx-2 invert dark:invert-0"
             />
+            <DolbyAtmosLogo
+              v-if="
+                providerMapping.audio_format.spatial_format ===
+                SpatialFormat.DOLBY_ATMOS
+              "
+              :compact="!getBreakpointValue('bp1')"
+              class="mx-2"
+            />
             <Button
               v-if="
                 expert &&
@@ -178,6 +186,7 @@ import {
   Play,
   Trash2,
 } from "@lucide/vue";
+import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import GenreExclusionManager from "@/components/genre/GenreExclusionManager.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
 import { iconHiRes } from "@/components/QualityDetailsBtn.vue";
@@ -207,6 +216,7 @@ import {
   MediaType,
   ProviderMapping,
   Scope,
+  SpatialFormat,
   type MediaItem,
 } from "@/plugins/api/interfaces";
 import { authManager } from "@/plugins/auth";

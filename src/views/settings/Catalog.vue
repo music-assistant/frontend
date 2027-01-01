@@ -16,6 +16,7 @@
 
     <CommunityMovedNotice
       :providers="community.moved"
+      :auto-update="community.enabled && community.autoUpdate"
       @dismiss="community.dismissNotice"
     />
 
@@ -92,6 +93,7 @@
           :removing="community.removing"
           :is-updating="community.isUpdating"
           :updating-all="community.updatingAll"
+          @open="openDetail"
           @remove="community.remove"
           @update="community.update"
           @update-all="community.updateAll"
@@ -124,8 +126,14 @@
       :entry="selectedEntry"
       :installing="community.installing.has(selectedEntry.manifest.domain)"
       :updating="community.isUpdating(selectedEntry.manifest.domain)"
+      :saving-prereleases="
+        community.savingPrereleases.has(selectedEntry.manifest.domain)
+      "
       @add="addEntry(selectedEntry, closeDetail)"
       @update="community.update(selectedEntry.community!)"
+      @set-prereleases="
+        community.setPrereleases(selectedEntry.community!, $event)
+      "
     />
 
     <CommunityInstallNote

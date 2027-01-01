@@ -122,6 +122,8 @@ jobs:
           fi
 
           echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 "$TARGET_SHA^")
+          echo "previous_tag=$PREVIOUS_TAG" >> "$GITHUB_OUTPUT"
 
           if (( MATCH_COUNT == 0 )); then
             echo "already_published=false" >> "$GITHUB_OUTPUT"
@@ -241,6 +243,9 @@ jobs:
           prerelease: false
           dry-run: true
           commitish: ${{ steps.inspect_release.outputs.target_sha }}
+          # The default is the newest release, also when that is a .post release from
+          # stable. The notes then repeat every change on main since the version it patches.
+          from: ${{ steps.inspect_release.outputs.previous_tag }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

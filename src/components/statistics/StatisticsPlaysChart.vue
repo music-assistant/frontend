@@ -55,9 +55,18 @@ export interface PlaysChartDatum {
   axisLabel: string;
 }
 
-const props = defineProps<{
-  data: PlaysChartDatum[];
-}>();
+const props = withDefaults(
+  defineProps<{
+    data: PlaysChartDatum[];
+    // what the values count, for the tooltip
+    valueLabel?: string;
+    // for the accessible summary
+    title?: string;
+    // a value with its unit, for the accessible summary
+    formatValue?: (value: number) => string;
+  }>(),
+  { valueLabel: undefined, title: undefined, formatValue: String },
+);
 
 // the 8 days of the rolling week, so each of them gets a label
 const MAX_AXIS_TICKS = 8;
@@ -66,7 +75,10 @@ const MAX_AXIS_TICKS = 8;
 const chartConfig = computed(
   () =>
     ({
-      plays: { label: $t("statistics_plays_label"), color: "var(--primary)" },
+      plays: {
+        label: props.valueLabel ?? $t("statistics_plays_label"),
+        color: "var(--primary)",
+      },
     }) satisfies ChartConfig,
 );
 
@@ -93,10 +105,10 @@ const tooltipTemplate = componentToString(
 
 const accessibleLabel = computed(() =>
   $t("statistics_chart_accessible_summary", {
-    title: $t("statistics_plays_over_time"),
+    title: props.title ?? $t("statistics_plays_over_time"),
     values: props.data
       .filter((datum) => datum.plays > 0)
-      .map((datum) => `${datum.label}: ${datum.plays}`)
+      .map((datum) => `${datum.label}: ${props.formatValue(datum.plays)}`)
       .join(", "),
   }),
 );

@@ -73,6 +73,7 @@ const { apiMock, hasScope, routeMock, routerMock, storeMock, toastMock } =
       installCommunityProvider: vi.fn(),
       removeCommunityProvider: vi.fn(),
       updateCommunityProviders: vi.fn(),
+      setCommunityPrereleases: vi.fn(),
       dismissCommunityNotice: vi.fn(),
       fetchProviderManifests: vi.fn(),
       updateUser: vi.fn(),
@@ -2781,6 +2782,25 @@ describe("Catalog with the community catalog", () => {
       expect(old.textContent).toContain("The maintainer stopped");
     });
 
+    it("opens the details of one that runs", async () => {
+      apiMock.providerManifests.radio = community[0].manifest;
+      await mountCatalog();
+
+      expect(
+        installedRow("broken").querySelector(
+          "[data-testid='catalog-card-open']",
+        ),
+      ).toBeNull();
+      installedRow("radio")
+        .querySelector<HTMLElement>("[data-testid='catalog-card-open']")!
+        .click();
+      await flushPromises();
+
+      expect(
+        document.querySelector("[data-testid='catalog-detail']")?.textContent,
+      ).toContain("Radio Garden");
+    });
+
     it("links its reason only on an https address", async () => {
       community = community.map((provider) => ({
         ...provider,
@@ -3424,6 +3444,156 @@ describe("Catalog with updates from the community catalog", () => {
     expect(href(detail, "community-release-link")).toBe(RADIO_RELEASE_URL);
   });
 
+  describe("pre-releases in the details", () => {
+    const PRERELEASE_TAG = "settings.catalog.community.prerelease";
+    // 1.3.0 is out as a pre-release, which this server does not get
+    const installed: CommunityProvider = {
+      ...RADIO,
+      state: CommunityProviderState.INSTALLED,
+      installed_version: "1.2.0",
+      prereleases: false,
+      prerelease_version: "1.3.0",
+    };
+    const onOffer: CommunityProvider = {
+      ...installed,
+      state: CommunityProviderState.UPDATE_AVAILABLE,
+      latest_version: "1.3.0",
+      update_version: "1.3.0",
+      prereleases: true,
+    };
+
+    const detailText = (testId: string) =>
+      document
+        .querySelector(
+          `[data-testid='catalog-detail'] [data-testid='${testId}']`,
+        )
+        ?.textContent?.trim();
+    const prereleaseSwitch = () =>
+      document.querySelector<HTMLButtonElement>(
+        "[data-testid='community-prereleases-switch']",
+      );
+
+    async function showDetail(provider: CommunityProvider) {
+      apiMock.providerManifests.radio = RADIO.manifest;
+      communityEnabled = true;
+      community = [provider];
+      await mountList();
+      await openDetail("radio");
+    }
+
+    it("switches them on, busy until the server offers the pre-release", async () => {
+      let finish!: (value: CommunityProvider) => void;
+      apiMock.setCommunityPrereleases.mockReturnValue(
+        new Promise((resolve) => (finish = resolve)),
+      );
+      await showDetail(installed);
+      expect(prereleaseSwitch()!.getAttribute("aria-checked")).toBe("false");
+      expect(detailText("community-prereleases")).toContain(
+        "settings.catalog.community.prereleases_hint 1.3.0",
+      );
+      expect(detailText("catalog-detail-update")).toBeUndefined();
+
+      prereleaseSwitch()!.click();
+      await flushPromises();
+
+      expect(apiMock.setCommunityPrereleases).toHaveBeenCalledWith(
+        "radio",
+        true,
+      );
+      expect(prereleaseSwitch()!.disabled).toBe(true);
+      expect(
+        document.querySelector(
+          "[data-testid='community-prereleases'] [role='status']",
+        ),
+      ).not.toBeNull();
+
+      finish(onOffer);
+      await flushPromises();
+
+      expect(prereleaseSwitch()!.disabled).toBe(false);
+      expect(prereleaseSwitch()!.getAttribute("aria-checked")).toBe("true");
+      expect(detailText("catalog-detail-update")).toContain(PRERELEASE_TAG);
+      expect(detailText("catalog-detail-version")).not.toContain(
+        PRERELEASE_TAG,
+      );
+    });
+
+    it("installs no update while the choice is being saved", async () => {
+      let finish!: (value: CommunityProvider) => void;
+      apiMock.setCommunityPrereleases.mockReturnValue(
+        new Promise((resolve) => (finish = resolve)),
+      );
+      await showDetail(onOffer);
+      const updateButton = () =>
+        document.querySelector<HTMLButtonElement>(
+          "[data-testid='catalog-detail-update-button']",
+        );
+      expect(updateButton()!.disabled).toBe(false);
+
+      prereleaseSwitch()!.click();
+      await flushPromises();
+
+      expect(updateButton()!.disabled).toBe(true);
+
+      finish(installed);
+      await flushPromises();
+
+      expect(updateButton()).toBeNull();
+    });
+
+    it("keeps the switch as it was when the server refuses", async () => {
+      apiMock.setCommunityPrereleases.mockRejectedValue({
+        toString: () => "Not now",
+      });
+      await showDetail(installed);
+
+      prereleaseSwitch()!.click();
+      await flushPromises();
+
+      expect(toastMock.error).toHaveBeenCalledWith("Not now");
+      expect(prereleaseSwitch()!.disabled).toBe(false);
+      expect(prereleaseSwitch()!.getAttribute("aria-checked")).toBe("false");
+    });
+
+    it("says the next one will be offered while they are on and there is none", async () => {
+      await showDetail({
+        ...installed,
+        prereleases: true,
+        prerelease_version: null,
+      });
+
+      expect(detailText("community-prereleases")).toContain(
+        "settings.catalog.community.prereleases_hint_none",
+      );
+    });
+
+    it("offers no switch while there is none and they are off", async () => {
+      await showDetail({ ...installed, prerelease_version: null });
+
+      expect(prereleaseSwitch()).toBeNull();
+    });
+
+    it("offers the way back from one as going back, without what's new", async () => {
+      await showDetail({
+        ...installed,
+        state: CommunityProviderState.UPDATE_AVAILABLE,
+        installed_version: "1.3.0",
+        installed_prerelease: true,
+        update_version: "1.2.0",
+        release_notes: "Faster search",
+      });
+
+      expect(detailText("catalog-detail-version")).toContain(PRERELEASE_TAG);
+      expect(detailText("catalog-detail-update")).toBe(
+        "settings.catalog.community.go_back_released 1.2.0 Nov 2, 2026",
+      );
+      expect(detailText("catalog-detail-update-button")).toBe(
+        "settings.catalog.community.go_back 1.2.0",
+      );
+      expect(detailText("community-whats-new")).toBeUndefined();
+    });
+  });
+
   describe("the notice that one moved", () => {
     const MOVED = communityProvider("radio", {
       state: CommunityProviderState.INSTALLED,
@@ -3458,6 +3628,28 @@ describe("Catalog with updates from the community catalog", () => {
         linkTarget("[data-testid='community-moved-details']", notice),
       ).toEqual({ name: "catalog", query: { detail: "radio" } });
     });
+
+    it.each([
+      { enabled: true, autoUpdate: true, told: true },
+      { enabled: true, autoUpdate: false, told: false },
+      { enabled: false, autoUpdate: true, told: false },
+    ])(
+      "says that updates install automatically only when they do: $told with the catalog $enabled and automatic updates $autoUpdate",
+      async ({ enabled, autoUpdate, told }) => {
+        communityEnabled = enabled;
+        communityAutoUpdate = autoUpdate;
+
+        await mountCatalog();
+
+        expect(
+          document
+            .querySelector("[data-testid='community-moved']")!
+            .textContent!.includes(
+              "settings.catalog.community.moved_auto_update",
+            ),
+        ).toBe(told);
+      },
+    );
 
     it("is dismissed with the server and disappears", async () => {
       apiMock.dismissCommunityNotice.mockResolvedValue(undefined);

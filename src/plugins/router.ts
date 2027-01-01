@@ -804,6 +804,15 @@ export const routes: RouteRecordRaw[] = [
             meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
           },
           {
+            path: "system/sign-in-methods",
+            name: "authproviders",
+            component: () =>
+              import(
+                /* webpackChunkName: "signinmethodssettings" */ "@/views/settings/SignInMethodsSettings.vue"
+              ),
+            meta: { requiresScope: Scope.CONFIG_PROVIDERS_WRITE },
+          },
+          {
             path: "system/tasks",
             name: "backgroundtasks",
             component: () =>
@@ -1126,8 +1135,8 @@ router.beforeEach(async (to) => {
 // Prevent the scroll position from staying the same when changing route
 router.afterEach((to, from, failure) => {
   if (failure) return;
-  // Don't reset on same route
-  if (to.path === from.path) return;
+  // Don't reset on same route; in Browse every folder is a page of its own
+  if (to.path === from.path && to.query.path === from.query.path) return;
   if (returnedByHistory(router)) return;
   // nextTick needed because afterEach fires before Vue unmounts the page
   // Resetting here would wipe its scroll position before it's saved

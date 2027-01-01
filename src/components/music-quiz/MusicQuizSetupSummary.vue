@@ -133,7 +133,7 @@ function rulesSummary(request: MusicQuizCreateRequest): string {
       getLocaleDisplayName(request.config.language, i18n.global.locale.value),
     );
     if (request.config.play_reveal_audio) {
-      parts.push($t("providers.music_quiz.play_revealed_songs"));
+      parts.push($t("providers.music_quiz.trivia_music"));
     }
   }
   return parts.join(" · ");

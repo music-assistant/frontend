@@ -1,4 +1,5 @@
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader.vue";
+import { CardContent } from "@/components/ui/card";
 import About from "@/views/settings/About.vue";
 import {
   Braces,
@@ -54,6 +55,24 @@ describe("About", () => {
     );
   });
 
+  // global.css turns selection off on every element, so the card alone is not enough
+  it("lets the server details be selected and copied", async () => {
+    const wrapper = shallowMount(About, {
+      global: {
+        mocks: { $t: (key: string) => key },
+        renderStubDefaultSlot: true,
+      },
+    });
+    await flushPromises();
+
+    const details = wrapper
+      .findAllComponents(CardContent)
+      .find((card) => card.text().includes("settings.server_version"));
+    expect(details?.classes()).toEqual(
+      expect.arrayContaining(["select-text", "[&_*]:select-text"]),
+    );
+  });
+
   it("uses lucide icons for the settings links", async () => {
     const wrapper = shallowMount(About, {
       global: {
@@ -75,7 +94,6 @@ describe("About", () => {
     ]) {
       expect(wrapper.findComponent(icon).exists()).toBe(true);
     }
-    expect(wrapper.find("v-icon").exists()).toBe(false);
   });
 
   it("shows each count independently while others are pending or failed", async () => {

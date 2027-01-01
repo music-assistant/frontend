@@ -1,6 +1,6 @@
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import { setUserPreference } from "@/composables/userPreferences";
-import { isShown } from "@/helpers/shown_elements";
+import { canOpenUnaskedDialog } from "@/helpers/shown_elements";
 import { formatCount } from "@/helpers/statistics_format";
 import { approximateHours, wrapMonths } from "@/helpers/statistics_wrap";
 import { getImageThumbForItem } from "@/helpers/utils";
@@ -41,9 +41,6 @@ watch(open, (isOpen) => {
   if (isOpen || !period || seenPeriod() === period) return;
   void setUserPreference(WRAP_SEEN_PREFERENCE, period);
 });
-
-// not every dialog sets the store's dialogActive
-const DIALOG = '[role="dialog"], [role="alertdialog"]';
 
 // large enough for the biggest cover the wrap shows, and one size so each image loads once
 const ARTWORK_SIZE = 512;
@@ -103,15 +100,11 @@ async function load(): Promise<void> {
   loading.value = !loaded;
   try {
     wrap.value = await api.getSeasonalWrap();
-    // another dialog, the fullscreen player and a kiosk view keep the screen
     if (
       offered &&
       wrap.value &&
       wrap.value.summary.period !== seenPeriod() &&
-      !store.dialogActive &&
-      !isShown(DIALOG) &&
-      !store.showFullscreenPlayer &&
-      !store.frameless
+      canOpenUnaskedDialog()
     )
       open.value = true;
   } catch {

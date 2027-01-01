@@ -4,9 +4,6 @@ import {
   shallowMount,
 } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
 import {
   ConfigEntryType,
   type ConfigEntry,
@@ -446,16 +443,9 @@ function mountWithForm(domain: string) {
   return shallowMount(EditCoreConfig, {
     props: { domain },
     global: {
-      plugins: [createVuetify({ components, directives })],
       renderStubDefaultSlot: true,
       mocks: { $t: (key: string) => key },
-      stubs: {
-        EditConfig: false,
-        VForm: {
-          template: "<form><slot /></form>",
-          methods: { validate: async () => ({ valid: true }) },
-        },
-      },
+      stubs: { EditConfig: false },
     },
   });
 }
