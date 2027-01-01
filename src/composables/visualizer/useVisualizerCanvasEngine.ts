@@ -18,6 +18,7 @@ import { authManager } from "@/plugins/auth";
 import {
   type ColorPalette,
   VisualizerRelayClient,
+  markRelayRefused,
   reportVisualizerCapability,
 } from "@/plugins/visualizer-relay";
 
@@ -87,6 +88,7 @@ export function useVisualizerCanvasEngine(
         onColor: (palette) => {
           colorPalette.value = palette;
         },
+        onRefused: markRelayRefused,
       },
       options.playerId(),
     );

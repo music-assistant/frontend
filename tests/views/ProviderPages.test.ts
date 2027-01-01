@@ -1645,6 +1645,28 @@ describe("Providers with something that moved to the community catalog", () => {
     ).toEqual(["radio"]);
   });
 
+  it.each([
+    { enabled: true, autoUpdate: true, told: true },
+    { enabled: true, autoUpdate: false, told: false },
+    { enabled: false, autoUpdate: true, told: false },
+  ])(
+    "says that updates install automatically only when they do: $told with the catalog $enabled and automatic updates $autoUpdate",
+    async ({ enabled, autoUpdate, told }) => {
+      apiMock.getCoreConfig.mockResolvedValue({
+        values: {
+          community_catalog_enabled: { value: enabled },
+          auto_update: { value: autoUpdate },
+        },
+      } as unknown as CoreConfig);
+
+      const wrapper = await mountProviders(ProviderStatus.LOADED);
+
+      expect(
+        wrapper.getComponent(CommunityMovedNotice).props("autoUpdate"),
+      ).toBe(told);
+    },
+  );
+
   it("dismisses one with the server", async () => {
     apiMock.dismissCommunityNotice.mockResolvedValue(undefined);
     const wrapper = await mountProviders(ProviderStatus.LOADED);

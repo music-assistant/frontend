@@ -2,6 +2,7 @@ import {
   DISCOVER_BROWSE_SCHEME,
   DISCOVER_ROW_FILTERS_SUFFIX,
 } from "./discover_browse";
+import type { RouteLocationRaw } from "vue-router";
 
 /**
  * A browse path without the filters a Discover row path may end in, as in
@@ -39,6 +40,18 @@ export function parentBrowsePath(path: string): string {
   return (
     path.slice(0, prefixLength) + subPath.split("/").slice(0, -1).join("/")
   );
+}
+
+/**
+ * The route that lists a browse path. The root, which the server names `root`,
+ * is the browse view itself.
+ *
+ * @param path - A browse path.
+ */
+export function browseRoute(path: string): RouteLocationRaw {
+  return path === "root"
+    ? { name: "browse" }
+    : { name: "browse", query: { path } };
 }
 
 /** What a breadcrumb level of a browse path stands for. */

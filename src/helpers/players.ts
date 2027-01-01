@@ -375,11 +375,14 @@ export const groupControlsMemberVisible = function (
  * Check if the player can take part in grouping.
  *
  * Capture-only devices (audio inputs, or a player of an unknown type) render
- * nothing, so they are never offered as a group member.
+ * nothing, so they are never offered as a group member. Neither is a player
+ * whose grouping is locked: the server does not add it to any group.
  */
 export const canBeGroupMember = function (player: Player): boolean {
   return (
-    player.type !== PlayerType.UNKNOWN && player.type !== PlayerType.SOURCE
+    player.type !== PlayerType.UNKNOWN &&
+    player.type !== PlayerType.SOURCE &&
+    !player.grouping_locked
   );
 };
 

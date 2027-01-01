@@ -26,6 +26,9 @@
             )
           }}
         </p>
+        <p v-if="autoUpdate" class="m-0">
+          {{ $t("settings.catalog.community.moved_auto_update") }}
+        </p>
         <div class="mt-2 flex flex-wrap gap-2">
           <Button
             as-child
@@ -67,6 +70,8 @@ import { RouterLink, type RouteLocationRaw } from "vue-router";
 interface Props {
   // the installed ones with the notice that they moved to the community catalog
   providers: CommunityProvider[];
+  // whether the server installs new versions of them by itself
+  autoUpdate: boolean;
 }
 
 defineProps<Props>();

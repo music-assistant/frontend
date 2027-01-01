@@ -1343,11 +1343,18 @@ export interface ItemMapping extends _MediaItemBase {
 /** The time window a statistics command covers. */
 export type StatisticsPeriod = "today" | "week" | "month" | "year" | "all_time";
 
-/** The bucket size of `statistics/plays_over_time`. */
+/** The bucket size of the statistics time series. */
 export type StatisticsGranularity = "hour" | "day" | "week" | "month";
 
 /** How `statistics/listening_time` groups its minutes. */
-export type StatisticsGroupBy = "artist" | "genre";
+export type StatisticsGroupBy =
+  | "artist"
+  | "genre"
+  | "audiobook"
+  | "podcast"
+  | "radio"
+  | "author"
+  | "narrator";
 
 /** Whose plays the statistics commands combine; empty is the current user. */
 export interface StatisticsUsers {
@@ -1410,18 +1417,18 @@ export interface StatisticsTimeSeriesPoint {
   value: number;
 }
 
-/** Plays in one weekday (0 is Monday) and local hour (0-23) cell. */
+/** Plays or seconds of listening in one weekday (0 is Monday) and local hour (0-23) cell. */
 export interface StatisticsHeatmapPoint {
   hour: number;
   weekday: number;
   value: number;
 }
 
-/** Minutes of completed plays for one artist or genre. */
+/** Minutes of listening for one artist, genre, audiobook, podcast or person. */
 export interface StatisticsListeningTimeItem {
   name: string;
   minutes: number;
-  // the artist when grouped by artist, null for a genre
+  // the grouped item, null for a genre
   item?: ItemMapping | null;
 }
 
@@ -1981,6 +1988,9 @@ export interface Player {
   device_info: DeviceInfo;
   supported_features: PlayerFeature[];
   can_group_with: string[];
+  // grouping_locked: the grouping of this player is read-only, so it can not be added
+  // to a group either; missing when the server is older than this field
+  grouping_locked?: boolean;
   enabled: boolean;
 
   elapsed_time: number | null;
@@ -2978,6 +2988,8 @@ export interface AIRadioStation {
   max_duration_minutes?: number;
   shuffle_source_tracks?: boolean;
   host_id: string;
+  // the user-uploaded picture; set and removed only through its own commands
+  image?: MediaItemImage;
 }
 
 /**

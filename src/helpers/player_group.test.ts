@@ -72,6 +72,7 @@ describe("canAddGroupMember", () => {
     { hide_in_ui: true },
     { type: PlayerType.GROUP },
     { type: PlayerType.SOURCE },
+    { grouping_locked: true },
   ])("leaves out a player with %o", (overrides) => {
     expect(canAddGroupMember(livingRoom(), kitchen(overrides))).toBe(false);
   });
@@ -243,6 +244,30 @@ describe("getGroupMemberCandidates", () => {
         getGroupMemberCandidates({ ...players, porch }, "universal_group", []),
       ),
     ).toContain("Porch");
+  });
+
+  it("leaves out a player with locked grouping", () => {
+    // Office is unlocked, the other players come without the field, as from an older server
+    const withLock = {
+      ...players,
+      office: { ...players.office, grouping_locked: false },
+      station: player({
+        player_id: "station",
+        name: "Station",
+        grouping_locked: true,
+      }),
+    };
+
+    expect(
+      names(getGroupMemberCandidates(withLock, "universal_group", [])),
+    ).toEqual([
+      "Attic",
+      "Bedroom",
+      "Garage",
+      "Kitchen",
+      "Living room",
+      "Office",
+    ]);
   });
 
   it("offers only players that sync to any other group", () => {

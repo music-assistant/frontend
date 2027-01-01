@@ -29,6 +29,7 @@ vi.mock("@/composables/visualizer/useVisualizerEngine", () => ({
 
 import {
   VisualizerRelayClient,
+  markRelayRefused,
   visualizerCanRender,
   type RelayState,
 } from "@/plugins/visualizer-relay";
@@ -82,7 +83,7 @@ describe("VisualizerRelayClient over a remote connection", () => {
 
   const connect = async (player = "kitchen") => {
     client = new VisualizerRelayClient(
-      { onState: (state) => states.push(state) },
+      { onState: (state) => states.push(state), onRefused: markRelayRefused },
       player,
     );
     client.connect();
@@ -109,17 +110,22 @@ describe("VisualizerRelayClient over a remote connection", () => {
     vi.useRealTimers();
   });
 
-  it("opens a fresh channel per connection and authenticates with the player", async () => {
+  it("opens a fresh channel per connection and asks for the player in the auth message", async () => {
     await connect("kitchen");
     const first = channels[0];
     client?.close();
     await connect("living");
 
-    expect(first.label).toMatch(/^ws:milkdrop_visualizer:.+/);
-    expect(channels[1].label).toMatch(/^ws:milkdrop_visualizer:.+/);
+    expect(first.label).toMatch(/^ws:visualizer:.+/);
+    expect(channels[1].label).toMatch(/^ws:visualizer:.+/);
     expect(channels[1].label).not.toBe(first.label);
     expect(channels[1].sent).toEqual([
-      JSON.stringify({ type: "auth", token: "test-token", player: "living" }),
+      JSON.stringify({
+        type: "auth",
+        token: "test-token",
+        player: "living",
+        types: ["waveform", "beat", "color"],
+      }),
     ]);
   });
 
@@ -204,7 +210,7 @@ describe("VisualizerRelayClient over a remote connection", () => {
 
   it("closes a channel that finishes opening after the client closed", async () => {
     let resolveOpen: (channel: FakeDataChannel) => void = () => {};
-    const late = new FakeDataChannel("ws:milkdrop_visualizer:late");
+    const late = new FakeDataChannel("ws:visualizer:late");
     apiMock.openDataChannel.mockImplementationOnce(
       () => new Promise((resolve) => (resolveOpen = resolve)),
     );

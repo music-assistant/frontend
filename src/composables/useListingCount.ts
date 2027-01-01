@@ -23,7 +23,7 @@ interface ListingCountState {
  * The item count a listing shows beside its title. The page's own count only
  * takes the filters its request was written for; a cached visit comes back
  * with the count it showed, kept while it pages on and dropped once it loads
- * from its first page again.
+ * from its first page again or the page has counted anew.
  */
 export function useListingCount(
   options: Readonly<ListingCountOptions>,
@@ -37,6 +37,13 @@ export function useListingCount(
     [state.loading, () => state.params.value.offset],
     ([isLoading, offset]) => {
       if (isLoading && !offset) restoredCount.value = undefined;
+    },
+  );
+
+  watch(
+    () => options.total,
+    (total) => {
+      if (total !== undefined) restoredCount.value = undefined;
     },
   );
 
