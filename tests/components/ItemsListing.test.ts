@@ -13,6 +13,7 @@ import type {
 import { useCommandCenter } from "@/composables/useCommandCenter";
 import { useEscapeBack } from "@/composables/useEscapeBack";
 import { SEARCH_DELAY_MS } from "@/composables/useListingSearch";
+import { clearListingVisits } from "@/composables/useListingVisits";
 import {
   defineComponent,
   h,
@@ -21,7 +22,7 @@ import {
   ref,
   type SetupContext,
 } from "vue";
-import { api, type MusicAssistantApi } from "@/plugins/api";
+import { api, ConnectionState, type MusicAssistantApi } from "@/plugins/api";
 import {
   ArtistType,
   EventType,
@@ -102,7 +103,10 @@ vi.mock("@/plugins/api", () => {
   return {
     api,
     default: api,
-    ConnectionState: { INITIALIZED: "initialized" },
+    ConnectionState: {
+      INITIALIZED: "initialized",
+      DISCONNECTED: "disconnected",
+    },
   };
 });
 
@@ -117,7 +121,6 @@ vi.mock("@/plugins/store", async () => {
       activePlayerQueue: undefined,
       curQueueItem: undefined,
       currentUser: undefined,
-      prevState: undefined,
     }),
   };
 });
@@ -170,6 +173,7 @@ vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 // how the listing was reached: an entry ahead means it was gone back to
 const routerHistoryState = vi.hoisted(() => ({
   forward: null as string | null,
+  position: 0,
 }));
 
 vi.mock("vue-router", () => ({
@@ -354,7 +358,7 @@ describe("ItemsListing unmount cleanup", () => {
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
     mockSubscribe.mockReset();
     mockSubscribe.mockImplementation(events.subscribe);
-    store.prevState = undefined;
+    clearListingVisits();
   });
 
   it("undoes everything it set up when the listing is closed", async () => {
@@ -503,7 +507,7 @@ describe("ItemsListing per-page search", () => {
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
     mockSubscribe.mockReset();
     mockSubscribe.mockImplementation(events.subscribe);
-    store.prevState = undefined;
+    clearListingVisits();
     store.mobileLayout = false;
   });
 
@@ -898,7 +902,57 @@ describe("ItemsListing per-page search", () => {
     listing.unmount();
     await waitForSearch();
 
-    expect(store.prevState?.params.search).toBe("");
+    const loadPagedData = vi.fn().mockResolvedValue([]);
+    mountListingRaw({
+      showSearchButton: true,
+      restoreState: true,
+      loadPagedData,
+    });
+    await flushPromises();
+    expect(loadPagedData).toHaveBeenCalledOnce();
+    expect(loadPagedData).toHaveBeenCalledWith(
+      expect.objectContaining({ search: "" }),
+    );
+  });
+
+  it("goes back to the rows of a search without saving it or starting over", async () => {
+    holdSearches();
+    mockSetItemsListingPreference.mockClear();
+    onTestFinished(() => void (routerHistoryState.forward = null));
+    const found = track({ item_id: "found" });
+    const props = {
+      itemtype: "browse",
+      path: "filesystem://Rock",
+      showSearchButton: true,
+      restoreState: "back" as const,
+    };
+    const listing = mountListingRaw({
+      ...props,
+      loadPagedData: vi.fn().mockResolvedValue([found]),
+    });
+    await flushPromises();
+    await toggleSearch(listing);
+    await typeSearch(listing, "live");
+    await waitForSearch();
+    listing.unmount();
+
+    routerHistoryState.forward = "/albums/library/1";
+    // no answer yet: the rows on show are the ones the search was left with
+    const loadPagedData = vi.fn().mockReturnValue(new Promise(() => {}));
+    const back = mountListingRaw({ ...props, loadPagedData });
+    await flushPromises();
+
+    expect(
+      (back.get(".search-field input").element as HTMLInputElement).value,
+    ).toBe("live");
+    expect((back.vm as unknown as { pagedItems: Track[] }).pagedItems).toEqual([
+      found,
+    ]);
+    expect(loadPagedData).toHaveBeenCalledOnce();
+    expect(loadPagedData).toHaveBeenCalledWith(
+      expect.objectContaining({ search: "live" }),
+    );
+    expect(mockSetItemsListingPreference).not.toHaveBeenCalled();
   });
 });
 
@@ -914,7 +968,7 @@ describe("ItemsListing select all", () => {
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
     mockSubscribe.mockReset();
     mockSubscribe.mockImplementation(events.subscribe);
-    store.prevState = undefined;
+    clearListingVisits();
     store.mobileLayout = false;
     nativeConfirm.mockReset();
     // the test environment has no window.confirm, so a native popup would throw
@@ -994,7 +1048,7 @@ describe("ItemsListing shift-click range", () => {
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
     mockSubscribe.mockReset();
     mockSubscribe.mockImplementation(events.subscribe);
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = undefined;
   });
 
@@ -1113,7 +1167,7 @@ describe("ItemsListing failed load", () => {
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
     mockSubscribe.mockReset();
     mockSubscribe.mockImplementation(events.subscribe);
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = undefined;
   });
 
@@ -1371,7 +1425,7 @@ describe("ItemsListing failed load", () => {
 describe("ItemsListing load more indicator", () => {
   beforeEach(() => {
     eventbus.all.clear();
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = undefined;
   });
 
@@ -1410,7 +1464,7 @@ describe("ItemsListing cover size", () => {
     mockGetLibraryGenres.mockResolvedValue([]);
     mockSubscribeMulti.mockReset();
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = undefined;
     mockSetItemsListingPreference.mockClear();
   });
@@ -1583,7 +1637,7 @@ describe("ItemsListing source selector", () => {
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
     mockSubscribe.mockReset();
     mockSubscribe.mockImplementation(events.subscribe);
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = undefined;
     mockSetItemsListingPreference.mockClear();
     for (const key of Object.keys(api.providers)) delete api.providers[key];
@@ -2063,7 +2117,7 @@ describe("ItemsListing carried album types", () => {
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
     mockSubscribe.mockReset();
     mockSubscribe.mockImplementation(events.subscribe);
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = undefined;
     mockSetItemsListingPreference.mockClear();
   });
@@ -2189,7 +2243,7 @@ describe("ItemsListing favorite updates", () => {
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
     mockSubscribe.mockReset();
     mockSubscribe.mockImplementation(events.subscribe);
-    store.prevState = undefined;
+    clearListingVisits();
     // the event only reaches the screen when it belongs to the signed-in user
     store.currentUser = user();
   });
@@ -2248,7 +2302,7 @@ describe("ItemsListing empty-state source shortcuts", () => {
     mockGetLibraryGenres.mockResolvedValue([]);
     mockSubscribeMulti.mockReset();
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
-    store.prevState = undefined;
+    clearListingVisits();
     for (const key of Object.keys(api.providers)) delete api.providers[key];
     api.providers["spotify--1"] = {
       instance_id: "spotify--1",
@@ -2341,9 +2395,10 @@ describe("ItemsListing restore state", () => {
     mockGetLibraryGenres.mockResolvedValue([]);
     mockSubscribeMulti.mockReset();
     mockSubscribeMulti.mockImplementation(events.subscribeMulti);
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = undefined;
     routerHistoryState.forward = null;
+    routerHistoryState.position = 0;
     for (const key of Object.keys(api.providers)) delete api.providers[key];
     api.providers["spotify--1"] = {
       instance_id: "spotify--1",
@@ -2389,6 +2444,10 @@ describe("ItemsListing restore state", () => {
       .pagedItems;
   }
 
+  /** A server that has not answered yet, so only restored items can show. */
+  const noAnswerYet = () =>
+    vi.fn<LoadItemsFn>().mockReturnValue(new Promise(() => {}));
+
   /** Loads and closes a listing so its items land in the restore cache. */
   async function cacheArtistAlbums(
     parentItem: Props["parentItem"],
@@ -2409,12 +2468,9 @@ describe("ItemsListing restore state", () => {
     const cached = album({ item_id: "a1" });
     await cacheArtistAlbums(parent, [cached]);
 
-    const loadItems = vi.fn<LoadItemsFn>().mockResolvedValue([]);
-    const listing = mountArtistAlbums(parent, loadItems);
+    const listing = mountArtistAlbums(parent, noAnswerYet());
     await flushPromises();
 
-    // the previous albums are restored without hitting the loader again
-    expect(loadItems).not.toHaveBeenCalled();
     expect(shownItems(listing).map((item) => item.uri)).toEqual([cached.uri]);
   });
 
@@ -2439,12 +2495,10 @@ describe("ItemsListing restore state", () => {
     const cached = album({ item_id: "a1" });
     await cacheArtistAlbums(undefined, [cached]);
 
-    const loadItems = vi.fn<LoadItemsFn>().mockResolvedValue([]);
-    const listing = mountArtistAlbums(undefined, loadItems);
+    const listing = mountArtistAlbums(undefined, noAnswerYet());
     await flushPromises();
 
     // a listing with no parent still matches itself and restores its items
-    expect(loadItems).not.toHaveBeenCalled();
     expect(shownItems(listing).map((item) => item.uri)).toEqual([cached.uri]);
   });
 
@@ -2503,16 +2557,19 @@ describe("ItemsListing restore state", () => {
     });
 
     routerHistoryState.forward = "/albums/library/a1";
-    const loadItems = vi.fn<LoadItemsFn>().mockResolvedValue([]);
+    const loadItems = noAnswerYet();
     const listing = mountArtistAlbums(parent, loadItems, sourceSelection);
     await flushPromises();
 
-    expect(loadItems).not.toHaveBeenCalled();
+    expect(loadItems).toHaveBeenCalledOnce();
+    expect(loadItems).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: ["spotify--1"] }),
+    );
     expect(shownItems(listing).map((item) => item.uri)).toEqual([cached.uri]);
   });
 
-  // a restored visit loads nothing, so the page hears from the listing which
-  // source it is on
+  // a restored visit shows before anything loads, so the page hears from the
+  // listing which source it is on
   it("tells the page which source a restored visit is on", async () => {
     const parent = artist({ item_id: "1" });
     await cacheArtistAlbums(parent, [album({ item_id: "a1" })], {
@@ -2583,15 +2640,97 @@ describe("ItemsListing restore state", () => {
       defaultProvider: "spotify--1",
     });
 
-    const loadItems = vi.fn<LoadItemsFn>().mockResolvedValue([]);
-    const listing = mountArtistAlbums(parent, loadItems, {
+    const listing = mountArtistAlbums(parent, noAnswerYet(), {
       ...sourceSelection,
       providerOverride: "spotify--1",
     });
     await flushPromises();
 
-    expect(loadItems).not.toHaveBeenCalled();
     expect(shownItems(listing).map((item) => item.uri)).toEqual([cached.uri]);
+  });
+
+  it("shows what changed while the user was away", async () => {
+    await cacheArtistAlbums(undefined, [
+      album({ item_id: "a1", name: "Old name" }),
+      album({ item_id: "a2" }),
+    ]);
+
+    // one album was renamed and the other one removed
+    const renamed = album({ item_id: "a1", name: "New name" });
+    const listing = mountArtistAlbums(
+      undefined,
+      vi.fn<LoadItemsFn>().mockResolvedValue([renamed]),
+    );
+    await flushPromises();
+
+    expect(shownItems(listing)).toEqual([renamed]);
+  });
+
+  it("keeps the restored items while the server is out of reach", async () => {
+    const cached = album({ item_id: "a1" });
+    await cacheArtistAlbums(undefined, [cached]);
+
+    const connected = api.state.value;
+    api.state.value = ConnectionState.DISCONNECTED;
+    onTestFinished(() => void (api.state.value = connected));
+    const loadItems = vi
+      .fn<LoadItemsFn>()
+      .mockRejectedValue(new Error("connection lost"));
+    const listing = mountArtistAlbums(undefined, loadItems);
+    await flushPromises();
+
+    expect(loadItems).not.toHaveBeenCalled();
+    expect(shownItems(listing)).toEqual([cached]);
+  });
+
+  describe("on the way back through several listings", () => {
+    /** Opens a browse folder holding one track, at this place in history. */
+    async function openFolder(
+      name: string,
+      position: number,
+      props: Partial<Props> = {},
+    ) {
+      routerHistoryState.position = position;
+      const listing = mountListingRaw({
+        itemtype: "browse",
+        path: `filesystem://${name}`,
+        restoreState: "back",
+        showSearchButton: true,
+        loadPagedData: vi
+          .fn<LoadPagedData>()
+          .mockResolvedValue([track({ item_id: name })]),
+        ...props,
+      });
+      await flushPromises();
+      return listing;
+    }
+
+    it("shows each folder the way it was left", async () => {
+      (await openFolder("Rock", 1)).unmount();
+      (await openFolder("Rock/Classic", 2)).unmount();
+      (await openFolder("Rock/Classic/Live", 3)).unmount();
+
+      routerHistoryState.forward = "/browse";
+      const classic = await openFolder("Rock/Classic", 2, {
+        loadPagedData: noAnswerYet(),
+      });
+      expect(shownItems(classic)).toEqual([track({ item_id: "Rock/Classic" })]);
+      classic.unmount();
+      const rock = await openFolder("Rock", 1, {
+        loadPagedData: noAnswerYet(),
+      });
+      expect(shownItems(rock)).toEqual([track({ item_id: "Rock" })]);
+    });
+
+    it("starts a folder over when it is opened anew", async () => {
+      (await openFolder("Rock", 1)).unmount();
+
+      const again = await openFolder("Rock", 2, {
+        loadPagedData: noAnswerYet(),
+      });
+
+      expect(shownItems(again)).toEqual([]);
+    });
   });
 });
 
@@ -2703,7 +2842,7 @@ describe("ItemsListing server sort options", () => {
     mockSubscribe.mockReset().mockImplementation(events.subscribe);
     mockSetItemsListingPreference.mockReset();
     store.currentUser = undefined;
-    store.prevState = undefined;
+    clearListingVisits();
     store.mobileLayout = false;
   });
 
@@ -2797,7 +2936,6 @@ describe("ItemsListing server sort options", () => {
     await flushPromises();
     listing.unmount();
 
-    expect(store.prevState).toBeUndefined();
     store.currentUser = user({
       preferences: {
         "itemsListing.librarytracks.tracks": { sortBy: "play_count:desc" },
@@ -2816,7 +2954,7 @@ describe("ItemsListing server sort options", () => {
 
     resolveReload([track({ item_id: "late-old-order" })]);
     await pendingReload;
-    expect(store.prevState).toBeUndefined();
+    expect(rows(restored)).toEqual([reloadedTrack]);
   });
 
   it("does not cache old rows after a favorites reload fails", async () => {
@@ -2845,7 +2983,6 @@ describe("ItemsListing server sort options", () => {
     await flushPromises();
     listing.unmount();
 
-    expect(store.prevState).toBeUndefined();
     store.currentUser = user({
       preferences: {
         "itemsListing.librarytracks.tracks": { favoriteFilter: true },
@@ -3327,7 +3464,7 @@ describe("ItemsListing playlist reorder", () => {
         label_key: "position",
       },
     ]);
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = user({
       preferences: {
         "itemsListing.playlist.1.library.playlisttracks": {
@@ -3496,7 +3633,7 @@ describe("ItemsListing library toolbar", () => {
     mockGetSortOptions.mockReset().mockResolvedValue(sortOptions);
     mockSubscribeMulti.mockReset().mockImplementation(events.subscribeMulti);
     mockSetItemsListingPreference.mockClear();
-    store.prevState = undefined;
+    clearListingVisits();
     store.currentUser = undefined;
     store.mobileLayout = false;
   });
@@ -3716,6 +3853,24 @@ describe("ItemsListing library toolbar", () => {
     );
     expect(restored.find(".toolbar-stub").text()).toContain("12");
     expect(restored.find(".toolbar-stub").text()).not.toContain("128");
+  });
+
+  it("drops a cached visit's count once the page has counted again", async () => {
+    signInWithSavedFilters({ favoriteFilter: true });
+    const props = {
+      total: 12,
+      limit: 1,
+      restoreState: true,
+      loadPagedData: vi.fn().mockResolvedValue([artist()]),
+    };
+    const listing = await mountLibraryPage(props);
+    listing.unmount();
+    const restored = await mountLibraryPage({ ...props, total: undefined });
+    expect(restored.find(".toolbar-stub").text()).toContain("12");
+
+    await restored.setProps({ total: 11 });
+
+    expect(restored.find(".toolbar-stub").text()).toContain("11");
   });
 
   it("drops a cached visit's count when a filter changes while a page loads", async () => {

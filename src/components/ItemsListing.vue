@@ -438,11 +438,7 @@
 </template>
 
 <script lang="ts">
-export type {
-  LoadDataParams,
-  StoredState,
-  ToolBarTab,
-} from "@/composables/useItemsListing";
+export type { LoadDataParams, ToolBarTab } from "@/composables/useItemsListing";
 </script>
 
 <script setup lang="ts">
@@ -496,10 +492,12 @@ import { useTopListingRow } from "@/composables/useTopListingRow";
 import { useCurrentLetter } from "@/composables/useCurrentLetter";
 import { usePlaylistTrackReorder } from "@/composables/usePlaylistTrackReorder";
 import { useListingSearchToggle } from "@/composables/useListingSearchToggle";
+import { useListingVisits } from "@/composables/useListingVisits";
 import type {
   LoadDataParams,
   LoadPagedDataFn,
   ToolBarTab,
+  StoredState,
 } from "@/composables/useItemsListing";
 import { useTrackTableColumns } from "@/composables/useTrackTableColumns";
 import { SEARCHABLE_MEDIA_TYPES } from "@/composables/useProgressiveSearch";
@@ -522,7 +520,7 @@ import {
 import { activeFilterCount, clearedFilters } from "@/helpers/listing_filters";
 import { returnedByHistory } from "@/helpers/navigation";
 import { panelViewItemResponsive, scrollElement } from "@/helpers/utils";
-import { api } from "@/plugins/api";
+import { api, ConnectionState } from "@/plugins/api";
 import {
   isExternalItem,
   itemIsAvailable,
@@ -676,7 +674,10 @@ export interface Props {
   icon?: Component;
   // makes the toolbar icon a button, e.g. a back arrow for a full-page listing
   iconAction?: () => void;
-  restoreState?: boolean;
+  // show the listing the way it was left when the user comes back to it: with
+  // "back" only when going back through history, otherwise also when it is
+  // opened again right after, and with the search kept in the saved settings
+  restoreState?: boolean | "back";
   onTitleClick?: () => void;
   refreshOnParentUpdate?: boolean;
   forcedViewMode?: "list" | "panel";
@@ -768,7 +769,11 @@ const { setItemsListingPreference, setItemsListingPreferences, holdRestore } =
   useListingSaves(() => reconcileSavedSettings());
 
 const activeTabId = ref(props.toolBarTabs?.[0]?.id || "");
+const { rememberVisit, forgetVisit, returnedVisit, latestVisit } =
+  useListingVisits();
 let restoredFromPrevState = false;
+// a restored visit brings the rows of its own search along
+let searchRestored = false;
 
 const getActiveTab = () => {
   return props.toolBarTabs?.find((tab) => tab.id === activeTabId.value);
@@ -1508,8 +1513,8 @@ const carriesFilters = () =>
 // a cached visit that was on a carried-in filter is only returned to by
 // going back; reached any other way, the listing starts over on the saved
 // filter, or on what is carried in now
-const cachedVisitApplies = () =>
-  !store.prevState?.carried || carriesFilters() || returnedByHistory(router);
+const cachedVisitApplies = (visit: StoredState) =>
+  !visit.carried || carriesFilters() || returnedByHistory(router);
 
 const changeProviderFilter = function (providerId: string) {
   if (props.requireProviderSelection) {
@@ -1535,8 +1540,7 @@ const changeProviderFilter = function (providerId: string) {
       (id) => id !== providerId,
     );
   } else {
-    params.value.provider = params.value.provider || [];
-    params.value.provider.push(providerId);
+    params.value.provider = [...(params.value.provider ?? []), providerId];
   }
   // If the array is empty, set to undefined (show all)
   if (params.value.provider?.length === 0) {
@@ -2372,7 +2376,7 @@ const restoreSettings = async function () {
 
   // get stored searchquery (but only if we're allowed to store the state);
   // none saved is no search
-  if (props.restoreState) {
+  if (props.restoreState === true) {
     params.value.search = prefs.search ?? "";
   }
 };
@@ -2422,15 +2426,15 @@ onBeforeUnmount(() => {
 if (props.restoreState) {
   // handle restore state
   onBeforeUnmount(() => {
+    const key = props.path || props.itemtype;
     // rows of a move that is still saving may not be the order it ends with
     if (loading.value || loadError.value || reorderSaving.value) {
-      store.prevState = undefined;
+      forgetVisit(key, props.parentItem?.uri);
       return;
     }
-    const key = props.path || props.itemtype;
     const el = document.querySelector(".content-section");
 
-    store.prevState = {
+    rememberVisit({
       path: key,
       parentUri: props.parentItem?.uri,
       carried: carriesFilters(),
@@ -2441,7 +2445,7 @@ if (props.restoreState) {
       count: listingCount.value,
       params: params.value,
       displayedSort: displayedSort.value,
-    };
+    });
   });
 }
 
@@ -2449,8 +2453,9 @@ if (props.restoreState) {
 watch(
   () => params.value.search,
   (newVal) => {
-    loadData(undefined, undefined, true);
-    if (props.restoreState) {
+    if (!searchRestored) loadData(undefined, undefined, true);
+    searchRestored = false;
+    if (props.restoreState === true) {
       setItemsListingPreference(
         props.path || props.itemtype,
         props.itemtype,
@@ -2648,24 +2653,21 @@ onMounted(async () => {
 
   // for the main listings (e.g. artists, albums etc.) we remember the scroll position
   // so we can jump back there on back navigation
-  const key = props.path || props.itemtype;
+  const visit = visitToRestore();
   if (
-    props.restoreState &&
-    store.prevState?.path == key &&
-    store.prevState.parentUri == props.parentItem?.uri &&
-    store.prevState.params.sortField ===
-      store.prevState.displayedSort.sortField &&
-    store.prevState.params.sortDirection ===
-      store.prevState.displayedSort.sortDirection &&
-    cachedVisitApplies()
+    visit &&
+    visit.params.sortField === visit.displayedSort.sortField &&
+    visit.params.sortDirection === visit.displayedSort.sortDirection &&
+    cachedVisitApplies(visit)
   ) {
     restoredFromPrevState = true;
-    params.value = store.prevState.params;
-    pagedItems.value = store.prevState.pagedItems;
-    baseOffset.value = store.prevState.baseOffset;
-    displayedSort.value = store.prevState.displayedSort;
-    allItemsReceived.value = store.prevState.allItemsReceived;
-    restoreCount(store.prevState.count);
+    searchRestored = params.value.search !== visit.params.search;
+    params.value = visit.params;
+    pagedItems.value = visit.pagedItems;
+    baseOffset.value = visit.baseOffset;
+    displayedSort.value = visit.displayedSort;
+    allItemsReceived.value = visit.allItemsReceived;
+    restoreCount(visit.count);
     if (props.sortListing) {
       params.value.sortBy = librarySorting.normalizeSortBy(params.value.sortBy);
     }
@@ -2692,15 +2694,18 @@ onMounted(async () => {
         // a window further down goes straight there: on its way, the top of
         // its rows would show and load the rows above them
         if (el && baseOffset.value > 0) {
-          el.scrollTop = store.prevState!.scrollPos;
+          el.scrollTop = visit.scrollPos;
         } else if (el) {
-          scrollElement(el, store.prevState!.scrollPos, 50);
+          scrollElement(el, visit.scrollPos, 50);
         }
       });
     }
     loading.value = false;
     if (applyQueryGenreFilter() || switchFilters) {
       loadData(true, undefined, true);
+    } else if (api.state.value === ConnectionState.INITIALIZED) {
+      // an item can be edited or removed from the page the user comes back from
+      void reloadLoadedItems();
     }
   } else {
     applyQueryGenreFilter();
@@ -2809,6 +2814,16 @@ defineExpose({
     !hasActiveFilters.value &&
     !pagedItems.value.some((i) => i.uri === uri),
 });
+
+/** How this listing was left, when that is how it should show again. */
+function visitToRestore() {
+  if (!props.restoreState) return undefined;
+  const key = props.path || props.itemtype;
+  const parentUri = props.parentItem?.uri;
+  const returned = returnedVisit(key, parentUri);
+  if (returned || props.restoreState === "back") return returned;
+  return latestVisit(key, parentUri);
+}
 
 /** Loads the remaining pages and puts every item in the selection. */
 async function selectEveryItem() {

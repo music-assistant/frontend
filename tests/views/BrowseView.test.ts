@@ -34,6 +34,23 @@ vi.mock("@/plugins/api", () => ({
 }));
 vi.mock("@/plugins/store", () => ({ store: { activePlayerId: "player" } }));
 
+const routing = vi.hoisted(() => ({
+  back: vi.fn(),
+  // the view the user came from
+  state: { back: null as string | null },
+  onUpdate: undefined as ((to: { fullPath: string }) => unknown) | undefined,
+}));
+vi.mock("vue-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("vue-router")>()),
+  useRouter: () => ({
+    back: routing.back,
+    options: { history: { state: routing.state } },
+  }),
+  onBeforeRouteUpdate: (guard: typeof routing.onUpdate) => {
+    routing.onUpdate = guard;
+  },
+}));
+
 // the listing stands in as a host for the slots it normally renders around
 // its items
 vi.mock("@/components/ItemsListing.vue", () => ({
@@ -57,6 +74,30 @@ vi.mock("@/components/details/DetailHeroPlayButton.vue", () => ({
 }));
 
 describe("BrowseView", () => {
+  it("goes back when a folder opens the one the user came from", () => {
+    routing.state.back = "/browse?path=filesystem://Music";
+    routing.back.mockClear();
+    mountBrowse("filesystem://Music/Live");
+
+    const opened = routing.onUpdate?.({
+      fullPath: "/browse?path=filesystem://Music",
+    });
+
+    expect(opened).toBe(false);
+    expect(routing.back).toHaveBeenCalledOnce();
+  });
+
+  it("opens any other folder as a new page", () => {
+    routing.state.back = "/browse?path=filesystem://Music";
+    routing.back.mockClear();
+    mountBrowse("filesystem://Music/Live");
+
+    const opened = routing.onUpdate?.({ fullPath: "/browse" });
+
+    expect(opened).toBeUndefined();
+    expect(routing.back).not.toHaveBeenCalled();
+  });
+
   it("shows no trail at the browse root", () => {
     const heading = mountBrowse().getComponent(ToolbarHeading);
 
