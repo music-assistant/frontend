@@ -42,7 +42,9 @@ export function useHistoryScrollRestore(content: Ref<HTMLElement | undefined>) {
       returning = false;
       entryKey = `${router.options.history.state.position}:${fullPath}`;
       const top = savedPositions.get(entryKey);
-      if (top && returnedByHistory(router)) {
+      // a position of 0 counts too: the scroller is still where the page the
+      // user comes from was scrolled to
+      if (top !== undefined && returnedByHistory(router)) {
         returning = true;
         startRestore(top);
       }

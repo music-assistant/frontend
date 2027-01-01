@@ -47,6 +47,7 @@ describe("useHistoryScrollRestore", () => {
     resize = () => {};
     historyMock.returned = false;
     routerMock.options.history.state.position = 1;
+    route.fullPath = "/artists/library/1";
   });
 
   afterEach(() => {
@@ -98,6 +99,35 @@ describe("useHistoryScrollRestore", () => {
     // an item that loads after the restore doesn't reset the page
     restore.startAtTop();
     expect(scroller.scrollTop).toBe(1200);
+  });
+
+  it("returns to the top of a page that was left there", async () => {
+    leaveAt(0);
+    historyMock.returned = true;
+    setContentHeight(2000);
+    // where the page the user comes back from was scrolled to
+    scroller.scrollTop = 900;
+    mount();
+    await nextTick();
+
+    resize();
+    expect(scroller.scrollTop).toBe(0);
+  });
+
+  it("stays put when the page changes its own address after coming back", async () => {
+    leaveAt(1200);
+    historyMock.returned = true;
+    setContentHeight(2000);
+    mount();
+    await nextTick();
+    resize();
+
+    scroller.scrollTop = 700;
+    // e.g. a filter that is kept in the query
+    route.fullPath = "/artists/library/1?genre_ids=3";
+    await nextTick();
+    resize();
+    expect(scroller.scrollTop).toBe(700);
   });
 
   it("gives up when the user grabs the page before the content is tall enough", async () => {
