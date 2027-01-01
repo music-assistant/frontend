@@ -36,7 +36,7 @@ export function useListingVisits(backOnly = false) {
   function rememberVisit(visit: StoredState) {
     const key = keyOf(visit.path, visit.parentUri);
     visits.delete(key);
-    visits.set(key, visit);
+    visits.set(key, copyVisit(visit));
     if (!backOnly) latestKey = key;
     if (visits.size > MAX_VISITS) visits.delete(visits.keys().next().value!);
   }
@@ -67,8 +67,8 @@ export function clearListingVisits() {
   latestKey = undefined;
 }
 
-// the listing goes on with these, while an earlier history entry may still
-// need them the way they were left
+// a page can still come in after the listing is left, and a listing that is
+// back goes on with its rows, while the visit stays the way it was left
 function copyVisit(visit: StoredState): StoredState {
   return {
     ...visit,

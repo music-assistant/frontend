@@ -2722,6 +2722,35 @@ describe("ItemsListing restore state", () => {
     ]);
   });
 
+  it("comes back to the rows that were in when it was left during a page load", async () => {
+    const first = album({ item_id: "a1" });
+    const second = album({ item_id: "a2" });
+    let answer!: (items: Album[]) => void;
+    const loadPagedData = vi
+      .fn<LoadPagedData>()
+      .mockResolvedValueOnce([first])
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    // a full page, so there is a next one to scroll to
+    const props = { limit: 1 };
+    const left = mountArtistAlbums(undefined, loadPagedData, props);
+    await flushPromises();
+    await scrollToEnd();
+    expect(loadPagedData).toHaveBeenCalledTimes(2);
+    left.unmount();
+    answer([second]);
+    await flushPromises();
+
+    const reread = noAnswerYet();
+    const back = mountArtistAlbums(undefined, reread, props);
+    await flushPromises();
+
+    expect(shownItems(back)).toEqual([first]);
+    // the next page still follows on from the rows that are shown
+    expect(reread).toHaveBeenCalledWith(
+      expect.objectContaining({ offset: 0, limit: 1 }),
+    );
+  });
+
   it("comes back to the rows of a saved search without loading it first", async () => {
     store.currentUser = user({
       preferences: { "itemsListing.librarytracks.tracks": { search: "live" } },

@@ -793,6 +793,7 @@ const {
   loadNextPage,
   loadPreviousPage,
   loadRow,
+  loadedParams,
   loading,
   newContentAvailable,
   pagedItems,
@@ -2430,7 +2431,8 @@ if (props.restoreState) {
   onBeforeUnmount(() => {
     const key = props.path || props.itemtype;
     // rows of a move that is still saving may not be the order it ends with
-    if (loading.value || loadError.value || reorderSaving.value) {
+    const visitParams = reorderSaving.value ? undefined : loadedParams();
+    if (!visitParams) {
       forgetVisit(key, props.parentItem?.uri);
       return;
     }
@@ -2446,7 +2448,7 @@ if (props.restoreState) {
       baseOffset: baseOffset.value,
       allItemsReceived: allItemsReceived.value,
       count: listingCount.value,
-      params: params.value,
+      params: visitParams,
       displayedSort: displayedSort.value,
     });
   });
@@ -2534,8 +2536,7 @@ watch(
 // what the saves made the listing wait for: nothing changes after they went
 // through, and after one failed the listing goes back to what is saved
 const reconcileSavedSettings = function () {
-  // a listing that was left meanwhile has nothing to catch up on, and its
-  // params now belong to the cached visit
+  // a listing that was left meanwhile has nothing to catch up on
   if (isDisposed()) return;
   // a restored search reloads by itself, from its own watcher; a restored tab
   // does not, so it counts

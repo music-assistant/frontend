@@ -129,6 +129,16 @@ describe("useListingVisits", () => {
     expect(openAt(2, true).recallVisit("folder 2")).toBeDefined();
   });
 
+  it("leaves a visit as it was when a page comes in after the listing is left", () => {
+    const pagedItems = [track()];
+    openAt(1).rememberVisit(visit({ pagedItems }));
+    pagedItems.push(track({ item_id: "2" }));
+
+    const back = openAt(1, true).recallVisit("libraryalbums");
+
+    expect(back?.pagedItems).toHaveLength(1);
+  });
+
   it("leaves a visit as it was when the listing goes on from it elsewhere", () => {
     openAt(1).rememberVisit(visit({ pagedItems: [track()] }));
     const goesOn = openAt(3).recallVisit("libraryalbums")!;

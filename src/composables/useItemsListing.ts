@@ -127,6 +127,8 @@ export function useItemsListing(
   let pendingRefresh = false;
   let pendingParamsChange = false;
   let retryFromStart = false;
+  // set while loadData runs: the offset of the last page that is in
+  let previousOffset: number | undefined;
   // counts the loads that replace the rows, so a reload can tell a newer one
   // replaced them meanwhile
   let loadGeneration = 0;
@@ -203,7 +205,7 @@ export function useItemsListing(
     }
     if (offset === 0) loadGeneration++;
 
-    const previousOffset = params.value.offset;
+    previousOffset = params.value.offset;
     try {
       params.value.offset = offset;
       params.value.limit = props.limit;
@@ -253,6 +255,7 @@ export function useItemsListing(
       retryFromStart = offset === 0;
       loadError.value = true;
     } finally {
+      previousOffset = undefined;
       params.value.refresh = false;
       loading.value = false;
       tempHide.value = false;
@@ -390,7 +393,7 @@ export function useItemsListing(
       loading.value = false;
     }
     if (disposed) return false;
-    const superseded = pendingTabLoad || pendingRefresh || pendingParamsChange;
+    const superseded = startsOverNext();
     await runQueuedLoads();
     return loaded && !superseded;
   };
@@ -430,10 +433,25 @@ export function useItemsListing(
     return added;
   };
 
+  /**
+   * The parameters the loaded rows were read with, also while another page is
+   * loading. Undefined when the rows no longer match what was asked for.
+   */
+  const loadedParams = (): LoadDataParams | undefined => {
+    const startingOver =
+      previousOffset !== undefined && params.value.offset === 0;
+    if (startingOver || retryFromStart || startsOverNext()) return undefined;
+    return { ...params.value, offset: previousOffset ?? params.value.offset };
+  };
+
+  // whether a load that replaces the rows waits for the one that is busy
+  const startsOverNext = () =>
+    pendingTabLoad || pendingRefresh || pendingParamsChange;
+
   // runs what was asked for while a load was busy; new parameters go first
   // and leave a waiting jump without its target
   const runQueuedLoads = async function () {
-    if (pendingTabLoad || pendingRefresh || pendingParamsChange) {
+    if (startsOverNext()) {
       const replayClear = pendingTabLoad || pendingClear;
       const replayRefresh = pendingRefresh;
       const replayParamsChange = pendingParamsChange;
@@ -472,6 +490,7 @@ export function useItemsListing(
     loadNextPage,
     loadPreviousPage,
     loadRow,
+    loadedParams,
     loading,
     newContentAvailable,
     pagedItems,
