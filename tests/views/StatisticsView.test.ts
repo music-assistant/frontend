@@ -11,6 +11,7 @@ import api from "@/plugins/api";
 import {
   ArtistType,
   MediaType,
+  Scope,
   type StatisticsTopItemResult,
   type StatisticsUsers,
   type User,
@@ -30,6 +31,7 @@ const {
   routerPush,
   hasScope,
   toastWarning,
+  listHiddenTracks,
 } = vi.hoisted(() => ({
   statistics: {} as {
     data: { value: StatisticsData };
@@ -46,8 +48,24 @@ const {
   routerPush: vi.fn(),
   hasScope: vi.fn(),
   toastWarning: vi.fn(),
+  listHiddenTracks: vi.fn(),
 }));
 
+vi.mock("@/plugins/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/plugins/api")>();
+  return {
+    ...actual,
+    default: {
+      ...actual.default,
+      listHiddenTracks,
+      getLibraryArtistTypes: vi.fn(),
+      subscribe: vi.fn(() => vi.fn()),
+    },
+  };
+});
+vi.mock("@/plugins/eventbus", () => ({
+  eventbus: { on: vi.fn(), off: vi.fn() },
+}));
 vi.mock("@/plugins/auth", () => ({ authManager: { hasScope } }));
 vi.mock("vue-sonner", () => ({ toast: { warning: toastWarning } }));
 
@@ -137,6 +155,8 @@ beforeEach(() => {
   routerPush.mockReset();
   hasScope.mockReset();
   hasScope.mockReturnValue(false);
+  listHiddenTracks.mockReset();
+  listHiddenTracks.mockResolvedValue([]);
   vi.spyOn(api, "getLibraryArtistTypes").mockResolvedValue([
     ArtistType.AUTHOR,
     ArtistType.NARRATOR,
@@ -397,5 +417,64 @@ describe("StatisticsView", () => {
     await wrapper.find('button[aria-label="Back"]').trigger("click");
 
     expect(routerPush).toHaveBeenCalledWith({ name: "discover" });
+  });
+
+  it("shows the manage hidden tracks button when viewing own statistics with LIBRARY_WRITE", async () => {
+    hasScope.mockImplementation(
+      (scope: Scope) => scope === Scope.LIBRARY_WRITE,
+    );
+    listHiddenTracks.mockResolvedValue([{ item: {}, hidden_at: 0 }]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Manage hidden tracks");
+  });
+
+  it("hides the manage hidden tracks button without LIBRARY_WRITE scope", () => {
+    hasScope.mockReturnValue(false);
+    const wrapper = mountView();
+
+    expect(wrapper.text()).not.toContain("Manage hidden tracks");
+  });
+
+  it("hides the manage hidden tracks button when viewing other users' statistics", () => {
+    hasScope.mockReturnValue(true);
+    // canSelectUsers (USERS_IMPERSONATE) = true, so users=["alice"] makes includesOtherUsers = true
+    const wrapper = mountView({ users: ["alice"] });
+
+    expect(wrapper.text()).not.toContain("Manage hidden tracks");
+  });
+
+  it("disables the manage hidden tracks button when no tracks are hidden", async () => {
+    hasScope.mockImplementation(
+      (scope: Scope) => scope === Scope.LIBRARY_WRITE,
+    );
+    listHiddenTracks.mockResolvedValue([]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    const btn = wrapper
+      .findAll("button")
+      .find((b) => b.text().includes("Manage hidden tracks"));
+    expect(btn).toBeDefined();
+    expect(btn!.attributes("disabled")).toBeDefined();
+  });
+
+  it("navigates to hidden tracks when the manage button is clicked", async () => {
+    hasScope.mockImplementation(
+      (scope: Scope) => scope === Scope.LIBRARY_WRITE,
+    );
+    listHiddenTracks.mockResolvedValue([{ item: {}, hidden_at: 0 }]);
+    const wrapper = mountView();
+    await flushPromises();
+
+    const btn = wrapper
+      .findAll("button")
+      .find((b) => b.text().includes("Manage hidden tracks"));
+    await btn!.trigger("click");
+
+    expect(routerPush).toHaveBeenCalledWith({
+      name: "statistics-hidden-tracks",
+    });
   });
 });

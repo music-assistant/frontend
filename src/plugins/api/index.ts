@@ -97,6 +97,7 @@ import {
   ItemMapping,
   ListingType,
   MediaItemBookmark,
+  MediaItemImage,
   MediaItemTypeOrItemMapping,
   MediaType,
   PlayableMediaItemType,
@@ -134,6 +135,7 @@ import {
   MediaCollection,
   MediaItemLyrics,
   ArtistType,
+  HiddenTrack,
 } from "./interfaces";
 
 const DEBUG = process.env.NODE_ENV === "development";
@@ -2302,6 +2304,34 @@ export class MusicAssistantApi {
 
   public async getSeasonalWrap(): Promise<StatisticsSeasonalWrap | null> {
     return this.statisticsApi.getSeasonalWrap();
+  }
+
+  public async hideTrack(
+    item_id: string,
+    provider: string,
+    name: string,
+    image?: MediaItemImage | null,
+    options?: CommandOptions,
+  ): Promise<void> {
+    return this.statisticsApi.hideTrack(
+      item_id,
+      provider,
+      name,
+      image,
+      options,
+    );
+  }
+
+  public async showTrack(
+    item_id: string,
+    provider: string,
+    options?: CommandOptions,
+  ): Promise<void> {
+    return this.statisticsApi.showTrack(item_id, provider, options);
+  }
+
+  public async listHiddenTracks(): Promise<HiddenTrack[]> {
+    return this.statisticsApi.listHiddenTracks();
   }
 
   /**

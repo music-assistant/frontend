@@ -225,6 +225,7 @@ export type Events = {
   clearSelection: void;
   genreExcluded: void;
   "mobile-sidebar-open": void;
+  statisticsHiddenTracksChanged: void;
 };
 
 export const eventbus: Emitter<Events> = mitt<Events>();

@@ -1,19 +1,29 @@
 import StatisticsTopItemsTable from "@/components/statistics/StatisticsTopItemsTable.vue";
-import { MediaType } from "@/plugins/api/interfaces";
+import {
+  MediaType,
+  type StatisticsTopItemResult,
+} from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref, shallowRef } from "vue";
+import { itemMapping } from "../../fixtures/itemMapping";
 import { user } from "../../fixtures/user";
 
-const { setUserPreference, useStatisticsTopItems } = vi.hoisted(() => ({
-  setUserPreference: vi.fn(),
-  useStatisticsTopItems: vi.fn(),
-}));
+const { setUserPreference, useStatisticsTopItems, handleMenuBtnClick } =
+  vi.hoisted(() => ({
+    setUserPreference: vi.fn(),
+    useStatisticsTopItems: vi.fn(),
+    handleMenuBtnClick: vi.fn(),
+  }));
 
 vi.mock("@/composables/useStatistics", () => ({ useStatisticsTopItems }));
 vi.mock("@/composables/userPreferences", () => ({ setUserPreference }));
+vi.mock("@/helpers/media_item_actions", () => ({
+  handleMediaItemClick: vi.fn(),
+  handleMenuBtnClick,
+}));
 
 const TAB_PREFERENCE_KEY = "statistics.topItemsTab";
 const originalUser = store.currentUser;
@@ -46,6 +56,7 @@ beforeEach(() => {
   });
   setUserPreference.mockReset();
   setUserPreference.mockResolvedValue(true);
+  handleMenuBtnClick.mockReset();
   signInWith({});
 });
 
@@ -90,4 +101,50 @@ describe("StatisticsTopItemsTable", () => {
       MediaType.PLAYLIST,
     );
   });
+
+  it.each([
+    { inOwnStatistics: false as const, expectedOptions: undefined },
+    {
+      inOwnStatistics: true as const,
+      expectedOptions: { inOwnStatistics: true },
+    },
+  ])(
+    "right-clicking a row opens the context menu with inOwnStatistics=$inOwnStatistics",
+    async ({ inOwnStatistics, expectedOptions }) => {
+      const entry: StatisticsTopItemResult = {
+        item: itemMapping({
+          media_type: MediaType.TRACK,
+          item_id: "track-1",
+          name: "My Track",
+        }),
+        play_count: 5,
+      };
+      // tracks are shown on the default tracks tab, so pass them as the tracks prop
+      const wrapper = mount(StatisticsTopItemsTable, {
+        props: {
+          active: true,
+          period: "week",
+          tracks: [entry],
+          inOwnStatistics,
+        },
+      });
+      await flushPromises();
+
+      const row = wrapper.find("tbody tr");
+      await row.trigger("contextmenu");
+
+      expect(handleMenuBtnClick).toHaveBeenCalledOnce();
+      expect(handleMenuBtnClick).toHaveBeenCalledWith(
+        entry.item,
+        expect.any(Number),
+        expect.any(Number),
+        undefined,
+        true,
+        undefined,
+        undefined,
+        undefined,
+        expectedOptions,
+      );
+    },
+  );
 });

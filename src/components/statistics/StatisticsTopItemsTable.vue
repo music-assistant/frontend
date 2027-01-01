@@ -52,7 +52,14 @@
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-for="(entry, index) in items" :key="entry.item.uri">
+        <TableRow
+          v-for="(entry, index) in items"
+          :key="entry.item.uri"
+          v-hold="(e: Event) => onEntryHold(e, entry)"
+          @contextmenu.prevent="openMenu(entry, $event)"
+          @touchstart.passive="onEntryTouchStart"
+          @click.capture="swallowClickAfterEntryHold"
+        >
           <TableCell class="py-2.5 text-muted-foreground tabular-nums">
             {{ index + 1 }}
           </TableCell>
@@ -109,11 +116,18 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import {
+  getEventPosition,
+  useHoldToOpenMenu,
+} from "@/composables/useHoldToOpenMenu";
+import {
   useStatisticsTopItems,
   type TopItemsMediaType,
 } from "@/composables/useStatistics";
 import { setUserPreference } from "@/composables/userPreferences";
-import { handleMediaItemClick } from "@/helpers/media_item_actions";
+import {
+  handleMediaItemClick,
+  handleMenuBtnClick,
+} from "@/helpers/media_item_actions";
 import { formatCount } from "@/helpers/statistics_format";
 import { sharePercent } from "@/helpers/statistics_rankings";
 import { itemIsAvailable } from "@/plugins/api/helpers";
@@ -135,6 +149,7 @@ const props = defineProps<{
   tracks: StatisticsTopItemResult[];
   tracksLoading?: boolean;
   tracksError?: boolean;
+  inOwnStatistics?: boolean;
 }>();
 
 const THUMB_SIZE = 40;
@@ -181,8 +196,31 @@ const topPlays = computed(() => items.value[0]?.play_count ?? 0);
 const shareOfTop = (entry: StatisticsTopItemResult): number =>
   sharePercent(entry.play_count, topPlays.value);
 
+const {
+  onHold: onEntryHold,
+  onTouchStart: onEntryTouchStart,
+  swallowClickAfterHold: swallowClickAfterEntryHold,
+} = useHoldToOpenMenu<[StatisticsTopItemResult]>((evt, entry) =>
+  openMenu(entry, evt),
+);
+
 function openItem(entry: StatisticsTopItemResult, event: MouseEvent): void {
   handleMediaItemClick(entry.item, event.clientX, event.clientY);
+}
+
+function openMenu(entry: StatisticsTopItemResult, event: Event): void {
+  const { x, y } = getEventPosition(event);
+  handleMenuBtnClick(
+    entry.item,
+    x,
+    y,
+    undefined,
+    true,
+    undefined,
+    undefined,
+    undefined,
+    props.inOwnStatistics ? { inOwnStatistics: true } : undefined,
+  );
 }
 
 function isTopItemsTab(value: unknown): value is TopItemsMediaType {
