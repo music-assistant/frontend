@@ -59,11 +59,26 @@ describe("CollectionHero", () => {
     delete api.providers["spotify--1"];
   });
 
-  it("links the parents of a playlist folder", () => {
+  it.each([
+    {
+      kind: "playlist folder",
+      mediaType: "playlist",
+      collection_type: CollectionType.FOLDER,
+      route: "playlistfolder",
+      facts: ["folder", "3 n_playlists"],
+    },
+    {
+      kind: "nested audiobook series",
+      mediaType: "audiobook",
+      collection_type: CollectionType.SERIES,
+      route: "collection",
+      facts: ["series", "3 n_audiobooks"],
+    },
+  ])("links the parents of a $kind", (data) => {
     const wrapper = mountHero(
       collection({
-        item_id: "playlist___spotify--1___Rock%2FPop/90s/Best",
-        collection_type: CollectionType.FOLDER,
+        item_id: `${data.mediaType}___spotify--1___Rock%2FPop/90s/Best`,
+        collection_type: data.collection_type,
         metadata: totals(3),
       }),
     );
@@ -76,9 +91,9 @@ describe("CollectionHero", () => {
       [
         "Rock/Pop",
         {
-          name: "playlistfolder",
+          name: data.route,
           params: {
-            itemId: "playlist___spotify--1___Rock%2FPop",
+            itemId: `${data.mediaType}___spotify--1___Rock%2FPop`,
             provider: "library",
           },
         },
@@ -86,19 +101,20 @@ describe("CollectionHero", () => {
       [
         "90s",
         {
-          name: "playlistfolder",
+          name: data.route,
           params: {
-            itemId: "playlist___spotify--1___Rock%2FPop/90s",
+            itemId: `${data.mediaType}___spotify--1___Rock%2FPop/90s`,
             provider: "library",
           },
         },
       ],
     ]);
-    expect(wrapper.getComponent(DetailHeroFacts).props("facts")).toEqual([
-      "folder",
-      "3 n_playlists",
-    ]);
-    expect(wrapper.findComponent(AudiobookCredits).exists()).toBe(false);
+    expect(wrapper.getComponent(DetailHeroFacts).props("facts")).toEqual(
+      data.facts,
+    );
+    expect(wrapper.findComponent(AudiobookCredits).exists()).toBe(
+      data.mediaType === "audiobook",
+    );
   });
 
   it("credits the authors of a series, those of its subseries included", () => {

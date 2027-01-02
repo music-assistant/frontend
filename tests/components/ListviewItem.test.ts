@@ -8,6 +8,7 @@
  */
 import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import ListviewItem from "@/components/ListviewItem.vue";
+import ProviderIcon from "@/components/ProviderIcon.vue";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -50,7 +51,7 @@ import { providerMapping } from "../fixtures/providerMapping";
 import { track } from "../fixtures/track";
 
 vi.mock("@/plugins/api", () => {
-  const api = { providers: {} };
+  const api = { providers: {}, providerManifests: {} };
   return { api, default: api };
 });
 
@@ -432,6 +433,31 @@ describe("ListviewItem in Dolby Atmos", () => {
     const wrapper = mountRow(track(withFormat(SpatialFormat.DOLBY_ATMOS)));
 
     expect(wrapper.findComponent(DolbyAtmosLogo).exists()).toBe(false);
+  });
+});
+
+describe("the provider icon on a phone", () => {
+  beforeEach(() => {
+    api.providers["spotify--1"] = providerInstance({ domain: "spotify" });
+  });
+  afterEach(() => {
+    delete api.providers["spotify--1"];
+  });
+
+  it.each([
+    {
+      kind: "shown for a playlist folder",
+      item: collection({ item_id: "playlist___spotify--1___Work" }),
+      domains: ["spotify"],
+    },
+    { kind: "left out for a playlist", item: playlist(), domains: [] },
+  ])("is $kind", async ({ item, domains }) => {
+    const wrapper = mountRow(item);
+    await wrapper.setProps({ showProvider: true });
+
+    expect(
+      wrapper.findAllComponents(ProviderIcon).map((x) => x.props("domain")),
+    ).toEqual(domains);
   });
 });
 

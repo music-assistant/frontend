@@ -282,9 +282,11 @@
         {{ formatDuration(item.duration) }}
       </span>
 
-      <!-- provider icon -->
+      <!-- provider icon: tells folders of the same name apart, also on a phone -->
       <provider-icon
-        v-if="getBreakpointValue('bp2') && showProvider"
+        v-if="
+          showProvider && (getBreakpointValue('bp2') || isPlaylistFolder(item))
+        "
         :domain="getListItemProviderIconDomain(item)"
         :size="24"
         class="mx-[10px]"
