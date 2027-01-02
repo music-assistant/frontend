@@ -6,7 +6,6 @@
     :is-selected="isSelected"
     :show-checkboxes="showCheckboxes"
     :is-playing="isPlaying"
-    :disable-play-button="disablePlayButton"
     :parent-item="parentItem"
     :sort-by="sortBy"
     :sort-field="sortField"
@@ -129,7 +128,6 @@ export interface Props {
   showTrackNumber?: boolean;
   isAvailable?: boolean;
   isPlaying?: boolean;
-  disablePlayButton?: boolean;
   parentItem?: MediaItemType;
   sortBy?: string;
   sortField?: SortField;
@@ -142,7 +140,6 @@ const compProps = withDefaults(defineProps<Props>(), {
   showTrackNumber: false,
   showMediaType: false,
   isAvailable: true,
-  disablePlayButton: false,
   parentItem: undefined,
   sortBy: undefined,
   sortField: undefined,

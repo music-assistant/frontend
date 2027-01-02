@@ -6,8 +6,10 @@
  * can be played. Also the subtitle of a slim album mapping, of a podcast
  * episode and of a live source, and the Dolby Atmos mark.
  */
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import ListviewItem from "@/components/ListviewItem.vue";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -85,9 +87,13 @@ const release = (overrides: Partial<Album> = {}) =>
     ...overrides,
   });
 
-function mountRow(item: MediaItemType, isAvailable = true) {
+function mountRow(
+  item: MediaItemType,
+  isAvailable = true,
+  albumTrackView = false,
+) {
   return mount(ListviewItem, {
-    props: { item, isSelected: false, isAvailable },
+    props: { item, isSelected: false, isAvailable, albumTrackView },
     global: {
       plugins: [TouchEvents],
       mocks: {
@@ -96,6 +102,8 @@ function mountRow(item: MediaItemType, isAvailable = true) {
     },
   });
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 it("opens a folder menu at the context-menu position", async () => {
   const folder = {
@@ -124,6 +132,47 @@ it("opens a folder menu at the context-menu position", async () => {
     undefined,
   );
 });
+
+it("shows progress on the artwork of an item that is starting", async () => {
+  const item = track();
+  const wrapper = mountRow(item);
+  const done = useStartingItems().markStarting([item.uri]);
+  await nextTick();
+  expect(wrapper.attributes("aria-busy")).toBe("true");
+  expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(true);
+  expect(wrapper.find(".listitem-play-blue").exists()).toBe(false);
+
+  done();
+  await nextTick();
+  expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
+  expect(wrapper.find(".listitem-play-blue").exists()).toBe(true);
+});
+
+it.each([
+  { screen: "mouse", touch: false, slot: ".track-number-play.is-busy" },
+  { screen: "touch", touch: true, slot: ".track-number" },
+])(
+  "shows progress in place of the number of an album track ($screen)",
+  async ({ touch, slot }) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: touch && query === "(hover: none)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const item = track({ track_number: 3 });
+    const wrapper = mountRow(item, true, true);
+    expect(wrapper.find(".animate-spin").exists()).toBe(false);
+
+    const done = useStartingItems().markStarting([item.uri]);
+    await nextTick();
+    expect(wrapper.find(`${slot} .animate-spin`).exists()).toBe(true);
+
+    done();
+    await nextTick();
+    expect(wrapper.find(".animate-spin").exists()).toBe(false);
+    expect(wrapper.find(".track-number").text()).toBe("3");
+  },
+);
 
 describe("ListviewItem interactions", () => {
   beforeAll(() => {

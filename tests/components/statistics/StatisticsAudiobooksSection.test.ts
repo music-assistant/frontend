@@ -20,7 +20,7 @@ const { getLibraryArtistTypes } = vi.hoisted(() => ({
 
 vi.mock("@/plugins/api", () => ({ default: { getLibraryArtistTypes } }));
 vi.mock("@/composables/useMediaPlayState", () => ({
-  useMediaPlayState: () => ({ connected: true, playActionInProgress: false }),
+  useMediaPlayState: () => ({ connected: true }),
 }));
 vi.mock("@/helpers/media_item_actions", () => ({
   handleMediaItemClick: vi.fn(),

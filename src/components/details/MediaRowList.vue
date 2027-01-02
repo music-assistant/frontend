@@ -18,6 +18,7 @@
           v-hold="(e: Event) => onItemHold(e, item)"
           class="media-rows__row group"
           :class="{ 'media-rows__row--playing': isNowPlaying(item) }"
+          :aria-busy="isStarting(item.uri) || undefined"
           role="button"
           tabindex="0"
           @click.capture="swallowClickAfterItemHold"
@@ -34,11 +35,15 @@
             :class="{ 'media-rows__art--unavailable': !itemIsAvailable(item) }"
           >
             <MediaItemThumb :item="item" :size="40" />
+            <ArtworkSpinner
+              v-if="isStarting(item.uri)"
+              spinner-class="size-4"
+            />
             <RowPlayButton
               v-if="canPlay(item)"
               overlay
               :label="playLabel(item)"
-              :disabled="playActionInProgress"
+              :disabled="isStarting(item.uri)"
               @click="(e: MouseEvent) => onPlayClick(e, item)"
             />
           </span>
@@ -91,7 +96,7 @@
             v-if="canPlay(item)"
             :item="item"
             :label="playLabel(item)"
-            :disabled="playActionInProgress"
+            :disabled="isStarting(item.uri)"
             @click="(e: MouseEvent) => onPlayClick(e, item)"
           />
           <button
@@ -120,6 +125,7 @@
 </template>
 
 <script setup lang="ts">
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import DetailSectionTitle from "@/components/details/DetailSectionTitle.vue";
 import ExplicitBadge from "@/components/details/ExplicitBadge.vue";
 import FavoriteMenu from "@/components/FavoriteMenu.vue";
@@ -132,7 +138,7 @@ import {
   getEventPosition,
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
-import { usePlayActionInProgress } from "@/composables/usePlayActionInProgress";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { canHoldFavorite } from "@/helpers/favorites";
 import {
   handleMediaItemClick,
@@ -222,7 +228,7 @@ const {
   swallowClickAfterHold: swallowClickAfterItemHold,
 } = useHoldToOpenMenu<[RowItem]>((evt, item) => onItemMenu(evt, item));
 
-const playActionInProgress = usePlayActionInProgress();
+const { isStarting } = useStartingItems();
 
 // an item that is not available has nothing to play, whatever its flag says
 const canPlay = (item: RowItem) => item.is_playable && itemIsAvailable(item);

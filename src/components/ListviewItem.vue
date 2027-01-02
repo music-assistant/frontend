@@ -4,7 +4,7 @@
     v-hold="onHold"
     tabindex="0"
     class="list-item-main min-h-10 cursor-pointer flex-nowrap gap-0 rounded border-0 p-[7px] pe-0 hover:bg-foreground/[0.04]"
-    :aria-busy="resolving || undefined"
+    :aria-busy="busy || undefined"
     :class="{
       unavailable: !isAvailable && !notInLibrary,
       'not-in-library': unmatched,
@@ -37,8 +37,11 @@
     <div v-else class="listitem-prepend">
       <!-- ===== TOUCH (phone/tablet): number / art stay on the left; play moves to the right (see #append) ===== -->
       <template v-if="isTouch">
+        <div v-if="albumTrackView && busy" class="track-number">
+          <Spinner class="size-5" />
+        </div>
         <div
-          v-if="
+          v-else-if="
             albumTrackView &&
             showTrackNumber &&
             'track_number' in item &&
@@ -67,11 +70,7 @@
               alt=""
             />
           </div>
-          <ArtworkSpinner
-            v-if="resolving"
-            class="rounded"
-            spinner-class="size-5"
-          />
+          <ArtworkSpinner v-if="busy" class="rounded" spinner-class="size-5" />
         </div>
       </template>
       <!-- ===== DESKTOP (hover-capable): blue play reveals on hover ===== -->
@@ -85,7 +84,7 @@
         <div
           v-if="albumTrackView"
           class="track-number-play"
-          :class="{ 'is-playable': showPlay }"
+          :class="{ 'is-playable': showPlay, 'is-busy': busy }"
           @click="onPlayAreaClick"
         >
           <div
@@ -97,7 +96,9 @@
             {{ item.track_number }}
           </div>
           <span v-if="showPlay" class="listitem-play-blue">
+            <Spinner v-if="busy" class="size-5" />
             <Play
+              v-else
               :size="16"
               fill="currentColor"
               :stroke-width="0"
@@ -131,11 +132,11 @@
               />
             </div>
             <ArtworkSpinner
-              v-if="resolving"
+              v-if="busy"
               class="rounded"
               spinner-class="size-5"
             />
-            <span v-if="showPlay" class="listitem-play-blue">
+            <span v-if="showPlay && !busy" class="listitem-play-blue">
               <Play
                 :size="16"
                 fill="currentColor"
@@ -326,7 +327,7 @@
         size="icon-lg"
         class="listitem-mobile-play rounded-full"
         :aria-label="playButtonLabel"
-        :disabled="disablePlayButton"
+        :disabled="busy"
         @click.stop="onPlayClick"
       >
         <span class="listitem-play-blue-mobile">
@@ -371,6 +372,7 @@ import {
 } from "@/composables/useHoldToOpenMenu";
 import { audioSourceSubtitle } from "@/composables/useLiveSources";
 import { useResolvingItems } from "@/composables/useResolvingItems";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { isDark } from "@/composables/useThemePreference";
 import { hasDolbyAtmos } from "@/helpers/dolby_atmos";
 import { canHoldFavorite } from "@/helpers/favorites";
@@ -420,6 +422,7 @@ import ProviderIcon from "./ProviderIcon.vue";
 import { iconHiRes } from "./QualityDetailsBtn.vue";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Spinner } from "@/components/ui/spinner";
 import ListviewItemTitle from "./ListviewItemTitle.vue";
 import MediaCollectionThumb from "./MediaCollectionThumb.vue";
 
@@ -440,7 +443,6 @@ export interface Props {
   isPlaying?: boolean;
   showCheckboxes?: boolean;
   showDetails?: boolean;
-  disablePlayButton?: boolean;
   parentItem?: MediaItemType;
   sortBy?: string;
   sortField?: SortField;
@@ -468,7 +470,6 @@ const compProps = withDefaults(defineProps<Props>(), {
   showFavorite: false,
   showDuration: true,
   showCheckboxes: false,
-  disablePlayButton: false,
   isDisabled: false,
   isAvailable: true,
   parentItem: undefined,
@@ -489,7 +490,10 @@ const isMenuItem = computed(
 );
 
 const { isResolving } = useResolvingItems();
-const resolving = computed(() => isResolving(compProps.item.uri));
+const { isStarting } = useStartingItems();
+const busy = computed(
+  () => isResolving(compProps.item.uri) || isStarting(compProps.item.uri),
+);
 
 const episodeNumber = computed(() =>
   compProps.item.media_type === MediaType.PODCAST_EPISODE
@@ -762,7 +766,8 @@ const onPlayClick = function (evt: PointerEvent) {
     margin-right: 0;
   }
 
-  .list-item-main:hover .track-number-play.is-playable > .track-number {
+  .list-item-main:hover .track-number-play.is-playable > .track-number,
+  .track-number-play.is-playable.is-busy > .track-number {
     opacity: 0;
   }
 
@@ -780,7 +785,8 @@ const onPlayClick = function (evt: PointerEvent) {
     filter: blur(4px) brightness(0.35);
   }
 
-  .list-item-main:hover .listitem-play-blue {
+  .list-item-main:hover .listitem-play-blue,
+  .track-number-play.is-busy > .listitem-play-blue {
     opacity: 1;
   }
 }

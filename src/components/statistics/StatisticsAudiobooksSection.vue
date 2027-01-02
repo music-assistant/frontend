@@ -47,7 +47,6 @@
             :item="item"
             :is-available="itemIsAvailable(item)"
             :disabled="!connected"
-            :disable-play-button="playActionInProgress"
           />
         </li>
       </ul>
@@ -183,7 +182,7 @@ const sections = computed<StatisticsSection[]>(() => [
   ...people.value.map(({ section }) => section),
 ]);
 const locale = useCanonicalLocale();
-const { connected, playActionInProgress } = useMediaPlayState();
+const { connected } = useMediaPlayState();
 const shownFinishedAudiobooks = computed(() =>
   props.data.finishedAudiobooks.slice(0, FINISHED_COVERS_LIMIT),
 );

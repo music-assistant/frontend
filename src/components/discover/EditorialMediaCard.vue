@@ -4,7 +4,7 @@
     class="ed-card ma-tap"
     role="button"
     tabindex="0"
-    :aria-busy="resolving || undefined"
+    :aria-busy="busy || undefined"
     :class="{
       'ed-card--unavailable': !isAvailable && !notInLibrary,
       'ed-card--not-in-library': unmatched,
@@ -68,7 +68,7 @@
         <ClockFading v-else :size="16" />
       </span>
       <slot name="art-overlay" />
-      <ArtworkSpinner v-if="resolving" spinner-class="size-8" />
+      <ArtworkSpinner v-if="busy" spinner-class="size-8" />
       <div
         v-if="showCheckboxes"
         class="ed-card__select"
@@ -95,7 +95,12 @@
       <div class="ed-card__sub">
         <slot name="subtitle">{{ subtitle }}</slot>
       </div>
-      <span v-if="showPlay" class="ed-card__play" @click.stop="onPlay">
+      <span
+        v-if="showPlay"
+        class="ed-card__play"
+        :class="{ 'ed-card__play--busy': busy }"
+        @click.stop="onPlay"
+      >
         <Play
           :size="18"
           fill="currentColor"
@@ -122,6 +127,7 @@ import ProviderIcon from "@/components/ProviderIcon.vue";
 import { audioSourceSubtitle } from "@/composables/useLiveSources";
 import { useProviderIcon } from "@/composables/useProviderIcon";
 import { useResolvingItems } from "@/composables/useResolvingItems";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -166,7 +172,6 @@ interface Props {
   isSelected?: boolean;
   showCheckboxes?: boolean;
   isPlaying?: boolean;
-  disablePlayButton?: boolean;
   disabled?: boolean;
   // circular artwork, for artist cards
   round?: boolean;
@@ -183,7 +188,6 @@ const props = withDefaults(defineProps<Props>(), {
   isSelected: false,
   showCheckboxes: false,
   isPlaying: false,
-  disablePlayButton: false,
   disabled: false,
   round: false,
   parentItem: undefined,
@@ -225,7 +229,10 @@ const notInLibrary = computed(() => isExternalItem(props.item));
 const unmatched = computed(() => isUnmatchedExternalItem(props.item));
 
 const { isResolving } = useResolvingItems();
-const resolving = computed(() => isResolving(props.item.uri));
+const { isStarting } = useStartingItems();
+const busy = computed(
+  () => isResolving(props.item.uri) || isStarting(props.item.uri),
+);
 
 // provider entries in the browse root show the provider icon
 const { iconDataUri: providerRootIcon } = useProviderIcon(() =>
@@ -340,7 +347,7 @@ const onHold = (e: TouchEvent) => {
   );
 };
 const onPlay = (e: MouseEvent) => {
-  if (props.showCheckboxes || props.disablePlayButton) return;
+  if (props.showCheckboxes) return;
   handlePlayBtnClick(
     props.item,
     e.clientX,
@@ -507,6 +514,10 @@ const onMenu = (e: MouseEvent) => {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);
+}
+/* stays in place, so pressing it again does not open the card */
+.ed-card:hover .ed-card__play--busy {
+  opacity: 0;
 }
 /* a round card reveals its play button over the middle of the portrait */
 .ed-card--round .ed-card__meta {

@@ -12,6 +12,7 @@
       )
     "
     :style="{ gridTemplateColumns: gridTemplate }"
+    :aria-busy="starting || undefined"
     @touchstart.passive="onTouchStart"
     @click="onClick"
     @click.capture="swallowClickAfterHold"
@@ -76,11 +77,12 @@
             :item="isAvailable ? item : undefined"
             alt=""
           />
+          <ArtworkSpinner v-if="starting" spinner-class="size-4" />
           <RowPlayButton
             v-if="showHoverPlay"
             overlay
             :label="playButtonLabel"
-            :disabled="disablePlayButton"
+            :disabled="starting"
             @click="onPlayClick"
           />
         </div>
@@ -177,7 +179,7 @@
           v-if="showPlay"
           :item="item"
           :label="playButtonLabel"
-          :disabled="disablePlayButton"
+          :disabled="starting"
           @click="onPlayClick"
         />
       </div>
@@ -198,6 +200,7 @@
 </template>
 
 <script setup lang="ts">
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import FavoriteButton from "@/components/FavoriteButton.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
@@ -208,6 +211,7 @@ import {
   getEventPosition,
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { canHoldFavorite, favoriteState } from "@/helpers/favorites";
 import {
   handleMediaItemClick,
@@ -247,7 +251,6 @@ export interface Props {
   isAvailable?: boolean;
   isPlaying?: boolean;
   showCheckboxes?: boolean;
-  disablePlayButton?: boolean;
   // the handle stays focusable, so a keyboard move keeps its place while an
   // edit of the playlist is held
   reorderDisabled?: boolean;
@@ -261,7 +264,6 @@ const props = withDefaults(defineProps<Props>(), {
   isAvailable: true,
   isPlaying: false,
   showCheckboxes: false,
-  disablePlayButton: false,
   reorderDisabled: false,
   parentItem: undefined,
   sortBy: undefined,
@@ -281,6 +283,9 @@ const gridTemplate = computed(() => trackTableGridTemplate(props.columns));
 
 // the item of the open item menu, or the one used last, keeps the user's place
 const isMenuItem = computed(() => store.contextMenuItemUri === props.item.uri);
+
+const { isStarting } = useStartingItems();
+const starting = computed(() => isStarting(props.item.uri));
 
 const position = computed(
   () => ("position" in props.item && props.item.position) || props.index + 1,

@@ -5,8 +5,10 @@
  * falls back to when its cover art can not be loaded, the played state of
  * an episode, and the player a live source belongs to.
  */
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import ArtistIcon from "@/components/icons/ArtistIcon.vue";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   ImageType,
   type Album,
@@ -16,6 +18,7 @@ import { Disc3, Podcast } from "@lucide/vue";
 import { api } from "@/plugins/api";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { album } from "../../fixtures/album";
 import { artist } from "../../fixtures/artist";
 import { audioSource } from "../../fixtures/audioSource";
@@ -186,6 +189,19 @@ describe("EditorialMediaCard", () => {
 
     expect(wrapper.classes()).toContain("ed-card--not-in-library");
     expect(wrapper.find(".ed-card__play").exists()).toBe(true);
+  });
+
+  it("shows progress on the cover of an item that is starting", async () => {
+    const wrapper = mountCard(withCover());
+    const done = useStartingItems().markStarting([withCover().uri]);
+    await nextTick();
+    expect(wrapper.attributes("aria-busy")).toBe("true");
+    expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(true);
+    expect(wrapper.find(".ed-card__play--busy").exists()).toBe(true);
+
+    done();
+    await nextTick();
+    expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
   });
 
   // a metadata refresh replaces the item under the same uri

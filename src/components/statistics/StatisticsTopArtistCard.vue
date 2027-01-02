@@ -57,9 +57,11 @@
       <Button
         class="max-w-full self-start"
         :disabled="!isAvailable"
+        :aria-busy="isStarting(topArtist.item.uri) || undefined"
         @click="playArtist"
       >
-        <Play class="fill-current" aria-hidden="true" />
+        <Spinner v-if="isStarting(topArtist.item.uri)" />
+        <Play v-else class="fill-current" aria-hidden="true" />
         <span class="truncate">
           {{ $t("statistics_play_item", { name: topArtist.item.name }) }}
         </span>
@@ -72,7 +74,9 @@
 import StatisticsCard from "@/components/statistics/StatisticsCard.vue";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
+import { Spinner } from "@/components/ui/spinner";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handlePlayBtnClick,
@@ -119,6 +123,7 @@ const donutStyle = {
 };
 
 const locale = useCanonicalLocale();
+const { isStarting } = useStartingItems();
 const topArtist = computed(() => props.topArtists[0]);
 const isAvailable = computed(() =>
   topArtist.value ? itemIsAvailable(topArtist.value.item) : false,

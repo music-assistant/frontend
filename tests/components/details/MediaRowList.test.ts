@@ -1,9 +1,12 @@
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import MediaRowList, {
   type Props,
 } from "@/components/details/MediaRowList.vue";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { MediaType, PlaybackState } from "@/plugins/api/interfaces";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { album } from "../../fixtures/album";
 import { artist } from "../../fixtures/artist";
 import { withoutFavorite } from "../../fixtures/mediaItem";
@@ -350,16 +353,25 @@ describe("MediaRowList", () => {
     expect(wrapper.find('button[aria-label="play Four"]').exists()).toBe(false);
   });
 
-  it("holds the play buttons while a play action is still starting", () => {
-    storeMock.activePlayer = { player_id: "player-1" };
-    apiMock.queues = {
-      "player-1": { extra_attributes: { play_action_in_progress: true } },
-    };
-    const wrapper = mountList({ items: TRACKS.slice(0, 1) });
+  it("shows progress on the item that is starting and leaves the others free", async () => {
+    const wrapper = mountList({ items: TRACKS.slice(0, 2) });
+    const done = useStartingItems().markStarting([TRACKS[0].uri]);
+    await nextTick();
 
+    const [one, two] = wrapper.findAll(".media-rows__row");
+    expect(one.attributes("aria-busy")).toBe("true");
+    expect(one.findComponent(ArtworkSpinner).exists()).toBe(true);
     expect(
-      wrapper.get('button[aria-label="play One"]').attributes("disabled"),
+      one.get('button[aria-label="play One"]').attributes("disabled"),
     ).toBeDefined();
+    expect(two.findComponent(ArtworkSpinner).exists()).toBe(false);
+    expect(
+      two.get('button[aria-label="play Two"]').attributes("disabled"),
+    ).toBeUndefined();
+
+    done();
+    await nextTick();
+    expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
   });
 
   // nothing hovers there, so the row has a play button of its own

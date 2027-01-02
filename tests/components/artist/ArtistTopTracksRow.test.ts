@@ -4,11 +4,14 @@
  * is played, and is muted like a discography release until a music service is
  * known to have it.
  */
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import ArtistTopTracksRow from "@/components/artist/ArtistTopTracksRow.vue";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { api } from "@/plugins/api";
 import type { Track } from "@/plugins/api/interfaces";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { artist } from "../../fixtures/artist";
 import { providerInstance } from "../../fixtures/providerInstance";
 import { providerMapping } from "../../fixtures/providerMapping";
@@ -56,7 +59,7 @@ function mountRow(tracks: Track[]) {
         },
         RowPlayButton: {
           name: "RowPlayButton",
-          props: ["label"],
+          props: ["label", "disabled"],
           template: "<button />",
         },
       },
@@ -101,4 +104,21 @@ describe("ArtistTopTracksRow for a track that is not in the library", () => {
       wrapper.getComponent({ name: "MediaItemThumb" }).classes(),
     ).not.toContain("grayscale");
   });
+});
+
+it("shows progress on the track that is starting and leaves the others free", async () => {
+  const wrapper = mountRow([topTrack, track({ item_id: "3", name: "Grace" })]);
+  const done = useStartingItems().markStarting([topTrack.uri]);
+  await nextTick();
+
+  const locked = wrapper
+    .findAllComponents({ name: "RowPlayButton" })
+    .filter((button) => button.props("disabled"))
+    .map((button) => button.props("label"));
+  expect(new Set(locked)).toEqual(new Set(["play Hallelujah"]));
+  expect(wrapper.findAllComponents(ArtworkSpinner)).toHaveLength(1);
+
+  done();
+  await nextTick();
+  expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
 });

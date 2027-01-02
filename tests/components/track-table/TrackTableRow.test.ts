@@ -1,4 +1,6 @@
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import TrackTableRow from "@/components/track-table/TrackTableRow.vue";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { handleMediaItemClick } from "@/helpers/media_item_actions";
 import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
@@ -70,6 +72,24 @@ describe("TrackTableRow click", () => {
       expect(handleMediaItemClick).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("TrackTableRow of a track that is starting", () => {
+  it("shows its progress until it plays", async () => {
+    const wrapper = mountRow(false);
+    const playButton = wrapper.getComponent({ name: "RowPlayButton" });
+    expect(playButton.props("disabled")).toBe(false);
+
+    const done = useStartingItems().markStarting([item.uri]);
+    await nextTick();
+    expect(wrapper.attributes("aria-busy")).toBe("true");
+    expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(true);
+    expect(playButton.props("disabled")).toBe(true);
+
+    done();
+    await nextTick();
+    expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
+  });
 });
 
 describe("TrackTableRow of the item menu", () => {

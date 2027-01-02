@@ -384,7 +384,7 @@ import { readGenreTagsAsIs } from "@/composables/useGenreTagsAsIs";
 import { useHideFromStatisticsMenuItem } from "@/composables/useHideFromStatisticsMenuItem";
 import { useShareLinkPreviewMenuItem } from "@/composables/useShareLinkPreviewMenuItem";
 import { openExternalItem } from "@/helpers/open_external_item";
-import { playMedia } from "@/helpers/play_media";
+import { playMedia, playMediaFrom } from "@/helpers/play_media";
 import {
   getGroupedWithLabel,
   getPlayerDisplayName,
@@ -1680,14 +1680,15 @@ export const getPlaybackContextMenuItems = async function (
       playMenuItems.push({
         label: "play_playlist_from",
         action: () => {
-          playMedia(parentItem.uri, undefined, {
-            start_item: playableItems[0].item_id,
-            ...(sortField
+          playMediaFrom(
+            parentItem.uri,
+            firstItem,
+            sortField
               ? { sort_field: sortField, sort_direction: sortDirection }
               : sortBy
                 ? { sort_by: sortBy }
-                : {}),
-          });
+                : {},
+          );
         },
         icon: PlayCircle,
         labelArgs: [],
@@ -1699,14 +1700,15 @@ export const getPlaybackContextMenuItems = async function (
       playMenuItems.push({
         label: "play_album_from",
         action: () => {
-          playMedia(parentItem.uri, undefined, {
-            start_item: firstItem.item_id,
-            ...(sortField
+          playMediaFrom(
+            parentItem.uri,
+            firstItem,
+            sortField
               ? { sort_field: sortField, sort_direction: sortDirection }
               : sortBy
                 ? { sort_by: sortBy }
-                : {}),
-          });
+                : {},
+          );
         },
         icon: PlayCircle,
         labelArgs: [],
@@ -1980,7 +1982,7 @@ const playPodcastFromHereMenuItem = function (
     label: "play_from_here_to_latest",
     labelArgs: [],
     action: () => {
-      playMedia(podcast.uri, undefined, { start_item: episode.item_id });
+      playMediaFrom(podcast.uri, episode);
     },
     icon: PlayCircle,
     disabled: !store.activePlayer,

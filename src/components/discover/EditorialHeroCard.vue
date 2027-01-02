@@ -4,6 +4,7 @@
     type="button"
     class="ed-hero ma-tap"
     :class="{ 'ed-hero--large': large }"
+    :aria-busy="isStarting(item.uri) || undefined"
     @click="onClick"
     @contextmenu.prevent="onMenu"
     @touchstart.passive="holdFired = false"
@@ -37,11 +38,19 @@
         class="ed-hero__play-icon play-icon-centered"
       />
     </span>
+    <!-- lets the pointer through, so pressing play again does not open the card -->
+    <ArtworkSpinner
+      v-if="isStarting(item.uri)"
+      class="pointer-events-none"
+      spinner-class="size-8"
+    />
   </button>
 </template>
 
 <script setup lang="ts">
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import { itemArtwork } from "@/components/discover/editorialArtwork";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -65,6 +74,7 @@ interface Props {
 }
 const props = defineProps<Props>();
 const { t } = useI18n();
+const { isStarting } = useStartingItems();
 
 const art = computed(() =>
   itemArtwork(props.item, props.large ? 640 : 320, true),

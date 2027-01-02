@@ -9,7 +9,7 @@
       :text="playButtonText"
       :label="playSentence"
       :menu-button-label="`${$t('more_options')}: ${$t('play')}`"
-      :loading="playActionInProgress"
+      :loading="isStarting(item.uri)"
       @click="playButtonClick()"
       @menu="playButtonClick(true)"
     />
@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import MenuButton from "@/components/MenuButton.vue";
-import { usePlayActionInProgress } from "@/composables/usePlayActionInProgress";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { handlePlayBtnClick } from "@/helpers/media_item_actions";
 import { getPlayerName, isBuiltinPlayer } from "@/helpers/players";
 import { roomInRow } from "@/helpers/room_in_row";
@@ -126,7 +126,7 @@ useMutationObserver(() => wrapper.value?.parentElement, measure, {
 });
 watch(playSentence, () => nextTick(measure));
 
-const playActionInProgress = usePlayActionInProgress();
+const { isStarting } = useStartingItems();
 
 const playButtonClick = function (forceMenu = false) {
   // the play menu hangs from the play button, like on the other detail pages
