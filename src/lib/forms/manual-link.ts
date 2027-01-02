@@ -6,5 +6,5 @@ export const manualLinkSchema = (t: (key: string) => string) =>
   z.object({
     url: z.string().trim().min(1, t("auth.field_required")),
     name: z.string().trim().min(1, t("auth.field_required")),
-    image: z.string(),
+    image: z.string().trim(),
   });
