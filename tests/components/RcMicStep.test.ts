@@ -1,8 +1,14 @@
 import RcMicStep from "@/components/room-correction/RcMicStep.vue";
 import { i18n } from "@/plugins/i18n";
+import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { roomCorrectionSession } from "../fixtures/roomCorrection";
+
+const { deviceType } = store;
+afterEach(() => {
+  store.deviceType = deviceType;
+});
 
 function mountStep(
   canFinish: boolean,
@@ -24,6 +30,7 @@ function mountStep(
       inputs: null,
       starting: false,
       micError: null,
+      disconnected: false,
       busy: false,
       ...overrides,
     },
@@ -58,11 +65,39 @@ describe("RcMicStep", () => {
   });
 
   it("offers no calibration change once a spot is kept", () => {
-    const { wrapper } = mountStep(true, { canSetVolume: false });
+    const { wrapper } = mountStep(true, { canSetVolume: false, inputs: [] });
 
     expect(wrapper.findComponent({ name: "RcCalibration" }).exists()).toBe(
       false,
     );
+  });
+
+  it("offers a calibration only where this client records itself", () => {
+    const calibration = (inputs: [] | null) =>
+      mountStep(false, { inputs })
+        .wrapper.findComponent({ name: "RcCalibration" })
+        .exists();
+
+    expect(calibration([])).toBe(true);
+    expect(calibration(null)).toBe(false);
+  });
+
+  it("says that the microphone went away before a spot is kept", () => {
+    const { wrapper } = mountStep(false, { disconnected: true });
+
+    expect(wrapper.text()).toContain(
+      "The microphone disconnected. Connect it again to go on.",
+    );
+  });
+
+  it("opens the app on a phone, which cannot scan its own screen", () => {
+    store.deviceType = "phone";
+    const { wrapper } = mountStep(false);
+
+    expect(
+      wrapper.findComponent({ name: "RcPhoneHandover" }).props("onThisPhone"),
+    ).toBe(true);
+    expect(wrapper.text()).not.toContain("Scan the code");
   });
 
   it("offers no finish before a spot is kept", () => {

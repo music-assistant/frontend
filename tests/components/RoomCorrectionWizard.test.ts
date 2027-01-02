@@ -669,6 +669,63 @@ describe("RoomCorrectionWizard", () => {
     expect(state.cancel).toHaveBeenCalledOnce();
   });
 
+  it("leaves a measurement another device runs without ending it", async () => {
+    const wrapper = mountWizard(sessionIn("spot_done", { capture: PHONE }), {
+      joinSessionId: "session-1",
+    });
+    await flushPromises();
+
+    expect(wrapper.vm.confirmLeave(vi.fn())).toBe(true);
+    expect(confirmations).not.toHaveBeenCalled();
+    expect(state.cancel).not.toHaveBeenCalled();
+  });
+
+  it("tells a browser that the phone's microphone went away", async () => {
+    companion.listCompanionAudioInputs.mockResolvedValue(null);
+    const GONE = { ...PHONE, connected: false };
+    const wrapper = mountWizard(sessionIn("waiting_for_mic"), {
+      joinSessionId: "session-1",
+    });
+    await flushPromises();
+    const mic = wrapper.findComponent(RcMicStep);
+    expect(mic.props("inputs")).toBeNull();
+    expect(mic.props("disconnected")).toBe(false);
+
+    state.live.value = sessionIn("waiting_for_mic", { capture: GONE });
+    await nextTick();
+    expect(mic.props("disconnected")).toBe(true);
+
+    // an older error says nothing about the microphone
+    state.live.value = sessionIn("waiting_for_mic", {
+      capture: GONE,
+      error: "playback_failed",
+    });
+    await nextTick();
+    expect(mic.props("disconnected")).toBe(true);
+
+    // the session's error already says so
+    state.live.value = sessionIn("waiting_for_mic", {
+      capture: GONE,
+      error: "capture_lost",
+    });
+    await nextTick();
+    expect(mic.props("disconnected")).toBe(false);
+    expect(wrapper.findComponent(Alert).exists()).toBe(true);
+  });
+
+  it("starts no measurement of its own in a browser after one it followed failed", async () => {
+    companion.listCompanionAudioInputs.mockResolvedValue(null);
+    const wrapper = mountWizard(
+      sessionIn("failed", { error: "analysis_failed" }),
+      { joinSessionId: "session-1" },
+    );
+    await flushPromises();
+
+    expect(wrapper.findComponent(RcStoppedStep).props("canTryAgain")).toBe(
+      false,
+    );
+  });
+
   it("offers no local stop in a browser, which cannot record", async () => {
     companion.listCompanionAudioInputs.mockResolvedValue(null);
     const wrapper = mountWizard(
@@ -1100,13 +1157,16 @@ describe("RoomCorrectionWizard", () => {
   });
 
   it("measures anew on Try again after a session it opened failed", async () => {
+    companion.listCompanionAudioInputs.mockResolvedValue([]);
     const wrapper = mountWizard(
       sessionIn("failed", { error: "analysis_failed" }),
       { resumeSessionId: "session-1" },
     );
     await flushPromises();
 
-    wrapper.findComponent(RcStoppedStep).vm.$emit("tryAgain");
+    const stopped = wrapper.findComponent(RcStoppedStep);
+    expect(stopped.props("canTryAgain")).toBe(true);
+    stopped.vm.$emit("tryAgain");
     await flushPromises();
 
     expect(wrapper.findComponent(RcSetupStep).exists()).toBe(true);

@@ -37,12 +37,9 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-function mountCard(
-  session: RoomCorrectionSession = MEASURING,
-  canOpen = false,
-) {
+function mountCard(session: RoomCorrectionSession = MEASURING) {
   return mount(RcPhoneProgress, {
-    props: { session, canOpen },
+    props: { session },
     global: { plugins: [i18n] },
   });
 }
@@ -52,7 +49,10 @@ async function askToStop(): Promise<() => Promise<void>> {
   const confirmations = vi.fn();
   eventbus.on("deleteConfirmationDialog", confirmations);
   onTestFinished(() => eventbus.off("deleteConfirmationDialog", confirmations));
-  await mountCard().get("button").trigger("click");
+  await mountCard()
+    .findAll("button")
+    .find((button) => button.text() === "Stop measuring")!
+    .trigger("click");
   return confirmations.mock.calls[0][0].onConfirm;
 }
 
@@ -84,8 +84,8 @@ describe("RcPhoneProgress", () => {
     wrapper.unmount();
   });
 
-  it("opens the measurement where this client can take part", async () => {
-    const wrapper = mountCard(MEASURING, true);
+  it("opens the measurement to control it from here", async () => {
+    const wrapper = mountCard();
 
     await wrapper
       .findAll("button")

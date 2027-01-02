@@ -20,7 +20,7 @@
       <RcProgress v-if="session.progress" :progress="session.progress" />
     </div>
     <div class="flex flex-wrap gap-2 max-sm:grid">
-      <Button v-if="canOpen" @click="emit('open', session.session_id)">
+      <Button @click="emit('open', session.session_id)">
         {{ $t("room_correction.running.open") }}
       </Button>
       <Button variant="outline" @click="confirmStop">
@@ -51,8 +51,6 @@ import RcProgress from "./RcProgress.vue";
 
 const props = defineProps<{
   session: RoomCorrectionSession;
-  // this client can take part in the measurement
-  canOpen: boolean;
 }>();
 const emit = defineEmits<{ open: [sessionId: string] }>();
 
