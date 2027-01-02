@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   WORD_GLOW,
+  isRightToLeft,
   WORD_SWELL,
   buildKaraokeLines,
   glowing,
@@ -100,6 +101,14 @@ describe("revealFront", () => {
     const front = revealFront(keys, 3.5);
     expect(front).toBeGreaterThan(3);
     expect(front).toBeLessThan(5);
+  });
+});
+
+describe("isRightToLeft", () => {
+  it("skips leading punctuation and symbols before the first letter", () => {
+    expect(isRightToLeft("“שלום עולם")).toBe(true);
+    expect(isRightToLeft("♪ مرحبا بالعالم")).toBe(true);
+    expect(isRightToLeft("…hello world")).toBe(false);
   });
 });
 

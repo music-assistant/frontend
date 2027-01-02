@@ -97,7 +97,7 @@ const lettersIn = (word: KaraokeWord) =>
 // The scripts read from the right: Hebrew, Arabic, Syriac, Thaana and their
 // presentation forms. The first strong character of a line decides.
 const RIGHT_TO_LEFT = /[\u0590-\u08FF\uFB1D-\uFDFD\uFE70-\uFEFF]/;
-const NEUTRAL = /[\s\d.,!?;:'"()[\]{}\-–—]/;
+const NEUTRAL = /[^\p{L}]/u;
 
 /** Whether a line is read from the right, which mirrors its fill and alignment. */
 export function isRightToLeft(text: string): boolean {
