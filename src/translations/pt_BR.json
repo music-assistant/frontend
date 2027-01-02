@@ -83,7 +83,6 @@
         "documentation": "Documentação",
         "enable": "Habilitar",
         "enable_player": "Habilitar esse reprodutor",
-        "invalid_input": "A entrada é inválida",
         "metadataproviders": "Provedores de metadados",
         "player_disabled": "Esse reprodutor está desativado",
         "player_name": "Nome personalizado do reprodutor",
@@ -199,9 +198,7 @@
                 "tone_control": "Controle de tom"
             },
             "channels": {
-                "ALL": "Todos",
-                "FL": "Esquerdo",
-                "FR": "Direito"
+                "ALL": "Todos"
             },
             "channels_compact": {
                 "FL": "E",

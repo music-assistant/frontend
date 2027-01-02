@@ -90,7 +90,6 @@
         "documentation": "Dokumentation",
         "enable": "Aktivieren",
         "enable_player": "Aktiviere dieses Wiedergabegerät",
-        "invalid_input": "Die Eingabe ist ungültig",
         "metadataproviders": "Metadatenquellen",
         "player_disabled": "Dieses Wiedergabegerät ist deaktiviert",
         "player_name": "Benutzerdefinierter Name",
@@ -170,7 +169,8 @@
             "disabled_message": "DSP ist deaktiviert, daher werden diese Filter nicht angewendet. Aktiviere oben die Option DSP aktivieren, um sie zu nutzen.",
             "filter": {
                 "add": "Filter Hinzufügen",
-                "type": "Filter Typ"
+                "type": "Filter Typ",
+                "already_added": "{0} (bereits hinzugefügt)"
             },
             "move_up": "Nach oben",
             "move_down": "Nach unten",
@@ -224,12 +224,11 @@
                 "convolution": "Faltung",
                 "safety_limiter": "Sicherheitsbegrenzer",
                 "compressor": "Kompressor",
-                "high_low_pass": "Hoch-\/Tiefpass"
+                "high_low_pass": "Hoch-\/Tiefpass",
+                "loudness": "Loudness"
             },
             "channels": {
-                "ALL": "Alle",
-                "FL": "Links",
-                "FR": "Rechts"
+                "ALL": "Alle"
             },
             "channels_compact": {
                 "FL": "L",
@@ -341,7 +340,17 @@
                 }
             },
             "enable": "DSP aktivieren",
-            "reset_confirm": "Dadurch werden deine Filter durch die Standardfilter ersetzt und DSP deaktiviert."
+            "reset_confirm": "Dadurch werden deine Filter durch die Standardfilter ersetzt und DSP deaktiviert.",
+            "applying": "Wird angewendet",
+            "loudness": {
+                "reference_volume": "Voller Klang bei dieser Lautstärke und darüber hinaus",
+                "automatic": "Automatisch einstellen",
+                "use_current": "Aktuelle Lautstärke verwenden",
+                "now": "Loudness fügt jetzt {bass} dB Bass hinzu.",
+                "now_none": "Loudness erhöht jetzt nicht den Bass.",
+                "no_volume": "Dieser Lautsprecher gibt seine Lautstärke nicht an, daher wird durch Loudness kein Bass hinzugefügt.",
+                "help": "Bei Lautstärken unterhalb dieses Wertes wird der Bass verstärkt. Mit aktivierter Loudness-Funktion wird die Musik leiser wiedergegeben. Dadurch wird der Bass verstärkt. Du kannst die Lautstärke erhöhen, wenn du möchtest."
+            }
         },
         "providers_total": "{count} Gesamt | {count} Gesamt",
         "stage": {
@@ -1179,7 +1188,8 @@
             "remove_subwoofer": "Subwoofer entfernen",
             "remove_subwoofer_title": "Subwoofer aus {0} entfernen?",
             "remove_subwoofer_confirmation": "{0} wird als eigenständiges Element mit den Standardeinstellungen wiederhergestellt.",
-            "subwoofer_removed": "Subwoofer aus {0} entfernt"
+            "subwoofer_removed": "Subwoofer aus {0} entfernt",
+            "main_speaker": "Lautsprecher"
         },
         "metadata_description": "Metadatenquellen, Sprache, Online-Abfragen, Genres und der Cover-Cache",
         "audio_analysis_description": "Analysefortschritt, fehlgeschlagene Titel, Analysemodule und Einstellungen",
@@ -1290,7 +1300,11 @@
         },
         "hide_in_ui": "In der Benutzeroberfläche ausblenden",
         "show_in_ui": "In der Benutzeroberfläche anzeigen",
-        "player_hidden": "Dieses Wiedergabegerät ist in der Benutzeroberfläche ausgeblendet"
+        "player_hidden": "Dieses Wiedergabegerät ist in der Benutzeroberfläche ausgeblendet",
+        "full_restore_genres_as_is_description": "Löscht alle Genres und Aliase und erstellt die Genres anhand der Genre-Tags deiner Medienelemente neu, ohne die Standardgenres hinzuzufügen. Mit Vorsicht verwenden!",
+        "genre_tags_as_is_notice": "Genres werden genau so beibehalten, wie sie getaggt wurden; daher sind Aliase, das Zusammenführen von Genres und das Wiederherstellen fehlender Standardwerte nicht möglich.",
+        "confirm_full_restore_as_is": "Dadurch werden ALLE vorhandenen Genres und Aliase GELÖSCHT und die Genres anhand der Genre-Tags deiner Medienelemente neu erstellt.",
+        "full_restore_as_is_success": "Die vollständige Wiederherstellung ist abgeschlossen. Die Genres wurden anhand deiner Genre-Tags neu erstellt."
     },
     "show_info": "Zeige Informationen",
     "show_select_boxes": "Auswahlboxen einblenden",
@@ -1617,7 +1631,9 @@
                 "lossless_compressed": "Verlustfrei, komprimiert",
                 "compressed": "Hohe Qualität, komprimiert",
                 "compressed_source": "Komprimiert"
-            }
+            },
+            "loudness": "Loudness: +{0} dB Bass",
+            "loudness_none": "Loudness: kein zusätzlicher Bass"
         },
         "processing_header": "Verarbeitung",
         "more_info_for": "Weitere Informationen über {item}",
@@ -2209,8 +2225,6 @@
             "waiting_for_final_results_countdown": "Warten auf die Endergebnisse · {0}",
             "next_round_countdown": "Nächste Runde · {0}",
             "finish_quiz_countdown": "Quiz beenden · {0}",
-            "play_revealed_songs": "Abgespielte Songs anzeigen",
-            "play_revealed_songs_help": "Die Musik ertönt erst, nachdem die Antwort bekannt gegeben wurde.",
             "include_similar_music": "Ähnliche Musik einbinden",
             "include_similar_music_help": "Füge zusätzlich zu deinen ausgewählten Quellen empfohlene Titel hinzu, um für mehr Abwechslung zu sorgen.",
             "playback": "Wiedergabe",
@@ -3800,7 +3814,6 @@
     "statistics_artist_time": "Top-Interpreten nach Hördauer",
     "statistics_artist_time_subtitle": "Minuten der abgeschlossenen Wiedergaben",
     "statistics_minutes": "{count} min | {count} min",
-    "statistics_listening_time_empty": "In diesem Zeitraum wurden keine abgespielten Titel mit bekannter Laufzeit in der Mediathek gefunden.",
     "statistics_heatmap": "Deine Woche im Stundentakt",
     "statistics_heatmap_subtitle": "Wiedergaben nach Wochentag und Uhrzeit",
     "statistics_heatmap_less": "Weniger",
@@ -3931,7 +3944,6 @@
     "statistics_library_based_albums": "Enthält Titel, die mit Titeln aus der Mediathek verknüpft sind und Albuminformationen enthalten. Andere Titel fehlen möglicherweise.",
     "statistics_library_based_genres": "Enthält Titel, die mit Titeln aus der Mediathek verknüpft sind und Genreangaben enthalten. Andere Titel fehlen möglicherweise.",
     "statistics_library_based_decades": "Enthält Titel, die mit Titeln aus der Mediathek verknüpft sind und deren Album im jeweiligen Jahr veröffentlicht wurde. Andere Titel fehlen möglicherweise.",
-    "statistics_library_based_listening_time": "Berechnet anhand der abgeschlossenen Wiedergaben, die mit Titeln aus der Mediathek mit bekannter Dauer verknüpft sind. Andere Wiedergaben fehlen möglicherweise.",
     "edit_rows_subtitle_podcast_episode": "Gilt für jede Podcast-Folgenseite",
     "share": {
         "title": "Freigegebene Musik",
@@ -4016,5 +4028,8 @@
         "show_details": "Details anzeigen zu {title}",
         "show_artist": "Interpret {artist} ansehen"
     },
-    "add_podcast_url": "Podcast über URL hinzufügen"
+    "add_podcast_url": "Podcast über URL hinzufügen",
+    "player_channel_layout": {
+        "stereo_with_subwoofer": "Stereo mit Subwoofer"
+    }
 }

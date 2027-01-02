@@ -83,7 +83,6 @@
         "documentation": "Dokumentace",
         "enable": "Povolit",
         "enable_player": "Povolit tento přehrávač",
-        "invalid_input": "Vstup je neplatný",
         "metadataproviders": "Poskytovatelé metadat",
         "player_disabled": "Tento přehrávač je zakázán",
         "player_name": "Vlastní název přehrávače",
@@ -201,9 +200,7 @@
                 "stereo_width": "Šířka sterea"
             },
             "channels": {
-                "ALL": "Všechny",
-                "FL": "Levý",
-                "FR": "Pravý"
+                "ALL": "Všechny"
             },
             "channels_compact": {
                 "FL": "L",

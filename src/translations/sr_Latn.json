@@ -90,7 +90,6 @@
         "documentation": "Dokumentacija",
         "enable": "Omogući",
         "enable_player": "Omogući ovaj plejer",
-        "invalid_input": "Neispravan unos",
         "metadataproviders": "Izvori metapodataka",
         "player_disabled": "Ovaj plejer je onemogućen",
         "player_name": "Prilagođeni naziv plejera",
@@ -170,7 +169,8 @@
             "disabled_message": "DSP je isključen, pa ovi filteri nisu primenjeni. Uključi „Omogući DSP“ iznad da bi ih koristio.",
             "filter": {
                 "add": "Dodaj filter",
-                "type": "Tip filtera"
+                "type": "Tip filtera",
+                "already_added": "{0} (već dodato)"
             },
             "move_up": "Pomeri naviše",
             "move_down": "Pomeri naniže",
@@ -199,7 +199,8 @@
                 "channel": "Ovaj opseg će biti primenjen na",
                 "per_channel_preamp": "Dodatno pojačanje pretpojačala za {channel}",
                 "disable_multichannel_controls": "Onemogući višekanalne kontrole",
-                "help": "Precizno oblikovanje tona: svaki opseg cilja određenu frekvenciju i može je oslabiti ili pojačati. Slabljenje je bezbednije od pojačavanja, koje može izazvati kliping (distorziju)."
+                "help": "Precizno oblikovanje tona: svaki opseg cilja određenu frekvenciju i može je oslabiti ili pojačati. Slabljenje je bezbednije od pojačavanja, koje može izazvati kliping (distorziju).",
+                "import_apo_empty": "Ova datoteka nema opsege ekvilajzera ni pretpojačanje za uvoz"
             },
             "tone_control": {
                 "bass_level": "Nivo basa",
@@ -224,16 +225,23 @@
                 "convolution": "Konvolucija",
                 "safety_limiter": "Sigurnosni limiter",
                 "compressor": "Kompresor",
-                "high_low_pass": "Visoko\/niskopropusni filter"
+                "high_low_pass": "Visoko\/niskopropusni filter",
+                "loudness": "Glasnoća",
+                "speaker_distance": "Udaljenost zvučnika"
             },
             "channels": {
                 "ALL": "Svi",
-                "FL": "Levi",
-                "FR": "Desni"
+                "unknown": "Nepoznat zvučnik"
             },
             "channels_compact": {
                 "FL": "L",
-                "FR": "R"
+                "FR": "R",
+                "FC": "C",
+                "LFE": "LFE",
+                "SL": "SL",
+                "SR": "SR",
+                "BL": "RL",
+                "BR": "RR"
             },
             "presets": {
                 "load": "Učitaj DSP profil",
@@ -297,7 +305,10 @@
                 "mono": "Mono",
                 "stereo": "Stereo",
                 "channel_count": "{0} kanala",
-                "too_large_remote": "Ova datoteka je prevelika za otpremanje putem udaljenog pristupa."
+                "too_large_remote": "Ova datoteka je prevelika za otpremanje putem udaljenog pristupa.",
+                "stereo_stream": "Impulsni odziv za stereo strimove",
+                "stereo_stream_help": "Koristi se dok plejer reprodukuje u stereo režimu, na primer nakon što režim izlaznih kanala vratite na stereo.",
+                "speaker_responses": "Impulsni odziv po zvučniku"
             },
             "safety_limiter": {
                 "help": "Hvata vršne vrednosti (pikove) koje bi inače dovele do izobličenja (klipinga) i mogle oštetiti vaše zvučnike. Postavite ga na kraj lanca obrade.",
@@ -338,10 +349,28 @@
                     "12": "Blago",
                     "24": "Srednje",
                     "48": "Strmo"
-                }
+                },
+                "channel": "Ovaj filter će biti primenjen na",
+                "channel_lfe_help": "Kod 5.1 ili 7.1 strima, opcija Svi ne dira kanal niskotonca. Da biste filtrirali taj kanal, izaberite Niskotonac."
             },
             "enable": "Omogući DSP",
-            "reset_confirm": "Ovo uklanja sve filtere i isključuje DSP za ovaj plejer."
+            "reset_confirm": "Ovo zamenjuje vaše filtere podrazumevanim filterima i isključuje DSP.",
+            "applying": "Primenjivanje",
+            "loudness": {
+                "reference_volume": "Pun zvuk na ovoj jačini zvuka i glasnije",
+                "automatic": "Podesi automatski",
+                "use_current": "Koristi trenutnu jačinu zvuka",
+                "now": "Glasnoća sada dodaje {bass} dB basa.",
+                "now_none": "Glasnoća sada ne dodaje bas.",
+                "no_volume": "Ovaj zvučnik ne prijavljuje svoju jačinu zvuka, tako da glasnoća ne dodaje bas.",
+                "help": "Bas se pojačava kada slušate ispod ove jačine zvuka. Kada je glasnoća uključena, muzika svira tiše. To ostavlja prostor za dodati bas. Pojačajte zvuk ako želite."
+            },
+            "multi_channel_skipped": "Ovaj filter se preskače kada plejer reprodukuje zvuk u 5.1 ili 7.1 formatu.",
+            "speaker_distance": {
+                "help": "Unesite koliko je svaki zvučnik udaljen od mesta sa kog slušate. Bliži zvučnici se tada odlažu, tako da zvuk sa svakog zvučnika stigne do vas u istom trenutku. Zvučnik ostavljen na 0 se ne odlaže."
+            },
+            "multi_channel_only": "Ovaj filter radi samo dok plejer reprodukuje u 5.1 ili 7.1 formatu.",
+            "multi_channel_set_skipped": "Ovaj filter se preskače na ovom plejeru. Radi samo na plejeru sa jednim ili dva glavna zvučnika."
         },
         "providers_total": "Ukupno: {count} | Ukupno: {count}",
         "stage": {
@@ -1152,7 +1181,11 @@
                 "front_left": "Levo",
                 "front_right": "Desno",
                 "front_center": "Centralni",
-                "lfe": "Sabvufer"
+                "lfe": "Sabvufer",
+                "side_left": "Surround levi",
+                "side_right": "Surround desni",
+                "back_left": "Zadnji levi",
+                "back_right": "Zadnji desni"
             },
             "this_speaker": "{0} (ovaj zvučnik)",
             "channel": "Kanal",
@@ -1179,7 +1212,36 @@
             "remove_subwoofer": "Ukloni sabvufer",
             "remove_subwoofer_title": "Ukloniti sabvufer iz {0}?",
             "remove_subwoofer_confirmation": "{0} se vraća kao samostalan plejer, sa podrazumevanim podešavanjima.",
-            "subwoofer_removed": "Sabvufer je uklonjen iz {0}"
+            "subwoofer_removed": "Sabvufer je uklonjen iz {0}",
+            "main_speaker": "Zvučnik",
+            "speaker_unsupported": "Reprodukcija nije moguća",
+            "add_center": "Dodaj centralni zvučnik...",
+            "add_center_title": "Dodaj centralni zvučnik",
+            "add_center_description": "Izaberite zvučnik koji reprodukuje centralni kanal za {0}.",
+            "add_side": "Dodaj surround zvučnike...",
+            "add_side_title": "Dodaj surround zvučnike",
+            "add_side_description": "Izaberite zvučnike pored vašeg mesta za sedenje za {0}.",
+            "add_back": "Dodaj zadnje zvučnike...",
+            "add_back_title": "Dodaj zadnje zvučnike",
+            "add_back_description": "Izaberite zvučnike iza vašeg mesta za sedenje za {0}.",
+            "add_front": "Dodaj prednje zvučnike...",
+            "add_front_title": "Dodaj prednje zvučnike",
+            "add_front_description": "Izaberite zvučnike koji reprodukuju levi i desni kanal za {0}.",
+            "make_description_shared": "{0} i zvučnici koje izaberete reprodukuju kao jedan plejer, svaki na svom kanalu ili kanalima.",
+            "no_speaker": "Nema zvučnika",
+            "two_channels_note": "Zvučnik koji reprodukuje stereo može preuzeti dva kanala: izaberite ga za oba.",
+            "add_speakers_note": "Izlaz {0} svakog zvučnika koji dodate premešta se na {1}. Plejer bez drugog izlaza nestaje, zajedno sa svojim podešavanjima.",
+            "speakers_added": "Zvučnik dodat u {name} | Zvučnici dodati u {name}",
+            "remove_center": "Ukloni centralni zvučnik",
+            "remove_side": "Ukloni surround zvučnike",
+            "remove_back": "Ukloni zadnje zvučnike",
+            "remove_front": "Ukloni prednje zvučnike",
+            "remove_channels": "Ukloni {0}",
+            "remove_speakers_title": "Ukloniti ovaj zvučnik iz {name}? | Ukloniti ove zvučnike iz {name}?",
+            "remove_speakers_confirmation": "Napušta grupu sa svakim kanalom koji reprodukuje i vraća se kao zaseban plejer, sa podrazumevanim podešavanjima. | Napuštaju grupu sa svakim kanalom koji reprodukuju i vraćaju se kao zasebni plejeri, sa podrazumevanim podešavanjima.",
+            "speakers_removed": "Zvučnik uklonjen iz {name} | Zvučnici uklonjeni iz {name}",
+            "more_channels_note": "Zvučnik može preuzeti onoliko kanala koliko ih istovremeno reprodukuje: izaberite ga za svaki od njih.",
+            "channel_count_misfit": "{0} ne može istovremeno da reprodukuje {1} kanala. Može da reprodukuje {2}."
         },
         "metadata_description": "Izvori metapodataka, jezik, onlajn pretrage, žanrovi i keš omota",
         "audio_analysis_description": "Napredak analize, neuspele numere, moduli za analizu i podešavanja",
@@ -1290,7 +1352,22 @@
         },
         "hide_in_ui": "Sakrij u korisničkom interfejsu",
         "show_in_ui": "Prikaži u korisničkom interfejsu",
-        "player_hidden": "Ovaj plejer je sakriven u korisničkom interfejsu"
+        "player_hidden": "Ovaj plejer je sakriven u korisničkom interfejsu",
+        "full_restore_genres_as_is_description": "Briše sve žanrove i pseudonime i ponovo kreira žanrove iz oznaka žanrova Vaših medijskih stavki, bez dodavanja podrazumevanih žanrova. Koristite sa oprezom!",
+        "genre_tags_as_is_notice": "Žanrovi se čuvaju tačno onako kako su označeni, tako da pseudonimi, spajanje žanrova i vraćanje nedostajućih podrazumevanih vrednosti nisu dostupni.",
+        "confirm_full_restore_as_is": "Ovo će OBRISATI SVE postojeće žanrove i pseudonime i ponovo kreirati žanrove iz oznaka žanrova Vaših medijskih stavki.",
+        "full_restore_as_is_success": "Potpuno vraćanje je završeno. Žanrovi su ponovo kreirani iz vaših oznaka žanrova.",
+        "download_diagnostics_privacy": "Izveštaj dijagnostike ne sadrži vaše lozinke, korisničke naloge, IP adrese ni nazive plejera, tako da ga možete bezbedno priložiti.\nIpak, u izveštaju se mogu pojaviti nazivi numera i izvođača.",
+        "diagnostics_downloads_privacy": "Oba preuzimanja izostavljaju vaše lozinke, naloge, IP adrese i nazive vaših plejera, tako da su bezbedna za prilaganje. Nazivi pesama i izvođača se i dalje mogu pojaviti u njima. Evidencija (log) na ovoj stranici i dalje prikazuje sve.",
+        "sign_in_methods": {
+            "title": "Načini prijavljivanja",
+            "description": "Načini prijavljivanja u Music Assistant pored korisničkog imena i lozinke",
+            "add": "Dodaj način prijavljivanja",
+            "empty_title": "Još nema drugih načina prijavljivanja",
+            "empty": "Dodajte provajdera identiteta, kao što su Authelia ili Google, kako bi ljudi mogli da se prijave pomoću naloga koji već imaju.",
+            "empty_nothing_to_add": "Ovaj server nema nijedan način prijavljivanja koji može da se doda."
+        },
+        "remove_provider_confirm_auth": "Ukloniti „{0}“? Niko ga više neće moći koristiti za prijavljivanje. Ova radnja se ne može opozvati."
     },
     "show_info": "Prikaži informacije",
     "show_select_boxes": "Prikaži polja za potvrdu",
@@ -1617,11 +1694,16 @@
                 "lossless_compressed": "Bez gubitaka, komprimovano",
                 "compressed": "Visok kvalitet, komprimovano",
                 "compressed_source": "Komprimovano"
-            }
+            },
+            "loudness": "Glasnoća: +{0} dB basa",
+            "loudness_none": "Glasnoća: bez dodatog basa",
+            "speaker_delays": "Udaljenost zvučnika",
+            "speaker_delay": "{0}: {1} ms"
         },
         "processing_header": "Obrada",
         "more_info_for": "Više informacija o {item}",
-        "open_played_from": "Otvori {0}"
+        "open_played_from": "Otvori {0}",
+        "gain": "Pojačanje ({0} dB)"
     },
     "select_source": "Izaberi izvor",
     "play_replace_next": "Reprodukuj sledeće (obriši red čekanja)",
@@ -1798,13 +1880,28 @@
             "device": "Ovaj uređaj",
             "device_description": "Podešavanja koja važe samo na ovom uređaju",
             "security": "Bezbednost",
-            "security_description": "Lozinka, aktivne sesije i pristupni tokeni",
+            "security_description": "Lozinka, povezane prijave, aktivne sesije i tokeni pristupa",
             "tap_and_play": "Dodirni i reprodukuj",
             "tap_and_play_description": "Šta se dešava klikom na stavku",
             "dashboards": "Kontrolne table",
             "dashboards_description": "Šta vaši cast uređaji prikazuju na svakom ekranu"
         },
-        "edit_profile": "Izmeni profil"
+        "edit_profile": "Izmeni profil",
+        "linked_sign_ins": {
+            "title": "Povezane prijave",
+            "description": "Nalozi pomoću kojih možete da se prijavite umesto lozinke",
+            "none": "Nema povezanih prijava",
+            "load_failed": "Učitavanje povezanih prijava nije uspelo",
+            "link": "Poveži {name}",
+            "linked": "Prijava je povezana",
+            "linked_on": "Povezano",
+            "link_failed": "Povezivanje prijave nije uspelo",
+            "unlink": "Prekini vezu",
+            "unlink_title": "Prekini vezu sa prijavom",
+            "unlink_confirm": "Želite li da prekinete vezu naloga {name} sa vašim nalogom? Uređaji koji su već prijavljeni ostaće prijavljeni.",
+            "unlinked": "Veza sa prijavom je prekinuta",
+            "unlink_failed": "Prekidanje veze sa prijavom nije uspelo"
+        }
     },
     "login": {
         "subtitle": "Povezivanje sa muzičkim serverom",
@@ -1872,7 +1969,28 @@
         "continue_to_app": "Nastavite ka Music Assistant-u",
         "scan_qr_hint_guest": "Usmerite kameru prema QR kodu koji domaćin prikazuje.",
         "server_outdated_title": "Potrebno ažuriranje servera",
-        "server_outdated_message": "Aplikacija zahteva noviju verziju Music Assistant servera od {version}. Ažurirajte server i pokušajte ponovo."
+        "server_outdated_message": "Aplikacija zahteva noviju verziju Music Assistant servera od {version}. Ažurirajte server i pokušajte ponovo.",
+        "dashboard_failed_title": "Ovaj ekran ne može da uspostavi vezu sa Music Assistant-om.",
+        "dashboard_failed_message": "Podesite adresu Music Assistant-a tako da počinje sa https:\/\/, a zatim ponovo prikažite kontrolnu tablu.",
+        "dashboard_failed_message_no_remote": "Uključite Daljinski pristup ili podesite Music Assistant-u adresu koja počinje sa https:\/\/, pa ponovo prikažite kontrolnu tablu.",
+        "dashboard_direct_blocked": "Direktna veza: blokirana na ovom ekranu",
+        "dashboard_direct_unreachable": "Direktna veza: nema odgovora od {address}",
+        "dashboard_remote_unsupported": "Daljinski pristup: nije podržan na ovom ekranu",
+        "dashboard_remote_failed": "Daljinski pristup: nije moguće povezivanje sa serverom",
+        "dashboard_remote_not_set_up": "Daljinski pristup: nije podešen",
+        "sign_in_with": "Prijavite se putem {name}",
+        "error_sign_in_start_failed": "Pokretanje prijavljivanja nije uspelo. Pokušajte ponovo.",
+        "sign_in_errors": {
+            "home_assistant_link_refused": "Ovaj Home Assistant nalog ne može da se poveže sa Music Assistant nalogom koji ima isto korisničko ime. Obratite se administratoru.",
+            "https_external_url_required": "Ova prijava se vraća samo na https adresu. Administrator mora da podesi spoljni URL (External URL) koji počinje sa https u podešavanjima veb-servera.",
+            "id_token_invalid": "Odgovor dobavljača identiteta nije mogao biti potvrđen. Administrator može pronaći razlog u evidenciji (logu) programa Music Assistant.",
+            "idp_iss_mismatch": "Prijava je vraćena od drugog dobavljača identiteta u odnosu na onog kod kog je započeta. Prijavite se ponovo.",
+            "idp_misconfigured": "Dobavljač identiteta se više ne može koristiti na način na koji je podešen. Administrator može pronaći razlog u evidenciji (logu) programa Music Assistant.",
+            "idp_refused": "Prijava je otkazana ili odbijena kod dobavljača identiteta.",
+            "idp_unreachable": "Dobavljač identiteta trenutno nije dostupan. Pokušajte ponovo kasnije.",
+            "login_admin_not_linked": "Administratorski nalog ima vašu adresu e-pošte, a ova prijava još uvek nije povezana sa njim. Prijavite se na drugi način, na primer pomoću lozinke, i povežite ovu prijavu na svom profilu ili u podešavanjima ovog načina prijave.",
+            "login_email_linked_elsewhere": "Administratorski nalog ima vašu adresu e-pošte, a ova prijava još uvek nije povezana sa njim. Prijavite se na drugi način, na primer pomoću lozinke, i povežite ovu prijavu na svom profilu ili u podešavanjima ovog načina prijave."
+        }
     },
     "yes": "Da",
     "no": "Ne",
@@ -2208,8 +2326,6 @@
             "waiting_for_final_results_countdown": "Čeka se proglašenje pobednika · {0}",
             "next_round_countdown": "Sledeća runda ·{0}",
             "finish_quiz_countdown": "Završi kviz ·{0}",
-            "play_revealed_songs": "Reprodukuj otkrivene numere",
-            "play_revealed_songs_help": "Muzika se reprodukuje tek nakon što se otkrije odgovor.",
             "include_similar_music": "Uključi sličnu muziku",
             "include_similar_music_help": "Dodaj preporučene numere van izabranih izvora radi veće raznovrsnosti.",
             "playback": "Reprodukcija",
@@ -3799,7 +3915,6 @@
     "statistics_artist_time": "Najpopularniji izvođači po vremenu slušanja",
     "statistics_artist_time_subtitle": "Minuti završenih slušanja",
     "statistics_minutes": "{count} min | {count} min",
-    "statistics_listening_time_empty": "U ovom periodu nisu pronađena završena slušanja numera sa poznatim trajanjem iz biblioteke.",
     "statistics_heatmap": "Vaša nedelja po satima",
     "statistics_heatmap_subtitle": "Slušanja po danu i satu",
     "statistics_heatmap_less": "Manje",
@@ -3922,7 +4037,13 @@
     "provider_pages": {
         "heading": "Dodaci",
         "home_network": "Stranica je otvorena putem adrese kućne mreže za Music Assistant, pa se učitava samo dok ste kod kuće.",
-        "unavailable": "Stranica može da se otvori samo na vašoj kućnoj mreži, ali adresa kućne mreže za Music Assistant nije poznata."
+        "unavailable": "Stranica može da se otvori samo na vašoj kućnoj mreži, ali adresa kućne mreže za Music Assistant nije poznata.",
+        "open_in_window": "Otvori u sopstvenom prozoru",
+        "left": "Ova stranica je napustila Music Assistant",
+        "failed": "Ova stranica nije mogla biti učitana",
+        "pick_description": "Pretražite muziku koju želite da dodate na ovu stranicu.",
+        "pick_nothing": "Još uvek ništa nije izabrano",
+        "pick_remove": "Ukloni {0}"
     },
     "audio_inputs": "Audio ulazi",
     "metadata": "Metapodaci",
@@ -3930,7 +4051,6 @@
     "statistics_library_based_albums": "Uključuje reprodukcije povezane sa numerama iz biblioteke koje imaju informacije o albumu. Ostale reprodukcije mogu nedostajati.",
     "statistics_library_based_genres": "Uključuje reprodukcije povezane sa numerama iz biblioteke koje imaju informacije o žanru. Ostale reprodukcije mogu nedostajati.",
     "statistics_library_based_decades": "Uključuje reprodukcije povezane sa numerama iz biblioteke koje imaju godinu izdanja albuma. Ostale reprodukcije mogu nedostajati.",
-    "statistics_library_based_listening_time": "Izračunato na osnovu završenih reprodukcija povezanih sa numerama iz biblioteke sa poznatim trajanjem. Ostale reprodukcije mogu nedostajati.",
     "edit_rows_subtitle_podcast_episode": "Primenjuje se na svaku stranicu epizode podkasta",
     "share": {
         "title": "Deljena muzika",
@@ -4015,5 +4135,646 @@
         "show_details": "Prikažite detalje {title}",
         "show_artist": "Prikaži izvođača {artist}"
     },
-    "add_podcast_url": "Dodaj podkast putem URL-a"
+    "add_podcast_url": "Dodaj podkast putem URL-a",
+    "player_channel_layout": {
+        "stereo_with_subwoofer": "Stereo sa sabvuferom"
+    },
+    "open_room_correction": "Otvori korekciju prostorije",
+    "room_correction": {
+        "title": "Korekcija prostorije",
+        "description": "Prilagođava način na koji ovaj zvučnik zvuči u vašoj prostoriji",
+        "handover": {
+            "not_available": "Merenje još uvek nije dostupno. Podrška u mobilnim i desktop aplikacijama za Music Assistant je još u razvoju."
+        },
+        "profiles": {
+            "off_text": "Reprodukuj bez korekcije prostorije",
+            "switched_on": "Prebačeno na {0}",
+            "switched_off": "Korekcija prostorije je isključena",
+            "saved": "Sačuvane korekcije",
+            "measure": "Izmerite svoju prostoriju",
+            "measure_again": "Izmeri ponovo",
+            "not_measured": "Nije izmereno",
+            "about": "Vaša prostorija menja način na koji zvučnici zvuče. Korekcija prostorije to meri na mestu odakle slušate muziku i vrši prilagođavanje.",
+            "empty": "Još nema korekcija.",
+            "load_failed": "Učitavanje korekcije prostorije nije uspelo.",
+            "menu": "Više opcija za {0}",
+            "rename": "Preimenuj",
+            "name": "Naziv",
+            "renamed": "Korekcija prostorije je preimenovana",
+            "delete_title": "Obrisati {0}?",
+            "delete_text": "Ova radnja se ne može opozvati.",
+            "deleted": "Korekcija prostorije je obrisana",
+            "download_wav": "Preuzmi korekciju (WAV)",
+            "download_apo": "Preuzmi za Equalizer APO",
+            "exported": "Datoteka je preuzeta",
+            "export_failed": "Preuzimanje datoteke nije uspelo.",
+            "experimental": "Korekcija prostorije je eksperimentalna funkcija. Nakon ažuriranja će možda biti potrebno ponovno merenje.",
+            "time_note": "Merenje traje oko 5 do 10 minuta.",
+            "adjust": "Prilagodi",
+            "delete_text_recordings": "Ova radnja se ne može opozvati. Sačuvani snimci njenog merenja se takođe brišu.",
+            "download_recordings": "Preuzmi snimke",
+            "download_failed": "Preuzimanje snimaka nije uspelo.",
+            "downloading_recordings": "Preuzimanje snimaka...",
+            "download_no_virtual_bass": "Bez virtuelnog basa",
+            "not_active": "Nije aktivno"
+        },
+        "result": {
+            "variants": {
+                "off": {
+                    "title": "Bez korekcije"
+                },
+                "parametric": {
+                    "title": "Preporučeno"
+                },
+                "detailed": {
+                    "title": "Više detalja"
+                },
+                "bass_timing": {
+                    "title": "Vremensko usklađivanje basa"
+                },
+                "full_timing": {
+                    "title": "Potpuno vremensko usklađivanje"
+                }
+            },
+            "discard": "Odbaci",
+            "discard_title": "Odbaciti ovo merenje?",
+            "discard_text": "Moraćete ponovo da obavite merenje da biste je vratili.",
+            "applied_title": "Korekcija prostorije je uključena",
+            "applied_text": "Ponovo obavite merenje kada pomerite zvučnike ili nameštaj.",
+            "quick": "Brz rezultat: samo bas. Izmerite {count} pozicija za kompletnu korekciju.",
+            "listen": {
+                "title": "Poslušajte",
+                "volume": "Jačina zvuka",
+                "switch": "Korekcija prostorije",
+                "switched": "Ovo je ono što sada čujete.",
+                "switching": "Prebacivanje. Nekim zvučnicima je potrebno nekoliko sekundi za promenu.",
+                "switching_short": "Prebacivanje, sačekajte trenutak.",
+                "updating": "Ažuriranje. Nekim zvučnicima je potrebno nekoliko sekundi za promenu.",
+                "updating_short": "Ažuriranje, sačekajte trenutak.",
+                "updating_off": "Ažuriranje korekcije.",
+                "not_playing": "Pokrenite muziku na ovom zvučniku da biste čuli kako zvuči.",
+                "quieter": "Muzika se reprodukuje malo tiše nego ranije.",
+                "much_quieter": "Muzika se reprodukuje primetno tiše nego ranije. Po želji, pojačajte zvuk.",
+                "save": "Zvuči dobro, sačuvaj",
+                "save_unheard": "Sačuvaj ovu korekciju",
+                "playing_on": "reprodukuje se na {name}",
+                "nothing_playing": "Ništa se ne reprodukuje",
+                "choose_music": "Izaberite muziku",
+                "preview_off": "Isključeno: bez korekcije",
+                "preview_blind": "Poređenje naslepo je u toku"
+            },
+            "save": "Sačuvaj",
+            "updated_title": "Promene su sačuvane",
+            "updated_text": "Sačuvana korekcija sada ima novi zvuk.",
+            "compare": "Uporedi naslepo"
+        },
+        "errors": {
+            "unknown_profile": "Ova korekcija prostorije više ne postoji.",
+            "unknown": "Došlo je do greške. Pokušajte ponovo.",
+            "no_volume_control": "Ovaj zvučnik nema kontrolu jačine zvuka, pa se testni tonovi ne mogu reprodukovati na bezbednom nivou.",
+            "grouped_player": "Ovaj zvučnik reprodukuje zvuk u grupi. Prvo ga uklonite iz grupe.",
+            "no_capture": "Mikrofon još uvek nije povezan. Sačekajte trenutak, pa pokušajte ponovo.",
+            "capture_lost": "Mikrofon je prestao da šalje zvuk. Proverite vezu, pa ponovo izmerite ovaj korak.",
+            "invalid_state": "Taj korak trenutno nije moguć. Sačekajte da se trenutni korak završi.",
+            "unknown_session": "Ovo merenje više nije dostupno.",
+            "too_few_spots": "Nijedna od tačaka nije mogla da se iskoristi. Izmerite ponovo.",
+            "playback_failed": "Zvučnik nije reprodukovao testne tonove. Proverite da li je uključen, pa ponovo izmerite ovaj korak.",
+            "analysis_failed": "Došlo je do greške prilikom izračunavanja rezultata.",
+            "replaced": "Drugi uređaj je započeo ili ponovo otvorio merenje za ovaj zvučnik.",
+            "idle_closed": "Merenje je zatvoreno nakon 30 minuta neaktivnosti.",
+            "unknown_variant": "Ta korekcija nije dostupna za ovo merenje.",
+            "room_mode": "Vremensko usklađivanje je dostupno samo za jedno mesto.",
+            "quick": "Sa manje od 3 tačke, vremensko usklađivanje zahteva da bude uključena opcija „Koriguj više od basa“ ili „Jača korekcija“.",
+            "phase_unusable": "Vremensko usklađivanje zahteva najmanje jednu tačku gde mikrofon miruje. Oslonite ga na nešto i izmerite ponovo.",
+            "no_pair_cancel": "Ovi zvučnici ne mogu zajedno da ponište odzvanjanje.",
+            "invalid_state_adjust": "Ovaj zvučnik se trenutno meri. Prvo završite ili zaustavite to merenje.",
+            "unknown_session_adjust": "Ova izmena više nije aktivna. Pokušajte ponovo da otvorite sačuvanu korekciju.",
+            "replaced_adjust": "Drugi uređaj je započeo merenje ili izmenu ovog zvučnika.",
+            "not_adjustable": "Ova korekcija prostorije više ne može da se menja. Da biste je izmenili, ponovo obavite merenje.",
+            "unsaved_result": "Za ovaj zvučnik postoji nesačuvano merenje. Prvo nastavite sa njim ili ga odbacite.",
+            "idle_closed_adjust": "Izmena je zatvorena nakon 30 minuta neaktivnosti.",
+            "invalid_calibration": "Ova datoteka ne može da se pročita kao datoteka za kalibraciju. Svaki red mora da sadrži frekvenciju i vrednost u dB.",
+            "listen_longer": "Poslušajte oba zvuka malo duže, pa odgovorite.",
+            "between_tracks": "Ova numera se uskoro završava. Pokušajte ponovo kada krene sledeća.",
+            "restarting_player": "Ovaj zvučnik pauzira muziku pri svakom prebacivanju, pa ne može da upoređuje na slepo.",
+            "multi_channel_output": "Korekcija prostorije ne radi dok je izlaz ovog zvučnika 5.1 ili 7.1. Podesite izlazne kanale na stereo da biste je koristili.",
+            "multi_channel_output_set": "Korekcija prostorije ne radi na plejeru sa centralnim,  surround ili zadnjim zvučnikom."
+        },
+        "sound": {
+            "presets": {
+                "warm": "Topao",
+                "bright": "Svetao",
+                "reference": "Referentni",
+                "neutral": "Neutralan",
+                "neutral_hint": "ujednačeno i izbalansirano",
+                "warm_hint": "punije, mekše",
+                "bright_hint": "jasnije, oštrije",
+                "reference_hint": "najbolje ocenjeno na testovima slušanja"
+            },
+            "bass_value": "bas {0} dB",
+            "treble_value": "visoki tonovi {0} dB",
+            "bass": "Bas",
+            "treble": "Visoki tonovi",
+            "db": "{value} dB",
+            "character": "Karakter",
+            "bass_and_treble": "Bas i visoki tonovi"
+        },
+        "adjust_sound": "Prilagodi zvuk",
+        "steps": {
+            "setup": "Podešavanje",
+            "phone_check": "Provera mikrofona",
+            "measuring": "Merenje",
+            "result": "Rezultat",
+            "label": "Koraci"
+        },
+        "setup": {
+            "listening": "Zona slušanja",
+            "mode_seat": "Moje mesto",
+            "mode_seat_description": "Najbolji zvuk tamo gde obično sedite. Pet tačaka oko vaše glave.",
+            "mode_room": "Cela prostorija",
+            "mode_room_description": "Izmerite svako mesto sa kog slušate muziku.",
+            "mode_room_note": "U visini ušiju, ne neposredno uz zid.",
+            "time_note": "Merenje traje oko 5 do 10 minuta. Izaberite miran trenutak.",
+            "volume_note": "Testni tonovi se reprodukuju jačinom koju podesite u sledećem koraku.",
+            "mono": "Mono zvučnik",
+            "mono_description": "Meri i prilagođava samo jedan kanal. Za zvučnike koji reprodukuju mono zvuk.",
+            "next": "Dalje",
+            "checklist_title": "Pre nego što počnete",
+            "checklist": {
+                "speaker_eq": "Isključite sopstveni ekvilajzer i zvučne efekte zvučnika.",
+                "volume": "Ne menjajte jačinu zvuka tokom merenja.",
+                "music": "Vaša muzika se pauzira tokom merenja i nastavlja nakon toga."
+            },
+            "keep_recordings": "Sačuvaj snimke",
+            "keep_recordings_description": "Čuva snimke mikrofona na vašem serveru dok ne obrišete sačuvanu korekciju. Ako se merenje zaustavi ili odbaci, brišu se najkasnije nakon 7 dana."
+        },
+        "mic": {
+            "title": "Povežite mikrofon",
+            "intro": "Testni tonovi se snimaju pomoću mikrofona.",
+            "lost": "Veza sa mikrofonom je prekinuta. Povežite ga ponovo ili završite sa tačkama koje ste već izmerili.",
+            "use_this_device": "Koristi ovaj mikrofon",
+            "waiting": "Čekanje na mikrofon",
+            "pick": "Izaberite mikrofon da biste nastavili",
+            "connected": "Povezano",
+            "computer": "Ovaj računar",
+            "computer_description": "Snimajte pomoću mikrofona povezanog sa ovim računarom.",
+            "device": "Uređaj",
+            "input": "Ulaz",
+            "input_number": "Ulaz {number}",
+            "no_inputs": "Ovaj računar nema audio ulaze.",
+            "look_again": "Potraži ponovo",
+            "list_failed": "Učitavanje liste mikrofona na ovom računaru nije uspelo.",
+            "computer_failed": "Snimanje sa ovim ulazom nije uspelo.",
+            "rate_too_high": "Podesite ovaj ulaz na 48 kHz u sistemskim podešavanjima zvuka.",
+            "permission_denied": "Dozvolite aplikaciji Music Assistant korišćenje mikrofona u Sistemskim podešavanjima, u odeljku Privatnost i bezbednost > Mikrofon.",
+            "stop_failed": "Zaustavljanje mikrofona nije uspelo.",
+            "use_another": "Koristi drugi mikrofon"
+        },
+        "volume": {
+            "label": "Jačina testnog zvuka",
+            "note": "Testni tonovi se reprodukuju ovom jačinom. Vaš zvučnik se nakon toga vraća na svoju prethodnu jačinu zvuka.",
+            "too_loud": "Testni tonovi su bili glasniji nego što je potrebno. Možete da smanjite jačinu zvuka.",
+            "too_quiet": "Pojačavanje testnog zvuka omogućilo bi preciznije merenje."
+        },
+        "level": {
+            "title": "Podesite jačinu testnog zvuka",
+            "intro": "Zvučnik reprodukuje ujednačen šum. Pojačavajte ga dok ga mikrofon ne čuje dobro.",
+            "meter": "Koliko dobro mikrofon čuje zvučnik",
+            "snr": "{value} dB",
+            "seconds_left": "Preostalo: {seconds} s",
+            "noise_off": "Šum je isključen",
+            "usual_volume": "Uobičajena jačina zvuka pri slušanju obično odgovara.",
+            "start": "Pokreni šum",
+            "start_again": "Pokreni šum ponovo",
+            "stop": "Zaustavi šum",
+            "continue": "Nastavi",
+            "status": {
+                "idle": {
+                    "title": "Pokrenite šum",
+                    "text": "Reprodukuje se do jednog minuta dok podešavate jačinu zvuka."
+                },
+                "starting": {
+                    "title": "Pokretanje šuma",
+                    "text": "Nekim zvučnicima je potrebno nekoliko sekundi da počnu sa reprodukcijom."
+                },
+                "settling": {
+                    "title": "Provera nove jačine zvuka",
+                    "text": "Ovo traje nekoliko sekundi."
+                },
+                "not_heard": {
+                    "title": "Zvučnik se još uvek ne čuje",
+                    "text": "Polako pojačavajte zvuk. Proverite da li je zvučnik uključen i da zvuk nije utišan."
+                },
+                "too_quiet": {
+                    "title": "Previše tiho",
+                    "text": "Pojačavajte zvuk dok nivo ne bude odgovarajući."
+                },
+                "good": {
+                    "title": "Dobar nivo",
+                    "text": "Nastavite kada budete spremni."
+                },
+                "too_loud": {
+                    "title": "Previše glasno za mikrofon",
+                    "text": "Malo smanjite jačinu zvuka."
+                }
+            }
+        },
+        "check": {
+            "title": "Proverite mikrofon",
+            "intro": "Kratka provera da li je prostorija dovoljno tiha i da li mikrofon čuje zvučnik.",
+            "posture": "Skinite masku sa telefona. Držite telefon u visini ušiju, dalje od grudi.",
+            "posture_stand": "Postavite mikrofon na stalak u visini ušiju.",
+            "quiet": "Provera tišine",
+            "mic_test": "Test mikrofona",
+            "volume": "Jačina zvuka",
+            "pending": "Na čekanju",
+            "running": "U toku",
+            "ok": "U redu",
+            "failed": "Nije u redu",
+            "not_checked": "Nije provereno",
+            "compensated": "U redu, promene jačine zvuka su korigovane",
+            "running_note": "Nekim zvučnicima je potrebno nekoliko sekundi da započnu reprodukciju.",
+            "continue_anyway_note": "Ako ipak nastavite, rezultat može biti manje tačan.",
+            "room_noise": "Buka u prostoriji",
+            "room_noise_limit": "Dovoljno je tiho dok traka ostaje levo od oznake."
+        },
+        "measure": {
+            "spot": "Tačka {current}",
+            "recommended": "Preporučeno tačaka: {count}",
+            "hints": {
+                "seat": "Sedite na svoje uobičajeno mesto i držite telefon u visini ušiju, dalje od grudi.",
+                "seat_mic": "Postavite mikrofon tamo gde vam se nalazi glava kada sedite na svom uobičajenom mestu.",
+                "left": "Pomerite mikrofon oko 20 cm (8 in) levo od vaše prve tačke.",
+                "right": "Pomerite mikrofon oko 20 cm (8 in) desno od vaše prve tačke.",
+                "forward": "Pomerite mikrofon oko 20 cm (8 in) ispred vaše prve tačke.",
+                "back": "Pomerite mikrofon oko 20 cm (8 in) iza vaše prve tačke.",
+                "room_first": "Idite na tačku sa koje slušate muziku.",
+                "room_other": "Pređite na drugu tačku sa koje slušate.",
+                "unknown": "Pomerite mikrofon na sledeću tačku."
+            },
+            "keep_still": "Merenje u toku. Držite mikrofon mirno.",
+            "pilot_note": "Tih, ujednačen zvuk se reprodukuje zajedno sa testnim tonovima. To je predviđeno.",
+            "level_check": "Provera kako {speaker} zvuči kada reprodukuje tiše",
+            "spot_done": "Tačka {index} je snimljena. Pređite na sledeću tačku.",
+            "spot_done_room": "Tačka {index} je snimljena. Pređite na drugu tačku sa koje slušate muziku ili završite merenje.",
+            "spot_repeat": "Za tačku {index} potreban je još jedan pokušaj. Ostanite tu gde jeste i izmerite je ponovo.",
+            "spot_go_back": "Za tačku {index} potreban je još jedan pokušaj. Vratite se na tu tačku i izmerite je ponovo.",
+            "spot_try_again": "Za tačku {index} potreban je još jedan pokušaj.",
+            "spot_redo": "Vratite se na tačku {index} i izmerite je ponovo.",
+            "spot_left_out": "Tačka {index} je izostavljena. Pređite na sledeću tačku.",
+            "continue_anyway_note": "Ako ipak nastavite, ova tačka će biti izostavljena iz rezultata.",
+            "measure_spot": "Izmeri tačku {index}",
+            "measure_again": "Izmeri tačku {index} ponovo",
+            "skip": "Preskoči ovu tačku",
+            "change_volume": "Promeni jačinu testnog zvuka",
+            "finish_now": "Završi odmah",
+            "finish": "Završi",
+            "bass_only": "Sa manje od {count} tačaka koriguje se samo bas.",
+            "stop": "Zaustavi",
+            "computing": "Izračunavanje korekcije",
+            "level": "Nivo mikrofona",
+            "dbfs": "{value} dBFS",
+            "channels": {
+                "FL": "Levi",
+                "FR": "Desni",
+                "ALL": "Zvučnik"
+            },
+            "spot_status": {
+                "analyzing": "Tačka {index}: snimljeno, provera u toku",
+                "ok": "Tačka {index}: završeno",
+                "dropped": "Tačka {index}: preskočeno",
+                "repeat": "Tačka {index}: ponovi",
+                "failed": "Tačka {index}: nije uspelo, izostavljeno",
+                "current": "Tačka {index}: trenutno",
+                "pending": "Tačka {index}: preostalo"
+            }
+        },
+        "save": {
+            "title": "Sačuvaj ovu korekciju",
+            "text": "Postaje aktivna korekcija prostorije za {0}.",
+            "name": "Naziv (opciono)",
+            "name_hint": "Ostavite prazno da bi naziv bio po datumu.",
+            "submit": "Sačuvaj i koristi",
+            "saved": "Sačuvano kao {0}",
+            "updated": "{0} je ažurirano"
+        },
+        "issues": {
+            "speaker_not_heard": "Zvučnik ({speaker}) se nije čuo. Proverite da li je uključen i da nije utišan.",
+            "clipping": "To je bilo preglasno za mikrofon.",
+            "impulse_noise": "Nešto je napravilo buku tokom merenja.",
+            "recording_hiccup": "Došlo je do prekida u snimku. Izmerite ponovo.",
+            "phone_moved": "Držite mikrofon mirno dok probni tonovi ne prestanu.",
+            "too_noisy": "Trenutno je previše bučno. Isključite ventilatore ili TV i pokušajte ponovo.",
+            "too_noisy_sudden_sounds": "Kratki zvuci su prekrili probne tonove. Pokušajte ponovo.",
+            "too_noisy_steady_noise": "Stalna buka pokriva opseg od {low} do {high}. Isključite njen izvor i pokušajte ponovo.",
+            "too_noisy_weak_speaker": "Zvučnik ({speaker}) slabo reprodukuje ispod {high}, pa korekcija počinje odatle.",
+            "too_noisy_quiet_check": "Nešto je napravilo buku tokom provere tišine.",
+            "sudden_sound": "Došlo je do kratkog glasnog zvuka tokom provere tišine.",
+            "gain_control_uncorrectable": "Mikrofon ili zvučnik samostalno menja zvuk. Isključite obradu zvuka na zvučniku ili smanjite probnu jačinu zvuka.",
+            "gain_control_compensated": "Mikrofon ili zvučnik samostalno prilagođava jačinu zvuka. To je korigovano.",
+            "gain_control_unchecked": "Nismo mogli da proverimo sopstvenu kontrolu jačine zvuka mikrofona. Rezultat može biti manje tačan.",
+            "same_spot": "Mikrofon nije pomeren od tačke {spot}. Pomerite ga za oko 20 cm (8 in), pa ponovo izmerite.",
+            "same_spot_room": "Mikrofon nije pomeren od tačke {spot}. Pomerite ga za oko 1 m (3 ft), pa ponovo izmerite.",
+            "phone_unsteady": "Mikrofon se malo pomerio. Oslonite ga na nešto stabilno za naredne tačke.",
+            "speaker_limiter": "Zvučnik ({speaker}) se sam utišava pri glasnoj reprodukciji. Sledeći put koristite manju probnu jačinu zvuka.",
+            "speaker_limiter_repeat": "Zvučnik ({speaker}) se sam utišava kada reprodukuje glasno. Smanjite jačinu testnog zvuka i ponovo izmerite ovu tačku.",
+            "speaker_limiter_repeat_kept": "Zvučnik ({speaker}) se sam utišava kada reprodukuje glasno. Izmerite ovu tačku ponovo ili je izostavite pomoću opcije „Ipak nastavi“.",
+            "recording_repaired": "Deo snimka je bio izgubljen i uspešno je popravljen. Nema potrebe za ponovnim merenjem.",
+            "level_dependent": "Zvuk zvučnika ({speaker}) se menja u zavisnosti od jačine, najviše u opsegu {band}. Isključite funkciju loudness ili dinamički bas na zvučniku.",
+            "level_dependent_any": "Zvuk zvučnika ({speaker}) se menja u zavisnosti od jačine. Isključite funkciju loudness ili dinamički bas na zvučniku.",
+            "speaker_changed": "Zvučnik ({speaker}) je promenio zvuk tokom merenja, kao što to radi adaptivni ekvilajzer. Isključite tu funkciju i izmerite ponovo, ili zadržite ovaj rezultat.",
+            "speaker_rate_unsteady": "Brzina reprodukcije zvučnika varira. Ova tačka je ipak zadržana.",
+            "unknown": "Došlo je do greške pri ovom merenju. Pokušajte ponovo."
+        },
+        "stopped_title": "Merenje je zaustavljeno",
+        "stopped_elsewhere": "Zaustavljeno na drugom uređaju.",
+        "running": {
+            "replace_title": "Započeti novo merenje?",
+            "replace_text": "Ovaj zvučnik već ima merenje ili nesačuvan rezultat. Pokretanjem novog merenja postojeće se prekida.",
+            "replace": "Započni ovde",
+            "open": "Otvori"
+        },
+        "try_again": "Pokušaj ponovo",
+        "continue_anyway": "Ipak nastavi",
+        "leave": {
+            "title": "Zaustaviti merenje?",
+            "text": "Ako sada napustite ekran, merenje se zaustavlja na svim uređajima i moraćete da počnete ispočetka.",
+            "stop": "Zaustavi merenje"
+        },
+        "speakers": {
+            "FL": "levi zvučnik",
+            "FR": "desni zvučnik",
+            "ALL": "zvučnik"
+        },
+        "sound_bands": {
+            "bass": "bas",
+            "midrange": "srednji tonovi",
+            "treble": "visoki tonovi"
+        },
+        "progress": {
+            "measuring": "Snimanje",
+            "analyzing": "Provera snimaka",
+            "combining": "Objedinjavanje tačaka",
+            "designing": "Kreiranje korekcije",
+            "unknown": "Obrada",
+            "seconds_left": "Preostalo je oko {0} s",
+            "minutes_left": "Preostalo je oko {0} min"
+        },
+        "minimized": {
+            "title": "Poređenje korekcije prostorije na {0}",
+            "back": "Nazad na korekciju prostorije",
+            "stop": "Zaustavi poređenje",
+            "not_playing": "Pustite nešto na {0} da biste uporedili.",
+            "idle": "Izaberite Isključeno ili Uključeno da biste uporedili.",
+            "on": "Sada se reprodukuje sa korekcijom prostorije. Izaberite Isključeno da čujete razliku.",
+            "hide": "Sakrij traku za poređenje"
+        },
+        "adjust": {
+            "loading": "Učitavanje korekcije prostorije"
+        },
+        "unsaved": {
+            "title": "Nesačuvano merenje",
+            "text": "Merenje sa {0} još uvek nije sačuvano. Nastavite da biste ga uporedili i sačuvali, ili ga odbacite.",
+            "continue": "Nastavi",
+            "discard": "Odbaci",
+            "discard_text": "Njegov rezultat se gubi. Korekcija prostorije ostaje kakva jeste.",
+            "discarded": "Merenje je odbačeno",
+            "replace_text": "Pokretanje novog merenja odbacuje nesačuvano merenje.",
+            "title_adjust": "Izmena je i dalje u toku",
+            "text_adjust": "Sačuvana korekcija je bila u procesu izmene. Nastavite sa izmenama ili ih odbacite.",
+            "text_adjust_named": "Izmena korekcije „{0}“ je bila u toku. Nastavite sa izmenama ili ih odbacite.",
+            "discard_title_adjust": "Odbaciti izmene?",
+            "discarded_adjust": "Izmene su odbačene.",
+            "discard_text_adjust": "Sačuvana korekcija ostaje nepromenjena.",
+            "replace_text_adjust": "Sačuvana korekcija se trenutno menja. Pokretanjem novog merenja odbacuju se nesačuvane izmene."
+        },
+        "advanced": {
+            "title": "Napredna podešavanja",
+            "changed": "{count} izmenjeno",
+            "reset": "Resetuj napredna podešavanja",
+            "reset_title": "Resetovati napredna podešavanja?",
+            "reset_text": "Vraćaju se na preporučene podrazumevane vrednosti. Ostala podešavanja zvuka ostaju kakva jesu.",
+            "high_cpu": "Zahteva brz server",
+            "intro": "Ništa od ovoga vam nije potrebno za dobar rezultat.",
+            "corrected": "Šta se koriguje",
+            "precision": "Preciznost",
+            "precision_hint": "Svaki naredni korak nadograđuje prethodni.",
+            "steps": {
+                "detailed": {
+                    "description": "Finiја korekcija koja preciznije prati akustiku prostorije."
+                },
+                "bass_timing": {
+                    "description": "Koriguje vremensko poravnanje samo basa."
+                },
+                "full_timing": {
+                    "description": "Koriguje vremensko poravnanje svih tonova."
+                }
+            },
+            "check": "Proveri",
+            "compare_hint": "Poslušajte dva podešavanja ne znajući koje je koje."
+        },
+        "options": {
+            "full_range": "Koriguje više srednje i visoke tonove nego bas.",
+            "full_range_description": "Koriguje i visoke tonove, čak i na osnovu samo jedne ili dve merne tačke.",
+            "strong_correction": "Jača korekcija",
+            "strong_correction_description": "Koriguje svaku izmerenu ton i primenjuje jače korekcije, čak i tamo gde je merenje manje pouzdano.",
+            "ignore_mic_limits": "Potpuno veruj mom mikrofonu",
+            "ignore_mic_limits_description": "Koriguje i najviše tonove. Koristite samo sa mernim mikrofonom za koji znate da je precizan.",
+            "ringing_correction": "Ublaži rezonantne bas tonove",
+            "ringing_correction_description": "Skraćuje trajanje tonova koji se dugo zadržavaju u prostoriji.",
+            "respect_speaker_bass": "Ne menjaj bas samog zvučnika",
+            "respect_speaker_bass_description": "Ne poništava ono što zvučnik namerno radi.",
+            "dip_lift": "Popuni široke padove",
+            "dip_lift_description": "Podiže široke padove koji se javljaju na svakoj tački, do 6 dB.",
+            "pair_cancel": "Poništi zvonjavu sa oba zvučnika",
+            "pair_cancel_description": "Jedan zvučnik pomaže da se zaustavi ton koji je drugi započeo.",
+            "virtual_bass": "Virtuelni bas",
+            "virtual_bass_description": "Olakšava da se nedostajući bas čuje. Preporučeno jer ovaj zvučnik ne može da reprodukuje najniže tonove."
+        },
+        "phone": {
+            "measuring": "Merenje na vašem telefonu",
+            "measuring_mic": "Merenje u aplikaciji za računar",
+            "measuring_other": "Merenje na drugom uređaju",
+            "stop": "Zaustavi merenje",
+            "stop_title": "Zaustaviti merenje?",
+            "stop_text": "Merenje na vašem telefonu se završava i njegove tačke se gube.",
+            "stop_text_mic": "Merenje u desktop aplikaciji se završava i njegove tačke se gube.",
+            "stop_text_other": "Merenje na drugom uređaju se završava i njegove tačke se gube."
+        },
+        "stopped_title_adjust": "Izmena je prekinuta",
+        "calibration": {
+            "title": "Kalibracija mikrofona",
+            "description": "Ako ste uz mikrofon dobili kalibracionu datoteku, dodajte je za tačniji rezultat.",
+            "label": "Kalibraciona datoteka",
+            "none": "Bez kalibracije",
+            "add": "Dodaj datoteku",
+            "delete": "Obriši datoteku",
+            "delete_title": "Obrisati {0}?",
+            "delete_text": "Datoteka je uklonjena sa servera i iz ove liste. Merenje se zatim nastavlja bez kalibracije.",
+            "in_use": "Kalibrisano pomoću {0}",
+            "added": "Kalibraciona datoteka je dodata",
+            "picked": "Izabrana je kalibraciona datoteka.",
+            "picked_none": "Merenje bez kalibracije",
+            "deleted": "Kalibraciona datoteka je obrisana.",
+            "too_large": "Ova datoteka je prevelika da bi se koristila kao kalibraciona datoteka."
+        },
+        "kept_recordings_stay": "{text} Svi sačuvani snimci ostaju na vašem serveru do 7 dana.",
+        "about": {
+            "title": "O vašoj prostoriji",
+            "subtitle": "Šta smo izmerili u vašoj prostoriji i šta korekcija preduzima povodom toga.",
+            "updating": "Ažuriranje",
+            "other_version": "Izabrali ste {picked}. Ovde se i dalje prikazuje {shown} dok ne uključite korekciju prostorije.",
+            "corrected": "Korigovano",
+            "not_corrected": "Nije korigovano",
+            "response": {
+                "title": "Koliko ujednačeno vaši zvučnici zvuče na vašem mestu",
+                "title_room": "Koliko ujednačeno vaši zvučnici zvuče u vašoj prostoriji",
+                "label": "Nivo na vašem mestu od niskih do visokih tonova, po zvučniku. {state}: {levels}",
+                "label_room": "Nivo u vašoj prostoriji od niskih do visokih tonova, po zvučniku. {state}: {levels}",
+                "levels": "{speaker} od {low} do {high} dB",
+                "axis": "dB",
+                "note": "Ono što smo izmerili. Ravna linija bi predstavljala savršenu prostoriju.",
+                "note_after": "Ono što očekujemo nakon korekcije, izračunato na osnovu merenja.",
+                "switch": "Prikaži prostoriju",
+                "before": "Pre",
+                "after": "Nakon korekcije"
+            },
+            "unchanged": {
+                "legend": "Nije korigovano"
+            },
+            "ringing": {
+                "label": "Odzvanjanje na {freq}",
+                "title": "Bas ton odzvanja na {freq}",
+                "text": "Prostorija zadržava ovaj ton {before} s. Korekcija ga skraćuje na {after} s.",
+                "title_after": "Bas ton na {freq} je pod kontrolom",
+                "text_after": "Sada utihne za {after} s. Pre korekcije je trajao {before} s."
+            },
+            "echo": {
+                "label": "Eho, putanja duža za {cm} cm",
+                "text": "Tvrda površina odbija zvuk po drugi put. On prelazi {cm} cm duži put i stiže sa kašnjenjem od {ms} ms.",
+                "chip": "Nešto mekano na tom mestu može da ga ublaži",
+                "where_left": "Eho blizu levog zvučnika",
+                "where_right": "Eho blizu desnog zvučnika",
+                "where_both": "Eho, često sa poda, plafona ili zida iza vas",
+                "where_single": "Eho sa obližnje površine",
+                "spots": "Čuje se na {spots} od ukupno {total} tačaka."
+            },
+            "early": {
+                "title": "Prvi trenuci nakon zvuka",
+                "label": "Zvuk na vašem mestu u prvih 20 ms, po zvučniku",
+                "label_room": "Zvuk u vašoj prostoriji u prvih 20 ms, po zvučniku",
+                "note": "Skok nakon početka predstavlja odjek od obližnje površine.",
+                "axis": "dB u odnosu na direktni zvuk",
+                "direct": "direktni",
+                "ms": "{ms} ms",
+                "limit": "Korekcija ne može da ukloni odjeke. Nešto mekano na toj površini može da ih ublaži."
+            },
+            "also": {
+                "title": "Takođe otkriveno",
+                "louder": "{speaker} je glasniji.",
+                "louder_text": "Za {db} dB, ukupno na svim tačkama koje ste izmerili.",
+                "louder_text_corrected": "Za {db} dB na vašem mestu za sedenje. Korekcija ga utišava radi usklađivanja.",
+                "arrival": "Zvuk sa zvučnika {speaker} stiže prvi.",
+                "arrival_text": "{speaker} se čuje {ms} ms pre zvučnika {other}. Korekcija ga usporava radi usklađivanja.",
+                "bass_timing": "Bas kasni.",
+                "bass_timing_text": "{left} ms na levoj strani, {right} ms na desnoj strani. {version} smanjuje kašnjenje na oko {after} ms.",
+                "bass_timing_text_single": "Za oko {before} ms. {version} smanjuje kašnjenje na oko {after} ms.",
+                "optional": "Opciono, u Naprednim podešavanjima",
+                "speaker_bass": "Zvučnik samostalno prilagođava bas.",
+                "speaker_bass_text": "Isključite njegovo podešavanje za glasnoću ili pojačani bas za najbolji rezultat."
+            }
+        },
+        "blind": {
+            "intro": "Uporedite {sound} sa još jednim zvukom. Čućete ih kao 1 i 2, a na kraju ćete videti koji je bio koji. Traje 9 rundi, oko 3 minuta.",
+            "compare_with": "Uporedi sa",
+            "start": "Pokreni",
+            "show": "Prikaži",
+            "running": "Poređenje na slepo je u toku. Završite ga ili zaustavite da biste sačuvali.",
+            "round": "Runda {index} od {count}",
+            "progress": "Odgovorene runde",
+            "play": "Reprodukuj zvuk {index}",
+            "question": "Koji vam se više dopada?",
+            "listen_first": "Poslušajte svaki po {seconds} sekundi bez prebacivanja, pa odgovorite.",
+            "paused": "Poređenje čeka muziku. Zatvorite ovo i pritisnite reprodukciju.",
+            "dropped": "Poređenje je zaustavljeno jer se zvuk ili grupa zvučnika promenila.",
+            "pick": "Izaberite zvuk {index}",
+            "no_difference": "Bez razlike",
+            "stop": "Zaustavi",
+            "needs_music": "Prvo pustite neku muziku.",
+            "picks": "{count} izbor | {count} izbora",
+            "verdict_prefers": "Dali ste prednost zvuku {sound} u {picks} od {trials} pokušaja. Malo je verovatno da je ovo slučajnost.",
+            "verdict_none": "Nema jasne prednosti: {first} naspram {second}, bez razlike: {same}.",
+            "verdict_chance": "Nema jasne prednosti: {first} naspram {second}, bez razlike: {same}. Ovo i dalje može biti slučajnost.",
+            "verdict_incomplete": "Zaustavljeno pre kraja: {first} naspram {second}, bez razlike: {same}.",
+            "identical_rounds": "Još {count} runda je reprodukovala isti zvuk kao 1 i 2. Ona se ne računa. | Još {count} runde su reprodukovale isti zvuk kao 1 i 2. One se ne računaju. | Još {count} rundi je reprodukovalo isti zvuk kao 1 i 2. One se ne računaju.",
+            "another_block": "Novo poređenje",
+            "use_this": "Koristi ovu",
+            "toggles": {
+                "full_range_on": "{variant} koji koriguje više od basa",
+                "full_range_off": "{variant} koji koriguje samo bas",
+                "strong_correction_on": "{variant} sa jačom korekcijom",
+                "strong_correction_off": "{variant} sa uobičajenom korekcijom",
+                "ringing_correction_on": "{variant} sa ukroćenim odzvanjajućim bas tonovima",
+                "ringing_correction_off": "{variant} bez ukroćivanja odzvanjajućih bas tonova",
+                "dip_lift_on": "{variant} sa popunjenim širokim padovima",
+                "dip_lift_off": "{variant} bez popunjavanja širokih padova",
+                "pair_cancel_on": "{variant} uz poništavanje zvonjave sa oba zvučnika",
+                "pair_cancel_off": "{variant} bez poništavanja zvonjave sa oba zvučnika",
+                "respect_speaker_bass_on": "{variant} bez diranja sopstvenog basa zvučnika",
+                "respect_speaker_bass_off": "{variant} uz korigovanje sopstvenog basa zvučnika",
+                "ignore_mic_limits_on": "{variant} uz puno poverenje u mikrofon",
+                "ignore_mic_limits_off": "{variant} unutar granica mikrofona",
+                "virtual_bass_on": "{variant} sa virtuelnim basom",
+                "virtual_bass_off": "{variant} bez virtuelnog basa"
+            }
+        }
+    },
+    "statistics_wrap_months": "{first} do {last}",
+    "statistics_wrap_title": "Vaš pregled za  {months}",
+    "statistics_wrap_ready": "Vaš pregled za {months} je spreman",
+    "statistics_wrap_view": "Prikaži",
+    "statistics_wrap_banner_summary": "{hours}, {plays}",
+    "statistics_wrap_description": "Pregled vašeg slušanja u poslednja tri meseca.",
+    "statistics_wrap_headline_kind": "Tri meseca slušanja",
+    "statistics_wrap_hours": "Oko {count} sat | Oko {count} sata | Oko {count} sati",
+    "statistics_wrap_days_listened": "Slušali ste muziku {count} od ukupno {days} dana.",
+    "statistics_wrap_carousel": "vrteška",
+    "statistics_wrap_slide": "slajd",
+    "statistics_wrap_slide_position": "{index} od {count}",
+    "statistics_wrap_slide_announcement": "Slajd {index} od {count}: {title}",
+    "statistics_wrap_show_slide": "Prikaži slajd {index}",
+    "statistics_wrap_previous": "Prethodni slajd",
+    "statistics_wrap_next": "Sledeći slajd",
+    "statistics_wrap_top_track_kind": "Vaša najslušanija numera",
+    "statistics_wrap_more_than": "{percent}% više nego u periodu {months}",
+    "statistics_wrap_less_than": "{percent}% manje nego u periodu {months}",
+    "statistics_wrap_same_as": "Otprilike isto kao u periodu {months}",
+    "statistics_wrap_listener_profile": "Profil slušaoca",
+    "statistics_wrap_hours_accessible": "Reprodukcije po dobu dana, u blokovima od tri sata: {values}",
+    "statistics_wrap_weekdays_accessible": "Reprodukcije po danima u nedelji: {values}",
+    "statistics_wrap_busiest_day": "Dan {date} je bio vaš najaktivniji dan, sa {plays}.",
+    "statistics_wrap_longest_streak": "Najduži niz",
+    "statistics_wrap_streak_days": "{count} dan | {count} dana",
+    "statistics_wrap_busiest_weekday": "Najaktivniji dan u nedelji",
+    "statistics_wrap_taste": "Vaš ukus",
+    "statistics_wrap_genre_share": "10. {share}% vašeg žanrovskog miksa",
+    "statistics_wrap_new_artists": "{count} novi izvođač: {name} | {count} nova izvođača, među kojima prednjači {name} | {count} novih izvođača, među kojima prednjači {name}",
+    "statistics_wrap_in_short": "{months} ukratko",
+    "statistics_wrap_that_was": "To je bilo {months}",
+    "statistics_wrap_mix": "Vaš {months} miks",
+    "statistics_wrap_mix_tracks": "Vaša najslušanija numera | Vaše {count} najslušanije numere | Vaših {count} najslušanijih numera",
+    "statistics_wrap_listening": "Slušanje",
+    "statistics_wrap_play_mix": "Reprodukuj moj miks",
+    "statistics_wrap_save_playlist": "Sačuvaj kao plejlistu",
+    "statistics_wrap_playlist_name": "{months} {year} miks",
+    "statistics_wrap_save_failed": "Vaš miks nije mogao biti sačuvan kao plejlista.",
+    "statistics_artist_time_empty": "U ovom periodu nije pronađeno nijedno završeno reprodukovanje numera čije je trajanje poznato.",
+    "playlist_unavailable_left_out": "Jedna zasivljena stavka je izostavljena jer trenutno ne može da se reprodukuje | {count} zasivljene stavke su izostavljene jer trenutno ne mogu da se reprodukuju | {count} zasivljenih stavki je izostavljeno jer trenutno ne mogu da se reprodukuju",
+    "ai_search_button": "Pretraži pomoću AI",
+    "ai_search_button_tooltip": "Pretraži pomoću AI ({0})",
+    "ai_search_searched_for": "AI je pretražio: {0}",
+    "ai_search_instead": "Umesto toga pretraži „{0}”",
+    "ai_search_no_suggestion": "Nema AI predloga za ovu pretragu.",
+    "ai_search_failed": "AI usluga nije odgovorila. Pokušajte ponovo za trenutak.",
+    "ai_search_hint": "Nije ono što ste tražili?"
 }

@@ -90,7 +90,6 @@
         "documentation": "文档",
         "enable": "启用",
         "enable_player": "启用此播放器",
-        "invalid_input": "输入无效",
         "metadataproviders": "元数据提供程序",
         "player_disabled": "该播放器已被禁用",
         "player_name": "自定义播放器名称",
@@ -227,9 +226,7 @@
                 "high_low_pass": "高通\/低通"
             },
             "channels": {
-                "ALL": "全部",
-                "FL": "左",
-                "FR": "右"
+                "ALL": "全部"
             },
             "channels_compact": {
                 "FL": "左",
@@ -2208,8 +2205,6 @@
             "waiting_for_final_results_countdown": "等待最终结果 · {0}",
             "next_round_countdown": "下一轮 · {0}",
             "finish_quiz_countdown": "完成问答 · {0}",
-            "play_revealed_songs": "播放已揭晓的歌曲",
-            "play_revealed_songs_help": "音乐只在答案揭晓后才会播放。",
             "include_similar_music": "包含类似的音乐",
             "include_similar_music_help": "除了您选择的音乐来源之外，还可以添加推荐曲目，以增加多样性。",
             "playback": "播放",
@@ -3799,7 +3794,6 @@
     "statistics_artist_time": "按收听时长排名的艺术家",
     "statistics_artist_time_subtitle": "完整播放的分钟数",
     "statistics_minutes": "{count} 分钟",
-    "statistics_listening_time_empty": "此时间段内没有找到时长已知的媒体库曲目的完整播放记录。",
     "statistics_heatmap": "你一周的收听时段",
     "statistics_heatmap_subtitle": "按星期和时段统计的播放次数",
     "statistics_heatmap_less": "更少",
@@ -3930,7 +3924,6 @@
     "statistics_library_based_albums": "包含关联了带有专辑信息的媒体库曲目的播放记录。其他播放记录可能未计入。",
     "statistics_library_based_genres": "包含关联了带有流派信息的媒体库曲目的播放记录。其他播放记录可能未计入。",
     "statistics_library_based_decades": "包含关联了带有专辑发行年份的媒体库曲目的播放记录。其他播放记录可能未计入。",
-    "statistics_library_based_listening_time": "根据关联了已知时长媒体库曲目的完整播放记录计算。其他播放记录可能未计入。",
     "edit_rows_subtitle_podcast_episode": "适用于所有播客单集页面",
     "share": {
         "title": "分享的音乐",

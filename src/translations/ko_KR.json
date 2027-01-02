@@ -90,7 +90,6 @@
         "documentation": "문서",
         "enable": "사용",
         "enable_player": "이 플레이어 사용",
-        "invalid_input": "입력이 올바르지 않습니다",
         "metadataproviders": "메타데이터 소스",
         "player_disabled": "이 플레이어는 꺼져 있습니다",
         "player_name": "사용자 지정 플레이어 이름",
@@ -227,9 +226,7 @@
                 "high_low_pass": "하이\/로우 패스"
             },
             "channels": {
-                "ALL": "전체",
-                "FL": "왼쪽",
-                "FR": "오른쪽"
+                "ALL": "전체"
             },
             "channels_compact": {
                 "FL": "L",
@@ -2124,8 +2121,6 @@
             "waiting_for_final_results_countdown": "최종 결과 대기 중 · {0}",
             "next_round_countdown": "다음 라운드 · {0}",
             "finish_quiz_countdown": "퀴즈 종료 · {0}",
-            "play_revealed_songs": "공개된 곡 재생",
-            "play_revealed_songs_help": "정답이 공개된 뒤에만 음악이 재생됩니다.",
             "include_similar_music": "비슷한 음악 포함",
             "include_similar_music_help": "선택한 소스 외의 추천 트랙도 넣어 더 다양하게 즐깁니다.",
             "playback": "재생",
@@ -3375,7 +3370,6 @@
     "statistics_artist_time": "청취 시간 기준 인기 아티스트",
     "statistics_artist_time_subtitle": "끝까지 재생한 시간(분)",
     "statistics_minutes": "{count}분 | {count}분",
-    "statistics_listening_time_empty": "이 기간에 재생시간이 알려진 라이브러리 트랙을 끝까지 재생한 기록이 없습니다.",
     "statistics_heatmap": "내 요일·시간대별 청취",
     "statistics_heatmap_subtitle": "요일과 시간대별 재생 횟수",
     "statistics_heatmap_less": "적음",
@@ -3506,7 +3500,6 @@
     "statistics_library_based_albums": "앨범 정보가 있는 라이브러리 트랙의 재생만 포함합니다. 다른 재생은 빠져 있을 수 있습니다.",
     "statistics_library_based_genres": "장르 정보가 있는 라이브러리 트랙의 재생만 포함합니다. 다른 재생은 빠져 있을 수 있습니다.",
     "statistics_library_based_decades": "앨범 발매 연도가 있는 라이브러리 트랙의 재생만 포함합니다. 다른 재생은 빠져 있을 수 있습니다.",
-    "statistics_library_based_listening_time": "재생시간이 알려진 라이브러리 트랙을 끝까지 재생한 기록으로 계산합니다. 다른 재생은 빠져 있을 수 있습니다.",
     "edit_rows_subtitle_podcast_episode": "모든 팟캐스트 에피소드 페이지에 적용",
     "share": {
         "title": "공유된 음악",

@@ -83,7 +83,6 @@
         "documentation": "Dokumentacija",
         "enable": "Įjungti",
         "enable_player": "Įjungti šį grotuvą",
-        "invalid_input": "Įvestis neteisinga",
         "metadataproviders": "Metaduomenų tiekėjai",
         "player_disabled": "Šis grotuvas yra išjungtas",
         "player_name": "Pasirinktinis grotuvo vardas",
@@ -201,9 +200,7 @@
                 "tone_control": "Tonų valdymas"
             },
             "channels": {
-                "ALL": "Visi",
-                "FL": "Kairė",
-                "FR": "Dešinė"
+                "ALL": "Visi"
             },
             "channels_compact": {
                 "FL": "L",

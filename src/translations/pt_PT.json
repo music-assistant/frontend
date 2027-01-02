@@ -83,7 +83,6 @@
         "documentation": "Documentação",
         "enable": "Ativar",
         "enable_player": "Ativar este leitor",
-        "invalid_input": "A entrada é inválida",
         "metadataproviders": "Provedores de metadados",
         "player_disabled": "Este leitor está desativado",
         "player_name": "Nome do leitor personalizado",
@@ -201,9 +200,7 @@
                 "tone_control": "Controlo de tom"
             },
             "channels": {
-                "ALL": "Todos",
-                "FL": "Esquerdo",
-                "FR": "Direito"
+                "ALL": "Todos"
             },
             "channels_compact": {
                 "FL": "E",

@@ -86,7 +86,6 @@
         "documentation": "Dokumentasjon",
         "enable": "Aktiver",
         "enable_player": "Aktiver denne spilleren",
-        "invalid_input": "Inndata er ugyldig",
         "metadataproviders": "Metadataleverandører",
         "player_disabled": "Denne spilleren er deaktivert",
         "player_name": "Egendefinert spillernavn",
@@ -191,9 +190,7 @@
                 "tone_control": "Tonekontroll"
             },
             "channels": {
-                "ALL": "Alle",
-                "FL": "Venstre",
-                "FR": "Høyre"
+                "ALL": "Alle"
             },
             "channels_compact": {
                 "FL": "V",

@@ -83,7 +83,6 @@
         "documentation": "Documentation",
         "enable": "Enable",
         "enable_player": "Enable this player",
-        "invalid_input": "The input is invalid",
         "metadataproviders": "Metadata providers",
         "player_disabled": "This player is disabled",
         "player_name": "Custom player name",
@@ -199,9 +198,7 @@
                 "tone_control": "Tone Control"
             },
             "channels": {
-                "ALL": "All",
-                "FL": "Left",
-                "FR": "Right"
+                "ALL": "All"
             },
             "channels_compact": {
                 "FL": "L",

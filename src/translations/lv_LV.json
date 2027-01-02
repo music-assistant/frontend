@@ -83,7 +83,6 @@
         "documentation": "Dokumentācija",
         "enable": "Iespējot",
         "enable_player": "Iespējot šo atskaņotāju",
-        "invalid_input": "Ievadītā informācija nebija derīga",
         "metadataproviders": "Metadatu sniedzēji",
         "player_disabled": "Šis atskaņotājs ir atspējots",
         "player_name": "Pielāgots atskaņotāja nosaukums",
@@ -200,9 +199,7 @@
                 "tone_control": "Toņu kontrole"
             },
             "channels": {
-                "ALL": "Visi",
-                "FL": "Kreisais",
-                "FR": "Labais"
+                "ALL": "Visi"
             },
             "channels_compact": {
                 "FL": "K",

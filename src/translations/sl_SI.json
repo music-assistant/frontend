@@ -81,7 +81,6 @@
         "documentation": "Dokumentacija",
         "enable": "Omogoči",
         "enable_player": "Omogoči ta predvajalnik",
-        "invalid_input": "Vnos je neveljaven",
         "metadataproviders": "Ponudniki metapodatkov",
         "player_disabled": "Ta predvajalnik je onemogočen",
         "player_name": "Ime predvajalnika po meri",
@@ -145,11 +144,6 @@
                 "sl_SI": "Slovenščina",
                 "hu_HU": "Madžarski",
                 "it": "Italijanski"
-            }
-        },
-        "dsp": {
-            "channels": {
-                "FR": "Desno"
             }
         }
     },

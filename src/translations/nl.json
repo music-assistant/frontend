@@ -90,14 +90,13 @@
         "documentation": "Documentatie",
         "enable": "Activeren",
         "enable_player": "Deze speler activeren",
-        "invalid_input": "De invoer is ongeldig",
         "metadataproviders": "Metadatabronnen",
         "player_disabled": "Deze speler is gedeactiveerd",
         "player_name": "Aangepaste spelersnaam",
         "player_not_available": "Deze speler is (nog) niet beschikbaar",
         "player_provider": "Spelerondersteuning",
         "player_settings": "Spelerinstellingen",
-        "player_type_label": "Spelertype",
+        "player_type_label": "Spelerstype",
         "playerproviders": "Spelerondersteuning",
         "players": "Spelers",
         "provider_disabled": "Momenteel gedeactiveerd",
@@ -170,7 +169,8 @@
             "disabled_message": "DSP is momenteel uitgeschakeld. Schakel het in met de bovenstaande schakelaar.",
             "filter": {
                 "add": "Filter toevoegen",
-                "type": "Filtertype"
+                "type": "Filtertype",
+                "already_added": "{0} (al toegevoegd)"
             },
             "move_up": "Verplaats omhoog",
             "move_down": "Verplaats omlaag",
@@ -199,10 +199,11 @@
                 "channel": "Deze band wordt toegepast op",
                 "per_channel_preamp": "Extra voorversterking voor {channel}",
                 "disable_multichannel_controls": "Schakel multichannel bediening uit",
-                "help": "Nauwkeurige tone shaping: elke band is gericht op een bepaalde frequentie en kan deze verzwakken of versterken. Verzwakken is veiliger dan versterken, omdat versterken tot clipping kan leiden."
+                "help": "Nauwkeurige tone shaping: elke band is gericht op een bepaalde frequentie en kan deze verzwakken of versterken. Verzwakken is veiliger dan versterken, omdat versterken tot clipping kan leiden.",
+                "import_apo_empty": "Dit bestand bevat geen equalizerbanden of voorversterker om te importeren"
             },
             "tone_control": {
-                "bass_level": "Lage tonen",
+                "bass_level": "Basniveau",
                 "mid_level": "Midden tonen",
                 "treble_level": "Hoge tonen",
                 "help": "Een eenvoudige instelling met drie frequentiebanden: lage tonen, midden en hoge tonen. Gebruik de parametrische EQ voor een nauwkeurigere regeling."
@@ -224,16 +225,23 @@
                 "convolution": "Convolution",
                 "safety_limiter": "Safety Limiter",
                 "compressor": "Compressor",
-                "high_low_pass": "High\/Low-pass"
+                "high_low_pass": "High\/Low-pass",
+                "loudness": "Loudness",
+                "speaker_distance": "Luidsprekerafstand"
             },
             "channels": {
                 "ALL": "Alle",
-                "FL": "Links",
-                "FR": "Rechts"
+                "unknown": "Onbekende luidspreker"
             },
             "channels_compact": {
                 "FL": "L",
-                "FR": "R"
+                "FR": "R",
+                "FC": "M",
+                "LFE": "LFE",
+                "SL": "SL",
+                "SR": "SR",
+                "BL": "AL",
+                "BR": "AR"
             },
             "presets": {
                 "load": "DSP-preset laden",
@@ -297,7 +305,10 @@
                 "mono": "Mono",
                 "stereo": "Stereo",
                 "channel_count": "{0} kanalen",
-                "too_large_remote": "Dit bestand is te groot om via externe toegang te uploaden."
+                "too_large_remote": "Dit bestand is te groot om via externe toegang te uploaden.",
+                "stereo_stream": "Impulsrespons voor stereostreams",
+                "stereo_stream_help": "Wordt gebruikt wanneer de speler in stereo afspeelt, bijvoorbeeld nadat je de uitgangskanaalmodus weer op stereo hebt ingesteld.",
+                "speaker_responses": "Impulsrespons per luidspreker"
             },
             "safety_limiter": {
                 "help": "Vangt pieken op die anders zouden clippen en je luidsprekers zouden kunnen beschadigen. Plaats het als laatste in de audioketen.",
@@ -338,10 +349,27 @@
                     "12": "Flauw",
                     "24": "Gemiddeld",
                     "48": "Steil"
-                }
+                },
+                "channel": "Dit filter wordt toegepast op",
+                "channel_lfe_help": "Bij een 5.1- of 7.1-stream laat de optie ‘Alle’ het subwooferkanaal alle frequenties ontvangen. Om dit kanaal te filteren, selecteer je ‘Subwoofer’."
             },
             "enable": "DSP inschakelen",
-            "reset_confirm": "Hiermee worden alle filters verwijderd en wordt DSP voor deze speler uitgeschakeld."
+            "reset_confirm": "Hiermee worden alle filters verwijderd en wordt DSP voor deze speler uitgeschakeld.",
+            "applying": "Toepassen",
+            "loudness": {
+                "reference_volume": "Volledig geluid bij dit volume en luider",
+                "automatic": "Automatisch instellen",
+                "use_current": "Het huidige volume gebruiken",
+                "now": "Loudness voegt nu {bass} dB aan de bas toe",
+                "now_none": "Loudness voegt nu geen bas toe.",
+                "no_volume": "Deze luidspreker geeft zijn ingestelde volume niet weer, dus de loudness voegt geen extra bas toe.",
+                "help": "Als je onder dit volume luistert, wordt de bas versterkt. Als de loudness-functie is ingeschakeld, klinkt je muziek zachter. Zo blijft er ruimte over voor de extra bas. Zet het volume gerust wat harder als je dat wilt."
+            },
+            "multi_channel_skipped": "Dit filter wordt alleen afgespeeld als de speler in 5.1 of 7.1 afspeelt.",
+            "speaker_distance": {
+                "help": "Voer in hoe ver elke luidspreker zich van je luisterpositie bevindt. De dichterbij gelegen luidsprekers worden vervolgens vertraagd, zodat het geluid van elke luidspreker je op hetzelfde moment bereikt. Een luidspreker die op 0 is ingesteld, wordt niet vertraagd."
+            },
+            "multi_channel_only": "Dit filter wordt alleen afgespeeld als de speler in 5.1 of 7.1 afspeelt."
         },
         "providers_total": "{count} totaal | {count} totaal",
         "stage": {
@@ -601,7 +629,7 @@
             "setup_player_title": "Speler instellen",
             "expires_in": "Verloopt over {0}",
             "external_default_title": "Ga verder in je browser",
-            "external_default_text": "Er wordt een nieuw browservenster geopend waarin je je kunt aanmelden en Music Assistant kunt autoriseren. Kom hier terug zodra je klaar bent — dit dialoogvenster gaat automatisch verder.",
+            "external_default_text": "Er wordt een nieuw browservenster geopend waarin je kunt inloggen en Music Assistant kunt autoriseren. Kom hier terug zodra je klaar bent — dit dialoogvenster gaat automatisch verder.",
             "external_host": "Opent {0}",
             "session_ended_title": "Installatiesessie beëindigd",
             "session_ended_text": "De installatiesessie is beëindigd — mogelijk is deze voltooid. Controleer je providers of spelers om dit te bevestigen.",
@@ -1152,7 +1180,11 @@
                 "front_left": "Links",
                 "front_right": "Rechts",
                 "front_center": "Midden",
-                "lfe": "Subwoofer"
+                "lfe": "Subwoofer",
+                "side_left": "Surround links",
+                "side_right": "Surround rechts",
+                "back_left": "Achter links",
+                "back_right": "Achter rechts"
             },
             "this_speaker": "{0} (deze luidspreker)",
             "channel": "Kanaal",
@@ -1179,7 +1211,31 @@
             "remove_subwoofer": "Subwoofer verwijderen",
             "remove_subwoofer_title": "De subwoofer verwijderen van {0}?",
             "remove_subwoofer_confirmation": "{0} keert terug als een zelfstandige speler, met standaardinstellingen.",
-            "subwoofer_removed": "Subwoofer verwijderd van {0}"
+            "subwoofer_removed": "Subwoofer verwijderd van {0}",
+            "main_speaker": "Luidspreker",
+            "speaker_unsupported": "Kan niet afspelen",
+            "add_center": "Middenluidspreker toevoegen...",
+            "add_center_title": "Middenluidspreker toevoegen",
+            "add_center_description": "Kies de luidspreker die het middenkanaal van {0} weergeeft.",
+            "add_side": "Surroundluidsprekers toevoegen...",
+            "add_side_title": "Surroundluidsprekers toevoegen",
+            "add_side_description": "Kies de luidsprekers naast je zitplek voor {0}.",
+            "add_back": "Voeg achterluidsprekers toe...",
+            "add_back_title": "Voeg achterluidsprekers toe",
+            "add_back_description": "Kies de luidsprekers achter je zitplek voor {0}.",
+            "add_front": "Voeg voorluidsprekers toe...",
+            "add_front_title": "Voeg voorluidsprekers toe",
+            "add_front_description": "Kies de luidsprekers die het linker- en rechterkanaal van {0} weergeven.",
+            "no_speaker": "Geen luidspreker",
+            "two_channels_note": "Een luidspreker die in stereo kan afspelen, ondersteunt twee kanalen: kies deze voor beide.",
+            "speakers_added": "Luidspreker toegevoegd aan {name} | Luidsprekers toegevoegd aan {name}",
+            "remove_center": "Verwijder de middenluidspreker",
+            "remove_side": "Verwijder de surroundluidsprekers",
+            "remove_back": "Verwijder de achterluidsprekers",
+            "remove_front": "Verwijder de voorluidsprekers",
+            "remove_channels": "Verwijder {0}",
+            "remove_speakers_title": "Deze luidspreker verwijderen van {name}? | Deze luidsprekers verwijderen van {name}?",
+            "speakers_removed": "Luidspreker verwijderd van {name} | Luidsprekers verwijderd van {name}"
         },
         "metadata_description": "Metadatabronnen, taal, online zoekopdrachten, genres en de cache voor omslagafbeeldingen",
         "audio_analysis_description": "Voortgang van de analyse, mislukte nummers, analysemodules en instellingen",
@@ -1290,7 +1346,28 @@
         },
         "hide_in_ui": "Verbergen in de gebruikersinterface",
         "show_in_ui": "Weergeven in de gebruikersinterface",
-        "player_hidden": "Deze speler is verborgen in de gebruikersinterface"
+        "player_hidden": "Deze speler is verborgen in de gebruikersinterface",
+        "full_restore_genres_as_is_description": "Verwijdert alle genres en aliassen en bouwt de genres opnieuw op aan de hand van van de genretags van je media-items, zonder de standaardgenres toe te voegen. Wees voorzichtig bij het gebruik!",
+        "genre_tags_as_is_notice": "Genres worden precies zo behouden als ze zijn getagd, dus het is niet mogelijk om aliassen te gebruiken, genres samen te voegen of ontbrekende standaardinstellingen te herstellen.",
+        "confirm_full_restore_as_is": "Hierdoor worden ALLE bestaande genres en aliassen VERWIJDERD en worden de genres opnieuw opgebouwd op basis van de genretags van je media-items.",
+        "full_restore_as_is_success": "Volledig herstel voltooid. De genres zijn opnieuw ingesteld op basis van je genretags.",
+        "download_diagnostics_privacy": "In het diagnostische rapport worden je wachtwoorden, accounts, IP-adressen en de namen van je spelers niet vermeld, dus je kunt het gerust bijvoegen. De namen van nummers en artiesten kunnen er wel in voorkomen.",
+        "diagnostics_downloads_privacy": "In beide downloads zijn je wachtwoorden, accounts, IP-adressen en de namen van je spelers weggelaten, dus je kunt ze gerust als bijlage meesturen. De namen van nummers en artiesten kunnen er wel nog in voorkomen. Het logboek op deze pagina geeft nog steeds alle gegevens weer.",
+        "sign_in_methods": {
+            "title": "Inlogmethoden",
+            "description": "Manieren om in te loggen bij Music Assistant, behalve met een gebruikersnaam en wachtwoord",
+            "add": "Een inlogmethode toevoegen",
+            "empty_title": "Er zijn nog geen andere inlogmethoden",
+            "empty": "Voeg een identiteitsprovider toe, zoals Authelia of Google, zodat gebruikers kunnen inloggen met een account dat ze al hebben.",
+            "empty_nothing_to_add": "Deze server heeft geen inlogmethode die kan worden toegevoegd.",
+            "policy": {
+                "title": "Inloggen",
+                "open_security": "Open je beveiligingsinstellingen",
+                "confirm": "Uitschakelen",
+                "auto_launch_none": "Geen"
+            }
+        },
+        "remove_provider_confirm_auth": "Wil je \"{0}\" verwijderen? Niemand kan hiermee meer inloggen. Dit kan niet ongedaan worden gemaakt."
     },
     "show_info": "Bekijk informatie",
     "show_select_boxes": "Selectieboxen weergeven",
@@ -1617,11 +1694,16 @@
                 "lossless_compressed": "Lossless, gecomprimeerd",
                 "compressed": "Hoge kwaliteit, gecomprimeerd",
                 "compressed_source": "Gecomprimeerd"
-            }
+            },
+            "loudness": "Loudness: +{0} dB bas",
+            "loudness_none": "Loudness: geen extra bas",
+            "speaker_delays": "Luidsprekerafstand",
+            "speaker_delay": "{0}: {1} ms"
         },
         "processing_header": "Verwerking",
         "more_info_for": "Meer informatie over {item}",
-        "open_played_from": "Open {0}"
+        "open_played_from": "Open {0}",
+        "gain": "Gain ({0} dB)"
     },
     "select_source": "Bron selecteren",
     "play_replace_next": "Hierna afspelen (wachtrij wissen)",
@@ -1804,7 +1886,27 @@
             "dashboards": "Dashboards",
             "dashboards_description": "Wat je casts laten zien, op elk scherm"
         },
-        "edit_profile": "Profiel bewerken"
+        "edit_profile": "Profiel bewerken",
+        "linked_sign_ins": {
+            "title": "Gekoppelde aanmeldingen",
+            "description": "Accounts waarmee je kunt inloggen in plaats van met je wachtwoord",
+            "none": "Geen gekoppelde aanmeldingen",
+            "load_failed": "Het laden van de gekoppelde aanmeldingen is mislukt",
+            "link": "Link {name}",
+            "linked": "Aanmelding gekoppeld",
+            "linked_on": "Gekoppeld",
+            "link_failed": "Het koppelen van de aanmelding is mislukt",
+            "unlink": "Ontkoppelen",
+            "unlink_title": "Aanmelding ontkoppelen",
+            "unlinked": "Aanmelding ontkoppeld",
+            "unlink_failed": "Het ontkoppelen van de aanmelding is mislukt"
+        },
+        "set_password": "Stel een wachtwoord in",
+        "password_set": "Wachtwoord succesvol ingesteld",
+        "email": "E-mail",
+        "sign_in_with": "Hoe gaan ze inloggen?",
+        "sign_in_with_password": "Met een wachtwoord",
+        "no_active_sign_in": "Geen actieve aanmelding"
     },
     "login": {
         "subtitle": "Maak verbinding met je muziekserver",
@@ -1841,7 +1943,7 @@
         "finding_server": "Op zoek naar jouw server...",
         "establishing_secure": "Beveiligde verbinding tot stand brengen...",
         "complete_sign_in": "Voltooi het inlogproces",
-        "oauth_waiting_message": "Er is een browservenster geopend. Meld je eerst aan bij Home Assistant en keer vervolgens terug naar deze pagina.",
+        "oauth_waiting_message": "Er is een browservenster geopend. Log in bij Home Assistant en keer vervolgens terug naar deze pagina.",
         "waiting_for_auth": "Wachten op authenticatie...",
         "connection_failed": "Verbinding mislukt",
         "try_again": "Probeer opnieuw",
@@ -1872,7 +1974,14 @@
         "continue_to_app": "Ga verder naar Music Assistant",
         "scan_qr_hint_guest": "Richt je camera op de QR-code die de host laat zien.",
         "server_outdated_title": "De server moet worden geüpdatet.",
-        "server_outdated_message": "Voor deze app is een nieuwere versie van de Music Assistant-server nodig dan {version}. Probeer het opnieuw zodra de server is geüpdatet."
+        "server_outdated_message": "Voor deze app is een nieuwere versie van de Music Assistant-server nodig dan {version}. Probeer het opnieuw zodra de server is geüpdatet.",
+        "dashboard_failed_title": "Dit scherm kan Music Assistant niet bereiken",
+        "dashboard_failed_message": "Geef Music Assistant een adres dat begint met https:\/\/ en open vervolgens het dashboard opnieuw.",
+        "sign_in_with": "Inloggen met {name}",
+        "error_sign_in_start_failed": "Het inloggen is niet gelukt. Probeer het nog eens.",
+        "sign_in_errors": {
+            "user_account_disabled": "Dit gebruikersaccount is gedeactiveerd."
+        }
     },
     "yes": "Ja",
     "no": "Nee",
@@ -1978,7 +2087,7 @@
         "party": {
             "guest_page": {
                 "add_available": "Toevoegen beschikbaar",
-                "add_queue_disabled": "Toevoegen aan wachtrij is door de host uitgeschakeld.",
+                "add_queue_disabled": "Toevoegen aan wachtrij is uitgeschakeld door de host.",
                 "add_queue_limit_reached": "Limiet voor toevoegen aan wachtrij bereikt. Toevoegen kan weer over {0} minuten.",
                 "add_to_queue_failed": "Toevoegen aan de wachtrij mislukt. Probeer het nog eens.",
                 "boost_available": "Boost beschikbaar",
@@ -1997,7 +2106,7 @@
                 "searching": "Zoeken...",
                 "search_placeholder": "Zoek naar nummers of artiesten...",
                 "search_results_count": "Zoekresultaten ({0})",
-                "skip_disabled": "Nummer overslaan is door de host uitgeschakeld.",
+                "skip_disabled": "Nummer overslaan is uitgeschakeld door de host.",
                 "skip_failed": "Overslaan van het nummer is mislukt. Probeer het nog eens.",
                 "skip_limit_reached": "Limiet voor overslaan bereikt. Overslaan kan weer over {0} minuten.",
                 "skip": "Overslaan",
@@ -2076,8 +2185,8 @@
             "choose_answer": "Kies je antwoord!",
             "answered": "Antwoord ingediend! Wachten op anderen...",
             "answer_was": "Het antwoord was",
-            "correct": "Klopt!",
-            "incorrect": "Onjuist",
+            "correct": "Goed!",
+            "incorrect": "Niet goed",
             "ready": "Klaar voor de volgende ronde",
             "waiting_for_next": "Wachten op de volgende ronde...",
             "game_over": "Spel afgelopen!",
@@ -2106,7 +2215,7 @@
             "now_playing": "Speelt nu",
             "copy_music_name": "Nummertitel kopiëren",
             "copy_music_name_failed": "Kon nummertitel niet kopiëren",
-            "no_winner": "Geen winnaar deze keer",
+            "no_winner": "Deze keer geen winnaar",
             "winner_single": "{0} wint met {1} punten",
             "winner_multiple": "{0} gedeelde overwinning met {1} punten",
             "enter_present_mode": "Presentatiemodus",
@@ -2168,8 +2277,8 @@
             "timeline_bonus_multiple_choice": "Meerkeuze",
             "timeline_bonus_optional": "Bonusantwoorden zijn optioneel.",
             "timeline_submit_bonus": "Bonus indienen",
-            "timeline_correct_placement": "Juiste plaatsing",
-            "timeline_incorrect_placement": "Onjuiste plaatsing",
+            "timeline_correct_placement": "Goed geplaatst",
+            "timeline_incorrect_placement": "Fout geplaatst",
             "timeline_round_results": "Uitslagen van de ronde",
             "add_music_sources": "Voeg muziekbronnen toe",
             "genre": "Genre",
@@ -2185,7 +2294,7 @@
             "game_type_trivia_description": "Beantwoord door AI gegenereerde muziekvragen op basis van de door jou geselecteerde bibliotheek.",
             "phase_answer_revealed": "Het antwoord is onthuld!",
             "error_load_game_types": "De beschikbare quiztypen konden niet worden geladen.",
-            "game_ended_wait": "Vraag de spelleider om een ​​nieuw spel te starten wanneer iedereen er klaar voor is.",
+            "game_ended_wait": "Vraag de host om een nieuw spel te starten wanneer iedereen er klaar voor is.",
             "ready_for_final_results": "Klaar voor de eindresultaten",
             "waiting_for_final_results": "Wachten op de definitieve resultaten...",
             "next_round_in": "Volgende ronde over {0}",
@@ -2208,8 +2317,6 @@
             "waiting_for_final_results_countdown": "Wachten op de eindresultaten · {0}",
             "next_round_countdown": "Volgende ronde · {0}",
             "finish_quiz_countdown": "Quiz afronden · {0}",
-            "play_revealed_songs": "Speel bekendgemaakte nummers af",
-            "play_revealed_songs_help": "De muziek begint pas nadat het antwoord bekend is gemaakt.",
             "include_similar_music": "Voeg vergelijkbare muziek toe",
             "include_similar_music_help": "Voeg naast je geselecteerde bronnen ook aanbevolen nummers uit andere bronnen toe voor meer variatie.",
             "playback": "Afspelen",
@@ -2243,7 +2350,7 @@
             "timeline_place_between_years": "Tussen {0} en {1}",
             "timeline_place_in_year": "Gedurende {0}",
             "play_along": "Doe mee",
-            "host_controls": "Host bedieningselementen",
+            "host_controls": "Hostopties",
             "return_to_host_panel": "Terug naar het hostpaneel",
             "dashboard_waiting": "Wachten tot de quiz begint",
             "name_that_track": "Raad de titel van het nummer",
@@ -2255,7 +2362,7 @@
             "landing_continue": "Doorgaan",
             "timeline_result_placement": "Positie",
             "round_result_answer": "Antwoord",
-            "game_type_title_reveal": "Onthulling van de titel",
+            "game_type_title_reveal": "Titel onthulling",
             "game_type_title_reveal_description": "Speel een nummer af en typ de titel ervan terwijl de letters één voor één verschijnen.",
             "how_to_play_title_reveal_description": "Luister naar het nummer wordt afgespeeld en typ de titel ervan in. Na verloop van tijd worden er meer letters onthuld en kleine typefoutjes zijn geen probleem, maar hoe sneller je het raadt, hoe meer punten je krijgt.",
             "title_reveal_hint_speed": "Hint snelheid",
@@ -2276,18 +2383,18 @@
             "title_reveal_attempts_left": "{count} poging te gaan | {count} pogingen te gaan",
             "title_reveal_your_guesses": "Jouw antwoorden",
             "title_reveal_close": "Zo dichtbij!",
-            "title_reveal_solved": "Dat klopt!",
+            "title_reveal_solved": "Je hebt het goed!",
             "title_reveal_points": "+{0} punten",
             "title_reveal_solved_players": "Geraden",
             "title_reveal_first_bonus": "Als eerste! +{0}",
-            "title_reveal_first_bonus_result": "Eerste juiste antwoord",
+            "title_reveal_first_bonus_result": "Eerste goede antwoord",
             "title_reveal_artist_bonus_setting": "Artiestbonus",
             "title_reveal_artist_bonus_setting_help": "Nadat het raden van de titel, krijgen spelers één poging om de artiest te raden en zo bonuspunten te verdienen.",
             "title_reveal_artist_bonus_label": "Bonus: wie is de artiest?",
             "title_reveal_artist_bonus_help": "Eén poging voor extra punten.",
             "title_reveal_artist_placeholder": "Typ de naam van de artiest…",
             "title_reveal_artist_skip": "Overslaan",
-            "title_reveal_artist_correct": "{0} klopt! +{1}",
+            "title_reveal_artist_correct": "{0} is goed! +{1}",
             "title_reveal_artist_wrong": "Niet helemaal, het was {0}",
             "title_reveal_artist_skipped": "Overgeslagen, het was {0}",
             "listen_prompt_title": "De muziek afspelen op deze telefoon?",
@@ -2318,7 +2425,7 @@
             "setup_rules_choices": "{count} keuze | {count} keuzes",
             "setup_rules_bonus": "{0}: {1}",
             "setup_music_more": "{0} + {1} meer",
-            "result_not_this_time": "Deze keer niet",
+            "result_not_this_time": "Volgende keer beter",
             "result_times_up": "De tijd is om",
             "result_points": "+{0} punten",
             "result_missed_detail": "Je hebt deze ronde niet geantwoord",
@@ -2333,16 +2440,16 @@
             "timeline_locked_in": "Vergrendeld",
             "award_fastest": "Snelste antwoord",
             "personal_title": "Jouw spel",
-            "personal_correct": "Juist",
-            "personal_no_fastest": "Geen juist antwoord",
+            "personal_correct": "Goed",
+            "personal_no_fastest": "Geen goed antwoord",
             "player_ready": "Klaar",
             "player_not_ready": "Nog niet klaar",
             "stats_round_fastest": "Snelste: {0}",
             "stats_title": "Spelstatistieken",
-            "award_most_correct": "Meest correct",
+            "award_most_correct": "Meeste goed",
             "award_streak": "Langste reeks",
             "award_closest_call": "Het dichtstbij",
-            "award_correct_count": "{0} juist",
+            "award_correct_count": "{0} goed",
             "award_streak_count": "{0} op een rij",
             "award_spare": "{0} te gaan",
             "music_from": "Van {0}",
@@ -2363,7 +2470,7 @@
             "dashboard_step_scan": "Scan",
             "dashboard_step_name": "Kies een naam",
             "dashboard_step_play": "Speel op je telefoon",
-            "dashboard_join_anytime": "Je kunt op elk moment deelnemen",
+            "dashboard_join_anytime": "Je kunt meedoen wanneer je wilt",
             "dashboard_answer_on_phone": "Beantwoord op je telefoon",
             "dashboard_answered": "beantwoord",
             "dashboard_guessed": "geraden",
@@ -2373,7 +2480,8 @@
             "dashboard_picked_by": "Gekozen door {0}",
             "dashboard_rank_up": "{0} omhoog",
             "dashboard_rank_down": "{0} omlaag",
-            "dashboard_rank_same": "Dezelfde plek"
+            "dashboard_rank_same": "Dezelfde plek",
+            "trivia_music": "Muziek afspelen"
         },
         "ai_radio": {
             "title": "AI Radio",
@@ -3136,9 +3244,9 @@
         "loading_title": "Op zoek naar de actieve ervaring",
         "loading_description": "Even geduld a.u.b...",
         "no_quiz_title": "Er is momenteel geen Muziekquiz actief",
-        "no_quiz_description": "Vraag de gastheer om een Muziekquiz te starten.",
+        "no_quiz_description": "Vraag de host om een Muziekquiz te starten.",
         "nothing_active_title": "Er is momenteel niets actief",
-        "nothing_active_description": "Vraag de gastheer\/gastvrouw om een ​​gastbeleving te starten.",
+        "nothing_active_description": "Vraag de host om een gastbeleving te starten.",
         "error_title": "De actieve ervaring kan niet worden geladen",
         "error_description": "Controleer je verbinding en probeer het nog eens.",
         "access_label": "Gasttoegang",
@@ -3799,7 +3907,6 @@
     "statistics_artist_time": "Topartiesten op basis van luistertijd",
     "statistics_artist_time_subtitle": "Minuten voltooide weergave",
     "statistics_minutes": "{count} min. | {count} min.",
-    "statistics_listening_time_empty": "Er zijn in deze periode geen voltooide nummerweergaven gevonden waarvan de duur van de muziek in de bibliotheek bekend is.",
     "statistics_heatmap": "Je week van uur tot uur",
     "statistics_heatmap_subtitle": "Weergaven per weekdag en uur",
     "statistics_heatmap_less": "Minder",
@@ -3922,7 +4029,10 @@
     "provider_pages": {
         "heading": "Extra's",
         "home_network": "De pagina werd geopend op het thuisnetwerkadres van Music Assistant, dus deze wordt alleen geladen als je thuis bent.",
-        "unavailable": "De pagina kan alleen binnen je thuisnetwerk worden geopend, maar het thuisnetwerkadres van Music Assistant is onbekend."
+        "unavailable": "De pagina kan alleen binnen je thuisnetwerk worden geopend, maar het thuisnetwerkadres van Music Assistant is onbekend.",
+        "pick_description": "Zoek naar muziek om aan deze pagina toe te voegen.",
+        "pick_nothing": "Nog niets gekozen",
+        "pick_remove": "Verwijder {0}"
     },
     "audio_inputs": "Audio-ingangen",
     "metadata": "Metadata",
@@ -3930,7 +4040,6 @@
     "statistics_library_based_albums": "Bevat weergaven die gekoppeld zijn aan bibliotheeknummers met albuminformatie. Andere weergaven kunnen ontbreken.",
     "statistics_library_based_genres": "Bevat weergaven die gekoppeld zijn aan bibliotheeknummers, met genre-informatie. Andere weergaven kunnen ontbreken.",
     "statistics_library_based_decades": "Bevat weergaven die gekoppeld zijn aan nummers uit de bibliotheek met een bekend releasejaar van het album. Andere weergaven kunnen ontbreken.",
-    "statistics_library_based_listening_time": "Berekend op basis van voltooide weergaven die zijn gekoppeld aan nummers uit de bibliotheek met een bekende duur. Andere weergaven kunnen ontbreken.",
     "edit_rows_subtitle_podcast_episode": "Van toepassing op elke podcastaflevering-pagina",
     "share": {
         "title": "Gedeelde muziek",
@@ -3997,23 +4106,199 @@
     "grouped_with": "Gegroepeerd met {name}",
     "nothing_playing": "Speelt niets af",
     "move_or_join": {
-        "offer": "Aanbieden om muziek te verplaatsen of om deel te nemen",
-        "is_playing": "{player} is aan het afspelen",
-        "is_playing_title": "{player} speelt {title} af",
-        "is_playing_title_artist": "{player} speelt {title} · {artist} af",
+        "offer": "Verplaatsen of deelnemen aanbieden",
+        "is_playing": "{player} speelt",
+        "is_playing_title": "{player} speelt {title}",
+        "is_playing_title_artist": "{player} speelt {title} · {artist}",
         "join": "Deelnemen",
-        "move_here": "Hierheen verplaatsen",
+        "move_here": "Speel hier",
         "hide": "Verbergen",
         "hidden": "Verborgen",
-        "hidden_description": "Schakel deze functie weer in via de spelerslijst, te vinden onder Weergaveopties.",
+        "hidden_description": "Zet het weer aan in de spelerslijst, onder Weergaveopties.",
         "undo": "Ongedaan maken",
-        "move_playback_here": "Het afspelen hierheen verplaatsen",
+        "move_playback_here": "Muziek hierheen halen",
         "hidden_for_now": "Voorlopig verborgen",
-        "hidden_for_now_description": "Kom de volgende keer terug als je van speler wisselt.",
+        "hidden_for_now_description": "Weer zichtbaar als je de volgende keer van speler wisselt.",
         "dont_show_again": "Niet meer laten zien",
         "select_player": "Overschakelen naar {player}",
         "show_details": "Details weergeven van {title}",
         "show_artist": "Bekijk artiest {artist}"
     },
-    "add_podcast_url": "Voeg podcast toe via URL"
+    "add_podcast_url": "Voeg podcast toe via URL",
+    "player_channel_layout": {
+        "stereo_with_subwoofer": "Stereo met subwoofer"
+    },
+    "room_correction": {
+        "measure": {
+            "channels": {
+                "FL": "Links",
+                "FR": "Rechts"
+            }
+        },
+        "speakers": {
+            "FL": "linker luidspreker",
+            "FR": "rechter luidspreker"
+        },
+        "minimized": {
+            "hide": "Vergelijkingsbalk verbergen"
+        },
+        "running": {
+            "open": "Openen"
+        },
+        "phone": {
+            "measuring": "Er wordt op je telefoon gemeten",
+            "measuring_mic": "Er wordt op in de desktop-app gemeten",
+            "measuring_other": "Er wordt op een ander apparaat gemeten",
+            "stop": "Stop met meten",
+            "stop_title": "De meting stoppen?",
+            "stop_text": "De meting op je telefoon wordt beëindigd en de meetpunten gaan verloren.",
+            "stop_text_mic": "De meting in de desktop-app wordt beëindigd en de meetpunten gaan verloren.",
+            "stop_text_other": "De meting op het andere apparaat wordt beëindigd en de meetpunten gaan verloren."
+        },
+        "profiles": {
+            "adjust": "Aanpassen",
+            "download_recordings": "Opnames downloaden",
+            "download_failed": "De opnames konden niet worden gedownload.",
+            "downloading_recordings": "De opnames worden gedownload…",
+            "download_no_virtual_bass": "Zonder virtuele bas",
+            "not_active": "Niet actief"
+        },
+        "result": {
+            "updated_title": "Wijzigingen opgeslagen",
+            "updated_text": "De opgeslagen correctie heeft het nieuwe geluid.",
+            "listen": {
+                "preview_blind": "Er wordt een blinde vergelijking uitgevoerd"
+            },
+            "compare": "Blind vergelijken"
+        },
+        "save": {
+            "updated": "{0} bijgewerkt"
+        },
+        "calibration": {
+            "delete_title": "Wil je {0} verwijderen?",
+            "in_use": "Gekalibreerd met {0}",
+            "added": "Kalibratiebestand toegevoegd",
+            "picked": "Kalibratiebestand geselecteerd",
+            "picked_none": "Meten zonder kalibratie",
+            "deleted": "Kalibratiebestand verwijderd"
+        },
+        "setup": {
+            "keep_recordings": "Bewaar de opnames"
+        },
+        "about": {
+            "title": "Over je ruimte",
+            "subtitle": "Wat we in je ruimte hebben gemeten, en wat de correctie hieraan doet.",
+            "updating": "Bijwerken",
+            "corrected": "Gecorrigeerd",
+            "not_corrected": "Niet gecorrigeerd",
+            "response": {
+                "axis": "dB",
+                "switch": "Laat de ruimte zien",
+                "before": "Eerst",
+                "after": "Na correctie"
+            },
+            "unchanged": {
+                "legend": "Niet gecorrigeerd"
+            },
+            "echo": {
+                "where_single": "Echo van een oppervlak in de buurt",
+                "spots": "Gehoord op {spots} van de {total} locaties."
+            },
+            "early": {
+                "direct": "direct",
+                "ms": "{ms} ms"
+            },
+            "also": {
+                "title": "Ook gevonden",
+                "louder": "De {speaker} klinkt luider.",
+                "arrival": "De {speaker} bereikt jou als eerste.",
+                "bass_timing": "De bas komt laat aan."
+            }
+        },
+        "blind": {
+            "compare_with": "Vergelijk met",
+            "start": "Begin",
+            "show": "Laat zien",
+            "running": "Er wordt een blinde vergelijking uitgevoerd. Voltooi deze of stop hem om op te slaan.",
+            "round": "Ronde {index} van de {count}",
+            "progress": "Rondes beantwoord",
+            "play": "Speel geluid {index} af",
+            "question": "Wat heeft je voorkeur?",
+            "paused": "De vergelijking wacht op muziek. Sluit dit venster en druk op afspelen.",
+            "dropped": "De vergelijking werd onderbroken omdat het geluid of de groep van de luidspreker veranderde.",
+            "pick": "Kies geluid {index}",
+            "no_difference": "Geen verschil",
+            "stop": "Stop",
+            "needs_music": "Zet eerst wat muziek op.",
+            "another_block": "Nieuwe vergelijking",
+            "use_this": "Gebruik deze",
+            "toggles": {
+                "respect_speaker_bass_on": "{variant} laat de bas van de luidspreker onaangepast",
+                "respect_speaker_bass_off": "{variant} corrigeert de bas van de luidspreker zelf",
+                "ignore_mic_limits_on": "{variant} vertrouwt volledig op de microfoon",
+                "ignore_mic_limits_off": "{variant} binnen de limieten van de microfoon",
+                "virtual_bass_on": "{variant} met virtuele bas",
+                "virtual_bass_off": "{variant} zonder virtuele bas"
+            }
+        },
+        "errors": {
+            "listen_longer": "Luister nog even naar beide geluiden en geef dan je antwoord.",
+            "between_tracks": "Dit nummer is bijna afgelopen. Probeer het nog eens zodra het volgende nummer begint.",
+            "restarting_player": "Deze luidspreker zet de muziek bij elke schakeling op pauze, dus een blinde vergelijking is niet mogelijk.",
+            "multi_channel_output": "Ruimtecorrectie werkt niet wanneer de uitvoer van deze luidspreker is ingesteld op 5.1 of 7.1. Stel de uitvoerkanalen in op stereo om deze functie te gebruiken."
+        },
+        "advanced": {
+            "check": "Controleer",
+            "compare_hint": "Luister naar twee instellingen zonder te weten welke welke is."
+        },
+        "options": {
+            "virtual_bass": "Virtuele bas"
+        }
+    },
+    "statistics_wrap_months": "{first} naar {last}",
+    "statistics_wrap_title": "Je {months}-wrap",
+    "statistics_wrap_ready": "Je {months}-wrap is klaar",
+    "statistics_wrap_view": "Weergave",
+    "statistics_wrap_banner_summary": "{hours}, {plays}",
+    "statistics_wrap_description": "Een overzicht van wat je de afgelopen drie maanden hebt beluisterd.",
+    "statistics_wrap_headline_kind": "Drie maanden luisteren",
+    "statistics_wrap_carousel": "carrousel",
+    "statistics_wrap_slide": "dia",
+    "statistics_wrap_slide_position": "{index} van de {count}",
+    "statistics_wrap_slide_announcement": "Dia {index} van de {count}: {title}",
+    "statistics_wrap_show_slide": "Laat dia {index} zien",
+    "statistics_wrap_previous": "Vorige dia",
+    "statistics_wrap_next": "Volgende dia",
+    "statistics_wrap_top_track_kind": "Je meest afgespeelde nummer",
+    "statistics_wrap_more_than": "{percent}% meer dan {months}",
+    "statistics_wrap_less_than": "{percent}% minder dan {months}",
+    "statistics_wrap_same_as": "Ongeveer hetzelfde als {months}",
+    "statistics_wrap_listener_profile": "Luisteraarsprofiel",
+    "statistics_wrap_hours_accessible": "Weergaven op basis van het tijdstip van de dag, in blokken van drie uur: {values}",
+    "statistics_wrap_weekdays_accessible": "Aantal weergaven per weekdag: {values}",
+    "statistics_wrap_busiest_day": "{date} was je drukste dag, met {plays}.",
+    "statistics_wrap_longest_streak": "Langste reeks",
+    "statistics_wrap_streak_days": "{count} dag | {count} dagen",
+    "statistics_wrap_busiest_weekday": "Drukste weekdag",
+    "statistics_wrap_taste": "Jouw smaak",
+    "statistics_wrap_genre_share": "{share}% van je genremix",
+    "statistics_wrap_new_artists": "{count} nieuwe artiest: {name} | {count} nieuwe artiesten, met aan kop {name}",
+    "statistics_wrap_in_short": "{months} in het kort",
+    "statistics_wrap_that_was": "Dat was {months}",
+    "statistics_wrap_mix": "Je {months}-mix",
+    "statistics_wrap_mix_tracks": "Je meest afgespeelde nummer | Jouw {count} meest afgespeelde nummers",
+    "statistics_wrap_listening": "Aan het luisteren",
+    "statistics_wrap_play_mix": "Speel mijn mix af",
+    "statistics_wrap_save_playlist": "Opslaan als afspeellijst",
+    "statistics_wrap_playlist_name": "{months} {year} mix",
+    "statistics_wrap_save_failed": "Je mix kon niet als afspeellijst worden opgeslagen.",
+    "statistics_artist_time_empty": "In deze periode zijn geen volledige weergaven van nummers met een bekende lengte gevonden.",
+    "playlist_unavailable_left_out": "Eén grijs weergegeven item is weggelaten omdat het momenteel niet kan worden afgespeeld | {count} grijs weergegeven items zijn weggelaten omdat ze momenteel niet kunnen worden afgespeeld",
+    "ai_search_button": "Zoeken met AI",
+    "ai_search_button_tooltip": "Zoeken met AI ({0})",
+    "ai_search_searched_for": "AI zocht naar: {0}",
+    "ai_search_instead": "Zoek in plaats daarvan naar \"{0}\"",
+    "ai_search_no_suggestion": "Er is geen AI-suggestie voor deze zoekopdracht.",
+    "ai_search_failed": "De AI-dienst heeft niet gereageerd. Probeer het straks nog eens.",
+    "ai_search_hint": "Niet wat je zocht?"
 }
