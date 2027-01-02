@@ -186,6 +186,9 @@ describe("useProgressiveSearch", () => {
     expect(requestedTargets).toEqual(
       expect.arrayContaining([[LIBRARY_SEARCH_TARGET], ["fs1"], ["spotify"]]),
     );
+    expect(mockGetLibraryGenres).toHaveBeenCalledWith(
+      expect.objectContaining({ hide_empty: true }),
+    );
     expect(searchResult.value?.tracks.map((item) => item.name)).toEqual([
       "Lib hit",
       "Spotify hit",
@@ -421,7 +424,11 @@ describe("useProgressiveSearch", () => {
 
     expect(mockSearch).not.toHaveBeenCalled();
     expect(mockGetLibraryGenres).toHaveBeenCalledWith(
-      expect.objectContaining({ search: "rock", limit: 50 }),
+      expect.objectContaining({
+        search: "rock",
+        limit: 50,
+        hide_empty: true,
+      }),
     );
     expect(searchResult.value?.genres).toEqual(genres);
   });
