@@ -1,3 +1,4 @@
+import { formatNumber } from "@/helpers/format_number";
 import type { MusicQuizRoundResultCount } from "@/composables/music-quiz/useMusicQuiz";
 import { $t } from "@/plugins/i18n";
 
@@ -44,7 +45,9 @@ export function getMusicQuizRoundSummary(
         : "providers.music_quiz.result_not_this_time",
     ),
     detail:
-      points > 0 ? $t("providers.music_quiz.result_points", [points]) : "",
+      points > 0
+        ? $t("providers.music_quiz.result_points", [formatNumber(points)])
+        : "",
   };
 }
 
@@ -66,7 +69,7 @@ export function getMusicQuizRoundAnnouncement(
               ? "providers.music_quiz.correct"
               : "providers.music_quiz.incorrect",
           );
-          return `${outcome} ${result.label} +${result.points}`;
+          return `${outcome} ${result.label} +${formatNumber(result.points)}`;
         })
       : [];
   return [summary.title, summary.detail, ...outcomes].filter(Boolean).join(" ");

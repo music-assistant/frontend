@@ -405,6 +405,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import openHomeFoundationLogo from "@/assets/open-home-foundation-logo.svg";
 import UnsupportedCpuBanner from "@/components/UnsupportedCpuBanner.vue";
 import UnsupportedInstallBanner from "@/components/UnsupportedInstallBanner.vue";
@@ -501,7 +502,7 @@ const apiDocsUrl = computed(() => {
 });
 
 const formatCount = (count: number | undefined): string =>
-  count === undefined ? "—" : count.toLocaleString();
+  count === undefined ? "—" : formatNumber(count);
 
 function useLibraryCount(load: () => Promise<number>) {
   const { total, loadTotal } = useListingTotal();

@@ -121,7 +121,7 @@
                       : 'text-muted-foreground'
                   "
                 >
-                  +{{ result.points }}
+                  +{{ formatNumber(result.points) }}
                 </span>
               </span>
             </li>
@@ -142,6 +142,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import TimelineDisplay from "@/components/music-quiz/answer-types/timeline/TimelineDisplay.vue";
 import TimelineProgress from "@/components/music-quiz/answer-types/timeline/TimelineProgress.vue";
 import MusicQuizCountdown from "@/components/music-quiz/MusicQuizCountdown.vue";

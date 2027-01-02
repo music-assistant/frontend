@@ -40,13 +40,14 @@
           }}
         </span>
         {{ result.label }}
-        <span>+{{ result.points }}</span>
+        <span>+{{ formatNumber(result.points) }}</span>
       </li>
     </ul>
   </div>
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import {
   getMusicQuizRoundSummary,
   type MusicQuizRoundOutcome,

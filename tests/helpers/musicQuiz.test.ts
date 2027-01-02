@@ -9,6 +9,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
+  canonicalizeLocale: (locale: string) => locale,
   $t: (key: string) => key,
   i18n: {
     global: {
@@ -67,7 +68,7 @@ describe("Music Quiz round score labels", () => {
     } satisfies MusicQuizTimelinePublicState;
 
     expect(getMusicQuizRoundScore(state, "Player")).toBe(1250);
-    expect(getMusicQuizRoundScoreLabel(state, "Player")).toBe("(+1250)");
+    expect(getMusicQuizRoundScoreLabel(state, "Player")).toBe("(+1,250)");
   });
 
   it("preserves Guess the Song point labels", () => {
@@ -108,6 +109,6 @@ describe("Music Quiz round score labels", () => {
     } satisfies MusicQuizGuessTheSongPublicState;
 
     expect(getMusicQuizRoundScore(state, "Player")).toBe(1000);
-    expect(getMusicQuizRoundScoreLabel(state, "Player")).toBe("(+1000)");
+    expect(getMusicQuizRoundScoreLabel(state, "Player")).toBe("(+1,000)");
   });
 });

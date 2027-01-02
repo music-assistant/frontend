@@ -30,7 +30,7 @@
         {{ spot.row.name }}
       </span>
       <span class="text-[1.2em] font-extrabold text-primary tabular-nums">
-        {{ spot.row.score }}
+        {{ formatNumber(spot.row.score) }}
       </span>
       <div
         class="grid w-full justify-items-center rounded-t-[0.4em] bg-foreground/10 pt-[0.25em] text-[2.2em] font-black tabular-nums"
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import type { MusicQuizDashboardLeaderboardRow } from "@/components/music-quiz/dashboard/MusicQuizDashboardLeaderboard.vue";
 import MusicQuizAvatar from "@/components/music-quiz/MusicQuizAvatar.vue";
 import { Crown } from "@lucide/vue";

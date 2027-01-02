@@ -14,6 +14,8 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/plugins/i18n", () => ({
+  canonicalizeLocale: (locale: string) => locale,
+  i18n: { global: { locale: { value: "en" } } },
   $t: (key: string, args?: unknown[] | number) =>
     args === undefined ? key : `${key}:${[args].flat().join(",")}`,
 }));

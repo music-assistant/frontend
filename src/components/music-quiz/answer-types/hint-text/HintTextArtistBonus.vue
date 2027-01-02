@@ -61,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber } from "@/helpers/format_number";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -89,7 +90,7 @@ const resultLabel = computed(() => {
   if (props.bonus.correct) {
     return $t("providers.music_quiz.title_reveal_artist_correct", [
       artist,
-      props.bonus.points ?? 0,
+      formatNumber(props.bonus.points ?? 0),
     ]);
   }
   return props.bonus.guess
