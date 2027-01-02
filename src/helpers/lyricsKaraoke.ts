@@ -542,10 +542,16 @@ export function buildKaraokeLines(
       lines.slice(entry.index + 1).find((next) => !next.isBreak)?.time ?? null;
     const last = spans[spans.length - 1];
     if (last && nextLineStart != null && last.end > nextLineStart) {
-      spans[spans.length - 1] = {
-        start: last.start,
-        end: Math.max(last.start, nextLineStart),
-      };
+      const firstStart = spans[0]?.start ?? entry.start;
+      const room = Math.max(0, nextLineStart - firstStart);
+      const span = Math.max(Number.EPSILON, last.end - firstStart);
+      const scale = room / span;
+      for (let i = 0; i < spans.length; i++) {
+        spans[i] = {
+          start: firstStart + (spans[i].start - firstStart) * scale,
+          end: firstStart + (spans[i].end - firstStart) * scale,
+        };
+      }
     }
     result.set(entry.index, {
       words: entry.words,

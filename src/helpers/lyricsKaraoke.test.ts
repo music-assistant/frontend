@@ -279,6 +279,34 @@ describe("buildKaraokeLines", () => {
     expect(first.keys[first.keys.length - 1].time).toBeLessThanOrEqual(0.06);
   });
 
+  it("scales consecutive quick words to finish by the next line", () => {
+    const slow = [1, 2, 3, 4, 5].map((time) => ({
+      time,
+      text: "slow",
+      isBreak: false,
+      end: time + 1,
+      words: [{ text: "slow", start: time, end: time + 1 }],
+    }));
+    const lines = buildKaraokeLines([
+      {
+        time: 0,
+        text: "abcde fghij",
+        isBreak: false,
+        end: 0.4,
+        words: [
+          { text: "abcde ", start: 0, end: 0.2 },
+          { text: "fghij", start: 0.2, end: 0.4 },
+        ],
+      },
+      { ...slow[0], time: 0.5, end: 1.5 },
+      ...slow.slice(1),
+    ]);
+    const first = lines.get(0)!;
+    expect(first.spans[first.spans.length - 1].end).toBeLessThanOrEqual(0.5);
+    expect(first.spans.every((span) => span.start < span.end)).toBe(true);
+    expect(first.keys[first.keys.length - 1].time).toBeLessThanOrEqual(0.5);
+  });
+
   it("skips breaks and lines without word timings", () => {
     const lines = buildKaraokeLines([
       { time: 0, text: "", isBreak: true },
