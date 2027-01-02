@@ -843,12 +843,17 @@ describe("PlayerCard", () => {
     expect(wrapper.find('[aria-label="pause"]').exists()).toBe(true);
   });
 
-  it("stops a track that still loads", async () => {
+  it.each([
+    ["its own queue", "player"],
+    ["the queue of the player it is grouped with", "leader"],
+  ])("stops a track that still loads on %s", async (_name, queueId) => {
     vi.useFakeTimers();
     apiMock.queues = {
-      player: { extra_attributes: { play_action_in_progress: true } },
+      [queueId]: { extra_attributes: { play_action_in_progress: true } },
     };
-    const wrapper = mountPlayerCard(createPlayer({ player_id: "player" }));
+    const wrapper = mountPlayerCard(
+      createPlayer({ player_id: "player", active_source: queueId }),
+    );
     const play = wrapper.get('[aria-label="play"]');
     expect(play.attributes("disabled")).toBeDefined();
 

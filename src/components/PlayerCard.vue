@@ -239,6 +239,7 @@ import {
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
 import { useLoadingShown } from "@/composables/useLoadingShown";
+import { usePlayActionInProgress } from "@/composables/usePlayActionInProgress";
 import { getPlayerMenuItems } from "@/helpers/player_menu_items";
 import { getSetupRequiredPlayerMenuItems } from "@/helpers/player_settings_actions";
 import {
@@ -371,11 +372,7 @@ const canPlayPause = computed(
   () => activeSource.value?.can_play_pause === true || canRestartSource.value,
 );
 
-const playActionInProgress = computed(
-  () =>
-    api.queues[props.player.player_id]?.extra_attributes
-      ?.play_action_in_progress === true,
-);
+const playActionInProgress = usePlayActionInProgress(() => props.player);
 const loadingShown = useLoadingShown(playActionInProgress);
 
 const playButtonLabel = computed(() => {
