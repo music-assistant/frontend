@@ -88,6 +88,7 @@ vi.mock("vue-sonner", () => ({
   toast: { error: vi.fn() },
 }));
 
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handlePlayBtnClick,
@@ -148,6 +149,22 @@ describe("handlePlayBtnClick while an item is still starting", () => {
     await promise;
     await handlePlayBtnClick(playedTrack, 0, 0);
     expect(mockPlayMedia).toHaveBeenCalledTimes(3);
+  });
+
+  it("ignores another press while the play action is still being read", async () => {
+    const { promise, resolve } = Promise.withResolvers<string>();
+    mockGetCoreConfigValue.mockReturnValue(promise);
+    const { isStarting } = useStartingItems();
+
+    const firstPress = handlePlayBtnClick(playedTrack, 0, 0, parentAlbum);
+    const secondPress = handlePlayBtnClick(playedTrack, 0, 0, parentAlbum);
+    expect(isStarting(playedTrack.uri)).toBe(true);
+
+    resolve("play_from_here");
+    await Promise.all([firstPress, secondPress]);
+    expect(mockPlayMedia).toHaveBeenCalledOnce();
+
+    await vi.waitFor(() => expect(isStarting(playedTrack.uri)).toBe(false));
   });
 
   it("still opens its play menu", async () => {

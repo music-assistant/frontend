@@ -57,7 +57,8 @@ export const handlePlayBtnClick = async function (
 ) {
   // we show the play menu for the item once (if playerTip has not been dismissed)
   if (!forceMenu && store.activePlayer?.available) {
-    if (!Array.isArray(item) && useStartingItems().isStarting(item.uri)) return;
+    const { isStarting, markStarting } = useStartingItems();
+    if (!Array.isArray(item) && isStarting(item.uri)) return;
     if (
       !Array.isArray(item) &&
       item.media_type == MediaType.TRACK &&
@@ -67,11 +68,14 @@ export const handlePlayBtnClick = async function (
     ) {
       // special case: playing a track within a playlist/album - continue from
       // there, unless the user configured the play button to play just the track
+      // mark it before reading that setting, so a second press meanwhile is ignored
+      const clearStarting = markStarting([item.uri]);
       const playAction = await readClickSetting(
         parentItem.media_type == MediaType.PLAYLIST
           ? "default_play_action_playlist_track"
           : "default_play_action_album_track",
       );
+      clearStarting();
       if (playAction != PLAY_ACTION_PLAY_TRACK) {
         playMediaFrom(
           parentItem.uri,
