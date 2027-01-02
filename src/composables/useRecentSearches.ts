@@ -2,6 +2,7 @@ import {
   updateUserPreferences,
   useUserPreferences,
 } from "@/composables/userPreferences";
+import type { CommandOptions } from "@/plugins/api";
 import { $t } from "@/plugins/i18n";
 import { computed, ref } from "vue";
 import { toast } from "vue-sonner";
@@ -14,7 +15,7 @@ const RECENT_SEARCHES_PREF_KEY = "search.recent";
  * profile so they are the same on every device.
  */
 export function useRecentSearches() {
-  const { getPreference, setPreference } = useUserPreferences();
+  const { getPreference } = useUserPreferences();
   const stored = getPreference<string[]>(RECENT_SEARCHES_PREF_KEY, []);
   // a write waits for the ones before it, so a removed search is hidden here
   // until its own write is done
@@ -28,25 +29,21 @@ export function useRecentSearches() {
 
   /** Put a search at the top of the list. */
   const addRecentSearch = (term: string) => {
-    const next = [
-      term,
-      ...recentSearches.value.filter(
-        (existing) => existing.toLowerCase() !== term.toLowerCase(),
-      ),
-    ].slice(0, MAX_RECENT_SEARCHES);
-    setPreference(RECENT_SEARCHES_PREF_KEY, next);
+    void changeRecentSearches((terms) =>
+      [
+        term,
+        ...terms.filter(
+          (existing) => existing.toLowerCase() !== term.toLowerCase(),
+        ),
+      ].slice(0, MAX_RECENT_SEARCHES),
+    );
   };
 
   /** Take a search off the list and tell the user how that went. */
   const removeRecentSearch = async (term: string) => {
     removing.value.push(term);
-    const removed = await updateUserPreferences(
-      (current) => ({
-        ...current,
-        [RECENT_SEARCHES_PREF_KEY]: (
-          current[RECENT_SEARCHES_PREF_KEY] as string[]
-        ).filter((existing) => existing !== term),
-      }),
+    const removed = await changeRecentSearches(
+      (terms) => terms.filter((existing) => existing !== term),
       { suppressGlobalError: true },
     );
     removing.value = removing.value.filter((existing) => existing !== term);
@@ -56,4 +53,20 @@ export function useRecentSearches() {
   };
 
   return { recentSearches, addRecentSearch, removeRecentSearch };
+}
+
+/** Change the stored list as it stands when the write's turn comes. */
+function changeRecentSearches(
+  change: (terms: string[]) => string[],
+  options?: CommandOptions,
+) {
+  return updateUserPreferences(
+    (current) => ({
+      ...current,
+      [RECENT_SEARCHES_PREF_KEY]: change(
+        (current[RECENT_SEARCHES_PREF_KEY] as string[] | undefined) ?? [],
+      ),
+    }),
+    options,
+  );
 }

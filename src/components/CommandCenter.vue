@@ -151,6 +151,7 @@
           v-for="term in recentResults"
           :key="`recent:${term}`"
           :term="term"
+          :is-touch="isTouch"
           @select="applyRecent(term)"
           @remove="removeRecentSearch(term)"
         />

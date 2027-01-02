@@ -8,11 +8,12 @@ vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
 type Point = [x: number, y: number];
 
-function mountRow() {
+function mountRow({ isTouch = false } = {}) {
   const wrapper = mount({
     components: { Command, CommandGroup, CommandCenterRecentSearch },
+    data: () => ({ isTouch }),
     template: `<Command><CommandGroup>
-      <CommandCenterRecentSearch term="queen" />
+      <CommandCenterRecentSearch term="queen" :is-touch="isTouch" />
     </CommandGroup></Command>`,
   });
   const component = wrapper.getComponent(CommandCenterRecentSearch);
@@ -48,7 +49,7 @@ describe("CommandCenterRecentSearch", () => {
     const { component, row, touch, drag } = mountRow();
 
     await component
-      .get('button[aria-label="recent_search_remove"]')
+      .get('button[aria-label="recent_search_remove_shortcut"]')
       .trigger("click");
     expect(component.emitted("remove")).toHaveLength(1);
     expect(component.emitted("select")).toBeUndefined();
@@ -62,8 +63,10 @@ describe("CommandCenterRecentSearch", () => {
   });
 
   it("removes with a tap on the button, not with a short swipe from it", async () => {
-    const { component, drag } = mountRow();
+    const { component, drag } = mountRow({ isTouch: true });
     const button = component.get('button[aria-label="recent_search_remove"]');
+    // nothing is highlighted for a finger, so the button can not wait for that
+    expect(button.classes()).not.toContain("invisible");
 
     await drag([300, 100], [200, 100]);
     await button.trigger("touchend");

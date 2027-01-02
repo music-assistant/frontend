@@ -112,4 +112,34 @@ describe("useRecentSearches", () => {
       "search.recent": ["oasis", "blur", "abba", "muse"],
     });
   });
+
+  it("does not lose a search to a new one when its removal is refused", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    updateUser.mockRejectedValueOnce(new Error("boom"));
+    const { recentSearches, addRecentSearch, removeRecentSearch } =
+      useRecentSearches();
+
+    void removeRecentSearch("queen");
+    addRecentSearch("oasis");
+    await flushPromises();
+
+    expect(recentSearches.value).toEqual(["oasis", "queen", "abba", "muse"]);
+    expect(lastWrite()).toMatchObject({
+      "search.recent": ["oasis", "queen", "abba", "muse"],
+    });
+  });
+
+  it("removes a first search the server refused to save", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    updateUser.mockRejectedValueOnce(new Error("boom"));
+    store.currentUser = user({ preferences: {} });
+    const { recentSearches, addRecentSearch, removeRecentSearch } =
+      useRecentSearches();
+
+    addRecentSearch("blur");
+    await removeRecentSearch("blur");
+
+    expect(recentSearches.value).toEqual([]);
+    expect(toast.success).toHaveBeenCalledOnce();
+  });
 });

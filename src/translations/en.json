@@ -4073,7 +4073,8 @@
         "pick_remove": "Remove {0}"
     },
     "recent_searches": "Recent searches",
-    "recent_search_remove": "Remove {0} (Shift+Delete)",
+    "recent_search_remove": "Remove {0}",
+    "recent_search_remove_shortcut": "Remove {0} (Shift+Delete)",
     "recent_search_removed": "Recent search removed",
     "recent_search_remove_failed": "Could not remove the recent search",
     "command_center_navigate": "navigate",

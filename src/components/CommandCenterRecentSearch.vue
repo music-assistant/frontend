@@ -26,8 +26,16 @@
         type="button"
         tabindex="-1"
         data-slot="recent-search-remove"
-        class="invisible -my-1 ml-auto hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground group-data-[highlighted]/recent:visible [@media(hover:hover)]:inline-flex"
-        :aria-label="$t('recent_search_remove', [term])"
+        :class="[
+          '-my-1 ml-auto inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground',
+          !isTouch && 'invisible group-data-[highlighted]/recent:visible',
+        ]"
+        :aria-label="
+          $t(
+            isTouch ? 'recent_search_remove' : 'recent_search_remove_shortcut',
+            [term],
+          )
+        "
         @mousedown.prevent
         @touchend="onButtonTap"
         @click.stop="removeAndMoveOn"
@@ -59,6 +67,7 @@ const REMOVE_DISTANCE_PX = 96;
 
 defineProps<{
   term: string;
+  isTouch: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -86,12 +95,12 @@ function removeAndMoveOn() {
   emit("remove");
 }
 
-// a finger that lifts takes the highlight with it, and so hides the button before
-// its click
+// on a laptop with a touch screen, a finger that lifts takes the highlight with
+// it, and so hides the button before its click
 function onButtonTap(event: TouchEvent) {
   if (axis.value) return;
   event.preventDefault();
-  removeAndMoveOn();
+  emit("remove");
 }
 
 function onTouchStart(event: TouchEvent) {

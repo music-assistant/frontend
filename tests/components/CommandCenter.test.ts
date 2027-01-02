@@ -200,8 +200,9 @@ vi.mock("@/composables/userPreferences", async () => {
     updateUserPreferences: async (
       change: (current: Record<string, unknown>) => Record<string, unknown>,
     ) => {
-      state.prefs = change(state.prefs);
-      prefsVersion.value += 1;
+      for (const [key, value] of Object.entries(change(state.prefs))) {
+        if (value !== state.prefs[key]) state.setPreferenceSpy(key, value);
+      }
       return true;
     },
   };
@@ -844,7 +845,7 @@ describe("CommandCenter", () => {
     await flushPromises();
 
     await wrapper
-      .get('button[aria-label="recent_search_remove(queen)"]')
+      .get('button[aria-label="recent_search_remove_shortcut(queen)"]')
       .trigger("click");
     await flushPromises();
 
