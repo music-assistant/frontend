@@ -72,6 +72,7 @@ const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
   "lyrics_fullscreen_scale",
   "lyrics_ambient_motion",
   "lyrics_scroll_plain",
+  "lyrics_estimated_sweep",
   ...CLICK_ACTION_PREFERENCES.map(({ key }) => key),
   DASHBOARD_SHOW_WAVEFORM,
   ...Object.values(DASHBOARD_SHOW_VISUALIZER),
@@ -379,6 +380,19 @@ function buildAccountEntries(): ConfigEntry[] {
       value:
         (store.currentUser?.preferences?.lyrics_scroll_plain as boolean) ??
         true,
+    },
+    {
+      key: "lyrics_estimated_sweep",
+      type: ConfigEntryType.BOOLEAN,
+      label: "lyrics_estimated_sweep",
+      default_value: false,
+      required: false,
+      options: [],
+      multi_value: false,
+      category: "lyrics",
+      value:
+        (store.currentUser?.preferences?.lyrics_estimated_sweep as boolean) ??
+        false,
     },
   ];
 }

@@ -417,6 +417,21 @@ describe("LyricsViewer word lyrics", () => {
     expect(wrapper.findAll(".lyrics-line--hidden")).toHaveLength(2);
   });
 
+  it("fills line-synced lyrics with an estimated sweep when enabled", async () => {
+    preferences.lyrics_estimated_sweep = true;
+    const wrapper = mountViewer({
+      accurateTime: false,
+      position: 1.5,
+      lrcLyrics: "[00:01.00]hello world\n[00:05.00]next line",
+    });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAll(".lyric-word").length).toBeGreaterThan(0);
+    expect(wrapper.find(".lyric-word-highlight").attributes("style")).toContain(
+      "linear-gradient",
+    );
+  });
+
   it("can turn the karaoke sweep and line blur off in preferences", async () => {
     preferences.lyrics_karaoke = false;
     preferences.lyrics_blur = false;

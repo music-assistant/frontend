@@ -203,7 +203,12 @@ const laneText = (lane: NonNullable<DisplayLine["lanes"]>[number]) =>
   lane.words.length ? lane.words.map((word) => word.text).join("") : lane.text;
 
 const activeWordMotions = computed<WordMotion[] | null>(() => {
-  if (!active.value || !props.karaokeEnabled || !props.karaokeLine) {
+  if (
+    !active.value ||
+    !props.karaokeEnabled ||
+    !props.karaokeLine ||
+    props.line.estimated
+  ) {
     return null;
   }
   const at = position?.value;

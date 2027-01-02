@@ -10,6 +10,11 @@
 
 import type { LyricsDisplayLine } from "@/helpers/wordLyrics";
 
+const WIDE =
+  /[\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFF60]/;
+const ESTIMATED_CHARS_PER_SECOND = 12;
+const ESTIMATED_LEAST = 1;
+
 export interface KaraokeWord {
   text: string;
   start: number;
@@ -492,6 +497,48 @@ export function wordRevealStyle(
 }
 
 const ESTIMATED_WORD_END = 0.5;
+
+/** Split a word written without spaces into one timed unit per character. */
+export function splitWideWord(word: KaraokeWord): KaraokeWord[] {
+  const trailing = /\s*$/.exec(word.text)?.[0] ?? "";
+  const core = word.text.slice(0, word.text.length - trailing.length);
+  if (!core || ![...core].every((letter) => WIDE.test(letter))) return [word];
+  const parts = splitLetters(core) ?? [...core];
+  if (parts.length <= 1) return [word];
+  const span = (word.end - word.start) / parts.length;
+  return parts.map((text, index) => ({
+    text: index === parts.length - 1 ? text + trailing : text,
+    start: word.start + span * index,
+    end: word.start + span * (index + 1),
+  }));
+}
+
+/** Split a line without word timings into timed word tokens by length. */
+export function estimateWords(
+  text: string,
+  start: number,
+  end: number,
+): KaraokeWord[] {
+  const tokens = text.match(/\S+\s*/g);
+  if (!tokens?.length) return [];
+  const total = tokens.reduce((sum, token) => sum + characters(token), 0);
+  const duration = Math.max(0, end - start);
+  let used = 0;
+  return tokens.flatMap((token, index) => {
+    const from = start + (duration * used) / total;
+    used += characters(token);
+    const to =
+      index === tokens.length - 1 ? end : start + (duration * used) / total;
+    return splitWideWord({ text: token, start: from, end: to });
+  });
+}
+
+/** Estimated fill duration for a line-synced row. */
+export function estimatedSweepLength(text: string, gap: number): number {
+  const estimate = characters(text.trim()) / ESTIMATED_CHARS_PER_SECOND;
+  if (gap > 0) return Math.min(gap, Math.max(estimate, ESTIMATED_LEAST));
+  return Math.max(estimate, ESTIMATED_LEAST);
+}
 
 function normalizeWords(
   line: LyricsDisplayLine,

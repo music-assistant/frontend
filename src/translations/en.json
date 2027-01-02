@@ -887,6 +887,10 @@
             "label": "Follow unsynchronised lyrics",
             "description": "Scroll lyrics that have no timestamps along with the song, so the part being sung stays in view."
         },
+        "lyrics_estimated_sweep": {
+            "label": "Fill lyrics without word timing",
+            "description": "When a song only has line-synced lyrics, fill each line over its own duration. The fill is estimated from the line's length, so it follows the song roughly rather than word by word. Requires karaoke fill."
+        },
         "genre_management": "Genre management",
         "genre_management_description": "Manage default genres and restore genre defaults",
         "restore_missing_defaults": "Restore Missing Defaults",

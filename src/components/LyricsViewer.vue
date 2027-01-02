@@ -79,7 +79,12 @@ import LyricsLine from "@/components/lyrics/LyricsLine.vue";
 import { lyricsPositionKey } from "@/components/lyrics/lyricsPosition";
 import { Spinner } from "@/components/ui/spinner";
 import { parseLrcLine } from "@/helpers/lrcParser";
-import { buildKaraokeLines, type KaraokeLine } from "@/helpers/lyricsKaraoke";
+import {
+  buildKaraokeLines,
+  estimateWords,
+  estimatedSweepLength,
+  type KaraokeLine,
+} from "@/helpers/lyricsKaraoke";
 import {
   buildWordLyricsLines,
   findActiveLineIndex,
@@ -180,6 +185,7 @@ const { getPreference } = useUserPreferences();
 const karaokeEnabled = getPreference<boolean>("lyrics_karaoke", true);
 const blurEnabled = getPreference<boolean>("lyrics_blur", true);
 const scrollPlain = getPreference<boolean>("lyrics_scroll_plain", true);
+const estimatedSweep = getPreference<boolean>("lyrics_estimated_sweep", false);
 const contextSetting = getPreference<string>("lyrics_context_lines", "3");
 const contextLines = computed(() => Number(contextSetting.value) || 3);
 const sizeSetting = getPreference<string>(
@@ -424,6 +430,21 @@ const fetchLyrics = () => {
         }
       }
 
+      if (estimatedSweep.value && karaokeEnabled.value && !isTranscript.value) {
+        lines.forEach((line, index) => {
+          if (line.isBreak || !line.text.trim()) return;
+          const nextTime = lines[index + 1]?.time;
+          const gap = nextTime === undefined ? 0 : nextTime - line.time;
+          const duration = estimatedSweepLength(line.text, gap);
+          if (duration <= 0) return;
+          const end = line.time + duration;
+          const words = estimateWords(line.text, line.time, end);
+          if (!words.length) return;
+          line.words = words;
+          line.end = end;
+          line.estimated = true;
+        });
+      }
       displayLines.value = lines;
     } else if (lyricsToProcess) {
       displayLines.value = lyricsToProcess
@@ -457,12 +478,16 @@ const highlightLeadTime = computed(() =>
 
 // Word mode switches lines at their own timestamp; the transition lead only
 // applies to line-synced rows.
+const hasEstimatedLines = computed(() =>
+  displayLines.value.some((line) => line.estimated),
+);
+
 const highlightLead = computed(() =>
-  wordMode.value ? 0 : highlightLeadTime.value,
+  wordMode.value || hasEstimatedLines.value ? 0 : highlightLeadTime.value,
 );
 
 const karaokeLines = computed(() =>
-  wordMode.value
+  wordMode.value || hasEstimatedLines.value
     ? buildKaraokeLines(displayLines.value)
     : new Map<number, KaraokeLine>(),
 );
@@ -592,6 +617,7 @@ watch(
     () => props.lrcLyrics,
     () => props.wordLyrics,
     () => props.accurateTime,
+    () => estimatedSweep.value,
   ],
   () => {
     if (props.mediaItem?.item_id !== itemId) {

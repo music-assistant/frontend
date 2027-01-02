@@ -213,6 +213,7 @@ describe("InterfaceSettings", () => {
       "lyrics_fullscreen_scale",
       "lyrics_ambient_motion",
       "lyrics_scroll_plain",
+      "lyrics_estimated_sweep",
     ]);
     expect(keys.filter((key) => DEVICE_SETTING_KEYS.has(key))).toEqual([]);
   });

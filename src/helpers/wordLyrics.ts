@@ -21,6 +21,7 @@ export interface LyricsDisplayLine {
   words?: MediaItemLyricsWord[] | null;
   lanes?: LyricLane[];
   rtl?: boolean;
+  estimated?: boolean;
 }
 
 /** The word-level lyrics document the player can follow, if any. */
