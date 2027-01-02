@@ -24,9 +24,12 @@
           class="absolute right-2.5 bottom-2.5 size-10 rounded-full shadow-md focus-visible:ring-white/80 max-sm:size-12"
           :aria-label="$t('statistics_play_item', { name: top.item.name })"
           :disabled="!itemIsAvailable(top.item)"
+          :aria-busy="isStarting(top.item.uri) || undefined"
           @click="play"
         >
+          <Spinner v-if="isStarting(top.item.uri)" class="size-5" />
           <Play
+            v-else
             class="play-icon-centered size-[18px] fill-current"
             aria-hidden="true"
           />
@@ -69,8 +72,10 @@ import SeasonalWrapArtwork from "@/components/statistics/wrap/SeasonalWrapArtwor
 import SeasonalWrapRankedList from "@/components/statistics/wrap/SeasonalWrapRankedList.vue";
 import SeasonalWrapScene from "@/components/statistics/wrap/SeasonalWrapScene.vue";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { useCanonicalLocale } from "@/composables/useCanonicalLocale";
 import { wrapArtworkUrl } from "@/composables/useSeasonalWrap";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { handlePlayBtnClick } from "@/helpers/media_item_actions";
 import { playsLabel } from "@/helpers/statistics_labels";
 import { getArtistsString } from "@/helpers/utils";
@@ -90,6 +95,7 @@ const props = defineProps<{
 }>();
 
 const locale = useCanonicalLocale();
+const { isStarting } = useStartingItems();
 const top = computed(() => props.wrap.top_tracks[0]);
 
 const artistNames = (entry: StatisticsTopItemResult) =>

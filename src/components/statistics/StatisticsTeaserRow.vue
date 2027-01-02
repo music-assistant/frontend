@@ -48,7 +48,6 @@
               :item="highlight.item"
               :is-available="itemIsAvailable(highlight.item)"
               :disabled="!connected"
-              :disable-play-button="playActionInProgress"
               :context-menu-options="
                 highlight.section === 'topTracks'
                   ? { inOwnStatistics: true }
@@ -143,5 +142,5 @@ const visibleHighlights = computed(() =>
 const highlightsFailed = computed(() =>
   highlights.value.some((highlight) => failed.value.has(highlight.section)),
 );
-const { connected, playActionInProgress } = useMediaPlayState();
+const { connected } = useMediaPlayState();
 </script>

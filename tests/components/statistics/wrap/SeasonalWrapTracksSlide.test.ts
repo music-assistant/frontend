@@ -1,4 +1,5 @@
 import SeasonalWrapTracksSlide from "@/components/statistics/wrap/SeasonalWrapTracksSlide.vue";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { handlePlayBtnClick } from "@/helpers/media_item_actions";
 import {
   MediaType,
@@ -7,6 +8,7 @@ import {
 import { i18n } from "@/plugins/i18n";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { itemMapping } from "../../../fixtures/itemMapping";
 import { seasonalWrap, topTrack } from "../../../fixtures/seasonalWrap";
 
@@ -102,5 +104,18 @@ describe("SeasonalWrapTracksSlide", () => {
       expect.any(Number),
       expect.any(Number),
     );
+  });
+
+  it("shows progress on the play button while the track is starting", async () => {
+    const top = track("22 Memory Lane", 41, ["Joe Satriani"]);
+    const button = mountSlide([top]).get("button");
+    const done = useStartingItems().markStarting([top.item.uri]);
+    await nextTick();
+    expect(button.attributes("aria-busy")).toBe("true");
+    expect(button.find(".animate-spin").exists()).toBe(true);
+
+    done();
+    await nextTick();
+    expect(button.find(".animate-spin").exists()).toBe(false);
   });
 });

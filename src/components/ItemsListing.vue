@@ -258,7 +258,6 @@
               :show-track-number="showTrackNumber"
               :is-available="itemIsAvailable(item)"
               :is-playing="isPlaying(item, itemtype)"
-              :disable-play-button="isPlayActionInProgress"
               :parent-item="parentItem"
               :sort-by="props.sortListing ? undefined : params.sortBy"
               :sort-field="displayedSort.sortField"
@@ -301,7 +300,6 @@
               :is-selected="isSelected(item)"
               :is-available="itemIsAvailable(item)"
               :is-playing="isPlaying(item, itemtype)"
-              :disable-play-button="isPlayActionInProgress"
               :reorder-disabled="reorderSaving"
               :parent-item="parentItem"
               :sort-by="props.sortListing ? undefined : params.sortBy"
@@ -328,7 +326,6 @@
               :is-available="itemIsAvailable(item)"
               :is-playing="isPlaying(item, itemtype)"
               :show-details="itemtype.includes('versions')"
-              :disable-play-button="isPlayActionInProgress"
               :parent-item="parentItem"
               :sort-by="props.sortListing ? undefined : params.sortBy"
               :sort-field="displayedSort.sortField"
@@ -1750,13 +1747,6 @@ const isLibraryItem = computed(() => {
   ];
 
   return libraryItemTypes.includes(props.itemtype);
-});
-
-const isPlayActionInProgress = computed(() => {
-  if (!store.activePlayerQueue) return false;
-  return (
-    store.activePlayerQueue.extra_attributes?.play_action_in_progress === true
-  );
 });
 
 const musicProviders = computed(() => {
