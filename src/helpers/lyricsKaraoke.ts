@@ -572,6 +572,7 @@ export function buildKaraokeLines(
         }
       }
       spans = paceSpans(baseSpans, entry.words, high);
+    }
     const line = lines[entry.index];
     const lanes: KaraokeLane[] = [];
     for (const lane of line?.lanes ?? []) {
@@ -587,7 +588,6 @@ export function buildKaraokeLines(
         spans: laneSpans,
         keys: revealKeys(laneSpans, lane.words),
       });
-    }
     }
     result.set(entry.index, {
       words: entry.words,
