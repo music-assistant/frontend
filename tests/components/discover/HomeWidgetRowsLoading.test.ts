@@ -51,6 +51,7 @@ const FOLDER = {
   type: RecommendationFolderType.DEFAULT,
   supports_provider_filter: false,
   supports_hide_played: false,
+  supports_include_next_in_collection: false,
 } as RecommendationFolder;
 
 const pending = () => new Promise<never>(() => {});
@@ -102,6 +103,7 @@ describe("Discover first load", () => {
         FOLDER.provider,
         FOLDER.item_id,
         undefined,
+        false,
         false,
       );
     },

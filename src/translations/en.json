@@ -48,6 +48,7 @@
         "album_artists_only": "Only album artists",
         "library_only": "Only in library",
         "hide_fully_played": "Hide fully played",
+        "include_next_in_collection": "Include next in collection",
         "collapse_collections": "Collapse collections",
         "genres_shown": "Show",
         "genre": "Genre",

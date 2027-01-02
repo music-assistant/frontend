@@ -147,6 +147,7 @@ const OVERVIEW_FOLDER = {
   type: RecommendationFolderType.DEFAULT,
   supports_provider_filter: false,
   supports_hide_played: false,
+  supports_include_next_in_collection: false,
 } satisfies RecommendationFolder;
 
 async function mountDetails(

@@ -2210,6 +2210,7 @@ export class MusicAssistantApi {
     item_id: string,
     providers?: string[],
     hidePlayed?: boolean,
+    includeNextInCollection?: boolean,
   ): Promise<MediaItemTypeOrItemMapping[]> {
     // Fetches a single recommendation row's items. Per-row timeout/error
     // isolation lives server-side: an unknown id or a failing provider
@@ -2219,6 +2220,7 @@ export class MusicAssistantApi {
     // providers: source provider instance ids to include (only rows with
     // supports_provider_filter accept this); omit for the unfiltered row.
     // hidePlayed: leave out fully played podcast episodes and audiobooks.
+    // includeNextInCollection: add the next audiobook of collections with a finished one.
     return this.sendCommand(
       "music/recommendations/items",
       {
@@ -2226,6 +2228,7 @@ export class MusicAssistantApi {
         item_id,
         providers,
         ...(hidePlayed && { hide_played: true }),
+        ...(includeNextInCollection && { include_next_in_collection: true }),
       },
       { suppressGlobalError: true },
     );

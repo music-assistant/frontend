@@ -24,6 +24,9 @@ describe("rowBrowsePath", () => {
     ).toBe(
       "discover://recs/recently_added_albums?providers=a,b&hide_played=true",
     );
+    expect(rowBrowsePath(row, { includeNextInCollection: true })).toBe(
+      "discover://recs/recently_added_albums?include_next_in_collection=true",
+    );
     // every source hidden
     expect(rowBrowsePath(row, { providers: [] })).toBe(
       "discover://recs/recently_added_albums?providers=",
