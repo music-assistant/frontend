@@ -1,4 +1,3 @@
-import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import MediaRowList, {
   type Props,
 } from "@/components/details/MediaRowList.vue";
@@ -360,18 +359,15 @@ describe("MediaRowList", () => {
 
     const [one, two] = wrapper.findAll(".media-rows__row");
     expect(one.attributes("aria-busy")).toBe("true");
-    expect(one.findComponent(ArtworkSpinner).exists()).toBe(true);
     expect(
-      one.get('button[aria-label="play One"]').attributes("aria-disabled"),
-    ).toBe("true");
-    expect(two.findComponent(ArtworkSpinner).exists()).toBe(false);
-    expect(
-      two.get('button[aria-label="play Two"]').attributes("aria-disabled"),
-    ).toBeUndefined();
+      one.find('button[aria-label="play One"] .animate-spin').exists(),
+    ).toBe(true);
+    expect(two.attributes("aria-busy")).toBeUndefined();
+    expect(two.find(".animate-spin").exists()).toBe(false);
 
     done();
     await nextTick();
-    expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
+    expect(wrapper.find(".animate-spin").exists()).toBe(false);
   });
 
   // nothing hovers there, so the row has a play button of its own

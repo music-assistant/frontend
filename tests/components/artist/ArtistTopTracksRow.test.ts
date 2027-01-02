@@ -6,6 +6,7 @@
  */
 import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import ArtistTopTracksRow from "@/components/artist/ArtistTopTracksRow.vue";
+import { useResolvingItems } from "@/composables/useResolvingItems";
 import { useStartingItems } from "@/composables/useStartingItems";
 import { api } from "@/plugins/api";
 import type { Track } from "@/plugins/api/interfaces";
@@ -59,7 +60,7 @@ function mountRow(tracks: Track[]) {
         },
         RowPlayButton: {
           name: "RowPlayButton",
-          props: ["label", "busy"],
+          props: ["label", "starting"],
           template: "<button />",
         },
       },
@@ -111,14 +112,29 @@ it("shows progress on the track that is starting and leaves the others free", as
   const done = useStartingItems().markStarting([topTrack.uri]);
   await nextTick();
 
-  const locked = wrapper
+  const starting = wrapper
     .findAllComponents({ name: "RowPlayButton" })
-    .filter((button) => button.props("busy"))
+    .filter((button) => button.props("starting"))
     .map((button) => button.props("label"));
-  expect(new Set(locked)).toEqual(new Set(["play Hallelujah"]));
-  expect(wrapper.findAllComponents(ArtworkSpinner)).toHaveLength(1);
-
+  expect(new Set(starting)).toEqual(new Set(["play Hallelujah"]));
+  expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
   done();
+});
+
+it("shows progress on the artwork of a track that is opening, without a play button", async () => {
+  const wrapper = mountRow([topTrack]);
+  const opened = Promise.withResolvers<void>();
+  const opening = useResolvingItems().markResolving(
+    topTrack.uri,
+    opened.promise,
+  );
+  await nextTick();
+  expect(wrapper.findAllComponents(ArtworkSpinner)).toHaveLength(1);
+  expect(wrapper.findComponent({ name: "RowPlayButton" }).exists()).toBe(false);
+
+  opened.resolve();
+  await opening;
   await nextTick();
   expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
+  expect(wrapper.findComponent({ name: "RowPlayButton" }).exists()).toBe(true);
 });

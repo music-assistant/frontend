@@ -77,12 +77,12 @@
             :item="isAvailable ? item : undefined"
             alt=""
           />
-          <ArtworkSpinner v-if="starting" spinner-class="size-4" />
           <RowPlayButton
-            v-if="showHoverPlay"
+            v-if="showPlay && !showCheckboxes"
             overlay
+            :item="item"
             :label="playButtonLabel"
-            :busy="starting"
+            :starting="starting"
             @click="onPlayClick"
           />
         </div>
@@ -179,7 +179,7 @@
           v-if="showPlay"
           :item="item"
           :label="playButtonLabel"
-          :busy="starting"
+          :starting="starting"
           @click="onPlayClick"
         />
       </div>
@@ -200,7 +200,6 @@
 </template>
 
 <script setup lang="ts">
-import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import FavoriteButton from "@/components/FavoriteButton.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
@@ -328,10 +327,6 @@ const isFavorite = computed(() => favoriteState(props.item) === true);
 
 // a row that is not available has nothing to play, whatever its flag says
 const showPlay = computed(() => props.item.is_playable && props.isAvailable);
-
-const showHoverPlay = computed(
-  () => showPlay.value && !isTouch.value && !props.showCheckboxes,
-);
 
 const playButtonLabel = computed(() => `${$t("play")} ${props.item.name}`);
 const reorderLabel = computed(() =>

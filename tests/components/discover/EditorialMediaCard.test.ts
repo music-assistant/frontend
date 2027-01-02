@@ -8,11 +8,8 @@
 import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import ArtistIcon from "@/components/icons/ArtistIcon.vue";
+import { useResolvingItems } from "@/composables/useResolvingItems";
 import { useStartingItems } from "@/composables/useStartingItems";
-import {
-  handleMediaItemClick,
-  handlePlayBtnClick,
-} from "@/helpers/media_item_actions";
 import {
   ImageType,
   type Album,
@@ -107,6 +104,8 @@ function mountCard(
   });
 }
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("EditorialMediaCard", () => {
   it("mutes a release that is not in the library instead of greying it out", () => {
     const wrapper = mountCard(release(), false);
@@ -195,21 +194,44 @@ describe("EditorialMediaCard", () => {
     expect(wrapper.find(".ed-card__play").exists()).toBe(true);
   });
 
-  it("shows progress on the cover of an item that is starting", async () => {
+  it.each([
+    { where: "play button", touch: false, slot: ".ed-card__play--starting" },
+    { where: "cover of a touch screen", touch: true, slot: ".ed-card__art" },
+  ])(
+    "shows the progress of an item that is starting on the $where",
+    async ({ touch, slot }) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: touch && query === "(hover: none)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      const wrapper = mountCard(withCover());
+      await nextTick();
+      const done = useStartingItems().markStarting([withCover().uri]);
+      await nextTick();
+      expect(wrapper.attributes("aria-busy")).toBe("true");
+      expect(wrapper.find(`${slot} .animate-spin`).exists()).toBe(true);
+      expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(touch);
+
+      done();
+      await nextTick();
+      expect(wrapper.find(".animate-spin").exists()).toBe(false);
+    },
+  );
+
+  it("shows the progress of an item that is opening on its cover", async () => {
     const wrapper = mountCard(withCover());
-    const done = useStartingItems().markStarting([withCover().uri]);
+    const opened = Promise.withResolvers<void>();
+    const opening = useResolvingItems().markResolving(
+      withCover().uri,
+      opened.promise,
+    );
     await nextTick();
-    expect(wrapper.attributes("aria-busy")).toBe("true");
     expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(true);
-    expect(wrapper.find(".ed-card__play--busy").exists()).toBe(true);
+    expect(wrapper.find(".ed-card__play").exists()).toBe(false);
 
-    vi.mocked(handlePlayBtnClick).mockClear();
-    vi.mocked(handleMediaItemClick).mockClear();
-    await wrapper.get(".ed-card__play").trigger("click");
-    expect(handlePlayBtnClick).not.toHaveBeenCalled();
-    expect(handleMediaItemClick).not.toHaveBeenCalled();
-
-    done();
+    opened.resolve();
+    await opening;
     await nextTick();
     expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
   });

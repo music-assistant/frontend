@@ -58,12 +58,16 @@
                   'opacity-55 grayscale': isUnmatchedExternalItem(track),
                 }"
               />
-              <ArtworkSpinner v-if="isBusy(track)" spinner-class="size-4" />
+              <ArtworkSpinner
+                v-if="isResolving(track.uri)"
+                spinner-class="size-4"
+              />
               <RowPlayButton
-                v-if="canPlay(track)"
+                v-if="canPlay(track) && !isResolving(track.uri)"
                 overlay
+                :item="track"
                 :label="playLabel(track)"
-                :busy="isBusy(track)"
+                :starting="isStarting(track.uri)"
                 @click="(e: MouseEvent) => onPlayClick(e, track)"
               />
             </span>
@@ -86,10 +90,10 @@
               formatDuration(track.duration)
             }}</span>
             <RowPlayButton
-              v-if="canPlay(track)"
+              v-if="canPlay(track) && !isResolving(track.uri)"
               :item="track"
               :label="playLabel(track)"
-              :busy="isBusy(track)"
+              :starting="isStarting(track.uri)"
               @click="(e: MouseEvent) => onPlayClick(e, track)"
             />
             <button

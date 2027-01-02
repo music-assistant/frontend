@@ -37,7 +37,10 @@
     <div v-else class="listitem-prepend">
       <!-- ===== TOUCH (phone/tablet): number / art stay on the left; play moves to the right (see #append) ===== -->
       <template v-if="isTouch">
-        <div v-if="albumTrackView && busy" class="track-number">
+        <div
+          v-if="albumTrackView && startingWithoutButton"
+          class="track-number"
+        >
           <Spinner class="size-5" />
         </div>
         <div
@@ -70,7 +73,11 @@
               alt=""
             />
           </div>
-          <ArtworkSpinner v-if="busy" class="rounded" spinner-class="size-5" />
+          <ArtworkSpinner
+            v-if="opening || startingWithoutButton"
+            class="rounded"
+            spinner-class="size-5"
+          />
         </div>
       </template>
       <!-- ===== DESKTOP (hover-capable): blue play reveals on hover ===== -->
@@ -84,7 +91,7 @@
         <div
           v-if="albumTrackView"
           class="track-number-play"
-          :class="{ 'is-playable': showPlay, 'is-busy': busy }"
+          :class="{ 'is-playable': showPlay, 'is-starting': starting }"
           @click="onPlayAreaClick"
         >
           <div
@@ -96,7 +103,7 @@
             {{ item.track_number }}
           </div>
           <span v-if="showPlay" class="listitem-play-blue">
-            <Spinner v-if="busy" class="size-5" />
+            <Spinner v-if="starting" class="size-5" />
             <Play
               v-else
               :size="16"
@@ -111,7 +118,7 @@
           <!-- clips the hover blur to the artwork -->
           <div
             class="media-thumb listitem-media-thumb overflow-hidden rounded"
-            :class="{ 'is-playable': showPlay }"
+            :class="{ 'is-playable': showPlay, 'is-starting': starting }"
             @click="onPlayAreaClick"
           >
             <div
@@ -132,12 +139,14 @@
               />
             </div>
             <ArtworkSpinner
-              v-if="busy"
+              v-if="opening"
               class="rounded"
               spinner-class="size-5"
             />
-            <span v-if="showPlay && !busy" class="listitem-play-blue">
+            <span v-if="showPlay && !opening" class="listitem-play-blue">
+              <Spinner v-if="starting" class="size-5" />
               <Play
+                v-else
                 :size="16"
                 fill="currentColor"
                 :stroke-width="0"
@@ -325,13 +334,16 @@
         v-if="showTouchPlay"
         variant="ghost"
         size="icon-lg"
-        class="listitem-mobile-play rounded-full aria-disabled:opacity-50"
+        class="listitem-mobile-play rounded-full"
+        :class="{ 'opacity-50': opening }"
         :aria-label="playButtonLabel"
         :aria-disabled="busy || undefined"
         @click.stop="onPlayClick"
       >
         <span class="listitem-play-blue-mobile">
+          <Spinner v-if="starting" class="size-3.5" />
           <Play
+            v-else
             :size="11"
             fill="currentColor"
             :stroke-width="0"
@@ -491,9 +503,9 @@ const isMenuItem = computed(
 
 const { isResolving } = useResolvingItems();
 const { isStarting } = useStartingItems();
-const busy = computed(
-  () => isResolving(compProps.item.uri) || isStarting(compProps.item.uri),
-);
+const opening = computed(() => isResolving(compProps.item.uri));
+const starting = computed(() => isStarting(compProps.item.uri));
+const busy = computed(() => opening.value || starting.value);
 
 const episodeNumber = computed(() =>
   compProps.item.media_type === MediaType.PODCAST_EPISODE
@@ -521,6 +533,10 @@ const showTouchPlay = computed(
     showPlay.value &&
     !compProps.showCheckboxes &&
     !clickPlaysItem(compProps.item),
+);
+// a row that plays when tapped has no play button to show progress on
+const startingWithoutButton = computed(
+  () => starting.value && !showTouchPlay.value,
 );
 
 // favouring an item changes the library
@@ -768,7 +784,7 @@ const onPlayClick = function (evt: PointerEvent) {
   }
 
   .list-item-main:hover .track-number-play.is-playable > .track-number,
-  .track-number-play.is-playable.is-busy > .track-number {
+  .track-number-play.is-playable.is-starting > .track-number {
     opacity: 0;
   }
 
@@ -787,7 +803,7 @@ const onPlayClick = function (evt: PointerEvent) {
   }
 
   .list-item-main:hover .listitem-play-blue,
-  .track-number-play.is-busy > .listitem-play-blue {
+  .is-starting > .listitem-play-blue {
     opacity: 1;
   }
 }

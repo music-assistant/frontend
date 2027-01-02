@@ -35,15 +35,12 @@
             :class="{ 'media-rows__art--unavailable': !itemIsAvailable(item) }"
           >
             <MediaItemThumb :item="item" :size="40" />
-            <ArtworkSpinner
-              v-if="isStarting(item.uri)"
-              spinner-class="size-4"
-            />
             <RowPlayButton
               v-if="canPlay(item)"
               overlay
+              :item="item"
               :label="playLabel(item)"
-              :busy="isStarting(item.uri)"
+              :starting="isStarting(item.uri)"
               @click="(e: MouseEvent) => onPlayClick(e, item)"
             />
           </span>
@@ -96,7 +93,7 @@
             v-if="canPlay(item)"
             :item="item"
             :label="playLabel(item)"
-            :busy="isStarting(item.uri)"
+            :starting="isStarting(item.uri)"
             @click="(e: MouseEvent) => onPlayClick(e, item)"
           />
           <button
@@ -125,7 +122,6 @@
 </template>
 
 <script setup lang="ts">
-import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import DetailSectionTitle from "@/components/details/DetailSectionTitle.vue";
 import ExplicitBadge from "@/components/details/ExplicitBadge.vue";
 import FavoriteMenu from "@/components/FavoriteMenu.vue";
