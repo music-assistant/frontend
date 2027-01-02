@@ -633,7 +633,12 @@ export function useSmartPlaylistRulesForm(
         folderPath(item.id),
       );
       final.source_names = Object.fromEntries(
-        sourceItems.seeds.value.map((item) => [item.uri, item.name]),
+        sourceItems.seeds.value.map((item) => [
+          item.uri,
+          item.kind !== "playlist" && item.subtitle
+            ? `${item.name} – ${item.subtitle}`
+            : item.name,
+        ]),
       );
     }
 

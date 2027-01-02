@@ -281,6 +281,34 @@ describe("selected smart playlist sources", () => {
     ]);
   });
 
+  it("saves the artist with selected tracks and albums", () => {
+    const form = createForm();
+    form.setMode("sources");
+    form.sourceItems.addSeed({
+      uri: "library://track/1",
+      kind: "track",
+      name: "Intro",
+      subtitle: "Artist",
+    });
+    form.sourceItems.addSeed({
+      uri: "library://album/2",
+      kind: "album",
+      name: "Live",
+      subtitle: "Band",
+    });
+    form.sourceItems.addSeed({
+      uri: "library://playlist/3",
+      kind: "playlist",
+      name: "Mix",
+      subtitle: "Unavailable",
+    });
+    expect(form.getFinalRules().source_names).toEqual({
+      "library://track/1": "Intro – Artist",
+      "library://album/2": "Live – Band",
+      "library://playlist/3": "Mix",
+    });
+  });
+
   it("restores selected sources without resolving every item again", async () => {
     const form = createForm({
       ...baseRules,
