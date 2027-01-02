@@ -18,7 +18,7 @@ const PATTERNS = [
   /(?<![\w-])!?-?z-(\d+)(?![\w-])/g,
 ];
 
-const sources = import.meta.glob("../../src/**/*.{vue,ts,css,scss}", {
+const sources = import.meta.glob("../../src/**/*.{vue,ts,css}", {
   query: "?raw",
   import: "default",
   eager: true,
