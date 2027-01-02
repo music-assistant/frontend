@@ -3279,7 +3279,7 @@
         "sources_required": "Choose at least one track, album, playlist or folder.",
         "sources_count_hint": "Tracks are selected from the chosen sources when the playlist is played.",
         "preserve_source_order": "Preserve album and playlist track order",
-        "source_order_hint": "Shuffle sources and albums found in folders, keeping their track order. Unfiltered album-only selections play continuously; other selections play once. Files without album or track information are grouped by folder and sorted by filename. Dynamic playlists cannot be used as sources. Queue shuffle can override track order for other selections.",
+        "source_order_hint": "Shuffle sources and albums found in folders, keeping their track order. Files without album or track information are grouped by folder and sorted by filename. Dynamic playlists cannot be used as sources. Queue shuffle can override the track order.",
         "source_order_dynamic_error": "Dynamic playlists cannot be used as sources when preserving album and playlist track order.",
         "source_order_unavailable_error": "Some source playlists are unavailable. Remove them to preserve album and playlist track order.",
         "source_unavailable": "Unavailable",
