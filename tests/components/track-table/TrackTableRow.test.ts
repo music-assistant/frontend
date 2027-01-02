@@ -78,13 +78,13 @@ describe("TrackTableRow of a track that is starting", () => {
   it("shows its progress until it plays", async () => {
     const wrapper = mountRow(false);
     const playButton = wrapper.getComponent({ name: "RowPlayButton" });
-    expect(playButton.props("disabled")).toBe(false);
+    expect(playButton.props("busy")).toBe(false);
 
     const done = useStartingItems().markStarting([item.uri]);
     await nextTick();
     expect(wrapper.attributes("aria-busy")).toBe("true");
     expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(true);
-    expect(playButton.props("disabled")).toBe(true);
+    expect(playButton.props("busy")).toBe(true);
 
     done();
     await nextTick();

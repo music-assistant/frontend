@@ -362,11 +362,11 @@ describe("MediaRowList", () => {
     expect(one.attributes("aria-busy")).toBe("true");
     expect(one.findComponent(ArtworkSpinner).exists()).toBe(true);
     expect(
-      one.get('button[aria-label="play One"]').attributes("disabled"),
-    ).toBeDefined();
+      one.get('button[aria-label="play One"]').attributes("aria-disabled"),
+    ).toBe("true");
     expect(two.findComponent(ArtworkSpinner).exists()).toBe(false);
     expect(
-      two.get('button[aria-label="play Two"]').attributes("disabled"),
+      two.get('button[aria-label="play Two"]').attributes("aria-disabled"),
     ).toBeUndefined();
 
     done();

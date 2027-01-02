@@ -63,7 +63,7 @@
                 v-if="canPlay(track)"
                 overlay
                 :label="playLabel(track)"
-                :disabled="isBusy(track)"
+                :busy="isBusy(track)"
                 @click="(e: MouseEvent) => onPlayClick(e, track)"
               />
             </span>
@@ -89,7 +89,7 @@
               v-if="canPlay(track)"
               :item="track"
               :label="playLabel(track)"
-              :disabled="isBusy(track)"
+              :busy="isBusy(track)"
               @click="(e: MouseEvent) => onPlayClick(e, track)"
             />
             <button

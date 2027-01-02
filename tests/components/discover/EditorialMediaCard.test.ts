@@ -10,6 +10,10 @@ import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import ArtistIcon from "@/components/icons/ArtistIcon.vue";
 import { useStartingItems } from "@/composables/useStartingItems";
 import {
+  handleMediaItemClick,
+  handlePlayBtnClick,
+} from "@/helpers/media_item_actions";
+import {
   ImageType,
   type Album,
   type MediaItemType,
@@ -198,6 +202,12 @@ describe("EditorialMediaCard", () => {
     expect(wrapper.attributes("aria-busy")).toBe("true");
     expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(true);
     expect(wrapper.find(".ed-card__play--busy").exists()).toBe(true);
+
+    vi.mocked(handlePlayBtnClick).mockClear();
+    vi.mocked(handleMediaItemClick).mockClear();
+    await wrapper.get(".ed-card__play").trigger("click");
+    expect(handlePlayBtnClick).not.toHaveBeenCalled();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
 
     done();
     await nextTick();

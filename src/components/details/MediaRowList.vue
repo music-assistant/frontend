@@ -43,7 +43,7 @@
               v-if="canPlay(item)"
               overlay
               :label="playLabel(item)"
-              :disabled="isStarting(item.uri)"
+              :busy="isStarting(item.uri)"
               @click="(e: MouseEvent) => onPlayClick(e, item)"
             />
           </span>
@@ -96,7 +96,7 @@
             v-if="canPlay(item)"
             :item="item"
             :label="playLabel(item)"
-            :disabled="isStarting(item.uri)"
+            :busy="isStarting(item.uri)"
             @click="(e: MouseEvent) => onPlayClick(e, item)"
           />
           <button

@@ -325,9 +325,9 @@
         v-if="showTouchPlay"
         variant="ghost"
         size="icon-lg"
-        class="listitem-mobile-play rounded-full"
+        class="listitem-mobile-play rounded-full aria-disabled:opacity-50"
         :aria-label="playButtonLabel"
-        :disabled="busy"
+        :aria-disabled="busy || undefined"
         @click.stop="onPlayClick"
       >
         <span class="listitem-play-blue-mobile">
@@ -641,6 +641,7 @@ const onPlayAreaClick = function (evt: PointerEvent) {
 };
 
 const onPlayClick = function (evt: PointerEvent) {
+  if (busy.value) return;
   handlePlayBtnClick(
     compProps.item,
     evt.clientX,

@@ -347,7 +347,7 @@ const onHold = (e: TouchEvent) => {
   );
 };
 const onPlay = (e: MouseEvent) => {
-  if (props.showCheckboxes) return;
+  if (props.showCheckboxes || busy.value) return;
   handlePlayBtnClick(
     props.item,
     e.clientX,

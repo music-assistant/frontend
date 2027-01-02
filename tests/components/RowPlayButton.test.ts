@@ -62,4 +62,35 @@ describe("RowPlayButton", () => {
     expect(rowClicked).not.toHaveBeenCalled();
     wrapper.unmount();
   });
+
+  it.each([
+    { screen: "mouse", touch: false },
+    { screen: "touch", touch: true },
+  ])(
+    "takes a press without playing while its item is busy ($screen)",
+    async ({ touch }) => {
+      onScreen(touch);
+      const played = vi.fn();
+      const rowClicked = vi.fn();
+      const wrapper = mount(
+        {
+          components: { RowPlayButton },
+          template: `<div @click="rowClicked"><RowPlayButton label="play One" :overlay="${!touch}" busy @click="played" /></div>`,
+          methods: { rowClicked, played },
+        },
+        { attachTo: document.body },
+      );
+      await flushPromises();
+      const button = wrapper.get("button");
+
+      await button.trigger("click");
+
+      expect(button.attributes("aria-disabled")).toBe("true");
+      // a disabled button lets the press through to the row
+      expect(button.attributes("disabled")).toBeUndefined();
+      expect(played).not.toHaveBeenCalled();
+      expect(rowClicked).not.toHaveBeenCalled();
+      wrapper.unmount();
+    },
+  );
 });

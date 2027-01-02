@@ -1,7 +1,8 @@
 <template>
-  <!-- the delay keeps a quick one from flashing -->
+  <!-- the delay keeps a quick one from flashing; a press goes through to the
+       play button under it -->
   <div
-    class="absolute inset-0 z-[3] flex animate-in items-center justify-center bg-black/40 text-white delay-150 duration-150 fade-in fill-mode-backwards"
+    class="pointer-events-none absolute inset-0 z-[3] flex animate-in items-center justify-center bg-black/40 text-white delay-150 duration-150 fade-in fill-mode-backwards"
     aria-hidden="true"
   >
     <Spinner :class="spinnerClass" />

@@ -59,7 +59,7 @@ function mountRow(tracks: Track[]) {
         },
         RowPlayButton: {
           name: "RowPlayButton",
-          props: ["label", "disabled"],
+          props: ["label", "busy"],
           template: "<button />",
         },
       },
@@ -113,7 +113,7 @@ it("shows progress on the track that is starting and leaves the others free", as
 
   const locked = wrapper
     .findAllComponents({ name: "RowPlayButton" })
-    .filter((button) => button.props("disabled"))
+    .filter((button) => button.props("busy"))
     .map((button) => button.props("label"));
   expect(new Set(locked)).toEqual(new Set(["play Hallelujah"]));
   expect(wrapper.findAllComponents(ArtworkSpinner)).toHaveLength(1);

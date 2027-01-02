@@ -38,12 +38,7 @@
         class="ed-hero__play-icon play-icon-centered"
       />
     </span>
-    <!-- lets the pointer through, so pressing play again does not open the card -->
-    <ArtworkSpinner
-      v-if="isStarting(item.uri)"
-      class="pointer-events-none"
-      spinner-class="size-8"
-    />
+    <ArtworkSpinner v-if="isStarting(item.uri)" spinner-class="size-8" />
   </button>
 </template>
 

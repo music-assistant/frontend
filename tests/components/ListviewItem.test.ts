@@ -13,6 +13,7 @@ import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
+  handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
 import TouchEvents from "@/plugins/touchEvents";
 import {
@@ -87,6 +88,15 @@ const release = (overrides: Partial<Album> = {}) =>
     ...overrides,
   });
 
+// a screen that hovers, or a touch screen where nothing does
+function onScreen(touch: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: touch && query === "(hover: none)",
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
+
 function mountRow(
   item: MediaItemType,
   isAvailable = true,
@@ -154,11 +164,7 @@ it.each([
 ])(
   "shows progress in place of the number of an album track ($screen)",
   async ({ touch, slot }) => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: touch && query === "(hover: none)",
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+    onScreen(touch);
     const item = track({ track_number: 3 });
     const wrapper = mountRow(item, true, true);
     expect(wrapper.find(".animate-spin").exists()).toBe(false);
@@ -171,6 +177,32 @@ it.each([
     await nextTick();
     expect(wrapper.find(".animate-spin").exists()).toBe(false);
     expect(wrapper.find(".track-number").text()).toBe("3");
+  },
+);
+
+it.each([
+  { screen: "mouse", touch: false, play: ".listitem-media-thumb" },
+  { screen: "touch", touch: true, play: ".listitem-mobile-play" },
+])(
+  "takes a press on play without playing or opening an item that is starting ($screen)",
+  async ({ touch, play }) => {
+    onScreen(touch);
+    vi.mocked(handlePlayBtnClick).mockClear();
+    vi.mocked(handleMediaItemClick).mockClear();
+    const item = album();
+    const wrapper = mountRow(item);
+    await nextTick();
+    const done = useStartingItems().markStarting([item.uri]);
+    await nextTick();
+
+    await wrapper.get(play).trigger("click");
+    expect(handlePlayBtnClick).not.toHaveBeenCalled();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+
+    done();
+    await nextTick();
+    await wrapper.get(play).trigger("click");
+    expect(handlePlayBtnClick).toHaveBeenCalledOnce();
   },
 );
 

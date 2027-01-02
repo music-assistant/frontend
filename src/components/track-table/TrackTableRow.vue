@@ -82,7 +82,7 @@
             v-if="showHoverPlay"
             overlay
             :label="playButtonLabel"
-            :disabled="starting"
+            :busy="starting"
             @click="onPlayClick"
           />
         </div>
@@ -179,7 +179,7 @@
           v-if="showPlay"
           :item="item"
           :label="playButtonLabel"
-          :disabled="starting"
+          :busy="starting"
           @click="onPlayClick"
         />
       </div>
